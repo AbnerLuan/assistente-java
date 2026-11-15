@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.Mockito;
+
+import br.com.confirmia.assistente.nucleo.SenhaScrypt;
 
 /** CA04.2 (login de usuário) e CA04.5 (tempo de resposta); portado de test_spec13_usuarios.py. */
 class LoginDeUsuarioTest extends BaseDeSessao {
@@ -172,30 +174,40 @@ class LoginDeUsuarioTest extends BaseDeSessao {
 	}
 
 	@Test
-	void ca04_5_login_inexistente_gasta_o_scrypt_do_hash_falso() {
-		// A chamada do scrypt não é observável de fora: mede-se a mesma ordem de tempo (medianas, razão folgada;
-		// sem o hash_falso o inexistente responderia em ~1 ms contra dezenas de ms da senha errada)
-		int n = 8;
-		for (int i = 0; i < n + 2; i++) {
-			usuarioDoPython("real" + i);
+	void ca04_5_login_inexistente_confere_a_senha_enviada_contra_o_hash_falso() {
+		// A chamada do scrypt não é observável de fora, então prova-se a chamada em vez de cronometrá-la (o MockMvc roda na
+		// mesma thread do teste, então o mockStatic da thread vale)
+		usuarioDoPython(LOGIN);
+		String senha = "senha-enviada-do-teste-ca04-5";
+		try (var scrypt = Mockito.mockStatic(SenhaScrypt.class, Mockito.CALLS_REAL_METHODS)) {
+			String falso = SenhaScrypt.hashFalso();
+			assertThat(status(entrar("fantasma-inexistente", senha, ip(10)))).isEqualTo(401);
+			scrypt.verify(() -> SenhaScrypt.confere(senha, falso), Mockito.times(1));
 		}
-		entrar("real" + n, "errada-errada", ip(200));
-		entrar("fantasma-aquecimento", "errada-errada", ip(201));
-		var errada = new ArrayList<Long>();
-		var inexistente = new ArrayList<Long>();
-		for (int i = 0; i < n; i++) {
-			long t0 = System.nanoTime();
-			assertThat(status(entrar("real" + i, "errada-errada", ip(10 + i)))).isEqualTo(401);
-			errada.add(System.nanoTime() - t0);
-			t0 = System.nanoTime();
-			assertThat(status(entrar("fantasma" + i, "errada-errada", ip(40 + i)))).isEqualTo(401);
-			inexistente.add(System.nanoTime() - t0);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "a/b", "fulânõ", "😀", "‮ana.teste", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" })
+	void ca04_5_login_em_formato_invalido_tambem_confere_contra_o_hash_falso(String usuario) {
+		usuarioDoPython(LOGIN);
+		String senha = "senha-enviada-do-teste-ca04-5-b";
+		try (var scrypt = Mockito.mockStatic(SenhaScrypt.class, Mockito.CALLS_REAL_METHODS)) {
+			String falso = SenhaScrypt.hashFalso();
+			assertThat(status(entrar(usuario, senha, ip(11)))).isEqualTo(401);
+			scrypt.verify(() -> SenhaScrypt.confere(senha, falso), Mockito.times(1));
 		}
-		Collections.sort(errada);
-		Collections.sort(inexistente);
-		long medErrada = errada.get(n / 2);
-		long medInexistente = inexistente.get(n / 2);
-		assertThat(medInexistente).as("mediana inexistente %d ns contra senha errada %d ns", medInexistente, medErrada)
-			.isGreaterThan(medErrada * 4 / 10);
+	}
+
+	@Test
+	void ca04_5_login_de_usuario_existente_nao_usa_o_hash_falso() {
+		// o contraponto: com usuário existente a conferência é contra o hash dele, e a senha enviada é a mesma
+		usuarioDoPython(LOGIN);
+		String senha = "errada-do-teste-ca04-5-c";
+		try (var scrypt = Mockito.mockStatic(SenhaScrypt.class, Mockito.CALLS_REAL_METHODS)) {
+			String falso = SenhaScrypt.hashFalso();
+			assertThat(status(entrar(LOGIN, senha, ip(12)))).isEqualTo(401);
+			scrypt.verify(() -> SenhaScrypt.confere(senha, HASH_PY), Mockito.times(1));
+			scrypt.verify(() -> SenhaScrypt.confere(senha, falso), Mockito.never());
+		}
 	}
 }
