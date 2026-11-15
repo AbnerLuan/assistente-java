@@ -21,7 +21,7 @@ Normalizações (só o que é legitimamente diferente):
   - Nos pedidos da Evolution falsa: o valor da apikey nunca é gravado, só se estava certo (apikey_ok).
   - Nada mais: ids, textos de erro, listas de erro do pydantic e o token do webhook são comparados como vêm.
 """
-import argparse, atexit, json, os, re, sqlite3, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import argparse, atexit, http.client, json, os, re, sqlite3, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
 
 import jwt
@@ -131,13 +131,27 @@ def apagar_banco(db: Path):
 
 # --- HTTP ---
 
-def pedir(porta: int, metodo: str, caminho: str, corpo=None, token: str | None = None, bruto: bytes | None = None):
+def pedir(porta: int, metodo: str, caminho: str, corpo=None, token: str | None = None, bruto: bytes | None = None,
+          tipo: str | None = "application/json"):
+    """tipo: o Content-Type do corpo; "" = nenhum Content-Type (por http.client, que não inventa um)."""
     dados = bruto if bruto is not None else (json.dumps(corpo).encode() if corpo is not None else None)
     cab = {}
-    if dados is not None:
-        cab["Content-Type"] = "application/json"
+    if dados is not None and tipo:
+        cab["Content-Type"] = tipo
     if token:
         cab["Authorization"] = f"Bearer {token}"
+    if dados is not None and tipo == "":
+        con = http.client.HTTPConnection("127.0.0.1", porta, timeout=30)
+        try:
+            con.request(metodo, caminho, body=dados, headers=cab)
+            r = con.getresponse()
+            status, texto = r.status, r.read()
+        finally:
+            con.close()
+        try:
+            return status, json.loads(texto)
+        except ValueError:
+            return status, texto.decode(errors="replace")
     req = urllib.request.Request(f"http://127.0.0.1:{porta}{caminho}", data=dados, method=metodo, headers=cab)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -186,12 +200,12 @@ class Lado:
             return saida
         return o
 
-    def passo(self, nome, metodo, caminho, corpo=None, esperado=None, token=True, bruto=None, numero=None, dorme=False):
+    def passo(self, nome, metodo, caminho, corpo=None, esperado=None, token=True, bruto=None, numero=None, dorme=False, tipo="application/json"):
         controle("GET", "pedidos?limpar=1")
         if dorme:
             time.sleep(1.1)  # status_em tem resolução de segundo: separa as mudanças
         tk = self.token if token is True else token
-        status, resp = pedir(self.porta, metodo, caminho, corpo, tk, bruto)
+        status, resp = pedir(self.porta, metodo, caminho, corpo, tk, bruto, tipo)
         pedidos = controle("GET", "pedidos?limpar=1")
         time.sleep(0.05)
         self.passos.append({"nome": nome, "status": status, "corpo": self.norm(resp, numero), "pedidos": pedidos,
@@ -408,6 +422,25 @@ class Lado:
         passo("excluir com a instância na Evolution", "DELETE", f"/api/numeros/{ida}", esperado=200)
         passo("excluir sem token", "DELETE", f"/api/numeros/{idb}", esperado=401, token=None)
         passo("listar (final)", "GET", "/api/numeros", esperado=200)
+
+        # CA02.17: o corpo é lido antes do token (json_invalid antes do 401/403); só application/json e +json valem
+        # como JSON (senão model_attributes_type, depois do token); campo inválido sem token dá 401.
+        # O teto de 1 MiB (413) é desvio consciente do Java (o Python não limita) e não entra aqui.
+        ok_corpo = {"instancia": inst("ca17"), "apelido": "C"}
+        sinal = "/api/numeros/" + str(idb)
+        for rotulo, tk in (("sem token", None), ("token lixo", "lixo"), ("com o dono", True)):
+            passo(f"CA02.17 POST JSON inválido {rotulo}", "POST", "/api/numeros", bruto=b"{nao json", esperado=422, token=tk)
+            passo(f"CA02.17 PATCH JSON inválido {rotulo}", "PATCH", sinal, bruto=b"{", esperado=422, token=tk)
+        for rotulo, tipo in (("text/plain", "text/plain"), ("sem Content-Type", ""), ("application/vnd.api+json", "application/vnd.api+json")):
+            for quem, tk, esp in (("com o dono", True, 422 if rotulo != "application/vnd.api+json" else None), ("sem token", None, 401)):
+                passo(f"CA02.17 POST corpo válido {rotulo} {quem}", "POST", "/api/numeros", bruto=json.dumps(ok_corpo).encode(),
+                      esperado=esp, token=tk, tipo=tipo)
+                passo(f"CA02.17 PATCH corpo válido {rotulo} {quem}", "PATCH", sinal, bruto=b'{"apelido":"Z"}',
+                      esperado=esp, token=tk, tipo=tipo)
+        passo("CA02.17 POST campo inválido sem token", "POST", "/api/numeros", {"instancia": "Maiuscula", "apelido": "x"}, 401, token=None)
+        passo("CA02.17 PATCH campo inválido sem token", "PATCH", sinal, {"apelido": 123}, 401, token=None)
+        passo("CA02.17 POST campo inválido com o dono", "POST", "/api/numeros", {"instancia": "Maiuscula", "apelido": "x"}, 422)
+        passo("listar (depois do CA02.17)", "GET", "/api/numeros", esperado=200)
 
     def dump(self) -> dict:
         """Estado final do banco, sem o que o relógio gera."""
