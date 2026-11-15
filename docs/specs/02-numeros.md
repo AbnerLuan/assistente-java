@@ -115,7 +115,7 @@ das escritas, perfil, validação de corpo no formato do pydantic e as pragmas d
 ## Arquivos e interfaces
 
 - `src/main/resources/application.properties`, com novas chaves sem padrão onde o Python exige a variável:
-  - `assistente.perfil=${PERFIL:}`
+  - `assistente.perfil=${PERFIL:PESSOAL}` (ausente vale PESSOAL; vazio ou em branco derruba a subida, como `perfil.ler`)
   - `assistente.evolution-url=${EVOLUTION_URL}`
   - `assistente.evolution-key=${EVOLUTION_KEY}`
   - `assistente.evolution-instance=${EVOLUTION_INSTANCE:}`

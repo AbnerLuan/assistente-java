@@ -149,7 +149,7 @@ perfil, auditoria das escritas e validação no formato do FastAPI (spec `docs/s
 | Correção da D3 pela paridade (QA + implementador) | dentro do verde | ~46 mil + parte do A |
 | **Total da fatia, depois da spec** | **~86 min** | **~1,1 milhão + sessão principal** |
 
-- Suíte: **608 testes, 0 falhas** (eram 197). Testes da fatia: 181 métodos `ca02_*`, 411 execuções; 2 testes lentos de
+- Suíte: **619 testes, 0 falhas** (eram 197; 608 antes dos achados do revisor). Testes da fatia: 181 métodos `ca02_*`, 411 execuções; 2 testes lentos de
   timeout custam ~15 s e ~10 s (a suíte foi de 12 s para ~49 s).
 - Paridade Python × Java (`scripts/paridade/paridade_numeros.py`, Evolution falsa servindo os dois): **0 diferenças** em
   134 verificações (PESSOAL) e 126 (ATENDIMENTO), status, corpo, banco e pedidos recebidos pela Evolution.
