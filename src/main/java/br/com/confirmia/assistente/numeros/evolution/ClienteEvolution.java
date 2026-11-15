@@ -28,6 +28,10 @@ public class ClienteEvolution {
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 	private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
+	static {
+		SemRetentativa.garantir();
+	}
+
 	private final String url;
 	private final String chave;
 	private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT)

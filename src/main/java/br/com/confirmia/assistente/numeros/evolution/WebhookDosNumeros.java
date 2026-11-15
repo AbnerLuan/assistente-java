@@ -32,6 +32,10 @@ public class WebhookDosNumeros {
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 	static final int MINIMO_BYTES = 32;
 	private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+	static {
+		SemRetentativa.garantir();
+	}
 	private static final List<String> EVENTOS = List.of("MESSAGES_UPSERT", "CONNECTION_UPDATE", "QRCODE_UPDATED");
 
 	private final byte[] segredo;
