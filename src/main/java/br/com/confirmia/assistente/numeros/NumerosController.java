@@ -16,9 +16,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.nucleo.ComCorpoJson;
 import br.com.confirmia.assistente.nucleo.ErroHttp;
 import br.com.confirmia.assistente.nucleo.Erros;
 import br.com.confirmia.assistente.nucleo.ExigePermissao;
@@ -36,6 +36,7 @@ import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
 import br.com.confirmia.assistente.numeros.evolution.ErroEvolution;
 import br.com.confirmia.assistente.numeros.evolution.SessoesEncerradas;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
+import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -102,9 +103,10 @@ class NumerosController {
 
 	@PostMapping(ROTA)
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
-	ResponseEntity<Map<String, Object>> cadastrar(@RequestBody(required = false) byte[] bruto) {
+	@ComCorpoJson
+	ResponseEntity<Map<String, Object>> cadastrar(HttpServletRequest requisicao) {
 		var erros = new Erros();
-		JsonNode corpoJson = Pydantic.corpoJson(bruto, erros);
+		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
 		var corpo = ModelosDeNumero.lerNumeroIn(corpoJson, erros);
 		erros.lancarSeHouver();
 
@@ -131,10 +133,11 @@ class NumerosController {
 
 	@PatchMapping(ROTA + "/{id}")
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
-	Map<String, Object> atualizar(@PathVariable("id") String idBruto, @RequestBody(required = false) byte[] bruto) {
+	@ComCorpoJson
+	Map<String, Object> atualizar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		var erros = new Erros();
 		Long id = idDoCaminho(erros, idBruto);
-		JsonNode corpoJson = Pydantic.corpoJson(bruto, erros);
+		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
 		var campos = ModelosDeNumero.lerNumeroUpdate(corpoJson, erros);
 		erros.lancarSeHouver();
 

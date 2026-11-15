@@ -4,6 +4,9 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-15 · spec 02 (adendo) · teto de 1 MiB no corpo das rotas de escrita do painel, com 413 `{"detail": "Corpo grande demais"}` antes do `json_invalid`, do token e da permissão (sem auditoria) · desvio consciente do Python (sem limite): a leitura do corpo antes do token (D10) abria esgotamento de memória sem autenticação; alerta da revisão de segurança
+- 2026-11-15 · spec 03 · `qrcode.updated` aceito e ignorado (D5) até a spec que completar os Números (`/qr` é quem lê o QR); a spec 35 (último ativo, conflito 440, reconexão) fica fora do `connection.update` · recorte
+- 2026-11-15 · spec 03 · receptor do webhook escolhido como spec 03, login e usuários em seguida · inventário: mede o fator de concorrência e fixa o modelo de que os envios dependem; dono aceitou as recomendações
 - 2026-11-15 · spec 02 · recorte de 7 rotas de Números (sem conectar-novo, /qr, /reconectar) · dono aceitou a recomendação
 - 2026-11-15 · spec 02 · Evolution simulada por servidor HTTP falso no loopback (não MockRestServiceServer) · exercita timeout e socket; dono aceitou
 - 2026-11-15 · spec 02 · 422 de corpo no formato do pydantic (lista com type/loc/msg) · o painel exibe `campo: msg` (frontend/src/app/shared/erro.ts); decidido pelo código dentro das recomendações aceitas
@@ -12,12 +15,16 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
-- 2026-11-15 · spec 02 · achado 2 do revisor: o FastAPI decodifica o corpo JSON antes das dependências (token,
+- 2026-11-15 · spec 02 (adendo) · corpo `application/json` com bytes UTF-8 inválidos (`{"a":"ÿ"}`): o `json.loads`
+  do Python levanta `UnicodeDecodeError` e o FastAPI responde 400 "There was an error parsing the body"
+  (`routing.py:469-473`); o Java responde 422 `json_invalid`. Agora decidido antes do token. Revisor da 2ª volta; próxima
+  fatia que tocar o núcleo de validação.
+- 2026-11-15 · spec 02 · achado 2 do revisor (→ D10/CA02.17 do adendo, dono aceitou ler o corpo antes do token): o FastAPI decodifica o corpo JSON antes das dependências (token,
   permissão); o Java confere token/permissão antes. Com corpo inválido sem token o Python dá 422 e o Java 401; com
   usuário só `ver`, 422 contra 403 (e a auditoria segue o status). Com `Content-Type` que não é JSON e corpo válido, o
   Python dá 422 `model_attributes_type` e o Java aceita. O painel sempre manda JSON válido com `application/json`.
   Decidir antes da próxima fatia de escrita se o núcleo passa a ler o corpo antes do token.
-- 2026-11-15 · spec 02 · achado 4 do revisor: resposta da Evolution que manda os headers e trava no corpo. O timeout do
+- ~~2026-11-15 · spec 02 · achado 4 do revisor~~ → resolvido: CA02.18 prova o timeout por leitura do HttpClient 5 (15.004 ms e 10.028 ms, SocketTimeoutException, 1 pedido). Texto original: resposta da Evolution que manda os headers e trava no corpo. O timeout do
   `HttpClient` do JDK só cobre até os headers; o httpx limita cada leitura. A troca para o Apache HttpClient 5
   (`responseTimeout` por leitura) deve cobrir, mas falta um teste com a Evolution falsa em modo "headers e silêncio".
 - ~~2026-11-15 · spec 01 · busy_timeout/WAL do SQLite~~ → resolvida pela D4 da spec 02.
