@@ -35,3 +35,9 @@ build/
 ### SQLite local (nunca versionar banco)
 *.db
 *.db-*
+
+# worktrees das frentes paralelas
+.claude/worktrees/
+
+# Python
+__pycache__/

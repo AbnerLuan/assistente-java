@@ -15,7 +15,8 @@ public class Permissoes {
 
 	private static final List<String> NIVEIS = List.of("ver", "editar");
 	/** função -> níveis que dá para conceder (os mesmos de permissoes.CATALOGO) */
-	private static final Map<String, List<String>> CATALOGO = Map.of("logs", List.of("ver"));
+	private static final Map<String, List<String>> CATALOGO = Map.of("logs", List.of("ver"), "numeros",
+			List.of("ver", "editar"));
 
 	private final JdbcClient jdbc;
 

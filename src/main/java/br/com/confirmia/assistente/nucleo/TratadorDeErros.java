@@ -1,5 +1,8 @@
 package br.com.confirmia.assistente.nucleo;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpMethod;
@@ -29,5 +32,42 @@ class TratadorDeErros {
 			resposta.allow(permitidos.toArray(new HttpMethod[0]));
 		}
 		return resposta.body(Map.of("detail", "Method Not Allowed"));
+	}
+
+	/**
+	 * 422 de corpo e de caminho como o handler erro_de_validacao do Python (main.py:235-244): cada item só com
+	 * loc, msg e type, nessa ordem (sem input, ctx nem url), e sem surrogate solto em loc e msg.
+	 */
+	@ExceptionHandler(ErroDeValidacao.class)
+	ResponseEntity<Map<String, List<Map<String, Object>>>> tratar(ErroDeValidacao erro) {
+		var itens = new ArrayList<Map<String, Object>>();
+		for (ErroDeCampo e : erro.erros()) {
+			var item = new LinkedHashMap<String, Object>();
+			item.put("loc", e.loc().stream().map(p -> p instanceof String texto ? semSurrogate(texto) : p).toList());
+			item.put("msg", semSurrogate(e.msg()));
+			item.put("type", e.tipo());
+			itens.add(item);
+		}
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("detail", itens));
+	}
+
+	/** O sem_surrogate do Python: surrogate solto vira barra-u-hex (backslashreplace). */
+	static String semSurrogate(String texto) {
+		var saida = new StringBuilder();
+		for (int i = 0; i < texto.length(); i++) {
+			char c = texto.charAt(i);
+			if (Character.isHighSurrogate(c) && i + 1 < texto.length() && Character.isLowSurrogate(texto.charAt(i + 1))) {
+				saida.append(c).append(texto.charAt(++i));
+			}
+			else if (Character.isSurrogate(c)) {
+				saida.append(String.format("\\u%04x", (int) c));
+			}
+			else {
+				saida.append(c);
+			}
+		}
+		return saida.toString();
 	}
 }
