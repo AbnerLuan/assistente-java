@@ -97,7 +97,15 @@ public abstract class TesteBase {
 	}
 
 	protected List<Map<String, Object>> auditorias() {
-		return jdbc.sql("SELECT * FROM painel_auditoria WHERE rota = '/api/logs' ORDER BY id").query().listOfRows();
+		// O driver devolve INTEGER pequeno como Integer: tudo vira Long, para comparar sem surpresa
+		return jdbc.sql("SELECT * FROM painel_auditoria WHERE rota = '/api/logs' ORDER BY id").query().listOfRows()
+			.stream()
+			.map(l -> {
+				var m = new java.util.LinkedHashMap<String, Object>();
+				l.forEach((k, v) -> m.put(k, v instanceof Integer i ? (Object) i.longValue() : v));
+				return (Map<String, Object>) m;
+			})
+			.toList();
 	}
 
 	protected List<String> alvos() {

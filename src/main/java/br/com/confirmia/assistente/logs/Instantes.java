@@ -18,7 +18,7 @@ import br.com.confirmia.assistente.nucleo.ErroHttp;
 final class Instantes {
 
 	private static final Pattern ISO = Pattern.compile("(\\d{4})-?(\\d{2})-?(\\d{2})"
-			+ "(?:[Tt ](\\d{2})(?::?(\\d{2})(?::?(\\d{2})(?:[.,](\\d{1,9}))?)?)?"
+			+ "(?:[Tt ](\\d{2})(?::?(\\d{2})(?::?(\\d{2})(?:[.,](\\d+))?)?)?"
 			+ "(Z|z|[+-]\\d{2}(?::?\\d{2}(?::?\\d{2})?)?)?)?");
 	private static final DateTimeFormatter MILISSEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSS");
 
@@ -40,7 +40,7 @@ final class Instantes {
 			int segundo = m.group(6) == null ? 0 : Integer.parseInt(m.group(6));
 			int nano = 0;
 			if (m.group(7) != null) {
-				nano = Integer.parseInt((m.group(7) + "000000000").substring(0, 9));
+				nano = Integer.parseInt((m.group(7) + "000000000").substring(0, 9)); // além de nanossegundos o Python também trunca
 			}
 			LocalDateTime momento = LocalDateTime.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
 					Integer.parseInt(m.group(3)), hora, minuto, segundo, nano);

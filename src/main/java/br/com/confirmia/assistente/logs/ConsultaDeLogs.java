@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -140,10 +141,11 @@ class ConsultaDeLogs {
 	}
 
 	private Long escalar(String sql, Object param) {
+		// min()/max() sem linhas devolve NULL; o extrator não aceita null, então volta num Optional
 		return jdbc.sql(sql).param(param).query(rs -> {
 			rs.next();
 			long valor = rs.getLong(1);
-			return rs.wasNull() ? null : valor;
-		});
+			return rs.wasNull() ? Optional.<Long>empty() : Optional.of(valor);
+		}).orElse(null);
 	}
 }

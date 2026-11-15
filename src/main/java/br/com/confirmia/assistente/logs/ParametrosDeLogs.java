@@ -15,6 +15,8 @@ import jakarta.servlet.http.HttpServletRequest;
 record ParametrosDeLogs(String nivel, String origem, String busca, String desde, String ate, Long antesDe,
 		int limite, boolean auto) {
 
+	/** Os parâmetros de consulta que a rota lê (o teste de contrato confere com o OpenAPI do Python). */
+	static final List<String> NOMES = List.of("nivel", "origem", "busca", "desde", "ate", "antes_de", "limite", "auto");
 	static final Pattern ORIGEM = Pattern.compile("[A-Za-z0-9_.\\-]+");
 	static final long MAIOR_INTEGER_SQLITE = Long.MAX_VALUE;
 	private static final List<String> NIVEIS = List.of("INFO", "WARNING", "ERROR");
@@ -84,6 +86,6 @@ record ParametrosDeLogs(String nivel, String origem, String busca, String desde,
 	}
 
 	private static ErroHttp invalido() {
-		return new ErroHttp(422, "Parâmetro inválido");
+		return new ErroHttp(422, "parametro_invalido");
 	}
 }
