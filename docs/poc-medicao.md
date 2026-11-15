@@ -1,7 +1,40 @@
-# PoC dos logs em Java: medição (rascunho)
+# PoC dos logs em Java: medição
 
-Rascunho do implementador. O tempo por etapa é medido pelo dono no relógio; aqui ficam o que deu trabalho, as
-diferenças Python x Java e a contagem de testes. A projeção para o backend inteiro fica para o dono.
+## Resultado (2026-11-15)
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Esqueleto, contrato OpenAPI, schema do Python e spec (sessão principal) | ~25 min (00h52–01h17) | n/d |
+| Implementação + 101 testes (implementador) | 15,5 min | ~169 mil |
+| Revisão contra a spec (revisor) | 7 min, em paralelo | ~104 mil |
+| Paridade Python × Java no mesmo SQLite (sessão principal) | ~10 min, em paralelo | n/d |
+| QA (bloqueado pelo guarda, só leitura) | 8 min, em paralelo | ~99 mil |
+| Correção do achado do revisor (JWT_SECRET curto) | ~5 min | n/d |
+| **Total da fatia, depois do esqueleto** | **~28 min (01h17–01h45)** | **~370 mil + sessão principal** |
+
+- Paridade: **0 diferenças em 42 verificações** (26 consultas válidas, 11 inválidas, 4 de token, origens e a linha da
+  auditoria, byte a byte). Scripts em `scripts/paridade/`.
+- Tamanho: a fatia no Python tem ~220 linhas não vazias (de `rotas.py` e `registro_logs.py`); no Java, ~850 linhas de
+  produção e ~1.700 de teste. Fator de **~3,5×** em linhas de produção, puxado pelo que o FastAPI/pydantic dão de graça.
+- O backend Python tem ~16.000 linhas não vazias (sem testes); a fatia é ~1,4% dele, mas trouxe o núcleo (token,
+  permissão, auditoria, erros, relógio) que as próximas rotas reaproveitam.
+
+## Projeção para o backend inteiro
+
+- Linear pelo tamanho: ~70 fatias como esta × ~28 min ≈ **33 h** de relógio em série.
+- Ajustes: as rotas de CRUD do painel ficam mais baratas (núcleo pronto, ~0,6×); o webhook, o canal, o lock por
+  conversa, as ferramentas do modelo, a Evolution, as tarefas agendadas e os perfis ficam mais caros (~2–3×), porque têm
+  concorrência e efeitos externos para testar com mock.
+- Estimativa: **40–60 h de relógio em série** ou **15–25 h com 3 frentes paralelas**; tokens na ordem de **25–40
+  milhões**. Fica no meio da estimativa anterior (25–45 h com 3 frentes) e com menos risco: a paridade automática pegou
+  zero diferenças na primeira fatia.
+- Incerteza: os Logs são uma das fatias mais fáceis (só leitura, sem efeito externo). A próxima fatia de verdade deve ser
+  uma com escrita e efeito externo (ex.: Números, com a Evolution mockada) para calibrar o fator 2–3×.
+
+## Rascunho do implementador
+
+O tempo por etapa está na tabela acima; daqui para baixo ficam o que deu trabalho, as diferenças Python x Java e a
+contagem de testes.
 
 ## Tamanho
 
@@ -71,9 +104,18 @@ diferenças Python x Java e a contagem de testes. A projeção para o backend in
   pydantic; a spec D3 aceita, o painel só lê o status.
 - **Booleano de `ativo`/`trocar_senha`**: lidos como inteiro (0/1), como o Python faz com truthiness.
 
+## Achados do QA (só leitura: o guarda do plugin não deixou escrever testes fora do repo da sessão)
+
+- **Possível bug, sem teste ainda:** `auto=1` simultâneos do mesmo usuário podem gravar mais de uma linha de
+  auditoria (`leituraRecente` e `registrar` não são atômicos; no Python não há `await` entre os dois). Só gera linhas a
+  mais, sem efeito na resposta. Próxima volta: teste com 20 pedidos em paralelo esperando 1 linha, e o par sob um lock.
+- Divergências sem efeito no painel (o painel nunca manda essas formas; o token só o servidor assina):
+  - Token: `aud`, `jti`/`kid` não string e `crit` passam no Java (401 no PyJWT); `exp`/`nbf` como string numérica
+    passa no PyJWT (401 no Java); lixo depois do JSON do payload passa no Java.
+  - Parâmetros: `limite=5.0` e `1_0` passam no Python (422 no Java); `auto=" true"` passa no Java (422 no Python).
+  - Datas: `z` minúsculo passa no Java; nbsp, espaço antes do offset, offset de 19h a 23h59 e semana ISO só no Python.
+- Faltam conferir: `/api/logs/` com barra final (FastAPI 307) e `POST /api/logs` (405).
+
 ## Pendências desta entrega
 
-- A verificação ponta a ponta com o Python no mesmo SQLite sintético (spec, "Verificação ponta a ponta") **não foi
-  executada** por este implementador: exige subir o app Python. O pacote de testes cobre o contrato por lógica e pelo
-  OpenAPI, mas não compara byte a byte com respostas reais do Python.
-- Tempo por etapa e projeção: com o dono.
+- QA de verdade (escrever os testes de quebra acima) numa sessão aberta no próprio repo Java, depois do `/abner:adotar`.
