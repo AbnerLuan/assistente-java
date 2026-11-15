@@ -66,26 +66,30 @@ public final class Pydantic {
 	// --- corpo ---
 
 	/**
-	 * Lê o corpo como JSON. Sem corpo: `missing` em ["body"] (input null); JSON ruim: `json_invalid`. Nos dois casos
-	 * registra o erro e devolve null.
+	 * Lê o corpo como JSON. Sem corpo: `missing` em ["body"] (input null); JSON ruim: `json_invalid` com a posição
+	 * (`e.pos`) em que o `json.loads` do Python acharia o erro. Nos dois casos registra o erro e devolve null.
 	 */
 	public static JsonNode corpoJson(byte[] corpo, Erros erros) {
 		if (corpo == null || corpo.length == 0) {
 			erros.adicionar("missing", loc("body"), "Field required", null);
 			return null;
 		}
-		try {
-			JsonNode no = JSON.readTree(corpo);
-			if (no != null && !no.isMissingNode()) {
-				return no;
+		var erro = DecodificadorJson.validar(new String(corpo, java.nio.charset.StandardCharsets.UTF_8));
+		if (erro == null) {
+			try {
+				JsonNode no = JSON.readTree(corpo);
+				if (no != null && !no.isMissingNode()) {
+					return no;
+				}
 			}
-		}
-		catch (JacksonException erro) {
-			// cai no erro abaixo
+			catch (JacksonException e) {
+				// o Python aceita algo que o Jackson não (NaN): cai no erro abaixo
+			}
+			erro = new DecodificadorJson.Erro("Expecting value", 0);
 		}
 		var ctx = new LinkedHashMap<String, Object>();
-		ctx.put("error", "Expecting value");
-		erros.adicionar("json_invalid", loc("body", 0), "JSON decode error", new LinkedHashMap<>(), ctx);
+		ctx.put("error", erro.msg());
+		erros.adicionar("json_invalid", loc("body", erro.pos()), "JSON decode error", new LinkedHashMap<>(), ctx);
 		return null;
 	}
 
