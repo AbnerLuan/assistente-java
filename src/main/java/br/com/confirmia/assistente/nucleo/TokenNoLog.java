@@ -16,9 +16,10 @@ import org.springframework.boot.logging.logback.WhitespaceThrowableProxyConverte
  */
 public final class TokenNoLog {
 
-	private static final Pattern TOKEN_NA_URL = Pattern.compile("(/webhook/evolution/[^/?#\s]+/)[^/?#\s]+");
-	// O callback do gateway leva o token de retorno no Authorization: segunda camada
-	private static final Pattern BEARER = Pattern.compile("(?i)\b(bearer)\s+[^\s,;\"']+");
+	private static final Pattern TOKEN_NA_URL = Pattern.compile("(/webhook/evolution/[^/?#\\s]+/)[^/?#\\s]+");
+	// O callback do gateway leva o token de retorno no Authorization: segunda camada. O lookbehind faz o papel do
+	// word boundary do Python (nem [A-Za-z0-9_] antes de "Bearer")
+	private static final Pattern BEARER = Pattern.compile("(?i)(?<![A-Za-z0-9_])(bearer)\\s+[^\\s,;\"']+");
 
 	private TokenNoLog() {
 	}

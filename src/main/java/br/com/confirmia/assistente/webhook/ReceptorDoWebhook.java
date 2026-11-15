@@ -42,7 +42,7 @@ class ReceptorDoWebhook {
 	private final ExecutorService executor;
 
 	ReceptorDoWebhook(WebhookDosNumeros webhook, Perfil perfil, BancoDoWebhook banco, ProcessadorDoWebhook processador,
-			@Qualifier("executorDoWebhook") ExecutorService executor) {
+			@Qualifier("threadsDoWebhook") ExecutorService executor) {
 		this.webhook = webhook;
 		this.perfil = perfil;
 		this.banco = banco;

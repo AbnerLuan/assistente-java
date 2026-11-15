@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 class ExecutorDoWebhook {
 
 	@Bean(destroyMethod = "shutdownNow")
-	ExecutorService executorDoWebhook() {
+	ExecutorService threadsDoWebhook() {
 		return Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("webhook-", 0).factory());
 	}
 }
