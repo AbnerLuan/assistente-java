@@ -183,3 +183,26 @@ perfil, auditoria das escritas e validação no formato do FastAPI (spec `docs/s
 - Projeção revista para o backend (~16.000 linhas): **~40–50 h de relógio em série**, ou **~15–20 h com 3–4 frentes**, e
   **~35–40 milhões de tokens**. As fatias com lock por conversa e tarefas agendadas (webhook, canal, envios) seguem como
   o maior risco e pedem teste concorrente desde o vermelho.
+
+## Fatia 03: receptor do webhook, dedupe e lock por conversa (2026-11-15)
+
+Entrada do caminho da mensagem: `POST /webhook` (410) e `POST /webhook/evolution/{instancia}/{token}`, processamento em
+segundo plano, dedupe, lock por conversa e token fora do log (spec `docs/specs/03-receptor-webhook.md`). É a primeira
+fatia com concorrência de verdade, o fator que a projeção ainda não tinha medido.
+
+- Suíte: **1.103 execuções** (eram 619 antes da fatia); a fatia tem ~484 delas, em 20 classes. Estado da verde: 1.074
+  passam. As 29 que não passam (20 falhas e 9 erros) estão em 3 classes e têm causa nos testes, não no código (ver o
+  relatório da entrega): linha de `webhook_evento` da mensagem-sentinela contada por `eventosGravados()` (20) e marca
+  de sessão encerrada que vaza entre testes pelo bean singleton (9).
+- Tamanho: ~812 linhas não vazias de produção (Jids 168, ProcessadorDoWebhook 238, ReceptorDoWebhook 107,
+  LocksDeConversa 92, BancoDoWebhook 84, TokenNoLog 48, FirewallDoWebhook 42, logback 17, executor 16). A fatia no
+  Python tem ~330 linhas (roteamento.py:255-424, locks.py:1-58 e os helpers de jid), logo **~2,5×**, abaixo dos 3,5 a
+  3,7× das fatias 01 e 02: o modelo de concorrência (executor de threads virtuais, `Semaphore` justo com contagem de
+  usuários) é mais curto que o `asyncio` equivalente, porque o código fica sequencial.
+- Concorrência, o que custou: um lock com 92 linhas (o do Python tem 58), nenhum estado compartilhado fora dele, e o pool
+  de 1 conexão não vira gargalo porque nenhum trecho segura conexão enquanto espera (o processamento só pega a
+  conexão por comando). 25 pedidos de conversas diferentes com o tratador bloqueado respondem todos em menos de 1 s e
+  entram no tratador ao mesmo tempo; 20 entregas simultâneas do mesmo evento dão uma linha em `webhook_evento`.
+- Achados: o firewall estrito do Spring Security responde 400 a caminhos com `;`, `%00` ou fora do ASCII antes do
+  controller (o FastAPI dá 401), então `/webhook*` ganhou um firewall sem essas travas; o filtro de token no log
+  precisou de conversores do Logback para a mensagem e para a exceção (um `TurboFilter` não troca o texto).
