@@ -32,7 +32,16 @@ public class ServicoDeToken {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
+	/** O mesmo mínimo do Python (MINIMO_JWT_SECRET), contado em caracteres como o len() de lá. */
+	static final int MINIMO_JWT_SECRET = 32;
+
 	ServicoDeToken(@Value("${assistente.jwt-secret}") String segredo, JdbcClient jdbc, Clock relogio) {
+		// Segredo vazio ou curto deixaria forjar tokens (o Python desliga a API com 503). Aqui a subida falha;
+		// a mensagem cita a variável, nunca o valor
+		if (segredo == null || segredo.codePointCount(0, segredo.length()) < MINIMO_JWT_SECRET) {
+			throw new IllegalStateException(
+					"JWT_SECRET precisa de pelo menos " + MINIMO_JWT_SECRET + " caracteres: a API não sobe");
+		}
 		this.segredo = segredo.getBytes(StandardCharsets.UTF_8);
 		this.jdbc = jdbc;
 		this.relogio = relogio;
@@ -83,7 +92,7 @@ public class ServicoDeToken {
 				throw ErroHttp.tokenInvalido();
 			}
 			Mac mac = Mac.getInstance("HmacSHA256");
-			mac.init(new SecretKeySpec(segredo.length == 0 ? new byte[1] : segredo, "HmacSHA256"));
+			mac.init(new SecretKeySpec(segredo, "HmacSHA256"));
 			byte[] esperada = mac.doFinal((partes[0] + "." + partes[1]).getBytes(StandardCharsets.US_ASCII));
 			if (!MessageDigest.isEqual(esperada, decodificador.decode(partes[2]))) {
 				throw ErroHttp.tokenInvalido();
