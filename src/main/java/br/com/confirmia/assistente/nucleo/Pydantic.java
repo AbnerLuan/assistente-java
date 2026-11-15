@@ -90,6 +90,11 @@ public final class Pydantic {
 		if (erro == null) {
 			try {
 				JsonNode no = JSON.readTree(corpo);
+				if (no != null && no.isNull()) {
+					// O FastAPI trata o corpo `null` como corpo ausente: o campo obrigatório "body" está faltando
+					erros.adicionar("missing", loc("body"), "Field required", null);
+					return null;
+				}
 				if (no != null && !no.isMissingNode()) {
 					return no;
 				}
