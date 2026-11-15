@@ -206,3 +206,28 @@ fatia com concorrência de verdade, o fator que a projeção ainda não tinha me
 - Achados: o firewall estrito do Spring Security responde 400 a caminhos com `;`, `%00` ou fora do ASCII antes do
   controller (o FastAPI dá 401), então `/webhook*` ganhou um firewall sem essas travas; o filtro de token no log
   precisou de conversores do Logback para a mensagem e para a exceção (um `TurboFilter` não troca o texto).
+
+## Fatia 04: login, usuários e permissões (2026-11-15)
+
+Ciclo de sessão do painel (`POST /api/auth/login|renovar|senha`, `GET /api/eu`), usuários (`/api/usuarios`, 6 rotas), leitor
+da auditoria e catálogo de permissões completo (spec `docs/specs/04-login-usuarios.md`).
+
+- Suíte: **1.503 execuções** (1.143 antigas + 360 da fatia); 1.500 passam. As 3 que não passam são contradições entre o teste e o
+  Python (ver o relatório da entrega): `BloqueioDeLoginTest` linha 169, `CorpoJsonUtf8InvalidoTest` (caso ED A0 80) e
+  `AuditoriaLeitorTest` linha 94 (o `%20%20` que o MockMvc codifica duas vezes). `BloqueioDeLoginTest` e o teste de tempo do CA04.5
+  rodados 3 vezes cada: estáveis.
+- Paridade Python × Java (`scripts/paridade/paridade_sessao.py`, portas 18310 e 18320): **0 diferenças** nos dois perfis; 257 passos
+  do fluxo e 39 do bloqueio comparados por perfil (status, corpo, cabeçalhos do contrato, usuários, permissões e auditoria no
+  banco), mais 13 passos do hash cruzado (Python, Java, Python no mesmo banco). Normaliza só token, `iat`/`exp`, horários, senha
+  provisória e `Retry-After`.
+- Tamanho: **~1.776 linhas não vazias de produção** em `src/main` (228 delas são o catálogo, dados do `permissoes.py`; 100 o validador
+  da subida), contra ~750 não vazias, sem comentário, no Python (`rotas.py` 73-120, 169-208, 211-411, 600-901, `db.py` 874-915,
+  `main.py` 190-244 e `permissoes.py`): **~2,4×**, abaixo dos 2,5 a 3,7× das fatias 02 e 03. O tempo de relógio e os tokens
+  da fatia não foram medidos pelo implementador.
+- Achados da paridade: o corpo JSON `null` é `missing` no FastAPI (o Java dava `model_attributes_type`; vale também em `/api/numeros`);
+  `bytes` de surrogate (ED A0 80) decodificam no `json.loads` do Python (`surrogatepass`) e viram senha, não 400.
+- Decisões de implementação: o scrypt usa um semáforo (cada hash tem ~16 MiB; o Python limita pelo executor); a leitura do hash na troca
+  de senha filtra pela `versao_sessao` do token, para uma troca concorrente dar 401 como no Python (onde token e hash saem do mesmo
+  turno do laço de eventos); o validador da subida lê os `@RequestMapping` dos beans do projeto, e não só o que o Spring mapeou
+  (o Spring 7 só mapeia classe com `@Controller`).
+
