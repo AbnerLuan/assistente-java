@@ -69,7 +69,22 @@ public final class Pydantic {
 	 * Lê o corpo como JSON. Sem corpo: `missing` em ["body"] (input null); JSON ruim: `json_invalid` com a posição
 	 * (`e.pos`) em que o `json.loads` do Python acharia o erro. Nos dois casos registra o erro e devolve null.
 	 */
-	public static JsonNode corpoJson(byte[] corpo, Erros erros) {
+	public static JsonNode corpoJson(jakarta.servlet.http.HttpServletRequest request, Erros erros) {
+		CorpoDoPedido lido = CorpoDoPedido.doAtributo(request);
+		if (lido == null || lido.bytes().length == 0) {
+			erros.adicionar("missing", loc("body"), "Field required", null);
+			return null;
+		}
+		if (!lido.json()) {
+			// strict_content_type: sem JSON no Content-Type o corpo vai como bytes até a validação do modelo
+			erros.adicionar("model_attributes_type", loc("body"),
+					"Input should be a valid dictionary or object to extract fields from", lido.bytes());
+			return null;
+		}
+		return corpoJson(lido.bytes(), erros);
+	}
+
+	static JsonNode corpoJson(byte[] corpo, Erros erros) {
 		if (corpo == null || corpo.length == 0) {
 			erros.adicionar("missing", loc("body"), "Field required", null);
 			return null;
