@@ -1,0 +1,249 @@
+package br.com.confirmia.assistente.nucleo;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * O catálogo de permissões do permissoes.py, inteiro: todas as funções (com rótulos por perfil, níveis, perfis e rotas),
+ * mesmo as de rotas que o Java ainda não portou, porque a grade do painel e o /api/eu mostram todas (D2 da spec 04).
+ * Os dados vêm do Python (conferidos pelo teste contra o JSON extraído de lá). Quem decide a permissão é
+ * {@link Permissoes}.
+ */
+public final class CatalogoDePermissoes {
+
+	public static final String VER = "ver";
+	public static final String EDITAR = "editar";
+	public static final String LIVRE = "livre";
+	public static final String MASTER = "master";
+	/** Do menor para o maior: editar inclui ver. */
+	public static final List<String> NIVEIS = List.of(VER, EDITAR);
+
+	private static final List<String> AMBOS = List.of(Perfil.PESSOAL, Perfil.ATENDIMENTO);
+	private static final List<String> PESSOAL_SO = List.of(Perfil.PESSOAL);
+	private static final List<String> ATENDIMENTO_SO = List.of(Perfil.ATENDIMENTO);
+
+	/** Método e rota-modelo, como o Python (ex.: GET /api/usuarios/{id}). */
+	public record Rota(String metodo, String caminho) {
+
+		@Override
+		public String toString() {
+			return metodo + " " + caminho;
+		}
+	}
+
+	public record Funcao(String nome, String rotulo, List<String> perfis, List<Rota> ver, List<Rota> editar, String modulo,
+			Map<String, String> rotuloPorPerfil) {
+
+		public String rotuloNo(String perfil) {
+			return rotuloPorPerfil.getOrDefault(perfil, rotulo);
+		}
+
+		/** Os níveis que dá para conceder: ver só se há rota de ver, editar só se há rota de editar. */
+		public List<String> niveis() {
+			var niveis = new ArrayList<String>();
+			if (!ver.isEmpty()) {
+				niveis.add(VER);
+			}
+			if (!editar.isEmpty()) {
+				niveis.add(EDITAR);
+			}
+			return niveis;
+		}
+	}
+
+	/** função -> definição, na ordem do permissoes.py. */
+	public static final Map<String, Funcao> FUNCOES;
+	/** Qualquer sessão: o topo do painel, o que as telas usam para montar os campos, quem está logado e a troca de senha. */
+	public static final Set<Rota> LIVRES;
+	/** Só a sessão do dono (sub = "admin"). */
+	public static final Set<Rota> SO_MASTER;
+	/** No ATENDIMENTO o destino de toda conversa é o módulo: estas ficam só com o dono, mesmo com editar em conversas. */
+	public static final Set<Rota> SO_MASTER_NO_ATENDIMENTO;
+	/** Com trocar_senha = 1, o usuário só alcança estas. */
+	public static final Set<Rota> DURANTE_TROCA_DE_SENHA;
+	/** Fora da sessão do painel: o webhook, o login, os arquivos do painel e o ping. */
+	public static final Set<Rota> SEM_SESSAO;
+	/** (método, rota) -> função, nível; LIVRE e MASTER para as de qualquer sessão e só do dono. */
+	private static final Map<Rota, String[]> INDICE = new LinkedHashMap<>();
+
+	static {
+		var funcoes = new LinkedHashMap<String, Funcao>();
+		adicionar(funcoes, "numeros", "Números", AMBOS, null, Map.of(),
+				rotas(
+						"GET /api/numeros", "GET /api/numeros/{id}/status"),
+				rotas(
+						"GET /api/numeros/{id}/qr", "POST /api/numeros", "POST /api/numeros/conectar-novo", "PATCH /api/numeros/{id}",
+						"POST /api/numeros/{id}/sincronizar-webhook", "POST /api/numeros/{id}/desconectar",
+						"POST /api/numeros/{id}/reconectar", "DELETE /api/numeros/{id}"));
+		adicionar(funcoes, "conversas", "Conversas", AMBOS, null, Map.of("ATENDIMENTO", "Conversas (técnico)"),
+				rotas(
+						"GET /api/conversas", "GET /api/conversas/{id}", "GET /api/conversas/{id}/mensagens",
+						"GET /api/conversas/{id}/fatos", "GET /api/conversas/{id}/perfil", "GET /api/conversas/{id}/resumo",
+						"GET /api/conversas/{id}/custos", "GET /api/agentes/{id}/conversas"),
+				rotas(
+						"POST /api/conversas", "PUT /api/conversas/{id}", "DELETE /api/conversas/{id}",
+						"PUT /api/conversas/{id}/destino", "POST /api/conversas/{id}/limpar", "POST /api/conversas/{id}/fatos",
+						"DELETE /api/conversas/{id}/fatos/{fato_id}", "PUT /api/conversas/{id}/perfil",
+						"PUT /api/conversas/{id}/resumo", "DELETE /api/conversas/{id}/resumo"));
+		adicionar(funcoes, "agentes", "Agentes", PESSOAL_SO, null, Map.of(),
+				rotas(
+						"GET /api/agentes", "GET /api/agentes/{id}"),
+				rotas(
+						"POST /api/agentes", "PUT /api/agentes/{id}", "DELETE /api/agentes/{id}", "POST /api/agentes/{id}/duplicar"));
+		adicionar(funcoes, "servicos", "Serviços", PESSOAL_SO, null, Map.of(),
+				rotas(
+						"GET /api/servicos", "GET /api/servicos/{id}"),
+				rotas(
+						"POST /api/servicos", "PUT /api/servicos/{id}", "DELETE /api/servicos/{id}", "POST /api/servicos/{id}/testar",
+						"POST /api/servicos/testar"));
+		adicionar(funcoes, "custos", "Custos", PESSOAL_SO, null, Map.of(),
+				rotas(
+						"GET /api/custos"),
+				rotas());
+		adicionar(funcoes, "admins_whatsapp", "Admins do WhatsApp", PESSOAL_SO, null, Map.of(),
+				rotas(
+						"GET /api/admins"),
+				rotas(
+						"POST /api/admins", "DELETE /api/admins/{jid}"));
+		adicionar(funcoes, "atendimento_indicadores", "Visão geral do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/atendimento/indicadores", "GET /api/atendimento/indicadores/sem-resposta",
+						"GET /api/atendimento/indicadores.csv"),
+				rotas());
+		adicionar(funcoes, "atendimento_conversas", "Conversas do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/atendimento/conversas", "GET /api/atendimento/conversas/{conversa_id}",
+						"GET /api/atendimento/conversas/{conversa_id}/mensagens",
+						"GET /api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem"),
+				rotas(
+						"POST /api/atendimento/conversas/{conversa_id}/estado"));
+		adicionar(funcoes, "atendimento_envio", "Enviar mensagem ao cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(),
+				rotas(
+						"POST /api/atendimento/conversas/{conversa_id}/mensagens"));
+		adicionar(funcoes, "atendimento_envio_massa", "Envio em massa", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/atendimento/envios", "GET /api/atendimento/envios/{id}"),
+				rotas(
+						"POST /api/atendimento/envios/previa", "POST /api/atendimento/envios",
+						"POST /api/atendimento/envios/{id}/pausar", "POST /api/atendimento/envios/{id}/retomar",
+						"POST /api/atendimento/envios/{id}/cancelar"));
+		adicionar(funcoes, "atendimento_fila", "Aguardando atendente", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/atendimento/aguardando"),
+				rotas());
+		adicionar(funcoes, "atendimento_sombra", "Sugestões da IA", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/atendimento/sugestoes", "GET /api/atendimento/sugestoes/resumo"),
+				rotas(
+						"POST /api/atendimento/sugestoes/{pedido_id}/avaliacao"));
+		adicionar(funcoes, "atendimento_config", "Configuração do número", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/atendimento/numeros/{numero_id}/config", "GET /api/atendimento/numeros/{numero_id}/grupos",
+						"GET /api/atendimento/numeros/{numero_id}/custos", "GET /api/atendimento/comandos",
+						"GET /api/atendimento/modos", "GET /api/atendimento/numeros/resumo"),
+				rotas(
+						"PUT /api/atendimento/numeros/{numero_id}/config"));
+		adicionar(funcoes, "atendimento_bloqueios", "Bloqueios", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/atendimento/numeros/{numero_id}/bloqueios"),
+				rotas(
+						"POST /api/atendimento/numeros/{numero_id}/bloqueios",
+						"DELETE /api/atendimento/numeros/{numero_id}/bloqueios/{jid}"));
+		adicionar(funcoes, "atendimento_exclusao", "Exclusão de dados (LGPD)", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(),
+				rotas(
+						"DELETE /api/atendimento/contatos/{numero_id}/{jid}"));
+		adicionar(funcoes, "atendimento_integracao", "Integração técnica", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/docs/integracao", "GET /api/atendimento/integracao"),
+				rotas(
+						"POST /api/atendimento/integracao/testar"));
+		adicionar(funcoes, "atendimento_assistente", "Assistente técnica", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/atendimento/assistente", "GET /api/atendimento/assistente/fios",
+						"GET /api/atendimento/assistente/fios/{fio_id}", "POST /api/atendimento/assistente/perguntar"),
+				rotas());
+		adicionar(funcoes, "logs", "Logs", AMBOS, null, Map.of(),
+				rotas(
+						"GET /api/logs", "GET /api/logs/origens"),
+				rotas());
+		FUNCOES = Collections.unmodifiableMap(funcoes);
+		LIVRES = conjunto(
+			"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
+			"POST /api/auth/senha");
+		SO_MASTER = conjunto(
+			"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
+			"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
+		SO_MASTER_NO_ATENDIMENTO = conjunto(
+			"POST /api/conversas", "PUT /api/conversas/{id}/destino");
+		DURANTE_TROCA_DE_SENHA = conjunto(
+			"GET /api/eu", "POST /api/auth/senha");
+		SEM_SESSAO = conjunto(
+			"GET /", "GET /admin", "GET /admin/{caminho:path}", "POST /api/auth/login", "POST /api/auth/passe/trocar",
+			"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
+		FUNCOES.values().forEach(f -> {
+			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));
+			f.editar().forEach(rota -> incluir(rota, f.nome(), EDITAR));
+		});
+		LIVRES.forEach(rota -> incluir(rota, LIVRE, null));
+		SO_MASTER.forEach(rota -> incluir(rota, MASTER, null));
+	}
+
+	private CatalogoDePermissoes() {
+	}
+
+	private static void adicionar(Map<String, Funcao> funcoes, String nome, String rotulo, List<String> perfis, String modulo,
+			Map<String, String> rotuloPorPerfil, List<Rota> ver, List<Rota> editar) {
+		funcoes.put(nome, new Funcao(nome, rotulo, perfis, ver, editar, modulo, rotuloPorPerfil));
+	}
+
+	private static List<Rota> rotas(String... pares) {
+		return java.util.Arrays.stream(pares).map(CatalogoDePermissoes::rota).toList();
+	}
+
+	private static Set<Rota> conjunto(String... pares) {
+		return Set.copyOf(rotas(pares));
+	}
+
+	private static Rota rota(String par) {
+		int espaco = par.indexOf(' ');
+		return new Rota(par.substring(0, espaco), par.substring(espaco + 1));
+	}
+
+	private static void incluir(Rota rota, String funcao, String nivel) {
+		if (INDICE.put(rota, new String[] { funcao, nivel }) != null) {
+			throw new IllegalStateException(rota + " aparece duas vezes no catálogo de permissões");
+		}
+	}
+
+	/** {função, nível} da rota (ou {LIVRE, null} / {MASTER, null}); null se ela não está no catálogo. */
+	public static String[] exigencia(String metodo, String caminho) {
+		return INDICE.get(new Rota(metodo, caminho));
+	}
+
+	public static List<String> funcoesDoPerfil(String perfil) {
+		return FUNCOES.values().stream().filter(f -> f.perfis().contains(perfil)).map(Funcao::nome).toList();
+	}
+
+	/** O nível mais alto que a função tem. */
+	public static String nivelMaximo(String funcao) {
+		return FUNCOES.get(funcao).niveis().getLast();
+	}
+
+	/** As funções do perfil para a grade do painel, na ordem do catálogo. */
+	public static List<Map<String, Object>> catalogoDoPerfil(String perfil) {
+		return funcoesDoPerfil(perfil).stream().map(nome -> {
+			var item = new LinkedHashMap<String, Object>();
+			item.put("funcao", nome);
+			item.put("rotulo", FUNCOES.get(nome).rotuloNo(perfil));
+			item.put("niveis", FUNCOES.get(nome).niveis());
+			return (Map<String, Object>) item;
+		}).collect(Collectors.toList());
+	}
+}

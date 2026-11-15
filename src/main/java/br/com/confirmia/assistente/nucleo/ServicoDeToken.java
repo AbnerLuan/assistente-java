@@ -34,6 +34,9 @@ public class ServicoDeToken {
 
 	/** O mesmo mínimo do Python (MINIMO_JWT_SECRET), contado em caracteres como o len() de lá. */
 	static final int MINIMO_JWT_SECRET = 32;
+	public static final java.time.Duration VALIDADE = java.time.Duration.ofHours(12);
+	/** Spec 41 do Python: a renovação não passa disto, contado do login original. */
+	public static final java.time.Duration TETO_DA_SESSAO = java.time.Duration.ofDays(7);
 
 	ServicoDeToken(@Value("${assistente.jwt-secret}") String segredo, JdbcClient jdbc, Clock relogio) {
 		// Segredo vazio ou curto deixaria forjar tokens (o Python desliga a API com 503). Aqui a subida falha;
@@ -45,6 +48,43 @@ public class ServicoDeToken {
 		this.segredo = segredo.getBytes(StandardCharsets.UTF_8);
 		this.jdbc = jdbc;
 		this.relogio = relogio;
+	}
+
+	/** Uma sessão nova: o token assinado e o fim da validade em ISO com Z (o dict de emitir_sessao do Python). */
+	public record Emitida(String token, String expiraEm) {
+	}
+
+	/**
+	 * emitir_sessao: sub, iat, exp (12 h, nunca além de 7 dias do login original), login (o instante do login original,
+	 * mantido pelas renovações) e, para usuário, v. {@code loginOriginal} é null no login (vale agora).
+	 */
+	public Emitida emitir(String sub, Long versao, Long loginOriginal) {
+		long agora = relogio.instant().getEpochSecond();
+		long expira = agora + VALIDADE.toSeconds();
+		if (loginOriginal != null) {
+			expira = Math.min(expira, loginOriginal + TETO_DA_SESSAO.toSeconds());
+		}
+		var claims = new java.util.LinkedHashMap<String, Object>();
+		claims.put("sub", sub);
+		claims.put("iat", agora);
+		claims.put("exp", expira);
+		claims.put("login", loginOriginal != null ? loginOriginal : agora);
+		if (versao != null) {
+			claims.put("v", versao);
+		}
+		var codificador = Base64.getUrlEncoder().withoutPadding();
+		try {
+			String corpo = codificador.encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8))
+					+ "." + codificador.encodeToString(JSON.writeValueAsBytes(claims));
+			Mac mac = Mac.getInstance("HmacSHA256");
+			mac.init(new SecretKeySpec(segredo, "HmacSHA256"));
+			String assinatura = codificador.encodeToString(mac.doFinal(corpo.getBytes(StandardCharsets.US_ASCII)));
+			return new Emitida(corpo + "." + assinatura,
+					java.time.format.DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.ofEpochSecond(expira)));
+		}
+		catch (java.security.GeneralSecurityException erro) {
+			throw new IllegalStateException(erro);
+		}
 	}
 
 	/** O valor cru do header Authorization ("" se ausente). */
@@ -59,7 +99,7 @@ public class ServicoDeToken {
 		JsonNode claims = decodificar(token);
 		JsonNode sub = claims.get("sub");
 		if (sub != null && sub.isString() && sub.asString().equals("admin")) {
-			return new Sessao(null, Sessao.LOGIN_MASTER, false);
+			return new Sessao(null, Sessao.LOGIN_MASTER, false, null, 0, claims);
 		}
 		var casou = sub != null && sub.isString() ? SUB_USUARIO.matcher(sub.asString()) : null;
 		JsonNode v = claims.get("v");
@@ -68,15 +108,16 @@ public class ServicoDeToken {
 			throw ErroHttp.tokenInvalido();
 		}
 		long id = Long.parseLong(casou.group(1));
-		var usuario = jdbc.sql("SELECT login, ativo, versao_sessao, trocar_senha FROM painel_usuario WHERE id = ?")
+		var usuario = jdbc.sql("SELECT login, nome, ativo, versao_sessao, trocar_senha FROM painel_usuario WHERE id = ?")
 			.param(id)
 			.query((rs, n) -> new Object[] { rs.getString("login"), rs.getLong("ativo"), rs.getLong("versao_sessao"),
-					rs.getLong("trocar_senha") })
+					rs.getLong("trocar_senha"), rs.getString("nome") })
 			.optional();
 		if (usuario.isEmpty() || (long) usuario.get()[1] == 0 || (long) usuario.get()[2] != v.asLong()) {
 			throw ErroHttp.tokenInvalido();
 		}
-		return new Sessao(id, (String) usuario.get()[0], (long) usuario.get()[3] != 0);
+		return new Sessao(id, (String) usuario.get()[0], (long) usuario.get()[3] != 0, (String) usuario.get()[4],
+				(long) usuario.get()[2], claims);
 	}
 
 	private JsonNode decodificar(String token) {
