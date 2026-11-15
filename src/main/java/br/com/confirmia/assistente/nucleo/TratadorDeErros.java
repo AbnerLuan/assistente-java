@@ -1,5 +1,8 @@
 package br.com.confirmia.assistente.nucleo;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpMethod;
@@ -29,5 +32,25 @@ class TratadorDeErros {
 			resposta.allow(permitidos.toArray(new HttpMethod[0]));
 		}
 		return resposta.body(Map.of("detail", "Method Not Allowed"));
+	}
+
+	/** 422 de corpo e de caminho no formato do pydantic v2 (D3): a lista de itens, sem o campo `url`. */
+	@ExceptionHandler(ErroDeValidacao.class)
+	ResponseEntity<Map<String, List<Map<String, Object>>>> tratar(ErroDeValidacao erro) {
+		var itens = new ArrayList<Map<String, Object>>();
+		for (ErroDeCampo e : erro.erros()) {
+			var item = new LinkedHashMap<String, Object>();
+			item.put("type", e.tipo());
+			item.put("loc", e.loc());
+			item.put("msg", e.msg());
+			item.put("input", e.entrada());
+			if (e.ctx() != null) {
+				item.put("ctx", e.ctx());
+			}
+			itens.add(item);
+		}
+		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("detail", itens));
 	}
 }
