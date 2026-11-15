@@ -39,6 +39,14 @@ painel funcionar só com o Java e calibra o custo de uma fatia de CRUD de painel
 - **D8. Corpo antes do token** (D10 da spec 02) vale para as rotas novas com corpo; o login não tem sessão
   (`SEM_SESSAO`), mas tem o teto de 1 MiB e a validação no formato do pydantic.
 - **D9. Tempo** pelo `Clock` injetado (`ultimo_login_em`, `exp`, `criado_em`), como nas specs anteriores.
+- **D10. Decisões da fase vermelha** (orquestrador, 2026-11-15, regra de autonomia), todas seguindo o Python:
+  - o login devolve só `{token, expira_em}`; a "indicação" de `trocar_senha` do CA04.2 é o `trocar_senha: true` no
+    `/api/eu` e o 403 `trocar_senha` no resto;
+  - o 400 do UTF-8 inválido (D7) é auditado com status 400 quando o token é válido, como o `HTTPException` do Python;
+  - `GET /api/auditoria` aceita a data no formato básico (`20261004`), como o `date.fromisoformat` do Python 3.13;
+  - o bloqueio (D5) lê o tempo do `Clock` injetado (o teste controla a janela com o `RelogioDeTeste`), não de um
+    relógio separado; o login acima de 1 MiB dá o 413 do núcleo (D8);
+  - mensagens dos 409/422 da troca de senha e dos usuários são os textos exatos do `HTTPException` do Python.
 
 ## Escopo
 
