@@ -34,6 +34,15 @@ envios, o agendador e os agentes vão depender.
 - **D7. Mesmo banco, sem schema novo.** `webhook_evento` (dedupe), `numero`, `conversa` (pendente), `mensagem_enviada`
   (eco) e as tabelas filhas já existem no schema do Python.
 - **D8. Tempo** pelo `Clock` injetado, e a espera do lock por relógio monotônico.
+- **D9. Decisões da fase vermelha** (orquestrador, 2026-11-15, pela regra de autonomia):
+  - instância do outro perfil responde 200 antes de procurar o número (desconhecida também), como o Python;
+  - `instance: null` no corpo vale como ausente; `event` só de espaços é evento desconhecido, sem WARNING;
+  - `//` no lugar da instância pode dar 400 no Java (o servlet barra antes do controller; o Python dá 404/405);
+  - o filtro de token (D6) mascara também a mensagem da exceção e da causa, mais rígido que o Python;
+  - o eco de envio em curso de outro número (`_eco_de_envio_em_curso`) **sai desta entrega**: a lista de envios em
+    curso só é preenchida por quem envia, que ainda não existe no Java; a API e os testes vêm com a spec do canal;
+  - mensagem de um jid que já é conversa (inclusive pendente, não autorizada) vai ao `TratadorDeMensagem`, que decide
+    pela autorização, como o `_tratar_mensagem` do Python.
 
 ## Escopo
 
@@ -54,11 +63,11 @@ envios, o agendador e os agentes vão depender.
   - `resolver_jid` (`@lid` → `remoteJidAlt`; `whatsapp.jid_valido`) e `resolver_autor`; jid inválido para aqui.
   - ATENDIMENTO: entrega ao `ProcessadorDoAtendimento` e para.
   - PESSOAL: outro número do bot (`enviada_por_algum_numero` ou `autor_e_do_bot`, ou eco de envio em curso de outro
-    número) é ignorado; conversa inexistente vira pendente (`registrar_pendente`, com `limpar_nome` do `pushName` e
+    número fica para a spec do canal, D9) é ignorado; conversa inexistente vira pendente (`registrar_pendente`, com `limpar_nome` do `pushName` e
     `tipo_jid` grupo/individual), exceto `fromMe`; com conversa, pega o lock da conversa e, dentro dele: `fromMe` é eco
     (`foi_enviada_pelo_bot`) ou mensagem do próprio celular, ambos ignorados; confere de novo outro número do bot;
     relê a conversa; entrega ao `TratadorDeMensagem`.
-- `nucleo/LocksDeConversa` (D3), a trava de envio por destino e a lista de envios em curso.
+- `nucleo/LocksDeConversa` (D3). A trava de envio por destino e a lista de envios em curso ficam para a spec do canal (D9).
 - Filtro de token no log (D6).
 - `scripts/paridade/`: paridade do receptor (status e corpo da resposta, `webhook_evento`, `conversa` pendente,
   `numero` depois de `connection.update`), com o tratamento desligado nos dois lados (ver Verificação).
