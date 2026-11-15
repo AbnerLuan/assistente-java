@@ -1,0 +1,15 @@
+package br.com.confirmia.assistente.nucleo;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+
+@TestConfiguration
+class ConfigDeTeste {
+
+	@Bean
+	@Primary
+	RelogioDeTeste relogioDeTeste() {
+		return new RelogioDeTeste();
+	}
+}
