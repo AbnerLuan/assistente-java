@@ -43,6 +43,10 @@ envios, o agendador e os agentes vão depender.
     curso só é preenchida por quem envia, que ainda não existe no Java; a API e os testes vêm com a spec do canal;
   - mensagem de um jid que já é conversa (inclusive pendente, não autorizada) vai ao `TratadorDeMensagem`, que decide
     pela autorização, como o `_tratar_mensagem` do Python.
+  - a marca de sessão encerrada só sai com `open`; `connecting` e `close` com outro motivo a mantêm (35b do Python);
+  - no ATENDIMENTO, grupo, `fromMe`, eco e envio de outro número chegam ao `ProcessadorDoAtendimento`: quem classifica é
+    o módulo (`roteamento.py:372-380`), não o receptor;
+  - em conversa individual, `MensagemRecebida.autor` é o próprio jid (`resolver_autor`).
 
 ## Escopo
 
