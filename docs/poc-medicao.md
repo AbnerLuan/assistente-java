@@ -1,0 +1,137 @@
+# PoC dos logs em Java: medição
+
+## Resultado (2026-11-15)
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Esqueleto, contrato OpenAPI, schema do Python e spec (sessão principal) | ~25 min (00h52–01h17) | n/d |
+| Implementação + 101 testes (implementador) | 15,5 min | ~169 mil |
+| Revisão contra a spec (revisor) | 7 min, em paralelo | ~104 mil |
+| Paridade Python × Java no mesmo SQLite (sessão principal) | ~10 min, em paralelo | n/d |
+| QA (bloqueado pelo guarda, só leitura) | 8 min, em paralelo | ~99 mil |
+| Correção do achado do revisor (JWT_SECRET curto) | ~5 min | n/d |
+| **Total da fatia, depois do esqueleto** | **~28 min (01h17–01h45)** | **~370 mil + sessão principal** |
+
+- Paridade: **0 diferenças em 42 verificações** (26 consultas válidas, 11 inválidas, 4 de token, origens e a linha da
+  auditoria, byte a byte). Scripts em `scripts/paridade/`.
+- Tamanho: a fatia no Python tem ~220 linhas não vazias (de `rotas.py` e `registro_logs.py`); no Java, ~850 linhas de
+  produção e ~1.700 de teste. Fator de **~3,5×** em linhas de produção, puxado pelo que o FastAPI/pydantic dão de graça.
+- O backend Python tem ~16.000 linhas não vazias (sem testes); a fatia é ~1,4% dele, mas trouxe o núcleo (token,
+  permissão, auditoria, erros, relógio) que as próximas rotas reaproveitam.
+
+## Projeção para o backend inteiro
+
+- Linear pelo tamanho: ~70 fatias como esta × ~28 min ≈ **33 h** de relógio em série.
+- Ajustes: as rotas de CRUD do painel ficam mais baratas (núcleo pronto, ~0,6×); o webhook, o canal, o lock por
+  conversa, as ferramentas do modelo, a Evolution, as tarefas agendadas e os perfis ficam mais caros (~2–3×), porque têm
+  concorrência e efeitos externos para testar com mock.
+- Estimativa: **40–60 h de relógio em série** ou **15–25 h com 3 frentes paralelas**; tokens na ordem de **25–40
+  milhões**. Fica no meio da estimativa anterior (25–45 h com 3 frentes) e com menos risco: a paridade automática pegou
+  zero diferenças na primeira fatia.
+- Incerteza: os Logs são uma das fatias mais fáceis (só leitura, sem efeito externo). A próxima fatia de verdade deve ser
+  uma com escrita e efeito externo (ex.: Números, com a Evolution mockada) para calibrar o fator 2–3×.
+
+## Rascunho do implementador
+
+O tempo por etapa está na tabela acima; daqui para baixo ficam o que deu trabalho, as diferenças Python x Java e a
+contagem de testes.
+
+## Tamanho
+
+- Código de produção: 17 arquivos Java, cerca de 850 linhas (`nucleo/` 11 arquivos, `logs/` 6).
+- Testes: 101 métodos (172 execuções contando os parametrizados), mais o `contextLoads` que já existia.
+- Python equivalente para a mesma fatia: `listar_logs`, `listar_origens_dos_logs`, `instante`, `checar_token` e
+  `conferir_permissao` somam algumas centenas de linhas em `rotas.py`; o Java é maior porque tipa e valida à mão o que o
+  FastAPI/pydantic dão de graça (ver abaixo).
+
+## Testes: portados x novos
+
+- `tests/painel/test_spec30_logs.py` tem 65 funções. **Portadas: 55** (31 de filtros e origens, 23 de permissão e
+  auditoria, 1 do `instante()`), que viraram cerca de **61 métodos Java** (algumas funções do Python viraram vários
+  métodos; as parametrizadas viraram `@ParameterizedTest`).
+- **Não portadas: 10**, todas fora do recorte: plano de consulta sem ordenação temporária (EXPLAIN do SQLite do Python),
+  índice de nível (migração), catálogo de permissões, perfil ATENDIMENTO (o Java não tem perfil), `/api/eu` e catálogo,
+  API de usuários só aceita `ver`, usuário novo sem a função, usuário com `logs` não ganha outras telas, tela de
+  auditoria, garantia 3 com `mascarar_segredos` (gravação, fora do recorte).
+- **Novos: cerca de 40 métodos**: token (alg `none`/HS512, `exp` no limite, `v` float/booleano, sub fora do padrão,
+  401 antes do 422), permissão lida do banco a cada pedido, 403 antes do 422, contrato lido do OpenAPI (nomes, limites,
+  padrões, enum), banco de teste (schema completo, banco limpo por teste, Java não altera tabela), casos de quebra da
+  spec (NUL, bytes inválidos na URL, `%`/`_`, 500 registros com o mesmo `criado_em`, `antes_de` no maior INTEGER) e
+  unidades de data.
+
+## O que foi mais trabalhoso
+
+1. **Reproduzir o que o FastAPI/pydantic fazem sozinhos**: coerção de `int` e `bool` das query strings, 422 por
+   parâmetro, "último valor vence" em parâmetro repetido, `len()` em caracteres, enum, `pattern`. No Spring isso virou
+   um parser de parâmetros escrito à mão (`ParametrosDeLogs`), porque `@RequestParam` tipado devolve 400 e não 422.
+2. **Datas ISO**: `datetime.fromisoformat` (3.11+) aceita muita forma; escrevi um regex que cobre as comuns.
+3. **Token**: reproduzir o `jwt.decode` do PyJWT (ver diferenças) e o `exp <= agora`.
+4. **Erros no formato do FastAPI**: `@RestControllerAdvice` + `HandlerInterceptor`; o Spring Security ficou só como
+   moldura (cadeia `permitAll`, sem CSRF e sem sessão), senão ele responde 401/403 no formato dele.
+5. **Infra de teste**: SQLite em memória compartilhada recriado do `schema-python.sql` a cada teste, relógio mutável
+   com fuso fixo, tokens montados à mão (para poder montar `alg: none`).
+6. Descobrir os nomes de pacote do Boot 4 / Jackson 3 (`tools.jackson.*`; `AutoConfigureMockMvc` em
+   `org.springframework.boot.webmvc.test.autoconfigure`).
+
+## Diferenças de comportamento Python x Java que apareceram
+
+- **Interceptor antes do binding**: no FastAPI o 401/403 vem antes do 422 (as dependências rodam primeiro); no Spring
+  isso só vale se a conferência estiver num interceptor, não no controller. Há teste.
+- **`min(id)`/`max(id)` sem linhas**: `JdbcClient.query(ResultSetExtractor)` não aceita `null` ("No result from
+  ResultSetExtractor"), o que deu 500 no período sem registros. O Python devolve `None` e segue. Os testes pegaram.
+- **JSON numérico**: no PyJWT `type(v) is int` recusa `True`; no Jackson `true` é nó booleano e `1.0` é nó de ponto
+  flutuante, então recusei por `isIntegralNumber()`. `exp` booleano/texto também recusado (o PyJWT faz `int(exp)`).
+- **PyJWT**: `exp <= agora` já vence; `nbf` e `iat` no futuro recusam; `alg` tem de ser HS256 (inclusive `none`).
+  A assinatura foi conferida à mão com HMAC-SHA256, porque as bibliotecas Java (ex.: Nimbus) recusam segredo com menos
+  de 256 bits e aceitam o algoritmo que o cabeçalho disser conforme a configuração; o PyJWT não tem a primeira
+  restrição. Base64url é decodificado sem padding.
+- **Dígitos**: `Integer.parseInt` do Java aceita dígitos Unicode ("٣"); o Python-teste espera 422. Usei `[0-9]`.
+- **Tamanho de texto**: `String.length()` conta UTF-16, o `len()` do Python conta pontos de código (emoji = 2 x 1);
+  usei `codePointCount`.
+- **Booleano `auto`**: o pydantic aceita `1/0/true/false/yes/no/on/off/t/f/y/n` em qualquer caixa; reproduzido.
+- **Datas**: Java `LocalDateTime` não limita o ano a 1..9999 (o Python lança `OverflowError`/`ValueError`): conferi o
+  ano depois da conversão de fuso e da soma do dia. `ZoneOffset` do Java só vai até 18h (o Python vai a 23h59). Datas
+  de semana ISO (`2026-W41-1`) não são aceitas no Java. Fração de segundo é truncada para milissegundos nos dois.
+- **Fuso local**: o Python usa o fuso do processo (`astimezone()`); no Java vem do `Clock` injetado, o que deixou o
+  teste determinístico.
+- **LIKE**: igual (é o mesmo SQLite): `ESCAPE '\'`, `%`, `_` e `\` escapados; é case-insensitive só para ASCII nos dois.
+  NUL na busca não deu 500 nem truncou (conferido por teste).
+- **Inteiros do SQLite**: o `sqlite-jdbc` devolve `Integer` para INTEGER pequeno e `Long` para grande; só afetou os
+  testes. O `id` sai como número JSON, como no Python.
+- **Auditoria**: o `alvo` é `json.dumps` do Python (`", "` e `": "` como separadores); montei a string à mão para sair
+  idêntica e legível pelo painel. O `criado_em` é `LocalDateTime` do `Clock` em segundos (`db.agora()`).
+- **422**: o corpo é `{"detail": "parametro_invalido"}` (texto fixo, sem eco do valor) e não a lista de erros do
+  pydantic; a spec D3 aceita, o painel só lê o status.
+- **Booleano de `ativo`/`trocar_senha`**: lidos como inteiro (0/1), como o Python faz com truthiness.
+
+## Achados do QA (só leitura: o guarda do plugin não deixou escrever testes fora do repo da sessão)
+
+- **Possível bug, sem teste ainda:** `auto=1` simultâneos do mesmo usuário podem gravar mais de uma linha de
+  auditoria (`leituraRecente` e `registrar` não são atômicos; no Python não há `await` entre os dois). Só gera linhas a
+  mais, sem efeito na resposta. Próxima volta: teste com 20 pedidos em paralelo esperando 1 linha, e o par sob um lock.
+- Divergências sem efeito no painel (o painel nunca manda essas formas; o token só o servidor assina):
+  - Token: `aud`, `jti`/`kid` não string e `crit` passam no Java (401 no PyJWT); `exp`/`nbf` como string numérica
+    passa no PyJWT (401 no Java); lixo depois do JSON do payload passa no Java.
+  - Parâmetros: `limite=5.0` e `1_0` passam no Python (422 no Java); `auto=" true"` passa no Java (422 no Python).
+  - Datas: `z` minúsculo passa no Java; nbsp, espaço antes do offset, offset de 19h a 23h59 e semana ISO só no Python.
+- Faltam conferir: `/api/logs/` com barra final (FastAPI 307) e `POST /api/logs` (405).
+
+## QA no repo Java (2026-11-15, depois do `/abner:adotar`)
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| QA (19 testes novos, 3 achados) | 4,7 min | ~54 mil |
+| Correção dos 3 achados (implementador) | 4 min | ~31 mil |
+
+- **Auditoria duplicada confirmada** (`ConcorrenciaDeAuditoriaTest`, 20 `auto=1` simultâneos, `@RepeatedTest(5)`): saíam
+  2 a 13 linhas em vez de 1, e o SQLite de teste (memória compartilhada) dava `database table is locked`. Corrigido com
+  um lock em `Auditoria.registrarLeitura` em volta de checagem + gravação (o event loop do Python faz o mesmo papel).
+- **405** sem `{"detail": "Method Not Allowed"}`: tratado no `TratadorDeErros`, com o header `Allow`.
+- **Barra final**: `/api/logs/` e `/api/logs/origens/` davam 404; agora 307 para a rota sem barra, com a query, antes da
+  autenticação (`@SemSessao`), como o `redirect_slashes` do FastAPI.
+- Suíte: **197 testes, 0 falhas** (eram 178). Lição para a projeção: concorrência é onde o Java diverge sem avisar;
+  as fatias com lock por conversa precisam de teste concorrente desde a primeira volta.
+
+## Pendências desta entrega
+
+- `busy_timeout`/WAL do SQLite de produção (o Python escreve no mesmo arquivo): ver `docs/pendencias.md`.
