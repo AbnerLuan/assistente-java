@@ -2,17 +2,19 @@ package br.com.confirmia.assistente.numeros.evolution;
 
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Optional;
 
+import org.apache.hc.client5.http.classic.methods.ClassicHttpRequests;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import jakarta.annotation.PreDestroy;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -28,20 +30,20 @@ public class ClienteEvolution {
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 	private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
-	static {
-		SemRetentativa.garantir();
-	}
-
 	private final String url;
 	private final String chave;
-	private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT)
-		.followRedirects(HttpClient.Redirect.NEVER).build();
+	private final CloseableHttpClient http = ClienteHttp.criar(TIMEOUT);
 	private final ObjectMapper json = new ObjectMapper();
 
 	ClienteEvolution(@Value("${assistente.evolution-url:}") String url,
 			@Value("${assistente.evolution-key:}") String chave) {
 		this.url = url.replaceAll("/+$", "");
 		this.chave = chave;
+	}
+
+	@PreDestroy
+	void fechar() throws java.io.IOException {
+		http.close();
 	}
 
 	private record Resposta(int status, String corpo) {
@@ -51,26 +53,24 @@ public class ClienteEvolution {
 	}
 
 	private Resposta chamar(String metodo, String caminho, String consulta) {
-		HttpResponse<String> r;
+		Resposta r;
 		try {
 			var alvo = URI.create(url + caminho + (consulta == null ? "" : "?" + consulta));
-			var pedido = HttpRequest.newBuilder(alvo).timeout(TIMEOUT).header("apikey", chave)
-				.method(metodo, HttpRequest.BodyPublishers.noBody()).build();
-			r = http.send(pedido, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+			var pedido = ClassicHttpRequests.create(metodo, alvo);
+			pedido.addHeader("apikey", chave);
+			r = http.execute(pedido, resposta -> new Resposta(resposta.getCode(),
+					resposta.getEntity() == null ? "" : EntityUtils.toString(resposta.getEntity(), StandardCharsets.UTF_8)));
 		}
 		catch (Exception e) {
-			if (e instanceof InterruptedException) {
-				Thread.currentThread().interrupt();
-			}
 			log.error("Evolution indisponível em {} {}: {}", metodo, caminho, e.getClass().getSimpleName());
 			throw new ErroEvolution();
 		}
-		String corpo = r.body() == null ? "" : r.body();
+		String corpo = r.corpo();
 		if (corpo.contains("LICENSE_REQUIRED")) {
 			log.error("A Evolution pede a ativação da licença ({} {}): ative no Manager", metodo, caminho);
 			throw new ErroEvolution.Licenca();
 		}
-		return new Resposta(r.statusCode(), corpo);
+		return r;
 	}
 
 	private static void exigirSucesso(Resposta r, String metodo, String caminho) {
