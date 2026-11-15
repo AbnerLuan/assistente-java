@@ -22,10 +22,10 @@ public class Perfil {
 
 	private final String nome;
 
-	Perfil(@Value("${assistente.perfil:}") String perfil, @Value("${assistente.evolution-instance:}") String instancia,
+	Perfil(@Value("${assistente.perfil:PESSOAL}") String perfil, @Value("${assistente.evolution-instance:}") String instancia,
 			Environment ambiente) {
-		// Sem PERFIL (propriedade vazia) vale o padrão, como o Python quando a variável não existe
-		String valor = perfil == null || perfil.isBlank() ? PESSOAL : perfil.strip();
+		// Variável ausente vale PESSOAL (o padrão do placeholder); vazia ou em branco é desconhecida, como no Python
+		String valor = perfil == null ? PESSOAL : perfil.strip();
 		if (!valor.equals(PESSOAL) && !valor.equals(ATENDIMENTO)) {
 			throw new IllegalStateException("PERFIL='" + valor + "' desconhecido: use PESSOAL ou ATENDIMENTO");
 		}
