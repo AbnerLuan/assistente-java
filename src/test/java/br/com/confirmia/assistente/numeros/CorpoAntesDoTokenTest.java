@@ -304,4 +304,120 @@ class CorpoAntesDoTokenTest extends NumerosComEvolution {
 		espera413(enviarComTipo("POST", "/api/numeros", tokenDoDono(), corpoDe(TETO + 1, "x"), "text/plain"));
 		espera413(enviarComTipo("POST", "/api/numeros", null, corpoDe(TETO + 1, "x"), null));
 	}
+
+	// --- FormContentFilter (Spring Boot): lê o corpo form-urlencoded de PUT/PATCH/DELETE antes do interceptador ---
+
+	private static final String FORM = "application/x-www-form-urlencoded";
+
+	@Test
+	void ca02_17_patch_form_urlencoded_com_json_e_o_dono_da_422_model_attributes_type_e_nao_muda_a_linha() {
+		long id = semearNumero(inst("form1"));
+		var antes = linha(id);
+		var r = enviarComTipo("PATCH", "/api/numeros/" + id, tokenDoDono(), "{\"apelido\":\"Z\"}", FORM);
+		espera422Pydantic(r, "model_attributes_type", MSG_BYTES, null, "body");
+		assertThat(linha(id)).isEqualTo(antes);
+	}
+
+	@Test
+	void ca02_17_patch_form_urlencoded_no_formato_de_formulario_e_o_dono_da_422_model_attributes_type() {
+		long id = semearNumero(inst("form2"));
+		var antes = linha(id);
+		var r = enviarComTipo("PATCH", "/api/numeros/" + id, tokenDoDono(), "apelido=Z", FORM);
+		espera422Pydantic(r, "model_attributes_type", MSG_BYTES, null, "body");
+		assertThat(linha(id)).isEqualTo(antes);
+	}
+
+	/** Request que conta os bytes realmente lidos do corpo (getInputStream e getReader). */
+	private static final class Contador extends org.springframework.mock.web.MockHttpServletRequest {
+		final java.util.concurrent.atomic.AtomicLong lidos = new java.util.concurrent.atomic.AtomicLong();
+
+		@Override
+		public jakarta.servlet.ServletInputStream getInputStream() {
+			var in = super.getInputStream();
+			return new jakarta.servlet.ServletInputStream() {
+				@Override
+				public int read() throws java.io.IOException {
+					int b = in.read();
+					if (b >= 0) {
+						lidos.incrementAndGet();
+					}
+					return b;
+				}
+
+				@Override
+				public int read(byte[] buf, int off, int len) throws java.io.IOException {
+					int n = in.read(buf, off, len);
+					if (n > 0) {
+						lidos.addAndGet(n);
+					}
+					return n;
+				}
+
+				@Override
+				public boolean isFinished() {
+					return in.isFinished();
+				}
+
+				@Override
+				public boolean isReady() {
+					return in.isReady();
+				}
+
+				@Override
+				public void setReadListener(jakarta.servlet.ReadListener l) {
+					in.setReadListener(l);
+				}
+			};
+		}
+	}
+
+	private long lidosNoFiltro(String metodo, String url, byte[] corpo, int[] status) {
+		var req = new Contador();
+		var b = MockMvcRequestBuilders.request(HttpMethod.valueOf(metodo), url).contentType(FORM).content(corpo)
+				.with(original -> {
+					req.setMethod(original.getMethod());
+					req.setRequestURI(original.getRequestURI());
+					req.setContentType(FORM);
+					req.setContent(corpo);
+					return req;
+				});
+		var r = chamar(b);
+		status[0] = status(r);
+		return req.lidos.get();
+	}
+
+	@Test
+	void ca02_17_patch_form_urlencoded_sem_token_acima_do_teto_da_413() {
+		long id = semearNumero(inst("form3"));
+		var r = enviarComTipo("PATCH", "/api/numeros/" + id, null, corpoDe(TETO + 1, "a=b&c="), FORM);
+		espera413(r);
+	}
+
+	@Test
+	void ca02_17_patch_form_urlencoded_sem_token_acima_do_teto_nao_le_mais_que_o_teto() {
+		long id = semearNumero(inst("form4"));
+		int[] st = new int[1];
+		long lidos = lidosNoFiltro("PATCH", "/api/numeros/" + id,
+				corpoDe(TETO + 1, "a=b&c=").getBytes(StandardCharsets.UTF_8), st);
+		assertThat(lidos).as("bytes lidos (status " + st[0] + ")").isLessThanOrEqualTo(TETO);
+	}
+
+	@Test
+	void ca02_17_delete_form_urlencoded_sem_token_acima_do_teto_nao_le_mais_que_o_teto() {
+		long id = semearNumero(inst("form5"));
+		int[] st = new int[1];
+		long lidos = lidosNoFiltro("DELETE", "/api/numeros/" + id,
+				corpoDe(TETO + 1, "a=b&c=").getBytes(StandardCharsets.UTF_8), st);
+		assertThat(lidos).as("bytes lidos (status " + st[0] + ")").isLessThanOrEqualTo(TETO);
+		assertThat(linha(id)).isNotNull();
+	}
+
+	@Test
+	void ca02_17_put_form_urlencoded_sem_token_acima_do_teto_nao_le_mais_que_o_teto() {
+		long id = semearNumero(inst("form6"));
+		int[] st = new int[1];
+		long lidos = lidosNoFiltro("PUT", "/api/numeros/" + id,
+				corpoDe(TETO + 1, "a=b&c=").getBytes(StandardCharsets.UTF_8), st);
+		assertThat(lidos).as("bytes lidos (status " + st[0] + ")").isLessThanOrEqualTo(TETO);
+	}
 }

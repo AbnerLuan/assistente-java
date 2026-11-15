@@ -437,6 +437,11 @@ class Lado:
                       esperado=esp, token=tk, tipo=tipo)
                 passo(f"CA02.17 PATCH corpo válido {rotulo} {quem}", "PATCH", sinal, bruto=b'{"apelido":"Z"}',
                       esperado=esp, token=tk, tipo=tipo)
+        # FormContentFilter do Spring: PATCH form-urlencoded com o dono deve dar 422 model_attributes_type (o corpo vira bytes)
+        passo("CA02.17 PATCH form-urlencoded com JSON com o dono", "PATCH", sinal, bruto=b'{"apelido":"Z"}', esperado=422,
+              tipo="application/x-www-form-urlencoded")
+        passo("CA02.17 PATCH form-urlencoded apelido=Z com o dono", "PATCH", sinal, bruto=b"apelido=Z", esperado=422,
+              tipo="application/x-www-form-urlencoded")
         passo("CA02.17 POST campo inválido sem token", "POST", "/api/numeros", {"instancia": "Maiuscula", "apelido": "x"}, 401, token=None)
         passo("CA02.17 PATCH campo inválido sem token", "PATCH", sinal, {"apelido": 123}, 401, token=None)
         passo("CA02.17 POST campo inválido com o dono", "POST", "/api/numeros", {"instancia": "Maiuscula", "apelido": "x"}, 422)
