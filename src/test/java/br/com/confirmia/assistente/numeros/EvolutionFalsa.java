@@ -36,6 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
  * (200 com HTML), "vazio" (200 sem corpo), "404", "403" (recusa comum), "licenca" (403 com LICENSE_REQUIRED),
  * "licenca200" (200 com LICENSE_REQUIRED), "licenca500", "inesperado" (formato errado) e "naoconectado404"
  * (logout 404 com "not connected") e "derrubar" (lê o pedido e fecha o socket sem status nem headers).
+ * "silencio" (200 com Content-Length maior que o corpo, escreve parte e segura o socket até {@link #zerar()} ou 30 s).
  * {@link #portasDe} dá a porta TCP do cliente de cada pedido (para provar uma conexão nova por chamada). {@link #atrasar} faz a rota demorar antes de responder (timeout).
  * "Conexão recusada" é uma porta fechada: {@link #urlFechada()}.
  */
@@ -358,6 +359,25 @@ public final class EvolutionFalsa {
 				// o pedido já foi lido por inteiro; fecha o socket sem status nem headers. No com.sun.net.httpserver,
 				// ex.close() sem sendResponseHeaders fecha a conexão TCP, o que o cliente vê como EOF/reset sem resposta.
 				ex.close();
+			}
+			case "silencio" -> {
+				// "headers e silêncio": 200, Content-Length maior que o corpo, escreve só um pedaço e segura o socket
+				// aberto até zerar() (fim do teste) ou ~30 s. Depois o receber() fecha o exchange (libera thread e socket).
+				int minhaEpoca = epoca;
+				byte[] parcial = "{\"instance\":".getBytes(StandardCharsets.UTF_8);
+				ex.getResponseHeaders().add("Content-Type", "application/json");
+				ex.sendResponseHeaders(200, 1024);
+				ex.getResponseBody().write(parcial);
+				ex.getResponseBody().flush();
+				long limite = System.nanoTime() + 30_000_000_000L;
+				try {
+					while (minhaEpoca == epoca && System.nanoTime() < limite) {
+						Thread.sleep(50);
+					}
+				}
+				catch (InterruptedException erro) {
+					Thread.currentThread().interrupt();
+				}
 			}
 			case "nao_json" -> responder(ex, 200, "<html>bad gateway</html>", "text/html");
 			case "vazio" -> responder(ex, 200, "", "application/json");
