@@ -20,7 +20,7 @@ das escritas, perfil, validação de corpo no formato do pydantic e as pragmas d
   inválido, `LICENSE_REQUIRED`, 404). Não se usa `MockRestServiceServer`, porque ele não exercita timeout nem socket.
 - **D3. 422 de corpo** (decidido pelo código, 2026-11-15, dentro das recomendações aceitas; corrigido no mesmo dia
   pela paridade). O painel mostra a lista de validação do FastAPI como `campo: msg`
-  (`C:\Git\Assistenterontend\srcpp\shared\erro.ts:10-34`). O 422 de corpo e de caminho dos Números sai como o
+  (`C:\Git\Assistente\frontend\src\app\shared\erro.ts:10-34`). O 422 de corpo e de caminho dos Números sai como o
   handler `erro_de_validacao` do Python (`C:\Git\Assistente\main.py:235-244`): `{"detail": [{"loc", "msg", "type"}]}`
   com só essas 3 chaves, nesta ordem, e `type`/`loc`/`msg` iguais aos do pydantic v2. Não saem `input`, `ctx` nem
   `url`, e o surrogate solto é tirado de `loc` e `msg` como `sem_surrogate`. JSON inválido sai
