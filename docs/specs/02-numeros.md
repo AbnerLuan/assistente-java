@@ -245,3 +245,27 @@ das escritas, perfil, validação de corpo no formato do pydantic e as pragmas d
   - Comparar status e corpo, que devem bater exceto pela ordem das chaves, e os pedidos que a Evolution falsa
     recebeu, com o mesmo corpo do webhook/set e o mesmo token.
 - `docs/poc-medicao.md` com a seção da fatia 02 e o fator observado.
+
+## Adendo: pendências do revisor (2026-11-15)
+
+Fecha as duas pendências que a revisão da spec 02 deixou (dono aceitou as recomendações em 2026-11-15). Mesmo escopo de
+rotas; nada do "Fora do escopo" entra.
+
+- **D10. Corpo antes do token** (achado 2). Como o FastAPI (`fastapi/routing.py:430-470` do `.venv` do Python), o corpo
+  das rotas de escrita dos Números é lido e validado como JSON **antes** das dependências (token e permissão), com a
+  mesma regra de `Content-Type` (`strict_content_type`, ligado por padrão): só vale como JSON com `Content-Type`
+  `application/json` ou `*+json`; sem `Content-Type` ou com outro tipo, o corpo não é JSON e cai na validação do modelo.
+  A auditoria (D5) segue o status final; pedido sem token continua sem linha de auditoria.
+- **D11. Resposta que trava** (achado 4). Resposta da Evolution que manda status e headers e para no meio do corpo
+  respeita o mesmo timeout por leitura (15 s no cliente, 10 s no webhook/set) e dá o erro de Evolution indisponível,
+  sem nova tentativa.
+
+- **CA02.17** (D10) Dado um POST ou PATCH dos Números, quando o corpo é JSON inválido, então a resposta é o 422
+  `json_invalid` do Python mesmo sem token (o Python não chega ao 401) e mesmo com usuário só `ver` (não chega ao 403);
+  com token válido a linha de auditoria leva 422; sem token, nenhuma linha. Com `Content-Type` ausente ou não JSON e
+  corpo JSON válido, a resposta é a do Python (status e corpo conferidos no código do FastAPI e na paridade).
+- **CA02.18** (D11) Dado que a Evolution responde status e headers e não termina o corpo, quando o painel chama
+  `/status` (ou o cadastro dispara o webhook/set), então a resposta sai em ~15 s com 502 `evolution_indisponivel` (ou
+  201 com `webhook_sincronizado: false` em ~10 s), com exatamente 1 pedido recebido pela Evolution.
+
+Testes: integração com MockMvc e a `EvolutionFalsa` (modo "headers e silêncio"); a paridade ganha os casos do CA02.17.

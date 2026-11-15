@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.Set;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -167,5 +168,44 @@ class ClienteEvolutionTest extends NumerosComEvolution {
 				Duration.ofMillis(17_500));
 		assertThat(evo.chamadas("state")).as("sem retentativa").hasSize(1);
 		assertThat(linha(id)).isEqualTo(antes);
+	}
+
+	@AfterEach
+	void liberarAFalsa() {
+		evo.zerar(); // solta a thread e o socket presos no modo "silencio"
+	}
+
+	/** LENTO DE PROPÓSITO: ~15 s. Headers e parte do corpo chegam, o resto nunca: o timeout é por leitura. */
+	@Test
+	@Timeout(60)
+	void ca02_18_status_com_headers_e_silencio_da_502_em_15s_com_1_pedido() {
+		long id = semearNumero("b", "conectando", "2026-10-12T08:00:00");
+		evo.instancia("b", "open", null);
+		evo.falhar("state", "silencio");
+		var antes = linha(id);
+		long inicio = System.nanoTime();
+		var r = consultarStatus(id);
+		var gasto = Duration.ofNanos(System.nanoTime() - inicio);
+		System.out.println("CA02_18_a tempo=" + gasto.toMillis() + "ms");
+		espera502(r, "evolution_indisponivel");
+		assertThat(gasto).isBetween(Duration.ofSeconds(14), Duration.ofMillis(17_500));
+		assertThat(evo.chamadas("state")).as("sem retentativa").hasSize(1);
+		assertThat(evo.pedidos()).hasSize(1);
+		assertThat(linha(id)).isEqualTo(antes);
+	}
+
+	/** LENTO DE PROPÓSITO: ~10 s (timeout do webhook/set). */
+	@Test
+	@Timeout(60)
+	void ca02_18_cadastro_com_webhook_em_headers_e_silencio_da_201_sincronizado_false_em_10s_com_1_pedido() {
+		evo.falhar("webhook", "silencio");
+		long inicio = System.nanoTime();
+		var r = cadastrar("b", "B");
+		var gasto = Duration.ofNanos(System.nanoTime() - inicio);
+		System.out.println("CA02_18_b tempo=" + gasto.toMillis() + "ms");
+		assertThat(status(r)).as(texto(r)).isEqualTo(201);
+		assertThat(corpo(r).get("webhook_sincronizado").asBoolean()).isFalse();
+		assertThat(gasto).isBetween(Duration.ofSeconds(9), Duration.ofMillis(12_500));
+		assertThat(evo.chamadas("webhook")).as("sem retentativa").hasSize(1);
 	}
 }
