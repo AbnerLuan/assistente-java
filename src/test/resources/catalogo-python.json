@@ -1,0 +1,952 @@
+{
+ "funcoes": [
+  {
+   "funcao": "numeros",
+   "rotulo": "Números",
+   "perfis": [
+    "PESSOAL",
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/numeros"
+    ],
+    [
+     "GET",
+     "/api/numeros/{id}/status"
+    ]
+   ],
+   "editar": [
+    [
+     "GET",
+     "/api/numeros/{id}/qr"
+    ],
+    [
+     "POST",
+     "/api/numeros"
+    ],
+    [
+     "POST",
+     "/api/numeros/conectar-novo"
+    ],
+    [
+     "PATCH",
+     "/api/numeros/{id}"
+    ],
+    [
+     "POST",
+     "/api/numeros/{id}/sincronizar-webhook"
+    ],
+    [
+     "POST",
+     "/api/numeros/{id}/desconectar"
+    ],
+    [
+     "POST",
+     "/api/numeros/{id}/reconectar"
+    ],
+    [
+     "DELETE",
+     "/api/numeros/{id}"
+    ]
+   ],
+   "modulo": null,
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "conversas",
+   "rotulo": "Conversas",
+   "perfis": [
+    "PESSOAL",
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/conversas"
+    ],
+    [
+     "GET",
+     "/api/conversas/{id}"
+    ],
+    [
+     "GET",
+     "/api/conversas/{id}/mensagens"
+    ],
+    [
+     "GET",
+     "/api/conversas/{id}/fatos"
+    ],
+    [
+     "GET",
+     "/api/conversas/{id}/perfil"
+    ],
+    [
+     "GET",
+     "/api/conversas/{id}/resumo"
+    ],
+    [
+     "GET",
+     "/api/conversas/{id}/custos"
+    ],
+    [
+     "GET",
+     "/api/agentes/{id}/conversas"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/conversas"
+    ],
+    [
+     "PUT",
+     "/api/conversas/{id}"
+    ],
+    [
+     "DELETE",
+     "/api/conversas/{id}"
+    ],
+    [
+     "PUT",
+     "/api/conversas/{id}/destino"
+    ],
+    [
+     "POST",
+     "/api/conversas/{id}/limpar"
+    ],
+    [
+     "POST",
+     "/api/conversas/{id}/fatos"
+    ],
+    [
+     "DELETE",
+     "/api/conversas/{id}/fatos/{fato_id}"
+    ],
+    [
+     "PUT",
+     "/api/conversas/{id}/perfil"
+    ],
+    [
+     "PUT",
+     "/api/conversas/{id}/resumo"
+    ],
+    [
+     "DELETE",
+     "/api/conversas/{id}/resumo"
+    ]
+   ],
+   "modulo": null,
+   "rotulo_por_perfil": {
+    "ATENDIMENTO": "Conversas (técnico)"
+   },
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "agentes",
+   "rotulo": "Agentes",
+   "perfis": [
+    "PESSOAL"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/agentes"
+    ],
+    [
+     "GET",
+     "/api/agentes/{id}"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/agentes"
+    ],
+    [
+     "PUT",
+     "/api/agentes/{id}"
+    ],
+    [
+     "DELETE",
+     "/api/agentes/{id}"
+    ],
+    [
+     "POST",
+     "/api/agentes/{id}/duplicar"
+    ]
+   ],
+   "modulo": null,
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "servicos",
+   "rotulo": "Serviços",
+   "perfis": [
+    "PESSOAL"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/servicos"
+    ],
+    [
+     "GET",
+     "/api/servicos/{id}"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/servicos"
+    ],
+    [
+     "PUT",
+     "/api/servicos/{id}"
+    ],
+    [
+     "DELETE",
+     "/api/servicos/{id}"
+    ],
+    [
+     "POST",
+     "/api/servicos/{id}/testar"
+    ],
+    [
+     "POST",
+     "/api/servicos/testar"
+    ]
+   ],
+   "modulo": null,
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "custos",
+   "rotulo": "Custos",
+   "perfis": [
+    "PESSOAL"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/custos"
+    ]
+   ],
+   "editar": [],
+   "modulo": null,
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver"
+   ]
+  },
+  {
+   "funcao": "admins_whatsapp",
+   "rotulo": "Admins do WhatsApp",
+   "perfis": [
+    "PESSOAL"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/admins"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/admins"
+    ],
+    [
+     "DELETE",
+     "/api/admins/{jid}"
+    ]
+   ],
+   "modulo": null,
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_indicadores",
+   "rotulo": "Visão geral do atendimento",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/atendimento/indicadores"
+    ],
+    [
+     "GET",
+     "/api/atendimento/indicadores/sem-resposta"
+    ],
+    [
+     "GET",
+     "/api/atendimento/indicadores.csv"
+    ]
+   ],
+   "editar": [],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver"
+   ]
+  },
+  {
+   "funcao": "atendimento_conversas",
+   "rotulo": "Conversas do atendimento",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/atendimento/conversas"
+    ],
+    [
+     "GET",
+     "/api/atendimento/conversas/{conversa_id}"
+    ],
+    [
+     "GET",
+     "/api/atendimento/conversas/{conversa_id}/mensagens"
+    ],
+    [
+     "GET",
+     "/api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/atendimento/conversas/{conversa_id}/estado"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_envio",
+   "rotulo": "Enviar mensagem ao cliente",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [],
+   "editar": [
+    [
+     "POST",
+     "/api/atendimento/conversas/{conversa_id}/mensagens"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_envio_massa",
+   "rotulo": "Envio em massa",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/atendimento/envios"
+    ],
+    [
+     "GET",
+     "/api/atendimento/envios/{id}"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/atendimento/envios/previa"
+    ],
+    [
+     "POST",
+     "/api/atendimento/envios"
+    ],
+    [
+     "POST",
+     "/api/atendimento/envios/{id}/pausar"
+    ],
+    [
+     "POST",
+     "/api/atendimento/envios/{id}/retomar"
+    ],
+    [
+     "POST",
+     "/api/atendimento/envios/{id}/cancelar"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_fila",
+   "rotulo": "Aguardando atendente",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/atendimento/aguardando"
+    ]
+   ],
+   "editar": [],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver"
+   ]
+  },
+  {
+   "funcao": "atendimento_sombra",
+   "rotulo": "Sugestões da IA",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/atendimento/sugestoes"
+    ],
+    [
+     "GET",
+     "/api/atendimento/sugestoes/resumo"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/atendimento/sugestoes/{pedido_id}/avaliacao"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_config",
+   "rotulo": "Configuração do número",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/atendimento/numeros/{numero_id}/config"
+    ],
+    [
+     "GET",
+     "/api/atendimento/numeros/{numero_id}/grupos"
+    ],
+    [
+     "GET",
+     "/api/atendimento/numeros/{numero_id}/custos"
+    ],
+    [
+     "GET",
+     "/api/atendimento/comandos"
+    ],
+    [
+     "GET",
+     "/api/atendimento/modos"
+    ],
+    [
+     "GET",
+     "/api/atendimento/numeros/resumo"
+    ]
+   ],
+   "editar": [
+    [
+     "PUT",
+     "/api/atendimento/numeros/{numero_id}/config"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_bloqueios",
+   "rotulo": "Bloqueios",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/atendimento/numeros/{numero_id}/bloqueios"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/atendimento/numeros/{numero_id}/bloqueios"
+    ],
+    [
+     "DELETE",
+     "/api/atendimento/numeros/{numero_id}/bloqueios/{jid}"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_exclusao",
+   "rotulo": "Exclusão de dados (LGPD)",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [],
+   "editar": [
+    [
+     "DELETE",
+     "/api/atendimento/contatos/{numero_id}/{jid}"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_integracao",
+   "rotulo": "Integração técnica",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/docs/integracao"
+    ],
+    [
+     "GET",
+     "/api/atendimento/integracao"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/atendimento/integracao/testar"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
+   "funcao": "atendimento_assistente",
+   "rotulo": "Assistente técnica",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/atendimento/assistente"
+    ],
+    [
+     "GET",
+     "/api/atendimento/assistente/fios"
+    ],
+    [
+     "GET",
+     "/api/atendimento/assistente/fios/{fio_id}"
+    ],
+    [
+     "POST",
+     "/api/atendimento/assistente/perguntar"
+    ]
+   ],
+   "editar": [],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver"
+   ]
+  },
+  {
+   "funcao": "logs",
+   "rotulo": "Logs",
+   "perfis": [
+    "PESSOAL",
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/logs"
+    ],
+    [
+     "GET",
+     "/api/logs/origens"
+    ]
+   ],
+   "editar": [],
+   "modulo": null,
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver"
+   ]
+  }
+ ],
+ "livres": [
+  [
+   "GET",
+   "/api/docs"
+  ],
+  [
+   "GET",
+   "/api/eu"
+  ],
+  [
+   "GET",
+   "/api/opcoes"
+  ],
+  [
+   "GET",
+   "/api/status"
+  ],
+  [
+   "POST",
+   "/api/auth/renovar"
+  ],
+  [
+   "POST",
+   "/api/auth/senha"
+  ]
+ ],
+ "so_master": [
+  [
+   "DELETE",
+   "/api/usuarios/{id}"
+  ],
+  [
+   "GET",
+   "/api/auditoria"
+  ],
+  [
+   "GET",
+   "/api/usuarios"
+  ],
+  [
+   "GET",
+   "/api/usuarios/{id}"
+  ],
+  [
+   "POST",
+   "/api/auth/passe"
+  ],
+  [
+   "POST",
+   "/api/usuarios"
+  ],
+  [
+   "POST",
+   "/api/usuarios/{id}/senha"
+  ],
+  [
+   "PUT",
+   "/api/usuarios/{id}"
+  ]
+ ],
+ "so_master_no_atendimento": [
+  [
+   "POST",
+   "/api/conversas"
+  ],
+  [
+   "PUT",
+   "/api/conversas/{id}/destino"
+  ]
+ ],
+ "durante_troca_de_senha": [
+  [
+   "GET",
+   "/api/eu"
+  ],
+  [
+   "POST",
+   "/api/auth/senha"
+  ]
+ ],
+ "sem_sessao": [
+  [
+   "GET",
+   "/"
+  ],
+  [
+   "GET",
+   "/admin"
+  ],
+  [
+   "GET",
+   "/admin/{caminho:path}"
+  ],
+  [
+   "POST",
+   "/api/auth/login"
+  ],
+  [
+   "POST",
+   "/api/auth/passe/trocar"
+  ],
+  [
+   "POST",
+   "/gateway/retorno"
+  ],
+  [
+   "POST",
+   "/gateway/retorno/"
+  ],
+  [
+   "POST",
+   "/webhook"
+  ],
+  [
+   "POST",
+   "/webhook/evolution/{instancia}/{token}"
+  ]
+ ],
+ "catalogo_do_perfil": {
+  "PESSOAL": [
+   {
+    "funcao": "numeros",
+    "rotulo": "Números",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "conversas",
+    "rotulo": "Conversas",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "agentes",
+    "rotulo": "Agentes",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "servicos",
+    "rotulo": "Serviços",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "custos",
+    "rotulo": "Custos",
+    "niveis": [
+     "ver"
+    ]
+   },
+   {
+    "funcao": "admins_whatsapp",
+    "rotulo": "Admins do WhatsApp",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "logs",
+    "rotulo": "Logs",
+    "niveis": [
+     "ver"
+    ]
+   }
+  ],
+  "ATENDIMENTO": [
+   {
+    "funcao": "numeros",
+    "rotulo": "Números",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "conversas",
+    "rotulo": "Conversas (técnico)",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_indicadores",
+    "rotulo": "Visão geral do atendimento",
+    "niveis": [
+     "ver"
+    ]
+   },
+   {
+    "funcao": "atendimento_conversas",
+    "rotulo": "Conversas do atendimento",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_envio",
+    "rotulo": "Enviar mensagem ao cliente",
+    "niveis": [
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_envio_massa",
+    "rotulo": "Envio em massa",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_fila",
+    "rotulo": "Aguardando atendente",
+    "niveis": [
+     "ver"
+    ]
+   },
+   {
+    "funcao": "atendimento_sombra",
+    "rotulo": "Sugestões da IA",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_config",
+    "rotulo": "Configuração do número",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_bloqueios",
+    "rotulo": "Bloqueios",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_exclusao",
+    "rotulo": "Exclusão de dados (LGPD)",
+    "niveis": [
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_integracao",
+    "rotulo": "Integração técnica",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
+    "funcao": "atendimento_assistente",
+    "rotulo": "Assistente técnica",
+    "niveis": [
+     "ver"
+    ]
+   },
+   {
+    "funcao": "logs",
+    "rotulo": "Logs",
+    "niveis": [
+     "ver"
+    ]
+   }
+  ]
+ },
+ "do_master": {
+  "PESSOAL": {
+   "numeros": "editar",
+   "conversas": "editar",
+   "agentes": "editar",
+   "servicos": "editar",
+   "custos": "ver",
+   "admins_whatsapp": "editar",
+   "logs": "ver"
+  },
+  "ATENDIMENTO": {
+   "numeros": "editar",
+   "conversas": "editar",
+   "atendimento_indicadores": "ver",
+   "atendimento_conversas": "editar",
+   "atendimento_envio": "editar",
+   "atendimento_envio_massa": "editar",
+   "atendimento_fila": "ver",
+   "atendimento_sombra": "editar",
+   "atendimento_config": "editar",
+   "atendimento_bloqueios": "editar",
+   "atendimento_exclusao": "editar",
+   "atendimento_integracao": "editar",
+   "atendimento_assistente": "ver",
+   "logs": "ver"
+  }
+ }
+}

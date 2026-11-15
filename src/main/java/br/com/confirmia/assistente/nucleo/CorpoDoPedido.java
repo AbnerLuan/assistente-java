@@ -22,6 +22,7 @@ final class CorpoDoPedido {
 
 	private final byte[] bytes;
 	private final boolean json;
+	private String texto;
 
 	CorpoDoPedido(byte[] bytes, boolean json) {
 		this.bytes = bytes;
@@ -30,6 +31,67 @@ final class CorpoDoPedido {
 
 	byte[] bytes() {
 		return bytes;
+	}
+
+	/**
+	 * O corpo decodificado como o {@code json.loads(bytes)} do Python (D7 da spec 04): UTF-8 estrito, com BOM aparado e
+	 * surrogate solto aceito (surrogatepass). Bytes que não decodificam são o 400 do FastAPI (routing.py:469-473).
+	 */
+	String texto() {
+		if (texto == null) {
+			texto = decodificar(bytes);
+		}
+		return texto;
+	}
+
+	static String decodificar(byte[] b) {
+		var saida = new StringBuilder(b.length);
+		int i = b.length >= 3 && (b[0] & 0xFF) == 0xEF && (b[1] & 0xFF) == 0xBB && (b[2] & 0xFF) == 0xBF ? 3 : 0;
+		while (i < b.length) {
+			int c = b[i] & 0xFF;
+			int ponto;
+			int tamanho;
+			if (c < 0x80) {
+				ponto = c;
+				tamanho = 1;
+			}
+			else if (c >= 0xC2 && c <= 0xDF) {
+				ponto = c & 0x1F;
+				tamanho = 2;
+			}
+			else if (c >= 0xE0 && c <= 0xEF) {
+				ponto = c & 0x0F;
+				tamanho = 3;
+			}
+			else if (c >= 0xF0 && c <= 0xF4) {
+				ponto = c & 0x07;
+				tamanho = 4;
+			}
+			else {
+				throw corpoIlegivel();
+			}
+			if (i + tamanho > b.length) {
+				throw corpoIlegivel();
+			}
+			for (int k = 1; k < tamanho; k++) {
+				int continuacao = b[i + k] & 0xFF;
+				if ((continuacao & 0xC0) != 0x80) {
+					throw corpoIlegivel();
+				}
+				ponto = (ponto << 6) | (continuacao & 0x3F);
+			}
+			// Sem sequências longas demais, nem acima de U+10FFFF; o surrogate (ED A0..BF) vale, como no surrogatepass
+			if ((tamanho == 3 && ponto < 0x800) || (tamanho == 4 && (ponto < 0x10000 || ponto > 0x10FFFF))) {
+				throw corpoIlegivel();
+			}
+			saida.appendCodePoint(ponto);
+			i += tamanho;
+		}
+		return saida.toString();
+	}
+
+	private static ErroHttp corpoIlegivel() {
+		return new ErroHttp(400, "There was an error parsing the body");
 	}
 
 	/** O corpo é para ser lido como JSON (há bytes e o Content-Type é de JSON). */

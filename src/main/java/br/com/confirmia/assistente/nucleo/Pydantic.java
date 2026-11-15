@@ -81,18 +81,20 @@ public final class Pydantic {
 					"Input should be a valid dictionary or object to extract fields from", lido.bytes());
 			return null;
 		}
-		return corpoJson(lido.bytes(), erros);
+		return corpoJson(lido.texto(), erros);
 	}
 
-	static JsonNode corpoJson(byte[] corpo, Erros erros) {
-		if (corpo == null || corpo.length == 0) {
-			erros.adicionar("missing", loc("body"), "Field required", null);
-			return null;
-		}
-		var erro = DecodificadorJson.validar(new String(corpo, java.nio.charset.StandardCharsets.UTF_8));
+	/** O corpo já decodificado (CorpoDoPedido#texto): o 400 de bytes que não são UTF-8 sai antes, na decodificação. */
+	static JsonNode corpoJson(String corpo, Erros erros) {
+		var erro = DecodificadorJson.validar(corpo);
 		if (erro == null) {
 			try {
 				JsonNode no = JSON.readTree(corpo);
+				if (no != null && no.isNull()) {
+					// O FastAPI trata o corpo `null` como corpo ausente: o campo obrigatório "body" está faltando
+					erros.adicionar("missing", loc("body"), "Field required", null);
+					return null;
+				}
 				if (no != null && !no.isMissingNode()) {
 					return no;
 				}

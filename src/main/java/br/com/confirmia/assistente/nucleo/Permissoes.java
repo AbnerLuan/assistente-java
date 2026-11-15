@@ -1,58 +1,90 @@
 package br.com.confirmia.assistente.nucleo;
 
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes.Rota;
+
 /**
- * Permissões dos usuários por função (permissoes.py): lidas do banco a cada pedido. Só vale linha de função que
- * está no catálogo e com nível que a função tem; o dono pode tudo. O catálogo cresce com as rotas migradas.
+ * Permissões dos usuários por função (permissoes.py + conferir_permissao): lidas do banco a cada pedido. Só vale linha
+ * de função do perfil e com nível que a função tem; o dono pode tudo.
  */
 @Component
 public class Permissoes {
 
-	private static final List<String> NIVEIS = List.of("ver", "editar");
-	/** função -> níveis que dá para conceder (os mesmos de permissoes.CATALOGO) */
-	private static final Map<String, List<String>> CATALOGO = Map.of("logs", List.of("ver"), "numeros",
-			List.of("ver", "editar"));
-
 	private final JdbcClient jdbc;
+	private final Perfil perfil;
 
-	Permissoes(JdbcClient jdbc) {
+	Permissoes(JdbcClient jdbc, Perfil perfil) {
 		this.jdbc = jdbc;
+		this.perfil = perfil;
 	}
 
-	/** Confere a sessão contra a função/nível; lança o 403 do Python (detalhe = a função, ou "trocar_senha"). */
-	public void conferir(Sessao sessao, String funcao, String nivelExigido) {
+	/**
+	 * A conferência do Python, na mesma ordem: o dono passa; com trocar_senha só as de DURANTE_TROCA_DE_SENHA; livres
+	 * para qualquer sessão; só do dono e função/nível contra a permissão efetiva; e, no ATENDIMENTO, as que só o dono
+	 * alcança mesmo com a função. O 403 leva a função (ou "master", ou "trocar_senha") no detalhe.
+	 */
+	public void conferir(Sessao sessao, String metodo, String rota, String funcao, String nivelExigido) {
 		if (sessao.dono()) {
 			return;
 		}
-		if (sessao.trocarSenha()) {
+		if (sessao.trocarSenha() && !CatalogoDePermissoes.DURANTE_TROCA_DE_SENHA.contains(new Rota(metodo, rota))) {
 			throw new ErroHttp(403, "trocar_senha");
 		}
-		if (!basta(nivelDoUsuario(sessao.usuarioId(), funcao), nivelExigido)) {
+		if (CatalogoDePermissoes.LIVRE.equals(funcao)) {
+			return;
+		}
+		if (CatalogoDePermissoes.MASTER.equals(funcao)
+				|| !basta(efetivas(sessao.usuarioId()).get(funcao), nivelExigido)) {
 			throw new ErroHttp(403, funcao);
+		}
+		if (perfil.atendimento() && CatalogoDePermissoes.SO_MASTER_NO_ATENDIMENTO.contains(new Rota(metodo, rota))) {
+			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
 		}
 	}
 
-	private String nivelDoUsuario(long usuarioId, String funcao) {
-		if (!CATALOGO.containsKey(funcao)) {
-			return null;
-		}
-		return jdbc.sql("SELECT nivel FROM painel_permissao WHERE usuario_id = ? AND funcao = ?")
-			.params(usuarioId, funcao)
-			.query(String.class)
-			.optional()
-			.filter(nivel -> CATALOGO.get(funcao).contains(nivel))
-			.orElse(null);
+	/** As permissões do usuário que valem neste perfil, na ordem da função (como o ORDER BY do Python). */
+	public Map<String, String> efetivas(long usuarioId) {
+		Set<String> doPerfil = Set.copyOf(CatalogoDePermissoes.funcoesDoPerfil(perfil.nome()));
+		var efetivas = new LinkedHashMap<String, String>();
+		jdbc.sql("SELECT funcao, nivel FROM painel_permissao WHERE usuario_id = ? ORDER BY funcao")
+			.param(usuarioId)
+			.query((rs, n) -> new String[] { rs.getString("funcao"), rs.getString("nivel") })
+			.list()
+			.forEach(linha -> {
+				if (doPerfil.contains(linha[0])
+						&& CatalogoDePermissoes.FUNCOES.get(linha[0]).niveis().contains(linha[1])) {
+					efetivas.put(linha[0], linha[1]);
+				}
+			});
+		return efetivas;
+	}
+
+	/** O dono tem o nível mais alto de toda função do perfil. */
+	public Map<String, String> doMaster() {
+		return CatalogoDePermissoes.funcoesDoPerfil(perfil.nome())
+			.stream()
+			.collect(Collectors.toMap(f -> f, CatalogoDePermissoes::nivelMaximo, (a, b) -> a, LinkedHashMap::new));
+	}
+
+	public java.util.List<Map<String, Object>> catalogoDoPerfil() {
+		return CatalogoDePermissoes.catalogoDoPerfil(perfil.nome());
+	}
+
+	public java.util.List<String> funcoesDoPerfil() {
+		return CatalogoDePermissoes.funcoesDoPerfil(perfil.nome());
 	}
 
 	static boolean basta(String nivelDoUsuario, String nivelExigido) {
-		if (nivelDoUsuario == null || !NIVEIS.contains(nivelDoUsuario)) {
+		if (nivelDoUsuario == null || !CatalogoDePermissoes.NIVEIS.contains(nivelDoUsuario)) {
 			return false;
 		}
-		return NIVEIS.indexOf(nivelDoUsuario) >= NIVEIS.indexOf(nivelExigido);
+		return CatalogoDePermissoes.NIVEIS.indexOf(nivelDoUsuario) >= CatalogoDePermissoes.NIVEIS.indexOf(nivelExigido);
 	}
 }

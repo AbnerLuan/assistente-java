@@ -1,0 +1,50 @@
+package br.com.confirmia.assistente.nucleo;
+
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Component;
+
+/**
+ * Lê os segredos (JWT_SECRET, WEBHOOK_SECRET, ADMIN_PASSWORD) da variável de ambiente CRUA, como o {@code os.getenv} do
+ * Python. O {@code ${VAR}} do application.properties faria o Spring resolver placeholders DENTRO do valor (a senha mudaria,
+ * e um placeholder sem resolução derrubaria a subida com o valor na mensagem da exceção).
+ * Precedência: a variável de ambiente, quando existe (mesmo vazia, e aí a validação do chamador derruba a subida); a
+ * propriedade {@code assistente.*} só quando a variável não existe (testes e desenvolvimento).
+ */
+@Component
+public class Segredos {
+
+	private final Environment ambiente;
+
+	Segredos(Environment ambiente) {
+		this.ambiente = ambiente;
+	}
+
+	public String jwtSecret() {
+		return ler("JWT_SECRET", "assistente.jwt-secret");
+	}
+
+	public String webhookSecret() {
+		return ler("WEBHOOK_SECRET", "assistente.webhook-secret");
+	}
+
+	public String adminPassword() {
+		return ler("ADMIN_PASSWORD", "assistente.admin-password");
+	}
+
+	/** Null quando não há variável nem propriedade (ou a propriedade não resolve); nunca lança com o valor na mensagem. */
+	private String ler(String variavel, String propriedade) {
+		if (ambiente instanceof ConfigurableEnvironment configuravel) {
+			Object crua = configuravel.getSystemEnvironment().get(variavel);
+			if (crua != null) {
+				return crua.toString();
+			}
+		}
+		try {
+			return ambiente.getProperty(propriedade);
+		}
+		catch (IllegalArgumentException placeholderSemResolucao) {
+			return null;
+		}
+	}
+}

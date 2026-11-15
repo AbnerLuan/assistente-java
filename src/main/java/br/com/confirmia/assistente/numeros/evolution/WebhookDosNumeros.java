@@ -45,11 +45,12 @@ public class WebhookDosNumeros {
 	private final CloseableHttpClient http = ClienteHttp.criar(TIMEOUT);
 	private final ObjectMapper json = new ObjectMapper();
 
-	WebhookDosNumeros(@Value("${assistente.webhook-secret:}") String segredo,
+	WebhookDosNumeros(br.com.confirmia.assistente.nucleo.Segredos segredos,
 			@Value("${assistente.evolution-url:}") String evolutionUrl,
 			@Value("${assistente.evolution-key:}") String evolutionKey,
 			@Value("${assistente.bot-url-interna-url:}") String botUrl) {
 		// Derruba a subida; o valor nunca entra na mensagem
+		String segredo = segredos.webhookSecret();
 		if (segredo == null || segredo.isEmpty()) {
 			throw new IllegalStateException("WEBHOOK_SECRET ausente: defina no ambiente (gere com "
 					+ "python -c \"import secrets; print(secrets.token_urlsafe(48))\") e suba de novo");

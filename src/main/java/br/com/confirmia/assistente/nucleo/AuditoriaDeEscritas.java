@@ -27,6 +27,8 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 
 	private static final Logger log = LoggerFactory.getLogger(AuditoriaDeEscritas.class);
 	private static final Set<String> ESCRITAS = Set.of("POST", "PUT", "PATCH", "DELETE");
+	/** Spec 41 do Python: renovar a sessão não muda dado nenhum, então não vira linha. */
+	private static final String ROTA_SEM_AUDITORIA = "/api/auth/renovar";
 	private static final Pattern PARAMETRO_DE_ID = Pattern.compile("id|[a-z_]+_id");
 	private static final Pattern VALOR_DE_ID = Pattern.compile("[0-9]{1,18}");
 
@@ -57,7 +59,7 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 	private void auditar(HttpServletRequest request, int status) {
 		Object sessao = request.getAttribute(Sessao.ATRIBUTO);
 		Object modelo = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-		if (!(sessao instanceof Sessao quem) || modelo == null) {
+		if (!(sessao instanceof Sessao quem) || modelo == null || ROTA_SEM_AUDITORIA.equals(modelo.toString())) {
 			return;
 		}
 		try {
