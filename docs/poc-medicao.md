@@ -231,3 +231,21 @@ da auditoria e catálogo de permissões completo (spec `docs/specs/04-login-usua
   turno do laço de eventos); o validador da subida lê os `@RequestMapping` dos beans do projeto, e não só o que o Spring mapeou
   (o Spring 7 só mapeia classe com `@Controller`).
 
+
+### Tempo, tokens e calibração da fatia 04 (orquestrador)
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho: 360 testes novos (QA) | ~28 min (15h03–15h31) | ~280 mil |
+| Verde + paridade da sessão (implementador) | ~38 min | ~392 mil |
+| Três testes alinhados ao Python (sessão principal), revisão, achados 1/2/4 (QA + implementador) | ~29 min | ~244 mil |
+| **Total da fatia, depois da spec** | **~95 min (15h03–16h38)** | **~916 mil + sessão principal** |
+
+- Suíte: **1521 testes, 0 falhas**; paridades da sessão e dos Números com 0 diferenças (hash scrypt cruzado
+  Python↔Java).
+- Por linha de Python (~750 linhas na faixa portada): ~0,13 min e ~1,2 mil tokens, contra ~0,18 min e ~2,4 mil da fatia
+  02: **~0,5–0,7×** a fatia de escrita com efeito externo, confirmando a hipótese de ~0,6× para o CRUD de painel com o
+  núcleo pronto.
+- O que a revisão pegou: segredo com `${` expandido pelo Spring (e o valor na mensagem de erro, garantia 5), o teste
+  de tempo que era cronômetro, duas brechas no validador do catálogo. Lição: segredo nunca passa pelo resolvedor de
+  placeholders; vale para toda variável nova.
