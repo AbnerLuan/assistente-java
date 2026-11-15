@@ -49,3 +49,31 @@ umeros.db comparar`
    sequência.
 
 `subir_python.py` aceita `PARIDADE_PORTA` (padrão 8765, a da paridade dos logs).
+
+## Receptor do webhook (spec 03): `paridade_webhook.py`
+
+Portas reservadas: 18200 a 18299 (Evolution falsa 18201, Python 18210, Java 18220). Mesmo ambiente sintético do script
+dos Números (`paridade_numeros.py` é importado: `subir`, `pedir`, `ambiente`, `evolution_falsa.py`, `subir_python.py`).
+
+1. `./mvnw.cmd -q -B package -DskipTests` e depois, com o Python do `.venv` do repo Python:
+
+   `C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_webhook.py C:\Temp\paridade-webhook\webhook.db comparar`
+
+   `--so-python` valida a sequência e a comparação do Python consigo mesmo; `--jar` escolhe o jar; `--detalhes`
+   imprime o corpo de cada resposta. O banco é um arquivo novo FORA dos dois repos. Leva cerca de 7 minutos por lado
+   (cada caso espera o processamento em segundo plano: 1 s no mínimo, até 10 s quando o Python deve mudar o banco).
+2. Para PESSOAL e ATENDIMENTO, e para cada lado: banco migrado pelo Python, semeado com `beta` (ativo), `inativo`, um
+   número do outro perfil (`fora`), uma conversa não autorizada do principal e duas linhas em `mensagem_enviada` (uma
+   de cada número); sobe o servidor, manda os MESMOS webhooks e tira, depois de cada caso, uma foto do estado.
+3. Casos: `POST /webhook` (410); token errado, de outra instância, unicode, instância desconhecida; outro perfil;
+   inativo; corpo não JSON, vazio, array, null, UTF-8 inválido, formulário; `instance` diferente, nula, ausente;
+   `connection.update` (open com wuid e `@lid`, close 401, 408, `loggedOut`, connecting, estado fora do mapa, sem
+   state, sem data); eventos desconhecidos, vazio, sem texto, `qrcode.updated`; mensagens (dedupe, jid inválido, jid
+   novo vira pendente, sem `key.id`, `fromMe` sem conversa, eco por `mensagem_enviada`, outro número do bot, a mesma
+   conversa em dois números, `@lid` com `remoteJidAlt`, grupo).
+4. Só entram casos que o Python descarta antes do tratamento real (agente, serviço, módulo): conversa nova só vira
+   pendente, a cadastrada é não autorizada, e no ATENDIMENTO só grupo, jid inválido, tipo não suportado, eco, outro
+   número do bot e dedupe. Fora: o eco de envio em curso (D9) e conversa individual no ATENDIMENTO.
+5. Compara, por caso, status, corpo, as tabelas `webhook_evento`, `conversa` (sem horários) e `numero` (status,
+   telefone, `bot_lid`, `ativo`) e o `GET /api/numeros` (status, telefone, `motivo`). Sem normalização nenhuma.
+   Termina com `TOTAL DIFERENÇAS: N` e confere que nada ficou escutando nas portas 18200-18299.
