@@ -38,7 +38,12 @@ public class ServicoDeToken {
 	/** Spec 41 do Python: a renovação não passa disto, contado do login original. */
 	public static final java.time.Duration TETO_DA_SESSAO = java.time.Duration.ofDays(7);
 
-	ServicoDeToken(@Value("${assistente.jwt-secret}") String segredo, JdbcClient jdbc, Clock relogio) {
+	@org.springframework.beans.factory.annotation.Autowired
+	ServicoDeToken(Segredos segredos, JdbcClient jdbc, Clock relogio) {
+		this(segredos.jwtSecret(), jdbc, relogio);
+	}
+
+	ServicoDeToken(String segredo, JdbcClient jdbc, Clock relogio) {
 		// Segredo vazio ou curto deixaria forjar tokens (o Python desliga a API com 503). Aqui a subida falha;
 		// a mensagem cita a variável, nunca o valor
 		if (segredo == null || segredo.codePointCount(0, segredo.length()) < MINIMO_JWT_SECRET) {

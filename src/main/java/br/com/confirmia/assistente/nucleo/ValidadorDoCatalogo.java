@@ -9,6 +9,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.ClassUtils;
+import org.springframework.util.ReflectionUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes.Rota;
@@ -47,7 +48,7 @@ class ValidadorDoCatalogo implements SmartInitializingSingleton {
 			}
 			Class<?> classe = ClassUtils.getUserClass(tipo);
 			var daClasse = AnnotatedElementUtils.findMergedAnnotation(classe, RequestMapping.class);
-			for (Method metodo : classe.getDeclaredMethods()) {
+			for (Method metodo : ReflectionUtils.getUniqueDeclaredMethods(classe)) {
 				var mapeamento = AnnotatedElementUtils.findMergedAnnotation(metodo, RequestMapping.class);
 				if (mapeamento != null) {
 					conferirMetodo(problemas, metodo, mapeamento, daClasse);
@@ -86,8 +87,8 @@ class ValidadorDoCatalogo implements SmartInitializingSingleton {
 			return;
 		}
 		if (semSessao) {
-			// O redirect de barra final do FastAPI (redirect_slashes) vem antes de qualquer dependência, e não é rota do catálogo
-			if (!rota.caminho().endsWith("/")) {
+			// Só o redirect de barra final do FastAPI (redirect_slashes, @RedirectDeBarra) vem antes de qualquer dependência e fica fora do catálogo
+			if (!(rota.caminho().endsWith("/") && metodo.isAnnotationPresent(RedirectDeBarra.class))) {
 				problemas.add(rota + " está marcada @SemSessao, mas não está em SEM_SESSAO (permissoes.py)");
 			}
 			return;

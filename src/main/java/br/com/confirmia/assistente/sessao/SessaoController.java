@@ -58,7 +58,8 @@ class SessaoController {
 
 	SessaoController(ServicoDeToken token, BloqueioDeLogin bloqueio, RepositorioDeUsuarios usuarios,
 			Permissoes permissoes, Perfil perfil, Clock relogio,
-			@org.springframework.beans.factory.annotation.Value("${assistente.admin-password}") String senhaDoDono) {
+			br.com.confirmia.assistente.nucleo.Segredos segredos) {
+		String senhaDoDono = segredos.adminPassword();
 		// Sem a senha do dono a API toda ficaria desligada (503 no Python): aqui a subida falha, sem o valor na mensagem (D3)
 		if (senhaDoDono == null || PythonTexto.strip(senhaDoDono).isEmpty()) {
 			throw new IllegalStateException("ADMIN_PASSWORD precisa estar definida: a API não sobe sem a senha do dono");
