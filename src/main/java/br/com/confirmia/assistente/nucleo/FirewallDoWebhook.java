@@ -45,6 +45,6 @@ class FirewallDoWebhook {
 
 	private static boolean doWebhook(HttpServletRequest request) {
 		String uri = request.getRequestURI();
-		return uri != null && (uri.equals("/webhook") || uri.startsWith("/webhook/"));
+		return uri != null && (uri.equals("/webhook") || uri.startsWith("/webhook/evolution/"));
 	}
 }

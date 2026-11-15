@@ -104,7 +104,13 @@ class ReceptorDoWebhook {
 			log.warn("Webhook da instância {} com instance={} no corpo: ignorado", instancia, resumo(doCorpo));
 			return resposta(200, true);
 		}
-		executor.execute(() -> processador.processar(numero, corpo));
+		try {
+			executor.execute(() -> processador.processar(numero, corpo));
+		}
+		catch (RuntimeException erro) {
+			// Garantia 4: o webhook nunca falha para a Evolution, nem com o executor recusando a tarefa
+			log.error("Falha ao agendar o processamento do webhook da instância {}", instancia, erro);
+		}
 		return resposta(200, true);
 	}
 
