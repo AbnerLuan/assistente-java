@@ -113,18 +113,20 @@ class Lado:
                          self.inst("desconhecida"))
         ip, hook, caso = self.id, self.hook, self.caso
 
+        # No ATENDIMENTO o grupo é descartado pelo Python antes do módulo; individual novo chegaria ao tratamento real
+        J1, J2, J3 = (JID_NOVO, JID_NOVO2, JID_NOVO3) if self.pessoal else (GRUPO, GRUPO, GRUPO)
         # autenticação e rotas
         caso("POST /webhook (antiga) responde 410", "/webhook", {"event": "messages.upsert"}, esperado=410)
         caso("POST /webhook sem corpo", "/webhook", bruto=b"", esperado=410)
-        hook("token errado", P, mensagem(P, JID_NOVO, ip()), token="errado", esperado=401)
-        hook("token de outra instância", P, mensagem(P, JID_NOVO, ip()), token=token_de(B), esperado=401)
-        hook("token com unicode", P, mensagem(P, JID_NOVO, ip()), token="á\U0001F680", esperado=401)
+        hook("token errado", P, mensagem(P, J1, ip()), token="errado", esperado=401)
+        hook("token de outra instância", P, mensagem(P, J1, ip()), token=token_de(B), esperado=401)
+        hook("token com unicode", P, mensagem(P, J1, ip()), token="á\U0001F680", esperado=401)
         hook("token errado com corpo inválido", P, bruto=b"{lixo", token="errado", esperado=401)
-        hook("instância desconhecida com token válido", U, mensagem(U, JID_NOVO, ip()), esperado=401)
-        hook("instância do outro perfil (200, não grava)", O, mensagem(O, JID_NOVO, ip()))
+        hook("instância desconhecida com token válido", U, mensagem(U, J1, ip()), esperado=401)
+        hook("instância do outro perfil (200, não grava)", O, mensagem(O, J1, ip()))
         hook("instância do outro perfil com connection.update", O,
              {"event": "connection.update", "data": {"state": "open", "wuid": "5500000000077@s.whatsapp.net"}})
-        hook("número inativo (200, não grava)", I, mensagem(I, JID_NOVO, ip()))
+        hook("número inativo (200, não grava)", I, mensagem(I, J1, ip()))
         hook("número inativo com connection.update", I,
              {"event": "connection.update", "data": {"state": "open", "wuid": "5500000000088@s.whatsapp.net"}})
 
@@ -137,17 +139,17 @@ class Lado:
         hook("corpo JSON texto", P, bruto=b'"oi"')
         hook("corpo com UTF-8 inválido", P, bruto=b'{"event":"x","instance":"\xff\xfe"}')
         hook("corpo objeto vazio (vale mensagem sem data)", P, {})
-        hook("corpo com Content-Type de formulário", P, bruto=json.dumps(mensagem(P, JID_NOVO, ip())).encode(),
+        hook("corpo com Content-Type de formulário", P, bruto=json.dumps(mensagem(P, J1, ip())).encode(),
              tipo="application/x-www-form-urlencoded", muda=self.pessoal)
 
         # instance do corpo
-        hook("instance diferente (ignora)", P, mensagem(B, JID_NOVO2, ip()))
-        hook("instance com maiúsculas (ignora)", P, mensagem(P.upper(), JID_NOVO2, ip()))
-        hook("instance número (ignora)", P, mensagem(123, JID_NOVO2, ip()))
-        hook("instance lista (ignora)", P, mensagem([P], JID_NOVO2, ip()))
-        hook("instance vazia (ignora)", P, mensagem("", JID_NOVO2, ip()))
-        hook("instance null (vale ausente)", P, mensagem(None, JID_NOVO3, ip()), muda=self.pessoal)
-        sem = mensagem(P, JID_NOVO2, ip())
+        hook("instance diferente (ignora)", P, mensagem(B, J2, ip()))
+        hook("instance com maiúsculas (ignora)", P, mensagem(P.upper(), J2, ip()))
+        hook("instance número (ignora)", P, mensagem(123, J2, ip()))
+        hook("instance lista (ignora)", P, mensagem([P], J2, ip()))
+        hook("instance vazia (ignora)", P, mensagem("", J2, ip()))
+        hook("instance null (vale ausente)", P, mensagem(None, J3, ip()), muda=self.pessoal)
+        sem = mensagem(P, J2, ip())
         del sem["instance"]
         hook("instance ausente (vale a da URL)", P, sem, muda=self.pessoal)
 
@@ -259,7 +261,8 @@ def semear(db: Path, perfil: str):
     """Números e conversas sintéticos, com o servidor parado (ids iguais nos dois lados: banco novo)."""
     inst = (lambda n: n) if perfil == "PESSOAL" else (lambda n: f"atend-{n}")
     outra = (lambda n: f"atend-{n}") if perfil == "PESSOAL" else (lambda n: n)
-    agora = "2026-01-01T00:00:00"
+    # recente: o Python expurga mensagem_enviada antiga na subida
+    agora = time.strftime("%Y-%m-%dT%H:%M:%S")
     c = sqlite3.connect(db, timeout=15)
     try:
         for nome, ativo in ((inst("beta"), 1), (inst("inativo"), 0), (outra("fora"), 1)):
