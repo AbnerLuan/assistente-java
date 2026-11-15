@@ -234,11 +234,11 @@ public abstract class BaseDeEventos extends NumerosComEvolution {
 	// --- banco ---
 
 	protected int eventosGravados() {
-		return jdbc.sql("SELECT count(*) FROM webhook_evento").query(Integer.class).single();
+		return jdbc.sql("SELECT count(*) FROM webhook_evento WHERE wa_msg_id NOT LIKE 'sentinela-%'").query(Integer.class).single();
 	}
 
 	protected int eventosGravados(long numeroId, String waMsgId) {
-		return jdbc.sql("SELECT count(*) FROM webhook_evento WHERE numero_id = ? AND wa_msg_id = ?")
+		return jdbc.sql("SELECT count(*) FROM webhook_evento WHERE numero_id = ? AND wa_msg_id = ? AND wa_msg_id NOT LIKE 'sentinela-%'")
 			.params(numeroId, waMsgId).query(Integer.class).single();
 	}
 

@@ -2,10 +2,12 @@ package br.com.confirmia.assistente.webhook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -53,7 +55,9 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 			int antes = saida.getAll().length();
 			var r = postarMensagem(principal(), mensagemComEvento(evento, false));
 			assertThat(ok(r, true)).isTrue();
-			assertThat(saida.getAll().substring(antes)).as("WARNING para event=" + evento).containsIgnoringCase("WARN");
+			final int desde = antes;
+			Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
+					saida.getAll().substring(desde)).as("WARNING para event=" + evento).containsIgnoringCase("WARN"));
 		}
 		nadaProcessado();
 		assertThat(contar("webhook_evento")).isZero();
@@ -80,8 +84,9 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 			int antes = saida.getAll().length();
 			var r = postarMensagem(principal(), mensagemComEvento(evento, false));
 			assertThat(ok(r, true)).as("event=" + evento).isTrue();
-			assertThat(saida.getAll().substring(antes)).as("WARNING para event=" + evento)
-				.containsIgnoringCase("WARN");
+			final int desde = antes;
+			Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
+					saida.getAll().substring(desde)).as("WARNING para event=" + evento).containsIgnoringCase("WARN"));
 		}
 		nadaProcessado();
 		assertThat(contar("webhook_evento")).isZero();

@@ -49,12 +49,16 @@ public abstract class BaseDeNumeros extends TesteBase {
 
 	@Autowired
 	protected Environment env;
+	@Autowired
+	protected br.com.confirmia.assistente.numeros.evolution.SessoesEncerradas sessoesEncerradas;
 	protected final EvolutionFalsa evo = EvolutionFalsa.compartilhada();
 	protected long idDoPrincipal;
 
 	@BeforeEach
 	void prepararNumeros() {
 		evo.zerar();
+		// SessoesEncerradas é singleton do contexto e sobrevive entre testes; no Python a fixture reseta o estado
+		TOKEN_DO_WEBHOOK.keySet().forEach(sessoesEncerradas::limpar);
 		idDoPrincipal = semearNumero(principal(), "Principal", 1, 1, "desconhecido", null, null);
 	}
 
