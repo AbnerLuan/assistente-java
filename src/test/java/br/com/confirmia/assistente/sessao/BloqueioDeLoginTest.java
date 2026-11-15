@@ -166,7 +166,9 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 		}
 		assertThat(status(entrar("alvo", SENHA, "198.51.100.99"))).isEqualTo(429);
 		assertThat(status(entrarComoDono(adminPassword, "198.51.100.99"))).isEqualTo(200);
-		assertThat(status(entrarComoDono(adminPassword, "198.51.100.1"))).isEqualTo(429);
+		// o IP .1 tem 1 falha só, o dono não tem chave de login e a soma global é 5 (< 20): o Python deixa entrar
+		// (rotas.py:241-256); o 429 aqui não existia no teste do Python
+		assertThat(status(entrarComoDono(adminPassword, "198.51.100.1"))).isEqualTo(200);
 	}
 
 	@Test

@@ -25,11 +25,20 @@ class CorpoJsonUtf8InvalidoTest extends BaseDeSessao {
 	}
 
 	static java.util.stream.Stream<byte[]> invalidos() {
-		return java.util.stream.Stream.of(corpo(0xFF), corpo(0xC3), corpo(0xED, 0xA0, 0x80), corpo(0xC0, 0x80),
+		return java.util.stream.Stream.of(corpo(0xFF), corpo(0xC3), corpo(0xC0, 0x80),
 				corpo(0xF5, 0x80, 0x80, 0x80), corpo(0xE2, 0x82), corpo(0x80));
 	}
 
 	private static final String ERRO = "{\"detail\":\"There was an error parsing the body\"}";
+
+	@org.junit.jupiter.api.Test
+	void ca04_13_surrogate_codificado_nao_e_400_o_python_decodifica_com_surrogatepass() {
+		// json.loads(bytes) do Python 3.13 aceita ED A0 80 (um surrogate codificado): o login segue e a senha não confere
+		byte[] bytes = { '{', '"', 's', 'e', 'n', 'h', 'a', '"', ':', '"', 'a', (byte) 0xED, (byte) 0xA0, (byte) 0x80, 'b', '"',
+				'}' };
+		var r = enviar("POST", "/api/auth/login", null, bytes, "application/json", null);
+		assertThat(status(r)).isEqualTo(401);
+	}
 
 	@ParameterizedTest
 	@MethodSource("invalidos")

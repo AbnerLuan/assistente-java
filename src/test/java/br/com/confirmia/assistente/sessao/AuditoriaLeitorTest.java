@@ -91,7 +91,8 @@ class AuditoriaLeitorTest extends BaseDeSessao {
 	void ca04_10_desde_e_ate_em_branco_sao_ignorados() {
 		semear();
 		assertThat(corpo(ler("?desde=&ate=")).get("itens").size()).isEqualTo(5);
-		assertThat(corpo(ler("?desde=%20%20")).get("itens").size()).isEqualTo(5);
+		// espaços no template: o MockMvc os codifica como %20 e o servidor recebe "  " (com "%20%20" ele codificaria o %)
+		assertThat(corpo(ler("?desde=  ")).get("itens").size()).isEqualTo(5);
 	}
 
 	@Test
