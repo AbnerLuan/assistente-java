@@ -1,0 +1,18 @@
+{
+  "dir_specs": "docs/specs",
+  "pendencias": "docs/pendencias.md",
+  "suite": {
+    "backend": [
+      {
+        "nome": "testes",
+        "comando": [
+          "mvnw",
+          "-q",
+          "-B",
+          "test"
+        ],
+        "cwd": "."
+      }
+    ]
+  }
+}

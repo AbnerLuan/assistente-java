@@ -1,0 +1,45 @@
+{
+  "protegidos": [
+    {
+      "caminho": "memoria.db*",
+      "motivo": "banco real do Assistente, com dados pessoais: nunca entra neste repo nem se edita."
+    },
+    {
+      "caminho": "src/test/resources/banco/schema-python.sql",
+      "motivo": "gerado pelas migrações do Python (versão 17): não se edita à mão, regenera-se do repo Python."
+    }
+  ],
+  "dirs_teste": [
+    "**/fixtures/**",
+    "**/test/**",
+    "**/tests/**"
+  ],
+  "dominios_sinteticos": [
+    "s.whatsapp.net",
+    "g.us",
+    "c.us",
+    "lid",
+    "broadcast"
+  ],
+  "ask_comandos": [],
+  "bloquear_ssh": true,
+  "stop": {
+    "timeout": 420,
+    "regras": [
+      {
+        "nome": "backend",
+        "arquivos": "^src/(main|test)/java/br/com/confirmia/assistente/(?P<modulo>[a-z0-9_]+)/",
+        "comando": [
+          "mvnw",
+          "-q",
+          "-B",
+          "test",
+          "-Dtest=br.com.confirmia.assistente.{modulo}.**.*Test",
+          "-Dsurefire.failIfNoSpecifiedTests=false"
+        ],
+        "cwd": "."
+      }
+    ]
+  },
+  "cpfs_sinteticos": []
+}
