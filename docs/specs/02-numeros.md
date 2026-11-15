@@ -18,11 +18,15 @@ das escritas, perfil, validação de corpo no formato do pydantic e as pragmas d
   `C:\Git\Assistente\tests\painel\test_spec03_numeros.py:49-212`. Ele simula as rotas do recorte, confere o header
   `apikey`, registra os pedidos e injeta falhas (500 com corpo que ecoa segredo, timeout, conexão recusada, JSON
   inválido, `LICENSE_REQUIRED`, 404). Não se usa `MockRestServiceServer`, porque ele não exercita timeout nem socket.
-- **D3. 422 de corpo** (decidido pelo código, 2026-11-15, dentro das recomendações aceitas). O painel mostra a lista
-  de validação do FastAPI como `campo: msg` (`C:\Git\Assistente\frontend\src\app\shared\erro.ts:10-34`). Por isso o
-  422 de corpo e de caminho dos Números sai como o pydantic v2: `{"detail": [{"type", "loc", "msg", "input", ...}]}`,
-  com `type`, `loc` e `msg` idênticos aos do Python nos casos do recorte. Os 422 de regra (`validar_destino` e
-  perfil) saem como `{"detail": "<texto do Python>"}`. O 422 dos Logs (spec 01, texto fixo) não muda.
+- **D3. 422 de corpo** (decidido pelo código, 2026-11-15, dentro das recomendações aceitas; corrigido no mesmo dia
+  pela paridade). O painel mostra a lista de validação do FastAPI como `campo: msg`
+  (`C:\Git\Assistenterontend\srcpp\shared\erro.ts:10-34`). O 422 de corpo e de caminho dos Números sai como o
+  handler `erro_de_validacao` do Python (`C:\Git\Assistente\main.py:235-244`): `{"detail": [{"loc", "msg", "type"}]}`
+  com só essas 3 chaves, nesta ordem, e `type`/`loc`/`msg` iguais aos do pydantic v2. Não saem `input`, `ctx` nem
+  `url`, e o surrogate solto é tirado de `loc` e `msg` como `sem_surrogate`. JSON inválido sai
+  `{"loc": ["body", <posição do erro>], "msg": "JSON decode error", "type": "json_invalid"}`. Os 422 de regra
+  (`validar_destino` e perfil) saem como `{"detail": "<texto do Python>"}`. O 422 dos Logs (spec 01, texto fixo) não
+  muda.
 - **D4. SQLite igual ao Python** (decidido pelo código, 2026-11-15; fecha a pendência da spec 01). Toda conexão do
   Java liga as mesmas pragmas de `C:\Git\Assistente\db.py:72-74`: `journal_mode=WAL`, `busy_timeout=5000` e
   `foreign_keys=ON`. O pool continua com 1 conexão. Sem `foreign_keys`, a cascata na exclusão e o 409 de "número tem
@@ -149,7 +153,7 @@ das escritas, perfil, validação de corpo no formato do pydantic e as pragmas d
 - **CA02.4 Validação (D3).**
   - `instancia` fora do regex ou com mais de 40 caracteres, `apelido` vazio depois do strip ou com mais de 100,
     campo extra no PATCH, `apelido`/`ativo` nulos no PATCH, `bot_lid` inválido e `id` 0 ou acima de 2^63-1 dão 422.
-  - O corpo é a lista do pydantic, com `type`/`loc`/`msg` iguais aos do Python, conferidos contra o FastAPI na
+  - O corpo é a lista do handler do Python (D3: só `loc`, `msg` e `type`), com os valores iguais aos do Python, conferidos contra o FastAPI na
     paridade.
 - **CA02.5 Perfil (D6).**
   - No ATENDIMENTO, cadastrar instância sem `atend-` dá 422 com o texto do Python. No PESSOAL, cadastrar `atend-*`
