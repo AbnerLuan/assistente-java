@@ -130,6 +130,26 @@ class Lado:
         hook("número inativo com connection.update", I,
              {"event": "connection.update", "data": {"state": "open", "wuid": "5500000000088@s.whatsapp.net"}})
 
+        # Content-Type multipart (o Python lê o corpo cru) e ';' no caminho (o token vira "<token>;x")
+        M = mensagem(P, J1, ip())
+        MB = json.dumps(M).encode()
+        raiz = f"/webhook/evolution/{quote(P, safe='')}/"
+        caso("multipart sem boundary, token certo", raiz + quote(token_de(P), safe=""), bruto=MB, muda=True,
+             tipo="multipart/form-data")
+        caso("multipart com boundary, token certo", raiz + quote(token_de(P), safe=""),
+             bruto=json.dumps(mensagem(P, J2, ip())).encode(), muda=True,
+             tipo="multipart/form-data; boundary=----abc123")
+        caso("multipart sem boundary, token errado", raiz + "errado", bruto=MB, tipo="multipart/form-data", esperado=401)
+        caso("multipart com boundary, token errado", raiz + "errado", bruto=MB,
+             tipo="multipart/form-data; boundary=----abc123", esperado=401)
+        caso("token certo seguido de ;x", raiz + quote(token_de(P), safe="") + ";x", bruto=MB, esperado=401)
+        caso("token certo seguido de ;jsessionid=abc", raiz + quote(token_de(P), safe="") + ";jsessionid=abc", bruto=MB,
+             esperado=401)
+        caso("instância seguida de ;x, token certo", f"/webhook/evolution/{quote(P, safe='')};x/"
+             + quote(token_de(P), safe=""), bruto=MB, esperado=401)
+        caso("; antes da instância, token certo", f"/webhook/evolution/;x{quote(P, safe='')}/"
+             + quote(token_de(P), safe=""), bruto=MB, esperado=401)
+
         # corpo
         hook("corpo não JSON", P, bruto=b"{nao json")
         hook("corpo vazio", P, bruto=b"")
