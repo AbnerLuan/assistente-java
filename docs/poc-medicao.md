@@ -116,6 +116,22 @@ contagem de testes.
   - Datas: `z` minúsculo passa no Java; nbsp, espaço antes do offset, offset de 19h a 23h59 e semana ISO só no Python.
 - Faltam conferir: `/api/logs/` com barra final (FastAPI 307) e `POST /api/logs` (405).
 
+## QA no repo Java (2026-11-15, depois do `/abner:adotar`)
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| QA (19 testes novos, 3 achados) | 4,7 min | ~54 mil |
+| Correção dos 3 achados (implementador) | 4 min | ~31 mil |
+
+- **Auditoria duplicada confirmada** (`ConcorrenciaDeAuditoriaTest`, 20 `auto=1` simultâneos, `@RepeatedTest(5)`): saíam
+  2 a 13 linhas em vez de 1, e o SQLite de teste (memória compartilhada) dava `database table is locked`. Corrigido com
+  um lock em `Auditoria.registrarLeitura` em volta de checagem + gravação (o event loop do Python faz o mesmo papel).
+- **405** sem `{"detail": "Method Not Allowed"}`: tratado no `TratadorDeErros`, com o header `Allow`.
+- **Barra final**: `/api/logs/` e `/api/logs/origens/` davam 404; agora 307 para a rota sem barra, com a query, antes da
+  autenticação (`@SemSessao`), como o `redirect_slashes` do FastAPI.
+- Suíte: **197 testes, 0 falhas** (eram 178). Lição para a projeção: concorrência é onde o Java diverge sem avisar;
+  as fatias com lock por conversa precisam de teste concorrente desde a primeira volta.
+
 ## Pendências desta entrega
 
-- QA de verdade (escrever os testes de quebra acima) numa sessão aberta no próprio repo Java, depois do `/abner:adotar`.
+- `busy_timeout`/WAL do SQLite de produção (o Python escreve no mesmo arquivo): ver `docs/pendencias.md`.
