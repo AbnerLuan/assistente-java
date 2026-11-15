@@ -125,7 +125,8 @@ public abstract class BaseDeNumeros extends TesteBase {
 	}
 
 	protected Map<String, Object> linha(long id) {
-		return jdbc.sql("SELECT * FROM numero WHERE id = ?").param(id).query().singleRow();
+		return jdbc.sql("SELECT * FROM numero WHERE id = ?").param(id).query().listOfRows().stream()
+			.findFirst().orElse(null);
 	}
 
 	protected Map<String, Object> linha(String instancia) {

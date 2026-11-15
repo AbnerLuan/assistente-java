@@ -145,9 +145,10 @@ class SubidaDaAplicacaoTest {
 	// --- CA02.14: WEBHOOK_SECRET ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "x", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "ééééééééééééééx" })
+	@ValueSource(strings = { "", "Qz9#kW", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "ééééééééééééééx" })
 	void ca02_14_webhook_secret_ausente_ou_curto_derruba_a_subida_sem_vazar_o_valor(String segredo, CapturedOutput saida) {
-		// "" = ausente; 31 bytes de ASCII; 15 'é' + 'x' = 31 bytes em UTF-8 (o mínimo é de 32 bytes, não de caracteres)
+		// "" = ausente; segredo curto com valor que não aparece por acaso em nome de classe ou log (um "x" sozinho
+		// aparece em "Exception"); 31 bytes de ASCII; 15 'é' + 'x' = 31 bytes em UTF-8 (o mínimo é de 32 bytes)
 		assertThatThrownBy(() -> subir(props("assistente.webhook-secret", segredo))).satisfies(e -> {
 			assertThat(mensagens(e)).contains("WEBHOOK_SECRET");
 			if (!segredo.isEmpty()) {
