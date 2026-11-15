@@ -74,6 +74,12 @@ class SessaoInterceptor implements HandlerInterceptor {
 				catch (ErroHttp semSessao) {
 					// sem token válido: o 422 sai igual e nada é auditado
 				}
+				catch (RuntimeException falha) {
+					// o Python confere o token só para auditar, depois da resposta, e a falha vira log (rotas.py:200-208):
+					// o 422 sai igual, sem auditoria, e nunca um 500
+					org.slf4j.LoggerFactory.getLogger(SessaoInterceptor.class)
+						.warn("Falha ao identificar quem enviou o corpo inválido: {}", falha.getClass().getSimpleName());
+				}
 				erros.lancarSeHouver();
 			}
 		}

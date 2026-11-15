@@ -15,6 +15,10 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
+- 2026-11-15 · spec 02 (adendo) · corpo `application/json` com bytes UTF-8 inválidos (`{"a":"ÿ"}`): o `json.loads`
+  do Python levanta `UnicodeDecodeError` e o FastAPI responde 400 "There was an error parsing the body"
+  (`routing.py:469-473`); o Java responde 422 `json_invalid`. Agora decidido antes do token. Revisor da 2ª volta; próxima
+  fatia que tocar o núcleo de validação.
 - 2026-11-15 · spec 02 · achado 2 do revisor (→ D10/CA02.17 do adendo, dono aceitou ler o corpo antes do token): o FastAPI decodifica o corpo JSON antes das dependências (token,
   permissão); o Java confere token/permissão antes. Com corpo inválido sem token o Python dá 422 e o Java 401; com
   usuário só `ver`, 422 contra 403 (e a auditoria segue o status). Com `Content-Type` que não é JSON e corpo válido, o
