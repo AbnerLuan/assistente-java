@@ -57,8 +57,16 @@ public abstract class TesteBase {
 		relogio.definir(RelogioDeTeste.INICIO);
 		var tabelas = jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
 			.query(String.class).list();
-		tabelas.forEach(t -> jdbc.sql("DROP TABLE \"" + t + "\"").update());
-		new ResourceDatabasePopulator(new ClassPathResource("banco/schema-python.sql")).execute(dataSource);
+		// Com foreign_keys=ON (D4 da spec 02), o DROP faz um DELETE implícito que consulta as tabelas filhas já
+		// apagadas; a recriação do banco de teste roda sem as FKs e as religa no fim (pool de 1 conexão).
+		jdbc.sql("PRAGMA foreign_keys = OFF").update();
+		try {
+			tabelas.forEach(t -> jdbc.sql("DROP TABLE \"" + t + "\"").update());
+			new ResourceDatabasePopulator(new ClassPathResource("banco/schema-python.sql")).execute(dataSource);
+		}
+		finally {
+			jdbc.sql("PRAGMA foreign_keys = ON").update();
+		}
 	}
 
 	// --- dados ---
