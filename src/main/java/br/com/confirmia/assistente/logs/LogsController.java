@@ -6,6 +6,9 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.nucleo.Auditoria;
 import br.com.confirmia.assistente.nucleo.ExigePermissao;
 import br.com.confirmia.assistente.nucleo.Sessao;
+import br.com.confirmia.assistente.nucleo.SemSessao;
 import jakarta.servlet.http.HttpServletRequest;
 
 /** Leitura dos logs do servidor (spec 30 do Python): GET /api/logs e GET /api/logs/origens. */
@@ -53,16 +57,25 @@ class LogsController {
 		return Map.of("itens", consulta.origens());
 	}
 
+	/** redirect_slashes do FastAPI: 307 para a rota sem barra, com a query, antes de qualquer autenticação. */
+	@GetMapping({ ROTA + "/", ROTA + "/origens/" })
+	@SemSessao
+	ResponseEntity<Void> semBarra(HttpServletRequest request) {
+		var destino = new StringBuilder(request.getRequestURL());
+		destino.setLength(destino.length() - 1);
+		if (request.getQueryString() != null) {
+			destino.append('?').append(request.getQueryString());
+		}
+		return ResponseEntity.status(HttpStatus.TEMPORARY_REDIRECT).header(HttpHeaders.LOCATION, destino.toString()).build();
+	}
+
 	/**
 	 * A leitura fica na auditoria só com o nome dos filtros (nunca o texto da busca, a origem nem o resultado).
 	 * `auto=1` vem do cliente e só dispensa o registro se o mesmo usuário já tem uma leitura de logs nos últimos 15 min.
 	 */
 	private void auditar(Sessao sessao, ParametrosDeLogs p) {
 		try {
-			if (p.auto() && auditoria.leituraRecente(sessao, "GET", ROTA, JANELA_AUDITORIA_AUTO)) {
-				return;
-			}
-			auditoria.registrar(sessao, "GET", ROTA, alvo(p), 200);
+			auditoria.registrarLeitura(sessao, "GET", ROTA, alvo(p), 200, p.auto(), JANELA_AUDITORIA_AUTO);
 		}
 		catch (Exception erro) {
 			log.error("Falha ao gravar a auditoria da leitura dos logs", erro);

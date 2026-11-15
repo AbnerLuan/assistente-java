@@ -27,6 +27,9 @@ class SessaoInterceptor implements HandlerInterceptor {
 		if (!(handler instanceof HandlerMethod metodo)) {
 			return true;
 		}
+		if (metodo.hasMethodAnnotation(SemSessao.class)) {
+			return true;
+		}
 		Sessao sessao = token.sessaoDoCabecalho(request.getHeader("Authorization"));
 		request.setAttribute(Sessao.ATRIBUTO, sessao);
 		ExigePermissao exigida = metodo.getMethodAnnotation(ExigePermissao.class);
