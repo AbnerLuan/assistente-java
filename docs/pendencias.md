@@ -15,6 +15,11 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
+- 2026-11-15 · spec 03 · **bloqueia a spec do canal**: a ordem de chegada das mensagens da mesma conversa só é garantida
+  a partir da fila do lock (D9 da spec 03); antes de qualquer tratamento real, reservar a vez na conversa antes das
+  consultas, como o Python (sem `await` antes do lock).
+- 2026-11-15 · spec 03 · o Java não expurga `webhook_evento` (7 dias) nem `mensagem_enviada` (30 dias): o Python faz na
+  subida e no laço diário (`expurgar_dedupe`). Entra com as tarefas agendadas, antes de o Java receber webhooks em produção.
 - 2026-11-15 · spec 02 (adendo) · corpo `application/json` com bytes UTF-8 inválidos (`{"a":"ÿ"}`): o `json.loads`
   do Python levanta `UnicodeDecodeError` e o FastAPI responde 400 "There was an error parsing the body"
   (`routing.py:469-473`); o Java responde 422 `json_invalid`. Agora decidido antes do token. Revisor da 2ª volta; próxima

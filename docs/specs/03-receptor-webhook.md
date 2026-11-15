@@ -47,6 +47,11 @@ envios, o agendador e os agentes vão depender.
   - no ATENDIMENTO, grupo, `fromMe`, eco e envio de outro número chegam ao `ProcessadorDoAtendimento`: quem classifica é
     o módulo (`roteamento.py:372-380`), não o receptor;
   - em conversa individual, `MensagemRecebida.autor` é o próprio jid (`resolver_autor`).
+  - "ordem de chegada" (CA03.10) nesta entrega é a ordem da fila do lock: cada evento corre na sua thread virtual e as
+    consultas antes do lock disputam a conexão única, então dois webhooks seguidos da mesma conversa podem entrar no
+    lock invertidos (o Python não tem `await` antes do lock). Sem efeito agora (tratador é esqueleto, D2), mas a spec
+    do canal precisa garantir a ordem do Python (por exemplo, fila de vez por conversa reservada antes das consultas)
+    antes de qualquer tratamento real (revisor da spec 03, decisão do orquestrador).
 
 ## Escopo
 
