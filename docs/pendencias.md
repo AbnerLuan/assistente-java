@@ -4,6 +4,11 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-15 · spec 05 · recorte: status, opções, docs, agentes e serviços (com testar e rede segura); conversas, custos e admins na spec 06; consulta de conversas entra como peça compartilhada · recomendação aceita pelo dono
+- 2026-11-15 · spec 05 · `modelos` do `/api/opcoes` buscados na API de modelos da Anthropic (HTTP simples, cache de 1 h, reserva em falha), URL configurável e falsa no loopback nos testes · recomendação (autonomia)
+- 2026-11-15 · spec 05 · `outro_painel` do `/api/status` porta só a conferência booleana; o passe segue na spec 09 · recomendação (autonomia)
+- 2026-11-15 · spec 05 · `/api/docs` lê os `.md` de `assistente.docs.dir` (padrão `docs`, como o Python); os guias não são copiados para este repo · recomendação (autonomia)
+- 2026-11-15 · spec 05 · `erro` do teste de serviço com os nomes de exceção do httpx, por tabela de equivalência no Java · garantia 1
 - 2026-11-15 · spec 04 · recorte: login, renovar, senha, `/api/eu`, usuários e auditoria; passe (spec 09) fora · recomendação do inventário, dono aceitou
 - 2026-11-15 · spec 04 · catálogo de permissões completo no Java, com `validar` de um sentido (rota Java fora do catálogo derruba a subida; rota do catálogo ainda não portada não) · migração parcial
 - 2026-11-15 · spec 04 · sem `ADMIN_PASSWORD` (como já era com `JWT_SECRET`) o Java não sobe, em vez do 503 do Python · desvio consciente: erro de configuração não é contrato de API
@@ -19,6 +24,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
+- 2026-11-15 · spec 05 · **antes de subir o Java para a VPS**: levar `guia.md`, `guia-atendimento.md` e `contrato-gateway-empresa.md` do repo Python para o `assistente.docs.dir` do Java (cópia no build da imagem ou volume).
 - 2026-11-15 · spec 04 · **antes de subir o Java para a VPS**: `server.forward-headers-strategy=native` com os proxies
   confiáveis restritos ao Caddy. Sem isso o bloqueio de login vê só o IP do Caddy e 5 senhas erradas de qualquer um
   bloqueiam o login de todos por 60 s (o Python roda com `--proxy-headers`, `Dockerfile:46`). Revisor da spec 04.
