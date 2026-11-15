@@ -307,7 +307,11 @@ public abstract class BaseDeNumeros extends TesteBase {
 		assertThat(corpo(r).get("erro").asString()).isEqualTo(erro);
 	}
 
-	/** Um erro do pydantic v2 no formato do FastAPI (D3), conferido contra o que o FastAPI 0.141/pydantic 2.13 devolve. */
+	/**
+	 * Um erro do pydantic v2 no formato do handler erro_de_validacao do Python (D3): só loc, msg, type. O parâmetro
+	 * {@code ctx} é o ctx do pydantic, que o handler descarta: fica na assinatura só como documentação dos casos e
+	 * não é conferido.
+	 */
 	protected static void espera422Pydantic(MvcResult r, String tipo, String msg, JsonNode ctx, Object... loc) {
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);
 		JsonNode lista = corpo(r).path("detail");
@@ -323,11 +327,8 @@ public abstract class BaseDeNumeros extends TesteBase {
 		e.get("loc").forEach(x -> obtidoLoc.add(x.asString()));
 		assertThat(obtidoLoc).isEqualTo(esperadoLoc);
 		assertThat(e.get("msg").asString()).isEqualTo(msg);
-		assertThat(e.has("input")).as("input").isTrue();
-		if (ctx != null) {
-			assertThat(e.get("ctx")).isEqualTo(ctx);
-		}
-		assertThat(e.has("url")).as("o FastAPI desta versão não manda url").isFalse();
+		// main.py:235-244 (erro_de_validacao) reescreve cada item só com loc, msg, type, nesta ordem: sem input/ctx/url
+		assertThat(e.propertyNames()).as("chaves do item: " + texto(r)).containsExactly("loc", "msg", "type");
 	}
 
 	protected static JsonNode ctx(String json) {

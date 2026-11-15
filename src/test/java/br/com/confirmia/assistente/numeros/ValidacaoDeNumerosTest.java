@@ -10,13 +10,14 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * CA02.4 (D3): o 422 de corpo e de caminho sai como o pydantic v2 do FastAPI. Os valores esperados (type, loc, msg,
- * ctx) foram capturados rodando os mesmos modelos de rotas.py:1642-1667 com pydantic 2.13.5 e FastAPI 0.141.1 (o
- * venv do repo Python): o FastAPI desta versão NÃO manda o campo {@code url}.
+ * CA02.4 (D3): o 422 de corpo e de caminho sai como o handler erro_de_validacao do Python (main.py:235-244): cada
+ * item tem só loc, msg e type, sem input, ctx nem url. Os valores de type/loc/msg foram capturados do pydantic 2.13.5
+ * e do FastAPI 0.141.1 (o venv do repo Python); o ctx da tabela é só documentação e não é conferido.
  */
 class ValidacaoDeNumerosTest extends NumerosComEvolution {
 
@@ -94,19 +95,17 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 	}
 
 	@Test
-	void ca02_4_o_input_do_pydantic_e_o_valor_enviado() {
-		var r = post("/api/numeros", corpoJson("instancia", "Teste", "apelido", "A"));
-		assertThat(status(r)).isEqualTo(422);
-		assertThat(corpo(r).path("detail").path(0).path("input").asString()).isEqualTo("Teste");
-		r = post("/api/numeros", corpoJson("instancia", "b", "apelido", 5));
-		assertThat(status(r)).isEqualTo(422);
-		assertThat(corpo(r).path("detail").path(0).path("input").asLong()).isEqualTo(5);
-		r = post("/api/numeros", corpoJson("instancia", "b", "apelido", null));
-		assertThat(status(r)).isEqualTo(422);
-		assertThat(corpo(r).path("detail").path(0).path("input").isNull()).isTrue();
-		r = post("/api/numeros", corpoJson("apelido", "A"));
-		assertThat(status(r)).isEqualTo(422);
-		assertThat(corpo(r).path("detail").path(0).path("input")).isEqualTo(JSON.readTree("{\"apelido\":\"A\"}"));
+	void ca02_4_o_item_do_422_nao_traz_input_ctx_nem_url_so_loc_msg_type() {
+		var corpos = new String[] { corpoJson("instancia", "Teste", "apelido", "A"),
+				corpoJson("instancia", "b", "apelido", 5), corpoJson("instancia", "b", "apelido", null),
+				corpoJson("apelido", "A"), corpoJson("instancia", "b", "apelido", "A", "x", 1) };
+		for (String c : corpos) {
+			var r = post("/api/numeros", c);
+			assertThat(status(r)).as(c).isEqualTo(422);
+			for (var item : corpo(r).path("detail")) {
+				assertThat(item.propertyNames()).as(c).containsExactly("loc", "msg", "type");
+			}
+		}
 	}
 
 	@Test
@@ -121,13 +120,12 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 		assertThat(lista.get(1).get("loc").get(1).asString()).isEqualTo("apelido");
 	}
 
-	@Test
-	void ca02_4_corpo_que_nao_e_json_da_422_json_invalid_e_nao_grava() {
-		var r = post("/api/numeros", "nao e json");
-		assertThat(status(r)).isEqualTo(422);
-		var e = corpo(r).get("detail").get(0);
-		assertThat(e.get("type").asString()).isEqualTo("json_invalid");
-		assertThat(e.get("loc").get(0).asString()).isEqualTo("body");
+	/** Posição = e.pos do json.loads do Python (fastapi/routing.py:456, loc = ("body", e.pos)). */
+	@ParameterizedTest(name = "{0} -> pos {1}")
+	@CsvSource(delimiter = '|', value = { "{|1", "{\"a\":|5", "x|0", "nao e json|0", "{\"instancia\": \"a\",}|17" })
+	void ca02_4_corpo_que_nao_e_json_da_422_json_invalid_com_a_posicao_do_python_e_nao_grava(String corpo, int pos) {
+		var r = post("/api/numeros", corpo);
+		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body", pos);
 		assertThat(contarNumeros()).isEqualTo(1);
 	}
 
