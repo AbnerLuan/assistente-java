@@ -15,6 +15,11 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
+- 2026-11-15 · spec 03 · **bloqueia a spec do canal**: a ordem de chegada das mensagens da mesma conversa só é garantida
+  a partir da fila do lock (D9 da spec 03); antes de qualquer tratamento real, reservar a vez na conversa antes das
+  consultas, como o Python (sem `await` antes do lock).
+- 2026-11-15 · spec 03 · o Java não expurga `webhook_evento` (7 dias) nem `mensagem_enviada` (30 dias): o Python faz na
+  subida e no laço diário (`expurgar_dedupe`). Entra com as tarefas agendadas, antes de o Java receber webhooks em produção.
 - 2026-11-15 · spec 02 (adendo) · corpo `application/json` com bytes UTF-8 inválidos (`{"a":"ÿ"}`): o `json.loads`
   do Python levanta `UnicodeDecodeError` e o FastAPI responde 400 "There was an error parsing the body"
   (`routing.py:469-473`); o Java responde 422 `json_invalid`. Agora decidido antes do token. Revisor da 2ª volta; próxima
@@ -28,3 +33,10 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
   `HttpClient` do JDK só cobre até os headers; o httpx limita cada leitura. A troca para o Apache HttpClient 5
   (`responseTimeout` por leitura) deve cobrir, mas falta um teste com a Evolution falsa em modo "headers e silêncio".
 - ~~2026-11-15 · spec 01 · busy_timeout/WAL do SQLite~~ → resolvida pela D4 da spec 02.
+- 2026-11-15 · spec 03 · D5: `qrcode.updated` é aceito e ignorado (DEBUG). O QR em memória e o `GET /api/numeros/{id}/qr`
+  vêm com a spec que completar os Números (`/qr`, `/reconectar`, `conectar-novo`).
+- 2026-11-15 · spec 03 · o eco de envio em curso de outro número (`_eco_de_envio_em_curso`) e a trava de envio por destino
+  (`locks.py:59-105`) saem desta entrega (D9) e entram com a spec do canal, junto com quem envia.
+- 2026-11-15 · spec 03 · o firewall do Spring Security (estrito) barra com 400 caminhos com `;`, `%00` ou fora do ASCII;
+  só `/webhook*` ganhou um firewall sem essas travas (`nucleo/FirewallDoWebhook`), para dar a recusa 401 do FastAPI. O
+  resto da aplicação segue no estrito.
