@@ -19,6 +19,12 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
+- 2026-11-15 · spec 04 · **antes de subir o Java para a VPS**: `server.forward-headers-strategy=native` com os proxies
+  confiáveis restritos ao Caddy. Sem isso o bloqueio de login vê só o IP do Caddy e 5 senhas erradas de qualquer um
+  bloqueiam o login de todos por 60 s (o Python roda com `--proxy-headers`, `Dockerfile:46`). Revisor da spec 04.
+- 2026-11-15 · spec 04 · desvio aceito: corpo com surrogates em bytes crus separados (CESU-8, `ED A0 BD ED B8 80`) vira um
+  par válido no Java e dois pontos de código no Python; uma senha criada assim no Python não confere no Java. Sem efeito de
+  segurança (login exige ASCII). Revisor da spec 04.
 - 2026-11-15 · spec 03 · **bloqueia a spec do canal**: a ordem de chegada das mensagens da mesma conversa só é garantida
   a partir da fila do lock (D9 da spec 03); antes de qualquer tratamento real, reservar a vez na conversa antes das
   consultas, como o Python (sem `await` antes do lock).
