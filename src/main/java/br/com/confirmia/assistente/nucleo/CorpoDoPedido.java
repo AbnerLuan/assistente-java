@@ -14,6 +14,12 @@ final class CorpoDoPedido {
 
 	static final String ATRIBUTO = "assistente.corpo";
 
+	/**
+	 * Teto de 1 MiB para o corpo das rotas de escrita do painel. Desvio consciente do Python (que não limita): o corpo
+	 * é lido e decodificado antes do token, então um anônimo com corpo enorme esgotaria a memória.
+	 */
+	static final int TETO_DO_CORPO = 1_048_576;
+
 	private final byte[] bytes;
 	private final boolean json;
 
@@ -45,8 +51,15 @@ final class CorpoDoPedido {
 	}
 
 	static CorpoDoPedido de(HttpServletRequest request) throws java.io.IOException {
-		return new CorpoDoPedido(request.getInputStream().readAllBytes(),
-				contentTypeDeJson(request.getContentType()));
+		// Content-Length acima do teto: 413 sem ler nada; chunked ou sem Content-Length: leitura limitada
+		if (request.getContentLengthLong() > TETO_DO_CORPO) {
+			throw new ErroHttp(413, "Corpo grande demais");
+		}
+		byte[] lido = request.getInputStream().readNBytes(TETO_DO_CORPO + 1);
+		if (lido.length > TETO_DO_CORPO) {
+			throw new ErroHttp(413, "Corpo grande demais");
+		}
+		return new CorpoDoPedido(lido, contentTypeDeJson(request.getContentType()));
 	}
 
 	static CorpoDoPedido doAtributo(HttpServletRequest request) {
