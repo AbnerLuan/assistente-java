@@ -98,7 +98,8 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 	void ca02_4_o_item_do_422_nao_traz_input_ctx_nem_url_so_loc_msg_type() {
 		var corpos = new String[] { corpoJson("instancia", "Teste", "apelido", "A"),
 				corpoJson("instancia", "b", "apelido", 5), corpoJson("instancia", "b", "apelido", null),
-				corpoJson("apelido", "A"), corpoJson("instancia", "b", "apelido", "A", "x", 1) };
+				// (campo extra no POST não serve aqui: NumeroIn ignora extras e cadastra; só o PATCH tem extra=forbid)
+				corpoJson("apelido", "A"), corpoJson("instancia", "b", "apelido", "   ") };
 		for (String c : corpos) {
 			var r = post("/api/numeros", c);
 			assertThat(status(r)).as(c).isEqualTo(422);
