@@ -12,4 +12,12 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
+- 2026-11-15 · spec 02 · achado 2 do revisor: o FastAPI decodifica o corpo JSON antes das dependências (token,
+  permissão); o Java confere token/permissão antes. Com corpo inválido sem token o Python dá 422 e o Java 401; com
+  usuário só `ver`, 422 contra 403 (e a auditoria segue o status). Com `Content-Type` que não é JSON e corpo válido, o
+  Python dá 422 `model_attributes_type` e o Java aceita. O painel sempre manda JSON válido com `application/json`.
+  Decidir antes da próxima fatia de escrita se o núcleo passa a ler o corpo antes do token.
+- 2026-11-15 · spec 02 · achado 4 do revisor: resposta da Evolution que manda os headers e trava no corpo. O timeout do
+  `HttpClient` do JDK só cobre até os headers; o httpx limita cada leitura. A troca para o Apache HttpClient 5
+  (`responseTimeout` por leitura) deve cobrir, mas falta um teste com a Evolution falsa em modo "headers e silêncio".
 - ~~2026-11-15 · spec 01 · busy_timeout/WAL do SQLite~~ → resolvida pela D4 da spec 02.

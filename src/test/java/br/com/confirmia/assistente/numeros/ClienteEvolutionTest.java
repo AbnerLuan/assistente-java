@@ -94,6 +94,63 @@ class ClienteEvolutionTest extends NumerosComEvolution {
 		}
 	}
 
+	// --- sem retry de verdade: a Evolution derruba a conexão sem responder (um timeout nunca é retentado) ---
+
+	@Test
+	void ca02_12_conexao_derrubada_sem_resposta_no_status_da_502_com_exatamente_1_get() {
+		long id = semearNumero("b", "conectando", "2026-10-12T08:00:00");
+		evo.instancia("b", "open", null);
+		evo.falhar("state", "derrubar");
+		var antes = linha(id);
+		espera502(consultarStatus(id), "evolution_indisponivel");
+		assertThat(evo.chamadas("state")).as("sem retentativa").hasSize(1);
+		assertThat(evo.pedidos()).hasSize(1);
+		assertThat(linha(id)).isEqualTo(antes);
+	}
+
+	@Test
+	void ca02_12_conexao_derrubada_sem_resposta_no_webhook_set_da_502_com_exatamente_1_post() {
+		long id = semearNumero("b");
+		evo.instancia("b", "open", null);
+		evo.falhar("webhook", "derrubar");
+		espera502(sincronizar(id), "evolution_indisponivel");
+		assertThat(evo.chamadas("webhook")).as("sem retentativa").hasSize(1);
+		assertThat(evo.pedidos()).hasSize(1);
+	}
+
+	@Test
+	void ca02_12_conexao_derrubada_sem_resposta_no_logout_da_502_com_exatamente_1_delete() {
+		long id = semearNumero("b", "conectado", "2026-10-12T08:00:00");
+		evo.instancia("b", "open", null);
+		evo.falhar("logout", "derrubar");
+		var antes = linha(id);
+		espera502(desconectar(id), "evolution_indisponivel");
+		assertThat(evo.chamadas("logout")).as("sem retentativa").hasSize(1);
+		assertThat(evo.pedidos()).hasSize(1);
+		assertThat(linha(id)).isEqualTo(antes);
+	}
+
+	@Test
+	void ca02_12_conexao_derrubada_no_webhook_do_cadastro_da_201_com_sincronizado_false_e_1_post() {
+		evo.falhar("webhook", "derrubar");
+		var r = cadastrar("b", "B");
+		assertThat(status(r)).as(texto(r)).isEqualTo(201);
+		assertThat(corpo(r).get("webhook_sincronizado").asBoolean()).isFalse();
+		assertThat(evo.chamadas("webhook")).as("sem retentativa").hasSize(1);
+	}
+
+	@Test
+	void ca02_12_cada_chamada_abre_uma_conexao_nova_como_o_asyncclient_por_chamada_do_httpx() {
+		long id = semearNumero("b");
+		evo.instancia("b", "open", null);
+		assertThat(status(consultarStatus(id))).isEqualTo(200);
+		assertThat(status(consultarStatus(id))).isEqualTo(200);
+		assertThat(status(consultarStatus(id))).isEqualTo(200);
+		var portas = evo.portasDe("state");
+		assertThat(portas).hasSize(3);
+		assertThat(portas).as("uma porta de origem por chamada: nenhuma conexão reaproveitada").doesNotHaveDuplicates();
+	}
+
 	/** LENTO DE PROPÓSITO: ~15 s. O timeout do cliente da Evolution é de 15 s (evolution_admin.TIMEOUT). */
 	@Test
 	@Timeout(60)

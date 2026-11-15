@@ -92,6 +92,54 @@ class SubidaDaAplicacaoTest {
 		sobe(props("assistente.perfil", "ATENDIMENTO", "assistente.evolution-instance", "atend-teste"), Map.of());
 	}
 
+	/**
+	 * A linha assistente.perfil do application.properties de PRODUÇÃO (o de teste a substitui no classpath). O teste a
+	 * passa como argumento de linha de comando, então o placeholder dela ({@code ${PERFIL:...}}) resolve contra o
+	 * systemEnvironment injetado: é o caminho de produção, variável de ambiente ausente ou vazia. Sem a linha (se a
+	 * produção passar a ler a variável direto), não passa nada e vale só o ambiente.
+	 */
+	private static Map<String, String> perfilDeProducao() {
+		try {
+			for (String linha : java.nio.file.Files.readAllLines(java.nio.file.Path.of("src/main/resources/application.properties"))) {
+				if (linha.startsWith("assistente.perfil=")) {
+					return props("assistente.perfil", linha.substring("assistente.perfil=".length()));
+				}
+			}
+			return new LinkedHashMap<>();
+		}
+		catch (java.io.IOException erro) {
+			throw new java.io.UncheckedIOException(erro);
+		}
+	}
+
+	@Test
+	void ca02_5_variavel_perfil_ausente_vale_pessoal_pelo_caminho_de_producao() {
+		sobe(perfilDeProducao(), Map.of());
+		// port: perfil.ler: variável ausente vale PESSOAL
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", " ", "  ", "\t" })
+	void ca02_5_variavel_perfil_vazia_ou_em_branco_derruba_a_subida_pela_producao_como_o_python(String valor) {
+		// Python: PERFIL="" ou "  " (existe) vira "" no strip, fora de PERFIS: ErroPerfil "PERFIL='...' desconhecido"
+		assertThatThrownBy(() -> subir(perfilDeProducao(), Map.of("PERFIL", valor))).satisfies(e -> {
+			assertThat(mensagens(e)).contains("PERFIL=").containsIgnoringCase("desconhecido");
+		});
+	}
+
+	@Test
+	void ca02_5_variavel_perfil_atendimento_pelo_caminho_de_producao_sobe() {
+		sobe(perfilDeProducao().isEmpty() ? props("assistente.perfil", "ATENDIMENTO", "assistente.evolution-instance",
+				"atend-teste") : concat(perfilDeProducao(), props("assistente.evolution-instance", "atend-teste")),
+				Map.of("PERFIL", " ATENDIMENTO "));
+	}
+
+	private static Map<String, String> concat(Map<String, String> a, Map<String, String> b) {
+		var m = new LinkedHashMap<>(a);
+		m.putAll(b);
+		return m;
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "XPTO", "pessoal", "atendimento", "Pessoal", "PESSOAL;ATENDIMENTO" })
 	void ca02_5_perfil_desconhecido_derruba_a_subida(String perfil) {
