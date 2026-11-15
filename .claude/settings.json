@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/memoria.db*)",
+      "Edit(/src/test/resources/banco/schema-python.sql)"
+    ]
+  },
+  "enabledPlugins": {
+    "abner@claude-abner": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-abner": {
+      "source": {
+        "source": "directory",
+        "path": "C:\\Git\\claude-abner"
+      }
+    }
+  }
+}
