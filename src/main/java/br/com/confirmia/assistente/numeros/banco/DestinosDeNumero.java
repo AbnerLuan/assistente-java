@@ -31,7 +31,7 @@ public class DestinosDeNumero {
 			}
 			List<String> modulos = atendimento ? MODULOS_ATENDIMENTO : List.of();
 			if (d.modulo() == null || !modulos.contains(d.modulo())) {
-				throw new ErroDeRegra(422, "Módulo desconhecido: " + d.modulo() + ". Existem: " + lista(modulos));
+				throw new ErroDeRegra(422, "Módulo desconhecido: " + (d.modulo() == null ? "None" : d.modulo()) + ". Existem: " + lista(modulos));
 			}
 			return;
 		}

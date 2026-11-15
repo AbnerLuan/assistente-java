@@ -20,6 +20,9 @@ class PragmasDoSqlite {
 			@Override
 			public Object postProcessBeforeInitialization(Object bean, String nome) {
 				if (bean instanceof HikariDataSource pool) {
+					// Uma conexão só (D4): várias no cache compartilhado dariam "table is locked"; quem serializa é o pool
+					pool.setMaximumPoolSize(1);
+					pool.setMinimumIdle(1);
 					pool.addDataSourceProperty("journal_mode", "WAL");
 					pool.addDataSourceProperty("busy_timeout", "5000");
 					pool.addDataSourceProperty("foreign_keys", "true");
