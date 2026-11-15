@@ -4,6 +4,9 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-15 · spec 02 (adendo) · teto de 1 MiB no corpo das rotas de escrita do painel, com 413 `{"detail": "Corpo grande demais"}` antes do `json_invalid`, do token e da permissão (sem auditoria) · desvio consciente do Python (sem limite): a leitura do corpo antes do token (D10) abria esgotamento de memória sem autenticação; alerta da revisão de segurança
+- 2026-11-15 · spec 03 · `qrcode.updated` aceito e ignorado (D5) até a spec que completar os Números (`/qr` é quem lê o QR); a spec 35 (último ativo, conflito 440, reconexão) fica fora do `connection.update` · recorte
+- 2026-11-15 · spec 03 · receptor do webhook escolhido como spec 03, login e usuários em seguida · inventário: mede o fator de concorrência e fixa o modelo de que os envios dependem; dono aceitou as recomendações
 - 2026-11-15 · spec 02 · recorte de 7 rotas de Números (sem conectar-novo, /qr, /reconectar) · dono aceitou a recomendação
 - 2026-11-15 · spec 02 · Evolution simulada por servidor HTTP falso no loopback (não MockRestServiceServer) · exercita timeout e socket; dono aceitou
 - 2026-11-15 · spec 02 · 422 de corpo no formato do pydantic (lista com type/loc/msg) · o painel exibe `campo: msg` (frontend/src/app/shared/erro.ts); decidido pelo código dentro das recomendações aceitas
