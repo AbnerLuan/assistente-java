@@ -4,6 +4,10 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-15 · spec 04 · recorte: login, renovar, senha, `/api/eu`, usuários e auditoria; passe (spec 09) fora · recomendação do inventário, dono aceitou
+- 2026-11-15 · spec 04 · catálogo de permissões completo no Java, com `validar` de um sentido (rota Java fora do catálogo derruba a subida; rota do catálogo ainda não portada não) · migração parcial
+- 2026-11-15 · spec 04 · sem `ADMIN_PASSWORD` (como já era com `JWT_SECRET`) o Java não sobe, em vez do 503 do Python · desvio consciente: erro de configuração não é contrato de API
+- 2026-11-15 · spec 04 · scrypt pelo BouncyCastle (dependência nova), formato e parâmetros do Python · o JDK não tem scrypt
 - 2026-11-15 · spec 02 (adendo) · teto de 1 MiB no corpo das rotas de escrita do painel, com 413 `{"detail": "Corpo grande demais"}` antes do `json_invalid`, do token e da permissão (sem auditoria) · desvio consciente do Python (sem limite): a leitura do corpo antes do token (D10) abria esgotamento de memória sem autenticação; alerta da revisão de segurança
 - 2026-11-15 · spec 03 · `qrcode.updated` aceito e ignorado (D5) até a spec que completar os Números (`/qr` é quem lê o QR); a spec 35 (último ativo, conflito 440, reconexão) fica fora do `connection.update` · recorte
 - 2026-11-15 · spec 03 · receptor do webhook escolhido como spec 03, login e usuários em seguida · inventário: mede o fator de concorrência e fixa o modelo de que os envios dependem; dono aceitou as recomendações
@@ -20,7 +24,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
   consultas, como o Python (sem `await` antes do lock).
 - 2026-11-15 · spec 03 · o Java não expurga `webhook_evento` (7 dias) nem `mensagem_enviada` (30 dias): o Python faz na
   subida e no laço diário (`expurgar_dedupe`). Entra com as tarefas agendadas, antes de o Java receber webhooks em produção.
-- 2026-11-15 · spec 02 (adendo) · corpo `application/json` com bytes UTF-8 inválidos (`{"a":"ÿ"}`): o `json.loads`
+- (→ D7/CA04.13 da spec 04) 2026-11-15 · spec 02 (adendo) · corpo `application/json` com bytes UTF-8 inválidos (`{"a":"ÿ"}`): o `json.loads`
   do Python levanta `UnicodeDecodeError` e o FastAPI responde 400 "There was an error parsing the body"
   (`routing.py:469-473`); o Java responde 422 `json_invalid`. Agora decidido antes do token. Revisor da 2ª volta; próxima
   fatia que tocar o núcleo de validação.
