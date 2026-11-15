@@ -135,3 +135,51 @@ contagem de testes.
 ## Pendências desta entrega
 
 - `busy_timeout`/WAL do SQLite de produção (o Python escreve no mesmo arquivo): ver `docs/pendencias.md`.
+
+## Fatia 02: Números com a Evolution simulada (2026-11-15)
+
+Primeira fatia com escrita e efeito externo: 7 das 10 rotas de `/api/numeros`, cliente da Evolution, token do webhook,
+perfil, auditoria das escritas e validação no formato do FastAPI (spec `docs/specs/02-numeros.md`).
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Mapa da fatia no Python (Explore) e spec (sessão principal) | ~25 min | ~135 mil + sessão principal |
+| Vermelho: 407 testes novos e a Evolution falsa (QA) | 40 min (09h22–10h02) | ~405 mil |
+| Verde em 4 frentes paralelas (núcleo, Evolution, banco, paridade) + integração | 46 min (10h02–10h48) | ~536 mil (A 304, B 47, C 59, D 126) |
+| Correção da D3 pela paridade (QA + implementador) | dentro do verde | ~46 mil + parte do A |
+| **Total da fatia, depois da spec** | **~86 min** | **~1,1 milhão + sessão principal** |
+
+- Suíte: **608 testes, 0 falhas** (eram 197). Testes da fatia: 181 métodos `ca02_*`, 411 execuções; 2 testes lentos de
+  timeout custam ~15 s e ~10 s (a suíte foi de 12 s para ~49 s).
+- Paridade Python × Java (`scripts/paridade/paridade_numeros.py`, Evolution falsa servindo os dois): **0 diferenças** em
+  134 verificações (PESSOAL) e 126 (ATENDIMENTO), status, corpo, banco e pedidos recebidos pela Evolution.
+- Portados: 21 dos 26 de `test_spec02_canal.py` (5 fora do recorte) e ~30 de `test_spec03_numeros.py` (51 marcas
+  `// port:`); o resto são casos novos de quebra, perfil, concorrência e contrato.
+- Tamanho: a fatia no Python tem ~450–500 linhas não vazias; no Java, **~1.760** de produção (728 no `nucleo/`, que as
+  próximas rotas de escrita reaproveitam, e 1.034 em `numeros/`) e ~3.550 de teste. Fator de **~3,7×**, próximo dos
+  3,5× da fatia 01.
+
+### O que a paridade e o QA pegaram
+
+- **422 do Python não é o do pydantic**: o `main.py` tem um handler próprio (`erro_de_validacao`) que devolve só
+  `loc`/`msg`/`type`. A spec e os testes tinham sido escritos com o corpo do pydantic puro; só a paridade com o app real
+  mostrou. Lição: capturar o contrato do **app** Python, não de um FastAPI de brinquedo.
+- **`json_invalid` com a posição do `json.loads`**: o Java ganhou um validador que imita o `json/decoder.py` do CPython
+  (conferido em 3.163 casos contra o Python real).
+- **Retry escondido do JDK**: o `HttpClient` refaz sozinho GET com conexão caída (até 5 vezes); o httpx faz 1 pedido.
+- **Pool de conexões**: o `application.properties` de teste substitui o de `main`; com 10 conexões no SQLite de memória
+  compartilhada, os testes concorrentes davam `table is locked`. O pool de 1 ficou no código.
+- **`foreign_keys=ON`** (igual ao Python) quebrou a recriação do banco de teste; o `TesteBase` passou a recriar sem FKs.
+- Detalhes do pydantic que o Java erra sozinho: `strip` com U+00A0/U+3000, `$` do regex, tamanho em pontos de código,
+  booleano lax (`yes`/`on`).
+
+### Calibração da projeção
+
+- Por linha de Python, a fatia 02 custou ~0,18 min de relógio e ~2,4 mil tokens, contra ~0,13 min e ~1,7 mil da fatia
+  01: **~1,4×** a fatia de leitura, abaixo do 2–3× projetado, porque o núcleo (token, permissão, auditoria, erros) já
+  existia e a validação agora também fica pronta.
+- O paralelismo em 4 frentes encurtou o verde (núcleo, Evolution e banco foram escritos ao mesmo tempo); o vermelho, que
+  é um QA só, ficou como a etapa mais longa. Dá para dividir o QA por CA nas próximas fatias.
+- Projeção revista para o backend (~16.000 linhas): **~40–50 h de relógio em série**, ou **~15–20 h com 3–4 frentes**, e
+  **~35–40 milhões de tokens**. As fatias com lock por conversa e tarefas agendadas (webhook, canal, envios) seguem como
+  o maior risco e pedem teste concorrente desde o vermelho.
