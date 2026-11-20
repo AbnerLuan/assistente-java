@@ -16,6 +16,11 @@ class VerificacaoSemHcTest extends NumerosComEvolution {
 	@Autowired
 	private VerificacaoDosNumeros verificacao;
 
+	@org.junit.jupiter.api.BeforeEach
+	void zerarHc() {
+		HealthchecksFalso.compartilhado().zerar(); // singleton da JVM: ping de outra classe nao pode vazar
+	}
+
 	// port: test_verificacao_sem_hc_numeros_url_atualiza_status_sem_alerta
 	@Test
 	void ca07_16_sem_a_url_atualiza_o_status_sem_pingar_e_devolve_os_problemas() {

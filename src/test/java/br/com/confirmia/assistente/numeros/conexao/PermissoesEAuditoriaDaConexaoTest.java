@@ -110,6 +110,9 @@ class PermissoesEAuditoriaDaConexaoTest extends BaseDeConexao {
 		assertThat(status(post("/api/numeros/conectar-novo", corpoJson("instancia", "x y", "apelido", "A")))).isEqualTo(422);
 		evo.falhar("fetch", "500");
 		assertThat(status(conectarNovo("c", "C"))).isEqualTo(502);
+		evo.zerar();
+		evo.instancia("b", "close", null);
+		evo.falhar("state", "500"); // o reconectar nao usa o fetch
 		assertThat(status(reconectar(b))).isEqualTo(502);
 		evo.zerar();
 		evo.instancia("b", "close", null);

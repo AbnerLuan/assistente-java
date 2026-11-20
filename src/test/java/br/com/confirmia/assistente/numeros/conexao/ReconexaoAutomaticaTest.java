@@ -76,6 +76,9 @@ class ReconexaoAutomaticaTest extends BaseDeConexao {
 		evo.instancias().get("b").estado = "open";
 		verificacao.verificarNumeros(); // open: limpa a reconexao
 		assertThat(motivoDe(id)).isNull();
+		// Python test_ca35_4: avanca 120 s e depois JANELA_POS_PAREAMENTO + 1 (31 s) para sair da janela do ultimo connect
+		avancar(120);
+		evo.instancias().get("b").estado = "close";
 		avancar(31);
 		ciclo(); // cai de novo: volta a 1 min
 		assertThat(proximaTentativaDe(id)).isEqualTo(agoraMais(60));

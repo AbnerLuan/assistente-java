@@ -11,7 +11,7 @@ import tools.jackson.databind.JsonNode;
 /** CA07.8: GET /api/numeros/{id}/qr no PESSOAL (numeros.py:545-563). */
 class QrDoNumeroTest extends BaseDeConexao {
 
-	private static void exigirConectando(JsonNode c, String qr) {
+	private void exigirConectando(JsonNode c, String qr) {
 		assertThat(c.propertyNames()).containsExactly("status", "qr");
 		assertThat(c.get("status").asString()).isEqualTo("conectando");
 		if (qr == null) {
@@ -20,7 +20,7 @@ class QrDoNumeroTest extends BaseDeConexao {
 		else {
 			assertThat(c.get("qr").propertyNames()).containsExactly("base64", "expira_em");
 			assertThat(c.get("qr").get("base64").asString()).isEqualTo(qr);
-			assertThat(c.get("qr").get("expira_em").asString()).isEqualTo("2026-10-12T10:00:20");
+			assertThat(c.get("qr").get("expira_em").asString()).isEqualTo(agoraMais(20)); // numeros.py:416-419: expira_em = agora + 20 s
 		}
 	}
 
