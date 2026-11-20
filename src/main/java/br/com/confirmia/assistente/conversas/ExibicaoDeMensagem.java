@@ -153,6 +153,34 @@ public final class ExibicaoDeMensagem {
 		return texto.substring(k);
 	}
 
+	/**
+	 * {@code escapar_digitado} (agentes.py:918-921): toda linha digitada que começa por "\\" ou por um sinal de abrir ganha uma "\\"
+	 * a mais antes desse primeiro caractere visível. {@code primeira=false}: legenda ou transcrição gravada depois do marcador,
+	 * cuja 1ª linha já começa por ele; as outras ficariam na margem em conversa individual.
+	 */
+	public static String escaparDigitado(String texto, boolean primeira) {
+		var saida = new StringBuilder(texto.length() + 16);
+		int inicio = 0;
+		int numero = 0;
+		for (int k = 0; k <= texto.length(); k++) {
+			if (k == texto.length() || QUEBRAS.indexOf(texto.charAt(k)) >= 0) {
+				String linha = texto.substring(inicio, k);
+				saida.append(numero > 0 || primeira ? escaparLinha(linha) : linha);
+				if (k < texto.length()) {
+					saida.append(texto.charAt(k));
+				}
+				inicio = k + 1;
+				numero++;
+			}
+		}
+		return saida.toString();
+	}
+
+	private static String escaparLinha(String linha) {
+		int i = primeiroVisivel(linha, true);
+		return i < 0 || !pedeBarra(linha.codePointAt(i)) ? linha : linha.substring(0, i) + "\\" + linha.substring(i);
+	}
+
 	/** {@code primeira=false}: legenda ou transcrição gravada depois do marcador, cuja 1ª linha já começa por ele. */
 	public static String desescaparDigitado(String texto, boolean primeira) {
 		var saida = new StringBuilder(texto.length());

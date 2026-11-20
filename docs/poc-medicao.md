@@ -385,3 +385,61 @@ nunca falar com a Evolution real.
 
 - O vermelho foi a etapa mais cara: os testes de concorrência e de relógio real (timeouts de 15 s, 20 s, 30 s) exigiram
   muitas rodadas numa cópia com stubs.
+
+## Fatia 10: cérebro do PESSOAL (laço do LLM, ferramentas, memória, custos, serviço e transcrição) (2026-11-20)
+
+Cliente da Anthropic por HTTP cru (com as 2 retentativas, o `x-should-retry` e o `retry-after` do `anthropic==1.8.0`), laço de
+até 5 chamadas, ferramentas de lembrete e de busca no histórico presas à conversa, system prompt, escrita do histórico, memória
+automática (fatos e resumo pelo Haiku), tabela de preços e `uso`, encaminhamento ao serviço, transcrição pelo `transcritor/`
+lateral e o encaixe da Central (spec `docs/specs/10-cerebro-pessoal.md`). É a fatia da garantia 6, com a trava absoluta de nunca
+falar com a Anthropic, a Evolution, um serviço ou um transcritor reais.
+
+- Suíte (`python scripts/suite.py tudo`, depois das correções do revisor, antes do merge): **5.748 execuções, 0 falhas**, 17
+  ignoradas, em 618 s (eram 4.928). O alvo `transcritor` (também no `tudo`): 8 testes, com o `WhisperModel` falso, em 5 s.
+- Paridades anteriores com o jar final: envio (spec 08), números (02), sessão (04), painel (05) e conversas (06) com **0
+  diferenças**. As de webhook (03) e números e conexão (07) falham **do lado Python**, igual com os scripts da `main` (o Python
+  derruba uma conexão no webhook e passa dos 30 s na de conexão): não é regressão do Java, e ficou como pendência.
+- Paridade Python × Java (`scripts/paridade/paridade_cerebro.py`, portas 18800-18899): **0 diferenças**, com 45 casos no
+  PESSOAL e 2 no ATENDIMENTO, comparando texto canônico (chaves ordenadas; `1`, `1.0` e `true` diferem) e o corpo do webhook cru.
+  Cada lado mandou **72 pedidos à Anthropic falsa** e os dois receberam o mesmo corpo JSON inteiro (inclusive os blocos
+  `server_tool_use` e `web_search_tool_result` ecoados), as mesmas respostas de ferramenta com as mensagens de erro do Python, o
+  mesmo `uso` (`custo_usd` pelo `repr`) e as mesmas tabelas `mensagem`, `fato`, `lembrete` e `conversa`. No ATENDIMENTO, zero
+  pedidos à Anthropic, ao serviço e ao transcritor. Nada ficou escutando nas portas 18800-18899.
+- Tamanho: **~2.900 linhas de produção Java** (30 arquivos novos, 2.769 linhas, mais ~170 alteradas) e **~1.880 sem comentário,
+  importação nem pacote**, contra ~745 linhas de Python (D1): **~2,5×**. Pesam o cliente HTTP com a política de retentativa
+  (`ClienteAnthropic`), o `sem_acento` com ICU4J e o registro de função no pool (`SemAcento`), a semântica de texto do Python
+  (`PythonInt`, `PythonStr`, `Strptime`, `ArgumentosDoPython`), a busca no histórico e o `EncaminhamentoHttp`. Fora do Java:
+  `transcritor/` (98 linhas de servidor e 135 de teste), `paridade_cerebro.py` (601) e `anthropic_falsa.py` (222). A previsão
+  era ~1,2× a fatia 08; o fator observado é maior porque o texto do Python (`int()`, `str()`, `strptime`, `casefold`) e o cliente HTTP
+  reproduzem a biblioteca padrão e o SDK.
+- Testes (do QA, commit do vermelho): ~7.560 linhas e 813 execuções novas; **200 marcas `// port:`** (os 170 portados diretos
+  mais os complementos das fatias 06 e 08), os 43 da Central ficam para a spec 11.
+- Achados:
+  - **QA:** 7 decisões entre spec e Python já nas pendências (`Strptime`, `NADA`, `ǅ`, `retry-after` etc.).
+  - **Implementador:** 3 testes contradiziam o Python e foram alinhados, cada um conferido no `.venv` do repo Python
+    (`retry-after` enorme vale 4.294.967 s, `cancelar_lembrete` com id fora de 64 bits dá o `OverflowError` do `sqlite3`,
+    `conferir_url` não confere o esquema); 3 defeitos de apoio dos testes (`SemAcentoTest` com `single()` de valor nulo,
+    a ordem dos `@DynamicPropertySource` do pai e do filho, e o `GanchosPadraoTest` da spec 08, cujos ganchos padrão agora
+    são os reais) corrigidos sem enfraquecer asserção.
+  - **Paridade:** o único ponto de diferença da primeira rodada foi o "digitando…" (o Python o cancela antes de chamar a Evolution
+    quando a falsa responde na hora; o Java o dispara na hora), que ficou fora da comparação.
+  - **`.env`:** a pendência do revisor da spec 08 estava coberta pela troca de `dotenv.load_dotenv`; agora os `subir_python*.py`
+    também conferem que as chaves só do `.env` real não chegaram ao processo.
+  - **Revisão automática de segurança:** 2 achados, corrigidos (resposta do serviço sem teto; `Content-Length` negativo no
+    `transcritor/`).
+  - **Revisor:** pools HTTP no padrão do Apache (5 por rota) na Anthropic, no serviço e no transcritor, segurando o lock na
+    6ª chamada simultânea (o Python usa 1000); faltava o teste de conexão recusada; tetos de corpo na Anthropic, no
+    transcritor e na mídia. Tudo corrigido, com testes que falham com o pool antigo. O `retry-after` gigante segurando o lock
+    ficou como decisão do dono (recomendação: teto de 60 s).
+  - **Suíte completa:** 1 teste da spec 08 (`ca08_13`) conferia o mapa de locks antes de a última thread soltar a vaga;
+    corrigido com prazo, sem vazamento na produção.
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho, 421 métodos e ~813 casos (QA) | ~1h08 (06h15-07h23) | ~615 mil |
+| Verde, paridade e `transcritor/` (implementador) | ~1h10 (07h25-08h35) | ~645 mil |
+| Revisor, correções, paridades anteriores e duas suítes | ~1h (08h35-09h30) | ~196 mil + ~30 mil + sessão principal |
+| **Total, sem a spec** | **~3h15 (06h15-09h30)** | **~1,5 milhão** |
+
+- Custo por linha de Python (~745): ~0,26 min e ~2,0 mil tokens, sem a spec; acima das fatias 05 (~0,17 min) e 06 (~0,19 min)
+  pelo tempo de relógio das suítes e paridades repetidas, com tokens no mesmo patamar.

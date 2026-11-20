@@ -7,6 +7,10 @@ assistente:
   bot-url-interna-url: http://127.0.0.1:1
   anthropic:
     url: http://127.0.0.1:1
+    timeout: 1s
+  transcritor:
+    url: http://127.0.0.1:1
+    timeout: 2s
   docs:
     # Nunca o docs/ real: os testes que servem guias apontam para um diretório temporário (assistente.docs.dir)
     dir: target/docs-de-teste-inexistente

@@ -189,6 +189,7 @@ class OrdemEConcorrenciaTest extends BaseDoTratador {
 		}
 		esperarEnvios(30);
 		assertThat(contar("fato", "")).isEqualTo(30);
-		assertThat(locks.quantos()).isZero();
+		// O lock é solto logo depois do envio (o sendText já chegou à falsa): a última conversa pode ainda estar saindo dele
+		esperarAte(() -> locks.quantos() == 0, 10);
 	}
 }

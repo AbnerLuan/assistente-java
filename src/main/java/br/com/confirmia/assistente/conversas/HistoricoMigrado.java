@@ -54,7 +54,7 @@ public class HistoricoMigrado {
 	}
 
 	/** O jid do dono (MEU_JID); null no ATENDIMENTO e no PESSOAL sem MEU_NUMERO. */
-	String meuJid() {
+	public String meuJid() {
 		return meuNumero == null ? null : meuNumero + "@s.whatsapp.net";
 	}
 

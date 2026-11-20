@@ -83,14 +83,26 @@ final class CanalEvolution implements CanalDoNumero {
 
 	private Resposta postar(CloseableHttpClient http, String url, String json, AtomicReference<HttpPost> atual)
 			throws IOException {
+		return postar(http, url, json, atual, Integer.MAX_VALUE - 8);
+	}
+
+	/** Com teto de bytes: lê no máximo teto + 1; quem chama confere se passou. */
+	private Resposta postar(CloseableHttpClient http, String url, String json, AtomicReference<HttpPost> atual, int teto)
+			throws IOException {
 		var pedido = new HttpPost(url);
 		pedido.addHeader("apikey", canais.chave);
 		pedido.setEntity(new StringEntity(json, ContentType.APPLICATION_JSON));
 		if (atual != null) {
 			atual.set(pedido);
 		}
-		return http.execute(pedido, r -> new Resposta(r.getCode(),
-				r.getEntity() == null ? new byte[0] : EntityUtils.toByteArray(r.getEntity())));
+		return http.execute(pedido, r -> {
+			if (r.getEntity() == null) {
+				return new Resposta(r.getCode(), new byte[0]);
+			}
+			try (var conteudo = r.getEntity().getContent()) {
+				return new Resposta(r.getCode(), conteudo.readNBytes(teto == Integer.MAX_VALUE - 8 ? teto : teto + 1));
+			}
+		});
 	}
 
 	private static void exigirSucesso(Resposta r) {
@@ -243,6 +255,10 @@ final class CanalEvolution implements CanalDoNumero {
 
 	// --- baixarMidia ---
 
+	private static final int LIMITE_DA_MIDIA_BYTES = 5 * 1024 * 1024;
+	/** O base64 de 5 MiB + 1 byte, mais 4 KiB do JSON em volta: a resposta de mídia nunca passa disto sem a mídia passar de 5 MiB. */
+	private static final int TETO_DA_RESPOSTA_DE_MIDIA = (LIMITE_DA_MIDIA_BYTES + 3) / 3 * 4 + 4096;
+
 	@Override
 	public byte[] baixarMidia(JsonNode key) {
 		if (deOutroPerfil("baixar mídia")) {
@@ -253,8 +269,13 @@ final class CanalEvolution implements CanalDoNumero {
 		corpo.put("convertToMp4", false);
 		try {
 			Resposta r = postar(canais.httpMidia, urlDe("/chat/getBase64FromMediaMessage"), JSON.writeValueAsString(corpo),
-					null);
+					null, TETO_DA_RESPOSTA_DE_MIDIA);
 			exigirSucesso(r);
+			if (r.corpo().length > TETO_DA_RESPOSTA_DE_MIDIA) {
+				// Mais que o base64 de 5 MiB (mais o JSON em volta): a mídia passa do limite de imagem; devolve um byte a mais
+				// que ele, que é o que o chamador confere ("Imagem grande demais"), sem guardar a resposta inteira na memória
+				return new byte[LIMITE_DA_MIDIA_BYTES + 1];
+			}
 			JsonNode raiz = JSON.readTree(r.corpo());
 			JsonNode base64 = raiz != null && raiz.isObject() ? raiz.get("base64") : null;
 			if (base64 == null || !base64.isString()) {

@@ -10,8 +10,9 @@ import br.com.confirmia.assistente.nucleo.SoNoPerfil;
 
 /**
  * Implementações padrão: só registram em DEBUG. No PESSOAL o tratador é o {@link TratadorDoPessoal} (spec 08); o padrão da
- * spec 03 sobrou só no ATENDIMENTO, onde o módulo do atendimento ainda não existe. Os ganchos da spec 10 (serviço e
- * transcrição) têm padrão aqui; os doubles dos testes entram como {@code @Primary}.
+ * spec 03 sobrou só no ATENDIMENTO, onde o módulo do atendimento ainda não existe. Os ganchos da spec 10 (cérebro, serviço e
+ * transcrição) não têm mais padrão aqui: são {@code RespostaComLlm}, {@code EncaminhamentoHttp} e {@link TranscritorHttp}; os
+ * doubles dos testes entram como {@code @Primary}.
  */
 @Configuration
 class TratadoresPadrao {
@@ -27,18 +28,5 @@ class TratadoresPadrao {
 	@Bean
 	ProcessadorDoAtendimento processadorDoAtendimento() {
 		return m -> log.debug("Mensagem {} do número {} entregue ao atendimento (sem módulo nesta versão)", m.waMsgId(), m.numeroId());
-	}
-
-	@Bean
-	EncaminhamentoAoServico encaminhamentoAoServico() {
-		return (contexto, entrada) -> log.debug("Mensagem {} da conversa {} chegou ao serviço (sem encaminhamento nesta versão)",
-				entrada.mensagemId(), entrada.jid());
-	}
-
-	@Bean
-	Transcritor transcritor() {
-		return audio -> {
-			throw new TranscricaoIndisponivel();
-		};
 	}
 }

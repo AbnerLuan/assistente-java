@@ -2,9 +2,11 @@ package br.com.confirmia.assistente.agentes;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.nucleo.SoNoPerfil;
 import br.com.confirmia.assistente.webhook.ContextoDaMensagem;
 import br.com.confirmia.assistente.webhook.Entrada;
 import java.util.Set;
@@ -15,6 +17,7 @@ import java.util.Set;
  * lock da conversa; todo envio sai pelo canal do contexto, que confere a origem antes.
  */
 @Component
+@Conditional(SoNoPerfil.Pessoal.class)
 public class RespostaDoAgente {
 
 	private static final Logger log = LoggerFactory.getLogger(RespostaDoAgente.class);
