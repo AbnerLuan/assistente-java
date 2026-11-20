@@ -10,3 +10,5 @@ assistente:
   docs:
     # Nunca o docs/ real: os testes que servem guias apontam para um diretório temporário (assistente.docs.dir)
     dir: target/docs-de-teste-inexistente
+  # Spec 06 (D5): o número sintético que o foi_migrada compara com a conversa padrão (MEU_NUMERO do Python)
+  meu-numero: "5500000000001"
