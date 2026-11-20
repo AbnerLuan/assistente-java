@@ -67,7 +67,38 @@ class PasseServidorRealTest extends PasseBase {
 		int fim = tudo.indexOf("\r\n\r\n");
 		String cab = fim < 0 ? tudo : tudo.substring(0, fim);
 		String corpo = fim < 0 ? "" : tudo.substring(fim + 4);
+		if (cab.toLowerCase().contains("transfer-encoding: chunked")) {
+			// o Spring descarrega a resposta (chunked); o Python/uvicorn manda Content-Length: o corpo é o mesmo
+			corpo = semChunked(corpo);
+		}
 		return new Crua(Integer.parseInt(cab.split(" ", 3)[1]), corpo, cab);
+	}
+
+	private static String semChunked(String corpo) {
+		var saida = new StringBuilder();
+		int i = 0;
+		while (i < corpo.length()) {
+			int fimDaLinha = corpo.indexOf("\r\n", i);
+			if (fimDaLinha < 0) {
+				break;
+			}
+			int tamanho = Integer.parseInt(corpo.substring(i, fimDaLinha).strip(), 16);
+			if (tamanho == 0) {
+				break;
+			}
+			// o tamanho é em bytes UTF-8: o corpo lido como texto precisa contar assim
+			int inicio = fimDaLinha + 2;
+			int fim = inicio;
+			int bytes = 0;
+			while (fim < corpo.length() && bytes < tamanho) {
+				int ponto = corpo.codePointAt(fim);
+				bytes += new String(Character.toChars(ponto)).getBytes(StandardCharsets.UTF_8).length;
+				fim += Character.charCount(ponto);
+			}
+			saida.append(corpo, inicio, fim);
+			i = fim + 2;
+		}
+		return saida.toString();
 	}
 
 	/** Cabeçalhos, espera, corpo (o corpo só "chega" depois do atraso). */

@@ -267,7 +267,12 @@ class PasseDoisPaineisTest {
 		String p = emitir(pessoal);
 		PaineisDeTeste.RELOGIO.avancar(Duration.ofSeconds(61));
 		assertThat(status(trocar(atendimento, p))).isEqualTo(401);
-		assertThat(linhas(atendimento, "painel_passe_usado")).isEqualTo(antes);
+		// O expurgo (D5) roda em todo trocar com corpo válido, também no recusado: as linhas de outros testes, 30 dias atrás
+		// no relógio compartilhado, podem sumir; o que não pode é o jti deste passe ter sido gravado
+		String jti = JSON.readTree(java.util.Base64.getUrlDecoder().decode(p.split("\\.")[1])).get("jti").asString();
+		assertThat(atendimento.jdbc().sql("SELECT count(*) FROM painel_passe_usado WHERE jti = ?").param(jti).query(Long.class)
+			.single()).isZero();
+		assertThat(linhas(atendimento, "painel_passe_usado")).isLessThanOrEqualTo(antes);
 		Map<String, Object> vazio = Map.of();
 		assertThat(vazio).isEmpty();
 	}

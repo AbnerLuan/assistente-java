@@ -73,6 +73,10 @@ class JsonDoJiterTest {
 	void ca09_8_a_tabela_cobre_todos_os_erros_da_d8() {
 		var mensagens = new ArrayList<String>();
 		for (JsonNode c : casos()) {
+			// 401 (passe válido na forma, recusado pela conferência) traz detail em texto, sem lista de erros
+			if (!c.get("modelo").get("resposta").get("detail").isArray()) {
+				continue;
+			}
 			JsonNode d = c.get("modelo").get("resposta").get("detail").get(0);
 			if (d.get("type").asString().equals("json_invalid")) {
 				mensagens.add(d.get("msg").asString().replaceAll(" at line .*", ""));

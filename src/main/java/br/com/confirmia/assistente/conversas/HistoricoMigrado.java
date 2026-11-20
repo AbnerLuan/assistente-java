@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 
 /**

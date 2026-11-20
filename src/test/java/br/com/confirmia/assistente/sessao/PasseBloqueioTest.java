@@ -36,7 +36,10 @@ class PasseBloqueioTest extends PasseBase {
 		for (int i = 0; i < LIMITE; i++) {
 			recusado(trocar("lixo"));
 		}
-		String p = passe();
+		// O Python limpa a tabela de falhas (o passe usa o relógio real); aqui o relógio é um só, então o passe nasce com o
+		// iat 30 s adiantado (o máximo aceito) e ainda vale depois dos 61 s que liberam o bloqueio
+		long agora = agoraEpoch();
+		String p = passe(java.util.Map.of("iat", agora + 30, "exp", agora + 90));
 		esperaBloqueado(trocar(p));
 		assertThat(jtiUsados()).isEmpty();
 		relogio.avancar(Duration.ofSeconds(61));
