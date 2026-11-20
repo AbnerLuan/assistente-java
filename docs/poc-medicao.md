@@ -364,7 +364,7 @@ por conversa com reserva FIFO do lock, tratador do PESSOAL sem LLM (comandos, gr
 o disparo de lembretes (spec `docs/specs/08-envio-whatsapp.md`). É a fatia da garantia 9, com a trava absoluta de
 nunca falar com a Evolution real.
 
-- Suíte (`python scripts/suite.py tudo`): ver o resultado no commit do merge (rodou depois do revisor, antes do merge).
+- Suíte (`python scripts/suite.py tudo`): **4.928 execuções, 0 falhas** (eram 4.398), 17 ignoradas; rodou depois do revisor, antes do merge.
 - Paridade Python × Java (`scripts/paridade/paridade_envio.py`, portas 18700-18799): **0 diferenças**, com 40 passos no
   PESSOAL e 3 no ATENDIMENTO (o resto do atendimento é da spec 12).
 - Tamanho: **~2.200 linhas de produção** (+2.342/−120) e ~6.600 linhas de teste (530 execuções novas, 166 testes

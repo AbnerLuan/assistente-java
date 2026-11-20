@@ -8,7 +8,7 @@ Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pe
 | 01-05 | logs, números (7 rotas), webhook, login/usuários, status/opções/docs/agentes/serviços | — | — | mergeadas |
 | 06 | Conversas, fatos, resumo, perfil, custos e admins (`rotas.py:1342-1725`, `custos.py`) | ~550 | média | mergeada 2026-11-20 |
 | 07 | Números restantes: `conectar-novo`, `/qr`, `/reconectar`, `connection.update` da spec 35 | ~350 | média-alta | mergeada 2026-11-20 |
-| 08 | Envio no WhatsApp (canal, trava de envio, `CanalDaMensagem`, tratador do PESSOAL sem LLM, comandos, lembretes), garantias 7 e 9 | ~540 | alta | em andamento |
+| 08 | Envio no WhatsApp (canal, trava de envio, `CanalDaMensagem`, tratador do PESSOAL sem LLM, comandos, lembretes), garantias 7 e 9 | ~540 | alta | mergeada 2026-11-20 |
 | 10 | Cérebro do PESSOAL: laço do LLM, ferramentas, memória automática, custos, `postar_no_servico`, transcrição | ~745 | muito alta | spec escrita |
 | 09 | Passe entre painéis (`/api/auth/passe`, `/trocar`) | ~165 | média | spec escrita |
 | 11a | Central: cliente, token, turno, idempotência e as 16 ferramentas de finanças e saúde | ~980 | muito alta | spec escrita |
