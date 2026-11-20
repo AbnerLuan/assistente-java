@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-19 · roteiro · ordem das specs restantes em `docs/roteiro.md` (06, 07, 08, 10, 09, 11, 12-18); o dono autorizou rodar todas em sequência sem pedir permissão, com as decisões anotadas aqui · dono
 - 2026-11-19 · spec 05 · `assistente.anthropic.url` lê `ANTHROPIC_BASE_URL` (o nome que o SDK da Anthropic usa no Python) e `assistente.docs.dir` lê `DOCS_DIR` (D5) · achado do revisor: sem a linha no `application.properties`, só o nome relaxado do Spring funcionava
 - 2026-11-19 · spec 05 · CA05.10: `permite_rede_interna` também zera quando o dono troca a URL sem mandar o campo (`rotas.py:1288-1296`), além do caso do não dono que a spec cita · garantia 1 (o Python manda)
 - 2026-11-19 · spec 05 · `/api/docs` normaliza CRLF/CR para LF (o `read_text` do Python), além de tirar o BOM; o nome nas mensagens de erro é fixo `docs/<arquivo>`, qualquer que seja o `assistente.docs.dir` · garantia 1
