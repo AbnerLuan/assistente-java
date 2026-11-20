@@ -146,24 +146,18 @@ def pedir(porta: int, metodo: str, caminho: str, corpo=None, token: str | None =
         cab["Content-Type"] = tipo
     if token:
         cab["Authorization"] = f"Bearer {token}"
-    if dados is not None and tipo == "":
-        con = http.client.HTTPConnection("127.0.0.1", porta, timeout=30)
-        try:
-            con.request(metodo, caminho, body=dados, headers=cab)
-            r = con.getresponse()
-            status, texto = r.status, r.read()
-        finally:
-            con.close()
-        try:
-            return status, json.loads(texto)
-        except ValueError:
-            return status, texto.decode(errors="replace")
-    req = urllib.request.Request(f"http://127.0.0.1:{porta}{caminho}", data=dados, method=metodo, headers=cab)
+    if dados is not None and tipo is None:
+        # o urllib usado antes punha este Content-Type sozinho; mantido para os pedidos não mudarem
+        cab["Content-Type"] = "application/x-www-form-urlencoded"
+    # http.client sem `Connection: close`: com o urllib (Connection: close e cabeçalho e corpo em dois send), uma rota que
+    # responde sem ler o corpo (401/410 do webhook) fecha com RST no Windows e o cliente perde a resposta (WinError 10053)
+    con = http.client.HTTPConnection("127.0.0.1", porta, timeout=30)
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            status, texto = r.status, r.read()
-    except urllib.error.HTTPError as e:
-        status, texto = e.code, e.read()
+        con.request(metodo, caminho, body=dados, headers=cab)
+        r = con.getresponse()
+        status, texto = r.status, r.read()
+    finally:
+        con.close()
     try:
         return status, json.loads(texto)
     except ValueError:
