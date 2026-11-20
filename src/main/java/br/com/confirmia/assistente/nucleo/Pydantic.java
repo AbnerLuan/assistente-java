@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.json.JsonReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,8 +21,10 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class Pydantic {
 
+	// NaN, Infinity e -Infinity valem no JSON cru, como no json.loads do Python (o DecodificadorJson já conferiu o resto)
 	private static final JsonMapper JSON = JsonMapper.builder()
 		.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+		.enable(JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
 		.build();
 	private static final Pattern INTEIRO = Pattern.compile("[+-]?[0-9]+");
 	private static final Set<String> VERDADEIROS = Set.of("1", "on", "t", "true", "y", "yes");
@@ -280,6 +283,52 @@ public final class Pydantic {
 	private static Boolean naoInterpreta(Erros erros, List<Object> loc, JsonNode no) {
 		erros.adicionar("bool_parsing", loc, "Input should be a valid boolean, unable to interpret input", no);
 		return null;
+	}
+
+	/**
+	 * `StrictFloat` com `ge` e `allow_inf_nan=False`: inteiro e real passam; texto, bool, lista, objeto e nulo são
+	 * `float_type`; NaN, infinito e o que estoura o double (1e400) são `finite_number`; abaixo de `minimo`,
+	 * `greater_than_equal`. `-0.0` passa. `minimo` null = sem limite.
+	 */
+	public static Double realEstrito(Erros erros, List<Object> loc, JsonNode no, Double minimo) {
+		if (no == null || !no.isNumber()) {
+			erros.adicionar("float_type", loc, "Input should be a valid number", no);
+			return null;
+		}
+		// DecimalNode (1e400) não cabe no double: o BigDecimal vira infinito, e o doubleValue() do nó lançaria
+		double valor = no.isIntegralNumber() ? no.bigIntegerValue().doubleValue()
+				: no.isBigDecimal() ? no.decimalValue().doubleValue() : no.doubleValue();
+		if (!Double.isFinite(valor)) {
+			erros.adicionar("finite_number", loc, "Input should be a finite number", no);
+			return null;
+		}
+		if (minimo != null && valor < minimo) {
+			String limite = minimo == Math.floor(minimo) ? String.valueOf(minimo.longValue()) : ReprDeFloat.repr(minimo);
+			erros.adicionar("greater_than_equal", loc, "Input should be greater than or equal to " + limite, no,
+					ctx("ge", minimo));
+			return null;
+		}
+		return valor;
+	}
+
+	// --- parâmetros de consulta (o último valor vale, como no FastAPI; o texto segue o parser lax do pydantic) ---
+
+	private static JsonNode textoDaConsulta(jakarta.servlet.http.HttpServletRequest requisicao, String nome) {
+		String[] valores = requisicao.getParameterValues(nome);
+		return valores == null || valores.length == 0 ? null : JSON.getNodeFactory().stringNode(valores[valores.length - 1]);
+	}
+
+	/** Inteiro opcional da query; null se ausente (ou inválido, com o erro em `erros`). */
+	public static Long inteiroDaConsulta(jakarta.servlet.http.HttpServletRequest requisicao, Erros erros, String nome,
+			long minimo, long maximo) {
+		JsonNode no = textoDaConsulta(requisicao, nome);
+		return no == null ? null : inteiro(erros, loc("query", nome), no, minimo, maximo);
+	}
+
+	/** Bool opcional da query; null se ausente (ou inválido, com o erro em `erros`). */
+	public static Boolean booleanoDaConsulta(jakarta.servlet.http.HttpServletRequest requisicao, Erros erros, String nome) {
+		JsonNode no = textoDaConsulta(requisicao, nome);
+		return no == null ? null : booleano(erros, loc("query", nome), no);
 	}
 
 	private static java.util.Map<String, Object> ctx(String chave, Object valor) {

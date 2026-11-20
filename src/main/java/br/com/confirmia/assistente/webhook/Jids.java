@@ -3,6 +3,8 @@ package br.com.confirmia.assistente.webhook;
 import java.text.Normalizer;
 import java.util.regex.Pattern;
 
+import br.com.confirmia.assistente.nucleo.ErroHttp;
+import br.com.confirmia.assistente.nucleo.PythonTexto;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -19,7 +21,7 @@ public final class Jids {
 
 	static final int LIMITE_NOME = 60;
 	// O WhatsApp aceita nome feito só destes: parece em branco, mas não é espaço nem categoria C
-	private static final String PREENCHIMENTOS_INVISIVEIS = "ᅟᅠ឴឵⠀ㅤﾠ𝅙";
+	public static final String PREENCHIMENTOS_INVISIVEIS = "ᅟᅠ឴឵⠀ㅤﾠ𝅙";
 	// ZWNJ e ZWJ montam emojis compostos e a grafia de persa e línguas índicas
 	private static final String JUNTORES = "‌‍";
 	// Pontuação do cabeçalho de fala "[carimbo] (…NNNN) Nome:", inclusive a de largura total
@@ -35,6 +37,21 @@ public final class Jids {
 
 	public static boolean valido(String jid) {
 		return jid != null && (PESSOA.matcher(jid).matches() || GRUPO.matcher(jid).matches());
+	}
+
+	/**
+	 * normalizar_jid (rotas.py:1072): strip do Python; só dígitos viram {@code <dígitos>@s.whatsapp.net}; o resultado
+	 * tem de ser um jid válido, senão 422.
+	 */
+	public static String normalizar(String jid) {
+		String limpo = PythonTexto.strip(jid);
+		if (!limpo.isEmpty() && limpo.chars().allMatch(c -> c >= '0' && c <= '9')) {
+			limpo += "@s.whatsapp.net";
+		}
+		if (!valido(limpo)) {
+			throw new ErroHttp(422, "jid deve ser só dígitos, <número>@s.whatsapp.net ou <id>@g.us");
+		}
+		return limpo;
 	}
 
 	/** O texto, se o nó for texto; o Python confere isinstance(str) antes de usar. */

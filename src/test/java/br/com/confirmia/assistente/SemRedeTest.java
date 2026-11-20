@@ -42,6 +42,24 @@ class SemRedeTest extends TesteDeIntegracao {
 		assertThat(env.getProperty("assistente.docs.dir", "")).isNotBlank().isNotEqualTo("docs");
 	}
 
+	/**
+	 * As classes que herdam de TesteBase não ativam o profile test: valem só as chaves de src/test/resources/application.properties.
+	 * Toda URL externa configurável precisa estar lá também, no loopback (achado do revisor da spec 06).
+	 */
+	@Test
+	void todaUrlExternaDoCodigo_apontaParaLoopbackTambemSemOProfileTest() throws IOException {
+		var props = new java.util.Properties();
+		try (var in = Files.newBufferedReader(Path.of("src/test/resources/application.properties"))) {
+			props.load(in);
+		}
+		for (String chave : urlsConfiguraveis()) {
+			String valor = props.getProperty(chave);
+			assertThat(valor).as("%s precisa estar em src/test/resources/application.properties", chave).isNotBlank();
+			assertThat(URI.create(valor).getHost()).as(chave).isIn("127.0.0.1", "localhost");
+		}
+		assertThat(props.getProperty("assistente.docs.dir", "")).isNotBlank().isNotEqualTo("docs");
+	}
+
 	private static Set<String> urlsConfiguraveis() throws IOException {
 		Set<String> chaves = new TreeSet<>();
 		try (Stream<Path> arquivos = Files.walk(Path.of("src/main/java"))) {

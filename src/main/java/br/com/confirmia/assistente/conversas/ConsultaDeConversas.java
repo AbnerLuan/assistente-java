@@ -4,10 +4,12 @@ import java.sql.ResultSetMetaData;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.custos.RelatorioDeCustos;
 import br.com.confirmia.assistente.nucleo.Perfil;
 
 /**
@@ -21,10 +23,12 @@ public class ConsultaDeConversas {
 
 	private final JdbcClient jdbc;
 	private final Perfil perfil;
+	private final RelatorioDeCustos custos;
 
-	ConsultaDeConversas(JdbcClient jdbc, Perfil perfil) {
+	ConsultaDeConversas(JdbcClient jdbc, Perfil perfil, RelatorioDeCustos custos) {
 		this.jdbc = jdbc;
 		this.perfil = perfil;
+		this.custos = custos;
 	}
 
 	/** Tipo e tabela vêm do código, nunca do usuário; o NULL final deixa o coalesce válido mesmo sem nenhuma junção. */
@@ -67,5 +71,14 @@ public class ConsultaDeConversas {
 			}
 			return (Map<String, Object>) saida;
 		}).list();
+	}
+
+	/** conversa_completa: o detalhe leva também o gasto de hoje e do mês (só o {@code uso} da própria conversa). */
+	public Optional<Map<String, Object>> detalhe(long id) {
+		return consultar("WHERE c.id = ?", id).stream().findFirst().map(conversa -> {
+			var detalhe = new LinkedHashMap<String, Object>(conversa);
+			detalhe.putAll(custos.gastoDeHojeEDoMes(id));
+			return detalhe;
+		});
 	}
 }

@@ -291,3 +291,34 @@ serviços com os dois testes e a rede segura (spec `docs/specs/05-agentes-servic
 - **Lição:** ~0,6× vale para CRUD puro. Fatias que portam pedaços da biblioteca padrão do Python (parser de URL,
   `ipaddress`, `repr`, httpx com prazo total) voltam para perto de 1×, tanto no tempo quanto no tamanho (3,5×). Na
   projeção, as rotas de integração e rede devem ser contadas como 1×.
+
+## Fatia 06: conversas, fatos, resumo, perfil, custos e admins (2026-11-20)
+
+Rotas de `/api/conversas` (17), `GET /api/custos` e `/api/admins`, com `para_exibicao`, `foi_migrada` e os relatórios de
+custos (spec `docs/specs/06-conversas-custos-admins.md`). Primeira fatia da maratona autônoma: a spec foi escrita por
+um agente, sem entrevista, com as decisões nas pendências.
+
+- Suíte (`python scripts/suite.py tudo`): **3.847 execuções, 0 falhas** em 256 s, antes do ajuste de propriedades
+  de teste. Depois dele, a suíte rodou de novo antes do merge.
+- Paridade Python × Java (`scripts/paridade/paridade_conversas.py`, portas 18500-18599): **0 diferenças**, com 410
+  passos por perfil. As tabelas `conversa`, `fato`, `perfil`, `admin`, `mensagem` e `painel_auditoria` terminaram
+  iguais. O `repr` de float bateu byte a byte (`1e-05`, `0.30000000000000004`, `5e-324`).
+- Tamanho: **~1.670 linhas de produção** sem comentário (2.006 adicionadas), contra ~550 do Python: **~3×**. Pesam
+  `JsonDoPythonLido` (o `json.loads`/`json.dumps` do bloco migrado, byte a byte), o `ReprDeFloat` e o leitor de real
+  estrito do pydantic.
+- Achados:
+  - O QA achou 9 divergências entre a spec e o Python; todas seguiram o Python.
+  - O implementador achou que o MockMvc recodifica `%40`.
+  - O revisor achou que 51 classes de teste rodavam sem o profile `test`, com a URL da Anthropic no padrão real. A
+    correção foi pela raiz, e o `SemRedeTest` agora cobre esse caso.
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Spec (agente, sem entrevista) | ~13 min | ~169 mil |
+| Vermelho (QA) | ~38 min (23h11–23h49) | ~498 mil |
+| Verde e paridade (implementador) | ~40 min | ~447 mil |
+| Alinhamento, revisor, correções e suíte | ~25 min | ~131 mil + sessão principal |
+| **Total** | **~1h55 (22h58–00h45)** | **~1,25 milhão** |
+
+- Por linha de Python: ~0,21 min e ~2,3 mil tokens, contando a spec. Sem a spec, ~0,19 min e ~2,0 mil, perto da
+  fatia 05: a leitura byte a byte do formato do Python volta a custar ~1×.
