@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · roteiro · a spec 11c (gastos fixos) sai da fila por ora: a Central avisou que o dono mudou de ideia e o Python (produção) implementa primeiro as specs 14, 15 e 16 da Central (gastos fixos, edições do dia a dia RN-121 a RN-128, investimentos), e o Java porta depois, antes do corte (spec 18). A 11c volta como porte quando o Python mergear; contrato da Central em 7eb86a7 (SHA-256 2ac32af3809e8e4c…); insumos em scratchpad/central-11c-contrato.md · decisão do dono, repassada pela sessão da Central
 - 2026-11-20 · spec 11b · CA11b.4: com o relógio dos testes (2026-10-22T10:00-03:00), `2026-10-22 11:00:00Z` está no passado e dá RN-103; os testes usam `14:00:00Z` → `T14:00:00Z` e `11:00:00Z` → RN-103 · QA, erro de transcrição da spec
 - 2026-11-20 · spec 11b · ponto de entrada das rotinas: `LembretesDaCentral.verificarUmaVez(AtomicBoolean)` e `RevisoesDaCentral.verificarUmaVez(AtomicBoolean)` (Arquivos e interfaces), não os nomes da D9 · QA
 - 2026-11-20 · spec 11b · propriedades sem nome na spec: `assistente.central.intervalo-das-voltas` (padrão 60s) e `assistente.central.prazo-no-desligamento` (padrão 20s); revisões no `RepositorioDaCentral` como `reservarRevisao/liberarRevisao/marcarRevisaoEnviada/marcarRevisaoNaCentral/expurgarRevisoes` · QA
