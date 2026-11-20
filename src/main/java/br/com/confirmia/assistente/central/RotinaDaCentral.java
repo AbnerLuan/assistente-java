@@ -157,6 +157,28 @@ public class RotinaDaCentral implements SmartLifecycle {
 		}
 	}
 
+	/**
+	 * O desligamento do Spring: liga o parar na hora e espera o prazo numa thread própria, para que esta peça e o
+	 * DisparoDeLembretes (mesma fase) esperem em paralelo, como o {@code asyncio.gather} do Python.
+	 */
+	@Override
+	public void stop(Runnable callback) {
+		rodando = false;
+		parar.set(true);
+		Thread l = laco;
+		if (l != null) {
+			l.interrupt();
+		}
+		Thread.ofPlatform().name("desligamento-da-central").start(() -> {
+			try {
+				stop();
+			}
+			finally {
+				callback.run();
+			}
+		});
+	}
+
 	@Override
 	public synchronized void stop() {
 		rodando = false;
