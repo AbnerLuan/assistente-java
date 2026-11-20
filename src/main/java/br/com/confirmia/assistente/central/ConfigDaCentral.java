@@ -38,7 +38,7 @@ public class ConfigDaCentral {
 		this.timeout = timeout;
 		TravaDeRede.conferir("assistente.central.url", url, ambiente);
 		// O valor do token fica fora de todo log (D9)
-		TokenNoLog.definirTokenDaCentral(token);
+		TokenNoLog.definirTokenDaCentral(vazioSeNulo(segredos.centralToken()));
 	}
 
 	private static String vazioSeNulo(String valor) {

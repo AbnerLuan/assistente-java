@@ -1,7 +1,14 @@
 """Paridade Python x Java da Central (spec 11a): cliente, contrato, turno/Idempotency-Key, escritas, desfazer, resumo, catálogo,
 carteira e as consultas da RN-97, dirigidos pelo laço do agente com a Anthropic falsa.
 
-Uso: paridade_central.py <db> comparar [--so-python] [--jar caminho.jar] [--detalhes]
+Uso: paridade_central.py --parte a [--db arquivo.db] [--so-python] [--jar caminho.jar] [--detalhes]
+     (a forma antiga ``<db> comparar`` continua valendo). Sem --db o banco é C:\\Temp\\par11a\\par.db (fora dos repos) e, sem --jar,
+     o jar é C:\\Temp\\par11a\\app.jar ou o de target/.
+
+Cada pedido que a Central falsa registra passa também pelo validador do contrato (docs/contrato/integracao-openapi.json): método e
+caminho existem, a query só tem parâmetros declarados com o tipo certo, o corpo JSON obedece ao schema do requestBody (campos,
+obrigatórios, tipos, enum, tamanhos) e os cabeçalhos exigidos (Authorization Bearer, Idempotency-Key nas escritas, Content-Type JSON)
+estão lá. Cada violação conta como diferença.
 
 TRAVA ABSOLUTA (nunca a Central, a Anthropic, a Evolution ou um serviço reais): este script só conversa com falsas em 127.0.0.1 nas
 portas abaixo e recusa rodar, ANTES de subir qualquer lado, se CENTRAL_URL, ANTHROPIC_BASE_URL, EVOLUTION_URL ou TRANSCRITOR_URL do
@@ -33,7 +40,7 @@ for _variavel, _esperado in ENDERECOS.items():
 
 import argparse, atexit, base64, hashlib, hmac, http.client, json, re, socket, sqlite3, subprocess, threading, time
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import parse_qsl, quote, unquote
 
 import jwt
 
@@ -90,6 +97,131 @@ def ambiente(perfil: str, db: Path) -> dict:
 
 
 pn.ambiente = ambiente
+
+
+# --- validador do contrato (docs/contrato/integracao-openapi.json), em Python ---
+
+CONTRATO = None
+VALIDADOS = 0
+
+
+def carregar_contrato():
+    global CONTRATO
+    CONTRATO = json.loads((pn.REPO_JAVA / "docs" / "contrato" / "integracao-openapi.json").read_text(encoding="utf-8"))
+
+
+def _esquema(sch):
+    while isinstance(sch, dict) and "$ref" in sch:
+        sch = CONTRATO["components"]["schemas"][sch["$ref"].rsplit("/", 1)[-1]]
+    return sch
+
+
+def _operacao(metodo: str, caminho: str):
+    for modelo, ops in CONTRATO["paths"].items():
+        if re.fullmatch(re.sub(r"\{[^/]+\}", "[^/]+", re.escape(modelo).replace("\\{", "{").replace("\\}", "}")), caminho):
+            return ops.get(metodo.lower())
+    return None
+
+
+def _tipo_ok(valor, sch, onde: str) -> list:
+    """O valor (já JSON) contra o schema simples do contrato: tipo, enum, tamanhos e formato date."""
+    sch = _esquema(sch)
+    erros = []
+    t = sch.get("type")
+    if t == "string":
+        if not isinstance(valor, str):
+            return [f"{onde}: esperava string, veio {type(valor).__name__}"]
+        if len(valor) < sch.get("minLength", 0):
+            erros.append(f"{onde}: menor que minLength {sch['minLength']}")
+        if "maxLength" in sch and len(valor) > sch["maxLength"]:
+            erros.append(f"{onde}: maior que maxLength {sch['maxLength']}")
+        if sch.get("format") == "date" and not re.fullmatch(r"\d{4}-\d\d-\d\d", valor):
+            erros.append(f"{onde}: não é date yyyy-MM-dd")
+    elif t == "integer":
+        if isinstance(valor, bool) or not isinstance(valor, int):
+            return [f"{onde}: esperava integer, veio {valor!r}"]
+    elif t == "number":
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+            return [f"{onde}: esperava number, veio {valor!r}"]
+    elif t == "boolean":
+        if not isinstance(valor, bool):
+            return [f"{onde}: esperava boolean, veio {valor!r}"]
+    elif t == "array":
+        if not isinstance(valor, list):
+            return [f"{onde}: esperava array"]
+        for i, x in enumerate(valor):
+            erros += _tipo_ok(x, sch.get("items", {}), f"{onde}[{i}]")
+    elif t == "object" or "properties" in sch:
+        if not isinstance(valor, dict):
+            return [f"{onde}: esperava objeto"]
+        props = sch.get("properties", {})
+        for c in valor:
+            if c not in props:
+                erros.append(f"{onde}: campo '{c}' não existe no contrato")
+            else:
+                erros += _tipo_ok(valor[c], props[c], f"{onde}.{c}")
+        for c in sch.get("required", []):
+            if c not in valor:
+                erros.append(f"{onde}: falta o campo obrigatório '{c}'")
+    if "enum" in sch and valor not in sch["enum"]:
+        erros.append(f"{onde}: {valor!r} fora do enum {sch['enum']}")
+    return erros
+
+
+def violacoes_do_contrato(p: dict) -> list:
+    """As violações de um pedido registrado pela Central falsa (lista vazia = conforme)."""
+    metodo, alvo = p["metodo"], p["alvo"]
+    caminho, _, query = alvo.partition("?")
+    rotulo = f"{metodo} {caminho}"
+    op = _operacao(metodo, caminho)
+    if op is None:
+        return [f"{rotulo}: método e caminho não existem no contrato"]
+    erros = []
+    params = op.get("parameters", [])
+    de_query = {x["name"]: x for x in params if x["in"] == "query"}
+    de_cabecalho = {x["name"].lower(): x for x in params if x["in"] == "header"}
+    for nome, valor in parse_qsl(query, keep_blank_values=True):
+        if nome not in de_query:
+            erros.append(f"{rotulo}: query '{nome}' não está declarada")
+            continue
+        sch = de_query[nome]["schema"]
+        t = sch.get("type")
+        if t == "integer" and not re.fullmatch(r"[+-]?\d+", valor):
+            erros.append(f"{rotulo}: query '{nome}'={valor!r} não é integer")
+        elif t == "boolean" and valor not in ("true", "false"):
+            erros.append(f"{rotulo}: query '{nome}'={valor!r} não é boolean")
+        elif "enum" in sch and valor not in sch["enum"]:
+            erros.append(f"{rotulo}: query '{nome}'={valor!r} fora do enum {sch['enum']}")
+    for x in params:
+        if x["in"] == "query" and x.get("required") and x["name"] not in dict(parse_qsl(query, keep_blank_values=True)):
+            erros.append(f"{rotulo}: falta a query obrigatória '{x['name']}'")
+    if not (p.get("authorization") or "").startswith("Bearer "):
+        erros.append(f"{rotulo}: falta Authorization Bearer (security token)")
+    chave = p.get("idempotency_key")
+    if chave is not None and "idempotency-key" not in de_cabecalho:
+        erros.append(f"{rotulo}: manda Idempotency-Key, mas o contrato não declara")
+    if "requestBody" in op:
+        if "idempotency-key" in de_cabecalho and not chave:
+            erros.append(f"{rotulo}: escrita sem Idempotency-Key")
+        if not (p.get("content_type") or "").lower().startswith("application/json"):
+            erros.append(f"{rotulo}: Content-Type {p.get('content_type')!r} em vez de application/json")
+        bruto = base64.b64decode(p["corpo_b64"])
+        try:
+            corpo = json.loads(bruto.decode("utf-8")) if bruto else {}
+        except ValueError:
+            erros.append(f"{rotulo}: corpo não é JSON válido")
+        else:
+            sch = op["requestBody"]["content"]["application/json"]["schema"]
+            erros += _tipo_ok(corpo, sch, f"{rotulo} corpo")
+    elif base64.b64decode(p["corpo_b64"]):
+        erros.append(f"{rotulo}: manda corpo, mas o contrato não declara requestBody")
+    return erros
+
+
+def validar_pedidos(pedidos: list) -> list:
+    global VALIDADOS
+    VALIDADOS += len(pedidos)
+    return [v for p in pedidos for v in violacoes_do_contrato(p)]
 
 
 # --- os casos ---
@@ -287,10 +419,15 @@ def pedidos_da_anthropic() -> list:
     return normalizar([sem_as_da_11b(p) for p in pedidos])
 
 
+ULTIMAS_VIOLACOES: list = []
+
+
 def pedidos_da_central() -> list:
     saida = pn.pedir(PORTA_CENTRAL, "GET", "/_controle/pedidos?limpar=1")[1]
     chaves = ("metodo", "alvo", "authorization", "idempotency_key", "content_type", "content_length", "corpo_b64")
-    return [{k: p[k] for k in chaves} for p in saida["pedidos"]]
+    pedidos = [{k: p[k] for k in chaves} for p in saida["pedidos"]]
+    ULTIMAS_VIOLACOES[:] = validar_pedidos(pedidos)
+    return pedidos
 
 
 def pedidos_da_evolution() -> dict:
@@ -395,7 +532,8 @@ class Lado:
         respostas = [pedir_cru(self.porta, url, corpo) for _ in range(c["repetir"])]
         self.esperar(**c["esperar"])
         self.casos.append({"nome": c["nome"], "webhook": respostas, "anthropic": pedidos_da_anthropic(), "central": pedidos_da_central(),
-                           "evolution": pedidos_da_evolution(), "banco": banco(self.db)})
+                           "evolution": pedidos_da_evolution(), "banco": banco(self.db),
+                           "violacoes": list(ULTIMAS_VIOLACOES)})
 
 
 def canonico(o) -> str:
@@ -418,8 +556,12 @@ def comparar(a: Lado, b: Lado) -> int:
         return 1
     for x, y in zip(a.casos, b.casos):
         partes = [k for k in ("webhook", "anthropic", "central", "evolution", "banco") if canonico(x[k]) != canonico(y[k])]
-        marca = "ok" if not partes else "DIFERENTE(" + ",".join(partes) + ")"
+        marca = "ok" if not partes and not x["violacoes"] and not y["violacoes"] else "DIFERENTE(" + ",".join(partes + (["contrato"] if x["violacoes"] or y["violacoes"] else [])) + ")"
         print(f"  {marca:<28} {x['nome']}  [central={len(x['central'])}/{len(y['central'])} anthropic={len(x['anthropic'])}/{len(y['anthropic'])}]")
+        for lado in (a, b):
+            for v in (x if lado is a else y)["violacoes"]:
+                dif += 1
+                print(f"      CONTRATO {lado.nome}: {v}")
         for k in partes:
             dif += 1
             va, vb = x[k], y[k]
@@ -496,24 +638,30 @@ def portas_escutando() -> list:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("db")
-    ap.add_argument("acao", choices=["comparar"])
+    ap.add_argument("db_posicional", nargs="?", metavar="db")
+    ap.add_argument("acao", nargs="?", choices=["comparar"])
+    ap.add_argument("--parte", choices=["a"], help="parte da spec 11a (só existe a)")
+    ap.add_argument("--db", help="banco-base (arquivo novo fora dos repos)")
     ap.add_argument("--so-python", action="store_true")
     ap.add_argument("--jar")
     ap.add_argument("--detalhes", action="store_true")
     args = ap.parse_args()
     global DETALHES, NUMERO_DA_RODADA
     DETALHES = args.detalhes
-    base = Path(args.db)
+    if args.parte is None and args.db_posicional is None:
+        ap.error("use --parte a (ou a forma antiga: <db> comparar)")
+    base = Path(args.db or args.db_posicional or r"C:\Temp\par11a\par.db")
     pn.checar_banco(base)
     base.parent.mkdir(parents=True, exist_ok=True)
     jar = None
     if not args.so_python:
-        jar = Path(args.jar) if args.jar else next(
-            (j for j in sorted((pn.REPO_JAVA / "target").glob("*.jar")) if not j.name.endswith(".original")), None)
+        padrao = Path(r"C:\Temp\par11a\app.jar")
+        jar = Path(args.jar) if args.jar else (padrao if padrao.exists() else next(
+            (j for j in sorted((pn.REPO_JAVA / "target").glob("*.jar")) if not j.name.endswith(".original")), None))
         if jar is None or not jar.exists():
             sys.exit("Sem jar do Java: rode ./mvnw.cmd -q -B package -DskipTests e copie para C:\\Temp\\par11a\\app.jar, ou passe --jar.")
     antes_de_subir()
+    carregar_contrato()
     definir_casos()
     montar_anthropic()
     agora = int(time.time())
@@ -537,6 +685,7 @@ def main():
     for s in (evolution, anthropic, central):
         s.shutdown()
         s.server_close()
+    print(f"Pedidos à Central falsa validados contra o contrato (os dois lados, as duas rodadas): {VALIDADOS}")
     print("TOTAL DIFERENÇAS:", total)
     time.sleep(1)
     print("Portas 19000-19099 ainda escutando:", portas_escutando() or "nenhuma")
