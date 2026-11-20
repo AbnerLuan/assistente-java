@@ -127,7 +127,7 @@ class CustosDaConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "id={0}")
-	@ValueSource(strings = { "status%40broadcast", "abc", "1.5", "0", "-1", "9223372036854775808" })
+	@ValueSource(strings = { "status@broadcast", "abc", "1.5", "0", "-1", "9223372036854775808" })
 	void ca06_14_id_invalido_da_422_e_nunca_500(String id) {
 		var r = leitura("/api/conversas/" + id + "/custos");
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);

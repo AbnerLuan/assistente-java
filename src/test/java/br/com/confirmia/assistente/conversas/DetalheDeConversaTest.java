@@ -127,7 +127,7 @@ class DetalheDeConversaTest extends BaseDeConversas {
 	@ParameterizedTest(name = "id={0}")
 	@ValueSource(strings = { "abc", "1.5", "status@broadcast", "1e2" })
 	void ca06_2_id_que_nao_e_inteiro_da_422_int_parsing(String id) {
-		espera422(leitura("/api/conversas/" + id.replace("@", "%40")), "int_parsing", INT_PARSING, "path", "id");
+		espera422(leitura("/api/conversas/" + id) /* @ literal: o MockMvc recodificaria %40 em %2540; no fio %40 dá 422 igual ao Python (paridade) */, "int_parsing", INT_PARSING, "path", "id");
 	}
 
 	@Test
