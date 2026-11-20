@@ -4,6 +4,12 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-19 · spec 05 · CA05.10: `permite_rede_interna` também zera quando o dono troca a URL sem mandar o campo (`rotas.py:1288-1296`), além do caso do não dono que a spec cita · garantia 1 (o Python manda)
+- 2026-11-19 · spec 05 · `/api/docs` normaliza CRLF/CR para LF (o `read_text` do Python), além de tirar o BOM; o nome nas mensagens de erro é fixo `docs/<arquivo>`, qualquer que seja o `assistente.docs.dir` · garantia 1
+- 2026-11-19 · spec 05 · `/api/docs/integracao` existe nos dois perfis (está no OpenAPI do PESSOAL) e responde 404 `Not Found` no PESSOAL · D5 + CA05.15
+- 2026-11-19 · spec 05 · teste de serviço: servidor que trava dá `TimeoutError` (o `wait_for` do Python vence o timeout do httpx); exceção sem par na tabela vira o nome genérico `Exception` · D6, recomendação (autonomia)
+- 2026-11-19 · spec 05 · duplicar agente serializado no Java (10 simultâneos dão 10 nomes distintos, todos 201); o Python não precisa, por ser de uma thread só · mesmo resultado visível, sem corrida
+- 2026-11-19 · spec 05 · IPs de documentação (`203.0.113.x`, `192.0.2.x`, `198.51.100.x`, `2001:db8::`) são internos pelo `is_private` do Python: nos testes, só como casos recusados; IP público de teste é `93.184.216.34` · achado do QA
 - 2026-11-15 · spec 05 · recorte: status, opções, docs, agentes e serviços (com testar e rede segura); conversas, custos e admins na spec 06; consulta de conversas entra como peça compartilhada · recomendação aceita pelo dono
 - 2026-11-15 · spec 05 · `modelos` do `/api/opcoes` buscados na API de modelos da Anthropic (HTTP simples, cache de 1 h, reserva em falha), URL configurável e falsa no loopback nos testes · recomendação (autonomia)
 - 2026-11-15 · spec 05 · `outro_painel` do `/api/status` porta só a conferência booleana; o passe segue na spec 09 · recomendação (autonomia)
