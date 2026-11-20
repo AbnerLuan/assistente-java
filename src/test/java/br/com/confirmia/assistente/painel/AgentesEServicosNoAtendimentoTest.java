@@ -68,13 +68,15 @@ class AgentesEServicosNoAtendimentoTest extends BaseDePainel {
 	}
 
 	@Test
-	void ca05_8_as_conversas_do_agente_no_atendimento_devolvem_a_lista_com_destino_nome() {
+	void ca05_8_as_conversas_do_agente_no_atendimento_devolvem_a_lista_sem_destino_nome() {
+		// No ATENDIMENTO os destinos são só MODULO (roteamento.py:241-252): select_conversa não junta com agente,
+		// então destino_nome vem null mesmo com destino AGENTE (rotas.py:1370-1385).
 		long n = principal("atend-teste");
 		long a = agente("A");
 		conversa(n, "5500000000001@s.whatsapp.net", "AGENTE", a, 1, "2026-10-12T09:00:00");
 		var lista = corpo(obter("/api/agentes/" + a + "/conversas", tokenDoDono()));
 		assertThat(lista.size()).isEqualTo(1);
-		assertThat(lista.get(0).get("destino_nome").asString()).isEqualTo("A");
+		assertThat(lista.get(0).get("destino_nome").isNull()).as(lista.toString()).isTrue();
 	}
 
 	@Test

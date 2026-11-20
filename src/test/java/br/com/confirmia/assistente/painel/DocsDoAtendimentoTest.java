@@ -62,9 +62,8 @@ class DocsDoAtendimentoTest extends DocsBase {
 		var r = obter("/api/docs/integracao", usuario("todas-menos-integracao", outras));
 		espera(r, 403, "atendimento_integracao");
 		assertThat(texto(r)).doesNotContain("Contrato do gateway");
-		// o nível "nenhum" nem grava linha: também 403
-		espera(obter("/api/docs/integracao", usuario("nenhum", Map.of("atendimento_integracao", "nenhum"))), 403,
-				"atendimento_integracao");
+		// o nível "nenhum" não existe no banco (CHECK nivel IN ('ver','editar')): usuário sem nenhuma linha dá 403
+		espera(obter("/api/docs/integracao", usuario("nenhum", Map.of())), 403, "atendimento_integracao");
 	}
 
 	@Test

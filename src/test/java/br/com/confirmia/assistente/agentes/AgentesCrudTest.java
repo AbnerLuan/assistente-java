@@ -26,6 +26,7 @@ class AgentesCrudTest extends BaseDePainel {
 
 	private static final String EXISTEM = "Existem: ['web_search', 'lembretes', 'historico', 'central']";
 	private static final String SURROGATE = "texto com caractere inválido (surrogate)";
+	private static final String STRING_UNICODE = "Input should be a valid string, unable to parse raw data as a unicode string";
 	private static final String AGENTE_NAO_ENCONTRADO = "Agente não encontrado";
 	private static final String NOME_REPETIDO = "Já existe um agente com esse nome";
 
@@ -245,7 +246,13 @@ class AgentesCrudTest extends BaseDePainel {
 			case "prompt" -> "{\"nome\": \"ok\", \"system_prompt\": \"\\ud800\"}";
 			default -> "{\"nome\": \"ok\", \"system_prompt\": \"p\", \"modelo\": \"\\ud800\"}";
 		};
-		espera(criarCru(json), 422, SURROGATE);
+		// Campo com restrição (strip/tamanho) dá o string_unicode do pydantic; str simples (modelo) chega ao SQLite
+		// e dá o 422 próprio do Python. Conferido no pydantic 2.13 e na paridade.
+		switch (campo) {
+			case "nome" -> espera422(criarCru(json), "string_unicode", STRING_UNICODE, "body", "nome");
+			case "prompt" -> espera422(criarCru(json), "string_unicode", STRING_UNICODE, "body", "system_prompt");
+			default -> espera(criarCru(json), 422, SURROGATE);
+		}
 		assertThat(contarAgentes()).isZero();
 		// port: test_surrogate_solto_em_campo_de_texto_nao_da_500
 	}

@@ -252,7 +252,9 @@ class ServicosCrudTest extends BaseDePainel {
 	@Test
 	void ca05_9_surrogate_solto_no_nome_da_422_e_nao_grava() {
 		var r = json("POST", "/api/servicos", tokenDoDono(), "{\"nome\": \"\\ud800\", \"webhook_url\": \"http://x\"}");
-		espera(r, 422, "texto com caractere inválido (surrogate)");
+		// nome tem restrição de tamanho: string_unicode do pydantic, como no Python (pydantic 2.13, paridade)
+		espera422(r, "string_unicode", "Input should be a valid string, unable to parse raw data as a unicode string",
+				"body", "nome");
 		assertThat(contarServicos()).isZero();
 		for (String json : new String[] { "{\"nome\": \"s\", \"webhook_url\": \"http://x\", \"headers\": {\"X-A\": \"\\ud800\"}}",
 				"{\"nome\": \"s\", \"webhook_url\": \"http://x\", \"headers\": {\"\\ud800\": \"v\"}}" }) {

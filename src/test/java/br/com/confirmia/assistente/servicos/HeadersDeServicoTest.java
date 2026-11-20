@@ -50,7 +50,8 @@ class HeadersDeServicoTest {
 		recusa(h("", "v"), "Nome de header inválido: ''. Use só letras, dígitos e !#$%&'*+-.^_`|~");
 		recusa(h("João", "v"), "Nome de header inválido: 'João'. Use só letras, dígitos e !#$%&'*+-.^_`|~");
 		recusa(h("X-A\n", "v"), "Nome de header inválido: 'X-A\\n'. Use só letras, dígitos e !#$%&'*+-.^_`|~");
-		recusa(h("it's", "v"), "Nome de header inválido: \"it's\". Use só letras, dígitos e !#$%&'*+-.^_`|~");
+		// "it's" é tchar válido na regex do Python (rotas.py:1198): aceito, como lá (confirmado na paridade, 201)
+		assertThat(HeadersDeServico.validar(h("it's", "v"))).containsEntry("it's", "v");
 	}
 
 	@ParameterizedTest
