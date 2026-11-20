@@ -249,3 +249,45 @@ da auditoria e catálogo de permissões completo (spec `docs/specs/04-login-usua
 - O que a revisão pegou: segredo com `${` expandido pelo Spring (e o valor na mensagem de erro, garantia 5), o teste
   de tempo que era cronômetro, duas brechas no validador do catálogo. Lição: segredo nunca passa pelo resolvedor de
   placeholders; vale para toda variável nova.
+
+
+## Fatia 05: status, opções, docs, agentes e serviços (2026-11-19)
+
+`/api/status`, `/api/opcoes`, `/api/docs` e `/api/docs/integracao`, CRUD de agentes (com duplicar e conversas), CRUD de
+serviços com os dois testes e a rede segura (spec `docs/specs/05-agentes-servicos.md`).
+
+- Suíte (`python scripts/suite.py tudo`, depois dos 5 testes alinhados ao Python): **2.608 execuções, 0 falhas**, em
+  293 s (eram 1.521; +1.087 da fatia).
+- Paridade Python × Java (`scripts/paridade/paridade_painel.py`, portas 18400-18499): **0 diferenças**, com 197 passos
+  no PESSOAL e 90 no ATENDIMENTO, e as tabelas `agente`, `servico` e `painel_auditoria` iguais. Os casos de servidor que
+  trava, Anthropic lenta e Evolution lenta deram o mesmo resultado nos dois lados.
+- Tamanho: **~2.124 linhas não vazias de produção** em `src/main`, contra ~600 do Python portado (D1): **~3,5×**,
+  acima das fatias 02 a 04. O que pesa: `UrlDoPython` (o `urlsplit` do 3.13), `FaixasDeIp` (o `ipaddress` do 3.13),
+  o prazo total dos clientes HTTP, `JsonDoPython` e o `repr`. São o custo de reproduzir no Java a biblioteca padrão
+  do Python. Testes: ~6.560 linhas.
+- Achados:
+  - **QA:** 6 divergências entre spec e Python, decididas pelo Python (pendências de 2026-11-19).
+  - **Revisão de segurança automática:** SSRF por diferença entre parsers, já que a URL é conferida pelo parser do
+    Python e conectada pelo do Java. Fechada com `conferirPedido`.
+  - **Implementador:** 5 testes contradiziam o Python. Conferi cada um no Python (o do surrogate rodando o
+    pydantic 2.13) e alinhei os testes.
+  - **Revisor:** `DOCS_DIR` e `ANTHROPIC_BASE_URL` não estavam ligados às propriedades.
+
+### Tempo, tokens e calibração da fatia 05 (orquestrador)
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho: ~365 métodos de teste (QA) | ~42 min (21h07–21h49) | ~512 mil |
+| Verde, SSRF e paridade (implementador) | ~45 min (21h50–22h35) | ~423 mil |
+| 5 testes alinhados, suíte, revisor, correção (sessão principal + revisor) | ~15 min | ~136 mil + sessão principal |
+| **Total da fatia, depois da spec** | **~103 min (21h07–22h50)** | **~1,07 milhão + sessão principal** |
+
+- **Por linha de Python** (~600 linhas):
+  - Esta fatia: ~0,17 min e ~1,8 mil tokens.
+  - Fatia 04: ~0,13 min e ~1,2 mil.
+  - Fatia 02: ~0,18 min e ~2,4 mil.
+  - Fator contra a fatia 02: **~0,95× no relógio e ~0,75× nos tokens**. Fica acima dos ~0,6× previstos para CRUD de
+    painel.
+- **Lição:** ~0,6× vale para CRUD puro. Fatias que portam pedaços da biblioteca padrão do Python (parser de URL,
+  `ipaddress`, `repr`, httpx com prazo total) voltam para perto de 1×, tanto no tempo quanto no tamanho (3,5×). Na
+  projeção, as rotas de integração e rede devem ser contadas como 1×.
