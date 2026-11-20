@@ -33,7 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
  * O cliente da Anthropic por HTTP cru (D2): {@code POST {assistente.anthropic.url}/v1/messages} com o corpo montado em árvore
  * Jackson e a resposta lida como árvore, para os blocos voltarem idênticos. Reproduz o comportamento do {@code anthropic==1.8.0}
  * do Python ({@code _base_client.py:792-905}): 2 retentativas, {@code x-should-retry}, {@code retry-after-ms}/{@code retry-after}
- * (ao menos 0 e no máximo 4.294.967 s) ou backoff de 0,5 x 2^n com jitter, timeout por etapa. O erro final é um
+ * (acima de 0 e no máximo 60 s) ou backoff de 0,5 x 2^n com jitter, timeout por etapa. O erro final é um
  * {@link ErroDaAnthropic} só com status e tipo.
  *
  * <p>
@@ -47,7 +47,11 @@ public class ClienteAnthropic {
 	private static final int RETENTATIVAS = 2;
 	private static final double ESPERA_INICIAL = 0.5;
 	private static final double ESPERA_MAXIMA = 8.0;
-	private static final double RETRY_AFTER_MAXIMO = 4_294_967.0;
+	/**
+	 * Divergência do SDK, por decisão do dono (docs/pendencias.md): o anthropic==1.8.0 limita o retry-after a 4.294.967 s;
+	 * aqui o teto é 60 s, para não segurar o lock da conversa por dias. Vale para retry-after-ms, retry-after em segundos e data HTTP.
+	 */
+	private static final double RETRY_AFTER_MAXIMO = 60.0;
 	private static final Pattern REAL_DO_PYTHON = Pattern.compile("(?i)[+-]?(?:(?:\\d+(?:_\\d+)*)(?:\\.(?:\\d+(?:_\\d+)*)?)?"
 			+ "|\\.\\d+(?:_\\d+)*)(?:e[+-]?\\d+(?:_\\d+)*)?|[+-]?(?:inf|infinity|nan)");
 	private static final Pattern TIPO_SEGURO = Pattern.compile("[A-Za-z0-9_.-]{1,64}");

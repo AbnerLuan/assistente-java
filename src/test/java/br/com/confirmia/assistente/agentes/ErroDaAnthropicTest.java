@@ -151,9 +151,8 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 	}
 
 	@Test
-	void ca10_8_retry_after_zero_cai_no_backoff_e_o_enorme_vale_o_teto_de_4294967_s_do_sdk() {
-		// Alinhado ao anthropic==1.8.0 (_base_client.py:835-840): retry_after > 0 vale e é limitado por min(.., 4_294_967.0);
-		// só 0 (ou ausente/ilegível) cai no backoff. O teste dizia que o enorme caía no backoff: o SDK dorme 4.294.967 s.
+	void ca10_8_retry_after_zero_cai_no_backoff_e_o_enorme_vale_o_teto_de_60_s() {
+		// Divergência do SDK por decisão do dono: o teto é 60 s (o SDK 1.8.0 usa 4.294.967 s); só 0 (ou ausente/ilegível) cai no backoff.
 		var r = tres(429, "rate_limit_error");
 		r[0] = r[0].comCabecalho("retry-after", "0");
 		r[1] = r[1].comCabecalho("retry-after", "5000000");
@@ -161,7 +160,41 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 		resultadoDeFalha(3);
 		var esperas = espera.esperas();
 		assertThat(esperas.get(0)).isBetween(Duration.ofMillis(375), Duration.ofMillis(500));
-		assertThat(esperas.get(1)).isEqualTo(Duration.ofSeconds(4_294_967));
+		assertThat(esperas.get(1)).isEqualTo(Duration.ofSeconds(60));
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "59,59", "60,60", "61,60", "86400,60" })
+	void ca10_8_retry_after_em_segundos_e_capado_em_60_s(String pedido, long esperado) {
+		var r = tres(429, "rate_limit_error");
+		r[0] = r[0].comCabecalho("retry-after", pedido);
+		r[1] = r[1].comCabecalho("retry-after", pedido);
+		falharCom(r);
+		resultadoDeFalha(3);
+		assertThat(espera.esperas()).containsExactly(Duration.ofSeconds(esperado), Duration.ofSeconds(esperado));
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "59000,59", "60000,60", "61000,60", "86400000,60" })
+	void ca10_8_retry_after_ms_e_capado_em_60_s(String pedido, long esperado) {
+		var r = tres(429, "rate_limit_error");
+		r[0] = r[0].comCabecalho("retry-after-ms", pedido);
+		r[1] = r[1].comCabecalho("retry-after-ms", pedido);
+		falharCom(r);
+		resultadoDeFalha(3);
+		assertThat(espera.esperas()).containsExactly(Duration.ofSeconds(esperado), Duration.ofSeconds(esperado));
+	}
+
+	@Test
+	void ca10_8_retry_after_data_http_daqui_a_1_hora_e_capado_em_60_s() {
+		String data = java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME
+			.format(relogio.instant().plusSeconds(3600).atZone(java.time.ZoneOffset.UTC));
+		var r = tres(429, "rate_limit_error");
+		r[0] = r[0].comCabecalho("retry-after", data);
+		r[1] = r[1].comCabecalho("retry-after", data);
+		falharCom(r);
+		resultadoDeFalha(3);
+		assertThat(espera.esperas()).containsExactly(Duration.ofSeconds(60), Duration.ofSeconds(60));
 	}
 
 	@Test
