@@ -149,3 +149,18 @@ Portas reservadas: 18900 a 18999 (Python PESSOAL 18910, ATENDIMENTO 18911; Java 
 `C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_passe.py C:\Temp\paridade-passe\passe.db comparar [--so-python] [--jar x.jar] [--detalhes] [--fases ABCDE]`
 
 Fases: **A** a mesma sequência no par Python e no par Java (emitir/trocar nos dois sentidos, replay, o próprio perfil, os 14 cabeçalhos do emitir, usuário 403, GET 405, ~90 forjados gerados com o segredo mestre e o relógio do momento, relógio, `jiter-casos.json`, 4096/4097 bytes, 10 MB chunked, `Content-Length` estranho só pelo status, campo extra, `text/plain`, sem tipo, sessão como passe e passe como Bearer); **B** cruzado nos quatro sentidos; **C** anti-replay com Python e Java ATENDIMENTO no mesmo SQLite; **D** bloqueio (5 recusas, 429 com `Retry-After`, login certo, 10 MB, 20 IPs, 3 senhas + 2 passes); **E** desligado e as 20 configurações inválidas (os dois processos saem, a saída cita a variável e nunca o valor). O bloqueio é em memória e o limite global é de 20 falhas por minuto: o destino é reiniciado a cada 14 falhas. O passe nunca é gravado em arquivo; o relatório só mostra fatos do passe (cabeçalho, ordem das claims, `exp-iat`, formato do `jti`, prefixo da URL).
+
+## Central (spec 11a): `paridade_central.py`
+
+Portas reservadas: 19000 a 19099 (Central falsa 19001, Anthropic falsa 19002, Evolution falsa 19003, Python 19010, Java 19020). O script recusa rodar, antes de subir qualquer lado, se `CENTRAL_URL`, `ANTHROPIC_BASE_URL`, `EVOLUTION_URL` ou `TRANSCRITOR_URL` do ambiente de quem o chama não forem exatamente os endereços acima, e não lê `.env`. O token da Central é sintético (`tok-sintetico-paridade-central-0001`).
+
+```
+set CENTRAL_URL=http://127.0.0.1:19001 & set ANTHROPIC_BASE_URL=http://127.0.0.1:19002 & set EVOLUTION_URL=http://127.0.0.1:19003 & set TRANSCRITOR_URL=http://127.0.0.1:19004
+C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_central.py C:\Temp\par11a\par.db comparar --jar C:\Temp\par11a\app.jar [--so-python] [--detalhes]
+```
+
+`central_falsa.py` é a Central de mentira (http.server no loopback): registra o que a paridade compara (método, alvo cru, `Authorization`, `Idempotency-Key`, `Content-Type`, `Content-Length` e bytes do corpo) e responde por roteiro (status, cabeçalhos, JSON, texto, bytes, dormir, fechar a conexão, linha de status inválida, corpo cortado, eco do token com `{{AUTH}}` e `{{TOKEN}}`); com a fila vazia imita a RN-91 (replay, 409 `chave_reutilizada`) e o desfazer-último. Os pedidos das tarefas de fundo do Python (lembretes e revisões) respondem vazio e não entram na comparação. `exportar_ferramentas_central.py` grava (`escrever`) ou confere (`conferir`) `src/main/resources/central/ferramentas.json` contra o `FERRAMENTAS_CENTRAL` do Python; a paridade o roda antes de subir qualquer lado e confere o SHA-256 de `docs/contrato/integracao-openapi.json` nos dois repos.
+
+Cada caso é uma mensagem do dono com `wa_msg_id` `PAR-<caso>` e a Anthropic falsa pede as `central_*` (casos `#caso:central-<nome>`). Compara, por caso, o webhook, os pedidos à Anthropic (o `tools` sem as 5 ferramentas da 11b), os pedidos à Central, os `sendText` e as tabelas `mensagem`, `mensagem_enviada` e `uso`. Roda com `CENTRAL_NUMERO` vazio (todos os casos) e com `5500000000001` (os casos de dono).
+
+Resultado em 2026-11-20 (spec 11a): 120 casos com `CENTRAL_NUMERO` vazio e 4 com `5500000000001`, `TOTAL DIFERENÇAS: 0`; 114 pedidos à Central falsa em cada lado na primeira rodada e 3 na segunda.

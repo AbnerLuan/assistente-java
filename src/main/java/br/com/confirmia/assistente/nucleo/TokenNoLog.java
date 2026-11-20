@@ -25,7 +25,33 @@ public final class TokenNoLog {
 	// O lookahead deixa a máscara idempotente
 	private static final Pattern PASSE_NA_URL = Pattern.compile("(#passe=)(?!\\[passe\\])[^\\s\"',;}\\])]+");
 
+	// A Central (spec 11a): a query e a chave do desfazer ficam fora do log, mesmo com o DEBUG do cliente HTTP ligado (a linha do pedido)
+	private static final Pattern QUERY_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/[^\\s?\"']*)\\?[^\\s\"']*");
+	private static final Pattern CHAVE_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/registros/)[^\\s?\"'/]+");
+	private static final int TAMANHO_MINIMO_DO_TOKEN = 8;
+	/** O valor do CENTRAL_TOKEN (spec 11a, D9): como veio do .env e com o strip. Vazio quando não há token de 8+ caracteres. */
+	private static volatile String[] tokensDaCentral = new String[0];
+
 	private TokenNoLog() {
+	}
+
+	/**
+	 * O valor do token da Central passa a sair como {@code ***} em todo log (mensagem, argumentos e pilha com as causas), como o
+	 * {@code mascarar_segredos} do Python (registro_logs.py:45-104). Com menos de 8 caracteres depois do strip, vazio ou nulo, não
+	 * troca nada e esquece o anterior. A troca é literal, não regex.
+	 */
+	public static void definirTokenDaCentral(String valor) {
+		String limpo = valor == null ? "" : PythonTexto.strip(valor);
+		if (PythonTexto.tamanho(limpo) < TAMANHO_MINIMO_DO_TOKEN) {
+			tokensDaCentral = new String[0];
+		}
+		else if (limpo.equals(valor)) {
+			tokensDaCentral = new String[] { limpo };
+		}
+		else {
+			// A forma crua (com os espaços e o CR do .env) primeiro: ela contém a com strip
+			tokensDaCentral = new String[] { valor, limpo };
+		}
 	}
 
 	public static String mascarar(String texto) {
@@ -33,7 +59,12 @@ public final class TokenNoLog {
 			return null;
 		}
 		String semPasse = PASSE_NA_URL.matcher(texto).replaceAll("$1[passe]");
-		return BEARER.matcher(TOKEN_NA_URL.matcher(semPasse).replaceAll("$1[token]")).replaceAll("$1 [token]");
+		String comBearer = BEARER.matcher(TOKEN_NA_URL.matcher(semPasse).replaceAll("$1[token]")).replaceAll("$1 [token]");
+		String saida = CHAVE_DA_CENTRAL.matcher(QUERY_DA_CENTRAL.matcher(comBearer).replaceAll("$1?[query]")).replaceAll("$1[chave]");
+		for (String token : tokensDaCentral) {
+			saida = saida.replace(token, "***");
+		}
+		return saida;
 	}
 
 	/** %m, %msg e %message. */

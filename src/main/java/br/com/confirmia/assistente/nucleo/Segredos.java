@@ -44,6 +44,19 @@ public class Segredos {
 		return ler("PAINEL_OUTRO_URL", "assistente.painel-outro-url");
 	}
 
+	/** CENTRAL_URL, CENTRAL_TOKEN e CENTRAL_NUMERO (spec 11a, D3): crus; o strip é do chamador (ConfigDaCentral). */
+	public String centralUrl() {
+		return ler("CENTRAL_URL", "assistente.central.url");
+	}
+
+	public String centralToken() {
+		return ler("CENTRAL_TOKEN", "assistente.central-token");
+	}
+
+	public String centralNumero() {
+		return ler("CENTRAL_NUMERO", "assistente.central.numero");
+	}
+
 	/** Null quando não há variável nem propriedade (ou a propriedade não resolve); nunca lança com o valor na mensagem. */
 	private String ler(String variavel, String propriedade) {
 		if (ambiente instanceof ConfigurableEnvironment configuravel) {

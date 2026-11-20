@@ -1,0 +1,197 @@
+[
+ {
+  "entrada": "",
+  "quote_plus_busca": null,
+  "segmento": null
+ },
+ {
+  "entrada": "a",
+  "quote_plus_busca": "busca=a",
+  "segmento": "a"
+ },
+ {
+  "entrada": "abc",
+  "quote_plus_busca": "busca=abc",
+  "segmento": "abc"
+ },
+ {
+  "entrada": "Mercado",
+  "quote_plus_busca": "busca=Mercado",
+  "segmento": "Mercado"
+ },
+ {
+  "entrada": "café & ç+/ x*~",
+  "quote_plus_busca": "busca=caf%C3%A9+%26+%C3%A7%2B%2F+x%2A~",
+  "segmento": "caf%C3%A9%20%26%20%C3%A7%2B%2F%20x%2A~"
+ },
+ {
+  "entrada": "x*~",
+  "quote_plus_busca": "busca=x%2A~",
+  "segmento": "x%2A~"
+ },
+ {
+  "entrada": "a b",
+  "quote_plus_busca": "busca=a+b",
+  "segmento": "a%20b"
+ },
+ {
+  "entrada": "a+b",
+  "quote_plus_busca": "busca=a%2Bb",
+  "segmento": "a%2Bb"
+ },
+ {
+  "entrada": "a/b",
+  "quote_plus_busca": "busca=a%2Fb",
+  "segmento": "a%2Fb"
+ },
+ {
+  "entrada": "a.b",
+  "quote_plus_busca": "busca=a.b",
+  "segmento": "a%2Eb"
+ },
+ {
+  "entrada": "..",
+  "quote_plus_busca": "busca=..",
+  "segmento": "%2E%2E"
+ },
+ {
+  "entrada": ".",
+  "quote_plus_busca": "busca=.",
+  "segmento": "%2E"
+ },
+ {
+  "entrada": "%2F",
+  "quote_plus_busca": "busca=%252F",
+  "segmento": "%252F"
+ },
+ {
+  "entrada": "%2e%2e",
+  "quote_plus_busca": "busca=%252e%252e",
+  "segmento": "%252e%252e"
+ },
+ {
+  "entrada": "K:1",
+  "quote_plus_busca": "busca=K%3A1",
+  "segmento": "K%3A1"
+ },
+ {
+  "entrada": "K:1?x=1#y",
+  "quote_plus_busca": "busca=K%3A1%3Fx%3D1%23y",
+  "segmento": "K%3A1%3Fx%3D1%23y"
+ },
+ {
+  "entrada": "../catalogo",
+  "quote_plus_busca": "busca=..%2Fcatalogo",
+  "segmento": "%2E%2E%2Fcatalogo"
+ },
+ {
+  "entrada": "açaí",
+  "quote_plus_busca": "busca=a%C3%A7a%C3%AD",
+  "segmento": "a%C3%A7a%C3%AD"
+ },
+ {
+  "entrada": "😀",
+  "quote_plus_busca": "busca=%F0%9F%98%80",
+  "segmento": "%F0%9F%98%80"
+ },
+ {
+  "entrada": "שלום",
+  "quote_plus_busca": "busca=%D7%A9%D7%9C%D7%95%D7%9D",
+  "segmento": "%D7%A9%D7%9C%D7%95%D7%9D"
+ },
+ {
+  "entrada": "é",
+  "quote_plus_busca": "busca=%C3%A9",
+  "segmento": "%C3%A9"
+ },
+ {
+  "entrada": "~-_.!'()*",
+  "quote_plus_busca": "busca=~-_.%21%27%28%29%2A",
+  "segmento": "~-_%2E%21%27%28%29%2A"
+ },
+ {
+  "entrada": "a%b",
+  "quote_plus_busca": "busca=a%25b",
+  "segmento": "a%25b"
+ },
+ {
+  "entrada": "100%",
+  "quote_plus_busca": "busca=100%25",
+  "segmento": "100%25"
+ },
+ {
+  "entrada": "a b",
+  "quote_plus_busca": "busca=a%C2%A0b",
+  "segmento": "a%C2%A0b"
+ },
+ {
+  "entrada": " ",
+  "quote_plus_busca": null,
+  "segmento": null
+ },
+ {
+  "entrada": "tab\tq",
+  "quote_plus_busca": "busca=tab%09q",
+  "segmento": "tab%09q"
+ },
+ {
+  "entrada": "a=b&c=d",
+  "quote_plus_busca": "busca=a%3Db%26c%3Dd",
+  "segmento": "a%3Db%26c%3Dd"
+ },
+ {
+  "entrada": "x ",
+  "quote_plus_busca": "busca=x",
+  "segmento": "x"
+ },
+ {
+  "entrada": " x　",
+  "quote_plus_busca": "busca=x",
+  "segmento": "x"
+ },
+ {
+  "entrada": "\u001fx\u001f",
+  "quote_plus_busca": "busca=x",
+  "segmento": "x"
+ },
+ {
+  "entrada": "﻿x",
+  "quote_plus_busca": "busca=%EF%BB%BFx",
+  "segmento": "%EF%BB%BFx"
+ },
+ {
+  "entrada": "x​",
+  "quote_plus_busca": "busca=x%E2%80%8B",
+  "segmento": "x%E2%80%8B"
+ },
+ {
+  "entrada": "ÿ",
+  "quote_plus_busca": "busca=%C3%BF",
+  "segmento": "%C3%BF"
+ },
+ {
+  "entrada": "😀💩",
+  "quote_plus_busca": "busca=%F0%9F%98%80%F0%9F%92%A9",
+  "segmento": "%F0%9F%98%80%F0%9F%92%A9"
+ },
+ {
+  "entrada": "Saúde & Bem-estar/2",
+  "quote_plus_busca": "busca=Sa%C3%BAde+%26+Bem-estar%2F2",
+  "segmento": "Sa%C3%BAde%20%26%20Bem-estar%2F2"
+ },
+ {
+  "entrada": "[]{}|^`\\",
+  "quote_plus_busca": "busca=%5B%5D%7B%7D%7C%5E%60%5C",
+  "segmento": "%5B%5D%7B%7D%7C%5E%60%5C"
+ },
+ {
+  "entrada": "@#$;,",
+  "quote_plus_busca": "busca=%40%23%24%3B%2C",
+  "segmento": "%40%23%24%3B%2C"
+ },
+ {
+  "entrada": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "quote_plus_busca": "busca=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "segmento": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ }
+]

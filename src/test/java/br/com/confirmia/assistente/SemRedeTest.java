@@ -73,6 +73,20 @@ class SemRedeTest extends TesteDeIntegracao {
 		assertThat(props.getProperty("assistente.numeros.tarefas-de-fundo")).isEqualTo("false");
 	}
 
+	/** Spec 11a (D3, D15, CA11a.1): a Central no loopback, com token sintetico e timeout curto, com ou sem o profile test. */
+	@Test
+	void ca11a_1_central_url_no_loopback_com_token_sintetico_e_timeout_curto_nos_testes() throws IOException {
+		assertThat(URI.create(env.getProperty("assistente.central.url", "")).getHost()).isIn("127.0.0.1", "localhost");
+		assertThat(env.getProperty("assistente.central-token")).isEqualTo("tok-sintetico-central-0001");
+		assertThat(env.getProperty("assistente.central.timeout")).isEqualTo("1s");
+		var props = new java.util.Properties();
+		try (var in = Files.newBufferedReader(Path.of("src/test/resources/application.properties"))) {
+			props.load(in);
+		}
+		assertThat(URI.create(props.getProperty("assistente.central.url", "")).getHost()).isIn("127.0.0.1", "localhost");
+		assertThat(props.getProperty("assistente.central-token")).isEqualTo("tok-sintetico-central-0001");
+	}
+
 	private static Set<String> urlsConfiguraveis() throws IOException {
 		Set<String> chaves = new TreeSet<>();
 		try (Stream<Path> arquivos = Files.walk(Path.of("src/main/java"))) {

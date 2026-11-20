@@ -13,6 +13,43 @@ public final class UrlDoPython {
 	private UrlDoPython() {
 	}
 
+	private static final String SEMPRE_SEGURO = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-~";
+
+	/**
+	 * O {@code urllib.parse.quote(texto, safe=...)} do Python: UTF-8, {@code A-Za-z0-9_.-~} e os caracteres de {@code seguros}
+	 * ficam, o resto vira {@code %XX} maiúsculo. Surrogate solto não codifica (UnicodeEncodeError).
+	 */
+	public static String quote(String texto, String seguros) {
+		var saida = new StringBuilder();
+		for (int i = 0; i < texto.length(); i++) {
+			char c = texto.charAt(i);
+			if (Character.isSurrogate(c) && !(Character.isHighSurrogate(c) && i + 1 < texto.length()
+					&& Character.isLowSurrogate(texto.charAt(i + 1)))) {
+				throw new IllegalArgumentException("'utf-8' codec can't encode character: surrogates not allowed");
+			}
+			if (Character.isHighSurrogate(c)) {
+				i++;
+				for (byte b : texto.substring(i - 1, i + 1).getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+					saida.append('%').append(String.format("%02X", b & 0xFF));
+				}
+			}
+			else if (c < 0x80 && (SEMPRE_SEGURO.indexOf(c) >= 0 || seguros.indexOf(c) >= 0)) {
+				saida.append(c);
+			}
+			else {
+				for (byte b : String.valueOf(c).getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+					saida.append('%').append(String.format("%02X", b & 0xFF));
+				}
+			}
+		}
+		return saida.toString();
+	}
+
+	/** O {@code quote_plus}: o espaço vira {@code +} e o resto como o {@link #quote}. */
+	public static String quotePlus(String texto) {
+		return quote(texto, " ").replace(' ', '+');
+	}
+
 	public static Partes dividir(String original) {
 		// urlsplit: tira os C0 e o espaço do começo e remove tab, CR e LF de qualquer lugar
 		int inicio = 0;
