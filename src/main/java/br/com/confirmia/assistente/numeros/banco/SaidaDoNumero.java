@@ -3,14 +3,16 @@ package br.com.confirmia.assistente.numeros.banco;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import br.com.confirmia.assistente.numeros.conexao.EstadoDasConexoes;
+
 /** numero_saida do rotas.py, na ordem das chaves do Python. Sem bot_lid. */
 public final class SaidaDoNumero {
 
 	private SaidaDoNumero() {
 	}
 
-	/** motivo: "sessao_encerrada" ou null (proxima_tentativa e aviso saem null: a reconexão fica fora). */
-	public static Map<String, Object> saida(Numero n, String motivo) {
+	/** A situação da conexão (numeros.situacao): motivo, proxima_tentativa e aviso, que ficam null em repouso. */
+	public static Map<String, Object> saida(Numero n, EstadoDasConexoes.Situacao situacao) {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("id", n.id());
 		m.put("instancia", n.instancia());
@@ -30,9 +32,9 @@ public final class SaidaDoNumero {
 			m.put("destino_padrao", d);
 		}
 		m.put("conversas", n.conversas());
-		m.put("motivo", motivo);
-		m.put("proxima_tentativa", null);
-		m.put("aviso", null);
+		m.put("motivo", situacao.motivo());
+		m.put("proxima_tentativa", situacao.proximaTentativa());
+		m.put("aviso", situacao.aviso());
 		return m;
 	}
 }

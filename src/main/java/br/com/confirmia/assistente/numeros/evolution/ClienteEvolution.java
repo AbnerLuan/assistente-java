@@ -4,11 +4,18 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.apache.hc.client5.http.classic.methods.ClassicHttpRequests;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,7 +27,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Cliente das rotas administrativas da Evolution 2.4 (evolution_admin.py): existe?, estado, logout, excluir e
+ * Cliente das rotas administrativas da Evolution 2.4 (evolution_admin.py): existe?, criar, QR, estado, logout, excluir e
  * fetchInstances. O corpo das respostas nunca vai para log (leva QR, hash e a apikey); toda falha vira
  * {@link ErroEvolution}. Sem retry.
  */
@@ -37,6 +44,19 @@ public class ClienteEvolution {
 	private final CloseableHttpClient http = ClienteHttp.criar(TIMEOUT);
 	private final CloseableHttpClient httpDoStatus = ClienteHttp.criar(TIMEOUT_DO_STATUS);
 	private final ObjectMapper json = new ObjectMapper();
+
+	// Só data URL de imagem em base64 é o que o painel põe no <img> (evolution_admin.py:20-21)
+	private static final Pattern QR_DATA_URL = Pattern.compile("data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}");
+	private static final Pattern SO_BASE64 = Pattern.compile("[A-Za-z0-9+/]+={0,2}");
+	private static final ObjectMapper MAPEADOR = new ObjectMapper();
+
+	/** O que o connect devolve: "open" (já conectada) ou "connecting" com o QR (ou null se ainda não foi gerado). */
+	public record ResultadoDoQr(String estado, String qr) {
+	}
+
+	/** Uma instância como a Evolution lista, só com o que o bot usa: nunca o token. */
+	public record InstanciaDaEvolution(String name, String ownerJid, String connectionStatus) {
+	}
 
 	ClienteEvolution(@Value("${assistente.evolution-url:}") String url,
 			@Value("${assistente.evolution-key:}") String chave) {
@@ -57,15 +77,22 @@ public class ClienteEvolution {
 	}
 
 	private Resposta chamar(String metodo, String caminho, String consulta) {
-		return chamar(http, metodo, caminho, consulta);
+		return chamar(http, metodo, caminho, consulta, null);
 	}
 
 	private Resposta chamar(CloseableHttpClient cliente, String metodo, String caminho, String consulta) {
+		return chamar(cliente, metodo, caminho, consulta, null);
+	}
+
+	private Resposta chamar(CloseableHttpClient cliente, String metodo, String caminho, String consulta, String corpoJson) {
 		Resposta r;
 		try {
 			var alvo = URI.create(url + caminho + (consulta == null ? "" : "?" + consulta));
 			var pedido = ClassicHttpRequests.create(metodo, alvo);
 			pedido.addHeader("apikey", chave);
+			if (corpoJson != null) {
+				pedido.setEntity(new StringEntity(corpoJson, ContentType.APPLICATION_JSON));
+			}
 			r = cliente.execute(pedido, resposta -> new Resposta(resposta.getCode(),
 					resposta.getEntity() == null ? "" : EntityUtils.toString(resposta.getEntity(), StandardCharsets.UTF_8)));
 		}
@@ -193,5 +220,156 @@ public class ClienteEvolution {
 		}
 		exigirSucesso(r, "DELETE", caminho);
 		return true;
+	}
+
+	// --- spec 07: criar, QR e a lista de instâncias ---
+
+	/**
+	 * Cria a instância (Baileys, com QR) com o token escolhido por quem chama: na Evolution compartilhada, é ele que
+	 * prova depois que a instância foi criada por este bot. Devolve o QR que já vem na criação, se vier.
+	 */
+	public String criar(String instancia, String token) {
+		String caminho = "/instance/create";
+		var corpo = new LinkedHashMap<String, Object>();
+		corpo.put("instanceName", instancia);
+		corpo.put("token", token);
+		corpo.put("integration", "WHATSAPP-BAILEYS");
+		corpo.put("qrcode", true);
+		var r = chamar(http, "POST", caminho, null, json.writeValueAsString(corpo));
+		if ((r.status() == 400 || r.status() == 403 || r.status() == 409)
+				&& r.corpo().toLowerCase(Locale.ROOT).contains("already in use")) {
+			throw new InstanciaJaExiste();
+		}
+		exigirSucesso(r, "POST", caminho);
+		try {
+			return qrDe(json.readTree(r.corpo()));
+		}
+		catch (RuntimeException e) {
+			// Já foi criada: sem o QR daqui, ele vem do connect
+			return null;
+		}
+	}
+
+	/** GET /instance/connect: o único pedido que abre pareamento; só a MaquinaDeConexao o chama. */
+	public ResultadoDoQr qr(String instancia) {
+		String caminho = "/instance/connect/" + instancia;
+		var r = chamar("GET", caminho, null);
+		if (r.status() == 404) {
+			throw new ErroEvolution.InstanciaInexistente();
+		}
+		exigirSucesso(r, "GET", caminho);
+		JsonNode corpo = lerJson(r, "GET", caminho);
+		if (!corpo.isObject()) {
+			log.error("A Evolution devolveu um formato inesperado em GET {}", caminho);
+			throw new ErroEvolution();
+		}
+		JsonNode inst = corpo.get("instance");
+		JsonNode estado = inst != null && inst.isObject() ? inst.get("state") : null;
+		if (estado != null && estado.isString() && estado.asString().equals("open")) {
+			return new ResultadoDoQr("open", null);
+		}
+		return new ResultadoDoQr("connecting", qrDe(corpo));
+	}
+
+	/** Todas as instâncias da Evolution (compartilhada pelos dois perfis), sem o token. */
+	public List<InstanciaDaEvolution> instancias() {
+		String caminho = "/instance/fetchInstances";
+		var r = chamar("GET", caminho, null);
+		exigirSucesso(r, "GET", caminho);
+		JsonNode corpo = lerJson(r, "GET", caminho);
+		if (!corpo.isArray()) {
+			log.error("A Evolution devolveu um formato inesperado em GET {}", caminho);
+			throw new ErroEvolution();
+		}
+		var saida = new ArrayList<InstanciaDaEvolution>();
+		for (JsonNode item : corpo) {
+			if (!item.isObject()) {
+				continue;
+			}
+			JsonNode nome = primeiroVerdadeiro(item.get("name"), item.get("instanceName"),
+					item.get("instance") != null && item.get("instance").isObject() ? item.get("instance").get("instanceName") : null);
+			if (nome == null || !nome.isString() || nome.asString().isEmpty()) {
+				continue;
+			}
+			saida.add(new InstanciaDaEvolution(nome.asString(), texto(item.get("ownerJid")), textoQualquer(item.get("connectionStatus"))));
+		}
+		return saida;
+	}
+
+	/** O `a or b or c` do Python: o primeiro valor "verdadeiro" (ou o último, falso, se nenhum). */
+	private static JsonNode primeiroVerdadeiro(JsonNode... valores) {
+		JsonNode ultimo = null;
+		for (JsonNode v : valores) {
+			if (verdadeiro(v)) {
+				return v;
+			}
+			ultimo = v;
+		}
+		return ultimo;
+	}
+
+	private static String textoQualquer(JsonNode no) {
+		return no != null && no.isString() ? no.asString() : null;
+	}
+
+	/** O bool() do Python sobre um valor JSON. */
+	public static boolean verdadeiro(JsonNode no) {
+		if (no == null || no.isNull() || no.isMissingNode()) {
+			return false;
+		}
+		if (no.isBoolean()) {
+			return no.asBoolean();
+		}
+		if (no.isNumber()) {
+			return no.decimalValue().signum() != 0;
+		}
+		if (no.isString()) {
+			return !no.asString().isEmpty();
+		}
+		return no.size() > 0;
+	}
+
+	/** Data URL do QR em {"base64": ...} (connect) ou {"qrcode": {"base64": ...}} (create); qualquer outra forma é null. */
+	public static String qrDe(JsonNode corpo) {
+		if (corpo == null || !corpo.isObject()) {
+			return null;
+		}
+		JsonNode valor = corpo.get("base64");
+		if ((valor == null || valor.isNull()) && corpo.get("qrcode") != null && corpo.get("qrcode").isObject()) {
+			valor = corpo.get("qrcode").get("base64");
+		}
+		if (valor == null || !valor.isString() || valor.asString().isEmpty()) {
+			return null;
+		}
+		String v = valor.asString();
+		if (QR_DATA_URL.matcher(v).matches()) {
+			return v;
+		}
+		return SO_BASE64.matcher(v).matches() ? "data:image/png;base64," + v : null;
+	}
+
+	/** O QR do data do qrcode.updated: {"qrcode": {"base64"}} (v2), {"base64"} ou {"qrcode": "<base64>"}. */
+	public static String qrDoEvento(JsonNode dados) {
+		if (dados != null && dados.isObject() && dados.get("qrcode") != null && dados.get("qrcode").isString()) {
+			var objeto = MAPEADOR.createObjectNode();
+			objeto.put("base64", dados.get("qrcode").asString());
+			dados = objeto;
+		}
+		return qrDe(dados);
+	}
+
+	/** O token da instância como o fetchInstances devolve: "token", "hash" (texto) ou "hash.apikey" (1.x). */
+	public static String tokenDe(JsonNode item) {
+		if (item == null || !item.isObject()) {
+			return null;
+		}
+		JsonNode valor = item.get("token");
+		if (valor == null || valor.isNull()) {
+			valor = item.get("hash");
+		}
+		if (valor != null && valor.isObject()) {
+			valor = valor.get("apikey");
+		}
+		return valor != null && valor.isString() && !valor.asString().isEmpty() ? valor.asString() : null;
 	}
 }
