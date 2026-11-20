@@ -6,7 +6,7 @@ Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pe
 | # | Spec | Python | Complexidade | Situação |
 |---|---|---|---|---|
 | 01-05 | logs, números (7 rotas), webhook, login/usuários, status/opções/docs/agentes/serviços | — | — | mergeadas |
-| 06 | Conversas, fatos, resumo, perfil, custos e admins (`rotas.py:1342-1725`, `custos.py`) | ~550 | média | |
+| 06 | Conversas, fatos, resumo, perfil, custos e admins (`rotas.py:1342-1725`, `custos.py`) | ~550 | média | mergeada 2026-11-20 |
 | 07 | Números restantes: `conectar-novo`, `/qr`, `/reconectar`, `connection.update` da spec 35 | ~350 | média-alta | |
 | 08 | Envio no WhatsApp (`canal.py`, `whatsapp.py`, `locks.py`), garantias 7 e 9 | ~450 | alta | |
 | 10 | Cérebro do PESSOAL: laço do LLM, ferramentas, memória automática, `postar_no_servico` | ~900 | muito alta | |
