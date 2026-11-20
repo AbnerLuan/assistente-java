@@ -4,6 +4,13 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 12a · CA12.18 realertas: aos 10 e aos 20 min de espera (espera >= prazo × (alertas_enviados+1)), nunca a menos de 10 min do último aviso; a spec dizia 20 e 30 min · QA, o Python manda
+- 2026-11-20 · spec 12a · CA12.8 LID: sem `remoteJidAlt` é ignorado; com `remoteJidAlt` resolvido para o telefone o comando executa (`test_comando_com_lid_vale_pelo_remote_jid_alt`); a spec dizia que pelo LID nunca executa · QA, o Python manda
+- 2026-11-20 · spec 12a · CA12.12: o RelogioDeTeste tem fuso fixo America/Sao_Paulo (não UTC); os testes definem a hora local e testam o instante UTC direto em `dentroDoHorario(cfg, ZonedDateTime)` · QA
+- 2026-11-20 · spec 12a · CA12.2 provedor sensível a caixa (`NUVEM` e `Empresa` são recusados), como o Python · QA, o Python manda
+- 2026-11-20 · spec 12a · telefones sintéticos: `55000000000xx` em geral e `5542999990001..3` (com e sem nono dígito) onde o DDD importa, montados em literais separados · QA
+- 2026-11-20 · spec 12a · `expurgar` e `apagarTitular` devolvem `Map` com as chaves snake_case do Python (o painel da 14 devolve o mesmo JSON) · QA
+- 2026-11-20 · spec 12a · não portadas as chamadas diretas sem assinatura na spec (`registrarAtendente`, `registrarEnvioEmMassa`, `ComandosDoAtendente.executar/tratar`, `ModuloAtendimento.comandoConsigoMesmo`), cobertas pelo webhook; `test_spec27*` reduzidos aos 3 casos da 12a; 172 marcadores `// port:` (vários agrupam testes; o oráculo cobre o resto) · QA
 - 2026-11-20 · spec 12 · dividida em 12a (webhook do ATENDIMENTO, estado, modos, horário, comandos, transferência/avisos/realertas, retenção, escolha do provedor; ~1.060 linhas) e 12b (pedido, provedor.chamar, nuvem, contrato da resposta, agendador; ~1.035); a 12b depende da 12a · recorte real ~2.100 linhas, acima do teto de ~900; fronteira: a 12a nunca pede decisão a provedor nem chama LLM, a 12b é tudo o que pede e entrega a decisão
 - 2026-11-20 · spec 12 · agendador.py (625 linhas) movido da spec 16 para a 12b; a 16 fica com envio em massa e envio pelo painel (envio_massa.py, envio.py, rotas_envio.py, ~800) · é ele que pede, envia e transfere; sem ele provedor, nuvem, pedido e as automáticas não têm chamador
 - 2026-11-20 · spec 12 · _processar_no_modulo, _entrada_do_modulo, _ids_do_numero, tratar_no_modulo e TIPOS_* (roteamento.py) entram na 12a, consumindo o eco em dúvida da 08 · D2 da spec 08 deixou para a 12
