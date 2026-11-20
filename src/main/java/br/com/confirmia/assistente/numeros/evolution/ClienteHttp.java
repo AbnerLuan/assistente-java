@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.numeros.evolution;
 
 import java.time.Duration;
 
+import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -25,9 +26,17 @@ public final class ClienteHttp {
 
 	/** Com {@code maxConexoes} > 0, o pool aceita tantas conexões (por rota e no total), como os 100 do httpx. */
 	public static CloseableHttpClient criar(Duration timeout, int maxConexoes) {
+		return criar(timeout, maxConexoes, null);
+	}
+
+	/** Com {@code dns} não nulo, o nome do host é resolvido por ele (os testes trocam o DNS por uma tabela). */
+	public static CloseableHttpClient criar(Duration timeout, int maxConexoes, DnsResolver dns) {
 		var tempo = Timeout.ofMilliseconds(timeout.toMillis());
 		var construtor = PoolingHttpClientConnectionManagerBuilder.create()
 			.setDefaultConnectionConfig(ConnectionConfig.custom().setConnectTimeout(tempo).setSocketTimeout(tempo).build());
+		if (dns != null) {
+			construtor.setDnsResolver(dns);
+		}
 		if (maxConexoes > 0) {
 			construtor.setMaxConnTotal(maxConexoes).setMaxConnPerRoute(maxConexoes);
 		}

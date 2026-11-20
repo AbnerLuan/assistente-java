@@ -1,0 +1,2350 @@
+{
+  "components" : {
+    "schemas" : {
+      "AtivoCarteira" : {
+        "description" : "Ativo com posição; resultadoPct em fração",
+        "properties" : {
+          "classe" : {
+            "type" : "string"
+          },
+          "codigo" : {
+            "type" : "string"
+          },
+          "cotacaoDesatualizada" : {
+            "type" : "boolean"
+          },
+          "dataPreco" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "preco" : {
+            "type" : "number"
+          },
+          "resultado" : {
+            "type" : "number"
+          },
+          "resultadoPct" : {
+            "type" : "number"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "AtualizacaoCotacoes" : {
+        "description" : "Resultado da atualização de cotações feita antes de responder (pulada = feita há menos de 10 min)",
+        "properties" : {
+          "atualizados" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "falhas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "pulada" : {
+            "type" : "boolean"
+          },
+          "semTokenBrapi" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "BuscaLancamentos" : {
+        "description" : "Busca de lançamentos: totais de tudo que o filtro alcança e os mais recentes (até limite)",
+        "properties" : {
+          "ano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "busca" : {
+            "type" : "string"
+          },
+          "competencia" : {
+            "type" : "string"
+          },
+          "entradas" : {
+            "type" : "number"
+          },
+          "itens" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LancamentoConsulta"
+            },
+            "type" : "array"
+          },
+          "quantidade" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "saidas" : {
+            "type" : "number"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Catalogo" : {
+        "properties" : {
+          "categorias" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategoriaCatalogo"
+            },
+            "type" : "array"
+          },
+          "contas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ContaCatalogo"
+            },
+            "type" : "array"
+          },
+          "formasPagamento" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "modalidades" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "tiposEstudo" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoriaCatalogo" : {
+        "properties" : {
+          "grupo" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "enum" : [ "RECEITA", "DESPESA" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ClasseCarteira" : {
+        "description" : "Classe da carteira; percentual, meta e desvio em fração (0.25 = 25%)",
+        "properties" : {
+          "classe" : {
+            "type" : "string"
+          },
+          "desvio" : {
+            "type" : "number"
+          },
+          "meta" : {
+            "type" : "number"
+          },
+          "percentual" : {
+            "type" : "number"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ComprasConsulta" : {
+        "description" : "Planejamento de compras: o que falta comprar, quanto custa e se cabe nos próximos meses",
+        "properties" : {
+          "itensPendentes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pendentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemCompraConsulta"
+            },
+            "type" : "array"
+          },
+          "proximosMeses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MesCompras"
+            },
+            "type" : "array"
+          },
+          "texto" : {
+            "type" : "string"
+          },
+          "totalPago" : {
+            "type" : "number"
+          },
+          "totalPendente" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ContaCatalogo" : {
+        "properties" : {
+          "categoria" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "enum" : [ "RECEITA", "DESPESA" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ContaMes" : {
+        "description" : "Conta do orçamento (ou \"Não orçado\" da categoria) com valor no mês. situacao: PAGO, PARCIAL, A_PAGAR ou ACIMA_DO_PREVISTO; valor = o que conta no mês (RN-43); percentual em fração do total do tipo",
+        "properties" : {
+          "categoria" : {
+            "type" : "string"
+          },
+          "conta" : {
+            "type" : "string"
+          },
+          "diaVencimento" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "excedente" : {
+            "type" : "number"
+          },
+          "falta" : {
+            "type" : "number"
+          },
+          "percentual" : {
+            "type" : "number"
+          },
+          "previsto" : {
+            "type" : "number"
+          },
+          "realizado" : {
+            "type" : "number"
+          },
+          "situacao" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "DadosRevisao" : {
+        "properties" : {
+          "atualizada" : {
+            "type" : "boolean"
+          },
+          "competencia" : {
+            "type" : "string"
+          },
+          "darfs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Darf"
+            },
+            "type" : "array"
+          },
+          "dinheiro" : {
+            "$ref" : "#/components/schemas/Dinheiro"
+          },
+          "estudos" : {
+            "$ref" : "#/components/schemas/Estudos"
+          },
+          "maioresGastos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Gasto"
+            },
+            "type" : "array"
+          },
+          "metas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MetaStatus"
+            },
+            "type" : "array"
+          },
+          "patrimonio" : {
+            "$ref" : "#/components/schemas/Patrimonio"
+          },
+          "pendenciasAtrasadas" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "proventos" : {
+            "type" : "number"
+          },
+          "saude" : {
+            "$ref" : "#/components/schemas/Saude"
+          }
+        },
+        "type" : "object"
+      },
+      "Darf" : {
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number"
+          },
+          "vencimento" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Dinheiro" : {
+        "properties" : {
+          "entradas" : {
+            "type" : "number"
+          },
+          "saidas" : {
+            "type" : "number"
+          },
+          "saldoFinal" : {
+            "type" : "number"
+          },
+          "sobra" : {
+            "type" : "number"
+          },
+          "taxaPoupanca" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "EstudoRequest" : {
+        "description" : "Sessão de estudo. O assunto define o tipo (inglês, leitura ou outro) e vai para a observação.",
+        "properties" : {
+          "assunto" : {
+            "example" : "inglês no Duolingo",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "minutos" : {
+            "format" : "int32",
+            "maximum" : 1440,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "obs" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "assunto", "minutos" ],
+        "type" : "object"
+      },
+      "Estudos" : {
+        "properties" : {
+          "horas" : {
+            "type" : "number"
+          },
+          "livrosConcluidos" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "EstudosConsulta" : {
+        "description" : "Estudos do ano: horas por tipo, livros lendo e concluídos no ano",
+        "properties" : {
+          "ano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "concluidosNoAno" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LivroConsulta"
+            },
+            "type" : "array"
+          },
+          "horasPorTipo" : {
+            "additionalProperties" : {
+              "type" : "number"
+            },
+            "type" : "object"
+          },
+          "horasSemana" : {
+            "type" : "number"
+          },
+          "horasTotais" : {
+            "type" : "number"
+          },
+          "lendo" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LivroConsulta"
+            },
+            "type" : "array"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "FluxoMes" : {
+        "description" : "Fluxo de um mês: quanto vai gastar, quanto já pagou e o que falta, conta a conta (como a aba Mês)",
+        "properties" : {
+          "aPagar" : {
+            "type" : "number"
+          },
+          "aReceber" : {
+            "type" : "number"
+          },
+          "competencia" : {
+            "type" : "string"
+          },
+          "despesas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ContaMes"
+            },
+            "type" : "array"
+          },
+          "entradas" : {
+            "type" : "number"
+          },
+          "fechado" : {
+            "type" : "boolean"
+          },
+          "gastos" : {
+            "type" : "number"
+          },
+          "pago" : {
+            "type" : "number"
+          },
+          "recebido" : {
+            "type" : "number"
+          },
+          "receitas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ContaMes"
+            },
+            "type" : "array"
+          },
+          "saldoFimMes" : {
+            "type" : "number"
+          },
+          "sobra" : {
+            "type" : "number"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Gasto" : {
+        "properties" : {
+          "acimaPrevisto" : {
+            "type" : "number"
+          },
+          "categoria" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "GastoCategoria" : {
+        "properties" : {
+          "categoria" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ItemCompraConsulta" : {
+        "description" : "Item a comprar; atrasado = mês planejado já passou",
+        "properties" : {
+          "atrasado" : {
+            "type" : "boolean"
+          },
+          "lista" : {
+            "type" : "string"
+          },
+          "mesPlanejado" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "prioridade" : {
+            "type" : "string"
+          },
+          "valorEstimado" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "LancamentoConsulta" : {
+        "description" : "Lançamento encontrado; valor positivo, o sentido vem do tipo",
+        "properties" : {
+          "categoria" : {
+            "type" : "string"
+          },
+          "competencia" : {
+            "type" : "string"
+          },
+          "conta" : {
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "descricao" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "enum" : [ "RECEITA", "DESPESA" ],
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number"
+          },
+          "viaWhatsapp" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "LancamentoRequest" : {
+        "description" : "Despesa ou receita no Fluxo. Valores sempre positivos; o sinal vem do tipo.",
+        "properties" : {
+          "banco" : {
+            "description" : "Banco, texto livre (vai para a observação)",
+            "example" : "Sicredi",
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "categoria" : {
+            "description" : "Categoria ou linha do orçamento, pelo nome (sem diferenciar maiúsculas/acentos)",
+            "example" : "Saúde",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "conta" : {
+            "description" : "Linha do orçamento pelo nome (opcional; quando vem, a categoria é a dela)",
+            "example" : "ACADEMIA",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "data" : {
+            "description" : "Data (padrão: hoje em America/Sao_Paulo)",
+            "format" : "date",
+            "type" : "string"
+          },
+          "descricao" : {
+            "description" : "Texto do lançamento; padrão = nome da categoria/conta",
+            "example" : "Mensalidade",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "formaPagamento" : {
+            "description" : "Pix, Débito, Crédito, Boleto, Dinheiro ou Transferência",
+            "example" : "Pix",
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "obs" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "tipo" : {
+            "enum" : [ "RECEITA", "DESPESA" ],
+            "type" : "string"
+          },
+          "valor" : {
+            "description" : "Decimal positivo como texto",
+            "example" : "45.90",
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "tipo", "valor" ],
+        "type" : "object"
+      },
+      "ListaPendencias" : {
+        "description" : "Lista de pendências (ou de lembretes vencidos) com texto pronto",
+        "properties" : {
+          "itens" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PendenciaItem"
+            },
+            "type" : "array"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LivroConsulta" : {
+        "description" : "Livro em leitura ou concluído",
+        "properties" : {
+          "autor" : {
+            "type" : "string"
+          },
+          "dataConclusao" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dataInicio" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horasLidas" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MesCompras" : {
+        "description" : "Mês do planejamento de compras: planejado × sobra prevista do Fluxo",
+        "properties" : {
+          "itens" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mes" : {
+            "type" : "string"
+          },
+          "planejado" : {
+            "type" : "number"
+          },
+          "saldo" : {
+            "type" : "number"
+          },
+          "sobraPrevista" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "MetaConsulta" : {
+        "description" : "Meta do ano; progresso em fração; status ADIANTADO, NO_RITMO, ATRASADO ou SEM_REFERENCIA",
+        "properties" : {
+          "alvo" : {
+            "type" : "number"
+          },
+          "esperadoHoje" : {
+            "type" : "number"
+          },
+          "meta" : {
+            "type" : "string"
+          },
+          "progresso" : {
+            "type" : "number"
+          },
+          "projecaoFimAno" : {
+            "type" : "number"
+          },
+          "realizado" : {
+            "type" : "number"
+          },
+          "ritmoNecessario" : {
+            "type" : "number"
+          },
+          "ritmoPor" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unidade" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MetaStatus" : {
+        "properties" : {
+          "rotulo" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MetasConsulta" : {
+        "description" : "Metas do ano e pendências, como no painel",
+        "properties" : {
+          "ano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "metas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MetaConsulta"
+            },
+            "type" : "array"
+          },
+          "pendencias" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PendenciaConsulta"
+            },
+            "type" : "array"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Patrimonio" : {
+        "properties" : {
+          "valor" : {
+            "type" : "number"
+          },
+          "variacao" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "PendenciaConsulta" : {
+        "description" : "Pendência do painel (mês para fechar, treino sem registro, cotação desatualizada...)",
+        "properties" : {
+          "acao" : {
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "descricao" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PendenciaItem" : {
+        "description" : "Pendência; atrasada = a fazer com prazo antes de hoje; texto curto pronto para o WhatsApp",
+        "properties" : {
+          "atrasada" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lembrarEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "observacao" : {
+            "type" : "string"
+          },
+          "prazo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "prioridade" : {
+            "enum" : [ "NORMAL", "ALTA" ],
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "A_FAZER", "FEITO" ],
+            "type" : "string"
+          },
+          "texto" : {
+            "example" : "Pagar IPVA (vence hoje, alta)",
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PendenciaRequest" : {
+        "description" : "Pendência (to-do, spec 10). Título obrigatório até 200 caracteres (RN-101); lembrete não pode estar no passado (RN-103).",
+        "properties" : {
+          "lembrarEm" : {
+            "description" : "Quando lembrar no WhatsApp, com fuso",
+            "example" : "2036-05-25T08:00:00-03:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "observacao" : {
+            "example" : "cota única",
+            "type" : "string"
+          },
+          "prazo" : {
+            "description" : "Só data, sem hora",
+            "format" : "date",
+            "type" : "string"
+          },
+          "prioridade" : {
+            "description" : "NORMAL (padrão) ou ALTA",
+            "enum" : [ "NORMAL", "ALTA" ],
+            "type" : "string"
+          },
+          "titulo" : {
+            "example" : "Pagar IPVA",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PesoRequest" : {
+        "description" : "Peso do dia. Já havendo peso na data, substitui (desfazer restaura o anterior).",
+        "properties" : {
+          "cinturaCm" : {
+            "example" : "92.5",
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "obs" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "pesoKg" : {
+            "example" : "83.4",
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "pesoKg" ],
+        "type" : "object"
+      },
+      "ProventoAtivo" : {
+        "description" : "Proventos recebidos por ativo",
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ProventosConsulta" : {
+        "description" : "Proventos do ano (ou de um mês): total, por mês, por classe e por ativo",
+        "properties" : {
+          "ano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mediaMensal" : {
+            "type" : "number"
+          },
+          "mes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "porAtivo" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProventoAtivo"
+            },
+            "type" : "array"
+          },
+          "porClasse" : {
+            "additionalProperties" : {
+              "type" : "number"
+            },
+            "type" : "object"
+          },
+          "porMes" : {
+            "additionalProperties" : {
+              "type" : "number"
+            },
+            "type" : "object"
+          },
+          "texto" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "RefeicaoRequest" : {
+        "description" : "Refeição: as kcal somam no total do dia (desfazer subtrai).",
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "descricao" : {
+            "example" : "almoço",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "kcal" : {
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "seguiuDieta" : {
+            "description" : "Seguiu a dieta no dia (padrão: mantém o do dia, ou não)",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kcal" ],
+        "type" : "object"
+      },
+      "RespostaCriacao" : {
+        "description" : "Resultado de uma escrita. Em dry-run, nada é gravado e id vem nulo.",
+        "properties" : {
+          "chave" : {
+            "type" : "string"
+          },
+          "descricao" : {
+            "example" : "Despesa R$ 45,90 em ACADEMIA (Saúde), 13/10",
+            "type" : "string"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "operacao" : {
+            "enum" : [ "LANCAMENTO", "PESO", "REFEICAO", "TREINO", "ESTUDO", "PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RespostaDesfazer" : {
+        "properties" : {
+          "chave" : {
+            "type" : "string"
+          },
+          "descricao" : {
+            "type" : "string"
+          },
+          "jaDesfeito" : {
+            "type" : "boolean"
+          },
+          "operacao" : {
+            "enum" : [ "LANCAMENTO", "PESO", "REFEICAO", "TREINO", "ESTUDO", "PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Resumo" : {
+        "description" : "Números do dia/mês e um texto curto pronto para o WhatsApp.",
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "financas" : {
+            "$ref" : "#/components/schemas/ResumoFinancas"
+          },
+          "pendencias" : {
+            "description" : "Pendências do painel; só no escopo tudo",
+            "items" : {
+              "$ref" : "#/components/schemas/PendenciaConsulta"
+            },
+            "type" : "array"
+          },
+          "saude" : {
+            "$ref" : "#/components/schemas/ResumoSaude"
+          },
+          "tarefas" : {
+            "$ref" : "#/components/schemas/TarefasResumo",
+            "description" : "Pendências da spec 10 (to-do) atrasadas e de hoje; só no escopo tudo"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ResumoFinancas" : {
+        "description" : "Mês pelo realizado (entradas, saídas, saldo, maiores gastos) e, do Fluxo do mês (RN-97), os gastos previstos e quanto falta pagar em quantas contas",
+        "properties" : {
+          "aPagar" : {
+            "type" : "number"
+          },
+          "competencia" : {
+            "type" : "string"
+          },
+          "contasAPagar" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "entradas" : {
+            "type" : "number"
+          },
+          "gastosPrevistos" : {
+            "type" : "number"
+          },
+          "maioresGastos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GastoCategoria"
+            },
+            "type" : "array"
+          },
+          "saidas" : {
+            "type" : "number"
+          },
+          "saldo" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ResumoSaude" : {
+        "properties" : {
+          "corridasSemana" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "dataUltimoPeso" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "kcalHoje" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kmSemana" : {
+            "type" : "number"
+          },
+          "metaKcal" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "musculacaoSemana" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "treinosHoje" : {
+            "description" : "Treinos planejados para o dia",
+            "items" : {
+              "$ref" : "#/components/schemas/TreinoPlanejadoConsulta"
+            },
+            "type" : "array"
+          },
+          "treinosSemana" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ultimoPesoKg" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "RevisaoItem" : {
+        "description" : "Revisão de um mês fechado (spec 12, RN-110/111): texto pronto para o WhatsApp e os dados congelados no fechamento. atualizada = o mês foi reaberto e fechado de novo depois de enviada.",
+        "properties" : {
+          "atualizada" : {
+            "type" : "boolean"
+          },
+          "competencia" : {
+            "example" : "2026-09",
+            "type" : "string"
+          },
+          "dados" : {
+            "$ref" : "#/components/schemas/DadosRevisao"
+          },
+          "enviadaEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "geradaEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Saude" : {
+        "properties" : {
+          "kmCorrida" : {
+            "type" : "number"
+          },
+          "treinosPlanejados" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "treinosRealizados" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SaudeConsulta" : {
+        "description" : "Saúde: agenda de treinos (hoje e amanhã), pendentes, peso × alvo e energia dos últimos 7 dias",
+        "properties" : {
+          "amanha" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TreinoPlanejadoConsulta"
+            },
+            "type" : "array"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dataPeso" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "deficitMedia7Dias" : {
+            "type" : "number"
+          },
+          "faltaParaAlvoKg" : {
+            "type" : "number"
+          },
+          "hoje" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TreinoPlanejadoConsulta"
+            },
+            "type" : "array"
+          },
+          "kcalMedia7Dias" : {
+            "type" : "number"
+          },
+          "kmCorridaAno" : {
+            "type" : "number"
+          },
+          "metaKcalDia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pendentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TreinoPlanejadoConsulta"
+            },
+            "type" : "array"
+          },
+          "pesoAlvo" : {
+            "type" : "number"
+          },
+          "pesoAtual" : {
+            "type" : "number"
+          },
+          "projecaoAlvo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "texto" : {
+            "type" : "string"
+          },
+          "treinosAno" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "variacaoPesoAno" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "TarefasResumo" : {
+        "description" : "Pendências (spec 10) atrasadas e de hoje; itens = atrasadas primeiro, depois as de hoje",
+        "properties" : {
+          "atrasadas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hoje" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "itens" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PendenciaItem"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "TreinoPlanejadoConsulta" : {
+        "description" : "Treino planejado; realizado = já registrado; pendente = passou e não foi registrado",
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "grupoMuscular" : {
+            "type" : "string"
+          },
+          "kmPlanejado" : {
+            "type" : "number"
+          },
+          "modalidade" : {
+            "type" : "string"
+          },
+          "pendente" : {
+            "type" : "boolean"
+          },
+          "realizado" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "TreinoRequest" : {
+        "description" : "Treino realizado. Corrida exige distância.",
+        "properties" : {
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "distanciaKm" : {
+            "description" : "Km (só corrida), decimal como texto",
+            "example" : "5.2",
+            "type" : "string"
+          },
+          "duracaoMin" : {
+            "format" : "int32",
+            "maximum" : 600,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "grupoMuscular" : {
+            "example" : "peito",
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "kcalGastas" : {
+            "format" : "int32",
+            "maximum" : 5000,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "modalidade" : {
+            "description" : "Musculação, Corrida, Funcional ou Outro",
+            "example" : "Musculação",
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "obs" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "modalidade" ],
+        "type" : "object"
+      },
+      "VisaoCarteira" : {
+        "description" : "Carteira em tempo real com texto pronto para o WhatsApp",
+        "properties" : {
+          "ativos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AtivoCarteira"
+            },
+            "type" : "array"
+          },
+          "atualizacao" : {
+            "$ref" : "#/components/schemas/AtualizacaoCotacoes"
+          },
+          "classes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ClasseCarteira"
+            },
+            "type" : "array"
+          },
+          "cotacoesAtualizadasEm" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "custo" : {
+            "type" : "number"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "dataUltimoSnapshot" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "desatualizados" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "desdeUltimoSnapshot" : {
+            "type" : "number"
+          },
+          "patrimonio" : {
+            "type" : "number"
+          },
+          "resultado" : {
+            "type" : "number"
+          },
+          "resultadoPct" : {
+            "type" : "number"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "token" : {
+        "description" : "Token de máquina do Assistente (APP_INTEGRACAO_TOKEN_HASH guarda o SHA-256)",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "description" : "Escritas exigem Idempotency-Key (exceto com X-Dry-Run: true). Categorias, contas e modalidades vão pelo nome (sem diferenciar maiúsculas/acentos). Erros: {erro, mensagem} em português. Datas ISO (padrão: hoje em America/Sao_Paulo); valores como texto decimal positivo.",
+    "title" : "Central — integração com o Assistente",
+    "version" : "1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/integracao/carteira" : {
+      "get" : {
+        "operationId" : "carteira",
+        "parameters" : [ {
+          "description" : "false = usa as cotações já gravadas",
+          "in" : "query",
+          "name" : "atualizar",
+          "required" : false,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisaoCarteira"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Carteira em tempo real: atualiza as cotações (no máximo a cada 10 min) e devolve patrimônio, resultado, alocação × meta, ativos e texto pronto",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/catalogo" : {
+      "get" : {
+        "operationId" : "catalogo",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Catalogo"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Nomes válidos de categorias, contas, modalidades, tipos de estudo e formas de pagamento",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/compras" : {
+      "get" : {
+        "operationId" : "compras",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ComprasConsulta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Planejamento de compras: itens a comprar, atrasados e se cabem na sobra dos próximos meses",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/desfazer-ultimo" : {
+      "post" : {
+        "operationId" : "desfazerUltimo",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaDesfazer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Desfazer o último registro do Assistente (até 24 h, mês aberto)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/estudos" : {
+      "get" : {
+        "operationId" : "estudos",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "ano",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EstudosConsulta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Estudos do ano: horas por tipo, horas da semana, livros lendo e concluídos",
+        "tags" : [ "Integração Assistente" ]
+      },
+      "post" : {
+        "operationId" : "estudo",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EstudoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Registrar sessão de estudo",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/fluxo/mes" : {
+      "get" : {
+        "operationId" : "fluxoMes",
+        "parameters" : [ {
+          "description" : "yyyy-MM; padrão = mês atual",
+          "in" : "query",
+          "name" : "competencia",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FluxoMes"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Fluxo do mês como a aba Mês: gastos previstos, pago, falta pagar conta a conta, acima do previsto",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/lancamentos" : {
+      "get" : {
+        "operationId" : "buscarLancamentos",
+        "parameters" : [ {
+          "description" : "Trecho da descrição ou observação",
+          "in" : "query",
+          "name" : "busca",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "yyyy-MM",
+          "in" : "query",
+          "name" : "competencia",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Ano inteiro (quando não vem competência). Sem os dois: mês atual, ou ano atual se há busca",
+          "in" : "query",
+          "name" : "ano",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tipo",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "RECEITA", "DESPESA" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Nome da categoria",
+          "in" : "query",
+          "name" : "categoria",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Itens devolvidos (1–50); os totais consideram tudo",
+          "in" : "query",
+          "name" : "limite",
+          "required" : false,
+          "schema" : {
+            "default" : 10,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuscaLancamentos"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Busca de lançamentos por descrição, mês/ano, tipo e categoria (pelo nome), com totais",
+        "tags" : [ "Integração Assistente" ]
+      },
+      "post" : {
+        "operationId" : "lancar",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LancamentoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Lançar despesa ou receita no Fluxo",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/metas" : {
+      "get" : {
+        "operationId" : "metas",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "ano",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetasConsulta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Metas do ano (progresso, status, ritmo) e pendências do painel",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/pendencias" : {
+      "get" : {
+        "operationId" : "pendencias",
+        "parameters" : [ {
+          "description" : "A_FAZER (padrão), FEITO ou todas",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "A_FAZER",
+            "type" : "string"
+          }
+        }, {
+          "description" : "Só com prazo até esta data (as sem prazo saem)",
+          "in" : "query",
+          "name" : "ate",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListaPendencias"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Listar pendências com texto pronto",
+        "tags" : [ "Integração Assistente" ]
+      },
+      "post" : {
+        "operationId" : "criarPendencia",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PendenciaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Criar pendência (to-do), com prazo e lembrete opcionais",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/pendencias/lembretes" : {
+      "get" : {
+        "operationId" : "lembretes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListaPendencias"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Lembretes vencidos e ainda não enviados (pendências a fazer com lembrarEm <= agora)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/pendencias/{id}/concluir" : {
+      "post" : {
+        "operationId" : "concluirPendencia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Concluir pendência (desfazer reabre)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/pendencias/{id}/lembrete-enviado" : {
+      "post" : {
+        "operationId" : "lembreteEnviado",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PendenciaItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Marcar o lembrete como enviado (idempotente; sem Idempotency-Key e fora do desfazer)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/pendencias/{id}/reabrir" : {
+      "post" : {
+        "operationId" : "reabrirPendencia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Reabrir pendência concluída (desfazer volta a concluída)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/peso" : {
+      "post" : {
+        "operationId" : "peso",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PesoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Registrar peso (substitui o do dia)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/proventos" : {
+      "get" : {
+        "operationId" : "proventos",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "ano",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "1–12; sem mês = ano inteiro",
+          "in" : "query",
+          "name" : "mes",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProventosConsulta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Proventos do ano ou de um mês: total, por mês, por classe e por ativo",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/refeicoes" : {
+      "post" : {
+        "operationId" : "refeicao",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefeicaoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Registrar refeição (soma kcal no dia)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/registros/{chave}" : {
+      "delete" : {
+        "operationId" : "desfazer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "chave",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaDesfazer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Desfazer um registro pela Idempotency-Key usada na criação (até 24 h, mês aberto)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/resumo" : {
+      "get" : {
+        "operationId" : "resumo",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "data",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "description" : "financas, saude ou tudo",
+          "in" : "query",
+          "name" : "escopo",
+          "required" : false,
+          "schema" : {
+            "default" : "tudo",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Resumo"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Resumo do dia/mês com texto pronto",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/revisoes/pendentes" : {
+      "get" : {
+        "operationId" : "revisoesPendentes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/RevisaoItem"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Revisões de mês fechado ainda não enviadas, da mais antiga para a mais nova (spec 12)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/revisoes/{competencia}" : {
+      "get" : {
+        "operationId" : "revisao",
+        "parameters" : [ {
+          "example" : "2026-09",
+          "in" : "path",
+          "name" : "competencia",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevisaoItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Revisão de um mês fechado (404 revisao_inexistente se o mês não foi fechado)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/revisoes/{competencia}/enviada" : {
+      "post" : {
+        "operationId" : "revisaoEnviada",
+        "parameters" : [ {
+          "example" : "2026-09",
+          "in" : "path",
+          "name" : "competencia",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevisaoItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Marcar a revisão como enviada (idempotente; sem Idempotency-Key e fora do desfazer)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/saude" : {
+      "get" : {
+        "operationId" : "saude",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "data",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SaudeConsulta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Saúde: treinos de hoje e amanhã, pendentes, peso × alvo e energia dos últimos 7 dias",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/treinos" : {
+      "post" : {
+        "operationId" : "treino",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TreinoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Registrar treino realizado",
+        "tags" : [ "Integração Assistente" ]
+      }
+    }
+  }
+}

@@ -1,0 +1,373 @@
+[
+  {
+    "name": "central_lancar",
+    "description": "Lança uma despesa ou receita nas finanças do usuário, na Central. Use quando ele contar que gastou, pagou, comprou ou recebeu dinheiro (ex.: 'gastei 45,90 no mercado no débito'). Valores em reais. Categoria e conta vão pelo NOME como estão na Central (sem diferenciar maiúsculas nem acentos); informe uma das duas, e se não souber qual nome usar consulte central_catalogo antes. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava lançado, não lance de novo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "DESPESA",
+            "RECEITA"
+          ]
+        },
+        "valor": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Valor em reais, positivo. Mande como número (1500 ou 45.9) ou texto sem separador de milhar ('1500.00')"
+        },
+        "categoria": {
+          "type": "string",
+          "description": "Nome da categoria, ex.: 'Alimentação'"
+        },
+        "conta": {
+          "type": "string",
+          "description": "Nome da linha do orçamento; quando vem, define a categoria"
+        },
+        "descricao": {
+          "type": "string",
+          "description": "Texto curto do lançamento, ex.: 'Mercado'"
+        },
+        "data": {
+          "type": "string",
+          "description": "Data AAAA-MM-DD. Omita se for hoje; para 'ontem', 'sexta' etc., calcule a partir do carimbo da última mensagem"
+        },
+        "formaPagamento": {
+          "type": "string",
+          "description": "Pix, Débito, Crédito, Boleto, Dinheiro ou Transferência"
+        },
+        "banco": {
+          "type": "string",
+          "description": "Banco, se o usuário disser"
+        },
+        "obs": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tipo",
+        "valor"
+      ]
+    }
+  },
+  {
+    "name": "central_peso",
+    "description": "Registra o peso do usuário na Central (ex.: 'pesei 82,4'). Se já houver peso no dia, substitui. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava lançado, não lance de novo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "pesoKg": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Peso em kg, como número: 82.4"
+        },
+        "cinturaCm": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Cintura em cm, se ele disser, como número: 92.5"
+        },
+        "data": {
+          "type": "string",
+          "description": "Data AAAA-MM-DD. Omita se for hoje; para 'ontem', 'sexta' etc., calcule a partir do carimbo da última mensagem"
+        },
+        "obs": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pesoKg"
+      ]
+    }
+  },
+  {
+    "name": "central_refeicao",
+    "description": "Registra uma refeição na Central; as kcal somam no total do dia. Use quando o usuário disser o que comeu com as calorias, ou pedir para registrar uma refeição. Se ele não disser as kcal, estime e diga que é estimativa. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava lançado, não lance de novo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "kcal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "descricao": {
+          "type": "string",
+          "description": "Ex.: 'almoço'"
+        },
+        "seguiuDieta": {
+          "type": "boolean",
+          "description": "Se seguiu a dieta no dia; omita se não souber"
+        },
+        "data": {
+          "type": "string",
+          "description": "Data AAAA-MM-DD. Omita se for hoje; para 'ontem', 'sexta' etc., calcule a partir do carimbo da última mensagem"
+        }
+      },
+      "required": [
+        "kcal"
+      ]
+    }
+  },
+  {
+    "name": "central_treino",
+    "description": "Registra um treino feito na Central (ex.: 'corri 5 km em 28 min', 'fiz peito hoje'). Modalidade pelo NOME; corrida exige a distância. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava lançado, não lance de novo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "modalidade": {
+          "type": "string",
+          "description": "Musculação, Corrida, Funcional ou Outro"
+        },
+        "duracaoMin": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "distanciaKm": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Km como número, obrigatório em corrida: 5.2"
+        },
+        "grupoMuscular": {
+          "type": "string",
+          "description": "Na musculação, ex.: 'peito'"
+        },
+        "kcalGastas": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "data": {
+          "type": "string",
+          "description": "Data AAAA-MM-DD. Omita se for hoje; para 'ontem', 'sexta' etc., calcule a partir do carimbo da última mensagem"
+        },
+        "obs": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "modalidade"
+      ]
+    }
+  },
+  {
+    "name": "central_estudo",
+    "description": "Registra uma sessão de estudo na Central (ex.: '30 min de inglês no Duolingo', 'li 20 minutos'). Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava lançado, não lance de novo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "assunto": {
+          "type": "string",
+          "description": "Ex.: 'inglês no Duolingo', 'leitura'"
+        },
+        "minutos": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "data": {
+          "type": "string",
+          "description": "Data AAAA-MM-DD. Omita se for hoje; para 'ontem', 'sexta' etc., calcule a partir do carimbo da última mensagem"
+        },
+        "obs": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "assunto",
+        "minutos"
+      ]
+    }
+  },
+  {
+    "name": "central_desfazer",
+    "description": "Desfaz um registro que você fez na Central (até 24 h e com o mês aberto). Use quando o usuário pedir para desfazer, apagar ou corrigir um lançamento. Sem chave, desfaz o último registro do assistente; com a chave devolvida no lançamento, desfaz aquele. Também desfaz a criação, a conclusão ou a reabertura de uma pendência. Confirme ao usuário o que foi desfeito.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chave": {
+          "type": "string",
+          "description": "Chave devolvida pela Central no lançamento (opcional)"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_resumo",
+    "description": "Consulta na Central o resumo do dia e do mês: finanças (entradas, saídas, saldo, maiores gastos, quanto falta pagar) e saúde (kcal, peso, treinos da semana e de hoje). Use para 'como tá meu mês?', 'quanto já gastei?', 'quantas kcal hoje?'. Devolve um texto pronto: repasse sem inventar números. Para perguntas mais específicas use as outras consultas: o que falta pagar ou o que estourou é central_fluxo_mes (não o resumo); gastos de um item ou categoria, central_lancamentos; metas, central_metas; treino, peso alvo e kcal média, central_saude; horas de estudo e leituras, central_estudos; dividendos, central_proventos; lista de compras, central_compras.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "escopo": {
+          "type": "string",
+          "enum": [
+            "financas",
+            "saude",
+            "tudo"
+          ],
+          "description": "Padrão: tudo"
+        },
+        "data": {
+          "type": "string",
+          "description": "Data AAAA-MM-DD. Omita se for hoje; para 'ontem', 'sexta' etc., calcule a partir do carimbo da última mensagem"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_catalogo",
+    "description": "Lista os nomes válidos na Central: categorias, contas do orçamento, modalidades de treino, tipos de estudo e formas de pagamento. Consulte quando não souber qual nome usar num lançamento.",
+    "input_schema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "central_carteira",
+    "description": "Consulta a carteira de investimentos do usuário na Central, com cotações atualizadas: patrimônio, resultado, alocação por classe frente à meta e cada ativo. Use para 'quanto tenho em bitcoin?', 'estou acima da meta em quê?', 'como tá a carteira?'. Responda com os números devolvidos, sem inventar, e avise se alguma cotação estiver desatualizada.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "atualizar": {
+          "type": "boolean",
+          "description": "false usa as cotações já gravadas, sem buscar novas (padrão: true)"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_fluxo_mes",
+    "description": "Consulta na Central o fluxo do mês, conta por conta do orçamento: previsto, realizado, quanto falta pagar ou receber, o que estourou o previsto e a sobra do mês. Use para 'quanto vou gastar este mês?', 'o que falta pagar?', 'qual conta estourou?', 'e no mês passado?'. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "competencia": {
+          "type": "string",
+          "description": "Mês AAAA-MM. Omita para o mês atual; para 'mês passado', 'em março' etc., calcule a partir do carimbo da última mensagem"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_lancamentos",
+    "description": "Lista e soma os lançamentos da Central (mais recentes primeiro), com filtros. Use para 'quanto gastei no mercado este ano?', 'últimos gastos com Saúde', 'quanto recebi de salário em março?'. Os totais (entradas, saídas, quantidade) valem para tudo que o filtro alcança, mesmo além do limite de itens. Sem competência nem ano vale o mês atual, ou o ano atual quando há busca. Categoria vai pelo NOME como está na Central. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "busca": {
+          "type": "string",
+          "description": "Texto procurado na descrição, ex.: 'mercado' (até 100 caracteres)"
+        },
+        "competencia": {
+          "type": "string",
+          "description": "Mês AAAA-MM. Omita para o mês atual; para 'mês passado', 'em março' etc., calcule a partir do carimbo da última mensagem"
+        },
+        "ano": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100,
+          "description": "Ano com quatro dígitos. Omita para o ano atual; para 'ano passado', calcule a partir do carimbo da última mensagem"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "DESPESA",
+            "RECEITA"
+          ],
+          "description": "Só despesas ou só receitas"
+        },
+        "categoria": {
+          "type": "string",
+          "description": "Nome da categoria, ex.: 'Saúde'"
+        },
+        "limite": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Quantos itens listar (padrão da Central: 10)"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_metas",
+    "description": "Consulta as metas do ano na Central: alvo, realizado, progresso, se está adiantado, no ritmo ou atrasado, projeção para o fim do ano e o ritmo necessário, mais as pendências. Use para 'como estão minhas metas?', 'estou atrasado em quê?'. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "ano": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100,
+          "description": "Ano com quatro dígitos. Omita para o ano atual; para 'ano passado', calcule a partir do carimbo da última mensagem"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_saude",
+    "description": "Consulta a saúde na Central: treinos de hoje, de amanhã e pendentes, peso atual, peso alvo e quanto falta, média de kcal dos últimos 7 dias frente à meta, e treinos e km de corrida no ano. Use para 'qual o treino de hoje?', 'quanto falta para o meu peso alvo?', 'quantos km corri este ano?'. Para registrar treino ou peso use central_treino ou central_peso. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string",
+          "description": "Dia de referência AAAA-MM-DD. Omita se for hoje; para 'amanhã', 'ontem', 'sexta' etc., calcule a partir do carimbo da última mensagem"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_estudos",
+    "description": "Consulta os estudos do ano na Central: horas totais, por tipo e na semana, o que está lendo e os livros concluídos no ano. Use para 'quantas horas estudei este ano?', 'o que estou lendo?'. Para registrar uma sessão de estudo use central_estudo. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "ano": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100,
+          "description": "Ano com quatro dígitos. Omita para o ano atual; para 'ano passado', calcule a partir do carimbo da última mensagem"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_proventos",
+    "description": "Consulta os proventos recebidos (dividendos, juros sobre capital, rendimentos), na Central: total, por mês, por classe, por ativo e a média mensal. Use para 'quanto recebi de dividendos?', 'quanto o HGLG11 pagou este ano?', 'e em março?'. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "ano": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100,
+          "description": "Ano com quatro dígitos. Omita para o ano atual; para 'ano passado', calcule a partir do carimbo da última mensagem"
+        },
+        "mes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "Mês de 1 a 12, só se ele perguntar por um mês; omita para o ano todo"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_compras",
+    "description": "Consulta a lista de compras planejadas na Central: o que falta comprar (prioridade, valor estimado, mês planejado e se está atrasado), o total pendente e o planejado dos próximos meses frente à sobra prevista. Use para 'o que falta comprar?', 'dá para comprar a geladeira mês que vem?'. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {}
+    }
+  }
+]
