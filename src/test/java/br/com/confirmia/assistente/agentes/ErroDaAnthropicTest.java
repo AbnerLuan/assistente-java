@@ -151,7 +151,9 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 	}
 
 	@Test
-	void ca10_8_retry_after_zero_ou_enorme_cai_no_backoff_padrao() {
+	void ca10_8_retry_after_zero_cai_no_backoff_e_o_enorme_vale_o_teto_de_4294967_s_do_sdk() {
+		// Alinhado ao anthropic==1.8.0 (_base_client.py:835-840): retry_after > 0 vale e é limitado por min(.., 4_294_967.0);
+		// só 0 (ou ausente/ilegível) cai no backoff. O teste dizia que o enorme caía no backoff: o SDK dorme 4.294.967 s.
 		var r = tres(429, "rate_limit_error");
 		r[0] = r[0].comCabecalho("retry-after", "0");
 		r[1] = r[1].comCabecalho("retry-after", "5000000");
@@ -159,7 +161,7 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 		resultadoDeFalha(3);
 		var esperas = espera.esperas();
 		assertThat(esperas.get(0)).isBetween(Duration.ofMillis(375), Duration.ofMillis(500));
-		assertThat(esperas.get(1)).isBetween(Duration.ofMillis(750), Duration.ofMillis(1000));
+		assertThat(esperas.get(1)).isEqualTo(Duration.ofSeconds(4_294_967));
 	}
 
 	@Test

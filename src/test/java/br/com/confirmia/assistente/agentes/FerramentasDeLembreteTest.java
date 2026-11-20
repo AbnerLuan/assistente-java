@@ -320,10 +320,12 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 	}
 
 	@Test
-	void ca10_6_id_enorme_nao_existe_e_nao_derruba() {
+	void ca10_6_id_enorme_vira_o_overflow_do_sqlite3_do_python_e_nao_derruba() {
+		// Alinhado ao Python (db.py cancelar_lembrete): o int() converte, mas o sqlite3 não liga inteiro fora de 64 bits e
+		// levanta OverflowError("Python int too large to convert to SQLite INTEGER"), que o laço devolve como "Erro: ..."
 		var r = usar("cancelar_lembrete", entrada("id", "99999999999999999999999999"));
 		assertThat(r.erro()).isTrue();
-		assertThat(r.texto()).isEqualTo("Erro: Não existe lembrete pendente com id 99999999999999999999999999.");
+		assertThat(r.texto()).isEqualTo("Erro: Python int too large to convert to SQLite INTEGER");
 	}
 
 	@Test

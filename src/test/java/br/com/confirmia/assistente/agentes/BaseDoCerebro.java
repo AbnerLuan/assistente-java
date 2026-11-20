@@ -51,12 +51,26 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 	protected static final String TRES = "[\"web_search\",\"lembretes\",\"historico\"]";
 	protected static final String SONNET = "claude-sonnet-5";
 
+	/**
+	 * A URL do transcritor que um teste-filho quer no lugar da falsa (porta fechada, vazia). O Spring chama os métodos
+	 * {@code @DynamicPropertySource} do filho ANTES dos do pai, e o pai, registrando a mesma chave depois, vencia: o filho então
+	 * nunca valia. O filho chama {@link #sobrescreverUrlDoTranscritor} no seu método; o do pai, que roda em seguida, a captura e
+	 * limpa, para não vazar para o contexto de outra classe.
+	 */
+	private static String urlDoTranscritorDoFilho;
+
+	protected static void sobrescreverUrlDoTranscritor(String url) {
+		urlDoTranscritorDoFilho = url;
+	}
+
 	@DynamicPropertySource
 	static void falsosDoCerebro(DynamicPropertyRegistry registro) {
+		String doFilho = urlDoTranscritorDoFilho;
+		urlDoTranscritorDoFilho = null;
 		registro.add("assistente.anthropic.url", () -> AnthropicFalsa.compartilhada().url());
 		registro.add("assistente.anthropic-api-key", () -> AnthropicFalsa.CHAVE);
 		registro.add("assistente.anthropic.timeout", () -> "1s");
-		registro.add("assistente.transcritor.url", () -> TranscritorFalso.compartilhado().url());
+		registro.add("assistente.transcritor.url", () -> doFilho != null ? doFilho : TranscritorFalso.compartilhado().url());
 		registro.add("assistente.transcritor.timeout", () -> "2s");
 	}
 

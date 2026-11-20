@@ -57,10 +57,10 @@ class SemAcentoTest extends TesteDeIntegracao {
 
 	@Test
 	void ca10_7_valor_que_nao_e_texto_devolve_null() {
-		assertThat(jdbc.sql("SELECT sem_acento(123)").query((rs, i) -> rs.getString(1)).single()).isNull();
-		assertThat(jdbc.sql("SELECT sem_acento(1.5)").query((rs, i) -> rs.getString(1)).single()).isNull();
-		assertThat(jdbc.sql("SELECT sem_acento(NULL)").query((rs, i) -> rs.getString(1)).single()).isNull();
-		assertThat(jdbc.sql("SELECT sem_acento(x'41')").query((rs, i) -> rs.getString(1)).single()).isNull();
+		assertThat(jdbc.sql("SELECT sem_acento(123)").query((rs, i) -> rs.getString(1)).list()).containsExactly((String) null);
+		assertThat(jdbc.sql("SELECT sem_acento(1.5)").query((rs, i) -> rs.getString(1)).list()).containsExactly((String) null);
+		assertThat(jdbc.sql("SELECT sem_acento(NULL)").query((rs, i) -> rs.getString(1)).list()).containsExactly((String) null);
+		assertThat(jdbc.sql("SELECT sem_acento(x'41')").query((rs, i) -> rs.getString(1)).list()).containsExactly((String) null);
 	}
 
 	@Test

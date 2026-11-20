@@ -13,7 +13,7 @@ class TranscricaoSemUrlTest extends BaseDoCerebro {
 
 	@DynamicPropertySource
 	static void semUrl(DynamicPropertyRegistry registro) {
-		registro.add("assistente.transcritor.url", () -> "");
+		sobrescreverUrlDoTranscritor("");
 	}
 
 	@Test

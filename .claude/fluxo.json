@@ -13,6 +13,22 @@
         ],
         "cwd": "."
       }
+    ],
+    "transcritor": [
+      {
+        "nome": "testes do transcritor (WhisperModel falso)",
+        "comando": [
+          "python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "transcritor",
+          "-p",
+          "test_*.py"
+        ],
+        "cwd": "."
+      }
     ]
   }
 }

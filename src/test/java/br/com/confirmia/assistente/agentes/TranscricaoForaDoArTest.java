@@ -13,7 +13,7 @@ class TranscricaoForaDoArTest extends BaseDoCerebro {
 
 	@DynamicPropertySource
 	static void transcritorFora(DynamicPropertyRegistry registro) {
-		registro.add("assistente.transcritor.url", () -> FECHADA);
+		sobrescreverUrlDoTranscritor(FECHADA);
 	}
 
 	@Test

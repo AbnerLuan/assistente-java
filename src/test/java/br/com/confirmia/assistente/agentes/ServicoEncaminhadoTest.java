@@ -352,7 +352,7 @@ class ServicoEncaminhadoTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://servico.exemplo.test/hook:host_nao_resolve", "ftp://servico.exemplo.test/hook:url_invalida",
+	@ValueSource(strings = { "http://servico.exemplo.test/hook:host_nao_resolve", "ftp://servico.exemplo.test/hook:host_nao_resolve",
 			"nao e uma url:url_invalida", "http://127.0.0.1:1/hook:rede_interna", "http://[::1]:1/hook:rede_interna",
 			"http://169.254.169.254/latest:rede_interna", "http://localhost:1/hook:rede_interna", "http://0x7f.1:1/hook:rede_interna" })
 	void ca10_15_a_rede_segura_recusa_com_o_codigo_do_motivo_e_nenhum_pedido_sai(String urlEMotivo) {
@@ -360,6 +360,9 @@ class ServicoEncaminhadoTest extends BaseDoCerebro {
 		String url = urlEMotivo.substring(0, i);
 		String motivo = urlEMotivo.substring(i + 1);
 		dns.naoResolve("servico.exemplo.test");
+		// No Python o dns_falso do conftest resolve localhost para 127.0.0.1 (o getaddrinfo real faria o mesmo); o ftp:// não é
+		// checado por esquema em conferir_url (rede_segura.py:46-71): o host que não resolve já é host_nao_resolve
+		dns.mapear("localhost", "127.0.0.1");
 		long s = servicoEm(url, "{}", 0);
 		long c = conversaDeServico(TERCEIRO, s);
 		postar(msg(TERCEIRO).texto("oi"));
