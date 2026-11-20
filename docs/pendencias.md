@@ -4,6 +4,12 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 11b · CA11b.4: com o relógio dos testes (2026-10-22T10:00-03:00), `2026-10-22 11:00:00Z` está no passado e dá RN-103; os testes usam `14:00:00Z` → `T14:00:00Z` e `11:00:00Z` → RN-103 · QA, erro de transcrição da spec
+- 2026-11-20 · spec 11b · ponto de entrada das rotinas: `LembretesDaCentral.verificarUmaVez(AtomicBoolean)` e `RevisoesDaCentral.verificarUmaVez(AtomicBoolean)` (Arquivos e interfaces), não os nomes da D9 · QA
+- 2026-11-20 · spec 11b · propriedades sem nome na spec: `assistente.central.intervalo-das-voltas` (padrão 60s) e `assistente.central.prazo-no-desligamento` (padrão 20s); revisões no `RepositorioDaCentral` como `reservarRevisao/liberarRevisao/marcarRevisaoEnviada/marcarRevisaoNaCentral/expurgarRevisoes` · QA
+- 2026-11-20 · spec 11b · não portados: `test_excecao_no_canal_do_numero_nao_derruba` e `test_ca34_5_excecao_inesperada_nas_revisoes_nao_afeta_os_lembretes` (dependem de monkeypatch, sem gancho de teste em produção); 216 de 218 portados · QA
+- 2026-11-20 · spec 11b · reinício da rotina provado pelo estado no banco (reserva com/sem desfecho, 299/301 s), sem segundo contexto Spring · QA
+- 2026-11-20 · spec 11b · aviso de desligamento imprime o prazo como o `%s` do Python (`20`, `0.1`) · QA, o Python manda
 - 2026-11-20 · roteiro · nova spec 11c (gastos fixos pelo WhatsApp: `central_contas`, `central_conta_ajustar`, `central_conta_encerrar`, RN-117 a RN-120 da Central) logo depois da 11b: a Central avisou que o contrato novo está em produção e que o consumidor é o Java; a 11c traz a cópia nova do `integracao-openapi.json` (o SHA da 11a muda) · decisão minha, pela ordem da maratona
 - 2026-11-20 · spec 11a · implementação: `ArgumentosDoPython` ganha o "Did you mean 'x'?" do Python 3.13 (`_Py_CalculateSuggestion`: distância de edição com custo 2 por troca e 1 só de caixa, no máximo um terço dos caracteres, candidatos `conversa` e os parâmetros); vale também para os lembretes da spec 10 · o caso `central_lancamentos(Busca=...)` da tabela do Python traz a sugestão no texto
 - 2026-11-20 · spec 11a · implementação: `TokenNoLog` também troca `?<query>` por `?[query]` e a chave de `/registros/<chave>` por `[chave]` em toda linha que cite `/api/v1/integracao/...` · o DEBUG do `org.apache.hc` (linha do pedido e fio) escreve a URL inteira, e a busca e a chave do desfazer são dados pessoais que o cliente nunca loga

@@ -1,0 +1,4846 @@
+{
+"titulo": [
+{
+"entrada": {
+"t": "str",
+"v": "Pagar IPVA"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "Pagar IPVA"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "  Pagar IPVA  "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "Pagar IPVA"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\t\n "
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "null"
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "int",
+"v": "123"
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": [
+"Pagar"
+]
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": {
+"t": 1
+}
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+"erro": "O t\u00edtulo da pend\u00eancia pode ter at\u00e9 200 caracteres (emojis contam como dois). (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+},
+"erro": "O t\u00edtulo da pend\u00eancia pode ter at\u00e9 200 caracteres (emojis contam como dois). (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00"
+},
+"erro": "O t\u00edtulo da pend\u00eancia pode ter at\u00e9 200 caracteres (emojis contam como dois). (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7\u00e7"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301x"
+},
+"erro": "O t\u00edtulo da pend\u00eancia pode ter at\u00e9 200 caracteres (emojis contam como dois). (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u00a0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00a0"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u00a0\u2003"
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u2028"
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\nIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\rIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\r\nIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u2028IPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u2029IPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u0085IPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u000bIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\fIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u001cIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u001dIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u001eIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u001fIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: tem caractere de controle; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u0000IPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: tem caractere de controle; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\tIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: tem caractere de controle; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u0007IPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: tem caractere de controle; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u001bIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: tem caractere de controle; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u007fIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: tem caractere de controle; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u009fIPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: tem caractere de controle; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar \ud800 IPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: o t\u00edtulo tem um caractere inv\u00e1lido; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar \udfff IPVA"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: o t\u00edtulo tem um caractere inv\u00e1lido; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\udc00"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: o t\u00edtulo tem um caractere inv\u00e1lido; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar \ud83d"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: o t\u00edtulo tem um caractere inv\u00e1lido; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar \u202eIPVA\u202c a\u00e7\u00e3o \ud83d\ude00 \u200f\u05e9\u05dc\u05d5\u05dd"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "Pagar \u202eIPVA\u202c a\u00e7\u00e3o \ud83d\ude00 \u200f\u05e9\u05dc\u05d5\u05dd"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "\u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd \u0645\u0631\u062d\u0628\u0627 \u05e9\u05dc\u05d5\u05dd"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "a\n\u0007\ud800bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: mande numa linha s\u00f3, sem quebra de linha.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "a\u0007\ud800bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: tem caractere de controle; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "a\ud800bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+},
+"erro": "T\u00edtulo da pend\u00eancia inv\u00e1lido: o t\u00edtulo tem um caractere inv\u00e1lido; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "x\u200bx"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "x\u200bx"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\ufeffx"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "\ufeffx"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u0085"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "Pagar"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u0085Pagar"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "Pagar"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "Pagar\u0085\u0085"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "Pagar"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\uff29\uff30\uff36\uff21"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "\uff29\uff30\uff36\uff21"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "IPVA'x\"y"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "IPVA'x\"y"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "1.5"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "1.5"
+}
+},
+{
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Informe o t\u00edtulo da pend\u00eancia. (c\u00f3digo: RN-101)",
+"caminho": null,
+"params": null,
+"corpo": null
+}
+],
+"observacao": [
+{
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "cota \u00fanica"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"observacao": "cota \u00fanica"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "  cota \u00fanica  "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"observacao": "cota \u00fanica"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"observacao": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: no m\u00e1ximo 1000 caracteres (emojis contam como dois).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"observacao": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: no m\u00e1ximo 1000 caracteres (emojis contam como dois).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "linha 1\nlinha 2"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"observacao": "linha 1\nlinha 2"
+}
+},
+{
+"entrada": {
+"t": "int",
+"v": "123"
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: mande um texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": [
+"a"
+]
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: mande um texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: mande um texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": {
+"a": 1
+}
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: mande um texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: mande um texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"observacao": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u00a0xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"observacao": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "obs \udfff"
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: a observa\u00e7\u00e3o tem um caractere inv\u00e1lido; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\ud800"
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: a observa\u00e7\u00e3o tem um caractere inv\u00e1lido; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "ok \ud83d"
+},
+"erro": "Observa\u00e7\u00e3o inv\u00e1lida: a observa\u00e7\u00e3o tem um caractere inv\u00e1lido; mande s\u00f3 o texto.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u00a0"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u0085"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "a\u0000b"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"observacao": "a\u0000b"
+}
+}
+],
+"prazo": [
+{
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-24"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prazo": "2026-10-24"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": " 2026-10-24 "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prazo": "2026-10-24"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2028-02-29"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prazo": "2028-02-29"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2027-02-29"
+},
+"erro": "Data inv\u00e1lida ('2027-02-29'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-02-30"
+},
+"erro": "Data inv\u00e1lida ('2026-02-30'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-13-01"
+},
+"erro": "Data inv\u00e1lida ('2026-13-01'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-00-10"
+},
+"erro": "Data inv\u00e1lida ('2026-00-10'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "22/10/2026"
+},
+"erro": "Data inv\u00e1lida ('22/10/2026'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-1-5"
+},
+"erro": "Data inv\u00e1lida ('2026-1-5'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "amanh\u00e3"
+},
+"erro": "Data inv\u00e1lida ('amanh\u00e3'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T08:00"
+},
+"erro": "Data inv\u00e1lida ('2026-10-22T08:00'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "int",
+"v": "20261022"
+},
+"erro": "Data inv\u00e1lida (20261022): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\uff12\uff10\uff12\uff16-10-22"
+},
+"erro": "Data inv\u00e1lida ('\uff12\uff10\uff12\uff16-10-22'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22x"
+},
+"erro": "Data inv\u00e1lida ('2026-10-22x'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": [
+"2026-10-22"
+]
+},
+"erro": "Data inv\u00e1lida (['2026-10-22']): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Data inv\u00e1lida (True): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Data inv\u00e1lida (1.5): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22\n"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prazo": "2026-10-22"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "0001-01-01"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prazo": "0001-01-01"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "9999-12-31"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prazo": "9999-12-31"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "0000-01-01"
+},
+"erro": "Data inv\u00e1lida ('0000-01-01'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22\u00a0"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prazo": "2026-10-22"
+}
+}
+],
+"prioridade": [
+{
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "alta"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prioridade": "ALTA"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": " Normal "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prioridade": "NORMAL"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "ALTA"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prioridade": "ALTA"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "normal"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prioridade": "NORMAL"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "urgente"
+},
+"erro": "Prioridade inv\u00e1lida ('urgente'): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "BAIXA"
+},
+"erro": "Prioridade inv\u00e1lida ('BAIXA'): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "int",
+"v": "1"
+},
+"erro": "Prioridade inv\u00e1lida (1): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": [
+"ALTA"
+]
+},
+"erro": "Prioridade inv\u00e1lida (['ALTA']): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "ALTA!"
+},
+"erro": "Prioridade inv\u00e1lida ('ALTA!'): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Prioridade inv\u00e1lida (True): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "a\u00e7\u00e3o"
+},
+"erro": "Prioridade inv\u00e1lida ('a\u00e7\u00e3o'): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "it's"
+},
+"erro": "Prioridade inv\u00e1lida (\"it's\"): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "a\nb"
+},
+"erro": "Prioridade inv\u00e1lida ('a\\nb'): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u00a0alta"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prioridade": "ALTA"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "ALTA\u00a0"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"prioridade": "ALTA"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "Alta Normal"
+},
+"erro": "Prioridade inv\u00e1lida ('Alta Normal'): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": {
+"p": 1
+}
+},
+"erro": "Prioridade inv\u00e1lida ({'p': 1}): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Prioridade inv\u00e1lida (1.5): use NORMAL ou ALTA.",
+"caminho": null,
+"params": null,
+"corpo": null
+}
+],
+"lembrar_em": [
+{
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T11:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-22T11:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22 11:00:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-22T11:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-01-15T08:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-01-15T08:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-12-31T23:59:59"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-12-31T23:59:59-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T11:00:00.5"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-22T11:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "  2026-10-22T11:00  "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-22T11:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22 14:00:00Z"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-22T14:00:00Z"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00-03:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T08:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T11:00:00.123456Z"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T11:00:00.123456Z"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T11:00:00.5+00:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T11:00:00.5+00:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00-03:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T08:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T20:00:00+09:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T20:00:00+09:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": " 2036-05-25 08:00:00-03:00 "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T08:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-23T20:00:00+18:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-23T20:00:00+18:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-23T20:00:00+18:01"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2026-10-23T20:00:00+18:01'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T14:00:00+19:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2026-10-22T14:00:00+19:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T14:00:00-18:01"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2026-10-22T14:00:00-18:01'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T14:00:00-18:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-22T14:00:00-18:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T10:01:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-22T10:01:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T13:01:00Z"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2026-10-22T13:01:00Z"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T10:00:59"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T10:00:00"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T10:00:30"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T09:59:00"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T13:00:59Z"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T13:00:00Z"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T09:00:00-03:00"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T16:00:00+09:00"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2020-01-01T08:00"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2020-01-01T08:00:00Z"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-01-01T00:00:00-03:00"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "+19:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('+19:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-13-01T08:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2026-13-01T08:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "amanh\u00e3 8h"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('amanh\u00e3 8h'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "amanh\u00e3 \u00e0s 8h"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('amanh\u00e3 \u00e0s 8h'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T8:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T8:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00+0300"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00:00+0300'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T24:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T24:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-02-30T08:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-02-30T08:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25t08:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25t08:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00-03:00[America/Sao_Paulo]"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00:00-03:00[America/Sao_Paulo]'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-06-30T23:59:60Z"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-06-30T23:59:60Z'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00.1234567Z"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00:00.1234567Z'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "int",
+"v": "20360525"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido (20360525): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": [
+"2036-05-25T08:00"
+]
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido (['2036-05-25T08:00']): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido (True): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\uff12\uff10\uff13\uff16-05-25T08:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('\uff12\uff10\uff13\uff16-05-25T08:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00\n"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T08:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00Z\u0000"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00:00Z\\x00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00 -03:00"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00 -03:00'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00-03"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00:00-03'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2037-01-01T01:30:00Z"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2037-01-01T01:30:00Z"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-12-31T22:30"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-12-31T22:30:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00z"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00:00z'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00+03:00:30"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00:00+03:00:30'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00,5Z"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido ('2036-05-25T08:00:00,5Z'): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "9999-12-31T23:59:59Z"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "9999-12-31T23:59:59Z"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "9999-12-31T23:59:59-03:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "9999-12-31T23:59:59-03:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "0001-01-01T00:00:00Z"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "0001-01-01T00:00:00+03:00"
+},
+"erro": "O lembrete precisa ser para agora ou depois. (c\u00f3digo: RN-103)",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-05-25T08:00:00+00:00\u00a0"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T08:00:00+00:00"
+}
+},
+{
+"entrada": {
+"t": "str",
+"v": "\u00a02036-05-25T08:00"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": {
+"titulo": "X",
+"lembrarEm": "2036-05-25T08:00:00-03:00"
+}
+},
+{
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Hor\u00e1rio do lembrete inv\u00e1lido (1.5): use AAAA-MM-DDTHH:MM, no hor\u00e1rio de Bras\u00edlia (ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).",
+"caminho": null,
+"params": null,
+"corpo": null
+}
+],
+"status": [
+{
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "feito"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"status": "FEITO"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "A_FAZER"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"status": "A_FAZER"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "a fazer"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"status": "A_FAZER"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "todas"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"status": "todas"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "TODAS"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"status": "todas"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": " Feito "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"status": "FEITO"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "a_fazer"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"status": "A_FAZER"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "feitos"
+},
+"erro": "Status inv\u00e1lido ('feitos'): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "PENDENTE"
+},
+"erro": "Status inv\u00e1lido ('PENDENTE'): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "A FAZER!"
+},
+"erro": "Status inv\u00e1lido ('A FAZER!'): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "int",
+"v": "1"
+},
+"erro": "Status inv\u00e1lido (1): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": [
+"FEITO"
+]
+},
+"erro": "Status inv\u00e1lido (['FEITO']): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Status inv\u00e1lido (True): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "a  fazer"
+},
+"erro": "Status inv\u00e1lido ('a  fazer'): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "TODOS"
+},
+"erro": "Status inv\u00e1lido ('TODOS'): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "a\u00a0fazer"
+},
+"erro": "Status inv\u00e1lido ('a\\xa0fazer'): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "Todas"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"status": "todas"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Status inv\u00e1lido (1.5): use A_FAZER, FEITO ou todas.",
+"caminho": null,
+"params": null,
+"corpo": null
+}
+],
+"ate": [
+{
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2036-10-22"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"ate": "2036-10-22"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-02-30"
+},
+"erro": "Data inv\u00e1lida ('2026-02-30'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "ontem"
+},
+"erro": "Data inv\u00e1lida ('ontem'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026/10/22"
+},
+"erro": "Data inv\u00e1lida ('2026/10/22'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "int",
+"v": "5"
+},
+"erro": "Data inv\u00e1lida (5): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2026-10-22T08:00"
+},
+"erro": "Data inv\u00e1lida ('2026-10-22T08:00'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "json",
+"v": [
+"2026-10-22"
+]
+},
+"erro": "Data inv\u00e1lida (['2026-10-22']): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Data inv\u00e1lida (True): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "\uff12\uff10\uff12\uff16-10-22"
+},
+"erro": "Data inv\u00e1lida ('\uff12\uff10\uff12\uff16-10-22'): use AAAA-MM-DD, uma data que exista (ex.: 2026-03-15).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": " 2036-10-22 "
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"ate": "2036-10-22"
+},
+"corpo": null
+},
+{
+"entrada": {
+"t": "str",
+"v": "2028-02-29"
+},
+"erro": null,
+"caminho": "/pendencias",
+"params": {
+"ate": "2028-02-29"
+},
+"corpo": null
+}
+],
+"id": [
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "int",
+"v": "7"
+},
+"erro": null,
+"caminho": "/pendencias/7/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "int",
+"v": "7"
+},
+"erro": null,
+"caminho": "/pendencias/7/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "7"
+},
+"erro": null,
+"caminho": "/pendencias/7/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "7"
+},
+"erro": null,
+"caminho": "/pendencias/7/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": " 12 "
+},
+"erro": null,
+"caminho": "/pendencias/12/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": " 12 "
+},
+"erro": null,
+"caminho": "/pendencias/12/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "float",
+"v": "7.0"
+},
+"erro": null,
+"caminho": "/pendencias/7/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "float",
+"v": "7.0"
+},
+"erro": null,
+"caminho": "/pendencias/7/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "int",
+"v": "9223372036854775807"
+},
+"erro": null,
+"caminho": "/pendencias/9223372036854775807/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "int",
+"v": "9223372036854775807"
+},
+"erro": null,
+"caminho": "/pendencias/9223372036854775807/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "int",
+"v": "1"
+},
+"erro": null,
+"caminho": "/pendencias/1/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "int",
+"v": "1"
+},
+"erro": null,
+"caminho": "/pendencias/1/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "int",
+"v": "0"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (0): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "int",
+"v": "0"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (0): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "int",
+"v": "-1"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (-1): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "int",
+"v": "-1"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (-1): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "abc"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('abc'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "abc"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('abc'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (''): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (''): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "7.0"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('7.0'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "7.0"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('7.0'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (1.5): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (1.5): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (True): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (True): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "bool",
+"v": false
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (False): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "bool",
+"v": false
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (False): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "int",
+"v": "9223372036854775808"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (9223372036854775808): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "int",
+"v": "9223372036854775808"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (9223372036854775808): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "\u0667"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('\u0667'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "\u0667"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('\u0667'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "json",
+"v": [
+7
+]
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ([7]): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "json",
+"v": [
+7
+]
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ([7]): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "json",
+"v": {
+"id": 7
+}
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ({'id': 7}): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "json",
+"v": {
+"id": 7
+}
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ({'id': 7}): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "-1"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('-1'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "-1"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('-1'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "0"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('0'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "0"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('0'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "+7"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('+7'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "+7"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('+7'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "7 8"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('7 8'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "7 8"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('7 8'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "0x7"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('0x7'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "0x7"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('0x7'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "1e3"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('1e3'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "1e3"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('1e3'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "float",
+"v": "1e+300"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (1e+300): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "float",
+"v": "1e+300"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (1e+300): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "\u096f"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('\u096f'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "\u096f"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('\u096f'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "null"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (None): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "null"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (None): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "\u00a07\u00a0"
+},
+"erro": null,
+"caminho": "/pendencias/7/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "\u00a07\u00a0"
+},
+"erro": null,
+"caminho": "/pendencias/7/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": " 007 "
+},
+"erro": null,
+"caminho": "/pendencias/7/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": " 007 "
+},
+"erro": null,
+"caminho": "/pendencias/7/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "00"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('00'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "00"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('00'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "int",
+"v": "1180591620717411303424"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (1180591620717411303424): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "int",
+"v": "1180591620717411303424"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (1180591620717411303424): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "9223372036854775807"
+},
+"erro": null,
+"caminho": "/pendencias/9223372036854775807/concluir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "9223372036854775807"
+},
+"erro": null,
+"caminho": "/pendencias/9223372036854775807/reabrir",
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "str",
+"v": "9223372036854775808"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('9223372036854775808'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "str",
+"v": "9223372036854775808"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido ('9223372036854775808'): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_concluir",
+"entrada": {
+"t": "float",
+"v": "nan"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (nan): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"ferramenta": "central_pendencia_reabrir",
+"entrada": {
+"t": "float",
+"v": "nan"
+},
+"erro": "Id da pend\u00eancia inv\u00e1lido (nan): use o n\u00famero inteiro positivo que aparece na listagem (central_pendencias).",
+"caminho": null,
+"params": null,
+"corpo": null
+}
+],
+"revisao": [
+{
+"hoje": "2026-10-15",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-15",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-01-15",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2025-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-01-15",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2025-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2027-01-01",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2026-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2027-01-01",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2026-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2027-01-31",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2026-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2027-01-31",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2026-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2027-02-01",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2027-01",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2027-02-01",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2027-01",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-12-31",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2026-11",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-12-31",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2026-11",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2024-03-31",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2024-02",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2024-03-31",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2024-02",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2000-01-15",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/1999-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2000-01-15",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/1999-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-03-01",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2026-02",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-03-01",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2026-02",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2028-03-01",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2028-02",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2028-03-01",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2028-02",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "null"
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": ""
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "   "
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "\n"
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09"
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": " 2026-09 "
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-13"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-13'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-00"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-00'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-9"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-9'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "26-09"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('26-09'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09-01"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-09-01'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "../etc"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('../etc'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": ".."
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('..'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09/../.."
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-09/../..'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026/09"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026/09'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09/enviada"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-09/enviada'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09?x=1"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-09?x=1'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "setembro"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('setembro'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "9"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('9'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "int",
+"v": "202609"
+},
+"erro": "Compet\u00eancia inv\u00e1lida (202609): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "json",
+"v": [
+"2026-09"
+]
+},
+"erro": "Compet\u00eancia inv\u00e1lida (['2026-09']): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "json",
+"v": {
+"a": 1
+}
+},
+"erro": "Compet\u00eancia inv\u00e1lida ({'a': 1}): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "bool",
+"v": true
+},
+"erro": "Compet\u00eancia inv\u00e1lida (True): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "\uff12\uff10\uff12\uff16-09"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('\uff12\uff10\uff12\uff16-09'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09\u0000"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-09\\x00'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09#"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-09#'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "%2e%2e"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('%2e%2e'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09\r\nX: y"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('2026-09\\r\\nX: y'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "float",
+"v": "1.5"
+},
+"erro": "Compet\u00eancia inv\u00e1lida (1.5): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "\u0662\u0660\u0662\u0666-\u0660\u0669"
+},
+"erro": "Compet\u00eancia inv\u00e1lida ('\u0662\u0660\u0662\u0666-\u0660\u0669'): use AAAA-MM, com o m\u00eas de 01 a 12 (ex.: 2026-03).",
+"caminho": null,
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "0000-01"
+},
+"erro": null,
+"caminho": "/revisoes/0000-01",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "9999-12"
+},
+"erro": null,
+"caminho": "/revisoes/9999-12",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09\n"
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "\t2026-09"
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+},
+{
+"hoje": "2026-10-22",
+"entrada": {
+"t": "str",
+"v": "2026-09\u00a0"
+},
+"erro": null,
+"caminho": "/revisoes/2026-09",
+"params": null,
+"corpo": null
+}
+],
+"chave_lembrete": [
+{
+"item": {
+"id": 7,
+"texto": "Pagar IPVA",
+"lembrarEm": "2026-10-22T11:00:00Z"
+},
+"chave": [
+7,
+"2026-10-22T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18T08:00:00-03:00"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "  2026-10-18T11:00:00.000Z  "
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18T08:00:00"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "amanh\u00e3"
+},
+"chave": [
+7,
+"amanh\u00e3"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18 11:00:00+00:00"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18T14:00:00+03:00"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18"
+},
+"chave": [
+7,
+"2026-10-18T03:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18T11:00:00z"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00z"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "20261018T110000Z"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18T11:00:00.1234567Z"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-W42-1T10:00"
+},
+"chave": [
+7,
+"2026-10-12T13:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "0001-01-01T00:00:00Z"
+},
+"chave": [
+7,
+"0001-01-01T00:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "0001-01-01T00:00:00+03:00"
+},
+"chave": null,
+"erro": "OverflowError"
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "9999-12-31T23:59:59Z"
+},
+"chave": [
+7,
+"9999-12-31T23:59:59+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "9999-12-31T23:59:59-03:00"
+},
+"chave": null,
+"erro": "OverflowError"
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18T11:00:00+00:00\u00a0"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18T11:00:00+24:00"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+24:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "2026-10-18T11:00:00,5Z"
+},
+"chave": [
+7,
+"2026-10-18T11:00:00+00:00"
+],
+"erro": null
+},
+{
+"item": {
+"id": true,
+"lembrarEm": "x"
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": 0,
+"lembrarEm": "x"
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": -3,
+"lembrarEm": "x"
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": 4
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": 4,
+"lembrarEm": ""
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": 4,
+"lembrarEm": "   "
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": "4",
+"lembrarEm": "x"
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": 7.0,
+"lembrarEm": "x"
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": 4,
+"lembrarEm": 5
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": 4,
+"lembrarEm": [
+"x"
+]
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": null,
+"lembrarEm": "x"
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"lembrarEm": "x"
+},
+"chave": null,
+"erro": null
+},
+{
+"item": {
+"id": 9223372036854775807,
+"lembrarEm": "x"
+},
+"chave": [
+9223372036854775807,
+"x"
+],
+"erro": null
+},
+{
+"item": {
+"id": 9223372036854775808,
+"lembrarEm": "x"
+},
+"chave": [
+9223372036854775808,
+"x"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "\u00a0x\u00a0"
+},
+"chave": [
+7,
+"x"
+],
+"erro": null
+},
+{
+"item": {
+"id": 7,
+"lembrarEm": "x\ud800"
+},
+"chave": [
+7,
+"x\ud800"
+],
+"erro": null
+}
+],
+"texto_lembrete": [
+{
+"item": {
+"texto": "Pagar IPVA",
+"titulo": "T"
+},
+"texto": "Lembrete: Pagar IPVA"
+},
+{
+"item": {
+"texto": "  A  ",
+"observacao": "  B  "
+},
+"texto": "Lembrete: A\nB"
+},
+{
+"item": {
+"titulo": "Ligar \ud83d\ude00 \u202edentista",
+"observacao": "a\u00e7\u00e3o\nlinha 2"
+},
+"texto": "Lembrete: Ligar \ud83d\ude00 \u202edentista\na\u00e7\u00e3o\nlinha 2"
+},
+{
+"item": {},
+"texto": "Lembrete: pend\u00eancia da Central"
+},
+{
+"item": {
+"texto": null,
+"titulo": null
+},
+"texto": "Lembrete: pend\u00eancia da Central"
+},
+{
+"item": {
+"texto": 5,
+"titulo": 6
+},
+"texto": "Lembrete: pend\u00eancia da Central"
+},
+{
+"item": {
+"texto": "",
+"titulo": "T"
+},
+"texto": "Lembrete: T"
+},
+{
+"item": {
+"texto": "   ",
+"titulo": "   "
+},
+"texto": "Lembrete: pend\u00eancia da Central"
+},
+{
+"item": {
+"texto": "A",
+"observacao": null
+},
+"texto": "Lembrete: A"
+},
+{
+"item": {
+"texto": "A",
+"observacao": ""
+},
+"texto": "Lembrete: A"
+},
+{
+"item": {
+"texto": "A",
+"observacao": "   "
+},
+"texto": "Lembrete: A"
+},
+{
+"item": {
+"texto": "A",
+"observacao": 5
+},
+"texto": "Lembrete: A"
+},
+{
+"item": {
+"texto": "A",
+"observacao": [
+"x"
+]
+},
+"texto": "Lembrete: A"
+},
+{
+"item": {
+"texto": "A",
+"observacao": true
+},
+"texto": "Lembrete: A"
+},
+{
+"item": {
+"texto": "\u00a0A\u00a0",
+"observacao": "\u00a0B\u00a0"
+},
+"texto": "Lembrete: A\nB"
+},
+{
+"item": {
+"texto": "A\u0085",
+"observacao": "\u0085B"
+},
+"texto": "Lembrete: A\nB"
+},
+{
+"item": {
+"texto": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\ude00"
+},
+"texto": "Lembrete: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ud83d\ude00"
+},
+{
+"item": {
+"texto": "A",
+"observacao": "B\nC\n"
+},
+"texto": "Lembrete: A\nB\nC"
+},
+{
+"item": {
+"texto": {
+"a": 1
+},
+"titulo": "T"
+},
+"texto": "Lembrete: T"
+}
+],
+"chave_revisao": [
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+"T"
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": " 2026-10-01T15:00:00Z ",
+"texto": "  T  "
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+"T"
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z"
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+""
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": ""
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+""
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": null
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+""
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": 5
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+""
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": [
+"a"
+]
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+""
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "\n\t \u00a0"
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+""
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "\u00a0T\u00a0"
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+"T"
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T\u0085"
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+"T"
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "\u00a02026-10-01T15:00:00Z\u00a0",
+"texto": "T"
+},
+"chave": [
+"2026-09",
+"2026-10-01T15:00:00Z",
+"T"
+]
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": "   ",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": 5,
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": [],
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": {
+"a": 1
+},
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09",
+"geradaEm": true,
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": "x",
+"chave": null
+},
+{
+"item": 5,
+"chave": null
+},
+{
+"item": null,
+"chave": null
+},
+{
+"item": [],
+"chave": null
+},
+{
+"item": {
+"competencia": 5,
+"geradaEm": "G",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-13",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-00",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-9",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "26-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09-01",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "../etc",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "..",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09/../x",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026/09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09/enviada",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09\n",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": " 2026-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09 ",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "\uff12\uff10\uff12\uff16-09",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09?x=1",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09#",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "%2e%2e",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": 202609,
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": [
+"2026-09"
+],
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "setembro",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "2026-09\u0000",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "\u0662\u0660\u0662\u0666-\u0660\u0669",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": null
+},
+{
+"item": {
+"competencia": "0000-01",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": [
+"0000-01",
+"2026-10-01T15:00:00Z",
+"T"
+]
+},
+{
+"item": {
+"competencia": "9999-12",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": [
+"9999-12",
+"2026-10-01T15:00:00Z",
+"T"
+]
+},
+{
+"item": {
+"competencia": "2026-12",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": [
+"2026-12",
+"2026-10-01T15:00:00Z",
+"T"
+]
+},
+{
+"item": {
+"competencia": "2026-01",
+"geradaEm": "2026-10-01T15:00:00Z",
+"texto": "T"
+},
+"chave": [
+"2026-01",
+"2026-10-01T15:00:00Z",
+"T"
+]
+}
+]
+}
