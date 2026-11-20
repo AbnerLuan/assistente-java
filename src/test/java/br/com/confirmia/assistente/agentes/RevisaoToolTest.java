@@ -90,6 +90,7 @@ class RevisaoToolTest extends BaseDaRotina {
 		falsa.porCompetencia.put("2026-12", rev("2026-12", GERADA, "dezembro", false));
 		assertThat(revisao(vazio)).isEqualTo("dezembro");
 		central.zerar();
+		central.regra(falsa::atender);
 		falsa.porCompetencia.put("2026-12", rev("2026-12", GERADA, "dezembro", false));
 		assertThat(revisao(null)).isEqualTo("dezembro");
 		assertThat(primeiroPedido().caminho()).isEqualTo(PREFIXO + "/revisoes/2026-12");

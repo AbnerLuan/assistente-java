@@ -324,6 +324,10 @@ public abstract class BaseDaRotina extends BaseDaCentral {
 				if (falha != null) {
 					return falha;
 				}
+				if (corpoLembretes instanceof byte[] cru) {
+					// corpo JSON escrito a mao (ex.: escape \ud800 de surrogate solto, que o Jackson nao reproduz)
+					return Resp.jsonCru(200, cru);
+				}
 				if (corpoLembretes != null) {
 					return Resp.json(200, corpoLembretes);
 				}

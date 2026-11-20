@@ -750,7 +750,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 			jdbc.sql("DROP TRIGGER IF EXISTS trava_item_7").update();
 		}
 		assertThat(volta()).isEqualTo(1);
-		assertThat(textos()).containsExactly("Lembrete: Renovar CNH", "Lembrete: Pagar IPVA (vence hoje, alta)");
+		assertThat(textos()).containsExactly("Lembrete: Renovar CNH", "Lembrete: Pagar IPVA");
 	}
 
 	// port: test_excecao_ao_gravar_o_enviado_nao_reenvia

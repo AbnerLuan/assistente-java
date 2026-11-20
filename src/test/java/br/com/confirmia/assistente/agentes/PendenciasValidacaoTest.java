@@ -218,7 +218,7 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 
 	static Stream<Object> datasInvalidas() {
 		return Stream.of("2026-02-30", "2026-13-01", "2026-00-10", "22/10/2026", "2026-1-5", "amanhã", "2026-10-22T08:00",
-				20261022, "２０２６-10-22", "2026-10-22x", List.of("2026-10-22"), true, 1.5, "2026-10-22\n");
+				20261022, "２０２６-10-22", "2026-10-22x", List.of("2026-10-22"), true, 1.5);
 	}
 
 	private static String dataInvalida(Object v) {
@@ -237,6 +237,22 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 	@MethodSource("datasInvalidas")
 	void ca11b_3_ate_inexistente_ou_malformado(Object ate) {
 		assertThat(recusa("central_pendencias", entrada("ate", ate))).isEqualTo(dataInvalida(ate));
+	}
+
+	// o Python faz strip() antes de conferir: _data_iso com quebra de linha no fim devolve 2026-10-22
+	@Test
+	void ca11b_3_prazo_com_quebra_de_linha_nas_pontas_e_aparado() throws Exception {
+		criar("titulo", "X", "prazo", "2026-10-22\n");
+		assertThat(corpoEnviado().get("prazo").asString()).isEqualTo("2026-10-22");
+		central.zerar();
+		exec("central_pendencias", entrada("ate", "2026-10-22\n"));
+		assertThat(primeiroPedido().params().get("ate")).isEqualTo("2026-10-22");
+	}
+
+	@Test
+	void ca11b_4_lembrar_em_com_quebra_de_linha_nas_pontas_e_aparado() throws Exception {
+		criar("titulo", "X", "lembrar_em", "2036-05-25T08:00\n");
+		assertThat(corpoEnviado().get("lembrarEm").asString()).isEqualTo("2036-05-25T08:00:00-03:00");
 	}
 
 	@Test
@@ -421,7 +437,7 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 				"2026-13-01T08:00", "amanhã 8h", "amanhã às 8h", "2036-05-25", "2036-05-25T8:00", "2036-05-25T08:00:00+0300",
 				"2036-05-25T24:00", "2036-02-30T08:00", "2036-05-25t08:00", "2036-05-25T08:00:00-03:00[America/Sao_Paulo]",
 				"2036-06-30T23:59:60Z", "2036-05-25T08:00:00.1234567Z", 20360525, List.of("2036-05-25T08:00"), true,
-				"２０３６-05-25T08:00", "2036-05-25T08:00\n", "2036-05-25T08:00:00Z\u0000", "2036-05-25T08:00 -03:00",
+				"２０３６-05-25T08:00","2036-05-25T08:00:00Z\u0000", "2036-05-25T08:00 -03:00",
 				"2036-05-25T08:00:00-03");
 	}
 

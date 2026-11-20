@@ -22,7 +22,7 @@ final class PyRepr {
 			return v.toString();
 		}
 		if (v instanceof Double d) {
-			return d == Math.rint(d) && Math.abs(d) < 1e16 ? String.valueOf(d.longValue()) + ".0" : d.toString();
+			return flutuante(d);
 		}
 		if (v instanceof String s) {
 			return texto(s);
@@ -35,6 +35,29 @@ final class PyRepr {
 				.collect(Collectors.joining(", ", "{", "}"));
 		}
 		throw new IllegalArgumentException("sem repr para " + v.getClass());
+	}
+
+	/** repr(float): menor representacao que volta ao mesmo valor; cientifica se expoente < -4 ou >= 16. */
+	private static String flutuante(double d) {
+		if (Double.isNaN(d)) {
+			return "nan";
+		}
+		if (Double.isInfinite(d)) {
+			return d > 0 ? "inf" : "-inf";
+		}
+		if (d == 0) {
+			return 1 / d < 0 ? "-0.0" : "0.0";
+		}
+		var bd = new java.math.BigDecimal(Double.toString(Math.abs(d))).stripTrailingZeros();
+		String digitos = bd.unscaledValue().toString();
+		int exp = digitos.length() - bd.scale() - 1;
+		String sinal = d < 0 ? "-" : "";
+		if (exp < -4 || exp >= 16) {
+			String mant = digitos.length() == 1 ? digitos : digitos.charAt(0) + "." + digitos.substring(1);
+			return sinal + mant + "e" + (exp < 0 ? "-" : "+") + String.format("%02d", Math.abs(exp));
+		}
+		String plano = bd.toPlainString();
+		return sinal + (plano.contains(".") ? plano : plano + ".0");
 	}
 
 	private static String texto(String s) {

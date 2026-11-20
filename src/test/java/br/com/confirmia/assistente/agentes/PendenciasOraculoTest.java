@@ -234,6 +234,19 @@ class PendenciasOraculoTest extends BaseDaRotina {
 		return ServidorLoopback.JSON.convertValue(n, Object.class);
 	}
 
+	private static boolean temSurrogateSolto(String s) {
+		for (int i = 0; i < s.length(); i++) {
+			char c = s.charAt(i);
+			if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
+				i++;
+			}
+			else if (Character.isSurrogate(c)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("chaveLembrete")
 	void ca11b_8_oraculo_chave_do_lembrete(String rotulo, JsonNode caso) {
@@ -252,6 +265,21 @@ class PendenciasOraculoTest extends BaseDaRotina {
 			assertThat(volta()).isZero();
 			assertThat(reservas()).isZero();
 			assertThat(tentativas()).isZero();
+		}
+		else if (temSurrogateSolto(chave.get(1).asString())) {
+			// o sqlite3 do Python nao grava texto com surrogate solto: UnicodeEncodeError, item falha sem reserva nem envio.
+			// O surrogate precisa chegar pelo fio como escape \ud800 (o json.loads do Python o devolve solto), entao o corpo e cru.
+			var esc = new StringBuilder();
+			for (char c : chave.get(1).asString().toCharArray()) {
+				esc.append(c < 0x80 ? String.valueOf(c) : String.format("\\u%04x", (int) c));
+			}
+			falsa.corpoLembretes = ("{\"itens\":[{\"id\":" + chave.get(0).asLong() + ",\"lembrarEm\":\"" + esc + "\"}],\"texto\":\"Lembretes\"}")
+				.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+			assertThat(volta()).isZero();
+			assertThat(reservas()).isZero();
+			assertThat(tentativas()).isZero();
+			assertThat(log.linhas().stream().anyMatch(l -> l.startsWith("WARNING Lembrete da pendência " + chave.get(0).bigIntegerValue()
+					+ ": falha (UnicodeEncodeError)"))).as(String.join("\n", log.linhas())).isTrue();
 		}
 		else if (idGigante) {
 			// o Python falha o item no sqlite3 com OverflowError; o Java confere o limite e falha o item com o mesmo nome

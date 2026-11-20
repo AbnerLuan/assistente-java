@@ -32,6 +32,12 @@ class RotinaNoAtendimentoTest extends BaseDoCerebro {
 	@Autowired
 	private ApplicationContext contexto;
 
+	/** A CentralFalsa e compartilhada na JVM: pedidos de outras classes nao podem vazar para o "nao recebe nada". */
+	@org.junit.jupiter.api.BeforeEach
+	void zerarACentralFalsaCompartilhada() {
+		CentralFalsa.compartilhada().zerar();
+	}
+
 	// port: test_ca19_8_ciclo_de_vida_atendimento_nao_cria_a_tarefa, test_ca34_7_atendimento_ciclo_de_vida_nao_cria_a_tarefa_nem_consulta
 	@Test
 	void ca11b_13_no_atendimento_nao_ha_rotina_nem_beans_das_rotinas_nem_consulta() {
