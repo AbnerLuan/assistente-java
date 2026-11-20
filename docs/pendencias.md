@@ -4,6 +4,10 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 08 · `DisparoDeLembretes` faz a parte antes do lock na thread do ciclo, na ordem dos vencidos, e reserva a vaga lá · ordem entre lembretes da mesma conversa, como as tarefas do asyncio · implementador
+- 2026-11-20 · spec 08 · `Entrada.timestamp` é `Object` (Long, BigInteger ou Boolean) · o `isinstance(int)` do Python aceita bool e inteiro grande · implementador
+- 2026-11-20 · spec 08 · paridade do ATENDIMENTO com 3 passos (grupo, jid inválido, subida sem lembretes); fromMe e individual ficam para a spec 12 (módulo do atendimento chama fetchInstances) · implementador
+- 2026-11-20 · spec 08 · `paridade_envio.py` normaliza só os lembretes da subida (ordenados; contagem em `mensagem_enviada` no lugar dos ids BOT<n>) · saem em paralelo nos dois lados · implementador
 - 2026-11-20 · spec 08 · áudio com transcrição só de quebras no individual segue ao destino (o Python só faz strip e checa vazio em grupo); CA08.19 lido assim · QA, o Python manda
 - 2026-11-20 · spec 08 · `conversaId` do `enviarTexto` é `Long` (precisa gravar NULL) · QA
 - 2026-11-20 · spec 08 · o canal bruto não pega a `TravasDeEnvio` (deadlock com trava justa não reentrante); quem pega é o `CanalDaMensagem`, o `DisparoDeLembretes` e os testes · QA, interface
