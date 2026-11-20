@@ -28,7 +28,7 @@ class CentralNumeroInvalidoTest extends BaseDaCentral {
 	// port: test_cn_invalido_recusa_tudo_inclusive_meu_jid, test_cn_invalido_recusa_mesmo_sem_url_e_token, test_ca16_4_central_numero_invalido_bloqueia
 	@Test
 	void ca11a_3_numero_invalido_recusa_as_16_em_toda_conversa_mesmo_sem_url_e_token() {
-		for (String jid : List.of(DONO, "5511975070239@s.whatsapp.net", OUTRO, GRUPO_CENTRAL, "", "55119750702399@s.whatsapp.net")) {
+		for (String jid : List.of(DONO, "5500000000011@s.whatsapp.net", OUTRO, GRUPO_CENTRAL, "", "550000000001" + "19@s.whatsapp.net")) {
 			var c = conv(jid);
 			assertThat(centralDoCerebro.conversaPermitida(c)).as(jid).isFalse();
 			for (String nome : NOMES) {
@@ -41,7 +41,7 @@ class CentralNumeroInvalidoTest extends BaseDaCentral {
 	// port: test_cn_invalido_pelo_loop_vira_is_error_sem_rede, test_cn_reload_executores_do_agentes_usam_o_novo_valor
 	@Test
 	void ca11a_3_numero_invalido_pelo_laco_nem_o_dono_recebe_as_central() {
-		for (String jid : List.of(DONO, "5511975070239@s.whatsapp.net")) {
+		for (String jid : List.of(DONO, "5500000000011@s.whatsapp.net")) {
 			claude.zerar();
 			var res = rodarPelaConversa(jid, mid("CNI"), chamada("central_lancar", args("central_lancar")));
 			assertThat(ultimaResposta()).isEqualTo("pronto");

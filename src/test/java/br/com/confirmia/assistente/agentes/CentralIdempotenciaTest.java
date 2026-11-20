@@ -339,7 +339,7 @@ class CentralIdempotenciaTest extends BaseDaCentral {
 		return Stream.of(Arguments.of("503", Resp.texto(503, "Service Unavailable")),
 				Arguments.of("500", Resp.json(500, "{\"erro\":\"interno\",\"mensagem\":\"Banco fora\"}")),
 				Arguments.of("429", Resp.json(429, "{\"erro\":\"limite_excedido\",\"mensagem\":\"Calma.\"}")),
-				Arguments.of("302", Resp.vazio(302).com("Location", "https://x/")));
+				Arguments.of("302", Resp.vazio(302).com("Location", "https://servico.exemplo.test/")));
 	}
 
 	// port: test_r2_retentativa_que_falha_sem_resposta_da_central_mantem_a_chave

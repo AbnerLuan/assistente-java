@@ -79,7 +79,7 @@ class CentralRespostasTest extends BaseDaCentral {
 	@ParameterizedTest
 	@ValueSource(ints = { 301, 302, 307 })
 	void ca11a_6_redirect_em_escrita_e_leitura_nao_confirma_nao_e_incerto_e_nao_e_seguido(int status) {
-		central.roteiro(Resp.vazio(status).com("Location", "https://central.invalid/"), Resp.vazio(status).com("Location", "/x"));
+		central.roteiro(Resp.vazio(status).com("Location", "https://servico.exemplo.test/"), Resp.vazio(status).com("Location", "/x"));
 		String texto = "A Central respondeu com redirecionamento (HTTP " + status + "); nada foi feito. Confira CENTRAL_URL.";
 		Exception escrita = falha("central_lancar", args("central_lancar"));
 		assertThat(escrita.getMessage()).isEqualTo(texto);

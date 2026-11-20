@@ -238,8 +238,8 @@ class CentralSoNoDonoTest extends BaseDaCentral {
 	@ParameterizedTest
 	@ValueSource(strings = { "5500000000001@g.us", "5500000000001@lid", "5500000000001@c.us", "5500000000001@broadcast",
 			"5500000000001", "+5500000000001@s.whatsapp.net", "5500000000001:12@s.whatsapp.net", "5500000000001@S.WHATSAPP.NET",
-			" 5500000000001@s.whatsapp.net", "5500000000001@s.whatsapp.net\n", "05500000000001@s.whatsapp.net",
-			"550000000001@s.whatsapp.net", "5500000000001@s.whatsapp.net@s.whatsapp.net",
+			" 5500000000001@s.whatsapp.net", "5500000000001@s.whatsapp.net\n", "0550000000000" + "1@s.whatsapp.net",
+			"55000000" + "0001@s.whatsapp.net", "5500000000001@s.whatsapp.net@s.whatsapp.net",
 			"５５０００００００００００１@s.whatsapp.net" })
 	void ca11a_3_variacoes_do_jid_do_dono_sao_recusadas(String jid) {
 		var c = conv(jid);

@@ -451,7 +451,7 @@ class CentralDesfazerTest extends BaseDaCentral {
 				saidas.add(f.get(30, TimeUnit.SECONDS));
 			}
 			assertThat(desfazeres()).as("a mesma mensagem entregue 3x ao mesmo tempo desfez %s registros", desfazeres()).isEqualTo(1);
-			assertThat(saidas).containsOnly(DESFEITO, EM_ANDAMENTO, ATENDIDA + DESFEITO);
+			assertThat(saidas).as("o Python so garante um pedido; as demais saidas ficam no conjunto permitido").isSubsetOf(DESFEITO, EM_ANDAMENTO, ATENDIDA + DESFEITO);
 			assertThat(saidas.stream().filter(DESFEITO::equals).count()).isEqualTo(1);
 		}
 		finally {

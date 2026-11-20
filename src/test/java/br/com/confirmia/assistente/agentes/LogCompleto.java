@@ -12,6 +12,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.ConsoleAppender;
 import ch.qos.logback.core.OutputStreamAppender;
 
 /**
@@ -28,6 +29,7 @@ final class LogCompleto implements AutoCloseable {
 	private final Logger raiz = contexto.getLogger(Logger.ROOT_LOGGER_NAME);
 	private final List<Logger> ligados = new ArrayList<>();
 	private final List<Level> antes = new ArrayList<>();
+	private final List<ConsoleAppender<ILoggingEvent>> consoles = new ArrayList<>();
 
 	LogCompleto() {
 		var codificador = new PatternLayoutEncoder();
@@ -38,6 +40,18 @@ final class LogCompleto implements AutoCloseable {
 		anexo.setEncoder(codificador);
 		anexo.setOutputStream(saida);
 		anexo.start();
+		// Com o DEBUG ligado, o fio do cliente HTTP (corpos de ate 5 MB) iria tambem para o console do surefire: dezenas de MB
+		// num pipe do Windows que o Maven drena devagar. A thread de log fica bloqueada em FileOutputStream.write por segundos
+		// (jstack) e o esperarEnvios de 10 s estoura. Enquanto este captor existe o console fica desligado; ele so guarda em memoria.
+		for (var it = raiz.iteratorForAppenders(); it.hasNext();) {
+			var a = it.next();
+			if (a instanceof ConsoleAppender<?>) {
+				@SuppressWarnings("unchecked")
+				var console = (ConsoleAppender<ILoggingEvent>) a;
+				consoles.add(console);
+			}
+		}
+		consoles.forEach(raiz::detachAppender);
 		raiz.addAppender(anexo);
 		for (String nome : List.of("org.apache.hc", "br.com.confirmia")) {
 			Logger l = contexto.getLogger(nome);
@@ -57,6 +71,7 @@ final class LogCompleto implements AutoCloseable {
 	public void close() {
 		raiz.detachAppender(anexo);
 		anexo.stop();
+		consoles.forEach(raiz::addAppender);
 		for (int i = 0; i < ligados.size(); i++) {
 			ligados.get(i).setLevel(antes.get(i));
 		}

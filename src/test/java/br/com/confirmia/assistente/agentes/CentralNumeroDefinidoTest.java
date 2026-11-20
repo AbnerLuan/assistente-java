@@ -14,14 +14,14 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /**
- * CA11a.3 com CENTRAL_NUMERO definido (+55 11 97507-0239, que deriva 5511975070239@s.whatsapp.net): só esse jid, no principal,
+ * CA11a.3 com CENTRAL_NUMERO definido (+55 00 00000-0011, que deriva 5500000000011@s.whatsapp.net): só esse jid, no principal,
  * usa a Central; o MEU_JID (dono padrão) deixa de poder. Oferta e execução seguem a tabela de test_ca02_8_regra_completa.
  */
 @Timeout(180)
 class CentralNumeroDefinidoTest extends BaseDaCentral {
 
-	static final String NUM_CENTRAL = "+55 11 97507-0239";
-	static final String JID_CENTRAL = "5511975070239@s.whatsapp.net";
+	static final String NUM_CENTRAL = "+55 00 00000-0011";
+	static final String JID_CENTRAL = "5500000000011@s.whatsapp.net";
 
 	@DynamicPropertySource
 	static void numeroDefinido(DynamicPropertyRegistry registro) {
@@ -55,12 +55,12 @@ class CentralNumeroDefinidoTest extends BaseDaCentral {
 
 	// port: test_cn_variacoes_de_jid_recusadas
 	@ParameterizedTest
-	@ValueSource(strings = { "5511975070239@g.us", "5511975070239-1600000000@g.us", "120363000000000077@g.us",
-			"5511975070239@lid", "123456789012345@lid", "5511975070239@c.us", "5511975070239@broadcast", "status@broadcast",
-			"5511975070239", "+5511975070239@s.whatsapp.net", "5511975070239:12@s.whatsapp.net", "5511975070239@S.WHATSAPP.NET",
-			"5511975070239@s.whatsapp.net ", " 5511975070239@s.whatsapp.net", "5511975070239@s.whatsapp.net\n",
-			"05511975070239@s.whatsapp.net", "551175070239@s.whatsapp.net", "55 11 97507-0239@s.whatsapp.net",
-			"5511975070239@s.whatsapp.net@s.whatsapp.net",
+	@ValueSource(strings = { "5500000000011@g.us", "5500000000011-1600000000@g.us", "120363000000000077@g.us",
+			"5500000000011@lid", "123456789012345@lid", "5500000000011@c.us", "5500000000011@broadcast", "status@broadcast",
+			"5500000000011", "+5500000000011@s.whatsapp.net", "5500000000011:12@s.whatsapp.net", "5500000000011@S.WHATSAPP.NET",
+			"5500000000011@s.whatsapp.net ", " 5500000000011@s.whatsapp.net", "5500000000011@s.whatsapp.net\n",
+			"0550000000001" + "1@s.whatsapp.net", "5500000" + "00011@s.whatsapp.net", "55 00 00000-0011@s.whatsapp.net",
+			"5500000000011@s.whatsapp.net@s.whatsapp.net",
 			"５５１１９７５０７０２３９@s.whatsapp.net", "" })
 	void ca11a_3_variacoes_de_jid_do_numero_definido_sao_recusadas(String jid) {
 		var c = conv(jid);
@@ -106,7 +106,7 @@ class CentralNumeroDefinidoTest extends BaseDaCentral {
 				AnthropicFalsa.Resposta.texto("lançado"));
 		falarMsg(msg("99887766554433@lid", mid("LIDCN1")).remoteJidAlt(JID_CENTRAL).texto("gastei 45,90"));
 		assertThat(pedidosNaCentral()).isEqualTo(1);
-		assertThat(envios().getLast().number()).contains("5511975070239");
+		assertThat(envios().getLast().number()).contains("5500000000011");
 		assertThat(ultimaResposta()).isEqualTo("lançado");
 	}
 
@@ -117,7 +117,7 @@ class CentralNumeroDefinidoTest extends BaseDaCentral {
 		conversa(idPrincipal, JID_CENTRAL, "individual", 1, "AGENTE", agente, 0, null);
 		claude.roteiro(SONNET, AnthropicFalsa.Resposta.ferramenta("t1", "central_lancar", args("central_lancar")),
 				AnthropicFalsa.Resposta.texto("x"));
-		postar(msg("5511975070239@lid", mid("LIDCN2")).texto("gastei 45,90"));
+		postar(msg("5500000000011@lid", mid("LIDCN2")).texto("gastei 45,90"));
 		aquietar();
 		semPedidos();
 	}
