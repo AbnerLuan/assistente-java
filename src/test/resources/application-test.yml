@@ -23,3 +23,6 @@ assistente:
   # Spec 08 (D14): sem o laço de lembretes de 30 s nos testes
   lembretes:
     tarefas-de-fundo: false
+  # Spec 11b (D9): sem a rotina de fundo da Central (a volta e chamada direto pelos testes)
+  central:
+    tarefas-de-fundo: false

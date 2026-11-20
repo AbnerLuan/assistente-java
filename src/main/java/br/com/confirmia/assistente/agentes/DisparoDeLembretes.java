@@ -256,6 +256,24 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	 * envio deixaria o lembrete pendente, e ele sairia de novo depois do deploy).
 	 */
 	@Override
+	public void stop(Runnable callback) {
+		rodando = false;
+		Thread t = laco;
+		if (t != null) {
+			t.interrupt();
+		}
+		// Espera o prazo fora da thread do Spring: a Central (mesma fase) espera em paralelo
+		Thread.ofPlatform().name("desligamento-de-lembretes").start(() -> {
+			try {
+				stop();
+			}
+			finally {
+				callback.run();
+			}
+		});
+	}
+
+	@Override
 	public void stop() {
 		rodando = false;
 		Thread t = laco;

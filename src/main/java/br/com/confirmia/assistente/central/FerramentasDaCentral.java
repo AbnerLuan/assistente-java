@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.central;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -56,17 +57,19 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 	private final GravacaoNaCentral gravacao;
 	private final DesfazerNaCentral desfazer;
 	private final ConsultasDaCentral consultas;
+	private final PendenciasDaCentral pendencias;
 	private final List<JsonNode> ferramentas;
 	private final Map<String, ExecutorDeFerramenta> executores = new LinkedHashMap<>();
 
 	FerramentasDaCentral(ConfigDaCentral config, ClienteDaCentral cliente, JdbcClient jdbc, HistoricoMigrado historico,
-			Monotonico monotonico) {
+			Monotonico monotonico, Clock relogio) {
 		this.config = config;
 		this.jdbc = jdbc;
 		this.historico = historico;
 		this.gravacao = new GravacaoNaCentral(cliente, this::turnoAtual);
 		this.desfazer = new DesfazerNaCentral(cliente, monotonico, turno::get);
 		this.consultas = new ConsultasDaCentral(cliente);
+		this.pendencias = new PendenciasDaCentral(gravacao, consultas, cliente, relogio);
 		this.ferramentas = carregarFerramentas();
 		registrarExecutores();
 	}
@@ -261,5 +264,31 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 		consulta("central_estudos", "/estudos", "ano");
 		consulta("central_proventos", "/proventos", "ano", "mes");
 		consulta("central_compras", "/compras");
+		executores.put("central_revisao", executor((conversa, entrada) -> {
+			var args = vincular("central_revisao", opcionais("competencia"), entrada);
+			conferir(conversa);
+			return pendencias.revisao(args.get("competencia"));
+		}));
+		executores.put("central_pendencia_criar", executor((conversa, entrada) -> {
+			var args = vincular("central_pendencia_criar", opcionais("titulo", "observacao", "prazo", "prioridade", "lembrar_em"),
+					entrada);
+			conferir(conversa);
+			return pendencias.criar(args);
+		}));
+		executores.put("central_pendencias", executor((conversa, entrada) -> {
+			var args = vincular("central_pendencias", opcionais("status", "ate"), entrada);
+			conferir(conversa);
+			return pendencias.listar(args);
+		}));
+		executores.put("central_pendencia_concluir", executor((conversa, entrada) -> {
+			var args = vincular("central_pendencia_concluir", opcionais("id"), entrada);
+			conferir(conversa);
+			return pendencias.mudar(args.get("id"), "concluir");
+		}));
+		executores.put("central_pendencia_reabrir", executor((conversa, entrada) -> {
+			var args = vincular("central_pendencia_reabrir", opcionais("id"), entrada);
+			conferir(conversa);
+			return pendencias.mudar(args.get("id"), "reabrir");
+		}));
 	}
 }

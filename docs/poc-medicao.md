@@ -518,3 +518,46 @@ byte a byte do contrato (`docs/contrato/integracao-openapi.json`, SHA-256 `1eedd
 | Revisor | ~9 min | ~156 mil |
 | Achados do revisor (implementador) | ~16 min | ~59 mil |
 | Suíte completa | ~15 min de execução | sessão principal |
+
+## Fatia 11b: pendências, revisão do mês e envios da Central (2026-11-20)
+
+As quatro ferramentas de pendência (`central_pendencia_criar`, `central_pendencias`, `central_pendencia_concluir`,
+`central_pendencia_reabrir`), `central_revisao` e as duas rotinas de fundo do PESSOAL que mandam mensagem ao dono (lembretes
+das pendências, RN-103; revisões do mês, RN-110), com envio uma vez só sob o lock da conversa (spec 08), reserva no banco
+(`central_lembrete` e `central_revisao`, sem migração), laço com desligamento em 20 s e `ferramentas.json` com as 21.
+
+- Suíte (`python scripts/suite.py tudo`, depois do revisor e das correções, antes do merge): **9.402 execuções, 0 falhas**,
+  17 ignoradas, backend em 937 s (eram 8.206 na `main`); transcritor ok. Antes, na entrega do implementador, eram 12 falhas em
+  5 testes da 11b, todas do teste (strip do Python, `repr(1e300)`, regra da falsa apagada, texto esperado, ordem de classes);
+  corrigidas pelo QA conferindo cada uma no Python.
+- Paridade (`scripts/paridade/paridade_central.py --parte b`, portas 19100-19199, às 17:55 de São Paulo): **`TOTAL DIFERENÇAS: 0`**.
+  Ferramentas pelo laço: 40 casos, 40 pedidos à Central falsa em cada lado, com as 21 no `tools`. Rotinas: 13 lembretes e 7
+  revisões, duas voltas dos lembretes (~140 s por lado) e uma consulta das revisões, **19 pedidos à Central, 14 `sendText`,
+  11 WARNINGs** iguais nos dois lados, e as tabelas `central_lembrete`, `central_revisao` e `mensagem_enviada` iguais. 118 pedidos
+  validados contra o contrato, sem violação. Parte a de novo, com as 21 conferidas: `TOTAL DIFERENÇAS: 0` (124 casos, 234 pedidos).
+- Tamanho: **~1.075 linhas não vazias e sem comentário de produção** (8 classes novas em `central/`, mais ~25 em
+  `FerramentasDaCentral`) contra as **~660 do Python** (**~1,6×**; a 11a foi 1,2× e a 08, ~1,5×): o `RotinaDaCentral` com a
+  `Condition`, a thread do laço e o prazo do desligamento, e a separação em `DestinoDaRotina` e `EnvioDaRotina`, não existem no
+  asyncio do Python.
+- Portados contra novos: o oráculo `pendencias-python-11b.json` (458 casos gerados pelo Python) e os portes dos 218 testes; a
+  produção não teve teste novo (o QA escreveu tudo antes).
+- Achados do implementador: (1) `lembrarEm` com surrogate solto falha o item como o `sqlite3` do Python (`UnicodeEncodeError`), o Java gravaria
+  `?`; (2) `CanalEvolution.enviarTexto` passou a conferir a instância de outro perfil antes do lock, como o Python; (3) 5 testes
+  da 11b contradizem o Python ou dependem de ordem.
+- Etapas com relógio e tokens: implementador ~1 h de relógio (produção ~20 min; paridade ~25 min, quase toda espera dos laços
+  reais); tokens não medidos pelo agente.
+- Achado do revisor: as duas rotinas de lembrete (Central e spec 08) estão na mesma fase do `SmartLifecycle`, mas só tinham
+  `stop()` síncrono, e o Spring as parava em série (pior caso ~65 s, contra 20 s do Python com `asyncio.gather`). Corrigido com
+  `stop(Runnable)` nas duas e `spring.lifecycle.timeout-per-shutdown-phase=40s`; o `DesligamentoDaFaseTest` fecha o contexto
+  com as duas presas e mede 20,8 s (a soma seria ~32 s), e falha sem o `stop(Runnable)`.
+- Tempo e tokens por etapa:
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho, 1.187 execuções (QA) | ~49 min | ~504 mil |
+| Verde e paridade (implementador) | ~47 min | ~325 mil |
+| Revisor | ~11 min | ~145 mil |
+| 12 falhas de teste (QA) | ~24 min | ~78 mil |
+| Desligamento em paralelo (implementador) | ~6 min | ~27 mil |
+| Testes do desligamento (QA) | ~11 min | ~66 mil |
+| Suíte completa | ~16 min de execução | sessão principal |

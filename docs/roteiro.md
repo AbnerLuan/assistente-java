@@ -12,7 +12,7 @@ Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pe
 | 10 | Cérebro do PESSOAL: laço do LLM, ferramentas, memória automática, custos, `postar_no_servico`, transcrição | ~745 | muito alta | mergeada 2026-11-20 |
 | 09 | Passe entre painéis (`/api/auth/passe`, `/trocar`) | ~165 | média | mergeada 2026-11-20 |
 | 11a | Central: cliente, token, turno, idempotência e as 16 ferramentas de finanças e saúde | ~980 | muito alta | mergeada 2026-11-20 |
-| 11b | Central: pendências e revisão do mês, com as rotinas de envio | ~660 | muito alta | spec escrita |
+| 11b | Central: pendências e revisão do mês, com as rotinas de envio | ~660 | muito alta | mergeada 2026-11-20 |
 | 12a | ATENDIMENTO: núcleo sem provedor (webhook, estado, bloqueios, modos, horário, comandos, aviso à equipe, retenção) | ~1.060 | alta | spec escrita |
 | 12b | ATENDIMENTO: pedido, provedor, IA na nuvem e agendador (veio da 16) | ~1.035 | alta | spec escrita |
 | 13a | ATENDIMENTO: transporte da empresa (endpoint, gateway, `/gateway/retorno`) | ~850 | alta | spec escrita |

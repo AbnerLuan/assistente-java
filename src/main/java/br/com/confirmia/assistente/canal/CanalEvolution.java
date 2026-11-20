@@ -119,6 +119,10 @@ final class CanalEvolution implements CanalDoNumero {
 
 	@Override
 	public Envio enviarTexto(String jid, String texto, Long conversaId) {
+		// Como o Python: a instância de outro perfil é recusada antes de qualquer outra conferência
+		if (deOutroPerfil("enviar mensagem")) {
+			return new Envio(false, null);
+		}
 		if (!canais.locks.seguradoPelaThreadAtual(numeroId, jid)) {
 			throw new IllegalStateException("enviarTexto sem o lock da conversa (" + numeroId + ", " + jid
 					+ "): o eco do envio poderia ser avaliado antes do registro");

@@ -164,6 +164,10 @@ final class ValoresDaCentral {
 		return numero.intValueExact();
 	}
 
+	static boolean competenciaValida(String texto) {
+		return COMPETENCIA.matcher(texto).matches();
+	}
+
 	static String competencia(JsonNode valor) {
 		String texto = valor != null && valor.isString() ? PythonTexto.strip(valor.asString()) : "";
 		if (!COMPETENCIA.matcher(texto).matches()) {

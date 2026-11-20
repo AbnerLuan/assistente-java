@@ -18,6 +18,16 @@ Central é sintético (tok-sintetico-paridade-central-0001) e nenhum JID real ap
 Portas (faixa 19000-19099 da spec 11a): Central falsa 19001 (central_falsa.py), Anthropic falsa 19002 (anthropic_falsa.py, com os
 casos central-*), Evolution falsa 19003 (evolution_falsa.py), Python 19010, Java 19020. No fim nada fica escutando nelas.
 
+Parte b (spec 11b, ``--parte b``, faixa 19100-19199): as 5 ferramentas novas (pendências e revisão do mês) pelo mesmo laço, com as 21
+no ``tools``, e as rotinas de fundo dos lembretes das pendências e das revisões do mês, dirigidas pela Central falsa (modo rotinas) e
+pela Evolution falsa (resultado por envio). Portas: Central falsa 19101, Anthropic falsa 19102, Evolution falsa 19103, Python 19110 e
+Java 19120; sem --db o banco é C:\\Temp\\par11b\\par.db e, sem --jar, o jar é C:\\Temp\\par11b\\app.jar. Cada lado sobe sozinho com o mesmo
+seed (CENTRAL_NUMERO=5500000000001), espera duas voltas dos lembretes (~140 s) e uma consulta das revisões e é parado antes do outro. A
+janela das revisões usa a hora real nos dois processos (o relógio do Python não é controlável de fora): a parte b só roda entre 08:00 e
+21:59 de São Paulo e recusa rodar fora dela, sem "pular". Compara os pedidos à Central (método, alvo, cabeçalhos e corpo, cada um também
+pelo validador do contrato), os sendText (número e texto, em ordem), as tabelas central_lembrete, central_revisao e mensagem_enviada
+(horários só como presentes ou ausentes) e os WARNINGs das rotinas, por texto e sem horário.
+
 Antes de subir qualquer lado: compara o SHA-256 de docs/contrato/integracao-openapi.json nos dois repos e roda o
 exportar_ferramentas_central.py ``conferir`` (o recurso do Java é igual aos 16 primeiros de FERRAMENTAS_CENTRAL do Python).
 
@@ -31,8 +41,16 @@ Evolution falsa; e as tabelas mensagem, mensagem_enviada e uso. Roda com CENTRAL
 import os
 import sys
 
-ENDERECOS = {"CENTRAL_URL": "http://127.0.0.1:19001", "ANTHROPIC_BASE_URL": "http://127.0.0.1:19002",
-             "EVOLUTION_URL": "http://127.0.0.1:19003", "TRANSCRITOR_URL": "http://127.0.0.1:19004"}
+# A parte vem da linha de comando ANTES de qualquer coisa subir: cada parte tem a sua faixa de portas, e o ambiente de quem chama
+# precisa ser exatamente o das falsas dela
+PARTE = "a"
+if "--parte" in sys.argv:
+    _i = sys.argv.index("--parte")
+    PARTE = sys.argv[_i + 1] if _i + 1 < len(sys.argv) and sys.argv[_i + 1] in ("a", "b") else "a"
+BASE_DAS_PORTAS = 19100 if PARTE == "b" else 19000
+FAIXA = (BASE_DAS_PORTAS, BASE_DAS_PORTAS + 99)
+ENDERECOS = {"CENTRAL_URL": f"http://127.0.0.1:{BASE_DAS_PORTAS + 1}", "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{BASE_DAS_PORTAS + 2}",
+             "EVOLUTION_URL": f"http://127.0.0.1:{BASE_DAS_PORTAS + 3}", "TRANSCRITOR_URL": f"http://127.0.0.1:{BASE_DAS_PORTAS + 4}"}
 for _variavel, _esperado in ENDERECOS.items():
     if os.environ.get(_variavel) != _esperado:
         sys.exit(f"Recusado: {_variavel} precisa ser exatamente {_esperado} (a falsa desta paridade); veio "
@@ -55,12 +73,13 @@ try:
 except Exception:
     pass
 
-PORTA_CENTRAL, PORTA_ANTHROPIC, PORTA_EVOLUTION = 19001, 19002, 19003
-pn.PORTA_FALSA, pn.PORTA_PYTHON, pn.PORTA_JAVA = PORTA_EVOLUTION, 19010, 19020
+PORTA_CENTRAL, PORTA_ANTHROPIC, PORTA_EVOLUTION = BASE_DAS_PORTAS + 1, BASE_DAS_PORTAS + 2, BASE_DAS_PORTAS + 3
+pn.PORTA_FALSA, pn.PORTA_PYTHON, pn.PORTA_JAVA = PORTA_EVOLUTION, BASE_DAS_PORTAS + 10, BASE_DAS_PORTAS + 20
 # O mesmo script do cérebro: sem .env, com o SSLContext compartilhado e a transcrição pelo transcritor (que aqui nunca é chamado)
 pn.SCRIPT_PYTHON = "subir_python_cerebro.py"
 CHAVE_ANTHROPIC = anthropic_falsa.CHAVE
 TOKEN_CENTRAL = "tok-sintetico-paridade-central-0001"
+DONO_NUMERO = "5500000000001"
 DETALHES = False
 
 TEL_BOT = "5500000000050"
@@ -408,7 +427,7 @@ def normalizar(o):
 
 def sem_as_da_11b(pedido: dict) -> dict:
     corpo = pedido.get("corpo")
-    if isinstance(corpo, dict) and isinstance(corpo.get("tools"), list):
+    if PARTE == "a" and isinstance(corpo, dict) and isinstance(corpo.get("tools"), list):
         corpo = {**corpo, "tools": [t for t in corpo["tools"] if not (isinstance(t, dict) and t.get("name") in DA_11B)]}
         pedido = {**pedido, "corpo": corpo}
     return pedido
@@ -618,7 +637,9 @@ def antes_de_subir():
     if sha(do_java) != sha(do_python):
         sys.exit("Recusado: docs/contrato/integracao-openapi.json difere entre os repos (SHA-256). Nenhum lado foi subido.")
     print("contrato: SHA-256 igual nos dois repos", sha(do_java)[:16])
-    r = subprocess.run([sys.executable, "-I", str(Path(__file__).resolve().parent / "exportar_ferramentas_central.py"), "conferir"],
+    # O recurso do Java tem as 21 desde a 11b (as 16 da 11a + as 5 novas): as duas partes conferem as 21
+    r = subprocess.run([sys.executable, "-I", str(Path(__file__).resolve().parent / "exportar_ferramentas_central.py"), "conferir",
+                        "--todas"],
                        capture_output=True, text=True, encoding="utf-8")
     print("ferramentas:", (r.stdout or r.stderr).strip())
     if r.returncode != 0:
@@ -627,7 +648,7 @@ def antes_de_subir():
 
 def portas_escutando() -> list:
     abertas = []
-    for porta in range(19000, 19100):
+    for porta in range(FAIXA[0], FAIXA[1] + 1):
         s = socket.socket()
         s.settimeout(0.05)
         if s.connect_ex(("127.0.0.1", porta)) == 0:
@@ -636,16 +657,302 @@ def portas_escutando() -> list:
     return abertas
 
 
+
+# --- parte b (spec 11b): as ferramentas de pendência e de revisão, e as rotinas de fundo ---
+
+def exigir_a_janela_das_revisoes():
+    """D13: a janela das revisões usa a hora real nos dois processos; fora dela (e sem folga para a rodada), recusa em vez de pular."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    agora = datetime.now(ZoneInfo("America/Sao_Paulo"))
+    fim = agora.replace(hour=22, minute=0, second=0, microsecond=0)
+    if not (8 <= agora.hour < 22) or fim - agora < timedelta(minutes=20):
+        sys.exit(f"Recusado: agora são {agora:%H:%M} em São Paulo. A parte b só roda entre 08:00 e 21:39 (a janela das revisões é das "
+                 "08:00 às 21:59 e a rodada leva ~12 min nos dois lados); rode de novo dentro dela. Nenhum lado foi subido.")
+
+
+def definir_casos_b():
+    CASOS.clear()
+    criar = lambda **kw: ("central_pendencia_criar", kw)
+    caso("b-criar-minimo", [criar(titulo="Pagar IPVA")])
+    caso("b-criar-completo", [criar(titulo=" Pagar IPVA ", observacao=" cota única ", prazo="2036-05-25", prioridade=" alta ",
+                                    lembrar_em="2036-05-25T08:00")])
+    for rotulo, valor in (("sem-fuso", "2036-05-25T08:00"), ("com-fuso", "2036-05-25T08:00:00-03:00"), ("utc-espaco", "2036-05-25 11:00:00Z"),
+                          ("fracao", "2036-05-25T08:00:00.5+05:30"), ("espacos", " 2036-05-25T08:00:00-03:00 "),
+                          ("segundos", "2036-05-25T08:00:30")):
+        caso(f"b-criar-lembrar-{rotulo}", [criar(titulo="Ligar", lembrar_em=valor)])
+    caso("b-criar-erros-locais", [
+        criar(), criar(titulo=""), criar(titulo="   "), criar(titulo=5), criar(titulo="a\nb"), criar(titulo="a\u2028b"),
+        criar(titulo="a\x07b"), criar(titulo="x" * 201), criar(titulo="😀" * 101), criar(titulo="X", observacao="y" * 1001),
+        criar(titulo="X", observacao=5), criar(titulo="X", prioridade="urgente"), criar(titulo="X", prioridade=7),
+        criar(titulo="X", prazo="2026-02-30"), criar(titulo="X", prazo="amanhã"), criar(titulo="X", lembrar_em="2020-01-01T08:00"),
+        criar(titulo="X", lembrar_em="2026-10-22T08:00:00+19:00"), criar(titulo="X", lembrar_em="amanhã 8h"),
+        criar(titulo="X", lembrar_em="2036-13-01T08:00"), criar(titulo="X", lembrar_em=20360525), criar(titulo="X", extra=1)])
+    caso("b-criar-no-limite", [criar(titulo="😀" * 100, observacao="o" * 1000)])
+    caso("b-criar-409", [criar(titulo="Pagar IPVA")], [resp(409, json={"erro": "chave_reutilizada", "mensagem": "x", "original": {
+        "descricao": "Pagar IPVA", "chave": "PAR-b-criar-409:1", "id": 7}})])
+    caso("b-criar-replay", [criar(titulo="Pagar IPVA")], [resp(200, headers={"Idempotent-Replay": "true"},
+                                                                 json={"descricao": "Pagar IPVA", "chave": "OUTRA:1", "id": 7})])
+    caso("b-criar-422-rn101", [criar(titulo="Pagar IPVA")], [resp(422, json={"erro": "regra_negocio", "mensagem": "Título obrigatório.",
+                                                                                  "codigo": "RN-101"})])
+    caso("b-criar-500-e-retentativa", [criar(titulo="Pagar IPVA"), criar(titulo="Pagar IPVA")], [resp(500, json={"erro": "interno"})])
+    caso("b-criar-sem-id", [criar(titulo="Pagar IPVA")], [resp(200, json={"descricao": "Pagar IPVA", "chave": "K:1", "id": "7"})])
+    caso("b-listar", [("central_pendencias", {}), ("central_pendencias", {"status": " a fazer "}), ("central_pendencias", {"status": "FEITO"}),
+                      ("central_pendencias", {"status": "todas", "ate": "2026-12-31"}), ("central_pendencias", {"status": "pendente"}),
+                      ("central_pendencias", {"ate": "2026-02-30"}), ("central_pendencias", {"status": ""})])
+    itens = [{"id": i, "titulo": f"Tarefa {i}", "texto": f"Tarefa {i}" if i % 2 else "", "status": "FEITO" if i % 7 == 0 else "A_FAZER",
+              "observacao": "obs" if i % 3 == 0 else None, "lembrarEm": "2036-05-25T11:00:00Z" if i % 5 == 0 else None}
+             for i in range(1, 52)]
+    caso("b-listar-51-itens", [("central_pendencias", {})], [resp(200, json={"texto": "Pendências", "itens": itens})])
+    caso("b-listar-sem-texto", [("central_pendencias", {})], [resp(200, json={"itens": [{"id": 1, "lembrarEm": "ontem"}, "x", {"id": True}]})])
+    caso("b-concluir-reabrir", [("central_pendencia_concluir", {"id": 7}), ("central_pendencia_reabrir", {"id": "7"}),
+                                ("central_pendencia_concluir", {"id": 7.0}), ("central_pendencia_reabrir", {"id": 7})])
+    caso("b-id-invalido", [("central_pendencia_concluir", {"id": v}) for v in (0, -1, 1.5, "abc", True, 2 ** 63, None)]
+         + [("central_pendencia_reabrir", {})])
+    caso("b-concluir-409", [("central_pendencia_concluir", {"id": 7})], [resp(409, json={"erro": "chave_reutilizada", "original": {
+        "descricao": "Feita", "chave": "K:1"}})])
+    caso("b-reabrir-replay", [("central_pendencia_reabrir", {"id": 7})], [resp(200, headers={"Idempotent-Replay": "true"},
+                                                                              json={"descricao": "Reaberta", "chave": "K:2"})])
+    caso("b-concluir-404", [("central_pendencia_concluir", {"id": 99})], [resp(404, json={"erro": "nao_encontrada", "mensagem": "Sem pendência."})])
+    caso("b-concluir-operacao-nova", [("central_pendencia_concluir", {"id": 7})], [resp(200, json={"descricao": "Feita", "chave": "K:3",
+                                                                                                 "operacao": "NOVA", "id": 7})])
+    caso("b-concluir-500-e-retentativa", [("central_pendencia_concluir", {"id": 7}), ("central_pendencia_concluir", {"id": 7})],
+         [resp(500, json={"erro": "interno"})])
+    texto_longo = ("Revisão de setembro: " + "😀 receitas e despesas. " * 60)[:1500]
+    caso("b-revisao-padrao", [("central_revisao", {})])
+    caso("b-revisao-mes", [("central_revisao", {"competencia": "2026-09"})], [resp(200, json={"competencia": "2026-09", "texto": texto_longo})])
+    caso("b-revisao-espaco", [("central_revisao", {"competencia": " 2026-09 "}), ("central_revisao", {"competencia": "   "})])
+    caso("b-revisao-inexistente", [("central_revisao", {"competencia": "2026-09"})],
+         [resp(404, json={"erro": "revisao_inexistente", "mensagem": "Mês não fechado."})])
+    caso("b-revisao-404-outro", [("central_revisao", {"competencia": "2026-09"})], [resp(404, json={"erro": "x"})])
+    caso("b-revisao-erro-500", [("central_revisao", {"competencia": "2026-09"})], [resp(500, json={"erro": "interno", "mensagem": "Falhou"})])
+    caso("b-revisao-sem-texto", [("central_revisao", {"competencia": "2026-09"})], [resp(200, json={"competencia": "2026-09"})])
+    caso("b-revisao-invalida", [("central_revisao", {"competencia": c}) for c in ("2026-13", "2026-9", "../x", 202609, True)])
+    caso("b-eco-do-token", [criar(titulo="Pagar IPVA")], [resp(500, json={"erro": "x", "mensagem": "Falha ao validar {{AUTH}}"})])
+    caso("b-fora-do-dono", [criar(titulo="Pagar IPVA"), ("central_pendencias", {}), ("central_revisao", {})], jid=OUTRO)
+
+
+def lembrete(id_, texto, quando, **extra):
+    return {"id": id_, "titulo": f"Pendência {id_}", "texto": texto, "lembrarEm": quando, "status": "A_FAZER", "prioridade": "ALTA",
+            "atrasada": False, **extra}
+
+
+def revisao(competencia, gerada, texto, **extra):
+    return {"competencia": competencia, "atualizada": False, "texto": texto, "dados": {"saldo": 1800}, "geradaEm": gerada,
+            "enviadaEm": None, **extra}
+
+
+def cenario_das_rotinas() -> dict:
+    """D13: 13 lembretes (dois iguais em formatos diferentes, um sem id, um ilegível, um que a Evolution recusa, um que fica em
+    silêncio, as marcações com 404 e 500 e um além do limite de 10 por hora) e 7 revisões fora de ordem (uma sem texto e uma com
+    competência inválida; só 3 saem por consulta)."""
+    g = "2026-10-01T15:00:00Z"
+    lembretes = [
+        lembrete(1, "Pagar IPVA", "2026-10-18T11:00:00Z", observacao="cota única"),
+        lembrete(2, "Renovar CNH", "2026-10-18T08:00:00-03:00"),
+        lembrete(2, "Renovar CNH", "2026-10-18T11:00:00Z"),
+        {"titulo": "Sem id", "lembrarEm": "2026-10-18T11:00:00Z", "status": "A_FAZER"},
+        lembrete(4, "Ligar para o dentista", "amanhã cedo"),
+        lembrete(5, "Recusado pela Evolution", "2026-10-18T11:00:00Z"),
+        lembrete(6, "Silêncio da Evolution", "2026-10-18T11:00:00Z"),
+        lembrete(7, "Marcação com 404", "2026-10-18T11:05:00"),
+        lembrete(8, "Marcação com 500", "2026-10-18T11:10:00Z"),
+        lembrete(9, "Comprar presente 😀", "2026-10-18T11:15:00Z", observacao="linha 1\nlinha 2"),
+        lembrete(10, "Pagar o aluguel", "2026-10-18T11:20:00Z"),
+        lembrete(11, "Ligar para o contador", "2026-10-18T11:25:00Z"),
+        lembrete(12, "Além do limite da hora", "2026-10-18T11:30:00Z"),
+    ]
+    revisoes = [
+        revisao("2026-09", g, "Revisão de setembro: saldo R$ 1.800,00."),
+        revisao("2026-07", "2026-08-01T15:00:00Z", "Revisão de julho: saldo R$ 900,00."),
+        revisao("2026-08", "2026-09-01T15:00:00Z", "   "),
+        revisao("2026-06", "2026-07-01T15:00:00Z", "Revisão de junho: saldo R$ 700,00."),
+        revisao("2026-10", "2026-10-02T15:00:00Z", "Revisão de outubro: saldo R$ 2.000,00."),
+        revisao("2026-05", "2026-06-01T15:00:00Z", "Revisão de maio: saldo R$ 500,00."),
+        {"competencia": "2026-9", "geradaEm": g, "texto": "Competência inválida"},
+    ]
+    return {"central": {"lembretes": lembretes, "revisoes": revisoes, "marcar404": [7], "marcar500": [8], "enviada404": ["2026-06"]},
+            # o resultado de cada sendText, em ordem: o 4º (id 5) é recusado e o 5º (id 6) fica em silêncio
+            "envios": ["ok", "ok", "ok", "400", "timeout"]}
+
+
+def banco_das_rotinas(db: Path) -> dict:
+    c = sqlite3.connect(db, timeout=15)
+    try:
+        q = lambda sql: [list(r) for r in c.execute(sql)]
+        return {
+            "central_lembrete": q("SELECT pendencia_id, lembrar_em, conversa_id, reservado_em IS NOT NULL, enviado_em IS NOT NULL, "
+                                  "marcado_em IS NOT NULL FROM central_lembrete ORDER BY pendencia_id, lembrar_em"),
+            "central_revisao": q("SELECT competencia, gerada_em, conversa_id, reservado_em IS NOT NULL, enviado_em IS NOT NULL, "
+                                 "marcado_em IS NOT NULL FROM central_revisao ORDER BY competencia, gerada_em"),
+            "mensagem_enviada": q("SELECT numero_id, wa_msg_id, conversa_id FROM mensagem_enviada ORDER BY wa_msg_id"),
+        }
+    finally:
+        c.close()
+
+
+PREFIXOS_DAS_ROTINAS = ("Lembrete", "Revisão", "Revisões")
+LINHA_DO_PYTHON = re.compile(r"^WARNING:[^:]+:(.*)$")
+LINHA_DO_JAVA = re.compile(r"^\S+\s+WARN\s+\d+ --- \[.*?\]\s+\S+\s*: (.*)$")
+
+
+def avisos_das_rotinas(log: Path) -> list:
+    """Os WARNINGs das rotinas, por texto e sem horário (o log do Python é ``WARNING:<logger>:<msg>``; o do Java, o do Spring)."""
+    avisos = []
+    for linha in log.read_bytes().decode("utf-8", errors="replace").splitlines():
+        achou = LINHA_DO_PYTHON.match(linha) or LINHA_DO_JAVA.match(linha)
+        if achou and achou.group(1).startswith(PREFIXOS_DAS_ROTINAS):
+            avisos.append(achou.group(1))
+    return avisos
+
+
+def contagem_na_central(caminho_final: str) -> int:
+    pedidos = pn.pedir(PORTA_CENTRAL, "GET", "/_controle/pedidos")[1]["pedidos"]
+    return sum(1 for p in pedidos if p["metodo"] == "GET" and p["alvo"].split("?")[0].endswith(caminho_final))
+
+
+def esperar_as_voltas(limite: float = 330.0):
+    """Duas voltas dos lembretes (~140 s: o laço espera 60 s ANTES de cada volta, e a primeira leva ~17 s no silêncio da Evolution) e,
+    depois da segunda, o sistema quieto por 10 s."""
+    inicio = time.time()
+    while time.time() - inicio < limite and contagem_na_central("/pendencias/lembretes") < 2:
+        time.sleep(2)
+    else:
+        if contagem_na_central("/pendencias/lembretes") < 2:
+            sys.exit("A segunda volta dos lembretes não veio no prazo: a paridade não passa assim.")
+    ultimo, desde = None, time.time()
+    while time.time() - desde < 10:
+        atual = (len(pn.pedir(PORTA_CENTRAL, "GET", "/_controle/pedidos")[1]["pedidos"]), len(pn.controle("GET", "pedidos")))
+        if atual != ultimo:
+            ultimo, desde = atual, time.time()
+        time.sleep(0.5)
+
+
+def rodar_lado_rotinas(lado: str, base: Path, jar, token: str) -> dict:
+    db = base.with_name(f"{base.stem}-rotinas-{lado}.db")
+    pn.apagar_banco(db)
+    p, _ = pn.subir("python", "PESSOAL", db, jar, db.with_suffix(".migracao.log"), token)
+    pn.parar(p)
+    for tentativa in range(10):
+        time.sleep(1)
+        try:
+            semear(db)
+            break
+        except sqlite3.OperationalError:
+            if tentativa == 9:
+                raise
+    pn.controle("POST", "reset")
+    pn.pedir(PORTA_ANTHROPIC, "POST", "/_controle/reset")
+    pn.pedir(PORTA_CENTRAL, "POST", "/_controle/reset")
+    instalar_na_falsa()
+    cenario = cenario_das_rotinas()
+    pn.pedir(PORTA_CENTRAL, "PUT", "/_controle/rotinas", cenario["central"])
+    pn.controle("PUT", "envios", cenario["envios"])
+    log = db.with_suffix(".log")
+    p, _ = pn.subir(lado, "PESSOAL", db, jar, log, token)
+    try:
+        esperar_as_voltas()
+    finally:
+        pn.parar(p)
+    central = pedidos_da_central()
+    violacoes = list(ULTIMAS_VIOLACOES)
+    return {"nome": lado, "central": central, "violacoes": violacoes, "evolution": pedidos_da_evolution(),
+            "banco": banco_das_rotinas(db), "avisos": avisos_das_rotinas(log)}
+
+
+def comparar_rotinas(a: dict, b: dict) -> int:
+    dif = 0
+    for k in ("central", "evolution", "banco", "avisos"):
+        igual = canonico(a[k]) == canonico(b[k])
+        print(f"  {'ok' if igual else 'DIFERENTE':<10} rotinas.{k}", end="")
+        if k == "central":
+            print(f"  [pedidos à Central: {len(a[k])}/{len(b[k])}]", end="")
+        elif k == "evolution":
+            print(f"  [sendText: {len(a[k]['sendtext'])}/{len(b[k]['sendtext'])}]", end="")
+        elif k == "avisos":
+            print(f"  [WARNINGs: {len(a[k])}/{len(b[k])}]", end="")
+        print()
+        if not igual:
+            dif += 1
+            if isinstance(a[k], dict):
+                for t in a[k]:
+                    if canonico(a[k][t]) != canonico(b[k][t]):
+                        print(f"      {a['nome']}.{t}: {json.dumps(a[k][t], ensure_ascii=False)[:1800]}")
+                        print(f"      {b['nome']}.{t}: {json.dumps(b[k][t], ensure_ascii=False)[:1800]}")
+            else:
+                print(f"      {a['nome']}: {json.dumps(a[k], ensure_ascii=False)[:2400]}")
+                print(f"      {b['nome']}: {json.dumps(b[k], ensure_ascii=False)[:2400]}")
+    for lado in (a, b):
+        for v in lado["violacoes"]:
+            dif += 1
+            print(f"      CONTRATO {lado['nome']}: {v}")
+    return dif
+
+
+def main_b(args):
+    exigir_a_janela_das_revisoes()
+    global NUMERO_DA_RODADA, DETALHES
+    DETALHES = args.detalhes
+    base = Path(args.db or r"C:\Temp\par11b\par.db")
+    pn.checar_banco(base)
+    base.parent.mkdir(parents=True, exist_ok=True)
+    jar = None
+    if not args.so_python:
+        padrao = Path(r"C:\Temp\par11b\app.jar")
+        jar = Path(args.jar) if args.jar else (padrao if padrao.exists() else next(
+            (j for j in sorted((pn.REPO_JAVA / "target").glob("*.jar")) if not j.name.endswith(".original")), None))
+        if jar is None or not jar.exists():
+            sys.exit("Sem jar do Java: rode ./mvnw.cmd -q -B package -DskipTests e copie para C:\\Temp\\par11b\\app.jar, ou passe --jar.")
+    antes_de_subir()
+    carregar_contrato()
+    definir_casos_b()
+    montar_anthropic()
+    agora = int(time.time())
+    token = jwt.encode({"sub": "admin", "iat": agora, "exp": agora + 7200, "login": agora}, pn.SEGREDO_JWT, algorithm="HS256")
+    evolution = evolution_falsa.iniciar(pn.PORTA_FALSA)
+    anthropic = anthropic_falsa.Servidor(("127.0.0.1", PORTA_ANTHROPIC), anthropic_falsa.Manipulador)
+    anthropic.daemon_threads = True
+    threading.Thread(target=anthropic.serve_forever, daemon=True).start()
+    central = central_falsa.iniciar(PORTA_CENTRAL)
+    atexit.register(evolution.server_close)
+    total = 0
+    NUMERO_DA_RODADA = DONO_NUMERO
+    print(f"=== ferramentas pelo laço (CENTRAL_NUMERO={DONO_NUMERO!r}) ===")
+    a = rodar_lado("python", "b", base, jar, token, True)
+    b = rodar_lado("python" if args.so_python else "java", "b", base.with_name(base.stem + "-b.db"), jar, token, True)
+    b.nome = "python2" if args.so_python else "java"
+    total += comparar(a, b)
+    for lado in (a, b):
+        print(f"  pedidos à Central falsa, {lado.nome}: {sum(len(x['central']) for x in lado.casos)}")
+    print("=== rotinas dos lembretes e das revisões (cada lado sobe sozinho; ~3 min por lado) ===")
+    ra = rodar_lado_rotinas("python", base, jar, token)
+    rb = rodar_lado_rotinas("python" if args.so_python else "java", base.with_name(base.stem + "-b.db"), jar, token)
+    rb["nome"] = "python2" if args.so_python else "java"
+    total += comparar_rotinas(ra, rb)
+    for lado in (ra, rb):
+        print(f"  pedidos à Central falsa, {lado['nome']}: {len(lado['central'])}; sendText: {len(lado['evolution']['sendtext'])}; "
+              f"WARNINGs das rotinas: {len(lado['avisos'])}")
+    for s in (evolution, anthropic, central):
+        s.shutdown()
+        s.server_close()
+    print(f"Pedidos à Central falsa validados contra o contrato (os dois lados, ferramentas e rotinas): {VALIDADOS}")
+    print("TOTAL DIFERENÇAS:", total)
+    time.sleep(1)
+    print(f"Portas {FAIXA[0]}-{FAIXA[1]} ainda escutando:", portas_escutando() or "nenhuma")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("db_posicional", nargs="?", metavar="db")
     ap.add_argument("acao", nargs="?", choices=["comparar"])
-    ap.add_argument("--parte", choices=["a"], help="parte da spec 11a (só existe a)")
+    ap.add_argument("--parte", choices=["a", "b"], help="a: spec 11a; b: spec 11b (pendências, revisão do mês e as rotinas de envio)")
     ap.add_argument("--db", help="banco-base (arquivo novo fora dos repos)")
     ap.add_argument("--so-python", action="store_true")
     ap.add_argument("--jar")
     ap.add_argument("--detalhes", action="store_true")
     args = ap.parse_args()
+    if args.parte == "b":
+        return main_b(args)
     global DETALHES, NUMERO_DA_RODADA
     DETALHES = args.detalhes
     if args.parte is None and args.db_posicional is None:
@@ -688,7 +995,7 @@ def main():
     print(f"Pedidos à Central falsa validados contra o contrato (os dois lados, as duas rodadas): {VALIDADOS}")
     print("TOTAL DIFERENÇAS:", total)
     time.sleep(1)
-    print("Portas 19000-19099 ainda escutando:", portas_escutando() or "nenhuma")
+    print(f"Portas {FAIXA[0]}-{FAIXA[1]} ainda escutando:", portas_escutando() or "nenhuma")
 
 
 if __name__ == "__main__":

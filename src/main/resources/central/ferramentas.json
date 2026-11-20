@@ -369,5 +369,110 @@
       "type": "object",
       "properties": {}
     }
+  },
+  {
+    "name": "central_revisao",
+    "description": "Devolve a revisão de um mês fechado, o resumo pronto da Central (receitas, despesas, saldo, metas). Use para 'como foi setembro?', 'me manda a revisão do mês passado', 'resumo de agosto'. Converta o mês citado em AAAA-MM; mês dito sem ano é o último que já passou. Sem mês, vale o mês passado. Mês ainda não fechado no Fluxo não tem revisão. Repasse o texto sem reescrever os números.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "competencia": {
+          "type": "string",
+          "description": "Mês AAAA-MM. Omita para o mês passado; para 'setembro', 'em março' etc., calcule a partir do carimbo da última mensagem (o último que já passou)"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_pendencia_criar",
+    "description": "Anota uma pendência (tarefa a fazer) na Central, com prazo, prioridade e lembrete opcionais. Use para 'anota: pagar o IPVA até sexta, prioridade alta, me lembra quinta às 8h', 'preciso lembrar de ligar pro dentista', 'coloca na minha lista: renovar a CNH'. Na hora do lembrete, a mensagem chega sozinha nesta conversa. Se ele pedir lembrete sem dizer a hora, pergunte antes de criar. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava lançado, não lance de novo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "titulo": {
+          "type": "string",
+          "description": "O que fazer, curto e numa linha só, até 200 caracteres. Ex.: 'Pagar IPVA'"
+        },
+        "observacao": {
+          "type": "string",
+          "description": "Detalhe, se ele disser. Ex.: 'cota única'"
+        },
+        "prazo": {
+          "type": "string",
+          "description": "Até quando fazer, AAAA-MM-DD. Para 'sexta', 'fim do mês' etc., calcule a partir do carimbo da última mensagem; omita se ele não disser"
+        },
+        "prioridade": {
+          "type": "string",
+          "enum": [
+            "NORMAL",
+            "ALTA"
+          ],
+          "description": "Padrão: NORMAL"
+        },
+        "lembrar_em": {
+          "type": "string",
+          "description": "Quando mandar o lembrete, AAAA-MM-DDTHH:MM no horário de Brasília (ex.: 2026-10-22T08:00). Para 'quinta às 8h', 'daqui a 5 minutos' etc., calcule a partir do carimbo da última mensagem; omita se ele não pedir lembrete"
+        }
+      },
+      "required": [
+        "titulo"
+      ]
+    }
+  },
+  {
+    "name": "central_pendencias",
+    "description": "Lista as pendências (tarefas) da Central, na ordem: atrasadas, de hoje, próximas e sem prazo. Use para 'o que tenho para fazer?', 'o que vence esta semana?', 'o que eu já terminei?'. Devolve o texto da Central e os itens com o id: repasse sem inventar. Para concluir ou reabrir, use o id da listagem (central_pendencias, ou os itens de central_resumo); se houver mais de uma pendência parecida com o que ele disse, liste e pergunte qual é, sem escolher sozinho.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "A_FAZER",
+            "FEITO",
+            "todas"
+          ],
+          "description": "Padrão: A_FAZER (as que faltam fazer)"
+        },
+        "ate": {
+          "type": "string",
+          "description": "Só as com prazo até esta data, AAAA-MM-DD (as sem prazo saem). Para 'esta semana', calcule a partir do carimbo da última mensagem"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_pendencia_concluir",
+    "description": "Marca uma pendência da Central como feita. Use para 'terminei o IPVA', 'já liguei pro dentista', 'pode riscar a CNH'. Para concluir ou reabrir, use o id da listagem (central_pendencias, ou os itens de central_resumo); se houver mais de uma pendência parecida com o que ele disse, liste e pergunte qual é, sem escolher sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava lançado, não lance de novo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Id da pendência na listagem"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "central_pendencia_reabrir",
+    "description": "Reabre uma pendência da Central que estava feita (volta a ficar a fazer). Use para 'reabre o IPVA', 'ainda não terminei a CNH'. Um lembrete que venceu enquanto ela estava feita não é mais enviado. Para concluir ou reabrir, use o id da listagem (central_pendencias, ou os itens de central_resumo); se houver mais de uma pendência parecida com o que ele disse, liste e pergunte qual é, sem escolher sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava lançado, não lance de novo.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Id da pendência na listagem"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
   }
 ]
