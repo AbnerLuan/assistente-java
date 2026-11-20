@@ -13,13 +13,24 @@ public class RelogioDeTeste extends Clock {
 	public static final LocalDateTime INICIO = LocalDateTime.of(2026, 10, 12, 10, 0, 0);
 
 	private Instant agora = INICIO.atZone(ZONA).toInstant();
+	private final MonotonicoDeTeste monotonico = new MonotonicoDeTeste();
+
+	/** O monotonico (D5 da spec 07): anda junto com {@link #avancar} e {@link #definir}, nunca volta. */
+	public MonotonicoDeTeste monotonico() {
+		return monotonico;
+	}
 
 	public void definir(LocalDateTime local) {
-		agora = local.atZone(ZONA).toInstant();
+		Instant novo = local.atZone(ZONA).toInstant();
+		if (novo.isAfter(agora)) {
+			monotonico.avancar(Duration.between(agora, novo));
+		}
+		agora = novo;
 	}
 
 	public void avancar(Duration tempo) {
 		agora = agora.plus(tempo);
+		monotonico.avancar(tempo);
 	}
 
 	@Override

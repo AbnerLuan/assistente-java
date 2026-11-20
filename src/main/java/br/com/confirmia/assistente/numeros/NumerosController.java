@@ -34,7 +34,10 @@ import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.numeros.banco.SaidaDoNumero;
 import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
 import br.com.confirmia.assistente.numeros.evolution.ErroEvolution;
-import br.com.confirmia.assistente.numeros.evolution.SessoesEncerradas;
+import br.com.confirmia.assistente.numeros.conexao.CriacaoDeNumero;
+import br.com.confirmia.assistente.numeros.conexao.EstadoDasConexoes;
+import br.com.confirmia.assistente.numeros.conexao.MaquinaDeConexao;
+import br.com.confirmia.assistente.numeros.evolution.InstanciaJaExiste;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
@@ -59,17 +62,22 @@ class NumerosController {
 	private final GanchoNumeroCriado gancho;
 	private final ClienteEvolution evolution;
 	private final WebhookDosNumeros webhook;
-	private final SessoesEncerradas sessoes;
+	private final EstadoDasConexoes estado;
+	private final MaquinaDeConexao maquina;
+	private final CriacaoDeNumero criacao;
 	private final Perfil perfil;
 
 	NumerosController(RepositorioDeNumeros repositorio, DestinosDeNumero destinos, GanchoNumeroCriado gancho,
-			ClienteEvolution evolution, WebhookDosNumeros webhook, SessoesEncerradas sessoes, Perfil perfil) {
+			ClienteEvolution evolution, WebhookDosNumeros webhook, EstadoDasConexoes estado, MaquinaDeConexao maquina,
+			CriacaoDeNumero criacao, Perfil perfil) {
 		this.repositorio = repositorio;
 		this.destinos = destinos;
 		this.gancho = gancho;
 		this.evolution = evolution;
 		this.webhook = webhook;
-		this.sessoes = sessoes;
+		this.estado = estado;
+		this.maquina = maquina;
+		this.criacao = criacao;
 		this.perfil = perfil;
 	}
 
@@ -114,21 +122,70 @@ class NumerosController {
 		if (corpo.destino() != null) {
 			destinos.validar(corpo.destino(), perfil.atendimento());
 		}
-		if (repositorio.instanciaExiste(corpo.instancia())) {
-			throw new ErroHttp(409, "Conexão já cadastrada");
-		}
 		long id;
-		try {
-			id = repositorio.inserir(corpo.instancia(), corpo.apelido(), corpo.destino());
-		}
-		catch (InstanciaDuplicada duplicada) {
-			throw new ErroHttp(409, "Conexão já cadastrada");
+		// D6: a checagem do banco e de "em criação" e o INSERT são uma seção só (o Python não tem await no meio)
+		synchronized (estado.criacao) {
+			if (repositorio.instanciaExiste(corpo.instancia())) {
+				throw new ErroHttp(409, "Conexão já cadastrada");
+			}
+			// conectar-novo em andamento com o mesmo nome: a instância é a que ele está criando
+			if (estado.emCriacao(corpo.instancia())) {
+				throw new ErroHttp(409, "Conexão sendo criada pelo painel");
+			}
+			try {
+				id = repositorio.inserir(corpo.instancia(), corpo.apelido(), corpo.destino());
+			}
+			catch (InstanciaDuplicada duplicada) {
+				throw new ErroHttp(409, "Conexão já cadastrada");
+			}
 		}
 		gancho.numeroCriado(id, perfil.atendimento());
 		boolean sincronizado = webhook.sincronizar(corpo.instancia());
 		var saida = saida(repositorio.achar(id).orElseThrow());
 		saida.put("webhook_sincronizado", sincronizado);
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(saida);
+	}
+
+	@PostMapping(ROTA + "/conectar-novo")
+	@ExigePermissao(funcao = "numeros", nivel = "editar")
+	@ComCorpoJson
+	ResponseEntity<Map<String, Object>> conectarNovo(HttpServletRequest requisicao) {
+		var erros = new Erros();
+		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
+		var corpo = ModelosDeNumero.lerNumeroIn(corpoJson, erros);
+		erros.lancarSeHouver();
+
+		recusarInstanciaDeOutroPerfil(corpo.instancia());
+		if (corpo.destino() != null) {
+			destinos.validar(corpo.destino(), perfil.atendimento());
+		}
+		CriacaoDeNumero.Criado criado;
+		try {
+			criado = criacao.conectarNovo(corpo.instancia(), corpo.apelido(), corpo.destino());
+		}
+		catch (InstanciaJaExiste jaExiste) {
+			throw new ErroHttp(409, "Conexão já existe no assistente ou no serviço de WhatsApp: se ela foi criada fora do "
+					+ "painel, cadastre-a em POST /api/numeros");
+		}
+		gancho.numeroCriado(criado.id(), perfil.atendimento());
+		var resposta = new LinkedHashMap<String, Object>();
+		resposta.put("numero", saida(numeroExistente(criado.id())));
+		resposta.put("qr", criado.qr());
+		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(resposta);
+	}
+
+	@GetMapping(ROTA + "/{id}/qr")
+	@ExigePermissao(funcao = "numeros", nivel = "editar")
+	Map<String, Object> qr(@PathVariable("id") String idBruto) {
+		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "pedir o QR");
+		return maquina.qrDoNumero(numero);
+	}
+
+	@PostMapping(ROTA + "/{id}/reconectar")
+	@ExigePermissao(funcao = "numeros", nivel = "editar")
+	Map<String, Object> reconectar(@PathVariable("id") String idBruto) {
+		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "reconectar");
+		return maquina.reconectar(numero);
 	}
 
 	@PatchMapping(ROTA + "/{id}")
@@ -188,7 +245,8 @@ class NumerosController {
 		if (status != null) {
 			repositorio.atualizarStatus(numero.id(), status, telefone, lid);
 			if (status.equals("conectado")) {
-				sessoes.limpar(numero.instancia());
+				// Só tira o pareamento: a marca de sessão encerrada não sai aqui (numeros.py:593-594, D8)
+				estado.removerPareamento(numero.id());
 			}
 		}
 		Numero atual = numeroExistente(numero.id());
@@ -205,7 +263,7 @@ class NumerosController {
 		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "desconectar");
 		// A Evolution primeiro, depois a memória, depois o banco: com a Evolution fora nada é gravado
 		evolution.desconectar(numero.instancia());
-		sessoes.marcar(numero.instancia());
+		estado.aposDesconectar(numero.id(), numero.instancia());
 		repositorio.atualizarStatus(numero.id(), "desconectado", null, null);
 		return saida(numeroExistente(numero.id()));
 	}
@@ -221,7 +279,8 @@ class NumerosController {
 			throw new ErroHttp(409, "O número tem conversas: desative-o (PATCH ativo=false) em vez de excluir");
 		}
 		evolution.excluir(numero.instancia());
-		sessoes.limpar(numero.instancia());
+		estado.removerPareamento(numero.id());
+		estado.esquecer(numero);
 		try {
 			repositorio.excluir(numero.id());
 		}
@@ -272,9 +331,8 @@ class NumerosController {
 		throw new ErroDeRegra(422, "Conexões " + prefixo + "* são do atendimento: use outro identificador");
 	}
 
-	/** numero_saida: o motivo vem da memória (D8) e só vale enquanto o número não está conectado. */
+	/** numero_saida: motivo, proxima_tentativa e aviso vêm da situação em memória (numeros.situacao). */
 	private Map<String, Object> saida(Numero n) {
-		boolean encerrada = !n.status().equals("conectado") && sessoes.encerrada(n.instancia());
-		return SaidaDoNumero.saida(n, encerrada ? "sessao_encerrada" : null);
+		return SaidaDoNumero.saida(n, maquina.situacao(n));
 	}
 }

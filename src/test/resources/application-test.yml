@@ -12,3 +12,7 @@ assistente:
     dir: target/docs-de-teste-inexistente
   # Spec 06 (D5): o número sintético que o foi_migrada compara com a conversa padrão (MEU_NUMERO do Python)
   meu-numero: "5500000000001"
+  # Spec 07 (D9/D10): o healthchecks no loopback e as tarefas de fundo desligadas nos testes
+  hc-numeros-url: http://127.0.0.1:1
+  numeros:
+    tarefas-de-fundo: false

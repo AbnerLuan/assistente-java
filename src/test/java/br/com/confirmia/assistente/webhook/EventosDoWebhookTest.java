@@ -126,8 +126,8 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 
 	@Test
 	void ca03_4_evento_desconhecido_loga_no_maximo_debug_e_nao_vira_warning(CapturedOutput saida) {
-		// D5: qrcode.updated é aceito e ignorado (DEBUG)
-		assertThat(ok(postarMensagem(principal(), mensagemComEvento("qrcode.updated", false)), true)).isTrue();
+		// a spec 07 revogou a D5: qrcode.updated sem QR agora da WARNING (numeros.py:201); usa-se um evento realmente desconhecido
+		assertThat(ok(postarMensagem(principal(), mensagemComEvento("evento.que.nao.existe", false)), true)).isTrue();
 		assentar();
 		assertThat(saida.getAll()).doesNotContain("WARN");
 	}

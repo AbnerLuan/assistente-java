@@ -1,7 +1,7 @@
 """Evolution falsa para a paridade dos Números: http.server em 127.0.0.1, só biblioteca padrão.
 
 Espelha a EvolutionFalsa de C:\\Git\\Assistente\\tests\\painel\\test_spec03_numeros.py para as rotas do recorte da
-spec 02: fetchInstances, connectionState, logout, delete e webhook/set. Confere o header apikey, registra todo pedido
+spec 02: fetchInstances, connectionState, logout, delete e webhook/set; a spec 07 soma create e connect. Confere o header apikey, registra todo pedido
 (inclusive os fora do recorte, com rota null) e injeta falhas. Nada sai do loopback.
 
 Uso: python evolution_falsa.py [porta]   (padrão 18101)
@@ -10,9 +10,14 @@ Controle (JSON; só para quem roda a paridade):
   POST /_controle/reset                      zera instâncias, falhas e pedidos
   GET  /_controle/pedidos[?limpar=1]         lista os pedidos recebidos (e esvazia, com limpar=1)
   PUT  /_controle/instancias                 {"nome": {"state": "open", "ownerJid": "...", "token": "..."}}
-  PUT  /_controle/falhas                     {"fetch|state|logout|delete|webhook": "<modo>"}
+  PUT  /_controle/falhas                     {"fetch|state|logout|delete|webhook|create|connect": "<modo>"}
+  PUT  /_controle/instancia/<nome>           {"state": ..., "ownerJid": ..., "token": ...} (null apaga só essa instância)
 Modos de falha: 500 (corpo que ecoa QR e hash), 404, licenca (LICENSE_REQUIRED com 403), not_connected (400),
 nao_json (200 com HTML), vazio (200 sem corpo), recusada (fecha a conexão sem responder), timeout (dorme 20 s).
+Modos só do create (spec 07): criar_e_500 (cria guardando o token recebido e responde 500), criar_e_500_token_trocado (o mesmo,
+mas a instância fica com o token de outra instalação) e criar_aberta (cria já open). Só do fetch: lista_vazia (200 com []).
+O create devolve o QR de sequência (qr(n), como a EvolutionFalsa do Java), e o connect também; o connect deixa a instância em
+connecting. Nada daqui envia mensagem.
 """
 import json
 import sys
@@ -24,14 +29,18 @@ from urllib.parse import parse_qs, urlparse
 CHAVE = "chave-evolution-falsa"
 HASH = "HASHSEGREDOdaINSTANCIA0123456789"
 QR = "iVBORw0KGgoQRSEGREDO999999AAAA"
-ROTAS = ("fetch", "state", "logout", "delete", "webhook")
+ROTAS = ("fetch", "state", "logout", "delete", "webhook", "create", "connect")
+MODOS_PROPRIOS = ("criar_e_500", "criar_e_500_token_trocado", "criar_aberta", "lista_vazia")
 
 
 def rota_de(metodo: str, caminho: str):
     """(rota, nome da instância) do pedido, ou (None, None) se está fora do recorte."""
     if metodo == "GET" and caminho == "/instance/fetchInstances":
         return "fetch", None
+    if metodo == "POST" and caminho == "/instance/create":
+        return "create", None
     for prefixo, rota, esperado in (("/instance/connectionState/", "state", "GET"),
+                                    ("/instance/connect/", "connect", "GET"),
                                     ("/instance/logout/", "logout", "DELETE"),
                                     ("/instance/delete/", "delete", "DELETE"),
                                     ("/webhook/set/", "webhook", "POST")):
@@ -50,6 +59,12 @@ class Estado:
         self.falhas: dict[str, str] = {}
         self.pedidos: list[dict] = []
         self.webhooks: dict[str, dict] = {}
+        self.qrs = 0
+
+    def novo_qr(self) -> str:
+        """Só caracteres de base64, sequencial: o QR n é o mesmo nos dois lados da paridade."""
+        self.qrs += 1
+        return "iVBORw0KGgoQRSEGREDO%06dAAAA" % self.qrs
 
 
 ESTADO = Estado()
@@ -91,6 +106,14 @@ class Manipulador(BaseHTTPRequestHandler):
             elif metodo == "PUT" and acao == "instancias":
                 ESTADO.instancias = json.loads(corpo or b"{}")
                 self._responder(200, {"ok": True})
+            elif metodo == "PUT" and acao.startswith("instancia/"):
+                nome = acao[len("instancia/"):]
+                valor = json.loads(corpo or b"null")
+                if valor is None:
+                    ESTADO.instancias.pop(nome, None)
+                else:
+                    ESTADO.instancias[nome] = valor
+                self._responder(200, {"ok": True})
             elif metodo == "PUT" and acao == "falhas":
                 ESTADO.falhas = json.loads(corpo or b"{}")
                 self._responder(200, {"ok": True})
@@ -118,7 +141,7 @@ class Manipulador(BaseHTTPRequestHandler):
             return self._responder(404, {"erro": "rota desconhecida"})
         if not registro["apikey_ok"]:
             return self._responder(401, {"erro": "unauthorized"})
-        if falha and self._falhar(falha):
+        if falha and falha not in MODOS_PROPRIOS and self._falhar(falha):
             return
         with ESTADO.trava:
             self._atender(rota, nome, url, analisado)
@@ -148,7 +171,11 @@ class Manipulador(BaseHTTPRequestHandler):
         return True
 
     def _atender(self, rota: str, nome: str | None, url, corpo):
+        if rota == "create":
+            return self._criar(corpo)
         if rota == "fetch":
+            if ESTADO.falhas.get("fetch") == "lista_vazia":
+                return self._responder(200, [])
             alvo = parse_qs(url.query).get("instanceName", [None])[0]
             itens = [{"name": n, "ownerJid": i.get("ownerJid"), "connectionStatus": i.get("state"),
                       "token": i.get("token")}
@@ -160,6 +187,12 @@ class Manipulador(BaseHTTPRequestHandler):
         if nome not in ESTADO.instancias:
             return self._responder(404, {"response": {"message": [f'The "{nome}" instance does not exist']}})
         inst = ESTADO.instancias[nome]
+        if rota == "connect":
+            if inst["state"] == "open":
+                return self._responder(200, {"instance": {"instanceName": nome, "state": "open"}})
+            inst["state"] = "connecting"
+            return self._responder(200, {"pairingCode": None, "code": "2@xyz", "count": 1,
+                                         "base64": "data:image/png;base64," + ESTADO.novo_qr()})
         if rota == "state":
             return self._responder(200, {"instance": {"instanceName": nome, "state": inst["state"]}})
         if rota == "logout":
@@ -169,6 +202,19 @@ class Manipulador(BaseHTTPRequestHandler):
             return self._responder(200, {"status": "SUCCESS"})
         del ESTADO.instancias[nome]
         return self._responder(200, {"status": "SUCCESS"})
+
+    def _criar(self, corpo):
+        nome = corpo["instanceName"]
+        modo = ESTADO.falhas.get("create")
+        if nome in ESTADO.instancias:
+            return self._responder(403, {"status": 403, "response": {"message": [f'This name "{nome}" is already in use.']}})
+        token = "token-de-outra-instalacao" if modo == "criar_e_500_token_trocado" else corpo.get("token")
+        ESTADO.instancias[nome] = {"state": "open" if modo == "criar_aberta" else "connecting", "ownerJid": None, "token": token}
+        if modo in ("criar_e_500", "criar_e_500_token_trocado"):
+            return self._responder(500, {"erro": "interno", "base64": QR, "hash": HASH})
+        return self._responder(201, {"instance": {"instanceName": nome, "status": "connecting"}, "hash": HASH,
+                                     "qrcode": {"pairingCode": None, "code": "2@abc",
+                                                "base64": "data:image/png;base64," + ESTADO.novo_qr()}})
 
     def do_GET(self):
         self._tratar("GET")
@@ -183,9 +229,17 @@ class Manipulador(BaseHTTPRequestHandler):
         self._tratar("DELETE")
 
 
+class Servidor(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        # O cliente (o Java fecha a conexão a cada pedido) pode derrubar o socket: não é erro da falsa e só polui a saída
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def iniciar(porta: int) -> ThreadingHTTPServer:
     """Sobe em 127.0.0.1 numa thread e devolve o servidor (shutdown() + server_close() para parar)."""
-    servidor = ThreadingHTTPServer(("127.0.0.1", porta), Manipulador)
+    servidor = Servidor(("127.0.0.1", porta), Manipulador)
     servidor.daemon_threads = True
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
     return servidor
@@ -194,4 +248,4 @@ def iniciar(porta: int) -> ThreadingHTTPServer:
 if __name__ == "__main__":
     porta = int(sys.argv[1]) if len(sys.argv) > 1 else 18101
     print(f"Evolution falsa em http://127.0.0.1:{porta}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", porta), Manipulador).serve_forever()
+    Servidor(("127.0.0.1", porta), Manipulador).serve_forever()

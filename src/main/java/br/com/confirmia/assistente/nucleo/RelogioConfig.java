@@ -13,4 +13,10 @@ class RelogioConfig {
 	Clock relogio() {
 		return Clock.systemDefaultZone();
 	}
+
+	/** Em produção, o System.nanoTime(); os testes trocam por um que anda junto com o relógio de teste. */
+	@Bean
+	Monotonico monotonico() {
+		return System::nanoTime;
+	}
 }

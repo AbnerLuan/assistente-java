@@ -1,7 +1,6 @@
 package br.com.confirmia.assistente.webhook;
 
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -9,8 +8,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.numeros.evolution.SessoesEncerradas;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
+import br.com.confirmia.assistente.numeros.banco.Numero;
+import br.com.confirmia.assistente.numeros.conexao.MaquinaDeConexao;
 import br.com.confirmia.assistente.nucleo.Perfil;
 
 import tools.jackson.databind.JsonNode;
@@ -26,22 +25,18 @@ class ProcessadorDoWebhook {
 
 	private static final Logger log = LoggerFactory.getLogger(ProcessadorDoWebhook.class);
 	private static final JsonMapper JSON = JsonMapper.builder().build();
-	private static final Map<String, String> STATUS_DA_EVOLUTION = Map.of("open", "conectado", "connecting",
-			"conectando", "close", "desconectado");
 
 	private final BancoDoWebhook banco;
-	private final RepositorioDeNumeros numeros;
-	private final SessoesEncerradas sessoes;
+	private final MaquinaDeConexao conexao;
 	private final LocksDeConversa locks;
 	private final Perfil perfil;
 	private final TratadorDeMensagem tratador;
 	private final ProcessadorDoAtendimento atendimento;
 
-	ProcessadorDoWebhook(BancoDoWebhook banco, RepositorioDeNumeros numeros, SessoesEncerradas sessoes,
+	ProcessadorDoWebhook(BancoDoWebhook banco, MaquinaDeConexao conexao,
 			LocksDeConversa locks, Perfil perfil, TratadorDeMensagem tratador, ProcessadorDoAtendimento atendimento) {
 		this.banco = banco;
-		this.numeros = numeros;
-		this.sessoes = sessoes;
+		this.conexao = conexao;
 		this.locks = locks;
 		this.perfil = perfil;
 		this.tratador = tratador;
@@ -80,12 +75,11 @@ class ProcessadorDoWebhook {
 		String evento = evento(payload);
 		JsonNode data = objeto(payload.get("data"));
 		if ("connection.update".equals(evento)) {
-			atualizarStatus(numero, data);
+			conexao.atualizarStatus(numeroDaMaquina(numero), data);
 			return;
 		}
 		if ("qrcode.updated".equals(evento)) {
-			// D5: aceito e ignorado até a spec que completar os Números (/qr, que é quem o lê)
-			log.debug("QR da instância {} ignorado nesta versão", numero.instancia());
+			conexao.guardarQr(numeroDaMaquina(numero), data);
 			return;
 		}
 		if (evento == null) {
@@ -194,41 +188,10 @@ class ProcessadorDoWebhook {
 		return false;
 	}
 
-	/**
-	 * connection.update (D4): state open/connecting/close vira o status do número; outro, desconhecido. O telefone
-	 * vem no wuid, quando vier; se vier como "<id>@lid", é o bot_lid. A sessão encerrada (401 ou loggedout) só sai
-	 * com open (35b).
-	 */
-	private void atualizarStatus(BancoDoWebhook.NumeroDoWebhook numero, JsonNode data) {
-		String estado = texto(data.get("state"));
-		String status = estado == null ? "desconhecido" : STATUS_DA_EVOLUTION.getOrDefault(estado, "desconhecido");
-		if ("open".equals(estado)) {
-			sessoes.limpar(numero.instancia());
-		}
-		else if ("close".equals(estado) && motivoEhLogout(data.get("statusReason"))) {
-			sessoes.marcar(numero.instancia());
-		}
-		String wuid = texto(data.get("wuid"));
-		numeros.atualizarStatus(numero.id(), status, Jids.telefoneDoJid(wuid), Jids.lidDoJid(wuid));
-		log.info("Instância {}: {}", numero.instancia(), status);
-	}
-
-	/** statusReason 401 (número ou texto de dígitos) ou "loggedout" em qualquer caixa (numeros._motivo_da_queda). */
-	private static boolean motivoEhLogout(JsonNode motivo) {
-		if (motivo == null || motivo.isBoolean()) {
-			return false;
-		}
-		if (motivo.isIntegralNumber()) {
-			return motivo.canConvertToLong() && motivo.asLong() == 401;
-		}
-		if (!motivo.isString() || motivo.asString().isBlank()) {
-			return false;
-		}
-		String texto = motivo.asString().strip();
-		if (texto.chars().allMatch(c -> c >= '0' && c <= '9')) {
-			return texto.replaceFirst("^0+(?=.)", "").equals("401");
-		}
-		return texto.toLowerCase(Locale.ROOT).equals("loggedout");
+	/** A máquina da conexão (spec 07) só usa o id e a instância: o resto do número é dela (estado) e do banco. */
+	private static Numero numeroDaMaquina(BancoDoWebhook.NumeroDoWebhook numero) {
+		return new Numero(numero.id(), numero.instancia(), null, null, null, null, null, false, numero.ativo(), null, null,
+				null, 0);
 	}
 
 	private static String texto(JsonNode no) {

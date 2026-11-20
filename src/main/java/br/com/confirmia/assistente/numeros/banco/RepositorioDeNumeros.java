@@ -78,6 +78,26 @@ public class RepositorioDeNumeros {
 		return jdbc.sql("SELECT id FROM numero WHERE instancia = ?").param(instancia).query(Long.class).single();
 	}
 
+	/** conectar-novo (numeros.py:507-514): já 'conectando', com status_em e criado_em do mesmo instante. */
+	public long inserirConectando(String instancia, String apelido, Destino destino) {
+		String momento = agora(relogio);
+		try {
+			jdbc.sql("INSERT INTO numero (instancia, apelido, status, status_em, destino_padrao_tipo, destino_padrao_id, "
+					+ "destino_padrao_modulo, criado_em) VALUES (?, ?, 'conectando', ?, ?, ?, ?, ?)")
+					.param(instancia).param(apelido).param(momento)
+					.param(destino == null ? null : destino.tipo())
+					.param(destino == null ? null : destino.id())
+					.param(destino == null ? null : destino.modulo())
+					.param(momento).update();
+		} catch (DataAccessException e) {
+			if (violaConstraint(e)) {
+				throw new InstanciaDuplicada(e);
+			}
+			throw e;
+		}
+		return jdbc.sql("SELECT id FROM numero WHERE instancia = ?").param(instancia).query(Long.class).single();
+	}
+
 	/** Muda só os campos enviados. */
 	public void atualizar(long id, AtualizacaoDeNumero a) {
 		List<String> atribuicoes = new ArrayList<>();

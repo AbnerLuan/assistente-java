@@ -60,6 +60,19 @@ class SemRedeTest extends TesteDeIntegracao {
 		assertThat(props.getProperty("assistente.docs.dir", "")).isNotBlank().isNotEqualTo("docs");
 	}
 
+	/** Spec 07 (D9/D10): o healthchecks no loopback e as tarefas de fundo desligadas, com ou sem o profile test. */
+	@Test
+	void ca07_hc_numeros_no_loopback_e_tarefas_de_fundo_desligadas_nos_testes() throws IOException {
+		assertThat(URI.create(env.getProperty("assistente.hc-numeros-url", "")).getHost()).isIn("127.0.0.1", "localhost");
+		assertThat(env.getProperty("assistente.numeros.tarefas-de-fundo")).isEqualTo("false");
+		var props = new java.util.Properties();
+		try (var in = Files.newBufferedReader(Path.of("src/test/resources/application.properties"))) {
+			props.load(in);
+		}
+		assertThat(URI.create(props.getProperty("assistente.hc-numeros-url", "")).getHost()).isIn("127.0.0.1", "localhost");
+		assertThat(props.getProperty("assistente.numeros.tarefas-de-fundo")).isEqualTo("false");
+	}
+
 	private static Set<String> urlsConfiguraveis() throws IOException {
 		Set<String> chaves = new TreeSet<>();
 		try (Stream<Path> arquivos = Files.walk(Path.of("src/main/java"))) {
