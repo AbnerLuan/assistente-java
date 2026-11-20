@@ -4,6 +4,10 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 10 · DECISÃO DO DONO: `retry-after` da Anthropic com teto de 60 s no Java (diverge do SDK 1.8.0, que vai até 4.294.967 s), para não segurar o lock da conversa por dias · dono aprovou a recomendação do revisor
+- 2026-11-20 · spec 10 · DECISÃO DO DONO: tetos de corpo que o Python não tem ficam (serviço 64.008 bytes, Anthropic 32 MiB, transcritor 1 MiB, mídia 5 MiB) · dono aprovou
+- 2026-11-20 · spec 10 · DECISÃO DO DONO: subida do `transcritor/` na VPS entra na spec 18 · dono aprovou
+- 2026-11-20 · spec 10 · DECISÃO DO DONO: corrigir no repo Python (por PR, sem merge sem o dono) o webhook que responde sem ler o corpo e o `httpx.AsyncClient` por chamada (~170 ms de SSLContext) · dono aprovou
 - 2026-11-20 · spec 10 · transcrição de áudio fica no serviço HTTP em Python (`transcritor/`, faster-whisper 1.2.1 igual ao da produção); whisper.cpp via JNI ou ONNX dentro do Java descartados (motor diferente muda a transcrição e exige biblioteca nativa) · dono confirmou a D12
 - 2026-11-20 · spec 10 · D6 `Strptime` segue o `strptime` do Python 3.13: dígito Unicode só onde o regex tem `\d` (ano e 2º dígito de dia/hora/minuto), espaço à esquerda em `%d`/`%H`, `T` minúsculo vale · QA, o Python manda (a spec dizia aceitar dígitos Unicode em geral)
 - 2026-11-20 · spec 10 · D8 `NADA` por `upper()` do Python (`NADA.` e `ＮＡＤＡ` viram fato) e duplicado por `lower()` (`STRAßE` repete `Straße`, `STRASSE` não) · QA, o Python manda
