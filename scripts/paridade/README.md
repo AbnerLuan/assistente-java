@@ -141,3 +141,11 @@ Python 18810, Java 18820). Tudo sintético, só no loopback: nada de Anthropic, 
    (corrida de tempo no Python). Termina com `TOTAL DIFERENÇAS: N` e confere que nada ficou escutando nas portas 18800-18899.
 
 Resultado em 2026-11-20 (spec 10): 45 casos no PESSOAL e 2 no ATENDIMENTO, `TOTAL DIFERENÇAS: 0`; 72 pedidos à Anthropic falsa em cada lado do PESSOAL e zero no ATENDIMENTO.
+
+## Passe entre painéis (spec 09): `paridade_passe.py`
+
+Portas reservadas: 18900 a 18999 (Python PESSOAL 18910, ATENDIMENTO 18911; Java 18920 e 18921; subidas inválidas e migração 18930 e 18931). Ambiente do `paridade_sessao.py` (importado), sem `.env`, mais `PAINEL_MASTER_SECRET` sintético nos quatro processos, um `JWT_SECRET` por perfil e `PAINEL_OUTRO_URL` `https://*.paridade.invalid` (nunca acessada). `subir_python_passe.py` é o `subir_python.py` sem a recusa de `PAINEL_*` no ambiente.
+
+`C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_passe.py C:\Temp\paridade-passe\passe.db comparar [--so-python] [--jar x.jar] [--detalhes] [--fases ABCDE]`
+
+Fases: **A** a mesma sequência no par Python e no par Java (emitir/trocar nos dois sentidos, replay, o próprio perfil, os 14 cabeçalhos do emitir, usuário 403, GET 405, ~90 forjados gerados com o segredo mestre e o relógio do momento, relógio, `jiter-casos.json`, 4096/4097 bytes, 10 MB chunked, `Content-Length` estranho só pelo status, campo extra, `text/plain`, sem tipo, sessão como passe e passe como Bearer); **B** cruzado nos quatro sentidos; **C** anti-replay com Python e Java ATENDIMENTO no mesmo SQLite; **D** bloqueio (5 recusas, 429 com `Retry-After`, login certo, 10 MB, 20 IPs, 3 senhas + 2 passes); **E** desligado e as 20 configurações inválidas (os dois processos saem, a saída cita a variável e nunca o valor). O bloqueio é em memória e o limite global é de 20 falhas por minuto: o destino é reiniciado a cada 14 falhas. O passe nunca é gravado em arquivo; o relatório só mostra fatos do passe (cabeçalho, ordem das claims, `exp-iat`, formato do `jti`, prefixo da URL).

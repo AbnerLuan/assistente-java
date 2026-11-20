@@ -189,4 +189,49 @@ final class ModelosDeSessao {
 	private static JsonNode objeto(JsonNode corpo, List<Object> base, Erros erros) {
 		return corpo == null ? null : Pydantic.objeto(erros, base, corpo);
 	}
+
+	// --- PasseIn (rotas.py:575-587, D8 da spec 09) ---
+
+	static final int LIMITE_DO_PASSE = 4096;
+
+	/**
+	 * O {@code PasseIn.model_validate_json} sobre os BYTES, no formato do pydantic-core: JSON inválido e erros do modelo saem
+	 * com loc prefixado por body e nunca com o input (o passe, mesmo inválido, não volta numa resposta).
+	 */
+	static String lerPasseIn(byte[] corpo) {
+		var base = Pydantic.loc("body");
+		var erros = new Erros();
+		Object lido;
+		try {
+			lido = br.com.confirmia.assistente.nucleo.JsonDoJiter.ler(corpo);
+		}
+		catch (br.com.confirmia.assistente.nucleo.JsonDoJiter.JsonInvalido invalido) {
+			erros.adicionar("json_invalid", base, invalido.getMessage(), null);
+			erros.lancarSeHouver();
+			return null;
+		}
+		if (!(lido instanceof Map<?, ?> objeto)) {
+			erros.adicionar("model_type", base, "Input should be an object", null);
+			erros.lancarSeHouver();
+			return null;
+		}
+		var local = Pydantic.loc(base, "passe");
+		if (!objeto.containsKey("passe")) {
+			erros.adicionar("missing", local, "Field required", null);
+		}
+		else if (!(objeto.get("passe") instanceof String passe)) {
+			erros.adicionar("string_type", local, "Input should be a valid string", null);
+		}
+		else if (PythonTexto.tamanho(passe) < 1) {
+			erros.adicionar("string_too_short", local, "String should have at least 1 character", null);
+		}
+		else if (PythonTexto.tamanho(passe) > LIMITE_DO_PASSE) {
+			erros.adicionar("string_too_long", local, "String should have at most " + LIMITE_DO_PASSE + " characters", null);
+		}
+		else {
+			return passe;
+		}
+		erros.lancarSeHouver();
+		return null;
+	}
 }

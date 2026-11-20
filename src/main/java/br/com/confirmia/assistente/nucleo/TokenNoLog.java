@@ -21,6 +21,10 @@ public final class TokenNoLog {
 	// word boundary do Python (nem [A-Za-z0-9_] antes de "Bearer")
 	private static final Pattern BEARER = Pattern.compile("(?i)(?<![A-Za-z0-9_])(bearer)\\s+[^\\s,;\"']+");
 
+	// O passe do outro painel vai no fragmento da URL do emitir (spec 09, D12): o DEBUG do Spring MVC logaria o corpo da resposta.
+	// O lookahead deixa a máscara idempotente
+	private static final Pattern PASSE_NA_URL = Pattern.compile("(#passe=)(?!\\[passe\\])[^\\s\"',;}\\])]+");
+
 	private TokenNoLog() {
 	}
 
@@ -28,7 +32,8 @@ public final class TokenNoLog {
 		if (texto == null) {
 			return null;
 		}
-		return BEARER.matcher(TOKEN_NA_URL.matcher(texto).replaceAll("$1[token]")).replaceAll("$1 [token]");
+		String semPasse = PASSE_NA_URL.matcher(texto).replaceAll("$1[passe]");
+		return BEARER.matcher(TOKEN_NA_URL.matcher(semPasse).replaceAll("$1[token]")).replaceAll("$1 [token]");
 	}
 
 	/** %m, %msg e %message. */
