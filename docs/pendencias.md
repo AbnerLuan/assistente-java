@@ -4,6 +4,15 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 11a · D8 inteiro "sem limite de dígitos": o Python 3.13 tem o limite de 4300 dígitos no str(int); os testes ficam em 4001 dígitos e o Java segue o limite do Python · QA, o Python manda
+- 2026-11-20 · spec 11a · D14 `_hora_local`: 0001-01-01T00:00:00Z não volta cru, o Python levanta OverflowError("date value out of range") no astimezone; o Java reproduz a mensagem como erro da ferramenta · QA, o Python manda
+- 2026-11-20 · spec 11a · D10 `\s` é o do Python (str.isspace: inclui \x1c-\x1f, \x85 e espaços Unicode), não o do Java · QA, o Python manda
+- 2026-11-20 · spec 11a · D13 "interrupção grava INCERTO" fica como regra sem teste direto (socket bloqueante não se interrompe); coberto por timeout e por corpo 2xx ilegível · QA
+- 2026-11-20 · spec 11a · D3 propriedades de teste da Central em `src/test/resources/application.properties` (o TesteBase não ativa o profile test), não no application-test.yml · QA, lição da spec 08
+- 2026-11-20 · spec 11a · D10 `numero_id`: o record DadosDaConversa não tem numeroId; a produção lê numero_id da conversa a cada chamada, sem mudar DadosDaConversa.de(linha) · QA
+- 2026-11-20 · spec 11a · D4.1 timeout de conexão não é testável no loopback; só o de leitura tem teste · QA
+- 2026-11-20 · spec 11a · D9 token da Central vira `***` (como o registro_logs do Python); Bearer continua `[token]`; dois formatos, os dois testados · QA
+- 2026-11-20 · spec 11a · não portados: test_ca16_8_guia_* (lê docs/guia.md do Python), test_cn_vazia_vale_meu_jid_lido_na_hora (o Java lê na subida, D3), test_cn_reload_nao_mexe_no_bootstrap_de_meu_numero (bootstrap do Python); 230 de 232 portados ou cobertos · QA
 - 2026-11-20 · spec 11 · dividida em 11a (cliente, contrato, turno/Idempotency-Key, escritas, desfazer, resumo, catálogo, carteira e as 7 consultas da RN-97; ~980 linhas, ~690 de lógica e ~290 de schema) e 11b (pendências, central_revisao, rotinas de lembretes e revisões, reservas no banco e ciclo de vida; ~660); a 11b depende da 11a · central.py tem ~1.552 linhas úteis, acima do teto de ~900; a fronteira por tema espelha os arquivos de teste do Python (qa/spec16/contrato x spec19/spec34) e "só o cliente" numa spec não teria comportamento observável
 - 2026-11-20 · spec 11 · central.py não tem rota HTTP; tem duas tarefas de fundo (lembretes e revisões), ambas na 11b · conferido função por função
 - 2026-11-20 · spec 11 · sem retry automático no cliente da Central (um pedido por chamada, sem redirect); "retentativa" é o modelo repetir a escrita no mesmo turno, que reusa a chave pendente · central.py:243-295 e :393-405; garantia 1
