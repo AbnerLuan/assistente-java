@@ -104,4 +104,3 @@ nenhuma rota do recorte chama a Evolution, a Anthropic nem a Central). Mesmo amb
    `mensagem` e `painel_auditoria`. Só normaliza horários gerados na hora (começam pela data de hoje).
 
 Resultado em 2026-11-20 (spec 06): 410 passos por perfil, `TOTAL DIFERENÇAS: 0`.
-
