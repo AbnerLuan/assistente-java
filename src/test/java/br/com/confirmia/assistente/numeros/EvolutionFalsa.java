@@ -39,6 +39,10 @@ import tools.jackson.databind.json.JsonMapper;
  * "silencio" (200 com Content-Length maior que o corpo, escreve parte e segura o socket até {@link #zerar()} ou 30 s).
  * {@link #portasDe} dá a porta TCP do cliente de cada pedido (para provar uma conexão nova por chamada). {@link #atrasar} faz a rota demorar antes de responder (timeout).
  * "Conexão recusada" é uma porta fechada: {@link #urlFechada()}.
+ *
+ * <p>
+ * Spec 08: tambem /message/sendText, /chat/sendPresence e /chat/getBase64FromMediaMessage, sempre no loopback. Nada sai
+ * para o WhatsApp de verdade: cada pedido fica registrado ({@link #chamadas} "sendtext", "presence", "midia").
  */
 public final class EvolutionFalsa {
 
@@ -118,6 +122,12 @@ public final class EvolutionFalsa {
 	private final List<String> qrsEmitidos = new CopyOnWriteArrayList<>();
 	private final List<String> tokensRecebidos = new CopyOnWriteArrayList<>();
 	private volatile int epoca;
+	// --- spec 08: sendText, sendPresence e getBase64FromMediaMessage ---
+	private final java.util.concurrent.atomic.AtomicInteger botSeq = new java.util.concurrent.atomic.AtomicInteger();
+	private final Map<String, java.util.concurrent.atomic.AtomicInteger> abertosPorDestino = new ConcurrentHashMap<>();
+	private final Map<String, Integer> maximoPorDestino = new ConcurrentHashMap<>();
+	private volatile AoEnviar antesDeResponder;
+	private volatile String corpoDaMidia;
 
 	private EvolutionFalsa() {
 		try {
@@ -164,6 +174,44 @@ public final class EvolutionFalsa {
 		qrSeq.set(0);
 		qrsEmitidos.clear();
 		tokensRecebidos.clear();
+		botSeq.set(0);
+		abertosPorDestino.clear();
+		maximoPorDestino.clear();
+		antesDeResponder = null;
+		corpoDaMidia = null;
+	}
+
+	// --- controle da spec 08 (envio no WhatsApp: tudo no loopback, nada sai de verdade) ---
+
+	/** Chamado na thread do servidor, com o sendText ja registrado, antes de responder; {@code idDaResposta} e o BOT<n> que sera devolvido. */
+	@FunctionalInterface
+	public interface AoEnviar {
+
+		void antes(Pedido pedido, String idDaResposta) throws Exception;
+	}
+
+	public void antesDeResponderSendText(AoEnviar acao) {
+		antesDeResponder = acao;
+	}
+
+	/** Tira a falha da rota (o proximo pedido volta a dar certo). */
+	public void curar(String rota) {
+		falhas.remove(rota);
+	}
+
+	/** O maior numero de sendText abertos ao mesmo tempo para o destino (campo "number"). */
+	public int maxSimultaneoPara(String destino) {
+		return maximoPorDestino.getOrDefault(destino, 0);
+	}
+
+	/** Os bytes que o getBase64FromMediaMessage devolve em {"base64": ...}. */
+	public void midia(byte[] bytes) {
+		corpoDaMidia = "{\"base64\":\"" + java.util.Base64.getEncoder().encodeToString(bytes) + "\"}";
+	}
+
+	/** O corpo JSON cru do getBase64FromMediaMessage (base64 com lixo, sem o campo, de tipo errado...). */
+	public void corpoDaMidia(String json) {
+		corpoDaMidia = json;
 	}
 
 	// --- controle da spec 07 (create, connect, fetch sem filtro, formato do token) ---
@@ -301,6 +349,15 @@ public final class EvolutionFalsa {
 		if (metodo.equals("POST") && caminho.startsWith("/webhook/set/")) {
 			return "webhook";
 		}
+		if (metodo.equals("POST") && caminho.startsWith("/message/sendText/")) {
+			return "sendtext";
+		}
+		if (metodo.equals("POST") && caminho.startsWith("/chat/sendPresence/")) {
+			return "presence";
+		}
+		if (metodo.equals("POST") && caminho.startsWith("/chat/getBase64FromMediaMessage/")) {
+			return "midia";
+		}
 		return null;
 	}
 
@@ -356,6 +413,10 @@ public final class EvolutionFalsa {
 			}
 		}
 		String nome = caminho.substring(caminho.lastIndexOf('/') + 1);
+		if ("sendtext".equals(rota)) {
+			sendText(ex, pedido, corpo, minhaEpoca);
+			return;
+		}
 		String modo = falhas.get(rota);
 		if (modo != null) {
 			falha(ex, rota, modo, corpo);
@@ -382,6 +443,12 @@ public final class EvolutionFalsa {
 					});
 				responder(ex, 200, JSON.writeValueAsString(itens), "application/json");
 			}
+			case "presence" -> responder(ex, 201, "{}", "application/json");
+			case "midia" -> responder(ex, 200,
+					corpoDaMidia != null ? corpoDaMidia
+							: "{\"base64\":\"" + java.util.Base64.getEncoder().encodeToString("audio-sintetico".getBytes(StandardCharsets.UTF_8))
+									+ "\"}",
+					"application/json");
 			case "webhook" -> {
 				webhooks.put(nome, corpo);
 					responder(ex, 201, "{\"webhook\":{\"enabled\":true}}", "application/json");
@@ -437,6 +504,60 @@ public final class EvolutionFalsa {
 					}
 				}
 			}
+		}
+	}
+
+	/**
+	 * POST /message/sendText/{instancia}: registra o pedido (ja feito em tratar) e devolve {"key": {"id": "BOT<n>"}}.
+	 * Modos de falhar("sendtext", ...): sem_key_id, key_vazio, key_numerico, nao_json, 400, 404, 302, 500, timeout (dorme 20 s) e
+	 * recusada (fecha sem responder). Mede quantos sendText estao abertos ao mesmo tempo por destino.
+	 */
+	private void sendText(HttpExchange ex, Pedido pedido, String corpo, int minhaEpoca) throws Exception {
+		String destino = "";
+		try {
+			destino = JSON.readTree(corpo).path("number").asString("");
+		}
+		catch (RuntimeException invalido) {
+			// corpo que nao e JSON: sem destino
+		}
+		var contador = abertosPorDestino.computeIfAbsent(destino, d -> new java.util.concurrent.atomic.AtomicInteger());
+		int abertos = contador.incrementAndGet();
+		maximoPorDestino.merge(destino, abertos, Math::max);
+		try {
+			String id = "BOT" + botSeq.incrementAndGet();
+			var gancho = antesDeResponder;
+			if (gancho != null) {
+				gancho.antes(pedido, id);
+			}
+			String modo = falhas.get("sendtext");
+			if (modo == null) {
+				responder(ex, 201, "{\"key\":{\"id\":\"" + id + "\",\"fromMe\":true},\"status\":\"PENDING\"}", "application/json");
+				return;
+			}
+			switch (modo) {
+				case "sem_key_id" -> responder(ex, 201, "{\"status\":\"PENDING\"}", "application/json");
+				case "key_vazio" -> responder(ex, 201, "{\"key\":{\"id\":\"\"}}", "application/json");
+				case "key_numerico" -> responder(ex, 201, "{\"key\":{\"id\":12345}}", "application/json");
+				case "nao_json" -> responder(ex, 200, "<html>bad gateway</html>", "text/html");
+				case "400" -> responder(ex, 400, "{\"response\":{\"message\":[\"Bad Request\"]}}", "application/json");
+				case "404" -> responder(ex, 404, "{\"response\":{\"message\":[\"The instance does not exist\"]}}", "application/json");
+				case "302" -> {
+					ex.getResponseHeaders().add("Location", "http://127.0.0.1:1/outro");
+					ex.sendResponseHeaders(302, -1);
+				}
+				case "500" -> responder(ex, 500, "{\"erro\":\"interno\"}", "application/json");
+				case "timeout" -> {
+					long limite = System.nanoTime() + 20_000_000_000L;
+					while (minhaEpoca == epoca && System.nanoTime() < limite) {
+						Thread.sleep(50);
+					}
+				}
+				case "recusada" -> ex.close();
+				default -> throw new IllegalStateException("modo de falha do sendText desconhecido: " + modo);
+			}
+		}
+		finally {
+			contador.decrementAndGet();
 		}
 	}
 

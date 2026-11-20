@@ -4,6 +4,12 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 08 · áudio com transcrição só de quebras no individual segue ao destino (o Python só faz strip e checa vazio em grupo); CA08.19 lido assim · QA, o Python manda
+- 2026-11-20 · spec 08 · `conversaId` do `enviarTexto` é `Long` (precisa gravar NULL) · QA
+- 2026-11-20 · spec 08 · o canal bruto não pega a `TravasDeEnvio` (deadlock com trava justa não reentrante); quem pega é o `CanalDaMensagem`, o `DisparoDeLembretes` e os testes · QA, interface
+- 2026-11-20 · spec 08 · lembrete de número inexistente sem teste (FK de `conversa.numero_id` impede semear); timeout de conexão sem cenário no loopback · QA, limitação
+- 2026-11-20 · spec 08 · desligamento com envio em voo trocado por disparos presos em lock/trava (o timeout de leitura de 15 s vence antes dos 20 s); `test_v1_shutdown_no_meio_do_envio_nao_marca_disparado` não portado · QA
+- 2026-11-20 · spec 08 · `RepositorioDeConversas` libera o acesso aos fatos para o `ComandosDoWhatsapp` (em `agentes`) · QA, interface
 - 2026-11-20 · spec 08 · recorte: canal.py (envios em dúvida, Envio, EvolutionCanal com enviar_texto, digitando, baixar_midia, ids_do_bot), locks.py:59-109 (trava de envio), CanalDaMensagem e _eco_de_envio_em_curso, _tratar_mensagem do PESSOAL e, de agentes.py, comandos, limite diário, começo do responder e disparo de lembretes; ~540 linhas de Python (D1) · o roteiro previa ~450 sem as partes sem LLM vindas da 10
 - 2026-11-20 · spec 08 · corte canal x cérebro: fica na 10 o responder do carimbo em diante, encaminhar_para_servico/postar_no_servico, a transcrição (whatsapp.transcrever) e as ferramentas de lembrete; Central na 11; _processar_no_modulo e o consumo de eco_em_duvida na 12; verificar_whatsapp na 16; estado_conexao já está na 05 (D2) · canal é o que fala com a Evolution ou decide se/quando sai; cérebro é o que pede LLM ou serviço
 - 2026-11-20 · spec 08 · movidos da spec 10 para a 08: comandos (LIMPAR/ANOTAR/MEMORIA/ESQUECER), limite diário, começo do agentes.responder (agente inativo, recusas de imagem) e disparo dos lembretes (~160 linhas); da 08 para a 10, a transcrição; da 08 para a 16, verificar_whatsapp (D2) · nenhum dos movidos para a 08 chama LLM; dão ao tratador efeito real testável e paridade sem Anthropic

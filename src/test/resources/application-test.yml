@@ -16,3 +16,6 @@ assistente:
   hc-numeros-url: http://127.0.0.1:1
   numeros:
     tarefas-de-fundo: false
+  # Spec 08 (D14): sem o laço de lembretes de 30 s nos testes
+  lembretes:
+    tarefas-de-fundo: false
