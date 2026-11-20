@@ -4,6 +4,11 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 09 · D3 padding `=` do base64url só quando canônico (o segmento com `=` fecha em múltiplo de 4), como o PyJWT 2.15.1; a spec dizia "um `=` em segmento múltiplo de 4" · QA, o Python manda
+- 2026-11-20 · spec 09 · D8 limite de recursão do jiter: 201 níveis de contêiner, não 200 (medido no pydantic-core 2.46.5) · QA, o Python manda
+- 2026-11-20 · spec 09 · D8 exemplo `{"passe":"a",}` dá coluna 14 (a spec dizia 15, que é a do exemplo com espaço) · QA, erro de transcrição
+- 2026-11-20 · spec 09 · regra dos 4300 dígitos só se prova direto no `JsonDoJiter` e no `decodificar` (pelo HTTP o corpo de 4096 bytes estoura antes, `too_long`) · QA
+- 2026-11-20 · spec 09 · `test_ca09_3_trocar_com_admin_password_vazia_503` e `..._jwt_secret_curto_503` não portados (D11: o Java não sobe nesses casos) · QA
 - 2026-11-20 · spec 09 · recorte: rotas.py:413-616 (validação com mensagens, emitir, trocar, conferência, corpo limitado) e db.py:750-768 (registrar e expurgar o jti); ~165 linhas de Python, ~47 já portadas como booleano na spec 05; a tela /admin/entrar fica com a spec 18 (D1) · recomendação (autonomia)
 - 2026-11-20 · spec 09 · passe com o formato byte a byte do PyJWT 2.15.1 (cabeçalho ordenado, payload sub/iss/aud/iat/exp/jti, base64url sem padding), HMAC-SHA256 à mão, jti de 16 bytes do SecureRandom, iat do Clock (D2) · o passe emitido por um lado precisa valer no outro
 - 2026-11-20 · spec 09 · decodificação com as regras do PyJWT 2.15.1: 3 segmentos, base64url canônico (até 2 '=', recodificar tem de dar o mesmo), kid texto, crit/b64, alg exatamente HS256, MessageDigest.isEqual antes de ler o payload (D3) · conferido em api_jws.py do .venv; o Base64 do JDK sozinho aceita bits finais e padding fora da regra
