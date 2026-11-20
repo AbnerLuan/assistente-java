@@ -4,6 +4,12 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 10 · D6 `Strptime` segue o `strptime` do Python 3.13: dígito Unicode só onde o regex tem `\d` (ano e 2º dígito de dia/hora/minuto), espaço à esquerda em `%d`/`%H`, `T` minúsculo vale · QA, o Python manda (a spec dizia aceitar dígitos Unicode em geral)
+- 2026-11-20 · spec 10 · D8 `NADA` por `upper()` do Python (`NADA.` e `ＮＡＤＡ` viram fato) e duplicado por `lower()` (`STRAßE` repete `Straße`, `STRASSE` não) · QA, o Python manda
+- 2026-11-20 · spec 10 · D7 `sem_acento`: `ǅ` vira `dz`, como o Python · QA
+- 2026-11-20 · spec 10 · D11 serviço que trava: o teste aceita `ReadTimeout` ou `TimeoutError` no WARNING (corrida no Python entre o timeout por etapa e o prazo total) · QA
+- 2026-11-20 · spec 10 · D2 `retry-after` 0 ou acima de 4.294.967 s cai no backoff (a conferir no SDK `anthropic==1.8.0` do .venv pelo implementador) · QA
+- 2026-11-20 · spec 10 · argumento de ferramenta fora do padrão (`quando`/`input` não texto): teste exige só o prefixo `Erro: `; a produção usa a mensagem do Python (ex.: `strptime() argument 1 must be str, not int`) · QA
 - 2026-11-20 · spec 10 · recorte: resto do agentes.responder (carimbo em diante), laço _conversar, registro de ferramentas (web_search, lembretes, historico), system prompt, escrita do histórico, extração de fatos e resumo pelo Haiku, custos.py:1-93, postar_no_servico/encaminhar_para_servico (roteamento.py:122-179), whatsapp.transcrever e as funções do db.py que faltam; ~745 linhas de Python numa spec só (D1) · abaixo do teto de ~900; divisão 10a (laço, ferramentas, custos, prompt) e 10b (memória, serviço, transcrição) fica descrita para o caso de estouro
 - 2026-11-20 · spec 10 · cliente da Anthropic por HTTP cru (Jackson + ClienteHttp), sem o SDK Java, reproduzindo o anthropic==1.8.0: x-api-key, anthropic-version 2023-06-01, timeout de 120 s por etapa e 2 retentativas (408/409/429/5xx, conexão, timeout, x-should-retry, retry-after sem teto de 60 s, backoff 0,5×2^n até 8 s com jitter) (D2) · o corpo precisa sair igual ao do Python (cache_control no topo, output_config, blocos crus) e a paridade compara o pedido; política conferida em _constants.py e _base_client.py do .venv
 - 2026-11-20 · spec 10 · laço com no máximo 5 chamadas, tool_use e pause_turn ecoando os blocos crus da resposta; texto final vazio vira erro e a resposta "Deu problema para gerar a resposta..." (D3) · agentes.py:489-535
