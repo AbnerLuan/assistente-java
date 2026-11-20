@@ -8,16 +8,21 @@ Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pe
 | 01-05 | logs, números (7 rotas), webhook, login/usuários, status/opções/docs/agentes/serviços | — | — | mergeadas |
 | 06 | Conversas, fatos, resumo, perfil, custos e admins (`rotas.py:1342-1725`, `custos.py`) | ~550 | média | mergeada 2026-11-20 |
 | 07 | Números restantes: `conectar-novo`, `/qr`, `/reconectar`, `connection.update` da spec 35 | ~350 | média-alta | mergeada 2026-11-20 |
-| 08 | Envio no WhatsApp (`canal.py`, `whatsapp.py`, `locks.py`), garantias 7 e 9 | ~450 | alta | |
-| 10 | Cérebro do PESSOAL: laço do LLM, ferramentas, memória automática, `postar_no_servico` | ~900 | muito alta | |
-| 09 | Passe entre painéis (`/api/auth/passe`, `/trocar`) | ~150 | média | |
-| 11 | Central (`central.py`), possivelmente em duas specs | ~1.600 | muito alta | |
-| 12 | ATENDIMENTO: núcleo da conversa (estado, modos, comandos, horário, transferência, pedido, provedor, retenção, nuvem) | ~1.300 | alta | |
-| 13 | ATENDIMENTO: gateway da empresa, endpoint, `/gateway/retorno`, integração | ~1.300 | alta | |
-| 14 | ATENDIMENTO: rotas do painel (conversas, contatos, bloqueios, config, grupos, aguardando, imagem) | ~800 | média | |
-| 15 | ATENDIMENTO: indicadores (com `.csv`) e sugestões | ~650 | média | |
-| 16 | ATENDIMENTO: envio em massa e agendador, possivelmente em duas specs | ~1.600 | muito alta | |
-| 17 | ATENDIMENTO: assistente técnica (perguntar, fios) | ~650 | alta | |
+| 08 | Envio no WhatsApp (canal, trava de envio, `CanalDaMensagem`, tratador do PESSOAL sem LLM, comandos, lembretes), garantias 7 e 9 | ~540 | alta | mergeada 2026-11-20 |
+| 10 | Cérebro do PESSOAL: laço do LLM, ferramentas, memória automática, custos, `postar_no_servico`, transcrição | ~745 | muito alta | spec escrita |
+| 09 | Passe entre painéis (`/api/auth/passe`, `/trocar`) | ~165 | média | spec escrita |
+| 11a | Central: cliente, token, turno, idempotência e as 16 ferramentas de finanças e saúde | ~980 | muito alta | spec escrita |
+| 11b | Central: pendências e revisão do mês, com as rotinas de envio | ~660 | muito alta | spec escrita |
+| 12a | ATENDIMENTO: núcleo sem provedor (webhook, estado, bloqueios, modos, horário, comandos, aviso à equipe, retenção) | ~1.060 | alta | spec escrita |
+| 12b | ATENDIMENTO: pedido, provedor, IA na nuvem e agendador (veio da 16) | ~1.035 | alta | spec escrita |
+| 13a | ATENDIMENTO: transporte da empresa (endpoint, gateway, `/gateway/retorno`) | ~850 | alta | spec escrita |
+| 13b | ATENDIMENTO: integração no painel e comandos do colaborador | ~580 | alta | spec escrita |
+| 14 | ATENDIMENTO: rotas do painel, `envio.py` e o envio pela conversa | ~717 | média | spec escrita |
+| 15 | ATENDIMENTO: indicadores (com `.csv`), sugestões e custos do número | ~759 | média | spec escrita |
+| 16 | ATENDIMENTO: envio em massa (o agendador foi para a 12b) | ~591 | muito alta | spec escrita |
+| 17 | ATENDIMENTO: assistente técnica (perguntar, fios) | ~623 | alta | spec escrita |
 | 18 | Corte para produção (front em `GET /`, guias no deploy, pendências "antes de subir", VPS) | infra | decisão do dono | |
 
 A 09 vem depois da 10 por ordem de valor (o cérebro destrava o produto); a numeração segue a do inventário.
+
+Specs "escritas" foram redigidas por agentes durante a maratona de 2026-11-19/20 e ainda não estão no repo: entram em `docs/specs/` quando a vez delas chegar (uma spec por vez, cada uma na sua branch).

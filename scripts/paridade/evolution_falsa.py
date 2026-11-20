@@ -17,7 +17,12 @@ nao_json (200 com HTML), vazio (200 sem corpo), recusada (fecha a conexão sem r
 Modos só do create (spec 07): criar_e_500 (cria guardando o token recebido e responde 500), criar_e_500_token_trocado (o mesmo,
 mas a instância fica com o token de outra instalação) e criar_aberta (cria já open). Só do fetch: lista_vazia (200 com []).
 O create devolve o QR de sequência (qr(n), como a EvolutionFalsa do Java), e o connect também; o connect deixa a instância em
-connecting. Nada daqui envia mensagem.
+connecting.
+
+Spec 08 (envio no WhatsApp): sendText, sendPresence e getBase64FromMediaMessage, sempre no loopback e SEM enviar nada de verdade:
+cada pedido fica registrado (rotas sendtext, presence, midia). O sendText devolve {"key": {"id": "BOT<n>"}} (n por processo, zerado
+no reset). Modos de falha do sendtext: 500, 404, 400, 302, recusada, timeout, nao_json, sem_key_id. Controle novo:
+  PUT /_controle/midia   {"tamanho": N} (N bytes "x") ou {"base64": "..."}: o que o getBase64FromMediaMessage devolve
 """
 import json
 import sys
@@ -29,7 +34,7 @@ from urllib.parse import parse_qs, urlparse
 CHAVE = "chave-evolution-falsa"
 HASH = "HASHSEGREDOdaINSTANCIA0123456789"
 QR = "iVBORw0KGgoQRSEGREDO999999AAAA"
-ROTAS = ("fetch", "state", "logout", "delete", "webhook", "create", "connect")
+ROTAS = ("fetch", "state", "logout", "delete", "webhook", "create", "connect", "sendtext", "presence", "midia")
 MODOS_PROPRIOS = ("criar_e_500", "criar_e_500_token_trocado", "criar_aberta", "lista_vazia")
 
 
@@ -39,6 +44,11 @@ def rota_de(metodo: str, caminho: str):
         return "fetch", None
     if metodo == "POST" and caminho == "/instance/create":
         return "create", None
+    # Spec 08: sendText (/message/sendText/<instância>), sendPresence e getBase64FromMediaMessage; nada sai de verdade
+    for prefixo, rota in (("/message/sendText/", "sendtext"), ("/chat/sendPresence/", "presence"),
+                          ("/chat/getBase64FromMediaMessage/", "midia")):
+        if metodo == "POST" and caminho.startswith(prefixo):
+            return rota, caminho[len(prefixo):]
     for prefixo, rota, esperado in (("/instance/connectionState/", "state", "GET"),
                                     ("/instance/connect/", "connect", "GET"),
                                     ("/instance/logout/", "logout", "DELETE"),
@@ -60,6 +70,8 @@ class Estado:
         self.pedidos: list[dict] = []
         self.webhooks: dict[str, dict] = {}
         self.qrs = 0
+        self.bot = 0
+        self.midia: dict | None = None
 
     def novo_qr(self) -> str:
         """Só caracteres de base64, sequencial: o QR n é o mesmo nos dois lados da paridade."""
@@ -114,6 +126,9 @@ class Manipulador(BaseHTTPRequestHandler):
                 else:
                     ESTADO.instancias[nome] = valor
                 self._responder(200, {"ok": True})
+            elif metodo == "PUT" and acao == "midia":
+                ESTADO.midia = json.loads(corpo or b"null")
+                self._responder(200, {"ok": True})
             elif metodo == "PUT" and acao == "falhas":
                 ESTADO.falhas = json.loads(corpo or b"{}")
                 self._responder(200, {"ok": True})
@@ -141,7 +156,7 @@ class Manipulador(BaseHTTPRequestHandler):
             return self._responder(404, {"erro": "rota desconhecida"})
         if not registro["apikey_ok"]:
             return self._responder(401, {"erro": "unauthorized"})
-        if falha and falha not in MODOS_PROPRIOS and self._falhar(falha):
+        if falha and falha not in MODOS_PROPRIOS and falha != "sem_key_id" and self._falhar(falha):
             return
         with ESTADO.trava:
             self._atender(rota, nome, url, analisado)
@@ -158,6 +173,13 @@ class Manipulador(BaseHTTPRequestHandler):
             self._responder(500, {"erro": "interno", "base64": QR, "hash": HASH})
         elif modo == "404":
             self._responder(404, {"response": {"message": ["The instance does not exist"]}})
+        elif modo == "400":
+            self._responder(400, {"response": {"message": ["Bad Request"]}})
+        elif modo == "302":
+            self.send_response(302)
+            self.send_header("Location", "http://127.0.0.1:1/outro")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
         elif modo == "licenca":
             self._responder(403, {"status": 403, "response": {"message": ["LICENSE_REQUIRED"]}})
         elif modo == "not_connected":
@@ -181,6 +203,18 @@ class Manipulador(BaseHTTPRequestHandler):
                       "token": i.get("token")}
                      for n, i in ESTADO.instancias.items() if alvo is None or n == alvo]
             return self._responder(200, itens)
+        if rota == "sendtext":
+            ESTADO.bot += 1
+            if ESTADO.falhas.get("sendtext") == "sem_key_id":
+                return self._responder(201, {"status": "PENDING"})
+            return self._responder(201, {"key": {"id": "BOT%d" % ESTADO.bot, "fromMe": True}, "status": "PENDING"})
+        if rota == "presence":
+            return self._responder(201, {})
+        if rota == "midia":
+            import base64
+            m = ESTADO.midia or {}
+            dados = m.get("base64") or base64.b64encode(b"x" * m["tamanho"] if "tamanho" in m else b"audio-sintetico").decode()
+            return self._responder(200, {"base64": dados})
         if rota == "webhook":
             ESTADO.webhooks[nome] = corpo
             return self._responder(201, {"webhook": {"enabled": True}})

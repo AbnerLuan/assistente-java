@@ -17,4 +17,9 @@ class ExecutorDoWebhook {
 	ExecutorService threadsDoWebhook() {
 		return Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("webhook-", 0).factory());
 	}
+
+	@Bean
+	FilaDaConversa filaDaConversa(@org.springframework.beans.factory.annotation.Qualifier("threadsDoWebhook") ExecutorService threads) {
+		return new FilaDaConversa(threads);
+	}
 }

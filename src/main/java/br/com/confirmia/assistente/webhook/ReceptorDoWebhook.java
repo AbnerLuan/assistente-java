@@ -32,7 +32,9 @@ class ReceptorDoWebhook {
 
 	private static final Logger log = LoggerFactory.getLogger(ReceptorDoWebhook.class);
 	// Como o json.loads: documento inteiro, sem sobra depois do valor
+	// Aceita NaN, Infinity e -Infinity crus, como o json.loads (spec 08, D15); só vale para o webhook
 	private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+		.enable(tools.jackson.core.json.JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
 		.build();
 
 	private final WebhookDosNumeros webhook;
@@ -40,9 +42,11 @@ class ReceptorDoWebhook {
 	private final BancoDoWebhook banco;
 	private final ProcessadorDoWebhook processador;
 	private final ExecutorService executor;
+	private final FilaDaConversa fila;
 
 	ReceptorDoWebhook(WebhookDosNumeros webhook, Perfil perfil, BancoDoWebhook banco, ProcessadorDoWebhook processador,
-			@Qualifier("threadsDoWebhook") ExecutorService executor) {
+			@Qualifier("threadsDoWebhook") ExecutorService executor, FilaDaConversa fila) {
+		this.fila = fila;
 		this.webhook = webhook;
 		this.perfil = perfil;
 		this.banco = banco;
@@ -105,13 +109,35 @@ class ReceptorDoWebhook {
 			return resposta(200, true);
 		}
 		try {
-			executor.execute(() -> processador.processar(numero, corpo));
+			// Mensagem de conversa entra na fila dela (ordem de chegada, spec 08 D7); o resto roda direto
+			String jidDaFila = processador.jidDaFila(corpo);
+			if (jidDaFila == null) {
+				executor.execute(() -> processador.processar(numero, corpo));
+			}
+			else {
+				fila.enfileirar(numero.id(), jidDaFila, () -> depoisDaFila(numero, corpo));
+			}
 		}
 		catch (RuntimeException erro) {
 			// Garantia 4: o webhook nunca falha para a Evolution, nem com o executor recusando a tarefa
 			log.error("Falha ao agendar o processamento do webhook da instância {}", instancia, erro);
 		}
 		return resposta(200, true);
+	}
+
+	/** Na thread da fila: prepara o evento (até a vaga do lock) e entrega o resto a outra thread, que espera a vez. */
+	private void depoisDaFila(BancoDoWebhook.NumeroDoWebhook numero, JsonNode corpo) {
+		var resto = processador.preparar(numero, corpo);
+		if (resto == null) {
+			return;
+		}
+		try {
+			executor.execute(resto::executar);
+		}
+		catch (RuntimeException erro) {
+			resto.abandonar();
+			log.error("Falha ao agendar o tratamento do webhook da instância {}", numero.instancia(), erro);
+		}
 	}
 
 	/** O "%.60r" do Python: no máximo 60 caracteres do valor. */

@@ -10,6 +10,7 @@ import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 
 /**
@@ -22,7 +23,7 @@ class BancoDoWebhook {
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
 	/** O número da instância, só com o que o receptor usa. */
-	record NumeroDoWebhook(long id, String instancia, boolean ativo) {
+	record NumeroDoWebhook(long id, String instancia, boolean ativo, String status, String telefone, String botLid) {
 	}
 
 	private final JdbcClient jdbc;
@@ -39,9 +40,39 @@ class BancoDoWebhook {
 	}
 
 	Optional<NumeroDoWebhook> numeroPorInstancia(String instancia) {
-		return jdbc.sql("SELECT id, instancia, ativo FROM numero WHERE instancia = ?").param(instancia)
-			.query((rs, i) -> new NumeroDoWebhook(rs.getLong("id"), rs.getString("instancia"), rs.getInt("ativo") != 0))
+		return jdbc.sql("SELECT id, instancia, ativo, status, telefone, bot_lid FROM numero WHERE instancia = ?")
+			.param(instancia)
+			.query((rs, i) -> new NumeroDoWebhook(rs.getLong("id"), rs.getString("instancia"), rs.getInt("ativo") != 0,
+					rs.getString("status"), rs.getString("telefone"), rs.getString("bot_lid")))
 			.optional();
+	}
+
+	/** O número como o canal o usa, lido agora (o telefone e o LID podem ter sido descobertos há pouco). */
+	Optional<NumeroDoCanal> numeroDoCanal(long id) {
+		return jdbc.sql("SELECT id, instancia, telefone, bot_lid, ativo, status FROM numero WHERE id = ?").param(id)
+			.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
+					rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
+			.optional();
+	}
+
+	/** db.conversa_por_jid já com o id: relida sob o lock. */
+	Optional<ConversaDaMensagem> conversaPorId(long id) {
+		return jdbc.sql("SELECT id, jid, tipo_jid, autorizada, responder_sempre, destino_tipo, destino_id, "
+				+ "limite_diario_usd, limite_avisado_em FROM conversa WHERE id = ?").param(id)
+			.query((rs, i) -> {
+				long destinoId = rs.getLong("destino_id");
+				Long destino = rs.wasNull() ? null : destinoId;
+				double limite = rs.getDouble("limite_diario_usd");
+				Double limiteUsd = rs.wasNull() ? null : limite;
+				return new ConversaDaMensagem(rs.getLong("id"), rs.getString("jid"), rs.getString("tipo_jid"),
+						rs.getInt("autorizada") != 0, rs.getInt("responder_sempre") != 0, rs.getString("destino_tipo"),
+						destino, limiteUsd, rs.getString("limite_avisado_em"));
+			})
+			.optional();
+	}
+
+	void tocarConversa(long id) {
+		jdbc.sql("UPDATE conversa SET ultima_mensagem_em = ? WHERE id = ?").param(agora()).param(id).update();
 	}
 
 	/** db.registrar_evento: true se o evento é novo. Um único INSERT: dois iguais ao mesmo tempo não passam os dois. */
