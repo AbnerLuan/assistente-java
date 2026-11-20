@@ -21,16 +21,22 @@ class SessaoInterceptor implements HandlerInterceptor {
 
 	private final ServicoDeToken token;
 	private final Permissoes permissoes;
+	private final Perfil perfil;
 
-	SessaoInterceptor(ServicoDeToken token, Permissoes permissoes) {
+	SessaoInterceptor(ServicoDeToken token, Permissoes permissoes, Perfil perfil) {
 		this.token = token;
 		this.permissoes = permissoes;
+		this.perfil = perfil;
 	}
 
 	@Override
 	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
 		if (!(handler instanceof HandlerMethod metodo)) {
 			return true;
+		}
+		if (metodo.hasMethodAnnotation(SoNoAtendimento.class) && !perfil.atendimento()) {
+			// A rota só existe no ATENDIMENTO: o 404 do PESSOAL vem antes da sessão (rotas.py so_no_atendimento)
+			throw new ErroHttp(404, "Not Found");
 		}
 		if (metodo.hasMethodAnnotation(SemSessao.class)) {
 			// O login não tem sessão, mas o corpo é lido, decodificado e limitado como nas outras escritas (D7 e D8)

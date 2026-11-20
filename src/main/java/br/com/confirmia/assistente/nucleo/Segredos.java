@@ -5,7 +5,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 /**
- * Lê os segredos (JWT_SECRET, WEBHOOK_SECRET, ADMIN_PASSWORD) da variável de ambiente CRUA, como o {@code os.getenv} do
+ * Lê os segredos (JWT_SECRET, WEBHOOK_SECRET, ADMIN_PASSWORD, ANTHROPIC_API_KEY, PAINEL_MASTER_SECRET, PAINEL_OUTRO_URL) da variável de ambiente CRUA, como o {@code os.getenv} do
  * Python. O {@code ${VAR}} do application.properties faria o Spring resolver placeholders DENTRO do valor (a senha mudaria,
  * e um placeholder sem resolução derrubaria a subida com o valor na mensagem da exceção).
  * Precedência: a variável de ambiente, quando existe (mesmo vazia, e aí a validação do chamador derruba a subida); a
@@ -30,6 +30,18 @@ public class Segredos {
 
 	public String adminPassword() {
 		return ler("ADMIN_PASSWORD", "assistente.admin-password");
+	}
+
+	public String anthropicApiKey() {
+		return ler("ANTHROPIC_API_KEY", "assistente.anthropic-api-key");
+	}
+
+	public String painelMasterSecret() {
+		return ler("PAINEL_MASTER_SECRET", "assistente.painel-master-secret");
+	}
+
+	public String painelOutroUrl() {
+		return ler("PAINEL_OUTRO_URL", "assistente.painel-outro-url");
 	}
 
 	/** Null quando não há variável nem propriedade (ou a propriedade não resolve); nunca lança com o valor na mensagem. */

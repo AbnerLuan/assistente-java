@@ -30,6 +30,20 @@ public final class PythonTexto {
 		return texto.substring(inicio, fim);
 	}
 
+	/** {@code c.isspace() or not c.isprintable()} do Python. */
+	public static boolean espacoOuNaoImprimivel(int c) {
+		return espaco(c) || !imprimivel(c);
+	}
+
+	/** O {@code str.rstrip()}. */
+	public static String rstrip(String texto) {
+		int fim = texto.length();
+		while (fim > 0 && espaco(texto.charAt(fim - 1))) {
+			fim--;
+		}
+		return texto.substring(0, fim);
+	}
+
 	/** O {@code len()} do Python: pontos de código, não unidades UTF-16. */
 	public static int tamanho(String texto) {
 		return texto.codePointCount(0, texto.length());
