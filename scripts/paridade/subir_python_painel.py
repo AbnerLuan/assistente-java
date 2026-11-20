@@ -6,6 +6,13 @@ falsa entra por ANTHROPIC_BASE_URL (o SDK a lê do ambiente). O .env real nunca 
 """
 import os, sys, dotenv
 dotenv.load_dotenv = lambda *a, **k: False
+# Um SSLContext só para todos os httpx.AsyncClient: o certifi custa ~170 ms por cliente no OpenSSL 3.0 (Windows) e a
+# sequência da paridade da spec 07 passava do limite de 30 s; as chamadas são todas http:// no loopback
+import httpx, httpx._transports.default as _transporte
+_contexto = httpx.create_ssl_context()
+_original = _transporte.create_ssl_context
+_transporte.create_ssl_context = lambda verify=True, cert=None, trust_env=True: (
+    _contexto if (verify is True and cert is None) else _original(verify=verify, cert=cert, trust_env=trust_env))
 sys.path.insert(0, r"C:\Git\Assistente")
 from pathlib import Path
 import uvicorn
