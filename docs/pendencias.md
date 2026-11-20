@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-19 · spec 05 · `assistente.anthropic.url` lê `ANTHROPIC_BASE_URL` (o nome que o SDK da Anthropic usa no Python) e `assistente.docs.dir` lê `DOCS_DIR` (D5) · achado do revisor: sem a linha no `application.properties`, só o nome relaxado do Spring funcionava
 - 2026-11-19 · spec 05 · CA05.10: `permite_rede_interna` também zera quando o dono troca a URL sem mandar o campo (`rotas.py:1288-1296`), além do caso do não dono que a spec cita · garantia 1 (o Python manda)
 - 2026-11-19 · spec 05 · `/api/docs` normaliza CRLF/CR para LF (o `read_text` do Python), além de tirar o BOM; o nome nas mensagens de erro é fixo `docs/<arquivo>`, qualquer que seja o `assistente.docs.dir` · garantia 1
 - 2026-11-19 · spec 05 · `/api/docs/integracao` existe nos dois perfis (está no OpenAPI do PESSOAL) e responde 404 `Not Found` no PESSOAL · D5 + CA05.15
@@ -31,6 +32,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
+- 2026-11-19 · spec 05 · observações do revisor, baixo risco, a rever antes de subir o Java: (a) teste de serviço recusa como "Endereço do serviço inválido" URLs que o Python conectaria (host com `_`, IDN, espaço ou `{` na URL), por causa da conferência entre parsers; (b) busca de modelos sem o retry (`max_retries=2`) do SDK do Python: num 429/5xx momentâneo o Java devolve `MODELOS_RESERVA`; (c) `POST /api/agentes` com o nome exato `X (cópia)` no meio de um duplicar faz o duplicar dar 409 (janela mínima); (d) o pool do teste de serviço tem 5 conexões por rota: mais de 5 testes simultâneos contra um servidor travado podem dar `TimeoutError` antes dos 10 s (o Python abre um cliente por chamada).
 - 2026-11-15 · spec 05 · **antes de subir o Java para a VPS**: levar `guia.md`, `guia-atendimento.md` e `contrato-gateway-empresa.md` do repo Python para o `assistente.docs.dir` do Java (cópia no build da imagem ou volume).
 - 2026-11-15 · spec 04 · **antes de subir o Java para a VPS**: `server.forward-headers-strategy=native` com os proxies
   confiáveis restritos ao Caddy. Sem isso o bloqueio de login vê só o IP do Caddy e 5 senhas erradas de qualquer um
