@@ -32,7 +32,10 @@ public class ClienteEvolution {
 
 	private final String url;
 	private final String chave;
+	private static final Duration TIMEOUT_DO_STATUS = Duration.ofSeconds(5);
+
 	private final CloseableHttpClient http = ClienteHttp.criar(TIMEOUT);
+	private final CloseableHttpClient httpDoStatus = ClienteHttp.criar(TIMEOUT_DO_STATUS);
 	private final ObjectMapper json = new ObjectMapper();
 
 	ClienteEvolution(@Value("${assistente.evolution-url:}") String url,
@@ -44,6 +47,7 @@ public class ClienteEvolution {
 	@PreDestroy
 	void fechar() throws java.io.IOException {
 		http.close();
+		httpDoStatus.close();
 	}
 
 	private record Resposta(int status, String corpo) {
@@ -53,12 +57,16 @@ public class ClienteEvolution {
 	}
 
 	private Resposta chamar(String metodo, String caminho, String consulta) {
+		return chamar(http, metodo, caminho, consulta);
+	}
+
+	private Resposta chamar(CloseableHttpClient cliente, String metodo, String caminho, String consulta) {
 		Resposta r;
 		try {
 			var alvo = URI.create(url + caminho + (consulta == null ? "" : "?" + consulta));
 			var pedido = ClassicHttpRequests.create(metodo, alvo);
 			pedido.addHeader("apikey", chave);
-			r = http.execute(pedido, resposta -> new Resposta(resposta.getCode(),
+			r = cliente.execute(pedido, resposta -> new Resposta(resposta.getCode(),
 					resposta.getEntity() == null ? "" : EntityUtils.toString(resposta.getEntity(), StandardCharsets.UTF_8)));
 		}
 		catch (Exception e) {
@@ -138,8 +146,17 @@ public class ClienteEvolution {
 
 	/** O state cru da Evolution (open, connecting, close ou outro). */
 	public String estado(String instancia) {
+		return estado(http, instancia);
+	}
+
+	/** O estado para o topo do painel: o mesmo pedido, com o timeout de 5 s (canal.estado_conexao do Python). */
+	public String estadoParaOStatus(String instancia) {
+		return estado(httpDoStatus, instancia);
+	}
+
+	private String estado(CloseableHttpClient cliente, String instancia) {
 		String caminho = "/instance/connectionState/" + instancia;
-		var r = chamar("GET", caminho, null);
+		var r = chamar(cliente, "GET", caminho, null);
 		if (r.status() == 404) {
 			throw new ErroEvolution.InstanciaInexistente();
 		}

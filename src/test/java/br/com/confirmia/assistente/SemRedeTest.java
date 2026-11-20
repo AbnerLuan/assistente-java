@@ -16,12 +16,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 
 /**
- * Testes nunca falam com a rede: toda URL externa configurável ({@code ${...-url:...}} no código) precisa
+ * Testes nunca falam com a rede: toda URL externa configurável ({@code ${...-url:...}} ou {@code ${...anthropic.url:...}} no código) precisa
  * apontar para o loopback no profile de teste. URL nova sem entrada em application-test.yml quebra aqui.
  */
 class SemRedeTest extends TesteDeIntegracao {
 
-	private static final Pattern URL_CONFIGURAVEL = Pattern.compile("\\$\\{([\\w.-]+-url):");
+	private static final Pattern URL_CONFIGURAVEL = Pattern.compile("\\$\\{([\\w.-]+[-.]url):");
 
 	@Autowired
 	private Environment env;
@@ -33,6 +33,13 @@ class SemRedeTest extends TesteDeIntegracao {
 			assertThat(valor).as("%s precisa estar em application-test.yml", chave).isNotBlank();
 			assertThat(URI.create(valor).getHost()).as(chave).isIn("127.0.0.1", "localhost");
 		}
+	}
+
+	/** Spec 05 (D2/D5): a URL da Anthropic fica no loopback e o diretório dos guias nunca é o docs/ real. */
+	@Test
+	void ca05_anthropic_no_loopback_e_docs_dir_de_teste() {
+		assertThat(URI.create(env.getProperty("assistente.anthropic.url", "")).getHost()).isIn("127.0.0.1", "localhost");
+		assertThat(env.getProperty("assistente.docs.dir", "")).isNotBlank().isNotEqualTo("docs");
 	}
 
 	private static Set<String> urlsConfiguraveis() throws IOException {

@@ -1,7 +1,12 @@
-# Profile de teste: toda URL externa configurável (${...-url:...} no código) aponta para o loopback.
-# Evolution e o BOT_URL_INTERNA entram aqui (spec 02); Anthropic, Central e o endpoint da empresa entram quando
-# forem portados. O SemRedeTest quebra se faltar alguma.
+# Profile de teste: toda URL externa configurável (${...-url:...} ou ${...url:...} no código) aponta para o loopback.
+# Evolution e o BOT_URL_INTERNA entram aqui (spec 02); a Anthropic (spec 05, D2) também; Central e o endpoint da empresa
+# entram quando forem portados. O SemRedeTest quebra se faltar alguma.
 assistente:
   sem-rede: true
   evolution-url: http://127.0.0.1:1
   bot-url-interna-url: http://127.0.0.1:1
+  anthropic:
+    url: http://127.0.0.1:1
+  docs:
+    # Nunca o docs/ real: os testes que servem guias apontam para um diretório temporário (assistente.docs.dir)
+    dir: target/docs-de-teste-inexistente

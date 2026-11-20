@@ -14,12 +14,12 @@ import org.apache.hc.core5.util.Timeout;
  * pedido por chamada (sem retentativa automática), uma conexão nova para cada pedido (nenhuma é reaproveitada),
  * sem seguir redirect, e o mesmo timeout para conectar e para cada leitura da resposta.
  */
-final class ClienteHttp {
+public final class ClienteHttp {
 
 	private ClienteHttp() {
 	}
 
-	static CloseableHttpClient criar(Duration timeout) {
+	public static CloseableHttpClient criar(Duration timeout) {
 		var tempo = Timeout.ofMilliseconds(timeout.toMillis());
 		var conexoes = PoolingHttpClientConnectionManagerBuilder.create()
 			.setDefaultConnectionConfig(ConnectionConfig.custom().setConnectTimeout(tempo).setSocketTimeout(tempo).build())
