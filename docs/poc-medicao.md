@@ -485,3 +485,36 @@ subida, leitor de JSON no formato do jiter (pydantic-core 2.46.5) e máscara `#p
 | Revisor | ~15 min | ~138 mil |
 | Suíte completa (esperou ~1h40 uma suíte do Python travada no mutex) | ~13 min de execução | sessão principal |
 | **Total, sem a spec e sem a espera** | **~2h20** | **~0,84 milhão** |
+
+## Fatia 11a: cliente da Central e ferramentas `central_*` (2026-11-20)
+
+Cliente HTTP da Central (`/api/v1/integracao`, spec `docs/specs/11a-central-cliente-ferramentas.md`) e as 16 ferramentas
+`central_*` do PESSOAL (finanças, saúde, desfazer, resumo, catálogo, carteira e consultas da RN-97), só na conversa do dono,
+com idempotência pelo `wa_msg_id`, desfazer-último em memória por 24 h, token da Central mascarado (`***`) no log e cópia
+byte a byte do contrato (`docs/contrato/integracao-openapi.json`, SHA-256 `1eedd95a…`).
+
+- Suíte (`python scripts/suite.py tudo`, depois do revisor, antes do merge): **8.206 execuções, 0 falhas**, 17 ignoradas,
+  backend em 844 s (eram 6.663 na `main`); transcritor ok.
+- Paridade Python × Java (`scripts/paridade/paridade_central.py --parte a`, portas 19000-19099): **`TOTAL DIFERENÇAS: 0`**.
+  124 casos (120 com `CENTRAL_NUMERO` vazio e 4 com número definido), 114 + 3 pedidos à Central falsa em cada lado, e os
+  **234 pedidos validados contra o contrato** (método, caminho, query, cabeçalhos, Idempotency-Key e corpo), sem violação.
+- Tamanho: **~1.925 linhas não vazias e sem comentário de produção** (14 classes em `central/` e `nucleo/FromIsoFormat`),
+  mais as alterações em `Segredos`, `TokenNoLog`, `UrlDoPython`, `ArgumentosDoPython` ("Did you mean" do 3.13) e
+  `ClienteHttp` (resolvedor DNS), contra as **~1.610 do `central.py`**: **~1,2×**, bem abaixo das fatias anteriores, porque
+  o grosso é texto e regra de negócio, não leitor de formato.
+- Achados do QA: 1.543 execuções em 29 classes, 230 de 232 testes do Python portados ou cobertos; 9 divergências da spec
+  registradas (o Python manda). As travadas intermitentes ("condição não atingida em 10 s") eram do teste: o `LogCompleto`
+  ligava DEBUG do `org.apache.hc` também no console, e corpos de até 5 MB entupiam o pipe do surefire no Windows
+  (jstack: thread do webhook em `FileOutputStream.writeBytes`); corrigido destacando o console enquanto o log é capturado.
+- Achados do revisor: nenhum de correção no código; três lacunas na verificação (comando `--parte a`, validador do
+  contrato na paridade, token cru no `TokenNoLog`), corrigidas.
+- Tempo e tokens por etapa:
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho, 1.543 execuções (QA) | ~68 min | ~656 mil |
+| Verde e paridade (implementador) | ~55 min | ~483 mil |
+| Ajustes de teste e causa das travadas (QA) | ~19 min | ~62 mil |
+| Revisor | ~9 min | ~156 mil |
+| Achados do revisor (implementador) | ~16 min | ~59 mil |
+| Suíte completa | ~15 min de execução | sessão principal |
