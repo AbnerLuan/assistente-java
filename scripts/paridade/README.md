@@ -77,3 +77,31 @@ dos Números (`paridade_numeros.py` é importado: `subir`, `pedir`, `ambiente`, 
 5. Compara, por caso, status, corpo, as tabelas `webhook_evento`, `conversa` (sem horários) e `numero` (status,
    telefone, `bot_lid`, `ativo`) e o `GET /api/numeros` (status, telefone, `motivo`). Sem normalização nenhuma.
    Termina com `TOTAL DIFERENÇAS: N` e confere que nada ficou escutando nas portas 18200-18299.
+
+## Conversas, custos e admins (spec 06): `paridade_conversas.py`
+
+Portas reservadas: 18500 a 18599 (Python 18510, Java 18520, Evolution falsa 18550, só para a subida dos dois lados:
+nenhuma rota do recorte chama a Evolution, a Anthropic nem a Central). Mesmo ambiente sintético dos outros scripts, com
+`MEU_NUMERO=5500000000001`.
+
+1. `./mvnw.cmd -q -B package -DskipTests` e depois, com o Python do `.venv` do repo Python (sem `-I`: o script importa
+   `evolution_falsa.py` da própria pasta):
+
+   `C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_conversas.py C:\Temp\paridade\conversas.db comparar`
+
+   `--detalhes`, `--jar`, `--so-python` e `--perfil` valem como no `paridade_painel.py`.
+2. Para PESSOAL e ATENDIMENTO, em cada lado, o script cria o banco migrado pelo Python e semeia pelo SQLite: usuários
+   (leitor, editor, nada), um segundo número, agentes e serviços ativos e inativos (101/102, 201/202), conversas
+   pendente, autorizadas, de grupo e do mesmo jid em outro número, mensagens (carimbo, cabeçalho de grupo, marcadores,
+   escape, blocos JSON), `meta` e `historico_migrado`, `uso` em hoje, 1, 2, 3, 6 e 7 dias atrás, mês passado, conversa
+   apagada e sem conversa, fatos, perfil, resumo e admins.
+3. A sequência (410 passos): lista com filtros e 422 da query; detalhe; cadastro (novo, existente, cada erro de destino,
+   ordem jid, número e destino, apelido); edição (cada caso, `limite_diario_usd` com `NaN`, `Infinity` e `1e400` crus);
+   destino; limpar; mensagens com paginação completa e as variações da migração; fatos; perfil; resumo; custos com `dias`
+   1, 7, 30, 366 e os inválidos; admins; apagar conversa (com `/api/custos` antes e depois); 401 e 403 por perfil.
+4. Compara status, corpo JSON (ordem das chaves ignorada) e, nos passos de custos e de limite, o texto cru do corpo (o
+   `repr` de float do Python) com a ordem das chaves. No fim compara as tabelas `conversa`, `fato`, `perfil`, `admin`,
+   `mensagem` e `painel_auditoria`. Só normaliza horários gerados na hora (começam pela data de hoje).
+
+Resultado em 2026-11-20 (spec 06): 410 passos por perfil, `TOTAL DIFERENÇAS: 0`.
+
