@@ -108,6 +108,15 @@ public final class EvolutionFalsa {
 	private final List<String> semChave = new CopyOnWriteArrayList<>();
 	private volatile Consumer<String> aoExcluir;
 	private volatile boolean listaTudo;
+	private volatile boolean fetchVazio;
+	private volatile boolean qrNoConnect = true;
+	private volatile boolean criarECair;
+	private volatile String corpoDoConnect;
+	private volatile String formatoToken = "token";
+	private volatile Consumer<String> aoCriar;
+	private final java.util.concurrent.atomic.AtomicInteger qrSeq = new java.util.concurrent.atomic.AtomicInteger();
+	private final List<String> qrsEmitidos = new CopyOnWriteArrayList<>();
+	private final List<String> tokensRecebidos = new CopyOnWriteArrayList<>();
 	private volatile int epoca;
 
 	private EvolutionFalsa() {
@@ -146,6 +155,63 @@ public final class EvolutionFalsa {
 		semChave.clear();
 		aoExcluir = null;
 		listaTudo = false;
+		fetchVazio = false;
+		qrNoConnect = true;
+		corpoDoConnect = null;
+		criarECair = false;
+		formatoToken = "token";
+		aoCriar = null;
+		qrSeq.set(0);
+		qrsEmitidos.clear();
+		tokensRecebidos.clear();
+	}
+
+	// --- controle da spec 07 (create, connect, fetch sem filtro, formato do token) ---
+
+	/** Depois de registrar a instancia, o create chama o callback (para trocar o token, abrir a instancia...). */
+	public void aoCriar(Consumer<String> acao) {
+		aoCriar = acao;
+	}
+
+	/** O create registra a instancia e derruba a conexao sem responder (timeout/queda depois de criar). */
+	public void criarECair(boolean valor) {
+		criarECair = valor;
+	}
+
+	/** O fetchInstances nunca lista nada (a instancia existe, mas o fetch nao a mostra). */
+	public void fetchVazio(boolean valor) {
+		fetchVazio = valor;
+	}
+
+	/** "token" (2.x), "hash" (texto) ou "hash_apikey" (1.x): como o fetch devolve o token da instancia. */
+	public void formatoToken(String formato) {
+		formatoToken = formato;
+	}
+
+	/** O corpo JSON cru que o connect devolve numa instancia nao aberta (QR malicioso ou de tipo errado). */
+	public void corpoDoConnect(String json) {
+		corpoDoConnect = json;
+	}
+
+	/** false: o connect responde sem QR (35c D5). */
+	public void qrNoConnect(boolean valor) {
+		qrNoConnect = valor;
+	}
+
+	/** Os QRs emitidos pelo create e pelo connect, na ordem (so o base64 puro). */
+	public List<String> qrsEmitidos() {
+		return new ArrayList<>(qrsEmitidos);
+	}
+
+	/** Os tokens recebidos no corpo do create, na ordem. */
+	public List<String> tokensRecebidos() {
+		return new ArrayList<>(tokensRecebidos);
+	}
+
+	private String novoQr() {
+		String q = qr(qrSeq.incrementAndGet());
+		qrsEmitidos.add(q);
+		return q;
 	}
 
 	public Inst instancia(String nome, String estado, Object ownerJid) {
@@ -220,6 +286,12 @@ public final class EvolutionFalsa {
 		if (metodo.equals("GET") && caminho.startsWith("/instance/connectionState/")) {
 			return "state";
 		}
+		if (metodo.equals("POST") && caminho.equals("/instance/create")) {
+			return "create";
+		}
+		if (metodo.equals("GET") && caminho.startsWith("/instance/connect/")) {
+			return "connect";
+		}
 		if (metodo.equals("DELETE") && caminho.startsWith("/instance/logout/")) {
 			return "logout";
 		}
@@ -293,23 +365,29 @@ public final class EvolutionFalsa {
 			case "fetch" -> {
 				String alvo = parametro(consulta, "instanceName");
 				var itens = new ArrayList<Map<String, Object>>();
-				instancias.forEach((n, i) -> {
-					if (listaTudo || n.equals(alvo)) {
-						var item = new LinkedHashMap<String, Object>();
-						item.put("name", n);
-						item.put("ownerJid", i.ownerJid);
-						item.put("connectionStatus", i.estado);
-						item.put("token", i.token);
-						itens.add(item);
-					}
-				});
+					instancias.forEach((n, i) -> {
+						// sem o filtro instanceName, o fetch lista todas (como a Evolution); fetchVazio nunca lista
+						if (!fetchVazio && (listaTudo || alvo == null || n.equals(alvo))) {
+							var item = new LinkedHashMap<String, Object>();
+							item.put("name", n);
+							item.put("ownerJid", i.ownerJid);
+							item.put("connectionStatus", i.estado);
+							switch (formatoToken) {
+								case "hash" -> item.put("hash", i.token);
+								case "hash_apikey" -> item.put("hash", Map.of("apikey", i.token == null ? "" : i.token));
+								default -> item.put("token", i.token);
+							}
+							itens.add(item);
+						}
+					});
 				responder(ex, 200, JSON.writeValueAsString(itens), "application/json");
 			}
 			case "webhook" -> {
 				webhooks.put(nome, corpo);
-				responder(ex, 201, "{\"webhook\":{\"enabled\":true}}", "application/json");
-			}
-			default -> {
+					responder(ex, 201, "{\"webhook\":{\"enabled\":true}}", "application/json");
+				}
+				case "create" -> criar(ex, corpo);
+				default -> {
 				var inst = instancias.get(nome);
 				if (inst == null) {
 					responder(ex, 404, "{\"response\":{\"message\":[\"The \\\"" + nome + "\\\" instance does not exist\"]}}",
@@ -320,6 +398,25 @@ public final class EvolutionFalsa {
 					case "state" -> responder(ex, 200,
 							"{\"instance\":{\"instanceName\":\"" + nome + "\",\"state\":\"" + inst.estado + "\"}}",
 							"application/json");
+					case "connect" -> {
+						if ("open".equals(inst.estado)) {
+							responder(ex, 200, "{\"instance\":{\"instanceName\":\"" + nome + "\",\"state\":\"open\"}}",
+									"application/json");
+						}
+						else {
+							inst.estado = "connecting";
+							if (corpoDoConnect != null) {
+								responder(ex, 200, corpoDoConnect, "application/json");
+							}
+							else if (qrNoConnect) {
+								responder(ex, 200, "{\"pairingCode\":null,\"code\":\"2@xyz\",\"base64\":\"data:image/png;base64,"
+										+ novoQr() + "\",\"count\":1}", "application/json");
+							}
+							else {
+								responder(ex, 200, "{\"pairingCode\":null,\"count\":0}", "application/json");
+							}
+						}
+					}
 					case "logout" -> {
 						if (!"open".equals(inst.estado)) {
 							responder(ex, 400, "{\"response\":{\"message\":[\"The \\\"" + nome
@@ -343,7 +440,58 @@ public final class EvolutionFalsa {
 		}
 	}
 
+	private void criar(HttpExchange ex, String corpo) throws IOException {
+		var json = JSON.readTree(corpo);
+		String nome = json.get("instanceName").asString();
+		tokensRecebidos.add(json.path("token").asString());
+		if (instancias.containsKey(nome)) {
+			responder(ex, 403, "{\"status\":403,\"response\":{\"message\":[\"This name \\\"" + nome
+					+ "\\\" is already in use.\"]}}", "application/json");
+			return;
+		}
+		var inst = new Inst();
+		inst.estado = "connecting";
+		inst.token = json.path("token").asString();
+		instancias.put(nome, inst);
+		var depois = aoCriar;
+		if (depois != null) {
+			depois.accept(nome);
+		}
+		if (criarECair) {
+			ex.close(); // criou, mas o cliente nao ve a resposta (timeout/queda)
+			return;
+		}
+		responder(ex, 201, "{\"instance\":{\"instanceName\":\"" + nome + "\",\"status\":\"connecting\"},\"hash\":\""
+				+ HASH + "\",\"qrcode\":{\"pairingCode\":null,\"code\":\"2@abc\",\"base64\":\"data:image/png;base64,"
+				+ novoQr() + "\"}}", "application/json");
+	}
+
 	private void falha(HttpExchange ex, String rota, String modo, String corpoDoPedido) throws IOException {
+		if ("create".equals(rota) && List.of("nao_json", "vazio", "inesperado").contains(modo)) {
+			// 2xx com corpo estranho: a Evolution criou mesmo assim
+			var json = JSON.readTree(corpoDoPedido);
+			tokensRecebidos.add(json.path("token").asString());
+			var inst = new Inst();
+			inst.estado = "connecting";
+			inst.token = json.path("token").asString();
+			instancias.put(json.get("instanceName").asString(), inst);
+			if ("inesperado".equals(modo)) {
+				responder(ex, 201, "[\"x\"]", "application/json");
+				return;
+			}
+		}
+		if (modo.startsWith("emuso-")) {
+			// 400, 403 ou 409 com "already in use" (emuso-caixa: 403 em maiusculas)
+			String sufixo = modo.substring("emuso-".length());
+			int codigo = sufixo.equals("caixa") ? 403 : Integer.parseInt(sufixo);
+			String texto = sufixo.equals("caixa") ? "THIS NAME IS ALREADY IN USE" : "This name is already in use.";
+			responder(ex, codigo, "{\"status\":" + codigo + ",\"response\":{\"message\":[\"" + texto + "\"]}}",
+					"application/json");
+			return;
+		}
+		if (modo.equals("timeout") || modo.equals("recusada")) {
+			modo = "derrubar"; // sem esperar os 15 s do timeout real: o cliente ve a conexao cair, o mesmo ErroEvolution
+		}
 		switch (modo) {
 			case "500" -> {
 				// o corpo do erro ecoa um QR, o hash, a apikey e a URL do webhook: nada disso pode ir para o log
@@ -397,6 +545,7 @@ public final class EvolutionFalsa {
 				switch (rota) {
 					case "fetch" -> responder(ex, 200, "{\"instances\":\"x\"}", "application/json");
 					case "state" -> responder(ex, 200, "{\"instance\":null}", "application/json");
+					case "connect" -> responder(ex, 200, "[\"base64\",1]", "application/json");
 					default -> responder(ex, 500, "[]", "application/json");
 				}
 			}

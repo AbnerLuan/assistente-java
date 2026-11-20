@@ -141,8 +141,12 @@ class DesconectarNumeroTest extends NumerosComEvolution {
 
 	// --- D8: o estado em memória ---
 
+	// Alinhado ao Python na spec 07 (D8 revista): numeros.consultar_status so tira o pareamento (numeros.py:593-594);
+	// a marca de sessao encerrada so sai com connection.update open, /qr, /reconectar, conectar-novo e a exclusao.
+	// O teste antigo (spec 02) dizia que o /status com open limpava a marca; o motivo so ficava escondido pelo status
+	// conectado. Agora a marca continua e reaparece quando o numero cai de novo.
 	@Test
-	void ca02_10_o_status_que_encontra_open_limpa_o_motivo() {
+	void ca02_10_o_status_que_encontra_open_nao_limpa_a_marca_so_a_esconde_enquanto_conectado() {
 		long id = semearNumero("b", "conectado", ANTES);
 		evo.instancia("b", "open", JID_DO_BOT);
 		assertThat(status(desconectar(id))).isEqualTo(200);
@@ -153,7 +157,11 @@ class DesconectarNumeroTest extends NumerosComEvolution {
 		assertThat(corpo(r).get("status").asString()).isEqualTo("conectado");
 		var n = numeroDaLista(id);
 		assertThat(n.get("status").asString()).isEqualTo("conectado");
-		assertThat(n.get("motivo").isNull()).isTrue();
+		assertThat(n.get("motivo").isNull()).as("conectado: o motivo nao aparece").isTrue();
+		// cai de novo: a marca (que o /status nao limpou) volta a aparecer
+		jdbc.sql("UPDATE numero SET status = 'desconectado' WHERE id = ?").param(id).update();
+		assertThat(numeroDaLista(id).get("motivo").asString()).isEqualTo("sessao_encerrada");
+		// port: test_ca35_9_motivo_sessao_encerrada (revisao da D8)
 	}
 
 	@Test

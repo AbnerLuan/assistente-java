@@ -4,6 +4,11 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 07 · reconexão automática: a conferência de `sessao_encerrada` depois do `iniciarConexao` fica dentro da seção crítica do lock da instância (no Python é atômica por não haver await); o teste da corrida deve ser repetido (`@RepeatedTest`) · QA, divergência 1
+- 2026-11-20 · spec 07 · verificação com zero números e zero ativos faz o GET do healthcheck como o Python (`todos_conectados` continua verdadeiro), não "nenhum ping" · QA, o Python manda
+- 2026-11-20 · spec 07 · `statusReason` com dígito Unicode que `int()` não lê (ex.: `²`) é tratado como texto, sem exceção (no Python a exceção é engolida pelo webhook; o efeito observável é o mesmo) · recomendação
+- 2026-11-20 · spec 07 · `EstadoDasConexoes.reiniciarTudo()` entra na D3 como apoio de teste (zera também pareamentos, criando e ciclos, como a fixture do Python) · QA
+- 2026-11-20 · spec 07 · `ca02_10` renomeado e alinhado: o `/status` com `open` não limpa a marca de sessão encerrada, só a esconde enquanto conectado (`numeros.py:593-594`) · D8 revista
 - 2026-11-20 · spec 07 · recorte: conectar-novo, /qr, /reconectar, o 409 "Conexão sendo criada pelo painel" do POST /api/numeros, situacao em numero_saida, qrcode.updated e connection.update completos e a verificação periódica (reconexão automática, conflito 440, pareamento duplicado, healthchecks) e sincronizar_todos; ~617 linhas de Python, ~570 novas (D1) · a "reconexão" do roteiro é feita pela verificação periódica (D3 da 35); o roteiro previa ~350 sem contá-la
 - 2026-11-20 · spec 07 · nada do recorte envia no WhatsApp nem chama LLM; listar_grupos vai para a spec 14, deploy/monitorar.sh (CA35.6) para a 18, /api/status e tag do topo (35b D2) já estão na 05, expurgo diário segue pendente fora da 07 (D2) · conferido função por função
 - 2026-11-20 · spec 07 · todo o estado da conexão numa peça só (EstadoDasConexoes), em memória e zerado na subida, substituindo a SessoesEncerradas; cada trecho sem await no Python vira seção crítica curta no Java (D3) · o Python é de uma thread só; garantia 2
