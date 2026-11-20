@@ -12,6 +12,11 @@ import uvicorn
 import main  # noqa: E402  (importa rotas e agentes com o ambiente sintético)
 import rotas  # noqa: E402
 
+# Chaves que só existem no .env real (nomes, nunca valores): se uma chegou ao ambiente, a carga do .env não foi impedida
+SO_DO_ENV_REAL = ("AUTHENTICATION_API_KEY", "POSTGRES_PASSWORD", "PAINEL_MASTER_SECRET", "PAINEL_OUTRO_URL")
+vazaram = [k for k in SO_DO_ENV_REAL if k in os.environ]
+if vazaram:
+    sys.exit(f"Recusado: chaves do .env real no ambiente do Python da paridade: {vazaram}")
 docs = Path(os.environ["PARIDADE_DOCS"])
 assert docs.name == "docs"
 rotas.GUIA = docs / "guia.md"

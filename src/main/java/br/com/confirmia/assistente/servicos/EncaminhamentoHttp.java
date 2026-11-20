@@ -10,7 +10,6 @@ import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
-import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Conditional;
@@ -47,12 +46,25 @@ class EncaminhamentoHttp implements EncaminhamentoAoServico {
 	private static final Logger log = LoggerFactory.getLogger(EncaminhamentoHttp.class);
 	private static final Duration PRAZO = Duration.ofSeconds(10);
 	private static final JsonMapper JSON = JsonMapper.builder().build();
+	/**
+	 * Teto da resposta do serviço. O Python não tem limite (o httpx lê tudo); aqui, o mesmo teto do {@code TestadorDeServico}
+	 * (4000 pontos de código a 4 bytes, mais folga) protege a memória: corpo acima dele é falha.
+	 */
+	static final int LIMITE_DO_CORPO = 16 * 4000 + 8;
 
 	/** {@code raise_for_status}: qualquer status fora de 2xx é falha (o redirecionamento não é seguido). */
 	private static final class StatusInvalido extends RuntimeException {
 
 		StatusInvalido() {
 			super("status fora de 2xx");
+		}
+	}
+
+	/** Resposta acima do teto: falha, sem ler o resto. */
+	private static final class CorpoGrandeDemais extends RuntimeException {
+
+		CorpoGrandeDemais() {
+			super("corpo da resposta acima do teto");
 		}
 	}
 
@@ -113,7 +125,8 @@ class EncaminhamentoHttp implements EncaminhamentoAoServico {
 		}
 		catch (Exception falha) {
 			// Sem traceback: o do cliente HTTP pode trazer os headers, que costumam ter segredo
-			String tipo = falha instanceof StatusInvalido ? "HTTPStatusError" : NomesDeExcecaoHttpx.de(falha);
+			String tipo = falha instanceof StatusInvalido ? "HTTPStatusError"
+					: falha instanceof CorpoGrandeDemais ? "CorpoGrandeDemais" : NomesDeExcecaoHttpx.de(falha);
 			log.warn("Serviço {} falhou para {}: {}", PythonTexto.repr(servico.nome()), jid, tipo);
 			return;
 		}
@@ -176,7 +189,15 @@ class EncaminhamentoHttp implements EncaminhamentoAoServico {
 
 	private byte[] executar(HttpPost pedido) throws IOException {
 		try (var resposta = http.executeOpen(null, pedido, null)) {
-			byte[] corpo = resposta.getEntity() == null ? new byte[0] : EntityUtils.toByteArray(resposta.getEntity());
+			byte[] corpo = new byte[0];
+			if (resposta.getEntity() != null) {
+				try (var conteudo = resposta.getEntity().getContent()) {
+					corpo = conteudo.readNBytes(LIMITE_DO_CORPO + 1);
+				}
+				if (corpo.length > LIMITE_DO_CORPO) {
+					throw new CorpoGrandeDemais();
+				}
+			}
 			if (resposta.getCode() < 200 || resposta.getCode() >= 300) {
 				throw new StatusInvalido();
 			}

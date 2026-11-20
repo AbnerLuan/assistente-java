@@ -44,6 +44,9 @@ CHAVE_EVOLUTION = "chave-evolution-falsa"
 BOT_URL = "http://bot.invalid"
 JID = "5500000000001@s.whatsapp.net"
 PROCESSOS: list[subprocess.Popen] = []
+SO_DO_ENV_REAL = ("AUTHENTICATION_API_KEY", "POSTGRES_PASSWORD", "PAINEL_MASTER_SECRET", "PAINEL_OUTRO_URL")
+# O script que sobe o Python; as paridades que precisam de outro (spec 10: transcrição pelo transcritor falso) trocam isto
+SCRIPT_PYTHON = "subir_python.py"
 
 
 # --- processos ---
@@ -56,6 +59,9 @@ def ambiente(perfil: str, db: Path) -> dict:
     casa = str(db.parent / "casa-sintetica")
     Path(casa).mkdir(exist_ok=True)
     base.update({"USERPROFILE": casa, "HOME": casa, "APPDATA": casa, "LOCALAPPDATA": casa})
+    # O ambiente é montado do zero: as chaves que só existem no .env real (nomes, nunca valores) nunca entram nele, e os
+    # subir_python*.py impedem a carga do .env e conferem que elas não chegaram ao processo
+    assert not set(SO_DO_ENV_REAL) & set(base), "o ambiente da paridade herdou chave do .env real"
     return {**base, "PERFIL": perfil, "MEMORIA_DB": str(db), "JWT_SECRET": SEGREDO_JWT, "ADMIN_PASSWORD": "senha-sintetica",
             "MEU_NUMERO": "5500000000001", "EVOLUTION_URL": f"http://127.0.0.1:{PORTA_FALSA}",
             "EVOLUTION_KEY": CHAVE_EVOLUTION, "EVOLUTION_INSTANCE": "teste" if perfil == "PESSOAL" else "atend-teste",
@@ -90,7 +96,7 @@ def subir(lado: str, perfil: str, db: Path, jar: Path | None, log: Path, token: 
         porta, cmd, cwd = PORTA_JAVA, ["java", "-jar", str(jar), f"--server.port={PORTA_JAVA}"], tempfile.gettempdir()
     else:
         porta = PORTA_PYTHON if lado == "python" else PORTA_JAVA
-        cmd = [sys.executable, str(AQUI / "subir_python.py")]
+        cmd = [sys.executable, str(AQUI / SCRIPT_PYTHON)]
         cwd = tempfile.gettempdir()
     env = ambiente(perfil, db)
     if lado != "java":

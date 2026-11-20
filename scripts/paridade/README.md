@@ -104,3 +104,40 @@ nenhuma rota do recorte chama a Evolution, a Anthropic nem a Central). Mesmo amb
    `mensagem` e `painel_auditoria`. Só normaliza horários gerados na hora (começam pela data de hoje).
 
 Resultado em 2026-11-20 (spec 06): 410 passos por perfil, `TOTAL DIFERENÇAS: 0`.
+
+## Cérebro do PESSOAL (spec 10): `paridade_cerebro.py`
+
+Portas reservadas: 18800 a 18899 (Evolution falsa 18801, Anthropic falsa 18802, serviço falso 18803, transcritor falso 18804,
+Python 18810, Java 18820). Tudo sintético, só no loopback: nada de Anthropic, Evolution, serviço ou Whisper reais.
+
+1. `./mvnw.cmd -q -B package -DskipTests` e depois, com o Python do `.venv` do repo Python, as três variáveis EXATAMENTE assim
+   (o script recusa, antes de subir qualquer lado, qualquer outro valor ou variável ausente) e um `.db` NOVO fora dos dois repos:
+
+   `set ANTHROPIC_BASE_URL=http://127.0.0.1:18802`<br>
+   `set EVOLUTION_URL=http://127.0.0.1:18801`<br>
+   `set TRANSCRITOR_URL=http://127.0.0.1:18804`<br>
+   `C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_cerebro.py C:\Temp\paridade\cerebro.db comparar`
+
+   `--detalhes`, `--jar` e `--so-python` valem como nos outros. Leva cerca de 15 minutos (o serviço que trava espera os 10 s
+   do prazo total em cada lado).
+2. O ambiente é o sintético dos outros scripts (`paridade_numeros.py`), mais `ANTHROPIC_API_KEY` sintética. O `.env` nunca é
+   lido: `subir_python_cerebro.py` (e os outros `subir_python*.py`) trocam `dotenv.load_dotenv` antes de importar o `main` e
+   conferem, sem imprimir valor, que as chaves que só existem no `.env` real não chegaram ao processo. Esse Python também troca
+   `whatsapp.transcrever` por um cliente do transcritor falso (mesmo contrato da D12): ele nunca carrega o faster-whisper.
+3. `anthropic_falsa.py` responde por um roteiro idêntico para os dois lados, escolhido pelo marcador `#caso:<nome>` no texto da
+   última mensagem do usuário (o Haiku da memória, pelo começo do prompt). Registra cada pedido (corpo JSON inteiro, versão da
+   API e se a chave bate, nunca o valor). Roda sozinha: `python anthropic_falsa.py 18802`.
+4. Sequência no PESSOAL (45 casos): resposta individual e em grupo (com e sem `responder_sempre`), agente sem ferramentas,
+   `claude-haiku-4-5` e modelo desconhecido; cada ferramenta (criar válido, passado, `ontem`, sem `quando`, com `jid`, `quando`
+   número; listar; cancelar próprio, de outro, `"abc"` e `1.9`; buscar com acento, curinga, `ß`, limite lixo, sem termos e com
+   `jid`); ferramenta desabilitada e inventada; `pause_turn` com `web_search`; laço de 10 `tool_use`; texto vazio; 400, 429 com
+   `retry-after: 1` e 500 três vezes; imagem com legenda; áudio para o agente e para o serviço; extração e resumo disparados;
+   serviço com `reply`, sem `reply`, 500, da rede interna sem permissão e que trava; comando que vai como texto ao serviço.
+   No ATENDIMENTO só a prova de que nada chega à Anthropic, ao serviço nem ao transcritor.
+5. Compara, por caso, em texto canônico (chaves ordenadas; `1`, `1.0` e `true` diferem): status, corpo do webhook (cru), os
+   pedidos da Anthropic falsa (em ordem), os `sendText` da Evolution, os pedidos ao serviço e ao transcritor e as tabelas
+   `mensagem`, `fato`, `lembrete`, `conversa` (resumo, versão e janelas) e `uso` (todas as colunas, `custo_usd` pelo `repr`).
+   Só normaliza o carimbo `[<dia>, dd/MM/yyyy HH:mm]` e o `Hoje é dd/MM/yyyy` da extração. O "digitando…" é só informativo
+   (corrida de tempo no Python). Termina com `TOTAL DIFERENÇAS: N` e confere que nada ficou escutando nas portas 18800-18899.
+
+Resultado em 2026-11-20 (spec 10): 45 casos no PESSOAL e 2 no ATENDIMENTO, `TOTAL DIFERENÇAS: 0`; 72 pedidos à Anthropic falsa em cada lado do PESSOAL e zero no ATENDIMENTO.
