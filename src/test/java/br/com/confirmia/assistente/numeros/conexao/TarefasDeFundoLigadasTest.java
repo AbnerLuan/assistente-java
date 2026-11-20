@@ -9,6 +9,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 
 /**
@@ -17,6 +19,8 @@ import org.springframework.test.context.TestPropertySource;
  * evento de aplicacao pronta chama; o teste o chama de novo depois de semear os numeros.
  */
 @TestPropertySource(properties = "assistente.numeros.tarefas-de-fundo=true")
+// O laço real de 5 min não pode sobreviver em cache e rodar no meio de outras classes (achado do revisor da spec 07)
+@DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @ExtendWith(OutputCaptureExtension.class)
 class TarefasDeFundoLigadasTest extends BaseDeConexao {
 

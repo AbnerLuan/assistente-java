@@ -4,6 +4,9 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 07 · `connection.update` com um monitor por instância envolvendo memória e banco (`MaquinaDeConexao.atualizarStatus`), para os dois mudarem juntos por evento como no Python (sem await); não é o lock do connect · achado do revisor (close e open quase simultâneos deixavam o banco desconectado com a Evolution open)
+- 2026-11-20 · spec 07 · `TarefasDeFundoLigadasTest` com `@DirtiesContext(AFTER_CLASS)`: o laço real de 5 min não pode sobreviver em cache e rodar no meio de outras classes · achado do revisor
+- 2026-11-20 · spec 07 · 7 testes da fase vermelha alinhados ao Python (expira_em = agora + 20 s; espera da reconexão com 120 s + 31 s; 502 do reconectar provocado por `state`; HealthchecksFalso zerado; evento desconhecido de verdade no ca03_4) · implementador, confirmado no Python
 - 2026-11-20 · spec 07 · reconexão automática: a conferência de `sessao_encerrada` depois do `iniciarConexao` fica dentro da seção crítica do lock da instância (no Python é atômica por não haver await); o teste da corrida deve ser repetido (`@RepeatedTest`) · QA, divergência 1
 - 2026-11-20 · spec 07 · verificação com zero números e zero ativos faz o GET do healthcheck como o Python (`todos_conectados` continua verdadeiro), não "nenhum ping" · QA, o Python manda
 - 2026-11-20 · spec 07 · `statusReason` com dígito Unicode que `int()` não lê (ex.: `²`) é tratado como texto, sem exceção (no Python a exceção é engolida pelo webhook; o efeito observável é o mesmo) · recomendação

@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +48,11 @@ public class MaquinaDeConexao {
 	private final Perfil perfil;
 	private final Monotonico relogio;
 	private final Clock calendario;
+	/**
+	 * Um monitor por instância só para o connection.update: memória e banco mudam juntos por evento, como no Python, em
+	 * que atualizar_status não tem await (achado do revisor da spec 07). Não é o lock do connect.
+	 */
+	private final Map<String, Object> monitoresDoStatus = new ConcurrentHashMap<>();
 
 	MaquinaDeConexao(ClienteEvolution evolution, EstadoDasConexoes estado, RepositorioDeNumeros repositorio, Perfil perfil,
 			Monotonico relogio, Clock calendario) {
@@ -181,9 +187,11 @@ public class MaquinaDeConexao {
 		String status = estadoDaEvolution == null ? "desconhecido"
 				: STATUS_DA_EVOLUTION.getOrDefault(estadoDaEvolution, "desconhecido");
 		String motivo = motivoDaQueda(corpo);
-		estado.aplicarConnectionUpdate(numero.id(), instancia, estadoDaEvolution, motivo);
 		String wuid = texto(corpo, "wuid");
-		repositorio.atualizarStatus(numero.id(), status, Jids.telefoneDoJid(wuid), Jids.lidDoJid(wuid));
+		synchronized (monitoresDoStatus.computeIfAbsent(instancia, chave -> new Object())) {
+			estado.aplicarConnectionUpdate(numero.id(), instancia, estadoDaEvolution, motivo);
+			repositorio.atualizarStatus(numero.id(), status, Jids.telefoneDoJid(wuid), Jids.lidDoJid(wuid));
+		}
 		log.info("Instância {}: {}", instancia, status);
 	}
 
