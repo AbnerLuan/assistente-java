@@ -25,7 +25,7 @@ import br.com.confirmia.assistente.numeros.banco.Destino;
  * e resumo filtra por {@code conversa_id}, nunca só por jid.
  */
 @Component
-class RepositorioDeConversas {
+public class RepositorioDeConversas {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	/** O cadastro decide 201 ou 200 e faz o upsert num passo só: dois POST do mesmo jid dão um 201 e um 200 (D10). */
@@ -122,7 +122,7 @@ class RepositorioDeConversas {
 	}
 
 	/** LIMPAR: o agente recomeça do zero, sem resumo, mas as mensagens continuam no banco. */
-	void limparContexto(long id) {
+	public void limparContexto(long id) {
 		jdbc.sql("UPDATE conversa SET contexto_desde_id = (SELECT coalesce(max(id), 0) FROM mensagem WHERE conversa_id = ?), "
 				+ "janela_desde_id = 0, resumo = NULL, resumo_atualizado_em = NULL, resumo_versao = resumo_versao + 1 "
 				+ "WHERE id = ?").params(id, id).update();
@@ -142,12 +142,12 @@ class RepositorioDeConversas {
 
 	// --- fatos e perfil ---
 
-	List<Map<String, Object>> fatos(long conversaId) {
+	public List<Map<String, Object>> fatos(long conversaId) {
 		return jdbc.sql("SELECT * FROM fato WHERE conversa_id = ? ORDER BY id").param(conversaId)
 			.query(RepositorioDeConversas::linha).list();
 	}
 
-	Map<String, Object> adicionarFato(long conversaId, String texto) {
+	public Map<String, Object> adicionarFato(long conversaId, String texto) {
 		long id = jdbc.sql("INSERT INTO fato (conversa_id, jid, texto, origem, criado_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, 'manual', ?) RETURNING id")
 			.params(conversaId, conversaId, texto, agora()).query(Long.class).single();
@@ -155,7 +155,7 @@ class RepositorioDeConversas {
 	}
 
 	/** Exige conversa_id e id juntos: fato de outra conversa não sai. */
-	boolean apagarFato(long conversaId, long id) {
+	public boolean apagarFato(long conversaId, long id) {
 		return jdbc.sql("DELETE FROM fato WHERE conversa_id = ? AND id = ?").params(conversaId, id).update() > 0;
 	}
 

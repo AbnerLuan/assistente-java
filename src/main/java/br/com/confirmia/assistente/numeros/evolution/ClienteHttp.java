@@ -20,10 +20,18 @@ public final class ClienteHttp {
 	}
 
 	public static CloseableHttpClient criar(Duration timeout) {
+		return criar(timeout, 0);
+	}
+
+	/** Com {@code maxConexoes} > 0, o pool aceita tantas conexões (por rota e no total), como os 100 do httpx. */
+	public static CloseableHttpClient criar(Duration timeout, int maxConexoes) {
 		var tempo = Timeout.ofMilliseconds(timeout.toMillis());
-		var conexoes = PoolingHttpClientConnectionManagerBuilder.create()
-			.setDefaultConnectionConfig(ConnectionConfig.custom().setConnectTimeout(tempo).setSocketTimeout(tempo).build())
-			.build();
+		var construtor = PoolingHttpClientConnectionManagerBuilder.create()
+			.setDefaultConnectionConfig(ConnectionConfig.custom().setConnectTimeout(tempo).setSocketTimeout(tempo).build());
+		if (maxConexoes > 0) {
+			construtor.setMaxConnTotal(maxConexoes).setMaxConnPerRoute(maxConexoes);
+		}
+		var conexoes = construtor.build();
 		return HttpClients.custom()
 			.setConnectionManager(conexoes)
 			.disableAutomaticRetries()

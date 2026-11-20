@@ -33,7 +33,9 @@ public final class LogDeTeste implements AutoCloseable {
 		var lista = new ArrayList<String>();
 		for (ILoggingEvent e : new ArrayList<>(anexo.list)) {
 			String pilha = e.getThrowableProxy() == null ? "" : "\n" + ThrowableProxyUtil.asString(e.getThrowableProxy());
-			lista.add(e.getLevel() + " " + e.getFormattedMessage() + pilha);
+			// O nível do Python (caplog, levelname) é WARNING; o do logback é WARN
+			String nivel = e.getLevel() == Level.WARN ? "WARNING" : e.getLevel().toString();
+			lista.add(nivel + " " + e.getFormattedMessage() + pilha);
 		}
 		return lista;
 	}

@@ -264,7 +264,9 @@ public abstract class BaseDeEnvio extends TesteBase {
 	}
 
 	protected List<String> enviadasRegistradas(long numeroId) {
-		return jdbc.sql("SELECT wa_msg_id FROM mensagem_enviada WHERE numero_id = ? ORDER BY wa_msg_id").param(numeroId)
+		// Sem os envios da conversa sentinela do aquietar() (como o envios() também os tira)
+		return jdbc.sql("SELECT wa_msg_id FROM mensagem_enviada WHERE numero_id = ? AND (conversa_id IS NULL OR conversa_id NOT IN "
+				+ "(SELECT id FROM conversa WHERE jid = ?)) ORDER BY wa_msg_id").param(numeroId).param(SENTINELA)
 			.query(String.class).list();
 	}
 

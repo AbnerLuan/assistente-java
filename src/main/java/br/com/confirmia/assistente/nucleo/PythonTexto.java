@@ -11,7 +11,7 @@ public final class PythonTexto {
 	}
 
 	/** O {@code str.isspace} do Python: o que o {@code str.strip()} tira (inclui U+001C a U+001F, NEL e os espaços Unicode). */
-	static boolean espaco(int c) {
+	public static boolean espaco(int c) {
 		return (c >= 0x09 && c <= 0x0D) || (c >= 0x1C && c <= 0x20) || c == 0x85 || c == 0xA0 || c == 0x1680
 				|| (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F
 				|| c == 0x3000;
@@ -28,6 +28,38 @@ public final class PythonTexto {
 			fim--;
 		}
 		return texto.substring(inicio, fim);
+	}
+
+	/** O {@code str.splitlines()}: quebra em LF, CR, CRLF, VT, FF, U+001C a U+001E, NEL, U+2028 e U+2029 (sem o terminador). */
+	public static List<String> linhas(String texto) {
+		var saida = new java.util.ArrayList<String>();
+		int inicio = 0;
+		int n = texto.length();
+		int i = 0;
+		while (i < n) {
+			char c = texto.charAt(i);
+			boolean quebra = c == '\n' || c == '\r' || c == 0x0B || c == 0x0C || (c >= 0x1C && c <= 0x1E) || c == 0x85
+					|| c == 0x2028 || c == 0x2029;
+			if (!quebra) {
+				i++;
+				continue;
+			}
+			saida.add(texto.substring(inicio, i));
+			if (c == '\r' && i + 1 < n && texto.charAt(i + 1) == '\n') {
+				i++;
+			}
+			i++;
+			inicio = i;
+		}
+		if (inicio < n) {
+			saida.add(texto.substring(inicio));
+		}
+		return saida;
+	}
+
+	/** O {@code whatsapp.recuar_linhas}: as linhas não vazias unidas por quebra e dois espaços (nenhuma fica na margem). */
+	public static String recuarLinhas(String texto) {
+		return linhas(texto).stream().filter(l -> !strip(l).isEmpty()).collect(Collectors.joining("\n  "));
 	}
 
 	/** {@code c.isspace() or not c.isprintable()} do Python. */

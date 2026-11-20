@@ -52,7 +52,7 @@ class GarantiaDoLockTest extends BaseDoTratador {
 		aquietar();
 		assertThat(cerebro.chamadas()).hasSize(1);
 		assertThat(envios()).hasSize(1);
-		assertThat(contar("conversa", "numero_id = ?", idPrincipal)).isEqualTo(1);
+		assertThat(contar("conversa", "numero_id = ? AND jid <> ?", idPrincipal, SENTINELA)).isEqualTo(1);
 	}
 
 	// port: test_ca02_4_eco_do_envio_nao_chama_anthropic

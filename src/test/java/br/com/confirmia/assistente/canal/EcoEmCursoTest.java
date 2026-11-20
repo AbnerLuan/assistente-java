@@ -24,7 +24,12 @@ class EcoEmCursoTest extends BaseDoTratador {
 	private void bEnviaEAChega(String destino, String enviado, String remetente, String chegou) {
 		beta = semearNumero(inst("beta"), "Beta", 0, 1, "conectado", null, null);
 		evo.instancia(inst("beta"), "open", null);
+		var umaVez = new java.util.concurrent.atomic.AtomicBoolean();
 		evo.antesDeResponderSendText((p, id) -> {
+			// só o envio do cenário: a resposta da sentinela do aquietar() também passa por aqui
+			if (!umaVez.compareAndSet(false, true)) {
+				return;
+			}
 			postar(msg(remetente, id).texto(chegou));
 			esperarAte(() -> eventosRegistrados(idPrincipal, id) == 1, 10);
 			// dá tempo de a mensagem ser avaliada (fora do lock e, se passar, dentro dele)
@@ -60,7 +65,12 @@ class EcoEmCursoTest extends BaseDoTratador {
 	void ca08_11_o_envio_do_proprio_numero_com_o_mesmo_texto_nao_conta_como_outro_numero() {
 		// A envia "oi" ao próprio telefone (chat consigo mesmo): a mensagem "oi" que chega em A não é de outro número
 		autorizada(TELEFONE_DESCONHECIDO_DE_B);
+		var umaVez = new java.util.concurrent.atomic.AtomicBoolean();
 		evo.antesDeResponderSendText((p, id) -> {
+			// só o envio do cenário: a resposta da sentinela do aquietar() também passa por aqui
+			if (!umaVez.compareAndSet(false, true)) {
+				return;
+			}
 			postar(msg(TELEFONE_DESCONHECIDO_DE_B, id).texto("oi"));
 			esperarAte(() -> eventosRegistrados(idPrincipal, id) == 1, 10);
 			dormir(700);
@@ -85,7 +95,12 @@ class EcoEmCursoTest extends BaseDoTratador {
 		grupo(GRUPO, true);
 		beta = semearNumero(inst("beta"), "Beta", 0, 1, "conectado", null, null);
 		evo.instancia(inst("beta"), "open", null);
+		var umaVez = new java.util.concurrent.atomic.AtomicBoolean();
 		evo.antesDeResponderSendText((p, id) -> {
+			// só o envio do cenário: a resposta da sentinela do aquietar() também passa por aqui
+			if (!umaVez.compareAndSet(false, true)) {
+				return;
+			}
 			// chega ao A num participant LID desconhecido, antes de o key.id do envio de B ser registrado
 			postar(msg(GRUPO, id).participant("933333333333333@lid").texto("bom dia"));
 			esperarAte(() -> eventosRegistrados(idPrincipal, id) == 1, 10);
