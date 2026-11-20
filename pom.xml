@@ -103,16 +103,6 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-surefire-plugin</artifactId>
-				<configuration>
-					<systemPropertyVariables>
-						<!-- Spec 06 (D5): o MEU_NUMERO sintético dos testes (o application-test.yml só vale com o profile test) -->
-						<assistente.meu-numero>5500000000001</assistente.meu-numero>
-					</systemPropertyVariables>
-				</configuration>
-			</plugin>
 		</plugins>
 	</build>
 
