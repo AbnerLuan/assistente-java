@@ -394,9 +394,11 @@ automática (fatos e resumo pelo Haiku), tabela de preços e `uso`, encaminhamen
 lateral e o encaixe da Central (spec `docs/specs/10-cerebro-pessoal.md`). É a fatia da garantia 6, com a trava absoluta de nunca
 falar com a Anthropic, a Evolution, um serviço ou um transcritor reais.
 
-- Suíte (`python scripts/suite.py backend`, depois do verde): **5.741 execuções, 0 falhas**, 17 ignoradas, em 537 s (eram
-  4.928; +813 da fatia). O alvo `transcritor` (`python scripts/suite.py transcritor`, também no `tudo`): 7 testes, com o
-  `WhisperModel` falso, em 5 s.
+- Suíte (`python scripts/suite.py tudo`, depois das correções do revisor, antes do merge): **5.748 execuções, 0 falhas**, 17
+  ignoradas, em 618 s (eram 4.928). O alvo `transcritor` (também no `tudo`): 8 testes, com o `WhisperModel` falso, em 5 s.
+- Paridades anteriores com o jar final: envio (spec 08), números (02), sessão (04), painel (05) e conversas (06) com **0
+  diferenças**. As de webhook (03) e números e conexão (07) falham **do lado Python**, igual com os scripts da `main` (o Python
+  derruba uma conexão no webhook e passa dos 30 s na de conexão): não é regressão do Java, e ficou como pendência.
 - Paridade Python × Java (`scripts/paridade/paridade_cerebro.py`, portas 18800-18899): **0 diferenças**, com 45 casos no
   PESSOAL e 2 no ATENDIMENTO, comparando texto canônico (chaves ordenadas; `1`, `1.0` e `true` diferem) e o corpo do webhook cru.
   Cada lado mandou **72 pedidos à Anthropic falsa** e os dois receberam o mesmo corpo JSON inteiro (inclusive os blocos
@@ -423,13 +425,21 @@ falar com a Anthropic, a Evolution, um serviço ou um transcritor reais.
     quando a falsa responde na hora; o Java o dispara na hora), que ficou fora da comparação.
   - **`.env`:** a pendência do revisor da spec 08 estava coberta pela troca de `dotenv.load_dotenv`; agora os `subir_python*.py`
     também conferem que as chaves só do `.env` real não chegaram ao processo.
-  - **Revisor:** a preencher pelo orquestrador.
+  - **Revisão automática de segurança:** 2 achados, corrigidos (resposta do serviço sem teto; `Content-Length` negativo no
+    `transcritor/`).
+  - **Revisor:** pools HTTP no padrão do Apache (5 por rota) na Anthropic, no serviço e no transcritor, segurando o lock na
+    6ª chamada simultânea (o Python usa 1000); faltava o teste de conexão recusada; tetos de corpo na Anthropic, no
+    transcritor e na mídia. Tudo corrigido, com testes que falham com o pool antigo. O `retry-after` gigante segurando o lock
+    ficou como decisão do dono (recomendação: teto de 60 s).
+  - **Suíte completa:** 1 teste da spec 08 (`ca08_13`) conferia o mapa de locks antes de a última thread soltar a vaga;
+    corrigido com prazo, sem vazamento na produção.
 
 | Etapa | Relógio | Tokens dos agentes |
 |---|---|---|
-| Vermelho (QA) | ver o commit `1f8bf0e` | a preencher pelo orquestrador |
-| Verde, paridade e `transcritor/` (implementador) | ~1h10 (07h25-08h35, com a suíte de 9 min e a paridade de ~15 min) | a preencher pelo orquestrador |
-| Revisor | a preencher | a preencher |
+| Vermelho, 421 métodos e ~813 casos (QA) | ~1h08 (06h15-07h23) | ~615 mil |
+| Verde, paridade e `transcritor/` (implementador) | ~1h10 (07h25-08h35) | ~645 mil |
+| Revisor, correções, paridades anteriores e duas suítes | ~1h (08h35-09h30) | ~196 mil + ~30 mil + sessão principal |
+| **Total, sem a spec** | **~3h15 (06h15-09h30)** | **~1,5 milhão** |
 
-- Custo por linha: a calibrar pelo orquestrador com os tokens e o relógio acima, contra as fatias 05 (~0,17 min e ~1,8 mil tokens
-  por linha de Python), 06 (~0,19 min e ~2,0 mil) e 08.
+- Custo por linha de Python (~745): ~0,26 min e ~2,0 mil tokens, sem a spec; acima das fatias 05 (~0,17 min) e 06 (~0,19 min)
+  pelo tempo de relógio das suítes e paridades repetidas, com tokens no mesmo patamar.

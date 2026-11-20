@@ -154,6 +154,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Pendências abertas
 <!-- - o que falta, de quem depende -->
+- 2026-11-20 · spec 10 · paridades de webhook (spec 03) e números e conexão (spec 07) falham do lado Python, igual com os scripts da `main` (o Python derruba a conexão no webhook do outro perfil; a sequência do Python leva ~39 s contra o limite de 30 s); Java não chega a ser comparado no webhook · diagnóstico em andamento (agente), corrigir o script ou o ambiente antes da spec 18
 - 2026-11-20 · spec 10 · subir o `transcritor/` na VPS (compose, rede interna, volume do modelo de ~1,6 GB, `TRANSCRITOR_URL` no Java) · spec 18; o Java só chama a URL (a pendência do motor de transcrição da spec 08 está fechada: faster-whisper num serviço lateral)
 - 2026-11-20 · spec 10 · `retry-after` enorme (até 4.294.967 s, ~50 dias) faz o `ClienteAnthropic` dormir segurando o lock da conversa, igual ao SDK do Python; rever o teto antes de subir o Java (desvio consciente, a decidir). Recomendação do revisor: teto de 60 s no `retry-after` (o SDK de versões mais novas usa 60 s); pendência do dono, não alterado · baixo risco: o dono controla a Anthropic
 - 2026-11-20 · spec 10 · ICU4J 76.1 (Unicode 16) no `sem_acento` contra o Unicode 15.1 do Python 3.13: caractere atribuído depois do 15.1 pode divergir na busca no histórico · desvio aceito (D7), revisar quando o Python subir de versão
