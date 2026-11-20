@@ -87,6 +87,35 @@ public class RedeSegura {
 		return Optional.empty();
 	}
 
+	/**
+	 * A conferência do pedido de verdade: além de {@link #conferirUrl}, o endereço que o cliente HTTP vai usar (o parser do
+	 * Java) tem de ser o mesmo que foi conferido (o do Python). Userinfo e '@' extras, barra invertida e afins fazem os dois
+	 * parsers verem hosts diferentes (SSRF por diferença de parser): host ou porta que divergem, ou URL que o Java não lê,
+	 * são URL_INVALIDA. Com {@code permiteInterno} nada disso é necessário (nenhum endereço é recusado).
+	 */
+	public Optional<Motivo> conferirPedido(String url, boolean permiteInterno) {
+		var recusa = conferirUrl(url, permiteInterno);
+		if (recusa.isPresent() || permiteInterno) {
+			return recusa;
+		}
+		try {
+			var conferida = UrlDoPython.dividir(url);
+			java.net.URI uri = java.net.URI.create(url);
+			String hostDoPedido = uri.getHost() == null ? null
+					: uri.getHost().replace("[", "").replace("]", "").toLowerCase(Locale.ROOT);
+			String esquema = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+			int portaDoPedido = uri.getPort() > 0 ? uri.getPort() : "https".equals(esquema) ? 443 : 80;
+			int portaConferida = conferida.porta() != 0 ? conferida.porta() : "https".equals(conferida.esquema()) ? 443 : 80;
+			if (hostDoPedido == null || !hostDoPedido.equals(conferida.host()) || portaDoPedido != portaConferida) {
+				return Optional.of(Motivo.URL_INVALIDA);
+			}
+			return Optional.empty();
+		}
+		catch (IllegalArgumentException naoLe) {
+			return Optional.of(Motivo.URL_INVALIDA);
+		}
+	}
+
 	private List<String> resolver(String host, int porta) throws Exception {
 		var tarefa = DNS.submit(() -> resolvedor.resolver(host, porta));
 		try {

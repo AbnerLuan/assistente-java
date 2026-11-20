@@ -1,0 +1,20 @@
+"""Sobe o Python como o subir_python.py, mas com os guias .md e a Anthropic sintéticos (paridade do painel, spec 05).
+
+O Python lê os guias de docs/ ao lado do rotas.py (sem variável de ambiente): aqui o caminho é trocado, antes de subir, pelo
+diretório sintético de PARIDADE_DOCS (que precisa se chamar "docs", porque o nome entra nas mensagens de erro). A Anthropic
+falsa entra por ANTHROPIC_BASE_URL (o SDK a lê do ambiente). O .env real nunca é lido.
+"""
+import os, sys, dotenv
+dotenv.load_dotenv = lambda *a, **k: False
+sys.path.insert(0, r"C:\Git\Assistente")
+from pathlib import Path
+import uvicorn
+import main  # noqa: E402  (importa rotas e agentes com o ambiente sintético)
+import rotas  # noqa: E402
+
+docs = Path(os.environ["PARIDADE_DOCS"])
+assert docs.name == "docs"
+rotas.GUIA = docs / "guia.md"
+rotas.GUIA_ATENDIMENTO = docs / "guia-atendimento.md"
+rotas.CONTRATO_EMPRESA = docs / "contrato-gateway-empresa.md"
+uvicorn.run(main.app, host="127.0.0.1", port=int(os.environ["PARIDADE_PORTA"]), log_level="info")

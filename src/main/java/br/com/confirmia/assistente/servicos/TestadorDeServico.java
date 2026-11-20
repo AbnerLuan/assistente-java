@@ -64,7 +64,7 @@ class TestadorDeServico {
 		Resposta resposta;
 		try {
 			Map<String, String> cabecalhos = headers.call();
-			var recusa = redeSegura.conferirUrl(url, permiteInterno);
+			var recusa = redeSegura.conferirPedido(url, permiteInterno);
 			if (recusa.isPresent()) {
 				log.warn("Teste do serviço {} recusado: {}", PythonTexto.repr(nome), recusa.get().name().toLowerCase());
 				return saida(false, null, inicio, null, recusa.get().mensagem());
