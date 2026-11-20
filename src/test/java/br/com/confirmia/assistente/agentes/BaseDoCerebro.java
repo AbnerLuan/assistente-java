@@ -63,11 +63,20 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 		urlDoTranscritorDoFilho = url;
 	}
 
+	/** O mesmo para a URL da Anthropic (porta fechada do loopback). */
+	private static String urlDaAnthropicDoFilho;
+
+	protected static void sobrescreverUrlDaAnthropic(String url) {
+		urlDaAnthropicDoFilho = url;
+	}
+
 	@DynamicPropertySource
 	static void falsosDoCerebro(DynamicPropertyRegistry registro) {
 		String doFilho = urlDoTranscritorDoFilho;
 		urlDoTranscritorDoFilho = null;
-		registro.add("assistente.anthropic.url", () -> AnthropicFalsa.compartilhada().url());
+		String anthropicDoFilho = urlDaAnthropicDoFilho;
+		urlDaAnthropicDoFilho = null;
+		registro.add("assistente.anthropic.url", () -> anthropicDoFilho != null ? anthropicDoFilho : AnthropicFalsa.compartilhada().url());
 		registro.add("assistente.anthropic-api-key", () -> AnthropicFalsa.CHAVE);
 		registro.add("assistente.anthropic.timeout", () -> "1s");
 		registro.add("assistente.transcritor.url", () -> doFilho != null ? doFilho : TranscritorFalso.compartilhado().url());

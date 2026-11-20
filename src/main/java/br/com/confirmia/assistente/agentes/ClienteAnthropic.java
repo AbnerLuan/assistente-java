@@ -18,7 +18,6 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
-import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -43,6 +42,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class ClienteAnthropic {
 
+	/** O Python não tem teto; 32 MiB é folgado acima de qualquer resposta legítima (max_tokens 4000) e protege a memória. */
+	static final int TETO_DO_CORPO = 32 * 1024 * 1024;
 	private static final int RETENTATIVAS = 2;
 	private static final double ESPERA_INICIAL = 0.5;
 	private static final double ESPERA_MAXIMA = 8.0;
@@ -66,7 +67,7 @@ public class ClienteAnthropic {
 		this.segredos = segredos;
 		this.espera = espera;
 		this.relogio = relogio;
-		this.http = ClienteHttp.criar(timeout);
+		this.http = ClienteHttp.criar(timeout, 1000);
 	}
 
 	@PreDestroy
@@ -118,7 +119,16 @@ public class ClienteAnthropic {
 			for (Header h : resposta.getHeaders()) {
 				cabecalhos.putIfAbsent(h.getName().toLowerCase(Locale.ROOT), h.getValue());
 			}
-			byte[] lido = resposta.getEntity() == null ? new byte[0] : EntityUtils.toByteArray(resposta.getEntity());
+			byte[] lido = new byte[0];
+			if (resposta.getEntity() != null) {
+				try (var conteudo = resposta.getEntity().getContent()) {
+					lido = conteudo.readNBytes(TETO_DO_CORPO + 1);
+				}
+				if (lido.length > TETO_DO_CORPO) {
+					// Acima do teto o corpo não vale (e não vai a log nenhum): falha da chamada, como erro de rede
+					throw new IOException("resposta da Anthropic acima do teto");
+				}
+			}
 			return new Resposta(resposta.getCode(), cabecalhos, lido);
 		}
 	}

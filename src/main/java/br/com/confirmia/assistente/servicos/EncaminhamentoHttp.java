@@ -75,7 +75,7 @@ class EncaminhamentoHttp implements EncaminhamentoAoServico {
 	private final RedeSegura redeSegura;
 	private final LocksDeConversa locks;
 	// Os tempos por etapa ficam acima dos 10 s: quem vence é sempre o prazo total
-	private final CloseableHttpClient http = ClienteHttp.criar(PRAZO.plusSeconds(2));
+	private final CloseableHttpClient http = ClienteHttp.criar(PRAZO.plusSeconds(2), 1000);
 
 	EncaminhamentoHttp(RepositorioDeServicos servicos, RepositorioDeConversas conversas, TarefasDepoisDaMensagem tarefas,
 			SystemPromptDoAgente prompt, RedeSegura redeSegura, LocksDeConversa locks) {

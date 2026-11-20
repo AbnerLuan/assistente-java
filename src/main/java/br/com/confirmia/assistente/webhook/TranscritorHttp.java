@@ -8,7 +8,6 @@ import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
-import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -30,6 +29,9 @@ import tools.jackson.databind.JsonNode;
 @Component
 public class TranscritorHttp implements Transcritor {
 
+	/** O Python não tem teto; 1 MiB é folgado para um texto de áudio de até 2 minutos. */
+	static final int TETO_DO_CORPO = 1024 * 1024;
+
 	private final String url;
 	private final Duration prazo;
 	private final CloseableHttpClient http;
@@ -40,7 +42,7 @@ public class TranscritorHttp implements Transcritor {
 		this.url = url == null ? "" : url.strip().replaceAll("/+$", "");
 		this.prazo = prazo;
 		// Os tempos por etapa ficam acima do prazo total: quem vence é sempre o prazo
-		this.http = ClienteHttp.criar(prazo.plusSeconds(2));
+		this.http = ClienteHttp.criar(prazo.plusSeconds(2), 1000);
 	}
 
 	@PreDestroy
@@ -58,18 +60,26 @@ public class TranscritorHttp implements Transcritor {
 		try {
 			return PrazoTotal.executar(prazo, () -> executar(pedido), pedido::abort);
 		}
-		catch (RuntimeException falha) {
-			throw falha;
-		}
 		catch (Exception falha) {
+			if (falha instanceof RuntimeException semEmbrulho) {
+				throw semEmbrulho;
+			}
 			throw new IllegalStateException("transcritor indisponível: " + falha.getClass().getSimpleName());
 		}
 	}
 
-	private String executar(HttpPost pedido) throws IOException, org.apache.hc.core5.http.ParseException {
+	private String executar(HttpPost pedido) throws IOException {
 		try (var resposta = http.executeOpen(null, pedido, null)) {
 			int status = resposta.getCode();
-			byte[] corpo = resposta.getEntity() == null ? new byte[0] : EntityUtils.toByteArray(resposta.getEntity());
+			byte[] corpo = new byte[0];
+			if (resposta.getEntity() != null) {
+				try (var conteudo = resposta.getEntity().getContent()) {
+					corpo = conteudo.readNBytes(TETO_DO_CORPO + 1);
+				}
+				if (corpo.length > TETO_DO_CORPO) {
+					throw new IllegalStateException("transcritor devolveu resposta acima do teto");
+				}
+			}
 			if (status < 200 || status >= 300) {
 				throw new IllegalStateException("transcritor respondeu com status " + status);
 			}
