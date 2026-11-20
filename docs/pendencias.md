@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 10 · transcrição de áudio fica no serviço HTTP em Python (`transcritor/`, faster-whisper 1.2.1 igual ao da produção); whisper.cpp via JNI ou ONNX dentro do Java descartados (motor diferente muda a transcrição e exige biblioteca nativa) · dono confirmou a D12
 - 2026-11-20 · spec 10 · D6 `Strptime` segue o `strptime` do Python 3.13: dígito Unicode só onde o regex tem `\d` (ano e 2º dígito de dia/hora/minuto), espaço à esquerda em `%d`/`%H`, `T` minúsculo vale · QA, o Python manda (a spec dizia aceitar dígitos Unicode em geral)
 - 2026-11-20 · spec 10 · D8 `NADA` por `upper()` do Python (`NADA.` e `ＮＡＤＡ` viram fato) e duplicado por `lower()` (`STRAßE` repete `Straße`, `STRASSE` não) · QA, o Python manda
 - 2026-11-20 · spec 10 · D7 `sem_acento`: `ǅ` vira `dz`, como o Python · QA
