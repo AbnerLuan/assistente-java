@@ -356,3 +356,32 @@ em memória concorrente.
 - Por linha de Python (~570): ~0,22 min e ~1,7 mil tokens, sem a spec. O fator de concorrência e tarefas de fundo
   ficou perto de 1,2× a fatia 05, abaixo dos 2 a 3× previstos: o estado em memória do Python, sem await, vira seções
   `synchronized` diretas.
+
+## Fatia 08: Envio no WhatsApp (2026-11-20)
+
+Canal da Evolution (`sendText`, `digitando`, mídia, ids do bot), envios em dúvida, trava de envio e eco em curso, fila
+por conversa com reserva FIFO do lock, tratador do PESSOAL sem LLM (comandos, grupo, áudio, imagem, limite diário) e
+o disparo de lembretes (spec `docs/specs/08-envio-whatsapp.md`). É a fatia da garantia 9, com a trava absoluta de
+nunca falar com a Evolution real.
+
+- Suíte (`python scripts/suite.py tudo`): ver o resultado no commit do merge (rodou depois do revisor, antes do merge).
+- Paridade Python × Java (`scripts/paridade/paridade_envio.py`, portas 18700-18799): **0 diferenças**, com 40 passos no
+  PESSOAL e 3 no ATENDIMENTO (o resto do atendimento é da spec 12).
+- Tamanho: **~2.200 linhas de produção** (+2.342/−120) e ~6.600 linhas de teste (530 execuções novas, 166 testes
+  Python portados).
+- Achados:
+  - **QA:** 6 divergências entre spec e Python (áudio só de quebras, `conversaId` anulável, canal sem trava, etc.).
+  - **Implementador:** 4 defeitos de apoio dos testes corrigidos sem enfraquecer asserção; 8 decisões de
+    concorrência (fila só da fase 1, reserva do lock na ordem de chegada).
+  - **Revisor:** sem achado de correção; observação de baixo risco sobre o `load_dotenv()` do Python da paridade,
+    que virou pendência.
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho, ~300 métodos (QA) | ~2h08 (02h47–04h55) | ~520 mil |
+| Verde e paridade (implementador) | ~53 min (04h56–05h49) | ~482 mil |
+| Revisor | ~13 min | ~159 mil |
+| **Total, sem a spec** | **~3h15 (02h47–06h05)** | **~1,16 milhão** |
+
+- O vermelho foi a etapa mais cara: os testes de concorrência e de relógio real (timeouts de 15 s, 20 s, 30 s) exigiram
+  muitas rodadas numa cópia com stubs.
