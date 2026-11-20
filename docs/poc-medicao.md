@@ -322,3 +322,37 @@ um agente, sem entrevista, com as decisões nas pendências.
 
 - Por linha de Python: ~0,21 min e ~2,3 mil tokens, contando a spec. Sem a spec, ~0,19 min e ~2,0 mil, perto da
   fatia 05: a leitura byte a byte do formato do Python volta a custar ~1×.
+
+## Fatia 07: Números restantes e conexão (2026-11-20)
+
+`POST /api/numeros/conectar-novo`, `GET /api/numeros/{id}/qr`, `POST /api/numeros/{id}/reconectar`, o `qrcode.updated` e o
+`connection.update` completos (último ativo, conflito 440, sessão perdida), a reconexão automática e a verificação
+periódica com healthchecks (spec `docs/specs/07-numeros-conexao.md`). É a primeira fatia com tarefas de fundo e estado
+em memória concorrente.
+
+- Suíte (`python scripts/suite.py tudo`): **4.398 execuções, 0 falhas** (eram 3.848). Rodou de novo depois das
+  correções do revisor, antes do merge.
+- Paridade Python × Java (`scripts/paridade/paridade_numeros_conexao.py`, portas 18600-18699): **0 diferenças**, com
+  107 passos no PESSOAL e 106 no ATENDIMENTO, comparando o texto cru. As paridades das specs 02 e 03 continuam com 0
+  diferenças.
+- Tamanho: **~1.600 linhas de produção** (+1.701/−101, com comentários) contra ~570 do Python: **~3×**.
+- Achados:
+  - **QA:** 5 divergências entre a spec e o Python (atomicidade da reconexão, GET com zero números, `statusReason`
+    Unicode, `reiniciarTudo`, D8 revista).
+  - **Implementador:** 7 testes contradiziam o Python; o QA os alinhou.
+  - **Revisor:**
+    - `connection.update` sem atomicidade entre memória e banco;
+    - contexto com o laço real de 5 min sobrevivendo no cache dos testes.
+    - Os dois foram corrigidos.
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Spec (agente, em paralelo com a 06) | ~15 min | ~249 mil |
+| Vermelho, 328 métodos (QA) | ~43 min (00h48–01h31) | ~423 mil |
+| Verde e paridade (implementador) | ~50 min (01h32–02h22) | ~355 mil |
+| 7 testes (QA), revisor, correções e duas suítes | ~30 min | ~190 mil + sessão principal |
+| **Total, sem a spec** | **~2h05 (00h48–02h50)** | **~0,97 milhão** |
+
+- Por linha de Python (~570): ~0,22 min e ~1,7 mil tokens, sem a spec. O fator de concorrência e tarefas de fundo
+  ficou perto de 1,2× a fatia 05, abaixo dos 2 a 3× previstos: o estado em memória do Python, sem await, vira seções
+  `synchronized` diretas.
