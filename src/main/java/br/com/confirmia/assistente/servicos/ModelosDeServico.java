@@ -38,7 +38,7 @@ final class ModelosDeServico {
 		if (no == null) {
 			Pydantic.faltando(erros, Pydantic.loc(base, "nome"), obj);
 		}
-		else {
+		else if (!Pydantic.surrogateSolto(erros, Pydantic.loc(base, "nome"), no)) {
 			nome = Pydantic.texto(erros, Pydantic.loc(base, "nome"), no, true, 1, 100, null);
 		}
 		String url = lerUrl(obj, base, erros);
@@ -67,7 +67,7 @@ final class ModelosDeServico {
 		}
 		String nome = "";
 		JsonNode no = obj.get("nome");
-		if (no != null) {
+		if (no != null && !Pydantic.surrogateSolto(erros, Pydantic.loc(base, "nome"), no)) {
 			nome = Pydantic.texto(erros, Pydantic.loc(base, "nome"), no, false, null, 120, null);
 		}
 		String url = lerUrl(obj, base, erros);
@@ -82,6 +82,9 @@ final class ModelosDeServico {
 		var loc = Pydantic.loc(base, "webhook_url");
 		if (no == null) {
 			Pydantic.faltando(erros, loc, obj);
+			return null;
+		}
+		if (Pydantic.surrogateSolto(erros, loc, no)) {
 			return null;
 		}
 		String url = Pydantic.texto(erros, loc, no, false, null, null, null);

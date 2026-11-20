@@ -38,14 +38,14 @@ final class ModelosDeAgente {
 		if (no == null) {
 			Pydantic.faltando(erros, Pydantic.loc(base, "nome"), obj);
 		}
-		else {
+		else if (!Pydantic.surrogateSolto(erros, Pydantic.loc(base, "nome"), no)) {
 			nome = Pydantic.texto(erros, Pydantic.loc(base, "nome"), no, true, 1, 100, null);
 		}
 		no = obj.get("system_prompt");
 		if (no == null) {
 			Pydantic.faltando(erros, Pydantic.loc(base, "system_prompt"), obj);
 		}
-		else {
+		else if (!Pydantic.surrogateSolto(erros, Pydantic.loc(base, "system_prompt"), no)) {
 			prompt = Pydantic.texto(erros, Pydantic.loc(base, "system_prompt"), no, true, 1, null, null);
 		}
 		no = obj.get("modelo");

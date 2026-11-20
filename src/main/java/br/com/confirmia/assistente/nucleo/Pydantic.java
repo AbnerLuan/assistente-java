@@ -170,6 +170,19 @@ public final class Pydantic {
 		return valor;
 	}
 
+	/**
+	 * O pydantic-core não converte para UTF-8 um str com surrogate solto quando o campo tem restrição (strip, tamanho ou
+	 * padrão): `string_unicode`. Um `str` simples passa e só falha na gravação do SQLite. Devolve true se registrou o erro.
+	 */
+	public static boolean surrogateSolto(Erros erros, List<Object> loc, JsonNode no) {
+		if (no != null && no.isString() && PythonTexto.temSurrogateSolto(no.asString())) {
+			erros.adicionar("string_unicode", loc, "Input should be a valid string, unable to parse raw data as a unicode string",
+					no);
+			return true;
+		}
+		return false;
+	}
+
 	/** `int` com ge/le, aceitando também texto numérico, float sem fração e booleano (lax). */
 	public static Long inteiro(Erros erros, List<Object> loc, JsonNode no, long minimo, long maximo) {
 		BigInteger valor = null;
