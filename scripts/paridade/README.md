@@ -164,3 +164,19 @@ C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_central.py 
 Cada caso é uma mensagem do dono com `wa_msg_id` `PAR-<caso>` e a Anthropic falsa pede as `central_*` (casos `#caso:central-<nome>`). Compara, por caso, o webhook, os pedidos à Anthropic (o `tools` sem as 5 ferramentas da 11b), os pedidos à Central, os `sendText` e as tabelas `mensagem`, `mensagem_enviada` e `uso`. Roda com `CENTRAL_NUMERO` vazio (todos os casos) e com `5500000000001` (os casos de dono).
 
 Resultado em 2026-11-20 (spec 11a): 120 casos com `CENTRAL_NUMERO` vazio e 4 com `5500000000001`, `TOTAL DIFERENÇAS: 0`; 114 pedidos à Central falsa em cada lado na primeira rodada e 3 na segunda.
+
+## Central, pendências e rotinas de envio (spec 11b): `paridade_central.py --parte b`
+
+Portas reservadas: 19100 a 19199 (Central falsa 19101, Anthropic falsa 19102, Evolution falsa 19103, Python 19110, Java 19120). Mesmas regras da parte a: o script recusa rodar, antes de subir qualquer lado, se `CENTRAL_URL`, `ANTHROPIC_BASE_URL`, `EVOLUTION_URL` ou `TRANSCRITOR_URL` não forem exatamente os endereços da faixa 19100 (`19101`, `19102`, `19103`, `19104`), e não lê `.env`. Recusa também fora da janela das revisões (08:00 a 21:59 de São Paulo, com folga de 20 min para a rodada): a janela usa a hora real nos dois processos, e a paridade não passa "pulando".
+
+```
+set CENTRAL_URL=http://127.0.0.1:19101 & set ANTHROPIC_BASE_URL=http://127.0.0.1:19102 & set EVOLUTION_URL=http://127.0.0.1:19103 & set TRANSCRITOR_URL=http://127.0.0.1:19104
+C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_central.py --parte b --db C:\Temp\par11b\par.db --jar C:\Temp\par11b\app.jar [--so-python] [--detalhes]
+```
+
+Duas fases, cada lado sobe sozinho e é parado antes do outro:
+
+1. **Ferramentas pelo laço** (`CENTRAL_NUMERO=5500000000001`): criar (cada forma de `lembrar_em`, os erros locais, os limites, 409, replay, 422 RN-101, 500 com retentativa), listar (filtros, 51 itens), concluir, reabrir (ids inválidos, 409, replay, 404, `operacao` nova) e `central_revisao` (com e sem competência, os dois 404, erro, inválida), pela Anthropic falsa, com as 21 ferramentas no `tools`.
+2. **Rotinas**: a Central falsa entra no modo rotinas (`PUT /_controle/rotinas`) com 13 lembretes (dois iguais em formatos diferentes, um sem id, um com `lembrarEm` ilegível, um que a Evolution falsa recusa com 400, um que fica em silêncio, marcação com 404 e com 500, e um além do limite de 10 por hora) e 7 revisões fora de ordem (uma sem texto, uma com competência inválida; só 3 saem por consulta; a marcação de uma dá 404). A Evolution falsa recebe o resultado de cada `sendText` (`PUT /_controle/envios`). O script espera duas voltas dos lembretes (o laço espera 60 s antes de cada volta: ~140 s por lado) e uma consulta das revisões.
+
+Compara a sequência de pedidos à Central (método, alvo, `Authorization`, `Idempotency-Key`, `Content-Type`, `Content-Length` e bytes do corpo, cada um também pelo validador do contrato), os `sendText` (número e texto, em ordem), as tabelas `central_lembrete`, `central_revisao` e `mensagem_enviada` (horários só como presentes ou ausentes) e os WARNINGs das rotinas, por texto e sem horário. Termina com `TOTAL DIFERENÇAS: N`.

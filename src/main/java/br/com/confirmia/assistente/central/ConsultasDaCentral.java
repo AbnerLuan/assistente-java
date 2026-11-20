@@ -27,7 +27,7 @@ final class ConsultasDaCentral {
 	}
 
 	/** {@code _consultar}: o dict da resposta, ou o erro da Central. */
-	private Map<String, Object> consultar(String caminho, Map<String, String> params) {
+	Map<String, Object> consultar(String caminho, Map<String, String> params) {
 		var resposta = cliente.chamar("GET", caminho, caminho, null, params, null, null, false);
 		if (resposta.status() >= 400) {
 			throw new ErroCentral(TextoDoErro.de(resposta.mapa(), resposta.status()));

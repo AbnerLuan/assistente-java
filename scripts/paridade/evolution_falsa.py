@@ -67,6 +67,8 @@ class Estado:
     def zerar(self):
         self.instancias: dict[str, dict] = {}
         self.falhas: dict[str, str] = {}
+        # Spec 11b: o resultado de cada sendText, em ordem ("ok", "400", "500", "timeout"...); acabada a fila, vale ``falhas``
+        self.envios: list[str] = []
         self.pedidos: list[dict] = []
         self.webhooks: dict[str, dict] = {}
         self.qrs = 0
@@ -129,6 +131,9 @@ class Manipulador(BaseHTTPRequestHandler):
             elif metodo == "PUT" and acao == "midia":
                 ESTADO.midia = json.loads(corpo or b"null")
                 self._responder(200, {"ok": True})
+            elif metodo == "PUT" and acao == "envios":
+                ESTADO.envios = list(json.loads(corpo or b"[]"))
+                self._responder(200, {"ok": True})
             elif metodo == "PUT" and acao == "falhas":
                 ESTADO.falhas = json.loads(corpo or b"{}")
                 self._responder(200, {"ok": True})
@@ -152,6 +157,9 @@ class Manipulador(BaseHTTPRequestHandler):
         with ESTADO.trava:
             ESTADO.pedidos.append(registro)
             falha = ESTADO.falhas.get(rota) if rota else None
+            if rota == "sendtext" and ESTADO.envios:
+                proximo = ESTADO.envios.pop(0)
+                falha = None if proximo == "ok" else proximo
         if rota is None:
             return self._responder(404, {"erro": "rota desconhecida"})
         if not registro["apikey_ok"]:

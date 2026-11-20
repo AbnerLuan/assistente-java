@@ -1,6 +1,7 @@
-"""A Central FALSA da paridade (spec 11a, D16): http.server em 127.0.0.1:19001 (faixa 19000-19099), só biblioteca padrão.
+"""A Central FALSA da paridade (spec 11a, D16; 11b, D13): http.server em 127.0.0.1:19001 (parte a) ou 19101 (parte b), só biblioteca
+padrão.
 
-TRAVA ABSOLUTA: só escuta no loopback e numa porta da faixa 19000-19099 reservada a esta paridade. Nunca fala com a rede nem com a
+TRAVA ABSOLUTA: só escuta no loopback e numa porta das faixas 19000-19099 (parte a) e 19100-19199 (parte b), reservadas a esta paridade. Nunca fala com a rede nem com a
 Central de verdade; o token que ela vê é o sintético da paridade.
 
 Registra, por pedido das ferramentas central_* (os caminhos de ``CAMINHOS``), o que a paridade compara: método, alvo cru (caminho e
@@ -15,12 +16,15 @@ Controle (JSON, só para quem roda a paridade):
   POST /_controle/reset                 zera pedidos, fila e a memória das chaves
   GET  /_controle/pedidos[?limpar=1]    lista os pedidos recebidos (e esvazia, com limpar=1)
   PUT  /_controle/roteiro               lista de respostas para os próximos pedidos
+  PUT  /_controle/rotinas               {"lembretes": [...], "revisoes": [...], "marcar404": [ids], "marcar500": [ids],
+                                         "enviada404": [competências]}: liga o modo rotinas (11b)
 Uma resposta do roteiro: {"status": 200, "headers": {...}, "json": <qualquer JSON>, "texto": "...", "bytes_b64": "...",
 "dormir": segundos, "modo": "fechar"|"lixo"|"cortar"}. Em ``json`` e ``texto``, ``{{AUTH}}`` vira o cabeçalho Authorization e
 ``{{TOKEN}}`` o token, para o caso do eco do token.
 """
 import base64
 import json
+import re
 import sys
 import threading
 import time
@@ -30,11 +34,23 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 PORTA = 19001
 PREFIXO = "/api/v1/integracao"
 CAMINHOS = ("/lancamentos", "/peso", "/refeicoes", "/treinos", "/estudos", "/desfazer-ultimo", "/registros/", "/resumo", "/catalogo",
-            "/carteira", "/fluxo/mes", "/metas", "/saude", "/proventos", "/compras")
+            "/carteira", "/fluxo/mes", "/metas", "/saude", "/proventos", "/compras", "/pendencias")
+ACOES_DE_PENDENCIA = re.compile(r"/pendencias/[0-9]+/(concluir|reabrir)")
+MARCAR_LEMBRETE = re.compile(r"/pendencias/([0-9]+)/lembrete-enviado")
+MARCAR_REVISAO = re.compile(r"/revisoes/([^/]+)/enviada")
+REVISAO_DO_MES = re.compile(r"/revisoes/(?!pendentes$)[^/]+")
+
+
+def _eh_da_rotina(caminho: str) -> bool:
+    return (caminho in ("/pendencias/lembretes", "/revisoes/pendentes") or bool(MARCAR_LEMBRETE.fullmatch(caminho))
+            or bool(MARCAR_REVISAO.fullmatch(caminho)))
 
 
 def _eh_das_ferramentas(caminho: str) -> bool:
-    return any(caminho == c or (c.endswith("/") and caminho.startswith(c)) for c in CAMINHOS)
+    if _eh_da_rotina(caminho):
+        return False
+    return (any(caminho == c or (c.endswith("/") and caminho.startswith(c)) for c in CAMINHOS)
+            or bool(ACOES_DE_PENDENCIA.fullmatch(caminho)) or bool(REVISAO_DO_MES.fullmatch(caminho)))
 
 
 class Estado:
@@ -45,6 +61,14 @@ class Estado:
         self.chaves: dict[str, tuple[bytes, dict]] = {}
         self.ignorados = 0
         self.desfeitos = 0
+        self.rotinas = False
+        self.lembretes: list = []
+        self.revisoes: list = []
+        self.marcar404: set = set()
+        self.marcar500: set = set()
+        self.enviada404: set = set()
+        self.marcados: set = set()
+        self.marcadas: set = set()
 
     def zerar(self):
         with self.trava:
@@ -53,6 +77,14 @@ class Estado:
             self.chaves.clear()
             self.ignorados = 0
             self.desfeitos = 0
+            self.rotinas = False
+            self.lembretes = []
+            self.revisoes = []
+            self.marcar404 = set()
+            self.marcar500 = set()
+            self.enviada404 = set()
+            self.marcados = set()
+            self.marcadas = set()
 
 
 ESTADO = Estado()
@@ -67,13 +99,16 @@ def _padrao(metodo: str, caminho: str, query: str, chave: str | None, corpo: byt
         return 200, {}, {"descricao": f"Despesa {n} desfeita", "jaDesfeito": False}
     if metodo == "DELETE" and caminho.startswith("/registros/"):
         return 200, {}, {"descricao": "Despesa desfeita", "jaDesfeito": False}
-    if metodo == "POST" and caminho in ("/lancamentos", "/peso", "/refeicoes", "/treinos", "/estudos"):
+    if metodo == "POST" and (caminho in ("/lancamentos", "/peso", "/refeicoes", "/treinos", "/estudos", "/pendencias")
+                             or ACOES_DE_PENDENCIA.fullmatch(caminho)):
         try:
             dados = json.loads(corpo) if corpo else {}
         except ValueError:
             dados = {}
-        descricao = (dados.get("descricao") if isinstance(dados, dict) else None) or f"Registro em {caminho[1:]}"
+        descricao = ((dados.get("descricao") or dados.get("titulo")) if isinstance(dados, dict) else None) or f"Registro em {caminho[1:]}"
         gravado = {"descricao": descricao, "chave": chave}
+        if caminho.startswith("/pendencias"):
+            gravado["id"] = 7
         with ESTADO.trava:
             anterior = ESTADO.chaves.get(chave) if chave else None
             if anterior is None:
@@ -141,8 +176,10 @@ class Manipulador(BaseHTTPRequestHandler):
             return self._enviar_json(404, {}, {})
         auth = self.headers.get("Authorization") or ""
         chave = self.headers.get("Idempotency-Key")
+        if _eh_da_rotina(caminho) and ESTADO.rotinas:
+            return self._rotina(metodo, caminho, auth, chave, corpo)
         if not _eh_das_ferramentas(caminho):
-            # Tarefas de fundo do Python (lembretes e revisões): nada a comparar
+            # Rotinas de fundo (lembretes e revisões) fora do modo rotinas: nada a comparar
             with ESTADO.trava:
                 ESTADO.ignorados += 1
             if caminho.startswith("/revisoes/pendentes"):
@@ -158,6 +195,34 @@ class Manipulador(BaseHTTPRequestHandler):
             status, cabecalhos, dados = _padrao(metodo, caminho, url.query, chave, corpo)
             return self._enviar_json(status, cabecalhos, dados)
         self._responder_roteiro(resposta, auth)
+
+    def _rotina(self, metodo: str, caminho: str, auth: str, chave, corpo: bytes):
+        """O modo rotinas (11b): registra o pedido e responde pelo que foi configurado."""
+        with ESTADO.trava:
+            ESTADO.pedidos.append({
+                "metodo": metodo, "alvo": self.path, "authorization": auth or None, "idempotency_key": chave,
+                "content_type": self.headers.get("Content-Type"), "content_length": self.headers.get("Content-Length"),
+                "corpo_b64": base64.b64encode(corpo).decode(), "corpo": corpo.decode("utf-8", errors="replace")})
+            if caminho == "/pendencias/lembretes":
+                itens = [i for i in ESTADO.lembretes if not (isinstance(i, dict) and i.get("id") in ESTADO.marcados)]
+                return self._enviar_json(200, {}, {"itens": itens, "texto": "Lembretes"})
+            if caminho == "/revisoes/pendentes":
+                itens = [i for i in ESTADO.revisoes if not (isinstance(i, dict) and i.get("competencia") in ESTADO.marcadas)]
+                return self._enviar_json(200, {}, itens)
+            achou = MARCAR_LEMBRETE.fullmatch(caminho)
+            if achou:
+                id_ = int(achou.group(1))
+                if id_ in ESTADO.marcar404:
+                    return self._enviar_json(404, {}, {"erro": "nao_encontrada", "mensagem": "Pendência não encontrada."})
+                if id_ in ESTADO.marcar500:
+                    return self._enviar_json(500, {}, {"erro": "interno", "mensagem": "Erro interno"})
+                ESTADO.marcados.add(id_)
+                return self._enviar_json(200, {}, {"id": id_, "texto": "ok"})
+            competencia = MARCAR_REVISAO.fullmatch(caminho).group(1)
+            if competencia in ESTADO.enviada404:
+                return self._enviar_json(404, {}, {"erro": "revisao_inexistente", "mensagem": "Revisão não encontrada."})
+            ESTADO.marcadas.add(competencia)
+            return self._enviar_json(200, {}, {"competencia": competencia})
 
     def _responder_roteiro(self, resposta: dict, auth: str):
         if resposta.get("dormir"):
@@ -202,6 +267,22 @@ class Manipulador(BaseHTTPRequestHandler):
             with ESTADO.trava:
                 ESTADO.roteiro[:] = json.loads(corpo)
             return self._enviar_json(200, {}, {})
+        if url.path == "/_controle/rotinas" and metodo == "PUT":
+            dados = json.loads(corpo)
+            with ESTADO.trava:
+                ESTADO.rotinas = True
+                ESTADO.lembretes = list(dados.get("lembretes", []))
+                ESTADO.revisoes = list(dados.get("revisoes", []))
+                ESTADO.marcar404 = set(dados.get("marcar404", []))
+                ESTADO.marcar500 = set(dados.get("marcar500", []))
+                ESTADO.enviada404 = set(dados.get("enviada404", []))
+                ESTADO.marcados = set()
+                ESTADO.marcadas = set()
+            return self._enviar_json(200, {}, {})
+        if url.path == "/_controle/rotinas" and metodo == "DELETE":
+            with ESTADO.trava:
+                ESTADO.rotinas = False
+            return self._enviar_json(200, {}, {})
         self._enviar_json(404, {}, {})
 
     def do_GET(self):
@@ -223,8 +304,8 @@ class Servidor(ThreadingHTTPServer):
 
 
 def iniciar(porta: int = PORTA) -> ThreadingHTTPServer:
-    """Sobe a falsa numa thread. Só no loopback e só na faixa 19000-19099."""
-    assert 19000 <= porta <= 19099, "a Central falsa só usa a faixa 19000-19099"
+    """Sobe a falsa numa thread. Só no loopback e só nas faixas 19000-19099 (parte a) e 19100-19199 (parte b)."""
+    assert 19000 <= porta <= 19199, "a Central falsa só usa as faixas 19000-19099 e 19100-19199"
     servidor = Servidor(("127.0.0.1", porta), Manipulador)
     servidor.daemon_threads = True
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
