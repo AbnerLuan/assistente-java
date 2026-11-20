@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · roteiro · nova spec 11c (gastos fixos pelo WhatsApp: `central_contas`, `central_conta_ajustar`, `central_conta_encerrar`, RN-117 a RN-120 da Central) logo depois da 11b: a Central avisou que o contrato novo está em produção e que o consumidor é o Java; a 11c traz a cópia nova do `integracao-openapi.json` (o SHA da 11a muda) · decisão minha, pela ordem da maratona
 - 2026-11-20 · spec 11a · implementação: `ArgumentosDoPython` ganha o "Did you mean 'x'?" do Python 3.13 (`_Py_CalculateSuggestion`: distância de edição com custo 2 por troca e 1 só de caixa, no máximo um terço dos caracteres, candidatos `conversa` e os parâmetros); vale também para os lembretes da spec 10 · o caso `central_lancamentos(Busca=...)` da tabela do Python traz a sugestão no texto
 - 2026-11-20 · spec 11a · implementação: `TokenNoLog` também troca `?<query>` por `?[query]` e a chave de `/registros/<chave>` por `[chave]` em toda linha que cite `/api/v1/integracao/...` · o DEBUG do `org.apache.hc` (linha do pedido e fio) escreve a URL inteira, e a busca e a chave do desfazer são dados pessoais que o cliente nunca loga
 - 2026-11-20 · spec 11a · implementação: `FromIsoFormat` lê a hora sempre que há separador na string (`2026-10-12T` não vale), como o módulo em C do 3.13; o `_pydatetime` aceitaria · a tabela horas-python.json vem do C
