@@ -450,7 +450,8 @@ falar com a Anthropic, a Evolution, um serviço ou um transcritor reais.
 único com `PAINEL_MASTER_SECRET`, no formato do PyJWT 2.15.1, anti-replay pelo `jti` na `painel_passe_usado`, validação da
 subida, leitor de JSON no formato do jiter (pydantic-core 2.46.5) e máscara `#passe=` no log.
 
-- Suíte: preencher com o resultado de `python scripts/suite.py tudo` (o implementador rodou `backend`, ver o relatório).
+- Suíte (`python scripts/suite.py tudo`, depois do revisor, antes do merge): **6.663 execuções, 0 falhas**, 17 ignoradas, em 758 s
+  (eram 5.756 na `main`); transcritor ok.
 - Paridade Python × Java (`scripts/paridade/paridade_passe.py`, portas 18900-18999): **`TOTAL DIFERENÇAS: 0`**.
   - A (mesma sequência nos dois pares): 301 passos no Python e 301 no Java, 0 diferenças; `painel_passe_usado` (PESSOAL 1
     linha, ATENDIMENTO 16), as colunas e `painel_auditoria` (8 e 1 linhas) iguais.
@@ -472,5 +473,15 @@ subida, leitor de JSON no formato do jiter (pydantic-core 2.46.5) e máscara `#p
     `PasseDoisPaineisTest` (expurgo no recusado), `PasseServidorRealTest` (resposta chunked) e
     `OutroPainelNoStatusInvalidoTest` da spec 05 (a configuração inválida agora é em execução; na subida o Java falha).
   - **Paridade:** `subir_python.py` recusa `PAINEL_*` no ambiente; usei um `subir_python_passe.py` novo.
-- Achados do revisor: a preencher pela sessão principal.
-- Tempo e tokens por etapa: a preencher pela sessão principal.
+- Achados do revisor: nenhum de correção ou CA (2.052 testes da fatia rodados por ele). Duas sugestões viraram pendência:
+  mascarar `token=eyJ...` no `TokenNoLog` (o DEBUG do Spring MVC loga o começo do token do trocar, sem a assinatura, como
+  o login da spec 04) e tratar sem pilha o cliente que cai no meio do corpo do trocar (hoje 500 com stack no log).
+- Tempo e tokens por etapa:
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho, 906 execuções (QA) | ~34 min (09h35-10h10) | ~341 mil |
+| Verde, `JsonDoJiter` e paridade (implementador) | ~1h15 (10h20-11h35) | ~364 mil |
+| Revisor | ~15 min | ~138 mil |
+| Suíte completa (esperou ~1h40 uma suíte do Python travada no mutex) | ~13 min de execução | sessão principal |
+| **Total, sem a spec e sem a espera** | **~2h20** | **~0,84 milhão** |
