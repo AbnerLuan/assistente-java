@@ -76,6 +76,9 @@ class Manipulador(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             return self._responder(400, {"erro": "Content-Length inválido"})
+        if n < 0:
+            # rfile.read(-1) leria até o fim da conexão, sem teto (achado da revisão de segurança)
+            return self._responder(400, {"erro": "Content-Length inválido"})
         if n > LIMITE_DO_CORPO:
             return self._responder(413, {"erro": "áudio grande demais"})
         audio = self.rfile.read(n) if n else b""

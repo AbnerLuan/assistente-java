@@ -125,6 +125,19 @@ class TestesDoTranscritor(unittest.TestCase):
             WhisperFalso.transcribe = original
         self.assertEqual(postar(self.porta, b"audio")[0], 200)
 
+    def test_content_length_negativo_vira_400_sem_ler_o_corpo(self):
+        import http.client
+        conexao = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=5)
+        conexao.putrequest("POST", "/transcrever")
+        conexao.putheader("Content-Length", "-1")
+        conexao.endheaders()
+        conexao.send(b"audio")
+        resposta = conexao.getresponse()
+        self.assertEqual((resposta.status, json.loads(resposta.read())), (400, {"erro": "Content-Length inválido"}))
+        conexao.close()
+        self.assertEqual(WhisperFalso.cargas, 0)
+        self.assertEqual(postar(self.porta, b"audio")[0], 200)
+
     def test_saude_e_rota_desconhecida(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.porta}/saude", timeout=5) as r:
             self.assertEqual(json.loads(r.read()), {"ok": True})
