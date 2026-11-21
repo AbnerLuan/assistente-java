@@ -507,7 +507,8 @@ public final class CentralFalsa {
 		if (m.equals("POST") && rel.equals("/desfazer-ultimo")) {
 			return simular ? desfazerUltimo() : Resp.json(200, Map.of("descricao", "Despesa desfeita", "jaDesfeito", false));
 		}
-		if (m.equals("POST")) {
+		// spec 11c (D4): PUT, PATCH e DELETE em caminhos com id respondem como o POST (gravam, com chave e replay)
+		if (m.equals("POST") || m.equals("PUT") || m.equals("PATCH") || m.equals("DELETE")) {
 			return simular ? escritaSimulada(p) : escritaSimples(p);
 		}
 		return Resp.json(404, Map.of("erro", "nao_encontrado", "mensagem", "Rota inexistente."));
@@ -532,7 +533,7 @@ public final class CentralFalsa {
 
 	private Resp escritaSimulada(Pedido p) {
 		String chave = p.chave();
-		String assinatura = sha(p.alvo() + "|" + p.texto());
+		String assinatura = sha(p.metodo() + " " + p.alvo() + "|" + p.texto());
 		synchronized (estado) {
 			String[] anterior = chave == null ? null : porChave.get(chave);
 			if (anterior != null) {

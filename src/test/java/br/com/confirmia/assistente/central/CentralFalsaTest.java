@@ -168,4 +168,32 @@ class CentralFalsaTest {
 				HttpResponse.BodyHandlers.ofByteArray());
 		assertThat(r.body()).isEqualTo(bom);
 	}
+
+	// spec 11c (D4, escopo): a Central falsa responde a PUT, PATCH e DELETE em caminhos com id, com a mesma resposta de escrita do POST
+	@Test
+	void ca11c_1_responde_a_put_patch_e_delete_em_caminhos_com_id_e_registra_o_metodo() throws Exception {
+		var patch = pedir("PATCH", "/api/v1/integracao/lancamentos/12", "{\"valor\":\"1\"}", "Idempotency-Key", "M:1", "Content-Type", "application/json");
+		var put = pedir("PUT", "/api/v1/integracao/saldos-manuais", "{\"ativo\":\"CDB\"}", "Idempotency-Key", "M:2", "Content-Type", "application/json");
+		var excluir = pedir("DELETE", "/api/v1/integracao/movimentacoes/31", null, "Idempotency-Key", "M:3");
+		assertThat(patch.statusCode()).isEqualTo(200);
+		assertThat(put.statusCode()).isEqualTo(200);
+		assertThat(excluir.statusCode()).isEqualTo(200);
+		assertThat(patch.body()).contains("\"descricao\"").contains("\"chave\":\"M:1\"");
+		assertThat(central.pedidos().stream().map(CentralFalsa.Pedido::metodo).toList()).containsExactly("PATCH", "PUT", "DELETE");
+		assertThat(central.pedidos().get(2).corpo()).isEmpty();
+		assertThat(central.pedidos().get(2).temHeader("content-type")).isFalse();
+		assertThat(central.chaves()).containsExactly("M:1", "M:2", "M:3");
+	}
+
+	@Test
+	void ca11c_1_com_a_simulacao_o_replay_e_o_409_valem_tambem_para_put_patch_e_delete_e_o_metodo_entra_na_assinatura() throws Exception {
+		central.simularRegistros(true);
+		var a = pedir("PATCH", "/api/v1/integracao/lancamentos/12", "{\"valor\":\"1\"}", "Idempotency-Key", "K:1");
+		var replay = pedir("PATCH", "/api/v1/integracao/lancamentos/12", "{\"valor\":\"1\"}", "Idempotency-Key", "K:1");
+		assertThat(replay.headers().firstValue("Idempotent-Replay")).hasValue("true");
+		assertThat(replay.body()).isEqualTo(a.body());
+		var outroMetodo = pedir("PUT", "/api/v1/integracao/lancamentos/12", "{\"valor\":\"1\"}", "Idempotency-Key", "K:1");
+		assertThat(outroMetodo.statusCode()).isEqualTo(409);
+		assertThat(outroMetodo.body()).contains("chave_reutilizada");
+	}
 }

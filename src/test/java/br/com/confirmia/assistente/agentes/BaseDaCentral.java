@@ -44,9 +44,25 @@ public abstract class BaseDaCentral extends BaseDoCerebro {
 	/** O telefone do bot nos testes da Central: o dono (MEU_NUMERO 5500000000001) não pode ser o próprio bot. */
 	public static final String TELEFONE_DO_BOT = "5500000000050";
 
+	/** As 37 ferramentas do grupo central, na ordem do D16 da spec 11c (as 16 da 11a, as 5 da 11b e as 16 da 11c). */
 	public static final List<String> NOMES = List.of("central_lancar", "central_peso", "central_refeicao", "central_treino",
 			"central_estudo", "central_desfazer", "central_resumo", "central_catalogo", "central_carteira", "central_fluxo_mes",
-			"central_lancamentos", "central_metas", "central_saude", "central_estudos", "central_proventos", "central_compras");
+			"central_lancamentos", "central_metas", "central_saude", "central_estudos", "central_proventos", "central_compras",
+			"central_revisao", "central_pendencia_criar", "central_pendencias", "central_pendencia_concluir",
+			"central_pendencia_reabrir", "central_contas", "central_conta_ajustar", "central_conta_encerrar",
+			"central_lancamento_editar", "central_lancamento_excluir", "central_pendencia_editar", "central_conta_criar",
+			"central_compra_comprar", "central_movimentacao_lancar", "central_movimentacoes", "central_movimentacao_editar",
+			"central_movimentacao_excluir", "central_saldo_manual", "central_snapshot", "central_simular_aporte",
+			"central_independencia");
+	/** As 16 da spec 11a, na ordem do recurso (os testes da 11a que conferem o recurso da 11a usam estas). */
+	public static final List<String> NOMES_11A = NOMES.subList(0, 16);
+	/** As 16 que a spec 11c traz (46: contas; 47: edições; 48: investimentos), na ordem do D16. */
+	public static final List<String> NOMES_11C = NOMES.subList(21, 37);
+	/** As 12 escritas novas da 11c (a spec diz 13, mas 16 menos as 4 leituras são 12) (as que passam pelo _resultado_de_escrita, D7). */
+	public static final List<String> ESCRITAS_11C = List.of("central_conta_ajustar", "central_conta_encerrar",
+			"central_lancamento_editar", "central_lancamento_excluir", "central_pendencia_editar", "central_conta_criar",
+			"central_compra_comprar", "central_movimentacao_lancar", "central_movimentacao_editar", "central_movimentacao_excluir",
+			"central_saldo_manual", "central_snapshot");
 	public static final List<String> ESCRITAS = List.of("central_lancar", "central_peso", "central_refeicao", "central_treino",
 			"central_estudo");
 	public static final List<String> NOVAS = List.of("central_fluxo_mes", "central_lancamentos", "central_metas", "central_saude",
@@ -65,6 +81,23 @@ public abstract class BaseDaCentral extends BaseDoCerebro {
 			case "central_metas", "central_estudos" -> entrada("ano", 2026);
 			case "central_saude" -> entrada("data", "2026-10-18");
 			case "central_proventos" -> entrada("ano", 2026, "mes", 3);
+			case "central_revisao" -> entrada("competencia", "2026-09");
+			case "central_pendencia_criar" -> entrada("titulo", "Pagar IPVA");
+			case "central_pendencia_concluir", "central_pendencia_reabrir" -> entrada("id", 7);
+			case "central_contas" -> entrada("competencia", "2026-11");
+			case "central_conta_ajustar" -> entrada("conta", "luz", "valor", "280,50");
+			case "central_conta_encerrar" -> entrada("conta", "academia", "aPartirDe", "2026-12");
+			case "central_lancamento_editar" -> entrada("id", 12, "valor", "152,30");
+			case "central_lancamento_excluir" -> entrada("id", 12);
+			case "central_pendencia_editar" -> entrada("id", 7, "prazo", "2026-11-28");
+			case "central_conta_criar" -> entrada("nome", "Internet", "valor", "119,90", "categoria", "Moradia");
+			case "central_compra_comprar" -> entrada("id", 3, "valorPago", "3.200");
+			case "central_movimentacao_lancar" -> entrada("tipo", "COMPRA", "ativo", "BBAS3", "quantidade", "10", "precoUnitario", "27,50");
+			case "central_movimentacoes" -> entrada("ativo", "BBAS3", "desde", "2026-01-01", "tipo", "COMPRA", "limite", 20);
+			case "central_movimentacao_editar" -> entrada("id", 31, "precoUnitario", "27,80");
+			case "central_movimentacao_excluir" -> entrada("id", 31);
+			case "central_saldo_manual" -> entrada("ativo", "CDB Inter", "valor", "32.450");
+			case "central_simular_aporte" -> entrada("valor", "3.000");
 			default -> entrada();
 		};
 	}

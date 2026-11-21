@@ -67,6 +67,7 @@ class CentralForaDoArTest extends BaseDaCentral {
 	}
 
 	// port: test_falha_vira_is_error_sem_derrubar[recusada]
+	// port: test_qa_spec47.py::test_ca47_6_conexao_recusada_diz_que_nada_foi_enviado (spec 11c: as 37)
 	@ParameterizedTest
 	@MethodSource("nomes")
 	void ca11a_5_cada_ferramenta_com_a_central_recusando_vira_is_error_e_o_laco_termina(String nome) {

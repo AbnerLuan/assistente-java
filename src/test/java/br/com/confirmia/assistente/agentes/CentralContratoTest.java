@@ -36,10 +36,10 @@ import tools.jackson.databind.JsonNode;
 class CentralContratoTest extends BaseDaCentral {
 
 	/** O SHA-256 de C:\Git\pessoal\assistente-py\docs\contrato\integracao-openapi.json (info.version "1") quando esta spec foi escrita. */
-	static final String SHA256_DO_PYTHON = "1eedd95a368349f98b10da5096ff634c64d360e3c71bb62b97f4cf6ae8f77ccd";
+	static final String SHA256_DO_PYTHON = "456adc58e8b44abc561e4691f1e0460deaec5b2a14a9a9f635a39c01dd9e975f";
 	static final Path CONTRATO = Path.of("docs/contrato/integracao-openapi.json");
 
-	private static JsonNode doc() throws IOException {
+	static JsonNode doc() throws IOException {
 		return ServidorLoopback.JSON.readTree(Files.readString(CONTRATO, StandardCharsets.UTF_8));
 	}
 
@@ -60,7 +60,7 @@ class CentralContratoTest extends BaseDaCentral {
 
 	// --- o validador (test_contrato_central.py:24-65) ---
 
-	private static JsonNode operacao(JsonNode doc, String metodo, String caminho) {
+	static JsonNode operacao(JsonNode doc, String metodo, String caminho) {
 		for (var e : doc.get("paths").properties()) {
 			var regex = Pattern.compile("^" + e.getKey().replaceAll("\\{[^/]+\\}", "[^/]+") + "$");
 			if (regex.matcher(caminho).matches()) {
@@ -104,22 +104,26 @@ class CentralContratoTest extends BaseDaCentral {
 		if (req.temHeader("idempotency-key") && !headers.contains("idempotency-key")) {
 			erros.add(alvo + ": manda Idempotency-Key, mas o contrato n\u00e3o declara");
 		}
-		if (req.metodo().equals("POST") && op.has("requestBody")) {
-			if (headers.contains("idempotency-key") && !req.temHeader("idempotency-key")) {
-				erros.add(alvo + ": escrita sem Idempotency-Key");
-			}
+		boolean escrita = List.of("POST", "PUT", "PATCH", "DELETE").contains(req.metodo());
+		if (escrita && headers.contains("idempotency-key") && !req.temHeader("idempotency-key")) {
+			erros.add(alvo + ": escrita sem Idempotency-Key");
+		}
+		if (req.metodo().equals("DELETE") && req.corpo().length > 0) {
+			erros.add(alvo + ": DELETE não leva corpo");
+		}
+		if (List.of("POST", "PUT", "PATCH").contains(req.metodo()) && op.has("requestBody")) {
 			JsonNode corpo = req.corpo().length == 0 ? ServidorLoopback.JSON.createObjectNode() : req.json();
 			JsonNode sch = esquema(doc, op.get("requestBody").get("content").get("application/json").get("schema"));
 			Set<String> propriedades = new LinkedHashSet<>();
 			sch.path("properties").propertyNames().forEach(propriedades::add);
 			corpo.propertyNames().forEach(campo -> {
 				if (!propriedades.contains(campo)) {
-					erros.add(alvo + ": campo '" + campo + "' n\u00e3o existe em " + propriedades);
+					erros.add(alvo + ": campo '" + campo + "' não existe em " + propriedades);
 				}
 			});
 			for (JsonNode obrigatorio : sch.path("required")) {
 				if (!corpo.has(obrigatorio.asString())) {
-					erros.add(alvo + ": falta o campo obrigat\u00f3rio '" + obrigatorio.asString() + "'");
+					erros.add(alvo + ": falta o campo obrigatório '" + obrigatorio.asString() + "'");
 				}
 			}
 		}
@@ -209,20 +213,27 @@ class CentralContratoTest extends BaseDaCentral {
 		}
 	}
 
-	// os 16 caminhos que as ferramentas usam estao todos no contrato (e nada fora dele)
+	// os caminhos que as 37 ferramentas usam estao todos no contrato (e nada fora dele): spec 11c, D12
 	@Test
-	void ca11a_15_os_caminhos_das_16_ferramentas_cobrem_exatamente_os_do_cliente() throws Exception {
+	void ca11a_15_os_caminhos_das_ferramentas_cobrem_exatamente_os_do_cliente() throws Exception {
 		JsonNode doc = doc();
 		var usados = new LinkedHashSet<String>();
 		for (String nome : NOMES) {
 			central.zerar();
 			exec(nome, args(nome));
-			central.pedidos().forEach(p -> usados.add(p.metodo() + " " + p.relativo()));
+			central.pedidos().forEach(p -> {
+				usados.add(p.metodo() + " " + p.relativo());
+				assertThat(problemasDaRequisicao(doc, p)).as(p.metodo() + " " + p.alvo()).isEmpty();
+			});
 		}
 		assertThat(usados).contains("POST /lancamentos", "POST /peso", "POST /refeicoes", "POST /treinos", "POST /estudos",
 				"POST /desfazer-ultimo", "GET /resumo", "GET /catalogo", "GET /carteira", "GET /fluxo/mes", "GET /lancamentos", "GET /metas", "GET /saude",
 				"GET /estudos", "GET /proventos", "GET /compras");
-		assertThat(usados).hasSize(16);
+		assertThat(usados).contains("GET /contas-orcamento", "POST /contas-orcamento/ajustar", "POST /contas-orcamento/encerrar",
+				"PATCH /lancamentos/12", "DELETE /lancamentos/12", "PATCH /pendencias/7", "POST /contas-orcamento", "POST /compras/3/comprar",
+				"POST /movimentacoes", "GET /movimentacoes", "PATCH /movimentacoes/31", "DELETE /movimentacoes/31", "PUT /saldos-manuais",
+				"POST /snapshots", "GET /carteira/simular-aporte", "GET /independencia");
+		assertThat(usados).hasSize(37);
 		Stream.of("/lancamentos", "/peso", "/refeicoes", "/treinos", "/estudos").forEach(r -> assertThat(doc.get("paths").has(PREFIXO + r)).isTrue());
 	}
 }

@@ -26,7 +26,7 @@ import tools.jackson.databind.JsonNode;
  *
  * <p>
  * Interface de producao esperada: executores {@code central_pendencia_*} e {@code central_pendencias} em
- * {@code CentralDoCerebro#executores()}; {@code CentralDoCerebro#ferramentas()} com as 21 definicoes, na ordem do Python.
+ * {@code CentralDoCerebro#executores()}; {@code CentralDoCerebro#ferramentas()} com as 37 definicoes, na ordem do Python.
  */
 @Timeout(300)
 class PendenciasCentralTest extends BaseDaRotina {
@@ -63,13 +63,12 @@ class PendenciasCentralTest extends BaseDaRotina {
 
 	// port: test_ca19_1_quatro_ferramentas_registradas_com_executor, test_ca34_6_registrada_no_agente_com_executor_e_descricao
 	@Test
-	void ca11b_2_as_21_ferramentas_na_ordem_do_python_e_cada_uma_com_executor() {
+	void ca11b_2_as_37_ferramentas_na_ordem_do_python_e_cada_uma_com_executor() {
 		var nomes = new ArrayList<String>();
 		centralDoCerebro.ferramentas().forEach(f -> nomes.add(f.path("name").asString()));
 		var esperado = new ArrayList<>(NOMES);
-		esperado.add("central_revisao");
-		esperado.addAll(NOVAS_PENDENCIA);
-		assertThat(nomes).containsExactlyElementsOf(esperado).hasSize(21).doesNotHaveDuplicates();
+		assertThat(esperado.subList(16, 21)).containsExactlyElementsOf(NOMES_11B);
+		assertThat(nomes).containsExactlyElementsOf(esperado).hasSize(37).doesNotHaveDuplicates();
 		assertThat(centralDoCerebro.executores().keySet()).containsAll(esperado);
 	}
 
@@ -101,9 +100,9 @@ class PendenciasCentralTest extends BaseDaRotina {
 		assertThat(criar).containsExactly("titulo", "observacao", "prazo", "prioridade", "lembrar_em");
 	}
 
-	// D12: o recurso central/ferramentas.json regravado pelo exportar_ferramentas_central.py com as 21
+	// D12 (11b) e D16 (11c): o recurso central/ferramentas.json regravado pelo exportar_ferramentas_central.py com as 37
 	@Test
-	void ca11b_2_o_recurso_ferramentas_json_tem_as_21_na_ordem() {
+	void ca11b_2_o_recurso_ferramentas_json_tem_as_37_na_ordem() {
 		var url = Thread.currentThread().getContextClassLoader().getResource("central/ferramentas.json");
 		assertThat(url).as("central/ferramentas.json no classpath (D12)").isNotNull();
 		JsonNode arvore;
@@ -115,7 +114,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 		}
 		var nomes = new ArrayList<String>();
 		arvore.forEach(f -> nomes.add(f.path("name").asString()));
-		assertThat(nomes).hasSize(21);
+		assertThat(nomes).hasSize(37);
 		assertThat(nomes.subList(16, 21)).containsExactly("central_revisao", "central_pendencia_criar", "central_pendencias",
 				"central_pendencia_concluir", "central_pendencia_reabrir");
 	}
@@ -403,7 +402,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 		itens.add(null);
 		itens.add(3);
 		central.roteiro(Resp.json(200, Map.of("texto", "2 pendências: IPVA atrasado.", "itens", itens)));
-		assertThat(exec("central_pendencias")).isEqualTo("2 pendências: IPVA atrasado.\n\nItens (o id serve para concluir ou reabrir):\n"
+		assertThat(exec("central_pendencias")).isEqualTo("2 pendências: IPVA atrasado.\n\nItens (o id serve para concluir, reabrir ou editar: central_pendencia_editar):\n"
 				+ "- id 5: Pagar IPVA (atrasada, alta); observação: cota única; lembrete: 25/05/2036 08:00\n"
 				+ "- id 6: Renovar CNH; feita\n- id ?: Sem id");
 		var p = primeiroPedido();
@@ -417,7 +416,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 		central.roteiro(Resp.json(200, Map.of("texto", "T", "itens",
 				List.of(Map.of("id", 1, "texto", "A", "lembrarEm", "2036-05-25T08:00:00"),
 						Map.of("id", 2, "texto", "B", "lembrarEm", " amanhã "), Map.of("id", 3, "texto", "C", "lembrarEm", "  ")))));
-		assertThat(exec("central_pendencias")).isEqualTo("T\n\nItens (o id serve para concluir ou reabrir):\n"
+		assertThat(exec("central_pendencias")).isEqualTo("T\n\nItens (o id serve para concluir, reabrir ou editar: central_pendencia_editar):\n"
 				+ "- id 1: A; lembrete: 25/05/2036 08:00\n- id 2: B; lembrete: amanhã\n- id 3: C");
 	}
 

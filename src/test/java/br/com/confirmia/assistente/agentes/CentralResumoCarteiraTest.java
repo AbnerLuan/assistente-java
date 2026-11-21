@@ -161,7 +161,7 @@ class CentralResumoCarteiraTest extends BaseDaCentral {
 				+ "{\"id\":9,\"texto\":\"Ligar pro dentista (hoje)\"}]}}"));
 		String saida = exec("central_resumo");
 		assertThat(saida).startsWith("Saldo R$ 10,00. Tarefas: 2 atrasadas, 1 para hoje.");
-		assertThat(saida).contains("\n\nTarefas atrasadas e de hoje (o id serve para central_pendencia_concluir):\n");
+		assertThat(saida).contains("\n\nTarefas atrasadas e de hoje (o id serve para central_pendencia_concluir, central_pendencia_reabrir e central_pendencia_editar):\n");
 		assertThat(saida).contains("- id 5: Pagar IPVA (atrasada, alta); lembrete: 25/05/2036 08:00").contains("- id 9: Ligar pro dentista (hoje)");
 	}
 

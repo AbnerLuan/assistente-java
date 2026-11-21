@@ -26,8 +26,9 @@ class CentralNumeroInvalidoTest extends BaseDaCentral {
 	}
 
 	// port: test_cn_invalido_recusa_tudo_inclusive_meu_jid, test_cn_invalido_recusa_mesmo_sem_url_e_token, test_ca16_4_central_numero_invalido_bloqueia
+	// port: test_qa_spec46.py::test_garantia4_numero_do_dono_invalido_bloqueia, test_qa_spec48.py::test_ca48_10_central_numero_invalido_bloqueia_as_oito (spec 11c: as 37)
 	@Test
-	void ca11a_3_numero_invalido_recusa_as_16_em_toda_conversa_mesmo_sem_url_e_token() {
+	void ca11a_3_numero_invalido_recusa_as_37_em_toda_conversa_mesmo_sem_url_e_token() {
 		for (String jid : List.of(DONO, "5500000000011@s.whatsapp.net", OUTRO, GRUPO_CENTRAL, "", "550000000001" + "19@s.whatsapp.net")) {
 			var c = conv(jid);
 			assertThat(centralDoCerebro.conversaPermitida(c)).as(jid).isFalse();

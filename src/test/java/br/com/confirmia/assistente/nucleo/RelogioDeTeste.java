@@ -28,6 +28,14 @@ public class RelogioDeTeste extends Clock {
 		agora = novo;
 	}
 
+	/** Um instante com fuso explicito (UTC): o jeito de montar o "agora" nos testes que dependem do dia local (spec 11c, D17). */
+	public void definir(Instant instante) {
+		if (instante.isAfter(agora)) {
+			monotonico.avancar(Duration.between(agora, instante));
+		}
+		agora = instante;
+	}
+
 	public void avancar(Duration tempo) {
 		agora = agora.plus(tempo);
 		monotonico.avancar(tempo);

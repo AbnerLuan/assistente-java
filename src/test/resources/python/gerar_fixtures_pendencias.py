@@ -9,8 +9,10 @@ Uso (na raiz do repo Java), com o Python do repo Assistente:
 RelogioDeTeste da spec 11b. Nenhum dado real: todas as entradas sao inventadas aqui.
 """
 import asyncio
+import hashlib
 import importlib.util
 import json
+import os
 import sys
 import types
 from datetime import UTC, date, datetime
@@ -27,10 +29,11 @@ def carregar_central(hoje):
     rel = types.ModuleType("relogio")
     rel.agora_utc = lambda: AGORA_UTC
     rel.agora = lambda: AGORA_UTC.astimezone(SP).replace(tzinfo=None)
+    rel.agora_no_fuso = lambda fuso: AGORA_UTC.astimezone(ZoneInfo(fuso))
     rel.hoje = lambda: hoje["valor"]
     rel.monotonico = lambda: 0.0
     sys.modules["relogio"] = rel
-    spec = importlib.util.spec_from_file_location("central", RAIZ + r"\central.py")
+    spec = importlib.util.spec_from_file_location("central", os.path.join(RAIZ, "central.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
