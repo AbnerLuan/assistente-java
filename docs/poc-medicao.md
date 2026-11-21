@@ -682,3 +682,11 @@ novos (cabeçalho das tarefas, ativos no catálogo, itens das pendências) e tr�
   nos testes `*QaTest` da 11c.
 - Etapas com relógio e tokens: produção ~1 h 10 min de relógio (leitura do Python e dos testes ~15 min; código ~25 min; scripts, parte c
   e correções ~30 min); a paridade c leva ~11 min e a a ~19 min por execução; tokens não medidos pelo agente.
+- Fechamento: suíte (`python scripts/suite.py tudo`, depois do revisor e das correções) **15.041 execuções, 0 falhas**, 17 ignoradas,
+  backend em 1.415 s (eram 10.623 na `main`); transcritor ok. Paridade `--parte b` contra a extração 2615734, com o jar de 36a2698:
+  **`TOTAL DIFERENÇAS: 0`** (40 pedidos das ferramentas, 19 das rotinas, 14 `sendText`, 11 WARNINGs, 118 pedidos validados). Com a a e a c, as três
+  partes em 0 (CA11c.21).
+- Achados do revisor (corrigidos): os `subir_python*.py` recusavam subir nas paridades antigas, que não repassavam a raiz do Python; o fio do
+  Apache HC em DEBUG soltava as linhas de continuação do corpo (achado do QA no teste ponta a ponta: a continuação que começa com aspas vazava
+  `obs`, `valor` e `descricao`); a conferência dos SHA nos `subir_python*.py`.
+- Uma rodada da suíte foi morta pelo Claude Code por falta de memória da máquina (outra suíte de outro projeto rodando junto); repetida com o ok do dono.
