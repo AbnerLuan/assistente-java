@@ -1,15 +1,14 @@
 # Imagem do Assistente em Java (spec 18c, D2). Construída só no GitHub Actions (job `publicar`); a VPS nunca constrói.
 # Contextos nomeados (docker buildx --build-context):
-#   painel = checkout do repo Python no commit de deploy/painel-ref (precisa do frontend/)
+#   painel = a pasta frontend/ do repo Python no commit de deploy/painel-ref
 #   guias  = a pasta docs/ do mesmo commit (guia.md, guia-atendimento.md, contrato-gateway-empresa.md)
 
 # --- 1. Painel: o build do Angular sai em /app/static (outputPath "../static") ---
 FROM node:24-slim AS angular
 WORKDIR /app/frontend
-COPY --from=painel frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY --from=painel frontend/ ./
-RUN npx ng build
+# O contexto `painel` é o frontend/ do repo Python (ou o stub sintético dos PRs sem o secret: só index.html)
+COPY --from=painel . ./
+RUN if [ -f package.json ]; then npm ci --no-audit --no-fund && npx ng build; \n    else mkdir -p /app/static && cp index.html /app/static/; fi
 
 # --- 2. Build do Java: os testes já rodaram no job `backend` ---
 FROM eclipse-temurin:25-jdk AS build
