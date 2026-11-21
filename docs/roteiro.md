@@ -14,7 +14,7 @@ Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pe
 | 11a | Central: cliente, token, turno, idempotência e as 16 ferramentas de finanças e saúde | ~980 | muito alta | mergeada 2026-11-20 |
 | 11b | Central: pendências e revisão do mês, com as rotinas de envio | ~660 | muito alta | mergeada 2026-11-20 |
 | 12a | ATENDIMENTO: núcleo sem provedor (webhook, estado, bloqueios, modos, horário, comandos, aviso à equipe, retenção) | ~1.060 | alta | mergeada 2026-11-20 |
-| 12b | ATENDIMENTO: pedido, provedor, IA na nuvem e agendador (veio da 16) | ~1.035 | alta | spec escrita |
+| 12b | ATENDIMENTO: pedido, provedor, IA na nuvem e agendador (veio da 16) | ~1.035 | alta | mergeada 2026-11-21 |
 | 13a | ATENDIMENTO: transporte da empresa (endpoint, gateway, `/gateway/retorno`) | ~850 | alta | spec escrita |
 | 13b | ATENDIMENTO: integração no painel e comandos do colaborador | ~580 | alta | spec escrita |
 | 14 | ATENDIMENTO: rotas do painel, `envio.py` e o envio pela conversa | ~717 | média | spec escrita |

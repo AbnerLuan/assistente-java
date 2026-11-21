@@ -595,3 +595,53 @@ exclusão por titular, a escolha do provedor e os encaixes da 13. Nada pede deci
 | 44 testes com defeito (QA) | ~27 min | ~115 mil |
 | Ajustes do revisor (implementador) | ~8 min | ~21 mil |
 | Suíte completa | ~18 min | — |
+
+## Fatia 12b: ATENDIMENTO, pedido, IA na nuvem e agendador (2026-11-21)
+
+O pedido ao provedor (`MontagemDoPedido`, `ContratoDaResposta`, `ProvedorDoAtendimento`), a IA na nuvem pela Anthropic (`IaNaNuvem`, segunda
+instância do `ClienteAnthropic`) e o `Agendador` (passo 1, envio sob o lock e a trava de destino, automáticas, recuperação da subida,
+desligamento por `SmartLifecycle`), em threads virtuais.
+
+- Suíte do alvo (`atendimento.**.*Test`): **1.221 execuções, 0 falhas, 0 erros, 0 ignoradas** (os 1.213 de antes, agora verdes, mais os 8 dos achados do revisor: `AchadosDaSubidaDoRevisorTest` e `AchadosDoEnvioDoRevisorTest`). Antes, 49 falhas e 2 erros, todos defeito dos testes (corrigidos pelo QA, lista em `docs/pendencias.md`). A regressão do resto (`!atendimento.**`) foi **9.402 execuções, 0 falhas**, 17 ignoradas (as mesmas da `main`).
+- Achados do revisor (4 de produção, corrigidos): (1) CA12.26, `ATENDIMENTO_LLM_CONCORRENCIA` e `ATENDIMENTO_LLM_MODO` nunca chegavam ao provedor: entraram no `application.properties` e como padrão aninhado do `@Value` (o `application.properties` de `src/test/resources` sombreia o de `main` no classpath de teste); (2) CA12.35, o `Agendador` (MAX-1000) recuperava depois de o Tomcat (MAX-2048) aceitar requisições: fase MAX-2100; (3) CA12.30, `conferirCancelamento()` entre o `sendText` e o INSERT da `assistant`: movida para depois da transação; (4) CA12.33, `reserva.soltar(1)` fora da transação do INSERT: agora dentro dela. Sugestões: `Monotonico` injetável no `Agendador.encerrar` e no `CanalEvolution.close()`; `tratar` mantém a mensagem do cliente se `agendarResposta` falhar, como o Python (decisão em `docs/pendencias.md`).
+- Paridade (`paridade_atendimento.py --parte b`, portas 19200-19299): **`TOTAL DIFERENÇAS: 0`** à primeira com o Java: 24 pedidos, 51 mensagens,
+  19 linhas de `uso`, 20 pedidos à Anthropic falsa (corpo inteiro), 8 destinos de `sendPresence`, 15 de `sendText` e 6 WARNING/ERROR, iguais.
+  Antes, o Python contra ele mesmo (`--so-python`) achou duas diferenças do script e não da produção (os ids de mensagem e a ordem dos avisos
+  ao grupo dependem de qual conversa terminou primeiro): os ids viram a posição na conversa e, no grupo, só o conjunto conta. A parte a
+  continua em **0** com o mesmo jar.
+- Tamanho: **~1.860 linhas não vazias e sem comentário** (`Agendador` 960, `IaNaNuvem` 311, `MontagemDoPedido` 169, `ContratoDaResposta` 131,
+  `ProvedorDoAtendimento` 90, `EstadoDoAgendador` 78, `ReservasDaHora` 57 e o resto) contra ~1.035 do Python (`agendador.py` 625,
+  `nuvem.py` 170, `pedido.py` e `endpoint.py` no recorte, `provedor.py` o resto): **~1,8x** (a 12a foi 1,8x, a 11b 1,6x e a 10, no laço do LLM,
+  menor). Os custos são os de sempre: transações explícitas, records, o estado em memória num componente com monitor, o `REGRAS` e o schema
+  da ferramenta como código, e o cancelamento por interrupção com pontos de verificação onde o Python tinha `await`.
+- Portados contra novos: 375 marcadores `// port:` em 421 métodos de teste (46 novos: concorrência com threads reais, abort do HTTP, ferramenta
+  estranha, contexto PESSOAL, sentinela de segredos) e o oráculo gerado pelo Python (`oraculo-12b.json`) para o contrato, o corpo da nuvem
+  byte a byte, `telefone_para_empresa`, `com_offset`, `tipo_e_texto` e `ler_concorrencia`.
+- Divergências aceitas: o cancelamento é a interrupção da thread virtual mais o `abort()` do `HttpPost` (o Apache bloqueante não para com
+  `interrupt`); a recuperação e a `RecuperacaoDosComandos` rodam no `start()` e o resto numa thread virtual; `canal.digitando().close()` dá até
+  100 ms ao primeiro `sendPresence` antes de abortá-lo; threads virtuais no lugar de tarefas do asyncio, com `registrarCliente` e
+  `agendarResposta` numa transação só (o que o laço único do Python dava de graça).
+- Etapas: produção (contrato, montagem, nuvem, provedor, agendador, ciclo de vida) ~80 min; Maven até o alvo verde nas classes que dependem só
+  da produção ~35 min; análise dos vermelhos contra o Python e a cópia de prova ~50 min; script e rodadas da paridade ~45 min; regressão
+  (~25 min de Maven) e documentos ~25 min. Tokens não medidos pelo agente.
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Produção e verde do alvo (implementador) | ~115 min | não medidos |
+| Vermelhos contra o Python e cópia de prova | ~50 min | não medidos |
+| Paridade, partes a e b | ~45 min | não medidos |
+| Regressão do resto (Maven) | ~25 min | — |
+- Suíte (`python scripts/suite.py tudo`, depois do revisor e das correções, antes do merge): **10.623 execuções, 0 falhas**, 17 ignoradas,
+  backend em 1.326 s (eram 9.859 na `main`); transcritor ok. Na entrega do implementador eram 51 vermelhas no alvo, todas do teste (jid inteiro
+  no `sendText`, rota `presence`, esperas e seeds), corrigidas pelo QA conferindo cada uma no Python.
+- Tempo e tokens por etapa:
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho, 205 portes (QA) | ~37 min | ~485 mil |
+| Vermelho, portes restantes (QA) | ~28 min | ~333 mil |
+| Verde e paridade (implementador) | ~99 min | ~549 mil |
+| Revisor | ~16 min | ~202 mil |
+| 51 testes com defeito e testes dos achados (QA) | ~52 min | ~198 mil |
+| Achados do revisor (implementador) | ~35 min | ~94 mil |
+| Suíte completa | ~23 min | — |

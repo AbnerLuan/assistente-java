@@ -15,4 +15,25 @@ public interface EmpresaDoAtendimento {
 	default boolean gatewayAtivo() {
 		return false;
 	}
+
+	/** O erro do encaixe padrão: o endpoint nem o gateway estão configurados (o padrão nunca é chamado, {@link #configurado()} é false). */
+	final class NaoConfigurada extends IllegalStateException {
+
+		NaoConfigurada() {
+			super("endpoint da empresa não configurado");
+		}
+	}
+
+	/**
+	 * O endpoint ou o gateway da empresa (spec 12b D3). O padrão nunca é chamado: se for, lança {@link NaoConfigurada}, que o
+	 * {@link ProvedorDoAtendimento} transforma em {@code erro = interno}, como o {@code except} do provedor.py:350-353.
+	 */
+	default ContratoDaResposta.Resultado chamar(java.util.Map<String, Object> pedido, long conversaId) {
+		throw new NaoConfigurada();
+	}
+
+	/** "sincrono" (padrão) ou "gateway". */
+	default String transporte() {
+		return "sincrono";
+	}
 }

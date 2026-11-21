@@ -31,9 +31,14 @@ public final class ClienteHttp {
 
 	/** Com {@code dns} não nulo, o nome do host é resolvido por ele (os testes trocam o DNS por uma tabela). */
 	public static CloseableHttpClient criar(Duration timeout, int maxConexoes, DnsResolver dns) {
+		return criar(timeout, timeout, maxConexoes, dns);
+	}
+
+	/** Com o timeout de conexão à parte (o do cliente da IA na nuvem: 10 s de conexão, o resto por leitura). */
+	public static CloseableHttpClient criar(Duration timeout, Duration conexao, int maxConexoes, DnsResolver dns) {
 		var tempo = Timeout.ofMilliseconds(timeout.toMillis());
-		var construtor = PoolingHttpClientConnectionManagerBuilder.create()
-			.setDefaultConnectionConfig(ConnectionConfig.custom().setConnectTimeout(tempo).setSocketTimeout(tempo).build());
+		var construtor = PoolingHttpClientConnectionManagerBuilder.create().setDefaultConnectionConfig(ConnectionConfig.custom()
+			.setConnectTimeout(Timeout.ofMilliseconds(conexao.toMillis())).setSocketTimeout(tempo).build());
 		if (dns != null) {
 			construtor.setDnsResolver(dns);
 		}

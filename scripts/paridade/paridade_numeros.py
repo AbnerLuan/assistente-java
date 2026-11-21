@@ -36,7 +36,7 @@ except Exception:
 
 AQUI = Path(__file__).resolve().parent
 REPO_JAVA = AQUI.parent.parent
-REPO_PYTHON = Path(r"C:\Git\Assistente")
+REPO_PYTHON = Path(os.environ.get("ASSISTENTE_PY_RAIZ", r"C:\Git\pessoal\assistente-py"))
 PORTA_FALSA, PORTA_PYTHON, PORTA_JAVA = 18101, 18110, 18120
 SEGREDO_JWT = "smoke-jwt-secret-0123456789abcdef0123456789abcdef"
 WEBHOOK_SECRET = "webhook-secret-sintetico-0123456789abcdef0123456789"

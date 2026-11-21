@@ -195,6 +195,9 @@ final class CanalEvolution implements CanalDoNumero {
 		private final AtomicReference<HttpPost> atual = new AtomicReference<>();
 		private volatile boolean fechado;
 		private final Thread thread;
+		/** O primeiro pedido saiu (ou está saindo): fechar logo depois dá a ele um instante para chegar, em vez de abortá-lo no ar. */
+		private final java.util.concurrent.CountDownLatch primeiro = new java.util.concurrent.CountDownLatch(1);
+		private volatile long primeiroEm;
 
 		LacoDigitando(String jid) {
 			this.jid = jid;
@@ -209,6 +212,10 @@ final class CanalEvolution implements CanalDoNumero {
 			String json = JSON.writeValueAsString(corpo);
 			while (!fechado) {
 				long inicio = canais.monotonico.nanos();
+				if (primeiro.getCount() > 0) {
+					primeiroEm = canais.monotonico.nanos();
+					primeiro.countDown();
+				}
 				try {
 					exigirSucesso(postar(canais.httpPresenca, urlDe("/chat/sendPresence"), json, atual));
 				}
@@ -233,6 +240,19 @@ final class CanalEvolution implements CanalDoNumero {
 
 		@Override
 		public void close() {
+			// Um bloco curto (a espera do "digitando" voltou na hora) não aborta o primeiro pedido antes de ele sair: espera-o começar
+			// e lhe dá até 100 ms de chegada. Num bloco de segundos (o real) o pedido já saiu há muito e não há espera nenhuma
+			try {
+				if (primeiro.await(1, java.util.concurrent.TimeUnit.SECONDS)) {
+					long resta = 100_000_000L - (canais.monotonico.nanos() - primeiroEm);
+					if (resta > 0) {
+						Thread.sleep(resta / 1_000_000, (int) (resta % 1_000_000));
+					}
+				}
+			}
+			catch (InterruptedException interrompido) {
+				Thread.currentThread().interrupt();
+			}
 			fechado = true;
 			thread.interrupt();
 			var pedido = atual.get();

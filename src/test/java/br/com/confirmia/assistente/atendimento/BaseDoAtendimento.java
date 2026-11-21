@@ -118,7 +118,9 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 
 	@AfterEach
 	void conferirSentinela() {
-		assertThat(PonteDasFalsas.anthropicPedidos()).as("CA12.1: a 12a nunca pede nada à Anthropic").isZero();
+		if (!anthropicPermitida()) {
+			assertThat(PonteDasFalsas.anthropicPedidos()).as("CA12.1: sem a nuvem, nunca se pede nada à Anthropic").isZero();
+		}
 		for (var e : todosOsEnvios()) {
 			assertThat(e.instancia()).as("todo sendText é por uma instância atend-*").startsWith("atend-");
 		}
@@ -127,6 +129,11 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 		for (var p : evo.pedidos()) {
 			assertThat(p.corpo() == null ? "" : p.corpo()).doesNotContain(SEGREDO_SENTINELA);
 		}
+	}
+
+	/** A 12b liga a nuvem nas classes que a usam: só nelas a Anthropic falsa pode receber pedidos. */
+	protected boolean anthropicPermitida() {
+		return false;
 	}
 
 	// --- webhook ---
