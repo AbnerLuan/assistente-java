@@ -1,25 +1,25 @@
 package br.com.confirmia.assistente.numeros.banco;
 
-import java.time.Clock;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
-/** modulos.numero_criado: só o módulo atendimento tem gancho (garantir_config). Falha só vira log. */
+import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
+
+/**
+ * modulos.numero_criado: só o módulo atendimento tem gancho (garantir_config), que passa a ser o do
+ * {@link ConfigDoAtendimento} (spec 12a, D7), sem duplicar o INSERT. No PESSOAL o módulo nem existe: nada a fazer. Falha só vira log.
+ */
 @Component
 public class GanchoNumeroCriado {
 
 	private static final Logger log = LoggerFactory.getLogger(GanchoNumeroCriado.class);
-	static final String MENSAGEM_TRANSFERENCIA_PADRAO = "Vou verificar os detalhes com atenção e já te retorno.";
 
-	private final JdbcClient jdbc;
-	private final Clock relogio;
+	private final ObjectProvider<ConfigDoAtendimento> configs;
 
-	public GanchoNumeroCriado(JdbcClient jdbc, Clock relogio) {
-		this.jdbc = jdbc;
-		this.relogio = relogio;
+	public GanchoNumeroCriado(ObjectProvider<ConfigDoAtendimento> configs) {
+		this.configs = configs;
 	}
 
 	public void numeroCriado(long numeroId, boolean atendimento) {
@@ -27,10 +27,10 @@ public class GanchoNumeroCriado {
 			return;
 		}
 		try {
-			jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em, mensagem_transferencia) "
-					+ "VALUES (?, ?, ?) ON CONFLICT(numero_id) DO NOTHING")
-					.param(numeroId).param(RepositorioDeNumeros.agora(relogio))
-					.param(MENSAGEM_TRANSFERENCIA_PADRAO).update();
+			ConfigDoAtendimento config = configs.getIfAvailable();
+			if (config != null) {
+				config.garantirConfig(numeroId);
+			}
 		} catch (RuntimeException e) {
 			log.error("Módulo atendimento: falha no gancho de número criado ({})", numeroId, e);
 		}

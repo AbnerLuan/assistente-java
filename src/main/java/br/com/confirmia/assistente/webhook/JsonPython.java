@@ -4,7 +4,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Leituras do JSON do webhook com a semântica do Python ({@code _dict}, {@code isinstance(str)}, {@code bool()}). */
-final class JsonPython {
+public final class JsonPython {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -12,17 +12,17 @@ final class JsonPython {
 	}
 
 	/** O {@code _dict}: o próprio objeto, ou um vazio. */
-	static JsonNode objeto(JsonNode no) {
+	public static JsonNode objeto(JsonNode no) {
 		return no != null && no.isObject() ? no : JSON.createObjectNode();
 	}
 
 	/** O texto, se o nó for texto; senão null. */
-	static String texto(JsonNode no) {
+	public static String texto(JsonNode no) {
 		return no != null && no.isString() ? no.asString() : null;
 	}
 
 	/** O {@code bool()} do Python sobre o JSON. */
-	static boolean verdadeiro(JsonNode no) {
+	public static boolean verdadeiro(JsonNode no) {
 		if (no == null || no.isNull() || no.isMissingNode()) {
 			return false;
 		}
@@ -40,7 +40,7 @@ final class JsonPython {
 	}
 
 	/** {@code a.get(x) or b.get(y) or ""} sobre texto: o primeiro verdadeiro; se não for texto, vira "". */
-	static String primeiroVerdadeiroComoTexto(JsonNode... candidatos) {
+	public static String primeiroVerdadeiroComoTexto(JsonNode... candidatos) {
 		for (JsonNode c : candidatos) {
 			if (verdadeiro(c)) {
 				return c.isString() ? c.asString() : "";
@@ -50,7 +50,7 @@ final class JsonPython {
 	}
 
 	/** O {@code _texto_simples} do roteamento: conversation ou extendedTextMessage.text, só se for texto. */
-	static String textoSimples(JsonNode data) {
+	public static String textoSimples(JsonNode data) {
 		JsonNode message = objeto(data.get("message"));
 		return primeiroVerdadeiroComoTexto(message.get("conversation"), objeto(message.get("extendedTextMessage")).get("text"));
 	}

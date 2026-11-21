@@ -561,3 +561,37 @@ das pendências, RN-103; revisões do mês, RN-110), com envio uma vez só sob o
 | Desligamento em paralelo (implementador) | ~6 min | ~27 mil |
 | Testes do desligamento (QA) | ~11 min | ~66 mil |
 | Suíte completa | ~16 min de execução | sessão principal |
+
+## Fatia 12a: ATENDIMENTO, estado da conversa, comandos, avisos e retenção (2026-11-20)
+
+O webhook do ATENDIMENTO (`ProcessadorDoModulo`), a máquina de estados (`ia`, `humano`, `silenciada`), bloqueios, volta à IA por tempo,
+`responder_em` por modo e horário comercial pelo `Clock`, os comandos `#ia` e `#silenciar`, o aviso à equipe e os realertas, a retenção e a
+exclusão por titular, a escolha do provedor e os encaixes da 13. Nada pede decisão a provedor.
+
+- Suíte (`python scripts/suite.py tudo`, depois do revisor e das correções, antes do merge): **9.859 execuções, 0 falhas**, 17 ignoradas,
+  backend em 1.089 s (eram 9.402 na `main`); transcritor ok. Na entrega do implementador eram 44 vermelhas no alvo e 2 na regressão
+  (`PerfisDoCerebroTest`, que esperava o ATENDIMENTO sem gravar nem transcrever); todas do teste, corrigidas pelo QA conferindo cada uma no
+  Python (a sentinela `aquietarAtendimento` criava conversa, seed contra `ux_pedido_em_aberto`, `
+` depois de `Motivo:`, 200 sem JSON é ok,
+  argumento repetido na subida). Duas da produção, achadas pelo implementador na regressão, já corrigidas na entrega (`PERFIL=" ATENDIMENTO "`
+  e o nome do bean padrão).
+- Paridade (`paridade_atendimento.py --parte a`, portas 19200-19299): **`TOTAL DIFERENÇAS: 0`**. 60 casos pelo webhook, 7 tabelas por caso e,
+  no fim, 13 `sendText`, os logs do módulo e zero pedidos à Anthropic falsa, iguais nos dois lados. A primeira rodada achou a hora local do
+  Python 3 h adiante (a variável `TZ` no Windows), um erro do script e não da produção.
+- Tamanho: **~1.890 linhas não vazias e sem comentário** em `atendimento/` contra ~1.060 do Python (**~1,8x**; a 11b foi 1,6x): transações
+  explícitas, records, `LinhaDeEstado`/`Config` tipados e os encaixes da 13.
+- Portados contra novos: 172 marcadores `// port:` do QA e o oráculo do Python; a produção não teve teste novo.
+- Divergência aceita: fuso só pelos nomes do `ZoneId` (D10).
+- Etapas: implementador ~2 h de relógio (produção ~50 min, paridade e regressão ~70 min, a maior parte espera de Maven e dos laços);
+  tokens não medidos pelo agente.
+- Revisor: nenhum defeito de correção; duas sugestões de paridade aplicadas (`ensure_ascii` no JSON do realerta e da retomada; cancelamento
+  no desligamento sem o ERROR que o Python não loga).
+- Tempo e tokens por etapa:
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Verde e paridade (implementador) | ~71 min | ~631 mil |
+| Revisor | ~15 min | ~197 mil |
+| 44 testes com defeito (QA) | ~27 min | ~115 mil |
+| Ajustes do revisor (implementador) | ~8 min | ~21 mil |
+| Suíte completa | ~18 min | — |

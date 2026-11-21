@@ -54,7 +54,9 @@ class PerfisDoCerebroTest extends BaseDoCerebro {
 		assertThat(claude.pedidos()).isEmpty();
 		assertThat(envios()).isEmpty();
 		assertThat(contar("uso", "")).isZero();
-		assertThat(contar("mensagem", "")).isZero();
+		// Spec 12a (CA12.4, roteamento.py:579-608): o módulo atendimento grava a mensagem do cliente, sem laço do cérebro
+		assertThat(contar("mensagem", "")).isEqualTo(1);
+		assertThat(contar("mensagem", "papel = 'user' AND jid = ?", CLIENTE)).isEqualTo(1);
 	}
 
 	@Test
@@ -68,13 +70,16 @@ class PerfisDoCerebroTest extends BaseDoCerebro {
 	}
 
 	@Test
-	void ca10_19_audio_no_atendimento_nao_chama_o_transcritor_do_pessoal_nem_a_anthropic() {
+	void ca10_19_audio_no_atendimento_e_transcrito_pelo_modulo_e_gravado_sem_chamar_a_anthropic() {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, destino_tipo, destino_id, destino_modulo, autorizada, criada_em) "
 				+ "VALUES (?, ?, 'individual', 'MODULO', NULL, 'atendimento', 1, '2026-10-01T00:00:00')").params(idPrincipal, HUMANO).update();
 		evo.midia("audio".getBytes());
 		assentarSemComando(msg(HUMANO).audio(5));
-		assertThat(transcritor.pedidos()).isEmpty();
+		// Spec 12a (CA12.5, roteamento.py:579-583): o áudio é baixado e transcrito pelo módulo e a mensagem é gravada
+		assertThat(transcritor.pedidos()).hasSize(1);
+		assertThat(contar("mensagem", "papel = 'user' AND jid = ?", HUMANO)).isEqualTo(1);
 		assertThat(claude.pedidos()).isEmpty();
+		assertThat(envios()).isEmpty();
 	}
 
 	@Test

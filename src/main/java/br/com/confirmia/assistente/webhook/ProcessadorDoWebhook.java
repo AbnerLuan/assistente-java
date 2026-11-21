@@ -1,8 +1,6 @@
 package br.com.confirmia.assistente.webhook;
 
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.nucleo.LocksDeConversa;
 import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
-import br.com.confirmia.assistente.numeros.banco.Lids;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.conexao.MaquinaDeConexao;
 import br.com.confirmia.assistente.nucleo.Perfil;
@@ -230,35 +227,9 @@ class ProcessadorDoWebhook {
 		tratador.tratar(new MensagemRecebida(numero.id(), numero.instancia(), conversaId, jid, autor, waMsgId, false, data));
 	}
 
-	/**
-	 * A mensagem é o texto que outro número do bot está enviando agora para cá (o POST ainda não voltou, então o key.id dele
-	 * ainda não está em mensagem_enviada)? Em grupo, o destino do envio é o próprio grupo; em individual, o telefone ou o LID
-	 * deste número (roteamento._eco_de_envio_em_curso).
-	 */
+	/** Delegada à {@link OrigemDaMensagem}, que o módulo do atendimento também usa (spec 12a). */
 	private boolean ecoDeEnvioEmCurso(BancoDoWebhook.NumeroDoWebhook numero, String jid, JsonNode data) {
-		String texto = JsonPython.textoSimples(data);
-		if (texto.isEmpty()) {
-			return false;
-		}
-		Set<String> destinos = new HashSet<>();
-		if (jid.endsWith("@g.us")) {
-			destinos.add(jid);
-		}
-		else {
-			String telefone = numero.telefone() == null ? "" : numero.telefone().replaceAll("[^0-9]", "");
-			if (!telefone.isEmpty()) {
-				destinos.add(Jids.identidade(telefone + "@s.whatsapp.net"));
-			}
-			destinos.add(Jids.identidade(Lids.normalizarLid(numero.botLid())));
-			destinos.remove(null);
-		}
-		for (var curso : travas.emCurso()) {
-			if (curso.numeroId() != numero.id() && curso.texto().equals(texto)
-					&& (destinos.contains(curso.jid()) || destinos.contains(Jids.identidade(curso.jid())))) {
-				return true;
-			}
-		}
-		return false;
+		return origem.ecoDeEnvioEmCurso(numero.id(), numero.telefone(), numero.botLid(), jid, data);
 	}
 
 	/** A máquina da conexão (spec 07) só usa o id e a instância: o resto do número é dela (estado) e do banco. */

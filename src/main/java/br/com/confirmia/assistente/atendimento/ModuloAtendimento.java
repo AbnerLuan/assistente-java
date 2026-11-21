@@ -1,0 +1,109 @@
+package br.com.confirmia.assistente.atendimento;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import org.springframework.stereotype.Component;
+
+import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.numeros.banco.Lids;
+import br.com.confirmia.assistente.numeros.banco.Numero;
+import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
+import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.webhook.Jids;
+
+/**
+ * O módulo de atendimento (modulos/atendimento/__init__.py e os ganchos de tarefas.py:75-98), perfil ATENDIMENTO. Registra tudo o
+ * que o cliente e o atendente escrevem em cada celular corporativo e mantém o estado da conversa (ia | humano | silenciada).
+ *
+ * <p>
+ * O número com papel 'comandos' (spec 27) não tem conversa nem fluxo de cliente: aqui entram só os dois ganchos de leitura que o
+ * impedem de abrir conversa; o tratamento do que os colaboradores mandam a ele é da spec 13 ({@link ComandoDoColaborador}).
+ */
+@Component
+@NoPerfilAtendimento
+public class ModuloAtendimento {
+
+	private final EstadoDaConversa estado;
+	private final ConfigDoAtendimento configs;
+	private final ComandosDoAtendente comandos;
+	private final RepositorioDeNumeros numeros;
+
+	ModuloAtendimento(EstadoDaConversa estado, ConfigDoAtendimento configs, ComandosDoAtendente comandos,
+			RepositorioDeNumeros numeros) {
+		this.estado = estado;
+		this.configs = configs;
+		this.comandos = comandos;
+		this.numeros = numeros;
+	}
+
+	/** A conversa do número com o jid, ou null (garantia 3: nunca só pelo jid). */
+	public ConversaDoModulo conversaPorJid(long numeroId, String jid) {
+		return estado.conversaPorJid(numeroId, jid);
+	}
+
+	public ConversaDoModulo abrirConversa(Numero numero, String jid, String apelido) {
+		return estado.abrirConversa(numero.id(), numero.instancia(), jid, apelido);
+	}
+
+	/** Roda sob o lock da conversa (processador). */
+	public void tratar(ConversaDoModulo conversa, Numero numero, Entrada entrada) {
+		if (entrada.deMim()) {
+			estado.registrarAtendente(conversa, numero.instancia(), entrada);
+		}
+		else {
+			estado.registrarCliente(conversa, entrada);
+			estado.agendarResposta(conversa);
+		}
+	}
+
+	/** Mensagem do atendente no chat com o próprio número (processador, sob o lock desse chat). */
+	public void comandoConsigoMesmo(Numero numero, String jidProprio, String texto) {
+		comandos.tratar(numero.id(), numero.instancia(), jidProprio, texto);
+	}
+
+	public boolean numeroDeComandos(long numeroId) {
+		Long id = configs.numeroDeComandosId();
+		return id != null && id == numeroId;
+	}
+
+	private static String digitos(String telefone) {
+		return telefone == null ? "" : telefone.replaceAll("[^0-9]", "");
+	}
+
+	private Set<String> formas(String telefone) {
+		return telefone == null || telefone.isEmpty() ? Set.of() : new HashSet<>(comandos.formasDoTelefone(telefone));
+	}
+
+	/**
+	 * O chat com o número de comandos, visto de outro número do bot (o celular corporativo): pelo telefone (com e sem o nono dígito)
+	 * ou pelo LID dele.
+	 */
+	public boolean jidEDoNumeroDeComandos(String jid) {
+		Long numeroId = configs.numeroDeComandosId();
+		Numero numero = numeroId == null ? null : numeros.achar(numeroId).orElse(null);
+		if (numero == null) {
+			return false;
+		}
+		String telefone = Jids.telefoneDoJid(jid);
+		if (telefone != null) {
+			Set<String> doJid = formas(telefone);
+			Set<String> doNumero = formas(digitos(numero.telefone()));
+			if (doJid.stream().anyMatch(doNumero::contains)) {
+				return true;
+			}
+		}
+		String lid = Jids.identidade(Lids.normalizarLid(numero.botLid()));
+		return lid != null && lid.equals(Jids.identidade(jid));
+	}
+
+	/** O gancho do número criado (spec 02): a linha de configuração, sem duplicar o INSERT. */
+	public void numeroCriado(long numeroId) {
+		configs.garantirConfig(numeroId);
+	}
+
+	/** O gancho da subida: uma linha de configuração para cada número que ainda não tem. */
+	public void aoSubir() {
+		configs.garantirConfigs();
+	}
+}

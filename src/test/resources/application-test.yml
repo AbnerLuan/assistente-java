@@ -26,3 +26,6 @@ assistente:
   # Spec 11b (D9): sem a rotina de fundo da Central (a volta e chamada direto pelos testes)
   central:
     tarefas-de-fundo: false
+  # Spec 12a (D11): sem os lacos de realertas e de retencao nos testes
+  atendimento:
+    tarefas-de-fundo: false
