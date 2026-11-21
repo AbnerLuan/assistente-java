@@ -23,6 +23,12 @@ class TratadorDeErros {
 		return resposta.body(Map.of("detail", erro.getMessage()));
 	}
 
+	/** Rota que não existe: o FastAPI responde 404 {"detail": "Not Found"} (e o Spring não ecoa o caminho, que pode ter um token). */
+	@ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+	ResponseEntity<String> naoEncontrado(org.springframework.web.servlet.resource.NoResourceFoundException erro) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON).body("{\"detail\":\"Not Found\"}");
+	}
+
 	/** O FastAPI responde 405 com {"detail": "Method Not Allowed"} e o header Allow. */
 	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
 	ResponseEntity<String> tratar(HttpRequestMethodNotSupportedException erro) {
