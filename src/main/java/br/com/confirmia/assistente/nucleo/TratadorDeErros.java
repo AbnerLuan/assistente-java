@@ -25,13 +25,14 @@ class TratadorDeErros {
 
 	/** O FastAPI responde 405 com {"detail": "Method Not Allowed"} e o header Allow. */
 	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-	ResponseEntity<Map<String, String>> tratar(HttpRequestMethodNotSupportedException erro) {
+	ResponseEntity<String> tratar(HttpRequestMethodNotSupportedException erro) {
 		var resposta = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).contentType(MediaType.APPLICATION_JSON);
 		var permitidos = erro.getSupportedHttpMethods();
 		if (permitidos != null && !permitidos.isEmpty()) {
 			resposta.allow(permitidos.toArray(new HttpMethod[0]));
 		}
-		return resposta.body(Map.of("detail", "Method Not Allowed"));
+		// Texto, e não Map: com o Content-Length (o Starlette sempre manda; o Jackson em Map sairia em chunked)
+		return resposta.body("{\"detail\":\"Method Not Allowed\"}");
 	}
 
 	/**

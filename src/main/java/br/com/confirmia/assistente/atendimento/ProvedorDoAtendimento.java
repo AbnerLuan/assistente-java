@@ -43,14 +43,17 @@ public class ProvedorDoAtendimento {
 
 	ProvedorDoAtendimento(EscolhaDoProvedor escolha, EmpresaDoAtendimento empresa, IaNaNuvem nuvem, JdbcClient jdbc,
 			RelatorioDeCustos custos, Clock relogio, @Value("${assistente.atendimento.concorrencia:${ATENDIMENTO_LLM_CONCORRENCIA:}}") String concorrencia,
-			@Value("${assistente.atendimento.modo-llm:${ATENDIMENTO_LLM_MODO:}}") String modo) {
+			@Value("${assistente.atendimento.modo-llm:${ATENDIMENTO_LLM_MODO:}}") String modo, ConfigDaEmpresa config) {
 		this.escolha = escolha;
 		this.empresa = empresa;
 		this.nuvem = nuvem;
 		this.jdbc = jdbc;
 		this.custos = custos;
 		this.relogio = relogio;
-		this.concorrencia = lerConcorrencia(concorrencia, "gateway".equals(PythonTexto.strip(modo == null ? "" : modo)));
+		// A propriedade manda (a 12b e os testes dela); sem ela, a leitura das variáveis do processo, feita na subida pela 13a (D3)
+		this.concorrencia = PythonTexto.strip(concorrencia == null ? "" : concorrencia).isEmpty()
+				&& PythonTexto.strip(modo == null ? "" : modo).isEmpty() ? config.concorrencia()
+						: lerConcorrencia(concorrencia, "gateway".equals(PythonTexto.strip(modo == null ? "" : modo)));
 	}
 
 	/** endpoint.ler_concorrencia. A mensagem nunca leva o valor lido. */
