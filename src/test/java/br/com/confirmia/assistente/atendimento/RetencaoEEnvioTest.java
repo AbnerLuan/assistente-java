@@ -16,13 +16,18 @@ import org.junit.jupiter.api.Timeout;
 class RetencaoEEnvioTest extends BaseDosPortesFinais {
 
 	// port: test_spec08_retencao_titular.py::test_ca08_5_espera_o_lock_da_conversa
+	// No Python quem espera o lock é a rota DELETE /api/atendimento/contatos (rotas.py:909; "quem chama segura o lock da conversa",
+	// retencao.py:161); apagar_titular em si não pega lock. A rota ainda não existe no Java: aqui vale o contrato de retencao.apagarTitular
+	// chamada sob o lock (o outro dono do lock espera a exclusão acabar e já não encontra a conversa).
 	@Test
-	void ca12_19_apagar_titular_espera_o_lock_da_conversa_e_so_depois_apaga() throws Exception {
+	void ca12_19_apagar_titular_sob_o_lock_da_conversa_serializa_com_quem_espera_o_mesmo_lock() throws Exception {
 		long alvo = semearConversa(numA, CLI, "Maria", "ia");
 		semearMensagem(alvo, "user", "oi", agora());
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var dono = Thread.ofVirtual().start(() -> locks.comLock(numA, CLI, () -> {
+		var viu = new java.util.concurrent.atomic.AtomicReference<Long>();
+		var apagou = new java.util.concurrent.atomic.AtomicReference<java.util.Map<String, Long>>();
+		var chamador = Thread.ofVirtual().start(() -> locks.comLock(numA, CLI, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(30, TimeUnit.SECONDS);
@@ -30,17 +35,24 @@ class RetencaoEEnvioTest extends BaseDosPortesFinais {
 			catch (InterruptedException interrompida) {
 				Thread.currentThread().interrupt();
 			}
+			apagou.set(retencao.apagarTitular(numA, CLI));
 			return null;
 		}));
 		esperarLatch(segurando);
-		var apagar = Thread.ofVirtual().start(() -> retencao.apagarTitular(numA, CLI));
+		var concorrente = Thread.ofVirtual().start(() -> locks.comLock(numA, CLI, () -> {
+			viu.set(conversaId(numA, CLI));
+			return null;
+		}));
 		dormir(300);
-		assertThat(apagar.isAlive()).as("apagou sem esperar o lock da conversa").isTrue();
+		assertThat(concorrente.isAlive()).as("entrou no lock da conversa enquanto o chamador o segurava").isTrue();
 		assertThat(conversaId(numA, CLI)).isNotNull();
 		soltar.countDown();
-		apagar.join(10_000);
-		dono.join(10_000);
-		assertThat(apagar.isAlive()).isFalse();
+		chamador.join(10_000);
+		concorrente.join(10_000);
+		assertThat(chamador.isAlive()).isFalse();
+		assertThat(concorrente.isAlive()).isFalse();
+		assertThat(apagou.get().get("conversas")).isEqualTo(1L);
+		assertThat(viu.get()).as("o concorrente só entrou depois da exclusão").isNull();
 		assertThat(conversaId(numA, CLI)).isNull();
 		assertThat(locks.quantos()).isZero();
 	}

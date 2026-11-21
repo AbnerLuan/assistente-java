@@ -50,7 +50,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 	}
 
 	protected void aposEnvio(int em, Consumer<String> acao) {
-		aposEnvio(CLI_TEL, em, acao);
+		aposEnvio(CLI, em, acao);
 	}
 
 	/** Depois que a Evolution aceitou o envio número {@code em} para {@code tel} (e antes de o canal voltar, sob o lock da conversa). */
@@ -95,8 +95,10 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 	/** Pendura o provedor, cria as threads e espera o pedido entrar. */
 	protected List<Thread> penduradas() {
 		empresa.pendurar();
+		// aguardarEntradas conta o acumulado: espera as entradas de agora além das de ciclos anteriores do teste.
+		int antes = empresa.entradas();
 		var tarefas = agendador.ciclo();
-		assertThat(empresa.aguardarEntradas(tarefas.size())).isTrue();
+		assertThat(empresa.aguardarEntradas(antes + tarefas.size())).isTrue();
 		return tarefas;
 	}
 
@@ -348,7 +350,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 	protected void caiNoEnvioAoCliente(Runnable durante) {
 		var preso = new java.util.concurrent.atomic.AtomicInteger();
 		evo.antesDeResponderSendText((pedido, id) -> {
-			if (CLI_TEL.equals(pedido.json().path("number").asString()) && preso.incrementAndGet() == 1) {
+			if (CLI.equals(pedido.json().path("number").asString()) && preso.incrementAndGet() == 1) {
 				if (durante != null) {
 					durante.run();
 				}

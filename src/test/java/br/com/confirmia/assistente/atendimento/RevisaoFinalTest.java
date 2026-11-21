@@ -538,7 +538,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 		cliente("oi");
 		vencer();
 		rodarAgendador();
-		assertThat(presencas()).containsExactly("atend-a|" + CLI_TEL);
+		assertThat(presencas()).containsExactly("atend-a|" + CLI);
 	}
 
 	// port: test_qa_revisao_final.py::test_qa_rf_f_sem_digitando_quando_ja_ha_motivo

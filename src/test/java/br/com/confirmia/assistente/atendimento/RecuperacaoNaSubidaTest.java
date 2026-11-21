@@ -361,12 +361,14 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 		ligar("ia_primeiro");
 		cliente("quero cancelar");
 		long c = respondidoSemEnvio(CLI, "transferir", "caiu-t");
-		reiniciar();
+		// Queda longa (sem batimento), como o _reiniciar(fora_min=None) do Python: num deploy (batimento recente) o pedido é refeito.
+		reiniciar(null);
 		var l = linhaDe(c);
 		assertThat(l.get("estado")).isEqualTo("humano");
 		assertThat(l.get("motivo_transferencia")).isEqualTo("cancelamento");
-		assertThat(eventos(c).getLast().get("origem")).isEqualTo("ia");
-		assertThat(envios().stream().filter(e -> CLI_TEL.equals(e.number())).toList()).as("sem mensagem ao cliente").isEmpty();
+		// Como o Python: a queda longa ainda grava o evento "sistema" de retomada dos realertas depois da transferência.
+		assertThat(eventos(c)).anyMatch(e -> "ia".equals(e.get("origem")) && "humano".equals(e.get("para")));
+		assertThat(envios().stream().filter(e -> CLI.equals(e.number())).toList()).as("sem mensagem ao cliente").isEmpty();
 		assertThat(agendador.avisarRecuperadas()).isEqualTo(1);
 		assertThat(envios().stream().filter(e -> GRUPO_INTERNO.equals(e.number())).toList()).hasSize(1);
 		assertThat(agendador.avisarRecuperadas()).isZero();

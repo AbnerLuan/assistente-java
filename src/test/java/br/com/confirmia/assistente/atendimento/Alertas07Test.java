@@ -361,7 +361,7 @@ class Alertas07Test extends BaseDosPortesFinais {
 		passarMinutos(25);
 		assertThat(envios().stream().filter(e -> e.number().endsWith("@g.us")).map(e -> e.instancia() + "|" + e.number()).distinct().toList())
 			.containsExactly("atend-b|" + GRUPO_B);
-		assertThat(envios().stream().filter(e -> CLI_TEL.equals(e.number())).map(e -> e.instancia()).toList()).contains("atend-b");
+		assertThat(envios().stream().filter(e -> CLI.equals(e.number())).map(e -> e.instancia()).toList()).contains("atend-b");
 	}
 
 	// port: test_qa_spec07_alertas.py::test_qa_numero_sem_grupo_nao_usa_o_grupo_do_outro

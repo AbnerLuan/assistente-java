@@ -59,7 +59,11 @@ class TravaEMudancasTest extends BaseDosPortesFinais {
 		comTravaOcupada(() -> {
 			switch (acaoNome) {
 				case "bloqueio" -> bloqueios.bloquear(numA, CLI, null);
-				case "silenciar" -> emFio(() -> webhookDoDono("#silenciar 5542999990001"));
+				case "silenciar" -> {
+					emFio(() -> webhookDoDono("#silenciar 5542999990001"));
+					// O postar volta antes de o comando correr (no Python o _webhook só volta com ele aplicado): espera o efeito.
+					esperarAte(() -> "silenciada".equals(linhaDe(c).get("estado")), 15);
+				}
 				case "desativar" -> jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
 				case "painel_humano" -> estado.mudarEstado(c, "humano", "painel");
 				default -> config(numA, "modo", "desligado");

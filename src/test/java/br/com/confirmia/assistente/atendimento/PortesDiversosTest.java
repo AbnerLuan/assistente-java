@@ -125,6 +125,7 @@ class PortesDiversosTest extends BaseDoAgendador {
 		assertThat(mapa(corpo.get("cliente")).get("telefone")).isEqualTo(CLI_TEL);
 		assertThat(mapa(corpo.get("atendente")).get("telefone")).isEqualTo(A_TEL);
 		jdbc.sql("UPDATE numero SET telefone = NULL WHERE id = ?").param(numA).update();
+		evo.fetchVazio(true); // o canal real regravaria o telefone pelo ownerJid (canal.py:369); o fake do Python não
 		clienteEm("atend-a", numA, JID12, "Oi");
 		long c = conversaId(numA, JID12);
 		long ultima = montagem.ultimaDoCliente(c);

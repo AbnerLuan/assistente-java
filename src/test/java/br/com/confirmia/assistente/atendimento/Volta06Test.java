@@ -133,6 +133,7 @@ class Volta06Test extends BaseDosPortesFinais {
 		aposEnvio(1, id -> emFio(() -> webhookDoDono("#silenciar 5542999990001")));
 		rodarAgendador();
 		esperarFios();
+		esperarAte(() -> "silenciada".equals(linhaDe(c).get("estado")), 15); // o postar volta antes de o comando correr
 		assertThat(linhaDe(c).get("estado")).isEqualTo("silenciada");
 		assertThat(linhaDe(c).get("aguardando_humano_desde")).isNull();
 	}

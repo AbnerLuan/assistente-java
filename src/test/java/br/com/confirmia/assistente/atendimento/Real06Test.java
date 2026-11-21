@@ -36,8 +36,10 @@ class Real06Test extends BaseDoAgendador {
 	/** Pendura o provedor, cria a thread e espera o pedido entrar; devolve as threads. */
 	private List<Thread> penduradas() {
 		empresa.pendurar();
+		// aguardarEntradas conta o acumulado: espera as entradas de agora além das de ciclos anteriores do teste.
+		int antes = empresa.entradas();
 		var tarefas = agendador.ciclo();
-		assertThat(empresa.aguardarEntradas(tarefas.size())).isTrue();
+		assertThat(empresa.aguardarEntradas(antes + tarefas.size())).isTrue();
 		return tarefas;
 	}
 
@@ -546,8 +548,18 @@ class Real06Test extends BaseDoAgendador {
 		cliente("oi");
 		vencer();
 		long c = convA();
-		evo.antesDeResponderSendText((pedido, id) -> Thread.ofVirtual().start(() -> bloqueios.bloquear(numA, CLI, "colega")));
+		var bloqueio = new java.util.concurrent.atomic.AtomicReference<Thread>();
+		evo.antesDeResponderSendText((pedido, id) -> bloqueio.set(Thread.ofVirtual().start(() -> bloqueios.bloquear(numA, CLI, "colega"))));
 		rodarAgendador();
+		aquietarAtendimento();
+		// O bloqueio corre num fio à parte, que pega o lock da conversa depois do envio: espera-o terminar antes de olhar o estado.
+		assertThat(bloqueio.get()).isNotNull();
+		try {
+			bloqueio.get().join(15_000);
+		}
+		catch (InterruptedException interrompida) {
+			Thread.currentThread().interrupt();
+		}
 		aquietarAtendimento();
 		var l = linhaDe(c);
 		assertThat(l.get("estado")).isEqualTo("silenciada");

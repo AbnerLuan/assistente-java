@@ -187,6 +187,9 @@ class Sombra05Test extends BaseDoAgendador {
 	@Test
 	void ca12_22_numero_sem_apelido_nem_telefone_e_cliente_sem_nome_so_levam_o_que_tem() {
 		jdbc.sql("UPDATE numero SET apelido = '', telefone = NULL WHERE id = ?").param(numA).update();
+		// O canal real grava o ownerJid da Evolution em numero.telefone (canal.py:369); o fake do Python não grava. Aqui o fetch não lista
+		// a instância, para o telefone seguir nulo até o pedido.
+		evo.fetchVazio(true);
 		ligarSombra();
 		postar("atend-a", msg(CLI).texto("oi").push(""));
 		esperarMensagens(numA, CLI, 1);
@@ -289,8 +292,8 @@ class Sombra05Test extends BaseDoAgendador {
 	// port: test_spec05_endpoint_sombra.py::test_ca05_5_mesmo_cliente_em_dois_numeros_dois_pedidos_isolados
 	@Test
 	void ca12_22_mesmo_cliente_em_dois_numeros_da_dois_pedidos_isolados_por_conversa() {
-		ligarSombra(numA);
-		ligarSombra(numB);
+		ligar(numA, "sombra");
+		ligar(numB, "sombra");
 		clienteEm("atend-a", numA, CLI, "falando com o João");
 		clienteEm("atend-b", numB, CLI, "falando com a Maria");
 		clienteEm("atend-a", numA, CLI2, "outro cliente no João");
@@ -527,9 +530,10 @@ class Sombra05Test extends BaseDoAgendador {
 				() -> jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em) VALUES ('x', ?, 'sombra', ?)")
 					.params(c, agora()).update());
 		assertThat(empresa.entradas()).isEqualTo(1);
-		empresa.handler = EmpresaDeTeste.resposta("responder", Map.of());
 		empresa.liberar();
 		esperar(tarefas);
+		// O handler só é lido depois da espera do pedido pendurado: a troca vai depois de ele concluir (no Python o primeiro já o capturou).
+		empresa.handler = EmpresaDeTeste.resposta("responder", Map.of());
 		var segunda = agendador.ciclo();
 		assertThat(segunda).hasSize(1);
 		esperar(segunda);

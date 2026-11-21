@@ -34,6 +34,7 @@ class Envio06Test extends BaseDosPortesFinais {
 		aposEnvio(1, id -> emFio(() -> webhookDoDono("#silenciar 5542999990001")));
 		rodarAgendador();
 		esperarFios();
+		esperarAte(() -> "silenciada".equals(linhaDe(c).get("estado")), 15); // o postar volta antes de o comando correr
 		assertThat(linhaDe(c).get("estado")).isEqualTo("silenciada");
 		assertThat(enviadasAo(CLI)).as("mensagem enviada a conversa já silenciada").containsExactly(DUAS.get(0));
 	}
@@ -95,6 +96,9 @@ class Envio06Test extends BaseDosPortesFinais {
 		aposEnvio(1, id -> fios.add(Thread.ofVirtual().start(() -> postar("atend-a", msg(CLI).texto("e o prazo?")))));
 		rodarAgendador();
 		esperarFios();
+		// O postar volta antes de o webhook gravar a mensagem (que espera o lock do envio): espera as 4 (user, 2 da IA, user).
+		esperarMensagens(numA, CLI, 4);
+		aquietarAtendimento();
 		evo.antesDeResponderSendText(null);
 		assertThat(enviadasAo(CLI)).containsExactlyElementsOf(DUAS);
 		responderCom("prazo: 3 dias");
@@ -289,7 +293,7 @@ class Envio06Test extends BaseDosPortesFinais {
 		vencer();
 		var n = new java.util.concurrent.atomic.AtomicInteger();
 		evo.antesDeResponderSendText((pedido, id) -> {
-			if (CLI_TEL.equals(pedido.json().path("number").asString())) {
+			if (CLI.equals(pedido.json().path("number").asString())) {
 				if (n.incrementAndGet() == falhaEm) {
 					evo.falhar("sendtext", tipo);
 				}

@@ -215,7 +215,7 @@ class NuvemTest extends BaseDaNuvem {
 		assertThat(p.get("modo")).isEqualTo("sombra");
 		assertThat(p.get("acao")).isEqualTo("responder");
 		assertThat(p.get("erro")).isNull();
-		assertThat(p.get("mensagens_json")).isEqualTo("[\"Abrimos às 8h.\",\"Posso ajudar em algo mais?\"]");
+		assertThat(p.get("mensagens_json")).isEqualTo("[\"Abrimos às 8h.\", \"Posso ajudar em algo mais?\"]");
 		assertThat(p.get("provedor")).isEqualTo("nuvem");
 		assertThat(num(p.get("http_status"))).isEqualTo(200);
 		assertThat(p.get("concluido_em")).isNotNull();
@@ -305,12 +305,13 @@ class NuvemTest extends BaseDaNuvem {
 		decide(Nuvem.responder("oi"));
 		cliente("oi");
 		vencer();
-		jdbc.sql("ALTER TABLE uso RENAME TO uso_fora").update();
+		// Só a gravação falha (como o monkeypatch de db.gravar_uso do Python): a leitura do gasto do dia, do limite, segue valendo.
+		jdbc.sql("CREATE TRIGGER uso_sem_disco BEFORE INSERT ON uso BEGIN SELECT RAISE(ABORT, 'disco cheio'); END").update();
 		try {
 			rodarAgendador();
 		}
 		finally {
-			jdbc.sql("ALTER TABLE uso_fora RENAME TO uso").update();
+			jdbc.sql("DROP TRIGGER uso_sem_disco").update();
 		}
 		var p = pedidoUnico();
 		assertThat(p.get("acao")).isEqualTo("responder");
@@ -575,11 +576,12 @@ class NuvemTest extends BaseDaNuvem {
 	// port: test_spec12_nuvem.py::test_ca12_8_abaixo_do_limite_chama, test_ca12_8_gasto_de_ontem_nao_conta, test_ca12_8_sem_limite_nao_bloqueia, test_ca12_8_limite_de_outra_conversa_nao_conta
 	@Test
 	void ca12_26_limite_abaixo_ontem_sem_limite_e_outra_conversa_nao_bloqueiam() {
-		config(numA, "modo", "sombra");
 		PonteDasFalsas.nuvemPadrao(Nuvem.naoResponder("x"));
 		comGasto(0.0499, 0.05, null, CLI);
 		long c2 = comGasto(10.0, 0.05, agoraMais(-24 * 3600 - 3600), CLI2);
 		long c3 = comGasto(50.0, null, null, CLI3);
+		// Como o Python (_com_gasto com o modo desligado, depois ligar_sombra): só a mensagem do ciclo vira pedido.
+		config(numA, "modo", "sombra");
 		cicloCom("oi");
 		assertThat(PonteDasFalsas.nuvemPedidos()).hasSize(1);
 		assertThat(provedorAtendimento.limiteAtingido(c2)).as("o gasto de ontem não conta").isFalse();

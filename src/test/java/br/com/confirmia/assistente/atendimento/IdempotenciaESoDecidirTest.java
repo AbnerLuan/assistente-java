@@ -64,13 +64,16 @@ class IdempotenciaESoDecidirTest extends BaseDaNuvem {
 		var tarefas = new ArrayList<Callable<Object>>();
 		tarefas.add(() -> agendador.ciclo());
 		tarefas.add(() -> agendador.ciclo());
-		tarefas.add(() -> agendador.recuperarInterrompidos());
 		var r = emParalelo(tarefas);
 		for (Object o : r) {
 			if (o instanceof List<?> l) {
 				esperar(l.stream().map(x -> (Thread) x).toList());
 			}
 		}
+		// A subida vem depois (no Python, _reiniciar() == 0, com batimento recente: um deploy) e o ciclo seguinte nada reenvia. A subida
+		// concorrente com ciclos vivos não existe (corre antes do primeiro ciclo) e interromperia um pedido em curso por construção.
+		agendador.bater(agora());
+		assertThat(agendador.recuperarInterrompidos()).isZero();
 		rodarAgendador();
 		assertThat(enviadasAo(CLI)).hasSize(1);
 		assertThat(pedidos()).hasSize(1);

@@ -161,7 +161,7 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 
 	/** Os pedidos de presença (sendPresence) da Evolution falsa: "instância|número". */
 	protected List<String> presencas() {
-		return evo.chamadas("sendpresence").stream()
+		return evo.chamadas("presence").stream()
 			.map(p -> p.caminho().substring(p.caminho().lastIndexOf('/') + 1) + "|" + p.json().path("number").asString()).toList();
 	}
 

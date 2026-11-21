@@ -17,7 +17,7 @@ class ConcorrenciaDoisTest extends BaseDoAgendador {
 	@Test
 	void ca12_27_com_concorrencia_2_e_5_vencidas_saem_2_tarefas_e_as_outras_nos_ciclos_seguintes() {
 		ligarSombra();
-		ligarSombra(numB);
+		ligar(numB, "sombra");
 		for (int i = 10; i < 15; i++) {
 			clienteEm("atend-a", numA, "55429999900" + i + SUFIXO, "oi");
 		}

@@ -68,7 +68,7 @@ class Transferencia07Test extends BaseDoAgendador {
 		assertThat(ev.get("para")).isEqualTo("humano");
 		assertThat(ev.get("dados_json")).isEqualTo("{\"motivo\": \"" + MOTIVO + "\"}");
 		assertThat(envios().stream().map(e -> e.instancia() + "|" + e.number()).toList())
-			.containsExactly("atend-a|" + CLI_TEL, "atend-a|" + GRUPO_INTERNO);
+			.containsExactly("atend-a|" + CLI, "atend-a|" + GRUPO_INTERNO);
 		assertThat(aoGrupo()).containsExactly("🔔 Cliente aguardando atendimento\nNúmero: João - Vendas\nCliente: Maria (42 99999-0001)\nMotivo: "
 				+ MOTIVO + "\nÚltima mensagem: \"quero cancelar meu pedido\"");
 		assertThat(enviadasAo(CLI).stream().noneMatch(t -> t.contains(MOTIVO))).isTrue();
@@ -92,7 +92,7 @@ class Transferencia07Test extends BaseDoAgendador {
 		cliente("oi");
 		vencer();
 		evo.antesDeResponderSendText((pedido, id) -> {
-			if (CLI_TEL.equals(pedido.json().path("number").asString())) {
+			if (CLI.equals(pedido.json().path("number").asString())) {
 				evo.falhar("sendtext", "500");
 			}
 			else {
@@ -392,7 +392,8 @@ class Transferencia07Test extends BaseDoAgendador {
 		aquietarAtendimento();
 		var l = linhaDe(c);
 		assertThat(l.get("estado")).isEqualTo("silenciada");
-		assertThat(l.get("motivo_transferencia")).isEqualTo("antigo");
+		// Silenciar zera o motivo (estado.py:137-141) e o _desmarcar_automatica só devolve o anterior se a marca ainda estiver lá.
+		assertThat(l.get("motivo_transferencia")).isNull();
 	}
 
 	@Test
