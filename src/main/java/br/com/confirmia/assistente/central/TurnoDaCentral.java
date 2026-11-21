@@ -3,6 +3,9 @@ package br.com.confirmia.assistente.central;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,14 +30,18 @@ final class TurnoDaCentral {
 	boolean desfazerIncerto;
 	/** Escrita sem desfecho conhecido (assinatura para chave): a nova tentativa idêntica reusa a chave. */
 	final Map<String, String> pendentes = new LinkedHashMap<>();
+	/** "Hoje" em São Paulo, congelado no início do turno: uma retentativa depois da meia-noite mantém a data e a chave. */
+	final LocalDate hoje;
 
-	TurnoDaCentral(String base, boolean deterministico) {
+	TurnoDaCentral(String base, boolean deterministico, LocalDate hoje) {
 		this.base = base;
 		this.deterministico = deterministico;
+		this.hoje = hoje;
 	}
 
-	static TurnoDaCentral novo(String mensagemId) {
-		return new TurnoDaCentral(baseDaChave(mensagemId), mensagemId != null && !mensagemId.isEmpty());
+	static TurnoDaCentral novo(String mensagemId, Clock relogio) {
+		return new TurnoDaCentral(baseDaChave(mensagemId), mensagemId != null && !mensagemId.isEmpty(),
+				LocalDate.now(relogio.withZone(ZoneId.of("America/Sao_Paulo"))));
 	}
 
 	/** Surrogate solto lança: o {@code encode()} do Python levanta UnicodeEncodeError. */

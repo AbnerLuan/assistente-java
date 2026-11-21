@@ -72,7 +72,7 @@ final class ConsultasDaCentral {
 		var tarefas = PyValor.mapa(corpo.get("tarefas"));
 		var linhas = linhasDasPendencias(tarefas.get("itens"));
 		if (!linhas.isEmpty()) {
-			texto += "\n\nTarefas atrasadas e de hoje (o id serve para central_pendencia_concluir):\n" + String.join("\n", linhas);
+			texto += "\n\nTarefas atrasadas e de hoje (o id serve para central_pendencia_concluir, central_pendencia_reabrir e central_pendencia_editar):\n" + String.join("\n", linhas);
 		}
 		return texto;
 	}
@@ -116,6 +116,20 @@ final class ConsultasDaCentral {
 			if (!nomes.isEmpty()) {
 				linhas.add(lista[1] + ": " + String.join(", ", nomes));
 			}
+		}
+		var ativos = new ArrayList<String>();
+		for (Object a : PyValor.lista(corpo.get("ativos"))) {
+			if (a instanceof Map<?, ?> && !PyValor.texto(PyValor.mapa(a).get("codigo")).isEmpty()) {
+				var ativo = PyValor.mapa(a);
+				String nome = PyValor.texto(ativo.get("nome"));
+				String classe = PyValor.texto(ativo.get("classe"));
+				String precificacao = PyValor.texto(ativo.get("precificacao"));
+				ativos.add(PythonTexto.strip((String) ativo.get("codigo")) + (nome.isEmpty() ? "" : " (" + nome + ")") + ", "
+						+ (classe.isEmpty() ? "?" : classe) + ", " + (precificacao.isEmpty() ? "?" : precificacao));
+			}
+		}
+		if (!ativos.isEmpty()) {
+			linhas.add("Ativos da carteira (código, nome, classe, precificação): " + String.join("; ", ativos));
 		}
 		return linhas.isEmpty() ? "A Central devolveu o catálogo vazio." : String.join("\n", linhas);
 	}
@@ -161,12 +175,63 @@ final class ConsultasDaCentral {
 		if (resto.isEmpty()) {
 			return texto.isEmpty() ? "A Central não devolveu dados para essa consulta." : texto;
 		}
-		String dados = PyValor.dumps(resto, false, ",", ":", false, true);
+		String dados = json(resto);
+		String nota = "";
 		if (PythonTexto.tamanho(dados) > LIMITE_DADOS) {
-			// Só os dados são cortados: o texto da Central chega inteiro
-			dados = dados.substring(0, dados.offsetByCodePoints(0, LIMITE_DADOS)) + "… (cortado)";
+			var corte = cortarListas(resto);
+			if (corte.omitidos > 0) {
+				dados = json(corte.dados);
+				nota = " (" + corte.omitidos + " itens não mostrados: refine a busca)";
+			}
+			if (PythonTexto.tamanho(dados) > LIMITE_DADOS) {
+				// Só os dados são cortados: o texto da Central chega inteiro
+				dados = dados.substring(0, dados.offsetByCodePoints(0, LIMITE_DADOS)) + "… (cortado)";
+			}
 		}
+		dados += nota;
 		return texto.isEmpty() ? "Dados: " + dados : texto + "\n\nDados: " + dados;
+	}
+
+	private static String json(Object valor) {
+		return PyValor.dumps(valor, false, ",", ":", false, true);
+	}
+
+	private record Corte(Map<String, Object> dados, int omitidos) {
+	}
+
+	/** Corta as listas de itens só em fronteira de item: um id partido faria o modelo editar o item errado (central.py:748-768). */
+	private static Corte cortarListas(Map<String, Object> resto) {
+		var listas = new ArrayList<String>();
+		resto.forEach((k, v) -> {
+			if (v instanceof List<?> l && !l.isEmpty() && l.stream().allMatch(i -> i instanceof Map<?, ?>)) {
+				listas.add(k);
+			}
+		});
+		if (listas.isEmpty()) {
+			return new Corte(resto, 0);
+		}
+		var vazio = new LinkedHashMap<String, Object>();
+		resto.forEach((k, v) -> vazio.put(k, listas.contains(k) ? List.of() : v));
+		int folga = LIMITE_DADOS - PythonTexto.tamanho(json(vazio));
+		var novo = new LinkedHashMap<String, Object>(vazio);
+		int omitidos = 0;
+		for (String chave : listas) {
+			var itens = (List<?>) resto.get(chave);
+			var mantidos = new ArrayList<Object>();
+			int usado = 0;
+			for (Object item : itens) {
+				int tamanho = PythonTexto.tamanho(json(item)) + (mantidos.isEmpty() ? 0 : 1);
+				if (usado + tamanho > folga) {
+					break;
+				}
+				mantidos.add(item);
+				usado += tamanho;
+			}
+			folga -= usado;
+			novo.put(chave, mantidos);
+			omitidos += itens.size() - mantidos.size();
+		}
+		return new Corte(novo, omitidos);
 	}
 
 	/** lembrarEm da Central (um instante) no horário de São Paulo; sem fuso, vale o de São Paulo; o que não lê volta cru. */

@@ -1,6 +1,60 @@
 {
   "components" : {
     "schemas" : {
+      "AjusteContaRequest" : {
+        "description" : "Ajusta uma conta fixa do orçamento (spec 14). Escopo MES (RN-117): só o previsto do mês de aPartirDe. DAQUI_EM_DIANTE (padrão, RN-118): valor e/ou dia a partir de aPartirDe, sem mexer no passado.",
+        "properties" : {
+          "aPartirDe" : {
+            "description" : "yyyy-MM; padrão: mês atual",
+            "example" : "2026-11",
+            "type" : "string"
+          },
+          "conta" : {
+            "description" : "Conta do orçamento vigente em aPartirDe, pelo nome",
+            "example" : "luz",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "diaVencimento" : {
+            "description" : "Novo dia de vencimento (1–31); só DAQUI_EM_DIANTE",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "escopo" : {
+            "description" : "MES ou DAQUI_EM_DIANTE (padrão)",
+            "enum" : [ "MES", "DAQUI_EM_DIANTE" ],
+            "type" : "string"
+          },
+          "valor" : {
+            "description" : "Novo valor mensal (decimal como texto, aceita \"1.234,56\")",
+            "example" : "280",
+            "type" : "string"
+          }
+        },
+        "required" : [ "conta" ],
+        "type" : "object"
+      },
+      "Aposentadoria" : {
+        "properties" : {
+          "cobertura" : {
+            "type" : "number"
+          },
+          "falta" : {
+            "type" : "number"
+          },
+          "patrimonioAlvo" : {
+            "type" : "number"
+          },
+          "projecao" : {
+            "$ref" : "#/components/schemas/Projecao"
+          },
+          "rendaMensal" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "AtivoCarteira" : {
         "description" : "Ativo com posição; resultadoPct em fração",
         "properties" : {
@@ -31,6 +85,26 @@
           },
           "valor" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "AtivoCatalogo" : {
+        "description" : "Ativo ativo da carteira (spec 16): o Assistente usa o código ou o nome para escolher o ativo",
+        "properties" : {
+          "classe" : {
+            "description" : "ACOES, BITCOIN, FII, CDB, PREVIDENCIA, TESOURO ou CAIXA",
+            "type" : "string"
+          },
+          "codigo" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "precificacao" : {
+            "description" : "COTACAO (COMPRA/VENDA) ou MANUAL (APLICACAO/RESGATE e saldo manual)",
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -94,8 +168,25 @@
         },
         "type" : "object"
       },
+      "Carro" : {
+        "properties" : {
+          "max" : {
+            "type" : "number"
+          },
+          "min" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "Catalogo" : {
         "properties" : {
+          "ativos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AtivoCatalogo"
+            },
+            "type" : "array"
+          },
           "categorias" : {
             "items" : {
               "$ref" : "#/components/schemas/CategoriaCatalogo"
@@ -163,6 +254,38 @@
             "type" : "number"
           }
         },
+        "type" : "object"
+      },
+      "CompraRequest" : {
+        "description" : "Marca um item PESQUISANDO como comprado (spec 15, RN-126): status COMPRADO com valor e data (RN-80) e, se couber, a despesa no Fluxo (RN-82).",
+        "properties" : {
+          "dataCompra" : {
+            "description" : "Padrão: hoje",
+            "format" : "date",
+            "type" : "string"
+          },
+          "geraLancamento" : {
+            "description" : "Padrão: o do item, desligado se a lista não tem categoria do Fluxo",
+            "type" : "boolean"
+          },
+          "loja" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "obs" : {
+            "description" : "Acrescentada à observação do item com \"; \"",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "valorPago" : {
+            "description" : "Valor pago em reais como texto",
+            "example" : "2.300,00",
+            "type" : "string"
+          }
+        },
+        "required" : [ "valorPago" ],
         "type" : "object"
       },
       "ComprasConsulta" : {
@@ -244,6 +367,41 @@
           },
           "valor" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ContaOrcamentoConsulta" : {
+        "description" : "Conta fixa vigente: previsto já com o ajuste do mês, previstoBase sem ele",
+        "properties" : {
+          "ajustadoNoMes" : {
+            "type" : "boolean"
+          },
+          "categoria" : {
+            "type" : "string"
+          },
+          "diaVencimento" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mesFim" : {
+            "type" : "string"
+          },
+          "mesInicio" : {
+            "type" : "string"
+          },
+          "nome" : {
+            "type" : "string"
+          },
+          "previsto" : {
+            "type" : "number"
+          },
+          "previstoBase" : {
+            "type" : "number"
+          },
+          "tipo" : {
+            "enum" : [ "RECEITA", "DESPESA" ],
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -331,6 +489,133 @@
             "type" : "number"
           }
         },
+        "type" : "object"
+      },
+      "EdicaoLancamentoRequest" : {
+        "description" : "Correção de um lançamento (spec 15, RN-121). PATCH: campo ausente mantém o valor; null explícito limpa, só em obs e formaPagamento (null nos demais → 400 dados_invalidos). Corpo vazio → 422 edicao_vazia. O tipo não muda. Categoria sem conta tira o vínculo com a conta.",
+        "properties" : {
+          "categoria" : {
+            "description" : "Categoria pelo nome (RN-92)",
+            "example" : "Restaurante",
+            "type" : "string"
+          },
+          "competencia" : {
+            "description" : "yyyy-MM",
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "conta" : {
+            "description" : "Conta do orçamento pelo nome (a categoria é a dela)",
+            "example" : "Mercado",
+            "type" : "string"
+          },
+          "data" : {
+            "description" : "Data; a competência acompanha quando era o mês da data antiga",
+            "format" : "date",
+            "type" : "string"
+          },
+          "descricao" : {
+            "description" : "1 a 200 caracteres",
+            "maxLength" : 200,
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "formaPagamento" : {
+            "description" : "Pix, Débito, Crédito, Boleto, Dinheiro ou Transferência; null limpa",
+            "type" : [ "string", "null" ]
+          },
+          "obs" : {
+            "description" : "Até 1.000 caracteres; null limpa",
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "valor" : {
+            "description" : "Valor em reais como texto: \"280\", \"280,50\", \"1.234,56\"",
+            "example" : "152,30",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "EdicaoMovimentacaoRequest" : {
+        "description" : "Correção de uma movimentação (RN-132). PATCH: campo ausente mantém; obs e taxas aceitam null para limpar. O tipo não se troca (exclua e lance de novo): enviar tipo → 422 tipo_invalido.",
+        "properties" : {
+          "ativo" : {
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "obs" : {
+            "type" : "string"
+          },
+          "precoUnitario" : {
+            "type" : "string"
+          },
+          "quantidade" : {
+            "type" : "string"
+          },
+          "subtipo" : {
+            "type" : "string"
+          },
+          "taxas" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "EdicaoPendenciaRequest" : {
+        "description" : "Edição de uma pendência (spec 15, RN-124). PATCH: ausente mantém; null explícito limpa, só em observacao, prazo e lembrarEm (null em titulo ou prioridade → 400 dados_invalidos). Corpo vazio → 422 edicao_vazia. O status não muda. Mudar o lembrarEm libera o envio de novo (RN-103).",
+        "properties" : {
+          "lembrarEm" : {
+            "description" : "Data e hora com fuso, não no passado",
+            "example" : "2026-11-29T08:00:00-03:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "observacao" : {
+            "type" : [ "string", "null" ]
+          },
+          "prazo" : {
+            "description" : "Só data",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "prioridade" : {
+            "description" : "NORMAL ou ALTA",
+            "enum" : [ "NORMAL", "ALTA" ],
+            "type" : "string"
+          },
+          "titulo" : {
+            "description" : "RN-101: 1 a 200 caracteres",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "EncerrarContaRequest" : {
+        "description" : "Encerra uma conta fixa: aPartirDe é o primeiro mês SEM a conta (RN-119)",
+        "properties" : {
+          "aPartirDe" : {
+            "description" : "yyyy-MM",
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "conta" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "aPartirDe", "conta" ],
         "type" : "object"
       },
       "EstudoRequest" : {
@@ -486,11 +771,49 @@
         },
         "type" : "object"
       },
+      "IndependenciaConsulta" : {
+        "description" : "O mesmo resultado de GET /independencia (spec 13) mais o texto pronto (RN-138)",
+        "properties" : {
+          "aporteMedioMensal" : {
+            "type" : "number"
+          },
+          "aposentadoria" : {
+            "$ref" : "#/components/schemas/Aposentadoria"
+          },
+          "avisos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "carro" : {
+            "$ref" : "#/components/schemas/Carro"
+          },
+          "custoVidaMensal" : {
+            "type" : "number"
+          },
+          "mesesBase" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reserva" : {
+            "$ref" : "#/components/schemas/Reserva"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ItemCompraConsulta" : {
         "description" : "Item a comprar; atrasado = mês planejado já passou",
         "properties" : {
           "atrasado" : {
             "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "lista" : {
             "type" : "string"
@@ -511,7 +834,7 @@
         "type" : "object"
       },
       "LancamentoConsulta" : {
-        "description" : "Lançamento encontrado; valor positivo, o sentido vem do tipo",
+        "description" : "Lançamento encontrado; valor positivo, o sentido vem do tipo. id serve para editar ou excluir pelo WhatsApp (spec 15); gerado = veio do holerite ou de uma compra e só se corrige na origem.",
         "properties" : {
           "categoria" : {
             "type" : "string"
@@ -528,6 +851,13 @@
           },
           "descricao" : {
             "type" : "string"
+          },
+          "gerado" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
           },
           "tipo" : {
             "enum" : [ "RECEITA", "DESPESA" ],
@@ -602,6 +932,68 @@
           }
         },
         "required" : [ "tipo", "valor" ],
+        "type" : "object"
+      },
+      "LinhaSimulacaoAporte" : {
+        "properties" : {
+          "aporte" : {
+            "type" : "number"
+          },
+          "classe" : {
+            "type" : "string"
+          },
+          "meta" : {
+            "description" : "Razão (0,38 = 38%)",
+            "type" : "number"
+          },
+          "percentualFinal" : {
+            "description" : "Razão (0,36 = 36%)",
+            "type" : "number"
+          },
+          "valorAtual" : {
+            "type" : "number"
+          },
+          "valorFinal" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "ListaContas" : {
+        "description" : "Contas fixas vigentes na competência: despesas por dia de vencimento e depois as receitas",
+        "properties" : {
+          "competencia" : {
+            "type" : "string"
+          },
+          "contas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ContaOrcamentoConsulta"
+            },
+            "type" : "array"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ListaMovimentacoes" : {
+        "description" : "Movimentações achadas (as mais recentes primeiro). total conta tudo o que o filtro alcança.",
+        "properties" : {
+          "itens" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MovimentacaoItem"
+            },
+            "type" : "array"
+          },
+          "texto" : {
+            "type" : "string"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
         "type" : "object"
       },
       "ListaPendencias" : {
@@ -739,6 +1131,153 @@
         },
         "type" : "object"
       },
+      "MovimentacaoItem" : {
+        "description" : "Movimentação na lista (RN-133). editavel = false vem com o motivo: lancamento, importada_b3, tipo ou mes_fechado.",
+        "properties" : {
+          "ativo" : {
+            "type" : "string"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "editavel" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "nomeAtivo" : {
+            "type" : "string"
+          },
+          "origem" : {
+            "type" : "string"
+          },
+          "precoUnitario" : {
+            "type" : "number"
+          },
+          "quantidade" : {
+            "type" : "number"
+          },
+          "subtipo" : {
+            "type" : "string"
+          },
+          "taxas" : {
+            "type" : "number"
+          },
+          "texto" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "MovimentacaoRequest" : {
+        "description" : "Movimentação da carteira (RN-131): COMPRA/VENDA (ativo de cotação), PROVENTO, APLICACAO/RESGATE (ativo manual). Compra e venda recebem duas das três grandezas (quantidade, precoUnitario, valor) e a Central calcula a terceira. APORTE, RETIRADA e EVENTO ficam na tela.",
+        "properties" : {
+          "ativo" : {
+            "description" : "Código ou nome do ativo (RN-130); o ativo nunca é criado",
+            "example" : "bbas3",
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "data" : {
+            "description" : "Padrão: hoje; não aceita data futura",
+            "format" : "date",
+            "type" : "string"
+          },
+          "obs" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "precoUnitario" : {
+            "description" : "Até 6 casas decimais",
+            "example" : "27,50",
+            "type" : "string"
+          },
+          "quantidade" : {
+            "description" : "Até 8 casas decimais",
+            "example" : "10",
+            "type" : "string"
+          },
+          "subtipo" : {
+            "description" : "Só PROVENTO: DIVIDENDO, JCP, RENDIMENTO_FII, JUROS_CUPOM, REEMBOLSO ou ALUGUEL_ACOES; FII e Tesouro têm padrão",
+            "type" : "string"
+          },
+          "taxas" : {
+            "description" : "Taxas em reais; não entram no valor e somam no custo (RN-53)",
+            "example" : "0,50",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "COMPRA, VENDA, PROVENTO, APLICACAO ou RESGATE",
+            "example" : "COMPRA",
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "valor" : {
+            "description" : "Valor total em reais",
+            "example" : "275,00",
+            "type" : "string"
+          }
+        },
+        "required" : [ "tipo" ],
+        "type" : "object"
+      },
+      "NovaContaRequest" : {
+        "description" : "Conta fixa nova do orçamento (spec 15, RN-125), criada com origem ASSISTENTE. Para mudar o valor de uma conta existente, use ajustar.",
+        "properties" : {
+          "aPartirDe" : {
+            "description" : "yyyy-MM; padrão: mês atual",
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "ateMes" : {
+            "description" : "yyyy-MM; último mês da conta (padrão: sem fim)",
+            "example" : "2027-05",
+            "type" : "string"
+          },
+          "categoria" : {
+            "description" : "Categoria ativa pelo nome; o tipo da conta vem dela",
+            "example" : "Moradia",
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "diaVencimento" : {
+            "description" : "Dia do vencimento, 1 a 31",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nome" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "recorrente" : {
+            "description" : "Padrão: true",
+            "type" : "boolean"
+          },
+          "valor" : {
+            "description" : "Valor mensal em reais como texto",
+            "example" : "120",
+            "type" : "string"
+          }
+        },
+        "required" : [ "categoria", "nome", "valor" ],
+        "type" : "object"
+      },
       "Patrimonio" : {
         "properties" : {
           "valor" : {
@@ -863,6 +1402,30 @@
         "required" : [ "pesoKg" ],
         "type" : "object"
       },
+      "Projecao" : {
+        "properties" : {
+          "acimaDoLimite" : {
+            "type" : "boolean"
+          },
+          "alcancavel" : {
+            "type" : "boolean"
+          },
+          "comRendimento" : {
+            "type" : "boolean"
+          },
+          "mesAno" : {
+            "type" : "string"
+          },
+          "meses" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "taxaRealAnual" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "ProventoAtivo" : {
         "description" : "Proventos recebidos por ativo",
         "properties" : {
@@ -946,6 +1509,27 @@
         "required" : [ "kcal" ],
         "type" : "object"
       },
+      "Reserva" : {
+        "properties" : {
+          "atingida" : {
+            "type" : "boolean"
+          },
+          "falta" : {
+            "type" : "number"
+          },
+          "meses" : {
+            "type" : "number"
+          },
+          "metaMeses" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "RespostaCriacao" : {
         "description" : "Resultado de uma escrita. Em dry-run, nada é gravado e id vem nulo.",
         "properties" : {
@@ -964,13 +1548,14 @@
             "type" : "integer"
           },
           "operacao" : {
-            "enum" : [ "LANCAMENTO", "PESO", "REFEICAO", "TREINO", "ESTUDO", "PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR" ],
+            "enum" : [ "LANCAMENTO", "PESO", "REFEICAO", "TREINO", "ESTUDO", "PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR", "CONTA_AJUSTE_MES", "CONTA_AJUSTE", "CONTA_ENCERRAR", "LANCAMENTO_EDITAR", "LANCAMENTO_EXCLUIR", "PENDENCIA_EDITAR", "CONTA_CRIAR", "COMPRA_COMPRAR", "MOVIMENTACAO", "MOVIMENTACAO_EDITAR", "MOVIMENTACAO_EXCLUIR", "SALDO_MANUAL", "SNAPSHOT" ],
             "type" : "string"
           }
         },
         "type" : "object"
       },
       "RespostaDesfazer" : {
+        "description" : "Resultado do desfazer. id = o recurso depois do desfazer: o id NOVO quando recriou um lançamento excluído (RN-122), o mesmo id quando restaurou, nulo quando apagou ou já estava desfeito.",
         "properties" : {
           "chave" : {
             "type" : "string"
@@ -978,11 +1563,15 @@
           "descricao" : {
             "type" : "string"
           },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "jaDesfeito" : {
             "type" : "boolean"
           },
           "operacao" : {
-            "enum" : [ "LANCAMENTO", "PESO", "REFEICAO", "TREINO", "ESTUDO", "PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR" ],
+            "enum" : [ "LANCAMENTO", "PESO", "REFEICAO", "TREINO", "ESTUDO", "PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR", "CONTA_AJUSTE_MES", "CONTA_AJUSTE", "CONTA_ENCERRAR", "LANCAMENTO_EDITAR", "LANCAMENTO_EXCLUIR", "PENDENCIA_EDITAR", "CONTA_CRIAR", "COMPRA_COMPRAR", "MOVIMENTACAO", "MOVIMENTACAO_EDITAR", "MOVIMENTACAO_EXCLUIR", "SALDO_MANUAL", "SNAPSHOT" ],
             "type" : "string"
           }
         },
@@ -1121,6 +1710,26 @@
         },
         "type" : "object"
       },
+      "SaldoGravarRequest" : {
+        "description" : "Saldo informado de um ativo de precificação manual (RN-135); a mesma data substitui. Aceita \"0\" (resgate total).",
+        "properties" : {
+          "ativo" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "data" : {
+            "description" : "Padrão: hoje; não aceita data futura nem de mês fechado",
+            "format" : "date",
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "ativo", "valor" ],
+        "type" : "object"
+      },
       "Saude" : {
         "properties" : {
           "kmCorrida" : {
@@ -1201,6 +1810,37 @@
           },
           "variacaoPesoAno" : {
             "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "SimulacaoAporte" : {
+        "description" : "Simulação de aporte (RN-137): os mesmos números de POST /carteira/simular-aporte no modo APORTE",
+        "properties" : {
+          "linhas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LinhaSimulacaoAporte"
+            },
+            "type" : "array"
+          },
+          "texto" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "SnapshotGravarRequest" : {
+        "description" : "Grava o snapshot da carteira (RN-136). atualizarCotacoes (padrão true) só vale quando a data é hoje e respeita o intervalo de 10 min do GET /carteira.",
+        "properties" : {
+          "atualizarCotacoes" : {
+            "type" : "boolean"
+          },
+          "data" : {
+            "format" : "date",
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -1401,6 +2041,37 @@
         "tags" : [ "Integração Assistente" ]
       }
     },
+    "/api/v1/integracao/carteira/simular-aporte" : {
+      "get" : {
+        "operationId" : "simularAporte",
+        "parameters" : [ {
+          "description" : "Reais, como \"10000\" ou \"1.234,56\"",
+          "in" : "query",
+          "name" : "valor",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SimulacaoAporte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Quanto aportar em cada classe para chegar perto das metas (modo APORTE, cotações gravadas)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
     "/api/v1/integracao/catalogo" : {
       "get" : {
         "operationId" : "catalogo",
@@ -1442,6 +2113,243 @@
           "token" : [ ]
         } ],
         "summary" : "Planejamento de compras: itens a comprar, atrasados e se cabem na sobra dos próximos meses",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/compras/{id}/comprar" : {
+      "post" : {
+        "operationId" : "comprar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CompraRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Marcar um item PESQUISANDO como comprado (e lançar a despesa no Fluxo)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/contas-orcamento" : {
+      "get" : {
+        "operationId" : "contasOrcamento",
+        "parameters" : [ {
+          "description" : "yyyy-MM; padrão = mês atual",
+          "in" : "query",
+          "name" : "competencia",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListaContas"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Contas fixas vigentes na competência, com o previsto já ajustado e texto pronto",
+        "tags" : [ "Integração Assistente" ]
+      },
+      "post" : {
+        "operationId" : "criarConta",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NovaContaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Criar uma conta fixa do orçamento (para mudar o valor de uma existente, use ajustar)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/contas-orcamento/ajustar" : {
+      "post" : {
+        "operationId" : "ajustarConta",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AjusteContaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Ajustar uma conta fixa: valor só de um mês (escopo MES) ou valor/dia daqui em diante",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/contas-orcamento/encerrar" : {
+      "post" : {
+        "operationId" : "encerrarConta",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EncerrarContaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Encerrar uma conta fixa; aPartirDe é o primeiro mês sem a conta",
         "tags" : [ "Integração Assistente" ]
       }
     },
@@ -1577,6 +2485,28 @@
         "tags" : [ "Integração Assistente" ]
       }
     },
+    "/api/v1/integracao/independencia" : {
+      "get" : {
+        "operationId" : "independencia",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IndependenciaConsulta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Reserva e independência financeira: o resultado da spec 13 com texto pronto",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
     "/api/v1/integracao/lancamentos" : {
       "get" : {
         "operationId" : "buscarLancamentos",
@@ -1699,6 +2629,110 @@
         "tags" : [ "Integração Assistente" ]
       }
     },
+    "/api/v1/integracao/lancamentos/{id}" : {
+      "delete" : {
+        "operationId" : "excluirLancamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Excluir um lançamento (e o aporte vinculado); desfazer recria com id novo",
+        "tags" : [ "Integração Assistente" ]
+      },
+      "patch" : {
+        "operationId" : "editarLancamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicaoLancamentoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Corrigir um lançamento: campo ausente mantém, null limpa (só obs e formaPagamento)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
     "/api/v1/integracao/metas" : {
       "get" : {
         "operationId" : "metas",
@@ -1727,6 +2761,222 @@
           "token" : [ ]
         } ],
         "summary" : "Metas do ano (progresso, status, ritmo) e pendências do painel",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/movimentacoes" : {
+      "get" : {
+        "operationId" : "movimentacoes",
+        "parameters" : [ {
+          "description" : "Código ou nome do ativo (acha também os inativos)",
+          "in" : "query",
+          "name" : "ativo",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "desde",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ate",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "description" : "COMPRA, VENDA, PROVENTO, APLICACAO, RESGATE, APORTE, RETIRADA ou EVENTO",
+          "in" : "query",
+          "name" : "tipo",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limite",
+          "required" : false,
+          "schema" : {
+            "default" : 10,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListaMovimentacoes"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Achar movimentações (ids, editável e texto pronto); sem datas, os últimos 30 dias; limite 10 (máx. 50)",
+        "tags" : [ "Integração Assistente" ]
+      },
+      "post" : {
+        "operationId" : "criarMovimentacao",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MovimentacaoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Registrar COMPRA, VENDA, PROVENTO, APLICACAO ou RESGATE na carteira (a Central deriva a terceira grandeza de compra e venda)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/movimentacoes/{id}" : {
+      "delete" : {
+        "operationId" : "excluirMovimentacao",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Excluir uma movimentação; desfazer recria com id novo e a mesma origem",
+        "tags" : [ "Integração Assistente" ]
+      },
+      "patch" : {
+        "operationId" : "editarMovimentacao",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicaoMovimentacaoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Corrigir uma movimentação (não troca o tipo): campo ausente mantém, null limpa (obs e taxas)",
         "tags" : [ "Integração Assistente" ]
       }
     },
@@ -1838,6 +3088,64 @@
           "token" : [ ]
         } ],
         "summary" : "Lembretes vencidos e ainda não enviados (pendências a fazer com lembrarEm <= agora)",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/pendencias/{id}" : {
+      "patch" : {
+        "operationId" : "editarPendencia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicaoPendenciaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Editar uma pendência: campo ausente mantém, null limpa (observacao, prazo, lembrarEm)",
         "tags" : [ "Integração Assistente" ]
       }
     },
@@ -2265,6 +3573,56 @@
         "tags" : [ "Integração Assistente" ]
       }
     },
+    "/api/v1/integracao/saldos-manuais" : {
+      "put" : {
+        "operationId" : "gravarSaldo",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaldoGravarRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Informar o saldo de um ativo manual (renda fixa ou previdência); a mesma data substitui",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
     "/api/v1/integracao/saude" : {
       "get" : {
         "operationId" : "saude",
@@ -2293,6 +3651,55 @@
           "token" : [ ]
         } ],
         "summary" : "Saúde: treinos de hoje e amanhã, pendentes, peso × alvo e energia dos últimos 7 dias",
+        "tags" : [ "Integração Assistente" ]
+      }
+    },
+    "/api/v1/integracao/snapshots" : {
+      "post" : {
+        "operationId" : "gravarSnapshot",
+        "parameters" : [ {
+          "description" : "Obrigatória (exceto em dry-run): id da mensagem do WhatsApp + \":n\". Reenvio com o mesmo corpo devolve a resposta original; com corpo diferente, 409 chave_reutilizada com o original.",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "true = valida, resolve os nomes e devolve a descrição sem gravar nada",
+          "in" : "header",
+          "name" : "X-Dry-Run",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SnapshotGravarRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RespostaCriacao"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "token" : [ ]
+        } ],
+        "summary" : "Gravar o snapshot da carteira (hoje por padrão); atualiza as cotações no máximo a cada 10 min",
         "tags" : [ "Integração Assistente" ]
       }
     },

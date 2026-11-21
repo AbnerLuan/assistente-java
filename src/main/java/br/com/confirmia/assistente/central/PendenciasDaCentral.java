@@ -231,7 +231,7 @@ final class PendenciasDaCentral {
 		if (linhas.isEmpty()) {
 			return texto;
 		}
-		return texto + "\n\nItens (o id serve para concluir ou reabrir):\n" + String.join("\n", linhas);
+		return texto + "\n\nItens (o id serve para concluir, reabrir ou editar: central_pendencia_editar):\n" + String.join("\n", linhas);
 	}
 
 	String mudar(JsonNode idDoModelo, String acao) {

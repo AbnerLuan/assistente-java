@@ -645,3 +645,48 @@ desligamento por `SmartLifecycle`), em threads virtuais.
 | 51 testes com defeito e testes dos achados (QA) | ~52 min | ~198 mil |
 | Achados do revisor (implementador) | ~35 min | ~94 mil |
 | Suíte completa | ~23 min | — |
+
+## Fatia 11c: gastos fixos, edições e investimentos da Central (2026-11-21)
+
+As 16 ferramentas novas do grupo `central` (specs 46, 47 e 48 do Python, que passaram de 21 para 37): `central_contas`,
+`central_conta_ajustar`, `central_conta_encerrar`, `central_conta_criar`, `central_lancamento_editar`,
+`central_lancamento_excluir`, `central_pendencia_editar`, `central_compra_comprar`, `central_movimentacao_lancar`,
+`central_movimentacoes`, `central_movimentacao_editar`, `central_movimentacao_excluir`, `central_saldo_manual`, `central_snapshot`,
+`central_simular_aporte` e `central_independencia`. Mais as mudanças no núcleo da 11a e da 11b: método na gravação (POST, PUT, PATCH e
+DELETE, com o método na assinatura da retentativa), `Turno.hoje` congelado em São Paulo, corte dos Dados por item inteiro, textos
+novos (cabeçalho das tarefas, ativos no catálogo, itens das pendências) e três erros novos da Central. Sem tabela, sem migração.
+
+- Suíte (`python scripts/suite.py backend`): **15.036 execuções, 2 falhas, 17 ignoradas** (as mesmas 17 de antes), backend em 1.555 s. As 2 falhas são de teste: o caso [23] do `CentralOraculo11cTest` (contradiz o Python, o dublê do gerador devolve a lista crua) e o `TravaDoCerebroTest` (hosts e jids nos `*QaTest` da 11c). As classes `CentralContas*`, `CentralEdicoes*`, `CentralInvestimentos*` e o `TurnoHojeTest` (2.043 execuções) passam com `-Duser.timezone=UTC` e com `-Duser.timezone=America/Sao_Paulo`.
+- Alvo da spec (`central.**` e `agentes.**`, antes da suíte): 7.843 execuções, 15 falhas na primeira rodada da produção, 1 depois do
+  ajuste do log e do catálogo (o caso [23] do oráculo, que contradiz o Python) e a falha do `TravaDoCerebroTest`, dos testes do QA
+  (hosts e jids fora do padrão sintético).
+- Paridade (`scripts/paridade/paridade_central.py`, extração `C:\Temp\par11c\python`, jar `C:\Temp\par11c\app.jar`):
+  - **Parte c** (portas 19150-19199, 04:07 de São Paulo): **`TOTAL DIFERENÇAS: 0`**; 107 casos, **155 pedidos à Central falsa em cada
+    lado**, 310 validados contra o contrato (POST, PUT, PATCH com `null` do `limpar` e DELETE sem corpo), sem violação; o `tools`
+    inteiro com as 37 igual nos dois lados.
+  - **Parte a** de novo, contra o Python `2615734` com o `tools` inteiro: **`TOTAL DIFERENÇAS: 0`** (114 + 3 pedidos, 234 validados).
+  - **Parte b**: **não rodou nesta sessão**: o script recusa fora da janela das revisões (08:00 a 21:39 de São Paulo) e a sessão ia das 03:00 às 05:00. Comando pronto na seção de paridade do README (`--parte b --raiz-python C:\Temp\par11c\python`, jar `C:\Temp\par11c\app.jar`); ele já confere as 37 e o OpenAPI antes de subir.
+- Tamanho: **~680 linhas não vazias e sem comentário de produção** (`ValidadoresDaCentral` 270, `InvestimentosDaCentral` 167,
+  `EdicoesDaCentral` 155, `ContasDaCentral` 56, `ResultadoDeEscrita` 25, mais ~45 em `FerramentasDaCentral`, `GravacaoNaCentral`,
+  `TurnoDaCentral`, `TextoDoErro`, `ConsultasDaCentral` e `TokenNoLog`) contra as **~460 de lógica do Python** (**~1,5×**; a 11a foi
+  1,2× e a 11b, 1,6×). Os 16 schemas (~400 linhas de dado literal) saem do recurso `ferramentas.json`, gerado do Python.
+- Portados: 383 funções `test_` do Python (31 + 43 + 57 + 61 + 81 + 97 + 13), mais os oráculos gerados do Python (`casos-python.json`,
+  5,7 MB) contra os testes já portados que mudaram (`CentralConsultasTest`, `CentralResumoCarteiraTest`, `PendenciasCentralTest`,
+  `CentralOfertaTest` e o validador do contrato). A produção não teve teste novo (o QA escreveu tudo antes).
+- Achados do implementador: (1) um teste do QA espera `'list' object has no attribute 'get'` para uma lista na raiz, mas o gerador
+  trocou o `_chamar` por um dublê; o `central.py` real devolve "resposta ilegível" e o Java também (o teste contradiz o Python); (2) o
+  teste do log exige que o DEBUG do Apache HC não leve o `obs` do dono: `TokenNoLog` passou a mascarar o corpo do fio e o id do item;
+  (3) um surrogate solto no argumento de uma ferramenta derruba o turno inteiro no Python (ao gravar o histórico) e o Java segue:
+  é do núcleo da spec 10, e o caso saiu da paridade (fica no oráculo); (4) o `extract` do `git archive` sem
+  `-c core.autocrlf=false -c core.eol=lf` gera CRLF e o SHA do `central.py` não bate; (5) `TravaDoCerebroTest` falha por hosts e jids
+  nos testes `*QaTest` da 11c.
+- Etapas com relógio e tokens: produção ~1 h 10 min de relógio (leitura do Python e dos testes ~15 min; código ~25 min; scripts, parte c
+  e correções ~30 min); a paridade c leva ~11 min e a a ~19 min por execução; tokens não medidos pelo agente.
+- Fechamento: suíte (`python scripts/suite.py tudo`, depois do revisor e das correções) **15.041 execuções, 0 falhas**, 17 ignoradas,
+  backend em 1.415 s (eram 10.623 na `main`); transcritor ok. Paridade `--parte b` contra a extração 2615734, com o jar de 36a2698:
+  **`TOTAL DIFERENÇAS: 0`** (40 pedidos das ferramentas, 19 das rotinas, 14 `sendText`, 11 WARNINGs, 118 pedidos validados). Com a a e a c, as três
+  partes em 0 (CA11c.21).
+- Achados do revisor (corrigidos): os `subir_python*.py` recusavam subir nas paridades antigas, que não repassavam a raiz do Python; o fio do
+  Apache HC em DEBUG soltava as linhas de continuação do corpo (achado do QA no teste ponta a ponta: a continuação que começa com aspas vazava
+  `obs`, `valor` e `descricao`); a conferência dos SHA nos `subir_python*.py`.
+- Uma rodada da suíte foi morta pelo Claude Code por falta de memória da máquina (outra suíte de outro projeto rodando junto); repetida com o ok do dono.

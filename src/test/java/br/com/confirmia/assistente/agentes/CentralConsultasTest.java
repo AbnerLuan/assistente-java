@@ -296,4 +296,27 @@ class CentralConsultasTest extends BaseDaCentral {
 		assertThat(res.stream().map(r -> ehErro(r)).toList()).containsExactly(false, false, false);
 		assertThat(central.pedidos().stream().map(p -> p.relativo()).toList()).containsExactly("/fluxo/mes", "/metas", "/compras");
 	}
+
+	// port: test_spec16_consultas_central.py::test_ca16_6_lista_enorme_e_cortada_com_marca (spec 11c, D10: o corte e por item inteiro, com a nota, e nao mais "… (cortado)")
+	@Test
+	void ca11c_15_ca16_6_lista_enorme_e_cortada_por_item_inteiro_com_a_nota_e_nao_mais_com_cortado() throws Exception {
+		var itens = new java.util.ArrayList<Map<String, Object>>();
+		for (int i = 0; i < 5000; i++) {
+			itens.add(new java.util.LinkedHashMap<>(Map.of("data", "2026-10-01", "descricao", "Item " + i, "valor", i * 1.5)));
+		}
+		central.roteiro(Resp.json(200, Map.of("texto", "Lançamentos do ano", "itens", itens)));
+		String saida = exec("central_lancamentos", entrada("busca", "item", "ano", 2026));
+		String[] partes = saida.split("\n\nDados: ", 2);
+		assertThat(partes[0]).isEqualTo("Lançamentos do ano");
+		assertThat(partes[1]).doesNotContain("… (cortado)");
+		int corte = partes[1].lastIndexOf(" (");
+		String json = partes[1].substring(0, corte);
+		assertThat(json.codePointCount(0, json.length())).isLessThanOrEqualTo(6000);
+		JsonNode mostrados = ServidorLoopback.JSON.readTree(json).get("itens");
+		assertThat(mostrados.size()).isBetween(1, 4999);
+		for (int i = 0; i < mostrados.size(); i++) {
+			assertThat(mostrados.get(i).get("descricao").asString()).isEqualTo("Item " + i);
+		}
+		assertThat(partes[1].substring(corte + 2)).isEqualTo((5000 - mostrados.size()) + " itens não mostrados: refine a busca)");
+	}
 }

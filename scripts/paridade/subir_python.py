@@ -9,7 +9,25 @@ _contexto = httpx.create_ssl_context()
 _original = _transporte.create_ssl_context
 _transporte.create_ssl_context = lambda verify=True, cert=None, trust_env=True: (
     _contexto if (verify is True and cert is None) else _original(verify=verify, cert=cert, trust_env=trust_env))
-sys.path.insert(0, os.environ.get("ASSISTENTE_PY_RAIZ", r"C:\Git\pessoal\assistente-py"))
+def _raiz_do_python():
+    """A raiz do Python (spec 11c, D2): uma extração do commit 2615734, nunca o working tree do repo Python. Vem de --raiz-python
+    <pasta> ou de ASSISTENTE_PY_RAIZ; sem uma das duas o script recusa rodar."""
+    raiz = None
+    if "--raiz-python" in sys.argv:
+        i = sys.argv.index("--raiz-python")
+        raiz = sys.argv[i + 1] if i + 1 < len(sys.argv) else None
+        del sys.argv[i:i + 2]
+    raiz = raiz or os.environ.get("ASSISTENTE_PY_RAIZ")
+    if not raiz:
+        sys.exit("Recuso rodar sem --raiz-python ou ASSISTENTE_PY_RAIZ (a extração do commit 2615734, não o working tree do repo Python).")
+    return raiz
+
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # com -I a pasta do script não entra sozinha
+import raiz_python
+_RAIZ = _raiz_do_python()
+raiz_python.conferir_sha_se_pedido(_RAIZ)
+sys.path.insert(0, _RAIZ)
 import uvicorn
 import main
 # Chaves que só existem no .env real (nomes, nunca valores): se uma chegou ao ambiente, a carga do .env não foi impedida

@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * CA11a.2 (D3, D10, D11, D12): perfil e oferta. No PESSOAL, o bean da Central é o {@code FerramentasDaCentral}; o agente sem
- * {@code central} habilitada não recebe nenhuma central_*; com {@code central}, as 16 saem na ordem do recurso (o JSON que o
+ * {@code central} habilitada não recebe nenhuma central_*; com {@code central}, as 37 (16 da 11a, 5 da 11b e 16 da 11c) saem na ordem do recurso (D16 da spec 11c) (o JSON que o
  * Python exportou, byte a byte) e só na conversa do dono. Os schemas são os do Python e o executor aceita toda propriedade
  * deles. (O ATENDIMENTO está em CentralNoAtendimentoTest; sem URL ou token, em CentralSemUrlTest e CentralSemTokenTest.)
  */
@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
 class CentralOfertaTest extends BaseDaCentral {
 
 	private static List<JsonNode> doPython() throws Exception {
-		try (var in = CentralOfertaTest.class.getResourceAsStream("/central/ferramentas-python-11a.json")) {
+		try (var in = CentralOfertaTest.class.getResourceAsStream("/central/ferramentas-python-11c.json")) {
 			var l = new ArrayList<JsonNode>();
 			ServidorLoopback.JSON.readTree(new String(in.readAllBytes(), StandardCharsets.UTF_8)).forEach(l::add);
 			return l;
@@ -50,10 +50,10 @@ class CentralOfertaTest extends BaseDaCentral {
 		assertThat(oferecidas).contains("criar_lembrete", "buscar_historico");
 	}
 
-	// port: test_com_central_habilitada_as_21_ferramentas_e_executores (21 -> 16 na 11a), test_ca16_1_sete_em_ferramentas_e_executores,
+	// port: test_com_central_habilitada_as_37_ferramentas_e_executores (21 -> 37 na 11c), test_ca16_1_sete_em_ferramentas_e_executores,
 	// test_ca16_1_oferecidas_ao_agente_com_central_na_conversa_do_dono
 	@Test
-	void ca11a_2_com_central_habilitada_as_16_saem_na_ordem_do_recurso_na_conversa_do_dono() throws Exception {
+	void ca11a_2_com_central_habilitada_as_37_saem_na_ordem_do_recurso_na_conversa_do_dono() throws Exception {
 		conversa(idPrincipal, DONO, "individual", 1, "AGENTE", agenteCentral(), 0, null);
 		falar(DONO, "oi");
 		assertThat(soCentral(oferecidas())).containsExactlyElementsOf(NOMES);
@@ -67,8 +67,8 @@ class CentralOfertaTest extends BaseDaCentral {
 			}
 		});
 		var esperadas = doPython();
-		assertThat(enviadas).hasSize(16);
-		for (int i = 0; i < 16; i++) {
+		assertThat(enviadas).hasSize(37);
+		for (int i = 0; i < 37; i++) {
 			assertThat(enviadas.get(i).toString()).as(NOMES.get(i)).isEqualTo(esperadas.get(i).toString());
 		}
 	}
@@ -77,17 +77,17 @@ class CentralOfertaTest extends BaseDaCentral {
 	void ca11a_2_o_recurso_do_bean_e_o_do_python_byte_a_byte_na_ordem() throws Exception {
 		var doBean = centralDoCerebro.ferramentas();
 		var esperadas = doPython();
-		assertThat(doBean).hasSizeGreaterThanOrEqualTo(16);
-		assertThat(doBean.subList(0, 16).stream().map(JsonNode::toString).toList())
+		assertThat(doBean).hasSize(37);
+		assertThat(doBean.stream().map(JsonNode::toString).toList())
 			.containsExactlyElementsOf(esperadas.stream().map(JsonNode::toString).toList());
-		assertThat(doBean.subList(0, 16).stream().map(f -> f.get("name").asString()).toList()).containsExactlyElementsOf(NOMES);
+		assertThat(doBean.stream().map(f -> f.get("name").asString()).toList()).containsExactlyElementsOf(NOMES);
 	}
 
 	// port: test_schemas_sao_validos_e_executores_aceitam_todas_as_propriedades
 	@Test
 	void ca11a_2_schemas_validos_e_o_executor_aceita_toda_propriedade() throws Exception {
-		assertThat(centralDoCerebro.ferramentas()).hasSizeGreaterThanOrEqualTo(16);
-		for (JsonNode f : centralDoCerebro.ferramentas().subList(0, 16)) {
+		assertThat(centralDoCerebro.ferramentas()).hasSize(37);
+		for (JsonNode f : centralDoCerebro.ferramentas()) {
 			String nome = f.get("name").asString();
 			JsonNode schema = f.get("input_schema");
 			assertThat(schema.get("type").asString()).isEqualTo("object");
@@ -157,7 +157,7 @@ class CentralOfertaTest extends BaseDaCentral {
 	}
 
 	static List<String> nomes() {
-		return NOMES;
+		return NOMES_11A;
 	}
 
 	// port: test_campo_extra_nas_outras_vira_is_error_sem_rede

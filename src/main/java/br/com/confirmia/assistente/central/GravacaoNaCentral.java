@@ -28,8 +28,13 @@ final class GravacaoNaCentral {
 
 	/** POST com Idempotency-Key. {@code corpo} nulo não manda corpo nenhum. */
 	Gravado gravar(String caminho, String rotulo, Map<String, Object> corpo) {
+		return gravar("POST", caminho, rotulo, corpo);
+	}
+
+	/** POST, PUT, PATCH ou DELETE com Idempotency-Key: o método entra na assinatura, e PATCH e DELETE no mesmo id não dividem chave. */
+	Gravado gravar(String metodo, String caminho, String rotulo, Map<String, Object> corpo) {
 		TurnoDaCentral turno = turnoAtual.get();
-		String assinatura = caminho + PyValor.dumps(corpo, false, ", ", ": ", true, true);
+		String assinatura = metodo + " " + caminho + PyValor.dumps(corpo, false, ", ", ": ", true, true);
 		String chave = turno.pendentes.get(assinatura);
 		if (chave == null || chave.isEmpty()) {
 			chave = turno.numerar();
@@ -37,7 +42,7 @@ final class GravacaoNaCentral {
 		// Pendente até um desfecho conhecido: timeout, queda, 5xx, 3xx e 429 não dizem se a Central gravou, e a nova tentativa
 		// idêntica no turno tem que ir com a mesma chave
 		turno.pendentes.put(assinatura, chave);
-		var resposta = cliente.chamar("POST", caminho, rotulo, corpo, null, chave, "gravado", false);
+		var resposta = cliente.chamar(metodo, caminho, rotulo, corpo, null, chave, "gravado", false);
 		if (resposta.status() != 429) {
 			turno.pendentes.remove(assinatura);
 		}

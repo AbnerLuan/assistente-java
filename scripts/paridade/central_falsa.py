@@ -1,8 +1,8 @@
-"""A Central FALSA da paridade (spec 11a, D16; 11b, D13): http.server em 127.0.0.1:19001 (parte a) ou 19101 (parte b), só biblioteca
-padrão.
+"""A Central FALSA da paridade (spec 11a, D16; 11b, D13; 11c, D18): http.server em 127.0.0.1:19001 (parte a), 19101 (parte b) ou 19151
+(parte c), só biblioteca padrão.
 
-TRAVA ABSOLUTA: só escuta no loopback e numa porta das faixas 19000-19099 (parte a) e 19100-19199 (parte b), reservadas a esta paridade. Nunca fala com a rede nem com a
-Central de verdade; o token que ela vê é o sintético da paridade.
+TRAVA ABSOLUTA: só escuta no loopback e numa porta das faixas 19000-19099 (parte a), 19100-19149 (parte b) e 19150-19199 (parte c),
+reservadas a esta paridade. Nunca fala com a rede nem com a Central de verdade; o token que ela vê é o sintético da paridade.
 
 Registra, por pedido das ferramentas central_* (os caminhos de ``CAMINHOS``), o que a paridade compara: método, alvo cru (caminho e
 query como chegaram), Authorization, Idempotency-Key, Content-Type, Content-Length e os bytes do corpo. O resto (User-Agent, Accept...)
@@ -34,7 +34,13 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 PORTA = 19001
 PREFIXO = "/api/v1/integracao"
 CAMINHOS = ("/lancamentos", "/peso", "/refeicoes", "/treinos", "/estudos", "/desfazer-ultimo", "/registros/", "/resumo", "/catalogo",
-            "/carteira", "/fluxo/mes", "/metas", "/saude", "/proventos", "/compras", "/pendencias")
+            "/carteira", "/fluxo/mes", "/metas", "/saude", "/proventos", "/compras", "/pendencias",
+            # 11c: gastos fixos, edições e investimentos
+            "/contas-orcamento", "/contas-orcamento/ajustar", "/contas-orcamento/encerrar", "/movimentacoes", "/saldos-manuais",
+            "/snapshots", "/carteira/simular-aporte", "/independencia")
+COM_ID = re.compile(r"/(lancamentos|pendencias|movimentacoes)/[0-9]+|/compras/[0-9]+/comprar")
+ESCRITAS_DA_11C = ("/contas-orcamento", "/contas-orcamento/ajustar", "/contas-orcamento/encerrar", "/movimentacoes", "/saldos-manuais",
+                   "/snapshots")
 ACOES_DE_PENDENCIA = re.compile(r"/pendencias/[0-9]+/(concluir|reabrir)")
 MARCAR_LEMBRETE = re.compile(r"/pendencias/([0-9]+)/lembrete-enviado")
 MARCAR_REVISAO = re.compile(r"/revisoes/([^/]+)/enviada")
@@ -50,7 +56,8 @@ def _eh_das_ferramentas(caminho: str) -> bool:
     if _eh_da_rotina(caminho):
         return False
     return (any(caminho == c or (c.endswith("/") and caminho.startswith(c)) for c in CAMINHOS)
-            or bool(ACOES_DE_PENDENCIA.fullmatch(caminho)) or bool(REVISAO_DO_MES.fullmatch(caminho)))
+            or bool(ACOES_DE_PENDENCIA.fullmatch(caminho)) or bool(REVISAO_DO_MES.fullmatch(caminho))
+            or bool(COM_ID.fullmatch(caminho)))
 
 
 class Estado:
@@ -99,8 +106,11 @@ def _padrao(metodo: str, caminho: str, query: str, chave: str | None, corpo: byt
         return 200, {}, {"descricao": f"Despesa {n} desfeita", "jaDesfeito": False}
     if metodo == "DELETE" and caminho.startswith("/registros/"):
         return 200, {}, {"descricao": "Despesa desfeita", "jaDesfeito": False}
-    if metodo == "POST" and (caminho in ("/lancamentos", "/peso", "/refeicoes", "/treinos", "/estudos", "/pendencias")
-                             or ACOES_DE_PENDENCIA.fullmatch(caminho)):
+    gravacao = (metodo == "POST" and (caminho in ("/lancamentos", "/peso", "/refeicoes", "/treinos", "/estudos", "/pendencias")
+                                      or ACOES_DE_PENDENCIA.fullmatch(caminho))
+                or (metodo in ("POST", "PUT") and caminho in ESCRITAS_DA_11C)
+                or (metodo in ("POST", "PATCH", "DELETE") and COM_ID.fullmatch(caminho)))
+    if gravacao:
         try:
             dados = json.loads(corpo) if corpo else {}
         except ValueError:
@@ -113,9 +123,9 @@ def _padrao(metodo: str, caminho: str, query: str, chave: str | None, corpo: byt
             anterior = ESTADO.chaves.get(chave) if chave else None
             if anterior is None:
                 if chave:
-                    ESTADO.chaves[chave] = (corpo, gravado)
+                    ESTADO.chaves[chave] = ((metodo, caminho, corpo), gravado)
                 return 200, {}, gravado
-        if anterior[0] == corpo:
+        if anterior[0] == (metodo, caminho, corpo):
             return 200, {"Idempotent-Replay": "true"}, anterior[1]
         return 409, {}, {"erro": "chave_reutilizada", "mensagem": "Chave já usada com outro corpo.", "original": anterior[1]}
     if metodo == "GET" and caminho == "/resumo":
@@ -294,6 +304,9 @@ class Manipulador(BaseHTTPRequestHandler):
     def do_PUT(self):
         self._tratar("PUT")
 
+    def do_PATCH(self):
+        self._tratar("PATCH")
+
     def do_DELETE(self):
         self._tratar("DELETE")
 
@@ -304,8 +317,8 @@ class Servidor(ThreadingHTTPServer):
 
 
 def iniciar(porta: int = PORTA) -> ThreadingHTTPServer:
-    """Sobe a falsa numa thread. Só no loopback e só nas faixas 19000-19099 (parte a) e 19100-19199 (parte b)."""
-    assert 19000 <= porta <= 19199, "a Central falsa só usa as faixas 19000-19099 e 19100-19199"
+    """Sobe a falsa numa thread. Só no loopback e só nas faixas 19000-19099 (parte a), 19100-19149 (b) e 19150-19199 (c)."""
+    assert 19000 <= porta <= 19199, "a Central falsa só usa a faixa 19000-19199"
     servidor = Servidor(("127.0.0.1", porta), Manipulador)
     servidor.daemon_threads = True
     threading.Thread(target=servidor.serve_forever, daemon=True).start()

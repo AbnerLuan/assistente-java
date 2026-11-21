@@ -43,8 +43,9 @@ class CentralNumeroDefinidoTest extends BaseDaCentral {
 	}
 
 	// port: test_cn_definida_recusa_meu_jid
+	// port: test_qa_spec48.py::test_ca48_10_central_numero_de_outra_pessoa_tira_o_dono_do_banco (spec 11c: as 37)
 	@Test
-	void ca11a_3_central_numero_definido_recusa_o_meu_jid_nas_16() {
+	void ca11a_3_central_numero_definido_recusa_o_meu_jid_nas_37() {
 		var c = convDoDono();
 		assertThat(centralDoCerebro.conversaPermitida(c)).isFalse();
 		for (String nome : NOMES) {

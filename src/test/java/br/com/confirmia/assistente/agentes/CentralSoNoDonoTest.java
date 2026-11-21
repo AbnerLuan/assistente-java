@@ -28,6 +28,7 @@ class CentralSoNoDonoTest extends BaseDaCentral {
 	}
 
 	// port: test_fora_da_conversa_do_dono_recusa_sem_rede
+	// port: test_qa_spec48.py::test_ca48_10_conversa_de_grupo_do_proprio_dono_recusa (spec 11c: as 37; o grupo e um dos jids de fora)
 	@ParameterizedTest
 	@MethodSource("jidsDeFora")
 	void ca11a_3_fora_da_conversa_do_dono_as_16_recusam_sem_rede(String jid) {

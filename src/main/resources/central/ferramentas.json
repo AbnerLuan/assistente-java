@@ -190,7 +190,7 @@
   },
   {
     "name": "central_desfazer",
-    "description": "Desfaz um registro que você fez na Central (até 24 h e com o mês aberto). Use quando o usuário pedir para desfazer, apagar ou corrigir um lançamento. Sem chave, desfaz o último registro do assistente; com a chave devolvida no lançamento, desfaz aquele. Também desfaz a criação, a conclusão ou a reabertura de uma pendência. Confirme ao usuário o que foi desfeito.",
+    "description": "Desfaz um registro que você fez na Central (até 24 h e com o mês aberto). Use quando o usuário pedir para desfazer, apagar ou corrigir um lançamento. Sem chave, desfaz o último registro do assistente; com a chave devolvida no lançamento, desfaz aquele. Também desfaz a criação, a conclusão, a reabertura ou a edição de uma pendência, o ajuste, o encerramento ou a criação de uma conta fixa, a edição de um lançamento, a exclusão de um lançamento (ele volta com um id novo) e a compra marcada de um item, e também o lançamento, a edição ou a exclusão de uma movimentação de investimento (a exclusão volta com um id novo), o saldo manual e o snapshot. Confirme ao usuário o que foi desfeito.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -225,7 +225,7 @@
   },
   {
     "name": "central_catalogo",
-    "description": "Lista os nomes válidos na Central: categorias, contas do orçamento, modalidades de treino, tipos de estudo e formas de pagamento. Consulte quando não souber qual nome usar num lançamento.",
+    "description": "Lista os nomes válidos na Central: categorias, contas do orçamento, modalidades de treino, tipos de estudo, formas de pagamento e os ativos da carteira (código, classe e se a precificação é por cotação ou manual). Consulte quando não souber qual nome usar num lançamento ou numa movimentação.",
     "input_schema": {
       "type": "object",
       "properties": {}
@@ -259,7 +259,7 @@
   },
   {
     "name": "central_lancamentos",
-    "description": "Lista e soma os lançamentos da Central (mais recentes primeiro), com filtros. Use para 'quanto gastei no mercado este ano?', 'últimos gastos com Saúde', 'quanto recebi de salário em março?'. Os totais (entradas, saídas, quantidade) valem para tudo que o filtro alcança, mesmo além do limite de itens. Sem competência nem ano vale o mês atual, ou o ano atual quando há busca. Categoria vai pelo NOME como está na Central. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "description": "Lista e soma os lançamentos da Central (mais recentes primeiro), com filtros. Use para 'quanto gastei no mercado este ano?', 'últimos gastos com Saúde', 'quanto recebi de salário em março?'. Os totais (entradas, saídas, quantidade) valem para tudo que o filtro alcança, mesmo além do limite de itens. Sem competência nem ano vale o mês atual, ou o ano atual quando há busca. Cada lançamento vem com o id (use em central_lancamento_editar ou central_lancamento_excluir) e gerado: true nos que vieram do holerite ou de uma compra, que não se editam. Categoria vai pelo NOME como está na Central. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -364,7 +364,7 @@
   },
   {
     "name": "central_compras",
-    "description": "Consulta a lista de compras planejadas na Central: o que falta comprar (prioridade, valor estimado, mês planejado e se está atrasado), o total pendente e o planejado dos próximos meses frente à sobra prevista. Use para 'o que falta comprar?', 'dá para comprar a geladeira mês que vem?'. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "description": "Consulta a lista de compras planejadas na Central: o que falta comprar (prioridade, valor estimado, mês planejado e se está atrasado), o total pendente e o planejado dos próximos meses frente à sobra prevista. Use para 'o que falta comprar?', 'dá para comprar a geladeira mês que vem?'. Cada item vem com o id: use-o em central_compra_comprar. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
     "input_schema": {
       "type": "object",
       "properties": {}
@@ -473,6 +473,543 @@
       "required": [
         "id"
       ]
+    }
+  },
+  {
+    "name": "central_contas",
+    "description": "Lista as contas fixas do orçamento (luz, aluguel, cartão, academia...) vigentes num mês, na Central, com o valor previsto já ajustado e o dia de vencimento. Use para 'quais são minhas contas fixas?', 'quanto é o aluguel?', 'o que vence dia 10?'; e antes de ajustar ou encerrar, se não souber o nome da conta. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "competencia": {
+          "type": "string",
+          "description": "Mês AAAA-MM. Omita para o mês atual; para outro mês, calcule a partir do carimbo da última mensagem"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_conta_ajustar",
+    "description": "Ajusta o valor e/ou o dia de vencimento de uma conta fixa do orçamento, na Central. Use para 'a luz desse mês vai ser 280', 'aluguel 2.300 a partir de dezembro', 'o cartão agora vence dia 10'. A conta vai pelo NOME. Escopo: 'esse mês', 'desse mês' ou um mês citado sem 'a partir de' -> escopo MES (só o previsto daquele mês); 'a partir de', 'agora é', 'passou a', 'aumentou' -> omita o escopo (a Central aplica DAQUI_EM_DIANTE). Dia de vencimento nunca com MES. Mês dito vai em aPartirDe (AAAA-MM); sem mês, vale o atual. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "conta": {
+          "type": "string",
+          "description": "Nome da conta fixa, ex.: 'luz'"
+        },
+        "valor": {
+          "type": "string",
+          "description": "Novo valor mensal em reais, positivo: mande como texto, como o usuário escreveu: '2.300', '280,50'"
+        },
+        "diaVencimento": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31,
+          "description": "Novo dia de vencimento"
+        },
+        "aPartirDe": {
+          "type": "string",
+          "description": "Mês AAAA-MM em que o ajuste começa (ou o único mês, com MES). Omita para o mês atual; calcule a partir do carimbo da última mensagem"
+        },
+        "escopo": {
+          "type": "string",
+          "enum": [
+            "MES",
+            "DAQUI_EM_DIANTE"
+          ],
+          "description": "Só informe MES; veja a regra acima"
+        }
+      },
+      "required": [
+        "conta"
+      ]
+    }
+  },
+  {
+    "name": "central_conta_encerrar",
+    "description": "Encerra uma conta fixa do orçamento, na Central, a partir de um mês. Use para 'cancelei a academia a partir de dezembro', 'não pago mais a TV'. aPartirDe é o PRIMEIRO mês sem a conta: mês citado ('a partir de dezembro') é o próprio aPartirDe; 'o último mês é novembro' vira o mês seguinte (2026-12); sem mês dito, use o mês seguinte ao do carimbo da última mensagem. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "conta": {
+          "type": "string",
+          "description": "Nome da conta fixa, ex.: 'academia'"
+        },
+        "aPartirDe": {
+          "type": "string",
+          "description": "Primeiro mês sem a conta, AAAA-MM"
+        }
+      },
+      "required": [
+        "conta",
+        "aPartirDe"
+      ]
+    }
+  },
+  {
+    "name": "central_lancamento_editar",
+    "description": "Corrige um lançamento já registrado na Central. Use para 'o mercado de ontem foi 152,30 e não 150', 'muda a categoria do uber para Transporte', 'tira a observação daquele lançamento'. O id vem SEMPRE de uma consulta feita antes: ache o lançamento em central_lancamentos (busca, competência) e use o id dele; se houver mais de um candidato, liste e pergunte qual é, nunca escolha sozinho. Lançamento com gerado: true (veio do holerite ou de uma compra) não se edita pelo WhatsApp; o de compra se corrige desfazendo a compra (central_desfazer). Mande só o que muda. Categoria OU conta, nunca as duas. Para apagar obs ou formaPagamento use limpar (não mande vazio). Se a Central disser que nada mudou, repasse isso sem dizer que gravou. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Id do lançamento, de central_lancamentos"
+        },
+        "valor": {
+          "type": "string",
+          "description": "Novo valor em reais, positivo: mande como texto, como o usuário escreveu: '152,30', '1.234,56'"
+        },
+        "data": {
+          "type": "string",
+          "description": "Nova data AAAA-MM-DD; calcule a partir do carimbo da última mensagem"
+        },
+        "competencia": {
+          "type": "string",
+          "description": "Novo mês AAAA-MM, só se ele pedir para mudar o mês"
+        },
+        "categoria": {
+          "type": "string",
+          "description": "Nome da nova categoria (não mande junto com conta)"
+        },
+        "conta": {
+          "type": "string",
+          "description": "Nome da nova conta do orçamento; define a categoria"
+        },
+        "descricao": {
+          "type": "string",
+          "description": "Nova descrição, até 200 caracteres"
+        },
+        "obs": {
+          "type": "string",
+          "description": "Nova observação, até 1000 caracteres"
+        },
+        "formaPagamento": {
+          "type": "string",
+          "description": "Pix, Débito, Crédito, Boleto, Dinheiro ou Transferência"
+        },
+        "limpar": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "obs",
+              "formaPagamento"
+            ]
+          },
+          "description": "Campos a apagar; não pode repetir um campo que também recebe valor"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "central_lancamento_excluir",
+    "description": "Exclui um lançamento da Central (e o aporte vinculado, se houver). Use para 'apaga o lançamento do uber de sexta'. O id vem SEMPRE de uma consulta feita antes (central_lancamentos): se houver mais de um candidato, liste e pergunte qual é, nunca escolha sozinho. Lançamento com gerado: true (holerite ou compra) não se exclui pelo WhatsApp. Com um id único da consulta, exclua direto: a descrição devolvida é a confirmação, e dá para desfazer (o lançamento volta com outro id). Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Id do lançamento, de central_lancamentos"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "central_pendencia_editar",
+    "description": "Edita uma pendência da Central: título, observação, prazo, prioridade ou lembrete. Use para 'muda o prazo do IPVA para dia 28 e põe prioridade alta', 'tira o prazo da CNH'. O id vem SEMPRE de central_pendencias; se houver mais de uma parecida, liste e pergunte qual é, sem escolher sozinho. Mande só o que muda. Para apagar observacao, prazo ou lembrarEm use limpar (não mande vazio). O lembrete (lembrarEm) vai no horário de Brasília e não pode estar no passado; mudar o lembrete libera o envio de novo. Se a Central disser que nada mudou, repasse isso sem dizer que gravou. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Id da pendência, de central_pendencias"
+        },
+        "titulo": {
+          "type": "string",
+          "description": "Novo título, numa linha, até 200 caracteres"
+        },
+        "observacao": {
+          "type": "string",
+          "description": "Nova observação"
+        },
+        "prazo": {
+          "type": "string",
+          "description": "Novo prazo AAAA-MM-DD; calcule a partir do carimbo da última mensagem"
+        },
+        "prioridade": {
+          "type": "string",
+          "enum": [
+            "NORMAL",
+            "ALTA"
+          ]
+        },
+        "lembrarEm": {
+          "type": "string",
+          "description": "Novo lembrete, AAAA-MM-DDTHH:MM no horário de Brasília (ex.: 2026-10-22T08:00); calcule a partir do carimbo da última mensagem"
+        },
+        "limpar": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "observacao",
+              "prazo",
+              "lembrarEm"
+            ]
+          },
+          "description": "Campos a apagar; não pode repetir um campo que também recebe valor"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "central_conta_criar",
+    "description": "Cria uma conta fixa nova no orçamento, na Central. Use para 'cria a conta Internet de 119,90 todo dia 15 a partir de dezembro'. A categoria vai pelo NOME (consulte central_catalogo se não souber). Para mudar o valor de uma conta que já existe use central_conta_ajustar. Mês dito vai em aPartirDe (AAAA-MM); sem mês, vale o atual. Conta com fim vai em ateMes (último mês, AAAA-MM). Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "nome": {
+          "type": "string",
+          "description": "Nome da conta, ex.: 'Internet', até 100 caracteres"
+        },
+        "valor": {
+          "type": "string",
+          "description": "Valor mensal em reais, positivo: mande como texto, como o usuário escreveu: '119,90', '2.300'"
+        },
+        "categoria": {
+          "type": "string",
+          "description": "Nome da categoria, ex.: 'Moradia'"
+        },
+        "diaVencimento": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31,
+          "description": "Dia do vencimento"
+        },
+        "aPartirDe": {
+          "type": "string",
+          "description": "Primeiro mês, AAAA-MM. Omita para o mês atual"
+        },
+        "ateMes": {
+          "type": "string",
+          "description": "Último mês, AAAA-MM. Omita se não tem fim"
+        },
+        "recorrente": {
+          "type": "boolean",
+          "description": "Padrão: true; só informe false se ele disser"
+        }
+      },
+      "required": [
+        "nome",
+        "valor",
+        "categoria"
+      ]
+    }
+  },
+  {
+    "name": "central_compra_comprar",
+    "description": "Marca um item da lista de compras como comprado, na Central, e lança a despesa no Fluxo. Use para 'comprei a geladeira por 3.200 na Loja X'. O id vem SEMPRE de central_compras; se houver mais de um item parecido, liste e pergunte qual é, sem escolher sozinho. Só item ainda não comprado nem cancelado. Sem data dita, vale hoje (calcule a partir do carimbo da última mensagem). Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Id do item, de central_compras"
+        },
+        "valorPago": {
+          "type": "string",
+          "description": "Valor pago em reais, positivo: mande como texto, como o usuário escreveu: '3.200', '152,30'"
+        },
+        "dataCompra": {
+          "type": "string",
+          "description": "Data da compra AAAA-MM-DD; omita para hoje"
+        },
+        "loja": {
+          "type": "string",
+          "description": "Loja, até 80 caracteres"
+        },
+        "obs": {
+          "type": "string",
+          "description": "Observação, até 1000 caracteres"
+        },
+        "geraLancamento": {
+          "type": "boolean",
+          "description": "Só informe se ele disser se a despesa vai ou não para o Fluxo; omita nos outros casos"
+        }
+      },
+      "required": [
+        "id",
+        "valorPago"
+      ]
+    }
+  },
+  {
+    "name": "central_movimentacao_lancar",
+    "description": "Registra uma movimentação de investimento na Central. Use para 'comprei 10 BBAS3 a 27,50', 'vendi 2 HGLG11', 'comprei R$ 500 de bitcoin', 'recebi 32,10 de dividendo do BBAS3', 'apliquei 1.000 no CDB do Inter', 'resgatei 500 do CDB'. COMPRA e VENDA só em ativo de cotação (ações, FII, bitcoin...) e levam duas das três grandezas (quantidade, precoUnitario, valor): a Central calcula a terceira. Se o usuário disser só o valor ('R$ 500 de bitcoin'), pergunte o preço pago ou a quantidade recebida; só se ele mandar usar a cotação, pegue o preco do ativo em central_carteira (apenas com cotacaoDesatualizada false, até 6 casas) e confirme com ele antes de gravar; nunca estime. PROVENTO, APLICACAO e RESGATE levam o valor (APLICACAO e RESGATE só em ativo de saldo manual). O ativo vai pelo código ou nome e nunca é criado aqui; se não souber qual é, consulte central_catalogo. Sem data dita, vale hoje (data futura não vale). Aporte do Fluxo, retirada e evento ficam na tela da Central. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "COMPRA",
+            "VENDA",
+            "PROVENTO",
+            "APLICACAO",
+            "RESGATE"
+          ]
+        },
+        "ativo": {
+          "type": "string",
+          "description": "Código ou nome do ativo, ex.: 'BBAS3', 'bitcoin'"
+        },
+        "data": {
+          "type": "string",
+          "description": "Data AAAA-MM-DD; omita para hoje; calcule a partir do carimbo da última mensagem"
+        },
+        "quantidade": {
+          "type": "string",
+          "description": "Quantidade (até 8 casas), como o usuário escreveu, sem separador de milhar: '10', '0,0045'"
+        },
+        "precoUnitario": {
+          "type": "string",
+          "description": "Preço de uma unidade em reais (até 6 casas), como o usuário escreveu: '27,50'"
+        },
+        "valor": {
+          "type": "string",
+          "description": "Valor total em reais, positivo: mande como texto, como o usuário escreveu: '275,00', '2.300'"
+        },
+        "taxas": {
+          "type": "string",
+          "description": "Taxas em reais, se ele disser: '0,50'"
+        },
+        "subtipo": {
+          "type": "string",
+          "enum": [
+            "DIVIDENDO",
+            "JCP",
+            "RENDIMENTO_FII",
+            "JUROS_CUPOM",
+            "REEMBOLSO",
+            "ALUGUEL_ACOES"
+          ],
+          "description": "Só em PROVENTO; omita se ele não disser (FII e Tesouro têm padrão)"
+        },
+        "obs": {
+          "type": "string",
+          "description": "Observação, até 1000 caracteres"
+        }
+      },
+      "required": [
+        "tipo",
+        "ativo"
+      ]
+    }
+  },
+  {
+    "name": "central_movimentacoes",
+    "description": "Lista as movimentações de investimento da Central (as mais recentes primeiro), com filtros. Use para 'o que comprei de BBAS3?', 'meus dividendos deste ano', e SEMPRE antes de corrigir ou apagar uma movimentação, para achar o id. Sem datas, a Central devolve só os últimos 30 dias: para algo mais antigo ('a compra de março', 'o que comprei de BBAS3 este ano') mande desde e ate. Cada item vem com o id e editavel: se for false, o motivo explica (importada da B3, mês fechado...) e a movimentação não se edita nem exclui pelo WhatsApp. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "ativo": {
+          "type": "string",
+          "description": "Código ou nome do ativo"
+        },
+        "desde": {
+          "type": "string",
+          "description": "A partir desta data, AAAA-MM-DD"
+        },
+        "ate": {
+          "type": "string",
+          "description": "Até esta data, AAAA-MM-DD"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "COMPRA",
+            "VENDA",
+            "PROVENTO",
+            "APLICACAO",
+            "RESGATE",
+            "APORTE",
+            "RETIRADA",
+            "EVENTO"
+          ]
+        },
+        "limite": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Quantos itens listar (padrão da Central: 10)"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_movimentacao_editar",
+    "description": "Corrige uma movimentação de investimento já registrada na Central. Use para 'o preço era 27,80', 'foram 12 e não 10', 'tira as taxas'. O id vem SEMPRE de central_movimentacoes: ache a movimentação (ativo, datas) e use o id dela; se houver mais de um candidato, liste e pergunte qual é, nunca escolha sozinho. Movimentação com editavel: false não se edita: repasse o motivo. Mande só o que muda; o tipo não muda (exclua e lance de novo). Para apagar obs ou taxas use limpar (não mande vazio). Se a Central disser que nada mudou, repasse isso sem dizer que gravou. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Id da movimentação, de central_movimentacoes"
+        },
+        "ativo": {
+          "type": "string",
+          "description": "Novo ativo, código ou nome"
+        },
+        "data": {
+          "type": "string",
+          "description": "Nova data AAAA-MM-DD; calcule a partir do carimbo da última mensagem"
+        },
+        "quantidade": {
+          "type": "string",
+          "description": "Nova quantidade (até 8 casas), como o usuário escreveu"
+        },
+        "precoUnitario": {
+          "type": "string",
+          "description": "Novo preço unitário em reais (até 6 casas)"
+        },
+        "valor": {
+          "type": "string",
+          "description": "Novo valor total em reais, como o usuário escreveu: '275,00'"
+        },
+        "taxas": {
+          "type": "string",
+          "description": "Novas taxas em reais"
+        },
+        "subtipo": {
+          "type": "string",
+          "enum": [
+            "DIVIDENDO",
+            "JCP",
+            "RENDIMENTO_FII",
+            "JUROS_CUPOM",
+            "REEMBOLSO",
+            "ALUGUEL_ACOES"
+          ],
+          "description": "Só em PROVENTO"
+        },
+        "obs": {
+          "type": "string",
+          "description": "Nova observação, até 1000 caracteres"
+        },
+        "limpar": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "obs",
+              "taxas"
+            ]
+          },
+          "description": "Campos a apagar; não pode repetir um campo que também recebe valor"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "central_movimentacao_excluir",
+    "description": "Exclui uma movimentação de investimento da Central. Use para 'apaga a compra de bitcoin de ontem'. O id vem SEMPRE de central_movimentacoes: se houver mais de um candidato, liste e pergunte qual é, nunca escolha sozinho. Movimentação com editavel: false (importada da B3, mês fechado...) não se exclui pelo WhatsApp: repasse o motivo. Com um id único da consulta, exclua direto: a descrição devolvida é a confirmação, e dá para desfazer (ela volta com outro id). Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Id da movimentação, de central_movimentacoes"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "central_saldo_manual",
+    "description": "Informa o saldo atual de um ativo de saldo manual (CDB, previdência, caixa...), na Central. Use para 'o CDB do Inter está em 32.450', 'zerei a previdência' (valor 0: resgate total). Na mesma data, o saldo novo substitui o anterior. Sem data dita, vale hoje. O ativo vai pelo código ou nome e nunca é criado aqui. Se a Central responder que o nome não existe e mandar sugestões, pergunte ao usuário qual usar; nunca escolha sozinho. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "ativo": {
+          "type": "string",
+          "description": "Código ou nome do ativo, ex.: 'CDB Inter'"
+        },
+        "valor": {
+          "type": "string",
+          "description": "Saldo em reais, zero ou mais: mande como texto, como o usuário escreveu: '32.450', '0'"
+        },
+        "data": {
+          "type": "string",
+          "description": "Data do saldo AAAA-MM-DD; omita para hoje"
+        }
+      },
+      "required": [
+        "ativo",
+        "valor"
+      ]
+    }
+  },
+  {
+    "name": "central_snapshot",
+    "description": "Grava o snapshot da carteira na Central, o retrato do patrimônio do mês. Use para 'grava o snapshot do mês', 'fecha a carteira de hoje'. Por padrão vale hoje e atualiza as cotações antes. Mês já fechado não aceita. Depois de gravar, confirme ao usuário a descrição que a Central devolveu e lembre que dá para desfazer (central_desfazer, até 24 h). Se a Central disser que já estava feito, não repita.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string",
+          "description": "Data AAAA-MM-DD; omita para hoje"
+        },
+        "atualizarCotacoes": {
+          "type": "boolean",
+          "description": "Padrão: true; só informe false se ele pedir para não buscar cotações novas"
+        }
+      }
+    }
+  },
+  {
+    "name": "central_simular_aporte",
+    "description": "Simula onde colocar um aporte na carteira, na Central, frente às metas por classe. Só consulta: não grava nada. Use para 'onde coloco 3 mil?', 'tenho 10.000 para investir'. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "valor": {
+          "type": "string",
+          "description": "Valor do aporte em reais, como o usuário escreveu: '3.000', '10000', '1.234,56'"
+        }
+      },
+      "required": [
+        "valor"
+      ]
+    }
+  },
+  {
+    "name": "central_independencia",
+    "description": "Consulta o planejamento de independência financeira na Central: reserva, carro, aposentadoria, custo de vida e aporte médio. Só consulta. Use para 'quanto falta para a independência?', 'quando consigo me aposentar?'. Devolve o texto da Central e os dados: responda com esses números, sem inventar nem estimar; se a resposta não trouxer o que ele perguntou, diga isso. Valores em R$; percentuais vêm como fração (0.25 = 25%).",
+    "input_schema": {
+      "type": "object",
+      "properties": {}
     }
   }
 ]

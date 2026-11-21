@@ -28,6 +28,7 @@ import jwt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evolution_falsa
+import raiz_python
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -36,6 +37,8 @@ except Exception:
 
 AQUI = Path(__file__).resolve().parent
 REPO_JAVA = AQUI.parent.parent
+# A raiz do Python vai para o processo filho (os subir_python*.py recusam sem ela): --raiz-python, ASSISTENTE_PY_RAIZ ou o padrão
+RAIZ_PYTHON = raiz_python.raiz_das_paridades_antigas()
 REPO_PYTHON = Path(os.environ.get("ASSISTENTE_PY_RAIZ", r"C:\Git\pessoal\assistente-py"))
 PORTA_FALSA, PORTA_PYTHON, PORTA_JAVA = 18101, 18110, 18120
 SEGREDO_JWT = "smoke-jwt-secret-0123456789abcdef0123456789abcdef"
@@ -62,7 +65,7 @@ def ambiente(perfil: str, db: Path) -> dict:
     # O ambiente é montado do zero: as chaves que só existem no .env real (nomes, nunca valores) nunca entram nele, e os
     # subir_python*.py impedem a carga do .env e conferem que elas não chegaram ao processo
     assert not set(SO_DO_ENV_REAL) & set(base), "o ambiente da paridade herdou chave do .env real"
-    return {**base, "PERFIL": perfil, "MEMORIA_DB": str(db), "JWT_SECRET": SEGREDO_JWT, "ADMIN_PASSWORD": "senha-sintetica",
+    return {**base, "ASSISTENTE_PY_RAIZ": RAIZ_PYTHON, "PERFIL": perfil, "MEMORIA_DB": str(db), "JWT_SECRET": SEGREDO_JWT, "ADMIN_PASSWORD": "senha-sintetica",
             "MEU_NUMERO": "5500000000001", "EVOLUTION_URL": f"http://127.0.0.1:{PORTA_FALSA}",
             "EVOLUTION_KEY": CHAVE_EVOLUTION, "EVOLUTION_INSTANCE": "teste" if perfil == "PESSOAL" else "atend-teste",
             "WEBHOOK_SECRET": WEBHOOK_SECRET, "BOT_URL_INTERNA": BOT_URL, "PYTHONIOENCODING": "utf-8",

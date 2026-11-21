@@ -29,8 +29,9 @@ class CentralSemTokenTest extends BaseDaCentral {
 	}
 
 	// port: test_sem_url_ou_token_nao_configurada[(URL, "")]
+	// port: test_qa_spec46.py::test_garantia4_sem_configuracao_recusa_sem_rede, test_qa_spec48.py::test_ca48_10_sem_url_ou_token_nada_sai (spec 11c: as 37)
 	@Test
-	void ca11a_2_sem_token_as_16_dao_nao_configurada_sem_rede() {
+	void ca11a_2_sem_token_as_37_dao_nao_configurada_sem_rede() {
 		var c = convDoDono();
 		for (String nome : NOMES) {
 			assertThat(falha(nome, c, args(nome)).getMessage()).as(nome).isEqualTo(CentralSemUrlTest.NAO_CONFIGURADA);

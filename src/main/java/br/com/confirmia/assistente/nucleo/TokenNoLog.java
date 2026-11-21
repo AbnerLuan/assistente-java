@@ -28,6 +28,11 @@ public final class TokenNoLog {
 	// A Central (spec 11a): a query e a chave do desfazer ficam fora do log, mesmo com o DEBUG do cliente HTTP ligado (a linha do pedido)
 	private static final Pattern QUERY_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/[^\\s?\"']*)\\?[^\\s\"']*");
 	private static final Pattern CHAVE_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/registros/)[^\\s?\"'/]+");
+	// As escritas da 11c (spec 11c, D15): o id do item e o corpo do fio do cliente HTTP (valores e textos do dono) ficam fora do log
+	private static final Pattern ID_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/(?:lancamentos|pendencias|movimentacoes|compras))/[0-9]+");
+	// Corpo no fio: a linha que abre com { ou [ e toda linha de conteúdo que não é cabeçalho, inclusive a continuação que começa com aspas (só a linha vazia fica; os pedaços seguintes de uma resposta maior que o
+	// buffer do Apache HC saem em outras linhas, crus). Cabeçalho, linha de status, tamanho de chunk e linha em branco terminam em [\r][\n]"
+	private static final Pattern CORPO_NO_FIO = Pattern.compile("(?m)(http-(?:outgoing|incoming)-[0-9]+ (?:>>|<<) \")(?:(?:\\{|\\[(?!\\\\r\\]))|(?!\"[ \\t\\r]*$)(?!\\[\\\\r\\])(?![^\\r\\n]*\\[\\\\n\\]\"[ \\t]*$))[^\\r\\n]*(\")");
 	private static final int TAMANHO_MINIMO_DO_TOKEN = 8;
 	/** O valor do CENTRAL_TOKEN (spec 11a, D9): como veio do .env e com o strip. Vazio quando não há token de 8+ caracteres. */
 	private static volatile String[] tokensDaCentral = new String[0];
@@ -61,6 +66,7 @@ public final class TokenNoLog {
 		String semPasse = PASSE_NA_URL.matcher(texto).replaceAll("$1[passe]");
 		String comBearer = BEARER.matcher(TOKEN_NA_URL.matcher(semPasse).replaceAll("$1[token]")).replaceAll("$1 [token]");
 		String saida = CHAVE_DA_CENTRAL.matcher(QUERY_DA_CENTRAL.matcher(comBearer).replaceAll("$1?[query]")).replaceAll("$1[chave]");
+		saida = CORPO_NO_FIO.matcher(ID_DA_CENTRAL.matcher(saida).replaceAll("$1/{id}")).replaceAll("$1[corpo]$2");
 		for (String token : tokensDaCentral) {
 			saida = saida.replace(token, "***");
 		}
