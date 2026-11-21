@@ -7,7 +7,7 @@ import java.util.Set;
 final class TextoDoErro {
 
 	private static final Set<String> ERROS_COM_SUGESTOES = Set.of("categoria_desconhecida", "conta_desconhecida",
-			"modalidade_desconhecida", "forma_pagamento_desconhecida");
+			"modalidade_desconhecida", "forma_pagamento_desconhecida", "ativo_desconhecido");
 
 	private TextoDoErro() {
 	}
@@ -31,6 +31,13 @@ final class TextoDoErro {
 		}
 		if ("dados_invalidos".equals(erro) && !PyValor.texto(corpo.get("campo")).isEmpty()) {
 			return mensagem + " (campo: " + corpo.get("campo") + ")";
+		}
+		if ("conta_existente".equals(erro)) {
+			return mensagem + " Para mudar o valor de uma conta que já existe, use central_conta_ajustar.";
+		}
+		if ("lancamento_gerado".equals(erro)) {
+			return mensagem + " Lançamento que veio do holerite ou de uma compra não se edita nem se exclui pelo WhatsApp; "
+					+ "o de compra se corrige desfazendo a compra.";
 		}
 		if ("regra_negocio".equals(erro) && !PyValor.texto(corpo.get("codigo")).isEmpty()) {
 			return mensagem + " (código: " + corpo.get("codigo") + ")";

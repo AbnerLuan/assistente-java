@@ -58,6 +58,10 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 	private final DesfazerNaCentral desfazer;
 	private final ConsultasDaCentral consultas;
 	private final PendenciasDaCentral pendencias;
+	private final ContasDaCentral contas;
+	private final EdicoesDaCentral edicoes;
+	private final InvestimentosDaCentral investimentos;
+	private final Clock relogio;
 	private final List<JsonNode> ferramentas;
 	private final Map<String, ExecutorDeFerramenta> executores = new LinkedHashMap<>();
 
@@ -69,7 +73,11 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 		this.gravacao = new GravacaoNaCentral(cliente, this::turnoAtual);
 		this.desfazer = new DesfazerNaCentral(cliente, monotonico, turno::get);
 		this.consultas = new ConsultasDaCentral(cliente);
+		this.relogio = relogio;
 		this.pendencias = new PendenciasDaCentral(gravacao, consultas, cliente, relogio);
+		this.contas = new ContasDaCentral(gravacao, this::turnoAtual);
+		this.edicoes = new EdicoesDaCentral(gravacao, pendencias, this::turnoAtual);
+		this.investimentos = new InvestimentosDaCentral(gravacao, consultas, this::turnoAtual);
 		this.ferramentas = carregarFerramentas();
 		registrarExecutores();
 	}
@@ -107,7 +115,7 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 	@Override
 	public Object iniciarTurno(String mensagemId) {
 		// Antes de guardar: um id que não codifica (surrogate solto) falha sem deixar turno pendurado
-		var novo = TurnoDaCentral.novo(mensagemId);
+		var novo = TurnoDaCentral.novo(mensagemId, relogio);
 		var marcador = new Marcador(turno.get());
 		turno.set(novo);
 		return marcador;
@@ -128,7 +136,7 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 	/** Fora de conversar não há turno: cada chamada vale por um turno novo, aleatório. */
 	private TurnoDaCentral turnoAtual() {
 		TurnoDaCentral atual = turno.get();
-		return atual != null ? atual : TurnoDaCentral.novo(null);
+		return atual != null ? atual : TurnoDaCentral.novo(null, relogio);
 	}
 
 	// --- o dono ---
@@ -199,6 +207,25 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 			campos.put(campo.getKey(), campo.getValue());
 		}
 		return campos;
+	}
+
+	/** {@code f(conversa, id=None, **campos)}: o {@code id} é o parâmetro; o resto, os campos. */
+	private void comId(String nome, java.util.function.BiFunction<JsonNode, Map<String, JsonNode>, String> funcao) {
+		executores.put(nome, executor((conversa, entrada) -> {
+			var campos = campos(nome, entrada);
+			JsonNode id = campos.remove("id");
+			conferir(conversa);
+			return funcao.apply(id, campos);
+		}));
+	}
+
+	/** {@code f(conversa, **campos)}: sem parâmetro além dos campos. */
+	private void soCampos(String nome, java.util.function.Function<Map<String, JsonNode>, String> funcao) {
+		executores.put(nome, executor((conversa, entrada) -> {
+			var campos = campos(nome, entrada);
+			conferir(conversa);
+			return funcao.apply(campos);
+		}));
 	}
 
 	private void escrita(String nome, String caminho, Set<String> permitidos) {
@@ -289,6 +316,42 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 			var args = vincular("central_pendencia_reabrir", opcionais("id"), entrada);
 			conferir(conversa);
 			return pendencias.mudar(args.get("id"), "reabrir");
+		}));
+		consulta("central_contas", "/contas-orcamento", "competencia");
+		soCampos("central_conta_ajustar", contas::ajustar);
+		soCampos("central_conta_encerrar", contas::encerrar);
+		comId("central_lancamento_editar", edicoes::editarLancamento);
+		executores.put("central_lancamento_excluir", executor((conversa, entrada) -> {
+			var args = vincular("central_lancamento_excluir", opcionais("id"), entrada);
+			conferir(conversa);
+			return edicoes.excluirLancamento(args.get("id"));
+		}));
+		comId("central_pendencia_editar", edicoes::editarPendencia);
+		soCampos("central_conta_criar", edicoes::criarConta);
+		comId("central_compra_comprar", edicoes::comprar);
+		soCampos("central_movimentacao_lancar", investimentos::lancar);
+		executores.put("central_movimentacoes", executor((conversa, entrada) -> {
+			var args = vincular("central_movimentacoes", opcionais("ativo", "desde", "ate", "tipo", "limite"), entrada);
+			conferir(conversa);
+			return investimentos.consultar(args);
+		}));
+		comId("central_movimentacao_editar", investimentos::editar);
+		executores.put("central_movimentacao_excluir", executor((conversa, entrada) -> {
+			var args = vincular("central_movimentacao_excluir", opcionais("id"), entrada);
+			conferir(conversa);
+			return investimentos.excluir(args.get("id"));
+		}));
+		soCampos("central_saldo_manual", investimentos::saldoManual);
+		soCampos("central_snapshot", investimentos::snapshot);
+		executores.put("central_simular_aporte", executor((conversa, entrada) -> {
+			var args = vincular("central_simular_aporte", opcionais("valor"), entrada);
+			conferir(conversa);
+			return investimentos.simularAporte(args.get("valor"));
+		}));
+		executores.put("central_independencia", executor((conversa, entrada) -> {
+			vincular("central_independencia", List.of(), entrada);
+			conferir(conversa);
+			return investimentos.independencia();
 		}));
 	}
 }

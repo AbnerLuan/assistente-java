@@ -32,7 +32,7 @@ final class ValoresDaCentral {
 				+ "ou com duas casas e sem separador de milhar ('1500.00').";
 	}
 
-	private static String semEspacos(String texto) {
+	static String semEspacos(String texto) {
 		var saida = new StringBuilder();
 		texto.codePoints().filter(c -> !PythonTexto.espaco(c)).forEach(saida::appendCodePoint);
 		return saida.toString();
