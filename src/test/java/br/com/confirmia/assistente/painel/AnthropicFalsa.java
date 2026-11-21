@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -57,6 +58,18 @@ public final class AnthropicFalsa {
 	public record Modelo(String id, String displayName) {
 	}
 
+	/** Um passo do roteiro de status (spec 18b, CA18.14): o proximo pedido com a chave certa responde com este status (200 = normal). */
+	public record Passo(int status, String retryAfter) {
+
+		public static Passo status(int status) {
+			return new Passo(status, null);
+		}
+
+		public static Passo ok() {
+			return new Passo(200, null);
+		}
+	}
+
 	public record Pedido(String metodo, String caminho, String consulta, Map<String, String> headers) {
 
 		public String header(String nome) {
@@ -84,6 +97,7 @@ public final class AnthropicFalsa {
 	private final List<String> semChave = new CopyOnWriteArrayList<>();
 	private final List<Modelo> modelos = new CopyOnWriteArrayList<>();
 	private final AtomicInteger contador = new AtomicInteger();
+	private final ConcurrentLinkedDeque<Passo> passos = new ConcurrentLinkedDeque<>();
 	private volatile String falha;
 	private volatile long atraso;
 	private volatile int porPagina = 1000;
@@ -119,6 +133,7 @@ public final class AnthropicFalsa {
 		modelos.clear();
 		contador.set(0);
 		falha = null;
+		passos.clear();
 		atraso = 0;
 		porPagina = 1000;
 		paginaQueFalha = 0;
@@ -131,6 +146,12 @@ public final class AnthropicFalsa {
 
 	public void falhar(String modo) {
 		falha = modo;
+	}
+
+	/** Os proximos pedidos (com a chave certa) respondem estes status, em ordem; acabado o roteiro, vale o comportamento normal. */
+	public void roteiro(Passo... lista) {
+		passos.clear();
+		passos.addAll(List.of(lista));
 	}
 
 	public void atrasar(long milissegundos) {
@@ -191,6 +212,14 @@ public final class AnthropicFalsa {
 		if (!CHAVE.equals(headers.get("x-api-key"))) {
 			semChave.add(caminho);
 			responder(ex, 401, "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\"}}", "application/json");
+			return;
+		}
+		Passo passo = passos.poll();
+		if (passo != null && passo.status() != 200) {
+			if (passo.retryAfter() != null) {
+				ex.getResponseHeaders().add("retry-after", passo.retryAfter());
+			}
+			responder(ex, passo.status(), "{\"type\":\"error\",\"error\":{\"type\":\"roteiro\"}}", "application/json");
 			return;
 		}
 		int minhaEpoca = epoca;

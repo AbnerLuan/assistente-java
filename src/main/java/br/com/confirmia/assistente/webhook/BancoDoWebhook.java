@@ -18,9 +18,18 @@ import br.com.confirmia.assistente.numeros.banco.Lids;
  * Cada comando pega e devolve a conexão sozinho: o processamento é concorrente e o pool é de 1.
  */
 @Component
-class BancoDoWebhook {
+public class BancoDoWebhook {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
+
+	/** O que o expurgo diário apagou (spec 18b, D7): eventos do webhook com mais de 7 dias e envios com mais de 30. */
+	public record Expurgados(int eventos, int envios) {
+	}
+
+	/** STUB da spec 18b (D7): apaga webhook_evento (7 dias) e mensagem_enviada (30 dias). Ainda nao implementado. */
+	public Expurgados expurgarDedupe() {
+		throw new UnsupportedOperationException("spec 18b: expurgarDedupe ainda nao implementado");
+	}
 
 	/** O número da instância, só com o que o receptor usa. */
 	record NumeroDoWebhook(long id, String instancia, boolean ativo, String status, String telefone, String botLid) {
