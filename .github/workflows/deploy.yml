@@ -122,6 +122,7 @@ jobs:
               arq.write(linha + "\n")
           EOF
       - run: python -I -m unittest discover -s scripts/tests
+      - run: python -I -m unittest discover -s deploy/tests
       - run: python -I -m unittest discover -s transcritor -p 'test_*.py'
 
   imagem:

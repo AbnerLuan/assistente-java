@@ -44,6 +44,21 @@
         ],
         "cwd": "."
       }
+    ],
+    "deploy": [
+      {
+        "nome": "testes do deploy (docker, git e flock falsos)",
+        "comando": [
+          "python",
+          "-I",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "deploy/tests"
+        ],
+        "cwd": "."
+      }
     ]
   }
 }
