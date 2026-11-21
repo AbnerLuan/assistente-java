@@ -6,6 +6,8 @@ Este repo é a migração do backend do Assistente (Python/FastAPI, em `C:\Git\p
 **monólito modular**. O backend em Python continua sendo a produção até a troca do PESSOAL (specs 18a-18c). Remoto
 privado `AbnerLuan/assistente-java` desde 2026-11-21 (decisão do dono), com a esteira do Python em
 `.github/workflows/deploy.yml`. Só o PESSOAL troca agora; o ATENDIMENTO segue no Python até as specs 13a-17.
+Imagem no GHCR privado (job `publicar`, com prova antes); merge na `main` = deploy, mas antes da troca (sem o
+marcador `.trocado` na VPS) o deploy só baixa as imagens (spec 18c).
 
 ## Contexto
 

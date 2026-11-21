@@ -1,0 +1,68 @@
+# HTTPS automático (Let's Encrypt) para PAINEL_ENDERECO: o IP da VPS, um domínio, ou os dois
+# separados por vírgula ("painel.exemplo.com.br, 203.0.113.10"). Um domínio precisa do DNS A
+# apontando para a VPS antes; se falhar, o Caddy tenta de novo sozinho.
+{
+	# Acessando pelo IP o navegador não manda SNI (IP não vai no SNI): sem isto o Caddy não
+	# sabe qual certificado entregar e o handshake TLS falha
+	default_sni {$IP_PUBLICO:localhost}
+}
+
+{$PAINEL_ENDERECO} {
+	tls {
+		issuer acme {
+			# O Let's Encrypt só emite certificado para IP no perfil shortlived (~6 dias, o
+			# Caddy renova sozinho). Serve igual para domínio
+			profile shortlived
+		}
+	}
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Só o painel e a API dele. O /webhook não tem autenticação (qualquer um forjaria
+	# mensagens) e fica fora; /docs e /openapi.json do FastAPI também
+	@painel path / /admin /admin/* /api/*
+	handle @painel {
+		reverse_proxy assistente:8000
+	}
+
+	handle {
+		respond 404
+	}
+}
+
+# Atendimento da empresa FORA DO AR (spec 18c, D6; o Python saiu da VPS até as specs 13a a 17). O bloco continua para o
+# domínio manter o certificado e não dar 502: responde 503 com um texto curto. O retorno do gateway da empresa sumiu junto
+{$ATENDIMENTO_ENDERECO:http://atendimento.localhost} {
+	respond "Atendimento em manutenção. Voltamos em breve." 503
+}
+
+# Página informativa sobre IA na raiz do domínio (spec 44): SITE_ENDERECO="confirmia.com.br, www.confirmia.com.br"
+# no .env, com os registros A da raiz e do www apontando para a VPS. Só arquivos estáticos de
+# deploy/site, nada vai para os containers do bot. Sem a variável, o bloco fica num endereço local,
+# só HTTP, que ninguém de fora alcança
+{$SITE_ENDERECO:http://site.localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:"
+		-Server
+	}
+
+	root * /etc/caddy/deploy/site
+	file_server
+}
+
+# Sites de outros projetos da VPS: cada um é dono do seu /opt/caddy-sites/<projeto>.caddy e
+# fala com o Caddy pela rede docker "proxy". Pasta vazia é válida. Quem escreve um arquivo roda
+# "caddy validate" antes do reload: um site quebrado impediria o Caddy de subir num restart
+import /etc/caddy/sites/*.caddy
