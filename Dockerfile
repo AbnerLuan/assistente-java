@@ -8,7 +8,8 @@ FROM node:24-slim AS angular
 WORKDIR /app/frontend
 # O contexto `painel` é o frontend/ do repo Python (ou o stub sintético dos PRs sem o secret: só index.html)
 COPY --from=painel . ./
-RUN if [ -f package.json ]; then npm ci --no-audit --no-fund && npx ng build; \n    else mkdir -p /app/static && cp index.html /app/static/; fi
+RUN if [ -f package.json ]; then npm ci --no-audit --no-fund && npx ng build; \
+    else mkdir -p /app/static && cp index.html /app/static/; fi
 
 # --- 2. Build do Java: os testes já rodaram no job `backend` ---
 FROM eclipse-temurin:25-jdk AS build
