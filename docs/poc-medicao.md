@@ -720,7 +720,7 @@ novos (cabeçalho das tarefas, ativos no catálogo, itens das pendências) e tr�
   expurgo rodou na subida e o `log_servidor` recebeu as linhas do Java (origem `assistente` para o pacote da aplicação e o nome do
   logger para o Spring, o Tomcat e o Hikari). Screenshots do painel no navegador: **não feitos** nesta sessão (sem navegador).
 - `paridade_cerebro.py` (D17): sem o gancho, **`TOTAL DIFERENÇAS: 0`** (uma rodada completa, nenhum caso esperou o limite de 20 s). Com o
-  gancho (`--atrasar-caso "resposta simples individual=3"`) **3 rodadas em 3 falharam**: o Python (os dois lados são ele, `--so-python`)
+  gancho (`--atrasar-caso "resposta simples individual=3"`) **4 rodadas em 4 falharam** (46 a 48 diferenças): o Python (os dois lados são ele, `--so-python`)
   recebe a resposta da Anthropic falsa do caso seguinte e não manda o `sendText` por mais de 20 s, o que desloca o resto da sequência. A
   espera por `sendText` está correta (sem o gancho nenhum caso esperou o limite); o travamento depois de uma resposta lenta é do
   Python ou da Evolution falsa (que responde dentro do lock global), e fica para investigar. **CA18.18 (3 rodadas com o gancho em 0) não
