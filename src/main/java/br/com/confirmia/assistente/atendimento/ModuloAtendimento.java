@@ -52,8 +52,11 @@ public class ModuloAtendimento {
 			estado.registrarAtendente(conversa, numero.instancia(), entrada);
 		}
 		else {
-			estado.registrarCliente(conversa, entrada);
-			estado.agendarResposta(conversa);
+			// No Python, registrar_cliente e agendar_resposta não têm await no meio: nenhum outro fio vê a mensagem sem o agendamento
+			estado.emTransacao(() -> {
+				estado.registrarCliente(conversa, entrada);
+				estado.agendarResposta(conversa);
+			});
 		}
 	}
 

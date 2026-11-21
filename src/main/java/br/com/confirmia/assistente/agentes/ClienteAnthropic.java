@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 
@@ -18,6 +19,7 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -40,11 +42,12 @@ import tools.jackson.databind.json.JsonMapper;
  * Trava absoluta (D15): no profile de teste ({@code assistente.sem-rede}) a URL fora do loopback derruba a subida.
  */
 @Component
+@org.springframework.context.annotation.Primary
 public class ClienteAnthropic {
 
 	/** O Python não tem teto; 32 MiB é folgado acima de qualquer resposta legítima (max_tokens 4000) e protege a memória. */
 	static final int TETO_DO_CORPO = 32 * 1024 * 1024;
-	private static final int RETENTATIVAS = 2;
+	private static final int RETENTATIVAS_PADRAO = 2;
 	private static final double ESPERA_INICIAL = 0.5;
 	private static final double ESPERA_MAXIMA = 8.0;
 	/**
@@ -62,16 +65,58 @@ public class ClienteAnthropic {
 	private final Espera espera;
 	private final Clock relogio;
 	private final CloseableHttpClient http;
+	private final int retentativas;
+	private final boolean exigirUsage;
 
+	@Autowired
 	ClienteAnthropic(@Value("${assistente.anthropic.url:https://api.anthropic.com}") String url,
 			@Value("${assistente.anthropic.timeout:120s}") Duration timeout, Segredos segredos, Espera espera, Clock relogio,
 			Environment ambiente) {
+		this(url, timeout, timeout, RETENTATIVAS_PADRAO, true, segredos, espera, relogio, ambiente);
+	}
+
+	/**
+	 * Outra instância, com a política própria (a da IA na nuvem do ATENDIMENTO, spec 12b D4): timeout por etapa e de conexão,
+	 * retentativas e se a resposta precisa trazer {@code usage} (o SDK do Python é leniente: sem ele, as contagens valem zero).
+	 */
+	public ClienteAnthropic(String url, Duration timeout, Duration conexao, int retentativas, boolean exigirUsage, Segredos segredos,
+			Espera espera, Clock relogio, Environment ambiente) {
 		TravaDeRede.conferir("assistente.anthropic.url", url, ambiente);
 		this.url = url.replaceAll("/+$", "");
 		this.segredos = segredos;
 		this.espera = espera;
 		this.relogio = relogio;
-		this.http = ClienteHttp.criar(timeout, 1000);
+		this.retentativas = retentativas;
+		this.exigirUsage = exigirUsage;
+		this.http = ClienteHttp.criar(timeout, conexao, 1000, null);
+	}
+
+	/**
+	 * A chamada em curso, para cancelar de outra thread: o Apache HttpClient bloqueante não para com {@code interrupt}, só com
+	 * {@code abort()} (spec 12b D6).
+	 */
+	public static final class Cancelavel {
+
+		private HttpPost atual;
+		private boolean cancelado;
+
+		public synchronized void cancelar() {
+			cancelado = true;
+			if (atual != null) {
+				atual.abort();
+			}
+		}
+
+		synchronized boolean cancelado() {
+			return cancelado;
+		}
+
+		synchronized void registrar(HttpPost pedido) {
+			atual = pedido;
+			if (cancelado) {
+				pedido.abort();
+			}
+		}
 	}
 
 	@PreDestroy
@@ -81,18 +126,26 @@ public class ClienteAnthropic {
 
 	/** Uma chamada a {@code /v1/messages}: devolve a resposta (JSON) ou lança. */
 	public JsonNode criar(JsonNode corpo) throws IOException {
+		return criar(corpo, new Cancelavel());
+	}
+
+	/** Igual, cancelável de outra thread: cancelada, lança {@link CancellationException} (sem retentativa). */
+	public JsonNode criar(JsonNode corpo, Cancelavel cancelavel) throws IOException {
 		String chave = segredos.anthropicApiKey();
 		if (chave == null || chave.isBlank()) {
 			throw new IllegalStateException("ANTHROPIC_API_KEY ausente");
 		}
 		byte[] bytes = JSON.writeValueAsBytes(corpo);
 		for (int tentativa = 0;; tentativa++) {
-			boolean ultima = tentativa >= RETENTATIVAS;
+			boolean ultima = tentativa >= retentativas;
 			Resposta resposta;
 			try {
-				resposta = enviar(chave, bytes);
+				resposta = enviar(chave, bytes, cancelavel);
 			}
 			catch (IOException semResposta) {
+				if (cancelavel.cancelado()) {
+					throw new CancellationException("chamada à Anthropic cancelada");
+				}
 				// Conexão recusada, timeout, conexão derrubada: o SDK tenta de novo (APIConnectionError/APITimeoutError)
 				if (ultima) {
 					throw semResposta;
@@ -101,7 +154,7 @@ public class ClienteAnthropic {
 				continue;
 			}
 			if (resposta.status() >= 200 && resposta.status() < 300) {
-				return lerResposta(resposta);
+				return lerResposta(resposta, exigirUsage);
 			}
 			if (ultima || !deveRepetir(resposta)) {
 				throw new ErroDaAnthropic(resposta.status(), tipoDoErro(resposta.corpo()));
@@ -113,11 +166,12 @@ public class ClienteAnthropic {
 	private record Resposta(int status, Map<String, String> cabecalhos, byte[] corpo) {
 	}
 
-	private Resposta enviar(String chave, byte[] corpo) throws IOException {
+	private Resposta enviar(String chave, byte[] corpo, Cancelavel cancelavel) throws IOException {
 		var pedido = new HttpPost(URI.create(url + "/v1/messages"));
 		pedido.setHeader("x-api-key", chave);
 		pedido.setHeader("anthropic-version", "2023-06-01");
 		pedido.setEntity(new ByteArrayEntity(corpo, ContentType.create("application/json")));
+		cancelavel.registrar(pedido);
 		try (var resposta = http.executeOpen(null, pedido, null)) {
 			var cabecalhos = new HashMap<String, String>();
 			for (Header h : resposta.getHeaders()) {
@@ -222,7 +276,7 @@ public class ClienteAnthropic {
 	}
 
 	/** Um 200 só vale com {@code content} em lista e {@code usage} presente; o resto é resposta inválida (sem o corpo). */
-	private static JsonNode lerResposta(Resposta r) {
+	private static JsonNode lerResposta(Resposta r, boolean exigirUsage) {
 		JsonNode no;
 		try {
 			no = JsonLoads.ler(r.corpo());
@@ -230,7 +284,7 @@ public class ClienteAnthropic {
 		catch (RuntimeException invalido) {
 			throw new ErroDaAnthropic(r.status(), "resposta_invalida");
 		}
-		if (!no.isObject() || !no.path("content").isArray() || !no.path("usage").isObject()) {
+		if (!no.isObject() || !no.path("content").isArray() || (exigirUsage && !no.path("usage").isObject())) {
 			throw new ErroDaAnthropic(r.status(), "resposta_invalida");
 		}
 		return no;
