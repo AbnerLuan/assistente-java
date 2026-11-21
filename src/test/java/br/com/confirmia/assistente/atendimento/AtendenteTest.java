@@ -183,7 +183,7 @@ class AtendenteTest extends BaseDoAtendimento {
 	void ca12_6_so_o_mais_recente_so_do_modo_sombra_e_so_da_mesma_conversa() {
 		long c = conversaDoCliente();
 		long outra = semearConversa(numA, CLI2, "Outro", "ia");
-		semearPedido(c, "ped-antigo", "sombra", "2026-10-12T09:45:00", null, null, null);
+		semearPedido(c, "ped-antigo", "sombra", "2026-10-12T09:45:00", "2026-10-12T09:45:05", null, null);
 		semearPedido(c, "ped-recente-real", "real", "2026-10-12T09:50:00", null, null, null);
 		semearPedido(outra, "ped-da-outra", "sombra", "2026-10-12T09:55:00", null, null, null);
 		atendenteDiz("resposta");
@@ -196,7 +196,7 @@ class AtendenteTest extends BaseDoAtendimento {
 	@Test
 	void ca12_6_o_pedido_mais_recente_que_ja_tem_resposta_nao_passa_para_o_anterior() {
 		long c = conversaDoCliente();
-		semearPedido(c, "ped-a", "sombra", "2026-10-12T09:45:00", null, null, null);
+		semearPedido(c, "ped-a", "sombra", "2026-10-12T09:45:00", "2026-10-12T09:45:05", null, null);
 		semearPedido(c, "ped-b", "sombra", "2026-10-12T09:50:00", null, "já respondido", null);
 		atendenteDiz("nova");
 		esperarMensagens(numA, CLI, 2);

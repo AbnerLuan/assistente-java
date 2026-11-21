@@ -101,17 +101,20 @@ class NumeroDeComandosTest extends BaseDoAtendimento {
 	void ca12_10_chat_com_o_numero_de_comandos_visto_de_outro_numero_e_ignorado_por_telefone_sem_nono_e_lid() {
 		numeroAEDeComandos();
 		int n = 0;
-		for (String jid : new String[] { "5542911110000" + SUFIXO, "554211110000" + SUFIXO, "100000000000021@lid" }) {
+		for (String jid : new String[] { "5542911110000" + SUFIXO, "554211110000" + SUFIXO }) {
 			String id = "VISTO-" + n++;
 			postar("atend-b", msg(jid, id).texto("oi corporativo"));
 			postar("atend-b", msg(jid).deMim().texto("resposta do corporativo"));
 		}
+		// Python: resolver_jid (roteamento.py:264-271) descarta @lid sem remoteJidAlt antes do módulo, sem log; o LID do
+		// número de comandos só é reconhecido pelo gancho (ca12_10_os_ganchos_de_leitura_do_modulo).
+		postar("atend-b", msg("100000000000021@lid", "VISTO-2").texto("oi corporativo"));
 		aquietarAtendimento();
 		assertThat(contar("conversa", "numero_id = ?", numB)).isZero();
 		assertThat(contar("mensagem", "jid <> ?", "5500000000098" + SUFIXO)).isZero();
 		assertThat(log.tem("DEBUG", "Mensagem VISTO-0 no chat com o número de comandos (instância atend-b): ignorada")).as(log.tudo()).isTrue();
 		assertThat(log.tem("DEBUG", "Mensagem VISTO-1 no chat com o número de comandos (instância atend-b): ignorada")).as(log.tudo()).isTrue();
-		assertThat(log.tem("DEBUG", "Mensagem VISTO-2 no chat com o número de comandos (instância atend-b): ignorada")).as(log.tudo()).isTrue();
+		assertThat(log.tudo()).as("@lid sem remoteJidAlt sai antes do módulo, sem log").doesNotContain("VISTO-2");
 		assertThat(chamadasAoEncaixe()).isZero();
 	}
 

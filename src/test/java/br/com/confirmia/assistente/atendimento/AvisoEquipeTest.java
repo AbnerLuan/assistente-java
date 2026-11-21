@@ -183,7 +183,8 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 		for (String modo : new String[] { "500", "recusada", "404", "nao_json", "sem_key_id" }) {
 			evo.falhar("sendtext", modo);
 			boolean saiu = transferencias.avisar(c, semMin, semDesde);
-			if (!modo.equals("sem_key_id")) {
+			// Python (canal.py:217-221): 200 sem key.id legível (corpo não JSON ou sem key) é Envio(ok=True): o aviso saiu
+			if (!modo.equals("sem_key_id") && !modo.equals("nao_json")) {
 				assertThat(saiu).as(modo).isFalse();
 			}
 		}
@@ -217,13 +218,13 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 	void ca12_17_motivo_da_automatica_vira_texto_so_se_a_origem_foi_sistema_e_vazio_vira_sem_motivo() {
 		long a = semearConversa(numA, CLI, "Maria", "ia");
 		estado.transferir(a, "limite_hora", "sistema");
-		assertThat(transferencias.textoDoAviso(a, semMin)).contains("\nMotivo: limite de respostas por hora\n");
+		assertThat(transferencias.textoDoAviso(a, semMin)).endsWith("\nMotivo: limite de respostas por hora");
 		long b = semearConversa(numA, CLI2, "Pedro", "ia");
 		estado.transferir(b, "erro_ia", "ia");
-		assertThat(transferencias.textoDoAviso(b, semMin)).as("a empresa mandou um motivo igual a um código").contains("\nMotivo: erro_ia\n");
+		assertThat(transferencias.textoDoAviso(b, semMin)).as("a empresa mandou um motivo igual a um código").endsWith("\nMotivo: erro_ia");
 		long c = semearConversa(numA, CLI3, "Ana", "ia");
 		estado.transferir(c, null, "ia");
-		assertThat(transferencias.textoDoAviso(c, semMin)).contains("\nMotivo: (sem motivo)\n");
+		assertThat(transferencias.textoDoAviso(c, semMin)).endsWith("\nMotivo: (sem motivo)");
 		assertThat(transferencias.transferidaPeloSistema(a)).isTrue();
 		assertThat(transferencias.transferidaPeloSistema(b)).isFalse();
 		assertThat(transferencias.motivoDaConversa(a, "muitos_turnos")).isEqualTo("muitas respostas automáticas seguidas");
@@ -233,7 +234,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 	void ca12_17_motivo_em_varias_linhas_vira_uma_linha_so() {
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		estado.transferir(c, "linha 1\nlinha 2", "ia");
-		assertThat(transferencias.textoDoAviso(c, semMin)).contains("Motivo: linha 1 linha 2\n");
+		assertThat(transferencias.textoDoAviso(c, semMin)).endsWith("\nMotivo: linha 1 linha 2");
 	}
 
 	// port: test_spec07_transferencia_alertas.py::test_ca07_9_ultima_mensagem_truncada_e_sem_dados_de_outras_conversas

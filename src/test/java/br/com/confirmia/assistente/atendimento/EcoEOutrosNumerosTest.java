@@ -153,7 +153,9 @@ class EcoEOutrosNumerosTest extends BaseDoAtendimento {
 		esperarMensagens(numA, CLI, 1);
 		evo.falhar("sendtext", "sem_key_id");
 		var envio = enviar(canal(numA), numA, CLI, "resposta sem confirmação", conversaId(numA, CLI));
-		assertThat(envio.incerto()).isTrue();
+		// Python (canal.py:217-221): ok sem key.id é Envio(ok=True, wa_msg_id=None), sem 'incerto'; a dúvida fica no registro do texto
+		assertThat(envio.ok()).isTrue();
+		assertThat(envio.waMsgId()).isNull();
 		postar("atend-a", msg(CLI, "ECO-DUVIDA-1").deMim().texto("resposta sem confirmação"));
 		aquietarAtendimento();
 		assertThat(papeis(numA, CLI)).containsExactly("user");

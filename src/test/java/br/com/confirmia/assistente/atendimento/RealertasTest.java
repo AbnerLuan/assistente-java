@@ -131,9 +131,13 @@ class RealertasTest extends BaseDoAtendimento {
 		assertThat(realertas.realertar()).isZero();
 		assertThat(log.tem("ERROR", "não saiu")).as(log.tudo()).isTrue();
 		assertThat(num(linhaDe(c).get("alertas_enviados"))).isEqualTo(1);
+		// A Evolution falsa registra também o POST que respondeu 500: 1 aviso que saiu + 1 tentativa que falhou.
+		assertThat(aoGrupo()).as("o aviso original e a tentativa que falhou").hasSize(2);
+		assertThat(enviadasRegistradas(numA)).as("só o aviso original foi confirmado").hasSize(1);
 		evo.curar("sendtext");
 		assertThat(realertas.realertar()).isZero();
-		assertThat(aoGrupo()).hasSize(1);
+		assertThat(aoGrupo()).as("não se repete depois de curar").hasSize(2);
+		assertThat(enviadasRegistradas(numA)).hasSize(1);
 	}
 
 	// port: test_qa_spec07_alertas.py::test_qa_atendente_durante_o_envio_do_aviso_seguinte_nao_realerta

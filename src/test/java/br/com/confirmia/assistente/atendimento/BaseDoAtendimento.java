@@ -162,10 +162,17 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 	/** Uma sentinela do cliente numa conversa à parte, para provar que o que veio antes já foi tratado. */
 	protected void aquietarAtendimento() {
 		String sentinela = "5500000000098" + SUFIXO;
+		// Número à parte (ativo, comum, fora de numA/numB): a sentinela não depende do estado do atend-a (inativo, comandos)
+		// e a conversa dela some ao fim, para os testes poderem afirmar "nada no banco" sem enfraquecer a asserção.
+		if (jdbc.sql("SELECT count(*) FROM numero WHERE instancia = 'atend-s'").query(Long.class).single() == 0) {
+			semearNumero("atend-s", "Sentinela", 0, 1, "conectado", "5500000000023", null);
+			evo.instancia("atend-s", "open", "5500000000023" + SUFIXO);
+		}
 		long antes = contar("mensagem", "jid = ?", sentinela);
-		postar("atend-a", msg(sentinela).texto("sentinela"));
+		postar("atend-s", msg(sentinela).texto("sentinela"));
 		esperarAte(() -> contar("mensagem", "jid = ?", sentinela) > antes, 15);
 		assentar();
+		jdbc.sql("DELETE FROM conversa WHERE jid = ?").param(sentinela).update();
 	}
 
 	/** O texto que o bot respondeu no chat consigo mesmo (envio novo à Evolution falsa). */

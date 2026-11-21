@@ -300,7 +300,7 @@ class IsolamentoEConcorrenciaTest extends BaseDoAtendimento {
 		assertThat(mensagensDe(numA, CLI)).hasSize(30);
 		assertThat(mensagensDe(numA, CLI2)).hasSize(15);
 		assertThat(mensagensDe(numB, CLI)).hasSize(15);
-		assertThat(contar("atendimento_conversa", "")).isEqualTo(3 + 1);
+		assertThat(contar("atendimento_conversa", "")).isEqualTo(3);
 		assertThat(estadoDe(numA, CLI)).isEqualTo("humano");
 		assertThat(estadoDe(numA, CLI2)).isEqualTo("ia");
 		assertThat(estadoDe(numB, CLI)).isEqualTo("ia");

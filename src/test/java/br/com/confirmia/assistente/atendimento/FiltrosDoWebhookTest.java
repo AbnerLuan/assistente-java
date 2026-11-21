@@ -48,6 +48,7 @@ class FiltrosDoWebhookTest extends BaseDoAtendimento {
 	@ValueSource(strings = { "protocolMessage", "reactionMessage", "pollCreationMessage", "editedMessage", "tipoQueNaoExiste", "" })
 	void ca12_3_tipos_fora_do_modulo_gravam_nada_e_dao_200(String tipo) {
 		clienteDiz("oi");
+		esperarMensagens(numA, CLI, 1);
 		long c = conversaId(numA, CLI);
 		for (boolean deMim : new boolean[] { false, true }) {
 			Object corpo = tipo.isEmpty() ? "sem messageType" : Map.of("x", 1);
