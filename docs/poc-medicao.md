@@ -690,3 +690,40 @@ novos (cabeçalho das tarefas, ativos no catálogo, itens das pendências) e tr�
   Apache HC em DEBUG soltava as linhas de continuação do corpo (achado do QA no teste ponta a ponta: a continuação que começa com aspas vazava
   `obs`, `valor` e `descricao`); a conferência dos SHA nos `subir_python*.py`.
 - Uma rodada da suíte foi morta pelo Claude Code por falta de memória da máquina (outra suíte de outro projeto rodando junto); repetida com o ok do dono.
+
+## Fatia 18b: código do corte do PESSOAL (2026-11-21)
+
+- Escopo: painel estático (`GET /`, `/admin`, `/admin/**`), conferência do schema, máscara e gravador do `log_servidor`, expurgo diário,
+  IP real (`forward-headers-strategy=native`), desligamento ordenado (drenagem do webhook e prazos por fase), retry da busca de modelos e
+  `POST /api/conversas` atômico; mais `paridade_painel_estatico.py` e a espera determinística do `paridade_cerebro.py`.
+- Tamanho: **829 linhas de código de produção** (não vazias, sem comentário e sem chave solta; 1.275 linhas adicionadas contando
+  Javadoc e chaves, em 20 arquivos de `src/main`), abaixo do teto de ~900 e perto da estimativa de ~800 da D16. Por peça (código):
+  `GravadorDeLogs` 257, `ExpurgoDiario` 82, `PainelEstatico` 75, `MascaraDoRegistro` 74, `DrenagemDoWebhook` 67, `RegistroDoServidor` 46,
+  `ConferenciaDoSchema` 39, `ClienteAnthropicModelos` 34, `RepositorioDeLogs` 26, `PrazosDoDesligamento` 26, `ExecutorDoWebhook` 25,
+  `RepositorioDeConversas` 18, `application.properties` 13 e o resto em oito arquivos pequenos.
+- Os testes do QA estavam em `1c2d843` (383 testes, 260 vermelhos, 15 classes). Depois da implementação, as 15 classes passam, menos os
+  defeitos de teste listados em `docs/pendencias.md` (seção de 2026-11-21, spec 18b): HEAD e Content-Type contra o Python no
+  `PainelEstaticoTest`, `DrenagemDoWebhookTest` (fecha um contexto em cache do Spring Test), `IpRealTest.java:110` (regex contra CIDR),
+  `ExpurgoDiarioAgendadoTest` (appender estático apagado pelo Logback do Boot) e os 6 casos da spec 05 em `OpcoesBase` que a D10 (b) tirou.
+- Suíte completa (`./mvnw.cmd -B test`, uma rodada de ~26 min): **15.424 execuções, 14 falhas e 2 erros, 18 ignoradas**, tudo catalogado: 13
+  falhas e os 2 erros são os defeitos de teste acima; 1 falha do `DesligamentoDaFaseTest` era regressão minha (a propriedade
+  `spring.lifecycle.timeout-per-shutdown-phase=40s` que eu tinha tirado) e foi corrigida depois da rodada (a classe passa isolada); 1
+  falha do `Envio06Test` (corrida de tempo, passa isolada). A primeira rodada da suíte achou uma regressão séria: a `DrenagemDoWebhook`
+  fechava a fila e desligava o executor no `stop()`, e o Spring Test para contextos em cache sem uso (depois os reinicia), o que matava o
+  webhook de toda classe seguinte (`CentralEdicoesTest` com "condição não atingida em 10 s"); agora só age depois do `ContextClosedEvent`.
+- Paridade do painel estático (jar da 18b, extração `C:\Temp\par11c\python`, portas 19810 e 19820): **`TOTAL DIFERENÇAS: 0`**, 375 pedidos
+  por lado (5 métodos em `/`, `/admin`, `/admin/`, 10 arquivos, 12 deep links e as 50 `TRAVESSIAS` lidas do teste do Python), 156
+  exceções aceitas (400 do firewall estrito do Spring Security contra o 200 ou 405 do Python; 1 é o espaço final do Windows). A paridade
+  fixou o que a spec deixou para ela: HEAD = 405, Content-Type da tabela do mimetypes do Python 3.13 (`.map` e woff2 = octet-stream),
+  405 com `Content-Length`, e `Cache-Control` sem o `no-store` do Spring Security nas rotas do painel.
+- Smoke real com o jar (sem Docker, banco migrado pelo Python na versão 17): a conferência do schema passou, o `GET /` deu 200, o
+  expurgo rodou na subida e o `log_servidor` recebeu as linhas do Java (origem `assistente` para o pacote da aplicação e o nome do
+  logger para o Spring, o Tomcat e o Hikari). Screenshots do painel no navegador: **não feitos** nesta sessão (sem navegador).
+- `paridade_cerebro.py` (D17): sem o gancho, **`TOTAL DIFERENÇAS: 0`** (uma rodada completa, nenhum caso esperou o limite de 20 s). Com o
+  gancho (`--atrasar-caso "resposta simples individual=3"`) **3 rodadas em 3 falharam**: o Python (os dois lados são ele, `--so-python`)
+  recebe a resposta da Anthropic falsa do caso seguinte e não manda o `sendText` por mais de 20 s, o que desloca o resto da sequência. A
+  espera por `sendText` está correta (sem o gancho nenhum caso esperou o limite); o travamento depois de uma resposta lenta é do
+  Python ou da Evolution falsa (que responde dentro do lock global), e fica para investigar. **CA18.18 (3 rodadas com o gancho em 0) não
+  foi atendido.**
+- Etapas com relógio: produção e testes ~3 h; as rodadas de paridade do cérebro (15 min cada, 4 delas) e a suíte (26 min, 2 rodadas
+  parciais e 1 completa) dominaram o tempo; tokens não medidos pelo agente.
