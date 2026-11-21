@@ -53,10 +53,20 @@ public class ModuloAtendimento {
 		}
 		else {
 			// No Python, registrar_cliente e agendar_resposta não têm await no meio: nenhum outro fio vê a mensagem sem o agendamento
+			// Uma falha no agendamento não desfaz a mensagem do cliente (no Python registrar_cliente já commitou): grava e depois repropaga
+			var falha = new RuntimeException[1];
 			estado.emTransacao(() -> {
 				estado.registrarCliente(conversa, entrada);
-				estado.agendarResposta(conversa);
+				try {
+					estado.agendarResposta(conversa);
+				}
+				catch (RuntimeException erro) {
+					falha[0] = erro;
+				}
 			});
+			if (falha[0] != null) {
+				throw falha[0];
+			}
 		}
 	}
 

@@ -42,8 +42,8 @@ public class ProvedorDoAtendimento {
 	private final int concorrencia;
 
 	ProvedorDoAtendimento(EscolhaDoProvedor escolha, EmpresaDoAtendimento empresa, IaNaNuvem nuvem, JdbcClient jdbc,
-			RelatorioDeCustos custos, Clock relogio, @Value("${assistente.atendimento.concorrencia:}") String concorrencia,
-			@Value("${assistente.atendimento.modo-llm:}") String modo) {
+			RelatorioDeCustos custos, Clock relogio, @Value("${assistente.atendimento.concorrencia:${ATENDIMENTO_LLM_CONCORRENCIA:}}") String concorrencia,
+			@Value("${assistente.atendimento.modo-llm:${ATENDIMENTO_LLM_MODO:}}") String modo) {
 		this.escolha = escolha;
 		this.empresa = empresa;
 		this.nuvem = nuvem;

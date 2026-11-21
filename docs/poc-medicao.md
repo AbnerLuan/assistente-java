@@ -602,14 +602,8 @@ O pedido ao provedor (`MontagemDoPedido`, `ContratoDaResposta`, `ProvedorDoAtend
 instância do `ClienteAnthropic`) e o `Agendador` (passo 1, envio sob o lock e a trava de destino, automáticas, recuperação da subida,
 desligamento por `SmartLifecycle`), em threads virtuais.
 
-- Suíte do alvo (`atendimento.**.*Test`): **1.213 execuções, 1.162 verdes, 49 falhas e 2 erros**, todas dos testes e conferidas contra o Python
-  (lista com `arquivo:linha` dos dois lados em `docs/pendencias.md`, 2026-11-21): ~45 por o gancho do `sendText` comparar o `number` com o
-  telefone sem `@s.whatsapp.net`, quando o canal manda o jid inteiro (`canal.py:206`); 3 pela rota `sendpresence` que a falsa chama de
-  `presence`; as outras por contradizerem o Python (`mensagens_json` com `", "`, `motivo_transferencia` zerado ao silenciar, o lock da
-  exclusão por titular ser da rota, um caso recente de recuperação, `ligarSombra(numB)`) ou por corrida do helper (`postar` volta antes de o
-  webhook processar). Para provar a produção sem tocar nos testes, uma cópia fora do repo com só a troca do `number` rodou as mesmas
-  classes: 16 falhas e 2 erros, todas das listas acima. A regressão do resto (`!atendimento.**`): **9.402 execuções, 0 falhas**, 17 ignoradas
-  (as mesmas da `main`).
+- Suíte do alvo (`atendimento.**.*Test`): **1.221 execuções, 0 falhas, 0 erros, 0 ignoradas** (os 1.213 de antes, agora verdes, mais os 8 dos achados do revisor: `AchadosDaSubidaDoRevisorTest` e `AchadosDoEnvioDoRevisorTest`). Antes, 49 falhas e 2 erros, todos defeito dos testes (corrigidos pelo QA, lista em `docs/pendencias.md`). A regressão do resto (`!atendimento.**`) foi **9.402 execuções, 0 falhas**, 17 ignoradas (as mesmas da `main`).
+- Achados do revisor (4 de produção, corrigidos): (1) CA12.26, `ATENDIMENTO_LLM_CONCORRENCIA` e `ATENDIMENTO_LLM_MODO` nunca chegavam ao provedor: entraram no `application.properties` e como padrão aninhado do `@Value` (o `application.properties` de `src/test/resources` sombreia o de `main` no classpath de teste); (2) CA12.35, o `Agendador` (MAX-1000) recuperava depois de o Tomcat (MAX-2048) aceitar requisições: fase MAX-2100; (3) CA12.30, `conferirCancelamento()` entre o `sendText` e o INSERT da `assistant`: movida para depois da transação; (4) CA12.33, `reserva.soltar(1)` fora da transação do INSERT: agora dentro dela. Sugestões: `Monotonico` injetável no `Agendador.encerrar` e no `CanalEvolution.close()`; `tratar` mantém a mensagem do cliente se `agendarResposta` falhar, como o Python (decisão em `docs/pendencias.md`).
 - Paridade (`paridade_atendimento.py --parte b`, portas 19200-19299): **`TOTAL DIFERENÇAS: 0`** à primeira com o Java: 24 pedidos, 51 mensagens,
   19 linhas de `uso`, 20 pedidos à Anthropic falsa (corpo inteiro), 8 destinos de `sendPresence`, 15 de `sendText` e 6 WARNING/ERROR, iguais.
   Antes, o Python contra ele mesmo (`--so-python`) achou duas diferenças do script e não da produção (os ids de mensagem e a ordem dos avisos

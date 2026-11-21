@@ -93,6 +93,7 @@ public class Agendador implements SmartLifecycle {
 	private final RepositorioDeNumeros numeros;
 	private final boolean ligado;
 	private final Duration esperaNoDesligamento;
+	private final br.com.confirmia.assistente.nucleo.Monotonico monotonico;
 	private volatile boolean rodando;
 	private volatile Thread laco;
 	private volatile Thread lacoDeRealertas;
@@ -102,7 +103,9 @@ public class Agendador implements SmartLifecycle {
 			Transferencias transferencias, Realertas realertas, EstadoDoAgendador memoria, ReservasDaHora reservas,
 			EsperaDoDigitando espera, RecuperacaoDosComandos recuperacaoDosComandos, LocksDeConversa locks, TravasDeEnvio travas,
 			Canais canais, RepositorioDeNumeros numeros, @Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado,
-			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento) {
+			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento,
+			br.com.confirmia.assistente.nucleo.Monotonico monotonico) {
+		this.monotonico = monotonico;
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.estado = estado;
@@ -571,7 +574,7 @@ public class Agendador implements SmartLifecycle {
 	 * de obtê-la, sem nenhuma espera até o enviarTexto.
 	 */
 	private String enviarUma(CanalDoNumero canal, long conversaId, long numeroId, String jid, String texto, Supplier<String> conferir,
-			Long pedidoDbId) {
+			Long pedidoDbId, ReservasDaHora.Reserva reserva) {
 		record Saida(String motivo, Envio envio) {
 		}
 		Saida saida;
@@ -594,9 +597,9 @@ public class Agendador implements SmartLifecycle {
 		if (saida.motivo() != null) {
 			return saida.motivo();
 		}
-		conferirCancelamento();
 		Envio envio = saida.envio();
 		if (!envio.ok()) {
+			conferirCancelamento();
 			log.error("Atendimento: o envio da resposta da IA na conversa {} falhou", conversaId);
 			return "erro_envio";
 		}
@@ -610,7 +613,12 @@ public class Agendador implements SmartLifecycle {
 			jdbc.sql("UPDATE atendimento_conversa SET ultima_ia_em = ?, atualizado_em = ? WHERE conversa_id = ?")
 				.params(momento, momento, conversaId).update();
 			jdbc.sql("UPDATE conversa SET ultima_mensagem_em = ? WHERE id = ?").params(momento, conversaId).update();
+			if (reserva != null) {
+				reserva.soltar(1); // já está em `mensagem`: a contagem gravada a inclui (agendador.py:525-529)
+			}
 		});
+		// Só depois de gravada: sendText confirmado => a mensagem 'assistant' fica (garantia 9; no Python não há await entre os dois)
+		conferirCancelamento();
 		return null;
 	}
 
@@ -726,14 +734,14 @@ public class Agendador implements SmartLifecycle {
 		for (int jaEnviadas = 0; jaEnviadas < mensagens.size(); jaEnviadas++) {
 			Supplier<String> conferir = jaEnviadas > 0 ? () -> estado.emTransacao(() -> motivoDoEstado(conversaId, numeroId))
 					: conferirTudo;
-			String motivo = enviarUma(canal, conversaId, numeroId, jid, mensagens.get(jaEnviadas), conferir, pedidoDbId);
+			String motivo = enviarUma(canal, conversaId, numeroId, jid, mensagens.get(jaEnviadas), conferir, pedidoDbId,
+					reserva);
 			if (motivo != null) {
 				// As seguintes não saem, e não há nova tentativa
 				marcar(pedidoDbId, jaEnviadas, motivo);
 				log.info("Atendimento: pedido {} parou depois de {} mensagem(ns) ({})", pedidoDbId, jaEnviadas, motivo);
 				return "limite_hora".equals(motivo) && estado.pararPorLimite(conversaId);
 			}
-			reserva.soltar(1); // já está em `mensagem`: a contagem gravada a inclui
 			marcar(pedidoDbId, jaEnviadas + 1, ENVIANDO);
 		}
 		marcar(pedidoDbId, mensagens.size(), null);
@@ -750,7 +758,7 @@ public class Agendador implements SmartLifecycle {
 	 */
 	private MensagemETransferencia mensagemETransferencia(CanalDoNumero canal, long conversaId, long numeroId, String jid, String texto,
 			String motivo, String origem, Supplier<String> conferir, Long pedidoDbId) {
-		String descarte = enviarUma(canal, conversaId, numeroId, jid, texto, conferir, pedidoDbId);
+		String descarte = enviarUma(canal, conversaId, numeroId, jid, texto, conferir, pedidoDbId, null);
 		if (descarte != null && !"erro_envio".equals(descarte)) {
 			return new MensagemETransferencia(false, false, descarte);
 		}
@@ -1080,9 +1088,9 @@ public class Agendador implements SmartLifecycle {
 		}
 		try {
 			if (!enviando.isEmpty()) {
-				long limite = System.nanoTime() + esperaNoDesligamento.toNanos();
+				long limite = monotonico.nanos() + esperaNoDesligamento.toNanos();
 				for (Thread t : enviando) {
-					long resto = limite - System.nanoTime();
+					long resto = limite - monotonico.nanos();
 					if (resto > 0) {
 						t.join(Duration.ofNanos(resto));
 					}
@@ -1159,7 +1167,9 @@ public class Agendador implements SmartLifecycle {
 
 	@Override
 	public int getPhase() {
-		// A mesma dos outros laços do processo: sobe por último e, no desligamento, para primeiro
-		return Integer.MAX_VALUE - 1000;
+		// Menor que a do servidor web (MAX-2048): a recuperação do start() termina antes da primeira requisição, como no Python
+		// (main.py:149, agendador.py:834-838). No desligamento, o web server (e os outros laços) param antes; o stop(Runnable) segue
+		// em paralelo e o contexto espera o callback.
+		return Integer.MAX_VALUE - 2100;
 	}
 }

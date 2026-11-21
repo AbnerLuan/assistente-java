@@ -9,7 +9,7 @@ _contexto = httpx.create_ssl_context()
 _original = _transporte.create_ssl_context
 _transporte.create_ssl_context = lambda verify=True, cert=None, trust_env=True: (
     _contexto if (verify is True and cert is None) else _original(verify=verify, cert=cert, trust_env=trust_env))
-sys.path.insert(0, r"C:\Git\Assistente")
+sys.path.insert(0, os.environ.get("ASSISTENTE_PY_RAIZ", r"C:\Git\pessoal\assistente-py"))
 import uvicorn
 import main
 # Chaves que só existem no .env real (nomes, nunca valores): se uma chegou ao ambiente, a carga do .env não foi impedida

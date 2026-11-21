@@ -213,7 +213,7 @@ final class CanalEvolution implements CanalDoNumero {
 			while (!fechado) {
 				long inicio = canais.monotonico.nanos();
 				if (primeiro.getCount() > 0) {
-					primeiroEm = System.nanoTime();
+					primeiroEm = canais.monotonico.nanos();
 					primeiro.countDown();
 				}
 				try {
@@ -244,7 +244,7 @@ final class CanalEvolution implements CanalDoNumero {
 			// e lhe dá até 100 ms de chegada. Num bloco de segundos (o real) o pedido já saiu há muito e não há espera nenhuma
 			try {
 				if (primeiro.await(1, java.util.concurrent.TimeUnit.SECONDS)) {
-					long resta = 100_000_000L - (System.nanoTime() - primeiroEm);
+					long resta = 100_000_000L - (canais.monotonico.nanos() - primeiroEm);
 					if (resta > 0) {
 						Thread.sleep(resta / 1_000_000, (int) (resta % 1_000_000));
 					}
