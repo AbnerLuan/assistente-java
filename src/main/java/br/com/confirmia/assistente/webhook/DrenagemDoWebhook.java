@@ -8,7 +8,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.SmartLifecycle;
+import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.nucleo.PrazosDoDesligamento;
@@ -19,7 +21,7 @@ import br.com.confirmia.assistente.nucleo.PrazosDoDesligamento;
  * {@code shutdownNow} direto do executor interrompia o envio no meio (garantia 9).
  */
 @Component
-class DrenagemDoWebhook implements SmartLifecycle {
+class DrenagemDoWebhook implements SmartLifecycle, ApplicationListener<ContextClosedEvent> {
 
 	private static final Logger log = LoggerFactory.getLogger(DrenagemDoWebhook.class);
 	/** Folga para a drenagem terminar antes de o processador do ciclo de vida dar o prazo da fase por perdido. */
@@ -29,6 +31,7 @@ class DrenagemDoWebhook implements SmartLifecycle {
 	private final FilaDaConversa fila;
 	private final ExecutorDoWebhook.ThreadsDoWebhook threads;
 	private volatile boolean rodando;
+	private volatile boolean fechando;
 
 	DrenagemDoWebhook(@Qualifier("threadsDoWebhook") ExecutorService executor, FilaDaConversa fila,
 			ExecutorDoWebhook.ThreadsDoWebhook threads) {
@@ -42,8 +45,21 @@ class DrenagemDoWebhook implements SmartLifecycle {
 		rodando = true;
 	}
 
+	/**
+	 * O ContextClosedEvent sai antes de o ciclo de vida parar. Só ele diz que o contexto vai morrer: o Spring Test também para um
+	 * contexto em cache que ficou sem uso (e o reinicia depois), e esse stop() não pode fechar a fila nem desligar o executor.
+	 */
+	@Override
+	public void onApplicationEvent(ContextClosedEvent evento) {
+		fechando = true;
+	}
+
 	@Override
 	public void stop(Runnable depois) {
+		if (!fechando) {
+			depois.run();
+			return;
+		}
 		// Em thread própria: a espera divide os mesmos 25 s do Tomcat gracioso, que está na mesma fase
 		Thread.ofPlatform().name("drenagem-webhook").start(() -> {
 			try {

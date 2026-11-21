@@ -403,7 +403,7 @@ class Lado:
         while envios and time.time() - t0 < limite:
             if sum(1 for p in pn.controle("GET", "pedidos") if p.get("rota") == "sendtext") >= envios:
                 break
-            time.sleep(0.1)
+            time.sleep(0.25)
         else:
             if envios:
                 print(f"  AVISO: sem o sendText esperado em {limite:.0f} s ({self.nome}: {nome})", file=sys.stderr)
