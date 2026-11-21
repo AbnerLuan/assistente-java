@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-21 · spec 18a · o .github/workflows/ci.yml genérico do /abner:adotar sai: o deploy.yml (cópia da esteira do Python) o substitui; nunca tinha rodado (sem remoto) · e o mvnw ganha o bit de execução no índice (100755), que faltava e derrubava o Linux com 'Permission denied' · causa raiz
 - 2026-11-21 · roteiro · DECISÃO DO DONO: troca só o PESSOAL agora (o serviço `assistente` da VPS passa a rodar o Java), o ATENDIMENTO segue no Python até as specs 13a-17; a 13a fica parada na branch dela (14 vermelhos de teste listados acima) e volta depois da troca · o atendimento da empresa ainda não tem uso real (teste com a empresa feito, aguardando decisão dela), e o dono quer testar o PESSOAL em produção enquanto o resto evolui · dono
 - 2026-11-21 · spec 18 · dividida em 18a (esteira de CI, parte de testes), 18b (código do corte do PESSOAL) e 18c (imagem, deploy, troca, homologação); o rascunho único da 18 (PESSOAL + ATENDIMENTO) vira base das três · a esteira primeiro, para os PRs seguintes já rodarem no GitHub · recomendação
 - 2026-11-21 · spec 18a · DECISÃO DO DONO: remoto privado AbnerLuan/assistente-java e esteira CI/CD idêntica à do Python (merge na main = deploy); desfaz a decisão de 2026-11-15 de não ter remoto · o push inicial da main foi feito pelo dono, porque o hook bloqueia push na main para o agente mesmo com autorização · dono
