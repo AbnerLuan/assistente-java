@@ -338,7 +338,7 @@ class CentralContasQaTest extends BaseDaCentral11c {
 	// port: test_qa_spec46.py::test_ca46_5_redirecionamento_nao_e_seguido
 	@Test
 	void ca11c_10_redirecionamento_nao_e_seguido() {
-		responderSempre(Resp.vazio(302).com("Location", "http://x.example.com/"));
+		responderSempre(Resp.vazio(302).com("Location", "http://servico.exemplo.test/"));
 		var e = recusa("central_conta_ajustar", "conta", "luz", "valor", "1");
 		assertThat(e.getMessage()).contains("redirecionamento");
 		assertThat(central.pedidos()).hasSize(1);

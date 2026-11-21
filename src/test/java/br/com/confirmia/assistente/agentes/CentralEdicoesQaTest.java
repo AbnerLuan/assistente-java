@@ -745,7 +745,7 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 	@ParameterizedTest
 	@MethodSource("novas")
 	void ca11c_18_redirect_nao_e_seguido(String nome) {
-		responderSempre(Resp.vazio(302).com("Location", "https://example.com/login"));
+		responderSempre(Resp.vazio(302).com("Location", "https://servico.exemplo.test/login"));
 		var e = recusa(nome, args(nome));
 		assertThat(ehErroCentral(e)).isTrue();
 		assertThat(e.getMessage()).contains("redirecionamento");
@@ -808,7 +808,7 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 	static Stream<Arguments> nomesEOutrosJids() {
 		var l = new ArrayList<Arguments>();
 		for (String nome : NOVAS) {
-			for (String jid : List.of("5521977770000@s.whatsapp.net", "120363000000000077@g.us", "")) {
+			for (String jid : List.of("5500000000011@s.whatsapp.net", "120363000000000077@g.us", "")) {
 				l.add(Arguments.of(nome, jid));
 			}
 		}
@@ -828,7 +828,7 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 	@ParameterizedTest
 	@MethodSource("novas")
 	void ca11c_4_autorizacao_vem_antes_da_validacao_do_id(String nome) {
-		var e = recusaEm("5521977770000@s.whatsapp.net", nome, entrada("id", "lixo"));
+		var e = recusaEm("5500000000011@s.whatsapp.net", nome, entrada("id", "lixo"));
 		assertThat(e.getMessage().toLowerCase()).doesNotContain("inválido");
 	}
 

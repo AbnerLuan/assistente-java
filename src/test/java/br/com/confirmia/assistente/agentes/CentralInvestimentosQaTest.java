@@ -933,7 +933,7 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 	@ParameterizedTest
 	@MethodSource("escritas")
 	void ca11c_18_redirecionamento_nao_e_seguido_e_diz_que_nada_foi_feito(String nome) {
-		responderSempre(Resp.vazio(302).com("Location", "http://x.example.com/"));
+		responderSempre(Resp.vazio(302).com("Location", "http://servico.exemplo.test/"));
 		var e = recusa(nome, args48(nome));
 		assertThat(e.getMessage()).contains("redirecionamento");
 		assertThat(central.pedidos()).hasSize(1);
@@ -1152,7 +1152,7 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 	@ParameterizedTest
 	@MethodSource("todas")
 	void ca11c_4_recusa_de_conversa_nao_vaza_o_conteudo_nem_o_token(String nome) {
-		var e = recusaEm("5521900000000@s.whatsapp.net", nome, args48(nome));
+		var e = recusaEm("5500000000012@s.whatsapp.net", nome, args48(nome));
 		assertThat(e.getMessage()).doesNotContain(TOKEN).doesNotContain("32450");
 	}
 

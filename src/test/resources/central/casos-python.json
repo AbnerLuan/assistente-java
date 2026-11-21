@@ -37472,7 +37472,7 @@
    "args": {},
    "corpo_raw": "[{\"id\": 1}]",
    "saida": null,
-   "erro": "'list' object has no attribute 'get'"
+   "erro": "A Central devolveu uma resposta ileg\u00edvel (HTTP 200)."
   },
   {
    "ferramenta": "central_lancamentos",

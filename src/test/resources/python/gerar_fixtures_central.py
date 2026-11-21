@@ -117,9 +117,26 @@ def casos(c):
     capturado = []
     corpo_atual = {}
 
+    # O _chamar REAL roda inteiro (leitura do corpo, recusa de lista sem aceita_lista, 200 ilegivel); so o transporte HTTP e
+    # trocado por um MockTransport que devolve 200 com o corpo da vez. Nada de rede.
+    import httpx
+    chamar_real = c._chamar
+
+    def _atender(request):
+        # json.dumps (aceita NaN/Infinity, como o json do servidor) e nao o json= do httpx, que os recusa
+        return httpx.Response(200, content=json.dumps(corpo_atual["corpo"]).encode("utf-8"), headers={"content-type": "application/json"})
+
+    class _ClienteFalso(httpx.AsyncClient):
+        def __init__(self, *a, **k):
+            k["transport"] = httpx.MockTransport(_atender)
+            super().__init__(*a, **k)
+
+    c.httpx.AsyncClient = _ClienteFalso
+    c.CENTRAL_URL = "http://central.test"
+
     async def falso_chamar(metodo, caminho, rotulo, *, json_corpo=None, params=None, chave=None, acao=None, aceita_lista=False):
         capturado.append({"metodo": metodo, "caminho": caminho, "params": params, "corpo": json_corpo})
-        return 200, corpo_atual["corpo"], {}
+        return await chamar_real(metodo, caminho, rotulo, json_corpo=json_corpo, params=params, chave=chave, acao=acao, aceita_lista=aceita_lista)
 
     async def falso_gravar(caminho, rotulo, corpo, metodo="POST"):
         capturado.append({"metodo": metodo, "caminho": caminho, "params": None, "corpo": corpo})
