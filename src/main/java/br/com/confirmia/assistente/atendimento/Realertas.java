@@ -69,7 +69,7 @@ public class Realertas {
 				.list();
 			var dados = new LinkedHashMap<String, Object>();
 			dados.put("fora_desde", vivoEm);
-			String json = JsonDoPythonLido.dumps(dados, false);
+			String json = JsonDoPythonLido.dumps(dados, true);
 			for (long conversaId : aguardando) {
 				jdbc.sql("INSERT INTO atendimento_evento (conversa_id, tipo, origem, dados_json, criado_em) "
 						+ "VALUES (?, ?, 'sistema', ?, ?)").params(conversaId, EVENTO_RETOMADA, json, momento).update();
@@ -119,7 +119,7 @@ public class Realertas {
 				dados.put("espera_min", minutos);
 				jdbc.sql("INSERT INTO atendimento_evento (conversa_id, tipo, origem, dados_json, criado_em) "
 						+ "VALUES (?, ?, 'sistema', ?, ?)")
-					.params(linha.conversaId(), EVENTO_REALERTA, JsonDoPythonLido.dumps(dados, false), agora).update();
+					.params(linha.conversaId(), EVENTO_REALERTA, JsonDoPythonLido.dumps(dados, true), agora).update();
 				return true;
 			});
 			if (!marcou) {

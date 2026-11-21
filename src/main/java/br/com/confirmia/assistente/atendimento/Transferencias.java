@@ -272,7 +272,15 @@ public class Transferencias {
 		try {
 			return avisarSemProteger(conversaId, aguardandoMin, desde);
 		}
+		catch (java.util.concurrent.CancellationException cancelado) {
+			// como o CancelledError do Python: não é falha, propaga sem log
+			throw cancelado;
+		}
 		catch (Exception erro) {
+			if (erro.getCause() instanceof InterruptedException || Thread.currentThread().isInterrupted()) {
+				Thread.currentThread().interrupt();
+				throw new java.util.concurrent.CancellationException("interrompido");
+			}
 			log.error("Atendimento: falha ao avisar a equipe sobre a conversa {}", conversaId, erro);
 			return false;
 		}
