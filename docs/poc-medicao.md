@@ -660,7 +660,7 @@ novos (cabeçalho das tarefas, ativos no catálogo, itens das pendências) e tr�
 - Alvo da spec (`central.**` e `agentes.**`, antes da suíte): 7.843 execuções, 15 falhas na primeira rodada da produção, 1 depois do
   ajuste do log e do catálogo (o caso [23] do oráculo, que contradiz o Python) e a falha do `TravaDoCerebroTest`, dos testes do QA
   (hosts e jids fora do padrão sintético).
-- Paridade (`scripts/paridade/paridade_central.py`, extração `C:\Temp\par11c\python`, jar `C:\Temp\par11c\app.jar`):
+- Paridade (`scripts/paridade/paridade_central.py`, extração `C:\Temp\par11c\python`, jar `C:\Temp\par13\app.jar`):
   - **Parte c** (portas 19150-19199, 04:07 de São Paulo): **`TOTAL DIFERENÇAS: 0`**; 107 casos, **155 pedidos à Central falsa em cada
     lado**, 310 validados contra o contrato (POST, PUT, PATCH com `null` do `limpar` e DELETE sem corpo), sem violação; o `tools`
     inteiro com as 37 igual nos dois lados.
