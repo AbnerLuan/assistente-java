@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.nucleo;
 import java.time.Duration;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,9 +33,11 @@ public final class PrazosDoDesligamento {
 	static class PrazosPorFase {
 
 		@Bean(name = AbstractApplicationContext.LIFECYCLE_PROCESSOR_BEAN_NAME)
-		static DefaultLifecycleProcessor processadorDeCicloDeVida() {
+		static DefaultLifecycleProcessor processadorDeCicloDeVida(
+				@Value("${spring.lifecycle.timeout-per-shutdown-phase:30s}") Duration prazoDasOutrasFases) {
+			// A propriedade (40 s em produção) vale para as fases sem prazo próprio; as duas abaixo, não
 			var processador = new DefaultLifecycleProcessor();
-			processador.setTimeoutPerShutdownPhase(PRAZO_LEMBRETES.toMillis());
+			processador.setTimeoutPerShutdownPhase(prazoDasOutrasFases.toMillis());
 			processador.setTimeoutsForShutdownPhases(Map.of(WebServerGracefulShutdownLifecycle.SMART_LIFECYCLE_PHASE,
 					PRAZO_HTTP_E_WEBHOOK.toMillis(), FASE_DOS_LEMBRETES, PRAZO_LEMBRETES.toMillis()));
 			return processador;
