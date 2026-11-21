@@ -31,6 +31,12 @@ class TomcatDoRetorno implements WebServerFactoryCustomizer<TomcatServletWebServ
 	/** Troca o corpo do 400 do Tomcat por {@code {"detail":"Not Found"}} com status 404, só para {@code /gateway/retorno*}. */
 	public static class ErroDoRetorno extends ErrorReportValve {
 
+		/** Como o endurecimento do Spring Boot: nenhuma pilha nem versão do servidor nas páginas de erro. */
+		public ErroDoRetorno() {
+			setShowReport(false);
+			setShowServerInfo(false);
+		}
+
 		@Override
 		protected void report(Request pedido, Response resposta, Throwable erro) {
 			String uri = pedido.getRequestURI();
