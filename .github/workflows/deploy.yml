@@ -354,6 +354,8 @@ jobs:
         run: echo "::notice::Secret VPS_HOST vazio — deploy pulado"
       - name: Deploy por SSH
         if: env.VPS_HOST != ''
+        # pipefail: sem ele o `| tee` devolveria 0 e um deploy que falhou (ou foi revertido) ficaria verde
+        shell: bash -eo pipefail {0}
         env:
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}

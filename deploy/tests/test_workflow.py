@@ -153,6 +153,12 @@ class CA18_29_Deploy(unittest.TestCase):
         self.assertRegex(b, r"chmod 600 [^\n]*id_ed25519")
         self.assertNotRegex(b, r"StrictHostKeyChecking=(no|accept-new)")
 
+    def test_CA18_29_3b_falha_do_ssh_propaga_pelo_tee(self):
+        """Revisor: com `ssh ... | tee` e o bash -e padrao (sem pipefail), um deploy que falhou sairia verde."""
+        p = passo(job("deploy"), "Deploy por SSH")
+        self.assertIn("| tee", p)
+        self.assertRegex(p, r"(?m)^\s+shell:\s*bash -eo pipefail \{0\}\s*$")
+
     def test_CA18_29_4_pula_sem_vps_host_com_notice(self):
         b = job("deploy")
         self.assertRegex(b, r"env\.VPS_HOST == ''")
