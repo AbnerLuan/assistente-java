@@ -101,7 +101,8 @@ case "$1" in
     shift
     while [[ $# -gt 0 ]]; do
       case "$1" in
-        -f|-p|--project-directory|--env-file|--profile) shift 2 ;;
+        -f|--file|-p|--project-name|--project-directory|--env-file|--profile) shift 2 ;;
+        --*=*) shift ;;
         --*) shift ;;
         *) break ;;
       esac

@@ -66,6 +66,11 @@ class CA18_26_AntesDaTroca(Base):
         self.assertEqual(self.rodar(a).returncode, 0)
         for l in a.chamadas("docker"):
             args = l.split(" docker ", 1)[1].split()
+            if args[0] == "compose":  # pula as opcoes globais (com valor ou --opcao=valor) ate o subcomando
+                i = 1
+                while args[i].startswith("-"):
+                    i += 1 if "=" in args[i] else 2
+                args = ["compose", args[i]]
             chave = " ".join(args[:2]) if args[0] in ("image", "compose") else args[0]
             self.assertIn(chave, {"pull", "tag", "image inspect", "image tag", "compose config"}, l)
         for l in a.chamadas("git"):

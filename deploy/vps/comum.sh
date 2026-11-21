@@ -17,11 +17,9 @@ TENTATIVAS=${DEPLOY_TENTATIVAS:-45}
 INTERVALO=${DEPLOY_INTERVALO:-4}
 
 # O compose da pilha do Java, sempre com a raiz do projeto (o .env e os caminhos relativos resolvem nela).
-# Os globais vão depois do subcomando e com --file por extenso: no "logs", o -f é o --follow
+# Os globais vão ANTES do subcomando: o compose v5 recusa --project-directory depois dele
 compose() {
-    local subcomando=$1
-    shift
-    docker compose "$subcomando" "$@" --project-directory "$PASTA" --file "$PASTA/deploy/vps/docker-compose.yml"
+    docker compose --project-directory "$PASTA" --file "$PASTA/deploy/vps/docker-compose.yml" "$@"
 }
 
 # O marcador só é criado pelo trocar.sh ida
