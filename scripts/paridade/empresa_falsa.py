@@ -34,6 +34,8 @@ SENHA = "senha-SENTINELA-13a-q7"
 AUTH_VALOR = "auth-valor-SENTINELA-13a-7f3a9c"
 PREFIXO_BEARER = "bearer-sintetico-13a-"
 SENHA_P12 = "sintetica"
+ECO_MOTIVO = f"eco {AUTH_VALOR} e {SENHA} e {USUARIO}:{SENHA} fim"
+ECO_MENSAGEM = f"Oi {AUTH_VALOR} tchau"
 MARCADOR = re.compile(r"#caso-(\d+)")
 MENSAGEM_V1 = {1: ["Olá! Sou a resposta do caso 1."], 2: ["Primeira.", "Segunda.", "Terceira."]}
 
@@ -222,8 +224,7 @@ class EmpresaFalsa:
         if caso == 12:
             return h._responder(200, b" " * (300 * 1024))
         if caso == 13:
-            eco = f"eco {AUTH_VALOR} e {SENHA} e {USUARIO}:{SENHA} fim"
-            return h._responder(200, corpo_ok({"acao": "transferir", "motivo": eco, "mensagem_cliente": f"Oi {AUTH_VALOR} tchau"}))
+            return h._responder(200, corpo_ok({"acao": "transferir", "motivo": ECO_MOTIVO, "mensagem_cliente": ECO_MENSAGEM}))
         return h._responder(200, corpo_ok({"acao": "nao_responder", "motivo": "caso sem roteiro"}))
 
     # --- gateway ---
