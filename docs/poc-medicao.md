@@ -631,3 +631,17 @@ desligamento por `SmartLifecycle`), em threads virtuais.
 | Vermelhos contra o Python e cópia de prova | ~50 min | não medidos |
 | Paridade, partes a e b | ~45 min | não medidos |
 | Regressão do resto (Maven) | ~25 min | — |
+- Suíte (`python scripts/suite.py tudo`, depois do revisor e das correções, antes do merge): **10.623 execuções, 0 falhas**, 17 ignoradas,
+  backend em 1.326 s (eram 9.859 na `main`); transcritor ok. Na entrega do implementador eram 51 vermelhas no alvo, todas do teste (jid inteiro
+  no `sendText`, rota `presence`, esperas e seeds), corrigidas pelo QA conferindo cada uma no Python.
+- Tempo e tokens por etapa:
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Vermelho, 205 portes (QA) | ~37 min | ~485 mil |
+| Vermelho, portes restantes (QA) | ~28 min | ~333 mil |
+| Verde e paridade (implementador) | ~99 min | ~549 mil |
+| Revisor | ~16 min | ~202 mil |
+| 51 testes com defeito e testes dos achados (QA) | ~52 min | ~198 mil |
+| Achados do revisor (implementador) | ~35 min | ~94 mil |
+| Suíte completa | ~23 min | — |
