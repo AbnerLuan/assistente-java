@@ -1,13 +1,115 @@
 package br.com.confirmia.assistente.painel;
 
-/** STUB da spec 18b (D3): GET /, GET /admin e GET /admin/{caminho}. Ainda nao implementado (sem rota). */
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.confirmia.assistente.nucleo.ErroHttp;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+/**
+ * GET /, GET /admin e GET /admin/** (py:main.py:253-295, spec 18b D3): o ping do healthcheck, o redirect e o build do Angular
+ * lido do disco ({@code assistente.painel.dir}). Fora do catálogo de permissões: o interceptor só vigia /api/**.
+ */
+@RestController
 final class PainelEstatico {
 
-	private PainelEstatico() {
+	private static final String SEM_BUILD = "painel não buildado: rode npm run build em frontend/";
+	/** O mimetypes do Python; o que não está aqui sai text/plain, como no Starlette. Os valores exatos são fixados pela paridade (D14). */
+	private static final Map<String, String> TIPOS = Map.ofEntries(Map.entry("html", "text/html"), Map.entry("js", "text/javascript"),
+			Map.entry("mjs", "text/javascript"), Map.entry("css", "text/css"), Map.entry("svg", "image/svg+xml"),
+			Map.entry("json", "application/json"), Map.entry("woff2", "font/woff2"), Map.entry("woff", "font/woff"),
+			Map.entry("ico", "image/vnd.microsoft.icon"), Map.entry("webmanifest", "application/manifest+json"),
+			Map.entry("png", "image/png"), Map.entry("jpg", "image/jpeg"), Map.entry("jpeg", "image/jpeg"),
+			Map.entry("gif", "image/gif"), Map.entry("webp", "image/webp"), Map.entry("txt", "text/plain"),
+			Map.entry("xml", "text/xml"), Map.entry("ttf", "font/ttf"));
+
+	private final Path pasta;
+
+	PainelEstatico(@Value("${assistente.painel.dir:static}") String dir) {
+		this.pasta = Path.of(dir).toAbsolutePath().normalize();
 	}
 
-	/** O caminho_relativo_seguro do Python (py:main.py:261-269), conferido so na string. */
+	/** O caminho_relativo_seguro do Python (py:main.py:261-269), conferido só na string: sem drive, raiz, UNC, ".." ou segmento vazio. */
 	static boolean caminhoRelativoSeguro(String caminho) {
-		throw new UnsupportedOperationException("spec 18b: caminhoRelativoSeguro ainda nao implementado");
+		if (caminho.isEmpty() || caminho.startsWith("/") || caminho.indexOf('\\') >= 0 || caminho.indexOf(':') >= 0
+				|| caminho.indexOf('\0') >= 0) {
+			return false;
+		}
+		for (String segmento : caminho.split("/", -1)) {
+			if (segmento.isEmpty() || segmento.equals(".") || segmento.equals("..")) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	@GetMapping("/")
+	ResponseEntity<byte[]> ping() {
+		return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body("{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
+	}
+
+	@GetMapping("/admin")
+	ResponseEntity<Void> raiz() {
+		return ResponseEntity.status(307).header(HttpHeaders.LOCATION, "/admin/").build();
+	}
+
+	@GetMapping("/admin/{*caminho}")
+	ResponseEntity<byte[]> painel(@PathVariable String caminho, HttpServletRequest pedido) throws IOException {
+		ResponseEntity<byte[]> resposta = servir(caminho.startsWith("/") ? caminho.substring(1) : caminho);
+		if (!"HEAD".equals(pedido.getMethod()) || resposta.getBody() == null) {
+			return resposta;
+		}
+		// HEAD: os mesmos cabeçalhos e o Content-Length do GET, sem corpo
+		return ResponseEntity.status(resposta.getStatusCode()).headers(resposta.getHeaders())
+			.contentLength(resposta.getBody().length).body(new byte[0]);
+	}
+
+	ResponseEntity<byte[]> servir(String caminho) throws IOException {
+		Path indice = pasta.resolve("index.html");
+		if (!Files.isRegularFile(indice)) {
+			throw new ErroHttp(503, SEM_BUILD);
+		}
+		if (caminhoRelativoSeguro(caminho)) {
+			try {
+				// Segunda camada: o caminho real (segue links) tem de ficar dentro da pasta
+				Path arquivo = pasta.resolve(caminho).toRealPath();
+				if (!arquivo.equals(indice.toRealPath()) && arquivo.startsWith(pasta.toRealPath()) && Files.isRegularFile(arquivo)) {
+					return resposta(arquivo, null);
+				}
+			}
+			catch (IOException | InvalidPathException naoServe) {
+				// cai no index
+			}
+		}
+		// Qualquer outra rota é do router do Angular (deep link): sempre o index atual, nunca do cache
+		return resposta(indice, "no-cache");
+	}
+
+	private static ResponseEntity<byte[]> resposta(Path arquivo, String cache) throws IOException {
+		String nome = arquivo.getFileName().toString();
+		int ponto = nome.lastIndexOf('.');
+		String tipo = ponto < 0 ? "text/plain" : TIPOS.getOrDefault(nome.substring(ponto + 1).toLowerCase(Locale.ROOT), "text/plain");
+		if (tipo.startsWith("text/")) {
+			tipo += "; charset=utf-8";
+		}
+		var resposta = ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, tipo);
+		if (cache != null) {
+			resposta.header(HttpHeaders.CACHE_CONTROL, cache);
+		}
+		return resposta.body(Files.readAllBytes(arquivo));
 	}
 }

@@ -26,9 +26,14 @@ public class BancoDoWebhook {
 	public record Expurgados(int eventos, int envios) {
 	}
 
-	/** STUB da spec 18b (D7): apaga webhook_evento (7 dias) e mensagem_enviada (30 dias). Ainda nao implementado. */
+	/** db.expurgar_dedupe: apaga os eventos com mais de 7 dias e os envios com mais de 30 (pelo relógio). */
 	public Expurgados expurgarDedupe() {
-		throw new UnsupportedOperationException("spec 18b: expurgarDedupe ainda nao implementado");
+		LocalDateTime momento = LocalDateTime.now(relogio);
+		int eventos = jdbc.sql("DELETE FROM webhook_evento WHERE recebido_em < ?")
+			.param(momento.minusDays(7).format(SEGUNDOS)).update();
+		int envios = jdbc.sql("DELETE FROM mensagem_enviada WHERE enviada_em < ?")
+			.param(momento.minusDays(30).format(SEGUNDOS)).update();
+		return new Expurgados(eventos, envios);
 	}
 
 	/** O número da instância, só com o que o receptor usa. */
