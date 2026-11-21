@@ -595,3 +595,45 @@ exclusão por titular, a escolha do provedor e os encaixes da 13. Nada pede deci
 | 44 testes com defeito (QA) | ~27 min | ~115 mil |
 | Ajustes do revisor (implementador) | ~8 min | ~21 mil |
 | Suíte completa | ~18 min | — |
+
+## Fatia 12b: ATENDIMENTO, pedido, IA na nuvem e agendador (2026-11-21)
+
+O pedido ao provedor (`MontagemDoPedido`, `ContratoDaResposta`, `ProvedorDoAtendimento`), a IA na nuvem pela Anthropic (`IaNaNuvem`, segunda
+instância do `ClienteAnthropic`) e o `Agendador` (passo 1, envio sob o lock e a trava de destino, automáticas, recuperação da subida,
+desligamento por `SmartLifecycle`), em threads virtuais.
+
+- Suíte do alvo (`atendimento.**.*Test`): **1.213 execuções, 1.162 verdes, 49 falhas e 2 erros**, todas dos testes e conferidas contra o Python
+  (lista com `arquivo:linha` dos dois lados em `docs/pendencias.md`, 2026-11-21): ~45 por o gancho do `sendText` comparar o `number` com o
+  telefone sem `@s.whatsapp.net`, quando o canal manda o jid inteiro (`canal.py:206`); 3 pela rota `sendpresence` que a falsa chama de
+  `presence`; as outras por contradizerem o Python (`mensagens_json` com `", "`, `motivo_transferencia` zerado ao silenciar, o lock da
+  exclusão por titular ser da rota, um caso recente de recuperação, `ligarSombra(numB)`) ou por corrida do helper (`postar` volta antes de o
+  webhook processar). Para provar a produção sem tocar nos testes, uma cópia fora do repo com só a troca do `number` rodou as mesmas
+  classes: 16 falhas e 2 erros, todas das listas acima. A regressão do resto (`!atendimento.**`): **9.402 execuções, 0 falhas**, 17 ignoradas
+  (as mesmas da `main`).
+- Paridade (`paridade_atendimento.py --parte b`, portas 19200-19299): **`TOTAL DIFERENÇAS: 0`** à primeira com o Java: 24 pedidos, 51 mensagens,
+  19 linhas de `uso`, 20 pedidos à Anthropic falsa (corpo inteiro), 8 destinos de `sendPresence`, 15 de `sendText` e 6 WARNING/ERROR, iguais.
+  Antes, o Python contra ele mesmo (`--so-python`) achou duas diferenças do script e não da produção (os ids de mensagem e a ordem dos avisos
+  ao grupo dependem de qual conversa terminou primeiro): os ids viram a posição na conversa e, no grupo, só o conjunto conta. A parte a
+  continua em **0** com o mesmo jar.
+- Tamanho: **~1.860 linhas não vazias e sem comentário** (`Agendador` 960, `IaNaNuvem` 311, `MontagemDoPedido` 169, `ContratoDaResposta` 131,
+  `ProvedorDoAtendimento` 90, `EstadoDoAgendador` 78, `ReservasDaHora` 57 e o resto) contra ~1.035 do Python (`agendador.py` 625,
+  `nuvem.py` 170, `pedido.py` e `endpoint.py` no recorte, `provedor.py` o resto): **~1,8x** (a 12a foi 1,8x, a 11b 1,6x e a 10, no laço do LLM,
+  menor). Os custos são os de sempre: transações explícitas, records, o estado em memória num componente com monitor, o `REGRAS` e o schema
+  da ferramenta como código, e o cancelamento por interrupção com pontos de verificação onde o Python tinha `await`.
+- Portados contra novos: 375 marcadores `// port:` em 421 métodos de teste (46 novos: concorrência com threads reais, abort do HTTP, ferramenta
+  estranha, contexto PESSOAL, sentinela de segredos) e o oráculo gerado pelo Python (`oraculo-12b.json`) para o contrato, o corpo da nuvem
+  byte a byte, `telefone_para_empresa`, `com_offset`, `tipo_e_texto` e `ler_concorrencia`.
+- Divergências aceitas: o cancelamento é a interrupção da thread virtual mais o `abort()` do `HttpPost` (o Apache bloqueante não para com
+  `interrupt`); a recuperação e a `RecuperacaoDosComandos` rodam no `start()` e o resto numa thread virtual; `canal.digitando().close()` dá até
+  100 ms ao primeiro `sendPresence` antes de abortá-lo; threads virtuais no lugar de tarefas do asyncio, com `registrarCliente` e
+  `agendarResposta` numa transação só (o que o laço único do Python dava de graça).
+- Etapas: produção (contrato, montagem, nuvem, provedor, agendador, ciclo de vida) ~80 min; Maven até o alvo verde nas classes que dependem só
+  da produção ~35 min; análise dos vermelhos contra o Python e a cópia de prova ~50 min; script e rodadas da paridade ~45 min; regressão
+  (~25 min de Maven) e documentos ~25 min. Tokens não medidos pelo agente.
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Produção e verde do alvo (implementador) | ~115 min | não medidos |
+| Vermelhos contra o Python e cópia de prova | ~50 min | não medidos |
+| Paridade, partes a e b | ~45 min | não medidos |
+| Regressão do resto (Maven) | ~25 min | — |
