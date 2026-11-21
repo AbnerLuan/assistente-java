@@ -4,6 +4,17 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-21 · spec 13a · "falsa vê o mesmo Idempotency-Key nas duas" (porta fechada) não é observável com socket real: prova-se 1 espera de 5 s, 1 única nova tentativa e o Idempotency-Key = pedido_id na segunda · QA
+- 2026-11-21 · spec 13a · a leitura para após o teto: a falsa em pedaços de 1 KiB escreve 257-270 (a spec diz até 262; folga de socket real) · QA
+- 2026-11-21 · spec 13a · conexão que não abre no prazo usa socket com fila cheia e se pula (assume) se o SO recusar em vez de pendurar · QA
+- 2026-11-21 · spec 13a · status 1xx não testado (o servidor JDK não envia 1xx final) · QA
+- 2026-11-21 · spec 13a · o síncrono não mascara eco de segredo (o Python só usa endpoint.sem_segredo na 13b/17); o eco no motivo/mensagens só é testado no gateway · QA, o Python manda
+- 2026-11-21 · spec 13a · o 2º retorno repetido em série pode dar `repetido` ou `pedido_desconhecido` (a tarefa solta a espera em paralelo); o `repetido` exato fica na unidade EsperasDoGatewayTest · QA
+- 2026-11-21 · spec 13a · tempo de teste: PrazosDaEmpresa 1 s conexão, 2 s leitura, 4 s total, 1 s auth/integração · QA
+- 2026-11-21 · spec 13a · ConnectError do /integracao: o falso para de escutar após o /auth (Connection: close) e religa na espera de 5 s · QA
+- 2026-11-21 · spec 13a · variáveis do processo nos testes via `teste.ambiente.*` (AmbienteDoProcesso de teste) · QA
+- 2026-11-21 · spec 13a · script de paridade nomeado paridade_gateway.py (spec); `;` no caminho do callback exige 404/405 (D13) · QA
+- 2026-11-21 · spec 13a · contagem de portes revisada: 13a cobre grupos por método `// port:` com vários testes Python; não portados: test_spec17 (só 4 marcadores), test_nono (só v2/v1 do envelope), spec05_sombra/qa_spec05_volta1 parcialmente (ver relatório) · QA
 - 2026-11-20 · spec 13 · dividida em 13a (transporte da empresa: endpoint síncrono, gateway, cifra, token, esperas e POST /gateway/retorno; ~850 linhas) e 13b (integração técnica GET/POST e comandos do colaborador; ~580); a 13b depende da 13a · recorte real ~1.430 linhas, acima do teto de ~900; fronteira: a 13a é o caminho de produção do pedido do cliente e não tem rota de painel, a 13b é o que o painel e o colaborador usam por cima dele
 - 2026-11-20 · spec 13 · EmpresaDoAtendimentoReal substitui o padrão da 12a/12b: configurado = gateway ativo ou URL v1; transporte gateway|sincrono; chamar despacha para ClienteDoGateway ou ClienteDoEndpoint, nunca lança · provedor.py:61-72 e :109-111
 - 2026-11-20 · spec 13 · conferências da subida do ATENDIMENTO juntas num ConferenciaDaSubidaDoAtendimento na ordem do import do Python (LLM_URL, concorrência, modo/gateway, depois provedor e retenção) · com dois erros, a primeira mensagem tem de ser a mesma do Python (provedor.py:22)
