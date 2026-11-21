@@ -1,0 +1,164 @@
+# Spec 18a: cópia da esteira do Python (py:.github/workflows/deploy.yml, spec 36 de lá), parte de testes.
+# Pull request (fora de rascunho): `mudancas` decide o que a alteração afeta; `backend` e `imagem` rodam só se
+#   afetados; `pronto` (sempre, no fim) é o check que a `main` confere depois.
+#   PR em rascunho não roda nada.
+# Push na main: `conferir` acha o PR do merge e exige `pronto` verde no head e PR atualizado com a main.
+#   Se sim (testado=true), não testa de novo; se não (push direto, PR vermelho/desatualizado), roda o backend
+#   na própria main. O job `deploy` (SSH na VPS) e o smoke entram na spec 18c.
+# workflow_dispatch: testa tudo.
+# Sem job `painel`: o Angular mora no repo Python e é construído de lá na imagem (spec 18c).
+# Runner fixo em ubuntu-24.04 (mesma versão da VPS), como no Python.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  mudancas:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # Disparo manual testa tudo.
+      backend: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro_backend.outputs.backend }}
+      imagem: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro.outputs.imagem }}
+    steps:
+      # Backend por exclusão: qualquer arquivo alterado dispara, menos o .claude/ e os docs que nenhum teste nem o
+      # código lê. CLAUDE.md e scripts/paridade/README.md ficam dentro: o CentralTravas11cTest os lê.
+      # `every`: o arquivo precisa casar todos os padrões, ou seja, '**' e nenhuma exclusão.
+      - uses: dorny/paths-filter@v3
+        id: filtro_backend
+        if: github.event_name == 'pull_request'
+        with:
+          predicate-quantifier: every
+          filters: |
+            backend:
+              - '**'
+              - '!.claude/**'
+              - '!docs/specs/**'
+              - '!docs/pendencias.md'
+              - '!docs/roteiro.md'
+              - '!docs/poc-medicao.md'
+              - '!README.md'
+              - '!HELP.md'
+              - '!DESIGN.md'
+      - uses: dorny/paths-filter@v3
+        id: filtro
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            imagem:
+              - 'Dockerfile'
+              - 'docker-compose*.yml'
+              - 'deploy/**'
+              - 'pom.xml'
+              - '.github/workflows/deploy.yml'
+
+  conferir:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      testado: ${{ steps.conferir.outputs.testado }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: conferir
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_conferir.py "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+
+  backend:
+    needs: [mudancas, conferir]
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.testado != 'true')
+        || (github.event_name != 'push' && needs.mudancas.outputs.backend == 'true')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # Testes Java chamam o `python` do PATH (paridade de oráculos, travas dos scripts)
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: ./mvnw -q -B test
+      - name: Resumo dos testes
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for p in glob.glob("target/surefire-reports/TEST-*.xml"):
+              r = ET.parse(p).getroot()
+              t += int(r.get("tests", 0)); f += int(r.get("failures", 0))
+              e += int(r.get("errors", 0)); s += int(r.get("skipped", 0))
+          linha = f"testes={t} falhas={f} erros={e} pulados={s}"
+          print(linha)
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as arq:
+              arq.write(linha + "\n")
+          EOF
+      - run: python -I -m unittest discover -s scripts/tests
+      - run: python -I -m unittest discover -s transcritor -p 'test_*.py'
+
+  imagem:
+    needs: [mudancas]
+    if: needs.mudancas.outputs.imagem == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      # Só constrói depois que a spec 18c trouxer o Dockerfile (hashFiles não vale no `if` do job)
+      - name: Sem Dockerfile
+        if: hashFiles('Dockerfile') == ''
+        run: echo "::notice::Sem Dockerfile (spec 18c) — build da imagem pulado"
+      - uses: docker/setup-buildx-action@v4
+        if: hashFiles('Dockerfile') != ''
+      - uses: docker/build-push-action@v7
+        if: hashFiles('Dockerfile') != ''
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Check que a `main` confere. Só no PR fora de rascunho; em rascunho fica "skipped", nunca success, então um PR
+  # que não foi testado não pula os testes no push.
+  pronto:
+    if: always() && github.event_name == 'pull_request' && !github.event.pull_request.draft
+    needs: [mudancas, backend, imagem]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Todos os necessários passaram ou foram pulados
+        env:
+          MUDANCAS: ${{ needs.mudancas.result }}
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "mudancas=$MUDANCAS resultados: $RESULTADOS"
+          [ "$MUDANCAS" = success ] || { echo "::error::job mudancas não passou"; exit 1; }
+          for r in $RESULTADOS; do
+            case "$r" in success|skipped) ;; *) echo "::error::job com resultado $r"; exit 1 ;; esac
+          done

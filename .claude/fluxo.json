@@ -29,6 +29,21 @@
         ],
         "cwd": "."
       }
+    ],
+    "scripts": [
+      {
+        "nome": "testes dos scripts (ci_conferir)",
+        "comando": [
+          "python",
+          "-I",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts/tests"
+        ],
+        "cwd": "."
+      }
     ]
   }
 }
