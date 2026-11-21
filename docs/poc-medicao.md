@@ -700,7 +700,7 @@ valve de erro e `SemCallbackNoPessoal`), `EmpresaDoAtendimentoReal`, `AmbienteDo
 - Suíte (`./mvnw.cmd -B test`, uma rodada no fim): **16.289 execuções, 12 falhas e 2 erros, 18 ignoradas**, 24 min (eram 15.041 na `main`).
   Os 14 vermelhos estão todos em classes da 13a e são defeitos dos testes ou de ambiente, conferidos no Python um a um (lista curta com
   arquivo:linha em `docs/pendencias.md`, 12 itens); **nenhum vermelho novo** nas specs 01-12b. Pacote `atendimento`: 3.012 execuções.
-- Paridade (extração `C:\Temp\par13\python`, commit 2615734; jar `C:\Temp\par13pp.jar`):
+- Paridade (extração `C:\Temp\par13\python`, commit 2615734; jar `C:\Temp\par13\app.jar`):
   - **`paridade_gateway.py --parte a`** (portas 19301/19302/19303/19310/19320): **`TOTAL DIFERENÇAS: 0`**. Dois modos por lado (síncrono com
     credencial na URL e `AUTH_VALOR`; gateway): síncrono 13 casos + porta fechada, gateway 11 casos + auth recusado + 17 chamadas diretas
     ao callback. Tabelas comparadas: `atendimento_pedido` (14 e 12 linhas), `mensagem`, `mensagem_enviada`, `atendimento_conversa`,
