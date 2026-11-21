@@ -17,7 +17,11 @@ def _raiz_do_python():
     return raiz
 
 
-sys.path.insert(0, _raiz_do_python())
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # com -I a pasta do script não entra sozinha
+import raiz_python
+_RAIZ = _raiz_do_python()
+raiz_python.conferir_sha_se_pedido(_RAIZ)
+sys.path.insert(0, _RAIZ)
 import uvicorn
 import main
 SO_DO_ENV_REAL = ("AUTHENTICATION_API_KEY", "POSTGRES_PASSWORD")

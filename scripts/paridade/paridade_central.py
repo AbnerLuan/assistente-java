@@ -165,7 +165,7 @@ def ambiente(perfil: str, db: Path) -> dict:
     env.update({"ANTHROPIC_BASE_URL": ENDERECOS["ANTHROPIC_BASE_URL"], "ANTHROPIC_API_KEY": CHAVE_ANTHROPIC,
                 "TRANSCRITOR_URL": ENDERECOS["TRANSCRITOR_URL"], "CENTRAL_URL": ENDERECOS["CENTRAL_URL"],
                 "CENTRAL_TOKEN": TOKEN_CENTRAL, "CENTRAL_NUMERO": NUMERO_DA_RODADA, "TZ": "America/Sao_Paulo",
-                "ASSISTENTE_PY_RAIZ": str(RAIZ_PYTHON)})
+                "ASSISTENTE_PY_RAIZ": str(RAIZ_PYTHON), "PARIDADE_CONFERE_SHA_CENTRAL": "1"})
     return env
 
 

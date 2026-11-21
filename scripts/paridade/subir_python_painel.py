@@ -27,7 +27,11 @@ def _raiz_do_python():
     return raiz
 
 
-sys.path.insert(0, _raiz_do_python())
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # com -I a pasta do script não entra sozinha
+import raiz_python
+_RAIZ = _raiz_do_python()
+raiz_python.conferir_sha_se_pedido(_RAIZ)
+sys.path.insert(0, _RAIZ)
 from pathlib import Path
 import uvicorn
 import main  # noqa: E402  (importa rotas e agentes com o ambiente sintético)

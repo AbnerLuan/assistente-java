@@ -35,6 +35,8 @@ from pathlib import Path
 
 import jwt
 
+import raiz_python
+
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
@@ -42,6 +44,8 @@ except Exception:
 
 AQUI = Path(__file__).resolve().parent
 REPO_JAVA = AQUI.parent.parent
+# A raiz do Python vai para o processo filho (os subir_python*.py recusam sem ela): --raiz-python, ASSISTENTE_PY_RAIZ ou o padrão
+RAIZ_PYTHON = raiz_python.raiz_das_paridades_antigas()
 REPO_PYTHON = Path(r"C:\Git\pessoal\assistente-py")
 PORTA_PYTHON, PORTA_JAVA = 18310, 18320
 PORTAS_RESERVADAS = range(18300, 18400)
@@ -67,7 +71,7 @@ def ambiente(perfil: str, db: Path) -> dict:
     casa = str(db.parent / "casa-sintetica")
     Path(casa).mkdir(exist_ok=True)
     base.update({"USERPROFILE": casa, "HOME": casa, "APPDATA": casa, "LOCALAPPDATA": casa})
-    return {**base, "PERFIL": perfil, "MEMORIA_DB": str(db), "JWT_SECRET": SEGREDO_JWT, "ADMIN_PASSWORD": SENHA_DONO,
+    return {**base, "ASSISTENTE_PY_RAIZ": RAIZ_PYTHON, "PERFIL": perfil, "MEMORIA_DB": str(db), "JWT_SECRET": SEGREDO_JWT, "ADMIN_PASSWORD": SENHA_DONO,
             "MEU_NUMERO": "5500000000001", "EVOLUTION_URL": "http://127.0.0.1:9", "EVOLUTION_KEY": "chave-evolution-falsa",
             "EVOLUTION_INSTANCE": "teste" if perfil == "PESSOAL" else "atend-teste",
             "WEBHOOK_SECRET": "webhook-secret-sintetico-0123456789abcdef0123456789", "BOT_URL_INTERNA": "http://bot.invalid",
