@@ -30,9 +30,9 @@ public final class TokenNoLog {
 	private static final Pattern CHAVE_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/registros/)[^\\s?\"'/]+");
 	// As escritas da 11c (spec 11c, D15): o id do item e o corpo do fio do cliente HTTP (valores e textos do dono) ficam fora do log
 	private static final Pattern ID_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/(?:lancamentos|pendencias|movimentacoes|compras))/[0-9]+");
-	// Corpo no fio: a linha que abre com { ou [ e toda linha de conteúdo que não é cabeçalho (os pedaços seguintes de uma resposta maior que o
+	// Corpo no fio: a linha que abre com { ou [ e toda linha de conteúdo que não é cabeçalho, inclusive a continuação que começa com aspas (só a linha vazia fica; os pedaços seguintes de uma resposta maior que o
 	// buffer do Apache HC saem em outras linhas, crus). Cabeçalho, linha de status, tamanho de chunk e linha em branco terminam em [\r][\n]"
-	private static final Pattern CORPO_NO_FIO = Pattern.compile("(?m)(http-(?:outgoing|incoming)-[0-9]+ (?:>>|<<) \")(?:(?:\\{|\\[(?!\\\\r\\]))|(?!\")(?!\\[\\\\r\\])(?![^\\r\\n]*\\[\\\\n\\]\"[ \\t]*$))[^\\r\\n]*(\")");
+	private static final Pattern CORPO_NO_FIO = Pattern.compile("(?m)(http-(?:outgoing|incoming)-[0-9]+ (?:>>|<<) \")(?:(?:\\{|\\[(?!\\\\r\\]))|(?!\"[ \\t\\r]*$)(?!\\[\\\\r\\])(?![^\\r\\n]*\\[\\\\n\\]\"[ \\t]*$))[^\\r\\n]*(\")");
 	private static final int TAMANHO_MINIMO_DO_TOKEN = 8;
 	/** O valor do CENTRAL_TOKEN (spec 11a, D9): como veio do .env e com o strip. Vazio quando não há token de 8+ caracteres. */
 	private static volatile String[] tokensDaCentral = new String[0];
