@@ -17,6 +17,10 @@ remoto no GitHub (decisão do dono, 2026-11-15).
 - O contrato de referência está em `docs/contrato/openapi-python-{atendimento,pessoal}.json`, exportado do
   FastAPI. Os testes do Python (`C:\Git\pessoal\assistente-py\tests`) são a lista de casos a portar.
 - Paridade: `scripts/paridade/` sobe o Python e o Java no mesmo SQLite sintético e compara as respostas.
+- Os scripts da Central não leem o working tree do repo Python (`C:\Git\pessoal\assistente-py` pode estar numa branch antiga): leem
+  uma extração do commit `2615734` da `main` dele, feita fora dos dois repos
+  (`git -C C:\Git\pessoal\assistente-py -c core.autocrlf=false -c core.eol=lf archive 2615734 | tar -x -C C:\Temp\par11c\python`),
+  por `--raiz-python` ou `ASSISTENTE_PY_RAIZ`, e recusam rodar sem ela ou com o SHA-256 do `central.py`/OpenAPI diferente.
 
 ## Comandos
 

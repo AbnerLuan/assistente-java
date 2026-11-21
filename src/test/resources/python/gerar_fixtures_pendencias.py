@@ -3,7 +3,7 @@ r"""Gera os valores fixados dos testes da spec 11b (pendencias, revisao do mes e
 corpos que iriam a Central e as chaves das reservas saem daqui.
 
 Uso (na raiz do repo Java), com o Python do repo Assistente:
-  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_pendencias.py > src/test/resources/central/pendencias-python-11b.json
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_pendencias.py --raiz-python C:\Temp\par11c\python > src/test/resources/central/pendencias-python-11b.json
 
 `canal`, `db` e `locks` entram como stubs; `relogio` e um stub com o instante fixo 2026-10-22T10:00-03:00 (13:00Z), o mesmo do
 RelogioDeTeste da spec 11b. Nenhum dado real: todas as entradas sao inventadas aqui.
@@ -18,7 +18,22 @@ import types
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
-RAIZ = r"C:\Git\pessoal\assistente-py"
+
+
+def _raiz():
+    """A raiz do Python (spec 11c, D2): a extracao do commit 2615734, de --raiz-python <pasta> ou de ASSISTENTE_PY_RAIZ."""
+    raiz = None
+    if "--raiz-python" in sys.argv:
+        i = sys.argv.index("--raiz-python")
+        raiz = sys.argv[i + 1] if i + 1 < len(sys.argv) else None
+        del sys.argv[i:i + 2]
+    raiz = raiz or os.environ.get("ASSISTENTE_PY_RAIZ")
+    if not raiz:
+        sys.exit("Recuso rodar sem --raiz-python ou ASSISTENTE_PY_RAIZ (a extracao do commit 2615734, nao o working tree do repo Python).")
+    return raiz
+
+
+RAIZ = _raiz()
 SP = ZoneInfo("America/Sao_Paulo")
 AGORA_UTC = datetime(2026, 10, 22, 13, 0, 0, tzinfo=UTC)
 

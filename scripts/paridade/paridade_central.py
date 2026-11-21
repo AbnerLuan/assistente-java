@@ -5,7 +5,7 @@ Uso: paridade_central.py --parte a [--db arquivo.db] [--so-python] [--jar caminh
      (a forma antiga ``<db> comparar`` continua valendo). Sem --db o banco é C:\\Temp\\par11a\\par.db (fora dos repos) e, sem --jar,
      o jar é C:\\Temp\\par11a\\app.jar ou o de target/.
 
-Cada pedido que a Central falsa registra passa também pelo validador do contrato (docs/contrato/integracao-openapi.json): método e
+Cada pedido que a Central falsa registra passa também pelo validador do contrato (docs/contrato/integracao-openapi.json; POST, PUT, PATCH e DELETE): método e
 caminho existem, a query só tem parâmetros declarados com o tipo certo, o corpo JSON obedece ao schema do requestBody (campos,
 obrigatórios, tipos, enum, tamanhos) e os cabeçalhos exigidos (Authorization Bearer, Idempotency-Key nas escritas, Content-Type JSON)
 estão lá. Cada violação conta como diferença.
@@ -28,12 +28,24 @@ janela das revisões usa a hora real nos dois processos (o relógio do Python n�
 pelo validador do contrato), os sendText (número e texto, em ordem), as tabelas central_lembrete, central_revisao e mensagem_enviada
 (horários só como presentes ou ausentes) e os WARNINGs das rotinas, por texto e sem horário.
 
-Antes de subir qualquer lado: compara o SHA-256 de docs/contrato/integracao-openapi.json nos dois repos e roda o
-exportar_ferramentas_central.py ``conferir`` (o recurso do Java é igual aos 16 primeiros de FERRAMENTAS_CENTRAL do Python).
+Parte c (spec 11c, ``--parte c``, faixa 19150-19199): as 16 ferramentas novas (gastos fixos, edições do dia a dia e investimentos), com as 37
+no ``tools``. Portas: Central falsa 19151, Anthropic falsa 19152, Evolution falsa 19153, transcritor 19154 (só para a recusa de endereço),
+Python 19160 e Java 19170; sem --db o banco é C:\\Temp\\par11c\\par.db e, sem --jar, o jar é C:\\Temp\\par11c\\app.jar. Roda com
+CENTRAL_NUMERO vazio (o dono vem do MEU_NUMERO=5500000000001), os casos usam datas fixas (passado 2020-01-15, futuro 2099-01-15, lembrete
+2099-01-15T08:00) e a parte c recusa rodar entre 23:50 e 00:10 de São Paulo, para os dois lados verem o mesmo dia.
+
+D2 (spec 11c): o Python NUNCA é o working tree do repo Python. A raiz vem de ``--raiz-python <pasta>`` ou de ASSISTENTE_PY_RAIZ (a extração
+do commit 2615734: ``git -C C:\\Git\\pessoal\\assistente-py -c core.autocrlf=false -c core.eol=lf archive 2615734 | tar -x -C
+C:\\Temp\\par11c\\python``); sem uma das duas o script recusa rodar, e recusa também se o SHA-256 do central.py ou do OpenAPI da raiz não
+bater. Rode com o .venv do repo Python: ``<repo python>\\.venv\\Scripts\\python.exe -I scripts/paridade/paridade_central.py --parte c
+--raiz-python C:\\Temp\\par11c\\python``.
+
+Antes de subir qualquer lado: compara o SHA-256 de docs/contrato/integracao-openapi.json nos dois repos (o da D3) e roda o
+exportar_ferramentas_central.py ``conferir`` (o recurso do Java é igual às 37 de FERRAMENTAS_CENTRAL do Python).
 
 Cada caso (#caso:central-<nome>) é uma mensagem de webhook do dono com wa_msg_id fixo PAR-<caso>; a Anthropic falsa pede as
 ferramentas central_* e termina em "pronto", e a Central falsa responde pelo roteiro do caso (zerado entre os lados). Compara, por
-caso: o webhook (status e corpo); os pedidos à Anthropic (tool_result inclusive, com o ``tools`` sem as 5 ferramentas da 11b); os pedidos
+caso: o webhook (status e corpo); os pedidos à Anthropic (tool_result inclusive, com o ``tools`` inteiro); os pedidos
 à Central (método, alvo cru, Authorization, Idempotency-Key, Content-Type, Content-Length e os bytes do corpo); os sendText da
 Evolution falsa; e as tabelas mensagem, mensagem_enviada e uso. Roda com CENTRAL_NUMERO vazio (todos os casos) e com 5500000000001
 (os casos de dono). Só normaliza o carimbo de hora do prompt. Imprime TOTAL DIFERENÇAS: N.
@@ -43,12 +55,15 @@ import sys
 
 # A parte vem da linha de comando ANTES de qualquer coisa subir: cada parte tem a sua faixa de portas, e o ambiente de quem chama
 # precisa ser exatamente o das falsas dela
+SHA_CENTRAL = "9613464a977655a5458c83e9489d08397e9dcdc5c69cf8b8aab9db6676286924"
+SHA_OPENAPI = "456adc58e8b44abc561e4691f1e0460deaec5b2a14a9a9f635a39c01dd9e975f"
 PARTE = "a"
 if "--parte" in sys.argv:
     _i = sys.argv.index("--parte")
-    PARTE = sys.argv[_i + 1] if _i + 1 < len(sys.argv) and sys.argv[_i + 1] in ("a", "b") else "a"
-BASE_DAS_PORTAS = 19100 if PARTE == "b" else 19000
-FAIXA = (BASE_DAS_PORTAS, BASE_DAS_PORTAS + 99)
+    PARTE = sys.argv[_i + 1] if _i + 1 < len(sys.argv) and sys.argv[_i + 1] in ("a", "b", "c") else "a"
+# a parte a fica em 19000-19099, a b em 19100-19149 e a c em 19150-19199 (o ATENDIMENTO segue em 19200-19299)
+BASE_DAS_PORTAS = {"a": 19000, "b": 19100, "c": 19150}[PARTE]
+FAIXA = (BASE_DAS_PORTAS, BASE_DAS_PORTAS + 99) if PARTE == "a" else (BASE_DAS_PORTAS, BASE_DAS_PORTAS + 49)
 ENDERECOS = {"CENTRAL_URL": f"http://127.0.0.1:{BASE_DAS_PORTAS + 1}", "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{BASE_DAS_PORTAS + 2}",
              "EVOLUTION_URL": f"http://127.0.0.1:{BASE_DAS_PORTAS + 3}", "TRANSCRITOR_URL": f"http://127.0.0.1:{BASE_DAS_PORTAS + 4}"}
 for _variavel, _esperado in ENDERECOS.items():
@@ -56,8 +71,48 @@ for _variavel, _esperado in ENDERECOS.items():
         sys.exit(f"Recusado: {_variavel} precisa ser exatamente {_esperado} (a falsa desta paridade); veio "
                  f"{os.environ.get(_variavel)!r}. Nenhum lado foi subido e nada saiu para a rede.")
 
-import argparse, atexit, base64, hashlib, hmac, http.client, json, re, socket, sqlite3, subprocess, threading, time
+import hashlib
 from pathlib import Path
+
+
+def _raiz_do_python() -> Path:
+    """D2: a extração do commit 2615734 (nunca o working tree do repo Python), de --raiz-python ou de ASSISTENTE_PY_RAIZ, com os SHA-256."""
+    raiz = None
+    if "--raiz-python" in sys.argv:
+        i = sys.argv.index("--raiz-python")
+        raiz = sys.argv[i + 1] if i + 1 < len(sys.argv) else None
+        del sys.argv[i:i + 2]
+    raiz = raiz or os.environ.get("ASSISTENTE_PY_RAIZ")
+    if not raiz:
+        sys.exit("Recusado: falta --raiz-python (ou ASSISTENTE_PY_RAIZ): a extração do commit 2615734, não o working tree do repo Python. "
+                 "Nenhum lado foi subido.")
+    pasta = Path(raiz)
+    for rel, esperado in (("central.py", SHA_CENTRAL), ("docs/contrato/integracao-openapi.json", SHA_OPENAPI)):
+        arquivo = pasta / rel
+        if not arquivo.is_file() or hashlib.sha256(arquivo.read_bytes()).hexdigest() != esperado:
+            sys.exit(f"Recusado: o SHA-256 de {rel} em {pasta} não é o do commit 2615734 ({esperado[:8]}...). Nenhum lado foi subido.")
+    return pasta
+
+
+def _fora_da_hora_de_virada():
+    """A parte c recusa rodar entre 23:50 e 00:10 de São Paulo: o "hoje" dos dois processos é o relógio real e precisa ser o mesmo dia."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    agora = datetime.now(ZoneInfo("America/Sao_Paulo"))
+    minutos = agora.hour * 60 + agora.minute
+    if minutos >= 23 * 60 + 50 or minutos <= 10:
+        sys.exit(f"Recusado: agora são {agora:%H:%M} em São Paulo; a parte c não roda entre 23:50 e 00:10 (os dois lados precisam ver o mesmo "
+                 "dia). Nenhum lado foi subido.")
+
+
+RAIZ_PYTHON = _raiz_do_python()
+os.environ["ASSISTENTE_PY_RAIZ"] = str(RAIZ_PYTHON)
+if PARTE == "c":
+    _fora_da_hora_de_virada()
+
+import argparse, atexit, base64, hmac, http.client, json, re, socket, sqlite3, subprocess, threading, time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from urllib.parse import parse_qsl, quote, unquote
 
 import jwt
@@ -87,8 +142,6 @@ DONO = "5500000000001@s.whatsapp.net"
 OUTRO = "5500000000077@s.whatsapp.net"
 GRUPO = "120363000000000077@g.us"
 MEMBRO = "5500000000051@s.whatsapp.net"
-DA_11B = {"central_revisao", "central_pendencia_criar", "central_pendencias", "central_pendencia_concluir",
-          "central_pendencia_reabrir"}
 
 DIAS = "segunda-feira|terça-feira|quarta-feira|quinta-feira|sexta-feira|sábado|domingo"
 CARIMBO = re.compile(rf"\[(?:{DIAS}), \d\d/\d\d/\d{{4}} \d\d:\d\d\]")
@@ -142,8 +195,14 @@ def _operacao(metodo: str, caminho: str):
     return None
 
 
-def _tipo_ok(valor, sch, onde: str) -> list:
-    """O valor (já JSON) contra o schema simples do contrato: tipo, enum, tamanhos e formato date."""
+# Os campos que um PATCH limpa com null explícito (D8 da 11c); o schema do contrato não os marca como anuláveis
+NULOS_ACEITOS = {"editarLancamento": {"obs", "formaPagamento"}, "editarPendencia": {"observacao", "prazo", "lembrarEm"},
+                 "editarMovimentacao": {"obs", "taxas"}}
+
+
+def _tipo_ok(valor, sch, onde: str, nulos=frozenset()) -> list:
+    """O valor (já JSON) contra o schema simples do contrato: tipo, enum, tamanhos e formato date. ``nulos``: campos do objeto que
+    aceitam null (só no corpo dos PATCH)."""
     sch = _esquema(sch)
     erros = []
     t = sch.get("type")
@@ -177,6 +236,8 @@ def _tipo_ok(valor, sch, onde: str) -> list:
         for c in valor:
             if c not in props:
                 erros.append(f"{onde}: campo '{c}' não existe no contrato")
+            elif valor[c] is None and c in nulos:
+                continue
             else:
                 erros += _tipo_ok(valor[c], props[c], f"{onde}.{c}")
         for c in sch.get("required", []):
@@ -219,9 +280,13 @@ def violacoes_do_contrato(p: dict) -> list:
     chave = p.get("idempotency_key")
     if chave is not None and "idempotency-key" not in de_cabecalho:
         erros.append(f"{rotulo}: manda Idempotency-Key, mas o contrato não declara")
+    if metodo in ("POST", "PUT", "PATCH", "DELETE") and "idempotency-key" in de_cabecalho and not chave:
+        erros.append(f"{rotulo}: escrita sem Idempotency-Key")
+    if metodo == "DELETE":
+        # D4: o DELETE sai sem corpo, sem Content-Type e sem Content-Length
+        if p.get("content_type") or p.get("content_length") or base64.b64decode(p["corpo_b64"]):
+            erros.append(f"{rotulo}: o DELETE manda corpo, Content-Type ou Content-Length")
     if "requestBody" in op:
-        if "idempotency-key" in de_cabecalho and not chave:
-            erros.append(f"{rotulo}: escrita sem Idempotency-Key")
         if not (p.get("content_type") or "").lower().startswith("application/json"):
             erros.append(f"{rotulo}: Content-Type {p.get('content_type')!r} em vez de application/json")
         bruto = base64.b64decode(p["corpo_b64"])
@@ -231,7 +296,7 @@ def violacoes_do_contrato(p: dict) -> list:
             erros.append(f"{rotulo}: corpo não é JSON válido")
         else:
             sch = op["requestBody"]["content"]["application/json"]["schema"]
-            erros += _tipo_ok(corpo, sch, f"{rotulo} corpo")
+            erros += _tipo_ok(corpo, sch, f"{rotulo} corpo", NULOS_ACEITOS.get(op.get("operationId"), frozenset()))
     elif base64.b64decode(p["corpo_b64"]):
         erros.append(f"{rotulo}: manda corpo, mas o contrato não declara requestBody")
     return erros
@@ -425,17 +490,9 @@ def normalizar(o):
     return o
 
 
-def sem_as_da_11b(pedido: dict) -> dict:
-    corpo = pedido.get("corpo")
-    if PARTE == "a" and isinstance(corpo, dict) and isinstance(corpo.get("tools"), list):
-        corpo = {**corpo, "tools": [t for t in corpo["tools"] if not (isinstance(t, dict) and t.get("name") in DA_11B)]}
-        pedido = {**pedido, "corpo": corpo}
-    return pedido
-
-
 def pedidos_da_anthropic() -> list:
     pedidos = pn.pedir(PORTA_ANTHROPIC, "GET", "/_controle/pedidos?limpar=1")[1]
-    return normalizar([sem_as_da_11b(p) for p in pedidos])
+    return normalizar(pedidos)
 
 
 ULTIMAS_VIOLACOES: list = []
@@ -629,17 +686,17 @@ def rodar_lado(lado: str, rodada: str, base: Path, jar, token: str, todos: bool)
 
 
 def antes_de_subir():
-    """O contrato e os schemas: o mesmo nos dois repos."""
+    """O contrato e os schemas: o mesmo nos dois repos, e o da D3."""
     def sha(p):
         return hashlib.sha256(Path(p).read_bytes()).hexdigest()
     do_java = pn.REPO_JAVA / "docs" / "contrato" / "integracao-openapi.json"
-    do_python = pn.REPO_PYTHON / "docs" / "contrato" / "integracao-openapi.json"
-    if sha(do_java) != sha(do_python):
-        sys.exit("Recusado: docs/contrato/integracao-openapi.json difere entre os repos (SHA-256). Nenhum lado foi subido.")
+    do_python = RAIZ_PYTHON / "docs" / "contrato" / "integracao-openapi.json"
+    if sha(do_java) != sha(do_python) or sha(do_java) != SHA_OPENAPI:
+        sys.exit("Recusado: docs/contrato/integracao-openapi.json difere entre os repos ou não é o da D3 (SHA-256). Nenhum lado foi subido.")
     print("contrato: SHA-256 igual nos dois repos", sha(do_java)[:16])
-    # O recurso do Java tem as 21 desde a 11b (as 16 da 11a + as 5 novas): as duas partes conferem as 21
+    # O recurso do Java tem as 37 desde a 11c: todas as partes conferem as 37
     r = subprocess.run([sys.executable, "-I", str(Path(__file__).resolve().parent / "exportar_ferramentas_central.py"), "conferir",
-                        "--todas"],
+                        "--raiz-python", str(RAIZ_PYTHON)],
                        capture_output=True, text=True, encoding="utf-8")
     print("ferramentas:", (r.stdout or r.stderr).strip())
     if r.returncode != 0:
@@ -941,11 +998,316 @@ def main_b(args):
     print(f"Portas {FAIXA[0]}-{FAIXA[1]} ainda escutando:", portas_escutando() or "nenhuma")
 
 
+# --- parte c (spec 11c): gastos fixos, edições do dia a dia e investimentos ---
+
+NOVAS = ["central_contas", "central_conta_ajustar", "central_conta_encerrar", "central_lancamento_editar", "central_lancamento_excluir",
+         "central_pendencia_editar", "central_conta_criar", "central_compra_comprar", "central_movimentacao_lancar",
+         "central_movimentacoes", "central_movimentacao_editar", "central_movimentacao_excluir", "central_saldo_manual",
+         "central_snapshot", "central_simular_aporte", "central_independencia"]
+# Os exemplos do test_qa_central.py (ARGS) para as 16 novas
+ARGS_C = {
+    "central_contas": {"competencia": "2026-11"}, "central_conta_ajustar": {"conta": "luz", "valor": "280,50"},
+    "central_conta_encerrar": {"conta": "academia", "aPartirDe": "2026-12"}, "central_lancamento_editar": {"id": 12, "valor": "152,30"},
+    "central_lancamento_excluir": {"id": 12}, "central_pendencia_editar": {"id": 7, "prazo": "2026-11-28"},
+    "central_conta_criar": {"nome": "Internet", "valor": "119,90", "categoria": "Moradia"},
+    "central_compra_comprar": {"id": 3, "valorPago": "3.200"},
+    "central_movimentacao_lancar": {"tipo": "COMPRA", "ativo": "BBAS3", "quantidade": "10", "precoUnitario": "27,50"},
+    "central_movimentacoes": {"ativo": "BBAS3", "desde": "2026-01-01", "tipo": "COMPRA", "limite": 20},
+    "central_movimentacao_editar": {"id": 31, "precoUnitario": "27,80"}, "central_movimentacao_excluir": {"id": 31},
+    "central_saldo_manual": {"ativo": "CDB Inter", "valor": "32.450"}, "central_snapshot": {},
+    "central_simular_aporte": {"valor": "3.000"}, "central_independencia": {},
+}
+PASSADO, FUTURO, LEMBRETE_FUTURO = "2020-01-15", "2099-01-15", "2099-01-15T08:00"
+HOJE_SP = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+
+
+def definir_casos_c():
+    CASOS.clear()
+    hoje, mes = HOJE_SP.isoformat(), HOJE_SP.strftime("%Y-%m")
+    mov = ("central_movimentacao_lancar", ARGS_C["central_movimentacao_lancar"])
+    # 1. sucesso das 16
+    for n in NOVAS:
+        caso(f"c-sucesso-{n}", [(n, ARGS_C[n])])
+    # 2. padrões: omitidos e explícitos equivalentes (depois de um 500 o par reusa a chave; o que a falsa vê tem que ser igual)
+    pend = [resp(500, json={"erro": "interno", "mensagem": "Erro interno"})]
+    caso("c-padrao-ajustar", [("central_conta_ajustar", {"conta": "luz", "valor": "2.300"}),
+                              ("central_conta_ajustar", {"conta": "luz", "valor": "2300", "aPartirDe": mes, "escopo": "daqui_em_diante"})], pend)
+    caso("c-padrao-criar", [("central_conta_criar", {"nome": "Internet", "valor": "119,90", "categoria": "Moradia"}),
+                            ("central_conta_criar", {"nome": "Internet", "valor": "119.9", "categoria": "Moradia", "aPartirDe": mes,
+                                                     "recorrente": None})], pend)
+    caso("c-padrao-comprar", [("central_compra_comprar", {"id": 3, "valorPago": "3.200"}),
+                              ("central_compra_comprar", {"id": "3", "valorPago": 3200, "dataCompra": hoje})], pend)
+    caso("c-padrao-movimentacao", [("central_movimentacao_lancar", {"tipo": "compra", "ativo": "bbas3", "quantidade": "10", "precoUnitario": "27,5"}),
+                                   ("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "BBAS3", "quantidade": 10, "precoUnitario": 27.5,
+                                                                    "data": hoje})], pend)
+    caso("c-padrao-saldo-e-snapshot", [("central_saldo_manual", {"ativo": "CDB Inter", "valor": "1.000"}),
+                                       ("central_saldo_manual", {"ativo": "CDB Inter", "valor": 1000, "data": hoje}),
+                                       ("central_snapshot", {}), ("central_snapshot", {"data": hoje, "atualizarCotacoes": True}),
+                                       ("central_snapshot", {"atualizarCotacoes": False})])
+    # 3. várias escritas
+    caso("c-duas-escritas-na-mesma-resposta", [("central_conta_ajustar", ARGS_C["central_conta_ajustar"]),
+                                               ("central_lancamento_editar", ARGS_C["central_lancamento_editar"])], juntas=True)
+    caso("c-patch-e-delete-no-mesmo-id", [("central_lancamento_editar", {"id": 12, "valor": "10"}), ("central_lancamento_excluir", {"id": 12}),
+                                          ("central_movimentacao_editar", {"id": 12, "obs": "x"}), ("central_movimentacao_excluir", {"id": 12})])
+    caso("c-saldo-zero-em-qualquer-grafia", [("central_saldo_manual", {"ativo": "CDB Inter", "valor": v}) for v in ("0", "0,00", "R$ 0", 0, 0.0)])
+    caso("c-escrita-leitura-escrita", [("central_conta_ajustar", ARGS_C["central_conta_ajustar"]), ("central_contas", {}),
+                                       ("central_snapshot", {})])
+    # 4. limpar
+    caso("c-limpar", [("central_lancamento_editar", {"id": 12, "limpar": ["obs", "formaPagamento"]}),
+                      ("central_lancamento_editar", {"id": 12, "limpar": "obs", "valor": "5"}),
+                      ("central_lancamento_editar", {"id": 12, "limpar": [" obs ", "", "obs"]}),
+                      ("central_pendencia_editar", {"id": 7, "limpar": ["observacao", "prazo", "lembrarEm"], "titulo": "X"}),
+                      ("central_movimentacao_editar", {"id": 31, "limpar": ["taxas", "obs"], "valor": "10"}),
+                      ("central_lancamento_editar", {"id": 12, "limpar": ["   "]})])
+    caso("c-limpar-em-conflito-e-invalido", [("central_lancamento_editar", {"id": 12, "obs": "x", "limpar": ["obs"]}),
+                                             ("central_lancamento_editar", {"id": 12, "limpar": ["valor"]}),
+                                             ("central_lancamento_editar", {"id": 12, "limpar": [1]}),
+                                             ("central_lancamento_editar", {"id": 12, "limpar": {"a": 1}}),
+                                             ("central_movimentacao_editar", {"id": 31, "limpar": ["prazo"]}),
+                                             ("central_pendencia_editar", {"id": 7, "limpar": ["obs"]})])
+    # 5. recusas locais, uma por regra
+    caso("c-recusa-id", [("central_lancamento_excluir", {"id": v}) for v in (0, -1, True, 1.5, "1/../2", "abc", 2 ** 63, None)]
+         + [("central_lancamento_excluir", {"id": v}) for v in (" 12 ", 12.0, 2 ** 63 - 1)]
+         + [("central_movimentacao_excluir", {}), ("central_lancamento_excluir", {"id": 1, "x": 1})])
+    caso("c-recusa-texto-utf16", [("central_conta_criar", {"nome": "😀" * 51, "valor": "1", "categoria": "A"}),
+                                  ("central_conta_criar", {"nome": "😀" * 50, "valor": "1", "categoria": "A"}),
+                                  ("central_conta_ajustar", {"conta": "a" * 101, "valor": "1"}),
+                                  ("central_lancamento_editar", {"id": 1, "descricao": "d" * 201}),
+                                  ("central_compra_comprar", {"id": 1, "valorPago": "1", "loja": "l" * 81}),
+                                  ("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "a" * 121, "valor": "1", "quantidade": "1"}),
+                                  ("central_lancamento_editar", {"id": 1, "obs": "o" * 1001}),
+                                  ("central_conta_criar", {"nome": 5, "valor": "1", "categoria": "A"})])
+    caso("c-recusa-surrogate-e-controle", [("central_conta_ajustar", {"conta": "lu\ud800z", "valor": "1"}),
+                                           ("central_conta_ajustar", {"conta": "lu\nz", "valor": "1"}),
+                                           ("central_lancamento_editar", {"id": 1, "descricao": "a\x07b"}),
+                                           ("central_lancamento_editar", {"id": 1, "descricao": "a\nb"}),
+                                           ("central_lancamento_editar", {"id": 1, "obs": "a\nb\tc"}),
+                                           ("central_lancamento_editar", {"id": 1, "obs": "a\x07b"}),
+                                           ("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "A\udc00", "valor": "1", "quantidade": "1"})])
+    caso("c-recusa-milhar", [("central_conta_ajustar", {"conta": "luz", "valor": v})
+                             for v in ("2.300", "1.234.567", "0.300", "280,50", "R$ 1.234,56", "12.34.56", "1,234", "0", "-5", 0.0)])
+    caso("c-recusa-sinal-e-casas", [("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "BBAS3", "quantidade": q, "precoUnitario": "10"})
+                                    for q in ("1.000", "-2.300", "0", "1,123456789", True)]
+         + [("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "BBAS3", "quantidade": "1", "precoUnitario": "1,1234567"}),
+            ("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "BBAS3", "quantidade": "1", "valor": "1,234"}),
+            ("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "BBAS3", "quantidade": "1", "valor": "10", "taxas": 0}),
+            ("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "BBAS3", "quantidade": "1", "valor": "10", "taxas": "1,555"})])
+    caso("c-recusa-duas-de-tres", [("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "BBAS3", "valor": "100"}),
+                                   ("central_movimentacao_lancar", {"tipo": "VENDA", "ativo": "BBAS3", "quantidade": "2"}),
+                                   ("central_movimentacao_lancar", {"tipo": "PROVENTO", "ativo": "BBAS3"}),
+                                   ("central_movimentacao_lancar", {"tipo": "PROVENTO", "ativo": "BBAS3", "valor": "5", "quantidade": "1"}),
+                                   ("central_movimentacao_lancar", {"tipo": "APLICACAO", "ativo": "CDB", "valor": "5", "subtipo": "jcp"}),
+                                   ("central_movimentacao_lancar", {"tipo": "provento", "ativo": "BBAS3", "valor": "5", "subtipo": "jcp"}),
+                                   ("central_movimentacao_lancar", {"tipo": "provento", "ativo": "BBAS3", "valor": "5", "subtipo": "outro"}),
+                                   ("central_movimentacao_lancar", {"tipo": "TROCA", "ativo": "BBAS3", "valor": "5"}),
+                                   ("central_movimentacao_lancar", {"ativo": "BBAS3", "valor": "5"}), ("central_movimentacao_lancar", {})])
+    caso("c-recusa-tipo-no-editar-antes-do-id", [("central_movimentacao_editar", {"id": "abc", "tipo": "VENDA"}),
+                                                 ("central_movimentacao_editar", {"id": 31, "tipo": "COMPRA"}),
+                                                 ("central_movimentacao_editar", {"id": 31, "tipo": None, "obs": "ok"}),
+                                                 ("central_movimentacao_editar", {"id": 31})])
+    base_mov = {"tipo": "COMPRA", "ativo": "BBAS3", "valor": "10", "quantidade": "1"}
+    caso("c-recusa-periodo-e-datas", [("central_movimentacoes", {"desde": "2026-02-01", "ate": "2026-01-01"}),
+                                      ("central_movimentacoes", {"desde": FUTURO}), ("central_movimentacoes", {"limite": 51}),
+                                      ("central_movimentacoes", {"limite": 0}), ("central_movimentacoes", {"limite": "x"}),
+                                      ("central_movimentacoes", {"tipo": "EVENTO"}), ("central_movimentacoes", {"tipo": "TROCA"}),
+                                      ("central_movimentacoes", {"ativo": "Ação ç/ü ☕"}), ("central_movimentacoes", {"x": 1}),
+                                      ("central_movimentacao_lancar", {**base_mov, "data": FUTURO}),
+                                      ("central_movimentacao_editar", {"id": 31, "data": FUTURO}),
+                                      ("central_saldo_manual", {"ativo": "CDB", "valor": "1", "data": FUTURO}),
+                                      ("central_snapshot", {"data": FUTURO}), ("central_snapshot", {"atualizarCotacoes": "true"}),
+                                      ("central_snapshot", {"atualizarCotacoes": 1}),
+                                      ("central_movimentacao_lancar", {**base_mov, "data": PASSADO})])
+    caso("c-recusa-contas", [("central_conta_ajustar", {}), ("central_conta_ajustar", {"conta": "luz"}),
+                             ("central_conta_ajustar", {"conta": "luz", "diaVencimento": 0, "valor": "1"}),
+                             ("central_conta_ajustar", {"conta": "luz", "diaVencimento": 32}),
+                             ("central_conta_ajustar", {"conta": "luz", "diaVencimento": 10, "escopo": "MES"}),
+                             ("central_conta_ajustar", {"conta": "luz", "valor": "1", "escopo": "sempre"}),
+                             ("central_conta_ajustar", {"conta": "luz", "valor": "1", "aPartirDe": "2026-13"}),
+                             ("central_conta_ajustar", {"conta": "luz", "valor": "1", "x": 1}),
+                             ("central_conta_encerrar", {"conta": "academia"}), ("central_conta_encerrar", {"aPartirDe": "2026-12"}),
+                             ("central_conta_criar", {"nome": "A", "valor": "1", "categoria": "B", "aPartirDe": "2026-05", "ateMes": "2026-04"}),
+                             ("central_conta_criar", {"nome": "A", "valor": "1", "categoria": "B", "recorrente": "sim"}),
+                             ("central_conta_criar", {"valor": "1", "categoria": "B"}), ("central_conta_criar", {"nome": "A", "categoria": "B"}),
+                             ("central_conta_criar", {"nome": "A", "valor": "1"}),
+                             ("central_lancamento_editar", {"id": 1, "categoria": "A", "conta": "B"}), ("central_lancamento_editar", {"id": 1}),
+                             ("central_pendencia_editar", {"id": 7}), ("central_pendencia_editar", {"id": 7, "lembrarEm": "2020-01-01T08:00"}),
+                             ("central_compra_comprar", {"id": 3}), ("central_compra_comprar", {"id": 3, "valorPago": "1", "geraLancamento": "nao"}),
+                             ("central_saldo_manual", {"ativo": "", "valor": "0"}), ("central_saldo_manual", {"ativo": "CDB", "valor": "-0"}),
+                             ("central_saldo_manual", {"ativo": "CDB", "valor": "-5"}), ("central_saldo_manual", {"ativo": "CDB"}),
+                             ("central_simular_aporte", {}), ("central_simular_aporte", {"valor": "0"}), ("central_independencia", {"x": 1})])
+    caso("c-sucesso-escritas-completas", [
+        ("central_conta_ajustar", {"conta": "luz", "diaVencimento": 15, "aPartirDe": "2026-12", "escopo": "DAQUI_EM_DIANTE"}),
+        ("central_conta_ajustar", {"conta": "luz", "valor": "280", "escopo": "mes"}),
+        ("central_conta_criar", {"nome": "Internet", "valor": "119,90", "categoria": "Moradia", "diaVencimento": "10", "aPartirDe": "2026-12",
+                                 "ateMes": "2026-12", "recorrente": False}),
+        ("central_lancamento_editar", {"id": 12, "valor": "10", "data": "2026-10-01", "competencia": "2026-10", "conta": "luz",
+                                       "descricao": "Luz ☕", "obs": "a\nb", "formaPagamento": "Pix"}),
+        ("central_pendencia_editar", {"id": 7, "titulo": " Pagar ", "observacao": "a\nb", "prazo": "2026-11-28", "prioridade": " alta ",
+                                      "lembrarEm": LEMBRETE_FUTURO}),
+        ("central_pendencia_editar", {"id": 7, "lembrarEm": "2099-01-15T08:00:00-03:00"}),
+        ("central_compra_comprar", {"id": 3, "valorPago": "3.200", "dataCompra": PASSADO, "loja": "Loja ç", "obs": "x\ny", "geraLancamento": False}),
+        ("central_movimentacao_lancar", {"tipo": "provento", "ativo": "BBAS3", "valor": "R$ 1.234,56", "subtipo": "jcp", "data": PASSADO, "obs": "ç"}),
+        ("central_movimentacao_lancar", {"tipo": "VENDA", "ativo": "banco do brasil", "quantidade": "1", "precoUnitario": "10", "valor": "10",
+                                         "taxas": "1,5"}),
+        ("central_movimentacao_lancar", {"tipo": "COMPRA", "ativo": "Ação ☕", "quantidade": "2", "valor": "20"}),
+        ("central_movimentacao_editar", {"id": 31, "ativo": "petr4", "data": PASSADO, "quantidade": "3", "taxas": "2", "subtipo": "dividendo"}),
+        ("central_saldo_manual", {"ativo": "CDB Inter", "valor": "R$ 32.450,10", "data": PASSADO}),
+        ("central_snapshot", {"data": PASSADO, "atualizarCotacoes": False})])
+    # 6. erros da Central
+    erros = [("ativo_desconhecido-com-sugestoes", "ativo_desconhecido", {"sugestoes": ["BBAS3", " PETR4 ", 7, None]}),
+             ("ativo_desconhecido-sem-sugestoes", "ativo_desconhecido", {"sugestoes": []}), ("ativo_desconhecido-sem-lista", "ativo_desconhecido", {}),
+             ("conta_existente", "conta_existente", {}), ("lancamento_gerado", "lancamento_gerado", {}),
+             ("tipo_incompativel", "tipo_incompativel", {}), ("tipo_invalido", "tipo_invalido", {}), ("importada_b3", "importada_b3", {}),
+             ("valor_invalido", "valor_invalido", {}), ("ajuste_vazio", "ajuste_vazio", {}), ("competencia_invalida", "competencia_invalida", {}),
+             ("lista_sem_categoria", "lista_sem_categoria", {})]
+    for rotulo, erro, extra in erros:
+        caso(f"c-422-{rotulo}", [mov, ("central_conta_criar", ARGS_C["central_conta_criar"])],
+             [resp(422, json={"erro": erro, "mensagem": "A Central recusou.", **extra})] * 2)
+    for rn in ("RN-45", "RN-48", "RN-52", "RN-59", "RN-117", "RN-118", "RN-119"):
+        caso(f"c-422-{rn}", [("central_conta_ajustar", ARGS_C["central_conta_ajustar"])],
+             [resp(422, json={"erro": "regra_negocio", "mensagem": "Regra da Central.", "codigo": rn})])
+    caso("c-422-conta-existente-na-11a", [LANCAR], [resp(422, json={"erro": "conta_existente", "mensagem": "Já existe."})])
+    caso("c-erros-401-404-429-sem-corpo-409", [("central_lancamento_editar", ARGS_C["central_lancamento_editar"]),
+                                               ("central_lancamento_excluir", {"id": 99}), ("central_movimentacoes", {}),
+                                               ("central_snapshot", {}), ("central_snapshot", {})],
+         [resp(401, json={"erro": "token_invalido", "mensagem": "x"}), resp(404, json={"erro": "nao_encontrado", "mensagem": "Lançamento 99 não existe."}),
+          resp(404, texto="Not Found"), resp(429, json={"erro": "limite_excedido", "mensagem": "Calma."}),
+          resp(409, json={"erro": "conflito", "mensagem": "Conflito."})])
+    caso("c-erro-4xx-sem-corpo", [("central_saldo_manual", ARGS_C["central_saldo_manual"])], [resp(400)])
+    # 7. "Nada mudou", em 200 e em replay
+    for rotulo, descricao in (("simples", "Nada mudou: o valor já era 280."), ("minusculo", "nada mudou"), ("travessao", "  — Nada mudou"),
+                              ("no-meio", "Valor: nada mudou")):
+        caso(f"c-nada-mudou-{rotulo}", [("central_conta_ajustar", ARGS_C["central_conta_ajustar"])],
+             [resp(200, json={"descricao": descricao, "chave": "X:1"})])
+    caso("c-nada-mudou-em-replay", [("central_conta_ajustar", ARGS_C["central_conta_ajustar"])],
+         [resp(200, headers={"Idempotent-Replay": "true"}, json={"descricao": "Nada mudou: igual.", "chave": "X:1"})])
+    # 8. idempotência
+    original = {"descricao": "Movimentação COMPRA BBAS3", "chave": "PAR-c-409:1", "id": 31}
+    for rotulo, corpo in (("original-bom", {"erro": "chave_reutilizada", "mensagem": "x", "original": original}),
+                          ("sem-descricao", {"erro": "chave_reutilizada", "original": {"chave": "K:9"}}),
+                          ("malformado", {"erro": "chave_reutilizada", "original": "texto"}),
+                          ("nada-mudou", {"erro": "chave_reutilizada", "original": {"descricao": "Nada mudou", "chave": "K:1"}})):
+        caso(f"c-409-{rotulo}", [("central_lancamento_editar", ARGS_C["central_lancamento_editar"])], [resp(409, json=corpo)])
+    caso("c-replay", [("central_movimentacao_excluir", {"id": 31})],
+         [resp(200, headers={"Idempotent-Replay": "TRUE"}, json={"descricao": "Movimentação excluída", "chave": "OUTRA:1"})])
+    caso("c-200-sem-descricao", [("central_lancamento_excluir", {"id": 12}), ("central_snapshot", {})],
+         [resp(200, json={}), resp(200, json={"chave": "K:5"})])
+    # 9. retentativa com a mesma chave
+    caso("c-retentativa-depois-de-429", [("central_lancamento_excluir", {"id": 12}), ("central_lancamento_excluir", {"id": 12})],
+         [resp(429, json={"erro": "limite_excedido", "mensagem": "Calma."})])
+    caso("c-retentativa-depois-de-500", [("central_lancamento_editar", ARGS_C["central_lancamento_editar"]),
+                                         ("central_lancamento_editar", ARGS_C["central_lancamento_editar"])], [resp(500, json={"erro": "interno"})])
+    caso("c-retentativa-depois-de-timeout", [("central_lancamento_excluir", {"id": 12}), ("central_lancamento_excluir", {"id": 12})],
+         [{"dormir": 11, "status": 200, "json": {}}], esperar={"minimo": 12.0, "limite": 40.0})
+    caso("c-retentativa-422-libera-a-chave", [("central_snapshot", {}), ("central_snapshot", {})], [resp(422, json={"erro": "x", "mensagem": "Não."})])
+    caso("c-patch-e-delete-depois-de-timeout", [("central_lancamento_editar", {"id": 12, "valor": "1"}), ("central_lancamento_excluir", {"id": 12})],
+         [{"dormir": 11, "status": 200, "json": {}}, resp(500, json={})], esperar={"minimo": 12.0, "limite": 40.0})
+    caso("c-reentrega-do-webhook", [("central_snapshot", {}), ("central_lancamento_excluir", {"id": 12})], repetir=2)
+    # 10. falhas, em escrita e em leitura
+    for status in (500, 502):
+        caso(f"c-{status}-escrita", [("central_lancamento_editar", ARGS_C["central_lancamento_editar"])],
+             [resp(status, json={"erro": "interno", "mensagem": "Erro"})])
+    caso("c-500-html-escrita", [("central_saldo_manual", ARGS_C["central_saldo_manual"])], [resp(500, texto="<html>Whitelabel</html>")])
+    caso("c-500-leitura", [("central_movimentacoes", {})], [resp(500, json={"erro": "interno", "mensagem": "Erro"})])
+    caso("c-queda-escrita", [("central_movimentacao_excluir", {"id": 31})], [{"modo": "fechar"}])
+    caso("c-queda-leitura", [("central_independencia", {})], [{"modo": "fechar"}])
+    caso("c-302-escrita", [("central_conta_encerrar", ARGS_C["central_conta_encerrar"])], [resp(302, headers={"Location": "/x"})])
+    caso("c-302-leitura", [("central_contas", {})], [resp(302, headers={"Location": "/x"})])
+    caso("c-200-html-escrita", [("central_conta_criar", ARGS_C["central_conta_criar"])], [resp(200, texto="<html>ok</html>")])
+    caso("c-200-html-leitura", [("central_simular_aporte", {"valor": "3000"})], [resp(200, texto="<html>x</html>")])
+    caso("c-200-lista-escrita", [("central_pendencia_editar", ARGS_C["central_pendencia_editar"])], [resp(200, json=[])])
+    caso("c-404-leitura", [("central_movimentacoes", {}), ("central_independencia", {})], [resp(404), resp(404, json={"erro": "x"})])
+    caso("c-timeout-escrita", [("central_saldo_manual", ARGS_C["central_saldo_manual"])], [{"dormir": 11, "status": 200, "json": {}}],
+         esperar={"minimo": 12.0, "limite": 40.0})
+    caso("c-timeout-leitura", [("central_contas", {})], [{"dormir": 11, "status": 200, "json": {}}], esperar={"minimo": 12.0, "limite": 40.0})
+    # 11. corte dos Dados por item inteiro
+    itens = [{"id": 1000 + i, "data": "2026-01-15", "tipo": "COMPRA", "ativo": "BBAS3", "valor": "27.50", "quantidade": "10"} for i in range(5000)]
+    caso("c-corte-5000-movimentacoes", [("central_movimentacoes", {})], [resp(200, json={"texto": "5000 movimentações.", "itens": itens})])
+    caso("c-corte-duas-listas", [("central_movimentacoes", {"limite": 50})], [resp(200, json={
+        "texto": "T", "itens": [{"id": i, "ativo": "A" * 40} for i in range(100)], "outros": [{"id": 9000 + i, "x": "y" * 30} for i in range(100)]})])
+    caso("c-corte-lista-curta", [("central_movimentacoes", {})], [resp(200, json={"texto": "T", "itens": [{"id": 1}], "total": 1})])
+    caso("c-corte-escalar-grande", [("central_movimentacoes", {})], [resp(200, json={"texto": "T", "itens": [{"id": 12345}], "obs": "😀" * 7000})])
+    caso("c-corte-compras-e-contas", [("central_compras", {}), ("central_contas", {})],
+         [resp(200, json={"texto": "C", "itens": [{"id": i, "descricao": "d" * 60} for i in range(300)]})] * 2)
+    caso("c-corte-lista-na-raiz-e-vazia", [("central_movimentacoes", {}), ("central_movimentacoes", {})],
+         [resp(200, json=[1, 2]), resp(200, json={"itens": []})])
+    # 12. catálogo com ativos, resumo com tarefas, pendências
+    caso("c-catalogo-com-ativos", [("central_catalogo", {})], [resp(200, json={"categorias": [{"nome": "Moradia", "tipo": "DESPESA"}], "ativos": [
+        {"codigo": "BBAS3", "nome": "Banco do Brasil", "classe": "Ações", "precificacao": "COTACAO"}, {"codigo": " CDB ", "classe": "RF"},
+        {"codigo": "", "nome": "x"}, {"nome": "sem código"}, "x", None, {"codigo": "A", "nome": "  ", "classe": None, "precificacao": ""}]})])
+    caso("c-catalogo-so-ativos", [("central_catalogo", {})], [resp(200, json={"ativos": [{"codigo": "BBAS3"}]})])
+    caso("c-resumo-com-tarefas", [("central_resumo", {"escopo": "financas"})], [resp(200, json={"texto": "Saldo R$ 10,00.", "tarefas": {
+        "itens": [{"id": 5, "texto": "Pagar IPVA", "lembrarEm": "2036-05-25T11:00:00Z"}, {"id": 6, "titulo": "Ligar", "status": "FEITO"}]}})])
+    caso("c-pendencias-texto-dos-itens", [("central_pendencias", {})], [resp(200, json={"texto": "Pendências", "itens": [
+        {"id": 5, "titulo": "Pagar IPVA", "observacao": "cota única"}, {"id": 6, "texto": "Ligar", "status": "FEITO"}]})])
+    caso("c-lancamentos-com-id-e-gerado", [("central_lancamentos", {"limite": 5})], [resp(200, json={"texto": "L", "itens": [
+        {"id": 12, "gerado": False, "valor": "10.00"}, {"id": 13, "gerado": True, "valor": "20.00"}]})])
+    # 13. token
+    caso("c-eco-do-token-erro", [("central_lancamento_editar", ARGS_C["central_lancamento_editar"])],
+         [resp(500, json={"erro": "x", "mensagem": "Falha {{AUTH}}"})])
+    caso("c-eco-do-token-sucesso", [("central_saldo_manual", ARGS_C["central_saldo_manual"])],
+         [resp(200, json={"descricao": "ok {{TOKEN}}", "chave": "K:1"})])
+    caso("c-eco-do-token-leitura", [("central_movimentacoes", {})],
+         [resp(200, json={"texto": "eco {{AUTH}}", "itens": [{"id": 1, "x": "{{TOKEN}}"}]})])
+    # 14. conversa que não é do dono
+    caso("c-outro-contato", [(n, ARGS_C[n]) for n in NOVAS], jid=OUTRO)
+    caso("c-grupo", [("central_movimentacoes", {}), ("central_snapshot", {}), ("central_lancamento_excluir", {"id": 12})], jid=GRUPO)
+    caso("c-argumento-conversa", [("central_snapshot", {"conversa": "x"}), ("central_movimentacoes", {"conversa": "x"}),
+                                  ("central_lancamento_excluir", {"conversa": "x", "id": 1})])
+
+
+def main_c(args):
+    global NUMERO_DA_RODADA, DETALHES
+    DETALHES = args.detalhes
+    base = Path(args.db or r"C:\Temp\par11c\par.db")
+    if base.name.lower().startswith("memoria.db"):
+        sys.exit("O banco precisa ser um arquivo novo FORA dos dois repos (nunca memoria.db).")
+    pn.checar_banco(base)
+    base.parent.mkdir(parents=True, exist_ok=True)
+    jar = None
+    if not args.so_python:
+        padrao = Path(r"C:\Temp\par11c\app.jar")
+        jar = Path(args.jar) if args.jar else (padrao if padrao.exists() else next(
+            (j for j in sorted((pn.REPO_JAVA / "target").glob("*.jar")) if not j.name.endswith(".original")), None))
+        if jar is None or not jar.exists():
+            sys.exit("Sem jar do Java: rode ./mvnw.cmd -q -B package -DskipTests e copie para C:\\Temp\\par11c\\app.jar, ou passe --jar.")
+    antes_de_subir()
+    carregar_contrato()
+    definir_casos_c()
+    montar_anthropic()
+    agora = int(time.time())
+    token = jwt.encode({"sub": "admin", "iat": agora, "exp": agora + 7200, "login": agora}, pn.SEGREDO_JWT, algorithm="HS256")
+    evolution = evolution_falsa.iniciar(pn.PORTA_FALSA)
+    anthropic = anthropic_falsa.Servidor(("127.0.0.1", PORTA_ANTHROPIC), anthropic_falsa.Manipulador)
+    anthropic.daemon_threads = True
+    threading.Thread(target=anthropic.serve_forever, daemon=True).start()
+    central = central_falsa.iniciar(PORTA_CENTRAL)
+    atexit.register(evolution.server_close)
+    # CENTRAL_NUMERO vazio: o dono vem do MEU_NUMERO (5500000000001), e as rotinas de fundo não sobem (lembretes_configurados é falso)
+    NUMERO_DA_RODADA = ""
+    print(f"=== CENTRAL_NUMERO={NUMERO_DA_RODADA!r} (dono pelo MEU_NUMERO={DONO_NUMERO}) ===")
+    a = rodar_lado("python", "", base, jar, token, True)
+    b = rodar_lado("python" if args.so_python else "java", "", base.with_name(base.stem + "-b.db"), jar, token, True)
+    b.nome = "python2" if args.so_python else "java"
+    total = comparar(a, b)
+    for lado in (a, b):
+        print(f"  pedidos à Central falsa, {lado.nome}: {sum(len(x['central']) for x in lado.casos)}")
+    for s in (evolution, anthropic, central):
+        s.shutdown()
+        s.server_close()
+    print(f"Pedidos à Central falsa validados contra o contrato (os dois lados): {VALIDADOS}")
+    print("TOTAL DIFERENÇAS:", total)
+    time.sleep(1)
+    print(f"Portas {FAIXA[0]}-{FAIXA[1]} ainda escutando:", portas_escutando() or "nenhuma")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("db_posicional", nargs="?", metavar="db")
     ap.add_argument("acao", nargs="?", choices=["comparar"])
-    ap.add_argument("--parte", choices=["a", "b"], help="a: spec 11a; b: spec 11b (pendências, revisão do mês e as rotinas de envio)")
+    ap.add_argument("--parte", choices=["a", "b", "c"], help="a: spec 11a; b: spec 11b (pendências, revisão do mês e as rotinas de envio); "
+                    "c: spec 11c (gastos fixos, edições e investimentos)")
+    ap.add_argument("--raiz-python", help="a extração do commit 2615734 (ou ASSISTENTE_PY_RAIZ); já lida no início")
     ap.add_argument("--db", help="banco-base (arquivo novo fora dos repos)")
     ap.add_argument("--so-python", action="store_true")
     ap.add_argument("--jar")
@@ -953,6 +1315,8 @@ def main():
     args = ap.parse_args()
     if args.parte == "b":
         return main_b(args)
+    if args.parte == "c":
+        return main_c(args)
     global DETALHES, NUMERO_DA_RODADA
     DETALHES = args.detalhes
     if args.parte is None and args.db_posicional is None:
