@@ -1,0 +1,321 @@
+package br.com.confirmia.assistente.atendimento;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import br.com.confirmia.assistente.canal.Canais;
+import br.com.confirmia.assistente.canal.Envio;
+import br.com.confirmia.assistente.canal.NumeroDoCanal;
+import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
+import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.nucleo.LocksDeConversa;
+import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.numeros.banco.Numero;
+import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
+import br.com.confirmia.assistente.webhook.Jids;
+
+/**
+ * Transferência para o atendente (transferencia.py, spec 07): os gatilhos automáticos, o aviso à equipe no grupo interno do número
+ * e o texto dele. A mudança de estado é {@link EstadoDaConversa#transferir}; quem dispara as automáticas é o agendador (12b).
+ *
+ * <p>
+ * O aviso ao grupo sai pela instância do próprio número, sob o lock (numero_id, grupo_interno_jid) e a trava de envio do destino:
+ * nunca dois locks de conversa ao mesmo tempo (garantia 7). No ATENDIMENTO o grupo não tem linha em {@code conversa}, então a
+ * mensagem_enviada do aviso fica com conversa_id nulo; o eco dele é reconhecido pelo key.id e as mensagens de grupo continuam
+ * ignoradas pelo módulo. O texto do aviso só leva dados desta conversa e nunca vai para o log.
+ */
+@Component
+@NoPerfilAtendimento
+public class Transferencias {
+
+	private static final Logger log = LoggerFactory.getLogger(Transferencias.class);
+
+	/** Motivo gravado nas automáticas → o texto que a equipe lê no aviso e no painel. */
+	static final Map<String, String> AUTOMATICAS = Map.of("limite_hora", "limite de respostas por hora", "erro_ia",
+			"falhas seguidas do sistema da empresa", "muitos_turnos", "muitas respostas automáticas seguidas", "sem_telefone",
+			"cliente sem telefone identificado",
+			// Spec 12, só no provedor nuvem: o gasto do dia da conversa chegou no limite diário
+			"limite_custo", "limite de custo do dia",
+			// Spec 28, só no gateway da empresa: o recibo diz que não há associação ou cadastro, sem mensagem ao cliente
+			"nao_associado", "colaborador ou cliente não associado no sistema da empresa", "falha_cadastro",
+			"problema de cadastro no sistema da empresa");
+	static final String SEM_MOTIVO = "(sem motivo)";
+	static final int LIMITE_ULTIMA_MENSAGEM = 100;
+	private static final Map<String, String> MARCADORES = Map.of("imagem", "[imagem]", "audio", "[áudio]", "midia", "[mídia]");
+
+	private final JdbcClient jdbc;
+	private final ConfigDoAtendimento configs;
+	private final EstadoDaConversa estado;
+	private final Canais canais;
+	private final RepositorioDeNumeros numeros;
+	private final LocksDeConversa locks;
+	private final TravasDeEnvio travas;
+
+	Transferencias(JdbcClient jdbc, ConfigDoAtendimento configs, EstadoDaConversa estado, Canais canais,
+			RepositorioDeNumeros numeros, LocksDeConversa locks, TravasDeEnvio travas) {
+		this.jdbc = jdbc;
+		this.configs = configs;
+		this.estado = estado;
+		this.canais = canais;
+		this.numeros = numeros;
+		this.locks = locks;
+		this.travas = travas;
+	}
+
+	// --- Gatilhos automáticos ---
+
+	/**
+	 * Quando a conversa voltou para a IA pela última vez (painel, #ia, timeout): o que veio antes disso já foi resolvido por um
+	 * atendente e não conta para as automáticas.
+	 */
+	private String ultimaVoltaAIa(long conversaId) {
+		return jdbc.sql("SELECT max(criado_em) FROM atendimento_evento WHERE conversa_id = ? AND para = 'ia'").param(conversaId)
+			.query(String.class).optional().orElse(null);
+	}
+
+	/**
+	 * Mensagens da IA seguidas sem mensagem do atendente: as {@code assistant} depois da última {@code atendente} da conversa
+	 * (todas, se não houver) e depois da última volta à IA.
+	 */
+	public int turnosDaIa(long conversaId) {
+		long ultima = jdbc.sql("SELECT coalesce(max(id), 0) FROM mensagem WHERE conversa_id = ? AND papel = 'atendente'")
+			.param(conversaId).query(Long.class).single();
+		String volta = ultimaVoltaAIa(conversaId);
+		String sql = "SELECT count(*) FROM mensagem WHERE conversa_id = ? AND papel = 'assistant' AND id > ?";
+		var comando = volta != null && !volta.isEmpty() ? jdbc.sql(sql + " AND criado_em > ?").params(conversaId, ultima, volta)
+				: jdbc.sql(sql).params(conversaId, ultima);
+		return comando.query(Integer.class).single();
+	}
+
+	/**
+	 * Os dois pedidos reais concluídos mais recentes da conversa (depois da última volta à IA) falharam. O 'interrompido' (o bot
+	 * caiu ou desligou durante a chamada) não conta nem como falha nem como sucesso. Pedido com resposta válida conta como sucesso,
+	 * mesmo descartado depois: o endpoint respondeu.
+	 */
+	public boolean falhasSeguidas(long conversaId) {
+		String sql = "SELECT erro FROM atendimento_pedido WHERE conversa_id = ? AND modo = 'real' AND concluido_em IS NOT NULL "
+				+ "AND coalesce(erro, '') != 'interrompido'";
+		String volta = ultimaVoltaAIa(conversaId);
+		var comando = volta != null && !volta.isEmpty()
+				? jdbc.sql(sql + " AND iniciado_em >= ? ORDER BY id DESC LIMIT 2").params(conversaId, volta)
+				: jdbc.sql(sql + " ORDER BY id DESC LIMIT 2").params(conversaId);
+		List<String> erros = comando.query((rs, i) -> rs.getString("erro")).list();
+		return erros.size() == 2 && erros.stream().allMatch(erro -> erro != null && !erro.isEmpty());
+	}
+
+	// --- Aviso à equipe ---
+
+	/** A conversa já passou alguma vez para o atendente por esta automática. */
+	public boolean jaTransferidaPor(long conversaId, String motivo) {
+		List<String> dados = jdbc.sql("SELECT dados_json FROM atendimento_evento WHERE conversa_id = ? AND tipo = 'estado_alterado' "
+				+ "AND para = 'humano' AND origem = 'sistema'").param(conversaId).query(String.class).list();
+		for (String json : dados) {
+			Object lido = JsonDoPythonLido.ler(json == null || json.isEmpty() ? "{}" : json);
+			if (lido instanceof Map<?, ?> mapa && motivo.equals(mapa.get("motivo"))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * O motivo do endpoint é interno (vai para a equipe, nunca ao cliente) e aparece como veio; o das automáticas ({@code automatica}:
+	 * a transferência foi do sistema) vira um texto fixo. Pela origem, e não pelo valor: a empresa pode mandar um motivo livre igual
+	 * a um código.
+	 */
+	public String motivoParaEquipe(String motivo, boolean automatica) {
+		if (automatica && motivo != null && AUTOMATICAS.containsKey(motivo)) {
+			return AUTOMATICAS.get(motivo);
+		}
+		String texto = umaLinha(motivo);
+		return texto.isEmpty() ? SEM_MOTIVO : texto;
+	}
+
+	/** A última passagem da conversa para o atendente foi automática (origem 'sistema'). */
+	public boolean transferidaPeloSistema(long conversaId) {
+		String origem = jdbc.sql("SELECT origem FROM atendimento_evento WHERE conversa_id = ? AND tipo = 'estado_alterado' "
+				+ "AND para = 'humano' ORDER BY id DESC LIMIT 1").param(conversaId).query(String.class).optional().orElse(null);
+		return "sistema".equals(origem);
+	}
+
+	public String motivoDaConversa(long conversaId, String motivo) {
+		return motivoParaEquipe(motivo, transferidaPeloSistema(conversaId));
+	}
+
+	/**
+	 * 5542999998888@s.whatsapp.net → 42 99999-8888; sem o nono dígito (12 dígitos) → 42 9999-8888; de fora do Brasil,
+	 * +&lt;dígitos&gt;. Null se o jid não tem telefone (@lid).
+	 */
+	public String formatarTelefone(String jid) {
+		String telefone = Jids.telefoneDoJid(jid);
+		if (telefone == null) {
+			return null;
+		}
+		if (telefone.startsWith("55") && telefone.length() == 13) {
+			return telefone.substring(2, 4) + " " + telefone.substring(4, 9) + "-" + telefone.substring(9);
+		}
+		if (telefone.startsWith("55") && telefone.length() == 12) {
+			return telefone.substring(2, 4) + " " + telefone.substring(4, 8) + "-" + telefone.substring(8);
+		}
+		return "+" + telefone;
+	}
+
+	/** O {@code " ".join(texto.split())} do Python: as palavras separadas por espaço do Python, unidas por um espaço. */
+	static String umaLinha(String texto) {
+		if (texto == null) {
+			return "";
+		}
+		var palavras = new ArrayList<String>();
+		var atual = new StringBuilder();
+		for (int i = 0; i < texto.length();) {
+			int c = texto.codePointAt(i);
+			i += Character.charCount(c);
+			if (PythonTexto.espaco(c)) {
+				if (!atual.isEmpty()) {
+					palavras.add(atual.toString());
+					atual.setLength(0);
+				}
+			}
+			else {
+				atual.appendCodePoint(c);
+			}
+		}
+		if (!atual.isEmpty()) {
+			palavras.add(atual.toString());
+		}
+		return String.join(" ", palavras);
+	}
+
+	private static String cortar(String texto, int limite) {
+		if (texto.codePointCount(0, texto.length()) <= limite) {
+			return texto;
+		}
+		String corte = texto.substring(0, texto.offsetByCodePoints(0, limite - 1));
+		return PythonTexto.rstrip(corte) + "…";
+	}
+
+	/**
+	 * A última mensagem do cliente desta conversa como o painel mostra (sem o carimbo; mídia com o marcador), numa linha e com no
+	 * máximo LIMITE_ULTIMA_MENSAGEM caracteres.
+	 */
+	public String ultimaDoCliente(long conversaId) {
+		String conteudo = jdbc.sql("SELECT conteudo FROM mensagem WHERE conversa_id = ? AND papel = 'user' ORDER BY id DESC LIMIT 1")
+			.param(conversaId).query(String.class).optional().orElse(null);
+		if (conteudo == null) {
+			return null;
+		}
+		var exibicao = ExibicaoDeMensagem.paraExibicao(conteudo, "user", false, false);
+		String marcador = MARCADORES.get(exibicao.tipo());
+		String texto = umaLinha(exibicao.texto());
+		texto = marcador != null ? PythonTexto.strip(marcador + " " + texto) : texto;
+		return texto.isEmpty() ? null : cortar(texto, LIMITE_ULTIMA_MENSAGEM);
+	}
+
+	/** O aviso à equipe, só com dados desta conversa. Com {@code aguardandoMin}, é um realerta. Null se a conversa não tem estado. */
+	public String textoDoAviso(long conversaId, Integer aguardandoMin) {
+		record Linha(String jid, String nome, String numeroApelido, String instancia, String motivo) {
+		}
+		Linha linha = jdbc.sql("SELECT c.jid, c.apelido AS nome, n.apelido AS numero_apelido, n.instancia, a.motivo_transferencia "
+				+ "FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id JOIN numero n ON n.id = c.numero_id "
+				+ "WHERE a.conversa_id = ?").param(conversaId)
+			.query((rs, i) -> new Linha(rs.getString("jid"), rs.getString("nome"), rs.getString("numero_apelido"),
+					rs.getString("instancia"), rs.getString("motivo_transferencia")))
+			.optional().orElse(null);
+		if (linha == null) {
+			return null;
+		}
+		String nome = umaLinha(linha.nome());
+		String telefone = formatarTelefone(linha.jid());
+		String cliente;
+		if (!nome.isEmpty() && telefone != null) {
+			cliente = nome + " (" + telefone + ")";
+		}
+		else {
+			cliente = !nome.isEmpty() ? nome : telefone != null ? telefone : "(sem telefone)";
+		}
+		var linhas = new ArrayList<String>();
+		if (aguardandoMin != null) {
+			linhas.add("⏰ Ainda aguardando (há " + aguardandoMin + " min)");
+		}
+		String numero = linha.numeroApelido() != null && !linha.numeroApelido().isEmpty() ? linha.numeroApelido() : linha.instancia();
+		linhas.add("🔔 Cliente aguardando atendimento");
+		linhas.add("Número: " + umaLinha(numero));
+		linhas.add("Cliente: " + cliente);
+		linhas.add("Motivo: " + motivoDaConversa(conversaId, linha.motivo()));
+		String ultima = ultimaDoCliente(conversaId);
+		if (ultima != null) {
+			linhas.add("Última mensagem: \"" + ultima + "\"");
+		}
+		return String.join("\n", linhas);
+	}
+
+	private boolean aindaAguardando(long conversaId, String desde) {
+		EstadoDaConversa.LinhaDeEstado atual = estado.linha(conversaId);
+		return atual != null && "humano".equals(atual.estado()) && atual.aguardandoHumanoDesde() != null
+				&& (desde == null || atual.aguardandoHumanoDesde().equals(desde));
+	}
+
+	/**
+	 * Avisa a equipe no grupo interno do número. Quem chama <b>não</b> segura o lock de nenhuma conversa. Sem grupo configurado,
+	 * nada (o painel já mostra a fila). Nunca lança: falha da Evolution, instância fora do grupo etc. viram log. True se o aviso
+	 * saiu.
+	 */
+	public boolean avisar(long conversaId, Integer aguardandoMin, String desde) {
+		try {
+			return avisarSemProteger(conversaId, aguardandoMin, desde);
+		}
+		catch (Exception erro) {
+			log.error("Atendimento: falha ao avisar a equipe sobre a conversa {}", conversaId, erro);
+			return false;
+		}
+	}
+
+	private boolean avisarSemProteger(long conversaId, Integer aguardandoMin, String desde) {
+		Long numeroId = jdbc.sql("SELECT numero_id FROM conversa WHERE id = ?").param(conversaId).query(Long.class).optional()
+			.orElse(null);
+		if (numeroId == null) {
+			return false;
+		}
+		String grupo = configs.config(numeroId).grupoInternoJid();
+		if (grupo == null || grupo.isEmpty()) {
+			return false;
+		}
+		Numero numero = numeros.achar(numeroId).orElse(null);
+		if (numero == null || !numero.ativo()) {
+			log.info("Atendimento: número {} desativado: equipe não avisada sobre a conversa {}", numeroId, conversaId);
+			return false;
+		}
+		var canal = canais.doNumero(new NumeroDoCanal(numero.id(), numero.instancia(), numero.telefone(), numero.botLid(),
+				numero.ativo(), numero.status()));
+		Envio envio = locks.comLock(numero.id(), grupo, () -> {
+			// Relido já com o lock do grupo: o atendente pode ter respondido enquanto outro aviso saía
+			if (!aindaAguardando(conversaId, desde)) {
+				return null;
+			}
+			String texto = textoDoAviso(conversaId, aguardandoMin);
+			if (texto == null) {
+				return null;
+			}
+			return travas.comTrava(grupo, numero.id(), texto, () -> canal.enviarTexto(grupo, texto, null));
+		});
+		if (envio == null) {
+			return false;
+		}
+		if (!envio.ok()) {
+			log.error("Atendimento: o aviso à equipe sobre a conversa {} não saiu (a instância {} está no grupo interno?)",
+					conversaId, numero.instancia());
+			return false;
+		}
+		log.info("Atendimento: equipe avisada no grupo interno do número {} sobre a conversa {}{}", numero.instancia(), conversaId,
+				aguardandoMin != null ? " (realerta)" : "");
+		return true;
+	}
+}

@@ -4,6 +4,12 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-20 · spec 12a · `ComandoDoColaborador.tratar(MensagemRecebida, String tipo)` em vez do `tratar(String waMsgId)` do stub do QA · o padrão precisa da instância para o DEBUG da D5 e a spec 13 precisa do payload inteiro; os testes só contam invocações do spy · implementador
+- 2026-11-20 · spec 12a · D6 com `TransactionTemplate` (BEGIN deferido) e não `BEGIN IMMEDIATE` literal: com o pool de 1 conexão (spec 03) nenhuma outra thread usa a conexão no meio da transação, então a atomicidade é a mesma e a transação não disputa escrita com ninguém · implementador
+- 2026-11-20 · spec 12a · `ModuloAtendimento.aoSubir()` roda no `start()` do `TarefasDoAtendimento`, só com `tarefas-de-fundo=true`, e uma falha vira log (o schema é do Python, e nos testes o banco só existe depois do contexto) · implementador
+- 2026-11-20 · spec 12a · mexidas na 03/08 para o módulo reaproveitar, sem mudar comportamento: `JsonPython` e `OrigemDaMensagem` públicos, `ecoDeEnvioEmCurso` movido do `ProcessadorDoWebhook` para a `OrigemDaMensagem`, e `GanchoNumeroCriado` passa por `ObjectProvider<ConfigDoAtendimento>` · implementador
+- 2026-11-20 · spec 12a · paridade `--parte a`: a variável `TZ` não é passada aos lados (o runtime do Windows lê `America/Sao_Paulo` como UTC e o Python ficava 3 h adiante do Java, que usa `-Duser.timezone`); o script exige a máquina em UTC-3. A conversa aguardando é semeada há 9 min 30 s (o realerta sai na segunda passada do laço, 60 s depois da subida, nos dois lados) e o `responder_em` é comparado em múltiplos de 10 s (o relógio de cada lado vira o segundo em pontos diferentes) · implementador
+- 2026-11-20 · spec 12a · testes da 12a que contradizem o Python ou a base e NÃO foram alterados (o QA corrige): ver a seção "Testes da 12a com defeito" em Pendências abertas · implementador
 - 2026-11-20 · spec 12a · CA12.18 realertas: aos 10 e aos 20 min de espera (espera >= prazo × (alertas_enviados+1)), nunca a menos de 10 min do último aviso; a spec dizia 20 e 30 min · QA, o Python manda
 - 2026-11-20 · spec 12a · CA12.8 LID: sem `remoteJidAlt` é ignorado; com `remoteJidAlt` resolvido para o telefone o comando executa (`test_comando_com_lid_vale_pelo_remote_jid_alt`); a spec dizia que pelo LID nunca executa · QA, o Python manda
 - 2026-11-20 · spec 12a · CA12.12: o RelogioDeTeste tem fuso fixo America/Sao_Paulo (não UTC); os testes definem a hora local e testam o instante UTC direto em `dentroDoHorario(cfg, ZonedDateTime)` · QA
@@ -281,6 +287,20 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - 2026-11-15 · spec 02 · pragmas do SQLite iguais ao Python: WAL, busy_timeout=5000, foreign_keys=ON (db.py:72-74) · fecha a pendência do busy_timeout da spec 01
 
 ## Pendências abertas
+
+- **Testes da 12a com defeito (QA, spec 12a).** 45 das 457 execuções ficam vermelhas, nenhuma por produção (conferidas uma a uma; o Python manda, e a paridade com o Python cobre os mesmos cenários):
+  - **Sentinela cria conversa (25).** `BaseDoAtendimento.aquietarAtendimento()` posta uma mensagem do cliente `5500000000098` em `atend-a`, que no Python (e no Java) cria conversa, linha de estado e mensagem. Os testes que depois afirmam `totalDeConversas()` ou `contar("atendimento_conversa", "")` igual a zero não podem passar: `FiltrosDoWebhookTest` (grupo, tipo ausente, jid malformado, payload malformado x14), `ClienteNovoTest.texto_vazio` x3, `ComandosNoChatTest` (2), `EcoEOutrosNumerosTest` (pendente antiga, destino agente/serviço, eco de conversa nova). Correção: excluir a sentinela nas contagens.
+  - **Corrida sem espera (5).** `FiltrosDoWebhookTest.tipos_fora_do_modulo` (5 das 6 execuções): `clienteDiz("oi"); conversaId(...)` lê antes do segundo plano gravar (NPE ao desembrulhar `Long`). Falta `esperarMensagens`. No Python o `TestClient` roda o background antes de voltar.
+  - **Sentinela fora do alvo (6).** `FiltrosDoWebhookTest.numero_inativo_ignora` e os 5 de `NumeroDeComandosTest`: a sentinela vai ao próprio `atend-a`, que está inativo ou é o número de comandos, e nunca grava a mensagem que o `aquietarAtendimento` espera.
+  - **Índice único do schema (2).** `AtendenteTest.so_o_mais_recente...` e `...ja_tem_resposta...` semeiam 2 pedidos em aberto na mesma conversa, e `ux_pedido_em_aberto` (`atendimento_pedido(conversa_id) WHERE concluido_em IS NULL`) recusa.
+  - **Texto do aviso (2).** `AvisoEquipeTest.motivo_em_varias_linhas...` e `...motivo_da_automatica...` esperam `
+` depois de `Motivo:`, mas a conversa semeada não tem mensagem do cliente e o Python (`"
+".join(linhas)`, sem a linha da última mensagem) termina em `Motivo: ...`.
+  - **`nao_json` (1).** `AvisoEquipeTest.falha_da_evolution...`: `canal.py:216-220` devolve `Envio(ok=True, wa_msg_id=None)` para 200 com corpo não JSON, então `avisar` dá `true`; o teste espera `false` para `nao_json`.
+  - **Tentativa falha conta como envio (1).** `RealertasTest.o_envio_que_falha...`: `evo.chamadas("sendtext")` registra também o POST que a Evolution falsa respondeu 500, então `aoGrupo()` tem 2 e não 1.
+  - **`incerto` (1).** `EcoEOutrosNumerosTest.eco_de_envio_em_duvida...:156` espera `envio.incerto()` para o `ok` sem `key.id`; no Python (e no `CanalEvolution` da 08) é `Envio(ok=True, wa_msg_id=None)`, sem `incerto`.
+  - **Argumento repetido (2).** `SubidaEProvedorTest.subida_nuvem_sem_chave...`: `SubidaDoAtendimento.subir` passa `--assistente.anthropic-api-key=` duas vezes e o Spring junta os valores com vírgula (`","`), que não é vazio.
+  - **`VISTO-2` (1).** `NumeroDeComandosTest.chat_com_o_numero_de_comandos...` espera o DEBUG para o jid `100000000000021@lid` sem `remoteJidAlt`, que `resolver_jid` descarta antes do módulo (sem log), no Python e no Java.
 <!-- - o que falta, de quem depende -->
 - [ ] 2026-11-20 · repo Python · `tests/atendimento/test_qa_spec27_ataques.py::test_qa27_callback_no_limite_do_prazo_responde_uma_vez` travou a `suite.py backend` duas vezes (laço sem fim em `fim()`, `test_spec27_comandos.py:94`, que gira enquanto `tarefas._tarefas` não esvazia); isolado passa 8/8; fora do PR #87. Investigar com py-spy na próxima travada (o py-spy está instalado no Python 3.13 do sistema)
 - [ ] 2026-11-20 · PR #87 do Python pronto para revisão (suíte backend 12380 passed); merge só com o ok do dono

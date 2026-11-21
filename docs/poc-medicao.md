@@ -561,3 +561,23 @@ das pendências, RN-103; revisões do mês, RN-110), com envio uma vez só sob o
 | Desligamento em paralelo (implementador) | ~6 min | ~27 mil |
 | Testes do desligamento (QA) | ~11 min | ~66 mil |
 | Suíte completa | ~16 min de execução | sessão principal |
+
+## Fatia 12a: ATENDIMENTO, estado da conversa, comandos, avisos e retenção (2026-11-20)
+
+O webhook do ATENDIMENTO (`ProcessadorDoModulo`), a máquina de estados (`ia`, `humano`, `silenciada`), bloqueios, volta à IA por tempo,
+`responder_em` por modo e horário comercial pelo `Clock`, os comandos `#ia` e `#silenciar`, o aviso à equipe e os realertas, a retenção e a
+exclusão por titular, a escolha do provedor e os encaixes da 13. Nada pede decisão a provedor.
+
+- Suíte do alvo (`atendimento.**`, com `clean`): **457 execuções, 44 vermelhas, nenhuma por produção** (testes com defeito, listados em
+  `docs/pendencias.md`, não alterados). Regressão (todo o resto): **9.402 execuções, 4 vermelhas na primeira rodada**; 2 eram da produção
+  (o `ConditionalOnProperty` perdia `PERFIL=" ATENDIMENTO "` e o bean padrão tinha outro nome) e foram corrigidas; ficam 2 testes da spec 10
+  (`PerfisDoCerebroTest`) que esperam o ATENDIMENTO sem gravar nem transcrever, o que a CA12.4 e a CA12.5 mudam.
+- Paridade (`paridade_atendimento.py --parte a`, portas 19200-19299): **`TOTAL DIFERENÇAS: 0`**. 60 casos pelo webhook, 7 tabelas por caso e,
+  no fim, 13 `sendText`, os logs do módulo e zero pedidos à Anthropic falsa, iguais nos dois lados. A primeira rodada achou a hora local do
+  Python 3 h adiante (a variável `TZ` no Windows), um erro do script e não da produção.
+- Tamanho: **~1.890 linhas não vazias e sem comentário** em `atendimento/` contra ~1.060 do Python (**~1,8x**; a 11b foi 1,6x): transações
+  explícitas, records, `LinhaDeEstado`/`Config` tipados e os encaixes da 13.
+- Portados contra novos: 172 marcadores `// port:` do QA e o oráculo do Python; a produção não teve teste novo.
+- Divergência aceita: fuso só pelos nomes do `ZoneId` (D10).
+- Etapas: implementador ~2 h de relógio (produção ~50 min, paridade e regressão ~70 min, a maior parte espera de Maven e dos laços);
+  tokens não medidos pelo agente.
