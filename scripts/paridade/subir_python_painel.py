@@ -13,7 +13,7 @@ _contexto = httpx.create_ssl_context()
 _original = _transporte.create_ssl_context
 _transporte.create_ssl_context = lambda verify=True, cert=None, trust_env=True: (
     _contexto if (verify is True and cert is None) else _original(verify=verify, cert=cert, trust_env=trust_env))
-sys.path.insert(0, r"C:\Git\Assistente")
+sys.path.insert(0, r"C:\Git\pessoal\assistente-py")
 from pathlib import Path
 import uvicorn
 import main  # noqa: E402  (importa rotas e agentes com o ambiente sintético)

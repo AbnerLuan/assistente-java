@@ -2,7 +2,7 @@
 
 Regras comuns: `~/.claude/CLAUDE.md`. Convenções por linguagem: `.claude/rules/` (carregam ao tocar os arquivos).
 
-Este repo é a migração do backend do Assistente (Python/FastAPI, em `C:\Git\Assistente`) para Java, como
+Este repo é a migração do backend do Assistente (Python/FastAPI, em `C:\Git\pessoal\assistente-py`) para Java, como
 **monólito modular**. O backend em Python continua sendo a produção; este repo ainda não sobe para a VPS nem tem
 remoto no GitHub (decisão do dono, 2026-11-15).
 
@@ -15,7 +15,7 @@ remoto no GitHub (decisão do dono, 2026-11-15).
 - O painel Angular não muda: a API em Java devolve exatamente o que a do Python devolve (rotas, parâmetros,
   status, corpo JSON, inclusive o `{"detail": ...}` dos erros).
 - O contrato de referência está em `docs/contrato/openapi-python-{atendimento,pessoal}.json`, exportado do
-  FastAPI. Os testes do Python (`C:\Git\Assistente\tests`) são a lista de casos a portar.
+  FastAPI. Os testes do Python (`C:\Git\pessoal\assistente-py\tests`) são a lista de casos a portar.
 - Paridade: `scripts/paridade/` sobe o Python e o Java no mesmo SQLite sintético e compara as respostas.
 
 ## Comandos

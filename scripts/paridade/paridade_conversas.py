@@ -31,7 +31,7 @@ except Exception:
 
 AQUI = Path(__file__).resolve().parent
 REPO_JAVA = AQUI.parent.parent
-REPO_PYTHON = Path(r"C:\Git\Assistente")
+REPO_PYTHON = Path(r"C:\Git\pessoal\assistente-py")
 PORTA_PYTHON, PORTA_JAVA, PORTA_ANTHROPIC, PORTA_EVOLUTION = 18510, 18520, 18530, 18550
 PORTAS_RESERVADAS = range(18500, 18600)
 SEGREDO_JWT = "smoke-jwt-secret-0123456789abcdef0123456789abcdef"

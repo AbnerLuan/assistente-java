@@ -1,10 +1,10 @@
 r"""Gera os valores fixados dos testes da spec 11a (Central) a partir do Python 3.13 (funcoes puras, sem rede, sem banco).
 
 Uso (na raiz do repo Java), com o Python do repo Assistente:
-  C:\Git\Assistente\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_central.py ferramentas > src/test/resources/central/ferramentas-python-11a.json
-  C:\Git\Assistente\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_central.py urls > src/test/resources/central/urls-python.json
-  C:\Git\Assistente\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_central.py horas > src/test/resources/central/horas-python.json
-  C:\Git\Assistente\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_central.py sha256
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_central.py ferramentas > src/test/resources/central/ferramentas-python-11a.json
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_central.py urls > src/test/resources/central/urls-python.json
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_central.py horas > src/test/resources/central/horas-python.json
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures_central.py sha256
 
 `canal`, `db`, `locks` e `relogio` entram como stubs: o central.py so os usa dentro de funcoes que estes casos nao chamam.
 Nenhum dado real: todas as entradas sao inventadas aqui.
@@ -12,7 +12,7 @@ Nenhum dado real: todas as entradas sao inventadas aqui.
 import hashlib, importlib.util, json, sys, types
 from urllib.parse import quote, urlencode
 
-RAIZ = r"C:\Git\Assistente"
+RAIZ = r"C:\Git\pessoal\assistente-py"
 
 
 def carregar_central():

@@ -1,8 +1,8 @@
 r"""Exporta os schemas das ferramentas central_* do Python para o recurso do Java (spec 11a, D11).
 
 Uso, com o Python do repo Assistente (importa o central.py de lá; nenhuma rede, nenhum banco):
-  C:\Git\Assistente\.venv\Scripts\python.exe -I scripts/paridade/exportar_ferramentas_central.py escrever
-  C:\Git\Assistente\.venv\Scripts\python.exe -I scripts/paridade/exportar_ferramentas_central.py conferir
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I scripts/paridade/exportar_ferramentas_central.py escrever
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I scripts/paridade/exportar_ferramentas_central.py conferir
 
 ``escrever`` grava src/main/resources/central/ferramentas.json (lista na ordem do Python, ``json.dumps(..., ensure_ascii=False,
 indent=2)``): as 16 primeiras, de central_lancar a central_compras. A 11b regrava com as 21 (``--todas``).
@@ -16,7 +16,7 @@ import sys
 import types
 from pathlib import Path
 
-RAIZ_PYTHON = Path(r"C:\Git\Assistente")
+RAIZ_PYTHON = Path(r"C:\Git\pessoal\assistente-py")
 RAIZ_JAVA = Path(__file__).resolve().parent.parent.parent
 DESTINO = RAIZ_JAVA / "src" / "main" / "resources" / "central" / "ferramentas.json"
 

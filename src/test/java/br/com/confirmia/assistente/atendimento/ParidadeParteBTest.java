@@ -29,7 +29,7 @@ class ParidadeParteBTest {
 
 	private static Process rodar(Map<String, String> ambiente, Path cwd) throws Exception {
 		var comando = new ArrayList<String>();
-		comando.add(new File("C:/Git/Assistente/.venv/Scripts/python.exe").exists() ? "C:/Git/Assistente/.venv/Scripts/python.exe" : "python");
+		comando.add(new File("C:/Git/pessoal/assistente-py/.venv/Scripts/python.exe").exists() ? "C:/Git/pessoal/assistente-py/.venv/Scripts/python.exe" : "python");
 		comando.add(SCRIPT.toAbsolutePath().toString());
 		comando.add("--parte");
 		comando.add("b");
