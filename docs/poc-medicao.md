@@ -568,10 +568,13 @@ O webhook do ATENDIMENTO (`ProcessadorDoModulo`), a máquina de estados (`ia`, `
 `responder_em` por modo e horário comercial pelo `Clock`, os comandos `#ia` e `#silenciar`, o aviso à equipe e os realertas, a retenção e a
 exclusão por titular, a escolha do provedor e os encaixes da 13. Nada pede decisão a provedor.
 
-- Suíte do alvo (`atendimento.**`, com `clean`): **457 execuções, 44 vermelhas, nenhuma por produção** (testes com defeito, listados em
-  `docs/pendencias.md`, não alterados). Regressão (todo o resto): **9.402 execuções, 4 vermelhas na primeira rodada**; 2 eram da produção
-  (o `ConditionalOnProperty` perdia `PERFIL=" ATENDIMENTO "` e o bean padrão tinha outro nome) e foram corrigidas; ficam 2 testes da spec 10
-  (`PerfisDoCerebroTest`) que esperam o ATENDIMENTO sem gravar nem transcrever, o que a CA12.4 e a CA12.5 mudam.
+- Suíte (`python scripts/suite.py tudo`, depois do revisor e das correções, antes do merge): **9.859 execuções, 0 falhas**, 17 ignoradas,
+  backend em 1.089 s (eram 9.402 na `main`); transcritor ok. Na entrega do implementador eram 44 vermelhas no alvo e 2 na regressão
+  (`PerfisDoCerebroTest`, que esperava o ATENDIMENTO sem gravar nem transcrever); todas do teste, corrigidas pelo QA conferindo cada uma no
+  Python (a sentinela `aquietarAtendimento` criava conversa, seed contra `ux_pedido_em_aberto`, `
+` depois de `Motivo:`, 200 sem JSON é ok,
+  argumento repetido na subida). Duas da produção, achadas pelo implementador na regressão, já corrigidas na entrega (`PERFIL=" ATENDIMENTO "`
+  e o nome do bean padrão).
 - Paridade (`paridade_atendimento.py --parte a`, portas 19200-19299): **`TOTAL DIFERENÇAS: 0`**. 60 casos pelo webhook, 7 tabelas por caso e,
   no fim, 13 `sendText`, os logs do módulo e zero pedidos à Anthropic falsa, iguais nos dois lados. A primeira rodada achou a hora local do
   Python 3 h adiante (a variável `TZ` no Windows), um erro do script e não da produção.
@@ -581,3 +584,14 @@ exclusão por titular, a escolha do provedor e os encaixes da 13. Nada pede deci
 - Divergência aceita: fuso só pelos nomes do `ZoneId` (D10).
 - Etapas: implementador ~2 h de relógio (produção ~50 min, paridade e regressão ~70 min, a maior parte espera de Maven e dos laços);
   tokens não medidos pelo agente.
+- Revisor: nenhum defeito de correção; duas sugestões de paridade aplicadas (`ensure_ascii` no JSON do realerta e da retomada; cancelamento
+  no desligamento sem o ERROR que o Python não loga).
+- Tempo e tokens por etapa:
+
+| Etapa | Relógio | Tokens dos agentes |
+|---|---|---|
+| Verde e paridade (implementador) | ~71 min | ~631 mil |
+| Revisor | ~15 min | ~197 mil |
+| 44 testes com defeito (QA) | ~27 min | ~115 mil |
+| Ajustes do revisor (implementador) | ~8 min | ~21 mil |
+| Suíte completa | ~18 min | — |
