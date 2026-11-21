@@ -6,7 +6,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.regex.Pattern;
 
 import org.apache.catalina.valves.RemoteIpValve;
 import org.junit.jupiter.api.Test;
@@ -107,12 +106,43 @@ class IpRealTest extends BaseDeSessao {
 		}
 		assertThat(valve).as("o RemoteIpValve do native").isNotNull();
 		assertThat(valve.getRemoteIpHeader()).isEqualToIgnoringCase("X-Forwarded-For");
-		Pattern confia = Pattern.compile(valve.getInternalProxies());
+		// No Boot 4.1 o internalProxies e uma lista de CIDR separada por virgula ("10.0.0.0/8, 127.0.0.0/8, ..."), e nao uma regex
+		String lista = valve.getInternalProxies();
+		assertThat(lista).as("internalProxies").isNotBlank();
 		for (String interno : new String[] { "127.0.0.1", "10.1.2.3", "172.18.0.2", "192.168.1.5", "0:0:0:0:0:0:0:1" }) {
-			assertThat(confia.matcher(interno).matches()).as(interno).isTrue();
+			assertThat(confia(lista, interno)).as(interno + " em " + lista).isTrue();
 		}
 		for (String publico : new String[] { "93.184.216.34", "198.51.100.7", "8.8.8.8", "172.32.0.1" }) {
-			assertThat(confia.matcher(publico).matches()).as(publico).isFalse();
+			assertThat(confia(lista, publico)).as(publico + " em " + lista).isFalse();
+		}
+	}
+
+	private static boolean confia(String lista, String ip) {
+		try {
+			byte[] alvo = java.net.InetAddress.getByName(ip).getAddress();
+			for (String entrada : lista.split("[,|]")) {
+				String e = entrada.trim();
+				if (e.isEmpty()) {
+					continue;
+				}
+				int barra = e.indexOf('/');
+				byte[] rede = java.net.InetAddress.getByName(barra < 0 ? e : e.substring(0, barra)).getAddress();
+				int bits = barra < 0 ? rede.length * 8 : Integer.parseInt(e.substring(barra + 1));
+				if (rede.length != alvo.length) {
+					continue;
+				}
+				boolean igual = true;
+				for (int i = 0; i < bits && igual; i++) {
+					igual = ((rede[i / 8] ^ alvo[i / 8]) & (0x80 >> (i % 8))) == 0;
+				}
+				if (igual) {
+					return true;
+				}
+			}
+			return false;
+		}
+		catch (java.net.UnknownHostException erro) {
+			throw new IllegalStateException(erro);
 		}
 	}
 }

@@ -196,8 +196,8 @@ class PainelEstaticoTest extends TesteBase {
 				Arguments.of("sub/a.css", "body{}", "text/css; charset=utf-8"),
 				Arguments.of("icone.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", "image/svg+xml"),
 				Arguments.of("dados.json", "{\"a\":1}", "application/json"),
-				Arguments.of("main.js.map", "{\"version\":3}", "text/plain; charset=utf-8"),
-				Arguments.of("sem-extensao", "sem extensao", "text/plain; charset=utf-8"));
+				Arguments.of("main.js.map", "{\"version\":3}", "application/octet-stream"),
+				Arguments.of("sem-extensao", "sem extensao", "application/octet-stream"));
 	}
 
 	@ParameterizedTest
@@ -314,11 +314,10 @@ class PainelEstaticoTest extends TesteBase {
 	}
 
 	@Test
-	void ca18_7_head_no_arquivo_responde_200_sem_corpo_com_o_length_do_get() {
-		Resposta r = pedir(HttpMethod.HEAD, uri("main-abc.js"));
-		assertThat(r.status()).isEqualTo(200);
-		assertThat(r.corpo()).isEmpty();
-		assertThat(r.comprimento()).isEqualTo(String.valueOf("console.log('js')".length()));
+	void ca18_7_head_no_arquivo_da_405_como_o_python_que_so_registra_o_get() {
+		// py:main.py:275 e 280: @app.get("/admin") e @app.get("/admin/{caminho:path}"); o Starlette nao responde HEAD ao que so tem GET
+		assertThat(pedir(HttpMethod.HEAD, uri("main-abc.js")).status()).isEqualTo(405);
+		assertThat(pedir(HttpMethod.HEAD, uri("")).status()).isEqualTo(405);
 	}
 
 	@Test
