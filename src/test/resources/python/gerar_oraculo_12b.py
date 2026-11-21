@@ -1,7 +1,7 @@
 r"""Gera os valores fixados dos testes da spec 12b (pedido, contrato da resposta, IA na nuvem) rodando o Python 3.13 do repo Assistente.
 
 Uso (na raiz do repo Java):
-  C:\Git\Assistente\.venv\Scripts\python.exe -I src/test/resources/python/gerar_oraculo_12b.py > src/test/resources/atendimento/oraculo-12b.json
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_oraculo_12b.py > src/test/resources/atendimento/oraculo-12b.json
 
 Relogio fixo: as datas vem das entradas (nada de "agora"). O fuso da maquina precisa ser America/Sao_Paulo (UTC-3, sem horario de verao
 em outubro de 2026): o com_offset usa o astimezone() do processo. Sem rede, sem banco real (MEMORIA_DB temporario), tudo sintetico.
@@ -9,7 +9,7 @@ em outubro de 2026): o com_offset usa o astimezone() do processo. Sem rede, sem 
 import json, logging, os, sys, tempfile
 from types import SimpleNamespace
 
-RAIZ = r"C:\Git\Assistente"
+RAIZ = r"C:\Git\pessoal\assistente-py"
 os.environ["MEMORIA_DB"] = os.path.join(tempfile.mkdtemp(prefix="oraculo12b-"), "oraculo.sqlite")
 for chave, valor in {"MEU_NUMERO": "5500000000001", "EVOLUTION_URL": "http://127.0.0.1:1", "EVOLUTION_KEY": "x",
                      "EVOLUTION_INSTANCE": "atend-teste", "PERFIL": "ATENDIMENTO", "ADMIN_PASSWORD": "senha-sintetica", "ANTHROPIC_API_KEY": "sk-sintetica",

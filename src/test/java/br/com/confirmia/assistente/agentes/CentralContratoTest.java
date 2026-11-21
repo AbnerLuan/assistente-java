@@ -35,7 +35,7 @@ import tools.jackson.databind.JsonNode;
 @Timeout(300)
 class CentralContratoTest extends BaseDaCentral {
 
-	/** O SHA-256 de C:\Git\Assistente\docs\contrato\integracao-openapi.json (info.version "1") quando esta spec foi escrita. */
+	/** O SHA-256 de C:\Git\pessoal\assistente-py\docs\contrato\integracao-openapi.json (info.version "1") quando esta spec foi escrita. */
 	static final String SHA256_DO_PYTHON = "1eedd95a368349f98b10da5096ff634c64d360e3c71bb62b97f4cf6ae8f77ccd";
 	static final Path CONTRATO = Path.of("docs/contrato/integracao-openapi.json");
 

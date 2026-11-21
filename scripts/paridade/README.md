@@ -24,7 +24,7 @@ Portas reservadas: Evolution falsa 18101, Python 18110, Java 18120. Tudo sintét
 2. Rode, com o Python do `.venv` do repo Python, passando um arquivo `.db` NOVO numa pasta fora dos dois repos
    (o script recusa `memoria.db*` e caminhos dentro dos repos):
 
-   `C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_numeros.py C:\Temp\paridade
+   `C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_numeros.py C:\Temp\paridade
 umeros.db comparar`
 
    `--detalhes` imprime status, corpo e pedidos de cada passo; `--jar caminho.jar` escolhe o jar; `--so-python` sobe o
@@ -57,7 +57,7 @@ dos Números (`paridade_numeros.py` é importado: `subir`, `pedir`, `ambiente`, 
 
 1. `./mvnw.cmd -q -B package -DskipTests` e depois, com o Python do `.venv` do repo Python:
 
-   `C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_webhook.py C:\Temp\paridade-webhook\webhook.db comparar`
+   `C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_webhook.py C:\Temp\paridade-webhook\webhook.db comparar`
 
    `--so-python` valida a sequência e a comparação do Python consigo mesmo; `--jar` escolhe o jar; `--detalhes`
    imprime o corpo de cada resposta. O banco é um arquivo novo FORA dos dois repos. Leva cerca de 7 minutos por lado
@@ -87,7 +87,7 @@ nenhuma rota do recorte chama a Evolution, a Anthropic nem a Central). Mesmo amb
 1. `./mvnw.cmd -q -B package -DskipTests` e depois, com o Python do `.venv` do repo Python (sem `-I`: o script importa
    `evolution_falsa.py` da própria pasta):
 
-   `C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_conversas.py C:\Temp\paridade\conversas.db comparar`
+   `C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_conversas.py C:\Temp\paridade\conversas.db comparar`
 
    `--detalhes`, `--jar`, `--so-python` e `--perfil` valem como no `paridade_painel.py`.
 2. Para PESSOAL e ATENDIMENTO, em cada lado, o script cria o banco migrado pelo Python e semeia pelo SQLite: usuários
@@ -116,7 +116,7 @@ Python 18810, Java 18820). Tudo sintético, só no loopback: nada de Anthropic, 
    `set ANTHROPIC_BASE_URL=http://127.0.0.1:18802`<br>
    `set EVOLUTION_URL=http://127.0.0.1:18801`<br>
    `set TRANSCRITOR_URL=http://127.0.0.1:18804`<br>
-   `C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_cerebro.py C:\Temp\paridade\cerebro.db comparar`
+   `C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_cerebro.py C:\Temp\paridade\cerebro.db comparar`
 
    `--detalhes`, `--jar` e `--so-python` valem como nos outros. Leva cerca de 15 minutos (o serviço que trava espera os 10 s
    do prazo total em cada lado).
@@ -146,7 +146,7 @@ Resultado em 2026-11-20 (spec 10): 45 casos no PESSOAL e 2 no ATENDIMENTO, `TOTA
 
 Portas reservadas: 18900 a 18999 (Python PESSOAL 18910, ATENDIMENTO 18911; Java 18920 e 18921; subidas inválidas e migração 18930 e 18931). Ambiente do `paridade_sessao.py` (importado), sem `.env`, mais `PAINEL_MASTER_SECRET` sintético nos quatro processos, um `JWT_SECRET` por perfil e `PAINEL_OUTRO_URL` `https://*.paridade.invalid` (nunca acessada). `subir_python_passe.py` é o `subir_python.py` sem a recusa de `PAINEL_*` no ambiente.
 
-`C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_passe.py C:\Temp\paridade-passe\passe.db comparar [--so-python] [--jar x.jar] [--detalhes] [--fases ABCDE]`
+`C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_passe.py C:\Temp\paridade-passe\passe.db comparar [--so-python] [--jar x.jar] [--detalhes] [--fases ABCDE]`
 
 Fases: **A** a mesma sequência no par Python e no par Java (emitir/trocar nos dois sentidos, replay, o próprio perfil, os 14 cabeçalhos do emitir, usuário 403, GET 405, ~90 forjados gerados com o segredo mestre e o relógio do momento, relógio, `jiter-casos.json`, 4096/4097 bytes, 10 MB chunked, `Content-Length` estranho só pelo status, campo extra, `text/plain`, sem tipo, sessão como passe e passe como Bearer); **B** cruzado nos quatro sentidos; **C** anti-replay com Python e Java ATENDIMENTO no mesmo SQLite; **D** bloqueio (5 recusas, 429 com `Retry-After`, login certo, 10 MB, 20 IPs, 3 senhas + 2 passes); **E** desligado e as 20 configurações inválidas (os dois processos saem, a saída cita a variável e nunca o valor). O bloqueio é em memória e o limite global é de 20 falhas por minuto: o destino é reiniciado a cada 14 falhas. O passe nunca é gravado em arquivo; o relatório só mostra fatos do passe (cabeçalho, ordem das claims, `exp-iat`, formato do `jti`, prefixo da URL).
 
@@ -156,7 +156,7 @@ Portas reservadas: 19000 a 19099 (Central falsa 19001, Anthropic falsa 19002, Ev
 
 ```
 set CENTRAL_URL=http://127.0.0.1:19001 & set ANTHROPIC_BASE_URL=http://127.0.0.1:19002 & set EVOLUTION_URL=http://127.0.0.1:19003 & set TRANSCRITOR_URL=http://127.0.0.1:19004
-C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_central.py C:\Temp\par11a\par.db comparar --jar C:\Temp\par11a\app.jar [--so-python] [--detalhes]
+C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_central.py C:\Temp\par11a\par.db comparar --jar C:\Temp\par11a\app.jar [--so-python] [--detalhes]
 ```
 
 `central_falsa.py` é a Central de mentira (http.server no loopback): registra o que a paridade compara (método, alvo cru, `Authorization`, `Idempotency-Key`, `Content-Type`, `Content-Length` e bytes do corpo) e responde por roteiro (status, cabeçalhos, JSON, texto, bytes, dormir, fechar a conexão, linha de status inválida, corpo cortado, eco do token com `{{AUTH}}` e `{{TOKEN}}`); com a fila vazia imita a RN-91 (replay, 409 `chave_reutilizada`) e o desfazer-último. Os pedidos das tarefas de fundo do Python (lembretes e revisões) respondem vazio e não entram na comparação. `exportar_ferramentas_central.py` grava (`escrever`) ou confere (`conferir`) `src/main/resources/central/ferramentas.json` contra o `FERRAMENTAS_CENTRAL` do Python; a paridade o roda antes de subir qualquer lado e confere o SHA-256 de `docs/contrato/integracao-openapi.json` nos dois repos.
@@ -171,7 +171,7 @@ Portas reservadas: 19100 a 19199 (Central falsa 19101, Anthropic falsa 19102, Ev
 
 ```
 set CENTRAL_URL=http://127.0.0.1:19101 & set ANTHROPIC_BASE_URL=http://127.0.0.1:19102 & set EVOLUTION_URL=http://127.0.0.1:19103 & set TRANSCRITOR_URL=http://127.0.0.1:19104
-C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_central.py --parte b --db C:\Temp\par11b\par.db --jar C:\Temp\par11b\app.jar [--so-python] [--detalhes]
+C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_central.py --parte b --db C:\Temp\par11b\par.db --jar C:\Temp\par11b\app.jar [--so-python] [--detalhes]
 ```
 
 Duas fases, cada lado sobe sozinho e é parado antes do outro:
@@ -186,7 +186,7 @@ Compara a sequência de pedidos à Central (método, alvo, `Authorization`, `Ide
 Portas reservadas: 19200 a 19299 (Evolution falsa 19201, Anthropic falsa 19202 como SENTINELA, Python 19210, Java 19220). O script recusa rodar, antes de subir qualquer lado, se `EVOLUTION_URL` ou `ANTHROPIC_BASE_URL` do ambiente de quem o chama não forem exatamente `http://127.0.0.1:19201` e `http://127.0.0.1:19202`, se houver qualquer `ATENDIMENTO_LLM_*` no ambiente (o valor nunca é impresso), se houver um `.env` no diretório de trabalho (nunca é lido) ou se o banco for um `memoria.db*`. Exige a máquina em UTC-3: a variável `TZ` não é passada aos lados (o runtime do Windows lê `America/Sao_Paulo` como UTC e o Python ficaria 3 h adiante do Java, que usa `-Duser.timezone`).
 
 ```
-C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_atendimento.py --parte a --db C:\Temp\par12a\par.db --jar C:\Temp\par12a\app.jar [--so-python] [--detalhes]
+C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_atendimento.py --parte a --db C:\Temp\par12a\par.db --jar C:\Temp\par12a\app.jar [--so-python] [--detalhes]
 ```
 
 Um lado por vez, cada um num banco novo migrado pelo Python e semeado igual: um número por modo (`ia_primeiro`, `humano_primeiro`, `so_fora_do_horario` dentro e fora do horário, `sombra`, `desligado`), todos com `agrupamento_s=3600` e `carencia_s=7200` e `ATENDIMENTO_PROVEDOR=nuvem` com chave sintética (para o `responder_em` ser gravado e nada vencer), grupo interno e alerta de 10 min, bloqueios, uma conversa em humano há 31 min, uma aguardando há 9 min 30 s (o realerta sai 60 s depois da subida) e uma antiga com destino `AGENTE`; `meta.atendimento_vivo_em` com a hora da subida, para o Python não aplicar a retomada da queda (que é da 12b).
@@ -198,7 +198,7 @@ A sequência (60 casos pelo webhook) cobre cliente novo (texto, `extendedTextMes
 As mesmas portas (Evolution falsa 19201, Anthropic falsa 19202, Python 19210, Java 19220) e as mesmas recusas da parte a, antes de subir qualquer lado: `EVOLUTION_URL` e `ANTHROPIC_BASE_URL` exatamente nas falsas, nenhum `ATENDIMENTO_LLM_*` (não há empresa nesta paridade), nenhum `.env` no diretório de trabalho, banco que não seja `memoria.db`.
 
 ```
-C:\Git\Assistente\.venv\Scripts\python.exe scripts\paridade\paridade_atendimento.py --parte b --db C:\Temp\par12b\par.db --jar C:\Temp\par12b\app.jar [--so-python] [--detalhes]
+C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe scripts\paridade\paridade_atendimento.py --parte b --db C:\Temp\par12b\par.db --jar C:\Temp\par12b\app.jar [--so-python] [--detalhes]
 ```
 
 Ambiente dos lados: `ATENDIMENTO_PROVEDOR=nuvem`, `ANTHROPIC_API_KEY` sintética, `ANTHROPIC_BASE_URL` na falsa e, no Java, `assistente.atendimento.tarefas-de-fundo=true`; `agrupamento_s=1` e `carencia_s=3`. A Anthropic falsa responde por roteiro, escolhido pelo marcador `#caso-N` no texto do cliente (igual nos dois lados): `responder` com 1 e com 3 mensagens, `transferir` com e sem `mensagem_cliente`, `nao_responder`, fora do contrato (duas vezes dá `erro_ia`), 500 com `x-should-retry: false` e `max_tokens`.

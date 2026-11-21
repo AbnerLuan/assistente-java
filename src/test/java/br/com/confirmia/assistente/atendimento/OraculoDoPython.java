@@ -11,7 +11,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Os valores esperados da spec 12a gerados rodando o Python do C:\Git\Assistente\.venv (com -I) sobre
+ * Os valores esperados da spec 12a gerados rodando o Python do C:\Git\pessoal\assistente-py\.venv (com -I) sobre
  * modulos/atendimento/{comandos,horario,modos,retencao,transferencia}.py: src/test/resources/atendimento/oraculo-python.json.
  * Cada seção é uma lista de linhas [entrada..., saída].
  */

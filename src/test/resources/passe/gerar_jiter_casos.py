@@ -1,7 +1,7 @@
 r"""Gera src/test/resources/passe/jiter-casos.json (spec 09, D8) a partir do pydantic-core do .venv do Python.
 
 Uso (na raiz do repo Java):
-  C:\Git\Assistente\.venv\Scripts\python.exe -I src/test/resources/passe/gerar_jiter_casos.py > src/test/resources/passe/jiter-casos.json
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/passe/gerar_jiter_casos.py > src/test/resources/passe/jiter-casos.json
 
 Cada caso: nome, corpo (base64 dos bytes que chegam ao POST /api/auth/passe/trocar), status e resposta (HTTP, com o
 limite de 4096 bytes) e modelo (a mesma resposta sem o limite, para o JsonDoJiter sozinho: o "number out of range" de

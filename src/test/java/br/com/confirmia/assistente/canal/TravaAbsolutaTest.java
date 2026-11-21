@@ -67,7 +67,7 @@ class TravaAbsolutaTest {
 
 	private static Process rodar(String evolutionUrl, Path cwd) throws Exception {
 		var comando = new ArrayList<String>();
-		comando.add(new File("C:/Git/Assistente/.venv/Scripts/python.exe").exists() ? "C:/Git/Assistente/.venv/Scripts/python.exe" : "python");
+		comando.add(new File("C:/Git/pessoal/assistente-py/.venv/Scripts/python.exe").exists() ? "C:/Git/pessoal/assistente-py/.venv/Scripts/python.exe" : "python");
 		comando.add(SCRIPT.toAbsolutePath().toString());
 		var pb = new ProcessBuilder(comando).directory(cwd.toFile()).redirectErrorStream(true);
 		pb.environment().remove("EVOLUTION_URL");

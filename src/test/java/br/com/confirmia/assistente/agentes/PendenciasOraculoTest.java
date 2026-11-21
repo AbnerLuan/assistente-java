@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * O oraculo do Python (CA11b.3, CA11b.4, CA11b.6, D2, D3, D8): os casos de {@code central/pendencias-python-11b.json}, gerados por
- * {@code python/gerar_fixtures_pendencias.py} com o central.py de C:\Git\Assistente (instante fixo 2026-10-22T10:00-03:00). Cada
+ * {@code python/gerar_fixtures_pendencias.py} com o central.py de C:\Git\pessoal\assistente-py (instante fixo 2026-10-22T10:00-03:00). Cada
  * caso traz a entrada tipada (int, float, str, bool, null, json) e o que o Python devolveu: a mensagem do erro, ou o corpo, o
  * caminho e a query que iriam a Central; e, das rotinas, a chave da reserva e o texto do lembrete. Em divergencia o Python manda.
  *

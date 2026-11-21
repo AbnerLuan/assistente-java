@@ -1,14 +1,14 @@
 r"""Gera os valores fixados dos testes da spec 04 a partir do Python (funcoes puras, sem banco, sem rede).
 
 Uso (na raiz do repo Java):
-  C:\Git\Assistente\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures.py catalogo > src/test/resources/catalogo-python.json
-  C:\Git\Assistente\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures.py hashes
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures.py catalogo > src/test/resources/catalogo-python.json
+  C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I src/test/resources/python/gerar_fixtures.py hashes
 
 `db` e `perfil` entram como stubs: o permissoes.py so os usa dentro de funcoes que o catalogo nao chama.
 """
 import base64, hashlib, importlib.util, json, sys, types
 
-RAIZ = r"C:\Git\Assistente"
+RAIZ = r"C:\Git\pessoal\assistente-py"
 
 
 def carregar_permissoes():

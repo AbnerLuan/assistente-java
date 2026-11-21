@@ -3,7 +3,7 @@ import os, sys, dotenv
 # de propósito, com valores sintéticos. O .env real nunca é lido (load_dotenv trocado) e as chaves que só existem nele
 # continuam recusadas. Toda configuração vem do ambiente do processo.
 dotenv.load_dotenv = lambda *a, **k: False
-sys.path.insert(0, r"C:\Git\Assistente")
+sys.path.insert(0, r"C:\Git\pessoal\assistente-py")
 import uvicorn
 import main
 SO_DO_ENV_REAL = ("AUTHENTICATION_API_KEY", "POSTGRES_PASSWORD")
