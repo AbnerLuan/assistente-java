@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -12,13 +13,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.nucleo.ErroHttp;
-
-import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * GET /, GET /admin e GET /admin/** (py:main.py:253-295, spec 18b D3): o ping do healthcheck, o redirect e o build do Angular
@@ -28,14 +30,17 @@ import jakarta.servlet.http.HttpServletRequest;
 final class PainelEstatico {
 
 	private static final String SEM_BUILD = "painel não buildado: rode npm run build em frontend/";
-	/** O mimetypes do Python; o que não está aqui sai text/plain, como no Starlette. Os valores exatos são fixados pela paridade (D14). */
+	/**
+	 * A tabela embutida do mimetypes do Python 3.13 (a imagem do Python não tem o mime.types do sistema); o que não está nela sai
+	 * application/octet-stream, como no Starlette. Fixada pela paridade (D14): woff2 e .map, por exemplo, ficam fora, como lá.
+	 */
 	private static final Map<String, String> TIPOS = Map.ofEntries(Map.entry("html", "text/html"), Map.entry("js", "text/javascript"),
 			Map.entry("mjs", "text/javascript"), Map.entry("css", "text/css"), Map.entry("svg", "image/svg+xml"),
-			Map.entry("json", "application/json"), Map.entry("woff2", "font/woff2"), Map.entry("woff", "font/woff"),
-			Map.entry("ico", "image/vnd.microsoft.icon"), Map.entry("webmanifest", "application/manifest+json"),
-			Map.entry("png", "image/png"), Map.entry("jpg", "image/jpeg"), Map.entry("jpeg", "image/jpeg"),
-			Map.entry("gif", "image/gif"), Map.entry("webp", "image/webp"), Map.entry("txt", "text/plain"),
-			Map.entry("xml", "text/xml"), Map.entry("ttf", "font/ttf"));
+			Map.entry("json", "application/json"), Map.entry("ico", "image/vnd.microsoft.icon"),
+			Map.entry("webmanifest", "application/manifest+json"), Map.entry("png", "image/png"), Map.entry("jpg", "image/jpeg"),
+			Map.entry("jpeg", "image/jpeg"), Map.entry("gif", "image/gif"), Map.entry("webp", "image/webp"),
+			Map.entry("avif", "image/avif"), Map.entry("txt", "text/plain"), Map.entry("xml", "text/xml"),
+			Map.entry("csv", "text/csv"), Map.entry("wasm", "application/wasm"), Map.entry("pdf", "application/pdf"));
 
 	private final Path pasta;
 
@@ -68,14 +73,14 @@ final class PainelEstatico {
 	}
 
 	@GetMapping("/admin/{*caminho}")
-	ResponseEntity<byte[]> painel(@PathVariable String caminho, HttpServletRequest pedido) throws IOException {
-		ResponseEntity<byte[]> resposta = servir(caminho.startsWith("/") ? caminho.substring(1) : caminho);
-		if (!"HEAD".equals(pedido.getMethod()) || resposta.getBody() == null) {
-			return resposta;
-		}
-		// HEAD: os mesmos cabeçalhos e o Content-Length do GET, sem corpo
-		return ResponseEntity.status(resposta.getStatusCode()).headers(resposta.getHeaders())
-			.contentLength(resposta.getBody().length).body(new byte[0]);
+	ResponseEntity<byte[]> painel(@PathVariable String caminho) throws IOException {
+		return servir(caminho.startsWith("/") ? caminho.substring(1) : caminho);
+	}
+
+	/** O Python só registra GET: o HEAD (que o Spring daria sozinho) é 405, como o Starlette (paridade, CA18.7). */
+	@RequestMapping(path = { "/", "/admin", "/admin/{*caminho}" }, method = RequestMethod.HEAD)
+	void semHead() throws HttpRequestMethodNotSupportedException {
+		throw new HttpRequestMethodNotSupportedException("HEAD", List.of("GET"));
 	}
 
 	ResponseEntity<byte[]> servir(String caminho) throws IOException {
@@ -102,7 +107,8 @@ final class PainelEstatico {
 	private static ResponseEntity<byte[]> resposta(Path arquivo, String cache) throws IOException {
 		String nome = arquivo.getFileName().toString();
 		int ponto = nome.lastIndexOf('.');
-		String tipo = ponto < 0 ? "text/plain" : TIPOS.getOrDefault(nome.substring(ponto + 1).toLowerCase(Locale.ROOT), "text/plain");
+		String tipo = ponto < 0 ? "application/octet-stream"
+				: TIPOS.getOrDefault(nome.substring(ponto + 1).toLowerCase(Locale.ROOT), "application/octet-stream");
 		if (tipo.startsWith("text/")) {
 			tipo += "; charset=utf-8";
 		}

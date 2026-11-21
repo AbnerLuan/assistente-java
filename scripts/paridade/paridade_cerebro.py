@@ -99,6 +99,7 @@ class Registro:
         return saida
 
 
+ATRASO = None  # (nome do caso, segundos), do --atrasar-caso
 SERVICO = Registro()
 TRANSCRITOR = Registro()
 
@@ -393,10 +394,21 @@ class Lado:
         return (json.dumps(banco(self.db), sort_keys=True), len(pn.pedir(PORTA_ANTHROPIC, "GET", "/_controle/pedidos")[1]),
                 len(pn.controle("GET", "pedidos")), len(SERVICO.pedidos), len(TRANSCRITOR.pedidos))
 
-    def esperar(self, minimo=0.8, quieto=0.8, limite=20.0):
-        """Espera o processamento em segundo plano: pelo menos `minimo` e até o banco e as falsas ficarem quietos."""
+    def esperar(self, envios=1, quieto=0.8, limite=20.0, nome=""):
+        """Espera o processamento em segundo plano (spec 18b, D17): primeiro o sendText do caso corrente na Evolution falsa (os
+        pedidos dela são esvaziados a cada caso, então a conta é só deste), depois o banco e as falsas ficarem quietos. Não há mais
+        um tempo mínimo fixo: um caso atrasado não desloca os seguintes. `envios=0` (o caso não responde no WhatsApp) só espera o
+        silêncio. Sem o sendText no `limite`, avisa no stderr e segue."""
         t0 = time.time()
-        time.sleep(minimo)
+        while envios and time.time() - t0 < limite:
+            if sum(1 for p in pn.controle("GET", "pedidos") if p.get("rota") == "sendtext") >= envios:
+                break
+            time.sleep(0.1)
+        else:
+            if envios:
+                print(f"  AVISO: sem o sendText esperado em {limite:.0f} s ({self.nome}: {nome})", file=sys.stderr)
+        if os.environ.get("PARIDADE_DEBUG_ESPERA"):
+            print(f"  [espera] {self.nome}: {nome}: {time.time() - t0:.1f} s (esperados {envios})", file=sys.stderr)
         ultimo, desde = None, time.time()
         while time.time() - t0 < limite:
             atual = self.estado()
@@ -406,12 +418,12 @@ class Lado:
                 return
             time.sleep(0.2)
 
-    def caso(self, nome, corpo, midia=None, minimo=0.8, quieto=0.8, limite=20.0):
+    def caso(self, nome, corpo, midia=None, envios=1, quieto=0.8, limite=20.0):
         pn.pedir(pn.PORTA_FALSA, "PUT", "/_controle/midia", midia)
         instancia = self.inst()
         url = f"/webhook/evolution/{quote(instancia, safe='')}/{quote(token_de(instancia), safe='')}"
         status, resposta = pedir_cru(self.porta, url, corpo)
-        self.esperar(minimo, quieto, limite)
+        self.esperar(envios, quieto, limite, nome)
         evolution, presenca = pedidos_da_evolution()
         self.casos.append({"nome": nome, "status": status, "digitando": presenca, "corpo": resposta, "anthropic": pedidos_da_anthropic(),
                            "evolution": evolution, "servico": normalizar(SERVICO.levar()),
@@ -422,20 +434,22 @@ class Lado:
         i, caso = self.id, self.caso
         if not self.pessoal:
             # Só a prova de que nada chega à Anthropic pelo caminho do PESSOAL: grupo é descartado antes do módulo
-            caso("grupo com ANOTAR (ignorado)", msg(T, GRUPO, i(), "ANOTAR x #caso:simples", participant=MEMBRO))
-            caso("jid inválido", msg(T, "status@broadcast", i()))
+            caso("grupo com ANOTAR (ignorado)", msg(T, GRUPO, i(), "ANOTAR x #caso:simples", participant=MEMBRO), envios=0)
+            caso("jid inválido", msg(T, "status@broadcast", i()), envios=0)
             return
         pn.pedir(pn.PORTA_FALSA, "PUT", "/_controle/midia", {"tamanho": 64})
 
-        def com_caso(nome, jid, conteudo, caso_do_roteiro, **kw):
-            caso(nome, msg(T, jid, i(), f"{conteudo} #caso:{caso_do_roteiro}", **kw))
+        def com_caso(nome, jid, conteudo, caso_do_roteiro, envios=1, **kw):
+            # Gancho do D17 (--atrasar-caso "nome=segundos"): a Anthropic falsa demora para este caso, e a espera tem de aguentar
+            atraso = f" #atraso:{ATRASO[1]}" if ATRASO and ATRASO[0] == nome else ""
+            caso(nome, msg(T, jid, i(), f"{conteudo} #caso:{caso_do_roteiro}{atraso}", **kw), envios=envios)
 
         # respostas simples (a primeira leva o usage grande: custo_usd pelo repr)
         com_caso("resposta simples individual", CLIENTE, "oi", "simples")
         com_caso("resposta em grupo com responder_sempre", GRUPO_SEMPRE, "pergunta do grupo\nsegunda linha", "grupo",
                  participant=MEMBRO)
         caso("grupo com menção", mencao(T, GRUPO, i(), f"@{TEL_TESTE} oi grupo #caso:grupo", MEMBRO))
-        com_caso("grupo sem menção (ignorado)", GRUPO, "conversa entre humanos", "simples", participant=MEMBRO)
+        com_caso("grupo sem menção (ignorado)", GRUPO, "conversa entre humanos", "simples", envios=0, participant=MEMBRO)
         com_caso("agente sem ferramentas", SEM_FERR, "oi", "simples")
         com_caso("agente claude-haiku-4-5 (sem output_config)", HAIKU, "oi", "haiku")
         com_caso("modelo desconhecido (preço máximo)", DESCONHECIDO, "oi", "desconhecido")
@@ -466,10 +480,11 @@ class Lado:
         com_caso("resumo (janela passa de 60)", RESUMO, "pergunta 30", "resumo")
         # serviço
         caso("serviço com reply", msg(T, SERV_OK, i(), "pedido nº 5 — ação"))
-        caso("serviço sem reply", msg(T, SERV_SEM_REPLY, i(), "oi"))
-        caso("serviço com 500", msg(T, SERV_500, i(), "oi"))
-        caso("serviço da rede interna sem permissão", msg(T, SERV_INTERNA, i(), "oi"))
-        caso("serviço que trava (prazo total de 10 s)", msg(T, SERV_TRAVA, i(), "oi"), minimo=12.0, limite=30.0)
+        caso("serviço sem reply", msg(T, SERV_SEM_REPLY, i(), "oi"), envios=0)
+        caso("serviço com 500", msg(T, SERV_500, i(), "oi"), envios=0)
+        caso("serviço da rede interna sem permissão", msg(T, SERV_INTERNA, i(), "oi"), envios=0)
+        # Sem sendText para esperar: o silêncio tem de passar dos 10 s do prazo total do serviço (o falso demora 14 s)
+        caso("serviço que trava (prazo total de 10 s)", msg(T, SERV_TRAVA, i(), "oi"), envios=0, quieto=12.0, limite=40.0)
         caso("serviço: comando não é interpretado", msg(T, SERV_OK, i(), "LIMPAR"))
 
 
@@ -552,9 +567,13 @@ def main():
     ap.add_argument("--so-python", action="store_true")
     ap.add_argument("--jar")
     ap.add_argument("--detalhes", action="store_true")
+    ap.add_argument("--atrasar-caso", metavar="NOME=SEGUNDOS", help="atrasa de propósito a resposta da Anthropic falsa num caso do PESSOAL (D17)")
     args = ap.parse_args()
-    global DETALHES
+    global DETALHES, ATRASO
     DETALHES = args.detalhes
+    if args.atrasar_caso:
+        nome_atrasado, _, segundos = args.atrasar_caso.rpartition("=")
+        ATRASO = (nome_atrasado, float(segundos))
     base = Path(args.db)
     pn.checar_banco(base)
     base.parent.mkdir(parents=True, exist_ok=True)
