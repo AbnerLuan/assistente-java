@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -48,8 +49,10 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 	@TestConfiguration
 	public static class Duplos {
 
+		/** Sem {@code teste.empresa-real=true} (a 13a), a empresa é a EmpresaDeTeste; com ela, é a EmpresaDoAtendimentoReal. */
 		@Bean
 		@Primary
+		@ConditionalOnProperty(prefix = "teste", name = "empresa-real", havingValue = "false", matchIfMissing = true)
 		EmpresaDeTeste empresaDeTeste() {
 			return new EmpresaDeTeste();
 		}
@@ -95,7 +98,8 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 	protected Retencao retencao;
 	@Autowired
 	protected EscolhaDoProvedor provedor;
-	@Autowired
+	/** Nulo nas classes da 13a (teste.empresa-real=true): lá a empresa é a EmpresaDoAtendimentoReal contra a EmpresaFalsa/GatewayFalso. */
+	@Autowired(required = false)
 	protected EmpresaDeTeste empresa;
 
 	protected long numA;
@@ -108,8 +112,10 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 		assertThat(java.net.URI.create(PonteDasFalsas.anthropicUrl()).getHost()).isEqualTo("127.0.0.1");
 		PonteDasFalsas.anthropicZerar();
 		PonteDasFalsas.transcritorZerar();
-		empresa.configurado = true;
-		empresa.gateway = false;
+		if (empresa != null) {
+			empresa.configurado = true;
+			empresa.gateway = false;
+		}
 		numA = semearNumero("atend-a", "João - Vendas", 0, 1, "conectado", A_TEL, null);
 		numB = semearNumero("atend-b", "Maria - Suporte", 0, 1, "conectado", B_TEL, null);
 		evo.instancia("atend-a", "open", A_JID);

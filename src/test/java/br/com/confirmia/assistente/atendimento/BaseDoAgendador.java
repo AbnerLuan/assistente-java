@@ -65,8 +65,10 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 		relogio.definir(java.time.LocalDateTime.of(2026, 10, 16, 14, 30, 0));
 		PonteDasFalsas.nuvemZerar();
 		estadoDoAgendador.zerar();
-		empresa.zerar();
-		empresa.monotonico = monotonico;
+		if (empresa != null) {
+			empresa.zerar();
+			empresa.monotonico = monotonico;
+		}
 		digitando.zerar();
 		esperaDaNuvem.zerar();
 		evo.zerar();
