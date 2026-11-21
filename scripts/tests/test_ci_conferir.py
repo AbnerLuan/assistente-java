@@ -1,7 +1,7 @@
 """Testes de scripts/ci_conferir.py com a API do GitHub simulada (so stdlib: unittest).
 
 Origem: porte de tests/ci/test_spec36_conferir.py (spec 36, D2) do repo Python (origin/main), de pytest para
-unittest. Spec 18a (D3), CA18.54. Todos os casos e asserções do original foram mantidos; cada parametrize
+unittest. Spec 18a (D3), CA18.64. Todos os casos e asserções do original foram mantidos; cada parametrize
 virou um loop com subTest.
 """
 import contextlib
@@ -579,9 +579,9 @@ class TestMain(unittest.TestCase):
 
 
 class TestIdentidadeComPython(unittest.TestCase):
-    """CA18.54: scripts/ci_conferir.py é cópia exata do ci_conferir.py do repo Python."""
+    """CA18.64: scripts/ci_conferir.py é cópia exata do ci_conferir.py do repo Python."""
 
-    def test_ca18_54_sha256_igual_ao_da_extracao_do_python(self):
+    def test_ca18_64_sha256_igual_ao_da_extracao_do_python(self):
         raiz = Path(os.environ.get("ASSISTENTE_PY_RAIZ") or r"C:\Temp\par11c\python")
         original = raiz / "scripts" / "ci_conferir.py"
         if not original.is_file():

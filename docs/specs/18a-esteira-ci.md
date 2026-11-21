@@ -66,31 +66,31 @@ de testes. O job `deploy` e o smoke entram na 18c, junto com o script de atualiz
 
 ## Critérios de aceite
 
-- **CA18.50** Dado um PR para a `main` fora de rascunho que muda `src/**`, quando o CI roda, então os jobs `mudancas`,
+- **CA18.60** Dado um PR para a `main` fora de rascunho que muda `src/**`, quando o CI roda, então os jobs `mudancas`,
   `backend` e `pronto` rodam e o `pronto` fica verde só com o `backend` verde.
-- **CA18.51** Dado um PR que muda só `docs/specs/**` ou `.claude/**`, então o `backend` fica `skipped` e o `pronto`
+- **CA18.61** Dado um PR que muda só `docs/specs/**` ou `.claude/**`, então o `backend` fica `skipped` e o `pronto`
   fica verde. Dado um PR que muda `CLAUDE.md`, o `backend` roda.
-- **CA18.52** Dado um PR em rascunho, nenhum job roda, e o `pronto` não fica `success`.
-- **CA18.53** Dado um push na `main` que é o merge de um PR testado, verde e atualizado, então o `conferir` dá
+- **CA18.62** Dado um PR em rascunho, nenhum job roda, e o `pronto` não fica `success`.
+- **CA18.63** Dado um push na `main` que é o merge de um PR testado, verde e atualizado, então o `conferir` dá
   `testado=true` e o `backend` não roda de novo. Em qualquer outro caso (push direto, PR vermelho, PR desatualizado,
   erro da API), dá `testado=false` e o `backend` roda na `main`.
-- **CA18.54** O `ci_conferir.py` é byte a byte o do Python em `2615734`, e os testes portados cobrem todos os casos do
+- **CA18.64** O `ci_conferir.py` é byte a byte o do Python em `2615734`, e os testes portados cobrem todos os casos do
   `test_spec36_conferir.py`, verdes com `python -m unittest`.
-- **CA18.55** `./mvnw -q -B test` passa no `ubuntu-24.04` com 0 falhas, e o total de testes executados é igual ao do
+- **CA18.65** `./mvnw -q -B test` passa no `ubuntu-24.04` com 0 falhas, e o total de testes executados é igual ao do
   Windows, contando os pulados por falta da extração do Python.
-- **CA18.56** Enquanto não existir `Dockerfile`, o job `imagem` não constrói nada (só o aviso "build da imagem
+- **CA18.66** Enquanto não existir `Dockerfile`, o job `imagem` não constrói nada (só o aviso "build da imagem
   pulado") e não deixa o `pronto` vermelho.
-- **CA18.57** O `CLAUDE.md` descreve o fluxo com PR e remoto e continua passando no `CentralTravas11cTest`.
+- **CA18.67** O `CLAUDE.md` descreve o fluxo com PR e remoto e continua passando no `CentralTravas11cTest`.
 
 ## Testes exigidos
 
-- CA18.54: `scripts/tests/test_ci_conferir.py` (unittest, API do GitHub simulada, sem rede), mais um teste que compara
+- CA18.64: `scripts/tests/test_ci_conferir.py` (unittest, API do GitHub simulada, sem rede), mais um teste que compara
   o SHA-256 do script com o do Python em `2615734`, pulado quando a extração não existe.
-- CA18.50 a CA18.53, CA18.56: provados pelos runs reais do PR desta entrega, com os links e o resultado de cada job na
-  matriz do PR. São eles: um PR só de docs para o CA18.51 (pode ser o primeiro commit, antes do código) e o push de
-  merge para o CA18.53.
-- CA18.55: o run do `backend` no PR, com a contagem de testes executados.
-- CA18.57: o `CentralTravas11cTest` na suíte.
+- CA18.60 a CA18.63, CA18.66: provados pelos runs reais do PR desta entrega, com os links e o resultado de cada job na
+  matriz do PR. São eles: um PR só de docs para o CA18.61 (pode ser o primeiro commit, antes do código) e o push de
+  merge para o CA18.63.
+- CA18.65: o run do `backend` no PR, com a contagem de testes executados.
+- CA18.67: o `CentralTravas11cTest` na suíte.
 
 ## Verificação ponta a ponta
 
