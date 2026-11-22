@@ -325,7 +325,7 @@ class Lado:
         token = {"dono": self.dono, "ind": self.ind, "ver": self.ver, "editar": self.editar, None: None}[quem]
         status, cab, dados = pedir(self.porta, metodo, "/api/atendimento" + caminho, corpo, token)
         # o Tomcat pode reescrever "text/csv; charset=utf-8" sem o espaço (D8); o Java soma cabeçalhos de segurança do Spring (herdado)
-        cab = {k: v.replace(" ", "").lower() if k == "content-type" else v for k, v in cab.items()}
+        cab = {k: v.replace(" ", "").lower() if k == "content-type" else v for k, v in cab.items() if k in ("content-type", "content-disposition")}
         texto = normal(dados.decode("utf-8", errors="replace"))
         self.passos.append((rotulo, status, cab, texto))
         return status, texto
