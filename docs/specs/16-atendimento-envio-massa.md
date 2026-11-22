@@ -390,7 +390,7 @@ indicado. Todo `detail` vai como `{"detail": "<código>"}`, só o código (`rota
   roteirizada a cada `sendText`:
   - **4xx** (recusado): item `falhou`/`recusado` (`:575`), sem nova tentativa, `falhas_seguidas + 1`, próximo no
     intervalo sorteado;
-  - **5xx, timeout de leitura, conexão fechada depois do pedido ou 200 sem `key.id`**: item `incerto` com `enviado_em`
+  - **5xx, timeout de leitura ou conexão fechada depois do pedido**: item `incerto` com `enviado_em`
     (`:571`), **nunca reenviado**, `falhas_seguidas + 1`, próximo no intervalo sorteado;
   - **conexão que não abriu** (`CanaisComRoteiro`, D17): item volta a `pendente` e tenta em 60 s; na 3ª tentativa vira
     `falhou`/`tentativas` (`:582`); duas falhas e depois sucesso dão um envio só;
@@ -547,7 +547,7 @@ indicado. Todo `detail` vai como `{"detail": "<código>"}`, só o código (`rota
     3. a prévia com cada motivo, duplicados, `do_bot`, o arredondamento e cada erro;
     4. a criação: 201, a mesma chave 200, `chave_reutilizada`, `lote_ativo_no_numero`, cada 422 e 409 de CA16.4;
     5. um lote de 4 telefones em `atend-a`: sem WhatsApp (roteiro da falsa), bloqueado, silenciada e um normal; depois
-       um lote de 5 com a falsa em 200, 500 (incerto), 400 (recusado), fechar a conexão (incerto) e 200 sem `key.id`;
+       um lote de 5 com a falsa em 200, 500 (incerto), 400 (recusado), fechar a conexão (incerto) e 200 sem `key.id` (enviado, sem `wa_msg_id`, como no `canal.py`);
     6. pausar no meio, puxar (nada sai), retomar, puxar (sai), cancelar com pendentes;
     7. 5 recusas seguidas pausam com `falhas_seguidas`; retomar zera;
     8. desconectar o número no banco no meio: pausa com `numero_desconectado`; retomar dá 409;
@@ -640,7 +640,7 @@ Evolution SEMPRE a `EvolutionFalsa` (loopback), Anthropic só sentinela, relógi
 
 **Comportamentos que os testes fixam e que a spec deixa implícitos** (conferir na implementação):
 
-- Modo do sendText: `400`/`404` = recusado (falhou/recusado), `500`, conexão fechada depois do pedido e 200 sem `key.id` = incerto.
+- Modo do sendText: `400`/`404` = recusado (falhou/recusado), `500` e conexão fechada depois do pedido = incerto; 200 sem `key.id` = enviado (sem `wa_msg_id`, decisão da fase verde em `docs/pendencias.md`).
 - `ciclo()` pode propagar a exceção do banco (o `rodar()` a captura e loga); `processar` por lote captura a do lote.
 - O ERROR da falha de gravação do histórico é o da 14 (contém `falha ao registrar o envio`).
 - O log de exceção do canal não leva a mensagem da exceção (CA16.19 exige que o texto e o token não apareçam, mesmo quando a exceção os traz).
