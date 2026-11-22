@@ -21,6 +21,9 @@ class FirewallDoWebhook {
 	@Bean
 	HttpFirewall firewall() {
 		HttpFirewall estrito = new StrictHttpFirewall();
+		// Painel (spec 18b, D3): um "%25" no caminho do deep link (conversas/%40) é texto, e o Python o serve como o index; o resto segue estrito
+		StrictHttpFirewall doPainel = new StrictHttpFirewall();
+		doPainel.setAllowUrlEncodedPercent(true);
 		return new HttpFirewall() {
 
 			@Override
@@ -33,7 +36,8 @@ class FirewallDoWebhook {
 						}
 					};
 				}
-				return estrito.getFirewalledRequest(request);
+				String uri = request.getRequestURI();
+				return (uri != null && uri.startsWith("/admin") ? doPainel : estrito).getFirewalledRequest(request);
 			}
 
 			@Override

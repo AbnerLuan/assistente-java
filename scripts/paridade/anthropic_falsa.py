@@ -16,6 +16,7 @@ import json
 import re
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
 
@@ -23,6 +24,8 @@ PORTA = 18802
 CHAVE = "chave-anthropic-sintetica"
 HAIKU = "claude-haiku-4-5"
 MARCADOR = re.compile(r"#caso:(\S+)")
+# Gancho da paridade do cérebro (spec 18b, D17): "#atraso:<segundos>" na última mensagem do usuário faz a falsa demorar a responder
+ATRASO = re.compile(r"#atraso:(\d+(?:\.\d+)?)")
 
 USO = {"input_tokens": 100, "cache_read_input_tokens": 20, "cache_creation_input_tokens": 30, "output_tokens": 40,
        "server_tool_use": {"web_search_requests": 0}}
@@ -112,6 +115,14 @@ def _textos(mensagem):
                 yield b["text"]
 
 
+def atraso_do_pedido(corpo: dict) -> float:
+    for m in reversed(corpo.get("messages") or []):
+        if m.get("role") == "user":
+            achados = [a for t in _textos(m) for a in ATRASO.findall(t)]
+            return float(achados[-1]) if achados else 0.0
+    return 0.0
+
+
 def caso_do_pedido(corpo: dict) -> str | None:
     mensagens = corpo.get("messages") or []
     if corpo.get("model") == HAIKU and mensagens:
@@ -183,6 +194,8 @@ class Manipulador(BaseHTTPRequestHandler):
         except ValueError:
             corpo = {}
         caso = caso_do_pedido(corpo) or "padrao"
+        if atraso_do_pedido(corpo) > 0:
+            time.sleep(atraso_do_pedido(corpo))
         with ESTADO.trava:
             vez = ESTADO.contagem.get(caso, 0)
             ESTADO.contagem[caso] = vez + 1

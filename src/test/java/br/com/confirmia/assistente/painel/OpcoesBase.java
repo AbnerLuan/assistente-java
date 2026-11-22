@@ -164,7 +164,10 @@ abstract class OpcoesBase extends BaseDePainel {
 		anthropic.falhar(modo);
 		confereReserva(opcoes().get("modelos"));
 		confereReserva(opcoes().get("modelos"));
-		assertThat(anthropic.pedidos()).as("a falha não entra no cache: tenta de novo").hasSize(2);
+		// D10 (b) da spec 18b: como o max_retries=2 do SDK do Python, 500 e erro de conexão (derrubar) têm 3 pedidos por busca
+		// (1 + 2 retentativas); 403, corpo que não é JSON, vazio e inválido não são repetidos: 1 pedido por busca
+		int porBusca = modo.equals("500") || modo.equals("derrubar") ? 3 : 1;
+		assertThat(anthropic.pedidos()).as("a falha não entra no cache: tenta de novo").hasSize(2 * porBusca);
 		anthropic.falhar(null);
 		anthropic.modelos(new Modelo("claude-novo", "Claude Novo"));
 		assertThat(ids(opcoes().get("modelos"))).containsExactly("claude-novo");
@@ -212,14 +215,28 @@ abstract class OpcoesBase extends BaseDePainel {
 	}
 
 	@Test
-	void ca05_3_falha_no_meio_da_paginacao_devolve_a_reserva_e_nao_fica_em_cache() {
+	void ca05_3_falha_no_meio_da_paginacao_que_a_retentativa_cura_traz_a_lista_toda() {
+		// D10 (b) da spec 18b: o 2º pedido (página 2) leva 500, a retentativa (3º pedido) dá certo: a lista vem em vez da reserva,
+		// como no SDK do Python (max_retries=2 em cada página)
 		anthropic.modelos(new Modelo("m1", "Um"), new Modelo("m2", "Dois"), new Modelo("m3", "Tres"));
 		anthropic.porPagina(2);
 		anthropic.falharNaPagina(2);
-		confereReserva(opcoes().get("modelos"));
-		anthropic.falharNaPagina(0);
 		assertThat(ids(opcoes().get("modelos"))).containsExactly("m1", "m2", "m3");
-		// port: test_opcoes_falha_no_meio_da_paginacao_usa_reserva
+		assertThat(anthropic.pedidos()).hasSize(3);
+		assertThat(anthropic.pedidos().get(2).parametro("after_id")).as("a retentativa repete a página 2").isEqualTo("m2");
+		// port: test_opcoes_falha_no_meio_da_paginacao_usa_reserva (agora só quando as 3 tentativas da página falham)
+	}
+
+	@Test
+	void ca05_3_falha_no_meio_da_paginacao_que_esgota_as_retentativas_devolve_a_reserva_e_nao_fica_em_cache() {
+		anthropic.modelos(new Modelo("m1", "Um"), new Modelo("m2", "Dois"), new Modelo("m3", "Tres"));
+		anthropic.porPagina(2);
+		anthropic.roteiro(AnthropicFalsa.Passo.ok(), AnthropicFalsa.Passo.status(500), AnthropicFalsa.Passo.status(500),
+				AnthropicFalsa.Passo.status(500));
+		confereReserva(opcoes().get("modelos"));
+		assertThat(anthropic.pedidos()).as("página 1 e as 3 tentativas da página 2").hasSize(4);
+		anthropic.roteiro();
+		assertThat(ids(opcoes().get("modelos"))).containsExactly("m1", "m2", "m3");
 	}
 
 	@Test
