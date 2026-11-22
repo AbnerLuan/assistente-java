@@ -174,6 +174,12 @@ public class ClienteDoGateway {
 	 */
 	private HttpDaEmpresa.Resposta postar(Map<String, Object> envelope, String tokenInicial, HttpDaEmpresa.Cancelavel cancelavel)
 			throws InterruptedException {
+		return postar(envelope, tokenInicial, cancelavel, true);
+	}
+
+	/** {@code renovar=false} (o teste do painel): o 401 volta como resposta, sem novo login. */
+	private HttpDaEmpresa.Resposta postar(Map<String, Object> envelope, String tokenInicial, HttpDaEmpresa.Cancelavel cancelavel,
+			boolean renovar) throws InterruptedException {
 		String corpo = JsonDoPythonLido.dumps(Map.of("payload", CifraDoGateway.cifrar(envelope, config.chave())), true);
 		byte[] bytes = corpo.getBytes(StandardCharsets.UTF_8);
 		String url = config.gatewayUrl() + "/integracao";
@@ -206,7 +212,7 @@ public class ClienteDoGateway {
 				}
 				throw new Falha(tipo == HttpDaEmpresa.Falha.TIMEOUT ? "timeout" : "conexao", null);
 			}
-			if (resposta.status() == 401 && !renovou) {
+			if (renovar && resposta.status() == 401 && !renovou) {
 				renovou = true;
 				tokens.invalidar(token);
 				token = tokens.obterToken(cancelavel);
@@ -324,7 +330,7 @@ public class ClienteDoGateway {
 
 	/** O corpo do pedido já enviado, o recibo e a espera do retorno: o que roda sob o prazo total. */
 	private void executar(Acumulado r, Map<String, Object> envelope, EsperasDoGateway.Espera espera, AtomicReference<String> fase,
-			HttpDaEmpresa.Cancelavel cancelavel) throws InterruptedException {
+			HttpDaEmpresa.Cancelavel cancelavel, boolean silenciosos) throws InterruptedException {
 		String idPedido = (String) envelope.get("idPedido");
 		fase.set("auth");
 		String token = tokens.obterToken(cancelavel);
@@ -342,6 +348,10 @@ public class ClienteDoGateway {
 		r.gatewayStatus = status;
 		r.gatewayMensagemId = semSegredo(mensagemId);
 		r.aceitoEm = agora();
+		if (SILENCIOSOS.containsKey(status) && !silenciosos) {
+			// Comando (spec 27): só o gateway_status volta; quem chama decide
+			return;
+		}
 		if (SILENCIOSOS.containsKey(status)) {
 			r.acao = "transferir";
 			r.motivo = SILENCIOSOS.get(status);
@@ -394,7 +404,7 @@ public class ClienteDoGateway {
 				ids.put("numeroColaborador", String.valueOf(colaborador));
 				ids.put("jid", jidDaConversa(conversaId));
 				esperaDoPedido = esperas.registrar((String) idPedido, conversaId, ids);
-				esperar(r, envelope, esperaDoPedido, prazoTotal);
+				esperar(r, envelope, esperaDoPedido, prazoTotal, true);
 			}
 		}
 		catch (CancellationException cancelada) {
@@ -423,14 +433,14 @@ public class ClienteDoGateway {
 	}
 
 	/** Sob o prazo total: estourar dá o erro da fase (auth_timeout, timeout ou sem_retorno). */
-	private void esperar(Acumulado r, Map<String, Object> envelope, EsperasDoGateway.Espera esperaDoPedido, Duration prazoTotal)
-			throws Exception {
+	private void esperar(Acumulado r, Map<String, Object> envelope, EsperasDoGateway.Espera esperaDoPedido, Duration prazoTotal,
+			boolean silenciosos) throws Exception {
 		var fase = new AtomicReference<>("auth");
 		var cancelavel = new HttpDaEmpresa.Cancelavel();
 		try {
 			PrazoTotal.executar(prazoTotal, () -> {
 				try {
-					executar(r, envelope, esperaDoPedido, fase, cancelavel);
+					executar(r, envelope, esperaDoPedido, fase, cancelavel, silenciosos);
 				}
 				catch (InterruptedException interrompida) {
 					Thread.currentThread().interrupt();
@@ -456,5 +466,204 @@ public class ClienteDoGateway {
 			Thread.currentThread().interrupt();
 			throw new CancellationException("pedido à empresa interrompido");
 		}
+	}
+
+	// --- 13b: comandos do colaborador e teste do painel ---
+
+	/** Prazo, URL de retorno e situação, para o painel (rotas.py:928-952). */
+	public String host() {
+		return LeituraDaConfigDaEmpresa.host(config.gatewayUrl());
+	}
+
+	/**
+	 * O comando do colaborador (gateway.py:950-973) pelo mesmo caminho do pedido de cliente: token, POST, recibo e espera do retorno até o
+	 * prazo total. NAO_ASSOCIADO/FALHA_CADASTRO voltam só como {@code gateway_status}. Nunca lança (a não ser o cancelamento da thread). O log
+	 * não tem telefone, nome nem texto.
+	 */
+	public Resultado chamarComando(Map<String, Object> envelope) {
+		long inicio = monotonico.nanos();
+		Object idPedido = envelope.get("idPedido");
+		EsperasDoGateway.Espera espera = null;
+		Acumulado r = new Acumulado();
+		try {
+			Object comandos = envelope.get("numeroComandos");
+			if (comandos == null || comandos.equals("")) {
+				r.erro = "sem_numero_comandos";
+			}
+			else {
+				var ids = new java.util.HashMap<String, String>();
+				ids.put("numeroRemetente", String.valueOf(envelope.get("numeroRemetente")));
+				ids.put("numeroComandos", String.valueOf(comandos));
+				espera = esperas.registrar((String) idPedido, null, ids);
+				esperar(r, envelope, espera, prazos.total(), false);
+			}
+		}
+		catch (CancellationException cancelada) {
+			throw cancelada;
+		}
+		catch (Exception erro) {
+			log.error("Gateway da empresa: falha inesperada no comando {} ({})", idPedido, erro.getClass().getSimpleName());
+			r = new Acumulado();
+			r.erro = "interno";
+		}
+		finally {
+			if (espera != null) {
+				esperas.soltar((String) idPedido, espera);
+			}
+		}
+		int duracao = (int) Math.rint((monotonico.nanos() - inicio) / 1e6);
+		Resultado resultado = r.pronto(duracao);
+		log.info("Gateway da empresa ({}): comando {}, HTTP {}, {} ms, recibo {}, {}", host(), idPedido,
+				resultado.httpStatus() == null ? "None" : resultado.httpStatus(), duracao,
+				resultado.gatewayStatus() == null ? "-" : resultado.gatewayStatus(),
+				resultado.acao() != null ? resultado.acao() : resultado.erro() != null ? resultado.erro() : "-");
+		return resultado;
+	}
+
+	/** O estado do teste do painel; a thread do teste escreve e quem chama lê depois do prazo. */
+	private static final class EtapasDoTeste {
+
+		volatile boolean autenticou;
+		volatile String erroDeAutenticacao;
+		volatile boolean enviou;
+		volatile Integer envioHttp;
+		volatile String envioStatus;
+		volatile String envioMensagemId;
+		volatile String erroDeEnvio;
+		volatile String retornoSituacao = "nao_aplicavel";
+		volatile String retornoStatus;
+		volatile String retornoAcao;
+		volatile String fase = "auth";
+	}
+
+	/**
+	 * Login próprio (sem usar nem trocar o token do cache), envelope de teste cifrado em sombra e, com ENVIADA_IA, a espera do retorno até
+	 * completar o prazo do teste. Nada em atendimento_pedido nem no WhatsApp (gateway.py:1005-1067).
+	 */
+	public Map<String, Object> testar(PedidoDeTeste pedidoDeTeste, ExplicacaoDoErro explicacao) {
+		Duration prazo = prazos.teste();
+		long inicio = monotonico.nanos();
+		String idPedido = java.util.UUID.randomUUID().toString();
+		var etapas = new EtapasDoTeste();
+		var ids = new java.util.HashMap<String, String>();
+		ids.put("conversaId", PedidoDeTeste.CONVERSA_DE_TESTE);
+		ids.put("numeroRemetente", PedidoDeTeste.REMETENTE_DE_TESTE);
+		ids.put("numeroColaborador", PedidoDeTeste.COLABORADOR_DE_TESTE);
+		var espera = esperas.registrar(idPedido, PedidoDeTeste.CONVERSA_DE_TESTE, ids);
+		var cancelavel = new HttpDaEmpresa.Cancelavel();
+		try {
+			PrazoTotal.executar(prazo, () -> {
+				try {
+					rodarOTeste(etapas, espera, idPedido, pedidoDeTeste, cancelavel);
+				}
+				catch (InterruptedException interrompida) {
+					Thread.currentThread().interrupt();
+					throw new CancellationException("teste de integração interrompido");
+				}
+				return null;
+			}, cancelavel::cancelar);
+		}
+		catch (Falha falha) {
+			String texto = explicacao.doGateway(falha.codigo(), falha.httpStatus(), prazos.integracao());
+			if (etapas.fase.equals("auth")) {
+				etapas.erroDeAutenticacao = texto;
+			}
+			else {
+				etapas.erroDeEnvio = texto;
+				if (etapas.fase.equals("envio") && falha.httpStatus() != null) {
+					etapas.envioHttp = falha.httpStatus();
+				}
+			}
+		}
+		catch (TimeoutException estourou) {
+			String texto = "o gateway não respondeu em " + ExplicacaoDoErro.g(prazo) + " segundos";
+			if (etapas.fase.equals("auth")) {
+				etapas.erroDeAutenticacao = texto;
+			}
+			else if (etapas.fase.equals("envio")) {
+				etapas.erroDeEnvio = texto;
+			}
+		}
+		catch (CancellationException cancelada) {
+			throw cancelada;
+		}
+		catch (InterruptedException interrompida) {
+			Thread.currentThread().interrupt();
+			throw new CancellationException("teste de integração interrompido");
+		}
+		catch (Exception erro) {
+			log.error("Gateway da empresa: falha inesperada no teste de integração ({})", erro.getClass().getSimpleName());
+			String texto = "falha inesperada ao chamar o gateway";
+			if (etapas.fase.equals("auth")) {
+				etapas.erroDeAutenticacao = texto;
+			}
+			else {
+				etapas.erroDeEnvio = texto;
+			}
+		}
+		finally {
+			esperas.soltar(idPedido, espera);
+		}
+		int duracao = (int) Math.rint((monotonico.nanos() - inicio) / 1e6);
+		var autenticacao = new LinkedHashMap<String, Object>();
+		autenticacao.put("ok", etapas.autenticou);
+		autenticacao.put("erro", etapas.erroDeAutenticacao);
+		var envio = new LinkedHashMap<String, Object>();
+		envio.put("ok", etapas.enviou);
+		envio.put("http_status", etapas.envioHttp);
+		envio.put("status", etapas.envioStatus);
+		envio.put("mensagem_id", etapas.envioMensagemId);
+		envio.put("erro", etapas.erroDeEnvio);
+		var retorno = new LinkedHashMap<String, Object>();
+		retorno.put("situacao", etapas.retornoSituacao);
+		retorno.put("status", etapas.retornoStatus);
+		retorno.put("acao", etapas.retornoAcao);
+		log.info("Gateway da empresa ({}): teste do painel, pedido {}, {} ms, autenticação {}, recibo {}, retorno {}", host(), idPedido,
+				duracao, etapas.autenticou ? "ok" : "erro", etapas.envioStatus == null ? "-" : etapas.envioStatus, etapas.retornoSituacao);
+		var etapasMapa = new LinkedHashMap<String, Object>();
+		etapasMapa.put("autenticacao", autenticacao);
+		etapasMapa.put("envio", envio);
+		etapasMapa.put("retorno", retorno);
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("ok", etapas.autenticou && etapas.enviou);
+		saida.put("duracao_ms", duracao);
+		saida.put("etapas", etapasMapa);
+		return saida;
+	}
+
+	private void rodarOTeste(EtapasDoTeste etapas, EsperasDoGateway.Espera espera, String idPedido, PedidoDeTeste pedidoDeTeste,
+			HttpDaEmpresa.Cancelavel cancelavel) throws InterruptedException {
+		String token = tokens.loginProprio(cancelavel);
+		etapas.autenticou = true;
+		etapas.fase = "envio";
+		HttpDaEmpresa.Resposta resposta = postar(pedidoDeTeste.envelopeDeTeste(idPedido), token, cancelavel, false);
+		etapas.envioHttp = resposta.status();
+		if (resposta.status() != 200) {
+			throw falhaHttp(resposta.status());
+		}
+		Map<String, Object> recibo = lerRecibo(resposta.corpo(), idPedido);
+		String status = (String) recibo.get("status");
+		String mensagemId = (String) recibo.get("mensagemId");
+		esperas.aplicarRecibo(espera, idPedido, mensagemId, ESPERAM_RETORNO.contains(status));
+		etapas.envioStatus = status;
+		etapas.envioMensagemId = semSegredo(mensagemId);
+		etapas.enviou = true;
+		if (!ESPERAM_RETORNO.contains(status)) {
+			return;
+		}
+		etapas.fase = "retorno";
+		etapas.retornoSituacao = "nao_chegou";
+		Map<String, Object> dados;
+		try {
+			dados = espera.futuro().get();
+		}
+		catch (ExecutionException inesperada) {
+			throw new IllegalStateException("espera do retorno falhou");
+		}
+		etapas.retornoSituacao = "recebido";
+		Object doRetorno = dados.get("status");
+		etapas.retornoStatus = doRetorno instanceof String s && (CONCLUIDOS.contains(s) || FALHAS.contains(s)) ? s : null;
+		Object acao = dados.get("acao");
+		etapas.retornoAcao = acao instanceof String a && ContratoDaResposta.ACOES.contains(a) ? a : null;
 	}
 }

@@ -36,7 +36,7 @@ import tools.jackson.databind.JsonNode;
  */
 @Component("processadorDoAtendimento")
 @NoPerfilAtendimento
-public class ProcessadorDoModulo implements ProcessadorDoAtendimento {
+public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoColaborador.EntradasDoModulo {
 
 	private static final Logger log = LoggerFactory.getLogger(ProcessadorDoModulo.class);
 	static final int LIMITE_AUDIO_SEGUNDOS = 120;
@@ -121,7 +121,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento {
 		// Spec 27: o número de comandos nunca abre conversa, e o chat com ele, visto de outro número do bot (o celular
 		// corporativo), também não
 		if (modulo.numeroDeComandos(numero.id())) {
-			colaborador.tratar(m, tipo);
+			colaborador.tratar(numero, m, tipo, this);
 			return;
 		}
 		if (modulo.jidEDoNumeroDeComandos(jid)) {
@@ -211,7 +211,8 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento {
 	 * Telefone e LID deste número (forma de canal.identidade). Sem o telefone gravado, pergunta à Evolution (só leitura; o canal
 	 * grava o que descobrir), como o fluxo do assistente faz.
 	 */
-	private Set<String> idsDoNumero(Numero numero) {
+	@Override
+	public Set<String> idsDoNumero(Numero numero) {
 		String telefone = numero.telefone() == null ? "" : numero.telefone().replaceAll("[^0-9]", "");
 		var ids = new HashSet<String>();
 		if (!telefone.isEmpty()) {
@@ -240,7 +241,8 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento {
 	 * e as outras mídias, nunca baixadas. Nada é enviado: o aviso de áudio que o assistente manda ao contato não existe aqui (o
 	 * áudio fica "não transcrito").
 	 */
-	private Entrada entradaDoModulo(Numero numero, JsonNode data, JsonNode key, String jid, Set<String> ids, boolean deMim) {
+	@Override
+	public Entrada entradaDoModulo(Numero numero, JsonNode data, JsonNode key, String jid, Set<String> ids, boolean deMim) {
 		JsonNode message = JsonPython.objeto(data.get("message"));
 		String tipo = JsonPython.texto(data.get("messageType")) == null ? "" : JsonPython.texto(data.get("messageType"));
 		String autorJid;
@@ -258,14 +260,14 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento {
 		String mensagemId = JsonPython.texto(key.get("id")) == null ? "" : JsonPython.texto(key.get("id"));
 		if (TIPOS_DE_TEXTO.contains(tipo)) {
 			String texto = PythonTexto.strip(JsonPython.textoSimples(data));
-			return texto.isEmpty() ? null : nova(jid, autorJid, autorNome, "texto", texto, mensagemId, key, null, deMim);
+			return texto.isEmpty() ? null : nova(data, jid, autorJid, autorNome, "texto", texto, mensagemId, key, null, deMim);
 		}
 		if (tipo.equals("imageMessage")) {
 			JsonNode imagem = JsonPython.objeto(message.get("imageMessage"));
 			JsonNode tipoDoArquivo = imagem.get("mimetype");
 			String mimetype = JsonPython.verdadeiro(tipoDoArquivo)
 					? tipoDoArquivo.isString() ? tipoDoArquivo.asString() : tipoDoArquivo.toString() : "image/jpeg";
-			return nova(jid, autorJid, autorNome, "imagem", PythonTexto.strip(legenda(message, tipo)), mensagemId, key,
+			return nova(data, jid, autorJid, autorNome, "imagem", PythonTexto.strip(legenda(message, tipo)), mensagemId, key,
 					mimetype.split(";", -1)[0], deMim);
 		}
 		if (tipo.equals("audioMessage")) {
@@ -284,16 +286,31 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento {
 					log.error("Falha ao baixar ou transcrever o áudio da instância {}", numero.instancia(), erro);
 				}
 			}
-			return nova(jid, autorJid, autorNome, "audio", texto, mensagemId, key, null, deMim);
+			return nova(data, jid, autorJid, autorNome, "audio", texto, mensagemId, key, null, deMim);
 		}
 		if (TIPOS_DE_MIDIA.contains(tipo)) {
-			return nova(jid, autorJid, autorNome, "midia", PythonTexto.strip(legenda(message, tipo)), mensagemId, key, null, deMim);
+			return nova(data, jid, autorJid, autorNome, "midia", PythonTexto.strip(legenda(message, tipo)), mensagemId, key, null, deMim);
 		}
 		return null;
 	}
 
-	private static Entrada nova(String jid, String autorJid, String autorNome, String tipo, String texto, String mensagemId,
+	private static Entrada nova(JsonNode data, String jid, String autorJid, String autorNome, String tipo, String texto, String mensagemId,
 			JsonNode key, String mimetype, boolean deMim) {
-		return new Entrada(jid, "individual", autorJid, autorNome, tipo, texto, mensagemId, null, key, mimetype, deMim);
+		return new Entrada(jid, "individual", autorJid, autorNome, tipo, texto, mensagemId, timestamp(data), key, mimetype, deMim);
+	}
+
+	/** {@code isinstance(x, int)} do Python (bool incluso): o messageTimestamp como inteiro do JSON, Boolean ou null. */
+	private static Object timestamp(JsonNode data) {
+		JsonNode no = data.get("messageTimestamp");
+		if (no == null) {
+			return null;
+		}
+		if (no.isBoolean()) {
+			return no.asBoolean();
+		}
+		if (no.isIntegralNumber()) {
+			return no.canConvertToLong() ? (Object) no.longValue() : no.bigIntegerValue();
+		}
+		return null;
 	}
 }
