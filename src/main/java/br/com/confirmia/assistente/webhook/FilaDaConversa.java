@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +25,7 @@ final class FilaDaConversa {
 
 	private final Executor executor;
 	private final Map<Chave, ArrayDeque<Runnable>> filas = new HashMap<>();
+	private volatile boolean fechada;
 
 	FilaDaConversa() {
 		this(Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("fila-", 0).factory()));
@@ -33,8 +35,16 @@ final class FilaDaConversa {
 		this.executor = executor;
 	}
 
+	/** Desligamento (spec 18b, D9): o evento que chegar daqui em diante é recusado, como o de uma subida. */
+	void fechar() {
+		fechada = true;
+	}
+
 	/** Lança RuntimeException se o executor recusa a thread da fila (o evento então se perde, e o chamador loga). */
 	void enfileirar(long numeroId, String jid, Runnable evento) {
+		if (fechada) {
+			throw new RejectedExecutionException("webhook em desligamento: evento recusado");
+		}
 		Chave chave = new Chave(numeroId, jid);
 		boolean iniciar;
 		synchronized (filas) {

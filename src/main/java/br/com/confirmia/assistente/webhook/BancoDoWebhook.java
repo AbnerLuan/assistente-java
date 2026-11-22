@@ -18,9 +18,23 @@ import br.com.confirmia.assistente.numeros.banco.Lids;
  * Cada comando pega e devolve a conexão sozinho: o processamento é concorrente e o pool é de 1.
  */
 @Component
-class BancoDoWebhook {
+public class BancoDoWebhook {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
+
+	/** O que o expurgo diário apagou (spec 18b, D7): eventos do webhook com mais de 7 dias e envios com mais de 30. */
+	public record Expurgados(int eventos, int envios) {
+	}
+
+	/** db.expurgar_dedupe: apaga os eventos com mais de 7 dias e os envios com mais de 30 (pelo relógio). */
+	public Expurgados expurgarDedupe() {
+		LocalDateTime momento = LocalDateTime.now(relogio);
+		int eventos = jdbc.sql("DELETE FROM webhook_evento WHERE recebido_em < ?")
+			.param(momento.minusDays(7).format(SEGUNDOS)).update();
+		int envios = jdbc.sql("DELETE FROM mensagem_enviada WHERE enviada_em < ?")
+			.param(momento.minusDays(30).format(SEGUNDOS)).update();
+		return new Expurgados(eventos, envios);
+	}
 
 	/** O número da instância, só com o que o receptor usa. */
 	record NumeroDoWebhook(long id, String instancia, boolean ativo, String status, String telefone, String botLid) {

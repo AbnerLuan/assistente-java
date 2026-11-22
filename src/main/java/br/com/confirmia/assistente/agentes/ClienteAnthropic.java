@@ -156,10 +156,10 @@ public class ClienteAnthropic {
 			if (resposta.status() >= 200 && resposta.status() < 300) {
 				return lerResposta(resposta, exigirUsage);
 			}
-			if (ultima || !deveRepetir(resposta)) {
+			if (ultima || !deveRepetir(resposta.status(), resposta.cabecalhos())) {
 				throw new ErroDaAnthropic(resposta.status(), tipoDoErro(resposta.corpo()));
 			}
-			espera.dormir(esperaDaRetentativa(resposta, tentativa));
+			espera.dormir(esperaDaRetentativa(resposta.cabecalhos(), tentativa));
 		}
 	}
 
@@ -191,29 +191,37 @@ public class ClienteAnthropic {
 		}
 	}
 
-	/** {@code _should_retry}: o cabeçalho manda; senão 408, 409, 429 e 5xx. */
-	private static boolean deveRepetir(Resposta r) {
-		String cabecalho = r.cabecalhos().get("x-should-retry");
+	/** Quantas retentativas esta política faz (2, como o {@code max_retries} do SDK). */
+	public int retentativas() {
+		return retentativas;
+	}
+
+	public void dormir(Duration duracao) {
+		espera.dormir(duracao);
+	}
+
+	/** {@code _should_retry}: o cabeçalho manda; senão 408, 409, 429 e 5xx. Pública para a busca de modelos (spec 18b, D10 b). */
+	public static boolean deveRepetir(int status, Map<String, String> cabecalhos) {
+		String cabecalho = cabecalhos.get("x-should-retry");
 		if ("true".equals(cabecalho)) {
 			return true;
 		}
 		if ("false".equals(cabecalho)) {
 			return false;
 		}
-		int s = r.status();
-		return s == 408 || s == 409 || s == 429 || s >= 500;
+		return status == 408 || status == 409 || status == 429 || status >= 500;
 	}
 
 	/** {@code _calculate_retry_timeout}: o que a API pede, se passar de 0, senão o backoff com jitter. */
-	private Duration esperaDaRetentativa(Resposta r, int tentativa) {
-		Double pedido = retryAfter(r.cabecalhos());
+	public Duration esperaDaRetentativa(Map<String, String> cabecalhos, int tentativa) {
+		Double pedido = retryAfter(cabecalhos);
 		if (pedido != null && pedido > 0) {
 			return Duration.ofMillis(Math.round(Math.min(pedido, RETRY_AFTER_MAXIMO) * 1000));
 		}
 		return backoff(tentativa);
 	}
 
-	private static Duration backoff(int tentativa) {
+	public static Duration backoff(int tentativa) {
 		double segundos = Math.min(ESPERA_INICIAL * Math.pow(2.0, Math.min(tentativa, 1000)), ESPERA_MAXIMA);
 		double jitter = 1 - 0.25 * ThreadLocalRandom.current().nextDouble();
 		return Duration.ofNanos(Math.round(segundos * jitter * 1_000_000_000L));
