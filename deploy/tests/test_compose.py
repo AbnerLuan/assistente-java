@@ -149,14 +149,15 @@ class CA18_22_Compose(Base):
         self.assertTrue(j.get("restart") == "unless-stopped")
 
     def test_CA18_22_10_stop_grace_cobre_o_pior_caso_da_18b_mais_10_s(self):
-        pior = None
-        for f in (Path(__file__).resolve().parents[2] / "src" / "main").rglob("*.java"):
-            m = re.search(r"PIOR_CASO[^=;]*=\s*(?:Duration\.ofSeconds\()?(\d+)", f.read_text(encoding="utf-8"))
-            if m:
-                pior = int(m.group(1))
-                break
-        if pior is None:
-            self.skipTest("constante PIOR_CASO (18b) ainda nao esta nesta branch; a spec fixa 60 s")
+        # PIOR_CASO (18b) = soma das tres fases em PrazosDoDesligamento; le as parcelas e soma.
+        fonte = (Path(__file__).resolve().parents[2] / "src" / "main" / "java" / "br" / "com" / "confirmia"
+                 / "assistente" / "nucleo" / "PrazosDoDesligamento.java").read_text(encoding="utf-8")
+        prazos = {n: int(v) for n, v in re.findall(r"Duration\s+(PRAZO_\w+)\s*=\s*Duration\.ofSeconds\((\d+)\)", fonte)}
+        soma = re.search(r"PIOR_CASO\s*=\s*([\w.()]+);", fonte).group(1)
+        parcelas = re.findall(r"PRAZO_\w+", soma)
+        self.assertEqual(set(parcelas), {"PRAZO_HTTP_E_WEBHOOK", "PRAZO_LEMBRETES", "PRAZO_LOGS"})
+        pior = sum(prazos[n] for n in parcelas)
+        self.assertEqual(pior, 60)
         self.assertGreaterEqual(duracao_s(self.s["assistente-java"]["stop_grace_period"]), pior + 10)
 
     def test_CA18_22_11_assistente_java_so_monta_o_volume_dados(self):
