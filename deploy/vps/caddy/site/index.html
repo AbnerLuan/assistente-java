@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmia: IA no dia a dia</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMzYjViZGIiLz48cGF0aCBkPSJNNDQgMjJBMTUgMTUgMCAxIDAgNDQgNDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=">
+<meta name="description" content="Guia em português sobre inteligência artificial: o que é, como funcionam os modelos de linguagem, usos práticos, cuidados com privacidade e um glossário curto.">
+<style>
+:root{--fundo:#f7f8fb;--cartao:#ffffff;--texto:#1d2433;--suave:#5a6478;--destaque:#3b5bdb;--borda:#e1e5ee}
+@media (prefers-color-scheme:dark){:root{--fundo:#0f131b;--cartao:#171c27;--texto:#e6e9f0;--suave:#9aa4b8;--destaque:#8fa8ff;--borda:#2a3142}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.7;font-size:1.0625rem}
+header,main,footer{max-width:46rem;margin:0 auto;padding:0 1.25rem}
+header{padding-top:3rem;padding-bottom:1rem}
+.marca{font-weight:700;letter-spacing:.04em;color:var(--destaque);text-transform:uppercase;font-size:.9rem}
+h1{font-size:clamp(1.9rem,6vw,2.8rem);line-height:1.15;margin:.4rem 0 .8rem}
+.lead{color:var(--suave);font-size:1.15rem;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.5rem 0 0}
+nav a{display:block;padding:.35rem .8rem;border:1px solid var(--borda);border-radius:999px;color:var(--texto);text-decoration:none;font-size:.9rem;background:var(--cartao)}
+nav a:hover{border-color:var(--destaque);color:var(--destaque)}
+section{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:1.4rem 1.4rem 1.1rem;margin:1.25rem 0}
+h2{font-size:1.4rem;margin:0 0 .6rem}
+p{margin:.6rem 0}
+ul{padding-left:1.2rem}
+li{margin:.35rem 0}
+dt{font-weight:700;margin-top:.8rem}
+dd{margin:.1rem 0 0;color:var(--suave)}
+a{color:var(--destaque)}
+footer{padding-top:1rem;padding-bottom:3rem;color:var(--suave);font-size:.95rem}
+</style>
+</head>
+<body>
+<header>
+<div class="marca">Confirmia</div>
+<h1>IA no dia a dia</h1>
+<p class="lead">Um guia curto e sem jargão sobre inteligência artificial: o que ela é, como funciona, para que serve e como usá-la com segurança.</p>
+<nav aria-label="Seções">
+<a href="#o-que-e">O que é IA</a>
+<a href="#modelos">Modelos de linguagem</a>
+<a href="#usos">Usos práticos</a>
+<a href="#seguranca">Privacidade e segurança</a>
+<a href="#glossario">Glossário</a>
+</nav>
+</header>
+<main>
+
+<section id="o-que-e">
+<h2>O que é inteligência artificial</h2>
+<p>Inteligência artificial, ou IA, é o nome dado a programas de computador capazes de executar tarefas que normalmente exigem alguma forma de raciocínio humano: reconhecer padrões em imagens, entender e produzir texto, traduzir idiomas, recomendar um filme ou sugerir o próximo trecho de uma frase. Não existe uma mente dentro da máquina. O que existe é matemática aplicada em grande escala, treinada com enormes quantidades de exemplos.</p>
+<p>A maior parte da IA que usamos hoje se baseia em aprendizado de máquina. Em vez de um programador escrever cada regra à mão, o sistema recebe muitos exemplos e ajusta, aos poucos, milhões ou até bilhões de parâmetros internos até acertar a tarefa com boa frequência. Depois de treinado, ele aplica o que aprendeu a situações novas, parecidas com as que viu antes.</p>
+<p>Por isso a IA é muito boa em tarefas com padrões claros e menos confiável quando a situação foge do que ela conheceu. Entender essa diferença é o primeiro passo para tirar proveito da tecnologia sem criar expectativas irreais.</p>
+</section>
+
+<section id="modelos">
+<h2>Como funcionam os modelos de linguagem</h2>
+<p>Um modelo de linguagem é um tipo de IA treinado com grandes volumes de texto. Durante o treinamento ele aprende uma tarefa aparentemente simples: dado um trecho de texto, prever qual é a próxima peça provável. Repetida bilhões de vezes, essa tarefa faz o modelo captar gramática, estilos, fatos frequentes e até formas de argumentar.</p>
+<p>Essas peças se chamam tokens. Um token pode ser uma palavra inteira, um pedaço de palavra ou um sinal de pontuação. Ao responder, o modelo escolhe um token de cada vez, sempre levando em conta tudo o que já está na conversa, e assim monta frases e parágrafos que parecem naturais.</p>
+<p>Duas consequências importantes decorrem disso. A primeira é que o modelo não consulta uma enciclopédia: ele gera texto plausível a partir do que aprendeu, e plausível nem sempre significa correto. A segunda é que a qualidade da resposta depende muito do que se pede. Instruções claras, com contexto e exemplos, costumam produzir resultados bem melhores do que pedidos vagos.</p>
+<p>Todo modelo também tem um limite de contexto, isto é, a quantidade de texto que consegue considerar de uma só vez. O que ultrapassa esse limite deixa de ser visto, o que explica por que conversas muito longas podem perder detalhes do começo.</p>
+</section>
+
+<section id="usos">
+<h2>Usos práticos no dia a dia</h2>
+<p>Usada com critério, a IA generativa funciona como um assistente de rascunho: acelera o começo do trabalho e deixa a decisão final com você. Alguns exemplos comuns:</p>
+<ul>
+<li><strong>Escrever:</strong> montar o primeiro rascunho de um e-mail, ajustar o tom de um texto, corrigir gramática, sugerir títulos ou reformular um parágrafo confuso.</li>
+<li><strong>Resumir:</strong> condensar um artigo longo, extrair os pontos principais de uma reunião transcrita ou transformar um relatório em tópicos objetivos.</li>
+<li><strong>Estudar:</strong> pedir explicações em diferentes níveis de dificuldade, gerar exemplos, criar perguntas de revisão e simular uma conversa para treinar um novo idioma.</li>
+<li><strong>Organizar a rotina:</strong> transformar uma lista bagunçada de tarefas em um plano por prioridade, montar um roteiro de viagem, planejar refeições da semana ou dividir um projeto grande em etapas pequenas.</li>
+</ul>
+<p>Um bom hábito é tratar a resposta como ponto de partida. Peça alternativas, questione o que parecer estranho e adapte o resultado ao seu jeito de trabalhar. Quanto mais específico for o pedido, mais útil tende a ser a resposta.</p>
+</section>
+
+<section id="seguranca">
+<h2>Privacidade e segurança</h2>
+<p>Ferramentas de IA são úteis, mas pedem alguns cuidados simples:</p>
+<ul>
+<li><strong>Não cole dados sensíveis.</strong> Senhas, números de documentos, dados de cartão, informações de saúde e conteúdo confidencial de trabalho não devem ser enviados a serviços cujas regras de uso você não conhece bem. Leia a política de privacidade da ferramenta e prefira remover ou trocar nomes e números antes de colar um texto.</li>
+<li><strong>Confira as respostas.</strong> Modelos podem errar com muita segurança. Datas, números, citações, endereços e links precisam ser verificados em fontes confiáveis antes de serem usados.</li>
+<li><strong>Cuidado com alucinações.</strong> Chamamos de alucinação quando o modelo inventa algo que soa convincente, como uma referência que não existe ou um fato que nunca aconteceu. Quanto mais específica e rara for a informação pedida, maior o risco.</li>
+<li><strong>Desconfie de conteúdo gerado.</strong> Texto, imagem, áudio e vídeo produzidos por IA podem ser usados para enganar. Antes de compartilhar algo impressionante, procure a origem.</li>
+<li><strong>Decisões importantes são suas.</strong> Em temas de saúde, direito ou finanças, use a IA para entender o assunto e formular perguntas, mas procure um profissional qualificado para decidir.</li>
+</ul>
+</section>
+
+<section id="glossario">
+<h2>Glossário curto</h2>
+<dl>
+<dt>Prompt</dt>
+<dd>O texto de instrução que você escreve para o modelo: a pergunta, o pedido, o contexto e os exemplos.</dd>
+<dt>Modelo</dt>
+<dd>O sistema treinado que recebe o prompt e produz a resposta. Modelos diferentes variam em tamanho, velocidade e qualidade.</dd>
+<dt>Token</dt>
+<dd>A menor peça de texto que o modelo processa: uma palavra, parte dela ou um sinal de pontuação.</dd>
+<dt>Alucinação</dt>
+<dd>Resposta falsa ou inventada, apresentada com aparência de certeza.</dd>
+<dt>Contexto</dt>
+<dd>Todo o texto que o modelo consegue considerar de uma vez ao responder, incluindo suas mensagens anteriores.</dd>
+<dt>IA generativa</dt>
+<dd>Tipo de IA que cria conteúdo novo, como texto, imagens, áudio ou código, a partir de um pedido.</dd>
+<dt>Aprendizado de máquina</dt>
+<dd>Técnica em que o sistema aprende padrões a partir de exemplos, em vez de seguir apenas regras escritas à mão.</dd>
+</dl>
+</section>
+
+</main>
+<footer>
+<p>Confirmia &middot; Conteúdo informativo sobre inteligência artificial.</p>
+<p>Contato: <a href="mailto:confirmia@confirmia.com.br">confirmia@confirmia.com.br</a></p>
+</footer>
+</body>
+</html>

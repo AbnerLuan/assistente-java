@@ -3,8 +3,11 @@
 Regras comuns: `~/.claude/CLAUDE.md`. Convenções por linguagem: `.claude/rules/` (carregam ao tocar os arquivos).
 
 Este repo é a migração do backend do Assistente (Python/FastAPI, em `C:\Git\pessoal\assistente-py`) para Java, como
-**monólito modular**. O backend em Python continua sendo a produção; este repo ainda não sobe para a VPS nem tem
-remoto no GitHub (decisão do dono, 2026-11-15).
+**monólito modular**. O backend em Python continua sendo a produção até a troca do PESSOAL (specs 18a-18c). Remoto
+privado `AbnerLuan/assistente-java` desde 2026-11-21 (decisão do dono), com a esteira do Python em
+`.github/workflows/deploy.yml`. Só o PESSOAL troca agora; o ATENDIMENTO segue no Python até as specs 13a-17.
+Imagem no GHCR privado (job `publicar`, com prova antes); merge na `main` = deploy, mas antes da troca (sem o
+marcador `.trocado` na VPS) o deploy só baixa as imagens (spec 18c).
 
 ## Contexto
 
@@ -37,8 +40,9 @@ remoto no GitHub (decisão do dono, 2026-11-15).
 
 - Specs em `docs/specs/NN-nome.md` (formato em `docs/specs/README.md`, branch `spec-NN-nome`); decisões e
   pendências em `docs/pendencias.md`. Uma spec por vez.
-- Fluxo: `/abner:spec` → `/abner:entrega` (ou `/abner:esteira`) → merge local na `main` depois da esteira verde
-  (sem remoto, não há PR nem deploy; `/abner:pos-deploy` não se aplica).
+- Fluxo: `/abner:spec` → `/abner:entrega` (ou `/abner:esteira`) → push da branch e `/abner:pr` → `gh pr merge --merge`
+  com o `pronto` verde. Push na `main` é bloqueado pelo hook. Merge na `main` só deploya depois da 18c (e mesmo
+  assim sem assumir o PESSOAL até a troca, que só o dono executa ou autoriza na hora).
 - Testes de integração estendem `TesteDeIntegracao` (profile `test`); `SemRedeTest` garante que toda URL externa
   configurável aponta para o loopback em `application-test.yml`.
 

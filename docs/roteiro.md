@@ -22,7 +22,13 @@ Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pe
 | 15 | ATENDIMENTO: indicadores (com `.csv`), sugestões e custos do número | ~759 | média | spec escrita |
 | 16 | ATENDIMENTO: envio em massa (o agendador foi para a 12b) | ~591 | muito alta | spec escrita |
 | 17 | ATENDIMENTO: assistente técnica (perguntar, fios) | ~623 | alta | spec escrita |
-| 18 | Corte para produção (front em `GET /`, guias no deploy, pendências "antes de subir", VPS) | infra | decisão do dono | |
+| 18a | Esteira de CI no GitHub (cópia da do Python, parte de testes) | infra | baixa | em andamento |
+| 18b | Código do corte do PESSOAL (`GET /`, painel, schema, `log_servidor`, expurgo, IP real, desligamento, pendências "antes de subir") | ~520 | alta | spec em redação |
+| 18c | Imagem, migrador, deploy na VPS, troca e rollback do PESSOAL, homologação local | infra | alta | spec em redação |
+
+**Mudança de ordem (dono, 2026-11-21):** o PESSOAL troca primeiro (18a, 18b, 18c), porque o ATENDIMENTO da empresa
+ainda não tem uso real. Na VPS, só o serviço `assistente` passa a ser o Java; o `atendimento` segue no Python até as
+specs 13a a 17, que voltam depois da troca (com o corte do ATENDIMENTO no fim).
 
 A 09 vem depois da 10 por ordem de valor (o cérebro destrava o produto); a numeração segue a do inventário.
 

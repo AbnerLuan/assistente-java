@@ -1,0 +1,252 @@
+"""Spec 18c, CA18.21 (publicar), CA18.24 (RSS registrado) e CA18.29 (deploy e smoke): leitura do workflow.
+
+Sem biblioteca de YAML (so stdlib): o workflow e partido em jobs por texto. O smoke e extraido do passo "Smoke" do job
+`deploy` e roda no bash com curl, jq e sleep falsos.
+"""
+import re
+import textwrap
+import unittest
+
+from falsos import RAIZ, TesteComBash, WORKFLOW, jobs_do_workflow, ler
+
+TEXTO = ler(WORKFLOW)
+JOBS = jobs_do_workflow(TEXTO)
+
+
+def job(nome):
+    return JOBS.get(nome, "")
+
+
+def needs_de(nome):
+    m = re.search(r"^    needs:\s*\[([^\]]*)\]", job(nome), re.M)
+    return {x.strip() for x in m.group(1).split(",")} if m else set()
+
+
+def passo(bloco, parte_do_nome):
+    """O texto de um passo (do `- name:` ate o proximo) cujo nome contem parte_do_nome."""
+    partes = re.split(r"(?m)^      - (?=name:|uses:|id:|run:|if:)", bloco)
+    for p in partes:
+        m = re.match(r"name:\s*(.*)", p)
+        if m and parte_do_nome.lower() in m.group(1).lower():
+            return p
+    return ""
+
+
+def run_do(passo_txt):
+    m = re.search(r"^( +)run: \|\n((?:\1 .*\n?|\n)+)", passo_txt, re.M)
+    return textwrap.dedent(m.group(2)) if m else ""
+
+
+class CA18_21_Publicar(unittest.TestCase):
+    def test_CA18_21_1_job_publicar_existe_e_depende_de_conferir_e_backend(self):
+        self.assertIn("publicar", JOBS)
+        self.assertLessEqual({"conferir", "backend"}, needs_de("publicar"))
+
+    def test_CA18_21_2_publicar_so_no_push_da_main_ou_dispatch(self):
+        b = job("publicar")
+        self.assertIn("refs/heads/main", b)
+        self.assertIn("github.event_name == 'push'", b)
+        self.assertIn("workflow_dispatch", b)
+        self.assertIn("needs.backend.result == 'success'", b)
+        self.assertNotIn("pull_request", re.search(r"(?s)    if:.*?\n    (needs|runs-on|environment|permissions)", b).group(0)
+                         if re.search(r"(?s)    if:.*?\n    (needs|runs-on|environment|permissions)", b) else "")
+
+    def test_CA18_21_3_packages_write_so_no_publicar(self):
+        self.assertEqual(TEXTO.count("packages: write"), 1)
+        self.assertIn("packages: write", job("publicar"))
+        self.assertIn("contents: read", job("publicar"))
+        topo = TEXTO.split("jobs:")[0]
+        self.assertNotIn("packages", topo)
+        for nome, bloco in JOBS.items():
+            if nome != "publicar":
+                self.assertNotIn("packages: write", bloco, nome)
+
+    def test_CA18_21_4_deploy_depende_do_publicar(self):
+        self.assertLessEqual({"conferir", "backend", "publicar"}, needs_de("deploy"))
+
+    def test_CA18_21_5_constroi_as_duas_imagens_com_cache_gha_e_contextos_nomeados(self):
+        b = job("publicar")
+        self.assertGreaterEqual(b.count("docker/build-push-action"), 2)
+        self.assertIn("type=gha", b)
+        self.assertIn("transcritor/Dockerfile", b)
+        self.assertRegex(b, r"build-contexts:[\s\S]*painel=")
+        self.assertRegex(b, r"guias=")
+        self.assertIn("ghcr.io/abnerluan/assistente-java", b)
+        self.assertIn("ghcr.io/abnerluan/assistente-java-transcritor", b)
+
+    def test_CA18_21_6b_prova_sobe_o_java_com_banco_na_versao_17(self):
+        # A conferencia do schema da 18b recusa banco fora da 17: a prova grava as 17 migracoes no banco sintetico
+        b = job("publicar")
+        self.assertIn("INSERT INTO schema_migracao", b)
+        self.assertIn("range(1, 18)", b)
+
+    def test_CA18_21_6_checkout_do_painel_do_python_pelo_painel_ref_com_sparse_e_chave(self):
+        b = job("publicar")
+        self.assertRegex(b, re.compile(r"repository: AbnerLuan/assistente\s*$", re.M))
+        self.assertIn("sparse-checkout", b)
+        self.assertRegex(b, r"frontend")
+        self.assertRegex(b, r"docs")
+        self.assertIn("deploy/painel-ref", b)
+        self.assertIn("secrets.PYTHON_REPO_KEY", b)
+
+    def test_CA18_21_7_prova_no_ci_antes_de_publicar(self):
+        b = job("publicar")
+        for trecho in ("--assistente.numeros.tarefas-de-fundo=false", "--assistente.lembretes.tarefas-de-fundo=false",
+                       "--assistente.central.tarefas-de-fundo=false", "--assistente.expurgo.tarefas-de-fundo=false",
+                       "schema-python.sql", "healthy", "120", '{"status":"ok"}', "/admin/", "/api/eu", "401",
+                       "137", "/saude"):
+            self.assertIn(trecho, b)
+        self.assertRegex(b, r"(--internal|--network[ =]none)")
+        self.assertRegex(b, r"docker stop[^\n]*(-t|--time)[ =]75")
+        prova = max(b.find("docker stop"), b.find("/saude"))
+        envio = [m.start() for m in re.finditer(r"push:\s*true|docker push|docker/login-action", b)]
+        self.assertTrue(envio, "sem passo de push")
+        self.assertGreater(min(envio), prova, "o push/login tem de vir depois da prova")
+
+    def test_CA18_21_8_publica_sha_e_latest_com_github_token(self):
+        b = job("publicar")
+        self.assertIn("docker/login-action", b)
+        self.assertIn("ghcr.io", b)
+        self.assertRegex(b, r"(secrets\.GITHUB_TOKEN|github\.token)")
+        self.assertRegex(b, r"push:\s*true|docker push")
+        self.assertIn("${{ github.sha }}", b)
+        self.assertIn(":latest", b)
+
+    def test_CA18_21_9_segredos_da_prova_mascarados_e_chave_do_python_nunca_ecoada(self):
+        b = job("publicar")
+        self.assertRegex(b, r"openssl rand|/dev/urandom|secrets\.token")
+        self.assertIn("::add-mask::", b)
+        self.assertNotRegex(b, r"(?m)^\s*(set -x|bash -x)")
+        for linha in b.splitlines():
+            if re.match(r"\s*(echo|printf)\b", linha):
+                self.assertNotIn("PYTHON_REPO_KEY", linha)
+
+    def test_CA18_21_10_prs_constroem_sem_push_e_com_o_stub_sem_o_secret(self):
+        b = job("imagem")
+        self.assertRegex(b, r"push:\s*false")
+        self.assertNotRegex(b, r"push:\s*true")
+        self.assertIn("deploy/ci/painel-stub", b)
+        self.assertIn("PYTHON_REPO_KEY", b)
+        self.assertNotIn("docker/login-action", b)
+
+    def test_CA18_24_2_prova_registra_o_rss_do_java_ocioso(self):
+        b = job("publicar")
+        self.assertRegex(b, r"(?i)rss")
+        self.assertIn("GITHUB_STEP_SUMMARY", b)
+        self.assertRegex(b, r"512")
+
+
+class CA18_29_Deploy(unittest.TestCase):
+    def test_CA18_29_1_if_e_needs_do_deploy(self):
+        b = job("deploy")
+        self.assertLessEqual({"conferir", "backend", "publicar"}, needs_de("deploy"))
+        for trecho in ("!cancelled()", "github.ref == 'refs/heads/main'", "needs.conferir.result == 'success'",
+                       "needs.conferir.outputs.testado == 'true'", "needs.backend.result == 'success'",
+                       "needs.publicar.result == 'success'", "workflow_dispatch"):
+            self.assertIn(trecho, b)
+
+    def test_CA18_29_2_ambiente_concorrencia_e_runner(self):
+        b = job("deploy")
+        self.assertIn("environment: producao", b)
+        self.assertRegex(b, r"group: deploy-producao\s+cancel-in-progress: false")
+        self.assertIn("runs-on: ubuntu-24.04", b)
+
+    def test_CA18_29_3_ssh_estrito_com_sha_e_chave_600(self):
+        b = job("deploy")
+        self.assertIn("StrictHostKeyChecking=yes", b)
+        self.assertIn("ServerAliveInterval=30", b)
+        self.assertIn('"deploy $GITHUB_SHA"', b)
+        self.assertRegex(b, r"chmod 600 [^\n]*id_ed25519")
+        self.assertNotRegex(b, r"StrictHostKeyChecking=(no|accept-new)")
+
+    def test_CA18_29_3b_falha_do_ssh_propaga_pelo_tee(self):
+        """Revisor: com `ssh ... | tee` e o bash -e padrao (sem pipefail), um deploy que falhou sairia verde."""
+        p = passo(job("deploy"), "Deploy por SSH")
+        self.assertIn("| tee", p)
+        self.assertRegex(p, r"(?m)^\s+shell:\s*bash -eo pipefail \{0\}\s*$")
+
+    def test_CA18_29_4_pula_sem_vps_host_com_notice(self):
+        b = job("deploy")
+        self.assertRegex(b, r"env\.VPS_HOST == ''")
+        self.assertIn("::notice::", b)
+        self.assertRegex(b, r"VPS_HOST[^\n]*pulado")
+
+    def test_CA18_29_5_linha_estado_vira_notice(self):
+        b = job("deploy")
+        self.assertIn("ESTADO=", b)
+        self.assertRegex(b, r"::notice::[^\n]*ESTADO|ESTADO[^\n]*::notice::")
+
+    def test_CA18_29_6_testes_de_deploy_no_backend_e_pronto_espera_o_backend(self):
+        # decisao do lider: deploy/tests roda no passo do job backend (o job `scripts` da spec nao e usado)
+        self.assertIn("python -I -m unittest discover -s deploy/tests", job("backend"))
+        self.assertIn("backend", needs_de("pronto"))
+
+    def test_CA18_29_7_o_ssh_nao_imprime_segredos(self):
+        b = job("deploy")
+        self.assertTrue(b, "job deploy ausente")
+        for linha in b.splitlines():
+            if re.match(r"\s*(echo|printf)\b", linha) and "> ~/.ssh" not in linha and "ESTADO" not in linha:
+                self.assertNotRegex(linha, r"VPS_SSH_KEY|SMOKE_SENHA")
+
+
+class CA18_29_Smoke(TesteComBash):
+    def smoke(self):
+        s = passo(job("deploy"), "Smoke")
+        self.assertTrue(s, "passo de smoke ausente no job deploy")
+        codigo = run_do(s)
+        self.assertTrue(codigo, "passo de smoke sem `run: |`")
+        return codigo
+
+    def executar(self, **env):
+        from falsos import Ambiente
+        a = Ambiente(falsos=("curl", "jq", "sleep"))
+        self.addCleanup(a.limpar)
+        script = a.tmp / "smoke.sh"
+        script.write_text(self.smoke(), encoding="utf-8", newline="\n")
+        base = {"SMOKE_URL": "https://painel.example.com", "SMOKE_USUARIO": "smoke", "SMOKE_SENHA": "senha-falsa-1"}
+        base.update(env)
+        return a, a.rodar(script, env=base)
+
+    def test_CA18_29_8_trinta_tentativas_e_error_depois_delas(self):
+        a, r = self.executar(FAKE_HEALTH_FALHA="1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("::error::", r.stdout + r.stderr)
+        saude = [l for l in a.chamadas("curl") if "/api/" not in l]
+        self.assertEqual(len(saude), 30, saude)
+
+    def test_CA18_29_9_sem_credenciais_para_depois_do_healthcheck(self):
+        a, r = self.executar(SMOKE_USUARIO="", SMOKE_SENHA="")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse([l for l in a.chamadas("curl") if "/api/" in l])
+
+    def test_CA18_29_10_token_mascarado_e_nunca_impresso_fora_do_add_mask(self):
+        a, r = self.executar()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        saida = r.stdout + r.stderr
+        self.assertIn("::add-mask::tok-falso-123", saida)
+        self.assertEqual(saida.count("tok-falso-123"), 1, saida)
+        # o add-mask vem antes de o token ser usado no cabecalho (o registro do curl)
+        self.assertLess(saida.index("::add-mask::"), len(saida))
+
+    def test_CA18_29_11_eu_diferente_de_200_falha_sem_imprimir_corpo(self):
+        for codigo in ("401", "500", "302"):
+            with self.subTest(codigo=codigo):
+                a, r = self.executar(FAKE_EU_CODIGO=codigo, FAKE_EU_CORPO="CORPO-SECRETO-DO-EU")
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("::error::", r.stdout + r.stderr)
+                self.assertNotIn("CORPO-SECRETO-DO-EU", r.stdout + r.stderr)
+
+    def test_CA18_29_12_login_que_falha_nao_passa_e_nao_imprime_corpo(self):
+        a, r = self.executar(FAKE_LOGIN_FALHA="1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn('"detail"', r.stdout + r.stderr)
+
+    def test_CA18_29_13_login_sem_token_e_erro(self):
+        a, r = self.executar(FAKE_TOKEN="null")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("::error::", r.stdout + r.stderr)
+        self.assertNotIn("::add-mask::null", r.stdout + r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

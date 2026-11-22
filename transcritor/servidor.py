@@ -14,8 +14,10 @@ Uso: ``python servidor.py`` (``TRANSCRITOR_HOST`` padrão 0.0.0.0 dentro do cont
 import io
 import json
 import logging
+import gc
 import os
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 log = logging.getLogger("transcritor")
@@ -23,11 +25,16 @@ log = logging.getLogger("transcritor")
 WHISPER_MODELO = os.getenv("WHISPER_MODELO", "large-v3-turbo")
 WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
 WHISPER_COMPUTE = os.getenv("WHISPER_COMPUTE", "int8")
+# Segundos sem áudio até soltar o modelo da memória (spec 18c, D8); 0 desliga. Lido a cada uso
+WHISPER_OCIOSO_S = int(os.getenv("WHISPER_OCIOSO_S", "600"))
+# Relógio injetável (testes); lido a cada uso
+relogio = time.monotonic
 # Mais que isto não é áudio de WhatsApp (o Java já recusa mais de 2 minutos): protege a memória do processo
 LIMITE_DO_CORPO = 64 * 1024 * 1024
 
 _modelo = None
 _trava_do_modelo = threading.Lock()
+_ultima_atividade = 0.0
 
 
 def carregar_modelo():
@@ -41,13 +48,50 @@ def carregar_modelo():
         return _modelo
 
 
+def _devolver_memoria():
+    gc.collect()
+    try:
+        import ctypes
+
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass  # fora do Linux/glibc não há o que devolver
+
+
+def descarregar_se_ocioso() -> bool:
+    """Solta o modelo se passou WHISPER_OCIOSO_S sem áudio. Sob o lock da carga: nunca corre junto com ela."""
+    global _modelo
+    limite = WHISPER_OCIOSO_S
+    if limite <= 0:
+        return False
+    with _trava_do_modelo:
+        if _modelo is None or relogio() - _ultima_atividade < limite:
+            return False
+        _modelo = None
+        _devolver_memoria()
+        return True
+
+
+def _laco_de_descarga():
+    while True:
+        time.sleep(max(1, min(30, WHISPER_OCIOSO_S // 4 or 30)))
+        try:
+            descarregar_se_ocioso()
+        except Exception:
+            log.exception("Falha ao descarregar o modelo")
+
+
 def transcrever(audio: bytes) -> str:
     """whatsapp.transcrever: sem áudio, sem texto (e sem carregar o modelo)."""
     if not audio:
         return ""
+    global _ultima_atividade
+    _ultima_atividade = relogio()
     modelo = carregar_modelo()
     segmentos, _ = modelo.transcribe(io.BytesIO(audio), language="pt", vad_filter=True)
-    return " ".join(s.text.strip() for s in segmentos).strip()
+    texto = " ".join(s.text.strip() for s in segmentos).strip()
+    _ultima_atividade = relogio()  # a transcrição longa não conta como ociosidade
+    return texto
 
 
 class Manipulador(BaseHTTPRequestHandler):
@@ -66,7 +110,7 @@ class Manipulador(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/saude":
-            return self._responder(200, {"ok": True})
+            return self._responder(200, {"ok": True, "carregado": _modelo is not None})
         self._responder(404, {"erro": "rota desconhecida"})
 
     def do_POST(self):
@@ -98,4 +142,5 @@ def criar_servidor(host: str, porta: int) -> ThreadingHTTPServer:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
+    threading.Thread(target=_laco_de_descarga, daemon=True).start()
     criar_servidor(os.getenv("TRANSCRITOR_HOST", "0.0.0.0"), int(os.getenv("TRANSCRITOR_PORTA", "9000"))).serve_forever()

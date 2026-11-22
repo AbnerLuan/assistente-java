@@ -1,0 +1,239 @@
+# Pilha da VPS do Assistente em Java (spec 18c, D5). Em /opt/assistente-java, projeto `assistente-java`, sempre com
+#   docker compose --project-directory /opt/assistente-java -f deploy/vps/docker-compose.yml ...
+# evolution, postgres e redis são cópia do docker-compose.yml do Python (deploy/vps/referencia/, commit 2615734);
+# só os volumes mudam: são os de hoje, `external`, com o nome real (prefixo assistente_ do projeto do Python).
+# O dados_atendimento fica parado e intacto: não é montado aqui.
+name: assistente-java
+
+services:
+  evolution:
+    # ATENÇÃO: o namespace antigo "atendai/evolution-api" não existe mais no
+    # Docker Hub (0 repositórios). O projeto migrou para "evoapicloud".
+    # A v2.3.7 (dez/2025) parou de parear em out/2026: o celular dizia "Não foi
+    # possível conectar o dispositivo" em qualquer número. Para voltar: v2.3.7.
+    image: evoapicloud/evolution-api:2.4.0-rc2
+    restart: unless-stopped
+    ports:
+      # Local: 8080 (o FastAPI do .venv usa localhost:8080). VPS: 127.0.0.1:8080, só
+      # pelo túnel SSH — nunca 0.0.0.0, porque o Docker passa por cima do UFW
+      - "${EVOLUTION_PORTA:-8080}:8080"
+    environment:
+      # --- servidor ---
+      - SERVER_TYPE=http
+      - SERVER_PORT=8080
+      - SERVER_URL=http://localhost:8080
+      # CORS_* são lidos com .split(',') sem null guard: precisam existir
+      - CORS_ORIGIN=*
+      - CORS_METHODS=GET,POST,PUT,DELETE
+      - CORS_CREDENTIALS=true
+      - LOG_LEVEL=ERROR,WARN,INFO,LOG
+      - LOG_BAILEYS=error
+      - LANGUAGE=pt-BR
+      - DEL_INSTANCE=false
+      - QRCODE_LIMIT=30
+
+      # --- autenticação (header: apikey) ---
+      - AUTHENTICATION_API_KEY=${AUTHENTICATION_API_KEY}
+      - AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES=true
+
+      # --- banco: obrigatório na v2 (não existe DATABASE_ENABLED aqui) ---
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=postgresql://evolution:${POSTGRES_PASSWORD}@postgres:5432/evolution?schema=public
+      - DATABASE_CONNECTION_CLIENT_NAME=evolution
+      - DATABASE_SAVE_DATA_INSTANCE=true
+      - DATABASE_SAVE_DATA_NEW_MESSAGE=true
+      - DATABASE_SAVE_MESSAGE_UPDATE=true
+      - DATABASE_SAVE_DATA_CONTACTS=true
+      - DATABASE_SAVE_DATA_CHATS=true
+      - DATABASE_SAVE_DATA_LABELS=true
+      - DATABASE_SAVE_DATA_HISTORIC=true
+      - DATABASE_SAVE_IS_ON_WHATSAPP=true
+      - DATABASE_SAVE_IS_ON_WHATSAPP_DAYS=7
+
+      # --- cache (a imagem traz um .env com redis://localhost: sobrescrever) ---
+      - CACHE_REDIS_ENABLED=true
+      - CACHE_REDIS_URI=redis://redis:6379/6
+      - CACHE_REDIS_TTL=604800
+      - CACHE_REDIS_PREFIX_KEY=evolution
+      - CACHE_REDIS_SAVE_INSTANCES=false
+      - CACHE_LOCAL_ENABLED=false
+
+      # --- versão do WhatsApp Web ---
+      # A imagem traz 2.3000.1015901307 (set/2024) embutido, que é a causa comum
+      # de "leu o QR mas nunca conecta". Vazio força fetchLatestBaileysVersion().
+      - CONFIG_SESSION_PHONE_CLIENT=Evolution API
+      - CONFIG_SESSION_PHONE_NAME=Chrome
+      - CONFIG_SESSION_PHONE_VERSION=
+
+      # --- integrações desligadas para um boot mínimo ---
+      - WEBHOOK_GLOBAL_ENABLED=false
+      - RABBITMQ_ENABLED=false
+      - SQS_ENABLED=false
+      - WEBSOCKET_ENABLED=false
+      - TYPEBOT_ENABLED=false
+      - CHATWOOT_ENABLED=false
+      - OPENAI_ENABLED=false
+      - DIFY_ENABLED=false
+      - S3_ENABLED=false
+    volumes:
+      - evolution_data:/evolution/instances
+      - evolution_store:/evolution/store
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # a imagem final não tem curl nem wget — só node
+      test:
+        - CMD
+        - node
+        - -e
+        - require('http').get('http://127.0.0.1:8080/',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    # Limites (spec 08), não reservas: a VPS de 8 GB divide a memória com a Central. Cresce por
+    # instância conectada, das duas instalações
+    mem_limit: 1536m
+    cpus: 1.0
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=200"]
+    environment:
+      - POSTGRES_USER=evolution
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      # obrigatório: o "prisma migrate deploy" não cria o banco
+      - POSTGRES_DB=evolution
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+
+  assistente-java:
+    # Só a imagem local (:atual / :anterior): o atualizar-java.sh baixa do GHCR e retagueia. A VPS nunca constrói
+    image: assistente-java:atual
+    pull_policy: never
+    restart: unless-stopped
+    # PIOR_CASO do desligamento (60 s) mais 15 s
+    stop_grace_period: 75s
+    # Cópia do .env do Python (D12); o trocar.sh nunca o cria
+    env_file: .env
+    environment:
+      - EVOLUTION_URL=http://evolution:8080
+      - BOT_URL_INTERNA=http://assistente:8000
+      - TRANSCRITOR_URL=http://transcritor:9000
+      - JAVA_TOOL_OPTIONS=-Xmx320m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
+    volumes:
+      - dados:/dados
+    mem_limit: 512m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    depends_on:
+      - evolution
+      - transcritor
+    # Alias: o Caddyfile, o BOT_URL_INTERNA e a URL dos webhooks na Evolution seguem apontando para "assistente".
+    # Sem "ports": só o Caddy fala com ele
+    networks:
+      default:
+        aliases:
+          - assistente
+
+  transcritor:
+    image: assistente-transcritor:atual
+    pull_policy: never
+    restart: unless-stopped
+    # Só a rede default, sem porta, sem env_file e fora do Caddy: nenhum segredo entra (por interpolação, só o Whisper)
+    environment:
+      - WHISPER_MODELO=${WHISPER_MODELO:-large-v3-turbo}
+      - WHISPER_DEVICE=${WHISPER_DEVICE:-cpu}
+      - WHISPER_COMPUTE=${WHISPER_COMPUTE:-int8}
+      - WHISPER_OCIOSO_S=${WHISPER_OCIOSO_S:-600}
+    volumes:
+      - modelos:/modelos
+    mem_limit: 1536m
+    cpus: 1.0
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - PAINEL_ENDERECO=${PAINEL_ENDERECO:-}
+      - IP_PUBLICO=${IP_PUBLICO:-}
+      # Só para o bloco de manutenção (503) do domínio do atendimento, que fica fora do ar (D6)
+      - ATENDIMENTO_ENDERECO=${ATENDIMENTO_ENDERECO:-http://atendimento.localhost}
+      - SITE_ENDERECO=${SITE_ENDERECO:-http://site.localhost}
+    # A pasta, não o arquivo: o git reset troca o Caddyfile por outro inode
+    command: ["caddy", "run", "--config", "/etc/caddy/deploy/Caddyfile", "--adapter", "caddyfile"]
+    volumes:
+      - ./deploy/vps/caddy:/etc/caddy/deploy:ro
+      # Sites dos outros projetos da VPS (ver o fim do Caddyfile)
+      - /opt/caddy-sites:/etc/caddy/sites:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    # "proxy" é criada à mão (docker network create proxy): os outros projetos entram nela
+    networks:
+      - default
+      - proxy
+    mem_limit: 128m
+    depends_on:
+      - assistente-java
+
+networks:
+  proxy:
+    external: true
+
+# Os volumes de hoje, criados pelo projeto `assistente` do Python: external, com o nome real
+volumes:
+  dados:
+    external: true
+    name: assistente_dados
+  evolution_data:
+    external: true
+    name: assistente_evolution_data
+  evolution_store:
+    external: true
+    name: assistente_evolution_store
+  postgres_data:
+    external: true
+    name: assistente_postgres_data
+  redis_data:
+    external: true
+    name: assistente_redis_data
+  modelos:
+    external: true
+    name: assistente_modelos
+  caddy_data:
+    external: true
+    name: assistente_caddy_data
+  caddy_config:
+    external: true
+    name: assistente_caddy_config

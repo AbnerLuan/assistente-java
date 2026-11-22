@@ -1,2 +1,10 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+
+# 18c: cópias pinadas por SHA-256 do Python (2615734) e scripts da VPS: sempre LF
+deploy/vps/referencia/* text eol=lf
+deploy/vps/caddy/site/* text eol=lf
+deploy/vps/caddy/Caddyfile text eol=lf
+deploy/painel-ref text eol=lf
+*.sh text eol=lf
+Dockerfile text eol=lf
