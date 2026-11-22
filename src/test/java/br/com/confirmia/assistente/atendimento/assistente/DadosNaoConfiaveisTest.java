@@ -99,7 +99,7 @@ class DadosNaoConfiaveisTest extends BaseDaAssistente {
 	void ca17_24_limpar_documento_nao_aplica_os_padroes_genericos() {
 		assertThat(mascara.limparDocumento("O cabeçalho é Bearer com validade de 5 minutos")).isEqualTo("O cabeçalho é Bearer com validade de 5 minutos");
 		assertThat(mascara.limpar("Authorization: Bearer abcdefghijklmnop")).isEqualTo("Authorization: ***");
-		assertThat(mascara.limpar("Bearer com validade de 5 minutos")).as("o padrão genérico do bearer troca o valor").startsWith("Bearer *** de 5");
+		assertThat(mascara.limpar("Bearer com validade de 5 minutos")).as("o padrão genérico do bearer troca o valor (a palavra depois do Bearer)").isEqualTo("Bearer *** validade de 5 minutos");
 	}
 
 	@Test

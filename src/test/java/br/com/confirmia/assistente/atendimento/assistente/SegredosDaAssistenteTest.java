@@ -7,11 +7,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import br.com.confirmia.assistente.atendimento.AmbienteDeTeste;
+import br.com.confirmia.assistente.atendimento.BaseDoGateway;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 import tools.jackson.databind.JsonNode;
 
@@ -27,25 +33,39 @@ class SegredosDaAssistenteTest extends BaseDaAssistente {
 	static final String SEG_WEBHOOK = "segredo-webhook-sintetico-dos-testes-0123456789";
 	static final String SEG_GW_CLIENT = "gwcid-Q8x2Lm9Zp4Rt7";
 	static final String SEG_GW_SECRET = "gwsec-Zk3Vb6Nw1Hy8Jd5F";
-	static final String SEG_GW_CHAVE = "Kq7Wd2Xs9Lm4Pn1Tv8Rb3Yc6==";
-	static final String SEG_GW_RETORNO = "Rtk-Hx5Gm2Zq9Wd4Lb7Nv1Sc";
+	static final String SEG_GW_CHAVE = "bM1mSONQwVwipUcjEXnazMsMU1GOq5i8rVnt0JHERyQ=";
+	static final String SEG_GW_RETORNO = "Rtk-Hx5Gm2Zq9Wd4Lb7Nv1ScPf3Yj8Ae6Ku";
 	static final String SEG_LLM = "Xv4Qm8Lt2Zk6Wd9Rb3Hn7Pc1";
 	static final String BEARER_LIVRE = "Jh6Fs1Nw8Kx3Gd5Tq9Vb2Mz4";
 
 	@DynamicPropertySource
 	static void segredosDoAmbiente(DynamicPropertyRegistry r) {
+		// O gateway só aceita as quatro variáveis no modo gateway (como o Python): o modo vem do BaseDoGateway, com os segredos desta classe
+		BaseDoGateway.gateway(r, "ATENDIMENTO_GATEWAY_CLIENT_ID=" + SEG_GW_CLIENT, "ATENDIMENTO_GATEWAY_CLIENT_SECRET=" + SEG_GW_SECRET,
+				"ATENDIMENTO_GATEWAY_CHAVE=" + SEG_GW_CHAVE, "ATENDIMENTO_GATEWAY_RETORNO_TOKEN=" + SEG_GW_RETORNO);
 		var p = "teste.ambiente.";
 		r.add(p + "WEBHOOK_SECRET", () -> SEG_WEBHOOK);
-		r.add(p + "ATENDIMENTO_GATEWAY_CLIENT_ID", () -> SEG_GW_CLIENT);
-		r.add(p + "ATENDIMENTO_GATEWAY_CLIENT_SECRET", () -> SEG_GW_SECRET);
-		r.add(p + "ATENDIMENTO_GATEWAY_CHAVE", () -> SEG_GW_CHAVE);
-		r.add(p + "ATENDIMENTO_GATEWAY_RETORNO_TOKEN", () -> SEG_GW_RETORNO);
-		r.add(p + "ATENDIMENTO_LLM_AUTH_VALOR", () -> SEG_LLM);
 		r.add(p + "ANTHROPIC_API_KEY", () -> CHAVE_API);
 	}
 
 	@Autowired
 	private WebhookDosNumeros webhooks;
+	@Autowired
+	private ConfigurableEnvironment ambienteDoSpring;
+
+	/**
+	 * O ATENDIMENTO_LLM_AUTH_VALOR entra no "processo" depois da subida: com ele na subida o modo gateway recusa subir (o Python também: o
+	 * gateway não usa o .env do endpoint). A máscara lê o ambiente a cada chamada, como o Python lê o os.environ.
+	 */
+	@BeforeEach
+	void plantarOAuthDoEndpoint() {
+		ambienteDoSpring.getPropertySources().addFirst(new MapPropertySource("llm-auth-17", Map.of(AmbienteDeTeste.PREFIXO + "ATENDIMENTO_LLM_AUTH_VALOR", SEG_LLM)));
+	}
+
+	@AfterEach
+	void tirarOAuthDoEndpoint() {
+		ambienteDoSpring.getPropertySources().remove("llm-auth-17");
+	}
 
 	private List<String> segredos() {
 		return List.of(SEG_WEBHOOK, webhooks.token("atend-a"), SEG_GW_CLIENT, SEG_GW_SECRET, SEG_GW_CHAVE, SEG_GW_RETORNO, SEG_LLM, CHAVE_API,

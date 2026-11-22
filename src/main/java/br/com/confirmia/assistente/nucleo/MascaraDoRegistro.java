@@ -59,7 +59,7 @@ public class MascaraDoRegistro {
 	}
 
 	/** Os valores de segredo que valem agora, do maior para o menor (um que contém outro sai inteiro). */
-	private List<String> segredosPorValor() {
+	public List<String> segredosPorValor() {
 		var valores = new HashSet<String>();
 		for (String nome : VARIAVEIS_SECRETAS) {
 			valores.add(ambiente.getOrDefault(nome, ""));

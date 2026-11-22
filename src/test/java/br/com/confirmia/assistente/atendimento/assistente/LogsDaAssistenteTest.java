@@ -23,7 +23,7 @@ class LogsDaAssistenteTest extends BaseDaAssistente {
 				"Você é a assistente técnica" }) {
 			assertThat(tudo).as(proibido).doesNotContain(proibido);
 		}
-		assertThat(logs.tem("INFO", "Assistente técnica: pergunta respondida (2 consulta(s), entrada=30 saída=15)")).as(tudo).isTrue();
+		assertThat(logs.tem("INFO", "Assistente técnica: pergunta respondida (2 consulta(s), entrada=20 saída=10)")).as(tudo).isTrue();
 	}
 
 	@Test

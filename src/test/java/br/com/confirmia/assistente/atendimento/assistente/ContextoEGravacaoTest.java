@@ -24,7 +24,7 @@ class ContextoEGravacaoTest extends BaseDaAssistente {
 	@Test
 	void ca17_11_fio_com_14_mensagens_leva_as_10_ultimas_e_a_nova_com_a_hora_local() {
 		semearFio("fio-longo", 14, "msg");
-		perguntarOk("nova");
+		perguntarOk("nova", "fio-longo");
 		var msgs = chamada(0).path("messages");
 		assertThat(msgs).hasSize(11);
 		var antes = new java.util.ArrayList<String>();

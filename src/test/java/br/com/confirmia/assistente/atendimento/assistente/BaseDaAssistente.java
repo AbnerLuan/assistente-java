@@ -167,6 +167,8 @@ public abstract class BaseDaAssistente extends BaseDoPainelDoAtendimento {
 	void prepararAssistente() throws IOException {
 		logs = new LogDaAssistente();
 		relogio.definir(LocalDateTime.of(2026, 10, 16, 14, 30, 0));
+		// O token do dono nasce na base do painel, ANTES de o relógio ir para 16/10 (com o relógio de 12/10 ele já venceria): refaz com o relógio novo
+		tokenDoDono = tokenDoDono();
 		PonteDaAssistente.zerar();
 		config17.zerar();
 		espera17.zerar();

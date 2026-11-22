@@ -30,6 +30,16 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 		jdbc.sql("INSERT OR IGNORE INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00')").param(numeroId).update();
 	}
 
+	/** O número da lista pelo id: o banco de teste já traz o número "Principal" antes dos semeados (o Python indexa por apelido). */
+	private static JsonNode numero(JsonNode estado, long id) {
+		for (JsonNode n : estado.path("numeros")) {
+			if (n.path("numero_id").asLong() == id) {
+				return n;
+			}
+		}
+		throw new AssertionError("sem o número " + id);
+	}
+
 	// ---------- CA17.14 buscar_logs ----------
 
 	// port: test_spec42_assistente.py::test_ca42_4_buscar_logs_filtros_ordem_e_periodo
@@ -94,8 +104,8 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 	void ca17_15_estado_numeros_traz_o_final_do_telefone_e_nunca_o_token() {
 		cenario();
 		var d = ferramenta("estado_numeros");
-		var a = d.path("numeros").get(0);
-		var b = d.path("numeros").get(1);
+		var a = numero(d, numA);
+		var b = numero(d, numB);
 		assertThat(a.propertyNames()).containsExactly("numero_id", "apelido", "telefone_final", "estado_conexao", "estado_conexao_em", "ativo",
 				"ultima_mensagem_em", "modo", "papel", "alertas");
 		assertThat(a.path("apelido").asString()).isEqualTo("João - Vendas");
@@ -127,7 +137,7 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 		aguardando(c, "2026-10-16T14:00:00", "pediu humano", 0);
 		long c2 = semearConversa(numA, CLI2, "Outro", "ia");
 		aguardando(c2, "2026-10-16T14:10:00", "pediu humano", 0);
-		var a = ferramenta("estado_numeros").path("numeros").get(0);
+		var a = numero(ferramenta("estado_numeros"), numA);
 		assertThat(textos(a.path("alertas"))).containsExactly(
 				"número inativo", "conexão: desconectado", "sem grupo interno configurado", "sem horário de atendimento",
 				"2 conversa(s) aguardando atendente");
@@ -138,7 +148,7 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 	@Test
 	void ca17_15_modo_desligado_nao_gera_alerta_de_grupo_nem_de_horario() {
 		garantirConfig(numA);
-		var a = ferramenta("estado_numeros").path("numeros").get(0);
+		var a = numero(ferramenta("estado_numeros"), numA);
 		assertThat(a.path("alertas")).isEmpty();
 	}
 
@@ -348,6 +358,14 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 		assertThat(vazio.saida().path("conteudo").asString()).isEmpty();
 		Files.write(pastaDeDocs().resolve("guia-atendimento.md"), pontoDeCodigo(0x1F600).repeat(80_001).getBytes(StandardCharsets.UTF_8));
 		var grande = ferramentaCom("ler_documento", mapa("nome", "guia-atendimento"));
-		assertThat(grande.saida().path("conteudo").asString()).isEqualTo(pontoDeCodigo(0x1F600).repeat(80_000) + CORTE);
+		// O Python corta o documento em 80.000 pontos de código, mas o envelope corta a saída inteira em 60.000 (at.py:189-191): o que o modelo
+		// recebe é o aviso com os 30.000 primeiros pontos de código do JSON, nunca o documento. O teste de antes esperava o documento cortado,
+		// que o Python nunca devolve por esta via (conferido no serializar_saida do oráculo).
+		assertThat(grande.erro()).isFalse();
+		assertThat(grande.saida().propertyNames()).containsExactly("aviso", "inicio");
+		assertThat(grande.saida().path("aviso").asString()).isEqualTo("saída grande demais; cortada");
+		String inicio = grande.saida().path("inicio").asString();
+		assertThat(inicio.codePointCount(0, inicio.length())).isEqualTo(30_000);
+		assertThat(inicio).startsWith("{\"nome\": \"guia-atendimento\", \"conteudo\": \"" + pontoDeCodigo(0x1F600));
 	}
 }
