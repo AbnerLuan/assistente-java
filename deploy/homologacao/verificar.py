@@ -152,11 +152,11 @@ def sha_do_banco() -> str:
 
 
 def sha_logico() -> str:
-    """SHA-256 do CONTEUDO do banco (dump SQL de uma copia com o WAL; o original nunca e aberto de escrita)."""
+    """SHA-256 do CONTEUDO do banco, sem o log_servidor (as duas pilhas gravam nele ao subir) (dump SQL de uma copia com o WAL; o original nunca e aberto de escrita)."""
     codigo = ("import sqlite3,hashlib,shutil,glob,os;os.makedirs('/t');"
               "[shutil.copy(f,'/t') for f in glob.glob('/dados/memoria.db*')];"
               "c=sqlite3.connect('/t/memoria.db');h=hashlib.sha256();"
-              "[h.update(l.encode()) for l in c.iterdump()];print(h.hexdigest())")
+              "[h.update(l.encode()) for l in c.iterdump() if '\"log_servidor\"' not in l and 'log_servidor' not in l[:40]];print(h.hexdigest())")
     rc, o = d(f"run --rm -v assistente_dados:/dados:ro python:3.13-slim python -c \"{codigo}\"", guardar=False)
     return o.strip().splitlines()[-1] if o.strip() else ""
 
@@ -549,13 +549,13 @@ def ca53_forcada():
     exigir(not Path(JAVA, ".trocado").exists(), "marcador criado")
     h_fim = sha_do_banco()
     l_fim = sha_logico()
-    exigir(l_fim == l18, "o conteudo do banco mudou na ida desfeita")
     # conserta (so o teste): tira a versao 18 por um container descartavel, com a pilha parada, e religa o Python
     cpy("down")  # o Python reinicia em loop contra o banco mais novo: para antes de consertar
     d("run --rm -v assistente_dados:/dados python:3.13-slim python -c "
       "\"import sqlite3;c=sqlite3.connect('/dados/memoria.db');c.execute('delete from schema_migracao where versao=18');c.commit()\"")
     rc2, o2 = sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
     exigir(rc2 == 0, "volta de recuperacao: " + o2[-500:])
+    exigir(l_fim == l18, "o conteudo do banco mudou na ida desfeita")
     return (f"schema 18 forcado: Java nao ficou saudavel e a volta automatica correu (rc={rc}); SHA-256 do CONTEUDO do banco "
             f"IGUAL antes e depois da ida desfeita (o do arquivo {'e igual' if h_fim == h18 else 'muda: o desligamento do Python faz o checkpoint do WAL'}); volta manual religou o Python")
 
