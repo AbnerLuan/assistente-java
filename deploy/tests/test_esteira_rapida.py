@@ -1,0 +1,233 @@
+"""Spec 18f, CA18.70 a CA18.76: filtro por tipo de mudanca, shards do Maven e job `python` do workflow.
+
+So stdlib. O filtro do `dorny/paths-filter` (predicate-quantifier: every) e emulado aqui: o arquivo dispara o job se casa
+todos os padroes da lista, ou seja, '**' e nenhuma exclusao.
+"""
+import contextlib
+import importlib.util
+import io
+import re
+import tempfile
+import unittest
+from unittest import mock
+from pathlib import Path
+
+from falsos import RAIZ, WORKFLOW, jobs_do_workflow, ler
+
+TEXTO = ler(WORKFLOW)
+JOBS = jobs_do_workflow(TEXTO)
+
+_spec = importlib.util.spec_from_file_location("ci_shards", RAIZ / "scripts" / "ci_shards.py")
+shards = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(shards)
+
+
+def padroes(nome):
+    """Padroes do filtro `nome` (backend ou python) lidos do workflow."""
+    m = re.search(r"^            %s:\n((?:              - '.*'\n)+)" % nome, TEXTO, re.M)
+    assert m, nome
+    return re.findall(r"- '(.*)'", m.group(1))
+
+
+def _regex(p):
+    out, i = "", 0
+    while i < len(p):
+        if p.startswith("**", i):
+            out += ".*"
+            i += 2
+        elif p[i] == "*":
+            out += "[^/]*"
+            i += 1
+        else:
+            out += re.escape(p[i])
+            i += 1
+    return re.compile("^" + out + "$")
+
+
+def dispara(nome, caminho):
+    for p in padroes(nome):
+        negativo = p.startswith("!")
+        casa = bool(_regex(p[1:] if negativo else p).match(caminho))
+        if casa == negativo:
+            return False
+    return True
+
+
+class CA18_70_FiltroDoBackend(unittest.TestCase):
+    def test_CA18_70_1_so_deploy_scripts_de_python_transcritor_e_docs_nao_disparam_o_maven(self):
+        for c in ("deploy/vps/docker-compose.yml", "deploy/tests/test_x.py", "transcritor/app.py", "transcritor/Dockerfile",
+                  "scripts/tests/test_ci_conferir.py", "scripts/ci_conferir.py", "scripts/ci_shards.py", "scripts/ci_afeta_producao.py", "scripts/suite.py",
+                  "Dockerfile", ".dockerignore", "docker-compose.yml", "docs/specs/18f-esteira-rapida.md",
+                  "docs/pendencias.md", ".claude/guarda.json", "README.md"):
+            self.assertFalse(dispara("backend", c), c)
+
+    def test_CA18_70_2_o_que_os_testes_java_leem_e_o_codigo_continuam_disparando(self):
+        for c in ("src/main/java/X.java", "src/test/java/XTest.java", "src/test/resources/banco/schema-python.sql", "pom.xml",
+                  "mvnw", ".mvn/wrapper/maven-wrapper.properties", "CLAUDE.md", "scripts/paridade/README.md",
+                  "scripts/paridade/paridade_central.py", "scripts/paridade/novo/x.py", "docs/contrato/openapi-python-pessoal.json",
+                  ".github/workflows/deploy.yml", "docs/outro-doc.md", "scripts/novo_script.py"):
+            self.assertTrue(dispara("backend", c), c)
+
+    def test_CA18_70_3_todo_arquivo_fora_de_src_que_um_teste_java_cita_dispara_o_maven(self):
+        """Trava a lista: se um teste Java passar a ler algo hoje excluido do filtro, este teste reprova."""
+        achados = set()
+        for arq in (RAIZ / "src" / "test" / "java").rglob("*.java"):
+            texto = arq.read_text(encoding="utf-8")
+            achados.update(re.findall(
+                r'"((?:scripts|deploy|transcritor|docs|\.github|\.claude)/[^"\n]*|CLAUDE\.md|README\.md|Dockerfile|\.dockerignore'
+                r'|docker-compose[^"\n]*)"', texto))
+        self.assertIn("scripts/paridade/paridade_central.py", achados)  # sanidade: a varredura enxerga os literais
+        self.assertIn("CLAUDE.md", achados)
+        for c in sorted(achados):
+            self.assertTrue(dispara("backend", c), "um teste Java le %r, mas o filtro nao dispara o Maven" % c)
+
+    def test_CA18_70_4_o_filtro_python_dispara_em_tudo_menos_docs_e_claude(self):
+        for c in ("deploy/vps/x.sh", "transcritor/app.py", "scripts/tests/t.py", "src/main/java/X.java", "pom.xml"):
+            self.assertTrue(dispara("python", c), c)
+        for c in ("docs/specs/x.md", ".claude/guarda.json", "README.md", "docs/pendencias.md"):
+            self.assertFalse(dispara("python", c), c)
+
+    def test_CA18_70_5_mudancas_expoe_backend_e_python_e_o_disparo_manual_testa_tudo(self):
+        m = JOBS["mudancas"]
+        self.assertRegex(m, r"backend: \$\{\{ github\.event_name == 'workflow_dispatch' && 'true' \|\| steps\.filtro_backend\.outputs\.backend")
+        self.assertRegex(m, r"python: \$\{\{ github\.event_name == 'workflow_dispatch' && 'true' \|\| steps\.filtro_python\.outputs\.python")
+
+
+class CA18_71_Shards(unittest.TestCase):
+    def test_CA18_71_1_os_shards_do_repo_sao_uma_particao_exata_das_classes(self):
+        classes = shards.descobrir()
+        self.assertGreater(len(classes), 300)
+        for n in (1, 2, 3, 4, 5):
+            partes = shards.repartir(classes, n)
+            todas = [c for p in partes for c in p]
+            self.assertEqual(len(todas), len(set(todas)), "classe repetida (n=%d)" % n)
+            self.assertEqual(sorted(todas), sorted(c[0] for c in classes), "n=%d" % n)
+            self.assertEqual(sum(shards.conferir_particao(classes, n)), len(classes))
+
+    def test_CA18_71_2_a_descoberta_cobre_o_que_o_surefire_executa(self):
+        base = RAIZ / "src" / "test" / "java"
+        previstos = set()
+        for arq in base.rglob("*.java"):
+            n = arq.name
+            if n.startswith("Test") or n.endswith(("Test.java", "Tests.java", "TestCase.java")):
+                if not re.search(r"\babstract\s+(?:\w+\s+)*class\s+" + re.escape(arq.stem) + r"\b", arq.read_text(encoding="utf-8")):
+                    previstos.add(".".join(arq.relative_to(base).with_suffix("").parts))
+        self.assertEqual({c[0] for c in shards.descobrir()}, previstos)
+
+    def test_CA18_71_3_particao_estavel_e_equilibrada(self):
+        classes = shards.descobrir()
+        self.assertEqual(shards.repartir(classes, 4), shards.repartir(list(reversed(classes)), 4))
+        pesos = {c[0]: c[1] for c in classes}
+        soma = [sum(pesos[c] for c in p) for p in shards.repartir(classes, 4)]
+        self.assertLess(max(soma) / (sum(soma) / 4), 1.05)
+
+    def test_CA18_71_4_abstratas_e_nomes_fora_do_padrao_ficam_de_fora_e_o_resto_entra(self):
+        with tempfile.TemporaryDirectory() as t:
+            pasta = Path(t) / "src" / "test" / "java" / "a" / "b"
+            pasta.mkdir(parents=True)
+            (pasta / "UmTest.java").write_text("class UmTest {}", encoding="utf-8")
+            (pasta / "TestDois.java").write_text("class TestDois {}", encoding="utf-8")
+            (pasta / "TresTests.java").write_text("class TresTests {}", encoding="utf-8")
+            (pasta / "BaseTest.java").write_text("public abstract class BaseTest {}", encoding="utf-8")
+            (pasta / "Auxiliar.java").write_text("class Auxiliar {}", encoding="utf-8")
+            nomes = sorted(c[0] for c in shards.descobrir(t))
+        self.assertEqual(nomes, ["a.b.TestDois", "a.b.TresTests", "a.b.UmTest"])
+
+    def test_CA18_71_5_conferir_acusa_classe_sem_relatorio(self):
+        classes = shards.descobrir()
+        prevista = shards.do_shard(classes, 4, 2)
+        with tempfile.TemporaryDirectory() as t:
+            for c in prevista[:-1]:
+                (Path(t) / ("TEST-%s.xml" % c)).write_text("<testsuite/>", encoding="utf-8")
+            (Path(t) / ("TEST-%s$Interna.xml" % prevista[-1])).write_text("<testsuite/>", encoding="utf-8")
+            self.assertEqual(shards.conferir_relatorios(classes, 4, 2, t), [])
+            (Path(t) / ("TEST-%s$Interna.xml" % prevista[-1])).unlink()
+            self.assertEqual(shards.conferir_relatorios(classes, 4, 2, t), [prevista[-1]])
+
+    def test_CA18_71_6_particao_vazia_reprova(self):
+        with self.assertRaises(AssertionError):
+            shards.conferir_particao([], 4)
+
+
+class CA18_72_Workflow(unittest.TestCase):
+    def test_CA18_72_1_backend_e_uma_matriz_de_4_shards_sem_fail_fast(self):
+        b = JOBS["backend"]
+        self.assertRegex(b, r"strategy:\s+fail-fast: false\s+(#[^\n]*\n\s+)*matrix:\s+shard: \[1, 2, 3, 4\]")
+        self.assertIn("scripts/ci_shards.py particao 4", b)
+        self.assertRegex(b, r'\./mvnw -q -B test -Dtest="\$\(python3 scripts/ci_shards\.py classes 4 \$\{\{ matrix\.shard \}\}\)"')
+        self.assertIn("scripts/ci_shards.py conferir 4 ${{ matrix.shard }}", b)
+        self.assertNotRegex(b, r"(?m)run: \./mvnw -q -B test\s*$")
+
+    def test_CA18_72_2_nenhum_passo_pula_ou_silencia_testes(self):
+        b = JOBS["backend"]
+        for proibido in ("-DskipTests", "-Dmaven.test.skip", "continue-on-error", "-T ", "forkCount", "|| true"):
+            self.assertNotIn(proibido, b)
+
+    def test_CA18_72_3_testes_python_ficam_no_job_python_e_nao_no_backend(self):
+        b, p = JOBS["backend"], JOBS["python"]
+        self.assertNotIn("unittest discover", b)
+        for d in ("scripts/tests", "deploy/tests", "transcritor"):
+            self.assertIn("python -I -m unittest discover -s " + d, p)
+        self.assertIn("needs.mudancas.outputs.python == 'true'", p)
+        self.assertIn("needs.conferir.outputs.testado != 'true'", p)
+
+    def test_CA18_72_4_pronto_exige_backend_python_e_imagem(self):
+        m = re.search(r"^    needs:\s*\[([^\]]*)\]", JOBS["pronto"], re.M)
+        self.assertLessEqual({"mudancas", "backend", "python", "imagem"}, {x.strip() for x in m.group(1).split(",")})
+
+    def test_CA18_72_5_publicar_e_deploy_so_com_backend_e_python_verdes(self):
+        for nome in ("publicar", "deploy"):
+            b = JOBS[nome]
+            m = re.search(r"^    needs:\s*\[([^\]]*)\]", b, re.M)
+            self.assertIn("python", {x.strip() for x in m.group(1).split(",")}, nome)
+            self.assertIn("needs.python.result == 'success'", b, nome)
+
+    def test_CA18_72_6_push_na_main_continua_sem_retestar_merge_de_pr_verde(self):
+        for nome in ("backend", "python"):
+            b = JOBS[nome]
+            self.assertIn("needs.conferir.outputs.testado != 'true'", b)
+            self.assertIn("github.event_name == 'push' && needs.conferir.result == 'success'", b)
+        self.assertIn("python3 scripts/ci_conferir.py", JOBS["conferir"])
+
+    def test_CA18_72_7_cache_do_maven_mantido_e_sem_paralelismo_extra_no_job(self):
+        self.assertIn("cache: maven", JOBS["backend"])
+
+
+_spec2 = importlib.util.spec_from_file_location("ci_afeta", RAIZ / "scripts" / "ci_afeta_producao.py")
+afeta = importlib.util.module_from_spec(_spec2)
+_spec2.loader.exec_module(afeta)
+
+
+class CA18_75_AfetaProducao(unittest.TestCase):
+    def test_CA18_75_1_so_docs_e_testes_nao_afetam(self):
+        for arqs in (["docs/specs/x.md"], ["CLAUDE.md", "README.md"], [".claude/guarda.json"], ["deploy/tests/t.py", "scripts/tests/t.py"],
+                     ["deploy/homologacao/x.sh", "docs/contrato/a.json"], ["src/main/resources/LEIAME.md"]):
+            self.assertFalse(afeta.afeta(arqs), arqs)
+
+    def test_CA18_75_2_qualquer_outro_arquivo_afeta(self):
+        for arqs in (["docs/a.md", "src/main/java/X.java"], ["deploy/vps/x"], ["Dockerfile"], ["pom.xml"], ["scripts/paridade/x.py"],
+                     ["deploy/painel-ref"], ["docs/a.md", "deploy/vps/atualizar-java.sh"]):
+            self.assertTrue(afeta.afeta(arqs), arqs)
+
+    def test_CA18_75_3_diff_vazio_afeta_e_erro_vira_true(self):
+        self.assertTrue(afeta.afeta([]))
+        self.assertTrue(afeta.afeta(["", "  "]))
+        with tempfile.TemporaryDirectory() as t, mock.patch.dict("os.environ", {"GITHUB_OUTPUT": str(Path(t) / "o")}), \
+                mock.patch.object(afeta.subprocess, "run", side_effect=OSError("sem git")), contextlib.redirect_stdout(io.StringIO()):
+            afeta.main()
+            self.assertEqual((Path(t) / "o").read_text(), "afeta_producao=true\n")
+
+    def test_CA18_75_4_workflow_conferir_e_publicar_deploy(self):
+        c = JOBS["conferir"]
+        self.assertIn("fetch-depth: 2", c)
+        self.assertIn("python3 scripts/ci_afeta_producao.py", c)
+        self.assertIn("afeta_producao: ${{ steps.afeta.outputs.afeta_producao }}", c)
+        for nome in ("publicar", "deploy"):
+            b = JOBS[nome]
+            self.assertIn("github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'", b)
+            self.assertIn("workflow_dispatch", b)
+            self.assertEqual(b.count("afeta_producao"), 1, nome)  # dispatch nao depende dele
+
+
+if __name__ == "__main__":
+    unittest.main()
