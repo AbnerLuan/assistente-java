@@ -240,15 +240,15 @@ jobs:
             painel=${{ steps.contextos.outputs.painel }}
             guias=${{ steps.contextos.outputs.guias }}
           push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
       - uses: docker/build-push-action@v7
         with:
           context: transcritor
           file: transcritor/Dockerfile
           push: false
-          cache-from: type=gha,scope=transcritor
-          cache-to: type=gha,mode=max,scope=transcritor
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=transcritor' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max,scope=transcritor' || '' }}
 
   # Só diz se o secret da chave de leitura do repo Python existe (secret não vale no `if` de um job)
   chave:
@@ -312,8 +312,8 @@ jobs:
           load: true
           push: false
           tags: assistente-java:prova
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
       - name: Constrói o transcritor (local, sem publicar)
         uses: docker/build-push-action@v7
         with:
@@ -322,8 +322,8 @@ jobs:
           load: true
           push: false
           tags: assistente-transcritor:prova
-          cache-from: type=gha,scope=transcritor
-          cache-to: type=gha,mode=max,scope=transcritor
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=transcritor' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max,scope=transcritor' || '' }}
       # A prova: rede interna (sem saída), SQLite sintético do schema do Python, segredos aleatórios mascarados
       - name: Prova das imagens
         run: |
@@ -391,7 +391,7 @@ jobs:
           tags: |
             ghcr.io/abnerluan/assistente-java:${{ github.sha }}
             ghcr.io/abnerluan/assistente-java:latest
-          cache-from: type=gha
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
       - name: Publica o transcritor
         uses: docker/build-push-action@v7
         with:
@@ -401,7 +401,7 @@ jobs:
           tags: |
             ghcr.io/abnerluan/assistente-java-transcritor:${{ github.sha }}
             ghcr.io/abnerluan/assistente-java-transcritor:latest
-          cache-from: type=gha,scope=transcritor
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=transcritor' || '' }}
 
   deploy:
     # Mesmas condições do deploy do Python, com o `publicar` verde

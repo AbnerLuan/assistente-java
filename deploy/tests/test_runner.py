@@ -84,3 +84,12 @@ class CA18_85_ForkNuncaNoPC(unittest.TestCase):
         for linha in [l for l in wf.splitlines() if l.strip().startswith("runs-on:")]:
             self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", linha)
             self.assertIn("'\"ubuntu-24.04\"'", linha)
+
+
+class CA18_86_CacheDoGithubSoNoRunnerDoGithub(unittest.TestCase):
+    def test_CA18_86_cache_type_gha_so_quando_o_runner_e_do_github(self):
+        wf = (Path(__file__).resolve().parents[2] / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+        linhas = [l for l in wf.splitlines() if "type=gha" in l]
+        self.assertTrue(linhas)
+        for l in linhas:
+            self.assertIn("runner.environment == 'github-hosted'", l)
