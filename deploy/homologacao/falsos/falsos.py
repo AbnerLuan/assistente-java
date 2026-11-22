@@ -126,7 +126,7 @@ class Anthropic(Base):
         self.corpo()
         CHAMADAS.append(self.path)
         self.responder(200, {"id": "msg_falsa", "type": "message", "role": "assistant", "model": "falso",
-                             "content": [{"type": "text", "text": "Resposta sintetica da homologacao."}],
+                             "content": [{"type": "text", "text": "Resposta sintetica %d da homologacao." % len(CHAMADAS)}],
                              "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}})
 
 

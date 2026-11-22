@@ -228,21 +228,30 @@ def ca52():
     return "ESTADO=preparado; ids e imagens dos 5 containers do projeto assistente iguais"
 
 
+def _editar_schema(sql: str):
+    """Edita schema_migracao com o Python de pe (so o teste faz isso; o Java nunca escreve nele)."""
+    codigo = "import sqlite3,sys;c=sqlite3.connect('/dados/memoria.db');c.execute(sys.argv[1]);c.commit()"
+    return sh(f"cd {PY} && docker compose exec -T assistente python -c \"{codigo}\" \"{sql}\"")
+
+
 def ca53():
     """Banco na 16 e na 18: a ida recusa na pre-condicao (e nao muda nada)."""
-    mudou = []
-    h0 = sha_do_banco()
-    for versao in (16, 18):
-        sh(f"cd {PY} && docker compose exec -T assistente python -c \"import sqlite3;c=sqlite3.connect('/dados/memoria.db');"
-           f"c.execute('update schema_migracao set versao={versao} where versao=(select max(versao) from schema_migracao)');c.commit()\"")
-        rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh ida")
-        exigir(rc == 1 and "RECUSADO" in o and f"é '{versao}'" in o, f"v{versao}: rc={rc} {o[-500:]}")
-        exigir(not Path(JAVA, ".trocado").exists(), "marcador criado")
-        exigir(saude(cid("python", "assistente")) == "healthy", "o Python parou numa recusa")
-        sh(f"cd {PY} && docker compose exec -T assistente python -c \"import sqlite3;c=sqlite3.connect('/dados/memoria.db');"
-           f"c.execute('update schema_migracao set versao=17 where versao={versao}');c.commit()\"")
-        mudou.append(versao)
-    return f"ida recusada na pre-condicao com o banco na {mudou[0]} e na {mudou[1]}; Python seguiu de pe"
+    feitos = []
+    for versao, ida, volta in ((16, "delete from schema_migracao where versao=17",
+                                "insert into schema_migracao(versao,nome,aplicada_em) values (17,'assistente_tecnica','2026-11-22T00:00:00')"),
+                               (18, "insert into schema_migracao(versao,nome,aplicada_em) values (18,'futura','2026-11-22T00:00:00')",
+                                "delete from schema_migracao where versao=18")):
+        rc, o = _editar_schema(ida)
+        exigir(rc == 0, "nao consegui editar o schema: " + o[-300:])
+        try:
+            rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh ida")
+            exigir(rc == 1 and "RECUSADO" in o and f"é '{versao}'" in o, f"v{versao}: rc={rc} {o[-500:]}")
+            exigir(not Path(JAVA, ".trocado").exists(), "marcador criado")
+            exigir(saude(cid("python", "assistente")) == "healthy", "o Python parou numa recusa")
+        finally:
+            _editar_schema(volta)
+        feitos.append(versao)
+    return f"ida recusada na pre-condicao com o banco na {feitos[0]} e na {feitos[1]}; Python seguiu de pe"
 
 
 def ca44():
@@ -296,12 +305,15 @@ def ca44():
 def ca40():
     j = cid("java", "assistente-java")
     exigir(saude(j) == "healthy", "nao esta healthy")
+    MEDIDAS["rss_java_parado_mb"] = rss_kb(j) // 1024
+    MEDIDAS["rss_transcritor_parado_mb"] = rss_kb(cid("java", "transcritor")) // 1024
     t0 = time.time()
-    d(f"exec {j} bash -c 'kill -STOP 1'")
+    # `kill -STOP 1` entregue de fora do container: de dentro, o PID 1 ignora o SIGSTOP
+    d(f"kill --signal=STOP {j}")
     esperar(lambda: saude(j) == "unhealthy", 3 * 30 + 5 + 20, 3, "unhealthy")
     unh = round(time.time() - t0)
     exigir(unh <= 3 * 30 + 5 + 10, f"unhealthy so em {unh}s")
-    d(f"exec {j} bash -c 'kill -CONT 1'")
+    d(f"kill --signal=CONT {j}")
     esperar(lambda: saude(j) == "healthy", 90, 3, "volta a healthy")
     MEDIDAS["unhealthy_s"] = unh
     # healthy em ate 90 s depois de um up do zero (so o java)
@@ -310,6 +322,7 @@ def ca40():
     cj("up -d --no-deps assistente-java")
     esperar(lambda: saude(cid("java", "assistente-java")) == "healthy", 90, 2, "healthy em 90 s")
     MEDIDAS["healthy_s"] = round(time.time() - t1)
+    MEDIDAS["logconfig_java"] = d(f"inspect -f '{{{{json .HostConfig.LogConfig}}}}' {cid('java', 'assistente-java')}", guardar=False)[1]
     return f"healthy em {MEDIDAS['healthy_s']} s; STOP -> unhealthy em {unh} s (limite 95 s)"
 
 
@@ -340,31 +353,40 @@ def ca41():
     return "/, /admin/, /api/status(401), 404s, cabecalhos sem Server, 503 do atendimento, site e .caddy externo"
 
 
-def _cliente(nome: str, senhas: int, senha: str, ip_net="homolog_publica") -> str:
-    """Um container descartavel (IP proprio na rede publica) tenta `senhas` logins errados ou 1 login certo pelo Caddy."""
-    codigo = ("import urllib.request,json,sys\n"
-              "res=[]\n"
-              f"for i in range({senhas}):\n"
-              "    r=urllib.request.Request('http://caddy/api/auth/login',data=json.dumps({'senha':sys.argv[1]}).encode(),"
-              "headers={'Content-Type':'application/json','Host':'painel.homolog'})\n"
-              "    try:\n"
-              "        res.append(urllib.request.urlopen(r,timeout=10).status)\n"
-              "    except urllib.error.HTTPError as e:\n"
-              "        res.append(e.code)\n"
-              "print(res)")
-    rc, o = d(f"run --rm --name {nome} --network {ip_net} python:3.13-slim python -c \"{codigo}\" '{senha}'", guardar=False)
-    return o.strip().splitlines()[-1] if o.strip() else ""
+CODIGO_LOGIN = ("import urllib.request,json,sys\n"
+                "res=[]\n"
+                "for i in range(int(sys.argv[2])):\n"
+                "    r=urllib.request.Request('http://caddy/api/auth/login',data=json.dumps({'senha':sys.argv[1]}).encode(),"
+                "headers={'Content-Type':'application/json','Host':'painel.homolog'})\n"
+                "    try:\n"
+                "        res.append(urllib.request.urlopen(r,timeout=10).status)\n"
+                "    except urllib.error.HTTPError as e:\n"
+                "        res.append(e.code)\n"
+                "print(res)")
+
+
+def _cliente(nome: str, senhas: int, senha: str) -> str:
+    rc, o = d(f"exec {nome} python -c \"{CODIGO_LOGIN}\" '{senha}' {senhas}", guardar=False)
+    return o.strip().splitlines()[-1] if o.strip() else o
 
 
 def ca42():
-    cj("exec -T caddy true")
-    # o "caddy" precisa resolver na rede publica: o container do Caddy esta nela
-    a = _cliente("cliente-a", 5, "errada-sintetica")
-    a2 = _cliente("cliente-a", 1, SEGREDOS["ADMIN_PASSWORD"])
-    exigir("429" in a2 or "403" in a2 or "429" in a, f"cliente-a nao foi bloqueado: {a} / certa: {a2}")
-    b = _cliente("cliente-b", 1, SEGREDOS["ADMIN_PASSWORD"])
-    exigir(b == "[200]", f"cliente-b deveria logar: {b}")
-    return f"cliente-a (5 erradas): {a}, depois a certa: {a2}; cliente-b: {b}"
+    # dois containers VIVOS ao mesmo tempo na rede publica: cada um com seu IP (um --rm reaproveitaria o mesmo)
+    for nome in ("cliente-a", "cliente-b"):
+        d(f"rm -f {nome}", guardar=False)
+        sh(f"docker run -d --name {nome} --network homolog_publica python:3.13-slim sleep 600", user="root")
+    try:
+        ips = [d(f"inspect -f '{{{{(index .NetworkSettings.Networks \"homolog_publica\").IPAddress}}}}' {n}", guardar=False)[1].strip()
+               for n in ("cliente-a", "cliente-b")]
+        exigir(ips[0] != ips[1] and all(ips), f"IPs iguais: {ips}")
+        a = _cliente("cliente-a", 5, "errada-sintetica")
+        a2 = _cliente("cliente-a", 1, SEGREDOS["ADMIN_PASSWORD"])
+        exigir(a2 == "[429]", f"cliente-a nao foi bloqueado: erradas {a}, certa {a2}")
+        b = _cliente("cliente-b", 1, SEGREDOS["ADMIN_PASSWORD"])
+        exigir(b == "[200]", f"cliente-b deveria logar: {b}")
+    finally:
+        d("rm -f cliente-a cliente-b", guardar=False)
+    return f"cliente-a ({ips[0]}) 5 erradas {a}, depois a certa {a2}; cliente-b ({ips[1]}): {b}"
 
 
 def ca43():
@@ -388,9 +410,10 @@ def ca48():
     exigir("transcricao de audio-um" in o1, o1)
     t = cid("java", "transcritor")
     MEDIDAS["rss_transcritor_carregado_mb"] = rss_kb(t) // 1024
-    esperar(lambda: '"carregado":false' in d(f"exec {j} curl -s -m 4 http://transcritor:9000/saude", guardar=False)[1], 150, 5,
+    esperar(lambda: re.search(r'"carregado":\s*false', d(f"exec {j} curl -s -m 4 http://transcritor:9000/saude", guardar=False)[1]), 150, 5,
             "descarga ociosa (WHISPER_OCIOSO_S=60)")
     MEDIDAS["rss_transcritor_ocioso_mb"] = rss_kb(t) // 1024
+    MEDIDAS["rss_java_depois_do_roteiro_mb"] = rss_kb(j) // 1024
     o2 = transcrever("audio-dois")
     exigir("transcricao de audio-dois" in o2, o2)
     exigir(pelo_caddy("POST", "/transcrever", {})[0] == 404 and pelo_caddy("GET", "/saude")[0] == 404, "transcritor visivel pelo Caddy")
@@ -404,19 +427,14 @@ def ca48():
 
 def ca50():
     t = login()
-    s, g, _ = pelo_caddy("GET", "/api/docs", token=t)
+    esperado = Path(PY, "docs", "guia.md").read_bytes()
+    s, corpo, _ = pelo_caddy("GET", "/api/docs", token=t)
     exigir(s == 200, f"/api/docs {s}")
-    corpo = json.loads(g)
-    exigir(corpo, "sem guias")
-    itens = corpo if isinstance(corpo, list) else list(corpo.values()) if isinstance(corpo, dict) else []
-    achados = 0
-    for item in itens:
-        texto = item.get("texto") or item.get("conteudo") or "" if isinstance(item, dict) else str(item)
-        exigir("\r" not in texto and not texto.startswith("\ufeff"), "CR ou BOM no guia")
-        achados += 1 if texto else 0
-    exigir(achados >= 1, "nenhum guia com texto")
+    bruto = corpo.encode("utf-8")
+    exigir(b"\r" not in bruto and not bruto.startswith(b"\xef\xbb\xbf"), "CR ou BOM no guia")
+    exigir(bruto == esperado.replace(b"\r\n", b"\n"), "o guia nao e o texto do painel-ref (guia.md)")
     exigir(pelo_caddy("GET", "/api/docs/integracao", token=t)[0] == 404, "/api/docs/integracao deveria dar 404")
-    return f"/api/docs devolve {achados} guia(s) sem CR e sem BOM; /api/docs/integracao 404"
+    return f"/api/docs = guia.md do painel-ref ({len(bruto)} bytes), LF, sem BOM; /api/docs/integracao 404"
 
 
 def ca49_api():
@@ -456,6 +474,7 @@ def ca45():
     exigir(s == 200, "webhook")
     t = login()
     esperar(lambda: "antes da volta" in pelo_caddy("GET", "/api/conversas/1/mensagens", token=t)[1], 40, 2, "mensagem no Java")
+    coletar_logs("java antes da volta")
     t0 = time.time()
     rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
     MEDIDAS["volta_s"] = round(time.time() - t0)
@@ -503,44 +522,54 @@ def ca46():
 
 
 def ca53_forcada():
-    """Forcando a pre-condicao com o banco na 18: o Java nao fica saudavel e a volta automatica corre."""
-    h0 = sha_do_banco()
-    # volta ao Python para poder editar o banco com o Python de pe, e instala a trava de schema forcada
-    exigir(Path(JAVA, ".trocado").exists(), "esperava o Java no ar")
-    sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
-    sh(f"cd {PY} && docker compose exec -T assistente python -c \"import sqlite3;c=sqlite3.connect('/dados/memoria.db');"
-       "c.execute('update schema_migracao set versao=18 where versao=17');c.commit()\"")
+    """Forcando a pre-condicao com o banco na 18: o Java nao fica saudavel e a volta automatica corre. (O Python recusa
+    um banco mais novo, entao a volta automatica nao consegue religa-lo: sai com 2 e o teste conserta.)"""
+    coletar_logs("java antes do 53b")
+    rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
+    exigir(rc == 0, "volta para preparar o 53b: " + o[-400:])
+    rc, o = _editar_schema("insert into schema_migracao(versao,nome,aplicada_em) values (18,'futura','2026-11-22T00:00:00')")
+    exigir(rc == 0, o[-300:])
     h18 = sha_do_banco()
-    rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh ida", {"DEPLOY_INTERVALO": "2", "DEPLOY_TENTATIVAS": "12", "HOMOLOG_FORCAR_SCHEMA": "17"})
-    SAIDAS.append(o)
+    rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh ida", {"DEPLOY_INTERVALO": "2", "DEPLOY_TENTATIVAS": "15", "HOMOLOG_FORCAR_SCHEMA": "17"})
+    MEDIDAS["ca53_rc"] = rc
     exigir(rc in (1, 2), f"rc={rc}\n{o[-800:]}")
     exigir("troca desfeita" in o or "a volta falhou" in o, "sem a volta automatica: " + o[-600:])
     exigir(not Path(JAVA, ".trocado").exists(), "marcador criado")
     h_fim = sha_do_banco()
-    MEDIDAS["ca53_rc"] = rc
-    # restaura a versao 17 (so o teste) e religa o Python
-    sh(f"cd {PY} && docker run --rm -v assistente_dados:/dados python:3.13-slim python -c \"import sqlite3;c=sqlite3.connect('/dados/memoria.db');"
-       "c.execute('update schema_migracao set versao=17 where versao=18');c.commit()\"")
-    sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
-    return (f"schema 18 forcado: Java nao ficou saudavel, volta automatica correu (rc={rc}); "
-            f"SHA-256 do banco apos a ida desfeita {'IGUAL' if h_fim == h18 else 'DIFERENTE'} ao de antes da ida")
+    # conserta (so o teste): tira a versao 18 por um container descartavel, com a pilha parada, e religa o Python
+    d("run --rm -v assistente_dados:/dados python:3.13-slim python -c "
+      "\"import sqlite3;c=sqlite3.connect('/dados/memoria.db');c.execute('delete from schema_migracao where versao=18');c.commit()\"")
+    rc2, o2 = sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
+    exigir(rc2 == 0, "volta de recuperacao: " + o2[-500:])
+    return (f"schema 18 forcado: Java nao ficou saudavel e a volta automatica correu (rc={rc}); SHA-256 do banco "
+            f"{'IGUAL' if h_fim == h18 else 'DIFERENTE'} antes e depois da ida desfeita; volta manual religou o Python")
+
+
+def coletar_logs(rotulo: str):
+    """Guarda os logs das pilhas (que sao apagados no `down`) e o log_servidor do banco, para o CA18.47."""
+    for nome, comp in (("python", cpy), ("java", cj)):
+        rc, o = comp("logs --no-color", guardar=False)
+        SAIDAS.append(f"[{rotulo} compose logs {nome}]\n{o}")
+    rc, o = d("run --rm -v assistente_dados:/dados:ro python:3.13-slim python -c "
+              "\"import sqlite3;c=sqlite3.connect('file:/dados/memoria.db?mode=ro',uri=True);"
+              "print('\\n'.join(str(r) for r in c.execute('select * from log_servidor')))\"", guardar=False)
+    SAIDAS.append(f"[{rotulo} log_servidor]\n{o}")
 
 
 def ca47():
     """Sem segredos nos logs do compose, no log_servidor e na saida dos scripts."""
+    coletar_logs("final")
     segredos = {k: SEGREDOS[k] for k in ("JWT_SECRET", "WEBHOOK_SECRET", "ADMIN_PASSWORD", "PAINEL_MASTER_SECRET", "CENTRAL_TOKEN",
                                          "ANTHROPIC_API_KEY", "HC_NUMEROS_URL", "AUTHENTICATION_API_KEY", "POSTGRES_PASSWORD")}
     segredos["token-webhook"] = token_webhook()
-    alvo = [("saida dos scripts", "\n".join(SAIDAS))]
-    for nome, comp in (("python", cpy), ("java", cj)):
-        alvo.append((f"compose logs {nome}", comp("logs --no-color", guardar=False)[1]))
-    alvo.append(("log_servidor (java)", db_py("select mensagem from log_servidor", compose="java")))
-    alvo.append(("log_servidor (python)", db_py("select mensagem from log_servidor", compose="python")))
-    achados = [f"{k} em {onde}" for k, v in segredos.items() for onde, txt in alvo if v and v in txt]
-    exigir(not achados, "SEGREDO VAZADO: " + "; ".join(achados))
-    insp = d(f"inspect -f '{{{{json .HostConfig.LogConfig}}}}' {cid('java', 'assistente-java')}", guardar=False)[1]
+    texto = "\n".join(SAIDAS)
+    achados = [k for k, v in segredos.items() if v and v in texto]
+    exigir(len(texto) > 5000, "pouco texto para varrer: " + str(len(texto)))
+    exigir(not achados, "SEGREDO VAZADO: " + ", ".join(achados))
+    insp = MEDIDAS.get("logconfig_java", "")
     exigir('"max-size":"10m"' in insp and '"max-file":"5"' in insp, "rotacao dos logs: " + insp)
-    return f"{len(segredos)} valores procurados em {len(alvo)} fontes, nenhum achado; json-file max-size 10m x 5"
+    return (f"{len(segredos)} valores procurados em {len(texto)} bytes (saida dos scripts, compose logs das duas pilhas, "
+            f"log_servidor), nenhum achado; json-file max-size 10m x 5")
 
 
 def ca40_rss():
