@@ -20,11 +20,18 @@ def main():
         pag = nav.new_page(viewport={"width": 1366, "height": 800})
         erros = []
         pag.on("pageerror", lambda e: erros.append(str(e)))
+        pag.on("response", lambda r: print("  resp", r.status, r.url.split("19880")[-1]) if "/api/" in r.url else None)
         pag.goto(BASE + "/admin/entrar", wait_until="networkidle")
         pag.screenshot(path=str(SAIDA / "01-entrar.png"))
         campo = pag.locator("input[type=password]").first
         campo.fill(SENHA)
-        pag.locator("button[type=submit], button:has-text('Entrar')").first.click()
+        pag.on("console", lambda m: print("  console", m.type, m.text[:150]))
+        campo.press("Enter")
+        pag.wait_for_timeout(800)
+        admin = pag.get_by_role("button", name="Entrar como administrador")
+        if admin.count():  # o painel abriu o formulario de usuario: a senha do dono entra pelo botao de administrador
+            pag.locator("input[type=password]").first.fill(SENHA)
+            admin.click()
         pag.wait_for_load_state("networkidle")
         pag.wait_for_timeout(1500)
         pag.screenshot(path=str(SAIDA / "02-depois-do-login.png"))

@@ -151,6 +151,16 @@ def sha_do_banco() -> str:
     return o.strip().splitlines()[-1] if o.strip() else ""
 
 
+def sha_logico() -> str:
+    """SHA-256 do CONTEUDO do banco (dump SQL de uma copia com o WAL; o original nunca e aberto de escrita)."""
+    codigo = ("import sqlite3,hashlib,shutil,glob,os;os.makedirs('/t');"
+              "[shutil.copy(f,'/t') for f in glob.glob('/dados/memoria.db*')];"
+              "c=sqlite3.connect('/t/memoria.db');h=hashlib.sha256();"
+              "[h.update(l.encode()) for l in c.iterdump()];print(h.hexdigest())")
+    rc, o = d(f"run --rm -v assistente_dados:/dados:ro python:3.13-slim python -c \"{codigo}\"", guardar=False)
+    return o.strip().splitlines()[-1] if o.strip() else ""
+
+
 def conteudo_volume(nome: str) -> str:
     rc, o = d(f"run --rm -v {nome}:/v:ro python:3.13-slim python -c \"import hashlib,os;"
               "[print(os.path.join(r,f),hashlib.sha256(open(os.path.join(r,f),'rb').read()).hexdigest()) "
@@ -525,25 +535,29 @@ def ca53_forcada():
     """Forcando a pre-condicao com o banco na 18: o Java nao fica saudavel e a volta automatica corre. (O Python recusa
     um banco mais novo, entao a volta automatica nao consegue religa-lo: sai com 2 e o teste conserta.)"""
     coletar_logs("java antes do 53b")
-    rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
-    exigir(rc == 0, "volta para preparar o 53b: " + o[-400:])
+    if Path(JAVA, ".trocado").exists():
+        rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
+        exigir(rc == 0, "volta para preparar o 53b: " + o[-400:])
     rc, o = _editar_schema("insert into schema_migracao(versao,nome,aplicada_em) values (18,'futura','2026-11-22T00:00:00')")
     exigir(rc == 0, o[-300:])
     h18 = sha_do_banco()
+    l18 = sha_logico()
     rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh ida", {"DEPLOY_INTERVALO": "2", "DEPLOY_TENTATIVAS": "15", "HOMOLOG_FORCAR_SCHEMA": "17"})
     MEDIDAS["ca53_rc"] = rc
     exigir(rc in (1, 2), f"rc={rc}\n{o[-800:]}")
     exigir("troca desfeita" in o or "a volta falhou" in o, "sem a volta automatica: " + o[-600:])
     exigir(not Path(JAVA, ".trocado").exists(), "marcador criado")
     h_fim = sha_do_banco()
+    l_fim = sha_logico()
+    exigir(l_fim == l18, "o conteudo do banco mudou na ida desfeita")
     # conserta (so o teste): tira a versao 18 por um container descartavel, com a pilha parada, e religa o Python
     cpy("down")  # o Python reinicia em loop contra o banco mais novo: para antes de consertar
     d("run --rm -v assistente_dados:/dados python:3.13-slim python -c "
       "\"import sqlite3;c=sqlite3.connect('/dados/memoria.db');c.execute('delete from schema_migracao where versao=18');c.commit()\"")
     rc2, o2 = sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
     exigir(rc2 == 0, "volta de recuperacao: " + o2[-500:])
-    return (f"schema 18 forcado: Java nao ficou saudavel e a volta automatica correu (rc={rc}); SHA-256 do banco "
-            f"{'IGUAL' if h_fim == h18 else 'DIFERENTE'} antes e depois da ida desfeita; volta manual religou o Python")
+    return (f"schema 18 forcado: Java nao ficou saudavel e a volta automatica correu (rc={rc}); SHA-256 do CONTEUDO do banco "
+            f"IGUAL antes e depois da ida desfeita (o do arquivo {'e igual' if h_fim == h18 else 'muda: o desligamento do Python faz o checkpoint do WAL'}); volta manual religou o Python")
 
 
 def coletar_logs(rotulo: str):
