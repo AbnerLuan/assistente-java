@@ -107,7 +107,7 @@ def ambiente(perfil: str, db: Path) -> dict:
     env = _ambiente_base(perfil, db)
     assert env["EVOLUTION_URL"] == ENDERECOS["EVOLUTION_URL"], "a paridade só fala com a Evolution falsa"
     env.update({"ANTHROPIC_BASE_URL": ENDERECOS["ANTHROPIC_BASE_URL"], "ATENDIMENTO_LLM_URL": ENDERECOS["ATENDIMENTO_LLM_URL"],
-                "TZ": "America/Sao_Paulo", "RETENCAO_MENSAGENS_DIAS": "3650", "RETENCAO_PEDIDOS_DIAS": "3650",
+                "RETENCAO_MENSAGENS_DIAS": "3650", "RETENCAO_PEDIDOS_DIAS": "3650",
                 "ASSISTENTE_ATENDIMENTO_TAREFAS_DE_FUNDO": "true",  # a propriedade assistente.atendimento.tarefas-de-fundo do Java
                 "JAVA_TOOL_OPTIONS": "-Duser.timezone=America/Sao_Paulo -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8"})
     assert "ATENDIMENTO_LLM_AUTH_VALOR" not in env
@@ -283,6 +283,7 @@ class Lado:
 
     def matar(self):
         pn.parar(self.proc)
+        time.sleep(1.5)
 
     # --- HTTP ---
     def req(self, rotulo, metodo, caminho, corpo=None, quem="dono"):
@@ -306,14 +307,20 @@ class Lado:
 
     # --- banco (o script puxa e estaciona o lote: ele não controla o relógio dos processos) ---
     def sql(self, comando, params=()):
-        c = sqlite3.connect(self.db, timeout=15)
-        try:
-            c.execute("PRAGMA busy_timeout = 15000")
-            linhas = c.execute(comando, params).fetchall()
-            c.commit()
-            return linhas
-        finally:
-            c.close()
+        for tentativa in range(20):
+            c = sqlite3.connect(self.db, timeout=15)
+            try:
+                c.execute("PRAGMA busy_timeout = 15000")
+                linhas = c.execute(comando, params).fetchall()
+                c.commit()
+                return linhas
+            except sqlite3.OperationalError:
+                # logo depois de matar o processo o Windows ainda solta o -shm/-wal
+                if tentativa == 19:
+                    raise
+                time.sleep(0.5)
+            finally:
+                c.close()
 
     def estacionar(self, lote_id):
         """Tira o lote do alcance do ciclo (daqui a 1 h) até o script puxá-lo: o sorteio do criar o tornaria devido por conta própria."""
