@@ -31,7 +31,12 @@ class Envio06Test extends BaseDosPortesFinais {
 	@Test
 	void ca12_34_silenciar_pelo_comando_durante_o_envio_da_primeira_a_segunda_nao_vai() {
 		long c = prepararDuas();
-		aposEnvio(1, id -> emFio(() -> webhookDoDono("#silenciar 5542999990001")));
+		aposEnvio(1, id -> {
+			emFio(() -> webhookDoDono("#silenciar 5542999990001"));
+			// O postar volta antes de o comando correr (ele não pega o lock da conversa do cliente, que o envio segura): o
+			// gancho só devolve quando o comando já valeu, senão a segunda sairia antes de o estado mudar.
+			esperarAte(() -> "silenciada".equals(linhaDe(c).get("estado")), 15);
+		});
 		rodarAgendador();
 		esperarFios();
 		esperarAte(() -> "silenciada".equals(linhaDe(c).get("estado")), 15); // o postar volta antes de o comando correr

@@ -312,6 +312,9 @@ class Lado:
         token = {"dono": self.dono, "leitor": self.leitor, "sem_envio": self.sem_envio, "trocar": self.trocar, None: None}[quem]
         status, cab, dados = pedir(self.porta, metodo, "/api/atendimento" + caminho, corpo, token)
         tipo = cab.get("content-type", "")
+        if not tipo.startswith("image/"):
+            # o Java soma cabeçalhos de segurança do Spring em toda resposta (desvio herdado das specs 02-06): só a imagem compara os quatro
+            cab = {"content-type": tipo}
         if tipo.startswith("image/"):
             texto = "sha256:" + hashlib.sha256(dados).hexdigest()
         else:
