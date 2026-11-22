@@ -1,0 +1,72 @@
+package br.com.confirmia.assistente.atendimento.painel;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.confirmia.assistente.atendimento.Transferencias;
+import br.com.confirmia.assistente.nucleo.Erros;
+import br.com.confirmia.assistente.nucleo.ExigePermissao;
+import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.nucleo.SoNoAtendimento;
+import br.com.confirmia.assistente.webhook.Jids;
+import jakarta.servlet.http.HttpServletRequest;
+
+/** A fila de clientes aguardando um atendente (rotas.py:598-635, spec 07): a espera mais longa primeiro. */
+@RestController
+@NoPerfilAtendimento
+class FilaController {
+
+	private static final int LIMITE_ALERTA_PADRAO = 10;
+
+	private final ConsultaDoPainel consulta;
+	private final Transferencias transferencias;
+
+	FilaController(ConsultaDoPainel consulta, Transferencias transferencias) {
+		this.consulta = consulta;
+		this.transferencias = transferencias;
+	}
+
+	@GetMapping("/api/atendimento/aguardando")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = "atendimento_fila", nivel = "ver")
+	List<Map<String, Object>> aguardando(HttpServletRequest requisicao) {
+		var erros = new Erros();
+		Long numeroId = Pydantic.inteiroDaConsulta(requisicao, erros, "numero_id", 1, Long.MAX_VALUE);
+		erros.lancarSeHouver();
+		String filtro = numeroId == null ? "" : " AND c.numero_id = ?";
+		String sql = "SELECT a.conversa_id, c.numero_id, n.apelido AS numero_apelido, c.apelido AS nome, c.jid, "
+				+ "a.motivo_transferencia, a.aguardando_humano_desde AS desde, a.alertas_enviados, "
+				+ "(SELECT cfg.alerta_sem_resposta_min FROM atendimento_config cfg WHERE cfg.numero_id = c.numero_id) AS limite_min "
+				+ "FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id JOIN numero n ON n.id = c.numero_id "
+				+ "WHERE a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL" + filtro
+				+ " ORDER BY a.aguardando_humano_desde, a.conversa_id";
+		var linhas = numeroId == null ? consulta.varios(sql) : consulta.varios(sql, numeroId);
+		var saida = new ArrayList<Map<String, Object>>();
+		for (var linha : linhas) {
+			long conversaId = ((Number) linha.get("conversa_id")).longValue();
+			String jid = (String) linha.get("jid");
+			String telefone = Jids.telefoneDoJid(jid);
+			var item = new LinkedHashMap<String, Object>();
+			item.put("conversa_id", linha.get("conversa_id"));
+			item.put("numero_id", linha.get("numero_id"));
+			item.put("numero_apelido", linha.get("numero_apelido"));
+			item.put("nome", linha.get("nome"));
+			item.put("telefone", telefone == null || telefone.isEmpty() ? jid : telefone);
+			item.put("motivo", transferencias.motivoDaConversa(conversaId, (String) linha.get("motivo_transferencia")));
+			item.put("desde", linha.get("desde"));
+			item.put("alertas_enviados", linha.get("alertas_enviados"));
+			// Spec 41 D1: o limite do número do item (10 se ele não tem config)
+			item.put("alerta_sem_resposta_min",
+					linha.get("limite_min") != null ? linha.get("limite_min") : LIMITE_ALERTA_PADRAO);
+			item.put("ultima_mensagem", transferencias.ultimaDoCliente(conversaId));
+			saida.add(item);
+		}
+		return saida;
+	}
+}

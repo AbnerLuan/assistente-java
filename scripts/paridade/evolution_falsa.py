@@ -23,6 +23,10 @@ Spec 08 (envio no WhatsApp): sendText, sendPresence e getBase64FromMediaMessage,
 cada pedido fica registrado (rotas sendtext, presence, midia). O sendText devolve {"key": {"id": "BOT<n>"}} (n por processo, zerado
 no reset). Modos de falha do sendtext: 500, 404, 400, 302, recusada, timeout, nao_json, sem_key_id. Controle novo:
   PUT /_controle/midia   {"tamanho": N} (N bytes "x") ou {"base64": "..."}: o que o getBase64FromMediaMessage devolve
+
+Spec 14 (painel do atendimento): GET /group/fetchAllGroups/<instância>?getParticipants=false (rota "grupos", falhas como as outras:
+500, 404, licenca, nao_json, vazio, recusada, timeout). O corpo é o do controle
+  PUT /_controle/grupos  {"json": <qualquer JSON>}  ou  {"texto": "<corpo cru>"}   (padrão: [])
 """
 import json
 import sys
@@ -34,7 +38,7 @@ from urllib.parse import parse_qs, urlparse
 CHAVE = "chave-evolution-falsa"
 HASH = "HASHSEGREDOdaINSTANCIA0123456789"
 QR = "iVBORw0KGgoQRSEGREDO999999AAAA"
-ROTAS = ("fetch", "state", "logout", "delete", "webhook", "create", "connect", "sendtext", "presence", "midia")
+ROTAS = ("fetch", "state", "logout", "delete", "webhook", "create", "connect", "sendtext", "presence", "midia", "grupos")
 MODOS_PROPRIOS = ("criar_e_500", "criar_e_500_token_trocado", "criar_aberta", "lista_vazia")
 
 
@@ -45,6 +49,8 @@ def rota_de(metodo: str, caminho: str):
     if metodo == "POST" and caminho == "/instance/create":
         return "create", None
     # Spec 08: sendText (/message/sendText/<instância>), sendPresence e getBase64FromMediaMessage; nada sai de verdade
+    if metodo == "GET" and caminho.startswith("/group/fetchAllGroups/"):
+        return "grupos", caminho[len("/group/fetchAllGroups/"):]
     for prefixo, rota in (("/message/sendText/", "sendtext"), ("/chat/sendPresence/", "presence"),
                           ("/chat/getBase64FromMediaMessage/", "midia")):
         if metodo == "POST" and caminho.startswith(prefixo):
@@ -74,6 +80,7 @@ class Estado:
         self.qrs = 0
         self.bot = 0
         self.midia: dict | None = None
+        self.grupos: dict = {"json": []}
 
     def novo_qr(self) -> str:
         """Só caracteres de base64, sequencial: o QR n é o mesmo nos dois lados da paridade."""
@@ -130,6 +137,9 @@ class Manipulador(BaseHTTPRequestHandler):
                 self._responder(200, {"ok": True})
             elif metodo == "PUT" and acao == "midia":
                 ESTADO.midia = json.loads(corpo or b"null")
+                self._responder(200, {"ok": True})
+            elif metodo == "PUT" and acao == "grupos":
+                ESTADO.grupos = json.loads(corpo or b"{}")
                 self._responder(200, {"ok": True})
             elif metodo == "PUT" and acao == "envios":
                 ESTADO.envios = list(json.loads(corpo or b"[]"))
@@ -218,6 +228,10 @@ class Manipulador(BaseHTTPRequestHandler):
             return self._responder(201, {"key": {"id": "BOT%d" % ESTADO.bot, "fromMe": True}, "status": "PENDING"})
         if rota == "presence":
             return self._responder(201, {})
+        if rota == "grupos":
+            if "texto" in ESTADO.grupos:
+                return self._responder(200, texto=ESTADO.grupos["texto"])
+            return self._responder(200, ESTADO.grupos.get("json", []))
         if rota == "midia":
             import base64
             m = ESTADO.midia or {}

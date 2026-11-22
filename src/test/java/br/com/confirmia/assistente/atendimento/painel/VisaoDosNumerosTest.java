@@ -21,6 +21,7 @@ class VisaoDosNumerosTest extends BaseDoPainelDoAtendimento {
 
 
 	private tools.jackson.databind.JsonNode linha(long numeroId) {
+		tokenDoDono = tokenDoDono(); // o token de 1 h acompanha o relogio que o teste move
 		for (var l : get("/numeros/resumo").json()) {
 			if (l.get("numero_id").asLong() == numeroId) {
 				return l;

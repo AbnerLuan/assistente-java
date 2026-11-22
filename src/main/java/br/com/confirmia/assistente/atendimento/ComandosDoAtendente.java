@@ -56,7 +56,7 @@ public class ComandosDoAtendente {
 	 * Só os dígitos, com o DDI 55 quando vier sem DDI (DDD + número: 10 ou 11 dígitos). Com "+" no começo, o DDI é o que vier
 	 * ("+1 415 555 0100" fica 14155550100). Null se não for um telefone.
 	 */
-	public String normalizarTelefone(String texto) {
+	public static String normalizarTelefone(String texto) {
 		if (texto == null || texto.isEmpty()) {
 			return null;
 		}

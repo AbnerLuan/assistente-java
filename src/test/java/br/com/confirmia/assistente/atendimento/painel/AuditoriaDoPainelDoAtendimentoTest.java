@@ -53,7 +53,7 @@ class AuditoriaDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 		assertThat(((Number) ultima().get("status")).intValue()).isEqualTo(202);
 		enviarMensagem(conv, CH1, "outro texto");
 		assertThat(((Number) ultima().get("status")).intValue()).isEqualTo(409);
-		evo.falhar("sendtext", "500");
+		evo.falhar("sendtext", "400");
 		enviarMensagem(conv, CH3, "falha");
 		assertThat(((Number) ultima().get("status")).intValue()).isEqualTo(502);
 		for (int i = 0; i < 20; i++) {
@@ -113,7 +113,9 @@ class AuditoriaDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 	@Test
 	void ca14_21_o_422_do_pydantic_antes_da_permissao_ganha_linha_pelo_token() {
 		long u = criarUsuario("sem-permissao", Map.of("logs", "ver"));
-		var r = http("POST", API + "/conversas/" + conv + "/estado", tokenDoUsuario(u), "{\"estado\":\"x\"}");
+		// JSON malformado: o 422 sai antes das dependencias (o FastAPI le o corpo antes do token e da permissao); o literal errado
+		// de um JSON valido so aparece depois da permissao (403)
+		var r = http("POST", API + "/conversas/" + conv + "/estado", tokenDoUsuario(u), "{\"estado\":");
 		assertThat(r.status()).isEqualTo(422);
 		var l = ultima();
 		assertThat(l).isNotNull();
