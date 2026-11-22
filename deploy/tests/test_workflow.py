@@ -149,7 +149,7 @@ class CA18_29_Deploy(unittest.TestCase):
         b = job("deploy")
         self.assertIn("environment: producao", b)
         self.assertRegex(b, r"group: deploy-producao\s+cancel-in-progress: false")
-        self.assertIn("runs-on: ubuntu-24.04", b)
+        self.assertIn("runs-on: ${{ fromJSON(vars.RUNNER_LINUX || '\"ubuntu-24.04\"') }}", b)
 
     def test_CA18_29_3_ssh_estrito_com_sha_e_chave_600(self):
         b = job("deploy")

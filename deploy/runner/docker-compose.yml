@@ -1,0 +1,39 @@
+# Spec 18g: 4 runners self-hosted do repo AbnerLuan/assistente-java. O token de registro vem só do ambiente
+# (RUNNER_TOKEN, definido por registrar.ps1) e nunca é gravado em arquivo.
+# Não efêmeros: a configuração fica num volume por runner e o restart (unless-stopped) não pede token novo.
+x-runner: &runner
+  build: .
+  image: assistente-java-runner:local
+  restart: unless-stopped
+  environment: &env
+    RUNNER_URL: https://github.com/AbnerLuan/assistente-java
+    RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+    RUNNER_LABELS: self-hosted,linux,pc-abner
+  # GID do socket do Docker no host/VM (0 no Docker Desktop); os jobs de imagem usam o daemon do host
+  group_add: ["${DOCKER_GID:-0}"]
+  cpus: 6
+  mem_limit: 8g
+
+services:
+  runner-1:
+    <<: *runner
+    environment: {<<: *env, RUNNER_NAME: pc-abner-1}
+    volumes: [/var/run/docker.sock:/var/run/docker.sock, runner-1:/home/runner]
+  runner-2:
+    <<: *runner
+    environment: {<<: *env, RUNNER_NAME: pc-abner-2}
+    volumes: [/var/run/docker.sock:/var/run/docker.sock, runner-2:/home/runner]
+  runner-3:
+    <<: *runner
+    environment: {<<: *env, RUNNER_NAME: pc-abner-3}
+    volumes: [/var/run/docker.sock:/var/run/docker.sock, runner-3:/home/runner]
+  runner-4:
+    <<: *runner
+    environment: {<<: *env, RUNNER_NAME: pc-abner-4}
+    volumes: [/var/run/docker.sock:/var/run/docker.sock, runner-4:/home/runner]
+
+volumes:
+  runner-1:
+  runner-2:
+  runner-3:
+  runner-4:
