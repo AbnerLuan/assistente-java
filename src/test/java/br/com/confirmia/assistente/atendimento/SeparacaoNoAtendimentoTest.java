@@ -52,7 +52,7 @@ class SeparacaoNoAtendimentoTest extends BaseDoAtendimento {
 			assertThat(contexto.getBeansOfType(c)).as(c.getSimpleName()).isNotEmpty();
 		}
 		assertThat(contexto.getBeansOfType(EmpresaNaoConfigurada.class)).as("o padrão da D4 existe, mesmo trocado pelo de teste").hasSize(1);
-		assertThat(contexto.getBeansOfType(ComandoDoColaboradorPadrao.class)).hasSize(1);
+		assertThat(contexto.getBeansOfType(ComandosDoColaborador.class)).hasSize(1);
 	}
 
 	// port: test_spec04_atendimento.py::test_conversa_antiga_com_destino_agente_nao_chama_claude

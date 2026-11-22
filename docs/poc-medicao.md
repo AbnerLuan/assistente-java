@@ -752,3 +752,25 @@ valve de erro e `SemCallbackNoPessoal`), `EmpresaDoAtendimentoReal`, `AmbienteDo
   o eco da credencial no pedido (só o gateway mascara): CA13.21 vale só para o gateway; (5) nomes de bean sem "gateway" por causa do 12b ca12_40.
 - Etapas com relógio e tokens: ~3 h 20 min de relógio (leitura do Python e dos testes ~35 min; produção e testes por classe ~1 h 40 min; paridade
   e correções ~1 h 05 min); a paridade 13a leva ~13 min, a 12a ~8 min e a 12b ~25 min; tokens não medidos pelo agente.
+
+## Fatia 13b: integração técnica e comandos do colaborador (2026-11-22)
+
+Escopo: `IntegracaoController`/`IntegracaoDoPainel`, `ControleDoTesteDaEmpresa`, `ErroParaOPainel`,
+`ExplicacaoDoErro`, `PedidoDeTeste`, `EnvelopeDoComando`, `ComandosDoColaborador`, e em `ClienteDoGateway`/`ClienteDoEndpoint`/`TokenDoGateway`
+o `testar`, o `chamarComando`, a `urlPublica` e o login próprio. Sem tabela, sem migração.
+
+- Suíte (`python scripts/suite.py backend`): **16.757 execuções, 1 falha, 19 ignoradas** (eram 16.289 na 13a); a falha era o `ContratoDoEnvioTest.ca08_33` acima, corrigida e reexecutada (verde) junto com `IntegracaoNoPessoalTest` e `SeparacaoNo*Test`. Nenhum vermelho nas specs 01-13a.
+- Pacote `atendimento` antes da suíte completa: 2.552 execuções com 3 falhas e 3 erros, todos de testes da 12a que assumiam os padrões dos
+  encaixes (`NumeroDeComandosTest`, `SeparacaoNoPessoalTest` por causa do controller no pacote, `TarefasDoAgendadorTest` por dois `@Primary`);
+  corrigidos (padrões apagados, controller só no ATENDIMENTO). Na suíte completa, um stub de PESSOAL com `@SoNoAtendimento` derrubou `ContratoDoEnvioTest.ca08_33` (rota `/api/**` fora do OpenAPI do PESSOAL) e foi removido: a rota nem existe no PESSOAL.
+- Testes novos: 81 em 8 classes (CA13.25-CA13.43), cobrindo ~90 funções `test_` do Python (de ~162 previstas; lista do que falta em
+  `docs/pendencias.md`).
+- Paridade (`--parte b`): **não feita** (o script só aceita `--parte a`; pendência aberta).
+- Tamanho: ~940 linhas não vazias de produção Java novas (sem comentário) mais ~150 de alteração nos arquivos da 13a/12a, contra ~580 do Python:
+  **~1,9×** (previsto ~1,5× nos comandos).
+- Achados do implementador: (1) `Map.of(...).containsKey(null)` lança NPE: o `decidir` do comando com erro nulo e sem `gateway_status` caía em
+  "interno" em vez de FALHA; (2) o `ProcessadorDoModulo` da 12a não passava o `messageTimestamp` para a `Entrada`; (3) o índice único parcial de
+  `atendimento_pedido` (um aberto por conversa) obriga o teste a semear cada erro numa conversa própria; (4) o relógio monotônico de teste não
+  anda sozinho: `duracao_ms` do teste do painel vale 0 nos testes; (5) D6 da spec trocava a ordem da máscara em relação ao código.
+- Etapas com relógio e tokens: ~4 h de relógio (leitura do Python e dos testes ~35 min; produção ~1 h 10 min; testes ~1 h 30 min; suíte e
+  correções da 12a ~45 min); tokens não medidos pelo agente.

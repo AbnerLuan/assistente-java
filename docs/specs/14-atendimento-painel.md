@@ -399,7 +399,7 @@ Os textos citados estão em `C:\Git\Assistente\modulos\atendimento\rotas.py` (se
   - **`mensagem_enviada`** é gravada antes de soltar o lock. O eco da Evolution que chega durante o `sendText` espera o
     lock e é ignorado, sem virar mensagem nem evento (CA25.5).
   - **Falha certa da Evolution:** dá 502 `nao_enviada` e apaga a reserva. A mesma chave envia depois.
-  - **Falha incerta** (timeout, ou `ok` sem `key.id`): dá 202 `incerto`. A reserva fica, e a nova tentativa não envia
+  - **Falha incerta** (timeout, 5xx ou conexão que cai sem resposta, como no `canal.py:197-215`): dá 202 `incerto`. Um 2xx sem `key.id` é 201 `enviado` (decisão da fase verde, `docs/pendencias.md`). A reserva fica, e a nova tentativa não envia
     (CA25.7).
   - **Falha ao gravar o histórico depois do envio:** a reserva fica `enviado` sem mensagem, com o ERROR da D17, e nada
     é reenviado.
@@ -754,8 +754,8 @@ Os textos citados estão em `C:\Git\Assistente\modulos\atendimento\rotas.py` (se
       - a mesma chave dá 200;
       - outra chave com o mesmo texto;
       - `chave_reutilizada`;
-      - a falsa em 500 dá 502;
-      - a falsa sem `key.id` dá 202;
+      - a falsa em 500 dá 202 (incerto);
+      - a falsa sem `key.id` dá 201 (enviado, sem `wa_msg_id`);
       - `numero_indisponivel`, `conversa_nao_autorizada` e cada 422 de CA14.6;
       - o 21º no minuto, num número próprio;
     - a imagem nos quatro formatos, 415, 422 de 5 MiB + 1, 502 vazio e 502 de falha, e o 404 de cada caso;
@@ -837,7 +837,7 @@ configuração dependem do que segue.
 **Comportamentos que os testes fixam e que a spec deixa implícitos** (conferir na implementação; ver "Dúvidas"):
 
 - login do dono na auditoria e na reserva do envio é `master`; `alvo` com `", "` e `": "`.
-- `falhar("sendtext", "timeout"|"sem_key_id")` = incerto (202); `500|400|404|302|recusada` = falha certa (502 `nao_enviada`).
+- `falhar("sendtext", "timeout"|"500"|"recusada")` = incerto (202; o modo `recusada` da falsa fecha o socket sem resposta); `"sem_key_id"` = 201 enviado; `400|404|302` e a porta fechada (`ConnectError`) = falha certa (502 `nao_enviada`).
 - A falha ao gravar o histórico é provocada no teste por um `TRIGGER ... BEFORE INSERT ON mensagem WHEN NEW.papel='atendente'` que
   aborta; o ERROR esperado é `Atendimento: falha ao registrar o envio pelo painel na conversa <id>`.
 - Imagem: `getBase64FromMediaMessage` é pedido em `/chat/getBase64FromMediaMessage/atend-a` com `message.key.{id,remoteJid,fromMe}`.
