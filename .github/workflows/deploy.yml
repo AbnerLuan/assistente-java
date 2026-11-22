@@ -7,6 +7,9 @@
 #   na própria main. Depois: `publicar` (constrói, prova e publica as imagens no GHCR) e `deploy` (SSH na VPS + smoke,
 #   spec 18c). Sem o secret PYTHON_REPO_KEY a imagem não é publicada; sem VPS_HOST o deploy é pulado, com aviso.
 # workflow_dispatch: testa tudo.
+# Spec 18f (esteira rápida): o `backend` (Maven) é uma matriz de 4 shards (scripts/ci_shards.py) e só roda se a mudança
+#   toca algo que um teste Java lê; os testes Python (scripts/tests, deploy/tests, transcritor) ficam no job `python`,
+#   que roda em qualquer mudança que não seja só documentação. `pronto` exige todos.
 # Sem job `painel`: o Angular mora no repo Python e é construído de lá na imagem (deploy/painel-ref, spec 18c).
 # Runner fixo em ubuntu-24.04 (mesma versão da VPS), como no Python.
 name: CI/CD
@@ -36,11 +39,33 @@ jobs:
     outputs:
       # Disparo manual testa tudo.
       backend: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro_backend.outputs.backend }}
+      python: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro_python.outputs.python }}
       imagem: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro.outputs.imagem }}
     steps:
-      # Backend por exclusão: qualquer arquivo alterado dispara, menos o .claude/ e os docs que nenhum teste nem o
+      # Python por exclusão: qualquer arquivo alterado dispara, menos o .claude/ e os docs que nenhum teste nem o
       # código lê. CLAUDE.md e scripts/paridade/README.md ficam dentro: o CentralTravas11cTest os lê.
       # `every`: o arquivo precisa casar todos os padrões, ou seja, '**' e nenhuma exclusão.
+      - uses: dorny/paths-filter@v3
+        id: filtro_python
+        if: github.event_name == 'pull_request'
+        with:
+          predicate-quantifier: every
+          filters: |
+            python:
+              - '**'
+              - '!.claude/**'
+              - '!docs/specs/**'
+              - '!docs/pendencias.md'
+              - '!docs/roteiro.md'
+              - '!docs/poc-medicao.md'
+              - '!README.md'
+              - '!HELP.md'
+              - '!DESIGN.md'
+      # Backend (Maven, o job lento) = o filtro acima menos o que só os testes Python e o build da imagem leem. Lista
+      # explícita do que sai (spec 18f, D2): deploy/**, transcritor/**, os scripts com testes próprios em Python
+      # (scripts/tests/**, ci_conferir.py, ci_shards.py, suite.py), Dockerfile, .dockerignore e docker-compose*.yml.
+      # Ficam disparando o Maven, porque testes Java leem: scripts/paridade/** (e o README dele), CLAUDE.md,
+      # docs/contrato/**, pom.xml, .mvn/**, mvnw*, src/** e este workflow.
       - uses: dorny/paths-filter@v3
         id: filtro_backend
         if: github.event_name == 'pull_request'
@@ -57,6 +82,16 @@ jobs:
               - '!README.md'
               - '!HELP.md'
               - '!DESIGN.md'
+              - '!deploy/**'
+              - '!transcritor/**'
+              - '!scripts/tests/**'
+              - '!scripts/ci_conferir.py'
+              - '!scripts/ci_shards.py'
+              - '!scripts/ci_afeta_producao.py'
+              - '!scripts/suite.py'
+              - '!Dockerfile'
+              - '!.dockerignore'
+              - '!docker-compose*.yml'
       - uses: dorny/paths-filter@v3
         id: filtro
         if: github.event_name == 'pull_request'
@@ -81,14 +116,21 @@ jobs:
       checks: read
     outputs:
       testado: ${{ steps.conferir.outputs.testado }}
+      afeta_producao: ${{ steps.afeta.outputs.afeta_producao }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      # Spec 18f (CA18.75): push so de docs/testes nao publica nem faz deploy (reiniciaria o Java sem mudança)
+      - id: afeta
+        run: python3 scripts/ci_afeta_producao.py
       - id: conferir
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/ci_conferir.py "$GITHUB_REPOSITORY" "$GITHUB_SHA"
 
   backend:
+    name: backend (shard ${{ matrix.shard }}/4)
     needs: [mudancas, conferir]
     if: >-
       !cancelled() && (
@@ -97,6 +139,11 @@ jobs:
       )
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      # Mudar o número de shards exige mudar `shard`, o nome acima e o N nos passos (testado em deploy/tests/test_esteira_rapida.py)
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -108,7 +155,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: ./mvnw -q -B test
+      # A união dos 4 shards tem de ser todas as classes de teste: disjuntos e completos, senão o job falha
+      - name: Partição dos shards
+        run: python3 scripts/ci_shards.py particao 4
+      - name: Testes do shard
+        run: ./mvnw -q -B test -Dtest="$(python3 scripts/ci_shards.py classes 4 ${{ matrix.shard }})"
       - name: Resumo dos testes
         if: always()
         run: |
@@ -119,11 +170,30 @@ jobs:
               r = ET.parse(p).getroot()
               t += int(r.get("tests", 0)); f += int(r.get("failures", 0))
               e += int(r.get("errors", 0)); s += int(r.get("skipped", 0))
-          linha = f"testes={t} falhas={f} erros={e} pulados={s}"
+          linha = f"shard ${{ matrix.shard }}/4: testes={t} falhas={f} erros={e} pulados={s}"
           print(linha)
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as arq:
               arq.write(linha + "\n")
           EOF
+      # Toda classe do shard tem de ter rodado (relatório do surefire); classe que ficou de fora reprova
+      - name: Todas as classes do shard rodaram
+        run: python3 scripts/ci_shards.py conferir 4 ${{ matrix.shard }}
+
+  # Testes Python (scripts, deploy, transcritor): rápidos, rodam em qualquer mudança que não seja só documentação
+  python:
+    needs: [mudancas, conferir]
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.testado != 'true')
+        || (github.event_name != 'push' && needs.mudancas.outputs.python == 'true')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
       - run: python -I -m unittest discover -s scripts/tests
       - run: python -I -m unittest discover -s deploy/tests
       - run: python -I -m unittest discover -s transcritor -p 'test_*.py'
@@ -203,11 +273,11 @@ jobs:
     # Mesmas condições do deploy do Python: push com PR já testado (ou backend verde) ou disparo manual com backend verde
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.chave.outputs.ok == 'true' && (
-        (github.event_name == 'push' && needs.conferir.result == 'success'
-          && (needs.conferir.outputs.testado == 'true' || needs.backend.result == 'success'))
-        || (github.event_name == 'workflow_dispatch' && needs.backend.result == 'success')
+        (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'
+          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success')))
+        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success'))
       )
-    needs: [chave, conferir, backend]
+    needs: [chave, conferir, backend, python]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -336,11 +406,11 @@ jobs:
     # Mesmas condições do deploy do Python, com o `publicar` verde
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.publicar.result == 'success' && (
-        (github.event_name == 'push' && needs.conferir.result == 'success'
-          && (needs.conferir.outputs.testado == 'true' || needs.backend.result == 'success'))
-        || (github.event_name == 'workflow_dispatch' && needs.backend.result == 'success')
+        (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'
+          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success')))
+        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success'))
       )
-    needs: [conferir, backend, publicar]
+    needs: [conferir, backend, python, publicar]
     runs-on: ubuntu-24.04
     environment: producao
     concurrency:
@@ -400,7 +470,7 @@ jobs:
   # que não foi testado não pula os testes no push.
   pronto:
     if: always() && github.event_name == 'pull_request' && !github.event.pull_request.draft
-    needs: [mudancas, backend, imagem]
+    needs: [mudancas, backend, python, imagem]
     runs-on: ubuntu-24.04
     permissions: {}
     steps:
