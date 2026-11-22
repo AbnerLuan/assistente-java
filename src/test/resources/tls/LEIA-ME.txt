@@ -1,0 +1,2 @@
+Pares sinteticos, so dos testes (spec 13a, D7): empresa-falsa.p12 (CN=127.0.0.1, confiado pelo cliente do teste) e outra-falsa.p12
+(CN=127.0.0.1, NAO confiado: o "certificado invalido"). Senha de ambos: sintetica. Gerados com keytool; nao servem para nada fora do teste.

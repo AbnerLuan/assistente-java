@@ -660,7 +660,7 @@ novos (cabeçalho das tarefas, ativos no catálogo, itens das pendências) e tr�
 - Alvo da spec (`central.**` e `agentes.**`, antes da suíte): 7.843 execuções, 15 falhas na primeira rodada da produção, 1 depois do
   ajuste do log e do catálogo (o caso [23] do oráculo, que contradiz o Python) e a falha do `TravaDoCerebroTest`, dos testes do QA
   (hosts e jids fora do padrão sintético).
-- Paridade (`scripts/paridade/paridade_central.py`, extração `C:\Temp\par11c\python`, jar `C:\Temp\par11c\app.jar`):
+- Paridade (`scripts/paridade/paridade_central.py`, extração `C:\Temp\par11c\python`, jar `C:\Temp\par13\app.jar`):
   - **Parte c** (portas 19150-19199, 04:07 de São Paulo): **`TOTAL DIFERENÇAS: 0`**; 107 casos, **155 pedidos à Central falsa em cada
     lado**, 310 validados contra o contrato (POST, PUT, PATCH com `null` do `limpar` e DELETE sem corpo), sem violação; o `tools`
     inteiro com as 37 igual nos dois lados.
@@ -727,3 +727,28 @@ novos (cabeçalho das tarefas, ativos no catálogo, itens das pendências) e tr�
   foi atendido.**
 - Etapas com relógio: produção e testes ~3 h; as rodadas de paridade do cérebro (15 min cada, 4 delas) e a suíte (26 min, 2 rodadas
   parciais e 1 completa) dominaram o tempo; tokens não medidos pelo agente.
+
+## Fatia 13a: transporte da empresa (síncrono, gateway e callback) (2026-11-21)
+
+Escopo: `ConfigDaEmpresa`/`LeituraDaConfigDaEmpresa` (D3, ordem do import), `MascaraDeSegredos`, `ClienteDoEndpoint`, `HttpDaEmpresa`,
+`CifraDoGateway`, `TokenDoGateway`, `EnvelopeDoGateway`, `EsperasDoGateway`, `ClienteDoGateway`, `RetornoDoGatewayController` (+ filtro do `;`,
+valve de erro e `SemCallbackNoPessoal`), `EmpresaDoAtendimentoReal`, `AmbienteDoProcesso`. Sem tabela, sem migração.
+
+- Suíte (`./mvnw.cmd -B test`, uma rodada no fim): **16.289 execuções, 12 falhas e 2 erros, 18 ignoradas**, 24 min (eram 15.041 na `main`).
+  Os 14 vermelhos estão todos em classes da 13a e são defeitos dos testes ou de ambiente, conferidos no Python um a um (lista curta com
+  arquivo:linha em `docs/pendencias.md`, 12 itens); **nenhum vermelho novo** nas specs 01-12b. Pacote `atendimento`: 3.012 execuções.
+- Paridade (extração `C:\Temp\par13\python`, commit 2615734; jar `C:\Temp\par13\app.jar`):
+  - **`paridade_gateway.py --parte a`** (portas 19301/19302/19303/19310/19320): **`TOTAL DIFERENÇAS: 0`**. Dois modos por lado (síncrono com
+    credencial na URL e `AUTH_VALOR`; gateway): síncrono 13 casos + porta fechada, gateway 11 casos + auth recusado + 17 chamadas diretas
+    ao callback. Tabelas comparadas: `atendimento_pedido` (14 e 12 linhas), `mensagem`, `mensagem_enviada`, `atendimento_conversa`,
+    `atendimento_evento`, o que a empresa falsa recebeu (13 e 15 pedidos), `sendText`, 14 e 33 linhas de log e a sentinela (0 ocorrências).
+  - `paridade_atendimento.py --parte a` e `--parte b` (mesmo jar e extração): **`TOTAL DIFERENÇAS: 0`** nas duas.
+- Tamanho: **~1.855 linhas não vazias de produção Java** (chaves, anotações e construtores contam) contra **~850 do Python**: **~2,2×**
+  (previsto 1,5-2×): o JCA cobriu a cifra, mas o cliente HTTP precisou de fechamento imediato, prazos por etapa em threads e valves do Tomcat.
+- Achados do implementador: (1) o fechamento normal do Apache HC lê o resto do corpo: sem `CloseMode.IMMEDIATE` o status diferente de 200 e a
+  leitura de 256 KiB estouravam o prazo; (2) o Tomcat recusa `%00`, `%2F` e `//` antes de qualquer filtro e o firewall do Spring Security
+  não chega a rodar: valve de erro próprio e `encodedSolidusHandling=passthrough`; o byte não-ASCII cru ainda dá 400 (o Python/h11 também);
+  (3) o corpo de erro do Boot ecoava o caminho (com o token): 404 `{"detail": "Not Found"}` em todo o app; (4) o v1 do Python não mascara
+  o eco da credencial no pedido (só o gateway mascara): CA13.21 vale só para o gateway; (5) nomes de bean sem "gateway" por causa do 12b ca12_40.
+- Etapas com relógio e tokens: ~3 h 20 min de relógio (leitura do Python e dos testes ~35 min; produção e testes por classe ~1 h 40 min; paridade
+  e correções ~1 h 05 min); a paridade 13a leva ~13 min, a 12a ~8 min e a 12b ~25 min; tokens não medidos pelo agente.

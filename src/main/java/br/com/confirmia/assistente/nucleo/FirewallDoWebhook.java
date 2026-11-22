@@ -49,6 +49,7 @@ class FirewallDoWebhook {
 
 	private static boolean doWebhook(HttpServletRequest request) {
 		String uri = request.getRequestURI();
-		return uri != null && (uri.equals("/webhook") || uri.startsWith("/webhook/evolution/"));
+		// O callback do gateway (spec 13a, D13) também: ";", "%00", "%2F" e não-ASCII no caminho dão o 404/405 do Starlette, não o 400 do firewall
+		return uri != null && (uri.equals("/webhook") || uri.startsWith("/webhook/evolution/") || uri.startsWith("/gateway/"));
 	}
 }

@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.nucleo.AmbienteDoProcesso;
 import br.com.confirmia.assistente.nucleo.Monotonico;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
@@ -48,11 +49,13 @@ public class EscolhaDoProvedor {
 	private final Map<Long, Long> avisados = new HashMap<>();
 
 	EscolhaDoProvedor(@Value("${assistente.atendimento.provedor:}") String valor, Segredos segredos, EmpresaDoAtendimento empresa,
-			Monotonico monotonico) {
+			Monotonico monotonico, AmbienteDoProcesso ambiente) {
 		this.empresa = empresa;
 		this.monotonico = monotonico;
 		String chave = segredos.anthropicApiKey();
-		this.provedor = lerProvedor(valor, chave);
+		// A propriedade manda (a 12a e os testes dela); sem ela, a variável do processo (o AmbienteDoProcesso da 13a)
+		String doAmbiente = ambiente.variaveis().get("ATENDIMENTO_PROVEDOR");
+		this.provedor = lerProvedor(PythonTexto.strip(valor == null ? "" : valor).isEmpty() ? doAmbiente : valor, chave);
 		this.chaveAnthropic = chave != null && !PythonTexto.strip(chave).isEmpty();
 	}
 

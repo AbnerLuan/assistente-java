@@ -1,0 +1,6372 @@
+{
+ "ler_url": [
+  [
+   "",
+   {
+    "ok": ""
+   }
+  ],
+  [
+   "   ",
+   {
+    "ok": ""
+   }
+  ],
+  [
+   null,
+   {
+    "ok": ""
+   }
+  ],
+  [
+   "https://ia.empresa.invalid",
+   {
+    "ok": "https://ia.empresa.invalid"
+   }
+  ],
+  [
+   "http://ia.empresa.invalid/base/",
+   {
+    "ok": "http://ia.empresa.invalid/base"
+   }
+  ],
+  [
+   "https://ia.empresa.invalid/base///",
+   {
+    "ok": "https://ia.empresa.invalid/base"
+   }
+  ],
+  [
+   " https://ia.empresa.invalid/v2 ",
+   {
+    "ok": "https://ia.empresa.invalid/v2"
+   }
+  ],
+  [
+   "ftp://x.invalid",
+   {
+    "erro": "ATENDIMENTO_LLM_URL precisa come\u00e7ar com https:// ou http:// e ter o endere\u00e7o do endpoint da empresa (ou ficar vazia, com o endpoint desligado)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "ia.empresa.invalid",
+   {
+    "erro": "ATENDIMENTO_LLM_URL precisa come\u00e7ar com https:// ou http:// e ter o endere\u00e7o do endpoint da empresa (ou ficar vazia, com o endpoint desligado)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://",
+   {
+    "erro": "ATENDIMENTO_LLM_URL precisa come\u00e7ar com https:// ou http:// e ter o endere\u00e7o do endpoint da empresa (ou ficar vazia, com o endpoint desligado)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https:///x",
+   {
+    "erro": "ATENDIMENTO_LLM_URL precisa come\u00e7ar com https:// ou http:// e ter o endere\u00e7o do endpoint da empresa (ou ficar vazia, com o endpoint desligado)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "HTTPS://IA.EMPRESA.INVALID/Base",
+   {
+    "ok": "HTTPS://IA.EMPRESA.INVALID/Base"
+   }
+  ],
+  [
+   "http://127.0.0.1:8080/base",
+   {
+    "ok": "http://127.0.0.1:8080/base"
+   }
+  ],
+  [
+   "http://10.0.0.5/base",
+   {
+    "ok": "http://10.0.0.5/base"
+   }
+  ],
+  [
+   "http://localhost:9/x",
+   {
+    "ok": "http://localhost:9/x"
+   }
+  ],
+  [
+   "https://ia.invalid:99999/x",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid:abc/x",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid:0/x",
+   {
+    "ok": "https://ia.invalid:0/x"
+   }
+  ],
+  [
+   "https://usuario:senha@ia.invalid/base",
+   {
+    "ok": "https://usuario:senha@ia.invalid/base"
+   }
+  ],
+  [
+   "https://usuario:%40senha%2F%3F%23@ia.invalid/base/",
+   {
+    "ok": "https://usuario:%40senha%2F%3F%23@ia.invalid/base"
+   }
+  ],
+  [
+   "https://us%40er:p%40ss@ia.invalid",
+   {
+    "ok": "https://us%40er:p%40ss@ia.invalid"
+   }
+  ],
+  [
+   "https://u:s@ia.invalid/a@b",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://u@s@ia.invalid/base",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://u:s@x@ia.invalid",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/base?",
+   {
+    "erro": "ATENDIMENTO_LLM_URL deve ser s\u00f3 a base do endpoint (esquema, host, porta opcional e caminho), sem '?' nem '#': a credencial vai em ATENDIMENTO_LLM_AUTH_CABECALHO e ATENDIMENTO_LLM_AUTH_VALOR (se o '?', o '#' ou um '@' depois deles for da credencial embutida, codifique com %: %3F, %23 e %40)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/base#",
+   {
+    "erro": "ATENDIMENTO_LLM_URL deve ser s\u00f3 a base do endpoint (esquema, host, porta opcional e caminho), sem '?' nem '#': a credencial vai em ATENDIMENTO_LLM_AUTH_CABECALHO e ATENDIMENTO_LLM_AUTH_VALOR (se o '?', o '#' ou um '@' depois deles for da credencial embutida, codifique com %: %3F, %23 e %40)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/base?k=v",
+   {
+    "erro": "ATENDIMENTO_LLM_URL deve ser s\u00f3 a base do endpoint (esquema, host, porta opcional e caminho), sem '?' nem '#': a credencial vai em ATENDIMENTO_LLM_AUTH_CABECALHO e ATENDIMENTO_LLM_AUTH_VALOR (se o '?', o '#' ou um '@' depois deles for da credencial embutida, codifique com %: %3F, %23 e %40)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/base#frag",
+   {
+    "erro": "ATENDIMENTO_LLM_URL deve ser s\u00f3 a base do endpoint (esquema, host, porta opcional e caminho), sem '?' nem '#': a credencial vai em ATENDIMENTO_LLM_AUTH_CABECALHO e ATENDIMENTO_LLM_AUTH_VALOR (se o '?', o '#' ou um '@' depois deles for da credencial embutida, codifique com %: %3F, %23 e %40)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://u:s?x@ia.invalid/base",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://u:s#x@ia.invalid/base",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://u:s/x@ia.invalid/base",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid?x=1",
+   {
+    "erro": "ATENDIMENTO_LLM_URL deve ser s\u00f3 a base do endpoint (esquema, host, porta opcional e caminho), sem '?' nem '#': a credencial vai em ATENDIMENTO_LLM_AUTH_CABECALHO e ATENDIMENTO_LLM_AUTH_VALOR (se o '?', o '#' ou um '@' depois deles for da credencial embutida, codifique com %: %3F, %23 e %40)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/ba se",
+   {
+    "ok": "https://ia.invalid/ba se"
+   }
+  ],
+  [
+   "https://[::1]:8443/base",
+   {
+    "ok": "https://[::1]:8443/base"
+   }
+  ],
+  [
+   "https://[::1/base",
+   {
+    "erro": "ATENDIMENTO_LLM_URL precisa come\u00e7ar com https:// ou http:// e ter o endere\u00e7o do endpoint da empresa (ou ficar vazia, com o endpoint desligado)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/%E2%82%AC",
+   {
+    "ok": "https://ia.invalid/%E2%82%AC"
+   }
+  ],
+  [
+   "https://ia.invalid:65535/x",
+   {
+    "ok": "https://ia.invalid:65535/x"
+   }
+  ],
+  [
+   "https://ia.invalid:65536/x",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://:senha@ia.invalid/x",
+   {
+    "ok": "https://:senha@ia.invalid/x"
+   }
+  ],
+  [
+   "https://usuario:@ia.invalid/x",
+   {
+    "ok": "https://usuario:@ia.invalid/x"
+   }
+  ],
+  [
+   "https://u:SEGREDOMARCADO@ia.invalid/x?a=1",
+   {
+    "erro": "ATENDIMENTO_LLM_URL deve ser s\u00f3 a base do endpoint (esquema, host, porta opcional e caminho), sem '?' nem '#': a credencial vai em ATENDIMENTO_LLM_AUTH_CABECALHO e ATENDIMENTO_LLM_AUTH_VALOR (se o '?', o '#' ou um '@' depois deles for da credencial embutida, codifique com %: %3F, %23 e %40)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/SEGREDOMARCADO?q",
+   {
+    "erro": "ATENDIMENTO_LLM_URL deve ser s\u00f3 a base do endpoint (esquema, host, porta opcional e caminho), sem '?' nem '#': a credencial vai em ATENDIMENTO_LLM_AUTH_CABECALHO e ATENDIMENTO_LLM_AUTH_VALOR (se o '?', o '#' ou um '@' depois deles for da credencial embutida, codifique com %: %3F, %23 e %40)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid:99999/SEGREDOMARCADO",
+   {
+    "erro": "ATENDIMENTO_LLM_URL tem '@' sem codificar depois do host ou mais de um '@' antes dele, caractere reservado sem codificar no usu\u00e1rio ou na senha, ou uma porta inv\u00e1lida: '@' s\u00f3 pode separar a credencial do host; codifique com % o '@' que fizer parte do endere\u00e7o ou da credencial (vira %40) e, no usu\u00e1rio e na senha, tamb\u00e9m '/' (%2F), '?' (%3F) e '#' (%23)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/\u00e1gua",
+   {
+    "ok": "https://ia.invalid/\u00e1gua"
+   }
+  ],
+  [
+   "https://ia.invalid\u00e1/x",
+   {
+    "ok": "https://ia.invalid\u00e1/x"
+   }
+  ],
+  [
+   "  \t ",
+   {
+    "ok": ""
+   }
+  ],
+  [
+   "http:/ia.invalid",
+   {
+    "erro": "ATENDIMENTO_LLM_URL precisa come\u00e7ar com https:// ou http:// e ter o endere\u00e7o do endpoint da empresa (ou ficar vazia, com o endpoint desligado)",
+    "tipo": "ErroConfiguracao"
+   }
+  ],
+  [
+   "https://ia.invalid/base/\n",
+   {
+    "ok": "https://ia.invalid/base"
+   }
+  ],
+  [
+   "https://ia.invalid/a\tb",
+   {
+    "ok": "https://ia.invalid/a\tb"
+   }
+  ]
+ ],
+ "segredos_url": [
+  {
+   "url": "",
+   "auth": "",
+   "host": "-",
+   "segredos": []
+  },
+  {
+   "url": "",
+   "auth": "tok-sintetico-1234",
+   "host": "-",
+   "segredos": [
+    "tok-sintetico-1234"
+   ]
+  },
+  {
+   "url": "",
+   "auth": "abc",
+   "host": "-",
+   "segredos": [
+    "abc"
+   ]
+  },
+  {
+   "url": "https://usuario:senha@ia.invalid/base",
+   "auth": "",
+   "host": "ia.invalid",
+   "segredos": [
+    "dXN1YXJpbzpzZW5oYQ==",
+    "usuario:senha",
+    "usuario",
+    "senha"
+   ]
+  },
+  {
+   "url": "https://usuario:senha@ia.invalid/base",
+   "auth": "tok-sintetico-1234",
+   "host": "ia.invalid",
+   "segredos": [
+    "dXN1YXJpbzpzZW5oYQ==",
+    "tok-sintetico-1234",
+    "usuario:senha",
+    "usuario",
+    "senha"
+   ]
+  },
+  {
+   "url": "https://usuario:senha@ia.invalid/base",
+   "auth": "abc",
+   "host": "ia.invalid",
+   "segredos": [
+    "dXN1YXJpbzpzZW5oYQ==",
+    "usuario:senha",
+    "usuario",
+    "senha",
+    "abc"
+   ]
+  },
+  {
+   "url": "https://us%C3%A9r:p%40ss%2Fx@ia.invalid",
+   "auth": "",
+   "host": "ia.invalid",
+   "segredos": [
+    "us%C3%A9r:p%40ss%2Fx",
+    "dXPDqXI6cEBzcy94",
+    "us\u00e9r:p@ss/x",
+    "p%40ss%2Fx",
+    "us%C3%A9r",
+    "p@ss/x",
+    "us\u00e9r"
+   ]
+  },
+  {
+   "url": "https://us%C3%A9r:p%40ss%2Fx@ia.invalid",
+   "auth": "tok-sintetico-1234",
+   "host": "ia.invalid",
+   "segredos": [
+    "us%C3%A9r:p%40ss%2Fx",
+    "tok-sintetico-1234",
+    "dXPDqXI6cEBzcy94",
+    "us\u00e9r:p@ss/x",
+    "p%40ss%2Fx",
+    "us%C3%A9r",
+    "p@ss/x",
+    "us\u00e9r"
+   ]
+  },
+  {
+   "url": "https://us%C3%A9r:p%40ss%2Fx@ia.invalid",
+   "auth": "abc",
+   "host": "ia.invalid",
+   "segredos": [
+    "us%C3%A9r:p%40ss%2Fx",
+    "dXPDqXI6cEBzcy94",
+    "us\u00e9r:p@ss/x",
+    "p%40ss%2Fx",
+    "us%C3%A9r",
+    "p@ss/x",
+    "us\u00e9r",
+    "abc"
+   ]
+  },
+  {
+   "url": "https://so@ia.invalid",
+   "auth": "",
+   "host": "ia.invalid",
+   "segredos": [
+    "c286",
+    "so:",
+    "so"
+   ]
+  },
+  {
+   "url": "https://so@ia.invalid",
+   "auth": "tok-sintetico-1234",
+   "host": "ia.invalid",
+   "segredos": [
+    "tok-sintetico-1234",
+    "c286",
+    "so:",
+    "so"
+   ]
+  },
+  {
+   "url": "https://so@ia.invalid",
+   "auth": "abc",
+   "host": "ia.invalid",
+   "segredos": [
+    "c286",
+    "so:",
+    "abc",
+    "so"
+   ]
+  },
+  {
+   "url": "https://:so@ia.invalid",
+   "auth": "",
+   "host": "ia.invalid",
+   "segredos": [
+    "OnNv",
+    ":so",
+    "so"
+   ]
+  },
+  {
+   "url": "https://:so@ia.invalid",
+   "auth": "tok-sintetico-1234",
+   "host": "ia.invalid",
+   "segredos": [
+    "tok-sintetico-1234",
+    "OnNv",
+    ":so",
+    "so"
+   ]
+  },
+  {
+   "url": "https://:so@ia.invalid",
+   "auth": "abc",
+   "host": "ia.invalid",
+   "segredos": [
+    "OnNv",
+    ":so",
+    "abc",
+    "so"
+   ]
+  },
+  {
+   "url": "https://u:ab@ia.invalid",
+   "auth": "",
+   "host": "ia.invalid",
+   "segredos": [
+    "dTphYg==",
+    "u:ab",
+    "ab",
+    "u"
+   ]
+  },
+  {
+   "url": "https://u:ab@ia.invalid",
+   "auth": "tok-sintetico-1234",
+   "host": "ia.invalid",
+   "segredos": [
+    "tok-sintetico-1234",
+    "dTphYg==",
+    "u:ab",
+    "ab",
+    "u"
+   ]
+  },
+  {
+   "url": "https://u:ab@ia.invalid",
+   "auth": "abc",
+   "host": "ia.invalid",
+   "segredos": [
+    "dTphYg==",
+    "u:ab",
+    "abc",
+    "ab",
+    "u"
+   ]
+  },
+  {
+   "url": "https://ia.invalid/base",
+   "auth": "",
+   "host": "ia.invalid",
+   "segredos": []
+  },
+  {
+   "url": "https://ia.invalid/base",
+   "auth": "tok-sintetico-1234",
+   "host": "ia.invalid",
+   "segredos": [
+    "tok-sintetico-1234"
+   ]
+  },
+  {
+   "url": "https://ia.invalid/base",
+   "auth": "abc",
+   "host": "ia.invalid",
+   "segredos": [
+    "abc"
+   ]
+  },
+  {
+   "url": "https://u:%ff%fe@ia.invalid",
+   "auth": "",
+   "host": "ia.invalid",
+   "segredos": [
+    "dTrvv73vv70=",
+    "u:%ff%fe",
+    "%ff%fe",
+    "u:\ufffd\ufffd",
+    "\ufffd\ufffd",
+    "u"
+   ]
+  },
+  {
+   "url": "https://u:%ff%fe@ia.invalid",
+   "auth": "tok-sintetico-1234",
+   "host": "ia.invalid",
+   "segredos": [
+    "tok-sintetico-1234",
+    "dTrvv73vv70=",
+    "u:%ff%fe",
+    "%ff%fe",
+    "u:\ufffd\ufffd",
+    "\ufffd\ufffd",
+    "u"
+   ]
+  },
+  {
+   "url": "https://u:%ff%fe@ia.invalid",
+   "auth": "abc",
+   "host": "ia.invalid",
+   "segredos": [
+    "dTrvv73vv70=",
+    "u:%ff%fe",
+    "%ff%fe",
+    "u:\ufffd\ufffd",
+    "abc",
+    "\ufffd\ufffd",
+    "u"
+   ]
+  },
+  {
+   "url": "http://127.0.0.1:19302/base",
+   "auth": "",
+   "host": "127.0.0.1",
+   "segredos": []
+  },
+  {
+   "url": "http://127.0.0.1:19302/base",
+   "auth": "tok-sintetico-1234",
+   "host": "127.0.0.1",
+   "segredos": [
+    "tok-sintetico-1234"
+   ]
+  },
+  {
+   "url": "http://127.0.0.1:19302/base",
+   "auth": "abc",
+   "host": "127.0.0.1",
+   "segredos": [
+    "abc"
+   ]
+  },
+  {
+   "url": "https://[::1]:8443/x",
+   "auth": "",
+   "host": "::1",
+   "segredos": []
+  },
+  {
+   "url": "https://[::1]:8443/x",
+   "auth": "tok-sintetico-1234",
+   "host": "::1",
+   "segredos": [
+    "tok-sintetico-1234"
+   ]
+  },
+  {
+   "url": "https://[::1]:8443/x",
+   "auth": "abc",
+   "host": "::1",
+   "segredos": [
+    "abc"
+   ]
+  },
+  {
+   "url": "https://u:p:q@ia.invalid",
+   "auth": "",
+   "host": "ia.invalid",
+   "segredos": [
+    "dTpwOnE=",
+    "u:p:q",
+    "p:q",
+    "u"
+   ]
+  },
+  {
+   "url": "https://u:p:q@ia.invalid",
+   "auth": "tok-sintetico-1234",
+   "host": "ia.invalid",
+   "segredos": [
+    "tok-sintetico-1234",
+    "dTpwOnE=",
+    "u:p:q",
+    "p:q",
+    "u"
+   ]
+  },
+  {
+   "url": "https://u:p:q@ia.invalid",
+   "auth": "abc",
+   "host": "ia.invalid",
+   "segredos": [
+    "dTpwOnE=",
+    "u:p:q",
+    "abc",
+    "p:q",
+    "u"
+   ]
+  }
+ ],
+ "mascara": [
+  [
+   "",
+   "abc",
+   ""
+  ],
+  [
+   "sem nada",
+   "abc",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "abc",
+   "[credencial]"
+  ],
+  [
+   "xabcx",
+   "abc",
+   "x[credencial]x"
+  ],
+  [
+   "abcd",
+   "abc",
+   "[credencial]d"
+  ],
+  [
+   "xabcdx",
+   "abc",
+   "x[credencial]dx"
+  ],
+  [
+   "abcabc",
+   "abc",
+   "[credencial][credencial]"
+  ],
+  [
+   "Vou te atender",
+   "abc",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "abc",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "abc",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "abc",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "abc",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "abc",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "abc",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "abc",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "abc",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "abc",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "abc",
+   "[credencial]d[credencial]d [credencial] d [credencial]d"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "abc",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "abc",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "abc",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx[credencial]dyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "abc",
+   "\ud83d solto [credencial]d \ude00"
+  ],
+  [
+   "",
+   "abcd",
+   ""
+  ],
+  [
+   "sem nada",
+   "abcd",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "abcd",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "abcd",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "abcd",
+   "[credencial]"
+  ],
+  [
+   "xabcdx",
+   "abcd",
+   "x[credencial]x"
+  ],
+  [
+   "abcabc",
+   "abcd",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "abcd",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "abcd",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "abcd",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "abcd",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "abcd",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "abcd",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "abcd",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "abcd",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "abcd",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "abcd",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "abcd",
+   "[credencial][credencial] abc d [credencial]"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "abcd",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "abcd",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "abcd",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx[credencial]yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "abcd",
+   "\ud83d solto [credencial] \ude00"
+  ],
+  [
+   "",
+   "tok-sintetico-1234",
+   ""
+  ],
+  [
+   "sem nada",
+   "tok-sintetico-1234",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "tok-sintetico-1234",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "tok-sintetico-1234",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "tok-sintetico-1234",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "tok-sintetico-1234",
+   "xabcdx"
+  ],
+  [
+   "abcabc",
+   "tok-sintetico-1234",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "tok-sintetico-1234",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "tok-sintetico-1234",
+   "[credencial]"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "tok-sintetico-1234",
+   "o [credencial] no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "tok-sintetico-1234",
+   "[credencial] [credencial] [credencial] [credencial]"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "tok-sintetico-1234",
+   "[credencial] e [credencial] e [credencial]"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "tok-sintetico-1234",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "tok-sintetico-1234",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "tok-sintetico-1234",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "tok-sintetico-1234",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "tok-sintetico-1234",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "tok-sintetico-1234",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "tok-sintetico-1234",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "tok-sintetico-1234",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "tok-sintetico-1234",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "tok-sintetico-1234",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "",
+   "SEGREDOMARCADO",
+   ""
+  ],
+  [
+   "sem nada",
+   "SEGREDOMARCADO",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "SEGREDOMARCADO",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "SEGREDOMARCADO",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "SEGREDOMARCADO",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "SEGREDOMARCADO",
+   "xabcdx"
+  ],
+  [
+   "abcabc",
+   "SEGREDOMARCADO",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "SEGREDOMARCADO",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "SEGREDOMARCADO",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "SEGREDOMARCADO",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "SEGREDOMARCADO",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "SEGREDOMARCADO",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "SEGREDOMARCADO",
+   "[credencial] e [credencial] e [credencial] e [credencial]X"
+  ],
+  [
+   "aaaaaaaa",
+   "SEGREDOMARCADO",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "SEGREDOMARCADO",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "SEGREDOMARCADO",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "SEGREDOMARCADO",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "SEGREDOMARCADO",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "SEGREDOMARCADO",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "SEGREDOMARCADO",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "SEGREDOMARCADO",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "SEGREDOMARCADO",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "",
+   "x",
+   ""
+  ],
+  [
+   "sem nada",
+   "x",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "x",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "x",
+   "[credencial]abc[credencial]"
+  ],
+  [
+   "abcd",
+   "x",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "x",
+   "[credencial]abcd[credencial]"
+  ],
+  [
+   "abcabc",
+   "x",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "x",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "x",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "x",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "x",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "x",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "x",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "x",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "x",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "x",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "x",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "x",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "x",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "x",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "x",
+   "[credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial][credencial]abcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "x",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "",
+   "ab",
+   ""
+  ],
+  [
+   "sem nada",
+   "ab",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "ab",
+   "[credencial]c"
+  ],
+  [
+   "xabcx",
+   "ab",
+   "x[credencial]cx"
+  ],
+  [
+   "abcd",
+   "ab",
+   "[credencial]cd"
+  ],
+  [
+   "xabcdx",
+   "ab",
+   "x[credencial]cdx"
+  ],
+  [
+   "abcabc",
+   "ab",
+   "[credencial]c[credencial]c"
+  ],
+  [
+   "Vou te atender",
+   "ab",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "ab",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "ab",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "ab",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "ab",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "ab",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "ab",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "ab",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "ab",
+   "[credencial] [credencial] [credencial][credencial] [credencial][credencial][credencial]"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "ab",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00[credencial] e \u20ac\ud83d\ude00[credencial]!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "ab",
+   "[credencial]cd[credencial]cd [credencial]c d [credencial]cd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "ab",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "ab",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "ab",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx[credencial]cdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "ab",
+   "\ud83d solto [credencial]cd \ude00"
+  ],
+  [
+   "",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   ""
+  ],
+  [
+   "sem nada",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "xabcdx"
+  ],
+  [
+   "abcabc",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "[credencial] e \ud83d\ude00ab e [credencial]!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "\u00e9\u00f1\u20ac\ud83d\ude00ab",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "",
+   "aaaa",
+   ""
+  ],
+  [
+   "sem nada",
+   "aaaa",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "aaaa",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "aaaa",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "aaaa",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "aaaa",
+   "xabcdx"
+  ],
+  [
+   "abcabc",
+   "aaaa",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "aaaa",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "aaaa",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "aaaa",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "aaaa",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "aaaa",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "aaaa",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "aaaa",
+   "[credencial][credencial]"
+  ],
+  [
+   "aaa",
+   "aaaa",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "aaaa",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "aaaa",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "aaaa",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "aaaa",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "aaaa",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "aaaa",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "aaaa",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "",
+   "abababab",
+   ""
+  ],
+  [
+   "sem nada",
+   "abababab",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "abababab",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "abababab",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "abababab",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "abababab",
+   "xabcdx"
+  ],
+  [
+   "abcabc",
+   "abababab",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "abababab",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "abababab",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "abababab",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "abababab",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "abababab",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "abababab",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "abababab",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "abababab",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "abababab",
+   "ab ab [credencial] [credencial]"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "abababab",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "abababab",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "abababab",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "abababab",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "abababab",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "abababab",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "",
+   "a-b-c-d",
+   ""
+  ],
+  [
+   "sem nada",
+   "a-b-c-d",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "a-b-c-d",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "a-b-c-d",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "a-b-c-d",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "a-b-c-d",
+   "xabcdx"
+  ],
+  [
+   "abcabc",
+   "a-b-c-d",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "a-b-c-d",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "a-b-c-d",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "a-b-c-d",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "a-b-c-d",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "a-b-c-d",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "a-b-c-d",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "a-b-c-d",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "a-b-c-d",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "a-b-c-d",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "a-b-c-d",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "a-b-c-d",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "a-b-c-d",
+   "[credencial] [credencial] a-b [credencial]-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "a-b-c-d",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "a-b-c-d",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "a-b-c-d",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "",
+   "[credencial]",
+   ""
+  ],
+  [
+   "sem nada",
+   "[credencial]",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "[credencial]",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "[credencial]",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "[credencial]",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "[credencial]",
+   "xabcdx"
+  ],
+  [
+   "abcabc",
+   "[credencial]",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "[credencial]",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "[credencial]",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "[credencial]",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "[credencial]",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "[credencial]",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "[credencial]",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "[credencial]",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "[credencial]",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "[credencial]",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "[credencial]",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "[credencial]",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "[credencial]",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "[credencial]",
+   "[credencial] [credencial]] [credencial]"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "[credencial]",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "[credencial]",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   ""
+  ],
+  [
+   "sem nada",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "sem nada"
+  ],
+  [
+   "abc",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "abc"
+  ],
+  [
+   "xabcx",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "xabcx"
+  ],
+  [
+   "abcd",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "abcd"
+  ],
+  [
+   "xabcdx",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "xabcdx"
+  ],
+  [
+   "abcabc",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "abcabc"
+  ],
+  [
+   "Vou te atender",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "Vou te atender"
+  ],
+  [
+   "tok-sintetico-1234",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "tok-sintetico-1234"
+  ],
+  [
+   "o tok-sintetico no meio",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "o tok-sintetico no meio"
+  ],
+  [
+   "tok- sint etic o-1234",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "tok- sint etic o-1234"
+  ],
+  [
+   "ico-12 e tok-s e 1234",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "ico-12 e tok-s e 1234"
+  ],
+  [
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "SEGREDOMARCADO e SEGREDO e MARCADO e MARCADOX"
+  ],
+  [
+   "aaaaaaaa",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "aaaaaaaa"
+  ],
+  [
+   "aaa",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "aaa"
+  ],
+  [
+   "ab ab abab ababab",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "ab ab abab ababab"
+  ],
+  [
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "\u00e9\u00f1\u20ac\ud83d\ude00 e \ud83d\ude00ab e \u20ac\ud83d\ude00ab!"
+  ],
+  [
+   "abcdabcd abc d abcd",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "abcdabcd abc d abcd"
+  ],
+  [
+   "a-b-c-d a-b-c a-b a-b-c-d-e",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "a-b-c-d a-b-c a-b a-b-c-d-e"
+  ],
+  [
+   "[credencial] [cred] cred",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "[credencial] [cred] cred"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxabcdyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  ],
+  [
+   "\ud83d solto abcd \ude00",
+   "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "\ud83d solto abcd \ude00"
+  ],
+  [
+   "C_ C_[  b\ud83d\ude00C[da\u00f1 _-ad",
+   "d__] ",
+   "C_ C_[  b\ud83d\ude00C[da\u00f1 _-ad"
+  ],
+  [
+   "]d\u20ac[\u00f1 ]d\u00e9C\u20ac]\ud83d\ude00-\u00f1_\u00e9\u00f1_\u00e9_b\u00e9-]_d[",
+   "b]]",
+   "]d\u20ac[\u00f1 ]d\u00e9C\u20ac]\ud83d\ude00-\u00f1_\u00e9\u00f1_\u00e9_b\u00e9-]_d["
+  ],
+  [
+   " dC \ud83d\ude00\u00e9d\u00e9\u20acd-d\u00f1 -\u20ac\ud83d\ude00",
+   "\ud83d\ude00-[ \u20ac_[\u20ac",
+   " dC \ud83d\ude00\u00e9d\u00e9\u20acd-d\u00f1 -\u20ac\ud83d\ude00"
+  ],
+  [
+   " b\u00f1__\u20ac\u00f1a[\u00f1a",
+   "-CC[",
+   " b\u00f1__\u20ac\u00f1a[\u00f1a"
+  ],
+  [
+   "\u20ac_d [\u00f1[d]]\u00e9C[_\u00e9\ud83d\ude00[_ [-C[\u20acC-",
+   " \u20ac][",
+   "\u20ac_d [\u00f1[d]]\u00e9C[_\u00e9\ud83d\ude00[_ [-C[\u20acC-"
+  ],
+  [
+   "-a\u00e9-[-\u00e9 dC ]_\ud83d\ude00bC b\u00f1_-\ud83d\ude00",
+   "-",
+   "[credencial]a\u00e9[credencial][[credencial]\u00e9 dC ]_\ud83d\ude00bC b\u00f1_[credencial]\ud83d\ude00"
+  ],
+  [
+   "b\u00f1dd--[b\u20ac",
+   "[a\u20ac\u00e9_b\ud83d\ude00a ",
+   "b\u00f1dd--[b\u20ac"
+  ],
+  [
+   "\u20acC_Cd]a\u00f1\ud83d\ude00[ [ d\u00f1_",
+   "\u00e9aa\u00e9\u00e9 \u20ac\ud83d\ude00\ud83d\ude00",
+   "\u20acC_Cd]a\u00f1\ud83d\ude00[ [ d\u00f1_"
+  ],
+  [
+   "]C-d\u00f1C_\u00e9\u00f1a\u00e9",
+   "d\u00f1-C",
+   "]C-d\u00f1C_\u00e9\u00f1a\u00e9"
+  ],
+  [
+   "]dC\u20ac\u20ac\ud83d\ude00\u00f1\u00e9ad\ud83d\ude00\u00f1  ab\u00e9 Cd",
+   "\u20acbb]a-a",
+   "]dC\u20ac\u20ac\ud83d\ude00\u00f1\u00e9ad\ud83d\ude00\u00f1  ab\u00e9 Cd"
+  ],
+  [
+   "b\u00e9\u20ac\u20ac",
+   "-\u00f1da\u00e9",
+   "b\u00e9\u20ac\u20ac"
+  ],
+  [
+   " \ud83d\ude00[ aC_ b\u20ac",
+   "a\u00e9\ud83d\ude00d ]a",
+   " \ud83d\ude00[ aC_ b\u20ac"
+  ],
+  [
+   "C_C\ud83d\ude00]]\u20acC-\u00f1-a\ud83d\ude00ab- \ud83d\ude00]]\u00e9\ud83d\ude00",
+   "b\u00e9d]Ca",
+   "C_C\ud83d\ude00]]\u20acC-\u00f1-a\ud83d\ude00ab- \ud83d\ude00]]\u00e9\ud83d\ude00"
+  ],
+  [
+   "a",
+   "d \ud83d\ude00ddb\u00e9",
+   "a"
+  ],
+  [
+   "[db\u00e9]_\u00f1 -_[[d]ab",
+   "[ab",
+   "[db\u00e9]_\u00f1 -_[[d]ab"
+  ],
+  [
+   "\u20ac\u00f1d ] \u20acda\ud83d\ude00a\ud83d\ude00",
+   "d\u00f1",
+   "\u20ac\u00f1d ] \u20acda\ud83d\ude00a\ud83d\ude00"
+  ],
+  [
+   " ]]\u20ac\u00f1d \u20ac-\ud83d\ude00\u20acC]",
+   "d\u00e9CC\u00e9",
+   " ]]\u20ac\u00f1d \u20ac-\ud83d\ude00\u20acC]"
+  ],
+  [
+   "\ud83d\ude00  ba- db\u20ac-\ud83d\ude00[aC[[_[\u00f1a\ud83d\ude00a]_ ",
+   "[\u20acCa-a\u20ac",
+   "\ud83d\ude00  ba- db\u20ac-\ud83d\ude00[aC[[_[\u00f1a\ud83d\ude00a]_ "
+  ],
+  [
+   "\u00f1]dC\u20aca-bC\u00e9\ud83d\ude00\ud83d\ude00a-\u20ac]",
+   "- _a[",
+   "\u00f1]dC\u20aca-bC\u00e9\ud83d\ude00\ud83d\ude00a-\u20ac]"
+  ],
+  [
+   "C\ud83d\ude00[ab\u00e9 \u20ac\u00e9 _\u00e9[",
+   "_C-a\ud83d\ude00[",
+   "C\ud83d\ude00[ab\u00e9 \u20ac\u00e9 _\u00e9["
+  ],
+  [
+   "[  [ -ba",
+   "_d-b",
+   "[  [ -ba"
+  ],
+  [
+   "--\u20ac]-\ud83d\ude00\u00f1b\u20ac\ud83d\ude00d\u00e9",
+   "_ -[\ud83d\ude00a]\u20ac\u00e9",
+   "--\u20ac]-\ud83d\ude00\u00f1b\u20ac\ud83d\ude00d\u00e9"
+  ],
+  [
+   "]\u20ac",
+   "_bC_\u00e9\u00f1-",
+   "]\u20ac"
+  ],
+  [
+   "-[abdCa \ud83d\ude00\u00e9d\ud83d\ude00C\u00f1\ud83d\ude00",
+   "d]a[\u20ac\u00f1\u00f1",
+   "-[abdCa \ud83d\ude00\u00e9d\ud83d\ude00C\u00f1\ud83d\ude00"
+  ],
+  [
+   "_ b",
+   "aC_b[",
+   "_ b"
+  ],
+  [
+   "a",
+   "\u00f1_C\u00e9 a [ ",
+   "a"
+  ],
+  [
+   "[\u00f1[b]\u20ac\ud83d\ude00 ba\u00e9-a\ud83d\ude00\ud83d\ude00]][ b[]\u00f1d",
+   "\u00f1- _",
+   "[\u00f1[b]\u20ac\ud83d\ude00 ba\u00e9-a\ud83d\ude00\ud83d\ude00]][ b[]\u00f1d"
+  ],
+  [
+   "\u00f1dd[[Cb_b ab]d ]C",
+   "dCdd]-[",
+   "\u00f1dd[[Cb_b ab]d ]C"
+  ],
+  [
+   "a[-",
+   "bb\u20ac\u20ac-",
+   "a[-"
+  ],
+  [
+   "",
+   "\u00f1 [\u20acC\u20ac\u00e9\u00e9b",
+   ""
+  ],
+  [
+   " [a_\ud83d\ude00 C\u00e9 \u00f1\u00f1a\u00e9",
+   "b[b]]d\u20aca",
+   " [a_\ud83d\ude00 C\u00e9 \u00f1\u00f1a\u00e9"
+  ],
+  [
+   "[ - ",
+   "\u00e9]\u00e9[Cb",
+   "[ - "
+  ],
+  [
+   "\ud83d\ude00C -\u00f1]a\u00f1]\u00f1\u00e9\u00f1\u00f1",
+   "a]-\u00f1]b\u20ac",
+   "\ud83d\ude00C -\u00f1]a\u00f1]\u00f1\u00e9\u00f1\u00f1"
+  ],
+  [
+   "-]\ud83d\ude00a]\u20ac\u20acb\ud83d\ude00]\ud83d\ude00[\u20ac[ ]\ud83d\ude00a\ud83d\ude00[CaC\u00f1a\u20ac",
+   "b\ud83d\ude00C\u00f1 ",
+   "-]\ud83d\ude00a]\u20ac\u20acb\ud83d\ude00]\ud83d\ude00[\u20ac[ ]\ud83d\ude00a\ud83d\ude00[CaC\u00f1a\u20ac"
+  ],
+  [
+   "\u20ac\u00f1- \u20ac]C\u00f1]-\u00f1a\u00f1\u00f1C]_[C-\u00f1Ca",
+   "\u00f1a]\u00e9C",
+   "\u20ac\u00f1- \u20ac]C\u00f1]-\u00f1a\u00f1\u00f1C]_[C-\u00f1Ca"
+  ],
+  [
+   "",
+   "[",
+   ""
+  ],
+  [
+   "\u20acb\u20ac\u20ac-_\u20acb\ud83d\ude00\ud83d\ude00[\ud83d\ude00aa[]\u20ac_ C[ba\u00f1[\ud83d\ude00C",
+   "\ud83d\ude00[_-\u00f1\u00f1\ud83d\ude00 ",
+   "\u20acb\u20ac\u20ac-_\u20acb\ud83d\ude00\ud83d\ude00[\ud83d\ude00aa[]\u20ac_ C[ba\u00f1[\ud83d\ude00C"
+  ],
+  [
+   "\ud83d\ude00   ][a -bd [\u20acC",
+   "\u20aca\u00f1aCd[]",
+   "\ud83d\ude00   ][a -bd [\u20acC"
+  ],
+  [
+   "[-",
+   "a-[Cb\u20ac]b",
+   "[-"
+  ],
+  [
+   " C-a[a\u00f1-C[\u20ac_]\u00e9 \u20ac_-_]  ",
+   "\u00f1\ud83d\ude00",
+   " C-a[a\u00f1-C[\u20ac_]\u00e9 \u20ac_-_]  "
+  ],
+  [
+   "]-[b\ud83d\ude00[\u00f1\ud83d\ude00] \u00f1-\u00f1C]dd\u20ac]]ab",
+   "-\ud83d\ude00][",
+   "]-[b\ud83d\ude00[\u00f1\ud83d\ude00] \u00f1-\u00f1C]dd\u20ac]]ab"
+  ],
+  [
+   "]\u20acC\ud83d\ude00d-\ud83d\ude00][-a_]- \u00f1\u00e9C\u20aca[\u00f1d",
+   "\u20acC[_] da",
+   "]\u20acC\ud83d\ude00d-\ud83d\ude00][-a_]- \u00f1\u00e9C\u20aca[\u00f1d"
+  ],
+  [
+   "\u00e9\u20acabbb\u00e9b-]_] [-\u20ac-\u20ac-[a\u20ac\ud83d\ude00[a-\u00e9\ud83d\ude00",
+   " a",
+   "\u00e9\u20acabbb\u00e9b-]_] [-\u20ac-\u20ac-[a\u20ac\ud83d\ude00[a-\u00e9\ud83d\ude00"
+  ],
+  [
+   "\u00e9 b- b",
+   "b\u00f1]\u00f1b-",
+   "\u00e9 b- b"
+  ],
+  [
+   "\u00f1C\u20acCb-\ud83d\ude00\u00f1dabd\u20acC\u20aca_a\u00f1\ud83d\ude00b",
+   "-d_\u20acd[]",
+   "\u00f1C\u20acCb-\ud83d\ude00\u00f1dabd\u20acC\u20aca_a\u00f1\ud83d\ude00b"
+  ],
+  [
+   "\u00e9ad\u20aca_ \ud83d\ude00\u00e9a]d[][]\u00f1a\u00f1 _",
+   "-dC_b--[",
+   "\u00e9ad\u20aca_ \ud83d\ude00\u00e9a]d[][]\u00f1a\u00f1 _"
+  ],
+  [
+   "_\u00f1Cd[\ud83d\ude00\u20acCab\u00e9 aCCd\u00e9]-\u00f1\ud83d\ude00_daa[C]",
+   "a\u00e9  ]\u00e9]",
+   "_\u00f1Cd[\ud83d\ude00\u20acCab\u00e9 aCCd\u00e9]-\u00f1\ud83d\ude00_daa[C]"
+  ],
+  [
+   "b\u00f1\u00f1\u20ac",
+   "b\ud83d\ude00[[C",
+   "b\u00f1\u00f1\u20ac"
+  ],
+  [
+   "d_C\u00f1b\u20acCbbCb\u00e9C",
+   "\u00e9\ud83d\ude00db[",
+   "d_C\u00f1b\u20acCbbCb\u00e9C"
+  ],
+  [
+   "\u00f1CC-\ud83d\ude00\u00e9bb_\u00e9\u00f1",
+   "_b_",
+   "\u00f1CC-\ud83d\ude00\u00e9bb_\u00e9\u00f1"
+  ],
+  [
+   " dd][\u00f1\u20ac\ud83d\ude00b\ud83d\ude00 b\u00e9_[-",
+   "[\u00f1\u00f1\u00f1b\u00e9-\u00f1",
+   " dd][\u00f1\u20ac\ud83d\ude00b\ud83d\ude00 b\u00e9_[-"
+  ],
+  [
+   "\u00e9\u00f1-\u00f1[\ud83d\ude00\u00f1 b_",
+   "_",
+   "\u00e9\u00f1-\u00f1[\ud83d\ude00\u00f1 b[credencial]"
+  ],
+  [
+   "-[C",
+   "[\u00f1_\ud83d\ude00",
+   "-[C"
+  ],
+  [
+   "\u00f1\u20ac_\ud83d\ude00C\u00f1-bd\u20ac[\u20ac",
+   "__",
+   "\u00f1\u20ac_\ud83d\ude00C\u00f1-bd\u20ac[\u20ac"
+  ],
+  [
+   "Cd\u20acd \u00e9_d[\u00e9]d a\u00e9b] C]_dd-\u00e9a",
+   "\u00e9",
+   "Cd\u20acd [credencial]_d[[credencial]]d a[credencial]b] C]_dd-[credencial]a"
+  ],
+  [
+   "ad ",
+   "b -\u00f1\u20ac\u00f1\u00e9\u00f1",
+   "ad "
+  ],
+  [
+   "\u00f1C ",
+   "]baa",
+   "\u00f1C "
+  ],
+  [
+   "[\u00e9b\ud83d\ude00]\u00f1\ud83d\ude00bb\u00f1--\u00f1]a\u20acdb_-ddCb\u20ac-b\u20acad",
+   "\u20ac][ ",
+   "[\u00e9b\ud83d\ude00]\u00f1\ud83d\ude00bb\u00f1--\u00f1]a\u20acdb_-ddCb\u20ac-b\u20acad"
+  ],
+  [
+   "\u00f1[\u00e9d\u00f1 \u00e9_\ud83d\ude00ab\u20acC\u00f1]\ud83d\ude00",
+   " \u00e9\u20ac]C-d\u20ac",
+   "\u00f1[\u00e9d\u00f1 \u00e9_\ud83d\ude00ab\u20acC\u00f1]\ud83d\ude00"
+  ],
+  [
+   "_a]\u20ac\u00f1\ud83d\ude00-a][\u00e9ddb-\u00f1b\ud83d\ude00",
+   "\u00e9\u00f1-C\u00f1",
+   "_a]\u20ac\u00f1\ud83d\ude00-a][\u00e9ddb-\u00f1b\ud83d\ude00"
+  ],
+  [
+   "C_]_Cb\ud83d\ude00\u20aca \u20ac\u20acCaab a\ud83d\ude00 dda",
+   "d",
+   "C_]_Cb\ud83d\ude00\u20aca \u20ac\u20acCaab a\ud83d\ude00 [credencial][credencial]a"
+  ],
+  [
+   "d]_\u20ac\ud83d\ude00   ba_\u00e9\ud83d\ude00\ud83d\ude00a",
+   "[\u20acbd\u00f1Caa",
+   "d]_\u20ac\ud83d\ude00   ba_\u00e9\ud83d\ude00\ud83d\ude00a"
+  ],
+  [
+   " d\u00e9__-\u00f1\u00e9CCd\ud83d\ude00C\u00e9\u00e9b\u00f1 a \ud83d\ude00C_-\u20ac\u20ac_dab",
+   "d",
+   " [credencial]\u00e9__-\u00f1\u00e9CC[credencial]\ud83d\ude00C\u00e9\u00e9b\u00f1 a \ud83d\ude00C_-\u20ac\u20ac_[credencial]ab"
+  ],
+  [
+   "[b_d\u20acb\u20ac_[-\u00e9d\u20ac-a]- \u00e9\ud83d\ude00d",
+   "-",
+   "[b_d\u20acb\u20ac_[[credencial]\u00e9d\u20ac[credencial]a][credencial] \u00e9\ud83d\ude00d"
+  ],
+  [
+   "\u00f1\u20ac\ud83d\ude00\u00f1 Cb ]\u20acC",
+   "d\u00f1d",
+   "\u00f1\u20ac\ud83d\ude00\u00f1 Cb ]\u20acC"
+  ],
+  [
+   "]b[\ud83d\ude00-[\ud83d\ude00\u20ac\u00e9\ud83d\ude00",
+   "\u00f1 _- a\u00e9 _",
+   "]b[\ud83d\ude00-[\ud83d\ude00\u20ac\u00e9\ud83d\ude00"
+  ],
+  [
+   "\ud83d\ude00d\u00f1 d\ud83d\ude00aa-\u00f1[C\u00e9",
+   "aCa-\ud83d\ude00[",
+   "\ud83d\ude00d\u00f1 d\ud83d\ude00aa-\u00f1[C\u00e9"
+  ],
+  [
+   "[\u20ac[ _ \u00f1 \u00f1-d[C[[\ud83d\ude00\ud83d\ude00]_",
+   "bab",
+   "[\u20ac[ _ \u00f1 \u00f1-d[C[[\ud83d\ude00\ud83d\ude00]_"
+  ],
+  [
+   "C_\u20ac[[C]\u20acd_\ud83d\ude00dC",
+   "a",
+   "C_\u20ac[[C]\u20acd_\ud83d\ude00dC"
+  ],
+  [
+   "_\u00e9_\u20ac\u20acC\u00e9 \u00e9[]",
+   "a\u00f1_[d\ud83d\ude00b_",
+   "_\u00e9_\u20ac\u20acC\u00e9 \u00e9[]"
+  ],
+  [
+   "\u00f1 \u00e9\ud83d\ude00\u00e9\u20ac_a\u20ac\u00f1",
+   "_d]C",
+   "\u00f1 \u00e9\ud83d\ude00\u00e9\u20ac_a\u20ac\u00f1"
+  ],
+  [
+   "b",
+   "[\u00f1-b-\u20ac",
+   "b"
+  ],
+  [
+   "\u20acbCab_\u20acb\u20ac\u00f1\ud83d\ude00dba\ud83d\ude00C\u00e9\u20ac_a\ud83d\ude00d",
+   "\ud83d\ude00\ud83d\ude00",
+   "\u20acbCab_\u20acb\u20ac\u00f1\ud83d\ude00dba\ud83d\ude00C\u00e9\u20ac_a\ud83d\ude00d"
+  ],
+  [
+   "\ud83d\ude00\ud83d\ude00\u00f1C",
+   "b]-d -",
+   "\ud83d\ude00\ud83d\ude00\u00f1C"
+  ],
+  [
+   " d\ud83d\ude00-\ud83d\ude00\ud83d\ude00\u20acC\u00e9d\u20ac-b\u00e9b\u00e9aC\u00e9Ca_",
+   " -[",
+   " d\ud83d\ude00-\ud83d\ude00\ud83d\ude00\u20acC\u00e9d\u20ac-b\u00e9b\u00e9aC\u00e9Ca_"
+  ],
+  [
+   "",
+   "\u00e9C",
+   ""
+  ],
+  [
+   "a\u20ac \u00e9_",
+   "]\ud83d\ude00_]adabC",
+   "a\u20ac \u00e9_"
+  ],
+  [
+   "[_",
+   "\ud83d\ude00[",
+   "[_"
+  ],
+  [
+   "ad\u00e9[C\u20aca-a \u20acb_bbdC",
+   "\u00e9-C\ud83d\ude00\u00e9\u00f1 ",
+   "ad\u00e9[C\u20aca-a \u20acb_bbdC"
+  ],
+  [
+   "\ud83d\ude00] ]__\u00e9\ud83d\ude00b\u20ac_b\u20ac_b\u00e9\ud83d\ude00a\u20ac-",
+   "_\u20ac\u20acd \u00e9",
+   "\ud83d\ude00] ]__\u00e9\ud83d\ude00b\u20ac_b\u20ac_b\u00e9\ud83d\ude00a\u20ac-"
+  ],
+  [
+   "[\u20ac\u20ac[dC]d\ud83d\ude00[ad\u20ac \u00e9",
+   "d[-_aCda",
+   "[\u20ac\u20ac[dC]d\ud83d\ude00[ad\u20ac \u00e9"
+  ],
+  [
+   "C _C[\ud83d\ude00bbd-\ud83d\ude00]C[b\ud83d\ude00",
+   "-C]]a\u00e9",
+   "C _C[\ud83d\ude00bbd-\ud83d\ude00]C[b\ud83d\ude00"
+  ],
+  [
+   "d b\u00e9bda \ud83d\ude00\u20ac-\ud83d\ude00",
+   "d-d \u00f1\u00f1-[",
+   "d b\u00e9bda \ud83d\ude00\u20ac-\ud83d\ude00"
+  ],
+  [
+   "\ud83d\ude00C\u00f1 \u00e9C[ ]b\u20aca\u00f1\u00e9\u20acdC\ud83d\ude00Cad\ud83d\ude00] a_C ",
+   "\u20acC",
+   "\ud83d\ude00C\u00f1 \u00e9C[ ]b\u20aca\u00f1\u00e9\u20acdC\ud83d\ude00Cad\ud83d\ude00] a_C "
+  ],
+  [
+   "[\ud83d\ude00C\u20acd\ud83d\ude00]  ]]dd-\ud83d\ude00bb \ud83d\ude00 -dd-d_d]\ud83d\ude00[",
+   "-_\u00e9\u20ac\u20ac\ud83d\ude00[",
+   "[\ud83d\ude00C\u20acd\ud83d\ude00]  ]]dd-\ud83d\ude00bb \ud83d\ude00 -dd-d_d]\ud83d\ude00["
+  ],
+  [
+   "\u20ac\ud83d\ude00",
+   "\ud83d\ude00\u00f1 ]a-]\u00e9",
+   "\u20ac\ud83d\ude00"
+  ],
+  [
+   "\u00e9\ud83d\ude00\ud83d\ude00\u00f1[_b\u20acd_]_",
+   "\u00f1 d-]\u00e9",
+   "\u00e9\ud83d\ude00\ud83d\ude00\u00f1[_b\u20acd_]_"
+  ],
+  [
+   "-bd[ ",
+   "_-\u20acCa--a",
+   "-bd[ "
+  ],
+  [
+   "baCa\u00f1-\u20ac_\u00e9\u00e9\u00f1aC\u00f1\u00f1- _\u00f1\u00e9_b[_",
+   "  _",
+   "baCa\u00f1-\u20ac_\u00e9\u00e9\u00f1aC\u00f1\u00f1- _\u00f1\u00e9_b[_"
+  ],
+  [
+   "\u00f1-\u00f1\ud83d\ude00- CC\u00f1\u00e9bb]d",
+   "b\u00e9_",
+   "\u00f1-\u00f1\ud83d\ude00- CC\u00f1\u00e9bb]d"
+  ],
+  [
+   "--abC-da- -\u00f1\ud83d\ude00_ \ud83d\ude00",
+   "C",
+   "--ab[credencial]-da- -\u00f1\ud83d\ude00_ \ud83d\ude00"
+  ],
+  [
+   "b]]-_bb_ad-]-]",
+   "\u20ac\u00e9\u00e9\u20aca[-",
+   "b]]-_bb_ad-]-]"
+  ],
+  [
+   "]bd\u20ac\u00e9\ud83d\ude00]\ud83d\ude00\u20ac\u00f1-\u00e9\ud83d\ude00a]dC]",
+   "ba[_\u00e9\u00f1\u00f1",
+   "]bd\u20ac\u00e9\ud83d\ude00]\ud83d\ude00\u20ac\u00f1-\u00e9\ud83d\ude00a]dC]"
+  ],
+  [
+   "a-\u00e9-CC \u00e9\u20aca\u20ac d[\u00e9\u00f1\ud83d\ude00 \ud83d\ude00[]Cd[b_-",
+   "\u00e9_\ud83d\ude00 \u20ac\u00f1",
+   "a-\u00e9-CC \u00e9\u20aca\u20ac d[\u00e9\u00f1\ud83d\ude00 \ud83d\ude00[]Cd[b_-"
+  ],
+  [
+   "-]\u20ac-[\u20ac\u20acd",
+   "\ud83d\ude00-\ud83d\ude00-a\u00f1_ ",
+   "-]\u20ac-[\u20ac\u20acd"
+  ],
+  [
+   "\u00f1\ud83d\ude00",
+   "da",
+   "\u00f1\ud83d\ude00"
+  ],
+  [
+   "\u20ac[\ud83d\ude00bCC-b\u20acd]",
+   "_\u20ac\ud83d\ude00_",
+   "\u20ac[\ud83d\ude00bCC-b\u20acd]"
+  ],
+  [
+   "",
+   "\u00e9] \ud83d\ude00",
+   ""
+  ],
+  [
+   "\u00f1[\u00f1\u00f1[CC\ud83d\ude00_ b",
+   "d_\ud83d\ude00]]b",
+   "\u00f1[\u00f1\u00f1[CC\ud83d\ude00_ b"
+  ],
+  [
+   "[a\ud83d\ude00Cd-\u00e9a \u20ac_",
+   "\ud83d\ude00b[_",
+   "[a\ud83d\ude00Cd-\u00e9a \u20ac_"
+  ],
+  [
+   " C]d\u00f1Ca-\u00e9\u00f1\u00e9da]\u00f1\u20acC",
+   "  \u20acd_-  -",
+   " C]d\u00f1Ca-\u00e9\u00f1\u00e9da]\u00f1\u20acC"
+  ],
+  [
+   " __\u20ac",
+   "\u00e9_b-",
+   " __\u20ac"
+  ],
+  [
+   "dd[_[C_aa\ud83d\ude00",
+   "\u00e9  [Cd",
+   "dd[_[C_aa\ud83d\ude00"
+  ],
+  [
+   "",
+   "[ \u00e9b\ud83d\ude00 \ud83d\ude00 _",
+   ""
+  ],
+  [
+   "",
+   "bbC [",
+   ""
+  ],
+  [
+   "]d\u00f1[_da\u20ac\u00e9",
+   " \ud83d\ude00",
+   "]d\u00f1[_da\u20ac\u00e9"
+  ],
+  [
+   "\u00f1\u20ac_\u00e9-][[d\u00f1 aa]\ud83d\ude00\u00e9\u00f1\u00e9\u00e9d",
+   "_",
+   "\u00f1\u20ac[credencial]\u00e9-][[d\u00f1 aa]\ud83d\ude00\u00e9\u00f1\u00e9\u00e9d"
+  ],
+  [
+   "[ b[\u00e9a\u00e9d\u00e9\u00f1\u20ac_[\u20ac",
+   "_ \u00f1bada",
+   "[ b[\u00e9a\u00e9d\u00e9\u00f1\u20ac_[\u20ac"
+  ],
+  [
+   "\u20ac\u20acb\ud83d\ude00C]_ [b ] ",
+   "CCaa\u20ac-aa]",
+   "\u20ac\u20acb\ud83d\ude00C]_ [b ] "
+  ],
+  [
+   "\u00f1\u00f1 b\u20ac-d",
+   " [\ud83d\ude00]\u00e9\u00e9",
+   "\u00f1\u00f1 b\u20ac-d"
+  ],
+  [
+   "_[\u00e9]\ud83d\ude00\u20ac\ud83d\ude00\u00e9 \ud83d\ude00_\ud83d\ude00b\u00e9Cddddb-\u00f1\ud83d\ude00-CC",
+   " \u20ac \ud83d\ude00_a]",
+   "_[\u00e9]\ud83d\ude00\u20ac\ud83d\ude00\u00e9 \ud83d\ude00_\ud83d\ude00b\u00e9Cddddb-\u00f1\ud83d\ude00-CC"
+  ],
+  [
+   "\u00f1 \ud83d\ude00\u00e9\u20acCbC-\u20ac_ b",
+   "-]\u20acbd-\ud83d\ude00",
+   "\u00f1 \ud83d\ude00\u00e9\u20acCbC-\u20ac_ b"
+  ],
+  [
+   "b_[-",
+   "]]\u20ac_",
+   "b_[-"
+  ],
+  [
+   "\ud83d\ude00-[da]]C\u00f1[db",
+   "\u00e9]C\u20ac[",
+   "\ud83d\ude00-[da]]C\u00f1[db"
+  ],
+  [
+   "_[_d -]da\u00f1_\u00e9\u20aca\u00f1\u00f1]d",
+   "]a[\u00f1C",
+   "_[_d -]da\u00f1_\u00e9\u20aca\u00f1\u00f1]d"
+  ],
+  [
+   "]]b\ud83d\ude00 C][a [\u00f1Ca_CCa ]CC] _\u00f1d\ud83d\ude00",
+   "\u00e9d",
+   "]]b\ud83d\ude00 C][a [\u00f1Ca_CCa ]CC] _\u00f1d\ud83d\ude00"
+  ],
+  [
+   " aa\u20ac_Cd\u00e9\u00f1 \ud83d\ude00\u00f1\u20acdbC_[b \u20ac",
+   "\ud83d\ude00\ud83d\ude00]\u00e9]]]\ud83d\ude00",
+   " aa\u20ac_Cd\u00e9\u00f1 \ud83d\ude00\u00f1\u20acdbC_[b \u20ac"
+  ],
+  [
+   "b\u00f1\ud83d\ude00]\u00e9b[Cdb-",
+   "\ud83d\ude00-[bb ",
+   "b\u00f1\ud83d\ude00]\u00e9b[Cdb-"
+  ],
+  [
+   " b\u00e9b\u00e9aC_\u00e9b\u00f1bC\u20ac\u20ac\u00e9d\u00e9d ]\u20ac\u00f1\u00f1\u00e9][",
+   "\u00e9] \u20ac",
+   " b\u00e9b\u00e9aC_\u00e9b\u00f1bC\u20ac\u20ac\u00e9d\u00e9d ]\u20ac\u00f1\u00f1\u00e9]["
+  ],
+  [
+   " \u20acb-\ud83d\ude00",
+   "]C[ []",
+   " \u20acb-\ud83d\ude00"
+  ],
+  [
+   "_\u00f1C]]]]",
+   "\u00e9[[_\u00e9\u00e9a",
+   "_\u00f1C]]]]"
+  ],
+  [
+   "\ud83d\ude00d\ud83d\ude00",
+   "-\u00f1a\u00e9\u20ac\u00f1 _",
+   "\ud83d\ude00d\ud83d\ude00"
+  ],
+  [
+   " \ud83d\ude00a\ud83d\ude00\ud83d\ude00]\ud83d\ude00C_",
+   "\u00e9[- \u00e9[",
+   " \ud83d\ude00a\ud83d\ude00\ud83d\ude00]\ud83d\ude00C_"
+  ],
+  [
+   "_d[[ \u00f1[\ud83d\ude00a",
+   " \ud83d\ude00b\u00e9_\u20ac ",
+   "_d[[ \u00f1[\ud83d\ude00a"
+  ],
+  [
+   "a\u00f1]-\u00f1b\u00e9dd_ ]\u00e9 [\u00f1bbd[b\u00e9",
+   "_ ]",
+   "a\u00f1]-\u00f1b\u00e9dd[credencial]\u00e9 [\u00f1bbd[b\u00e9"
+  ],
+  [
+   "\u00e9\ud83d\ude00 C\u00f1Cbb\ud83d\ude00\u00e9-_dC]dd\u20ac\u20ac",
+   "_\u00e9] \u00f1-",
+   "\u00e9\ud83d\ude00 C\u00f1Cbb\ud83d\ude00\u00e9-_dC]dd\u20ac\u20ac"
+  ],
+  [
+   "\u20ac[CC",
+   "da\ud83d\ude00C_]d]-",
+   "\u20ac[CC"
+  ],
+  [
+   "a--\u20ac\ud83d\ude00-a_\u00e9[\u00f1_\u00f1_[\ud83d\ude00 \ud83d\ude00--\u00f1\u20ac_\u20ac\u20ac_d_\ud83d\ude00",
+   "\u20ac\ud83d\ude00a",
+   "a--\u20ac\ud83d\ude00-a_\u00e9[\u00f1_\u00f1_[\ud83d\ude00 \ud83d\ude00--\u00f1\u20ac_\u20ac\u20ac_d_\ud83d\ude00"
+  ],
+  [
+   "\u20ac_ -_\u20ac",
+   "\ud83d\ude00[]ab\u20ac-",
+   "\u20ac_ -_\u20ac"
+  ],
+  [
+   "\ud83d\ude00aC",
+   " dC",
+   "\ud83d\ude00aC"
+  ],
+  [
+   "\u00f1\u00f1b \ud83d\ude00--\ud83d\ude00 \u00f1\u00e9[\u00f1-\u20ac\u00f1\u00e9b_\u20ac",
+   "C\u20ac",
+   "\u00f1\u00f1b \ud83d\ude00--\ud83d\ude00 \u00f1\u00e9[\u00f1-\u20ac\u00f1\u00e9b_\u20ac"
+  ],
+  [
+   "[\ud83d\ude00da\u20ac\ud83d\ude00\u00e9aa\u20ac\u00f1_[\u20ac\u20acd [[\u20ac[\u20ac",
+   "C_a_",
+   "[\ud83d\ude00da\u20ac\ud83d\ude00\u00e9aa\u20ac\u00f1_[\u20ac\u20acd [[\u20ac[\u20ac"
+  ],
+  [
+   "a\u00f1-_dd\u00e9  ]]\ud83d\ude00a\u00e9\u00e9-\u20ac -[[_d\u00e9 ",
+   "[\ud83d\ude00 ",
+   "a\u00f1-_dd\u00e9  ]]\ud83d\ude00a\u00e9\u00e9-\u20ac -[[_d\u00e9 "
+  ],
+  [
+   "d_[aa_\u00e9\u20ac C\u20aca\u00e9]]]CC\ud83d\ude00b\ud83d\ude00\u00f1_[\ud83d\ude00\u20acCa",
+   " ",
+   "d_[aa_\u00e9\u20ac[credencial]C\u20aca\u00e9]]]CC\ud83d\ude00b\ud83d\ude00\u00f1_[\ud83d\ude00\u20acCa"
+  ],
+  [
+   "]_ -\u20ac-",
+   "-bb-bC\ud83d\ude00",
+   "]_ -\u20ac-"
+  ],
+  [
+   "\u20ac\u00e9\ud83d\ude00",
+   "d\u00e9\ud83d\ude00\u00f1_-",
+   "\u20ac\u00e9\ud83d\ude00"
+  ],
+  [
+   " ][d\u00e9",
+   "_Cb_  ",
+   " ][d\u00e9"
+  ],
+  [
+   "d\u20ac \ud83d\ude00]_Cb[-]ab",
+   "\ud83d\ude00\u00f1\ud83d\ude00 C",
+   "d\u20ac \ud83d\ude00]_Cb[-]ab"
+  ],
+  [
+   "\ud83d\ude00C\u20aca \u20ac\u00f1C a[b-a[d\u20ac_d\u20acCC",
+   "\u00e9\u00e9\u00f1\ud83d\ude00\ud83d\ude00",
+   "\ud83d\ude00C\u20aca \u20ac\u00f1C a[b-a[d\u20ac_d\u20acCC"
+  ],
+  [
+   "d\u00e9[\ud83d\ude00\u20ac\ud83d\ude00[[C\u00e9C\u20ac\u00e9]aaCa[[-",
+   "\u00f1d",
+   "d\u00e9[\ud83d\ude00\u20ac\ud83d\ude00[[C\u00e9C\u20ac\u00e9]aaCa[[-"
+  ],
+  [
+   "\u00f1\u20ac\ud83d\ude00\ud83d\ude00 \u00e9\u00f1[[-_a\ud83d\ude00d[\ud83d\ude00b\u20ac]\ud83d\ude00a\ud83d\ude00[b\u20acd",
+   "\u00f1",
+   "[credencial]\u20ac\ud83d\ude00\ud83d\ude00 \u00e9[credencial][[-_a\ud83d\ude00d[\ud83d\ude00b\u20ac]\ud83d\ude00a\ud83d\ude00[b\u20acd"
+  ],
+  [
+   " [_\u20ac\ud83d\ude00 \u00e9C\u00f1-\u00e9C\ud83d\ude00a_bb-\u00f1a\u00f1C] \ud83d\ude00\u20acbd]",
+   "\u00f1C ]d[C",
+   " [_\u20ac\ud83d\ude00 \u00e9C\u00f1-\u00e9C\ud83d\ude00a_bb-\u00f1a\u00f1C] \ud83d\ude00\u20acbd]"
+  ],
+  [
+   "C[[[a[_\ud83d\ude00\u00e9\u20ac-\u00e9-_\u00f1[\u20ac \u00f1\u00e9\u00f1C\u20ac]",
+   " Ca\ud83d\ude00C[\u20ac\u00e9",
+   "C[[[a[_\ud83d\ude00\u00e9\u20ac-\u00e9-_\u00f1[\u20ac \u00f1\u00e9\u00f1C\u20ac]"
+  ],
+  [
+   "\u00e9\u20ac\u20ac-bd\u00e9]]\u00f1C_b",
+   "_\u20ac--\u00e9C\ud83d\ude00a ",
+   "\u00e9\u20ac\u20ac-bd\u00e9]]\u00f1C_b"
+  ],
+  [
+   "\u00e9\ud83d\ude00\u00e9]_]___a\u00e9\u20acC-[d]",
+   "_",
+   "\u00e9\ud83d\ude00\u00e9][credencial]][credencial][credencial][credencial]a\u00e9\u20acC-[d]"
+  ],
+  [
+   "\ud83d\ude00 \u00e9\u20acb \ud83d\ude00]d]\ud83d\ude00]\u00f1\u00f1[abCd\u20ac]\ud83d\ude00\ud83d\ude00\u00e9--_[a]",
+   "a]d\u00e9[_[_",
+   "\ud83d\ude00 \u00e9\u20acb \ud83d\ude00]d]\ud83d\ude00]\u00f1\u00f1[abCd\u20ac]\ud83d\ude00\ud83d\ude00\u00e9--_[a]"
+  ],
+  [
+   "",
+   "a",
+   ""
+  ],
+  [
+   "[b\u00f1\ud83d\ude00Cb_ ]-C\u00f1\u00f1\u20ac\u00f1dCb\u20ac-\u00e9a\u00f1ba",
+   "a",
+   "[b\u00f1\ud83d\ude00Cb_ ]-C\u00f1\u00f1\u20ac\u00f1dCb\u20ac-\u00e9[credencial]\u00f1b[credencial]"
+  ],
+  [
+   "]\ud83d\ude00a b]b-[ \ud83d\ude00 _ _\ud83d\ude00CadCaCC-]db_-",
+   "_\u00e9CC[ _\u20acC",
+   "]\ud83d\ude00a b]b-[ \ud83d\ude00 _ _\ud83d\ude00CadCaCC-]db_-"
+  ],
+  [
+   "\u20ac C ]aCb--\u00e9a- \u20ac-dd] \u00e9-d\ud83d\ude00",
+   "\u00e9",
+   "\u20ac C ]aCb--[credencial]a- \u20ac-dd] [credencial]-d\ud83d\ude00"
+  ],
+  [
+   "[\u00e9 -\u00f1b[\u00f1C b[",
+   "ab ",
+   "[\u00e9 -\u00f1b[\u00f1C b["
+  ],
+  [
+   "\u00f1[b-_",
+   "b",
+   "\u00f1[[credencial]-_"
+  ],
+  [
+   "a- badd\u20ac\u00e9\u00f1d\u00e9 ",
+   "\ud83d\ude00[",
+   "a- badd\u20ac\u00e9\u00f1d\u00e9 "
+  ],
+  [
+   " C[[[]d",
+   "]b",
+   " C[[[]d"
+  ],
+  [
+   "a[d-\ud83d\ude00bCCb  \u00f1d_",
+   "_\u00f1\u20ac b_db",
+   "a[d-\ud83d\ude00bCCb  \u00f1d_"
+  ],
+  [
+   "\ud83d\ude00 \u20ac\u00f1\u20ac",
+   "d\ud83d\ude00ad",
+   "\ud83d\ude00 \u20ac\u00f1\u20ac"
+  ],
+  [
+   "-ba\u00e9b  ",
+   "\ud83d\ude00-b\u00f1bC]",
+   "-ba\u00e9b  "
+  ],
+  [
+   "aa-\u00e9\ud83d\ude00\u00f1\u20ac\u20ac-\u20acd-",
+   "\u00f1\u20acC_",
+   "aa-\u00e9\ud83d\ude00\u00f1\u20ac\u20ac-\u20acd-"
+  ],
+  [
+   "_][\u20ac-Cd]\ud83d\ude00\u20ac\u20acdad-C",
+   "b",
+   "_][\u20ac-Cd]\ud83d\ude00\u20ac\u20acdad-C"
+  ],
+  [
+   "][]d\u00e9_d\ud83d\ude00\u00e9_-Caa\ud83d\ude00\u00f1 \u00e9\u00f1-d\ud83d\ude00b d\u00e9",
+   " a\u20ac\u00f1\u20acb_",
+   "][]d\u00e9_d\ud83d\ude00\u00e9_-Caa\ud83d\ude00\u00f1 \u00e9\u00f1-d\ud83d\ude00b d\u00e9"
+  ],
+  [
+   "[\u20ac C_\ud83d\ude00b\ud83d\ude00\u20ac\u00e9b\u00f1db_\u20ac\u20acd da]\ud83d\ude00\u00e9\u20aca \ud83d\ude00 C",
+   "\ud83d\ude00C\u00e9",
+   "[\u20ac C_\ud83d\ude00b\ud83d\ude00\u20ac\u00e9b\u00f1db_\u20ac\u20acd da]\ud83d\ude00\u00e9\u20aca \ud83d\ude00 C"
+  ],
+  [
+   " _\ud83d\ude00]-][\ud83d\ude00d\u20acbdd]C[[[ ",
+   "\u00f1",
+   " _\ud83d\ude00]-][\ud83d\ude00d\u20acbdd]C[[[ "
+  ],
+  [
+   "- ]\u00e9_-]\u20ac_a\u00e9___  aCCd_dCC",
+   "_[d-_b_d",
+   "- ]\u00e9_-]\u20ac_a\u00e9___  aCCd_dCC"
+  ],
+  [
+   "\ud83d\ude00a\u20aca\u00e9[\u00f1-C\u00e9_ba]\u00e9d\u20aca",
+   "d]dC",
+   "\ud83d\ude00a\u20aca\u00e9[\u00f1-C\u00e9_ba]\u00e9d\u20aca"
+  ],
+  [
+   "_-\ud83d\ude00\ud83d\ude00\u20acd",
+   "[ \u00e9a]b]-",
+   "_-\ud83d\ude00\ud83d\ude00\u20acd"
+  ],
+  [
+   "\u00e9b-d]\ud83d\ude00\u00f1",
+   "b]\u00f1b\u00f1a -",
+   "\u00e9b-d]\ud83d\ude00\u00f1"
+  ],
+  [
+   "b\u00e9[ \u00f1d\ud83d\ude00_Ca-]bd\ud83d\ude00\u00f1",
+   "\ud83d\ude00[b\u20ac\u00e9][\ud83d\ude00",
+   "b\u00e9[ \u00f1d\ud83d\ude00_Ca-]bd\ud83d\ude00\u00f1"
+  ],
+  [
+   "a\u00f1_d\ud83d\ude00\u20ac_C[\u00e9C_] b]\ud83d\ude00\ud83d\ude00_[_dC",
+   "[",
+   "a\u00f1_d\ud83d\ude00\u20ac_C[credencial]\u00e9C_] b]\ud83d\ude00\ud83d\ude00_[credencial]_dC"
+  ],
+  [
+   "-aC",
+   "a\u00e9a]-_",
+   "-aC"
+  ],
+  [
+   "\u20acd",
+   "\u00f1a-[-\u00f1",
+   "\u20acd"
+  ],
+  [
+   "\u00e9\u00f1[\u20ac]\u20ac\u00e9-C",
+   "\ud83d\ude00",
+   "\u00e9\u00f1[\u20ac]\u20ac\u00e9-C"
+  ],
+  [
+   " bd\u00f1\ud83d\ude00[Cba--\u00f1\u00f1a\u00f1]\u00f1aa\u20ac\u00e9\u20aca[a\u00f1\u20ac[ ",
+   "[[_\u00f1",
+   " bd\u00f1\ud83d\ude00[Cba--\u00f1\u00f1a\u00f1]\u00f1aa\u20ac\u00e9\u20aca[a\u00f1\u20ac[ "
+  ],
+  [
+   "\u00f1b\u00f1Ca-\u00e9\u00f1\u20acb",
+   "\u00e9C[\u20ac ",
+   "\u00f1b\u00f1Ca-\u00e9\u00f1\u20acb"
+  ],
+  [
+   "\ud83d\ude00bb\u00e9\ud83d\ude00",
+   "\u00e9\u20ac\ud83d\ude00 ",
+   "\ud83d\ude00bb\u00e9\ud83d\ude00"
+  ],
+  [
+   "[\u00e9\u20acd\u00f1\u00f1]a\u00e9_\u00f1\u00f1  C\ud83d\ude00\u00f1\u00e9C\ud83d\ude00_ \ud83d\ude00",
+   "\ud83d\ude00\u00f1-a][]\u20ac",
+   "[\u00e9\u20acd\u00f1\u00f1]a\u00e9_\u00f1\u00f1  C\ud83d\ude00\u00f1\u00e9C\ud83d\ude00_ \ud83d\ude00"
+  ],
+  [
+   "]C[\u20ac",
+   "a a\u00e9\u00e9_[ _",
+   "]C[\u20ac"
+  ],
+  [
+   "\u00f1\ud83d\ude00]]- b\u20ac\u20ac[]da\u00e9d\u00e9] a\ud83d\ude00]\u00f1\ud83d\ude00\u20aca-b",
+   "[]",
+   "\u00f1\ud83d\ude00]]- b\u20ac\u20ac[credencial]da\u00e9d\u00e9] a\ud83d\ude00]\u00f1\ud83d\ude00\u20aca-b"
+  ],
+  [
+   "]",
+   "b_d-[",
+   "]"
+  ],
+  [
+   "-C_ ",
+   "\u00e9\u20ac\u00e9_\u00f1\ud83d\ude00 \u00e9\ud83d\ude00",
+   "-C_ "
+  ],
+  [
+   "\u00e9[",
+   "_",
+   "\u00e9["
+  ],
+  [
+   "",
+   "_[ \u00e9-_[C",
+   ""
+  ],
+  [
+   "[a\u00e9\u00f1 C[ \u00f1 \u20ac-[a \u00e9]abb",
+   "_\u00f1\u00e9b-",
+   "[a\u00e9\u00f1 C[ \u00f1 \u20ac-[a \u00e9]abb"
+  ],
+  [
+   "[ \u20ac\u00f1_ \u00f1\ud83d\ude00a ]aCa\u20ac",
+   "\ud83d\ude00-[]aa\u20ac",
+   "[ \u20ac\u00f1_ \u00f1\ud83d\ude00a ]aCa\u20ac"
+  ],
+  [
+   "\u00e9\u00f1b\ud83d\ude00a\u20acC-a \u20acd]-[\u00f1_C\u00f1\u00f1\u20acb",
+   "\u00e9\ud83d\ude00\u20ac\u00e9",
+   "\u00e9\u00f1b\ud83d\ude00a\u20acC-a \u20acd]-[\u00f1_C\u00f1\u00f1\u20acb"
+  ],
+  [
+   "db  \u20ac\u20acCba\u20ac\u00f1\u00e9-\u00e9a\u00f1 CC\u20ac[\ud83d\ude00d\ud83d\ude00-",
+   "[ab\u00f1-b\u00e9",
+   "db  \u20ac\u20acCba\u20ac\u00f1\u00e9-\u00e9a\u00f1 CC\u20ac[\ud83d\ude00d\ud83d\ude00-"
+  ],
+  [
+   "\u00e9a]_\u00e9ab \u00e9-\u00e9__a]\u00f1\u00e9\u00e9C[d[[]-d_\ud83d\ude00a",
+   "-_\u00f1\ud83d\ude00a]\u00f1",
+   "\u00e9a]_\u00e9ab \u00e9-\u00e9__a]\u00f1\u00e9\u00e9C[d[[]-d_\ud83d\ude00a"
+  ],
+  [
+   "\u00e9",
+   "\u00f1",
+   "\u00e9"
+  ],
+  [
+   "_",
+   "\u20ac",
+   "_"
+  ],
+  [
+   "\ud83d\ude00 bd[ ",
+   "a\u20ac\u00e9bC\u20ac",
+   "\ud83d\ude00 bd[ "
+  ],
+  [
+   "\u00f1bad\u00f1\u20ac",
+   "-_-",
+   "\u00f1bad\u00f1\u20ac"
+  ],
+  [
+   "d__\ud83d\ude00\u20ac-a \u00e9[C_\u00e9_da  [",
+   " \u00f1[- \u00e9\u00f1b",
+   "d__\ud83d\ude00\u20ac-a \u00e9[C_\u00e9_da  ["
+  ],
+  [
+   "\u00e9C]\u00e9\ud83d\ude00a\ud83d\ude00\u00f1\ud83d\ude00_\u20acbCa",
+   "\ud83d\ude00d\u00f1C\ud83d\ude00\u20ac\u00f1-C",
+   "\u00e9C]\u00e9\ud83d\ude00a\ud83d\ude00\u00f1\ud83d\ude00_\u20acbCa"
+  ],
+  [
+   "[C\u00e9\u00f1_ba \u00e9\u00f1\ud83d\ude00a][[",
+   "C\u00e9dCb\u20acC ",
+   "[C\u00e9\u00f1_ba \u00e9\u00f1\ud83d\ude00a][["
+  ],
+  [
+   "\u00e9C]]-\u20ac\u20acC\u20ac\u00f1\u00e9_ad ]\u20ac [d\u00e9\ud83d\ude00",
+   "\u00e9\u20ac\u00f1",
+   "\u00e9C]]-\u20ac\u20acC\u20ac\u00f1\u00e9_ad ]\u20ac [d\u00e9\ud83d\ude00"
+  ],
+  [
+   "\u00f1",
+   "_",
+   "\u00f1"
+  ],
+  [
+   "-aa_\u20ac\u20ac\u00f1b\u00f1\u20ac-__da-\u20ac",
+   "]C",
+   "-aa_\u20ac\u20ac\u00f1b\u00f1\u20ac-__da-\u20ac"
+  ],
+  [
+   "b dC\u00f1a\ud83d\ude00",
+   "b_  ",
+   "b dC\u00f1a\ud83d\ude00"
+  ],
+  [
+   "",
+   "bCbd\ud83d\ude00\u20ac \u20ac\u00f1",
+   ""
+  ],
+  [
+   "\u00e9\u00f1\ud83d\ude00- -d\ud83d\ude00da[b[d]b\u00e9\ud83d\ude00\u00e9\ud83d\ude00d_ bd\u20acC ",
+   "d\ud83d\ude00 ]_a",
+   "\u00e9\u00f1\ud83d\ude00- -d\ud83d\ude00da[b[d]b\u00e9\ud83d\ude00\u00e9\ud83d\ude00d_ bd\u20acC "
+  ],
+  [
+   "\u20ac\u00e9Ca]d\ud83d\ude00]",
+   "\u00f1a[b-\u00e9",
+   "\u20ac\u00e9Ca]d\ud83d\ude00]"
+  ],
+  [
+   "\u20ac\u00e9C[_bC ",
+   "\u00e9a\u20ac[\u20ac]",
+   "\u20ac\u00e9C[_bC "
+  ],
+  [
+   "]\ud83d\ude00-  C\u20acb][a  \u00e9\u20ac]\u20acabd",
+   "_db\u20ac-_\u20ac\ud83d\ude00\u20ac",
+   "]\ud83d\ude00-  C\u20acb][a  \u00e9\u20ac]\u20acabd"
+  ],
+  [
+   "_ \u00f1\u20ac\u00f1C_\u00e9[[d",
+   "- ",
+   "_ \u00f1\u20ac\u00f1C_\u00e9[[d"
+  ],
+  [
+   "[a\ud83d\ude00\u00f1a\ud83d\ude00d\u20ac_\u20ac__]\ud83d\ude00  ] bd-a\u20ac][a]",
+   "aCa \u20ac b ]",
+   "[a\ud83d\ude00\u00f1a\ud83d\ude00d\u20ac_\u20ac__]\ud83d\ude00  ] bd-a\u20ac][a]"
+  ],
+  [
+   " \u00e9dd[d-\u00f1_a\u00e9b]\ud83d\ude00",
+   "a",
+   " \u00e9dd[d-\u00f1_[credencial]\u00e9b]\ud83d\ude00"
+  ],
+  [
+   "[ d]]aa",
+   " \u20acd]",
+   "[ d]]aa"
+  ],
+  [
+   "\ud83d\ude00\u00f1][",
+   "\u20ac",
+   "\ud83d\ude00\u00f1]["
+  ],
+  [
+   "d",
+   "\u20acd]\u00f1_a\ud83d\ude00__",
+   "d"
+  ],
+  [
+   "[\ud83d\ude00\ud83d\ude00 _\u00e9 d\u20aca__\u20ac]-Cd",
+   "\u20ac\u00f1\ud83d\ude00\u00f1",
+   "[\ud83d\ude00\ud83d\ude00 _\u00e9 d\u20aca__\u20ac]-Cd"
+  ],
+  [
+   "--a\u20ac-]-_C",
+   "]C-C",
+   "--a\u20ac-]-_C"
+  ],
+  [
+   "]\ud83d\ude00\u00f1C\u20ac__C-",
+   "_\u00e9a-",
+   "]\ud83d\ude00\u00f1C\u20ac__C-"
+  ],
+  [
+   "]\u00e9\u00e9a\u00f1a\u00e9-]\u20acb\ud83d\ude00\ud83d\ude00\u00e9\u00e9C  -[]\ud83d\ude00\u20ac",
+   "_d-\ud83d\ude00\u20ac",
+   "]\u00e9\u00e9a\u00f1a\u00e9-]\u20acb\ud83d\ude00\ud83d\ude00\u00e9\u00e9C  -[]\ud83d\ude00\u20ac"
+  ],
+  [
+   "\ud83d\ude00[C-\ud83d\ude00\ud83d\ude00]Cb\u00e9\ud83d\ude00dCa",
+   "]\ud83d\ude00_\u00e9]_\u00e9-",
+   "\ud83d\ude00[C-\ud83d\ude00\ud83d\ude00]Cb\u00e9\ud83d\ude00dCa"
+  ],
+  [
+   "ad \u00e9 \u20ac C-Cbbb]-\ud83d\ude00[\ud83d\ude00",
+   "d",
+   "a[credencial] \u00e9 \u20ac C-Cbbb]-\ud83d\ude00[\ud83d\ude00"
+  ],
+  [
+   "b_\u00f1",
+   "\u00e9-d\u00e9 \u00f1",
+   "b_\u00f1"
+  ],
+  [
+   "]db \u20acb\u00f1 ]",
+   "d\u00e9dCa ",
+   "]db \u20acb\u00f1 ]"
+  ],
+  [
+   "\ud83d\ude00C]\ud83d\ude00a[db\u00e9 -aC-\ud83d\ude00\u00e9a]\u00e9b__[",
+   "d",
+   "\ud83d\ude00C]\ud83d\ude00a[[credencial]b\u00e9 -aC-\ud83d\ude00\u00e9a]\u00e9b__["
+  ],
+  [
+   " ]a-\u00f1b Cd]a[\u00e9C]\u00e9\u00f1\u20acaCd-Cd _ -",
+   "\u00e9a",
+   " ]a-\u00f1b Cd]a[\u00e9C]\u00e9\u00f1\u20acaCd-Cd _ -"
+  ],
+  [
+   "bb]\u20ac]_C\u00f1Cd\u00e9-C\u20ac_ ",
+   "C]C",
+   "bb]\u20ac]_C\u00f1Cd\u00e9-C\u20ac_ "
+  ],
+  [
+   "_\u00e9\ud83d\ude00-\u00e9]\u20acba\ud83d\ude00\ud83d\ude00",
+   "]-\u00e9\ud83d\ude00C \u00f1\u20ac",
+   "_\u00e9\ud83d\ude00-\u00e9]\u20acba\ud83d\ude00\ud83d\ude00"
+  ],
+  [
+   "-\u00f1[-\u20ac\ud83d\ude00\u00e9b",
+   "]a\ud83d\ude00_ [ \u00e9d",
+   "-\u00f1[-\u20ac\ud83d\ude00\u00e9b"
+  ],
+  [
+   "a",
+   "[\ud83d\ude00a Cb]d[",
+   "a"
+  ],
+  [
+   "d C\u00f1\ud83d\ude00-_[_] C\ud83d\ude00\u20ac[",
+   "-[\ud83d\ude00C",
+   "d C\u00f1\ud83d\ude00-_[_] C\ud83d\ude00\u20ac["
+  ],
+  [
+   " -]a",
+   "\u00f1\ud83d\ude00",
+   " -]a"
+  ],
+  [
+   "",
+   "\u00f1",
+   ""
+  ],
+  [
+   "C\u20ac_\u20ac[\ud83d\ude00]\u00e9[\u00e9C\u00f1d_\u20ac]C\ud83d\ude00_[\u00e9\ud83d\ude00CC bCb_",
+   "\ud83d\ude00- _\u00e9",
+   "C\u20ac_\u20ac[\ud83d\ude00]\u00e9[\u00e9C\u00f1d_\u20ac]C\ud83d\ude00_[\u00e9\ud83d\ude00CC bCb_"
+  ],
+  [
+   " ",
+   "] ]\u20ac\u00f1\ud83d\ude00d",
+   " "
+  ],
+  [
+   "  \u00f1 bC-\u00e9\u00f1\ud83d\ude00\u00f1\ud83d\ude00[_\ud83d\ude00C-\u20ac\u00f1C[\u00e9",
+   "_]_a",
+   "  \u00f1 bC-\u00e9\u00f1\ud83d\ude00\u00f1\ud83d\ude00[_\ud83d\ude00C-\u20ac\u00f1C[\u00e9"
+  ],
+  [
+   "\ud83d\ude00C]b-\ud83d\ude00ba]\ud83d\ude00[CC[d [a\u20aca\u00f1[_-\u00f1C-b",
+   "-\u00f1]\ud83d\ude00-bCb[",
+   "\ud83d\ude00C]b-\ud83d\ude00ba]\ud83d\ude00[CC[d [a\u20aca\u00f1[_-\u00f1C-b"
+  ],
+  [
+   " dC C]\ud83d\ude00 \u00e9Ca\u00f1 ",
+   "d\u00f1]\u00f1C\ud83d\ude00\u20ac\u00f1",
+   " dC C]\ud83d\ude00 \u00e9Ca\u00f1 "
+  ],
+  [
+   "]-[CC\ud83d\ude00d_ _b C\u00e9\u00f1C\u00e9\u20ac-- d bCC]__d",
+   "]d\u00e9a\ud83d\ude00-",
+   "]-[CC\ud83d\ude00d_ _b C\u00e9\u00f1C\u00e9\u20ac-- d bCC]__d"
+  ],
+  [
+   "\u00f1 C][\u00f1\ud83d\ude00 \u00e9\u00f1] d_Cb",
+   "-]\u20ac\ud83d\ude00_",
+   "\u00f1 C][\u00f1\ud83d\ude00 \u00e9\u00f1] d_Cb"
+  ],
+  [
+   "]a\u20ac[[",
+   "]bb]C[[",
+   "]a\u20ac[["
+  ],
+  [
+   "\ud83d\ude00a",
+   "\ud83d\ude00d\u20acd\u00e9[\u00e9a\u20ac",
+   "\ud83d\ude00a"
+  ],
+  [
+   " \u20ac]\u00e9]bdb\ud83d\ude00Ca",
+   "-[-C\u20ac[]",
+   " \u20ac]\u00e9]bdb\ud83d\ude00Ca"
+  ],
+  [
+   "\u00f1[b\u00e9-_d\ud83d\ude00_\u20ac-\ud83d\ude00C\u20ac[]\u00f1\u20ac__b]]aC ]a\u00f1",
+   "\u20ac[C\u00f1",
+   "\u00f1[b\u00e9-_d\ud83d\ude00_\u20ac-\ud83d\ude00C\u20ac[]\u00f1\u20ac__b]]aC ]a\u00f1"
+  ],
+  [
+   "\u00f1b\u00e9\u00e9\u20ac-[\ud83d\ude00_aCC\u00e9d\ud83d\ude00a a\u20ac_d]",
+   "\ud83d\ude00a",
+   "\u00f1b\u00e9\u00e9\u20ac-[\ud83d\ude00_aCC\u00e9d[credencial] a\u20ac_d]"
+  ],
+  [
+   "-\ud83d\ude00b\ud83d\ude00 d-",
+   "-Cd",
+   "-\ud83d\ude00b\ud83d\ude00 d-"
+  ],
+  [
+   "_\u00f1bb- a\u20ac\u00f1\ud83d\ude00",
+   "a \ud83d\ude00d_Cd",
+   "_\u00f1bb- a\u20ac\u00f1\ud83d\ude00"
+  ],
+  [
+   "\ud83d\ude00[\u20ac\u00f1dbda\u20ac\ud83d\ude00ab[\u00f1C\u20ac a\ud83d\ude00ba-",
+   "[]C\ud83d\ude00bd\u20ac_\u20ac",
+   "\ud83d\ude00[\u20ac\u00f1dbda\u20ac\ud83d\ude00ab[\u00f1C\u20ac a\ud83d\ude00ba-"
+  ],
+  [
+   "\u00e9\u00f1Cbda \u00e9_[C\u20ac-a\u20ac[",
+   "-",
+   "\u00e9\u00f1Cbda \u00e9_[C\u20ac[credencial]a\u20ac["
+  ],
+  [
+   "[\u00e9a[ \u20ac\u20ac _ _-d\u00e9[\u00f1",
+   "[\ud83d\ude00_d\u20ac_ ",
+   "[\u00e9a[ \u20ac\u20ac _ _-d\u00e9[\u00f1"
+  ],
+  [
+   " \ud83d\ude00a_d",
+   "\u20ac\u20ac  \u00e9\ud83d\ude00\u20ac\u00e9",
+   " \ud83d\ude00a_d"
+  ],
+  [
+   "",
+   "_\ud83d\ude00]\ud83d\ude00\ud83d\ude00\u00e9[b",
+   ""
+  ],
+  [
+   "]CCd]aba",
+   "b",
+   "]CCd]a[credencial]a"
+  ],
+  [
+   "\u00e9--[ d\ud83d\ude00_\ud83d\ude00dCb-_aCCa",
+   "a\u20ac\u00e9\ud83d\ude00aC]",
+   "\u00e9--[ d\ud83d\ude00_\ud83d\ude00dCb-_aCCa"
+  ],
+  [
+   "]\u00e9d\u00f1Cb\ud83d\ude00C\u20acb \u20ac[\u00e9C-\ud83d\ude00Cbb\u20ac[\u00f1-\ud83d\ude00-_\u00f1",
+   "bb\u00e9[",
+   "]\u00e9d\u00f1Cb\ud83d\ude00C\u20acb \u20ac[\u00e9C-\ud83d\ude00Cbb\u20ac[\u00f1-\ud83d\ude00-_\u00f1"
+  ],
+  [
+   "C\u00f1_\u00f1[-] \ud83d\ude00\ud83d\ude00 ba d[\u00f1bC\u00f1a\u00f1\u00e9",
+   "[bC",
+   "C\u00f1_\u00f1[-] \ud83d\ude00\ud83d\ude00 ba d[\u00f1bC\u00f1a\u00f1\u00e9"
+  ],
+  [
+   "bCCb ",
+   "\u00f1C]]]bb] ",
+   "bCCb "
+  ],
+  [
+   "-]a",
+   "_d",
+   "-]a"
+  ],
+  [
+   "d\u00e9\u20ac_\ud83d\ude00C__\u00e9db [\u20acdC]\u00e9aa",
+   "C\u20ac]C\u20acad ",
+   "d\u00e9\u20ac_\ud83d\ude00C__\u00e9db [\u20acdC]\u00e9aa"
+  ],
+  [
+   "b\u00f1aCd]a_ b-",
+   "\u20ac_",
+   "b\u00f1aCd]a_ b-"
+  ],
+  [
+   "  da-[\ud83d\ude00\u20ac- C-_bda\u20acdd_C[[\u20ac",
+   "C",
+   "  da-[\ud83d\ude00\u20ac- [credencial]-_bda\u20acdd_[credencial][[\u20ac"
+  ],
+  [
+   "\u00e9]CbC\u20acb]b\u00e9-[\u20acbC_a\ud83d\ude00da]d\u00f1\ud83d\ude00\u00f1",
+   "\u00f1\u20acdaC",
+   "\u00e9]CbC\u20acb]b\u00e9-[\u20acbC_a\ud83d\ude00da]d\u00f1\ud83d\ude00\u00f1"
+  ],
+  [
+   "\ud83d\ude00a\ud83d\ude00Cb-\ud83d\ude00\ud83d\ude00adC\u00f1\ud83d\ude00-b-\u20ac_b\u20acd\u00e9dCa-",
+   "\u00e9\u00f1\ud83d\ude00\ud83d\ude00\u00f1",
+   "\ud83d\ude00a\ud83d\ude00Cb-\ud83d\ude00\ud83d\ude00adC\u00f1\ud83d\ude00-b-\u20ac_b\u20acd\u00e9dCa-"
+  ],
+  [
+   "\u00e9]\u00f1dCa[[]\u00e9\u00f1da",
+   "Cd\u00e9",
+   "\u00e9]\u00f1dCa[[]\u00e9\u00f1da"
+  ],
+  [
+   "-a\u00f1\ud83d\ude00_\u00f1b-d]Cb\ud83d\ude00C\u00f1\ud83d\ude00]a d\u00f1-a-b",
+   "a-C__-\u00e9\ud83d\ude00",
+   "-a\u00f1\ud83d\ude00_\u00f1b-d]Cb\ud83d\ude00C\u00f1\ud83d\ude00]a d\u00f1-a-b"
+  ],
+  [
+   "ab  ",
+   "[dbC_\u00f1",
+   "ab  "
+  ],
+  [
+   "_ ]-_\ud83d\ude00]\u20acd\u00e9\ud83d\ude00\u00e9-\u20acC\u00f1- _\u00e9 ",
+   "]-\u00e9\u20acb\u20ac\u00f1[a",
+   "_ ]-_\ud83d\ude00]\u20acd\u00e9\ud83d\ude00\u00e9-\u20acC\u00f1- _\u00e9 "
+  ],
+  [
+   "\u00f1_d_\u00f1",
+   "\u00f1-\u20ac_-a\u00f1",
+   "\u00f1_d_\u00f1"
+  ],
+  [
+   "]- dad_b_\u00e9\u00f1 C_[\ud83d\ude00b_C \ud83d\ude00ab--_\ud83d\ude00ba_",
+   "\u20ac",
+   "]- dad_b_\u00e9\u00f1 C_[\ud83d\ude00b_C \ud83d\ude00ab--_\ud83d\ude00ba_"
+  ],
+  [
+   "b[\u20ac\u20ac\u00f1-]\u20ac\u20aca\u00e9Cdd[ bbCb",
+   "\u00f1\u00e9",
+   "b[\u20ac\u20ac\u00f1-]\u20ac\u20aca\u00e9Cdd[ bbCb"
+  ],
+  [
+   "_\u00e9-_d\u00f1Ca\u00e9\u20ac\u20acd",
+   "abbCd\u20acaa\u00e9",
+   "_\u00e9-_d\u00f1Ca\u00e9\u20ac\u20acd"
+  ],
+  [
+   "\ud83d\ude00-] ab][-_\u00f1d-\u20ac[d\u20ac",
+   "d_ [_",
+   "\ud83d\ude00-] ab][-_\u00f1d-\u20ac[d\u20ac"
+  ],
+  [
+   "a\u00e9]]da\u00e9\u00f1b\u00f1a\u00f1abdba-Ca-\u20ac\u20ac\u20ac]_b",
+   "\u00f1\u00f1dC[\u00f1a[",
+   "a\u00e9]]da\u00e9\u00f1b\u00f1a\u00f1abdba-Ca-\u20ac\u20ac\u20ac]_b"
+  ],
+  [
+   "[-bb\u00e9\u20ac][\u20ac-aaC\u00e9 ",
+   "[\u00f1",
+   "[-bb\u00e9\u20ac][\u20ac-aaC\u00e9 "
+  ],
+  [
+   "\u00e9C[\ud83d\ude00",
+   " ",
+   "\u00e9C[\ud83d\ude00"
+  ],
+  [
+   "\u00e9CdC\u00e9\u00e9\u20acb\u20ac\u00e9--\u20acaada_-[\ud83d\ude00db",
+   "\ud83d\ude00",
+   "\u00e9CdC\u00e9\u00e9\u20acb\u20ac\u00e9--\u20acaada_-[[credencial]db"
+  ],
+  [
+   "_\ud83d\ude00\u20ac\u00e9C[",
+   "\u00e9C_\u00e9bd\ud83d\ude00",
+   "_\ud83d\ude00\u20ac\u00e9C["
+  ],
+  [
+   "\u00f1b\u20ac]b[abd] \ud83d\ude00 dd\u20ac\u00e9d][\u00f1]\u00f1b\ud83d\ude00]b]\u00e9",
+   "\u00e9[C-a-db",
+   "\u00f1b\u20ac]b[abd] \ud83d\ude00 dd\u20ac\u00e9d][\u00f1]\u00f1b\ud83d\ude00]b]\u00e9"
+  ],
+  [
+   "\ud83d\ude00b\u20ac\ud83d\ude00",
+   "\ud83d\ude00_a",
+   "\ud83d\ude00b\u20ac\ud83d\ude00"
+  ],
+  [
+   "\u00e9\u20aca_ C]]\ud83d\ude00C\u00e9\u00e9\ud83d\ude00[-\u00f1\u00f1_ aC\u20ac\u00f1_a",
+   "d]b\u00f1 \u00e9a]_",
+   "\u00e9\u20aca_ C]]\ud83d\ude00C\u00e9\u00e9\ud83d\ude00[-\u00f1\u00f1_ aC\u20ac\u00f1_a"
+  ],
+  [
+   "[]\ud83d\ude00C \ud83d\ude00_\u20ac\u00e9a\ud83d\ude00]a\u00e9\u00f1-[\u00f1\u00f1\ud83d\ude00\u00f1\u00e9\u00e9]bC",
+   "\u00f1\ud83d\ude00",
+   "[]\ud83d\ude00C \ud83d\ude00_\u20ac\u00e9a\ud83d\ude00]a\u00e9\u00f1-[\u00f1[credencial]\u00f1\u00e9\u00e9]bC"
+  ],
+  [
+   "ab",
+   "_",
+   "ab"
+  ],
+  [
+   "[\ud83d\ude00[C\u20acdC \u00e9-[_\u00e9\u00e9\ud83d\ude00aC]C",
+   "a\ud83d\ude00\ud83d\ude00",
+   "[\ud83d\ude00[C\u20acdC \u00e9-[_\u00e9\u00e9\ud83d\ude00aC]C"
+  ],
+  [
+   "\ud83d\ude00 abda\u00e9-d_Cdd\u00f1]_-_\ud83d\ude00baCb",
+   " [-aC\u00e9da ",
+   "\ud83d\ude00 abda\u00e9-d_Cdd\u00f1]_-_\ud83d\ude00baCb"
+  ],
+  [
+   "d]C\u00e9",
+   "bb",
+   "d]C\u00e9"
+  ],
+  [
+   "da\u00f1a\u00f1-\u00e9\u00e9\u20ac[\u00f1Ca\u20ac[\ud83d\ude00\u20ac\u00e9\u00e9b\u00f1\u00e9\u00e9\u00f1d_a",
+   "_\u20ac\u00e9-C\u00f1[\u00f1 ",
+   "da\u00f1a\u00f1-\u00e9\u00e9\u20ac[\u00f1Ca\u20ac[\ud83d\ude00\u20ac\u00e9\u00e9b\u00f1\u00e9\u00e9\u00f1d_a"
+  ],
+  [
+   "\u20ac\u20ac\u20ac_\u20aca]C\ud83d\ude00\u20ac",
+   "[b\u00e9\ud83d\ude00-",
+   "\u20ac\u20ac\u20ac_\u20aca]C\ud83d\ude00\u20ac"
+  ],
+  [
+   "\u00f1",
+   "\u00e9-C-]\u00f1[]-",
+   "\u00f1"
+  ],
+  [
+   "\u20acC-b\u20ac\u20acb \u00e9 a _-\ud83d\ude00Ca--b \u00f1\u00f1C\u00e9_[_C[",
+   "b\ud83d\ude00\u00f1C-a",
+   "\u20acC-b\u20ac\u20acb \u00e9 a _-\ud83d\ude00Ca--b \u00f1\u00f1C\u00e9_[_C["
+  ],
+  [
+   "da--__dad_\u20ac-\u20ac\u20acab\u20aca \u00f1dbC\ud83d\ude00",
+   "\u00e9C",
+   "da--__dad_\u20ac-\u20ac\u20acab\u20aca \u00f1dbC\ud83d\ude00"
+  ],
+  [
+   "C\u00e9C\ud83d\ude00\u00f1-_[[d[ _d]--ada",
+   "\u00e9 Ca_-\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+   "C\u00e9C\ud83d\ude00\u00f1-_[[d[ _d]--ada"
+  ],
+  [
+   " - -d\u20ac\ud83d\ude00\u00e9a[\u00f1",
+   "]d",
+   " - -d\u20ac\ud83d\ude00\u00e9a[\u00f1"
+  ],
+  [
+   "C]\u00e9d\u00f1\u00e9 [db- \u00e9d]-\u20acCC-_\u00f1d-",
+   " _",
+   "C]\u00e9d\u00f1\u00e9 [db- \u00e9d]-\u20acCC-_\u00f1d-"
+  ],
+  [
+   "abd\u20acb\ud83d\ude00\u00e9da\u00e9b\u00f1_ad-C\u00f1 \ud83d\ude00]bd",
+   "C\u20ac[\u20ac",
+   "abd\u20acb\ud83d\ude00\u00e9da\u00e9b\u00f1_ad-C\u00f1 \ud83d\ude00]bd"
+  ],
+  [
+   "\u00e9C[\u00f1]C\ud83d\ude00-C ",
+   "\ud83d\ude00 \u00f1\u00f1",
+   "\u00e9C[\u00f1]C\ud83d\ude00-C "
+  ],
+  [
+   " [[ \u00e9\u00e9a\ud83d\ude00 \ud83d\ude00d aC[\u20acb [d\u00e9",
+   "-[d\u20ac",
+   " [[ \u00e9\u00e9a\ud83d\ude00 \ud83d\ude00d aC[\u20acb [d\u00e9"
+  ],
+  [
+   "d\ud83d\ude00\u20ac\u00f1]db_d[ a -]C]\u00f1\u20ac",
+   "\u20acb-\u00f1 \u00f1",
+   "d\ud83d\ude00\u20ac\u00f1]db_d[ a -]C]\u00f1\u20ac"
+  ],
+  [
+   "\u00f1 -\ud83d\ude00\u00f1ad[a\u00e9\u00e9_C \u20acb",
+   "][\u00f1",
+   "\u00f1 -\ud83d\ude00\u00f1ad[a\u00e9\u00e9_C \u20acb"
+  ],
+  [
+   "a\u00e9-\ud83d\ude00-[b\u00e9bd\u20ac",
+   "]\u20acd\u20ac] ",
+   "a\u00e9-\ud83d\ude00-[b\u00e9bd\u20ac"
+  ],
+  [
+   "d-_\u00e9\u20acd-\u00e9\ud83d\ude00\ud83d\ude00b\ud83d\ude00",
+   "db",
+   "d-_\u00e9\u20acd-\u00e9\ud83d\ude00\ud83d\ude00b\ud83d\ude00"
+  ],
+  [
+   "b\u00e9\u00f1 -b d\u00e9a__CC\u20ac--[\u00f1\u00f1\ud83d\ude00C\u20ac",
+   "C_\u00f1\u00f1][[_d",
+   "b\u00e9\u00f1 -b d\u00e9a__CC\u20ac--[\u00f1\u00f1\ud83d\ude00C\u20ac"
+  ],
+  [
+   "\u20ac",
+   "C  C]_-",
+   "\u20ac"
+  ],
+  [
+   "\u00e9\ud83d\ude00b\u00f1\u00f1\ud83d\ude00C\u00e9da[_\u20acd\ud83d\ude00\u00f1\u00e9dad_ []\ud83d\ude00]db",
+   "C \ud83d\ude00b]",
+   "\u00e9\ud83d\ude00b\u00f1\u00f1\ud83d\ude00C\u00e9da[_\u20acd\ud83d\ude00\u00f1\u00e9dad_ []\ud83d\ude00]db"
+  ],
+  [
+   "\ud83d\ude00\u20ac",
+   "\u00f1[",
+   "\ud83d\ude00\u20ac"
+  ],
+  [
+   "]C]d[d-\u00e9d-[ -_\u20ac",
+   "]C]",
+   "[credencial]d[d-\u00e9d-[ -_\u20ac"
+  ],
+  [
+   "da-aaadb[]C CCCdd\ud83d\ude00]\u20ac\u00f1 C",
+   "aC\u00f1",
+   "da-aaadb[]C CCCdd\ud83d\ude00]\u20ac\u00f1 C"
+  ],
+  [
+   " a_ _a\ud83d\ude00b\u00e9[\u00e9 \u00f1[\u00e9-\u00e9a]\u20acd-d[\u00e9C",
+   "\u20ac\u20ac]\ud83d\ude00\u00e9",
+   " a_ _a\ud83d\ude00b\u00e9[\u00e9 \u00f1[\u00e9-\u00e9a]\u20acd-d[\u00e9C"
+  ],
+  [
+   "\u00f1- ][b]C[d-",
+   "\ud83d\ude00",
+   "\u00f1- ][b]C[d-"
+  ],
+  [
+   "\u00e9\u00e9_dC\u20ac\u20ac]]]\ud83d\ude00-",
+   "_\u20aca\u00f1",
+   "\u00e9\u00e9_dC\u20ac\u20ac]]]\ud83d\ude00-"
+  ],
+  [
+   "-\u00f1]\u20ac\u20acC\u20ac\u00f1bb\u00e9",
+   "ad",
+   "-\u00f1]\u20ac\u20acC\u20ac\u00f1bb\u00e9"
+  ],
+  [
+   "dC\u20ac Cb_b\ud83d\ude00_\ud83d\ude00_\ud83d\ude00 \u20acC-a-a\u00e9\ud83d\ude00_]a\u20ac-",
+   "b b\ud83d\ude00[a",
+   "dC\u20ac Cb_b\ud83d\ude00_\ud83d\ude00_\ud83d\ude00 \u20acC-a-a\u00e9\ud83d\ude00_]a\u20ac-"
+  ],
+  [
+   "_d-\u00e9dd]_]a\u20acC-dC[d[ d\u00e9-\u00e9",
+   "-\u20ac  ",
+   "_d-\u00e9dd]_]a\u20acC-dC[d[ d\u00e9-\u00e9"
+  ],
+  [
+   "dC[d_\u20acb\u00f1_a",
+   "\ud83d\ude00\u00f1\u00f1]\u00e9a",
+   "dC[d_\u20acb\u00f1_a"
+  ],
+  [
+   "[C_] ] ][d _-C\u00f1- ]",
+   "-]-]]\u20acb",
+   "[C_] ] ][d _-C\u00f1- ]"
+  ],
+  [
+   "",
+   "\u00f1b\ud83d\ude00__\u00e9-a\u00f1",
+   ""
+  ],
+  [
+   " Ca_aa_d[\u20ac\ud83d\ude00]\u20ac_\u00e9",
+   "\u20ac_\u20ac]a\ud83d\ude00d",
+   " Ca_aa_d[\u20ac\ud83d\ude00]\u20ac_\u00e9"
+  ],
+  [
+   " b-\u00e9d\u00f1[aad\u00f1\u00f1_-d a",
+   "Cb\u00f1b",
+   " b-\u00e9d\u00f1[aad\u00f1\u00f1_-d a"
+  ],
+  [
+   "b] a]ddb[]aC\u00f1",
+   "bCd",
+   "b] a]ddb[]aC\u00f1"
+  ],
+  [
+   "b\u00f1C_\u00f1]C\u00f1 d-\u00e9\u20ac ]a\u20ac-]\ud83d\ude00a",
+   "\u00e9",
+   "b\u00f1C_\u00f1]C\u00f1 d-[credencial]\u20ac ]a\u20ac-]\ud83d\ude00a"
+  ],
+  [
+   "_[]]aCd",
+   "b-Cdb\ud83d\ude00",
+   "_[]]aCd"
+  ],
+  [
+   "b\u00e9 \u20acC __b_-d][]aab\u00e9-a",
+   "d\ud83d\ude00dd",
+   "b\u00e9 \u20acC __b_-d][]aab\u00e9-a"
+  ],
+  [
+   "\u20acb\u00e9",
+   "_",
+   "\u20acb\u00e9"
+  ],
+  [
+   "][[a\u00e9a_-\u00e9bC\u00f1-\u00e9-]-\u00e9dC\u20ac[ [-a",
+   "\u20ac",
+   "][[a\u00e9a_-\u00e9bC\u00f1-\u00e9-]-\u00e9dC[credencial][ [-a"
+  ],
+  [
+   " a\u00e9b-]",
+   "\u00e9 \u20ac\ud83d\ude00\u00e9[C",
+   " a\u00e9b-]"
+  ],
+  [
+   "\ud83d\ude00-\u20ac_d_ba\u00f1-C\u00f1 _C\u20aca\ud83d\ude00]\ud83d\ude00d\ud83d\ude00\ud83d\ude00ab-",
+   " [ ]bd\u20ac",
+   "\ud83d\ude00-\u20ac_d_ba\u00f1-C\u00f1 _C\u20aca\ud83d\ude00]\ud83d\ude00d\ud83d\ude00\ud83d\ude00ab-"
+  ],
+  [
+   "\u20ac]d\u20ac]\u00f1\u00f1[\ud83d\ude00[d\ud83d\ude00[_a_b[a\u00e9 \ud83d\ude00aa[C-C]a",
+   "a",
+   "\u20ac]d\u20ac]\u00f1\u00f1[\ud83d\ude00[d\ud83d\ude00[_[credencial]_b[[credencial]\u00e9 \ud83d\ude00[credencial][credencial][C-C][credencial]"
+  ],
+  [
+   "-_\u20ac\u00e9_\u00f1 C\u00f1b\u00e9aCd[db\u20ac_abd[-]",
+   "a",
+   "-_\u20ac\u00e9_\u00f1 C\u00f1b\u00e9[credencial]Cd[db\u20ac_[credencial]bd[-]"
+  ],
+  [
+   "b\ud83d\ude00C dd",
+   "[]",
+   "b\ud83d\ude00C dd"
+  ],
+  [
+   "\u00f1 -C\u00f1aCa-db_\u00f1a]",
+   "\u00f1",
+   "[credencial] -C[credencial]aCa-db_[credencial]a]"
+  ],
+  [
+   "C\u20ac\u20ac_[CC\u00f1 -abaC ",
+   "dab\ud83d\ude00\ud83d\ude00-\ud83d\ude00",
+   "C\u20ac\u20ac_[CC\u00f1 -abaC "
+  ],
+  [
+   "-CC[\u00f1\u00f1Cd\u00e9\u20ac \ud83d\ude00-\u20ac\u20ac  d_\u00e9[",
+   "[",
+   "-CC[credencial]\u00f1\u00f1Cd\u00e9\u20ac \ud83d\ude00-\u20ac\u20ac  d_\u00e9[credencial]"
+  ],
+  [
+   "\u00f1\ud83d\ude00-\ud83d\ude00\u00e9\u00f1][[aaC\ud83d\ude00\u00e9aa[ \u00f1\u00f1]]b-[_\u20ac",
+   "CC\ud83d\ude00a",
+   "\u00f1\ud83d\ude00-\ud83d\ude00\u00e9\u00f1][[aaC\ud83d\ude00\u00e9aa[ \u00f1\u00f1]]b-[_\u20ac"
+  ],
+  [
+   "_b ]][ C\u00e9 db\u20ac bb-",
+   "[b_a",
+   "_b ]][ C\u00e9 db\u20ac bb-"
+  ],
+  [
+   "d\u00e9]]b[\u00f1dab\u00f1_",
+   "d\u00e9]C\u00f1",
+   "d\u00e9]]b[\u00f1dab\u00f1_"
+  ],
+  [
+   "\u20ac C-C _",
+   "dbb ",
+   "\u20ac C-C _"
+  ],
+  [
+   "\u00f1_]]C_b\u20ac_\u20ac_\u00f1\ud83d\ude00\u00e9d\u00f1aad-_CCb[\u00f1",
+   "b\u00f1]-[",
+   "\u00f1_]]C_b\u20ac_\u20ac_\u00f1\ud83d\ude00\u00e9d\u00f1aad-_CCb[\u00f1"
+  ],
+  [
+   "\ud83d\ude00b\u00f1\u00f1-\u00f1d\u00e9-dC\u20ac\u00e9C \u00e9\u00e9",
+   "da[bdaC_",
+   "\ud83d\ude00b\u00f1\u00f1-\u00f1d\u00e9-dC\u20ac\u00e9C \u00e9\u00e9"
+  ],
+  [
+   "a-d\u20acbC]\u00e9-[\ud83d\ude00\u00e9\ud83d\ude00 C-aC][-]",
+   "-\ud83d\ude00\u00f1C",
+   "a-d\u20acbC]\u00e9-[\ud83d\ude00\u00e9\ud83d\ude00 C-aC][-]"
+  ],
+  [
+   "a\ud83d\ude00  \u00f1_-\ud83d\ude00b _d",
+   "b\ud83d\ude00[][\u00e9\u20acd",
+   "a\ud83d\ude00  \u00f1_-\ud83d\ude00b _d"
+  ],
+  [
+   "C[a-",
+   "C[[\u00f1bCC-\u00e9",
+   "C[a-"
+  ],
+  [
+   "\u00f1\u00f1b \ud83d\ude00ba-\ud83d\ude00a",
+   "_\u20ac\ud83d\ude00b]\u20acda",
+   "\u00f1\u00f1b \ud83d\ude00ba-\ud83d\ude00a"
+  ],
+  [
+   "-[ \u20aca\u20acC]]]]_-_a[-[",
+   "\u20ac-]",
+   "-[ \u20aca\u20acC]]]]_-_a[-["
+  ],
+  [
+   "d]-\u00f1C d \u00f1a \u20ac\u00f1\u00f1C \u20acb \u00e9b\u00f1",
+   "\u00e9a",
+   "d]-\u00f1C d \u00f1a \u20ac\u00f1\u00f1C \u20acb \u00e9b\u00f1"
+  ],
+  [
+   "a]\ud83d\ude00-_[\u00f1a_",
+   "b\u00f1\u20ac\ud83d\ude00",
+   "a]\ud83d\ude00-_[\u00f1a_"
+  ],
+  [
+   "dCd- [ a_]b \u00f1-b\u00f1\u00e9\u00e9b-\u20ac\u20acC[",
+   "\u00e9\ud83d\ude00\u20ac",
+   "dCd- [ a_]b \u00f1-b\u00f1\u00e9\u00e9b-\u20ac\u20acC["
+  ],
+  [
+   "]d\u00f1\u20aca db-b[Cdd]-\u20ac_\u20ac\u00e9 C[CCd\u00f1",
+   "a-bCa",
+   "]d\u00f1\u20aca db-b[Cdd]-\u20ac_\u20ac\u00e9 C[CCd\u00f1"
+  ],
+  [
+   "bd\ud83d\ude00C",
+   "b_d[_",
+   "bd\ud83d\ude00C"
+  ],
+  [
+   "a\u00e9-[\u20acd[\u00f1 a\u00f1a-ba d\u00f1_-]",
+   "C]\u00e9]",
+   "a\u00e9-[\u20acd[\u00f1 a\u00f1a-ba d\u00f1_-]"
+  ],
+  [
+   "]",
+   "d",
+   "]"
+  ],
+  [
+   "- [[\ud83d\ude00-[-ab\u20acd]",
+   "aCd-",
+   "- [[\ud83d\ude00-[-ab\u20acd]"
+  ],
+  [
+   "\ud83d\ude00a\u20ac_\u00e9 CaCd\ud83d\ude00_d\ud83d\ude00]\ud83d\ude00",
+   "[d]\u00e9-\u00f1",
+   "\ud83d\ude00a\u20ac_\u00e9 CaCd\ud83d\ude00_d\ud83d\ude00]\ud83d\ude00"
+  ],
+  [
+   "b_-bb\u00e9  [_d_-_\u00f1-\u00f1CC",
+   "bC- C-[",
+   "b_-bb\u00e9  [_d_-_\u00f1-\u00f1CC"
+  ],
+  [
+   "\ud83d\ude00Cb",
+   "b -\u00f1C_",
+   "\ud83d\ude00Cb"
+  ],
+  [
+   "_]-a\ud83d\ude00----a\u00f1\u00f1_",
+   "\ud83d\ude00d\u00e9-",
+   "_]-a\ud83d\ude00----a\u00f1\u00f1_"
+  ],
+  [
+   "_db\u00f1-d",
+   "_d\u00e9",
+   "_db\u00f1-d"
+  ],
+  [
+   "",
+   "]\ud83d\ude00C d\u00f1a",
+   ""
+  ],
+  [
+   "]C\u00e9\u00e9\ud83d\ude00_d\u00f1\u00f1\u00e9  \u00f1]\u20ac\u00e9a \u20acC-- -",
+   "\u20ac\u20ac_ba\ud83d\ude00",
+   "]C\u00e9\u00e9\ud83d\ude00_d\u00f1\u00f1\u00e9  \u00f1]\u20ac\u00e9a \u20acC-- -"
+  ],
+  [
+   "\u00f1ad]\u00e9 a\u20ac-\u00f1]\ud83d\ude00\u20ac\ud83d\ude00Cd\u00e9 _-a]_-",
+   "\ud83d\ude00\u00e9",
+   "\u00f1ad]\u00e9 a\u20ac-\u00f1]\ud83d\ude00\u20ac\ud83d\ude00Cd\u00e9 _-a]_-"
+  ],
+  [
+   "\u20ac]aa\u20ac\ud83d\ude00  \u20ac[[]_\u00f1 \u20acb ]_bC[dd\u00e9",
+   "_ ",
+   "\u20ac]aa\u20ac\ud83d\ude00  \u20ac[[]_\u00f1 \u20acb ]_bC[dd\u00e9"
+  ],
+  [
+   "C",
+   "b] \u00f1\u20ac\u00f1",
+   "C"
+  ],
+  [
+   "_d\u20acd\ud83d\ude00b\u00e9\u00f1\u00e9]C\u20acCC\u20ac",
+   "a",
+   "_d\u20acd\ud83d\ude00b\u00e9\u00f1\u00e9]C\u20acCC\u20ac"
+  ],
+  [
+   "Ca\ud83d\ude00 ",
+   "-",
+   "Ca\ud83d\ude00 "
+  ],
+  [
+   "\ud83d\ude00a",
+   "\u00e9ba\ud83d\ude00ab]b",
+   "\ud83d\ude00a"
+  ],
+  [
+   "\ud83d\ude00b]ad[_C\u20ac",
+   "\u20acC__]-C][",
+   "\ud83d\ude00b]ad[_C\u20ac"
+  ],
+  [
+   "-_dda\u00f1b\u20ac\u00f1ad d\u00f1\u00f1dba]]\u00f1\u00e9_b\u00e9\u20ac\u00e9]\ud83d\ude00b",
+   "]\ud83d\ude00",
+   "-_dda\u00f1b\u20ac\u00f1ad d\u00f1\u00f1dba]]\u00f1\u00e9_b\u00e9\u20ac\u00e9[credencial]b"
+  ],
+  [
+   "\ud83d\ude00\u00f1\ud83d\ude00 aa[\u00e9a\ud83d\ude00-",
+   "\u00e9]]\u00e9-ab",
+   "\ud83d\ude00\u00f1\ud83d\ude00 aa[\u00e9a\ud83d\ude00-"
+  ],
+  [
+   "d\u00f1_\u20ac\u00e9\ud83d\ude00\u00e9d-\ud83d\ude00]--\u20ac",
+   "] b",
+   "d\u00f1_\u20ac\u00e9\ud83d\ude00\u00e9d-\ud83d\ude00]--\u20ac"
+  ],
+  [
+   "",
+   "C\ud83d\ude00 ",
+   ""
+  ],
+  [
+   "\u00f1d\u00f1\u00f1\ud83d\ude00\ud83d\ude00-]-aC\u00e9\u20acd a \u00f1ab",
+   "a\u20acdd\ud83d\ude00d",
+   "\u00f1d\u00f1\u00f1\ud83d\ude00\ud83d\ude00-]-aC\u00e9\u20acd a \u00f1ab"
+  ],
+  [
+   "",
+   "[_\u20ac]C_",
+   ""
+  ],
+  [
+   "a_b\u20acC\u00f1_]a \u20ac\u00f1\u20ac_adC",
+   "\u00f1C",
+   "a_b\u20acC\u00f1_]a \u20ac\u00f1\u20ac_adC"
+  ],
+  [
+   " _daC-\u00e9]\u00f1ddC_\u00f1-_\u20ac[dd_b\ud83d\ude00ba[-\u20acd",
+   "b-\ud83d\ude00[C",
+   " _daC-\u00e9]\u00f1ddC_\u00f1-_\u20ac[dd_b\ud83d\ude00ba[-\u20acd"
+  ],
+  [
+   "\u00e9\u20acd-\u00e9\u00f1",
+   "\u00f1aC\u00e9",
+   "\u00e9\u20acd-\u00e9\u00f1"
+  ],
+  [
+   "]\u00f1\u20ac\ud83d\ude00",
+   "b [d\u20acC_",
+   "]\u00f1\u20ac\ud83d\ude00"
+  ],
+  [
+   "d[Ca\ud83d\ude00[CC][]dC\u20ac-b_ - [-\ud83d\ude00\u00f1d\ud83d\ude00-",
+   "b\ud83d\ude00C[\ud83d\ude00a",
+   "d[Ca\ud83d\ude00[CC][]dC\u20ac-b_ - [-\ud83d\ude00\u00f1d\ud83d\ude00-"
+  ],
+  [
+   "d[_a\u00e9 _dd_dd\u00f1",
+   "\u20acbdC[  \u00f1\u20ac",
+   "d[_a\u00e9 _dd_dd\u00f1"
+  ],
+  [
+   " dCC\ud83d\ude00\ud83d\ude00___ d\ud83d\ude00 \u20ac\ud83d\ude00[-a[ [bC_[",
+   "\u20ac",
+   " dCC\ud83d\ude00\ud83d\ude00___ d\ud83d\ude00 [credencial]\ud83d\ude00[-a[ [bC_["
+  ],
+  [
+   "\u20acCa[a[] ]a[\ud83d\ude00\u00e9\u00f1]bd\ud83d\ude00\u20ac\ud83d\ude00-\u00f1\ud83d\ude00CaCd",
+   "[",
+   "\u20acCa[credencial]a[credencial]] ]a[credencial]\ud83d\ude00\u00e9\u00f1]bd\ud83d\ude00\u20ac\ud83d\ude00-\u00f1\ud83d\ude00CaCd"
+  ],
+  [
+   "\u00e9 Cb\u00e9dd_-_-- ]- a ]b\u20ac",
+   "_[\ud83d\ude00]-\u00f1",
+   "\u00e9 Cb\u00e9dd_-_-- ]- a ]b\u20ac"
+  ],
+  [
+   "aCCa_\u00f1a_\u00e9ba\ud83d\ude00\u20ac\u00f1[_-[\u00e9[] dCda\u00e9\u00e9",
+   "\u00e9",
+   "aCCa_\u00f1a_[credencial]ba\ud83d\ude00\u20ac\u00f1[_-[[credencial][] dCda[credencial][credencial]"
+  ],
+  [
+   "a\u20ac]\ud83d\ude00a\u20ac[_d\ud83d\ude00] _\u00f1\ud83d\ude00-\u00f1\u00f1_\u00f1",
+   "C[b_[\u00e9",
+   "a\u20ac]\ud83d\ude00a\u20ac[_d\ud83d\ude00] _\u00f1\ud83d\ude00-\u00f1\u00f1_\u00f1"
+  ],
+  [
+   "\u00f1\u00f1\u00e9dCdd][a\ud83d\ude00]bd\u20ac\u00f1",
+   "b[\u00f1\u00e9\u00e9b[d",
+   "\u00f1\u00f1\u00e9dCdd][a\ud83d\ude00]bd\u20ac\u00f1"
+  ],
+  [
+   "[\u00f1\u20ac[\ud83d\ude00[CC\u20aca\u20ac\u20acd\ud83d\ude00d\u00f1b]\u20aca\u00f1[d_d",
+   "\u00f1a_\u20ac\ud83d\ude00",
+   "[\u00f1\u20ac[\ud83d\ude00[CC\u20aca\u20ac\u20acd\ud83d\ude00d\u00f1b]\u20aca\u00f1[d_d"
+  ],
+  [
+   "CCbaC\ud83d\ude00-[a ba\u20ac[a\ud83d\ude00d-d\ud83d\ude00_",
+   "C- -[",
+   "CCbaC\ud83d\ude00-[a ba\u20ac[a\ud83d\ude00d-d\ud83d\ude00_"
+  ],
+  [
+   "\u00e9\ud83d\ude00\u00f1\u00e9] C\ud83d\ude00\ud83d\ude00Cd\ud83d\ude00\ud83d\ude00adb",
+   "]\u20ac",
+   "\u00e9\ud83d\ude00\u00f1\u00e9] C\ud83d\ude00\ud83d\ude00Cd\ud83d\ude00\ud83d\ude00adb"
+  ],
+  [
+   "d]b\u20ac\u20ac\u00e9a[\u20acbd-_\u00f1 -[]_",
+   "C[",
+   "d]b\u20ac\u20ac\u00e9a[\u20acbd-_\u00f1 -[]_"
+  ],
+  [
+   "d [\u00f1b[-\ud83d\ude00_ _b\u00f1]\u20ac\u00f1\u20ac-dC]\ud83d\ude00\u20ac]_",
+   "\u00e9\ud83d\ude00b",
+   "d [\u00f1b[-\ud83d\ude00_ _b\u00f1]\u20ac\u00f1\u20ac-dC]\ud83d\ude00\u20ac]_"
+  ],
+  [
+   "\ud83d\ude00C\u00e9_\u00e9\ud83d\ude00]__C\u00e9\u00f1a-b ]d a\u00f1d]d\u20ac-] ",
+   "\u00e9\u00e9\u00f1-_d_",
+   "\ud83d\ude00C\u00e9_\u00e9\ud83d\ude00]__C\u00e9\u00f1a-b ]d a\u00f1d]d\u20ac-] "
+  ],
+  [
+   "-_dbbb C\u00e9\u00f1]b]",
+   "\u20ac ",
+   "-_dbbb C\u00e9\u00f1]b]"
+  ],
+  [
+   "] \u00e9d-daC\u20acdC[ b\u20acd\u00e9\u20ac][\u00f1C_\u00e9\u00e9b]\ud83d\ude00--",
+   "]",
+   "[credencial] \u00e9d-daC\u20acdC[ b\u20acd\u00e9\u20ac[credencial][\u00f1C_\u00e9\u00e9b[credencial]\ud83d\ude00--"
+  ],
+  [
+   "C]-\u00f1b\u00e9\u00e9 _b\ud83d\ude00-\u20ac]-\ud83d\ude00b--[\ud83d\ude00\u00f1",
+   "\u00f1-C\u00e9d]-",
+   "C]-\u00f1b\u00e9\u00e9 _b\ud83d\ude00-\u20ac]-\ud83d\ude00b--[\ud83d\ude00\u00f1"
+  ],
+  [
+   "",
+   "\u20ac]",
+   ""
+  ],
+  [
+   "",
+   "-\u00f1-",
+   ""
+  ],
+  [
+   "_\ud83d\ude00 ]_\u00e9 \u20acbd\u20acC[\ud83d\ude00b- \u00e9\ud83d\ude00\u00e9-_-]",
+   "\u00f1d[",
+   "_\ud83d\ude00 ]_\u00e9 \u20acbd\u20acC[\ud83d\ude00b- \u00e9\ud83d\ude00\u00e9-_-]"
+  ],
+  [
+   "\u20aca-[\u00e9\u20ac",
+   "C a-C] ",
+   "\u20aca-[\u00e9\u20ac"
+  ],
+  [
+   "a\u00e9d\u00e9\ud83d\ude00\u20ac -\u00e9 \ud83d\ude00\ud83d\ude00",
+   "a]-",
+   "a\u00e9d\u00e9\ud83d\ude00\u20ac -\u00e9 \ud83d\ude00\ud83d\ude00"
+  ],
+  [
+   "\u00f1_a_\u20acCC\u00e9[a\u00f1\u00e9__a\u00e9\u00e9-[CC\u00f1C-\u00e9",
+   "\u20ac",
+   "\u00f1_a_[credencial]CC\u00e9[a\u00f1\u00e9__a\u00e9\u00e9-[CC\u00f1C-\u00e9"
+  ],
+  [
+   "\u00e9_\u20ac\u20acaba[ ",
+   "_-[- d\u00e9\u00f1\ud83d\ude00",
+   "\u00e9_\u20ac\u20acaba[ "
+  ],
+  [
+   "\u20ac \u00e9[",
+   "\ud83d\ude00\u20acb\u20ac",
+   "\u20ac \u00e9["
+  ],
+  [
+   "]",
+   "-b\u00f1\u00e9\u20acb_",
+   "]"
+  ],
+  [
+   "\ud83d\ude00-",
+   "C[]_-ad\ud83d\ude00",
+   "\ud83d\ude00-"
+  ],
+  [
+   "\u00e9 \u00e9_\u00f1b\u00f1_]_[ \ud83d\ude00\u20ac\u00f1aa-",
+   "b-",
+   "\u00e9 \u00e9_\u00f1b\u00f1_]_[ \ud83d\ude00\u20ac\u00f1aa-"
+  ],
+  [
+   " C\u00f1_ a\ud83d\ude00\u00f1- C\u20acb _\u00f1\u00f1_\u20ac-da-",
+   "\u00f1",
+   " C[credencial]_ a\ud83d\ude00[credencial]- C\u20acb _[credencial][credencial]_\u20ac-da-"
+  ],
+  [
+   " b[a\ud83d\ude00\u00e9",
+   "C\u20ac\u00f1C\u20ac\u20ac_]d",
+   " b[a\ud83d\ude00\u00e9"
+  ],
+  [
+   "\u20ac--ab a]]C\u00e9- \u20acbd_\u00e9\u00e9",
+   "\ud83d\ude00_a\u00f1_",
+   "\u20ac--ab a]]C\u00e9- \u20acbd_\u00e9\u00e9"
+  ],
+  [
+   "aa\u00e9\u00e9-_bb a[--C\u00f1C\u00f1_[b [-\u00e9\ud83d\ude00C\u20ac\u00e9",
+   "b]b\u00e9[_d-",
+   "aa\u00e9\u00e9-_bb a[--C\u00f1C\u00f1_[b [-\u00e9\ud83d\ude00C\u20ac\u00e9"
+  ],
+  [
+   " d_\u00e9\u00e9\ud83d\ude00\ud83d\ude00dC\u20ac \ud83d\ude00\ud83d\ude00b[[d][\u20acb[_bda [",
+   "]Ca]\ud83d\ude00\u00e9",
+   " d_\u00e9\u00e9\ud83d\ude00\ud83d\ude00dC\u20ac \ud83d\ude00\ud83d\ude00b[[d][\u20acb[_bda ["
+  ],
+  [
+   "bb_[a]\u20acCb\u00e9_]\u20ac a\u00f1\ud83d\ude00\u00f1-b_a]_ b\ud83d\ude00d",
+   "-CC] ",
+   "bb_[a]\u20acCb\u00e9_]\u20ac a\u00f1\ud83d\ude00\u00f1-b_a]_ b\ud83d\ude00d"
+  ]
+ ],
+ "sem_segredo_endpoint": [
+  {
+   "url": "https://usuario:senha@ia.invalid/b",
+   "auth": "tok-sintetico-1234",
+   "texto": "eco usuario:senha e dXN1YXJpbzpzZW5oYQ== e tok-sint e sen e usuario",
+   "saida": "eco [credencial] e [credencial] e [credencial] e sen e [credencial]"
+  },
+  {
+   "url": "",
+   "auth": "tok-sintetico-1234",
+   "texto": "Vou te atender com tok-sintetico-1234 e sintetico-12",
+   "saida": "Vou te atender com [credencial] e [credencial]"
+  },
+  {
+   "url": "https://ab:cd@ia.invalid",
+   "auth": "abc",
+   "texto": "ab cd abc ab:cd YWI6Y2Q=",
+   "saida": "[credencial] [credencial] [credencial] [credencial] [credencial]"
+  }
+ ],
+ "ler_config_invalidas": {
+  "modo_invalido": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "assincronoSEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO precisa ser sincrono ou gateway (ou ficar vazia, que \u00e9 sincrono)",
+   "tipo": "ErroConfiguracao"
+  },
+  "gateway_com_nuvem": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "ATENDIMENTO_PROVEDOR": "nuvem"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway \u00e9 do provedor empresa: n\u00e3o combina com ATENDIMENTO_PROVEDOR=nuvem",
+   "tipo": "ErroConfiguracao"
+  },
+  "gateway_com_url_v1": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "ATENDIMENTO_LLM_URL": "https://SEGREDOMARCADO.invalid"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway n\u00e3o usa ATENDIMENTO_LLM_URL: apague do .env do atendimento",
+   "tipo": "ErroConfiguracao"
+  },
+  "gateway_com_auth_v1": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "ATENDIMENTO_LLM_AUTH_VALOR": "SEGREDOMARCADO"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway n\u00e3o usa ATENDIMENTO_LLM_AUTH_VALOR: apague do .env do atendimento",
+   "tipo": "ErroConfiguracao"
+  },
+  "falta_ATENDIMENTO_GATEWAY_URL": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_URL",
+   "tipo": "ErroConfiguracao"
+  },
+  "falta_ATENDIMENTO_GATEWAY_CLIENT_ID": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_CLIENT_ID",
+   "tipo": "ErroConfiguracao"
+  },
+  "falta_ATENDIMENTO_GATEWAY_CLIENT_SECRET": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_CLIENT_SECRET",
+   "tipo": "ErroConfiguracao"
+  },
+  "falta_ATENDIMENTO_GATEWAY_CHAVE": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_CHAVE",
+   "tipo": "ErroConfiguracao"
+  },
+  "falta_ATENDIMENTO_GATEWAY_RETORNO_TOKEN": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_RETORNO_TOKEN",
+   "tipo": "ErroConfiguracao"
+  },
+  "falta_ATENDIMENTO_URL_PUBLICA": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_URL_PUBLICA",
+   "tipo": "ErroConfiguracao"
+  },
+  "vazia_ATENDIMENTO_GATEWAY_URL": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "  ",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_URL",
+   "tipo": "ErroConfiguracao"
+  },
+  "vazia_ATENDIMENTO_GATEWAY_CLIENT_ID": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "  ",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_CLIENT_ID",
+   "tipo": "ErroConfiguracao"
+  },
+  "vazia_ATENDIMENTO_GATEWAY_CLIENT_SECRET": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "  ",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_CLIENT_SECRET",
+   "tipo": "ErroConfiguracao"
+  },
+  "vazia_ATENDIMENTO_GATEWAY_CHAVE": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "  ",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_CHAVE",
+   "tipo": "ErroConfiguracao"
+  },
+  "vazia_ATENDIMENTO_GATEWAY_RETORNO_TOKEN": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "  ",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_GATEWAY_RETORNO_TOKEN",
+   "tipo": "ErroConfiguracao"
+  },
+  "vazia_ATENDIMENTO_URL_PUBLICA": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "  ",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_LLM_MODO=gateway precisa de ATENDIMENTO_URL_PUBLICA",
+   "tipo": "ErroConfiguracao"
+  },
+  "sincrono_com_gateway_url": {
+   "ambiente": {
+    "ATENDIMENTO_GATEWAY_URL": "https://SEGREDOMARCADO.invalid"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL s\u00f3 vale(m) com ATENDIMENTO_LLM_MODO=gateway: apague ou ligue o modo gateway",
+   "tipo": "ErroConfiguracao"
+  },
+  "sincrono_com_client_secret": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "sincrono",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_CLIENT_SECRET s\u00f3 vale(m) com ATENDIMENTO_LLM_MODO=gateway: apague ou ligue o modo gateway",
+   "tipo": "ErroConfiguracao"
+  },
+  "sincrono_modo_vazio_com_gateway": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "",
+    "ATENDIMENTO_GATEWAY_CHAVE": "SEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_NOME_QUALQUER": "SEGREDOMARCADO"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_CHAVE, ATENDIMENTO_GATEWAY_CLIENT_ID, ATENDIMENTO_GATEWAY_NOME_QUALQUER s\u00f3 vale(m) com ATENDIMENTO_LLM_MODO=gateway: apague ou ligue o modo gateway",
+   "tipo": "ErroConfiguracao"
+  },
+  "url_http": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "http://gw.invalid/SEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL precisa come\u00e7ar com https://, ter o host e ser a base do gateway (esquema, host e caminho), sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "url_sem_host": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https:///SEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL precisa come\u00e7ar com https://, ter o host e ser a base do gateway (esquema, host e caminho), sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "url_com_credencial": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://usuario:SEGREDOMARCADO@gw.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL precisa come\u00e7ar com https://, ter o host e ser a base do gateway (esquema, host e caminho), sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "url_com_query": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.invalid/base?k=SEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL precisa come\u00e7ar com https://, ter o host e ser a base do gateway (esquema, host e caminho), sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "url_com_fragmento": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.invalid/base#SEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL precisa come\u00e7ar com https://, ter o host e ser a base do gateway (esquema, host e caminho), sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "url_porta_invalida": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.invalid:99999/SEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL precisa come\u00e7ar com https://, ter o host e ser a base do gateway (esquema, host e caminho), sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "url_com_espaco": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.invalid/a bSEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL precisa come\u00e7ar com https://, ter o host e ser a base do gateway (esquema, host e caminho), sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "url_com_controle": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.invalid/a\u0007bSEGREDOMARCADO",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_URL precisa come\u00e7ar com https://, ter o host e ser a base do gateway (esquema, host e caminho), sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "chave_nao_base64": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "SEGREDOMARCADO!!",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_CHAVE precisa ser o Base64 padr\u00e3o de exatamente 32 bytes",
+   "tipo": "ErroConfiguracao"
+  },
+  "chave_31_bytes": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ==",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_CHAVE precisa ser o Base64 padr\u00e3o de exatamente 32 bytes",
+   "tipo": "ErroConfiguracao"
+  },
+  "chave_33_bytes": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_CHAVE precisa ser o Base64 padr\u00e3o de exatamente 32 bytes",
+   "tipo": "ErroConfiguracao"
+  },
+  "chave_urlsafe": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_s=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_CHAVE precisa ser o Base64 padr\u00e3o de exatamente 32 bytes",
+   "tipo": "ErroConfiguracao"
+  },
+  "token_curto": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADOx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_RETORNO_TOKEN precisa ter 32 caracteres ou mais, s\u00f3 letras, d\u00edgitos, '_' e '-'",
+   "tipo": "ErroConfiguracao"
+  },
+  "token_caractere": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_RETORNO_TOKEN precisa ter 32 caracteres ou mais, s\u00f3 letras, d\u00edgitos, '_' e '-'",
+   "tipo": "ErroConfiguracao"
+  },
+  "token_igual_webhook": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADOwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "SEGREDOMARCADOwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_RETORNO_TOKEN precisa ser diferente do WEBHOOK_SECRET e do ATENDIMENTO_GATEWAY_CLIENT_SECRET",
+   "tipo": "ErroConfiguracao"
+  },
+  "token_igual_secret": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADOssssssssssssssssssssssssssssss",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADOssssssssssssssssssssssssssssss",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_GATEWAY_RETORNO_TOKEN precisa ser diferente do WEBHOOK_SECRET e do ATENDIMENTO_GATEWAY_CLIENT_SECRET",
+   "tipo": "ErroConfiguracao"
+  },
+  "publica_com_caminho": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.invalid/SEGREDOMARCADO",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_URL_PUBLICA precisa come\u00e7ar com https://, ter o host e ser s\u00f3 o endere\u00e7o, sem caminho, sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  },
+  "publica_http": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "http://SEGREDOMARCADO.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "erro": "ATENDIMENTO_URL_PUBLICA precisa come\u00e7ar com https://, ter o host e ser s\u00f3 o endere\u00e7o, sem caminho, sem usu\u00e1rio, senha, '?' nem '#'",
+   "tipo": "ErroConfiguracao"
+  }
+ },
+ "ler_config_validas": {
+  "barras": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": "gateway",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base/",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid/",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "ok": {
+    "modo": "gateway",
+    "url": "https://gw.empresa.invalid/base",
+    "client_id": "SEGREDOMARCADO-id",
+    "client_secret": "SEGREDOMARCADO-secret",
+    "chave_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "retorno_token": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "url_publica": "https://atendimento.exemplo.invalid"
+   }
+  },
+  "vazio": {
+   "ambiente": {},
+   "ok": {
+    "modo": "sincrono",
+    "url": "",
+    "client_id": "",
+    "client_secret": "",
+    "chave_hex": "",
+    "retorno_token": "",
+    "url_publica": ""
+   }
+  },
+  "sincrono_com_espacos": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": " sincrono "
+   },
+   "ok": {
+    "modo": "sincrono",
+    "url": "",
+    "client_id": "",
+    "client_secret": "",
+    "chave_hex": "",
+    "retorno_token": "",
+    "url_publica": ""
+   }
+  },
+  "sincrono_com_url_v1": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_URL": "https://ia.invalid"
+   },
+   "ok": {
+    "modo": "sincrono",
+    "url": "",
+    "client_id": "",
+    "client_secret": "",
+    "chave_hex": "",
+    "retorno_token": "",
+    "url_publica": ""
+   }
+  },
+  "gateway_modo_com_espacos": {
+   "ambiente": {
+    "ATENDIMENTO_LLM_MODO": " gateway ",
+    "ATENDIMENTO_GATEWAY_URL": "https://gw.empresa.invalid/base",
+    "ATENDIMENTO_GATEWAY_CLIENT_ID": "SEGREDOMARCADO-id",
+    "ATENDIMENTO_GATEWAY_CLIENT_SECRET": "SEGREDOMARCADO-secret",
+    "ATENDIMENTO_GATEWAY_CHAVE": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "ATENDIMENTO_URL_PUBLICA": "https://atendimento.exemplo.invalid",
+    "WEBHOOK_SECRET": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+   },
+   "ok": {
+    "modo": "gateway",
+    "url": "https://gw.empresa.invalid/base",
+    "client_id": "SEGREDOMARCADO-id",
+    "client_secret": "SEGREDOMARCADO-secret",
+    "chave_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "retorno_token": "SEGREDOMARCADO_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "url_publica": "https://atendimento.exemplo.invalid"
+   }
+  },
+  "sincrono_gateway_so_espaco": {
+   "ambiente": {
+    "ATENDIMENTO_GATEWAY_CHAVE": "   "
+   },
+   "ok": {
+    "modo": "sincrono",
+    "url": "",
+    "client_id": "",
+    "client_secret": "",
+    "chave_hex": "",
+    "retorno_token": "",
+    "url_publica": ""
+   }
+  }
+ },
+ "base64_estrito": [
+  [
+   "AAAA",
+   {
+    "erro": "o payload tem menos de 28 bytes",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAA=",
+   {
+    "erro": "o payload tem menos de 28 bytes",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AA==",
+   {
+    "erro": "o payload tem menos de 28 bytes",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "A===",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAAA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAAAA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAAAAA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAAAAAA",
+   {
+    "erro": "o payload tem menos de 28 bytes",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "====",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AA==AA==",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAA AAAA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAA\nAAAA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   " AAAA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAA ",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAA\r\n",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AA-_",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AA+/",
+   {
+    "erro": "o payload tem menos de 28 bytes",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAA\u00e1",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "\u00e9\u00e9\u00e9\u00e9",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "",
+   {
+    "erro": "o payload tem menos de 28 bytes",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "A",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "=",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AA=A",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAA=AAAA",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "@@@n\u00e3o \u00e9 base64@@@",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAA====",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   {
+    "erro": "o payload tem menos de 28 bytes",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+   {
+    "erro": "o payload n\u00e3o decifra com a chave (tag inv\u00e1lida)",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+   {
+    "erro": "o payload n\u00e3o decifra com a chave (tag inv\u00e1lida)",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "-__7__v_-__7__v_-__7__v_-__7__v_-__7__v_-__7__v_-__7_w==",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "+//7//v/+//7//v/+//7//v/+//7//v/+//7//v/+//7//v/+//7/w==",
+   {
+    "erro": "o payload n\u00e3o decifra com a chave (tag inv\u00e1lida)",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "nNoxZjlqBdtREHyeVAyuZ9GARKDYu/hbyfFvRaspd/g11MxvnidJ2LNaTHU=",
+   {
+    "ok": {
+     "a": 1,
+     "b": "\u00e1"
+    }
+   }
+  ],
+  [
+   "nNoxZjlqBdtREHyeVAyuZ9GARKDYu/hbyfFvRaspd/g11MxvnidJ2LNaTHU",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "nNoxZjlqBdtREHyeVAyuZ9GARKDYu/hbyfFvRaspd/g11MxvnidJ2LNaTHU==",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "nNoxZjlqBdtREHyeVAyuZ9GARKDYu/hbyfFvRaspd/g11MxvnidJ2LNaTHU===",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "nNoxZjlqBdtREHyeVAyuZ9GARKDYu/hbyfFvRaspd/g11MxvnidJ2LNa!!!!",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "\nnNoxZjlqBdtREHyeVAyuZ9GARKDYu/hbyfFvRaspd/g11MxvnidJ2LNaTHU=",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "nNoxZjlqBdtREHyeVAyuZ9GARKDYu/hbyfFvRaspd/g11MxvnidJ2LNaTHU=\n",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "nNoxZjlqBd tREHyeVAyuZ9GARKDYu/hbyfFvRaspd/g11MxvnidJ2LNaTHU=",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   "nNoxZjlqBdtREHyeVAyuZ9GARKDYu_hbyfFvRaspd_g11MxvnidJ2LNaTHU=",
+   {
+    "erro": "o payload n\u00e3o \u00e9 Base64 v\u00e1lido",
+    "tipo": "ErroCifra"
+   }
+  ],
+  [
+   null,
+   {
+    "erro": "o payload n\u00e3o \u00e9 um texto",
+    "tipo": "ErroCifra"
+   }
+  ]
+ ],
+ "vetor": {
+  "chave": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "payload": "AAECAwQFBgcICQoLPCC/f5WApnLpLrWxk9lIXbPmtwTAVm9MCFfIsS1ZMJ85IJ7MgvEiqESUT924txgI33tMrzezzale8E90UYfX1NJZvh++oUoOPniIHZvuep1LqPNAMy0FIby535MxsZvw+0mQP9HxgBw4RV2rBhaajA==",
+  "claro": {
+   "idPedido": "00000000-0000-4000-8000-000000000001",
+   "mensagemId": "exemplo",
+   "status": "ENVIADA_IA"
+  }
+ },
+ "claros": [
+  [
+   {
+    "idPedido": "x",
+    "texto": "a\u00e7\u00e3o \ud83d\ude00 \n ok",
+    "n": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "v": {
+     "k": ""
+    }
+   },
+   "{\"idPedido\":\"x\",\"texto\":\"a\u00e7\u00e3o \ud83d\ude00 \\n ok\",\"n\":[1,2.5,null,true],\"v\":{\"k\":\"\"}}"
+  ],
+  [
+   {},
+   "{}"
+  ],
+  [
+   {
+    "a": "\u2028\u0000\"\\/"
+   },
+   "{\"a\":\"\u2028\\u0000\\\"\\\\/\"}"
+  ],
+  [
+   {
+    "b": 1,
+    "a": 2,
+    "c": {
+     "z": 1,
+     "y": 2
+    }
+   },
+   "{\"b\":1,\"a\":2,\"c\":{\"z\":1,\"y\":2}}"
+  ]
+ ],
+ "envelope": [
+  {
+   "nome": "completo",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "numeroColaborador": "5542991111000",
+    "nomeColaborador": "Jo\u00e3o",
+    "numeroRemetente": "5542999990001",
+    "nome": "Maria",
+    "mensagem": "quero o pedido\n\ud83d\ude00 acentua\u00e7\u00e3o",
+    "dentroDoHorario": true,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-4"
+   }
+  },
+  {
+   "nome": "sem_telefone_atendente",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "nomeColaborador": "Jo\u00e3o",
+    "numeroRemetente": "5542999990001",
+    "nome": "Maria",
+    "mensagem": "quero o pedido\n\ud83d\ude00 acentua\u00e7\u00e3o",
+    "dentroDoHorario": true,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-4"
+   }
+  },
+  {
+   "nome": "sem_nome_atendente",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "numeroColaborador": "5542991111000",
+    "numeroRemetente": "5542999990001",
+    "nome": "Maria",
+    "mensagem": "quero o pedido\n\ud83d\ude00 acentua\u00e7\u00e3o",
+    "dentroDoHorario": true,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-4"
+   }
+  },
+  {
+   "nome": "sem_nome_cliente",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "5542999990001"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "numeroColaborador": "5542991111000",
+    "nomeColaborador": "Jo\u00e3o",
+    "numeroRemetente": "5542999990001",
+    "mensagem": "quero o pedido\n\ud83d\ude00 acentua\u00e7\u00e3o",
+    "dentroDoHorario": true,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-4"
+   }
+  },
+  {
+   "nome": "novas_desconhecida",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-99"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "numeroColaborador": "5542991111000",
+    "nomeColaborador": "Jo\u00e3o",
+    "numeroRemetente": "5542999990001",
+    "nome": "Maria",
+    "mensagem": "",
+    "dentroDoHorario": true,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-99"
+   }
+  },
+  {
+   "nome": "novas_a_primeira",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-1"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "numeroColaborador": "5542991111000",
+    "nomeColaborador": "Jo\u00e3o",
+    "numeroRemetente": "5542999990001",
+    "nome": "Maria",
+    "mensagem": "Bom dia\nquero o pedido\n\ud83d\ude00 acentua\u00e7\u00e3o",
+    "dentroDoHorario": true,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-1"
+   }
+  },
+  {
+   "nome": "telefones_12",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "nome": "x",
+     "telefone": "554299998888"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "M"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "numeroColaborador": "5542999998888",
+    "nomeColaborador": "x",
+    "numeroRemetente": "5542999990001",
+    "nome": "M",
+    "mensagem": "quero o pedido\n\ud83d\ude00 acentua\u00e7\u00e3o",
+    "dentroDoHorario": true,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-4"
+   }
+  },
+  {
+   "nome": "fora_do_horario",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": false,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "numeroColaborador": "5542991111000",
+    "nomeColaborador": "Jo\u00e3o",
+    "numeroRemetente": "5542999990001",
+    "nome": "Maria",
+    "mensagem": "quero o pedido\n\ud83d\ude00 acentua\u00e7\u00e3o",
+    "dentroDoHorario": false,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-4"
+   }
+  },
+  {
+   "nome": "sombra",
+   "pedido": {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "sombra",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "envelope": {
+    "versao": 2,
+    "acao": "RECEBER_MENSAGEM_WHATSAPP",
+    "idPedido": "00000000-0000-4000-8000-000000000009",
+    "modo": "sombra",
+    "enviadoEm": "2026-10-16T14:30:00-03:00",
+    "conversaId": "c-77",
+    "numeroColaborador": "5542991111000",
+    "nomeColaborador": "Jo\u00e3o",
+    "numeroRemetente": "5542999990001",
+    "nome": "Maria",
+    "mensagem": "quero o pedido\n\ud83d\ude00 acentua\u00e7\u00e3o",
+    "dentroDoHorario": true,
+    "fuso": "America/Sao_Paulo",
+    "historico": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviadaEm": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviadaEm": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviadaEm": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviadaEm": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviadaEm": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviadaEm": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novasAPartirDe": "m-4"
+   }
+  }
+ ],
+ "corpo_v1": [
+  [
+   {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "{\"versao\": 1, \"pedido_id\": \"00000000-0000-4000-8000-000000000009\", \"modo\": \"real\", \"enviado_em\": \"2026-10-16T14:30:00-03:00\", \"conversa\": {\"id\": \"c-77\", \"canal\": \"whatsapp\"}, \"atendente\": {\"numero_id\": \"n-1\", \"nome\": \"Jo\u00e3o\", \"telefone\": \"554291111000\"}, \"cliente\": {\"telefone\": \"554299990001\", \"nome_whatsapp\": \"Maria\"}, \"contexto\": {\"dentro_do_horario\": true, \"fuso\": \"America/Sao_Paulo\"}, \"mensagens\": [{\"id\": \"m-1\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"Bom dia\", \"enviada_em\": \"2026-10-16T14:20:00-03:00\"}, {\"id\": \"m-2\", \"autor\": \"assistente\", \"tipo\": \"texto\", \"texto\": \"Ol\u00e1!\", \"enviada_em\": \"2026-10-16T14:21:00-03:00\"}, {\"id\": \"m-3\", \"autor\": \"atendente\", \"tipo\": \"texto\", \"texto\": \"Sou o Z\u00e9\", \"enviada_em\": \"2026-10-16T14:22:00-03:00\"}, {\"id\": \"m-4\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"quero o pedido\", \"enviada_em\": \"2026-10-16T14:23:00-03:00\"}, {\"id\": \"m-5\", \"autor\": \"cliente\", \"tipo\": \"audio\", \"texto\": \"\", \"enviada_em\": \"2026-10-16T14:24:00-03:00\"}, {\"id\": \"m-6\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"\ud83d\ude00 acentua\u00e7\u00e3o\", \"enviada_em\": \"2026-10-16T14:25:00-03:00\"}], \"novas_a_partir_de\": \"m-4\"}"
+  ],
+  [
+   {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "sombra",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "554299990001",
+     "nome_whatsapp": "Maria"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "{\"versao\": 1, \"pedido_id\": \"00000000-0000-4000-8000-000000000009\", \"modo\": \"sombra\", \"enviado_em\": \"2026-10-16T14:30:00-03:00\", \"conversa\": {\"id\": \"c-77\", \"canal\": \"whatsapp\"}, \"atendente\": {\"numero_id\": \"n-1\", \"nome\": \"Jo\u00e3o\", \"telefone\": \"554291111000\"}, \"cliente\": {\"telefone\": \"554299990001\", \"nome_whatsapp\": \"Maria\"}, \"contexto\": {\"dentro_do_horario\": true, \"fuso\": \"America/Sao_Paulo\"}, \"mensagens\": [{\"id\": \"m-1\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"Bom dia\", \"enviada_em\": \"2026-10-16T14:20:00-03:00\"}, {\"id\": \"m-2\", \"autor\": \"assistente\", \"tipo\": \"texto\", \"texto\": \"Ol\u00e1!\", \"enviada_em\": \"2026-10-16T14:21:00-03:00\"}, {\"id\": \"m-3\", \"autor\": \"atendente\", \"tipo\": \"texto\", \"texto\": \"Sou o Z\u00e9\", \"enviada_em\": \"2026-10-16T14:22:00-03:00\"}, {\"id\": \"m-4\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"quero o pedido\", \"enviada_em\": \"2026-10-16T14:23:00-03:00\"}, {\"id\": \"m-5\", \"autor\": \"cliente\", \"tipo\": \"audio\", \"texto\": \"\", \"enviada_em\": \"2026-10-16T14:24:00-03:00\"}, {\"id\": \"m-6\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"\ud83d\ude00 acentua\u00e7\u00e3o\", \"enviada_em\": \"2026-10-16T14:25:00-03:00\"}], \"novas_a_partir_de\": \"m-4\"}"
+  ],
+  [
+   {
+    "versao": 1,
+    "pedido_id": "00000000-0000-4000-8000-000000000009",
+    "modo": "real",
+    "enviado_em": "2026-10-16T14:30:00-03:00",
+    "conversa": {
+     "id": "c-77",
+     "canal": "whatsapp"
+    },
+    "atendente": {
+     "numero_id": "n-1",
+     "nome": "Jo\u00e3o",
+     "telefone": "554291111000"
+    },
+    "cliente": {
+     "telefone": "5542999990001",
+     "nome_whatsapp": "Mar\u00eda \ud83d\ude00 \u2028 \"aspas\" \\ / \t"
+    },
+    "contexto": {
+     "dentro_do_horario": true,
+     "fuso": "America/Sao_Paulo"
+    },
+    "mensagens": [
+     {
+      "id": "m-1",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "Bom dia",
+      "enviada_em": "2026-10-16T14:20:00-03:00"
+     },
+     {
+      "id": "m-2",
+      "autor": "assistente",
+      "tipo": "texto",
+      "texto": "Ol\u00e1!",
+      "enviada_em": "2026-10-16T14:21:00-03:00"
+     },
+     {
+      "id": "m-3",
+      "autor": "atendente",
+      "tipo": "texto",
+      "texto": "Sou o Z\u00e9",
+      "enviada_em": "2026-10-16T14:22:00-03:00"
+     },
+     {
+      "id": "m-4",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "quero o pedido",
+      "enviada_em": "2026-10-16T14:23:00-03:00"
+     },
+     {
+      "id": "m-5",
+      "autor": "cliente",
+      "tipo": "audio",
+      "texto": "",
+      "enviada_em": "2026-10-16T14:24:00-03:00"
+     },
+     {
+      "id": "m-6",
+      "autor": "cliente",
+      "tipo": "texto",
+      "texto": "\ud83d\ude00 acentua\u00e7\u00e3o",
+      "enviada_em": "2026-10-16T14:25:00-03:00"
+     }
+    ],
+    "novas_a_partir_de": "m-4"
+   },
+   "{\"versao\": 1, \"pedido_id\": \"00000000-0000-4000-8000-000000000009\", \"modo\": \"real\", \"enviado_em\": \"2026-10-16T14:30:00-03:00\", \"conversa\": {\"id\": \"c-77\", \"canal\": \"whatsapp\"}, \"atendente\": {\"numero_id\": \"n-1\", \"nome\": \"Jo\u00e3o\", \"telefone\": \"554291111000\"}, \"cliente\": {\"telefone\": \"5542999990001\", \"nome_whatsapp\": \"Mar\u00eda \ud83d\ude00 \u2028 \\\"aspas\\\" \\\\ / \\t\"}, \"contexto\": {\"dentro_do_horario\": true, \"fuso\": \"America/Sao_Paulo\"}, \"mensagens\": [{\"id\": \"m-1\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"Bom dia\", \"enviada_em\": \"2026-10-16T14:20:00-03:00\"}, {\"id\": \"m-2\", \"autor\": \"assistente\", \"tipo\": \"texto\", \"texto\": \"Ol\u00e1!\", \"enviada_em\": \"2026-10-16T14:21:00-03:00\"}, {\"id\": \"m-3\", \"autor\": \"atendente\", \"tipo\": \"texto\", \"texto\": \"Sou o Z\u00e9\", \"enviada_em\": \"2026-10-16T14:22:00-03:00\"}, {\"id\": \"m-4\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"quero o pedido\", \"enviada_em\": \"2026-10-16T14:23:00-03:00\"}, {\"id\": \"m-5\", \"autor\": \"cliente\", \"tipo\": \"audio\", \"texto\": \"\", \"enviada_em\": \"2026-10-16T14:24:00-03:00\"}, {\"id\": \"m-6\", \"autor\": \"cliente\", \"tipo\": \"texto\", \"texto\": \"\ud83d\ude00 acentua\u00e7\u00e3o\", \"enviada_em\": \"2026-10-16T14:25:00-03:00\"}], \"novas_a_partir_de\": \"m-4\"}"
+  ],
+  [
+   {
+    "pedido_id": "x",
+    "n": [
+     1,
+     2.5,
+     null,
+     true,
+     false,
+     1e+22,
+     0.1,
+     -0.0,
+     100000000000000000000
+    ],
+    "vazio": {},
+    "lista": [],
+    "texto": "\u00e1\u00e9\u00ed\u00f3\u00fa \u20ac \ud83d\ude00",
+    "controle": "\u0000\u001f\u007f\u0080",
+    "chave com espaco": {
+     "b": 1,
+     "a": 2
+    }
+   },
+   "{\"pedido_id\": \"x\", \"n\": [1, 2.5, null, true, false, 1e+22, 0.1, -0.0, 100000000000000000000], \"vazio\": {}, \"lista\": [], \"texto\": \"\u00e1\u00e9\u00ed\u00f3\u00fa \u20ac \ud83d\ude00\", \"controle\": \"\\u0000\\u001f\u007f\u0080\", \"chave com espaco\": {\"b\": 1, \"a\": 2}}"
+  ]
+ ]
+}

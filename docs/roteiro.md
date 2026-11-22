@@ -16,7 +16,7 @@ Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pe
 | 12a | ATENDIMENTO: núcleo sem provedor (webhook, estado, bloqueios, modos, horário, comandos, aviso à equipe, retenção) | ~1.060 | alta | mergeada 2026-11-20 |
 | 12b | ATENDIMENTO: pedido, provedor, IA na nuvem e agendador (veio da 16) | ~1.035 | alta | mergeada 2026-11-21 |
 | 11c | Central: gastos fixos, edições e investimentos (specs 46-48 do Python = 14-16 da Central), 37 ferramentas | ~900 | alta | mergeada 2026-11-21 |
-| 13a | ATENDIMENTO: transporte da empresa (endpoint, gateway, `/gateway/retorno`) | ~850 | alta | parada na branch (volta depois da troca do PESSOAL) |
+| 13a | ATENDIMENTO: transporte da empresa (endpoint, gateway, `/gateway/retorno`) | ~850 | alta | em andamento |
 | 13b | ATENDIMENTO: integração no painel e comandos do colaborador | ~580 | alta | spec escrita |
 | 14 | ATENDIMENTO: rotas do painel, `envio.py` e o envio pela conversa | ~717 | média | spec escrita |
 | 15 | ATENDIMENTO: indicadores (com `.csv`), sugestões e custos do número | ~759 | média | spec escrita |

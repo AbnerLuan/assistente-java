@@ -273,12 +273,19 @@ public final class JsonDoPythonLido {
 	/** {@code json.dumps(valor, ensure_ascii=...)} com os separadores padrão ({@code ", "} e {@code ": "}). */
 	public static String dumps(Object valor, boolean soAscii) {
 		var saida = new StringBuilder();
-		escrever(saida, valor, soAscii);
+		escrever(saida, valor, soAscii, ", ", ": ");
+		return saida.toString();
+	}
+
+	/** {@code json.dumps(valor, ensure_ascii=..., separators=(",", ":"))}: sem espaço depois das vírgulas e dos dois-pontos. */
+	public static String dumpsCompacto(Object valor, boolean soAscii) {
+		var saida = new StringBuilder();
+		escrever(saida, valor, soAscii, ",", ":");
 		return saida.toString();
 	}
 
 	@SuppressWarnings("unchecked")
-	private static void escrever(StringBuilder saida, Object valor, boolean soAscii) {
+	private static void escrever(StringBuilder saida, Object valor, boolean soAscii, String sepItem, String sepChave) {
 		if (valor == null) {
 			saida.append("null");
 		}
@@ -295,9 +302,9 @@ public final class JsonDoPythonLido {
 			saida.append('[');
 			for (int k = 0; k < itens.size(); k++) {
 				if (k > 0) {
-					saida.append(", ");
+					saida.append(sepItem);
 				}
-				escrever(saida, itens.get(k), soAscii);
+				escrever(saida, itens.get(k), soAscii, sepItem, sepChave);
 			}
 			saida.append(']');
 		}
@@ -306,12 +313,12 @@ public final class JsonDoPythonLido {
 			boolean primeiro = true;
 			for (var entrada : ((Map<String, Object>) mapa).entrySet()) {
 				if (!primeiro) {
-					saida.append(", ");
+					saida.append(sepItem);
 				}
 				primeiro = false;
 				aspas(saida, entrada.getKey(), soAscii);
-				saida.append(": ");
-				escrever(saida, entrada.getValue(), soAscii);
+				saida.append(sepChave);
+				escrever(saida, entrada.getValue(), soAscii, sepItem, sepChave);
 			}
 			saida.append('}');
 		}
