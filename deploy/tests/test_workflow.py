@@ -76,7 +76,7 @@ class CA18_21_Publicar(unittest.TestCase):
 
     def test_CA18_21_6_checkout_do_painel_do_python_pelo_painel_ref_com_sparse_e_chave(self):
         b = job("publicar")
-        self.assertIn("AbnerLuan/assistente-py", b)
+        self.assertRegex(b, re.compile(r"repository: AbnerLuan/assistente\s*$", re.M))
         self.assertIn("sparse-checkout", b)
         self.assertRegex(b, r"frontend")
         self.assertRegex(b, r"docs")
