@@ -144,7 +144,7 @@ jobs:
         if: env.PYTHON_REPO_KEY != ''
         uses: actions/checkout@v5
         with:
-          repository: AbnerLuan/assistente-py
+          repository: AbnerLuan/assistente
           ref: ${{ steps.ref.outputs.sha }}
           ssh-key: ${{ secrets.PYTHON_REPO_KEY }}
           path: python-ref
@@ -220,7 +220,7 @@ jobs:
       - name: Painel e guias do repo Python (deploy/painel-ref)
         uses: actions/checkout@v5
         with:
-          repository: AbnerLuan/assistente-py
+          repository: AbnerLuan/assistente
           ref: ${{ steps.ref.outputs.sha }}
           ssh-key: ${{ secrets.PYTHON_REPO_KEY }}
           path: python-ref
