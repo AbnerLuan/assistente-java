@@ -36,9 +36,9 @@ import br.com.confirmia.assistente.nucleo.AmbienteDoProcesso;
 @Import(BaseDaEmpresa.Duplos13a.class)
 public abstract class BaseDaEmpresa extends BaseDoAgendador {
 
-	/** Os prazos curtos de teste (produção: 10 s e 300 s de conexão/leitura no v1, 30 s no gateway, 300 s no total, 15 s do /auth, 30 s do /integracao). */
+	/** Os prazos curtos de teste (produção: 10 s e 300 s de conexão/leitura no v1, 30 s no gateway, 300 s no total, 15 s do /auth, 30 s do /integracao, 30 s do teste do painel da 13b: aqui 3 s). */
 	public static final PrazosDaEmpresa PRAZOS = new PrazosDaEmpresa(Duration.ofSeconds(1), Duration.ofSeconds(2),
-			Duration.ofSeconds(2), Duration.ofSeconds(4), Duration.ofSeconds(1), Duration.ofSeconds(1));
+			Duration.ofSeconds(2), Duration.ofSeconds(4), Duration.ofSeconds(1), Duration.ofSeconds(1), Duration.ofSeconds(3));
 
 	@TestConfiguration
 	public static class Duplos13a {
