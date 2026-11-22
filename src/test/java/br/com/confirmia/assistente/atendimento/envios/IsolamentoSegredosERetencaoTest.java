@@ -216,7 +216,7 @@ class IsolamentoSegredosERetencaoTest extends BaseDoEnvioEmMassa {
 	private static final LocalDateTime AGORA = LocalDateTime.of(2026, 10, 12, 4, 0, 0);
 
 	private String txt(LocalDateTime t) {
-		return t.withNano(0).toString();
+		return t.withNano(0).format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss"));
 	}
 
 	@Test

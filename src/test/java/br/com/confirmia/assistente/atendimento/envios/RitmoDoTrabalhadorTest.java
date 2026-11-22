@@ -172,7 +172,7 @@ class RitmoDoTrabalhadorTest extends BaseDoEnvioEmMassa {
 	}
 
 	@Test
-	void ca16_8_rodar_chama_ciclo_pausa_5_s_e_repete_sem_dormir() {
+	void ca16_8_rodar_chama_ciclo_pausa_5_s_e_repete_sem_esperar_de_verdade() {
 		long id = novoLote("numeros", tels(1, 3));
 		pausa.paraDepoisDe = 3;
 		trabalhador.rodar();

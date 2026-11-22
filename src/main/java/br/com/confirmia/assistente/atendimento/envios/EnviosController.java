@@ -161,6 +161,7 @@ class EnviosController {
 	@PostMapping(ROTA + "/{id}/pausar")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = FUNCAO, nivel = "editar")
+	@ComCorpoJson
 	Map<String, Object> pausar(@PathVariable("id") String id) {
 		return transicao(id, regra::pausar);
 	}
@@ -168,6 +169,7 @@ class EnviosController {
 	@PostMapping(ROTA + "/{id}/retomar")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = FUNCAO, nivel = "editar")
+	@ComCorpoJson
 	Map<String, Object> retomar(@PathVariable("id") String id) {
 		return transicao(id, regra::retomar);
 	}
@@ -175,6 +177,7 @@ class EnviosController {
 	@PostMapping(ROTA + "/{id}/cancelar")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = FUNCAO, nivel = "editar")
+	@ComCorpoJson
 	Map<String, Object> cancelar(@PathVariable("id") String id) {
 		return transicao(id, regra::cancelar);
 	}

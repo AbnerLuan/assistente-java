@@ -54,8 +54,8 @@ class FalhasDaEvolutionTest extends BaseDoEnvioEmMassa {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "recusada", "sem_key_id" })
-	void ca16_12_5xx_conexao_fechada_ou_200_sem_key_id_vira_incerto_e_nunca_e_reenviado(String modo) { // port: test_ca26_10_incerto_nunca_reenvia_...
+	@ValueSource(strings = { "500", "recusada" })
+	void ca16_12_5xx_ou_conexao_fechada_vira_incerto_e_nunca_e_reenviado(String modo) { // port: test_ca26_10_incerto_nunca_reenvia_...
 		sorteio.intervalo = 90;
 		evo.roteiroDoSendText(modo);
 		long id = novoLote("numeros", tels(1, 2));
@@ -72,6 +72,23 @@ class FalhasDaEvolutionTest extends BaseDoEnvioEmMassa {
 		assertThat(estados(id)).containsExactly("incerto", "enviado");
 		assertThat(mensagensDaConversa(conversaDoPar(numA, tel(1)))).as("incerto nao grava historico").isEmpty();
 		invariante(id);
+	}
+
+	/**
+	 * Corrigido na 16: o canal do Python (canal.py enviar_texto) devolve ok=True, wa_msg_id=None para um 2xx sem key.id (o eco e
+	 * reconhecido pelo texto) e a 14 o trata como 201 enviado; o lote segue o mesmo desfecho (envio_massa._desfecho: ok = enviado).
+	 */
+	@Test
+	void ca16_12_2xx_sem_key_id_e_enviado_como_no_canal_do_python() {
+		sorteio.intervalo = 90;
+		evo.roteiroDoSendText("sem_key_id");
+		long id = novoLote("numeros", tels(1, 2));
+		ciclo();
+		var i = itens(id).get(0);
+		assertThat(i.get("estado")).isEqualTo("enviado");
+		assertThat(i.get("wa_msg_id")).isNull();
+		assertThat(l(lote(id).get("falhas_seguidas"))).isZero();
+		assertThat(enviados()).containsExactly(tel(1));
 	}
 
 	@Test

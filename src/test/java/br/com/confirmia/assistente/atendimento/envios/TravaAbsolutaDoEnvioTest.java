@@ -41,7 +41,7 @@ class TravaAbsolutaDoEnvioTest {
 
 	private static ConfigurableApplicationContext subir(String url, boolean tarefasDeFundo) {
 		return new SpringApplicationBuilder(AssistenteApplication.class).profiles("test").web(WebApplicationType.SERVLET)
-			.run("--assistente.perfil=ATENDIMENTO", "--assistente.evolution-url=" + url,
+			.run("--assistente.perfil=ATENDIMENTO", "--assistente.evolution-instance=atend-teste", "--assistente.evolution-url=" + url,
 					"--spring.datasource.url=jdbc:sqlite:file:trava_envio_massa?mode=memory&cache=shared", "--spring.main.banner-mode=off",
 					"--server.port=0", "--assistente.lembretes.tarefas-de-fundo=false",
 					"--assistente.atendimento.tarefas-de-fundo=" + tarefasDeFundo);
@@ -145,7 +145,7 @@ class TravaAbsolutaDoEnvioTest {
 
 	private static final Pattern TELEFONE_NO_TEXTO = Pattern.compile("(?<![0-9A-Za-z])55[0-9]{10,11}(?![0-9])");
 	private static final Pattern PADRAO_SINTETICO = Pattern.compile("55119000000[0-9]{2}|5542911110000|5542922220000|5531[0-9]{8,9}|5541987654321|"
-			+ "5511987654321|551134567890|551123456789|551154321000|551145678901|5511999990000|5500000000[0-9]{3}");
+			+ "5511987654321|551134567890|551123456789|551154321000|551145678901|5511999990000|5500000000[0-9]{3}|5500987654321|551187654321");
 
 	@Test
 	void ca16_1_nenhum_telefone_fora_do_padrao_sintetico_em_fixture_teste_ou_script() throws Exception {

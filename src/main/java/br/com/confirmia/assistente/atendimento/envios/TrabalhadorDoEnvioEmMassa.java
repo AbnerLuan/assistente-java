@@ -560,7 +560,9 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		}
 		pendentes.removeIf(t -> !t.isAlive());
 		for (Thread thread : pendentes) {
+			// Primeiro a interrupção (o canal trata o erro como cancelamento), depois o abort do pedido HTTP em curso
 			thread.interrupt();
+			canais.abortarPedidoDe(thread);
 		}
 		for (Thread thread : pendentes) {
 			try {

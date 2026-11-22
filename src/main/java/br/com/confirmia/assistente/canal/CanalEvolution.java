@@ -109,6 +109,18 @@ final class CanalEvolution implements CanalDoNumero {
 		});
 	}
 
+	/** Como {@code postar}, deixando o pedido à vista de {@link Canais#abortarPedidoDe}: o envio em massa o aborta ao cancelar. */
+	private Resposta postarRegistrado(CloseableHttpClient http, String url, String json) throws IOException {
+		var atual = new AtomicReference<HttpPost>();
+		canais.emCurso.put(Thread.currentThread(), atual);
+		try {
+			return postar(http, url, json, atual);
+		}
+		finally {
+			canais.emCurso.remove(Thread.currentThread());
+		}
+	}
+
 	private static void exigirSucesso(Resposta r) {
 		if (r.status() < 200 || r.status() >= 300) {
 			throw new StatusRecusado(r.status());
@@ -144,7 +156,7 @@ final class CanalEvolution implements CanalDoNumero {
 			var corpo = JSON.createObjectNode();
 			corpo.put("number", jid);
 			corpo.put("text", texto);
-			r = postar(canais.httpEnvio, urlDe("/message/sendText"), JSON.writeValueAsString(corpo), null);
+			r = postarRegistrado(canais.httpEnvio, urlDe("/message/sendText"), JSON.writeValueAsString(corpo));
 			exigirSucesso(r);
 		}
 		catch (Exception erro) {
@@ -203,7 +215,7 @@ final class CanalEvolution implements CanalDoNumero {
 		telefones.forEach(numeros::add);
 		JsonNode corpo;
 		try {
-			Resposta r = postar(canais.httpInstancias, urlDe("/chat/whatsappNumbers"), JSON.writeValueAsString(pedido), null);
+			Resposta r = postarRegistrado(canais.httpInstancias, urlDe("/chat/whatsappNumbers"), JSON.writeValueAsString(pedido));
 			exigirSucesso(r);
 			corpo = JSON.readTree(r.corpo());
 		}

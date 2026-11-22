@@ -89,11 +89,11 @@ class PausarRetomarCancelarTest extends BaseDoEnvioEmMassa {
 		var l = lote(id);
 		assertThat(l.get("encerrado_em")).isEqualTo(agoraMais(0));
 		assertThat(l.get("proximo_envio_em")).isNull();
-		assertThat(criar().status()).as("numero livre").isEqualTo(201);
 		for (int n = 0; n < 4; n++) {
 			em(300);
 		}
 		assertThat(totalDeEnvios()).as("cancelado nunca envia").isEqualTo(1);
+		assertThat(criar().status()).as("numero livre").isEqualTo(201);
 	}
 
 	@Test

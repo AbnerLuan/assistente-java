@@ -159,7 +159,13 @@ class ReinicioEConcorrenciaTest extends BaseDoEnvioEmMassa {
 		var ciclo = CompletableFuture.supplyAsync(this::ciclo);
 		assertThat(segura.aguardarChegada()).isTrue();
 		var desligando = CompletableFuture.runAsync(() -> trabalhador.encerrar(Duration.ofSeconds(20)));
-		relogio.monotonico().avancar(Duration.ofSeconds(21)); // o prazo e contado no Monotonico, nunca em espera real
+		// o prazo e contado no Monotonico, nunca em espera real. O encerrar pode ler o inicio do prazo depois do primeiro avanco (o
+		// runAsync nao tem hora para comecar): avanca de novo ate ele voltar
+		long limite = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+		while (!desligando.isDone() && System.nanoTime() < limite) {
+			relogio.monotonico().avancar(Duration.ofSeconds(21));
+			Thread.onSpinWait();
+		}
 		desligando.get(30, TimeUnit.SECONDS);
 		segura.soltar();
 		try {

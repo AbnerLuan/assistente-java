@@ -171,7 +171,7 @@ public abstract class BaseDoEnvioEmMassa extends BaseDoAtendimento {
 		assertThat(evo.url()).as("TRAVA ABSOLUTA: so a EvolutionFalsa").startsWith("http://127.0.0.1:");
 	}
 
-	/** Sem o assentar() da base da 14 (que dorme): so confere que nenhuma vaga de lock nem trava de envio ficou presa. */
+	/** Sem o assentamento da base da 14 (que dorme): so confere que nenhuma vaga de lock nem trava de envio ficou presa. */
 	@AfterEach
 	void nenhumLockNemTravaPresos() {
 		esperarAte(() -> locks.quantos() == 0 && travas.quantas() == 0, 15);
@@ -324,6 +324,8 @@ public abstract class BaseDoEnvioEmMassa extends BaseDoAtendimento {
 
 	protected void definir(int ano, int mes, int dia, int hora, int minuto, int segundo) {
 		relogio.definir(java.time.LocalDateTime.of(ano, mes, dia, hora, minuto, segundo));
+		// o token do dono foi emitido no relogio de antes: volta a ser valido no novo instante
+		tokenDoDono = tokenDoDono();
 	}
 
 	// --- o que a Evolution falsa recebeu ---

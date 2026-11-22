@@ -27,6 +27,14 @@ no reset). Modos de falha do sendtext: 500, 404, 400, 302, recusada, timeout, na
 Spec 14 (painel do atendimento): GET /group/fetchAllGroups/<instância>?getParticipants=false (rota "grupos", falhas como as outras:
 500, 404, licenca, nao_json, vazio, recusada, timeout). O corpo é o do controle
   PUT /_controle/grupos  {"json": <qualquer JSON>}  ou  {"texto": "<corpo cru>"}   (padrão: [])
+
+Spec 16 (envio em massa): POST /chat/whatsappNumbers/<instância> (rota "numeros", falhas como as outras e mais "objeto" = 200 que
+não é lista) e o roteiro do envio, sempre no loopback e SEM enviar nada de verdade:
+  GET /_controle/ping                         assinatura desta falsa (a paridade do envio em massa a confere antes de subir qualquer lado)
+  PUT /_controle/numeros   {"sem_whatsapp": ["telefone", ...]}   telefones sem WhatsApp (os demais têm, jid = telefone@s.whatsapp.net)
+  PUT /_controle/destinos  {"telefone": "<modo>"}                modo do sendText por destino (ok, 400, 500, recusada, sem_key_id)
+  PUT /_controle/segurar   {"sendtext": true|false}              segura cada sendText até o POST /_controle/soltar (o item fica enviando)
+  POST /_controle/soltar                                         solta os sendText segurados
 """
 import json
 import sys
@@ -38,7 +46,7 @@ from urllib.parse import parse_qs, urlparse
 CHAVE = "chave-evolution-falsa"
 HASH = "HASHSEGREDOdaINSTANCIA0123456789"
 QR = "iVBORw0KGgoQRSEGREDO999999AAAA"
-ROTAS = ("fetch", "state", "logout", "delete", "webhook", "create", "connect", "sendtext", "presence", "midia", "grupos")
+ROTAS = ("fetch", "state", "logout", "delete", "webhook", "create", "connect", "sendtext", "presence", "midia", "grupos", "numeros")
 MODOS_PROPRIOS = ("criar_e_500", "criar_e_500_token_trocado", "criar_aberta", "lista_vazia")
 
 
@@ -49,6 +57,8 @@ def rota_de(metodo: str, caminho: str):
     if metodo == "POST" and caminho == "/instance/create":
         return "create", None
     # Spec 08: sendText (/message/sendText/<instância>), sendPresence e getBase64FromMediaMessage; nada sai de verdade
+    if metodo == "POST" and caminho.startswith("/chat/whatsappNumbers/"):
+        return "numeros", caminho[len("/chat/whatsappNumbers/"):]
     if metodo == "GET" and caminho.startswith("/group/fetchAllGroups/"):
         return "grupos", caminho[len("/group/fetchAllGroups/"):]
     for prefixo, rota in (("/message/sendText/", "sendtext"), ("/chat/sendPresence/", "presence"),
@@ -81,6 +91,10 @@ class Estado:
         self.bot = 0
         self.midia: dict | None = None
         self.grupos: dict = {"json": []}
+        self.sem_whatsapp: set[str] = set()
+        self.destinos: dict[str, str] = {}
+        self.segurar = False
+        self.liberar = threading.Event()
 
     def novo_qr(self) -> str:
         """Só caracteres de base64, sequencial: o QR n é o mesmo nos dois lados da paridade."""
@@ -141,6 +155,25 @@ class Manipulador(BaseHTTPRequestHandler):
             elif metodo == "PUT" and acao == "grupos":
                 ESTADO.grupos = json.loads(corpo or b"{}")
                 self._responder(200, {"ok": True})
+            elif metodo == "GET" and acao == "ping":
+                self._responder(200, {"falsa": "evolution_falsa.py", "numeros": True, "loopback": True})
+            elif metodo == "PUT" and acao == "numeros":
+                ESTADO.sem_whatsapp = set(json.loads(corpo or b"{}").get("sem_whatsapp", []))
+                self._responder(200, {"ok": True})
+            elif metodo == "PUT" and acao == "destinos":
+                ESTADO.destinos = dict(json.loads(corpo or b"{}"))
+                self._responder(200, {"ok": True})
+            elif metodo == "PUT" and acao == "segurar":
+                ESTADO.segurar = bool(json.loads(corpo or b"{}").get("sendtext"))
+                if not ESTADO.segurar:
+                    ESTADO.liberar.set()
+                else:
+                    ESTADO.liberar.clear()
+                self._responder(200, {"ok": True})
+            elif metodo == "POST" and acao == "soltar":
+                ESTADO.segurar = False
+                ESTADO.liberar.set()
+                self._responder(200, {"ok": True})
             elif metodo == "PUT" and acao == "envios":
                 ESTADO.envios = list(json.loads(corpo or b"[]"))
                 self._responder(200, {"ok": True})
@@ -170,6 +203,14 @@ class Manipulador(BaseHTTPRequestHandler):
             if rota == "sendtext" and ESTADO.envios:
                 proximo = ESTADO.envios.pop(0)
                 falha = None if proximo == "ok" else proximo
+            elif rota == "sendtext" and isinstance(analisado, dict):
+                modo_do_destino = ESTADO.destinos.get(str(analisado.get("number", "")).split("@")[0])
+                if modo_do_destino:
+                    falha = None if modo_do_destino == "ok" else modo_do_destino
+            segurar = rota == "sendtext" and ESTADO.segurar
+        if segurar:
+            # o sendText chegou (está registrado) e fica preso até o /_controle/soltar: fora da trava, para o resto da falsa responder
+            ESTADO.liberar.wait(60)
         if rota is None:
             return self._responder(404, {"erro": "rota desconhecida"})
         if not registro["apikey_ok"]:
@@ -223,9 +264,16 @@ class Manipulador(BaseHTTPRequestHandler):
             return self._responder(200, itens)
         if rota == "sendtext":
             ESTADO.bot += 1
-            if ESTADO.falhas.get("sendtext") == "sem_key_id":
+            destino = str((corpo or {}).get("number", "")).split("@")[0] if isinstance(corpo, dict) else ""
+            if ESTADO.falhas.get("sendtext") == "sem_key_id" or ESTADO.destinos.get(destino) == "sem_key_id":
                 return self._responder(201, {"status": "PENDING"})
             return self._responder(201, {"key": {"id": "BOT%d" % ESTADO.bot, "fromMe": True}, "status": "PENDING"})
+        if rota == "numeros":
+            if ESTADO.falhas.get("numeros") == "objeto":
+                return self._responder(200, {"erro": "nao e lista"})
+            numeros = corpo.get("numbers", []) if isinstance(corpo, dict) else []
+            return self._responder(200, [{"exists": n not in ESTADO.sem_whatsapp, "jid": n + "@s.whatsapp.net", "number": n}
+                                         for n in numeros])
         if rota == "presence":
             return self._responder(201, {})
         if rota == "grupos":
