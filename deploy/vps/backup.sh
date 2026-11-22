@@ -13,7 +13,10 @@ DESTINO=${BACKUP_DESTINO:-/var/backups/assistente}
 DIAS=${BACKUP_DIAS:-14}
 QUANDO=$(date +%Y%m%d-%H%M%S)
 cd "$PASTA"
+# O backup tem dados pessoais: só o usuário deploy lê (os arquivos saem 600 e a pasta 700)
+umask 077
 mkdir -p "$DESTINO"
+chmod 700 "$DESTINO"
 
 valor() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '"'"'" || true; }
 
