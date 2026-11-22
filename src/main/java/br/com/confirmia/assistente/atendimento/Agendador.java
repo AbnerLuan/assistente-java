@@ -67,7 +67,7 @@ public class Agendador implements SmartLifecycle {
 	public static final int DIGITANDO_CARACTERES_POR_S = 40;
 	public static final int DIGITANDO_MAX_S = 8;
 	/** Marca da automática com mensagem em curso (transferencia.MARCA_AUTOMATICA). */
-	static final String MARCA_AUTOMATICA = "enviando:";
+	public static final String MARCA_AUTOMATICA = "enviando:";
 	/** Recibos do gateway (spec 28) que transferem sem mensagem ao cliente. */
 	private static final String NAO_ASSOCIADO = "NAO_ASSOCIADO";
 	private static final String FALHA_CADASTRO = "FALHA_CADASTRO";

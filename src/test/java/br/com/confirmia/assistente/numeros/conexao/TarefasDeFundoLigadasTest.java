@@ -65,11 +65,17 @@ class TarefasDeFundoLigadasTest extends BaseDeConexao {
 	@Test
 	void ca07_19_evolution_fora_so_gera_log_e_a_sincronizacao_continua_nos_outros(CapturedOutput saida) throws Exception {
 		semearNumero("b");
+		evo.zerar(); // as chamadas de outros testes não entram na conferência
+		evo.instancia(principal(), "open", JID_PRINCIPAL);
 		evo.falhar("webhook", "500");
 		var futuro = tarefas.sincronizacaoDaSubida();
 		futuro.get(30, TimeUnit.SECONDS);
 		assertThat(futuro.isCompletedExceptionally()).isFalse();
-		assertThat(evo.chamadas("webhook")).hasSize(2);
+		// A sincronização da subida (ApplicationReady, em segundo plano) pode ainda gravar a sua chamada ao principal na Evolution
+		// falsa compartilhada: o que importa é que o principal falhou e, mesmo assim, o "b" foi chamado, uma vez, depois dele.
+		var caminhos = evo.chamadas("webhook").stream().map(c -> c.caminho()).toList();
+		assertThat(caminhos).containsSubsequence("/webhook/set/" + principal(), "/webhook/set/b");
+		assertThat(caminhos.stream().filter(c -> c.equals("/webhook/set/b")).count()).isEqualTo(1);
 		assertThat(saida.getAll()).contains("Webhook da instância b não sincronizado");
 	}
 }

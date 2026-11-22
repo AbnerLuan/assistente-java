@@ -156,6 +156,8 @@ class RetryEFalhaNoMeioTest extends BaseDoTratador {
 		assertThat(fatos(c)).containsExactly("f1", "f2", "f3", "f4", "f5");
 		evo.curar("sendtext");
 		assertThat(comando("MEMORIA")).startsWith("Fatos guardados:\n1. f1");
+		// o envio da resposta acontece sob o lock, que só é solto depois de o teste já ter lido a resposta
+		esperarAte(() -> locks.quantos() == 0, 15);
 		assertThat(locks.quantos()).isZero();
 	}
 

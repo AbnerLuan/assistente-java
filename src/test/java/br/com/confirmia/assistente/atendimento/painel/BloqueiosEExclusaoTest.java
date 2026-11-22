@@ -118,11 +118,21 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "120363000000000001@g.us", "1203630000000001-1600000000@g.us", "100000000000001@lid", "status@broadcast" })
-	void ca14_17_grupo_lid_ou_broadcast_422_bloqueio_e_de_um_contato(String jid) {
+	@ValueSource(strings = { "120363000000000001@g.us", "1203630000000001-1600000000@g.us" })
+	void ca14_17_grupo_422_bloqueio_e_de_um_contato(String jid) {
 		var r = bloquear(numA, "{\"jid\":\"" + jid + "\"}");
 		assertThat(r.status()).isEqualTo(422);
 		assertThat(r.detail()).startsWith("Bloqueio é de um contato (<número>@s.whatsapp.net), não de um grupo");
+		assertThat(contar("bloqueio_contato", "")).isZero();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "100000000000001@lid", "status@broadcast" })
+	void ca14_17_lid_e_broadcast_nao_sao_jid_valido_422_do_normalizar_jid(String jid) {
+		// whatsapp.jid_valido so aceita [0-9]+@s.whatsapp.net e grupo: @lid e status@broadcast caem no normalizar_jid
+		var r = bloquear(numA, "{\"jid\":\"" + jid + "\"}");
+		assertThat(r.status()).isEqualTo(422);
+		assertThat(r.detail()).startsWith("jid deve ser só dígitos");
 		assertThat(contar("bloqueio_contato", "")).isZero();
 	}
 
@@ -216,7 +226,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 		delete("/contatos/" + numA + "/" + CLI_TEL);
 		assertThat(jdbc.sql("SELECT jid FROM uso").query(String.class).list()).containsExactly("(apagado)");
 		assertThat(contar("bloqueio_contato", "numero_id = ?", numA)).isEqualTo(1);
-		assertThat(jdbc.sql("SELECT conversa_id FROM mensagem_enviada WHERE wa_msg_id = 'BOT1'").query().singleValue()).isNull();
+		assertThat(contar("mensagem_enviada", "wa_msg_id = 'BOT1' AND conversa_id IS NULL")).isEqualTo(1);
 	}
 
 	@Test

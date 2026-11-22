@@ -1,0 +1,17 @@
+# A "VPS" da homologacao (spec 18e, D17): Ubuntu 24.04 com Docker (dockerd proprio, dind), compose, git, flock, sqlite3 e
+# crontab. Os scripts de deploy rodam aqui dentro, sem mudanca. Construido com rede; rodando, nada sai (ver entrada.sh).
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        docker.io docker-compose-v2 git util-linux sqlite3 cron curl jq iproute2 iptables ca-certificates python3 procps \
+        openssh-client xz-utils tzdata sudo \
+    && rm -rf /var/lib/apt/lists/*
+# O usuario "deploy" da VPS: dono das pastas e do crontab (o root so sobe o dockerd)
+RUN useradd --create-home --shell /bin/bash deploy && usermod -aG docker deploy
+# sudo -n sem senha e a unit `assistente` (enabled) como na VPS real; o systemctl e falso
+RUN echo 'deploy ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/deploy && chmod 440 /etc/sudoers.d/deploy
+COPY systemctl /usr/local/bin/systemctl
+COPY entrada.sh /usr/local/bin/entrada.sh
+RUN chmod +x /usr/local/bin/entrada.sh /usr/local/bin/systemctl
+VOLUME /var/lib/docker
+ENTRYPOINT ["/usr/local/bin/entrada.sh"]
