@@ -234,8 +234,9 @@ normalmente. Preserva-se o banco, os números, as sessões `atend-*` na Evolutio
 - apagar ou editar o `.atendimento` à mão (o estado do Caddy e o do marcador andam juntos);
 - tocar em `/opt/assistente` com o marcador presente, e imprimir o `.env` ou o `.env.atendimento`.
 
-### Backup (pendente)
+### Backup
 
-O `backup.sh` com o marcador (`atendimento-<data>.tar.gz.age` e `evolution-<data>.sql.gz.age`) entra depois da correção do dump cifrado da
-Evolution (branch `fix-backup-evolution-cifrado`); até lá, o atendimento ligado não tem backup diário. O `atendimento-pre-ligar-*` do `ligar`
-e o `restaurar.sh` já existem.
+Com o marcador, o `backup.sh` gera, além do `assistente-<data>.tar.gz`, o `atendimento-<data>.tar.gz.age` (`sqlite3 .backup` dentro do
+`assistente-java-atendimento`) e o `evolution-<data>.sql.gz.age`, sempre cifrados com o `BACKUP_AGE_RECIPIENT` do `.env`. Sem a chave ou
+sem o `age`, falha e pinga `/fail` sem gravar nada aberto. Sem o marcador, só a Evolution sai cifrada (se houver a chave). Mesmo destino e
+14 dias; o `baixar-backup.ps1` segue servindo.
