@@ -526,6 +526,8 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 	// port: test_spec14_indicadores.py::test_horario_vazio_tudo_fora_e_config_invalida_nao_derruba
 	@Test
 	void ca15_8_horario_vazio_da_tudo_fora_e_json_quebrado_ou_fuso_invalido_nao_derrubam_e_avisam_no_log() {
+		// no Python o numero ja nasce com a linha de config (sem ela nao ha verificador e nada e "fora")
+		cfg(numA);
 		long c = conv(numA, J1);
 		msg(c, "user", "2026-10-13T10:00:00");
 		assertThat(ind("2026-10-13", "2026-10-13").path("fora_do_horario").toString()).isEqualTo("{\"rodadas\":1,\"respondidas\":0}");

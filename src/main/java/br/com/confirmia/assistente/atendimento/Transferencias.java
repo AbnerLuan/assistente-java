@@ -39,14 +39,22 @@ public class Transferencias {
 	private static final Logger log = LoggerFactory.getLogger(Transferencias.class);
 
 	/** Motivo gravado nas automáticas → o texto que a equipe lê no aviso e no painel. */
-	static final Map<String, String> AUTOMATICAS = Map.of("limite_hora", "limite de respostas por hora", "erro_ia",
-			"falhas seguidas do sistema da empresa", "muitos_turnos", "muitas respostas automáticas seguidas", "sem_telefone",
-			"cliente sem telefone identificado",
-			// Spec 12, só no provedor nuvem: o gasto do dia da conversa chegou no limite diário
-			"limite_custo", "limite de custo do dia",
-			// Spec 28, só no gateway da empresa: o recibo diz que não há associação ou cadastro, sem mensagem ao cliente
-			"nao_associado", "colaborador ou cliente não associado no sistema da empresa", "falha_cadastro",
-			"problema de cadastro no sistema da empresa");
+	public static final Map<String, String> AUTOMATICAS = automaticas();
+
+	/** Na ordem do dict do Python: a ordem sai no painel (spec 15). */
+	private static Map<String, String> automaticas() {
+		var m = new java.util.LinkedHashMap<String, String>();
+		m.put("limite_hora", "limite de respostas por hora");
+		m.put("erro_ia", "falhas seguidas do sistema da empresa");
+		m.put("muitos_turnos", "muitas respostas automáticas seguidas");
+		m.put("sem_telefone", "cliente sem telefone identificado");
+		// Spec 12, só no provedor nuvem: o gasto do dia da conversa chegou no limite diário
+		m.put("limite_custo", "limite de custo do dia");
+		// Spec 28, só no gateway da empresa: o recibo diz que não há associação ou cadastro, sem mensagem ao cliente
+		m.put("nao_associado", "colaborador ou cliente não associado no sistema da empresa");
+		m.put("falha_cadastro", "problema de cadastro no sistema da empresa");
+		return java.util.Collections.unmodifiableMap(m);
+	}
 	static final String SEM_MOTIVO = "(sem motivo)";
 	static final int LIMITE_ULTIMA_MENSAGEM = 100;
 	private static final Map<String, String> MARCADORES = Map.of("imagem", "[imagem]", "audio", "[áudio]", "midia", "[mídia]");

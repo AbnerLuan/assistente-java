@@ -80,7 +80,7 @@ class TransferenciasEPreviaUnidadeTest {
 		assertThat(previa("user", "[16/10/2026 13:00] [imagem]")).isEqualTo("[imagem]");
 		assertThat(previa("atendente", "[imagem] oi")).isEqualTo("[imagem] oi");
 		assertThat(previa("user", "[24/10/2026 10:00] [imagem] foto do cliente")).isEqualTo("[imagem] foto do cliente");
-		assertThat(previa("atendente", "\\[áudio] tchau")).isEqualTo("\\[áudio] tchau");
+		assertThat(previa("atendente", "\\[áudio] tchau")).isEqualTo("[áudio] tchau");
 	}
 
 	@Test

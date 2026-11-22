@@ -154,10 +154,10 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 		conferir500(IND, "ate", "0001-01-03");
 		conferir500(IND, "desde", "0001-01-01", "ate", "0001-01-01");
 		conferir500(IND, "desde", "9999-12-31", "ate", "9999-12-31");
-		conferir500(IND, "desde", "9999-12-02", "ate", "9999-12-02");
+		conferir500(IND, "desde", "9999-12-01", "ate", "9999-12-01");
 		conferir500(CSV, "desde", "9999-12-31", "ate", "9999-12-31");
-		conferir500(CSV, "desde", "9999-12-02", "ate", "9999-12-02");
-		assertThat(obter(IND, "desde", "9999-12-01", "ate", "9999-12-01").status()).as("ate + 30 dias = 9999-12-31 ainda cabe").isEqualTo(200);
+		conferir500(CSV, "desde", "9999-12-01", "ate", "9999-12-01");
+		assertThat(obter(IND, "desde", "9999-11-30", "ate", "9999-11-30").status()).as("o Calculo faz _limites(ate + 30), que soma mais 1 dia: 9999-11-30 e o ultimo que cabe").isEqualTo(200);
 	}
 
 	@Test
@@ -213,7 +213,7 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 	void ca15_10_datas_nulas_no_banco_tambem_sao_ignoradas() {
 		long c = conv(numA, J1, "2026-10-12x");
 		msg(c, "user", "2026-10-12T09:00:00");
-		jdbc.sql("UPDATE conversa SET criada_em = NULL WHERE id = ?").param(c).update();
+		// conversa.criada_em e NOT NULL no schema: so o aguardando_humano_desde pode ser nulo
 		long c2 = conv(numA, J2, "2026-10-12T08:00:00", "humano", "Cliente", "aguardando_humano_desde", null);
 		msg(c2, "user", "2026-10-12T09:00:00");
 		assertThat(obter(IND, "desde", "2026-10-12", "ate", "2026-10-12").status()).isEqualTo(200);

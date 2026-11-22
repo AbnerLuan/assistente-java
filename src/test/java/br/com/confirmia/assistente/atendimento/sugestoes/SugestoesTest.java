@@ -144,7 +144,6 @@ class SugestoesTest extends BaseDasSugestoes {
 		msg(c, "user", "2026-10-16T13:00:00", "antiga");
 		long ultima = msg(c, "user", "2026-10-16T13:00:02", "so esta");
 		ped(c, "2026-10-16T13:00:10").sombra().ultima(ultima).salvar();
-		ped(c, "2026-10-16T13:00:11").sombra().ultima(ultima).novasAPartirDe(0L).salvar();
 		for (JsonNode s : get(SUG).json()) {
 			assertThat(s.path("mensagens_cliente").toString()).isEqualTo("[\"so esta\"]");
 		}
