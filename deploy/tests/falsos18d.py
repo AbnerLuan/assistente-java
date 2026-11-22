@@ -48,6 +48,17 @@ case "$1" in
   volume) lista_tem "${FAKE_VOLUME_AUSENTE:-}" "$3" && exit 1; exit 0 ;;
   network) [[ -z "${FAKE_REDE_AUSENTE:-}" ]] || exit 1; exit 0 ;;
   ps)
+    if [[ "$*" == *--format* ]]; then
+      # um projeto por container que usa o volume: -a inclui os parados (a pilha do Python e, se roteirizado, outro)
+      vol=""; for a in "$@"; do [[ $a == volume=* ]] && vol="${a#volume=}"; done
+      if [[ "$*" == *" -a "* ]]; then
+        echo assistente
+        for par in ${FAKE_OUTRO_USO:-}; do [[ ${par%%:*} == "$vol" ]] && echo "${par#*:}"; done
+      else
+        for proj in ${FAKE_RODANDO_PROJ:-assistente-java}; do echo "$proj"; done
+      fi
+      exit 0
+    fi
     for a in "$@"; do
       if [[ $a == volume=* ]] && em_uso && lista_tem "${FAKE_EM_USO:-}" "${a#volume=}"; then echo "cid:uso/${a#volume=}"; fi
     done; exit 0 ;;
@@ -58,7 +69,9 @@ case "$1" in
   inspect)
     id="${@: -1}"; id="${id#cid:}"; [[ -n $id ]] || exit 1
     if [[ "$*" == *Health* ]]; then
-      if lista_tem "${FAKE_UNHEALTHY:-}" "$id"; then echo unhealthy; else echo healthy; fi
+      n=$(cat "$FAKE_DIR/saude-n" 2>/dev/null || echo 0); echo $((n + 1)) > "$FAKE_DIR/saude-n"
+      if (( n < ${FAKE_SAUDE_LENTA:-0} )); then echo unhealthy
+      elif lista_tem "${FAKE_UNHEALTHY:-}" "$id"; then echo unhealthy; else echo healthy; fi
     elif [[ "$*" == *Running* ]]; then echo true
     fi; exit 0 ;;
   compose)
@@ -125,7 +138,7 @@ exit 0
 
 FAKE_CRONTAB = r'''#!/usr/bin/env bash
 echo "crontab $*" >> "$FAKE_LOG"
-if [[ "$1" == -l ]]; then [[ -f "$FAKE_CRONTAB" ]] || { echo "no crontab for deploy" >&2; exit 1; }; cat "$FAKE_CRONTAB"; exit 0; fi
+if [[ "$1" == -l ]]; then [[ -z "${FAKE_CRONTAB_ERRO:-}" ]] || { echo "crontab: erro de leitura" >&2; exit 1; }; [[ -f "$FAKE_CRONTAB" ]] || { echo "no crontab for deploy" >&2; exit 1; }; cat "$FAKE_CRONTAB"; exit 0; fi
 if [[ "$1" == - ]]; then cat > "$FAKE_CRONTAB"; else cp "$1" "$FAKE_CRONTAB"; fi
 exit 0
 '''
@@ -157,6 +170,15 @@ fi
 exec /usr/bin/chmod "$@"
 '''
 
+FAKE_SUDO = r'''#!/usr/bin/env bash
+echo "sudo $*" >> "$FAKE_LOG"
+if [[ "$1" == -n && "$2" == systemctl ]]; then
+  echo "SNAP systemctl:$3 $4" >> "$FAKE_LOG"
+  [[ "${FAKE_SYSTEMCTL_FALHA:-}" != "$3" ]] || exit 1
+fi
+exit 0
+'''
+
 FAKE_SQLITE3 = r'''#!/usr/bin/env bash
 exec "$FAKE_PYTHON" -I "$FAKE_DIR/sqlite3_falso.py" "$@"
 '''
@@ -184,6 +206,7 @@ else:
 '''
 
 CHAVE_PY = 'command="{py}/deploy/atualizar.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA-ci-python ci-py'
+CHAVE_CENTRAL = 'command="/opt/central/deploy/atualizar.sh",no-port-forwarding,no-pty ssh-ed25519 AAAA-ci-central ci-central'
 CHAVE_JAVA = 'command="{java}/deploy/vps/atualizar-java.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA-ci-java ci-java'
 
 ENV_JAVA = f"""ADMIN_PASSWORD={SENHA_ADMIN}
@@ -202,7 +225,7 @@ class Ambiente18d(Ambiente):
     def __init__(self):
         super().__init__(falsos=("sleep", "flock"))
         for nome, corpo in (("docker", FAKE_DOCKER), ("curl", FAKE_CURL), ("crontab", FAKE_CRONTAB), ("ss", FAKE_SS), ("stat", FAKE_STAT),
-                             ("chmod", FAKE_CHMOD)):
+                             ("chmod", FAKE_CHMOD), ("sudo", FAKE_SUDO)):
             _escrever(self.bin / nome, corpo)
         (self.dir / "sqlite3_falso.py").write_text(SQLITE3_PY, encoding="utf-8")
         if shutil.which("sqlite3") is None:
@@ -242,13 +265,15 @@ class Ambiente18d(Ambiente):
         _escrever(self.decoy_python / "deploy" / "backup.sh",
                   '#!/usr/bin/env bash\necho "backup-python rodou" >> "$FAKE_LOG"\n')
         self.ak.write_text(
-            "ssh-ed25519 AAAA-pessoal pessoal\n" + CHAVE_PY.format(py=self.py) + "\n" + CHAVE_JAVA.format(java=self.java) + "\n",
+            "ssh-ed25519 AAAA-pessoal pessoal\n" + CHAVE_PY.format(py=self.py) + "\n" + CHAVE_JAVA.format(java=self.java) + "\n"
+            + CHAVE_CENTRAL + "\n",
             encoding="utf-8", newline="\n")
         self.definir_modo(self.ak, 0o600)
         self.cron.write_text(
             'MAILTO=""\n'
             f"*/5 * * * * {self.py}/deploy/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1\n"
-            f"30 3 * * * {self.py}/deploy/backup.sh\n"
+            f"30 3 * * * {self.py}/deploy/backup.sh >> /var/backups/assistente/backup.log 2>&1\n"
+            "15 2 * * * /opt/central/deploy/backup.sh\n"
             "0 4 * * 0 /usr/local/bin/outra-coisa\n", encoding="utf-8", newline="\n")
         if marcador:
             (self.pasta / ".trocado").write_text("2026-11-22 abc\n", encoding="utf-8")

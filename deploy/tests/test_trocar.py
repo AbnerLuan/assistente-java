@@ -127,7 +127,7 @@ class CA18_30_Ida(Base):
         a = self.preparar()
         r = self.ida(a)
         self.assertEqual(r.returncode, 0, self.saida(r))
-        self.assertEqual(self.sequencia(a), ["backup", "down:assistente", "up:assistente-java", "estado"])
+        self.assertEqual(self.sequencia(a), ["backup", "systemctl:disable", "down:assistente", "up:assistente-java", "estado"])
         down = next(l for l in a.chamadas() if l.startswith("SNAP down:assistente"))
         self.assertIn("ak_off=1", down)      # a chave do CI do Python ja estava comentada
         self.assertIn("cron_java=2", down)   # e o cron ja era o do Java
@@ -284,6 +284,130 @@ class CA18_33_NadaReligaOPython(Base):
         self.assertEqual(self.ida(a).returncode, 0)
         # o arquivo novo ganha o modo do antigo (600) antes do mv atomico; o chmod falso registra
         self.assertTrue([l for l in a.chamadas() if l.startswith("chmod 600 ") and "/.trocar." in l], a.chamadas())
+
+
+class CA18_37_Revisao(Base):
+    """Correcoes da volta do revisor (systemd, volumes de outros projetos, volta repetivel, cron, prazo)."""
+
+    def sem_mudar(self, a, r, motivo):
+        antes = a.snapshot()
+        self.assertEqual(r.returncode, 1, self.saida(r))
+        self.assertIn(motivo, self.saida(r))
+        self.assertFalse(any(" down" in l for l in a.chamadas("docker")))
+        self.assertFalse(any("systemctl" in l for l in a.chamadas()))
+        self.assertEqual(a.snapshot(), antes)
+
+    # 1. systemd
+    def test_CA18_37_1_ida_desabilita_a_unit_depois_do_backup_e_antes_do_down(self):
+        a = self.preparar()
+        self.assertEqual(self.ida(a).returncode, 0)
+        seq = self.sequencia(a)
+        self.assertLess(seq.index("backup"), seq.index("systemctl:disable"))
+        self.assertLess(seq.index("systemctl:disable"), seq.index("down:assistente"))
+        self.assertTrue(any(l == "sudo -n systemctl disable assistente" for l in a.chamadas("sudo")))
+
+    def test_CA18_37_2_falha_do_disable_nao_muda_nada_e_nao_desliga_o_python(self):
+        a = self.preparar()
+        antes = a.snapshot()
+        r = self.ida(a, FAKE_SYSTEMCTL_FALHA="disable")
+        self.assertEqual(r.returncode, 1, self.saida(r))
+        self.assertIn("systemctl", self.saida(r))
+        self.assertFalse(any(" down" in l for l in a.chamadas("docker")))
+        self.assertEqual(a.snapshot(), antes)
+        self.assertFalse((a.pasta / ".trocado").exists())
+
+    def test_CA18_37_3_volta_habilita_a_unit_antes_de_subir_o_python(self):
+        a = self.preparar()
+        self.assertEqual(self.ida(a).returncode, 0)
+        self.assertEqual(self.volta(a).returncode, 0)
+        seq = self.sequencia(a)
+        self.assertEqual(seq[-2:], ["systemctl:enable", "up:assistente"])
+
+    def test_CA18_37_4_ida_desfeita_tambem_reabilita_a_unit(self):
+        a = self.preparar()
+        r = self.ida(a, FAKE_CONEXAO="close")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("systemctl:enable", self.sequencia(a))
+
+    # 3. volumes de outros projetos
+    def test_CA18_37_5_container_de_outro_projeto_mesmo_parado_recusa(self):
+        a = self.preparar()
+        r = self.ida(a, FAKE_OUTRO_USO="assistente_postgres_data:outro")
+        self.sem_mudar(a, r, "assistente_postgres_data")
+        self.assertIn("outro", self.saida(r))
+
+    def test_CA18_37_6_depois_do_down_so_olha_containers_rodando(self):
+        a = self.preparar()
+        self.assertEqual(self.ida(a).returncode, 0)
+        log = a.chamadas()
+        i_down = next(i for i, l in enumerate(log) if l.startswith("SNAP down:assistente "))
+        depois = [l for l in log[i_down:] if " docker ps " in l or l.startswith("docker ps")]
+        self.assertTrue(depois)
+        self.assertFalse([l for l in depois if " -a " in l], depois)
+
+    # 4. volta repetivel
+    def test_CA18_37_7_volta_derruba_tambem_o_python_antes_de_religar(self):
+        a = self.preparar()
+        self.assertEqual(self.ida(a).returncode, 0)
+        r = self.volta(a, FAKE_UNHEALTHY="assistente/assistente")
+        self.assertEqual(r.returncode, 2)
+        antes = len(self.sequencia(a))
+        r = self.volta(a)
+        self.assertEqual(r.returncode, 0, self.saida(r))
+        seq = self.sequencia(a)[antes:]
+        self.assertEqual([e for e in seq if e.startswith(("down", "up"))], ["down:assistente-java", "down:assistente", "up:assistente"])
+        self.log_sem_destrutivos(a)
+
+    # 5. linhas que precisam casar
+    def test_CA18_37_8_sem_linha_do_python_no_authorized_keys_recusa(self):
+        a = self.preparar()
+        a.ak.write_text("\n".join(l for l in a.ak.read_text(encoding="utf-8").splitlines() if "/opt/assistente/" not in l) + "\n",
+                        encoding="utf-8", newline="\n")
+        self.sem_mudar(a, self.ida(a), "authorized_keys")
+
+    def test_CA18_37_9_sem_uma_das_linhas_do_cron_recusa(self):
+        for trecho in ("monitorar.sh", "backup.sh"):
+            with self.subTest(trecho=trecho):
+                a = self.preparar()
+                a.cron.write_text("\n".join(l for l in a.cron.read_text(encoding="utf-8").splitlines()
+                                            if f"{a.py}/deploy/{trecho}" not in l) + "\n", encoding="utf-8", newline="\n")
+                self.sem_mudar(a, self.ida(a), "crontab")
+
+    def test_CA18_37_10_linhas_de_outros_projetos_ficam_intocadas(self):
+        a = self.preparar()
+        self.assertEqual(self.ida(a).returncode, 0)
+        ativas_ak = "\n".join(a.ativas(a.ak))
+        self.assertIn('command="/opt/central/deploy/atualizar.sh"', ativas_ak)
+        self.assertEqual(ativas_ak.count(f'command="{a.java}/deploy/vps/atualizar-java.sh"'), 1)
+        self.assertIn("/opt/central/deploy/backup.sh", "\n".join(a.ativas(a.cron)))
+
+    # 6. crontab -l com erro
+    def test_CA18_37_11_erro_do_crontab_l_aborta_sem_instalar(self):
+        a = self.preparar()
+        antes = a.snapshot()
+        r = self.ida(a, FAKE_CRONTAB_ERRO="1")
+        self.assertEqual(r.returncode, 1, self.saida(r))
+        self.assertEqual(a.snapshot(), antes)
+        self.assertFalse([l for l in a.chamadas() if l.startswith("crontab ") and not l.startswith("crontab -l")])
+        self.assertFalse(any(" down" in l for l in a.chamadas("docker")))
+
+    # 7. redirecionamento dos logs
+    def test_CA18_37_12_linhas_do_java_gravam_nos_mesmos_logs(self):
+        a = self.preparar()
+        self.assertEqual(self.ida(a).returncode, 0)
+        ativas = a.ativas(a.cron)
+        mon = [l for l in ativas if f"{a.java}/deploy/vps/monitorar.sh" in l]
+        bak = [l for l in ativas if f"{a.java}/deploy/vps/backup.sh" in l]
+        self.assertIn(">> /var/backups/assistente/monitor.log 2>&1", mon[0])
+        self.assertIn(">> /var/backups/assistente/backup.log 2>&1", bak[0])
+
+    # 8. prazo global
+    def test_CA18_37_13_espera_da_ida_tem_prazo_unico(self):
+        a = self.preparar()
+        r = self.ida(a, DEPLOY_TENTATIVAS="5", FAKE_SAUDE_LENTA="10", FAKE_CONEXAO="close")
+        self.assertEqual(r.returncode, 1, self.saida(r))
+        espera = [l for l in a.chamadas("sleep")]
+        self.assertLessEqual(len(espera), 6, len(espera))
 
 
 if __name__ == "__main__":

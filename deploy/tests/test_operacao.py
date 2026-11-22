@@ -198,6 +198,18 @@ class CA18_35_ContarERestaurar(Base):
         self.assertIn(" start evolution", log)
 
 
+    def test_CA18_35_12_restaurar_recusa_com_container_de_outra_pilha_rodando(self):
+        a = self.preparar("restaurar.sh")
+        arq = a.tmp / "assistente-y.tar.gz"
+        with tarfile.open(arq, "w:gz") as t:
+            t.add(a.dados / "memoria.db", arcname="./memoria.db")
+        r = a.rodar(a.vps("restaurar.sh"), posix(arq), env={"FAKE_RODANDO_PROJ": "assistente"})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("assistente", r.stdout + r.stderr)
+        self.assertFalse([l for l in a.chamadas("docker") if " stop " in l or " run " in l])
+        self.assertFalse(list(a.dados.glob("anterior-*")))
+
+
 class CA18_36_Runbook(unittest.TestCase):
     def test_CA18_36_1_runbook_tem_os_itens_minimos(self):
         readme = VPS / "README.md"
@@ -215,6 +227,7 @@ class CA18_36_Runbook(unittest.TestCase):
             "PYTHON_REPO_KEY", "SMOKE_URL",                                      # os secrets
             "ESTADO=preparado", "baixar-backup.ps1", "docker stats",
             "restaurar.sh", "monitorar.sh", "backup.sh", "contar.sh",
+            "systemctl disable assistente", "systemctl enable assistente", "pilha",
         ]
         faltando = [o for o in obrigatorios if o not in t]
         self.assertEqual(faltando, [])
