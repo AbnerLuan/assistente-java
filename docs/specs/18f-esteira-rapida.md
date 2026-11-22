@@ -38,6 +38,9 @@ silenciar teste: PR que não toca o que os testes Java leem não roda o Maven, e
   classe do shard não gerou relatório; sem `-DskipTests`, `-T`, `forkCount` nem `continue-on-error`; cache do Maven mantido.
 - **CA18.73** O `pronto` exige `backend` (todos os shards) e `python`; `publicar` e `deploy` só com ambos verdes (ou PR já testado).
 - **CA18.74** Push na main continua conferindo o PR (`ci_conferir.py`) e só testa se `testado != true`.
+- **CA18.75** Dado um push na main cujo diff (`HEAD^1..HEAD`) só tem `docs/**`, `.claude/**`, `deploy/tests/**`, `deploy/homologacao/**`,
+  `scripts/tests/**` ou `*.md`, então o `conferir` dá `afeta_producao=false` (com notice) e `publicar`/`deploy` são pulados; qualquer outro
+  arquivo, diff vazio ou erro dá `true` (falha segura). `workflow_dispatch` continua publicando sempre. (`scripts/ci_afeta_producao.py`)
 
 ## Testes exigidos
 - `deploy/tests/test_esteira_rapida.py`: CA18.70 (emulação do filtro + varredura dos caminhos lidos pelos testes Java), CA18.71 (partição no repo e em

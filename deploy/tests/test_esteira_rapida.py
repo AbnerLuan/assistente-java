@@ -3,10 +3,13 @@
 So stdlib. O filtro do `dorny/paths-filter` (predicate-quantifier: every) e emulado aqui: o arquivo dispara o job se casa
 todos os padroes da lista, ou seja, '**' e nenhuma exclusao.
 """
+import contextlib
 import importlib.util
+import io
 import re
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from falsos import RAIZ, WORKFLOW, jobs_do_workflow, ler
@@ -53,7 +56,7 @@ def dispara(nome, caminho):
 class CA18_70_FiltroDoBackend(unittest.TestCase):
     def test_CA18_70_1_so_deploy_scripts_de_python_transcritor_e_docs_nao_disparam_o_maven(self):
         for c in ("deploy/vps/docker-compose.yml", "deploy/tests/test_x.py", "transcritor/app.py", "transcritor/Dockerfile",
-                  "scripts/tests/test_ci_conferir.py", "scripts/ci_conferir.py", "scripts/ci_shards.py", "scripts/suite.py",
+                  "scripts/tests/test_ci_conferir.py", "scripts/ci_conferir.py", "scripts/ci_shards.py", "scripts/ci_afeta_producao.py", "scripts/suite.py",
                   "Dockerfile", ".dockerignore", "docker-compose.yml", "docs/specs/18f-esteira-rapida.md",
                   "docs/pendencias.md", ".claude/guarda.json", "README.md"):
             self.assertFalse(dispara("backend", c), c)
@@ -188,6 +191,42 @@ class CA18_72_Workflow(unittest.TestCase):
 
     def test_CA18_72_7_cache_do_maven_mantido_e_sem_paralelismo_extra_no_job(self):
         self.assertIn("cache: maven", JOBS["backend"])
+
+
+_spec2 = importlib.util.spec_from_file_location("ci_afeta", RAIZ / "scripts" / "ci_afeta_producao.py")
+afeta = importlib.util.module_from_spec(_spec2)
+_spec2.loader.exec_module(afeta)
+
+
+class CA18_75_AfetaProducao(unittest.TestCase):
+    def test_CA18_75_1_so_docs_e_testes_nao_afetam(self):
+        for arqs in (["docs/specs/x.md"], ["CLAUDE.md", "README.md"], [".claude/guarda.json"], ["deploy/tests/t.py", "scripts/tests/t.py"],
+                     ["deploy/homologacao/x.sh", "docs/contrato/a.json"], ["src/main/resources/LEIAME.md"]):
+            self.assertFalse(afeta.afeta(arqs), arqs)
+
+    def test_CA18_75_2_qualquer_outro_arquivo_afeta(self):
+        for arqs in (["docs/a.md", "src/main/java/X.java"], ["deploy/vps/x"], ["Dockerfile"], ["pom.xml"], ["scripts/paridade/x.py"],
+                     ["deploy/painel-ref"], ["docs/a.md", "deploy/vps/atualizar-java.sh"]):
+            self.assertTrue(afeta.afeta(arqs), arqs)
+
+    def test_CA18_75_3_diff_vazio_afeta_e_erro_vira_true(self):
+        self.assertTrue(afeta.afeta([]))
+        self.assertTrue(afeta.afeta(["", "  "]))
+        with tempfile.TemporaryDirectory() as t, mock.patch.dict("os.environ", {"GITHUB_OUTPUT": str(Path(t) / "o")}), \
+                mock.patch.object(afeta.subprocess, "run", side_effect=OSError("sem git")), contextlib.redirect_stdout(io.StringIO()):
+            afeta.main()
+            self.assertEqual((Path(t) / "o").read_text(), "afeta_producao=true\n")
+
+    def test_CA18_75_4_workflow_conferir_e_publicar_deploy(self):
+        c = JOBS["conferir"]
+        self.assertIn("fetch-depth: 2", c)
+        self.assertIn("python3 scripts/ci_afeta_producao.py", c)
+        self.assertIn("afeta_producao: ${{ steps.afeta.outputs.afeta_producao }}", c)
+        for nome in ("publicar", "deploy"):
+            b = JOBS[nome]
+            self.assertIn("github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'", b)
+            self.assertIn("workflow_dispatch", b)
+            self.assertEqual(b.count("afeta_producao"), 1, nome)  # dispatch nao depende dele
 
 
 if __name__ == "__main__":

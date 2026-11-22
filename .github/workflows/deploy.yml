@@ -87,6 +87,7 @@ jobs:
               - '!scripts/tests/**'
               - '!scripts/ci_conferir.py'
               - '!scripts/ci_shards.py'
+              - '!scripts/ci_afeta_producao.py'
               - '!scripts/suite.py'
               - '!Dockerfile'
               - '!.dockerignore'
@@ -115,8 +116,14 @@ jobs:
       checks: read
     outputs:
       testado: ${{ steps.conferir.outputs.testado }}
+      afeta_producao: ${{ steps.afeta.outputs.afeta_producao }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      # Spec 18f (CA18.75): push so de docs/testes nao publica nem faz deploy (reiniciaria o Java sem mudança)
+      - id: afeta
+        run: python3 scripts/ci_afeta_producao.py
       - id: conferir
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -266,7 +273,7 @@ jobs:
     # Mesmas condições do deploy do Python: push com PR já testado (ou backend verde) ou disparo manual com backend verde
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.chave.outputs.ok == 'true' && (
-        (github.event_name == 'push' && needs.conferir.result == 'success'
+        (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'
           && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success')))
         || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success'))
       )
@@ -399,7 +406,7 @@ jobs:
     # Mesmas condições do deploy do Python, com o `publicar` verde
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.publicar.result == 'success' && (
-        (github.event_name == 'push' && needs.conferir.result == 'success'
+        (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'
           && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success')))
         || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success'))
       )
