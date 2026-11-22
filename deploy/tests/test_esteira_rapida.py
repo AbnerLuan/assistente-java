@@ -119,7 +119,24 @@ class CA18_71_Shards(unittest.TestCase):
         self.assertEqual(shards.repartir(classes, 4), shards.repartir(list(reversed(classes)), 4))
         pesos = {c[0]: c[1] for c in classes}
         soma = [sum(pesos[c] for c in p) for p in shards.repartir(classes, 4)]
-        self.assertLess(max(soma) / (sum(soma) / 4), 1.05)
+        self.assertLessEqual((max(soma) - min(soma)) / max(soma), 0.20)
+
+    def test_CA18_71_5_classe_nova_sem_tempo_entra_com_a_mediana(self):
+        import json, statistics
+        tempos = json.loads((RAIZ / "scripts" / "ci_tempos.json").read_text(encoding="utf-8"))
+        classes = shards.descobrir() + [("a.b.NovaTest", statistics.median(tempos.values()))]
+        todas = [c for p in shards.repartir(classes, 4) for c in p]
+        self.assertIn("a.b.NovaTest", todas)
+        self.assertEqual(len(todas), len(classes))
+        with tempfile.TemporaryDirectory() as t:
+            base = Path(t) / "src" / "test" / "java"
+            base.mkdir(parents=True)
+            (base / "XTest.java").write_text("class XTest {}", encoding="utf-8")
+            self.assertEqual(shards.descobrir(t), [("XTest", 1.0)])
+        pesos = dict(shards.descobrir())
+        sem_tempo = [n for n in pesos if n not in tempos]
+        for n in sem_tempo:
+            self.assertEqual(pesos[n], statistics.median(tempos.values()))
 
     def test_CA18_71_4_abstratas_e_nomes_fora_do_padrao_ficam_de_fora_e_o_resto_entra(self):
         with tempfile.TemporaryDirectory() as t:

@@ -93,6 +93,17 @@ public class ConfigDoAtendimento {
 			.orElse(null);
 	}
 
+	/** As linhas de {@code atendimento_config} (as de um número, ou todas), por número, sem criar nenhuma (os indicadores, spec 15). */
+	public Map<Long, Config> configs(Long numeroId) {
+		var saida = new java.util.LinkedHashMap<Long, Config>();
+		var consulta = numeroId == null ? jdbc.sql("SELECT * FROM atendimento_config")
+				: jdbc.sql("SELECT * FROM atendimento_config WHERE numero_id = ?").param(numeroId);
+		for (Config c : consulta.query(MAPEADOR).list()) {
+			saida.put(c.numeroId(), c);
+		}
+		return saida;
+	}
+
 	/** O número com papel 'comandos' (spec 27): no máximo um, pelo índice único da migração 0011. */
 	public Long numeroDeComandosId() {
 		return jdbc.sql("SELECT numero_id FROM atendimento_config WHERE papel = ?").param(COMANDOS).query(Long.class).optional()
