@@ -151,7 +151,7 @@ class CA19_10_DeployComOAtendimentoLigado(TesteComBash):
     def test_CA19_10_4_marcador_ligado_garante_o_estado_do_caddy(self):
         a = self.preparar()
         self.assertEqual(self.rodar(a).returncode, 0)
-        self.assertTrue((a.pasta / "caddy-estado" / "atendimento.caddy").exists())
+        self.assertTrue((a.pasta / "deploy" / "vps" / "caddy" / "estado" / "atendimento.caddy").exists())
 
 
 class CA19_11_TrocarComOAtendimento(TesteComBash):
@@ -190,6 +190,16 @@ class CA19_11_TrocarComOAtendimento(TesteComBash):
             self.assertNotRegex(l, r"\bdown\b.*(\s-v\b|--volumes)")
             self.assertNotIn("volume rm", l)
 
+    def test_CA19_11_2b_volta_repoe_o_fechado_no_caddy(self):
+        a = self.preparar("aberto")
+        estado = a.pasta / "deploy" / "vps" / "caddy" / "estado"
+        estado.mkdir(parents=True)
+        (estado / "atendimento.caddy").write_bytes((VPS / "caddy" / "atendimento-aberto.caddy").read_bytes())
+        r = a.rodar(a.vps("trocar.sh"), "volta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((estado / "atendimento.caddy").read_bytes(), (VPS / "caddy" / "atendimento-fechado.caddy").read_bytes())
+        self.assertEqual([p.name for p in estado.iterdir()], ["atendimento.caddy"])
+
     def test_CA19_11_3_volume_do_atendimento_ainda_em_uso_para_antes_do_up_do_python(self):
         a = self.preparar()
         r = a.rodar(a.vps("trocar.sh"), "volta", env={"FAKE_EM_USO_SEMPRE": ATENDIMENTO_VOLUME})
@@ -211,7 +221,7 @@ class CA19_11_TrocarComOAtendimento(TesteComBash):
             (a.pasta / "deploy" / "vps" / "caddy" / f.name).write_bytes(f.read_bytes())
         r = a.rodar(a.vps("trocar.sh"), "ida")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertTrue((a.pasta / "caddy-estado" / "atendimento.caddy").exists())
+        self.assertTrue((a.pasta / "deploy" / "vps" / "caddy" / "estado" / "atendimento.caddy").exists())
 
 
 class CA19_12_Monitor(TesteComBash):
@@ -384,6 +394,15 @@ class CA19_13_RestaurarEContar(TesteAtendimento):
         self.assertEqual(r.returncode, 0, self.saida(r))
         self.assertEqual(r.stdout.strip(), contagem_do_python(a.dados / "memoria.db"))
         self.assertTrue(any("exec" in l and SERVICO in l for l in a.chamadas("docker")))
+
+    def test_CA19_13_9_contar_so_leva_o_profile_para_o_servico_do_atendimento(self):
+        a = self.preparar()
+        a.rodar(a.vps("contar.sh"))
+        a.rodar(a.vps("contar.sh"), SERVICO)
+        execs = [l for l in a.chamadas("docker") if " exec " in l]
+        self.assertEqual(len(execs), 2)
+        self.assertNotIn("--profile", execs[0])
+        self.assertIn("--profile atendimento-java", execs[1])
 
     def test_CA19_13_8_contar_sem_argumento_usa_o_assistente_java_e_o_caminho_continua_valendo(self):
         a = self.preparar()

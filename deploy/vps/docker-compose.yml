@@ -229,7 +229,7 @@ services:
     environment:
       - PAINEL_ENDERECO=${PAINEL_ENDERECO:-}
       - IP_PUBLICO=${IP_PUBLICO:-}
-      # O domínio do atendimento: 503 de manutenção ou o proxy, conforme o estado em caddy-estado/ (spec 19a, D4)
+      # O domínio do atendimento: 503 de manutenção ou o proxy, conforme o estado em deploy/vps/caddy/estado/ (dentro da pasta montada acima; spec 19a, D4)
       - ATENDIMENTO_ENDERECO=${ATENDIMENTO_ENDERECO:-http://atendimento.localhost}
       - SITE_ENDERECO=${SITE_ENDERECO:-http://site.localhost}
     # A pasta, não o arquivo: o git reset troca o Caddyfile por outro inode
@@ -238,8 +238,6 @@ services:
       - ./deploy/vps/caddy:/etc/caddy/deploy:ro
       # Sites dos outros projetos da VPS (ver o fim do Caddyfile)
       - /opt/caddy-sites:/etc/caddy/sites:ro
-      # O miolo do bloco do atendimento (fechado ou aberto), trocado só pelo atendimento.sh; criado antes de qualquer up
-      - ./caddy-estado:/etc/caddy/estado:ro
       - caddy_data:/data
       - caddy_config:/config
     # "proxy" é criada à mão (docker network create proxy): os outros projetos entram nela

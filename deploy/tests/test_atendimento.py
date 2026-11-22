@@ -3,7 +3,7 @@
 Interface exigida: `atendimento.sh ligar [--confirmo-modos] | conferir | abrir | desligar`; le ASSISTENTE_JAVA_PASTA,
 DEPLOY_TENTATIVAS, DEPLOY_INTERVALO, ATENDIMENTO_MEMORIA_MIN_MB, ATENDIMENTO_MEMINFO (o /proc/meminfo, para o teste) e
 BACKUP_DESTINO; marcador $PASTA/.atendimento (`<estado> <data> <sha>`); estado do Caddy em
-$PASTA/caddy-estado/atendimento.caddy; sai com 0, 1 (recusa/desfeito) ou 2 (o desligar que nao para o container).
+$PASTA/deploy/vps/caddy/estado/atendimento.caddy; sai com 0, 1 (recusa/desfeito) ou 2 (o desligar que nao para o container).
 """
 import re
 import unittest
@@ -17,7 +17,7 @@ SCRIPT = VPS / "atendimento.sh"
 CADDY = VPS / "caddy"
 REF_CADDYFILE = VPS / "referencia" / "Caddyfile.python"
 LINHA_503 = '\trespond "Atendimento em manutenção. Voltamos em breve." 503\n'
-IMPORT = "import /etc/caddy/estado/atendimento.caddy"
+IMPORT = "import /etc/caddy/deploy/estado/atendimento*.caddy"
 LIVRES = ["evolution", "postgres", "redis", "caddy", "transcritor"]
 
 
@@ -54,12 +54,12 @@ class CA19_14_Runbook(unittest.TestCase):
         t = ler(VPS / "README.md")
         obrigatorios = ["install -m 600", ".env.atendimento", "atendimento.sh ligar", "atendimento.sh conferir",
                         "atendimento.sh abrir", "atendimento.sh desligar", "trocar.sh volta", "DD19.6",
-                        "down -v", "volume rm", "caddy-estado", "--confirmo-modos", "BACKUP_AGE_RECIPIENT"]
+                        "down -v", "volume rm", "caddy/estado", "--confirmo-modos", "BACKUP_AGE_RECIPIENT"]
         self.assertEqual([o for o in obrigatorios if o not in t], [])
         # os quatro subcomandos na ordem da D10
         posicoes = [t.index(f"atendimento.sh {s}") for s in ("ligar", "conferir", "abrir", "desligar")]
         self.assertEqual(posicoes, sorted(posicoes))
-        self.assertRegex(t, r"(?i)edit\w* .*caddy-estado.* à mão|caddy-estado.*à mão")
+        self.assertRegex(t, r"(?i)edit\w* .*caddy/estado.* à mão|caddy/estado.*à mão")
         self.assertRegex(t, r"(?i)\bup\b.* do servi[cç]o.*sem o `?atendimento\.sh|sem o `?atendimento\.sh`?.*\bup\b")
 
 
@@ -170,8 +170,9 @@ class CA19_4_LigarRecusas(Base):
     def test_CA19_4_13_modo_com_ia_exige_confirmo_modos(self):
         self.caso("--confirmo-modos", lambda a: a.criar_banco(numeros=[("atend-a", "ia_primeiro"), ("atend-b", "sombra")]))
 
-    def test_CA19_4_14_caddy_sem_a_montagem_do_estado(self):
-        self.caso("montagem", env={"FAKE_CADDY_SEM_MONTAGEM": "1"})
+    def test_CA19_4_14_caddy_que_nao_esta_no_fechado(self):
+        # a volta do trocar.sh repoe o fechado; um aberto esquecido exporia o servico antes do abrir
+        self.caso("Caddy", lambda a: a.abrir_caddy())
 
     def test_CA19_4_15_todos_os_motivos_aparecem_de_uma_vez(self):
         a = self.preparar(trocado=False, env_atend=ENV_ATEND.replace(SEGREDO_JWT_ATEND, SEGREDO_JWT))
@@ -217,6 +218,22 @@ class CA19_5_LigarFelizEDesfeito(Base):
         self.assertTrue((a.destino / arquivos[0]).read_bytes().startswith(CABECALHO_AGE.encode()))
         self.assertIn(f"age -r {RECIPIENTE}", "\n".join(log))
         self.nunca_o_proibido(a)
+
+    def test_CA19_5_1b_o_backup_frio_leva_o_wal_e_o_shm_crus(self):
+        a = self.preparar()
+        for nome, conteudo in (("memoria.db-wal", b"WAL-SINTETICO"), ("memoria.db-shm", b"SHM-SINTETICO")):
+            (a.dados / nome).write_bytes(conteudo)
+        self.assertEqual(self.ligar(a).returncode, 0)
+        arq = next(a.destino.glob("atendimento-pre-ligar-*.tar.gz.age"))
+        aberto = a.tmp / "frio.tar.gz"
+        aberto.write_bytes(arq.read_bytes().split(b"\n", 1)[1])
+        import tarfile
+        with tarfile.open(aberto) as t:
+            nomes = t.getnames()
+            self.assertIn("./memoria.db", nomes)
+            self.assertIn("./memoria.db-wal", nomes)
+            self.assertIn("./memoria.db-shm", nomes)
+            self.assertEqual(t.extractfile("./memoria.db-wal").read(), b"WAL-SINTETICO")
 
     def test_CA19_5_2_o_container_descartavel_nao_tem_rede_e_le_o_volume_somente_leitura(self):
         a = self.preparar()
@@ -419,7 +436,7 @@ class CA19_6_AbrirEDesligar(Base):
         fonte = sem_comentarios(ler(SCRIPT))
         self.assertIn("mktemp", fonte)
         self.assertRegex(fonte, r"\bmv\b")
-        self.assertNotRegex(fonte, r">\s*\"?\$\{?PASTA\}?/caddy-estado/atendimento\.caddy")
+        self.assertNotRegex(fonte, r">\s*\"?\$\{?PASTA\}?/deploy/vps/caddy/estado/atendimento\.caddy")
 
 
 class CA19_7_Conferir(Base):
@@ -521,7 +538,7 @@ class CA19_8_GarantirEstadoDoCaddy(Base):
         a.imagem("assistente-transcritor:atual", "B")
         r = a.rodar(a.pasta / "deploy" / "vps" / "atualizar-java.sh", env={"SSH_ORIGINAL_COMMAND": f"deploy {SHA}"})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual((a.pasta / "caddy-estado" / "atendimento.caddy").read_bytes(),
+        self.assertEqual((a.pasta / "deploy" / "vps" / "caddy" / "estado" / "atendimento.caddy").read_bytes(),
                          (CADDY / "atendimento-fechado.caddy").read_bytes())
 
 

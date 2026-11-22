@@ -197,7 +197,7 @@ class CA18_22_Compose(Base):
         self.assertEqual(set(c["networks"]), {"default", "proxy"})
         self.assertEqual(set(c["depends_on"]), {"assistente-java"})
         montagens = {v["target"]: v for v in c["volumes"]}
-        self.assertEqual(set(montagens), {"/etc/caddy/deploy", "/etc/caddy/sites", "/etc/caddy/estado", "/data", "/config"})  # 19a: o estado
+        self.assertEqual(set(montagens), {"/etc/caddy/deploy", "/etc/caddy/sites", "/data", "/config"})
         self.assertTrue(montagens["/etc/caddy/deploy"]["source"].replace("\\", "/").endswith("assistente-java/deploy/vps/caddy"))
         self.assertTrue(montagens["/etc/caddy/deploy"].get("read_only"))
         self.assertEqual(montagens["/etc/caddy/sites"]["source"], "/opt/caddy-sites")
@@ -287,13 +287,12 @@ class CA19_1_ComposeDoAtendimento(Base):
         # o do PESSOAL segue em 75 s
         self.assertEqual(duracao_s(self.com["services"]["assistente-java"]["stop_grace_period"]), 75)
 
-    def test_CA19_1_6_caddy_nao_depende_do_atendimento_e_monta_o_estado(self):
+    def test_CA19_1_6_caddy_nao_depende_do_atendimento_e_nao_ganha_montagem_nova(self):
         c = self.com["services"]["caddy"]
         self.assertEqual(set(c["depends_on"]), {"assistente-java"})
         montagens = {v["target"]: v for v in c["volumes"]}
-        self.assertIn("/etc/caddy/estado", montagens)
-        self.assertTrue(montagens["/etc/caddy/estado"].get("read_only"))
-        self.assertTrue(montagens["/etc/caddy/estado"]["source"].replace("\\", "/").endswith("assistente-java/caddy-estado"))
+        # o container de antes do deploy da 19a nao tem montagem nova: o estado mora na pasta que ja esta montada
+        self.assertEqual(set(montagens), {"/etc/caddy/deploy", "/etc/caddy/sites", "/data", "/config"})
 
     def test_CA19_1_7_soma_dos_mem_limit_com_o_profile_e_4992m(self):
         self.assertEqual(sum(int(s["mem_limit"]) for s in self.com["services"].values()), 4992 * MB)

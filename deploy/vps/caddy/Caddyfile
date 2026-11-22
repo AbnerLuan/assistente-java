@@ -38,11 +38,12 @@
 }
 
 # Atendimento da empresa (spec 18c, D6; spec 19a, D4). O bloco continua para o domínio manter o certificado e não dar 502; o miolo é
-# o estado em uso, em /etc/caddy/estado/atendimento.caddy (a pasta caddy-estado/ da VPS, fora do git): o 503 de manutenção
+# o estado em uso, em estado/atendimento.caddy dentro da pasta já montada (deploy/vps/caddy/estado/ na VPS, ignorada pelo git): o 503 de manutenção
 # (atendimento-fechado.caddy) ou o proxy para atendimento:8000 e o retorno do gateway (atendimento-aberto.caddy). Quem troca é o
-# deploy/vps/atendimento.sh, que roda "caddy validate" antes do "caddy reload"; um import de arquivo ausente derrubaria o Caddy
+# deploy/vps/atendimento.sh, que roda "caddy validate" antes do "caddy reload". O import é um glob: sem o arquivo (container antigo
+# relendo este Caddyfile depois do deploy) o Caddy sobe igual, e não cai o painel nem os sites dos outros projetos
 {$ATENDIMENTO_ENDERECO:http://atendimento.localhost} {
-	import /etc/caddy/estado/atendimento.caddy
+	import /etc/caddy/deploy/estado/atendimento*.caddy
 }
 
 # Página informativa sobre IA na raiz do domínio (spec 44): SITE_ENDERECO="confirmia.com.br, www.confirmia.com.br"

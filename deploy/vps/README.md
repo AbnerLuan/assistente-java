@@ -170,18 +170,12 @@ Estado: o arquivo `/opt/assistente-java/.atendimento` (`ligado` ou `aberto`, a d
 scripts desta pasta se comportam como antes da spec 19. Só o `atendimento.sh` cria, troca e remove o marcador (a volta do `trocar.sh`
 também remove). O domínio do atendimento (`ATENDIMENTO_ENDERECO`, no `.env`) responde o `503` de manutenção até o `abrir`.
 
-### Uma vez, depois do primeiro deploy da 19a
+### O estado do Caddy
 
-O `caddy` ganhou a montagem `./caddy-estado:/etc/caddy/estado:ro` e o Caddyfile passou a importar o estado do atendimento. O container
-precisa ser recriado **uma vez** para ter a montagem, com o `caddy-estado/atendimento.caddy` já criado pelo deploy (o `ESTADO=trocado`
-cria o `fechado`):
-
-```bash
-cd /opt/assistente-java && ls caddy-estado/atendimento.caddy      # o fechado, criado pelo deploy
-docker compose --project-directory /opt/assistente-java -f deploy/vps/docker-compose.yml up -d --no-deps caddy
-```
-
-O `atendimento.sh ligar` recusa sem a montagem. Os outros sites (`/opt/caddy-sites`) só têm um reinício de segundos do Caddy.
+O deploy automático da 19a não exige nenhum passo manual no `caddy`: o Caddyfile importa o estado do atendimento por glob
+(`/etc/caddy/deploy/estado/atendimento*.caddy`), dentro da pasta que o container já monta. O deploy (`ESTADO=trocado`) cria o `fechado` em
+`deploy/vps/caddy/estado/atendimento.caddy` (ignorado pelo git, o `git reset` não o apaga). Um container antigo que releia o Caddyfile novo
+(reboot, OOM, restart) sobe igual, com ou sem o arquivo.
 
 ### Passos (a ordem da D10)
 
@@ -200,7 +194,7 @@ O `atendimento.sh ligar` recusa sem a montagem. Os outros sites (`/opt/caddy-sit
    (fora de `desligado` e `sombra`), recusa sem `--confirmo-modos` (DD19.2). Memória livre abaixo de 768 MB (`ATENDIMENTO_MEMORIA_MIN_MB`) recusa.
 4. `atendimento.sh conferir`: só leitura (saúde, `GET /` de dentro do Caddy, `connectionState` e webhook de cada `atend-*`, `contar.sh`,
    linhas `ERROR` do `log_servidor`, estado do Caddy). O serviço não publica porta: antes de abrir, quem confere é o script.
-5. `atendimento.sh abrir`: exige `ligado` e o conferir verde; troca o `caddy-estado/atendimento.caddy` para o `aberto` (arquivo temporário e
+5. `atendimento.sh abrir`: exige `ligado` e o conferir verde; troca o `deploy/vps/caddy/estado/atendimento.caddy` para o `aberto` (arquivo temporário e
    `mv`), roda `caddy validate` e `caddy reload` (sem reiniciar o container) e confere pelo Caddy, com o `Host` de cada endereço, que `/` dá
    `200` e `/gateway/retorno` não dá `502`. Se algo falhar, volta o `fechado`.
 6. O teste do dono (DD19.6), o `monitorar.sh` com saída `0` e o `backup.sh` à mão gerando os dois `.age`. A DD19.6: de um celular, uma
@@ -229,7 +223,7 @@ normalmente. Preserva-se o banco, os números, as sessões `atend-*` na Evolutio
 ### Proibições
 
 - `docker compose down -v`, `docker volume rm` e `docker volume prune`;
-- editar o `caddy-estado/` à mão (só o `atendimento.sh` troca o arquivo, com `validate` antes do `reload`);
+- editar o `caddy/estado/` à mão (`deploy/vps/caddy/estado/`) (só o `atendimento.sh` troca o arquivo, com `validate` antes do `reload`);
 - `up` do serviço `assistente-java-atendimento` sem o `atendimento.sh` (o profile existe para o `ligar` ser o único caminho);
 - apagar ou editar o `.atendimento` à mão (o estado do Caddy e o do marcador andam juntos);
 - tocar em `/opt/assistente` com o marcador presente, e imprimir o `.env` ou o `.env.atendimento`.

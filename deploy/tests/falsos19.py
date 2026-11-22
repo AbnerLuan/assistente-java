@@ -60,7 +60,8 @@ echo "cwd=$PWD docker $*" >> "$FAKE_LOG"
 imagens="$FAKE_DIR/imagens"; mkdir -p "$imagens"
 chave() { printf '%s' "$1" | tr '/:' '__'; }
 lista_tem() { [[ ",$1," == *",$2,"* ]]; }
-sql() { sqlite3 "$FAKE_DADOS/memoria.db" "$1"; }
+# le uma copia: abrir o banco de teste com um -wal sintetico do lado o apagaria
+sql() { cp "$FAKE_DADOS/memoria.db" "$FAKE_DIR/leitura.db"; sqlite3 "$FAKE_DIR/leitura.db" "$1"; }
 substituir() {
   local s="$1"
   # placeholders: o caminho do banco de teste tambem contem "/dados"
@@ -241,7 +242,7 @@ class Ambiente19(Ambiente18d):
         self.dados = self.tmp / "dados-atendimento"
         self.dados.mkdir()
         self.criar_banco()
-        self.estado_caddy = self.pasta / "caddy-estado" / "atendimento.caddy"
+        self.estado_caddy = self.pasta / "deploy" / "vps" / "caddy" / "estado" / "atendimento.caddy"
 
     # ---- arquivos -----------------------------------------------------------------------------------------
     def preparar(self, trocado=True, env_atend=ENV_ATEND, modo_atend=0o600):

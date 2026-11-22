@@ -269,6 +269,7 @@ volta() {
     compose_py down || { echo "ERRO: o down do Python falhou"; return 1; }
     # O atendimento do Java já está parado (o down acima levou o profile); o Python sobe o dele, no mesmo volume
     rm -f "$PASTA/.atendimento"
+    fechar_estado_do_caddy || echo "AVISO: não consegui repor o estado fechado do Caddy (deploy/vps/caddy/estado/): reponha antes da próxima ida"
     echo "==> religando o deploy, o cron e a unit do Python"
     unit_do_python enable || echo "AVISO: não consegui rodar 'sudo -n systemctl enable assistente': religue à mão, ou o Python não sobe no boot"
     chave_do_ci_do_python religar || echo "AVISO: não consegui religar a chave do CI do Python em $AK"
@@ -319,7 +320,7 @@ ida() {
     conferir_livres || { desfazer "volumes ou portas ainda ocupados: o Java não foi subido"; return $?; }
 
     echo "==> subindo o Java"
-    garantir_estado_do_caddy || { desfazer "não consegui garantir o estado do Caddy (caddy-estado/)"; return $?; }
+    garantir_estado_do_caddy || { desfazer "não consegui garantir o estado do Caddy (deploy/vps/caddy/estado/)"; return $?; }
     compose up -d || { desfazer "o up do Java falhou"; return $?; }
     esperar_pilha_java || { compose logs --tail 40 assistente-java 2>/dev/null; desfazer "o Java não ficou de pé"; return $?; }
 

@@ -5,7 +5,7 @@
 #   atendimento.sh abrir                      exige `ligado` e um conferir verde; troca o Caddy para o proxy (validate + reload)
 #   atendimento.sh desligar                   fecha o Caddy (503) e para e remove SÓ o serviço do atendimento; o volume fica
 # O estado é o arquivo /opt/assistente-java/.atendimento (`<ligado|aberto> <data> <sha>`): só este script o cria, troca e remove (e a
-# volta do trocar.sh). O estado do Caddy é o caddy-estado/atendimento.caddy, cópia de atendimento-fechado.caddy ou -aberto.caddy.
+# volta do trocar.sh). O estado do Caddy é o deploy/vps/caddy/estado/atendimento.caddy, cópia de atendimento-fechado.caddy ou -aberto.caddy.
 # Nunca faz: parar ou recriar a pilha inteira, apagar volume, tocar no Python, nos outros serviços ou em arquivos de acesso, nem
 # imprimir valor de .env. Mesma trava do deploy (/tmp/assistente-deploy.lock).
 # Saída: 0 ok; 1 recusa ou desfeito; 2 o `desligar` não conseguiu parar o container.
@@ -114,7 +114,7 @@ gravar_marcador() {
 
 # fechado, aberto, desconhecido ou ausente: o estado em uso do Caddy, comparado com os arquivos versionados
 estado_do_caddy() {
-    local arq=$PASTA/caddy-estado/atendimento.caddy
+    local arq=$PASTA/deploy/vps/caddy/estado/atendimento.caddy
     [[ -f $arq ]] || { echo ausente; return 0; }
     if cmp -s "$arq" "$PASTA/deploy/vps/caddy/atendimento-fechado.caddy"; then echo fechado
     elif cmp -s "$arq" "$PASTA/deploy/vps/caddy/atendimento-aberto.caddy"; then echo aberto
@@ -128,7 +128,7 @@ recarregar_caddy() { compose_atend exec -T caddy caddy reload "${CADDY_CONFIG[@]
 # Troca o estado do Caddy (D4): cópia temporária + mv (atômico), validate e reload. Se o validate reprovar, o arquivo anterior
 # volta e nada é recarregado; se o reload falhar, volta o arquivo e recarrega a config de antes. O container não reinicia
 trocar_caddy() {
-    local novo=$1 pasta=$PASTA/caddy-estado tmp anterior
+    local novo=$1 pasta=$PASTA/deploy/vps/caddy/estado tmp anterior
     local alvo=$pasta/atendimento.caddy
     garantir_estado_do_caddy || return 1
     tmp=$(mktemp "$pasta/.atendimento.XXXXXX") || return 1
@@ -230,11 +230,9 @@ conferir_precondicoes() {
     fi
     compose_atend config -q >/dev/null 2>&1 || falhas+=("docker compose --profile atendimento-java config inválido")
 
-    # Um import de arquivo ausente derrubaria o Caddy: ele precisa ter a montagem do estado (criada uma vez, fora deste script)
-    local montagens
-    montagens=$(docker inspect -f '{{range .Mounts}}{{.Destination}} {{end}}' "$(compose ps -q caddy 2>/dev/null)" 2>/dev/null || true)
-    [[ $montagens == *"/etc/caddy/estado"* ]] \
-        || falhas+=("o container do caddy não tem a montagem /etc/caddy/estado: recrie-o uma vez com o compose do Java, fora deste script (veja o README)")
+    # O ligar não abre o domínio: o estado do Caddy tem de ser o fechado (ou ainda não existir; o garantir o cria)
+    estado=$(estado_do_caddy)
+    [[ $estado == fechado || $estado == ausente ]] || falhas+=("o estado do Caddy é '$estado', esperado fechado (a volta total o repõe; ou rode atendimento.sh desligar)")
 
     com_ia=$(modos_com_ia)
     if [[ -n $com_ia && $CONFIRMO_MODOS != 1 ]]; then
@@ -248,11 +246,14 @@ conferir_precondicoes() {
     echo "pré-condições ok"
 }
 
-# Backup frio cifrado do volume: o conteúdo aberto só passa por pipe, nunca toca o disco da VPS
+# Backup frio cifrado do volume (parado): copia o banco, o -wal e o -shm crus (o immutable ignoraria o -wal) e a pasta memoria/.
+# O conteúdo aberto só passa por pipe, nunca toca o disco da VPS
 SCRIPT_BACKUP='
     trap "rm -rf /tmp/backup" EXIT
     rm -rf /tmp/backup && mkdir -p /tmp/backup
-    sqlite3 "file:/dados/memoria.db?immutable=1" ".backup /tmp/backup/memoria.db"
+    for f in memoria.db memoria.db-wal memoria.db-shm; do
+        if [ -e "/dados/$f" ]; then cp -p "/dados/$f" /tmp/backup/; fi
+    done
     if [ -d /dados/memoria ]; then cp -a /dados/memoria /tmp/backup/; fi
     tar -C /tmp/backup -czf - .
 '
@@ -310,7 +311,7 @@ ligar() {
     imprimir_modos
 
     echo "==> subindo o assistente-java-atendimento (sem tráfego público)"
-    garantir_estado_do_caddy || { echo "ERRO: não consegui garantir o estado do Caddy (caddy-estado/): nada foi subido"; return 1; }
+    garantir_estado_do_caddy || { echo "ERRO: não consegui garantir o estado do Caddy (deploy/vps/caddy/estado/): nada foi subido"; return 1; }
     compose_atend up -d --no-deps "$SERVICO" || { desfazer_ligar "o up falhou"; return 1; }
     esperar_saude "$SERVICO" || { desfazer_ligar "o serviço não ficou saudável"; return 1; }
     PROBLEMAS=()

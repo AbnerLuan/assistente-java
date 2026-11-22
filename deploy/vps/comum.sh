@@ -51,15 +51,27 @@ servicos_java() {
     fi
 }
 
-# O estado em uso do Caddy (D4). Sem o arquivo, o `import` do Caddyfile derrubaria o Caddy (e os sites dos outros projetos): por
-# isso roda antes de qualquer up. Cria o fechado (503); nunca mexe num arquivo que já existe
+# O estado em uso do Caddy (D4), em deploy/vps/caddy/estado/ (a pasta que o caddy já monta; ignorada pelo git, que o reset não apaga).
+# O Caddyfile o importa por glob, então a falta dele não derruba o Caddy; mesmo assim roda antes de qualquer up para o domínio
+# ficar no 503 e não vazio. Cria o fechado (503); nunca mexe num arquivo que já existe
 garantir_estado_do_caddy() {
-    local pasta=$PASTA/caddy-estado tmp
+    local pasta=$PASTA/deploy/vps/caddy/estado tmp
     [[ -f $pasta/atendimento.caddy ]] && return 0
     mkdir -p "$pasta" || return 1
     tmp=$(mktemp "$pasta/.atendimento.XXXXXX") || return 1
     install -m 644 "$PASTA/deploy/vps/caddy/atendimento-fechado.caddy" "$tmp" && mv "$tmp" "$pasta/atendimento.caddy" \
         || { rm -f "$tmp"; return 1; }
+}
+
+# A volta total para o Python: se o estado do Caddy existe e não é o fechado, repõe o fechado (cópia + mv, sem reload: a pilha do
+# Java está parada). Sem isso a próxima ida exporia 502 no domínio do atendimento
+fechar_estado_do_caddy() {
+    local pasta=$PASTA/deploy/vps/caddy/estado fechado tmp
+    fechado=$PASTA/deploy/vps/caddy/atendimento-fechado.caddy
+    [[ -f $pasta/atendimento.caddy ]] || return 0
+    cmp -s "$fechado" "$pasta/atendimento.caddy" && return 0
+    tmp=$(mktemp "$pasta/.atendimento.XXXXXX") || return 1
+    install -m 644 "$fechado" "$tmp" && mv "$tmp" "$pasta/atendimento.caddy" || { rm -f "$tmp"; return 1; }
 }
 
 # Pega a trava ou sai: outro deploy (do Java ou do Python) está em andamento

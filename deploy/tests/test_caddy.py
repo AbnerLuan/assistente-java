@@ -53,7 +53,7 @@ class CA18_23_Caddy(unittest.TestCase):
     def test_CA18_23_3_bloco_do_atendimento_so_importa_o_estado(self):
         # 19a (D4): o 503 de manutencao mora em atendimento-fechado.caddy; o Caddyfile so importa o estado
         b = bloco_do_atendimento(ler(CADDYFILE))
-        self.assertIn("import /etc/caddy/estado/atendimento.caddy", b)
+        self.assertIn("import /etc/caddy/deploy/estado/atendimento*.caddy", b)
         self.assertNotIn("reverse_proxy", b)
         self.assertNotIn("atendimento:8000", b)
         self.assertNotIn("/gateway/retorno", ler(CADDYFILE))
@@ -90,11 +90,53 @@ class CA18_23_Caddy(unittest.TestCase):
         self.validar(tmp, "aberto")
 
     def validar(self, tmp, estado):
-        (tmp / "estado").mkdir(exist_ok=True)
-        shutil.copy(VPS / "caddy" / f"atendimento-{estado}.caddy", tmp / "estado" / "atendimento.caddy")
+        (tmp / "deploy" / "estado").mkdir(exist_ok=True)
+        shutil.copy(VPS / "caddy" / f"atendimento-{estado}.caddy", tmp / "deploy" / "estado" / "atendimento.caddy")
         r = subprocess.run(
             ["docker", "run", "--rm", "--network", "none", "-v", f"{tmp / 'deploy'}:/etc/caddy/deploy:ro",
-             "-v", f"{tmp / 'sites'}:/etc/caddy/sites:ro", "-v", f"{tmp / 'estado'}:/etc/caddy/estado:ro", "-e", "PAINEL_ENDERECO=painel.example.com",
+             "-v", f"{tmp / 'sites'}:/etc/caddy/sites:ro", "-e", "PAINEL_ENDERECO=painel.example.com",
+             "-e", "IP_PUBLICO=203.0.113.10", "-e", "ATENDIMENTO_ENDERECO=atendimento.example.com",
+             "-e", "SITE_ENDERECO=site.example.com", "caddy:2-alpine", "caddy", "validate", "--config",
+             "/etc/caddy/deploy/Caddyfile", "--adapter", "caddyfile"], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class CA19_3_ContainerAntigoRelendoOCaddyfileNovo(unittest.TestCase):
+    """O deploy automatico da 19a troca o Caddyfile sem recriar o caddy: o container antigo (so com as montagens de antes) relê o
+    Caddyfile novo num restart. O import nao pode quebrar quando o arquivo de estado ainda nao existe (so cairia o painel inteiro)."""
+
+    def test_o_import_e_um_glob_dentro_da_pasta_ja_montada(self):
+        t = ler(CADDYFILE)
+        m = re.search(r"(?m)^\s*import (/etc/caddy/\S+)$", bloco_do_atendimento(t))
+        self.assertTrue(m)
+        caminho = m.group(1)
+        self.assertTrue(caminho.startswith("/etc/caddy/deploy/"), "so a pasta que ja esta montada hoje")
+        self.assertRegex(caminho, r"[*?\[]", "glob: sem o arquivo o Caddy segue de pe")
+        # a pasta montada (./deploy/vps/caddy) nao e a do estado versionado: os dois miolos nao casam com o glob
+        import fnmatch
+        for f in ("atendimento-fechado.caddy", "atendimento-aberto.caddy"):
+            self.assertFalse(fnmatch.fnmatch("/etc/caddy/deploy/" + f, caminho), f)
+        self.assertTrue(fnmatch.fnmatch("/etc/caddy/deploy/estado/atendimento.caddy", caminho))
+
+    def test_o_compose_nao_exige_montagem_nova_no_caddy(self):
+        c = ler(VPS / "docker-compose.yml")
+        self.assertNotIn("/etc/caddy/estado", c)
+        self.assertNotIn("caddy-estado", c)
+
+    def test_caddy_validate_sem_o_arquivo_de_estado_com_docker(self):
+        try:
+            tem = subprocess.run(["docker", "image", "inspect", "caddy:2-alpine"], capture_output=True, timeout=30)
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            self.skipTest("sem docker")
+        if tem.returncode != 0:
+            self.skipTest("imagem caddy:2-alpine ausente (sem rede nos testes: nao baixa)")
+        tmp = Path(tempfile.mkdtemp(prefix="t19-caddy-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        shutil.copytree(VPS / "caddy", tmp / "deploy")
+        (tmp / "sites").mkdir()  # sem tmp/deploy/estado: o container antigo, antes do primeiro garantir_estado_do_caddy
+        r = subprocess.run(
+            ["docker", "run", "--rm", "--network", "none", "-v", f"{tmp / 'deploy'}:/etc/caddy/deploy:ro",
+             "-v", f"{tmp / 'sites'}:/etc/caddy/sites:ro", "-e", "PAINEL_ENDERECO=painel.example.com",
              "-e", "IP_PUBLICO=203.0.113.10", "-e", "ATENDIMENTO_ENDERECO=atendimento.example.com",
              "-e", "SITE_ENDERECO=site.example.com", "caddy:2-alpine", "caddy", "validate", "--config",
              "/etc/caddy/deploy/Caddyfile", "--adapter", "caddyfile"], capture_output=True, text=True, timeout=120)

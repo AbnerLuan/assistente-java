@@ -10,9 +10,12 @@ case ${1:-assistente-java} in
     */* | *.db) banco=$1 ;;
     *)
         pasta=${ASSISTENTE_JAVA_PASTA:-/opt/assistente-java}
-        # O profile do atendimento vale sempre aqui: o exec só olha o container que já existe
+        # O profile só vale para o serviço do atendimento (sem o .env.atendimento o compose do resto não pode depender dele)
+        servico=${1:-assistente-java}
+        perfil=
+        [ "$servico" = assistente-java-atendimento ] && perfil=--profile
         exec docker compose --project-directory "$pasta" --file "$pasta/deploy/vps/docker-compose.yml" \
-            --profile atendimento-java exec -T "${1:-assistente-java}" sh -s -- /dados/memoria.db < "$0"
+            ${perfil:+$perfil atendimento-java} exec -T "$servico" sh -s -- /dados/memoria.db < "$0"
         ;;
 esac
 consulta() { sqlite3 -readonly "$banco" "$1"; }

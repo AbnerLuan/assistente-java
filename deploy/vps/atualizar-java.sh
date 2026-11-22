@@ -81,7 +81,7 @@ principal() {
     # Com o atendimento ligado (marcador .atendimento) ele sobe, espera e volta junto: a imagem é uma só (spec 19a, D9)
     local servicos
     read -ra servicos <<<"$(servicos_java)"
-    garantir_estado_do_caddy || { recusar "não consegui garantir o estado do Caddy (caddy-estado/)"; return 1; }
+    garantir_estado_do_caddy || { recusar "não consegui garantir o estado do Caddy (deploy/vps/caddy/estado/)"; return 1; }
     if compose up -d --no-deps "${servicos[@]}" && esperar_saude "${servicos[@]}"; then
         docker image prune -f >/dev/null
         echo "ESTADO=trocado"
