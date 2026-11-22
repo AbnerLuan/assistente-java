@@ -1,3 +1,4 @@
+from pathlib import Path
 """Spec 18g (CA18.80-84): runner proprio no PC. Leitura de texto, sem Docker nem rede."""
 import re
 import subprocess
@@ -6,7 +7,7 @@ import unittest
 from falsos import RAIZ, WORKFLOW, jobs_do_workflow, ler
 
 RUNNER = RAIZ / "deploy" / "runner"
-FALLBACK = "runs-on: ${{ fromJSON(vars.RUNNER_LINUX || '\"ubuntu-24.04\"') }}"
+FALLBACK = "runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '\"ubuntu-24.04\"') }}"
 
 
 class CA18_80_WorkflowComFallback(unittest.TestCase):
@@ -75,3 +76,11 @@ class CA18_84_Readme(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CA18_85_ForkNuncaNoPC(unittest.TestCase):
+    def test_CA18_85_pr_de_fork_vai_para_o_github_e_nunca_para_o_runner_do_pc(self):
+        wf = (Path(__file__).resolve().parents[2] / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+        for linha in [l for l in wf.splitlines() if l.strip().startswith("runs-on:")]:
+            self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", linha)
+            self.assertIn("'\"ubuntu-24.04\"'", linha)
