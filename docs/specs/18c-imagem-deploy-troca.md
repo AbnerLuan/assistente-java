@@ -111,7 +111,7 @@ Tomadas pela recomendação (regra de autonomia, 2026-11-21). O que só o dono d
      - Sem JDK, Maven, Node nem Python.
 - **D3. `deploy/painel-ref`.** O arquivo tem o SHA completo de um commit da `main` do Python. O valor inicial é o SHA
   completo de `2615734`.
-  - O job `publicar` faz `actions/checkout` de `AbnerLuan/assistente-py` nesse commit, com `sparse-checkout`
+  - O job `publicar` faz `actions/checkout` de `AbnerLuan/assistente` nesse commit, com `sparse-checkout`
     (`frontend/` e `docs/`). A chave de leitura vem do secret `PYTHON_REPO_KEY` (DD11).
   - Mudar o painel do PESSOAL é um PR no Java que troca esse SHA.
   - Os PRs do Java constroem a imagem com o mesmo checkout (job `imagem` da 18a). Se o secret não estiver disponível,
@@ -382,7 +382,7 @@ As marcadas **(troca)** bloqueiam a execução da troca. Nenhuma bloqueia a escr
   - a chave do CI com `command=`;
   - o token `read:packages` para o `docker login`;
   - a chave de leitura do repo Python para o Actions (`PYTHON_REPO_KEY`, uma deploy key só de leitura em
-    `AbnerLuan/assistente-py`);
+    `AbnerLuan/assistente`);
   - o environment `producao`, com ou sem revisor obrigatório, e os secrets.
 - **DD12. Quando apagar a pasta e as imagens do Python** da VPS. Ficam até o dono mandar. Apagá-las tira a volta em um
   comando.
@@ -767,7 +767,7 @@ Todos os passos são executados pelo dono, na VPS como `deploy` ou no GitHub.
    - o environment `producao`;
    - `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_KEY` e `VPS_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <IP>`);
    - `SMOKE_USUARIO` e `SMOKE_SENHA`, os do Python;
-   - `PYTHON_REPO_KEY`, a privada de uma deploy key só de leitura em `AbnerLuan/assistente-py`;
+   - `PYTHON_REPO_KEY`, a privada de uma deploy key só de leitura em `AbnerLuan/assistente`;
    - apagar do PC as privadas.
 7. **Conferência:** `docker volume ls --filter name=assistente_` mostra os oito volumes da tabela, e
    `docker network ls` mostra a `proxy`. Se o prefixo for outro (um `COMPOSE_PROJECT_NAME` no `.env`), parar e

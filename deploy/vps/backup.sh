@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Backup diário do Assistente em Java (cron do usuário deploy: 30 3 * * * /opt/assistente-java/deploy/vps/backup.sh).
+# Derivado do backup.sh do Python (spec 18d, D15), só do PESSOAL:
+#   assistente-AAAAMMDD-HHMMSS.tar.gz  : memoria.db (cópia consistente, via sqlite3 .backup) + memoria/
+#   evolution-AAAAMMDD-HHMMSS.sql.gz   : pg_dump da Evolution (sem ele, perder o banco = reler o QR)
+# O banco do atendimento fica parado no volume dele, intocado: não há parte cifrada aqui.
+# Mesmo destino, mesmo formato de nome e mesmos 14 dias do Python: o deploy/baixar-backup.ps1 segue servindo.
+# -E: o trap de ERR vale também dentro das funções
+set -Eeuo pipefail
+
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/comum.sh"
+DESTINO=${BACKUP_DESTINO:-/var/backups/assistente}
+DIAS=${BACKUP_DIAS:-14}
+QUANDO=$(date +%Y%m%d-%H%M%S)
+cd "$PASTA"
+# O backup tem dados pessoais: só o usuário deploy lê (os arquivos saem 600 e a pasta 700)
+umask 077
+mkdir -p "$DESTINO"
+chmod 700 "$DESTINO"
+
+valor() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '"'"'" || true; }
+
+# healthchecks.io (opcional): avisa se o backup falhar ou deixar de rodar
+HC=$(valor HC_BACKUP_URL)
+falhou() {
+    # Num subshell (o -E leva o trap para os $(...)), só sai: quem avisa é o script, uma vez
+    [[ $BASHPID == "$$" ]] || exit 1
+    trap - ERR
+    # Arquivo pela metade (disco cheio, container fora) nunca fica parecendo um backup
+    rm -f "$DESTINO"/*-"$QUANDO".*.parcial
+    echo "$(date '+%F %T') backup FALHOU: $1" >&2
+    if [[ -n $HC ]]; then curl -fsS -m 10 --retry 3 --data-raw "$1" "$HC/fail" >/dev/null || true; fi
+    exit 1
+}
+ETAPA="backup do assistente-java (o container está rodando?)"
+trap 'falhou "$ETAPA"' ERR
+
+# Grava a saída do comando em <nome>.parcial e só renomeia no fim: um "ls" nunca pega um pela metade
+gravar() {
+    local nome=$1
+    shift
+    "$@" > "$DESTINO/$nome.parcial"
+    mv "$DESTINO/$nome.parcial" "$DESTINO/$nome"
+}
+
+# O backup online do sqlite3 é seguro com o Java rodando (respeita o WAL e as escritas em andamento)
+copia_do_banco() {
+    compose exec -T assistente-java sh -euc '
+        # A cópia aberta do banco nunca fica na camada gravável do container, nem quando o tar falha
+        trap "rm -rf /tmp/backup" EXIT
+        rm -rf /tmp/backup && mkdir -p /tmp/backup
+        sqlite3 /dados/memoria.db ".backup /tmp/backup/memoria.db"
+        if [ -d /dados/memoria ]; then cp -a /dados/memoria /tmp/backup/; fi
+        tar -C /tmp/backup -czf - .
+    '
+}
+
+dump_evolution() {
+    compose exec -T postgres pg_dump -U evolution --clean --if-exists evolution | gzip
+}
+
+gravar "assistente-$QUANDO.tar.gz" copia_do_banco
+
+ETAPA="dump da Evolution"
+gravar "evolution-$QUANDO.sql.gz" dump_evolution
+
+ETAPA="limpeza dos backups antigos"
+find "$DESTINO" -maxdepth 1 -type f \( -name 'assistente-*' -o -name 'evolution-*' \) -mtime +"$((DIAS - 1))" -delete
+echo "$(date '+%F %T') backup ok: assistente $(du -h "$DESTINO/assistente-$QUANDO.tar.gz" | cut -f1)"
+if [[ -n $HC ]]; then curl -fsS -m 10 --retry 3 "$HC" >/dev/null || true; fi
