@@ -88,6 +88,11 @@ public final class CanalDaMensagem implements CanalDoNumero {
 	}
 
 	@Override
+	public java.util.Map<String, String> verificarWhatsapp(java.util.List<String> telefones) {
+		return canal.verificarWhatsapp(telefones);
+	}
+
+	@Override
 	public Set<String> idsDoBot() {
 		return canal.idsDoBot();
 	}
