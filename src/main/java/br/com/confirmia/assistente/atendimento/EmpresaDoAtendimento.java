@@ -36,4 +36,12 @@ public interface EmpresaDoAtendimento {
 	default String transporte() {
 		return "sincrono";
 	}
+
+	/**
+	 * O comando do colaborador (spec 27, 13b): só o gateway o atende. O padrão nunca é chamado, porque sem o gateway ligado o comando
+	 * responde {@code indisponivel} antes.
+	 */
+	default ContratoDaResposta.Resultado chamarComando(java.util.Map<String, Object> envelope) {
+		throw new NaoConfigurada();
+	}
 }
