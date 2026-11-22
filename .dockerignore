@@ -1,0 +1,8 @@
+.git
+target
+.env
+.env.*
+__pycache__
+frontend
+python-ref
+prova

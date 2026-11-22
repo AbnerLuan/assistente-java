@@ -4,9 +4,10 @@
 #   PR em rascunho não roda nada.
 # Push na main: `conferir` acha o PR do merge e exige `pronto` verde no head e PR atualizado com a main.
 #   Se sim (testado=true), não testa de novo; se não (push direto, PR vermelho/desatualizado), roda o backend
-#   na própria main. O job `deploy` (SSH na VPS) e o smoke entram na spec 18c.
+#   na própria main. Depois: `publicar` (constrói, prova e publica as imagens no GHCR) e `deploy` (SSH na VPS + smoke,
+#   spec 18c). Sem o secret PYTHON_REPO_KEY a imagem não é publicada; sem VPS_HOST o deploy é pulado, com aviso.
 # workflow_dispatch: testa tudo.
-# Sem job `painel`: o Angular mora no repo Python e é construído de lá na imagem (spec 18c).
+# Sem job `painel`: o Angular mora no repo Python e é construído de lá na imagem (deploy/painel-ref, spec 18c).
 # Runner fixo em ubuntu-24.04 (mesma versão da VPS), como no Python.
 name: CI/CD
 
@@ -63,6 +64,8 @@ jobs:
           filters: |
             imagem:
               - 'Dockerfile'
+              - '.dockerignore'
+              - 'transcritor/**'
               - 'docker-compose*.yml'
               - 'deploy/**'
               - 'pom.xml'
@@ -122,27 +125,276 @@ jobs:
               arq.write(linha + "\n")
           EOF
       - run: python -I -m unittest discover -s scripts/tests
+      - run: python -I -m unittest discover -s deploy/tests
       - run: python -I -m unittest discover -s transcritor -p 'test_*.py'
 
+  # PR: constrói as duas imagens sem publicar. O painel vem do repo Python no commit de deploy/painel-ref; sem o
+  # secret (PR de fork, ou ainda não criado), usa o stub sintético e o PR continua verde.
   imagem:
     needs: [mudancas]
     if: needs.mudancas.outputs.imagem == 'true'
     runs-on: ubuntu-24.04
+    env:
+      PYTHON_REPO_KEY: ${{ secrets.PYTHON_REPO_KEY }}
     steps:
       - uses: actions/checkout@v5
-      # Só constrói depois que a spec 18c trouxer o Dockerfile (hashFiles não vale no `if` do job)
-      - name: Sem Dockerfile
-        if: hashFiles('Dockerfile') == ''
-        run: echo "::notice::Sem Dockerfile (spec 18c) — build da imagem pulado"
+      - id: ref
+        run: echo "sha=$(tr -d '[:space:]' < deploy/painel-ref)" >> "$GITHUB_OUTPUT"
+      - name: Painel do repo Python
+        if: env.PYTHON_REPO_KEY != ''
+        uses: actions/checkout@v5
+        with:
+          repository: AbnerLuan/assistente-py
+          ref: ${{ steps.ref.outputs.sha }}
+          ssh-key: ${{ secrets.PYTHON_REPO_KEY }}
+          path: python-ref
+          sparse-checkout: |
+            frontend
+            docs
+      - id: contextos
+        run: |
+          if [ -d python-ref/frontend ]; then
+            echo "painel=./python-ref/frontend" >> "$GITHUB_OUTPUT"
+            echo "guias=./python-ref/docs" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Sem PYTHON_REPO_KEY: painel sintético (deploy/ci/painel-stub)"
+            echo "painel=./deploy/ci/painel-stub" >> "$GITHUB_OUTPUT"
+            echo "guias=./deploy/ci/painel-stub" >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/setup-buildx-action@v4
-        if: hashFiles('Dockerfile') != ''
       - uses: docker/build-push-action@v7
-        if: hashFiles('Dockerfile') != ''
         with:
           context: .
+          build-contexts: |
+            painel=${{ steps.contextos.outputs.painel }}
+            guias=${{ steps.contextos.outputs.guias }}
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: docker/build-push-action@v7
+        with:
+          context: transcritor
+          file: transcritor/Dockerfile
+          push: false
+          cache-from: type=gha,scope=transcritor
+          cache-to: type=gha,mode=max,scope=transcritor
+
+  # Só diz se o secret da chave de leitura do repo Python existe (secret não vale no `if` de um job)
+  chave:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    env:
+      PYTHON_REPO_KEY: ${{ secrets.PYTHON_REPO_KEY }}
+    outputs:
+      ok: ${{ steps.tem.outputs.ok }}
+    steps:
+      - id: tem
+        run: |
+          if [ -n "$PYTHON_REPO_KEY" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Secret PYTHON_REPO_KEY vazio: imagens não publicadas e deploy pulado"
+          fi
+
+  # Constrói as duas imagens, PROVA que sobem e só então publica <sha> e latest no GHCR (spec 18c, D4)
+  publicar:
+    # Mesmas condições do deploy do Python: push com PR já testado (ou backend verde) ou disparo manual com backend verde
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.chave.outputs.ok == 'true' && (
+        (github.event_name == 'push' && needs.conferir.result == 'success'
+          && (needs.conferir.outputs.testado == 'true' || needs.backend.result == 'success'))
+        || (github.event_name == 'workflow_dispatch' && needs.backend.result == 'success')
+      )
+    needs: [chave, conferir, backend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - id: ref
+        run: echo "sha=$(tr -d '[:space:]' < deploy/painel-ref)" >> "$GITHUB_OUTPUT"
+      - name: Painel e guias do repo Python (deploy/painel-ref)
+        uses: actions/checkout@v5
+        with:
+          repository: AbnerLuan/assistente-py
+          ref: ${{ steps.ref.outputs.sha }}
+          ssh-key: ${{ secrets.PYTHON_REPO_KEY }}
+          path: python-ref
+          sparse-checkout: |
+            frontend
+            docs
+      - uses: docker/setup-buildx-action@v4
+      - name: Constrói o Java (local, sem publicar)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          build-contexts: |
+            painel=./python-ref/frontend
+            guias=./python-ref/docs
+          build-args: |
+            REVISION=${{ github.sha }}
+            PAINEL_REF=${{ steps.ref.outputs.sha }}
+          load: true
+          push: false
+          tags: assistente-java:prova
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Constrói o transcritor (local, sem publicar)
+        uses: docker/build-push-action@v7
+        with:
+          context: transcritor
+          file: transcritor/Dockerfile
+          load: true
+          push: false
+          tags: assistente-transcritor:prova
+          cache-from: type=gha,scope=transcritor
+          cache-to: type=gha,mode=max,scope=transcritor
+      # A prova: rede interna (sem saída), SQLite sintético do schema do Python, segredos aleatórios mascarados
+      - name: Prova das imagens
+        run: |
+          set -euo pipefail
+          falhou() { echo "::error::prova reprovada: $*"; docker logs --tail 60 java-prova 2>&1 || true; exit 1; }
+          esperar() {
+            for _ in $(seq 1 60); do
+              [ "$(docker inspect -f '{{.State.Health.Status}}' "$1")" = healthy ] && return 0
+              sleep 2
+            done
+            return 1
+          }
+          JWT=$(openssl rand -hex 32); WEBHOOK=$(openssl rand -hex 32); ADMIN=$(openssl rand -hex 32); EVO=$(openssl rand -hex 32)
+          for v in "$JWT" "$WEBHOOK" "$ADMIN" "$EVO"; do echo "::add-mask::$v"; done
+          mkdir -p prova/dados
+          python3 -c 'import sqlite3; c = sqlite3.connect("prova/dados/memoria.db"); c.executescript(open("src/test/resources/banco/schema-python.sql", encoding="utf-8").read()); c.commit()'
+          chmod -R a+rwX prova/dados
+          docker network create --internal prova-rede >/dev/null
+          docker run -d --name java-prova --network prova-rede -v "$PWD/prova/dados:/dados" \
+            -e JWT_SECRET="$JWT" -e WEBHOOK_SECRET="$WEBHOOK" -e ADMIN_PASSWORD="$ADMIN" -e EVOLUTION_KEY="$EVO" \
+            -e EVOLUTION_URL=http://evolution.invalid:8080 -e BOT_URL_INTERNA=http://assistente:8000 \
+            -e TRANSCRITOR_URL=http://transcritor:9000 \
+            assistente-java:prova \
+            --assistente.numeros.tarefas-de-fundo=false --assistente.lembretes.tarefas-de-fundo=false \
+            --assistente.central.tarefas-de-fundo=false --assistente.expurgo.tarefas-de-fundo=false >/dev/null
+          docker run -d --name transcritor-prova --network prova-rede assistente-transcritor:prova >/dev/null
+          esperar java-prova || falhou "o Java não ficou healthy em 120 s"
+          esperar transcritor-prova || falhou "o transcritor não ficou healthy em 120 s (/saude)"
+          docker exec transcritor-prova python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9000/saude', timeout=4).read().decode())" \
+            | grep -q '"ok": true' || falhou "GET /saude do transcritor"
+          [ "$(docker exec java-prova curl -fsS -m 4 http://127.0.0.1:8000/)" = '{"status":"ok"}' ] || falhou 'GET / diferente de {"status":"ok"}'
+          admin=$(docker exec java-prova curl -sS -m 4 -w '\n%{http_code}' http://127.0.0.1:8000/admin/)
+          [ "$(printf '%s' "$admin" | tail -n 1)" = 200 ] && printf '%s' "$admin" | grep -qi '<html' || falhou "GET /admin/ sem 200 e HTML"
+          [ "$(docker exec java-prova curl -sS -m 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/eu)" = 401 ] || falhou "GET /api/eu sem token diferente de 401"
+          # RSS do Java ocioso: abaixo de 80% de 512 MB (419430 kB)
+          rss=$(docker exec java-prova awk '/VmRSS/ {print $2}' /proc/1/status)
+          echo "RSS do Java ocioso: $((rss / 1024)) MB de 512 MB (limite de 80%: 409 MB)" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$rss" -lt 419430 ] || falhou "RSS do Java ocioso acima de 80% de 512 MB"
+          inicio=$SECONDS
+          docker stop -t 75 java-prova >/dev/null
+          saida=$(docker inspect -f '{{.State.ExitCode}}' java-prova)
+          echo "docker stop: $((SECONDS - inicio)) s, saída $saida" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$saida" != 137 ] && [ $((SECONDS - inicio)) -lt 75 ] || falhou "o stop terminou à força (137) ou passou de 75 s"
+          echo "prova ok"
+      - name: Limpa a prova
+        if: always()
+        run: docker rm -f java-prova transcritor-prova >/dev/null 2>&1 || true
+      # Só com a prova verde: publica
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publica o Java
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          build-contexts: |
+            painel=./python-ref/frontend
+            guias=./python-ref/docs
+          build-args: |
+            REVISION=${{ github.sha }}
+            PAINEL_REF=${{ steps.ref.outputs.sha }}
+          push: true
+          tags: |
+            ghcr.io/abnerluan/assistente-java:${{ github.sha }}
+            ghcr.io/abnerluan/assistente-java:latest
+          cache-from: type=gha
+      - name: Publica o transcritor
+        uses: docker/build-push-action@v7
+        with:
+          context: transcritor
+          file: transcritor/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/abnerluan/assistente-java-transcritor:${{ github.sha }}
+            ghcr.io/abnerluan/assistente-java-transcritor:latest
+          cache-from: type=gha,scope=transcritor
+
+  deploy:
+    # Mesmas condições do deploy do Python, com o `publicar` verde
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.publicar.result == 'success' && (
+        (github.event_name == 'push' && needs.conferir.result == 'success'
+          && (needs.conferir.outputs.testado == 'true' || needs.backend.result == 'success'))
+        || (github.event_name == 'workflow_dispatch' && needs.backend.result == 'success')
+      )
+    needs: [conferir, backend, publicar]
+    runs-on: ubuntu-24.04
+    environment: producao
+    concurrency:
+      group: deploy-producao
+      cancel-in-progress: false
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+    steps:
+      - name: Sem VPS configurada
+        if: env.VPS_HOST == ''
+        run: echo "::notice::Secret VPS_HOST vazio — deploy pulado"
+      - name: Deploy por SSH
+        if: env.VPS_HOST != ''
+        # pipefail: sem ele o `| tee` devolveria 0 e um deploy que falhou (ou foi revertido) ficaria verde
+        shell: bash -eo pipefail {0}
+        env:
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
+          # A chave do CI tem command= no servidor: só roda deploy/vps/atualizar-java.sh, com o SHA testado (imagem exata)
+          ssh -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "${VPS_USER:-deploy}@$VPS_HOST" "deploy $GITHUB_SHA" | tee "$RUNNER_TEMP/deploy.txt"
+          grep '^ESTADO=' "$RUNNER_TEMP/deploy.txt" | sed 's/^/::notice::/' || true
+      # Último passo: a produção responde? Antes da troca prova que o deploy do Java não derrubou o PESSOAL (ainda no
+      # Python); depois, prova o Java. Healthcheck (GET /) e um GET autenticado com o usuário sintético do painel.
+      # SMOKE_URL (variável, opcional), SMOKE_USUARIO e SMOKE_SENHA (secrets). Sem eles, só o healthcheck roda.
+      # Token e corpos nunca são impressos.
+      - name: Smoke pós-deploy
+        if: env.VPS_HOST != ''
+        env:
+          SMOKE_URL: ${{ vars.SMOKE_URL || 'https://painel.confirmia.com.br' }}
+          SMOKE_USUARIO: ${{ secrets.SMOKE_USUARIO }}
+          SMOKE_SENHA: ${{ secrets.SMOKE_SENHA }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS -m 10 -o /dev/null "$SMOKE_URL/"; then ok=1; break; fi
+            sleep 10
+          done
+          [ "${ok:-}" = 1 ] || { echo "::error::healthcheck (GET /) não respondeu em 5 min"; exit 1; }
+          echo "healthcheck: ok"
+          if [ -z "$SMOKE_USUARIO" ] || [ -z "$SMOKE_SENHA" ]; then
+            echo "::notice::credenciais de smoke ausentes — GET autenticado pulado"; exit 0
+          fi
+          corpo=$(jq -n --arg u "$SMOKE_USUARIO" --arg s "$SMOKE_SENHA" '{usuario: $u, senha: $s}')
+          token=$(curl -fsS -m 15 -H 'Content-Type: application/json' -d "$corpo" "$SMOKE_URL/api/auth/login" | jq -r .token)
+          [ -n "$token" ] && [ "$token" != null ] || { echo "::error::login do usuário de smoke falhou"; exit 1; }
+          echo "::add-mask::$token"
+          code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$SMOKE_URL/api/eu")
+          [ "$code" = 200 ] || { echo "::error::GET autenticado /api/eu devolveu HTTP $code"; exit 1; }
+          echo "GET autenticado /api/eu: 200"
 
   # Check que a `main` confere. Só no PR fora de rascunho; em rascunho fica "skipped", nunca success, então um PR
   # que não foi testado não pula os testes no push.
