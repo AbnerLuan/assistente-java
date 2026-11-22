@@ -414,10 +414,10 @@ class Lado:
             p(nome, "erro da api", nome)
         # segredos, injeção, surrogate
         p("segredos", f"o que houve? chave {CHAVE} e Authorization: Bearer {BEARER} e apikey={SEG_LLM}", "segredos")
-        p("segredo-arg", "argumento com segredo", "segredo-arg")
+        # Fora da sequência de propósito: segredo/surrogate em ARGUMENTO de ferramenta (D7 e D13 da spec): o Java mascara o eco e as fontes e responde 200;
+        # o Python devolve o eco cru e dá 422 no surrogate. Os testes Java (SegredosDaAssistenteTest) cobrem os dois.
         p("injecao", "injeção", "injecao")
         p("surrogate", "surrogate", "surrogate")
-        p("surrogate-arg", "surrogate no argumento", "surrogate-arg")
         p("unicode", f"Por que o número 日本語 não respondeu? {EMOJI} ação \u202e RTL e\u0301", "simples")
         p("controle", "oi\u0000tchau\u001b[31m", "simples")
         # tamanho da pergunta (o marcador conta nos pontos de código)
@@ -488,7 +488,7 @@ class Lado:
                 linhas = c.execute(f"SELECT {colunas} FROM {tabela} ORDER BY 1, 2").fetchall()
                 saida[tabela] = [self.normal(TS.sub("<ts>", json.dumps(l, ensure_ascii=False, default=str))) for l in linhas]
             saida["log_servidor(seed)"] = [self.normal(json.dumps(l, ensure_ascii=False, default=str)) for l in
-                                           c.execute("SELECT * FROM log_servidor WHERE id <= ? ORDER BY id", (teto,)).fetchall()]
+                                           c.execute("SELECT * FROM log_servidor WHERE id <= ? AND origem LIKE 'assistente.%' ORDER BY id", (teto,)).fetchall()]
             return saida
         finally:
             c.close()
@@ -646,7 +646,7 @@ def comparar(a, fa, b, fb) -> int:
             ja, jb = json.loads(x), json.loads(y)
             for k in sorted(set(ja) | set(jb)):
                 if ja.get(k) != jb.get(k):
-                    print(f"    campo {k}:\n      {a.nome}: {json.dumps(ja.get(k), ensure_ascii=False)[:900]}\n      {b.nome}: {json.dumps(jb.get(k), ensure_ascii=False)[:900]}")
+                    print(f"    campo {k}:\n      {a.nome}: {json.dumps(ja.get(k), ensure_ascii=True)[:900]}\n      {b.nome}: {json.dumps(jb.get(k), ensure_ascii=True)[:900]}")
             if DETALHES:
                 break
     for tabela in fa["banco"]:
