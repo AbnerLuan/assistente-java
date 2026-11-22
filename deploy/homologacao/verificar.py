@@ -537,6 +537,7 @@ def ca53_forcada():
     exigir(not Path(JAVA, ".trocado").exists(), "marcador criado")
     h_fim = sha_do_banco()
     # conserta (so o teste): tira a versao 18 por um container descartavel, com a pilha parada, e religa o Python
+    cpy("down")  # o Python reinicia em loop contra o banco mais novo: para antes de consertar
     d("run --rm -v assistente_dados:/dados python:3.13-slim python -c "
       "\"import sqlite3;c=sqlite3.connect('/dados/memoria.db');c.execute('delete from schema_migracao where versao=18');c.commit()\"")
     rc2, o2 = sh(f"{JAVA}/deploy/vps/trocar.sh volta", {"DEPLOY_INTERVALO": "3"})
