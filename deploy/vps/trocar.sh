@@ -20,7 +20,7 @@ VOLUMES=(assistente_dados assistente_evolution_data assistente_evolution_store a
     assistente_redis_data assistente_modelos assistente_caddy_data assistente_caddy_config)
 
 compose_py() {
-    docker compose --project-directory "$PY" "$@"
+    (cd "$PY" && docker compose --project-directory "$PY" "$@")
 }
 
 valor() {
