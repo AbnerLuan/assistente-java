@@ -1,6 +1,6 @@
 """Paridade Python x Java do transporte da empresa (spec 13a): o endpoint síncrono v1, o gateway v2 e o callback /gateway/retorno.
 
-Uso: paridade_gateway.py --parte a [--db arquivo.db] [--so-python] [--jar caminho.jar] [--detalhes] [--raiz-python pasta]
+Uso: paridade_gateway.py --parte a|b [--db arquivo.db] [--so-python] [--jar caminho.jar] [--detalhes] [--raiz-python pasta]
 
 TRAVA ABSOLUTA (nunca uma empresa, a Anthropic nem a Evolution reais): só falsas em 127.0.0.1, na faixa 19300-19399: Evolution falsa 19301,
 empresa falsa v1 (HTTP) 19302, gateway falso (HTTPS) 19303, Python 19310 e Java 19320. O script recusa rodar, ANTES de subir qualquer lado,
@@ -19,12 +19,21 @@ Idempotency-Key, Authorization, x-client-id e x-client-secret, e o corpo ou o en
 as tabelas atendimento_pedido, mensagem, mensagem_enviada, atendimento_conversa e atendimento_evento, os envios da Evolution falsa, as
 linhas de log "Endpoint da empresa" e "Gateway da empresa" (ids e ms normalizados), as chamadas diretas ao callback (status e corpo cru)
 e a varredura da sentinela (log, banco e pedidos da Evolution: zero ocorrências). Imprime TOTAL DIFERENÇAS: N.
+
+Parte b (spec 13b): as rotas de integração do painel (GET /api/atendimento/integracao e POST .../testar) e os comandos do colaborador
+(webhook ao número de comandos), nas portas e com as recusas da parte a, mais o Anthropic "falso" na 19309 (nada escuta nela: a nuvem
+não recebe nenhum webhook de cliente). Um lado por vez, três configurações (nuvem, síncrono, gateway), cada uma sobre um banco novo do
+mesmo seed (25 pedidos com erro, número de comandos, corporativos, autorizados e dois comandos abertos para a recuperação da subida).
+Compara status e TEXTO CRU de cada resposta (só duracao_ms, horários e ids gerados normalizados), o que a empresa falsa recebeu, a tabela
+atendimento_comando, mensagem_enviada, os envios da Evolution falsa, a auditoria, as linhas de log de comando/empresa e a varredura da
+sentinela (respostas, log, banco fora do seed e Evolution).
 """
 import os
 import sys
 from pathlib import Path
 
 PORTA_EVOLUTION, PORTA_V1, PORTA_GATEWAY, PORTA_PYTHON, PORTA_JAVA = 19301, 19302, 19303, 19310, 19320
+PORTA_ANTHROPIC = 19309    # parte b: nada escuta aqui
 FAIXA = (19300, 19399)
 ENDERECOS = {"EVOLUTION_URL": "http://127.0.0.1:19301", "ATENDIMENTO_LLM_URL": "http://127.0.0.1:19302/base",
              "ATENDIMENTO_GATEWAY_URL": "https://127.0.0.1:19303/api"}
@@ -57,14 +66,14 @@ def _recusas(argv) -> list:
     return motivos
 
 
-if "--parte" not in sys.argv or sys.argv[sys.argv.index("--parte") + 1:][:1] != ["a"]:
-    sys.exit("Uso: paridade_gateway.py --parte a [--db arquivo.db] [--so-python] [--jar caminho.jar] [--detalhes]")
+if "--parte" not in sys.argv or sys.argv[sys.argv.index("--parte") + 1:][:1] not in (["a"], ["b"]):
+    sys.exit("Uso: paridade_gateway.py --parte a|b [--db arquivo.db] [--so-python] [--jar caminho.jar] [--detalhes] [--raiz-python pasta]")
 _motivos = _recusas(sys.argv)
 if _motivos:
     print("Recusado: " + "; ".join(_motivos) + ". Nenhum lado foi subido e nada saiu para a rede.")
     sys.exit(2)
 
-import argparse, atexit, base64, hashlib, hmac, json, re, socket, sqlite3, time
+import argparse, atexit, base64, hashlib, hmac, http.client, json, re, socket, sqlite3, time
 from datetime import datetime, timedelta
 from urllib.parse import quote
 
@@ -120,7 +129,11 @@ def ambiente(perfil: str, db: Path) -> dict:
               "-Djavax.net.ssl.trustStoreType=PKCS12")
     env.update({"ASSISTENTE_ATENDIMENTO_TAREFAS_DE_FUNDO": "true", "JAVA_TOOL_OPTIONS": opcoes,
                 "SSL_CERT_FILE": str(tls["cert"])})   # o httpx do Python confia só no certificado sintético
-    if ESTADO["modo"] == "sincrono":
+    if ESTADO["modo"] == "nuvem":     # parte b: o provedor na nuvem, com a Anthropic apontada para onde nada escuta
+        env.update({"ATENDIMENTO_PROVEDOR": "nuvem", "ANTHROPIC_API_KEY": "chave-anthropic-sintetica-13b",
+                    "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{PORTA_ANTHROPIC}",
+                    "ASSISTENTE_ANTHROPIC_URL": f"http://127.0.0.1:{PORTA_ANTHROPIC}"})
+    elif ESTADO["modo"] == "sincrono":
         env.update({"ATENDIMENTO_LLM_URL": f"http://{empresa_falsa.USUARIO}:{empresa_falsa.SENHA}@127.0.0.1:{PORTA_V1}/base",
                     "ATENDIMENTO_LLM_AUTH_VALOR": empresa_falsa.AUTH_VALOR})
     else:
@@ -129,7 +142,7 @@ def ambiente(perfil: str, db: Path) -> dict:
                     "ATENDIMENTO_GATEWAY_CHAVE": base64.b64encode(empresa_falsa.CHAVE).decode(),
                     "ATENDIMENTO_GATEWAY_RETORNO_TOKEN": empresa_falsa.RETORNO_TOKEN,
                     "ATENDIMENTO_URL_PUBLICA": "https://bot.paridade.invalid"})
-    assert not any(k.upper().startswith("ANTHROPIC_") for k in env), "a empresa não usa a Anthropic"
+    assert all(ESTADO["modo"] == "nuvem" and k in ("ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL") for k in env if k.upper().startswith("ANTHROPIC_")),         "a empresa não usa a Anthropic"
     return env
 
 
@@ -439,9 +452,367 @@ def exigir_o_fuso_da_maquina():
         sys.exit("Recusado: o fuso da máquina precisa ser America/Sao_Paulo (UTC-3) para o Python e o Java terem a mesma hora local.")
 
 
+# ===================================================================================================================
+# Parte b (spec 13b): rotas de integração do painel e comandos do colaborador
+# ===================================================================================================================
+
+PORTA_NUVEM_FALSA = PORTA_ANTHROPIC
+COMANDOS_JID_CORP1 = "5500000000041@s.whatsapp.net"      # corporativo (atend-emp)
+COMANDOS_JID_CORP2 = "5500000000042@s.whatsapp.net"      # corporativo (atend-corp2): o das 31 mensagens seguidas
+COMANDOS_JID_DESATIVADO = "5500000000043@s.whatsapp.net"
+COMANDOS_JID_AUT1 = "5542999990001@s.whatsapp.net"       # autorizado
+COMANDOS_JID_AUT2_SEM9 = "554299990002@s.whatsapp.net"   # autorizado cadastrado com o nono dígito, o jid vem sem ele
+COMANDOS_JID_DESCONHECIDO = "5511999990009@s.whatsapp.net"
+INST_CMD = "atend-cmd"
+NORMA_DURACAO = re.compile(r'("duracao_ms":\s*)\d+')
+FUNCOES = {1: ("ver", {"atendimento_integracao": "ver"}), 2: ("editar", {"atendimento_integracao": "editar"}),
+           3: ("nada", {}), 4: ("outra", {"atendimento_conversas": "ver"})}
+
+
+def token_de_usuario_b(uid: int) -> str:
+    agora = int(time.time())
+    return jwt.encode({"sub": f"u:{uid}", "v": 1, "iat": agora, "exp": agora + 7200, "login": agora}, pn.SEGREDO_JWT, algorithm="HS256")
+
+
+def semear_b(db: Path):
+    semear(db)
+    agora = datetime.now().replace(microsecond=0)
+    c = sqlite3.connect(db, timeout=15)
+    try:
+        for uid, (login, grade) in FUNCOES.items():
+            c.execute("INSERT INTO painel_usuario (id, login, nome, senha_hash, ativo, versao_sessao, trocar_senha, criado_em, atualizado_em) "
+                      "VALUES (?, ?, ?, 'x', 1, 1, 0, '2026-10-01T00:00:00', '2026-10-01T00:00:00')", (uid, login, login))
+            for funcao, nivel in grade.items():
+                c.execute("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (?, ?, ?)", (uid, funcao, nivel))
+        for instancia, apelido, ativo, telefone in (("atend-corp2", "Corporativo 2", 1, "5500000000042"),
+                                                    ("atend-corp3", "Corporativo desativado", 0, "5500000000043"),
+                                                    (INST_CMD, "Comandos", 1, "5500000000051")):
+            c.execute("INSERT INTO numero (instancia, apelido, ativo, telefone, criado_em) VALUES (?,?,?,?,?)",
+                      (instancia, apelido, ativo, telefone, iso(agora)))
+        nid = c.execute("SELECT id FROM numero WHERE instancia = ?", (INST_CMD,)).fetchone()[0]
+        c.execute("INSERT INTO atendimento_config (numero_id, modo, agrupamento_s, carencia_s, retorno_ia_min, horario_json, fuso, "
+                  "alerta_sem_resposta_min, mensagem_transferencia, atualizado_em, papel, comandos_autorizados_json) "
+                  "VALUES (?,'ia_primeiro',1,3,30,'{}','America/Sao_Paulo',60,'x',?,'comandos',?)",
+                  (nid, iso(agora), json.dumps(["5542999990001", "5542999990002"])))
+        emp = c.execute("SELECT id FROM numero WHERE instancia = 'atend-emp'").fetchone()[0]
+        c.execute("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, autorizada, "
+                  "limite_diario_usd, criada_em) VALUES (?,?,?,'individual','MODULO',NULL,'atendimento',1,1.0,?)",
+                  (emp, "5542999990900@s.whatsapp.net", "Cliente do seed", iso(agora - timedelta(days=2))))
+        cid = c.execute("SELECT id FROM conversa WHERE numero_id = ?", (emp,)).fetchone()[0]
+        # 25 pedidos com erro: provedor e transporte misturados, a credencial (inteira e cortada no 300), 2.000 caracteres e unicode.
+        # empresa + gateway = 21 (passa do limite de 20 no gateway); empresa = 23 (idem no síncrono); nuvem e síncrono ficam de fora do gateway
+        credenciais = [empresa_falsa.AUTH_VALOR, empresa_falsa.SENHA, f"{empresa_falsa.USUARIO}:{empresa_falsa.SENHA}", empresa_falsa.CLIENT_SECRET,
+                       empresa_falsa.RETORNO_TOKEN, base64.b64encode(empresa_falsa.CHAVE).decode(), f"{empresa_falsa.PREFIXO_BEARER}7",
+                       empresa_falsa.CLIENT_ID]
+        for i in range(1, 26):
+            provedor = "nuvem" if i in (7, 14, 21) else "empresa"
+            transporte = "sincrono" if i in (5, 10) else "gateway"
+            cred = credenciais[i % len(credenciais)]
+            if i % 6 == 0:
+                erro = "x" * (295 - len(cred) // 2) + cred + "y" * 1700          # a credencial cruza o corte de 300
+            elif i % 6 == 1:
+                erro = f"falha {i}: ação não concluída — ✓ 日本語 \U0001F600 {cred} fim"
+            elif i % 6 == 2:
+                erro = f"o endpoint respondeu {cred}"
+            else:
+                erro = f"erro {i} sem segredo"
+            ts_i = iso(agora - timedelta(hours=30 - i))
+            c.execute("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em, concluido_em, duracao_ms, http_status, erro, "
+                      "enviadas, provedor, transporte, gateway_status) VALUES (?,?,?,?,?,?,?,?,0,?,?,?)",
+                      (f"seed-{i:02d}", cid, "real" if i % 2 else "sombra", ts_i, ts_i, 100 + i, 500 if i % 3 else None,
+                       erro, provedor, transporte, "FALHA_IA" if transporte == "gateway" and i % 4 == 1 else None))
+        for i in (26, 27):       # sem erro: nunca entram na lista
+            ts_i = iso(agora - timedelta(hours=3))
+            c.execute("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em, concluido_em, duracao_ms, http_status, erro, "
+                      "enviadas, provedor, transporte) VALUES (?,?,'real',?,?,10,200,?,0,'empresa','gateway')",
+                      (f"seed-{i:02d}", cid, ts_i, ts_i, None if i == 26 else ""))
+        # os comandos abertos que a recuperação da subida conclui: um de 10 min (recebe FALHA) e um de 2 h (fica sem resposta)
+        for rotulo, minutos in (("SEED-10MIN", 10), ("SEED-2H", 120)):
+            c.execute("INSERT INTO atendimento_comando (numero_id, wa_msg_id, jid, remetente, origem, tipo, id_pedido, criado_em) "
+                      "VALUES (?,?,?,?,'corporativo','texto',?,?)",
+                      (nid, rotulo, COMANDOS_JID_CORP1, "5500000000041", f"00000000-0000-4000-8000-0000000000{minutos:02d}"[:36],
+                       iso(agora - timedelta(minutes=minutos))))
+        c.commit()
+    finally:
+        c.close()
+
+
+def pedir_cru(porta: int, metodo: str, caminho: str, token: str | None = None) -> tuple:
+    cab = {"Authorization": f"Bearer {token}"} if token else {}
+    con = http.client.HTTPConnection("127.0.0.1", porta, timeout=60)
+    try:
+        con.request(metodo, caminho, headers=cab)
+        r = con.getresponse()
+        return r.status, r.read().decode("utf-8", errors="replace")
+    finally:
+        con.close()
+
+
+def normalizar_texto(texto: str) -> str:
+    return NORMA_DURACAO.sub(r'\1"<ms>"', UUID.sub("<id>", TS_ISO.sub("<ts>", texto)))
+
+
+def mensagem_b(jid: str, id_: str, texto: str | None = None, de_mim: bool = False, tipo="conversation", extra=None):
+    corpo = {"conversation": texto} if tipo == "conversation" else extra
+    return {"event": "messages.upsert", "instance": INST_CMD,
+            "data": {"key": {"remoteJid": jid, "fromMe": de_mim, "id": id_}, "pushName": "Colaborador Sintético",
+                     "message": corpo, "messageType": tipo, "messageTimestamp": 1700000000}}
+
+
+class LadoB(Lado):
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.respostas: list = []
+
+    def pegar(self, rotulo: str, metodo: str, caminho: str, token: str | None):
+        st, texto = pedir_cru(self.porta, metodo, caminho, token)
+        self.respostas.append([rotulo, st, normalizar_texto(texto)])
+        if DETALHES:
+            print(f"      {self.nome} {rotulo}: {st} {normalizar_texto(texto)[:300]}")
+        return st
+
+    def contar_abertos(self) -> int:
+        return self.contar("SELECT count(*) FROM atendimento_pedido WHERE concluido_em IS NULL") \
+            + self.contar("SELECT count(*) FROM atendimento_comando WHERE concluido_em IS NULL")
+
+    def esperar_quieto(self, quieto: float = 4.0, limite: float = 120.0):
+        ultimo, desde, inicio = None, time.time(), time.time()
+        while time.time() - inicio < limite:
+            atual = self.estado_da_falsa()
+            if atual != ultimo:
+                ultimo, desde = atual, time.time()
+            elif time.time() - desde >= quieto and self.contar_abertos() == 0:
+                return
+            time.sleep(0.5)
+        raise SystemExit(f"{self.nome}: o sistema não ficou quieto em {limite:.0f} s")
+
+    def comando(self, jid, texto=None, de_mim=False, tipo="conversation", extra=None, id_=None, esperar=True):
+        self.seq += 1
+        corpo = mensagem_b(jid, id_ or f"PAR13B{self.seq:03d}", texto, de_mim, tipo, extra)
+        caminho = f"/webhook/evolution/{quote(INST_CMD, safe='')}/{quote(token_de(INST_CMD), safe='')}"
+        st, resp = pn.pedir(self.porta, "POST", caminho, corpo)
+        assert st == 200 and resp == {"ok": True}, f"webhook recusado ({st}): {resp}"
+        if esperar:
+            time.sleep(1.5)
+            self.esperar_quieto()
+
+    def testar(self, rotulo: str, token: str, espera: float = 11.0, depois_429: bool = False):
+        self.pegar(rotulo, "POST", "/api/atendimento/integracao/testar", token)
+        if depois_429:
+            self.pegar(rotulo + " (segundo, imediato)", "POST", "/api/atendimento/integracao/testar", token_mestre(self))
+        time.sleep(espera)
+
+    def rotas_de_leitura(self, modo: str):
+        for rotulo, token in (("GET master", self.token), ("GET usuário ver", token_de_usuario_b(1)), ("GET usuário editar", token_de_usuario_b(2)),
+                              ("GET usuário sem função", token_de_usuario_b(3)), ("GET usuário de outra função", token_de_usuario_b(4)),
+                              ("GET sem token", None), ("GET token ruim", "token-ruim")):
+            self.pegar(f"{modo}: {rotulo}", "GET", "/api/atendimento/integracao", token)
+        for rotulo, token in (("POST sem token", None), ("POST token ruim", "token-ruim"), ("POST usuário ver", token_de_usuario_b(1)),
+                              ("POST usuário sem função", token_de_usuario_b(3))):
+            self.pegar(f"{modo}: {rotulo}", "POST", "/api/atendimento/integracao/testar", token)
+
+    def sequencia_b(self, modo: str):
+        self.esperar_quieto()          # a recuperação da subida (o comando de 10 min recebe FALHA) termina antes de tudo
+        self.rotas_de_leitura(modo)
+        f = self.falsa
+        if modo == "nuvem":
+            self.pegar("nuvem: POST testar master", "POST", "/api/atendimento/integracao/testar", self.token)
+            self.pegar("nuvem: POST testar usuário editar", "POST", "/api/atendimento/integracao/testar", token_de_usuario_b(2))
+            return
+        if modo == "sincrono":
+            f.forcar_v1 = 1
+            self.testar("síncrono: responder", token_de_usuario_b(2), depois_429=True)
+            for rotulo, caso in (("401", 9), ("503", 10), ("JSON inválido", 6), ("eco da credencial", 13), ("resposta grande", 12), ("redirecionamento", 11)):
+                f.forcar_v1 = caso
+                self.testar(f"síncrono: {rotulo}", self.token)
+            f.forcar_v1 = 1
+            f.fechar_v1()                        # a porta fechada: tenta de novo uma vez com o mesmo pedido_id
+            self.testar("síncrono: porta fechada", self.token)
+            f.abrir_v1()
+            self.pegar("síncrono: GET depois dos testes", "GET", "/api/atendimento/integracao", self.token)
+            self.comando(COMANDOS_JID_CORP1, "#caso-1 adiciona na lista: teste 01")        # sem o gateway ligado: indisponivel
+            return
+        # gateway
+        self.testar("gateway: ENVIADA_IA com retorno", token_de_usuario_b(2), depois_429=True)
+        self.pegar("gateway: GET depois do primeiro teste", "GET", "/api/atendimento/integracao", self.token)
+        f.forcar_gw = "nao_associado"
+        self.testar("gateway: NAO_ASSOCIADO", self.token)
+        f.forcar_gw = None
+        f.auth_recusa = True
+        self.testar("gateway: login 401", self.token)
+        f.auth_recusa = False
+        f.forcar_gw = "envio401"
+        self.testar("gateway: envio 401", self.token)
+        f.forcar_gw = "sem_retorno"
+        self.testar("gateway: sem retorno no prazo", self.token, espera=11.0)
+        f.forcar_gw = None
+        # os comandos do colaborador
+        self.comando(COMANDOS_JID_CORP1, "#caso-1 adiciona na lista: teste 01")
+        self.comando(COMANDOS_JID_AUT1, "#caso-2 adiciona na lista: teste 02")
+        self.comando(COMANDOS_JID_AUT2_SEM9, "#caso-7 adiciona na lista: teste 03 ação ✓")
+        self.comando(COMANDOS_JID_DESCONHECIDO, "#caso-1 adiciona na lista: teste 04")
+        self.comando(COMANDOS_JID_CORP1, "#caso-1 adiciona na lista: teste 05", de_mim=True)
+        self.comando(COMANDOS_JID_DESATIVADO, "#caso-1 adiciona na lista: teste 06")
+        self.comando(COMANDOS_JID_CORP1, tipo="imageMessage", extra={"imageMessage": {"mimetype": "image/jpeg", "caption": "foto"}})
+        self.comando(COMANDOS_JID_CORP1, "#caso-1 " + "x" * (4001 - len("#caso-1 ")))
+        self.comando(COMANDOS_JID_AUT1, "#caso-21 adiciona na lista: teste 07 transferir")
+        self.comando(COMANDOS_JID_AUT1, "#caso-23 adiciona na lista: teste 08 nao_responder")
+        self.comando(COMANDOS_JID_AUT1, "#caso-3 adiciona na lista: teste 09 NAO_ASSOCIADO")
+        self.comando(COMANDOS_JID_AUT1, "#caso-4 adiciona na lista: teste 10 FALHA_IA")
+        self.comando(COMANDOS_JID_AUT1, "#caso-5 adiciona na lista: teste 11 FALHA_IA depois do recibo")
+        self.comando(COMANDOS_JID_AUT1, "#caso-6 adiciona na lista: teste 12 status desconhecido")
+        self.comando(COMANDOS_JID_CORP1, "#caso-1 adiciona na lista: teste 13", id_="PAR13B-REPETIDA")
+        self.comando(COMANDOS_JID_CORP1, "#caso-1 adiciona na lista: teste 13", id_="PAR13B-REPETIDA")
+        for n in range(1, 32):      # 30 passam; o 31º responde LIMITE e nenhum chega ao gateway
+            self.comando(COMANDOS_JID_CORP2, f"#caso-1 adiciona na lista: lote {n:02d}", esperar=False)
+            time.sleep(0.05)
+        time.sleep(1.5)
+        self.esperar_quieto(quieto=6.0)
+        self.pegar("gateway: GET no fim", "GET", "/api/atendimento/integracao", self.token)
+
+
+def token_mestre(lado) -> str:
+    return lado.token
+
+
+def banco_b(db: Path) -> dict:
+    c = sqlite3.connect(db, timeout=15)
+    try:
+        comandos = []
+        for r in c.execute("SELECT wa_msg_id, jid, remetente, origem, tipo, id_pedido, desfecho, erro, http_status, gateway_mensagem_id, "
+                           "gateway_status, resposta, aceito_em, retorno_em, concluido_em, criado_em FROM atendimento_comando ORDER BY wa_msg_id"):
+            comandos.append([r[0], r[1], r[2], r[3], r[4], "<id>" if r[5] else None, *r[6:12], ts(r[12]), ts(r[13]), ts(r[14]), ts(r[15])])
+        pedidos = [[r[0], r[1], r[2], r[3], ts(r[4]), ts(r[5]), r[6], r[7], r[8], r[9], r[10], r[11], r[12]] for r in c.execute(
+            "SELECT pedido_id, modo, provedor, transporte, iniciado_em, concluido_em, duracao_ms, http_status, erro, enviadas, gateway_status, "
+            "gateway_mensagem_id, descartada_motivo FROM atendimento_pedido ORDER BY id")]
+        enviadas = [list(r) for r in c.execute("SELECT numero_id, conversa_id FROM mensagem_enviada ORDER BY numero_id, conversa_id, wa_msg_id")]
+        auditoria = [list(r) for r in c.execute("SELECT usuario_id, login, metodo, rota, alvo, status FROM painel_auditoria ORDER BY id")]
+        contagens = {t: c.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in
+                     ("conversa", "mensagem", "atendimento_conversa", "atendimento_evento", "webhook_evento")}
+        return {"atendimento_comando": comandos, "mensagem_enviada": enviadas, "painel_auditoria": auditoria,
+                "atendimento_pedido (nada gravado pelo testar)": pedidos, "contagens": contagens}
+    finally:
+        c.close()
+
+
+def tudo_do_banco_b(db: Path) -> str:
+    """O banco inteiro, menos os pedidos do seed (eles trazem a credencial de propósito, para a máscara da rota)."""
+    c = sqlite3.connect(db, timeout=15)
+    try:
+        partes = []
+        for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():
+            filtro = " WHERE pedido_id NOT LIKE 'seed-%'" if t == "atendimento_pedido" else ""
+            partes.append(repr(c.execute(f'SELECT * FROM "{t}"{filtro}').fetchall()))
+        return "\n".join(partes)
+    finally:
+        c.close()
+
+
+PREFIXOS_DE_LOG_B = ("Endpoint da empresa", "Gateway da empresa", "Atendimento: comando", "Atendimento: falha", "Atendimento: a resposta do comando",
+                     "Comando ignorado", "Mensagem sem key.id no número de comandos", "Número de comandos")
+
+
+def logs_b(log: Path) -> list:
+    achados = []
+    for linha in log.read_bytes().decode("utf-8", errors="replace").splitlines():
+        m = LINHA_DO_PYTHON.match(linha) or LINHA_DO_JAVA.match(linha)
+        if m and m.group(2).startswith(PREFIXOS_DE_LOG_B):
+            msg = UUID.sub("<id>", m.group(2))
+            msg = re.sub(r"\d+ ms", "N ms", msg)
+            msg = re.sub(r"comando \d+", "comando N", msg)       # o id de cada comando depende da ordem das threads
+            msg = re.sub(r"retorno descartado \((repetido|pedido_desconhecido)\)", "retorno descartado (repetido ou desconhecido)", msg)
+            achados.append([{"WARN": "WARNING"}.get(m.group(1), m.group(1)), msg])
+    return sorted(achados)
+
+
+def empresa_b(falsa) -> list:
+    return sorted(recebido_pela_empresa(falsa), key=lambda r: json.dumps(r, ensure_ascii=False, sort_keys=True))
+
+
+def evolucao_b() -> dict:
+    textos = {}
+    for p in pn.controle("GET", "pedidos"):
+        if p.get("rota") == "sendtext":
+            corpo = p.get("corpo") or {}
+            textos.setdefault(f"{(p.get('caminho') or '').rsplit('/', 1)[-1]}|{corpo.get('number')}", []).append(corpo.get("text") or "")
+    return {k: sorted(v) for k, v in textos.items()}
+
+
+def sentinelas_do_modo(modo: str) -> list:
+    if modo == "sincrono":
+        return [empresa_falsa.SENHA, empresa_falsa.AUTH_VALOR]
+    if modo == "gateway":
+        return [empresa_falsa.CLIENT_SECRET, empresa_falsa.RETORNO_TOKEN, base64.b64encode(empresa_falsa.CHAVE).decode(),
+                empresa_falsa.PREFIXO_BEARER, empresa_falsa.CLIENT_ID]
+    return []
+
+
+def rodar_lado_b(lado: str, modo: str, base: Path, jar, token: str, falsa):
+    db = base.with_name(f"{base.stem}-{modo}-{lado}.db")
+    pn.apagar_banco(db)
+    ESTADO["modo"] = modo
+    p, _ = pn.subir("python", "ATENDIMENTO", db, jar, db.with_suffix(".migracao.log"), token)
+    pn.parar(p)
+    for tentativa in range(10):
+        time.sleep(1)
+        try:
+            semear_b(db)
+            break
+        except sqlite3.OperationalError:
+            if tentativa == 9:
+                raise
+    pn.controle("POST", "reset")
+    falsa.zerar()
+    falsa.porta_do_lado = PORTA_PYTHON if lado == "python" else PORTA_JAVA
+    log = db.with_suffix(".log")
+    p, porta = pn.subir(lado, "ATENDIMENTO", db, jar, log, token)
+    try:
+        l = LadoB(lado, porta, db, falsa)
+        l.token = token
+        l.sequencia_b(modo)
+        time.sleep(1)
+        final = {"respostas": l.respostas, "banco": banco_b(db), "empresa": empresa_b(falsa), "evolution": evolucao_b()}
+        tudo = {"log": log.read_bytes().decode("utf-8", errors="replace"), "banco": tudo_do_banco_b(db),
+                "evolution": texto_do_evolution(), "respostas": json.dumps(l.respostas, ensure_ascii=False)}
+    finally:
+        pn.parar(p)
+    final["logs"] = logs_b(log)
+    tudo["log"] = chr(10).join(x for x in tudo["log"].splitlines() if not ACCESS_LOG.match(x))
+    final["sentinela"] = {onde: [s for s in sentinelas_do_modo(modo) if s in texto] for onde, texto in tudo.items()}
+    return l, final
+
+
+def comparar_b(modo: str, a: LadoB, fa: dict, b: LadoB, fb: dict) -> int:
+    dif = 0
+    print(f"=== {modo} ===")
+    ra, rb = fa["respostas"], fb["respostas"]
+    for x, y in zip(ra, rb):
+        dif += mostrar(f"{x[0]} (status {x[1]}/{y[1]})", a.nome, x, b.nome, y)
+    if len(ra) != len(rb):
+        print(f"  DIFERENTE  número de respostas {len(ra)}/{len(rb)}")
+        dif += 1
+    for t in fa["banco"]:
+        tam = f" ({len(fa['banco'][t])}/{len(fb['banco'][t])} linhas)" if isinstance(fa["banco"][t], list) else ""
+        dif += mostrar(f"{t}{tam}", a.nome, fa["banco"][t], b.nome, fb["banco"][t])
+    dif += mostrar(f"o que a empresa falsa recebeu ({len(fa['empresa'])}/{len(fb['empresa'])} pedidos)", a.nome, fa["empresa"], b.nome, fb["empresa"])
+    dif += mostrar("sendText à Evolution falsa", a.nome, fa["evolution"], b.nome, fb["evolution"])
+    dif += mostrar(f"linhas de log de comando/empresa ({len(fa['logs'])}/{len(fb['logs'])})", a.nome, fa["logs"], b.nome, fb["logs"])
+    for lado, f in ((a, fa), (b, fb)):
+        achou = {onde: v for onde, v in f["sentinela"].items() if v}
+        print(f"  {'ok' if not achou else 'DIFERENTE':<10} sentinela fora de respostas, log, banco e Evolution em {lado.nome}: {len(achou)} lugares com ocorrência")
+        dif += 1 if achou else 0
+        if f["banco"]["atendimento_pedido (nada gravado pelo testar)"].__len__() != 27:
+            print(f"  DIFERENTE  {lado.nome}: atendimento_pedido não tem as 27 linhas do seed")
+            dif += 1
+    if DETALHES:
+        print(f"      {a.nome} completo: {json.dumps(fa, ensure_ascii=False)}")
+        print(f"      {b.nome} completo: {json.dumps(fb, ensure_ascii=False)}")
+    return dif
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--parte", choices=["a"], required=True)
+    ap.add_argument("--parte", choices=["a", "b"], required=True)
     ap.add_argument("--db")
     ap.add_argument("--so-python", action="store_true")
     ap.add_argument("--jar")
@@ -468,12 +839,14 @@ def main():
     falsa.iniciar()
     atexit.register(evolution.server_close)
     total = 0
-    for modo in ("sincrono", "gateway"):
+    parte_b = args.parte == "b"
+    for modo in (("nuvem", "sincrono", "gateway") if parte_b else ("sincrono", "gateway")):
         print(f"=== ATENDIMENTO: {modo} (empresa_falsa.py nas portas {PORTA_V1} e {PORTA_GATEWAY}) ===")
-        a, fa = rodar_lado("python", modo, base, jar, token, falsa)
-        b, fb = rodar_lado("python" if args.so_python else "java", modo, base.with_name(base.stem + "-b.db"), jar, token, falsa)
+        rodar = rodar_lado_b if parte_b else rodar_lado
+        a, fa = rodar("python", modo, base, jar, token, falsa)
+        b, fb = rodar("python" if args.so_python else "java", modo, base.with_name(base.stem + "-b.db"), jar, token, falsa)
         b.nome = "python2" if args.so_python else "java"
-        total += comparar(modo, a, fa, b, fb)
+        total += (comparar_b if parte_b else comparar)(modo, a, fa, b, fb)
     falsa.parar()
     evolution.shutdown()
     evolution.server_close()
