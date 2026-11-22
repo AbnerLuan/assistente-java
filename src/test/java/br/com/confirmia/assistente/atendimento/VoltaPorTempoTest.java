@@ -33,6 +33,8 @@ class VoltaPorTempoTest extends BaseDoAtendimento {
 	private void clientePergunta(int n) {
 		postar("atend-a", msg(CLI).texto("?"));
 		esperarMensagens(numA, CLI, n);
+		// a mensagem já está gravada, mas o estado muda depois, ainda sob o lock da conversa: espera o tratamento acabar
+		esperarAte(() -> locks.quantos() == 0, 15);
 	}
 
 	// port: test_spec06_ia_respondendo.py::test_ca06_6_com_31_min_volta_para_a_ia

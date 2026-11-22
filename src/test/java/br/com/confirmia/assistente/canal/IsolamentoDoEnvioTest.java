@@ -45,6 +45,8 @@ class IsolamentoDoEnvioTest extends BaseDoTratador {
 		esperarEnvios(1);
 		assertThat(evo.chamadas("sendtext").getFirst().caminho()).isEqualTo("/message/sendText/" + inst("beta"));
 		assertThat(envios().getFirst().instancia()).isEqualTo(inst("beta"));
+		// o sendText já chegou à Evolution falsa, mas o mensagem_enviada só é gravado depois da resposta dela (ainda sob o lock)
+		esperarAte(() -> !enviadasRegistradas(beta).isEmpty(), 15);
 		assertThat(enviadasRegistradas(beta)).containsExactly("BOT1");
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
 	}
