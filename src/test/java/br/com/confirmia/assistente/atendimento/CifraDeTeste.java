@@ -21,7 +21,25 @@ public final class CifraDeTeste {
 	}
 
 	public static String cifrar(Map<String, Object> dados, byte[] chave) {
-		return cifrarTexto(JSON.writeValueAsString(dados), chave);
+		return cifrarTexto(escaparSurrogateSolto(JSON.writeValueAsString(dados)), chave);
+	}
+
+	/** Surrogate solto não sobrevive ao UTF-8: vai como barra-u-hex dentro do JSON (o json.loads do Python o lê de volta solto). */
+	static String escaparSurrogateSolto(String json) {
+		var saida = new StringBuilder();
+		for (int i = 0; i < json.length(); i++) {
+			char c = json.charAt(i);
+			if (Character.isHighSurrogate(c) && i + 1 < json.length() && Character.isLowSurrogate(json.charAt(i + 1))) {
+				saida.append(c).append(json.charAt(++i));
+			}
+			else if (Character.isSurrogate(c)) {
+				saida.append(String.format("\\u%04x", (int) c));
+			}
+			else {
+				saida.append(c);
+			}
+		}
+		return saida.toString();
 	}
 
 	public static String cifrarTexto(String claro, byte[] chave) {

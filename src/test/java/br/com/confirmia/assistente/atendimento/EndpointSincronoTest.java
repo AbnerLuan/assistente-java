@@ -34,7 +34,7 @@ class EndpointSincronoTest extends BaseDaEmpresa {
 		sincrono(registro);
 	}
 
-	private static final String PADRAO_INFO = "INFO Endpoint da empresa (127.0.0.1): pedido %s, conversa 77, modo real, HTTP %s, \\d+ ms, %s";
+	private static final String PADRAO_INFO = "INFO Endpoint da empresa \\(127\\.0\\.0\\.1\\): pedido %s, conversa 77, modo real, HTTP %s, \\d+ ms, %s";
 
 	// --- CA13.3 ---
 

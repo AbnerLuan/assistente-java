@@ -86,6 +86,8 @@ class GatewayPrazosTest extends BaseDoGateway {
 		// um login (token em cache), dois envios: duas conexões ao /integracao (uma por pedido), nenhuma retida
 		assertThat(gwFalso.logins.get()).isEqualTo(1);
 		assertThat(gwFalso.integracoes()).hasSize(2);
+		// o contador do servidor falso cai quando o tratador dele termina, um instante depois de o cliente ler a resposta
+		esperarAte(() -> gwFalso.emCurso() == 0, 5);
 		assertThat(gwFalso.emCurso()).isZero();
 	}
 }

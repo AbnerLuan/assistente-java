@@ -123,12 +123,7 @@ public final class ServidorFalso implements AutoCloseable {
 			catch (IOException ignorada) {
 				// o cliente pode ter ido embora
 			}
-			try {
-				ex.getResponseBody().close();
-			}
-			catch (IOException | RuntimeException esperado) {
-				// "insufficient bytes written": a conexão cai, que é o que se quer
-			}
+			// sem fechar o corpo antes: o ex.close() com bytes faltando é que derruba a conexão (fechar o corpo antes a deixaria aberta)
 			ex.close();
 		}
 

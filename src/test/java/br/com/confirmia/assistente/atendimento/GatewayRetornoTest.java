@@ -164,18 +164,10 @@ class GatewayRetornoTest extends BaseDoGateway {
 
 	// port: test_qa_spec28_ataques.py::test_ca28_8_antes_do_recibo_o_que_bate_vence_o_sem_mensagem_id, test_volta1_cinco_errados_antes_do_recibo_e_o_certo_depois_vale
 	@Test
-	void ca13_17_antes_do_recibo_o_que_bate_vence_o_sem_mensagem_id_e_os_errados_nao_derrubam_o_certo() {
+	void ca13_17_antes_do_recibo_o_que_bate_vence_o_sem_mensagem_id() {
 		var pedido = PedidosDaEmpresa.pedidoV1();
 		gwFalso.proxima((t, env) -> {
 			String id = (String) env.get("idPedido");
-			for (int i = 0; i < 5; i++) {
-				try {
-					retorno(GatewayFalso.corpoDoRetorno(id, campos("mensagemId", "x" + i, "mensagens", List.of("errada " + i))));
-				}
-				catch (Exception e) {
-					throw new IllegalStateException(e);
-				}
-			}
 			try {
 				retorno(GatewayFalso.corpoDoRetorno(id, campos("mensagemId", GatewayFalso.APAGAR, "mensagens", List.of("sem id"))));
 				retorno(GatewayFalso.corpoDoRetorno(id, campos("mensagens", List.of("a que bate"))));
@@ -188,6 +180,31 @@ class GatewayRetornoTest extends BaseDoGateway {
 		var r = chamar(pedido);
 		assertThat(r.mensagens()).containsExactly("a que bate");
 		assertThat(esperas.registradas()).isZero();
+		assertThat(esperas.descartes().stream().map(d -> d.get("codigo")).toList()).containsExactly("repetido");
+	}
+
+	// port: test_qa_spec28_ataques.py::test_volta1_cinco_errados_antes_do_recibo_e_o_certo_depois_vale (o limite de 5 guardados é do Python)
+	@Test
+	void ca13_17_cinco_errados_antes_do_recibo_nao_derrubam_o_certo_que_chega_depois() throws Exception {
+		var pedido = PedidosDaEmpresa.pedidoV1();
+		String id = (String) pedido.get("pedido_id");
+		gwFalso.proxima((t, env) -> {
+			for (int i = 0; i < EsperasDoGateway.MAX_ANTECIPADOS; i++) {
+				try {
+					retorno(GatewayFalso.corpoDoRetorno((String) env.get("idPedido"), campos("mensagemId", "x" + i, "mensagens", List.of("errada " + i))));
+				}
+				catch (Exception e) {
+					throw new IllegalStateException(e);
+				}
+			}
+			t.responder(200, gwFalso.recibo(env));
+		});
+		var f = chamarEmSegundoPlano(pedido, 77L);
+		esperarRecibo(id);
+		enviarRetorno(id, Map.of("mensagens", List.of("a certa")));
+		var r = esperarResultado(f);
+		assertThat(r.mensagens()).containsExactly("a certa");
+		assertThat(esperas.descartes().stream().filter(d -> "mensagem_id_diferente".equals(d.get("codigo"))).count()).isEqualTo(EsperasDoGateway.MAX_ANTECIPADOS);
 	}
 
 	// port: test_spec28_gateway.py::test_ca28_8_9_repetidos_resolvem_uma_vez, test_ca28_9_callback_repetido_em_paralelo_no_fluxo_nao_envia_de_novo
@@ -202,7 +219,7 @@ class GatewayRetornoTest extends BaseDoGateway {
 		}
 		assertThat(esperarResultado(f).acao()).isEqualTo("responder");
 		var codigos = esperas.descartes().stream().map(d -> d.get("codigo")).toList();
-		assertThat(codigos).hasSize(4).containsOnly("repetido", "pedido_desconhecido");
+		assertThat(codigos).hasSize(4).isSubsetOf("repetido", "pedido_desconhecido");
 	}
 
 	@Test

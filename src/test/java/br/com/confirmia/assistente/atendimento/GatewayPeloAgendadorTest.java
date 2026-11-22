@@ -138,6 +138,7 @@ class GatewayPeloAgendadorTest extends BaseDoGateway {
 		jdbc.sql("UPDATE atendimento_conversa SET estado = 'ia', aguardando_humano_desde = NULL, motivo_transferencia = NULL WHERE conversa_id = ?").param(convA()).update();
 		cliente("de novo");
 		vencer();
+		gwFalso.zerar(); // o esperarIntegracoes(1) do ciclo conta só os pedidos novos
 		ciclo(id -> retornar(id, "acao", "transferir", "mensagens", GatewayFalso.APAGAR, "motivo", "x"));
 		assertThat(enviadasAo(CLI)).containsExactly("Vou chamar alguém.", PADRAO);
 		jdbc.sql("UPDATE atendimento_conversa SET estado = 'ia' WHERE conversa_id = ?").param(convA()).update();
@@ -239,6 +240,7 @@ class GatewayPeloAgendadorTest extends BaseDoGateway {
 	@Test
 	void ca13_9_sem_telefone_do_atendente_o_pedido_da_sem_numero_colaborador_sem_nenhum_pedido_ao_gateway() {
 		jdbc.sql("UPDATE numero SET telefone = NULL WHERE id = ?").param(numA).update();
+		evo.fetchVazio(true); // o canal real regravaria o telefone pelo ownerJid; o fake do Python não
 		preparar();
 		rodarAgendador();
 		assertThat(pedidoUnico().get("erro")).isEqualTo("sem_numero_colaborador");

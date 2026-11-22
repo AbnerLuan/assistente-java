@@ -45,7 +45,7 @@ class SegredosDaEmpresaTest extends BaseDoGateway {
 		var tarefas = agendador.ciclo();
 		String id = esperarIntegracoes(1);
 		esperarRecibo(id);
-		enviarRetorno(id, Map.of("acao", "transferir", "mensagens", GatewayFalso.APAGAR, "motivo", eco, "mensagemCliente", "Chamando alguém (" + GatewayFalso.CLIENT_SECRET + ")"));
+		enviarRetorno(id, Map.of("mensagemId", "emp-" + GatewayFalso.CLIENT_SECRET, "acao", "transferir", "mensagens", GatewayFalso.APAGAR, "motivo", eco, "mensagemCliente", "Chamando alguém (" + GatewayFalso.CLIENT_SECRET + ")"));
 		esperar(tarefas);
 		var resp = retorno("{\"payload\":\"x\"}");
 		semSegredo(texto(resp), "resposta");
@@ -62,10 +62,11 @@ class SegredosDaEmpresaTest extends BaseDoGateway {
 	void ca13_21_no_texto_ao_cliente_so_o_segredo_inteiro_e_trocado_e_o_motivo_e_mascarado_por_pedaco() throws Exception {
 		// "Vou te atender" tem trecho comum com o client id legível, mas segue igual ao cliente
 		String frase = "Vou te atender agora, o bot da empresa já viu seu pedido " + GatewayFalso.CLIENT_ID.substring(0, 6) + ".";
-		var r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(), Map.of("mensagens", List.of(frase, "inteiro: " + GatewayFalso.CLIENT_ID),
-				"motivo", "ecoou " + GatewayFalso.CLIENT_ID.substring(0, 12)));
+		var r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(), Map.of("mensagens", List.of(frase, "inteiro: " + GatewayFalso.CLIENT_ID)));
 		assertThat(r.mensagens().getFirst()).isEqualTo(frase);
 		assertThat(r.mensagens().get(1)).isEqualTo("inteiro: [credencial]");
+		// o motivo só existe em transferir e nao_responder (no responder o contrato o descarta, como o endpoint.py)
+		r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(), Map.of("acao", "transferir", "motivo", "ecoou " + GatewayFalso.CLIENT_ID.substring(0, 12)));
 		assertThat(r.motivo()).doesNotContain(GatewayFalso.CLIENT_ID.substring(0, 12)).contains("[credencial]");
 		assertThat(log.tudo()).doesNotContain(GatewayFalso.CLIENT_ID.substring(0, 12));
 	}
@@ -99,7 +100,8 @@ class SegredosDaEmpresaTest extends BaseDoGateway {
 	@Test
 	void ca13_21_excecao_inesperada_no_gateway_vira_interno_com_o_error_so_com_o_tipo() {
 		var pedido = PedidosDaEmpresa.pedidoV1();
-		pedido.put("bomba", new EndpointSincronoTest.BombaComSegredo());
+		// o gateway só serializa o envelope v2 (campos conhecidos): a bomba entra num deles, e o toString dela explode ao montar os ids
+		pedido.put("conversa", Map.of("id", new EndpointSincronoTest.BombaComSegredo()));
 		var r = chamar(pedido);
 		assertThat(r.erro()).isEqualTo("interno");
 		assertThat(log.linhas()).anyMatch(l -> l.matches("(?s)ERROR Gateway da empresa: falha inesperada no pedido " + pedido.get("pedido_id") + " \\(\\w+\\).*") && !l.contains("SEGREDO-DA-BOMBA"));

@@ -45,6 +45,9 @@ class SubidaDaEmpresaTest {
 			assertThat(e).as("a subida precisa cair").isNotNull();
 			String pilha = SubidaDoAtendimento.pilha(e);
 			for (String s : segredos) {
+				if (s == null) {
+					continue; // caso sem a variável: não há valor a procurar
+				}
 				assertThat(pilha).doesNotContain(s);
 				assertThat(err.toString()).doesNotContain(s);
 				assertThat(out.toString()).doesNotContain(s);

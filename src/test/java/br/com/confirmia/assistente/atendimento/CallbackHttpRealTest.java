@@ -182,12 +182,22 @@ class CallbackHttpRealTest extends BaseDoGateway {
 	@ParameterizedTest(name = "ca13_19_caminho {0}")
 	@ValueSource(strings = { "/gateway/retorno/" + TOKEN, "/gateway/retorno/" + TOKEN + "/extra", "/gateway/x/" + TOKEN, "/x/" + TOKEN, "/gateway/retorno%20",
 			"/gateway/retorno%00", "/gateway/retorno%2F", "/gateway/retorno/..%2F", "/gateway/retorno;x=1", "/gateway/retorno/%00", "/gateway/retorno/../retorno",
-			"/gateway/retornoá", "/gateway//retorno", "/GATEWAY/RETORNO", "/gateway/retorno%2f..%2fapi" })
+			"/gateway/retorno%C3%A1", "/gateway//retorno", "/GATEWAY/RETORNO", "/gateway/retorno%2f..%2fapi" })
 	void ca13_19_caminho_estranho_da_404_ou_405_nunca_400_nem_200_e_sem_o_token(String caminho) throws Exception {
 		var r = post(caminho, AUTH + "Content-Type: application/json\r\n", GatewayFalso.corpoDoRetorno("x"));
 		assertThat(r.status()).as(caminho + " -> " + r.cabecalhos()).isIn(404, 405);
 		assertThat(r.corpo()).doesNotContain(TOKEN);
 		assertThat(r.cabecalhos()).doesNotContain(TOKEN);
+		assertThat(esperas.descartes()).isEmpty();
+		assertThat(log.tudo()).doesNotContain(TOKEN);
+	}
+
+	/** O byte cru fora do ASCII na linha do pedido: o h11 do Python também dá 400 (o pedido nem vira rota); codificado, dá 404 (na lista acima). */
+	@Test
+	void ca13_19_byte_cru_fora_do_ascii_no_caminho_da_400_como_o_h11_e_sem_o_token() throws Exception {
+		var r = post("/gateway/retornoá", AUTH + "Content-Type: application/json\r\n", GatewayFalso.corpoDoRetorno("x"));
+		assertThat(r.status()).isEqualTo(400);
+		assertThat(r.corpo()).doesNotContain(TOKEN);
 		assertThat(esperas.descartes()).isEmpty();
 		assertThat(log.tudo()).doesNotContain(TOKEN);
 	}
