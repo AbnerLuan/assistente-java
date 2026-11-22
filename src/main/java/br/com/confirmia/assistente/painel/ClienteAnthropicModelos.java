@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.agentes.ClienteAnthropic;
 import br.com.confirmia.assistente.nucleo.PrazoTotal;
 import br.com.confirmia.assistente.nucleo.Segredos;
 import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
@@ -52,13 +53,15 @@ public class ClienteAnthropicModelos {
 	private final String url;
 	private final Segredos segredos;
 	private final Clock relogio;
-	// Sem reaproveitar conexão nem repetir: o prazo de 10 s é de PrazoTotal, e o do socket fica um pouco acima
+	private final ClienteAnthropic anthropic;
+	// O prazo de 10 s é de PrazoTotal, e o do socket fica um pouco acima; as retentativas são as do ClienteAnthropic
 	private final CloseableHttpClient http = ClienteHttp.criar(PRAZO.plusSeconds(2));
 	private final JsonMapper json = JsonMapper.builder().build();
 	private volatile Cache cache;
 
 	ClienteAnthropicModelos(@Value("${assistente.anthropic.url:https://api.anthropic.com}") String url, Segredos segredos,
-			Clock relogio) {
+			Clock relogio, ClienteAnthropic anthropic) {
+		this.anthropic = anthropic;
 		this.url = url.replaceAll("/+$", "");
 		this.segredos = segredos;
 		this.relogio = relogio;
@@ -112,26 +115,64 @@ public class ClienteAnthropicModelos {
 		return new ArrayList<>(MODELOS_RESERVA);
 	}
 
-	private List<Map<String, String>> listar(String chave, java.util.concurrent.atomic.AtomicReference<HttpGet> pedidoAtual)
+	private record Pagina(int status, Map<String, String> cabecalhos, JsonNode corpo) {
+	}
+
+	/**
+	 * Uma página da Models API com a política de retentativa do ClienteAnthropic (spec 18b, D10 b; o {@code max_retries=2} do SDK):
+	 * 408, 409, 429, 5xx e erro de conexão, com o retry-after limitado a 60 s. Esgotada ou num 4xx, falha e a lista cai na reserva.
+	 */
+	private JsonNode buscarPagina(String chave, String depois, java.util.concurrent.atomic.AtomicReference<HttpGet> pedidoAtual)
 			throws Exception {
-		var modelos = new ArrayList<Map<String, String>>();
-		String depois = null;
-		for (int pagina = 0; pagina < MAXIMO_DE_PAGINAS; pagina++) {
+		for (int tentativa = 0;; tentativa++) {
+			boolean ultima = tentativa >= anthropic.retentativas();
 			var pedido = new HttpGet(URI.create(url + "/v1/models"
 					+ (depois == null ? "" : "?after_id=" + URLEncoder.encode(depois, StandardCharsets.UTF_8))));
 			pedido.addHeader("x-api-key", chave);
 			pedido.addHeader("anthropic-version", "2023-06-01");
 			pedido.addHeader("accept", "application/json");
 			pedidoAtual.set(pedido);
-			JsonNode corpo = http.execute(pedido, resposta -> {
-				if (resposta.getCode() < 200 || resposta.getCode() >= 300 || resposta.getEntity() == null) {
-					throw new IllegalStateException("status");
+			Pagina pagina;
+			try {
+				pagina = http.execute(pedido, resposta -> {
+					var cabecalhos = new java.util.HashMap<String, String>();
+					for (var h : resposta.getHeaders()) {
+						cabecalhos.putIfAbsent(h.getName().toLowerCase(java.util.Locale.ROOT), h.getValue());
+					}
+					int codigo = resposta.getCode();
+					if (codigo < 200 || codigo >= 300 || resposta.getEntity() == null) {
+						return new Pagina(codigo, cabecalhos, null);
+					}
+					if (resposta.getEntity().getContentLength() > MAXIMO_DO_CORPO) {
+						throw new IllegalStateException("corpo");
+					}
+					return new Pagina(codigo, cabecalhos, json.readTree(EntityUtils.toString(resposta.getEntity(), StandardCharsets.UTF_8)));
+				});
+			}
+			catch (java.io.IOException semResposta) {
+				// Se o prazo total estourou, a thread foi interrompida: não tenta de novo
+				if (ultima || Thread.currentThread().isInterrupted()) {
+					throw semResposta;
 				}
-				if (resposta.getEntity().getContentLength() > MAXIMO_DO_CORPO) {
-					throw new IllegalStateException("corpo");
-				}
-				return json.readTree(EntityUtils.toString(resposta.getEntity(), StandardCharsets.UTF_8));
-			});
+				anthropic.dormir(ClienteAnthropic.backoff(tentativa));
+				continue;
+			}
+			if (pagina.corpo() != null) {
+				return pagina.corpo();
+			}
+			if (ultima || !ClienteAnthropic.deveRepetir(pagina.status(), pagina.cabecalhos())) {
+				throw new IllegalStateException("status");
+			}
+			anthropic.dormir(anthropic.esperaDaRetentativa(pagina.cabecalhos(), tentativa));
+		}
+	}
+
+	private List<Map<String, String>> listar(String chave, java.util.concurrent.atomic.AtomicReference<HttpGet> pedidoAtual)
+			throws Exception {
+		var modelos = new ArrayList<Map<String, String>>();
+		String depois = null;
+		for (int pagina = 0; pagina < MAXIMO_DE_PAGINAS; pagina++) {
+			JsonNode corpo = buscarPagina(chave, depois, pedidoAtual);
 			JsonNode dados = corpo.get("data");
 			if (dados == null || !dados.isArray()) {
 				throw new IllegalStateException("formato");

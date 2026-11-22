@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -50,8 +51,11 @@ public class RepositorioDeConversas {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
+	private final ObjectProvider<GanchoDoCadastro> ganchoDoCadastro;
 
-	RepositorioDeConversas(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao) {
+	RepositorioDeConversas(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao,
+			ObjectProvider<GanchoDoCadastro> ganchoDoCadastro) {
+		this.ganchoDoCadastro = ganchoDoCadastro;
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.transacao = transacao;
@@ -98,21 +102,32 @@ public class RepositorioDeConversas {
 	record Cadastro(long id, boolean existia) {
 	}
 
-	/** Cadastra e autoriza um jid num número; se já existe (ex.: pendente), atualiza. Mantém criada_em, tipo_jid e o apelido antigo se o novo é null. */
+	/**
+	 * Cadastra e autoriza um jid num número; se já existe (ex.: pendente), atualiza. Mantém criada_em, tipo_jid e o apelido antigo se o
+	 * novo é null. Atômico (spec 18b, D11): numa transação com o lock de escrita desde o primeiro comando (o BEGIN IMMEDIATE do
+	 * db.transacao), e o 201 ou 200 vem do próprio upsert: um webhook do mesmo jid que grave a conversa antes dele dá 200.
+	 */
 	Cadastro cadastrar(long numeroId, String jid, String apelido, Destino destino, boolean autorizada, boolean responderSempre) {
 		CADASTRO.lock();
 		try {
-			Optional<Long> anterior = idPorJid(numeroId, jid);
-			jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, "
-					+ "autorizada, responder_sempre, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-					+ "ON CONFLICT(numero_id, jid) DO UPDATE SET apelido = coalesce(excluded.apelido, conversa.apelido), "
-					+ "destino_tipo = excluded.destino_tipo, destino_id = excluded.destino_id, "
-					+ "destino_modulo = excluded.destino_modulo, "
-					+ "autorizada = excluded.autorizada, responder_sempre = excluded.responder_sempre")
-				.params(numeroId, jid, apelido, jid.endsWith("@g.us") ? "grupo" : "individual", destino.tipo(), destino.id(),
-						destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, agora())
-				.update();
-			return new Cadastro(idPorJid(numeroId, jid).orElseThrow(), anterior.isPresent());
+			return emTransacao(() -> {
+				// Um DELETE que não apaga nada já pede o lock de escrita (o BEGIN do JDBC é deferido): ninguém grava entre aqui e o upsert
+				jdbc.sql("DELETE FROM conversa WHERE 0").update();
+				ganchoDoCadastro.ifAvailable(gancho -> gancho.aposALeitura(numeroId, jid));
+				int nova = jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, "
+						+ "autorizada, responder_sempre, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(numero_id, jid) DO NOTHING")
+					.params(numeroId, jid, apelido, jid.endsWith("@g.us") ? "grupo" : "individual", destino.tipo(), destino.id(),
+							destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, agora())
+					.update();
+				if (nova == 0) {
+					jdbc.sql("UPDATE conversa SET apelido = coalesce(?, apelido), destino_tipo = ?, destino_id = ?, destino_modulo = ?, "
+							+ "autorizada = ?, responder_sempre = ? WHERE numero_id = ? AND jid = ?")
+						.params(apelido, destino.tipo(), destino.id(), destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, numeroId,
+								jid)
+						.update();
+				}
+				return new Cadastro(idPorJid(numeroId, jid).orElseThrow(), nova == 0);
+			});
 		}
 		finally {
 			CADASTRO.unlock();
