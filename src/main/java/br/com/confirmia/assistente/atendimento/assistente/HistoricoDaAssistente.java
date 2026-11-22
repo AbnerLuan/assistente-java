@@ -68,6 +68,11 @@ public class HistoricoDaAssistente {
 				+ "criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").params(params).update();
 	}
 
+	/** Escrita inócua: pede o lock de escrita do SQLite já no primeiro comando da transação. */
+	void pedirLockDeEscrita() {
+		jdbc.sql("DELETE FROM assistente_tecnica_mensagem WHERE 0").update();
+	}
+
 	boolean fioEDaPessoa(String fioId, Long usuarioId) {
 		return !jdbc.sql("SELECT 1 AS v FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS ? LIMIT 1")
 			.params(parametros(fioId, usuarioId)).query().listOfRows().isEmpty();

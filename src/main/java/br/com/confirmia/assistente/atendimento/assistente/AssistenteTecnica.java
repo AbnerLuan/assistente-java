@@ -147,6 +147,9 @@ public class AssistenteTecnica {
 			throw new ErroDaAssistente(409, TEXTO_NAO_CONFIGURADA);
 		}
 		Preparo preparo = transacao.execute(status -> {
+			// Um DELETE que não apaga nada já pede o lock de escrita (o BEGIN do JDBC é deferido): o INSERT depois dos SELECTs não leva
+			// SQLITE_BUSY_SNAPSHOT quando o gravador de logs escreve por conexão própria (o BEGIN IMMEDIATE da D10)
+			historico.pedirLockDeEscrita();
 			if (fioId != null && !historico.fioEDaPessoa(fioId, quem.usuarioId())) {
 				throw new ErroDaAssistente(404, TEXTO_FIO_INEXISTENTE);
 			}

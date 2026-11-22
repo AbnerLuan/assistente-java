@@ -575,7 +575,8 @@ public class FerramentasDaAssistente {
 		return saida;
 	}
 
-	private Object lerDocumento(Map<String, Object> args) {
+	/** Package-private: o corte de 80.000 só se vê aqui (o envelope corta a saída inteira em 60.000). */
+	Object lerDocumento(Map<String, Object> args) {
 		String nome = ArgumentosDaFerramenta.texto(args, "nome", 60);
 		if (nome == null) {
 			throw new ArgumentoInvalido("nome é obrigatório; use um de " + String.join(", ", PromptDaAssistente.DOCUMENTOS));

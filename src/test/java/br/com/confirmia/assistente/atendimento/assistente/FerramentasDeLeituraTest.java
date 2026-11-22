@@ -368,4 +368,11 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 		assertThat(inicio.codePointCount(0, inicio.length())).isEqualTo(30_000);
 		assertThat(inicio).startsWith("{\"nome\": \"guia-atendimento\", \"conteudo\": \"" + pontoDeCodigo(0x1F600));
 	}
+	@Test
+	@SuppressWarnings("unchecked")
+	void ca17_20_a_funcao_corta_o_documento_em_80000_pontos_de_codigo_com_a_marca() throws IOException {
+		Files.write(pastaDeDocs().resolve("guia-atendimento.md"), pontoDeCodigo(0x1F600).repeat(80_001).getBytes(StandardCharsets.UTF_8));
+		var dados = (Map<String, Object>) ferramentas.lerDocumento(mapa("nome", "guia-atendimento"));
+		assertThat(dados.get("conteudo")).isEqualTo(pontoDeCodigo(0x1F600).repeat(80_000) + CORTE);
+	}
 }
