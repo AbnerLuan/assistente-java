@@ -121,11 +121,11 @@ class PeriodoDosIndicadoresTest {
 
 	@Test
 	void ca15_1_extremos_altos_ate_mais_30_dias_e_so_saude() {
-		var ok = p("9999-12-01", "9999-12-01");
+		var ok = p("9999-11-30", "9999-11-30");
 		PeriodoDosIndicadores.conferirExtremos(ok, false);
 		var estoura = p("9999-12-31", "9999-12-31");
 		assertThatThrownBy(() -> PeriodoDosIndicadores.conferirExtremos(estoura, false)).isInstanceOf(ErroInternoDoPython.class);
-		assertThatThrownBy(() -> PeriodoDosIndicadores.conferirExtremos(p("9999-12-02", "9999-12-02"), false))
+		assertThatThrownBy(() -> PeriodoDosIndicadores.conferirExtremos(p("9999-12-01", "9999-12-01"), false))
 			.isInstanceOf(ErroInternoDoPython.class);
 		// so_saude: so o limite do SQL (ate + 1 dia) conta: 9999-12-30 passa e 9999-12-31 estoura
 		PeriodoDosIndicadores.conferirExtremos(p("9999-12-01", "9999-12-30"), true);

@@ -1,14 +1,10 @@
 package br.com.confirmia.assistente.auditoria;
 
-import java.time.DateTimeException;
 import java.time.LocalDate;
-import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
 import br.com.confirmia.assistente.nucleo.ErroHttp;
 import br.com.confirmia.assistente.nucleo.Erros;
+import br.com.confirmia.assistente.nucleo.IsoDoPython;
 import br.com.confirmia.assistente.nucleo.ExigePermissao;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.nucleo.Pydantic;
@@ -32,9 +29,6 @@ import tools.jackson.databind.json.JsonMapper;
 class AuditoriaController {
 
 	private static final String PADRAO_USUARIO = "^(master|[1-9][0-9]{0,17})$";
-	private static final Pattern ISO_ESTENDIDO = Pattern.compile("([0-9]{4})-([0-9]{2})-([0-9]{2})");
-	private static final Pattern ISO_BASICO = Pattern.compile("([0-9]{4})([0-9]{2})([0-9]{2})");
-	private static final Pattern SEMANA = Pattern.compile("([0-9]{4})-?W([0-9]{2})(?:-?([0-9]))?");
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final JdbcClient jdbc;
@@ -128,47 +122,16 @@ class AuditoriaController {
 		return valor == null ? null : Pydantic.inteiro(erros, Pydantic.loc("query", nome), comoTexto(valor), minimo, maximo);
 	}
 
-	/** O {@code date.fromisoformat} do Python 3.13 (AAAA-MM-DD, AAAAMMDD e as datas de semana ISO); em branco é sem filtro. */
+	/** O {@code date.fromisoformat} do Python 3.13 (nucleo/IsoDoPython); em branco é sem filtro. */
 	private static LocalDate dia(String valor, String campo) {
 		if (valor == null || PythonTexto.strip(valor).isEmpty()) {
 			return null;
 		}
-		String limpo = PythonTexto.strip(valor);
 		try {
-			Matcher m = ISO_ESTENDIDO.matcher(limpo);
-			if (!m.matches()) {
-				m = ISO_BASICO.matcher(limpo);
-			}
-			if (m.matches()) {
-				int ano = Integer.parseInt(m.group(1));
-				if (ano < 1) {
-					throw new DateTimeException("ano");
-				}
-				return LocalDate.of(ano, Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
-			}
-			m = SEMANA.matcher(limpo);
-			if (m.matches()) {
-				return dataDaSemana(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
-						m.group(3) == null ? 1 : Integer.parseInt(m.group(3)));
-			}
+			return IsoDoPython.data(PythonTexto.strip(valor));
 		}
-		catch (DateTimeException invalida) {
-			// cai no 422 abaixo
+		catch (IllegalArgumentException invalida) {
+			throw new ErroHttp(422, campo + " deve ser uma data AAAA-MM-DD");
 		}
-		throw new ErroHttp(422, campo + " deve ser uma data AAAA-MM-DD");
-	}
-
-	private static LocalDate dataDaSemana(int ano, int semana, int diaDaSemana) {
-		if (ano < 1 || diaDaSemana < 1 || diaDaSemana > 7 || semana < 1 || semana > 53) {
-			throw new DateTimeException("semana");
-		}
-		LocalDate quatroDeJaneiro = LocalDate.of(ano, 1, 4);
-		LocalDate segundaDaPrimeira = quatroDeJaneiro.minusDays(quatroDeJaneiro.getDayOfWeek().getValue() - 1);
-		LocalDate data = segundaDaPrimeira.plusDays((semana - 1) * 7L + diaDaSemana - 1);
-		// A semana 53 só existe em ano longo: a data tem de cair no mesmo ano ISO
-		if (data.get(IsoFields.WEEK_BASED_YEAR) != ano || data.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) != semana) {
-			throw new DateTimeException("semana");
-		}
-		return data;
 	}
 }

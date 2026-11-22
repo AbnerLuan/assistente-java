@@ -46,6 +46,15 @@ public abstract class BaseDosIndicadores extends BaseDoPainelDoAtendimento {
 		relogio.definir(LocalDateTime.of(2026, 10, 16, 14, 30, 0));
 	}
 
+	/**
+	 * O token do dono e emitido pelo relogio do teste antes de a base mover o relogio para a sexta 16/10 (e os testes de virada o
+	 * movem de novo): a cada chamada com ele, emite um novo no instante atual, senao viraria 401.
+	 */
+	@Override
+	protected Resp http(String metodo, String url, String token, byte[] corpo) {
+		return super.http(metodo, url, token != null && token.equals(tokenDoDono) ? tokenDoDono() : token, corpo);
+	}
+
 	// --- HTTP ---
 
 	/** O caminho com a query, os valores em UTF-8 e com %20/%2B (pares nome, valor; valor nulo some). */

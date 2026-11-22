@@ -23,6 +23,14 @@ class TratadorDeErros {
 		return resposta.body(Map.of("detail", erro.getMessage()));
 	}
 
+	/** Onde o Python estoura sem handler (spec 15, D10), o FastAPI responde 500 em texto puro, sem pilha. */
+	@ExceptionHandler(ErroInternoDoPython.class)
+	ResponseEntity<String> erroInterno(ErroInternoDoPython erro) {
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+			.contentType(MediaType.parseMediaType("text/plain; charset=utf-8"))
+			.body("Internal Server Error");
+	}
+
 	/** Rota que não existe: o FastAPI responde 404 {"detail": "Not Found"} (e o Spring não ecoa o caminho, que pode ter um token). */
 	@ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
 	ResponseEntity<String> naoEncontrado(org.springframework.web.servlet.resource.NoResourceFoundException erro) {

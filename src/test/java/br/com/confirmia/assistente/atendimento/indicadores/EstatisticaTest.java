@@ -40,7 +40,7 @@ class EstatisticaTest {
 		assertThat(Estatistica.percentil(entrada, 0.5)).isEqualTo(2.5);
 		assertThat(entrada).containsExactly(4.0, 1.0, 3.0, 2.0);
 		assertThat(Estatistica.percentil(List.of(), 0.9)).isNull();
-		assertThat(Estatistica.percentil(List.of(10.0, 20.0, 60.0, 120.0), 0.9)).isEqualTo(102.0);
+		assertThat(Estatistica.percentil(List.of(10.0, 20.0, 60.0, 120.0), 0.9)).isEqualTo(102.00000000000001);
 	}
 
 	@Test

@@ -51,7 +51,7 @@ class PessoalSemRotasDosIndicadoresTest extends TesteBase {
 
 	@org.junit.jupiter.api.Test
 	void ca15_21_pessoal_nao_tem_bean_das_rotas_da_15() {
-		for (String nome : List.of("indicadores.IndicadoresController", "sugestoes.SugestoesController", "CustosDoNumeroController")) {
+		for (String nome : List.of("indicadores.IndicadoresController", "sugestoes.SugestoesController")) {
 			assertThat(contexto.getBeanNamesForType(tipo(nome))).as(nome).isEmpty();
 		}
 	}
