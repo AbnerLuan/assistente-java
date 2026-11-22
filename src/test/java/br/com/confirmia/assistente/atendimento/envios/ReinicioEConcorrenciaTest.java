@@ -86,7 +86,7 @@ class ReinicioEConcorrenciaTest extends BaseDoEnvioEmMassa {
 	void ca16_15_queda_depois_do_sendtext_e_antes_do_registro_um_novo_trabalhador_recolhe_como_incerto_e_nao_reenvia() throws Exception {
 		long id = novoLote("numeros", tels(1, 2)); // port: test_ca26_5_reinicio_depois_do_envio_e_antes_do_registro_nao_reenvia
 		EvolutionFalsa.Segura segura = evo.segurar("sendtext");
-		var f = CompletableFuture.supplyAsync(this::ciclo);
+		var f = emThread(this::ciclo);
 		assertThat(segura.aguardarChegada()).isTrue();
 		// a queda: o envio em curso e cancelado (D8: interrupcao + abort do HTTP) e o trabalhador e descartado
 		trabalhador.encerrar(Duration.ZERO);
@@ -119,7 +119,7 @@ class ReinicioEConcorrenciaTest extends BaseDoEnvioEmMassa {
 	void ca16_15_o_cancelamento_nunca_vira_conexao_que_nao_abriu() throws Exception {
 		long id = novoLote("numeros", List.of(tel(1)));
 		EvolutionFalsa.Segura segura = evo.segurar("sendtext");
-		var f = CompletableFuture.supplyAsync(this::ciclo);
+		var f = emThread(this::ciclo);
 		assertThat(segura.aguardarChegada()).isTrue();
 		trabalhador.encerrar(Duration.ZERO);
 		segura.soltar();
@@ -141,10 +141,10 @@ class ReinicioEConcorrenciaTest extends BaseDoEnvioEmMassa {
 	void ca16_15_desligamento_espera_o_envio_que_termina_dentro_do_prazo() throws Exception { // port: test_ca26_5_desligamento_espera_o_envio_...
 		long id = novoLote("numeros", tels(1, 2));
 		EvolutionFalsa.Segura segura = evo.segurar("sendtext");
-		var ciclo = CompletableFuture.supplyAsync(this::ciclo);
+		var ciclo = emThread(this::ciclo);
 		assertThat(segura.aguardarChegada()).isTrue();
 		assertThat(trabalhador.quantosEmCurso()).isEqualTo(1);
-		var desligando = CompletableFuture.runAsync(() -> trabalhador.encerrar(Duration.ofSeconds(20)));
+		var desligando = emThreadVoid(() -> trabalhador.encerrar(Duration.ofSeconds(20)));
 		segura.soltar();
 		desligando.get(30, TimeUnit.SECONDS);
 		ciclo.get(30, TimeUnit.SECONDS);
@@ -156,11 +156,11 @@ class ReinicioEConcorrenciaTest extends BaseDoEnvioEmMassa {
 	void ca16_15_desligamento_cancela_o_que_nao_termina_no_prazo_de_20_s_do_monotonico_e_o_item_fica_enviando() throws Exception {
 		long id = novoLote("numeros", tels(1, 2)); // port: test_ca26_5_desligamento_durante_o_envio_cancela_depois_do_prazo_...
 		EvolutionFalsa.Segura segura = evo.segurar("sendtext");
-		var ciclo = CompletableFuture.supplyAsync(this::ciclo);
+		var ciclo = emThread(this::ciclo);
 		assertThat(segura.aguardarChegada()).isTrue();
-		var desligando = CompletableFuture.runAsync(() -> trabalhador.encerrar(Duration.ofSeconds(20)));
+		var desligando = emThreadVoid(() -> trabalhador.encerrar(Duration.ofSeconds(20)));
 		// o prazo e contado no Monotonico, nunca em espera real. O encerrar pode ler o inicio do prazo depois do primeiro avanco (o
-		// runAsync nao tem hora para comecar): avanca de novo ate ele voltar
+		// encerrar nao tem hora para comecar): avanca de novo ate ele voltar
 		long limite = System.nanoTime() + Duration.ofSeconds(30).toNanos();
 		while (!desligando.isDone() && System.nanoTime() < limite) {
 			relogio.monotonico().avancar(Duration.ofSeconds(21));

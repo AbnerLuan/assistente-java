@@ -115,6 +115,30 @@ public abstract class BaseDoEnvioEmMassa extends BaseDoAtendimento {
 		}
 	}
 
+	/**
+	 * Cada tarefa assincrona numa thread propria: o commonPool do CompletableFuture tem so (nucleos - 1) threads (1, no CI de 2 nucleos), e um
+	 * ciclo() preso na falsa "segura" deixaria na fila o encerrar() que o libera.
+	 */
+	protected static <T> java.util.concurrent.CompletableFuture<T> emThread(java.util.function.Supplier<T> tarefa) {
+		var futuro = new java.util.concurrent.CompletableFuture<T>();
+		Thread.ofPlatform().daemon().name("teste-envio-em-massa-", 0).start(() -> {
+			try {
+				futuro.complete(tarefa.get());
+			}
+			catch (Throwable erro) {
+				futuro.completeExceptionally(erro);
+			}
+		});
+		return futuro;
+	}
+
+	protected static java.util.concurrent.CompletableFuture<Void> emThreadVoid(Runnable tarefa) {
+		return emThread(() -> {
+			tarefa.run();
+			return null;
+		});
+	}
+
 	protected Resp http(String metodo, String url, String token, String corpo) {
 		return http(metodo, url, token, corpo == null ? null : corpo.getBytes(StandardCharsets.UTF_8));
 	}

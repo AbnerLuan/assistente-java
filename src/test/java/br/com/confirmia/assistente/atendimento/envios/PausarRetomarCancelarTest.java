@@ -19,7 +19,7 @@ import br.com.confirmia.assistente.numeros.EvolutionFalsa;
 class PausarRetomarCancelarTest extends BaseDoEnvioEmMassa {
 
 	private CompletableFuture<Integer> cicloEmOutraThread() {
-		return CompletableFuture.supplyAsync(this::ciclo);
+		return emThread(this::ciclo);
 	}
 
 	private int esperar(CompletableFuture<Integer> f) throws Exception {
