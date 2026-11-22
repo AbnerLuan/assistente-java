@@ -4,14 +4,19 @@
 Uso:
   ci_shards.py classes N I           classes (nome completo, separadas por virgula) do shard I de N (I de 1 a N): vai em -Dtest=
   ci_shards.py particao N            confere que os N shards sao disjuntos e que a uniao e todas as classes descobertas
+  ci_shards.py tempos [pasta]       regrava scripts/ci_tempos.json com o tempo por classe dos relatorios do surefire
   ci_shards.py conferir N I [pasta]  confere que cada classe do shard I tem relatorio do surefire em `pasta` (padrao target/surefire-reports)
 
 Descoberta: os mesmos padroes do surefire (Test*.java, *Test.java, *Tests.java, *TestCase.java) em src/test/java, sem as
-classes abstratas (o surefire as ignora). A divisao e gulosa por tamanho do arquivo (proxy do tempo), com desempate pelo
-nome: so depende do conteudo do commit, entao todos os shards calculam a mesma particao. So stdlib.
+classes abstratas (o surefire as ignora). A divisao e gulosa (maior peso primeiro) por TEMPO medido em scripts/ci_tempos.json
+(classe -> segundos, do surefire; inclui o custo de subir o contexto Spring da classe); classe sem tempo conhecido pesa a
+mediana dos conhecidos. Desempate pelo nome: so depende do conteudo do commit, entao todos os shards calculam a mesma
+particao. Para atualizar os tempos: ci_shards.py tempos [pasta] regrava o JSON a partir dos relatorios do surefire. So stdlib.
 """
 import fnmatch
+import json
 import re
+import statistics
 import sys
 from pathlib import Path
 
@@ -19,8 +24,16 @@ RAIZ = Path(__file__).resolve().parents[1]
 PADROES = ("Test*.java", "*Test.java", "*Tests.java", "*TestCase.java")
 
 
+def carregar_tempos(raiz=RAIZ):
+    """{classe: segundos}; vazio se o arquivo nao existir."""
+    arq = Path(raiz) / "scripts" / "ci_tempos.json"
+    return json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {}
+
+
 def descobrir(raiz=RAIZ):
-    """[(nome completo, tamanho em bytes)] das classes que o surefire executaria."""
+    """[(nome completo, peso em segundos)] das classes que o surefire executaria; sem tempo conhecido = mediana."""
+    tempos = carregar_tempos(raiz)
+    mediana = statistics.median(tempos.values()) if tempos else 1.0
     base = Path(raiz) / "src" / "test" / "java"
     achadas = []
     for arq in sorted(base.rglob("*.java")):
@@ -31,7 +44,7 @@ def descobrir(raiz=RAIZ):
         if re.search(r"\babstract\s+(?:\w+\s+)*class\s+" + re.escape(simples) + r"\b", texto):
             continue
         nome = ".".join(arq.relative_to(base).with_suffix("").parts)
-        achadas.append((nome, arq.stat().st_size))
+        achadas.append((nome, float(tempos.get(nome, mediana))))
     return achadas
 
 
@@ -40,7 +53,7 @@ def repartir(classes, n):
     if n < 1:
         raise ValueError("n deve ser >= 1")
     shards = [[] for _ in range(n)]
-    pesos = [0] * n
+    pesos = [0.0] * n
     for nome, tamanho in sorted(classes, key=lambda c: (-c[1], c[0])):
         i = min(range(n), key=lambda k: (pesos[k], k))
         shards[i].append(nome)
@@ -77,7 +90,22 @@ def conferir_relatorios(classes, n, i, pasta):
     return sorted(set(do_shard(classes, n, i)) - classes_com_relatorio(pasta))
 
 
+def tempos_dos_relatorios(pasta):
+    import xml.etree.ElementTree as ET
+    tempos = {}
+    for arq in Path(pasta).glob("TEST-*.xml"):
+        r = ET.parse(arq).getroot()
+        nome = r.get("name").split("$")[0]
+        tempos[nome] = round(tempos.get(nome, 0.0) + float(r.get("time")), 1)
+    return dict(sorted(tempos.items()))
+
+
 def main(argv):
+    if len(argv) >= 2 and argv[1] == "tempos":
+        t = tempos_dos_relatorios(argv[2] if len(argv) > 2 else "target/surefire-reports")
+        (RAIZ / "scripts" / "ci_tempos.json").write_text(json.dumps(t, indent=1) + "\n", encoding="utf-8")
+        print(f"{len(t)} classes gravadas em scripts/ci_tempos.json")
+        return 0
     if len(argv) < 3:
         print(__doc__)
         return 2
