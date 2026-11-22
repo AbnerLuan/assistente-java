@@ -197,7 +197,7 @@ class CA18_22_Compose(Base):
         self.assertEqual(set(c["networks"]), {"default", "proxy"})
         self.assertEqual(set(c["depends_on"]), {"assistente-java"})
         montagens = {v["target"]: v for v in c["volumes"]}
-        self.assertEqual(set(montagens), {"/etc/caddy/deploy", "/etc/caddy/sites", "/data", "/config"})
+        self.assertEqual(set(montagens), {"/etc/caddy/deploy", "/etc/caddy/sites", "/etc/caddy/estado", "/data", "/config"})  # 19a: o estado
         self.assertTrue(montagens["/etc/caddy/deploy"]["source"].replace("\\", "/").endswith("assistente-java/deploy/vps/caddy"))
         self.assertTrue(montagens["/etc/caddy/deploy"].get("read_only"))
         self.assertEqual(montagens["/etc/caddy/sites"]["source"], "/opt/caddy-sites")

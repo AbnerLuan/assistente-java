@@ -37,10 +37,12 @@
 	}
 }
 
-# Atendimento da empresa FORA DO AR (spec 18c, D6; o Python saiu da VPS até as specs 13a a 17). O bloco continua para o
-# domínio manter o certificado e não dar 502: responde 503 com um texto curto. O retorno do gateway da empresa sumiu junto
+# Atendimento da empresa (spec 18c, D6; spec 19a, D4). O bloco continua para o domínio manter o certificado e não dar 502; o miolo é
+# o estado em uso, em /etc/caddy/estado/atendimento.caddy (a pasta caddy-estado/ da VPS, fora do git): o 503 de manutenção
+# (atendimento-fechado.caddy) ou o proxy para atendimento:8000 e o retorno do gateway (atendimento-aberto.caddy). Quem troca é o
+# deploy/vps/atendimento.sh, que roda "caddy validate" antes do "caddy reload"; um import de arquivo ausente derrubaria o Caddy
 {$ATENDIMENTO_ENDERECO:http://atendimento.localhost} {
-	respond "Atendimento em manutenção. Voltamos em breve." 503
+	import /etc/caddy/estado/atendimento.caddy
 }
 
 # Página informativa sobre IA na raiz do domínio (spec 44): SITE_ENDERECO="confirmia.com.br, www.confirmia.com.br"

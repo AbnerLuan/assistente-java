@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Deploy do Assistente em Java (spec 18c, D10): baixa do GHCR exatamente a imagem testada pelo CI e, depois da troca,
 # sobe o Java com conferência de saúde e rollback. Antes da troca (sem /opt/assistente-java/.trocado) só baixa e
-# retagueia: o PESSOAL segue no Python.
+# retagueia: o PESSOAL segue no Python. Com o atendimento ligado (/opt/assistente-java/.atendimento, spec 19a) sobe, espera e
+# reverte também o assistente-java-atendimento, junto.
 # O CI chama por SSH (a chave dele só pode rodar isto): ssh ... "deploy <sha>", que chega em SSH_ORIGINAL_COMMAND.
 # À mão: ./atualizar-java.sh <sha>. Nunca toca em /opt/assistente, nem em evolution, postgres, redis ou caddy.
 set -euo pipefail
@@ -77,7 +78,10 @@ principal() {
     fi
 
     echo "==> up"
-    local servicos=(transcritor assistente-java)
+    # Com o atendimento ligado (marcador .atendimento) ele sobe, espera e volta junto: a imagem é uma só (spec 19a, D9)
+    local servicos
+    read -ra servicos <<<"$(servicos_java)"
+    garantir_estado_do_caddy || { recusar "não consegui garantir o estado do Caddy (caddy-estado/)"; return 1; }
     if compose up -d --no-deps "${servicos[@]}" && esperar_saude "${servicos[@]}"; then
         docker image prune -f >/dev/null
         echo "ESTADO=trocado"

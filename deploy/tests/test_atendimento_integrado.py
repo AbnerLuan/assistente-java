@@ -18,7 +18,7 @@ from falsos import SHA, Ambiente, VPS, ler, posix
 from falsos18d import Ambiente18d, HC_MONITOR, TesteComBash
 from falsos19 import (CABECALHO_AGE, FAKE_CURL19, ENDERECOS, ENV_JAVA, SERVICO, VOLUME, Ambiente19, TesteAtendimento,
                       _escrever, marcar)
-from test_operacao import contagem_do_python
+from test_operacao import contagem_do_python, criar_banco
 
 GOLDEN = Path(__file__).resolve().parent / "golden19"
 ATENDIMENTO_VOLUME = "assistente_dados_atendimento"
@@ -229,13 +229,13 @@ class CA19_12_Monitor(TesteComBash):
         return a.rodar(a.vps("monitorar.sh"), env=env)
 
     def fail(self, a):
-        return [l for l in a.chamadas("curl") if f"{HC_MONITOR}/fail" in l]
+        return [l for l in a.chamadas() if f"{HC_MONITOR}/fail" in l]
 
     def reportou(self, a, r, texto):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        fails = self.fail(a)
-        self.assertTrue(fails, a.chamadas())
-        self.assertIn(texto, fails[0])
+        self.assertTrue(self.fail(a), a.chamadas())
+        # o motivo vai em --data-raw (com quebras de linha) antes da URL /fail: o registro o parte em varias linhas
+        self.assertIn(texto, "\n".join(a.chamadas()))
 
     def test_CA19_12_1_ligado_confere_o_servico_mas_nao_o_dominio(self):
         a = self.preparar("ligado")
@@ -257,7 +257,7 @@ class CA19_12_Monitor(TesteComBash):
         a = self.preparar("aberto")
         r = self.rodar(a, FAKE_ATEND_CODIGO="502")
         self.reportou(a, r, "atend1.example.com")
-        self.assertIn("502", self.fail(a)[0])
+        self.assertIn("HTTP 502", "\n".join(a.chamadas()))
 
     def test_CA19_12_3_ligado_ha_mais_de_24h_e_reportado(self):
         a = self.preparar("ligado", data="2020-01-01T00:00:00+00:00")
@@ -292,12 +292,8 @@ class CA19_13_RestaurarEContar(TesteAtendimento):
     def arquivo_age(self, a, linhas=2, nome="atendimento-20261101-030000.tar.gz.age"):
         origem = a.tmp / "origem"
         origem.mkdir(exist_ok=True)
-        c = sqlite3.connect(origem / "memoria.db")
-        c.execute("CREATE TABLE conversa (id INTEGER PRIMARY KEY)")
-        for _ in range(linhas):
-            c.execute("INSERT INTO conversa DEFAULT VALUES")
-        c.commit()
-        c.close()
+        (origem / "memoria.db").unlink(missing_ok=True)
+        criar_banco(origem / "memoria.db", linhas=linhas)
         tar = a.tmp / "bruto.tar.gz"
         with tarfile.open(tar, "w:gz") as t:
             t.add(origem / "memoria.db", arcname="./memoria.db")

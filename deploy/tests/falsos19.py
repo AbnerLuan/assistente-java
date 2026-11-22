@@ -63,8 +63,9 @@ lista_tem() { [[ ",$1," == *",$2,"* ]]; }
 sql() { sqlite3 "$FAKE_DADOS/memoria.db" "$1"; }
 substituir() {
   local s="$1"
-  s="${s//file:\/dados\/memoria.db?immutable=1/$FAKE_DADOS/memoria.db}"
-  s="${s//\/tmp\/backup/$FAKE_DIR/tmpbackup}"; s="${s//\/dados/$FAKE_DADOS}"
+  # placeholders: o caminho do banco de teste tambem contem "/dados"
+  s="${s//\/tmp\/backup/$FAKE_DIR/tmpbackup}"
+  s="${s//file:\/dados\/memoria.db?immutable=1/@@BANCO@@}"; s="${s//\/dados/$FAKE_DADOS}"; s="${s//@@BANCO@@/$FAKE_DADOS/memoria.db}"
   printf '%s' "$s"
 }
 case "$1" in
@@ -286,6 +287,13 @@ class Ambiente19(Ambiente18d):
 
     def marcador(self, estado="ligado", data=None, sha="abc"):
         marcar(self.pasta, estado, data, sha)
+        # o servico existe e roda (o docker falso guarda isso em arquivos)
+        (self.dir / "atend-existe").write_text("", encoding="utf-8")
+        (self.dir / "atend-rodando").write_text("", encoding="utf-8")
+        # e o Caddy esta no estado de antes do abrir (o ligar garantiu o fechado)
+        if not self.estado_caddy.exists():
+            self.estado_caddy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(RAIZ / "deploy" / "vps" / "caddy" / "atendimento-fechado.caddy", self.estado_caddy)
 
     def estado_do_marcador(self):
         arq = self.pasta / ".atendimento"

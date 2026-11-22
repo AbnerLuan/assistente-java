@@ -18,13 +18,48 @@ INTERVALO=${DEPLOY_INTERVALO:-4}
 
 # O compose da pilha do Java, sempre com a raiz do projeto (o .env e os caminhos relativos resolvem nela).
 # Os globais vão ANTES do subcomando: o compose v5 recusa --project-directory depois dele
+# Com o marcador .atendimento (spec 19a, D9) acrescenta o profile do atendimento; sem ele, o comando é o de sempre
 compose() {
-    docker compose --project-directory "$PASTA" --file "$PASTA/deploy/vps/docker-compose.yml" "$@"
+    local perfil=()
+    [[ -f $PASTA/.atendimento ]] && perfil=(--profile atendimento-java)
+    docker compose --project-directory "$PASTA" --file "$PASTA/deploy/vps/docker-compose.yml" ${perfil[@]+"${perfil[@]}"} "$@"
 }
 
 # O marcador só é criado pelo trocar.sh ida
 trocado() {
     [[ -f $PASTA/.trocado ]]
+}
+
+# O estado do atendimento (spec 19a): desligado (sem o marcador), ligado ou aberto. O marcador é `<estado> <data> <sha>`, criado,
+# trocado e removido só pelo atendimento.sh (e removido pela volta do trocar.sh). Conteúdo inválido vale ligado
+atendimento_estado() {
+    local palavra=""
+    [[ -f $PASTA/.atendimento ]] || { echo desligado; return 0; }
+    read -r palavra _ < "$PASTA/.atendimento" || true
+    case $palavra in
+        ligado | aberto) echo "$palavra" ;;
+        *) echo ligado ;;
+    esac
+}
+
+# Os serviços do Java que o deploy sobe, esperam e (se preciso) revertem juntos: a imagem é uma só
+servicos_java() {
+    if [[ $(atendimento_estado) == desligado ]]; then
+        echo transcritor assistente-java
+    else
+        echo transcritor assistente-java assistente-java-atendimento
+    fi
+}
+
+# O estado em uso do Caddy (D4). Sem o arquivo, o `import` do Caddyfile derrubaria o Caddy (e os sites dos outros projetos): por
+# isso roda antes de qualquer up. Cria o fechado (503); nunca mexe num arquivo que já existe
+garantir_estado_do_caddy() {
+    local pasta=$PASTA/caddy-estado tmp
+    [[ -f $pasta/atendimento.caddy ]] && return 0
+    mkdir -p "$pasta" || return 1
+    tmp=$(mktemp "$pasta/.atendimento.XXXXXX") || return 1
+    install -m 644 "$PASTA/deploy/vps/caddy/atendimento-fechado.caddy" "$tmp" && mv "$tmp" "$pasta/atendimento.caddy" \
+        || { rm -f "$tmp"; return 1; }
 }
 
 # Pega a trava ou sai: outro deploy (do Java ou do Python) está em andamento

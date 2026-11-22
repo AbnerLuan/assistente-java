@@ -210,6 +210,11 @@ class Ambiente:
         destino.mkdir(parents=True, exist_ok=True)
         for f in VPS.glob("*.sh"):
             shutil.copy(f, destino / f.name)
+        # Os estados do Caddy do atendimento (spec 19a) vem no checkout: o garantir_estado_do_caddy copia o fechado
+        caddy = destino / "caddy"
+        caddy.mkdir(exist_ok=True)
+        for f in (VPS / "caddy").glob("atendimento-*.caddy"):
+            shutil.copy(f, caddy / f.name)
         return destino
 
     def imagem(self, nome: str, identidade: str):

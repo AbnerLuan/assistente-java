@@ -101,14 +101,14 @@ class Base(TesteAtendimento):
 
 
 class CA19_4_LigarRecusas(Base):
-    def recusa(self, a, r, motivo):
+    def recusa(self, a, r, motivo, tinha_marcador=False):
         antes = a.snapshot_envs()
         self.assertEqual(r.returncode, 1, self.saida(r))
         self.assertIn(motivo, self.saida(r))
         self.assertNotIn("compose up", " ".join(a.subcomandos()), "recusa vem antes de qualquer up")
         self.assertEqual([l for l in a.chamadas() if l.startswith("age ") and "--version" not in l], [], "sem backup")
         self.assertEqual(a.gravados_em(a.destino), [])
-        self.assertFalse((a.pasta / ".atendimento").exists())
+        self.assertEqual((a.pasta / ".atendimento").exists(), tinha_marcador, "a recusa nao cria nem tira o marcador")
         self.assertEqual(a.snapshot_envs(), antes)
         self.sem_segredos(r)
         self.nunca_o_proibido(a)
@@ -118,7 +118,7 @@ class CA19_4_LigarRecusas(Base):
             a = self.preparar(**kw)
             if montar:
                 montar(a)
-            self.recusa(a, self.ligar(a, *args, **(env or {})), motivo)
+            self.recusa(a, self.ligar(a, *args, **(env or {})), motivo, (a.pasta / ".atendimento").exists())
 
     def test_CA19_4_1_sem_o_trocado(self):
         self.caso("trocado", trocado=False)
@@ -528,6 +528,7 @@ class CA19_8_GarantirEstadoDoCaddy(Base):
 class Quebras(Base):
     def test_marcador_com_conteudo_invalido_vale_ligado(self):
         a = self.preparar()
+        a.marcador("ligado")  # o servico existe e roda; so o conteudo do marcador esta errado
         (a.pasta / ".atendimento").write_text("lixo qualquer\n", encoding="utf-8")
         r = self.abrir(a)  # tratado como `ligado`: o abrir segue
         self.assertEqual(r.returncode, 0, self.saida(r))

@@ -1,11 +1,20 @@
 #!/bin/sh
 # Conta o que importa no banco, para comparar antes e depois da troca/restauração (spec 18d, D15).
-# Mesma saída JSON do contar.py do Python. Uso: contar.sh <memoria.db>
-# Na VPS (o script vai pelo stdin, a imagem tem sqlite3):
+# Mesma saída JSON do contar.py do Python. Uso: contar.sh <memoria.db> | contar.sh [serviço]
+# Com um caminho (tem "/" ou termina em .db), conta esse banco, onde o script roda. Com um nome de serviço (padrão
+# assistente-java; assistente-java-atendimento para o atendimento, spec 19a), roda dentro dele pelo compose da VPS:
 #     docker compose exec -T assistente-java sh -s -- /dados/memoria.db < deploy/vps/contar.sh
 set -eu
 export LC_ALL=C
-banco=${1:?uso: contar.sh <memoria.db>}
+case ${1:-assistente-java} in
+    */* | *.db) banco=$1 ;;
+    *)
+        pasta=${ASSISTENTE_JAVA_PASTA:-/opt/assistente-java}
+        # O profile do atendimento vale sempre aqui: o exec só olha o container que já existe
+        exec docker compose --project-directory "$pasta" --file "$pasta/deploy/vps/docker-compose.yml" \
+            --profile atendimento-java exec -T "${1:-assistente-java}" sh -s -- /dados/memoria.db < "$0"
+        ;;
+esac
 consulta() { sqlite3 -readonly "$banco" "$1"; }
 
 existentes=$(consulta "SELECT name FROM sqlite_master WHERE type = 'table'")

@@ -41,3 +41,10 @@ build/
 
 # Python
 __pycache__/
+
+### VPS (spec 19a): estado da instalacao, nunca versionado ###
+.env
+.env.*
+.trocado
+.atendimento
+caddy-estado/

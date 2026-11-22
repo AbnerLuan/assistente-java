@@ -48,7 +48,9 @@ class PrazosDoAtendimentoTest extends BaseDoAtendimento {
 		var vistos = new TreeMap<String, Integer>();
 		contexto.getBeansOfType(SmartLifecycle.class).forEach((nome, bean) -> {
 			vistos.put(bean.getClass().getSimpleName(), bean.getPhase());
-			if (!prazos.containsKey(bean.getPhase())) {
+			// O único do framework fora do mapa: o do sistema de log do Boot, que só desliga o logger depois de todas as fases
+			boolean logDoBoot = bean.getClass().getName().startsWith("org.springframework.boot.context.logging.");
+			if (!logDoBoot && !prazos.containsKey(bean.getPhase())) {
 				sem.put(nome + " (" + bean.getClass().getName() + ")", bean.getPhase());
 			}
 		});
