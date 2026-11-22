@@ -79,7 +79,16 @@ class LacoDeLembretesTest extends BaseDoTratador {
 		}));
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
 		var ciclo1 = Thread.ofVirtual().start(lembretes::verificarUmaVez);
-		esperarAte(() -> envios().size() == 49, 30);
+		try {
+			esperarAte(() -> envios().size() == 49, 30);
+			// o envio é registrado quando a Evolution falsa recebe; o disparado_em é gravado depois da resposta
+			esperarAte(() -> ids.stream().allMatch(this::disparado), 30);
+		}
+		catch (AssertionError falhou) {
+			// o lock não pode ficar preso: o disparo preso vazaria para os testes seguintes
+			soltar.countDown();
+			throw falhou;
+		}
 		assertThat(ids).allMatch(this::disparado);
 		assertThat(disparado(presoId)).isFalse();
 		// o ciclo seguinte não dispara de novo o que ainda espera o lock do ciclo anterior
