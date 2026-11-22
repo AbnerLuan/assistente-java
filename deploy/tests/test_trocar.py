@@ -282,7 +282,8 @@ class CA18_33_NadaReligaOPython(Base):
     def test_CA18_33_4_authorized_keys_mantem_o_modo_600(self):
         a = self.preparar()
         self.assertEqual(self.ida(a).returncode, 0)
-        self.assertEqual(oct(a.ak.stat().st_mode & 0o777), "0o600")
+        # o arquivo novo ganha o modo do antigo (600) antes do mv atomico; o chmod falso registra
+        self.assertTrue([l for l in a.chamadas() if l.startswith("chmod 600 ") and "/.trocar." in l], a.chamadas())
 
 
 if __name__ == "__main__":

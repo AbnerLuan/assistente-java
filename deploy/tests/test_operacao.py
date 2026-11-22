@@ -21,7 +21,8 @@ def criar_banco(caminho: Path, linhas=3):
     c = sqlite3.connect(caminho)
     c.execute("CREATE TABLE conversa (id INTEGER PRIMARY KEY, jid TEXT)")
     c.execute("CREATE TABLE mensagem (id INTEGER PRIMARY KEY, texto TEXT)")
-    c.execute("CREATE TABLE fato (id INTEGER PRIMARY KEY)")
+    for t in ("fato", "perfil", "lembrete", "agente", "servico", "admin"):
+        c.execute(f"CREATE TABLE {t} (id INTEGER PRIMARY KEY)")
     c.execute("CREATE TABLE atendimento_pedido (id INTEGER PRIMARY KEY)")
     for i in range(linhas):
         c.execute("INSERT INTO conversa(jid) VALUES (?)", (f"jid-{i}",))
@@ -72,7 +73,7 @@ class CA18_35_Backup(Base):
         extra = a.tmp / "extraido"
         with tarfile.open(tars[0]) as t:
             self.assertIn("./memoria.db", t.getnames())
-            t.extractall(extra)
+            t.extractall(extra, filter="data")
         c = sqlite3.connect(extra / "memoria.db")
         self.assertEqual(c.execute("PRAGMA integrity_check").fetchone()[0], "ok")
         self.assertEqual(c.execute("SELECT count(*) FROM conversa").fetchone()[0], 3)

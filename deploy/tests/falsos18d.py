@@ -56,7 +56,7 @@ case "$1" in
       inspect) alvo="${@: -1}"; [[ -f "$imagens/$(chave "$alvo")" ]] || exit 1; exit 0 ;;
     esac; exit 0 ;;
   inspect)
-    id="${@: -1}"; id="${id#cid:}"
+    id="${@: -1}"; id="${id#cid:}"; [[ -n $id ]] || exit 1
     if [[ "$*" == *Health* ]]; then
       if lista_tem "${FAKE_UNHEALTHY:-}" "$id"; then echo unhealthy; else echo healthy; fi
     elif [[ "$*" == *Running* ]]; then echo true
@@ -88,7 +88,7 @@ case "$1" in
         elif [[ "$args" == *wget* ]]; then raiz="${FAKE_RAIZ:-}"; [[ -n $raiz ]] || raiz='{"status":"ok"}'; echo "$raiz"
         elif [[ "$args" == *pg_dump* ]]; then [[ -z "${FAKE_DUMP_FALHA:-}" ]] || exit 1; echo "-- dump sintetico"
         elif [[ "$args" == *"sh -euc"* ]]; then
-          [[ -z "${FAKE_BACKUP_FALHA:-}" ]] || exit 1; executar "${@: -1}"
+          [[ -z "${FAKE_BACKUP_FALHA:-}" ]] || exit 1; executar "${@: -1}"; exit $?
         fi
         exit 0 ;;
       run)
@@ -140,16 +140,41 @@ echo "LISTEN 0      4096       127.0.0.1:8080      0.0.0.0:*"
 exit 0
 '''
 
+# O NTFS nao guarda modo: stat e chmod falsos guardam em $FAKE_DIR/modos/<caminho> (no Linux real, o stat e o do sistema)
+FAKE_STAT = r'''#!/usr/bin/env bash
+if [[ "$1" == -c && "$2" == %a ]]; then
+  f="$FAKE_DIR/modos/$(printf '%s' "$3" | tr '/:' '__')"
+  if [[ -f $f ]]; then cat "$f"; exit 0; fi
+fi
+exec /usr/bin/stat "$@"
+'''
+
+FAKE_CHMOD = r'''#!/usr/bin/env bash
+echo "chmod $*" >> "$FAKE_LOG"
+if [[ "$1" =~ ^[0-7]{3}$ ]]; then
+  mkdir -p "$FAKE_DIR/modos"; printf '%s\n' "$1" > "$FAKE_DIR/modos/$(printf '%s' "$2" | tr '/:' '__')"
+fi
+exec /usr/bin/chmod "$@"
+'''
+
 FAKE_SQLITE3 = r'''#!/usr/bin/env bash
 exec "$FAKE_PYTHON" -I "$FAKE_DIR/sqlite3_falso.py" "$@"
 '''
 
-SQLITE3_PY = '''import sqlite3, sys
+SQLITE3_PY = '''import re, sqlite3, sys
+
+
+def nativo(p):
+    # o bash do Windows passa /c/Users/...; o python nativo quer C:/Users/...
+    m = re.match("^/([a-zA-Z])/", p)
+    return (m.group(1).upper() + ":/" + p[3:]) if m else p
+
+
 args = [a for a in sys.argv[1:] if not a.startswith("-")]
-banco, cmd = args[0], args[1]
+banco, cmd = nativo(args[0]), args[1]
 if cmd.startswith(".backup "):
     o = sqlite3.connect(banco)
-    d = sqlite3.connect(cmd[len(".backup "):].strip().strip("\\"'"))
+    d = sqlite3.connect(nativo(cmd[len(".backup "):].strip().strip("\\"'")))
     o.backup(d)
     d.close()
 else:
@@ -176,7 +201,8 @@ HC_BACKUP_URL={HC_BACKUP}
 class Ambiente18d(Ambiente):
     def __init__(self):
         super().__init__(falsos=("sleep", "flock"))
-        for nome, corpo in (("docker", FAKE_DOCKER), ("curl", FAKE_CURL), ("crontab", FAKE_CRONTAB), ("ss", FAKE_SS)):
+        for nome, corpo in (("docker", FAKE_DOCKER), ("curl", FAKE_CURL), ("crontab", FAKE_CRONTAB), ("ss", FAKE_SS), ("stat", FAKE_STAT),
+                             ("chmod", FAKE_CHMOD)):
             _escrever(self.bin / nome, corpo)
         (self.dir / "sqlite3_falso.py").write_text(SQLITE3_PY, encoding="utf-8")
         if shutil.which("sqlite3") is None:
@@ -200,7 +226,12 @@ class Ambiente18d(Ambiente):
     def escrever_env(self, texto=ENV_JAVA, modo=0o600):
         env = self.pasta / ".env"
         env.write_text(texto, encoding="utf-8", newline="\n")
-        env.chmod(modo)
+        self.definir_modo(env, modo)
+
+    def definir_modo(self, caminho, modo: int):
+        d = self.dir / "modos"
+        d.mkdir(exist_ok=True)
+        (d / posix(caminho).replace("/", "_").replace(":", "_")).write_text(f"{modo:o}\n", encoding="utf-8")
 
     def preparar_troca(self, marcador=False):
         """O estado de hoje: Python no ar, imagens :atual, .env do Java, chaves e cron do Python."""
@@ -213,7 +244,7 @@ class Ambiente18d(Ambiente):
         self.ak.write_text(
             "ssh-ed25519 AAAA-pessoal pessoal\n" + CHAVE_PY.format(py=self.py) + "\n" + CHAVE_JAVA.format(java=self.java) + "\n",
             encoding="utf-8", newline="\n")
-        self.ak.chmod(0o600)
+        self.definir_modo(self.ak, 0o600)
         self.cron.write_text(
             'MAILTO=""\n'
             f"*/5 * * * * {self.py}/deploy/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1\n"
