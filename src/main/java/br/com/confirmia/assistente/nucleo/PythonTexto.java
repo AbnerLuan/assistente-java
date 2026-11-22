@@ -76,6 +76,45 @@ public final class PythonTexto {
 		return texto.substring(0, fim);
 	}
 
+	/** O {@code " ".join(texto.split())}: as palavras separadas por espaço do Python, unidas por um espaço. */
+	public static String umaLinha(String texto) {
+		var palavras = new java.util.ArrayList<String>();
+		var atual = new StringBuilder();
+		for (int i = 0; i < texto.length();) {
+			int c = texto.codePointAt(i);
+			i += Character.charCount(c);
+			if (espaco(c)) {
+				if (!atual.isEmpty()) {
+					palavras.add(atual.toString());
+					atual.setLength(0);
+				}
+			}
+			else {
+				atual.appendCodePoint(c);
+			}
+		}
+		if (!atual.isEmpty()) {
+			palavras.add(atual.toString());
+		}
+		return String.join(" ", palavras);
+	}
+
+	/** A comparação de {@code str} do Python: por ponto de código (o {@code compareTo} do Java compara unidades UTF-16). */
+	public static int compararPorPontoDeCodigo(String a, String b) {
+		int i = 0;
+		int j = 0;
+		while (i < a.length() && j < b.length()) {
+			int x = a.codePointAt(i);
+			int y = b.codePointAt(j);
+			if (x != y) {
+				return Integer.compare(x, y);
+			}
+			i += Character.charCount(x);
+			j += Character.charCount(y);
+		}
+		return Integer.compare(a.length() - i, b.length() - j);
+	}
+
 	/** O {@code len()} do Python: pontos de código, não unidades UTF-16. */
 	public static int tamanho(String texto) {
 		return texto.codePointCount(0, texto.length());

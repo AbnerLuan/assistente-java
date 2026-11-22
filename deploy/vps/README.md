@@ -11,9 +11,9 @@ O Python segue como produção até a `ida` (passo 10). Os passos 1 a 9 não mud
 | `atualizar-java.sh` | deploy do CI (por SSH, `deploy <sha>`): baixa a imagem testada e, depois da troca, sobe com rollback |
 | `trocar.sh ida` / `trocar.sh volta` | a troca do PESSOAL entre o Python e o Java (mesma trava do deploy) |
 | `monitorar.sh` | cron de 5 em 5 min: saúde, WhatsApp, webhook, laço 440 e painel; avisa o `HC_MONITOR_URL` |
-| `backup.sh` | cron diário: `assistente-<data>.tar.gz` (banco consistente) e `evolution-<data>.sql.gz` em `/var/backups/assistente`, 14 dias |
+| `backup.sh` | cron diário: `assistente-<data>.tar.gz` (banco consistente) e `evolution-<data>.sql.gz.age` (cifrado com `BACKUP_AGE_RECIPIENT` do `.env`; sem a variável sai `.sql.gz` aberto com WARNING no log) em `/var/backups/assistente`, 14 dias |
 | `atendimento.sh ligar\|conferir\|abrir\|desligar` | o ATENDIMENTO do Java (spec 19a, seção "Atendimento" abaixo): liga sem tráfego público, confere, abre o domínio e desliga |
-| `restaurar.sh` | restaura um backup; o que estava em `/dados` vai para `/dados/anterior-<data>/` |
+| `restaurar.sh` | restaura um backup (`.age` com `AGE_IDENTIDADE=<chave privada>`); o que estava em `/dados` vai para `/dados/anterior-<data>/` |
 | `contar.sh` | conta as linhas das tabelas, para comparar antes e depois (mesma saída do `contar.py` do Python) |
 
 ## 1. Chave de leitura do repo Java

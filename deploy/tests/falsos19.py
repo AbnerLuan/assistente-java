@@ -169,11 +169,11 @@ FAKE_AGE = r'''#!/usr/bin/env bash
 echo "age $*" >> "$FAKE_LOG"
 if [[ "$1" == --version ]]; then [[ -z "${FAKE_SEM_AGE:-}" ]] || exit 127; echo "v1.2.0"; exit 0; fi
 if [[ "$1" == -d ]]; then
-  ident=""; arq=""
+  ident=""; arq=""; saida=""
   shift
-  while [[ $# -gt 0 ]]; do case "$1" in -i) ident="$2"; shift 2 ;; *) arq="$1"; shift ;; esac; done
+  while [[ $# -gt 0 ]]; do case "$1" in -i) ident="$2"; shift 2 ;; -o) saida="$2"; shift 2 ;; *) arq="$1"; shift ;; esac; done
   [[ -f "$ident" ]] || { echo "age: identidade ausente" >&2; exit 1; }
-  if [[ -n $arq ]]; then tail -n +2 "$arq"; else tail -n +2; fi
+  if [[ -n $saida ]]; then tail -n +2 "$arq" > "$saida"; else tail -n +2 "$arq"; fi
   exit 0
 fi
 # cifrar: age -r <recipiente> (conteudo pelo stdin, cifrado no stdout)

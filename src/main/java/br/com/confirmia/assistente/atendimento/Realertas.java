@@ -32,7 +32,7 @@ public class Realertas {
 	 * Eventos (atendimento_evento, sem migração) que marcam a cadência dos realertas: cada realerta e a retomada depois de uma
 	 * queda longa. O próximo realerta só sai alerta_sem_resposta_min depois do mais recente deles (ou da transferência).
 	 */
-	static final String EVENTO_REALERTA = "aviso_equipe";
+	public static final String EVENTO_REALERTA = "aviso_equipe";
 	static final String EVENTO_RETOMADA = "avisos_retomados";
 
 	private final JdbcClient jdbc;
