@@ -41,9 +41,20 @@ public class RelogioDeTeste extends Clock {
 		monotonico.avancar(tempo);
 	}
 
+	private ZoneId zona = ZONA;
+
+	/** Spec 15 (CA15.8, CA15.11): a zona do Clock injetado muda (ex.: UTC); o teste TEM de chamar {@link #restaurarZona()} ao fim. */
+	public void definirZona(ZoneId nova) {
+		zona = nova;
+	}
+
+	public void restaurarZona() {
+		zona = ZONA;
+	}
+
 	@Override
 	public ZoneId getZone() {
-		return ZONA;
+		return zona;
 	}
 
 	@Override
