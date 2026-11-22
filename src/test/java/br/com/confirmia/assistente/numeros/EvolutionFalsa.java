@@ -128,6 +128,7 @@ public final class EvolutionFalsa {
 	private final Map<String, Integer> maximoPorDestino = new ConcurrentHashMap<>();
 	private volatile AoEnviar antesDeResponder;
 	private volatile String corpoDaMidia;
+	private volatile String corpoDosGrupos;
 
 	private EvolutionFalsa() {
 		try {
@@ -179,6 +180,7 @@ public final class EvolutionFalsa {
 		maximoPorDestino.clear();
 		antesDeResponder = null;
 		corpoDaMidia = null;
+		corpoDosGrupos = null;
 	}
 
 	// --- controle da spec 08 (envio no WhatsApp: tudo no loopback, nada sai de verdade) ---
@@ -212,6 +214,11 @@ public final class EvolutionFalsa {
 	/** O corpo JSON cru do getBase64FromMediaMessage (base64 com lixo, sem o campo, de tipo errado...). */
 	public void corpoDaMidia(String json) {
 		corpoDaMidia = json;
+	}
+
+	/** Spec 14: o corpo JSON cru do GET /group/fetchAllGroups/{instancia} (lista crua, {"groups": ...}, itens malformados...). */
+	public void corpoDosGrupos(String json) {
+		corpoDosGrupos = json;
 	}
 
 	// --- controle da spec 07 (create, connect, fetch sem filtro, formato do token) ---
@@ -327,7 +334,7 @@ public final class EvolutionFalsa {
 
 	// --- servidor ---
 
-	static String rota(String metodo, String caminho) {
+	public static String rota(String metodo, String caminho) {
 		if (metodo.equals("GET") && caminho.equals("/instance/fetchInstances")) {
 			return "fetch";
 		}
@@ -357,6 +364,9 @@ public final class EvolutionFalsa {
 		}
 		if (metodo.equals("POST") && caminho.startsWith("/chat/getBase64FromMediaMessage/")) {
 			return "midia";
+		}
+		if (metodo.equals("GET") && caminho.startsWith("/group/fetchAllGroups/")) {
+			return "grupos";
 		}
 		return null;
 	}
@@ -444,6 +454,7 @@ public final class EvolutionFalsa {
 				responder(ex, 200, JSON.writeValueAsString(itens), "application/json");
 			}
 			case "presence" -> responder(ex, 201, "{}", "application/json");
+			case "grupos" -> responder(ex, 200, corpoDosGrupos != null ? corpoDosGrupos : "[]", "application/json");
 			case "midia" -> responder(ex, 200,
 					corpoDaMidia != null ? corpoDaMidia
 							: "{\"base64\":\"" + java.util.Base64.getEncoder().encodeToString("audio-sintetico".getBytes(StandardCharsets.UTF_8))
