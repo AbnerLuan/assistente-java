@@ -84,12 +84,21 @@ class CA18_23_Caddy(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, True)
         shutil.copytree(VPS / "caddy", tmp / "deploy")
         (tmp / "sites").mkdir()
-        r = subprocess.run(
-            ["docker", "run", "--rm", "--network", "none", "-v", f"{tmp / 'deploy'}:/etc/caddy/deploy:ro",
-             "-v", f"{tmp / 'sites'}:/etc/caddy/sites:ro", "-e", "PAINEL_ENDERECO=painel.example.com",
+        # docker create + docker cp em vez de bind mount: no runner do PC (18g) o daemon é o do host e não enxerga
+        # os caminhos de dentro do container do runner; o cp funciona nos dois (GitHub e PC)
+        c = subprocess.run(
+            ["docker", "create", "--network", "none", "-e", "PAINEL_ENDERECO=painel.example.com",
              "-e", "IP_PUBLICO=203.0.113.10", "-e", "ATENDIMENTO_ENDERECO=atendimento.example.com",
              "-e", "SITE_ENDERECO=site.example.com", "caddy:2-alpine", "caddy", "validate", "--config",
-             "/etc/caddy/deploy/Caddyfile", "--adapter", "caddyfile"], capture_output=True, text=True, timeout=120)
+             "/etc/caddy/deploy/Caddyfile", "--adapter", "caddyfile"], capture_output=True, text=True, timeout=60)
+        self.assertEqual(c.returncode, 0, c.stderr)
+        cid = c.stdout.strip()
+        self.addCleanup(subprocess.run, ["docker", "rm", "-f", cid], capture_output=True, timeout=60)
+        for origem, destino in ((tmp / "deploy", "/etc/caddy/deploy"), (tmp / "sites", "/etc/caddy/sites")):
+            cp = subprocess.run(["docker", "cp", f"{origem}/.", f"{cid}:{destino}"], capture_output=True, text=True,
+                                timeout=60)
+            self.assertEqual(cp.returncode, 0, cp.stderr)
+        r = subprocess.run(["docker", "start", "-a", cid], capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
