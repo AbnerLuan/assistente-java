@@ -178,7 +178,8 @@ class CA18_29_Deploy(unittest.TestCase):
 
     def test_CA18_29_6_testes_de_deploy_no_backend_e_pronto_espera_o_backend(self):
         # decisao do lider: deploy/tests roda no passo do job backend (o job `scripts` da spec nao e usado)
-        self.assertIn("python -I -m unittest discover -s deploy/tests", job("backend"))
+        # spec 18f (CA18.72.3): sai do backend (Maven em shards) e vai para o job `python`
+        self.assertIn("python -I -m unittest discover -s deploy/tests", job("python"))
         self.assertIn("backend", needs_de("pronto"))
 
     def test_CA18_29_7_o_ssh_nao_imprime_segredos(self):

@@ -22,9 +22,9 @@ Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pe
 | 15 | ATENDIMENTO: indicadores (com `.csv`), sugestões e custos do número | ~759 | média | spec escrita |
 | 16 | ATENDIMENTO: envio em massa (o agendador foi para a 12b) | ~591 | muito alta | spec escrita |
 | 17 | ATENDIMENTO: assistente técnica (perguntar, fios) | ~623 | alta | spec escrita |
-| 18a | Esteira de CI no GitHub (cópia da do Python, parte de testes) | infra | baixa | em andamento |
-| 18b | Código do corte do PESSOAL (`GET /`, painel, schema, `log_servidor`, expurgo, IP real, desligamento, pendências "antes de subir") | ~520 | alta | spec em redação |
-| 18c | Imagem, migrador, deploy na VPS, troca e rollback do PESSOAL, homologação local | infra | alta | spec em redação |
+| 18a | Esteira de CI no GitHub (cópia da do Python, parte de testes) | infra | baixa | mergeada 2026-11-21 (PR #1) |
+| 18b | Código do corte do PESSOAL (`GET /`, painel, schema, `log_servidor`, expurgo, IP real, desligamento, pendências "antes de subir") | ~520 | alta | mergeada 2026-11-22 (PR #3) |
+| 18c | Imagem, migrador, deploy na VPS, troca e rollback do PESSOAL, homologação local | infra | alta | 18c mergeada (PR #2, fixes #4 e #7), 18d mergeada (PR #6), 18e no PR #8; **troca do PESSOAL feita em 2026-11-22** |
 
 **Mudança de ordem (dono, 2026-11-21):** o PESSOAL troca primeiro (18a, 18b, 18c), porque o ATENDIMENTO da empresa
 ainda não tem uso real. Na VPS, só o serviço `assistente` passa a ser o Java; o `atendimento` segue no Python até as
@@ -33,3 +33,5 @@ specs 13a a 17, que voltam depois da troca (com o corte do ATENDIMENTO no fim).
 A 09 vem depois da 10 por ordem de valor (o cérebro destrava o produto); a numeração segue a do inventário.
 
 Specs "escritas" foram redigidas por agentes durante a maratona de 2026-11-19/20 e ainda não estão no repo: entram em `docs/specs/` quando a vez delas chegar (uma spec por vez, cada uma na sua branch).
+
+**Troca do PESSOAL (2026-11-22, autorizada pelo dono na hora):** `trocar.sh ida` com `ESTADO=trocado`, containers do Java healthy, WhatsApp `open` sem QR novo, `monitorar.sh` 0, sites dos outros projetos 200 e o teste do dono pelo celular e pelo painel ok (DD8). O ATENDIMENTO fica fora (bloco 503) até as specs 13a a 17. A partir daqui, cada merge na `main` faz deploy no PESSOAL, com rollback da imagem (CA18.27).
