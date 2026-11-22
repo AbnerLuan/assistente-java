@@ -74,6 +74,12 @@ class CA18_21_Publicar(unittest.TestCase):
         self.assertIn("ghcr.io/abnerluan/assistente-java", b)
         self.assertIn("ghcr.io/abnerluan/assistente-java-transcritor", b)
 
+    def test_CA18_21_6b_prova_sobe_o_java_com_banco_na_versao_17(self):
+        # A conferencia do schema da 18b recusa banco fora da 17: a prova grava as 17 migracoes no banco sintetico
+        b = job("publicar")
+        self.assertIn("INSERT INTO schema_migracao", b)
+        self.assertIn("range(1, 18)", b)
+
     def test_CA18_21_6_checkout_do_painel_do_python_pelo_painel_ref_com_sparse_e_chave(self):
         b = job("publicar")
         self.assertRegex(b, re.compile(r"repository: AbnerLuan/assistente\s*$", re.M))
