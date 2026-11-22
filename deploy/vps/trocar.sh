@@ -55,9 +55,28 @@ conferir_precondicoes() {
         done
     fi
     [[ -f $PY/deploy/backup.sh ]] || falhas+=("$PY/deploy/backup.sh ausente")
+    sudo -n true >/dev/null 2>&1 || falhas+=("sudo -n sem senha indisponível (precisa para o systemctl disable/enable da unit assistente)")
+    local projeto
     for v in "${VOLUMES[@]}"; do
-        docker volume inspect "$v" >/dev/null 2>&1 || falhas+=("volume $v ausente")
+        docker volume inspect "$v" >/dev/null 2>&1 || { falhas+=("volume $v ausente"); continue; }
+        # Só a pilha do Python (projeto assistente) pode usar os volumes, nem que esteja parada
+        while IFS= read -r projeto; do
+            [[ $projeto == assistente ]] || falhas+=("volume $v usado por container do projeto '${projeto:-sem projeto}'")
+        done < <(docker ps -a --filter "volume=$v" --format '{{.Label "com.docker.compose.project"}}' 2>/dev/null | sort -u)
     done
+    if [[ ! -f $AK ]]; then
+        falhas+=("authorized_keys ausente em $AK")
+    elif ! awk -v alvo='command=\"'"$PY"'/deploy/atualizar.sh\"' 'index($0, alvo) == 1 { n++ } END { exit !n }' "$AK"; then
+        falhas+=("authorized_keys: nenhuma linha ativa com o command do Python ($PY/deploy/atualizar.sh)")
+    fi
+    if ler_crontab; then
+        for v in monitorar backup; do
+            printf '%s
+' "$CRON_ATUAL" | awk -v alvo="$PY/deploy/$v.sh" 'index($0, "#") != 1 && index($0, alvo) { n++ } END { exit !n }'                 || falhas+=("crontab: nenhuma linha ativa do $v.sh do Python ($PY/deploy/$v.sh)")
+        done
+    else
+        falhas+=("crontab: não consegui ler o crontab do deploy (crontab -l deu erro)")
+    fi
     docker network inspect proxy >/dev/null 2>&1 || falhas+=("rede proxy ausente (docker network create proxy)")
     compose config -q >/dev/null 2>&1 || falhas+=("docker compose config do Java inválido")
     schema=$(compose_py exec -T assistente python -c 'import sqlite3; c = sqlite3.connect("file:/dados/memoria.db?mode=ro", uri=True); print(c.execute("SELECT max(versao) FROM schema_migracao").fetchone()[0])' 2>/dev/null || true)
@@ -67,6 +86,24 @@ conferir_precondicoes() {
         return 1
     fi
     echo "pré-condições ok"
+}
+
+# Lê o crontab em CRON_ATUAL. "no crontab for" é crontab vazio; qualquer outro erro é falha (nada é instalado)
+CRON_ATUAL=""
+ler_crontab() {
+    local saida
+    if saida=$(crontab -l 2>&1); then
+        CRON_ATUAL=$saida
+    elif [[ $saida == "no crontab for"* ]]; then
+        CRON_ATUAL=""
+    else
+        return 1
+    fi
+}
+
+# A unit systemd do Python (up -d no boot) religaria a pilha antiga contra os mesmos volumes e portas
+unit_do_python() {
+    sudo -n systemctl "$1" assistente
 }
 
 # Troca o arquivo de forma atômica, no mesmo diretório e com o mesmo modo
@@ -84,6 +121,11 @@ chave_do_ci_do_python() {
     if [[ $acao == desligar ]]; then
         ALVO="command=\"$PY/deploy/atualizar.sh\"" awk -v marca="$MARCA " \
             'index($0, ENVIRON["ALVO"]) == 1 { print marca $0; next } { print }' "$AK" > "$tmp"
+        # Não pode sobrar linha ativa com esse command
+        if awk -v alvo='command=\"'"$PY"'/deploy/atualizar.sh\"' 'index($0, alvo) == 1 { n++ } END { exit n > 0 }' "$tmp"; then :; else
+            rm -f "$tmp"
+            return 1
+        fi
     else
         awk -v marca="$MARCA " 'index($0, marca) == 1 { print substr($0, length(marca) + 1); next } { print }' "$AK" > "$tmp"
     fi || { rm -f "$tmp"; return 1; }
@@ -92,24 +134,33 @@ chave_do_ci_do_python() {
 
 # D14/D15: o cron chama o monitorar e o backup do Java em vez dos do Python
 cron_do_deploy() {
-    local acao=$1 tmp
+    local acao=$1 tmp rc
+    ler_crontab || return 1
     tmp=$(mktemp) || return 1
     if [[ $acao == desligar ]]; then
-        crontab -l 2>/dev/null | awk -v py="$PY" -v java="$PASTA" -v marca="$MARCA" '
+        printf '%s
+' "$CRON_ATUAL" | awk -v py="$PY" -v java="$PASTA" -v marca="$MARCA" '
             index($0, "#") != 1 && (index($0, py "/deploy/monitorar.sh") || index($0, py "/deploy/backup.sh")) { print marca " " $0; next }
             { print }
             END {
-                print "*/5 * * * * " java "/deploy/vps/monitorar.sh >> " "/var/backups/assistente/monitor.log 2>&1 " marca
-                print "30 3 * * * " java "/deploy/vps/backup.sh " marca
+                print "*/5 * * * * " java "/deploy/vps/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1 " marca
+                print "30 3 * * * " java "/deploy/vps/backup.sh >> /var/backups/assistente/backup.log 2>&1 " marca
             }' > "$tmp"
+        # Não pode sobrar linha ativa do Python
+        if awk -v py="$PY" 'index($0, "#") != 1 && index($0, py "/deploy/") { n++ } END { exit !n }' "$tmp"; then
+            rm -f "$tmp"
+            return 1
+        fi
     else
-        crontab -l 2>/dev/null | awk -v marca="$MARCA" '
+        [[ -n $CRON_ATUAL ]] || { rm -f "$tmp"; return 0; }
+        printf '%s
+' "$CRON_ATUAL" | awk -v marca="$MARCA" '
             index($0, marca " ") == 1 { print substr($0, length(marca) + 2); next }
             index($0, "#") != 1 && substr($0, length($0) - length(marca)) == " " marca { next }
             { print }' > "$tmp"
     fi
     crontab "$tmp"
-    local rc=$?
+    rc=$?
     rm -f "$tmp"
     return $rc
 }
@@ -118,7 +169,7 @@ cron_do_deploy() {
 conferir_livres() {
     local v ids falhou=0
     for v in "${VOLUMES[@]}"; do
-        ids=$(docker ps -a -q --filter "volume=$v")
+        ids=$(docker ps -q --filter "volume=$v")
         if [[ -n $ids ]]; then
             echo "ERRO: o volume $v ainda é usado por container(s): ${ids//$'\n'/ }"
             falhou=1
@@ -140,35 +191,54 @@ caddy_rodando() {
 }
 
 raiz_pelo_caddy() {
-    local _ corpo
-    for _ in $(seq 1 "$TENTATIVAS"); do
-        corpo=$(compose exec -T caddy wget -qO- http://assistente:8000/ 2>/dev/null || true)
-        [[ $corpo == '{"status":"ok"}' ]] && return 0
-        sleep "$INTERVALO"
-    done
-    echo "GET / pelo Caddy não deu {\"status\":\"ok\"}"
-    return 1
+    [[ $(compose exec -T caddy wget -qO- http://assistente:8000/ 2>/dev/null || true) == '{"status":"ok"}' ]]
 }
 
 whatsapp_aberto() {
-    local _ estado chave instancia
+    local estado chave instancia
     chave=$(valor AUTHENTICATION_API_KEY)
     instancia=$(valor EVOLUTION_INSTANCE)
-    for _ in $(seq 1 "$TENTATIVAS"); do
-        estado=$(curl -s -m 10 "http://127.0.0.1:8080/instance/connectionState/${instancia:-assistente}" -H "apikey: $chave" \
-            | grep -oE '"state":"[^"]*"' | cut -d'"' -f4)
-        [[ $estado == open ]] && return 0
-        sleep "$INTERVALO"
+    estado=$(curl -s -m 10 "http://127.0.0.1:8080/instance/connectionState/${instancia:-assistente}" -H "apikey: $chave"         | grep -oE '"state":"[^"]*"' | cut -d'"' -f4)
+    FALTA="evolution: ${estado:-sem resposta}"
+    [[ $estado == open ]]
+}
+
+# Prazo único da espera (D13, ~4 min): cada volta de qualquer laço gasta do mesmo orçamento
+GASTAS=0
+INICIO=$SECONDS
+PRAZO_S=${DEPLOY_PRAZO_S:-240}
+gastar_tentativa() {
+    ((++GASTAS))
+    ((GASTAS <= TENTATIVAS && SECONDS - INICIO <= PRAZO_S)) || return 1
+    sleep "$INTERVALO"
+}
+
+# Todos os serviços do Java healthy
+java_saudavel() {
+    local servico estado
+    for servico in assistente-java evolution postgres redis transcritor; do
+        estado=$(saude "$servico")
+        [[ ${estado:-} == healthy ]] || { FALTA="$servico: ${estado:-parado}"; return 1; }
     done
-    echo "a Evolution não chegou a open (estado: ${estado:-sem resposta})"
-    return 1
+}
+
+esperar_ate() {
+    local rotulo=$1
+    shift
+    until "$@"; do
+        gastar_tentativa || { echo "prazo esgotado esperando: $rotulo ${FALTA:+($FALTA)}"; return 1; }
+    done
 }
 
 esperar_pilha_java() {
-    esperar_saude assistente-java evolution postgres redis transcritor || return 1
-    caddy_rodando || { echo "o Caddy não está rodando"; return 1; }
-    raiz_pelo_caddy || return 1
-    whatsapp_aberto
+    INICIO=$SECONDS
+    GASTAS=0
+    FALTA=""
+    esperar_ate "saúde dos serviços" java_saudavel || return 1
+    FALTA=""
+    esperar_ate "Caddy rodando" caddy_rodando || return 1
+    esperar_ate "GET / pelo Caddy" raiz_pelo_caddy || return 1
+    esperar_ate "Evolution open" whatsapp_aberto
 }
 
 esperar_pilha_python() {
@@ -191,7 +261,10 @@ volta() {
     echo "==> volta: desligando o Java"
     compose down || { echo "ERRO: o down do Java falhou"; return 1; }
     conferir_livres || { echo "ERRO: a pilha do Java não liberou os volumes e as portas: o Python NÃO foi religado"; return 1; }
-    echo "==> religando o deploy e o cron do Python"
+    echo "==> desligando o que sobrou da pilha do Python (sem -v), para poder religar do zero"
+    compose_py down || { echo "ERRO: o down do Python falhou"; return 1; }
+    echo "==> religando o deploy, o cron e a unit do Python"
+    unit_do_python enable || echo "AVISO: não consegui rodar 'sudo -n systemctl enable assistente': religue à mão, ou o Python não sobe no boot"
     chave_do_ci_do_python religar || echo "AVISO: não consegui religar a chave do CI do Python em $AK"
     cron_do_deploy religar || echo "AVISO: não consegui restaurar o crontab do deploy"
     echo "==> subindo o Python"
@@ -226,9 +299,11 @@ ida() {
     echo "backup: ${copia:-sem arquivo em $DESTINO}"
 
     echo "==> desligando o que ainda acionaria o Python"
+    unit_do_python disable || { echo "ERRO: 'sudo -n systemctl disable assistente' falhou: nada foi mudado"; return 1; }
     if ! chave_do_ci_do_python desligar || ! cron_do_deploy desligar; then
         chave_do_ci_do_python religar || true
         cron_do_deploy religar || true
+        unit_do_python enable || true
         echo "ERRO: não consegui editar o authorized_keys ou o crontab: nada foi mudado"
         return 1
     fi

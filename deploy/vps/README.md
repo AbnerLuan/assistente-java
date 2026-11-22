@@ -92,6 +92,7 @@ Se o prefixo for outro (um `COMPOSE_PROJECT_NAME` no `.env`), pare e corrija a s
 - [ ] o `backup.sh` do Python rodado e a cópia baixada no PC (`baixar-backup.ps1`);
 - [ ] o secret `VPS_HOST` do repo Python apagado (ou o workflow dele desligado), DD2;
 - [ ] os outros projetos avisados da janela (DD5);
+- [ ] `sudo -n true` funciona para o `deploy` (a ida e a volta usam `sudo -n systemctl disable|enable assistente`);
 - [ ] o plano de volta relido.
 
 ## 10. Ida
@@ -101,8 +102,11 @@ Se o prefixo for outro (um `COMPOSE_PROJECT_NAME` no `.env`), pare e corrija a s
 ```
 
 O script recusa, sem mudar nada, se faltar qualquer pré-condição (marcador, imagens, `.env` com modo 600 e segredos,
-volumes, rede `proxy`, compose, schema 17). Depois: backup do Python, desliga a chave do CI e o cron do Python
-(linhas com a marca `# trocar.sh`), `down` do Python **sem `-v`**, confere volumes e portas livres, sobe o Java,
+`sudo -n` sem senha, volumes, só containers do projeto `assistente` (nem parados) usando os volumes, rede `proxy`,
+compose, schema 17, a linha do `authorized_keys` com o `command=` do Python e as duas linhas do cron do Python,
+`crontab -l` legível). Depois: backup do Python, `sudo -n systemctl disable assistente` (a unit sobe a pilha do Python
+no boot e religaria o Python contra os volumes do Java), desliga a chave do CI e o cron do Python (linhas com a marca
+`# trocar.sh`; as linhas da Central e de outros projetos não são tocadas), `down` do Python **sem `-v`**, confere volumes e portas livres, sobe o Java,
 espera saúde, Caddy, `GET /` e a Evolution `open`, e cria o marcador. Qualquer falha desse ponto em diante roda a
 volta sozinha (`troca desfeita`, saída 1). Saída 2: o Python não subiu, veja "Banco danificado" abaixo.
 
@@ -121,7 +125,8 @@ Em seguida, a verificação pós-troca e a DD8 (mensagem do celular e resposta):
 /opt/assistente-java/deploy/vps/trocar.sh volta
 ```
 
-Desliga o Java (sem `-v`), confere volumes e portas, religa a chave e o cron do Python (o `authorized_keys` e o
+Desliga o Java (sem `-v`), confere volumes e portas, faz `down` (sem `-v`) do Python também (por isso a volta
+pode ser repetida depois de uma que saiu com 2), religa a chave, o cron e a unit (`sudo -n systemctl enable assistente`) do Python (o `authorized_keys` e o
 `crontab` voltam iguais aos de antes), sobe o Python, espera a saúde e remove o marcador. Depois, recoloque o
 `VPS_HOST` no repo do Python e repita a DD8. Deploy ruim depois da troca não precisa da volta: o `atualizar-java.sh`
 volta sozinho para `assistente-java:anterior`, e um revert na `main` implanta a versão de antes.
@@ -135,6 +140,11 @@ volta sozinho para `assistente-java:anterior`, e um revert na `main` implanta a 
 - imprimir o `.env`.
 
 ## Banco danificado (último recurso, decisão do dono)
+
+Qual pilha restaurar: o `restaurar.sh` desta pasta só serve com a pilha do **Java** de pé (ele recusa se um container
+rodando de outro projeto usa os volumes). Se a falha foi na **volta** (saída 2) e a pilha ativa é a do Python,
+restaure por ela, com o `deploy/restaurar.sh` de `/opt/assistente`. Resumo: Java ativo, `restaurar.sh` daqui;
+Python ativo, o do Python.
 
 1. `docker compose stop assistente-java`, em `/opt/assistente-java`;
 2. `deploy/vps/restaurar.sh` com o backup do `trocar.sh` (a ida imprime o arquivo) ou com o diário;
