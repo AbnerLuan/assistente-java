@@ -176,6 +176,8 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 	void ca13_33_qa_envio_em_curso_com_o_mesmo_texto_e_ignorado_e_com_outro_texto_nao_bloqueia() throws Exception {
 		travas.comTrava(A_JID, numB, TEXTO, () -> {
 			diz(B_JID, "TRV-1", TEXTO);
+			// o webhook é tratado em outra thread: a trava só pode soltar depois de o INFO do descarte sair
+			esperarAte(() -> log.tem("INFO", "Mensagem TRV-1 enviada por outro número do bot ao número de comandos (instância atend-a): ignorada"), 20);
 			return null;
 		});
 		aquietarAtendimento();
