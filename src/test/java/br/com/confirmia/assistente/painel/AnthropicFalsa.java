@@ -209,7 +209,9 @@ public final class AnthropicFalsa {
 			responder(ex, 404, "{\"type\":\"error\"}", "application/json");
 			return;
 		}
-		if (!CHAVE.equals(headers.get("x-api-key"))) {
+		// a chave do contexto dos testes do atendimento (a mesma da falsa de mensagens) tambem vale: o ClienteAnthropicModelos usa uma so
+		String enviada = headers.get("x-api-key");
+		if (!CHAVE.equals(enviada) && !br.com.confirmia.assistente.agentes.PonteDasFalsas.anthropicChave().equals(enviada)) {
 			semChave.add(caminho);
 			responder(ex, 401, "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\"}}", "application/json");
 			return;

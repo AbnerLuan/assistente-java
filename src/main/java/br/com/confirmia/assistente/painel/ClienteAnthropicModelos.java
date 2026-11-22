@@ -43,7 +43,7 @@ public class ClienteAnthropicModelos {
 	private static final int MAXIMO_DO_CORPO = 8 * 1024 * 1024;
 
 	/** Usada quando a Models API não responde: o painel continua oferecendo os modelos conhecidos. */
-	static final List<Map<String, String>> MODELOS_RESERVA = List.of(modelo("claude-sonnet-5", "Claude Sonnet 5"),
+	public static final List<Map<String, String>> MODELOS_RESERVA = List.of(modelo("claude-sonnet-5", "Claude Sonnet 5"),
 			modelo("claude-opus-5-5", "Claude Opus 5.5"), modelo("claude-opus-5", "Claude Opus 5"),
 			modelo("claude-haiku-4-5", "Claude Haiku 4.5"), modelo("claude-fable-5-1", "Claude Fable 5.1"));
 
