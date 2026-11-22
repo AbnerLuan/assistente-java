@@ -45,4 +45,9 @@ public class EmpresaDoAtendimentoReal implements EmpresaDoAtendimento {
 	public ContratoDaResposta.Resultado chamar(Map<String, Object> pedido, long conversaId) {
 		return config.gateway() ? gateway.chamar(pedido, conversaId) : endpoint.chamar(pedido, conversaId);
 	}
+
+	@Override
+	public ContratoDaResposta.Resultado chamarComando(Map<String, Object> envelope) {
+		return gateway.chamarComando(envelope);
+	}
 }

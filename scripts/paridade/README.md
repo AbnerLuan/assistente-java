@@ -227,3 +227,54 @@ C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -I scripts\paridade\parida
 ```
 
 Roda com `CENTRAL_NUMERO` vazio (o dono vem do `MEU_NUMERO=5500000000001`, e as rotinas de fundo não sobem), token sintético `tok-sintetico-paridade-central-0001` e fuso America/Sao_Paulo. Os casos usam datas fixas (passado `2020-01-15`, futuro `2099-01-15`, lembrete `2099-01-15T08:00`) e, onde o padrão é a data de hoje, comparam a que cada lado preencheu. Cobre as 16 ferramentas novas (sucesso com os `ARGS` do `test_qa_central.py`, padrões omitidos e explícitos equivalentes, duas escritas na mesma resposta, PATCH e DELETE no mesmo id, PUT do saldo zero, `limpar`, uma recusa local por regra de validação, os 422 novos, "Nada mudou", 409, replay, retentativas depois de 429 e de timeout, falhas, corte por item inteiro, catálogo com ativos, resumo e pendências com o texto novo, eco do token e conversas que não são do dono). Compara os pedidos à Central (método, alvo cru, `Authorization`, `Idempotency-Key`, `Content-Type`, `Content-Length` e bytes do corpo, cada um também pelo validador do contrato, que cobre POST, PUT, PATCH, `null` do `limpar` e DELETE sem corpo), os `tool_result`, o `tools` inteiro, os `sendText` e as tabelas `mensagem`, `mensagem_enviada` e `uso`. Termina com `TOTAL DIFERENÇAS: N`. As partes a e b rodam de novo com a mesma raiz e o `tools` inteiro.
+
+## ATENDIMENTO, transporte da empresa e integração técnica (spec 13a e 13b): `paridade_gateway.py --parte a|b`
+
+Portas reservadas: 19300 a 19399 (Evolution falsa 19301, empresa falsa v1 em HTTP 19302, gateway falso em HTTPS 19303, Python 19310, Java 19320;
+19309 é o Anthropic "falso" da parte `b`, onde nada escuta). `empresa_falsa.py` é o mesmo processo nos dois lados (v1 e gateway, com o par TLS
+sintético gerado na hora). Nada de rede real, de WhatsApp real nem de dado real.
+
+**Trava.** O script recusa rodar, antes de subir qualquer lado, se `EVOLUTION_URL`, `ATENDIMENTO_LLM_URL` ou `ATENDIMENTO_GATEWAY_URL` do ambiente de
+quem o chama não forem exatamente `http://127.0.0.1:19301`, `http://127.0.0.1:19302/base` e `https://127.0.0.1:19303/api`, se houver `ANTHROPIC_*` no
+ambiente, um `.env` no diretório de trabalho, ou um banco `memoria.db*`/dentro dos repos. O fuso da máquina precisa ser America/Sao_Paulo. Os lados
+recebem um ambiente montado do zero (sem `.env`). Como nos scripts da Central, a raiz do Python é a extração do commit `2615734`
+(`--raiz-python C:\Temp\par11c\python` ou `ASSISTENTE_PY_RAIZ`).
+
+Rodar (jar do Java em `target\`, gerado por `./mvnw.cmd -q -B -DskipTests package`):
+
+```
+set EVOLUTION_URL=http://127.0.0.1:19301
+set ATENDIMENTO_LLM_URL=http://127.0.0.1:19302/base
+set ATENDIMENTO_GATEWAY_URL=https://127.0.0.1:19303/api
+set PYTHONIOENCODING=utf-8
+C:\Git\pessoal\assistente-py\.venv\Scripts\python.exe -u -I scripts\paridade\paridade_gateway.py --parte b --raiz-python C:\Temp\par11c\python --jar target\assistente-0.0.1-SNAPSHOT.jar --db C:\Temp\par13\gwb\par.db
+```
+
+`--so-python` sobe o Python nos dois lados (valida a sequência), `--detalhes` imprime os resultados completos. Termina com `TOTAL DIFERENÇAS: N`
+(precisa ser 0) e lista as portas da faixa ainda escutando (nenhuma).
+
+**Parte `a` (13a): o transporte.** Cada lado sobe duas vezes (síncrono, com a credencial na URL e `ATENDIMENTO_LLM_AUTH_VALOR` sentinela, e gateway) sobre
+um banco novo do mesmo seed, e um webhook por caso (`#caso-N` no texto) pede à empresa falsa um comportamento. Compara o que a empresa falsa recebeu
+(cabeçalhos e corpo/envelope decifrado), `atendimento_pedido`, `mensagem`, `mensagem_enviada`, `atendimento_conversa`, `atendimento_evento`, os envios
+da Evolution, as linhas de log "Endpoint/Gateway da empresa", as chamadas diretas ao callback `/gateway/retorno` e a varredura da sentinela.
+
+**Parte `b` (13b): rotas de integração e comandos do colaborador.** Três configurações, um lado por vez, cada uma num banco novo do mesmo seed:
+`nuvem` (`ATENDIMENTO_PROVEDOR=nuvem`, chave sintética e URL do Anthropic na 19309; nenhum webhook de cliente), `sincrono` e `gateway`.
+
+- *Seed* (`semear_b`): 25 pedidos com erro (`provedor` e `transporte` misturados, 21 de empresa+gateway e 23 de empresa, a credencial inteira e cruzando o
+  corte de 300, 2.000 caracteres e unicode) e 2 sem erro; um número de comandos com telefone e dois autorizados (um deles chega sem o nono dígito); o
+  corporativo `atend-emp`, mais um segundo e um desativado; quatro usuários do painel (`ver`, `editar`, sem função e de outra função); dois comandos
+  abertos para a recuperação da subida (criados há 10 min, que recebe `FALHA`, e há 2 h, que fica sem resposta).
+- *Sequência*: `GET /api/atendimento/integracao` com master, `ver`, `editar`, sem função, outra função, sem token e token ruim; `POST .../testar` nos
+  mesmos casos de permissão; no síncrono os testes `responder`, 401, 503, JSON inválido, eco da credencial, resposta grande, redirecionamento e porta
+  fechada; no gateway `ENVIADA_IA` com retorno, `NAO_ASSOCIADO`, login 401, envio 401 e sem retorno no prazo; cada teste espera 11 s do anterior e um
+  segundo pedido imediato confere o 429. No gateway, webhooks ao número de comandos: corporativo, autorizado (com e sem o nono dígito), desconhecido,
+  `fromMe`, desativado, imagem, texto de 4.001 caracteres, os retornos `responder`, `transferir` com mensagem, `nao_responder`, `NAO_ASSOCIADO`,
+  `FALHA_IA` (no recibo e depois dele), status desconhecido, o mesmo `key.id` duas vezes e 31 mensagens seguidas do mesmo remetente (a 31ª responde
+  `LIMITE`). No síncrono, um comando mostra o `indisponivel`.
+- *Compara*: status e **texto cru** de cada resposta (só `duracao_ms`, horários e UUIDs normalizados); `atendimento_comando` (sem `id`, horários e `id_pedido`);
+  `mensagem_enviada`; `painel_auditoria`; os pedidos da empresa falsa (ordenados, por causa da concorrência), os envios da Evolution (ordenados) e as linhas de log
+  `Atendimento: comando`, `Comando ignorado`, `Gateway/Endpoint da empresa` (ids normalizados); que `atendimento_pedido` continua com as 27 linhas do seed;
+  e a varredura da sentinela de cada configuração em respostas, log, banco (fora dos pedidos do seed, que trazem a credencial de propósito) e Evolution.
+- `empresa_falsa.py` ganhou, só para a parte `b`: `forcar_v1` e `forcar_gw` (o roteiro do pedido sem marcador, que é o do Testar integração) e os casos 21
+  (`transferir` com `mensagemCliente`) e 23 (`nao_responder`); os casos da parte `a` não mudaram.

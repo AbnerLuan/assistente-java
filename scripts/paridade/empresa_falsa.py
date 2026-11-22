@@ -117,6 +117,8 @@ class EmpresaFalsa:
             self.token_atual = None
             self.auth_recusa = False
             self.gasto_401 = False
+            self.forcar_v1 = None       # parte b: o caso do v1 para o pedido sem marcador (o Testar integração)
+            self.forcar_gw = None       # parte b: None, 'nao_associado' etc. para o envelope sem marcador
 
     # --- ciclo de vida ---
 
@@ -199,6 +201,8 @@ class EmpresaFalsa:
             pedido = {}
         caso = caso_de([m.get("texto") for m in pedido.get("mensagens", []) if isinstance(m, dict)])
         self.registrar("v1", "POST", h.path, cab, caso, pedido)
+        if caso is None and self.forcar_v1 is not None:
+            caso = self.forcar_v1
         pid = pedido.get("pedido_id")
         corpo_ok = lambda d: json.dumps({"pedido_id": pid, **d}, ensure_ascii=False).encode("utf-8")
         if caso in MENSAGEM_V1:
@@ -258,6 +262,8 @@ class EmpresaFalsa:
                 self.revogados.add(token)
                 self.gasto_401 = caso == 10
             return h._responder(401, b'{"erro": "token"}')
+        if caso is None and self.forcar_gw == "envio401":
+            return h._responder(401, b'{"erro": "token"}')
         pid = (envelope or {}).get("idPedido")
         mid = f"msg-caso-{caso}"
         recibo = {"idPedido": pid, "mensagemId": mid, "status": "ENVIADA_IA"}
@@ -282,6 +288,15 @@ class EmpresaFalsa:
             depois = [{**retorno, "mensagemId": "outro-id"}, retorno]
         elif caso == 11:
             depois = [{**retorno, "mensagens": [f"eco {CLIENT_ID} e {CLIENT_SECRET} e {token}"], "motivo": "x"}]
+        elif caso == 21:        # parte b: o comando transferido, só a mensagem ao colaborador
+            depois = [{**retorno, "acao": "transferir", "motivo": "precisa de um humano", "mensagemCliente": "Vou chamar um colega."}]
+            retorno.pop("mensagens", None)
+        elif caso == 23:
+            depois = [{k: v for k, v in {**retorno, "acao": "nao_responder", "motivo": "agradecimento"}.items() if k != "mensagens"}]
+        elif caso is None and self.forcar_gw == "nao_associado":
+            recibo["status"] = "NAO_ASSOCIADO"
+        elif caso is None and self.forcar_gw == "sem_retorno":
+            depois = []
         elif caso == 12:
             recibo["mensagemId"] = "msg-caso-12"
             depois = [retorno]
