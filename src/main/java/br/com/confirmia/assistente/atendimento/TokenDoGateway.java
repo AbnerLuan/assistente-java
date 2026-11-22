@@ -153,6 +153,14 @@ public class TokenDoGateway {
 		}
 	}
 
+	/**
+	 * O login do teste de integração do painel (13b, gateway.py:1005-1028): próprio, nunca usa nem troca o token em cache nem arma o
+	 * bloqueio de 10 s. O Bearer novo entra nos recentes (a máscara o conhece).
+	 */
+	String loginProprio(HttpDaEmpresa.Cancelavel cancelavel) {
+		return login(cancelavel).valor();
+	}
+
 	/** Um login novo no {@code /auth}. {@link ClienteDoGateway.Falha} com o código auth_* em qualquer erro. */
 	private Token login(HttpDaEmpresa.Cancelavel cancelavel) {
 		HttpDaEmpresa.Resposta resposta;

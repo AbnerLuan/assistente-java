@@ -12,7 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
  * CA12.10 (D5, spec 27 do Python): o número com papel 'comandos' nunca abre conversa. A mensagem a ele vai ao encaixe
- * {@code ComandoDoColaborador} (a spec 13 o implementa; o padrão só grava o DEBUG e nada no banco). O chat com esse número,
+ * {@code ComandoDoColaborador} (a 13b o implementa no {@code ComandosDoColaborador}; a 12a tinha só o padrão, que gravava o DEBUG). O chat com esse número,
  * visto de outro número do bot (telefone com ou sem o nono dígito, ou LID), é ignorado. Só leitura: ganchos
  * {@code numero_de_comandos} e {@code jid_e_do_numero_de_comandos}.
  */
@@ -51,7 +51,8 @@ class NumeroDeComandosTest extends BaseDoAtendimento {
 		aquietarAtendimento();
 		assertThat(conversaId(numA, CLI)).isNull();
 		nadaNoBanco();
-		assertThat(log.tem("DEBUG", "Mensagem CMD-A1 ao número de comandos (instância atend-a): tratada na spec 13")).as(log.tudo()).isTrue();
+		// 13b: a mensagem chega ao ComandosDoColaborador; o remetente (CLI) não é corporativo nem autorizado: só o INFO, sem texto nem nome
+		assertThat(log.tem("INFO", "Comando ignorado na instância atend-a: remetente_desconhecido")).as(log.tudo()).isTrue();
 		assertThat(envios()).isEmpty();
 		assertThat(log.tudo()).doesNotContain("pedido de tarefa").doesNotContain("Colaborador");
 	}
@@ -149,8 +150,8 @@ class NumeroDeComandosTest extends BaseDoAtendimento {
 	}
 
 	@Test
-	void ca12_10_o_padrao_do_encaixe_e_a_implementacao_da_12a() {
-		assertThat(AopProxyHelper.alvo(encaixe)).isInstanceOf(ComandoDoColaboradorPadrao.class);
+	void ca12_10_o_encaixe_e_a_implementacao_da_13b() {
+		assertThat(AopProxyHelper.alvo(encaixe)).isInstanceOf(ComandosDoColaborador.class);
 	}
 
 	/** O spy do Mockito é uma subclasse do bean real. */

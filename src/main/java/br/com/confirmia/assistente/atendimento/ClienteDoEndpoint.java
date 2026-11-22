@@ -41,6 +41,8 @@ public class ClienteDoEndpoint {
 	/** {base}/v1/responder, sem usuário e senha; o Basic da credencial embutida (D6) vai em cabeçalho. */
 	private final String alvo;
 	private final String basicDaUrl;
+	/** {@code url_publica} (endpoint.py:156-165): sem usuário e senha, query e fragmento; "?" se a URL não lê; null sem endpoint. */
+	private final String urlPublica;
 
 	ClienteDoEndpoint(ConfigDaEmpresa config, HttpDaEmpresa http, PrazosDaEmpresa prazos, EsperaDaNovaTentativa espera, Monotonico monotonico) {
 		this.config = config;
@@ -51,12 +53,14 @@ public class ClienteDoEndpoint {
 		String base = config.urlLlm();
 		String alvoMontado = "";
 		String basic = null;
+		String publica = base.isEmpty() ? null : "?";
 		if (!base.isEmpty()) {
 			try {
 				var partes = LeituraDaConfigDaEmpresa.partir(base);
 				String netloc = partes.netloc();
 				int arroba = netloc.lastIndexOf('@');
 				String endereco = netloc.substring(arroba + 1);
+				publica = partes.esquema() + "://" + endereco + partes.caminho().replaceAll("/+$", "") + "/v1/responder";
 				alvoMontado = partes.esquema() + "://" + endereco + codificarCaminho(partes.caminho()).replaceAll("/+$", "") + "/v1/responder";
 				if (arroba >= 0) {
 					String literal = netloc.substring(0, arroba);
@@ -72,6 +76,7 @@ public class ClienteDoEndpoint {
 		}
 		this.alvo = alvoMontado;
 		this.basicDaUrl = basic;
+		this.urlPublica = publica;
 	}
 
 	/** O caminho como o httpx o manda: o que não é permitido (espaço, controle, não ASCII) vai em %XX; o % que já existe fica. */
@@ -102,6 +107,11 @@ public class ClienteDoEndpoint {
 		return LeituraDaConfigDaEmpresa.host(config.urlLlm());
 	}
 
+	/** A URL para o painel (13b): a chamada sem credencial, query nem fragmento; null sem o endpoint configurado. */
+	public String urlPublica() {
+		return urlPublica;
+	}
+
 	/** A URL chamada ({base}/v1/responder), só para teste; nunca vai a log. */
 	public String url() {
 		return alvo;
@@ -127,7 +137,7 @@ public class ClienteDoEndpoint {
 	}
 
 	/** O prazo menor é só do teste de integração do painel (13b); o padrão é o total da {@link PrazosDaEmpresa}. */
-	public Resultado chamar(Map<String, Object> pedido, long conversaId, Duration prazo) {
+	public Resultado chamar(Map<String, Object> pedido, Object conversaId, Duration prazo) {
 		long inicio = monotonico.nanos();
 		Resultado resultado;
 		try {
