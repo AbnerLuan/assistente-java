@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Confere se o Assistente em Java está de pé e avisa o healthchecks.io (cron do deploy, a cada 5 min):
+#   */5 * * * * /opt/assistente-java/deploy/vps/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1
+# Derivado do monitorar.sh do Python (spec 18d, D15): mesmos WhatsApp, webhook, laço 440 e painel; sem o atendimento.
+# Com tudo ok, pinga HC_MONITOR_URL; com problema, pinga HC_MONITOR_URL/fail com o motivo.
+# Se a VPS cair, os pings param e o healthchecks.io avisa do mesmo jeito (por silêncio).
+# Sem HC_MONITOR_URL no .env, só registra no log quando algo falha.
+set -uo pipefail
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/comum.sh"
+cd "$PASTA" || exit 1
+
+valor() { { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '"'"'"; } 2>/dev/null || true; }
+URL=$(valor HC_MONITOR_URL)
+CHAVE=$(valor AUTHENTICATION_API_KEY)
+INSTANCIA=$(valor EVOLUTION_INSTANCE)
+IP=$(valor IP_PUBLICO)
+problemas=()
+
+servicos=(assistente-java transcritor evolution postgres redis)
+for servico in "${servicos[@]}"; do
+    estado=$(saude "$servico")
+    [[ ${estado:-} == healthy ]] || problemas+=("$servico: ${estado:-parado}")
+done
+
+# A sessão do WhatsApp cai sem derrubar container nenhum: é o caso mais traiçoeiro
+conexao=$(curl -s -m 10 "http://127.0.0.1:8080/instance/connectionState/${INSTANCIA:-assistente}" -H "apikey: $CHAVE" \
+    | grep -oE '"state":"[^"]*"' | cut -d'"' -f4)
+[[ $conexao == open ]] || problemas+=("whatsapp: ${conexao:-sem resposta} (reler o QR no Manager)")
+
+# Webhook ainda na rota antiga (que agora responde 410): a sincronização da subida falhou e as
+# mensagens se perdem. Só a URL é comparada; o token dela não vai para o log
+webhook=$(curl -s -m 10 "http://127.0.0.1:8080/webhook/find/${INSTANCIA:-assistente}" -H "apikey: $CHAVE" \
+    | grep -oE '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+if [[ -n $webhook && $webhook != */webhook/evolution/* ]]; then
+    problemas+=("webhook do principal fora da URL nova (POST /api/numeros/{id}/sincronizar-webhook)")
+fi
+
+# Laço de conflito (spec 35): duas conexões da mesma sessão se derrubando, com statusCode 440 nos logs da
+# Evolution. Só o restart do container da Evolution mata o socket órfão (as sessões ficam no Postgres dela).
+# Com 50 ou mais nos últimos 5 min, reinicia, no máximo uma vez a cada 30 min (marca em arquivo).
+LIMITE_440=${LIMITE_440:-50}
+INTERVALO_RESTART_SEGUNDOS=${INTERVALO_RESTART_SEGUNDOS:-1800}
+MARCA_RESTART=${MARCA_RESTART:-/var/backups/assistente/evolution-restart.marca}
+conflitos=$(compose logs --since 5m evolution 2>/dev/null | grep -c 'statusCode: 440')
+conflitos=${conflitos:-0}
+if ((conflitos >= LIMITE_440)); then
+    agora=$(date +%s)
+    ultimo=$(cat "$MARCA_RESTART" 2>/dev/null)
+    # Marca no futuro (relógio da VPS voltou) não vale: senão o restart ficaria travado até ela chegar
+    [[ $ultimo =~ ^[0-9]+$ ]] && ((ultimo <= agora)) || ultimo=0
+    if ((agora - ultimo >= INTERVALO_RESTART_SEGUNDOS)); then
+        if compose restart evolution >/dev/null 2>&1; then
+            mkdir -p "$(dirname "$MARCA_RESTART")" && echo "$agora" > "$MARCA_RESTART"
+            problemas+=("conflito de sessão: $conflitos erros 440 em 5 min, Evolution reiniciada")
+        else
+            problemas+=("conflito de sessão: $conflitos erros 440 em 5 min, o restart da Evolution falhou")
+        fi
+    else
+        problemas+=("conflito de sessão: $conflitos erros 440 em 5 min (Evolution reiniciada há $(((agora - ultimo) / 60)) min: sem novo restart antes de 30 min)")
+    fi
+fi
+
+# O caminho de fora: Caddy + certificado + assistente-java
+if [[ -n $IP ]]; then
+    codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "https://$IP/")
+    [[ $codigo == 200 ]] || problemas+=("painel https://$IP/: HTTP $codigo")
+fi
+
+if ((${#problemas[@]})); then
+    motivo=$(printf '%s\n' "${problemas[@]}")
+    echo "$(date '+%F %T') PROBLEMA: ${motivo//$'\n'/; }"
+    [[ -n $URL ]] && curl -fsS -m 10 --retry 3 --data-raw "$motivo" "$URL/fail" >/dev/null
+    exit 1
+fi
+[[ -n $URL ]] && curl -fsS -m 10 --retry 3 "$URL" >/dev/null
+exit 0
