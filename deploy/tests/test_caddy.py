@@ -50,12 +50,14 @@ class CA18_23_Caddy(unittest.TestCase):
         self.assertEqual(sem_bloco_do_atendimento(ler(CADDYFILE)), sem_bloco_do_atendimento(ler(REF)))
         self.assertTrue(bloco_do_atendimento(ler(CADDYFILE)), "o bloco do ATENDIMENTO_ENDERECO sumiu")
 
-    def test_CA18_23_3_bloco_do_atendimento_responde_503_sem_proxy(self):
+    def test_CA18_23_3_bloco_do_atendimento_so_importa_o_estado(self):
+        # 19a (D4): o 503 de manutencao mora em atendimento-fechado.caddy; o Caddyfile so importa o estado
         b = bloco_do_atendimento(ler(CADDYFILE))
-        self.assertRegex(b, r"respond\s+(\"[^\"]+\"\s+)?503|respond\s+503")
+        self.assertIn("import /etc/caddy/estado/atendimento.caddy", b)
         self.assertNotIn("reverse_proxy", b)
         self.assertNotIn("atendimento:8000", b)
         self.assertNotIn("/gateway/retorno", ler(CADDYFILE))
+        self.assertRegex(ler(CADDYFILE.parent / "atendimento-fechado.caddy"), r"respond\s+\"[^\"]+\"\s+503")
 
     def test_CA18_23_4_pecas_que_continuam(self):
         t = ler(CADDYFILE)
@@ -84,9 +86,15 @@ class CA18_23_Caddy(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, True)
         shutil.copytree(VPS / "caddy", tmp / "deploy")
         (tmp / "sites").mkdir()
+        self.validar(tmp, "fechado")
+        self.validar(tmp, "aberto")
+
+    def validar(self, tmp, estado):
+        (tmp / "estado").mkdir(exist_ok=True)
+        shutil.copy(VPS / "caddy" / f"atendimento-{estado}.caddy", tmp / "estado" / "atendimento.caddy")
         r = subprocess.run(
             ["docker", "run", "--rm", "--network", "none", "-v", f"{tmp / 'deploy'}:/etc/caddy/deploy:ro",
-             "-v", f"{tmp / 'sites'}:/etc/caddy/sites:ro", "-e", "PAINEL_ENDERECO=painel.example.com",
+             "-v", f"{tmp / 'sites'}:/etc/caddy/sites:ro", "-v", f"{tmp / 'estado'}:/etc/caddy/estado:ro", "-e", "PAINEL_ENDERECO=painel.example.com",
              "-e", "IP_PUBLICO=203.0.113.10", "-e", "ATENDIMENTO_ENDERECO=atendimento.example.com",
              "-e", "SITE_ENDERECO=site.example.com", "caddy:2-alpine", "caddy", "validate", "--config",
              "/etc/caddy/deploy/Caddyfile", "--adapter", "caddyfile"], capture_output=True, text=True, timeout=120)

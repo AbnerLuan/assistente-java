@@ -30,6 +30,9 @@ ENV_SINTETICO = ("AUTHENTICATION_API_KEY=chave-sintetica-evolution-0000000000\nP
                  "ATENDIMENTO_ENDERECO=atendimento.example.com\nSITE_ENDERECO=site.example.com\n")
 
 
+ENV_ATEND_SINTETICO = "SO_DO_ATENDIMENTO=atend-sintetico-so-dele\nWEBHOOK_SECRET=webhook-atend-sintetico-0000000000000\n"
+
+
 def duracao_s(txt: str) -> float:
     total = 0.0
     for n, u in re.findall(r"(\d+(?:\.\d+)?)(h|m|s)", txt):
@@ -67,6 +70,7 @@ class Base(unittest.TestCase):
         (cls.projeto / "deploy").mkdir(parents=True)
         shutil.copytree(VPS, cls.projeto / "deploy" / "vps", ignore=shutil.ignore_patterns("*.sh"))
         (cls.projeto / ".env").write_text(ENV_SINTETICO, encoding="utf-8")
+        (cls.projeto / ".env.atendimento").write_text(ENV_ATEND_SINTETICO, encoding="utf-8")
         cls.ref_dir = cls.tmp / "python"
         cls.ref_dir.mkdir()
         shutil.copy(REF, cls.ref_dir / "docker-compose.yml")
@@ -202,13 +206,103 @@ class CA18_22_Compose(Base):
 
     def test_CA18_22_15_sem_atendimento_migrador_nem_servico_python(self):
         texto = ler(COMPOSE)
-        for proibido in ("migrador", "build:", "profiles:", "COMPOSE_PROFILES", "assistente:latest", ".env.atendimento"):
+        # o profile atendimento-java e o .env.atendimento entram na 19a (CA19.1); o resto segue proibido
+        for proibido in ("migrador", "build:", "COMPOSE_PROFILES", "assistente:latest"):
             self.assertNotIn(proibido, texto)
         self.assertNotIn("atendimento", set(self.s))
 
     def test_CA18_22_16_todo_servico_tem_limite_de_memoria(self):
         for nome, svc in self.s.items():
             self.assertTrue(svc.get("mem_limit"), nome)
+
+
+def esta_no_ambiente(svc, nome):
+    return nome in (svc.get("environment") or {})
+
+
+class CA19_1_ComposeDoAtendimento(Base):
+    """Spec 19a, CA19.1 (D2, D7): o servico assistente-java-atendimento, no profile atendimento-java."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.com = compose_config(cls.projeto / "deploy" / "vps" / "docker-compose.yml", cls.projeto,
+                                 perfis=("atendimento-java",))
+
+    @property
+    def a(self):
+        return self.com["services"]["assistente-java-atendimento"]
+
+    def test_CA19_1_1_sem_o_profile_sao_os_seis_e_com_ele_sao_sete(self):
+        self.assertEqual(set(self.s), SERVICOS)
+        self.assertEqual(set(self.com["services"]), SERVICOS | {"assistente-java-atendimento"})
+
+    def test_CA19_1_2_ambiente_rede_imagem_e_memoria(self):
+        a = self.a
+        env = a["environment"]
+        self.assertEqual(env["PERFIL"], "ATENDIMENTO")
+        self.assertEqual(env["BOT_URL_INTERNA"], "http://atendimento:8000")
+        self.assertEqual(env["EVOLUTION_URL"], "http://evolution:8080")
+        self.assertEqual(env["TRANSCRITOR_URL"], "http://transcritor:9000")
+        self.assertEqual(env["TZ"], "America/Sao_Paulo")
+        self.assertIn("-Xmx320m", env["JAVA_TOOL_OPTIONS"])
+        self.assertIn("-XX:+UseSerialGC", env["JAVA_TOOL_OPTIONS"])
+        self.assertIn("atendimento", a["networks"]["default"]["aliases"])
+        self.assertEqual(a["image"], "assistente-java:atual")
+        self.assertEqual(a["pull_policy"], "never")
+        self.assertEqual(int(a["mem_limit"]), 512 * MB)
+        self.assertEqual(a["restart"], "unless-stopped")
+        self.assertEqual(a["logging"]["options"], {"max-size": "10m", "max-file": "5"})
+        self.assertEqual(set(a.get("depends_on") or {}), {"evolution", "transcritor"})
+
+    def test_CA19_1_3_env_file_so_o_do_atendimento_e_o_do_pessoal_nao_vaza(self):
+        a, j = self.a, self.com["services"]["assistente-java"]
+        self.assertEqual(a["environment"]["SO_DO_ATENDIMENTO"], "atend-sintetico-so-dele")
+        self.assertFalse(esta_no_ambiente(j, "SO_DO_ATENDIMENTO"))
+        # o .env do PESSOAL nunca entra no atendimento (garantia 8): so o WEBHOOK_SECRET do .env.atendimento
+        self.assertEqual(a["environment"]["WEBHOOK_SECRET"], "webhook-atend-sintetico-0000000000000")
+        for var in ("JWT_SECRET", "ADMIN_PASSWORD", "AUTHENTICATION_API_KEY", "POSTGRES_PASSWORD"):
+            self.assertFalse(esta_no_ambiente(a, var), var)
+        texto = ler(COMPOSE)
+        self.assertEqual(len(re.findall(r"env_file:\s*\.env\.atendimento", texto)), 1)
+
+    def test_CA19_1_4_monta_so_o_volume_do_atendimento_sem_porta_e_fora_da_proxy(self):
+        a = self.a
+        self.assertEqual([(v["source"], v["target"]) for v in a["volumes"]], [("dados_atendimento", "/dados")])
+        self.assertEqual(self.com["volumes"]["dados_atendimento"]["name"], "assistente_dados_atendimento")
+        self.assertTrue(self.com["volumes"]["dados_atendimento"]["external"])
+        self.assertFalse(a.get("ports"))
+        self.assertNotIn("proxy", a["networks"])
+
+    def test_CA19_1_5_stop_grace_cobre_o_pior_caso_do_atendimento_mais_10_s(self):
+        fonte = (Path(__file__).resolve().parents[2] / "src" / "main" / "java" / "br" / "com" / "confirmia"
+                 / "assistente" / "nucleo" / "PrazosDoDesligamento.java").read_text(encoding="utf-8")
+        prazos = {n: int(v) for n, v in re.findall(r"Duration\s+(PRAZO_\w+)\s*=\s*Duration\.ofSeconds\((\d+)\)", fonte)}
+        soma = re.search(r"PIOR_CASO_ATENDIMENTO\s*=\s*([\w.()\s]+);", fonte).group(1)
+        pior = sum(prazos[n] for n in re.findall(r"PRAZO_\w+", soma))
+        self.assertEqual(pior, 85)
+        grace = duracao_s(self.a["stop_grace_period"])
+        self.assertEqual(grace, 100)
+        self.assertGreaterEqual(grace, pior + 10)
+        # o do PESSOAL segue em 75 s
+        self.assertEqual(duracao_s(self.com["services"]["assistente-java"]["stop_grace_period"]), 75)
+
+    def test_CA19_1_6_caddy_nao_depende_do_atendimento_e_monta_o_estado(self):
+        c = self.com["services"]["caddy"]
+        self.assertEqual(set(c["depends_on"]), {"assistente-java"})
+        montagens = {v["target"]: v for v in c["volumes"]}
+        self.assertIn("/etc/caddy/estado", montagens)
+        self.assertTrue(montagens["/etc/caddy/estado"].get("read_only"))
+        self.assertTrue(montagens["/etc/caddy/estado"]["source"].replace("\\", "/").endswith("assistente-java/caddy-estado"))
+
+    def test_CA19_1_7_soma_dos_mem_limit_com_o_profile_e_4992m(self):
+        self.assertEqual(sum(int(s["mem_limit"]) for s in self.com["services"].values()), 4992 * MB)
+
+    def test_CA19_1_8_o_profile_nao_se_chama_atendimento(self):
+        # o .env do Java traz COMPOSE_PROFILES=vps,atendimento: um profile `atendimento` ligaria o servico no primeiro up
+        self.assertEqual(self.a["profiles"], ["atendimento-java"])
+        texto = ler(COMPOSE)
+        self.assertNotRegex(texto, r"profiles:\s*\[\s*atendimento\s*\]")
 
 
 class CA18_24_SomaDosLimites(Base):

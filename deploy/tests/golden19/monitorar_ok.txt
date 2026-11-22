@@ -1,0 +1,16 @@
+cwd=<TMP>/opt/assistente-java docker compose --project-directory <TMP>/opt/assistente-java --file <TMP>/opt/assistente-java/deploy/vps/docker-compose.yml ps -q assistente-java
+cwd=<TMP>/opt/assistente-java docker inspect -f {{.State.Health.Status}} cid:assistente-java/assistente-java
+cwd=<TMP>/opt/assistente-java docker compose --project-directory <TMP>/opt/assistente-java --file <TMP>/opt/assistente-java/deploy/vps/docker-compose.yml ps -q transcritor
+cwd=<TMP>/opt/assistente-java docker inspect -f {{.State.Health.Status}} cid:assistente-java/transcritor
+cwd=<TMP>/opt/assistente-java docker compose --project-directory <TMP>/opt/assistente-java --file <TMP>/opt/assistente-java/deploy/vps/docker-compose.yml ps -q evolution
+cwd=<TMP>/opt/assistente-java docker inspect -f {{.State.Health.Status}} cid:assistente-java/evolution
+cwd=<TMP>/opt/assistente-java docker compose --project-directory <TMP>/opt/assistente-java --file <TMP>/opt/assistente-java/deploy/vps/docker-compose.yml ps -q postgres
+cwd=<TMP>/opt/assistente-java docker inspect -f {{.State.Health.Status}} cid:assistente-java/postgres
+cwd=<TMP>/opt/assistente-java docker compose --project-directory <TMP>/opt/assistente-java --file <TMP>/opt/assistente-java/deploy/vps/docker-compose.yml ps -q redis
+cwd=<TMP>/opt/assistente-java docker inspect -f {{.State.Health.Status}} cid:assistente-java/redis
+curl -s -m 10 http://127.0.0.1:8080/instance/connectionState/principal -H apikey: chave-evolution-sintetica-456
+SNAP estado marcador=0
+curl -s -m 10 http://127.0.0.1:8080/webhook/find/principal -H apikey: chave-evolution-sintetica-456
+cwd=<TMP>/opt/assistente-java docker compose --project-directory <TMP>/opt/assistente-java --file <TMP>/opt/assistente-java/deploy/vps/docker-compose.yml logs --since 5m evolution
+curl -s -m 10 -o /dev/null -w %{http_code} https://203.0.113.10/
+curl -fsS -m 10 --retry 3 https://hc.example/ping/monitor
