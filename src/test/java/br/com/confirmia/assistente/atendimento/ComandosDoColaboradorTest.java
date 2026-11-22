@@ -78,7 +78,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.33 remetente ---
 
-	// port: test_spec27_comandos.py::test_o_numero_de_comandos_repassa_o_pedido_ao_gateway (o corporativo e o autorizado)
+	// port: test_spec27_comandos.py::test_ca27_3_8_texto_do_corporativo / test_ca27_4_autorizado
 	@Test
 	void ca13_33_o_corporativo_e_o_autorizado_viram_comando_com_a_origem_certa() throws Exception {
 		String idA = enviarComando(B_JID, "CMD-1", "adiciona na lista: teste 01");
@@ -96,6 +96,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(totalDeConversas()).as("o chat com o número de comandos nunca é conversa").isZero();
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_5_desconhecido / test_qa_spec27_ataques.py::test_qa27_corporativo_desativado_ou_sem_telefone_nao_vale / test_qa27_o_proprio_numero_de_comandos_nao_e_corporativo
 	@Test
 	void ca13_33_o_desconhecido_o_proprio_numero_e_o_corporativo_desativado_ou_sem_telefone_sao_ignorados_sem_linha_no_banco() {
 		long inativo = semearNumero("atend-c", "Inativo", 0, 0, "conectado", "5500000000024", null);
@@ -112,6 +113,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(inativo).isNotEqualTo(semTel);
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_autorizados_num_numero_de_atendimento_nao_valem
 	@Test
 	void ca13_33_o_autorizado_de_um_numero_de_atendimento_nao_vale_no_numero_de_comandos() {
 		config(numB, "comandos_autorizados_json", "[\"5500000000055\"]");
@@ -120,6 +122,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		nadaNoBancoDeComandos();
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_fromme_em_qualquer_forma_nunca_vira_comando / test_qa27_fromme_com_audio_nao_baixa
 	@Test
 	void ca13_33_o_from_me_nunca_vira_comando_nem_o_audio_e_baixado() {
 		postar("atend-a", msg(B_JID, "CMD-F1").deMim().texto("adiciona na lista: teste 08").push("Eu"));
@@ -137,6 +140,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(log.tem("WARNING", "Mensagem sem key.id no número de comandos (instância atend-a): ignorada")).as(log.tudo()).isTrue();
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_envio_em_curso_de_outro_numero_para_o_de_comandos_e_ignorado / test_spec27_comandos.py::test_ca27_14_fromme_e_envio_de_outro_numero
 	@Test
 	void ca13_33_o_envio_de_outro_numero_do_bot_com_o_mesmo_id_e_ignorado_com_o_info() {
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (?, 'CMD-E1', '2026-10-01T00:00:00')")
@@ -147,7 +151,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(log.tem("INFO", "Mensagem CMD-E1 enviada por outro número do bot ao número de comandos (instância atend-a): ignorada")).isTrue();
 	}
 
-	// port: test_nono_digito_empresa.py (formas dos autorizados)
+	// port: test_qa_spec27_ataques.py::test_qa27_nono_digito_nos_dois_sentidos_dos_autorizados / test_nono_digito_empresa.py::test_nono_autorizados_comparam_por_formas_independente_da_normalizacao
 	@Test
 	void ca13_33_o_autorizado_vale_com_e_sem_o_nono_digito() throws Exception {
 		config(numA, "comandos_autorizados_json", "[\"5542999990011\"]");
@@ -158,6 +162,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(gwFalso.envelopes().getFirst().get("numeroRemetente")).as("telefone_para_empresa devolve o nono dígito").isEqualTo("5542999990011");
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_autorizados_json_corrompido_no_banco_nao_quebra
 	@Test
 	void ca13_33_o_autorizado_com_json_corrompido_no_banco_nao_quebra() {
 		jdbc.sql("UPDATE atendimento_config SET comandos_autorizados_json = '{nao e json' WHERE numero_id = ?").param(numA).update();
@@ -166,6 +171,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		nadaNoBancoDeComandos();
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_10_sem_telefone_do_numero_de_comandos
 	@Test
 	void ca13_33_o_numero_de_comandos_sem_telefone_pergunta_a_evolution_e_grava() throws Exception {
 		jdbc.sql("UPDATE numero SET telefone = NULL WHERE id = ?").param(numA).update();
@@ -176,6 +182,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		esperarConcluido("CMD-T1");
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_numero_que_deixou_de_ser_comandos_vira_corporativo
 	@Test
 	void ca13_33_o_numero_que_deixou_de_ser_de_comandos_vira_corporativo() {
 		config(numA, "papel", "atendimento");
@@ -187,7 +194,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.34 respostas fixas ---
 
-	// port: test_spec27_comandos.py::test_imagem_responde_so_texto_audio / test_texto_longo / test_audio_vazio
+	// port: test_spec27_comandos.py::test_ca27_7_midia / test_ca27_6_audio_vazio / test_ca27_7_longa
 	@Test
 	void ca13_34_imagem_audio_sem_transcricao_e_texto_longo_respondem_o_texto_fixo_sem_chamar_o_gateway() {
 		postar("atend-a", msg(B_JID, "CMD-I1").imagem("legenda", "image/jpeg"));
@@ -207,6 +214,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(linhaDoComando("CMD-I1").get("resposta")).isEqualTo("enviada");
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_6_audio
 	@Test
 	void ca13_34_o_audio_transcrito_vai_como_texto_com_tipo_audio() throws Exception {
 		evo.midia("bytes-do-audio".getBytes());
@@ -222,6 +230,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		esperarConcluido("CMD-A2");
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_texto_vazio_ou_so_espacos_nao_vira_comando / test_qa27_payload_malformado_no_numero_de_comandos
 	@Test
 	void ca13_34_texto_vazio_e_payload_malformado_nao_viram_comando() {
 		diz(B_JID, "CMD-V1", "   ");
@@ -232,7 +241,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.35 limite por hora ---
 
-	// port: test_spec27_comandos.py::test_limite_por_hora (30 passam, o 31º avisa uma vez, os seguintes ficam em silêncio)
+	// port: test_spec27_comandos.py::test_ca27_17_limite_por_hora / test_qa_spec27_ataques.py::test_qa27_limite_exato_30_passam_31_avisa_e_janela_desliza
 	@Test
 	void ca13_35_trinta_passam_o_31_responde_limite_uma_vez_e_os_seguintes_ficam_ignorados() {
 		gwFalso.statusRecibo = "NAO_ASSOCIADO";
@@ -248,6 +257,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(gwFalso.integracoes()).hasSize(30);
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_limite_com_33_em_paralelo_do_mesmo_remetente
 	@Test
 	void ca13_35_trinta_e_tres_em_paralelo_do_mesmo_remetente_dao_o_mesmo_resultado() {
 		gwFalso.statusRecibo = "NAO_ASSOCIADO";
@@ -268,6 +278,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.36 envelope ---
 
+	// port: test_qa_spec27_ataques.py::test_qa27_unicode_vai_intacto_ao_gateway / test_nono_digito_empresa.py::test_nono_comando_numero
 	@Test
 	void ca13_36_o_envelope_vai_cifrado_na_ordem_e_o_log_do_comando_nao_tem_telefone_nome_nem_texto() throws Exception {
 		String id = enviarComando(B_JID, "CMD-E2", "adiciona na lista: teste 15 ção 日本");
@@ -301,23 +312,26 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(c.get("resposta")).isEqualTo(respostasEsperadas.length == 0 ? "nenhuma" : "enviada");
 	}
 
-	// port: test_spec27_comandos.py::test_responder_envia_as_mensagens_em_sequencia
+	// port: test_spec27_comandos.py::test_ca27_9_10_desfechos_do_retorno
 	@Test
 	void ca13_37_responder_envia_as_mensagens_em_sequencia() throws Exception {
 		desfecho("DES-1", Map.of("mensagens", List.of("Primeira.", "Segunda.")), "responder", "Primeira.", "Segunda.");
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_9_10_desfechos_do_retorno
 	@Test
 	void ca13_37_transferir_envia_so_a_mensagem_cliente_valida() throws Exception {
 		desfecho("DES-2", Map.of("acao", "transferir", "mensagens", GatewayFalso.APAGAR, "motivo", "x", "mensagemCliente", "Vou passar para uma pessoa."),
 				"transferir", "Vou passar para uma pessoa.");
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_9_10_desfechos_do_retorno
 	@Test
 	void ca13_37_nao_responder_nao_envia_nada() throws Exception {
 		desfecho("DES-3", Map.of("acao", "nao_responder", "mensagens", GatewayFalso.APAGAR, "motivo", "nada a fazer"), "nao_responder");
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_10_erros_de_envio
 	@Test
 	void ca13_37_falha_ia_no_retorno_responde_falha() throws Exception {
 		String id = enviarComando(B_JID, "DES-4", "adiciona na lista: DES-4");
@@ -328,6 +342,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(respostas()).containsExactly(ComandosDoColaborador.FALHA);
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_10_11_recibos / test_qa_spec27_ataques.py::test_qa27_gateway_fora_do_ar
 	@Test
 	void ca13_37_nao_associado_responde_nao_liberado_e_o_gateway_fora_do_ar_responde_falha() {
 		gwFalso.statusRecibo = "NAO_ASSOCIADO";
@@ -343,6 +358,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(respostas()).containsExactly(ComandosDoColaborador.NAO_LIBERADO, ComandosDoColaborador.FALHA);
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_10_sem_retorno_no_prazo / test_qa_spec27_ataques.py::test_qa27_callback_depois_do_prazo_nao_gera_segunda_resposta
 	@Test
 	void ca13_37_sem_retorno_no_prazo_responde_falha_e_o_callback_depois_do_prazo_nao_gera_segunda_resposta() throws Exception {
 		String id = enviarComando(B_JID, "DES-7", "adiciona na lista: DES-7");
@@ -356,7 +372,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.38 idempotência ---
 
-	// port: test_qa_spec27_ataques.py::test_mesmo_key_id_em_webhooks_paralelos_um_comando
+	// port: test_qa_spec27_ataques.py::test_qa27_cinco_webhooks_iguais_em_paralelo_e_cinco_callbacks_em_paralelo / test_spec27_comandos.py::test_ca27_12_webhook_duplicado_em_paralelo
 	@Test
 	void ca13_38_o_mesmo_key_id_em_5_webhooks_e_5_callbacks_paralelos_da_um_comando_um_pedido_e_uma_resposta() throws Exception {
 		List<Callable<Object>> webhooks = new ArrayList<>();
@@ -386,6 +402,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(gwFalso.integracoes()).hasSize(1);
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_12_on_conflict_sem_a_dedupe_do_webhook
 	@Test
 	void ca13_38_o_on_conflict_segura_mesmo_sem_a_dedupe_do_webhook_e_a_resposta_reservada_nao_sai_duas_vezes() {
 		var numero = repositorioDeNumeros.achar(numA).orElseThrow();
@@ -405,6 +422,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.39 isolamento ---
 
+	// port: test_spec27_comandos.py::test_ca27_13_destino_divergente / test_qa_spec27_ataques.py::test_qa27_retorno_de_comando_com_outra_chave_ou_token_nao_vale
 	@Test
 	void ca13_39_o_retorno_de_comando_com_destino_divergente_nao_vale() throws Exception {
 		String id = enviarComando(B_JID, "ISO-1", "adiciona na lista: iso");
@@ -419,6 +437,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(respostas()).containsExactly("valeu");
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_13_cruzados_com_pedido_de_cliente / test_qa_spec27_ataques.py::test_qa27_retornos_trocados_entre_comando_e_pedido_de_cliente
 	@Test
 	void ca13_39_o_retorno_de_pedido_de_cliente_com_dado_de_comando_e_recusado() throws Exception {
 		long conversa = conversaDoPedido();
@@ -432,6 +451,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(esperarResultado(futuro).acao()).isEqualTo("responder");
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_troca_do_numero_de_comandos_com_comando_em_espera
 	@Test
 	void ca13_39_a_troca_do_numero_de_comandos_com_um_comando_em_espera_responde_pelo_numero_e_jid_gravados() throws Exception {
 		String id = enviarComando(B_JID, "TROCA-1", "adiciona na lista: troca");
@@ -446,6 +466,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.40 espera, lock e concorrência ---
 
+	// port: test_spec27_comandos.py::test_ca27_19_espera_sem_lock_e_no_maximo_20 / test_ca27_8_envio_sob_o_lock
 	@Test
 	void ca13_40_a_espera_pelo_gateway_nao_segura_o_lock_e_o_envio_da_resposta_grava_mensagem_enviada() throws Exception {
 		String id = enviarComando(B_JID, "LCK-1", "adiciona na lista: lock");
@@ -456,6 +477,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(locks.ocupado(numA, B_JID)).isFalse();
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_25_remetentes_em_paralelo_no_maximo_20_esperando
 	@Test
 	void ca13_40_no_maximo_20_esperas_ao_mesmo_tempo_com_25_remetentes() throws Exception {
 		List<String> telefones = new ArrayList<>();
@@ -484,6 +506,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(gwFalso.maximoSimultaneo()).isLessThanOrEqualTo(20);
 	}
 
+	// port: test_qa_spec27_ataques.py::test_qa27_numero_de_comandos_excluido_durante_a_espera
 	@Test
 	void ca13_40_o_numero_excluido_durante_a_espera_nao_envia_nada() throws Exception {
 		String id = enviarComando(B_JID, "DEL-1", "adiciona na lista: del");
@@ -495,7 +518,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.41 subida e desligamento ---
 
-	// port: test_spec27_comandos.py::test_recuperar_interrompe_e_responde_falha_so_aos_recentes
+	// port: test_spec27_comandos.py::test_ca27_18_recuperar / test_qa_spec27_ataques.py::test_qa27_queda_logo_depois_do_insert_e_fronteira_dos_60_min
 	@Test
 	void ca13_41_na_subida_os_abertos_viram_interrompido_e_so_os_criados_ha_menos_de_60_min_recebem_falha() {
 		semearComandoAberto("REC-10M", 600);
@@ -514,6 +537,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(log.tem("WARNING", "Atendimento: 3 comando(s) interrompido(s) na última execução: não serão reenviados ao gateway")).as(log.tudo()).isTrue();
 	}
 
+	// port: test_spec27_comandos.py::test_ca27_18_encerrar_cancela_e_a_subida_conclui
 	@Test
 	void ca13_41_o_desligamento_cancela_as_esperas_e_a_subida_seguinte_as_conclui_sem_reenviar() throws Exception {
 		String id = enviarComando(B_JID, "DESL-1", "adiciona na lista: desl");
@@ -529,6 +553,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 
 	// --- CA13.42 segredos ---
 
+	// port: test_spec27_comandos.py::test_ca27_20_varredura / test_qa_spec27_ataques.py::test_qa27_segredos_fora_de_log_banco_api_e_mensagem
 	@Test
 	void ca13_42_nenhum_segredo_nem_o_texto_do_comando_chega_ao_log_ao_banco_ou_a_mensagem_ao_colaborador() throws Exception {
 		String id = enviarComando(B_JID, "SEG-1", "adiciona na lista: texto-do-comando-secreto");

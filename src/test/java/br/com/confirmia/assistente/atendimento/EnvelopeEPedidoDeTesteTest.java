@@ -21,7 +21,7 @@ class EnvelopeEPedidoDeTesteTest {
 	private static final Clock RELOGIO = Clock.fixed(Instant.parse("2026-10-16T17:30:00Z"), ZONA);
 	private final PedidoDeTeste pedido = new PedidoDeTeste(RELOGIO);
 
-	// port: test_spec17_integracao.py::test_ca17_7_pedido_de_teste (pedido.de_teste)
+	// port: test_spec17_integracao.py::test_ca17_3_pedido_valido_em_sombra_com_cabecalhos_e_sem_gravar (pedido.de_teste)
 	@Test
 	void ca13_29_o_pedido_de_teste_v1_e_em_sombra_sem_dado_de_cliente() {
 		var p = pedido.deTeste("id-1");
@@ -53,7 +53,7 @@ class EnvelopeEPedidoDeTesteTest {
 		return c;
 	}
 
-	// port: test_nono_digito_empresa.py (envelope do comando) e test_spec27_comandos.py::test_envelope_do_comando
+	// port: test_nono_digito_empresa.py::test_nono_comando_numero / test_nono_comando_remetente_de_13_e_estrangeiro_nao_mudam
 	@Test
 	void ca13_36_o_envelope_do_comando_na_ordem_com_os_telefones_pelo_telefone_para_empresa() {
 		var e = EnvelopeDoComando.montar(comando(), "554299990000", "Zé", "oi ção 日本 😀", 1_760_000_000L, "America/Sao_Paulo", RELOGIO);
@@ -65,6 +65,7 @@ class EnvelopeEPedidoDeTesteTest {
 		assertThat(e.get("enviadaEm")).isEqualTo("2025-10-09T05:53:20-03:00");
 	}
 
+	// port: test_nono_digito_empresa.py::test_nono_comando_sem_telefone_do_numero_nao_tem_numero / test_nono_comando_remetente_none_nao_explode
 	@Test
 	void ca13_36_sem_telefone_sem_numero_comandos_sem_nome_sem_nome_e_remetente_nulo_nao_explode() {
 		var e = EnvelopeDoComando.montar(comando(), null, "", "oi", null, "America/Sao_Paulo", RELOGIO);
@@ -83,7 +84,6 @@ class EnvelopeEPedidoDeTesteTest {
 		assertThat(EnvelopeDoComando.enviadaEm(0L, RELOGIO)).isEqualTo("1969-12-31T21:00:00-03:00");
 	}
 
-	// port: test_spec27_comandos.py::test_decidir
 	@Test
 	void ca13_37_decidir_cada_resultado() {
 		assertThat(ComandosDoColaborador.decidir(resultado("responder", List.of("a", "b"), null, null, null, null)))

@@ -34,7 +34,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 
 	// --- CA13.28 situação ---
 
-	// port: test_spec28_gateway.py::test_ca28_17_situacao_do_gateway_sem_segredo (a ordem das chaves, D5)
+	// port: test_spec28_gateway.py::test_ca28_20_situacao_no_gateway / test_spec28b_bearer.py::test_ca28b_7_situacao_com_a_url_fixa
 	@Test
 	void ca13_28_a_situacao_do_gateway_na_ordem_das_chaves_do_python_com_versao_2_na_posicao_de_comum() {
 		String cru = texto(lerSituacao(tokenDoDono()));
@@ -76,7 +76,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 
 	// --- CA13.31 testar ---
 
-	// port: test_spec28_gateway.py::test_ca28_20_testar_com_retorno (ENVIADA_IA e retorno no prazo)
+	// port: test_spec28_gateway.py::test_ca28_21_testar_com_retorno
 	@Test
 	void ca13_31_com_enviada_ia_e_retorno_no_prazo_o_retorno_e_recebido_com_status_e_acao() throws Exception {
 		var futuro = CompletableFuture.supplyAsync(() -> testarEEsperar(), c -> Thread.ofVirtual().start(c));
@@ -110,6 +110,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 		assertThat(e.get("novasAPartirDe")).isEqualTo("m-teste");
 	}
 
+	// port: test_spec28_gateway.py::test_ca28_21_testar_sem_retorno_no_prazo
 	@Test
 	void ca13_31_sem_retorno_no_prazo_da_nao_chegou_sem_erro_e_ok_segue_as_duas_etapas() {
 		JsonNode r = testarEEsperar();
@@ -119,6 +120,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 		assertThat(r.get("etapas").get("envio").get("erro").isNull()).isTrue();
 	}
 
+	// port: test_spec28_gateway.py::test_ca28_21_testar_recibo_nao_associado
 	@Test
 	void ca13_31_nao_associado_da_nao_aplicavel() {
 		gwFalso.statusRecibo = "NAO_ASSOCIADO";
@@ -128,7 +130,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 		assertThat(r.get("etapas").get("retorno").get("situacao").asString()).isEqualTo("nao_aplicavel");
 	}
 
-	// port: test_spec28_gateway.py::test_ca28_21_login_recusado_no_testar
+	// port: test_spec28_gateway.py::test_ca28_21_testar_login_recusado
 	@Test
 	void ca13_31_login_recusado_da_o_erro_do_login_e_o_envio_nao_e_tentado() {
 		gwFalso.statusAuth = 401;
@@ -141,6 +143,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 		assertThat(gwFalso.integracoes()).isEmpty();
 	}
 
+	// port: test_spec28_gateway.py::test_ca28_21_testar_401_no_envio_nao_renova
 	@Test
 	void ca13_31_o_401_no_envio_da_o_erro_do_envio_sem_novo_login() {
 		gwFalso.proximoStatus(401);
@@ -191,7 +194,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 
 	// --- CA13.32 ---
 
-	// port: test_spec28_gateway.py::test_ca28_22_um_teste_por_vez_no_gateway
+	// port: test_spec28_gateway.py::test_ca28_21_testar_429
 	@Test
 	void ca13_32_dez_testes_juntos_de_usuarios_diferentes_so_um_passa_no_gateway() {
 		gwFalso.statusRecibo = "NAO_ASSOCIADO";

@@ -20,13 +20,14 @@ class IntegracaoNaNuvemETest extends BaseDaNuvem {
 		return chamar(MockMvcRequestBuilders.post(BaseDaIntegracao.ROTA_TESTAR).header("Authorization", "Bearer " + token));
 	}
 
-	// port: test_spec17_integracao.py::test_ca17_13_nuvem_nao_mostra_endpoint (e test_ca17_14_testar_na_nuvem_da_409)
+	// port: test_spec17_integracao.py::test_ca17_6_nuvem_situacao_sem_url_cabecalho_credencial_nem_erros
 	@Test
 	void ca13_26_a_situacao_na_nuvem_na_ordem_do_python() {
 		assertThat(get(tokenDoDono())).isEqualTo("{\"provedor\":\"nuvem\",\"configurado\":true,\"timeout_s\":300,\"concorrencia\":10,"
 				+ "\"versao_contrato\":1,\"url\":null,\"cabecalho_auth\":null,\"auth_definida\":null,\"erros\":[]}");
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_6_nuvem_post_409_sem_chamar_nada / test_ca17_6_nuvem_usuario_so_de_ver_recebe_403_antes_do_409
 	@Test
 	void ca13_26_o_testar_na_nuvem_da_409_sem_pedido_e_o_usuario_de_ver_recebe_403_antes_do_409() {
 		var r = testar(tokenDoDono());

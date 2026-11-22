@@ -16,7 +16,7 @@ class ComandosSemGatewayTest extends BaseDaIntegracao {
 		sincrono(registro);
 	}
 
-	// port: test_spec27_comandos.py::test_sem_gateway_responde_indisponivel
+	// port: test_spec27_comandos.py::test_ca27_16_sem_gateway
 	@Test
 	void ca13_34_sem_o_gateway_ligado_responde_indisponivel_e_nao_chama_a_empresa() {
 		config(numA, "papel", "comandos");

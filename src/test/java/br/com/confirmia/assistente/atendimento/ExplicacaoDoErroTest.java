@@ -25,7 +25,7 @@ class ExplicacaoDoErroTest {
 		return http == null ? r : r.comHttp(http);
 	}
 
-	// port: test_spec17_integracao.py::test_ca17_9_erros_explicados
+	// port: test_spec17_integracao.py::test_v1_explicar_cada_codigo_inteiro_e_sem_credencial / test_v1_explicar_sem_erro_e_none
 	@Test
 	void ca13_30_o_endpoint_explica_cada_codigo_e_nunca_traz_o_valor_da_credencial() {
 		assertThat(explicacao.doEndpoint(com("conexao", null), Duration.ofSeconds(30)))
@@ -60,7 +60,7 @@ class ExplicacaoDoErroTest {
 		assertThat(ExplicacaoDoErro.g(Duration.ofMillis(2500))).isEqualTo("2.5");
 	}
 
-	// port: test_spec28_gateway.py::test_ca28_19_explicar_cada_codigo
+	// port: test_spec28_gateway.py::test_ca28_21_testar_login_recusado (textos de gateway.explicar)
 	@Test
 	void ca13_31_o_gateway_explica_cada_codigo() {
 		var e = explicacao;

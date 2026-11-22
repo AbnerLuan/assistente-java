@@ -12,7 +12,7 @@ import br.com.confirmia.assistente.nucleo.SoNoAtendimento;
 
 /**
  * A integração técnica do painel (rotas.py:910-1031). Só existe no ATENDIMENTO; no PESSOAL as duas rotas dão o 404 {@code Not Found} antes
- * do token e da permissão pelo {@code SemIntegracaoNoPessoal} (nucleo).
+ * do token e da permissão (a rota nem é mapeada: o 404 é o do roteador, como no OpenAPI do Python).
  */
 @RestController
 @NoPerfilAtendimento

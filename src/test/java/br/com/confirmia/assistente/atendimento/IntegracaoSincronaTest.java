@@ -40,7 +40,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 
 	// --- CA13.25 permissões ---
 
-	// port: test_spec17_integracao.py::test_ca17_2_sem_token_ou_token_ruim_da_401 / test_ca17_3_sem_a_funcao_da_403
+	// port: test_spec17_integracao.py::test_ca17_1_sem_token_401_no_atendimento / test_ca17_1_token_ruim_401
 	@Test
 	void ca13_25_sem_token_ou_com_token_ruim_da_401_nas_duas_rotas() {
 		assertThat(status(lerSituacao(null))).isEqualTo(401);
@@ -50,7 +50,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(falsa.quantos()).isZero();
 	}
 
-	// port: test_spec17_integracao.py::test_ca17_3_* (ver lê, editar testa)
+	// port: test_spec17_integracao.py::test_ca17_1_sem_a_funcao_403_nas_tres_rotas / test_ca17_1_ver_le_contrato_e_situacao_mas_nao_testa / test_ca17_1_editar_le_e_testa
 	@Test
 	void ca13_25_sem_a_funcao_da_403_ver_le_e_nao_testa_editar_le_e_testa() {
 		assertThat(status(lerSituacao(tokenDoUsuario(criarUsuario("sem-nada", Map.of()))))).isEqualTo(403);
@@ -65,6 +65,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(status(testar(tokenDoDono()))).as("o dono, dez segundos depois").isEqualTo(429);
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_1_teste_auditado
 	@Test
 	void ca13_25_o_testar_grava_a_auditoria_com_o_status_real_e_o_get_nao() {
 		lerSituacao(tokenDoDono());
@@ -79,7 +80,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 
 	// --- CA13.27 situação ---
 
-	// port: test_spec17_integracao.py::test_ca17_4_* (a configuração sem segredo)
+	// port: test_spec17_integracao.py::test_ca17_2_situacao_com_o_endpoint_configurado
 	@Test
 	void ca13_27_a_situacao_traz_a_url_publica_o_nome_do_cabecalho_e_so_o_booleano_da_credencial() {
 		JsonNode s = situacao();
@@ -97,7 +98,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(cru).doesNotContain("usuario").doesNotContain("SentinelaAuth").doesNotContain("SENTINELA-AUTH").doesNotContain("SenhaDaUrl");
 	}
 
-	// port: test_spec17_integracao.py::test_ca17_5_erros_recentes (ordem, limite 20, sem conversa nem texto)
+	// port: test_spec17_integracao.py::test_ca17_2_erros_os_20_mais_recentes_so_com_erro_e_so_da_empresa / test_ca17_2_erros_sem_conversa_jid_telefone_nome_nem_texto / test_ca17_2_erro_sem_concluido_em_usa_o_inicio
 	@Test
 	void ca13_27_os_erros_saem_do_mais_novo_ao_mais_antigo_limitados_a_20_e_so_do_provedor_empresa() {
 		long conversa = semearConversa(numA, CLI, "Maria", "ia");
@@ -121,7 +122,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(erros.get(0).get("em").asString()).isEqualTo("2026-10-01T10:24:00");
 	}
 
-	// port: test_spec17_integracao.py::test_ca17_6_erro_mascarado_e_cortado
+	// port: test_spec17_integracao.py::test_ca17_2_erro_com_a_credencial_inteira_e_em_pedacos_sai_mascarado / test_ca17_2_erro_de_2000_caracteres_sai_cortado_em_300
 	@Test
 	void ca13_27_o_erro_sai_mascarado_e_cortado_em_300_pontos_de_codigo_sem_deixar_pedaco_da_credencial() {
 		long conversa = semearConversa(numA, CLI, "Maria", "ia");
@@ -142,6 +143,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(erros.get(3).get("erro").asString()).isEqualTo("falhou com [credencial] no meio e [credencial] em pedaço");
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_2_erro_com_unicode_estranho_nao_derruba
 	@Test
 	void ca13_27_unicode_estranho_no_erro_nao_derruba_a_rota() {
 		long conversa = semearConversa(numA, CLI, "Maria", "ia");
@@ -159,7 +161,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		return corpo(r);
 	}
 
-	// port: test_spec17_integracao.py::test_ca17_7_testar_manda_o_pedido_de_teste (v1, sombra, teste-painel, sem dado do banco)
+	// port: test_spec17_integracao.py::test_ca17_3_pedido_valido_em_sombra_com_cabecalhos_e_sem_gravar
 	@Test
 	void ca13_29_o_testar_manda_o_pedido_de_teste_v1_em_sombra_com_o_idempotency_key_e_o_cabecalho_de_autenticacao() {
 		semearConversa(numA, CLI, "Maria", "ia");
@@ -182,6 +184,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(enviado.alvo()).startsWith("/base/v1/responder");
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_3_o_teste_nao_mexe_em_conversa_existente_nem_no_agendamento
 	@Test
 	void ca13_29_o_teste_nao_grava_pedido_nem_mexe_em_conversa_nem_chega_ao_whatsapp() {
 		long conversa = semearConversa(numA, CLI, "Maria", "ia");
@@ -194,6 +197,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(jdbc.sql("SELECT count(*) FROM conversa WHERE id = ?").param(conversa).query(Long.class).single()).isEqualTo(1);
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_3_pedido_id_novo_a_cada_teste
 	@Test
 	void ca13_29_o_pedido_id_muda_a_cada_teste() {
 		testarComoDono();
@@ -203,7 +207,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(ids).hasSize(2).doesNotHaveDuplicates();
 	}
 
-	// port: test_spec17_integracao.py::test_ca17_8_eco_da_credencial_na_resposta_e_mascarado
+	// port: test_spec17_integracao.py::test_v1_eco_da_credencial_inteira_e_em_pedacos_sai_mascarado / test_v1_mensagens_unicode_e_nulo_com_credencial_no_meio
 	@Test
 	void ca13_29_mensagens_e_motivo_da_empresa_passam_pelo_sem_segredo() {
 		falsa.responderCom(p -> EmpresaFalsa.corpo(EmpresaFalsa.idDoPedido(p), "responder",
@@ -218,13 +222,14 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(corpo(r2).get("motivo").asString()).isEqualTo("e [credencial]");
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_3_corpo_da_empresa_nao_volta_inteiro
 	@Test
 	void ca13_29_o_corpo_inteiro_da_empresa_nao_volta_ao_painel() {
 		falsa.corpoBruto("{\"pedido_id\":\"PID\",\"acao\":\"responder\",\"mensagens\":[\"ok\"],\"segredo_da_empresa\":\"CORPO-NAO-VOLTA\"}");
 		assertThat(texto(testar(tokenDoDono()))).doesNotContain("CORPO-NAO-VOLTA").doesNotContain("segredo_da_empresa");
 	}
 
-	// port: test_spec17_integracao.py::test_ca17_9_erros_explicados (um código por vez)
+	// port: test_spec17_integracao.py::test_ca17_4_falhas_viram_ok_false_com_erro_em_portugues / test_ca17_4_erro_explicado_com_o_nome_do_cabecalho_sem_o_valor
 	@Test
 	void ca13_30_cada_codigo_de_erro_tem_o_texto_do_python() {
 		String cab = "X-Auth-13b";
@@ -266,6 +271,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(corpo(testar(tokenDoDono())).get("erro").asString()).isEqualTo("a resposta passou de 256 KB");
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_4_timeout_de_verdade_pelo_prazo_do_teste
 	@Test
 	void ca13_30_sem_resposta_no_prazo_diz_que_o_endpoint_nao_respondeu() {
 		falsa.silencio();
@@ -277,7 +283,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 
 	// --- CA13.32 um teste por vez ---
 
-	// port: test_spec17_integracao.py::test_ca17_10_um_teste_por_vez / test_ca17_11_intervalo
+	// port: test_spec17_integracao.py::test_ca17_5_dez_ao_mesmo_tempo_de_usuarios_diferentes_so_um_passa
 	@Test
 	void ca13_32_dez_testes_ao_mesmo_tempo_de_usuarios_diferentes_so_um_passa() {
 		List<Callable<Integer>> tarefas = new ArrayList<>();
@@ -291,6 +297,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(falsa.quantos()).isEqualTo(1);
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_5_segundo_teste_em_menos_de_10s_mesmo_se_o_primeiro_falhou / test_ca17_5_intervalo_vale_para_a_instalacao_e_nao_por_usuario / test_ca17_5_depois_de_10s_libera
 	@Test
 	void ca13_32_o_segundo_em_menos_de_10_s_da_429_mesmo_depois_de_falha_e_depois_de_10_s_libera() {
 		falsa.status(503);
@@ -305,6 +312,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 		assertThat(falsa.quantos()).isEqualTo(2);
 	}
 
+	// port: test_spec17_integracao.py::test_ca17_5_usuario_so_de_ver_nao_consome_o_intervalo
 	@Test
 	void ca13_32_o_403_nao_consome_o_intervalo() {
 		assertThat(status(testar(comFuncao("so-ver", "ver")))).isEqualTo(403);
