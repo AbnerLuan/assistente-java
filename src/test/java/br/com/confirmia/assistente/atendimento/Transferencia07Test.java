@@ -319,10 +319,14 @@ class Transferencia07Test extends BaseDoAgendador {
 		cliente("dois");
 		vencer();
 		empresa.handler = pedido -> {
+			int antes = mensagensDe(numA, CLI).size();
 			postar("atend-a", msg(CLI).deMim().texto("oi").push("Atendente Zé"));
+			// o webhook trata em segundo plano: a falha só pode voltar depois de a mensagem do atendente estar gravada
+			esperarMensagens(numA, CLI, antes + 1);
 			return Saida.erro("http_5xx", 500);
 		};
 		rodarAgendador();
+		assentar();
 		assertThat(envios()).isEmpty();
 		assertThat(linhaDe(c).get("aguardando_humano_desde")).isNull();
 	}
