@@ -16,7 +16,9 @@ services:
   assistente-java:
     networks:
       default: {}
-      falsos: {}
+      falsos:
+        aliases:
+          - assistente
   caddy:
     volumes:
       - /homolog-estado/caddy-java:/etc/caddy/deploy:ro

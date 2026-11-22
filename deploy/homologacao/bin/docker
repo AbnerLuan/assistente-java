@@ -8,6 +8,10 @@ if [[ ${1-} == pull ]]; then
     echo "Error response from daemon: manifest for $2 not found" >&2
     exit 1
 fi
+# Teste do CA18.53: forca a pre-condicao do schema (a leitura do max(versao) feita pelo trocar.sh devolve o valor pedido)
+if [[ -n ${HOMOLOG_FORCAR_SCHEMA-} && $* == *"exec -T assistente python"* && $* == *schema_migracao* ]]; then
+    echo "$HOMOLOG_FORCAR_SCHEMA"; exit 0
+fi
 if [[ ${1-} == compose ]]; then
     args=()
     for a in "$@"; do

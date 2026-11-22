@@ -2,6 +2,12 @@
 # Entrada da vps-falsa: sobe o dockerd interno, fecha a saida para fora (nada de rede externa), carrega as imagens e
 # espalha as pastas que o preparar.py deixou em /estado. Depois fica de pe, esperando o `docker exec ... verificar.py`.
 set -eu
+# cgroup v2 em dind: tira os processos da raiz e liga os controladores (o que o entrypoint do docker:dind faz)
+if [[ -f /sys/fs/cgroup/cgroup.controllers ]]; then
+    mkdir -p /sys/fs/cgroup/init
+    xargs -rn1 < /sys/fs/cgroup/cgroup.procs > /sys/fs/cgroup/init/cgroup.procs || true
+    sed -e 's/ / +/g' -e 's/^/+/' < /sys/fs/cgroup/cgroup.controllers > /sys/fs/cgroup/cgroup.subtree_control || true
+fi
 dockerd --host=unix:///var/run/docker.sock --storage-driver=overlay2 >/var/log/dockerd.log 2>&1 &
 for _ in $(seq 1 60); do docker info >/dev/null 2>&1 && break; sleep 1; done
 docker info >/dev/null 2>&1 || { cat /var/log/dockerd.log; exit 1; }

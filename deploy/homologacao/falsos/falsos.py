@@ -18,6 +18,7 @@ ARQ_ESTADO = os.path.join(PASTA, "estado.json")
 ARQ_ENVIOS = os.path.join(PASTA, "envios.jsonl")
 ARQ_ATRASO = os.path.join(PASTA, "atraso.json")
 TRAVA = threading.Lock()
+EM_CURSO = []  # sendText que chegou (para o teste saber que o disparo comecou)
 CHAMADAS = []  # anthropic/central/hc: o que chegou (sem corpo)
 
 
@@ -76,7 +77,9 @@ class Evolution(Base):
             est = _ler(ARQ_ESTADO, {})
             nome = os.environ.get("EVOLUTION_INSTANCE", "assistente")
             return self.responder(200, [{"name": nome, "connectionStatus": est.get("state", "close"),
-                                         "ownerJid": "5500000000001@s.whatsapp.net", "token": "t" * 20}])
+                                         "ownerJid": "5500000000009@s.whatsapp.net", "token": "t" * 20}])
+        if caminho == "/_homolog/em_curso":
+            return self.responder(200, {"n": len(EM_CURSO)})
         if caminho == "/_homolog/envios":
             try:
                 with open(ARQ_ENVIOS, encoding="utf-8") as f:
@@ -90,6 +93,7 @@ class Evolution(Base):
         caminho = self.path.split("?")[0]
         corpo = self.corpo()
         if caminho.startswith("/message/sendText"):
+            EM_CURSO.append(time.time())
             atraso = float(_ler(ARQ_ATRASO, {}).get("segundos", 0))
             if atraso:
                 time.sleep(atraso)
