@@ -102,7 +102,8 @@ class ImagemDaMensagemTest extends BaseDoPainelDoAtendimento {
 	@Test
 	void ca14_8_conversa_fora_do_modulo_404_sem_evolution() {
 		// port: test_ca25_12_v2_imagem_de_conversa_que_nao_e_do_modulo_404_sem_evolution
-		jdbc.sql("UPDATE conversa SET destino_modulo = 'outro' WHERE id = ?").param(conv).update();
+		// a conversa de AGENTE nao tem linha em atendimento_conversa (o JOIN da rota); mudar so o destino_modulo nao a tira do modulo
+		jdbc.sql("DELETE FROM atendimento_conversa WHERE conversa_id = ?").param(conv).update();
 		assertThat(imagem(conv, msg).status()).isEqualTo(404);
 		assertThat(evo.chamadas("midia")).isEmpty();
 	}
@@ -121,7 +122,7 @@ class ImagemDaMensagemTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.status()).isEqualTo(502);
 		assertThat(r.detail()).isEqualTo("imagem_indisponivel");
 		assertThat(r.corpo()).doesNotContain(EvolutionFalsa.CHAVE);
-		assertThat(log.tem("WARNING", "Imagem indisponível (instância atend-a, mensagem WA-IMG-1)")).isTrue();
+		assertThat(log.tem("WARNING", "Imagem indisponível (instância atend-a, mensagem " + msg + "): ")).isTrue();
 		assertThat(log.tudo()).doesNotContain(EvolutionFalsa.CHAVE);
 	}
 

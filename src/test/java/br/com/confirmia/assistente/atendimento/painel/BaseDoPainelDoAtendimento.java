@@ -108,6 +108,13 @@ public abstract class BaseDoPainelDoAtendimento extends BaseDoAtendimento {
 		}
 	}
 
+	/** O token do dono vale 1 h pelo relogio do teste: ao avancar o relogio, um novo acompanha (senao viraria 401). */
+	@Override
+	protected void avancar(long segundos) {
+		super.avancar(segundos);
+		tokenDoDono = tokenDoDono();
+	}
+
 	// --- HTTP ---
 
 	protected Resp http(String metodo, String url, String token, String corpo) {

@@ -107,7 +107,8 @@ class GruposDoNumeroTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.status()).isEqualTo(409);
 		assertThat(r.detail()).isEqualTo("A conexão deste número é do outro perfil: esta instalação não a opera");
 		assertThat(evo.chamadas("grupos")).isEmpty();
-		assertThat(log.tem("WARNING", "listar os grupos")).isTrue();
+		// numeros.do_perfil registra log.error (numeros.py:54)
+		assertThat(log.tem("ERROR", "listar os grupos")).isTrue();
 	}
 
 	@Test

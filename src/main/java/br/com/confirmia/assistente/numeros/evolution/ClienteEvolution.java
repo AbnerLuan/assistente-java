@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -20,6 +21,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import br.com.confirmia.assistente.nucleo.PythonTexto;
 
 import jakarta.annotation.PreDestroy;
 
@@ -34,7 +37,7 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class ClienteEvolution {
 
-	private static final Logger log = LoggerFactory.getLogger("assistente");
+	private static final Logger log = LoggerFactory.getLogger(ClienteEvolution.class);
 	private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
 	private final String url;
@@ -43,6 +46,11 @@ public class ClienteEvolution {
 
 	private final CloseableHttpClient http = ClienteHttp.criar(TIMEOUT);
 	private final CloseableHttpClient httpDoStatus = ClienteHttp.criar(TIMEOUT_DO_STATUS);
+	// Listar os grupos é lento com muitos grupos (a Evolution consulta o WhatsApp): evolution_admin.TIMEOUT_GRUPOS
+	private static final Duration TIMEOUT_DOS_GRUPOS = Duration.ofSeconds(30);
+	private static final Pattern JID_DE_GRUPO = Pattern.compile("[0-9]+(-[0-9]+)?@g\\.us");
+	private static final int LIMITE_NOME_GRUPO = 100;
+	private final CloseableHttpClient httpDosGrupos = ClienteHttp.criar(TIMEOUT_DOS_GRUPOS);
 	private final ObjectMapper json = new ObjectMapper();
 
 	// Só data URL de imagem em base64 é o que o painel põe no <img> (evolution_admin.py:20-21)
@@ -68,6 +76,7 @@ public class ClienteEvolution {
 	void fechar() throws java.io.IOException {
 		http.close();
 		httpDoStatus.close();
+		httpDosGrupos.close();
 	}
 
 	private record Resposta(int status, String corpo) {
@@ -269,6 +278,126 @@ public class ClienteEvolution {
 			return new ResultadoDoQr("open", null);
 		}
 		return new ResultadoDoQr("connecting", qrDe(corpo));
+	}
+
+	/**
+	 * O {@code _grupos_de} do evolution_admin.py: a lista crua, ou a lista dentro de {@code groups}, {@code data} ou
+	 * {@code response}; null se o corpo não tem nenhuma. O formato da 2.4.0-rc2 não foi confirmado.
+	 */
+	public static List<JsonNode> gruposDe(JsonNode corpo) {
+		if (corpo == null) {
+			return null;
+		}
+		if (corpo.isArray()) {
+			return lista(corpo);
+		}
+		if (corpo.isObject()) {
+			for (String chave : List.of("groups", "data", "response")) {
+				JsonNode valor = corpo.get(chave);
+				if (valor != null && valor.isArray()) {
+					return lista(valor);
+				}
+			}
+		}
+		return null;
+	}
+
+	private static List<JsonNode> lista(JsonNode array) {
+		var itens = new ArrayList<JsonNode>();
+		array.forEach(itens::add);
+		return itens;
+	}
+
+	/**
+	 * Os grupos de que a instância participa, {@code [{"jid": ..., "nome": ...}]} por {@code (nome.casefold(), jid)}
+	 * (evolution_admin.listar_grupos). Tolerante: o item sem jid de grupo é ignorado; sem nome, o nome é o jid; o jid repetido
+	 * fica com o último. Falha da Evolution vira {@link ErroEvolution}; o corpo nunca vai para log.
+	 */
+	public List<Map<String, Object>> listarGrupos(String instancia) {
+		String caminho = "/group/fetchAllGroups/" + instancia;
+		var r = chamar(httpDosGrupos, "GET", caminho, "getParticipants=false");
+		if (r.status() == 404 && r.corpo().toLowerCase(Locale.ROOT).contains("instance")) {
+			throw new ErroEvolution.InstanciaInexistente();
+		}
+		exigirSucesso(r, "GET", caminho);
+		List<JsonNode> itens = gruposDe(lerJson(r, "GET", caminho));
+		if (itens == null) {
+			log.error("A Evolution devolveu um formato inesperado em GET {}", caminho);
+			throw new ErroEvolution();
+		}
+		var grupos = new LinkedHashMap<String, String>();
+		for (JsonNode item : itens) {
+			if (!item.isObject()) {
+				continue;
+			}
+			JsonNode id = item.get("id");
+			JsonNode jidBruto = id != null && id.isString() ? id : item.get("remoteJid");
+			if (jidBruto == null || !jidBruto.isString()
+					|| !JID_DE_GRUPO.matcher(PythonTexto.strip(jidBruto.asString())).matches()) {
+				continue;
+			}
+			String jid = PythonTexto.strip(jidBruto.asString());
+			JsonNode subject = item.get("subject");
+			JsonNode nomeBruto = subject != null && subject.isString() ? subject : item.get("name");
+			String nome = nomeBruto != null && nomeBruto.isString() ? umaLinha(nomeBruto.asString()) : "";
+			String cortado = nome.codePointCount(0, nome.length()) > LIMITE_NOME_GRUPO
+					? nome.substring(0, nome.offsetByCodePoints(0, LIMITE_NOME_GRUPO)) : nome;
+			grupos.put(jid, cortado.isEmpty() ? jid : cortado);
+		}
+		var saida = new ArrayList<Map<String, Object>>();
+		grupos.forEach((jid, nome) -> {
+			var grupo = new LinkedHashMap<String, Object>();
+			grupo.put("jid", jid);
+			grupo.put("nome", nome);
+			saida.add(grupo);
+		});
+		saida.sort((a, b) -> {
+			int c = PorPontoDeCodigo.comparar(PythonTexto.casefold((String) a.get("nome")), PythonTexto.casefold((String) b.get("nome")));
+			return c != 0 ? c : PorPontoDeCodigo.comparar((String) a.get("jid"), (String) b.get("jid"));
+		});
+		return saida;
+	}
+
+	/** O {@code " ".join(texto.split())} do Python. */
+	private static String umaLinha(String texto) {
+		var palavras = new ArrayList<String>();
+		var atual = new StringBuilder();
+		for (int i = 0; i < texto.length();) {
+			int c = texto.codePointAt(i);
+			i += Character.charCount(c);
+			if (PythonTexto.espaco(c)) {
+				if (!atual.isEmpty()) {
+					palavras.add(atual.toString());
+					atual.setLength(0);
+				}
+			}
+			else {
+				atual.appendCodePoint(c);
+			}
+		}
+		if (!atual.isEmpty()) {
+			palavras.add(atual.toString());
+		}
+		return String.join(" ", palavras);
+	}
+
+	/** A comparação de {@code str} do Python: por ponto de código (o {@code compareTo} do Java compara unidades UTF-16). */
+	private static final class PorPontoDeCodigo {
+
+		static int comparar(String a, String b) {
+			int i = 0;
+			int j = 0;
+			while (i < a.length() && j < b.length()) {
+				int x = a.codePointAt(i);
+				int y = b.codePointAt(j);
+				if (x != y) {
+					return Integer.compare(x, y);
+				}
+				i += Character.charCount(x);
+				j += Character.charCount(y);
+			}
+			return Integer.compare(a.length() - i, b.length() - j);
+		}
 	}
 
 	/** Todas as instâncias da Evolution (compartilhada pelos dois perfis), sem o token. */

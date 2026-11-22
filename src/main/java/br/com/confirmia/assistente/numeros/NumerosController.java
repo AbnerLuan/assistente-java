@@ -51,7 +51,6 @@ class NumerosController {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 	private static final String ROTA = "/api/numeros";
-	private static final String OUTRO_PERFIL = "A conexão deste número é do outro perfil: esta instalação não a opera";
 	private static final Map<String, String> STATUS_DA_EVOLUTION = Map.of("open", "conectado", "connecting",
 			"conectando", "close", "desconectado");
 	private static final Pattern TELEFONE = Pattern.compile("([0-9]{8,20})(?::[0-9]+)?@s\\.whatsapp\\.net");
@@ -66,10 +65,11 @@ class NumerosController {
 	private final MaquinaDeConexao maquina;
 	private final CriacaoDeNumero criacao;
 	private final Perfil perfil;
+	private final NumerosDoPerfil doPerfil;
 
 	NumerosController(RepositorioDeNumeros repositorio, DestinosDeNumero destinos, GanchoNumeroCriado gancho,
 			ClienteEvolution evolution, WebhookDosNumeros webhook, EstadoDasConexoes estado, MaquinaDeConexao maquina,
-			CriacaoDeNumero criacao, Perfil perfil) {
+			CriacaoDeNumero criacao, Perfil perfil, NumerosDoPerfil doPerfil) {
 		this.repositorio = repositorio;
 		this.destinos = destinos;
 		this.gancho = gancho;
@@ -79,6 +79,7 @@ class NumerosController {
 		this.maquina = maquina;
 		this.criacao = criacao;
 		this.perfil = perfil;
+		this.doPerfil = doPerfil;
 	}
 
 	// --- erros desta rota ---
@@ -95,10 +96,7 @@ class NumerosController {
 	}
 
 	private static ResponseEntity<Map<String, Object>> resposta502(String codigo) {
-		var corpo = new LinkedHashMap<String, Object>();
-		corpo.put("ok", false);
-		corpo.put("erro", codigo);
-		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_JSON).body(corpo);
+		return NumerosDoPerfil.resposta502(codigo);
 	}
 
 	// --- rotas ---
@@ -306,18 +304,12 @@ class NumerosController {
 	}
 
 	private Numero numeroExistente(long id) {
-		return repositorio.achar(id).orElseThrow(() -> new ErroHttp(404, "Número não encontrado"));
+		return doPerfil.numeroExistente(id);
 	}
 
 	/** Como numeroExistente, mas 409 se a instância for do outro perfil: nada que toque a Evolution roda sobre ela. */
 	private Numero numeroDoPerfil(long id, String acao) {
-		Numero numero = numeroExistente(id);
-		if (!perfil.daInstancia(numero.instancia())) {
-			log.error("Instância {} é do outro perfil (o atendimento só opera {}*): {} ignorado", numero.instancia(),
-					Perfil.PREFIXO_INSTANCIA_ATENDIMENTO, acao);
-			throw new ErroHttp(409, OUTRO_PERFIL);
-		}
-		return numero;
+		return doPerfil.numeroDoPerfil(id, acao);
 	}
 
 	private void recusarInstanciaDeOutroPerfil(String instancia) {
