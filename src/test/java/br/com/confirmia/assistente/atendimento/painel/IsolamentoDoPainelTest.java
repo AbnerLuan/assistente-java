@@ -24,7 +24,7 @@ class IsolamentoDoPainelTest extends BaseDoPainelDoAtendimento {
 		a = conversaDoAtendimento(numA, CLI, "ia", "Cliente A");
 		b = conversaDoAtendimento(numB, CLI, "humano", "Cliente B");
 		a2 = conversaDoAtendimento(numA, CLI2, "ia", "Outra A");
-		mensagem(a, "user", "texto-so-de-A", "2026-10-12T09:00:00", "WA-A");
+		mensagem(a, "user", "[imagem] texto-so-de-A", "2026-10-12T09:00:00", "WA-A");
 		mensagem(b, "user", "[imagem] texto-so-de-B", "2026-10-12T09:00:00", "WA-B");
 		mensagem(a2, "user", "texto-so-de-A2", "2026-10-12T09:00:00", "WA-A2");
 		semearEvento(b, "estado", "ia", "humano", "painel", "{\"segredo\":\"EVENTO-DE-B\"}", "2026-10-12T09:00:01");

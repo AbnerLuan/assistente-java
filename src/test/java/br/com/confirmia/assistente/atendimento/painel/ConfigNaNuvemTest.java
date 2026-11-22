@@ -2,10 +2,15 @@ package br.com.confirmia.assistente.atendimento.painel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import br.com.confirmia.assistente.painel.AnthropicFalsa;
+import br.com.confirmia.assistente.painel.ClienteAnthropicModelos;
 
 /**
  * CA14.11 e CA14.24 com o provedor NUVEM ({@code assistente.atendimento.provedor=nuvem}, chave sintetica da falsa): o
@@ -21,6 +26,25 @@ class ConfigNaNuvemTest extends BaseDoPainelDoAtendimento {
 	}
 
 	private final AnthropicFalsa modelos = AnthropicFalsa.compartilhada();
+
+	@Autowired
+	ClienteAnthropicModelos clienteDeModelos;
+
+	private Object urlOriginal;
+
+	/** O GET /v1/models vai a esta falsa (so ele), nao a dos pedidos de mensagens: so a url do cliente muda. */
+	@BeforeEach
+	void apontarParaAFalsaDeModelos() {
+		// a lista fica 1 h no cache do bean (que vive no contexto, entre os testes): cada teste comeca sem ela
+		ReflectionTestUtils.setField(clienteDeModelos, "cache", null);
+		urlOriginal = ReflectionTestUtils.getField(clienteDeModelos, "url");
+		ReflectionTestUtils.setField(clienteDeModelos, "url", AnthropicFalsa.compartilhada().url());
+	}
+
+	@AfterEach
+	void restaurarAUrl() {
+		ReflectionTestUtils.setField(clienteDeModelos, "url", urlOriginal);
+	}
 
 	@Test
 	void ca14_11_modelo_vem_da_lista_da_anthropic_e_fora_dela_da_422() {
@@ -42,10 +66,16 @@ class ConfigNaNuvemTest extends BaseDoPainelDoAtendimento {
 
 	@Test
 	void ca14_11_modo_real_na_nuvem_sem_chave_da_422_ia_na_nuvem_nao_configurada() {
-		empresa.configurado = false; // sem chave da Anthropic no servidor
-		var r = put("/numeros/" + numA + "/config", "{\"modo\":\"sombra\"}");
-		assertThat(r.status()).isEqualTo(422);
-		assertThat(r.detail()).isEqualTo("IA na nuvem não configurada no servidor");
+		// o EscolhaDoProvedor na nuvem so sobe com a chave: aqui a presenca dela vira falsa so durante o teste (a 12b a le na subida)
+		ReflectionTestUtils.setField(provedor, "chaveAnthropic", false);
+		try {
+			var r = put("/numeros/" + numA + "/config", "{\"modo\":\"sombra\"}");
+			assertThat(r.status()).isEqualTo(422);
+			assertThat(r.detail()).isEqualTo("IA na nuvem não configurada no servidor");
+		}
+		finally {
+			ReflectionTestUtils.setField(provedor, "chaveAnthropic", true);
+		}
 	}
 
 	@Test

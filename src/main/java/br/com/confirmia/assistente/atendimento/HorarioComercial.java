@@ -40,7 +40,7 @@ import br.com.confirmia.assistente.nucleo.PythonTexto;
 public class HorarioComercial {
 
 	/** Os dias da semana na ordem de {@code datetime.weekday()} (segunda = 0). */
-	static final List<String> DIAS = List.of("seg", "ter", "qua", "qui", "sex", "sab", "dom");
+	public static final List<String> DIAS = List.of("seg", "ter", "qua", "qui", "sex", "sab", "dom");
 	private static final List<String> CHAVES = List.of("seg", "ter", "qua", "qui", "sex", "sab", "dom", "feriados");
 	private static final Pattern HORA = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 	private static final Pattern DATA = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");

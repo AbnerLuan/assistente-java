@@ -159,7 +159,8 @@ class PermissoesDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 		assertThat(resp.detail()).isEqualTo(r.funcao());
 		assertThat(envios()).isEmpty();
 		assertThat(tabela("conversa")).isEqualTo(antes);
-		assertThat(contar("bloqueio_contato", "")).isZero();
+		// a rota DELETE de bloqueio semeia o bloqueio antes de chamar (ver chamar): ele fica, e nenhum outro nasce
+		assertThat(contar("bloqueio_contato", "")).isEqualTo(r.metodo().equals("DELETE") && r.modelo().contains("bloqueios") ? 1 : 0);
 	}
 
 	@ParameterizedTest(name = "{0}")

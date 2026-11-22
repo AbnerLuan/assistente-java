@@ -94,6 +94,11 @@ public final class ExibicaoDeMensagem {
 		return Optional.of(new Blocos(junto, imagem));
 	}
 
+	/** O marcador que a lista mostra para o tipo ({@code [imagem]}, {@code [áudio]}, {@code [mídia]}), ou null. */
+	public static String marcadorDe(String tipo) {
+		return MARCADORES.get(tipo);
+	}
+
 	public static boolean comecaPorMarcador(String texto) {
 		return MARCADORES.values().stream().anyMatch(m -> marcadorNoInicio(texto, m));
 	}

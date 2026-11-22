@@ -456,7 +456,7 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 		assertThat(estadoDe(numA, CLI)).isEqualTo("silenciada");
 	}
 
-	@CsvSource({ "[]", "\"x\"", "" })
+	@org.junit.jupiter.params.provider.ValueSource(strings = { "[]", "\"x\"", "" })
 	@ParameterizedTest
 	void ca14_5_corpo_que_nao_e_objeto_da_422(String corpo) {
 		long c = conversaDoAtendimento(numA, CLI, "ia", "A");

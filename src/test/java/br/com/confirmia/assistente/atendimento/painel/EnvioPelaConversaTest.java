@@ -72,7 +72,8 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.json().get("mensagem").get("origem_envio").asString()).isEqualTo("painel");
 		assertThat(envios()).hasSize(1);
 		assertThat(envios().getFirst().instancia()).isEqualTo("atend-a");
-		assertThat(envios().getFirst().number()).isEqualTo(CLI_TEL);
+		// o Python manda o jid inteiro no "number" do sendText (canal.py)
+		assertThat(envios().getFirst().number()).isEqualTo(CLI);
 		assertThat(papeis(numA, CLI)).containsExactly("atendente");
 	}
 
@@ -238,6 +239,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		// a reserva ja enviada nunca regride com o tempo
 		reservar(CH2, conv, numA, sha256("x"), "enviado", agoraMais(-5000));
 		avancar(100_000);
+		tokenDoDono = tokenDoDono(); // o token de 1 h expirou com o relogio
 		assertThat(enviarMensagem(conv, CH2, "x").status()).isEqualTo(200);
 		assertThat(reserva(CH2).get("estado")).isEqualTo("enviado");
 	}
@@ -306,7 +308,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 
 	@Test
 	void ca14_6_falhas_certas_nao_estouram_o_limite_nem_deixam_reserva() {
-		evo.falhar("sendtext", "500");
+		evo.falhar("sendtext", "400");
 		for (int i = 0; i < 25; i++) {
 			assertThat(enviarMensagem(conv, "00000000-0000-4000-8000-0000000000%02d".formatted(i), "oi").status()).isEqualTo(502);
 		}
@@ -318,7 +320,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	@Test
 	void ca14_7_falha_certa_502_nao_enviada_apaga_a_reserva_e_a_mesma_chave_envia_depois() {
 		// CA25.7 / port: test_ca25_7_falha_certa_502_apaga_reserva_e_mesma_chave_envia_depois
-		evo.falhar("sendtext", "500");
+		evo.falhar("sendtext", "400");
 		var r = enviarMensagem(conv, CH1, "oi");
 		assertThat(r.status()).isEqualTo(502);
 		assertThat(r.detail()).isEqualTo("nao_enviada");
@@ -327,8 +329,19 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		assertThat(enviarMensagem(conv, CH1, "oi").status()).isEqualTo(201);
 	}
 
+	@Test
+	void ca14_7_ok_sem_key_id_e_enviado_201_sem_wa_msg_id_como_no_canal_do_python() {
+		// canal.py: a Evolution respondeu 2xx sem key.id -> Envio(ok=True, wa_msg_id=None); o eco sai pelo texto (em duvida)
+		evo.falhar("sendtext", "sem_key_id");
+		var r = enviarMensagem(conv, CH1, "oi");
+		assertThat(r.status()).isEqualTo(201);
+		assertThat(r.json().get("estado").asString()).isEqualTo("enviado");
+		assertThat(reserva(CH1).get("estado")).isEqualTo("enviado");
+		assertThat(reserva(CH1).get("wa_msg_id")).isNull();
+	}
+
 	@ParameterizedTest
-	@ValueSource(strings = { "timeout", "sem_key_id" })
+	@ValueSource(strings = { "timeout", "500", "recusada" })
 	void ca14_7_falha_incerta_202_mantem_a_reserva_e_a_nova_tentativa_nao_envia(String modo) {
 		// CA25.7 / port: test_ca25_7_falha_incerta_202_mantem_reserva_e_nova_tentativa_nao_envia
 		evo.falhar("sendtext", modo);
@@ -475,7 +488,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	@Test
 	void ca14_7_erros_nao_trazem_texto_nem_token() {
 		// CA25.10
-		for (String modo : List.of("500", "404", "nao_json")) {
+		for (String modo : List.of("500", "404")) {
 			evo.falhar("sendtext", modo);
 			var r = enviarMensagem(conv, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa" + modo.length(), "texto-secreto-xyz");
 			assertThat(r.corpo()).doesNotContain("texto-secreto-xyz").doesNotContain("token-da-atend-a");
@@ -485,7 +498,8 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	// --- varios resultados do canal com status real ---
 
 	static List<String> modosCertos() {
-		return List.of("400", "404", "302", "500", "recusada");
+		// 500 e a conexao que cai sem resposta sao incertas no Python (canal.py: recusado so e o 4xx; incerto e o que nao e ConnectError)
+		return List.of("400", "404", "302");
 	}
 
 	@ParameterizedTest

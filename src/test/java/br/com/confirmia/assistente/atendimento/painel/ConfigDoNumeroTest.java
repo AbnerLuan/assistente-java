@@ -30,7 +30,9 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 	}
 
 	private Object coluna(long n, String c) {
-		return jdbc.sql("SELECT " + c + " FROM atendimento_config WHERE numero_id = ?").param(n).query().singleValue();
+		// null tanto para a coluna nula quanto para o numero sem linha (o 422 antes da gravacao nao cria a linha)
+		var linhas = jdbc.sql("SELECT " + c + " FROM atendimento_config WHERE numero_id = ?").param(n).query().listOfRows();
+		return linhas.isEmpty() ? null : linhas.getFirst().values().iterator().next();
 	}
 
 	// --- CA14.9 ---
