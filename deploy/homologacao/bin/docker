@@ -1,0 +1,19 @@
+#!/bin/bash
+# Casca do docker da vps-falsa (spec 18e, D17): (1) o `pull` do GHCR e falso: a imagem ja foi carregada com o nome do
+# registro e o sha, entao so confere que existe; (2) o compose do Java recebe o override de homologacao (redes internas,
+# sem TLS), porque os scripts da VPS passam --file explicito e nao sabem dele. O resto vai para o docker de verdade.
+REAL=/usr/bin/docker
+if [[ ${1-} == pull ]]; then
+    if "$REAL" image inspect "$2" >/dev/null 2>&1; then echo "Status: Image is up to date for $2"; exit 0; fi
+    echo "Error response from daemon: manifest for $2 not found" >&2
+    exit 1
+fi
+if [[ ${1-} == compose ]]; then
+    args=()
+    for a in "$@"; do
+        args+=("$a")
+        [[ $a == /opt/assistente-java/deploy/vps/docker-compose.yml ]] && args+=(--file /homolog/override-java.yml)
+    done
+    exec "$REAL" "${args[@]}"
+fi
+exec "$REAL" "$@"
