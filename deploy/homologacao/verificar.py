@@ -556,6 +556,12 @@ ORDEM = [
 ]
 
 
+# Quem precisa do Java no ar (ida feita) ou do estado deixado por outro CA
+DEPENDE = {"CA18.40": "CA18.44", "CA18.41": "CA18.44", "CA18.42": "CA18.44", "CA18.43": "CA18.44", "CA18.48": "CA18.44",
+           "CA18.49": "CA18.44", "CA18.50": "CA18.44", "CA18.51": "CA18.44", "CA18.46": "CA18.44", "CA18.45": "CA18.44",
+           "CA18.53b": "CA18.45", "CA18.44": "CA18.52"}
+
+
 def main(argv):
     so = set(argv[argv.index("--so") + 1].split(",")) if "--so" in argv else None
     if "--ate-semear" not in argv:
@@ -568,15 +574,22 @@ def main(argv):
     except Exception as e:
         print("FALHA NO PREPARO:", type(e).__name__, e)
         return 2
+    falhou = set()
     for nome, fn in ORDEM:
         if so and nome not in so:
             continue
         t = time.time()
+        if DEPENDE.get(nome) in falhou:
+            RESULTADOS.append((nome, "PULADO", 0.0, f"depende do {DEPENDE[nome]}, que falhou"))
+            falhou.add(nome)
+            print(f"{nome:10} PULADO", flush=True)
+            continue
         try:
             det = fn()
             RESULTADOS.append((nome, "PASSOU", time.time() - t, det or ""))
         except Exception as e:  # um CA que falha nao impede os outros de rodarem
             RESULTADOS.append((nome, "FALHOU", time.time() - t, f"{type(e).__name__}: {e}"[:900]))
+            falhou.add(nome)
         print(f"{RESULTADOS[-1][0]:10} {RESULTADOS[-1][1]:7} {RESULTADOS[-1][2]:6.1f}s  {RESULTADOS[-1][3][:200]}", flush=True)
     print("\nMATRIZ")
     for nome, res, seg, det in RESULTADOS:

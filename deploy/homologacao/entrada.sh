@@ -32,7 +32,7 @@ if [[ ! -f /var/lib/homolog-pronta ]]; then
     docker tag homolog/assistente-java:local "ghcr.io/abnerluan/assistente-java:$SHA"
     docker tag homolog/assistente-transcritor:local "ghcr.io/abnerluan/assistente-java-transcritor:$SHA"
     git clone -q /srv/origem-java.git /opt/assistente-java
-    chown -R deploy:deploy /opt/assistente /opt/assistente-java /homolog-estado
+    chown -R deploy:deploy /opt/assistente /opt/assistente-java /homolog-estado /srv/origem-java.git
     touch /var/lib/homolog-pronta
 fi
 echo "vps-falsa pronta"
