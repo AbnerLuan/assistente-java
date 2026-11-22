@@ -2,8 +2,13 @@
 # Backup diário do Assistente em Java (cron do usuário deploy: 30 3 * * * /opt/assistente-java/deploy/vps/backup.sh).
 # Derivado do backup.sh do Python (spec 18d, D15), só do PESSOAL:
 #   assistente-AAAAMMDD-HHMMSS.tar.gz  : memoria.db (cópia consistente, via sqlite3 .backup) + memoria/
-#   evolution-AAAAMMDD-HHMMSS.sql.gz   : pg_dump da Evolution (sem ele, perder o banco = reler o QR)
-# O banco do atendimento fica parado no volume dele, intocado: não há parte cifrada aqui.
+#   evolution-AAAAMMDD-HHMMSS.sql.gz.age : pg_dump da Evolution (sem ele, perder o banco = reler o QR), cifrado com a
+#                                          chave pública BACKUP_AGE_RECIPIENT do .env (a privada fica fora da VPS).
+#                                          Ele guarda mensagens dos clientes das instâncias atend-*, então o claro
+#                                          nunca chega ao disco: o pg_dump vai por pipe direto para o age.
+#   Sem BACKUP_AGE_RECIPIENT, como o Python sem o perfil atendimento: sai aberto (.sql.gz) e o log avisa (WARNING).
+#   Com a variável mas sem o age instalado, falha e pinga /fail em vez de gravar aberto.
+# O banco do atendimento fica parado no volume dele, intocado.
 # Mesmo destino, mesmo formato de nome e mesmos 14 dias do Python: o deploy/baixar-backup.ps1 segue servindo.
 # -E: o trap de ERR vale também dentro das funções
 set -Eeuo pipefail
@@ -43,6 +48,14 @@ gravar() {
     mv "$DESTINO/$nome.parcial" "$DESTINO/$nome"
 }
 
+# O mesmo, cifrado no caminho: o conteúdo aberto nunca chega ao disco
+gravar_cifrado() {
+    local nome=$1
+    shift
+    "$@" | age -r "$RECIPIENTE" > "$DESTINO/$nome.parcial"
+    mv "$DESTINO/$nome.parcial" "$DESTINO/$nome"
+}
+
 # O backup online do sqlite3 é seguro com o Java rodando (respeita o WAL e as escritas em andamento)
 copia_do_banco() {
     compose exec -T assistente-java sh -euc '
@@ -62,7 +75,16 @@ dump_evolution() {
 gravar "assistente-$QUANDO.tar.gz" copia_do_banco
 
 ETAPA="dump da Evolution"
-gravar "evolution-$QUANDO.sql.gz" dump_evolution
+RECIPIENTE=$(valor BACKUP_AGE_RECIPIENT)
+if [[ -n $RECIPIENTE ]]; then
+    if ! command -v age >/dev/null; then
+        falhou "age não instalado (apt-get install age): dump da Evolution não feito"
+    fi
+    gravar_cifrado "evolution-$QUANDO.sql.gz.age" dump_evolution
+else
+    echo "$(date '+%F %T') WARNING: BACKUP_AGE_RECIPIENT vazio no .env: o dump da Evolution (mensagens dos clientes) foi gravado ABERTO" >&2
+    gravar "evolution-$QUANDO.sql.gz" dump_evolution
+fi
 
 ETAPA="limpeza dos backups antigos"
 find "$DESTINO" -maxdepth 1 -type f \( -name 'assistente-*' -o -name 'evolution-*' \) -mtime +"$((DIAS - 1))" -delete

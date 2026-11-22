@@ -1,0 +1,4 @@
+﻿dia;numero;conversas_atendidas;contatos_novos;mensagens_recebidas;rodadas;respondidas_ia;respondidas_colaborador;sem_resposta;fora_do_horario;transferencias;primeira_resposta_mediana_s;primeira_resposta_p90_s;espera_transferencia_mediana_s;espera_transferencia_p90_s
+2026-10-12;João - Vendas;1;1;3;2;2;0;0;0;0;40,0;56,0;;
+2026-10-13;João - Vendas;1;0;2;2;1;1;0;0;1;65,0;109,0;300,0;300,0
+2026-10-14;João - Vendas;2;2;2;1;0;0;1;1;0;;;;

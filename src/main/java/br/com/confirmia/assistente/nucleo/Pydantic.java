@@ -331,6 +331,32 @@ public final class Pydantic {
 		return no == null ? null : booleano(erros, loc("query", nome), no);
 	}
 
+	/** Texto opcional da query com {@code max_length} (pontos de código); null se ausente. O erro leva o texto cru como entrada. */
+	public static String textoDaConsulta(jakarta.servlet.http.HttpServletRequest requisicao, Erros erros, String nome,
+			int maximo) {
+		JsonNode no = textoDaConsulta(requisicao, nome);
+		return no == null ? null : texto(erros, loc("query", nome), no, false, null, maximo, null);
+	}
+
+	/** O {@code Literal[...]} do pydantic: só o texto exato vale. */
+	public static String literal(Erros erros, List<Object> loc, JsonNode no, List<String> valores) {
+		if (no != null && no.isString() && valores.contains(no.asString())) {
+			return no.asString();
+		}
+		var citados = valores.stream().map(v -> "'" + v + "'").toList();
+		String esperado = citados.size() == 1 ? citados.getFirst()
+				: String.join(", ", citados.subList(0, citados.size() - 1)) + " or " + citados.getLast();
+		erros.adicionar("literal_error", loc, "Input should be " + esperado, no, ctx("expected", esperado));
+		return null;
+	}
+
+	/** {@code Literal} opcional da query; null se ausente (ou inválido, com o erro em {@code erros}). */
+	public static String literalDaConsulta(jakarta.servlet.http.HttpServletRequest requisicao, Erros erros, String nome,
+			List<String> valores) {
+		JsonNode no = textoDaConsulta(requisicao, nome);
+		return no == null ? null : literal(erros, loc("query", nome), no, valores);
+	}
+
 	private static java.util.Map<String, Object> ctx(String chave, Object valor) {
 		var mapa = new LinkedHashMap<String, Object>();
 		mapa.put(chave, valor);
