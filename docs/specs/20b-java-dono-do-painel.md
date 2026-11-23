@@ -33,7 +33,8 @@ do painel e os guias passam a morar aqui, a esteira testa e constrói o painel, 
    `PAINEL_REF`. `.dockerignore`: deixa entrar `frontend/` (menos `node_modules`, `.angular`, `dist`) e `docs/guias/`.
 4. `.github/workflows/deploy.yml`: job `painel` (D4); `imagem` e `publicar` sem checkout do repo Python, sem contextos
    nomeados e sem `PYTHON_REPO_KEY`; job `chave` removido e `publicar` sem depender dele; `pronto` exige `painel`;
-   filtros: `frontend/**` dispara `painel` e `imagem`, não dispara o Maven; `docs/guias/**` dispara `imagem`.
+   filtros: `frontend/**` dispara `painel` e `imagem`, não dispara o Maven; `docs/guias/**` dispara `imagem` e `painel` (o
+   teste do painel confere as âncoras dos guias).
 5. `scripts/ci_afeta_producao.py`: `frontend/**` e `docs/guias/**` afetam produção (entram na imagem).
 6. `.gitignore`: `frontend/node_modules/`, `frontend/.angular/`, `static/`.
 7. `deploy/tests` ajustados ao build novo (`test_imagem.py`, `test_workflow.py`, `test_operacao.py`,

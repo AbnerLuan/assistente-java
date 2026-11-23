@@ -67,11 +67,12 @@ class CA20b_5_FiltroDoPainel(unittest.TestCase):
         self.assertTrue(dispara_algum("painel", ".github/workflows/deploy.yml"))
         self.assertFalse(dispara_algum("painel", "src/main/java/X.java"))
 
-    def test_CA20b_5_guias_disparam_a_imagem_e_nao_o_maven(self):
+    def test_CA20b_5_guias_disparam_a_imagem_e_o_painel_e_nao_o_maven(self):
+        # o painel testa as ancoras dos guias (spec11-ajuda.spec.ts le docs/guias/): guia mudado roda o painel
         for c in ("docs/guias/guia.md", "docs/guias/guia-atendimento.md", "docs/guias/contrato-gateway-empresa.md"):
             self.assertTrue(dispara_algum("imagem", c), c)
             self.assertFalse(dispara("backend", c), c)
-            self.assertFalse(dispara_algum("painel", c), c)
+            self.assertTrue(dispara_algum("painel", c), c)
 
     def test_CA20b_5_workflow_expoe_a_saida_painel(self):
         self.assertRegex(JOBS["mudancas"], r"painel: \$\{\{ github\.event_name == 'workflow_dispatch' && 'true' \|\| steps\.filtro\.outputs\.painel")

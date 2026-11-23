@@ -116,6 +116,7 @@ jobs:
               - '.github/workflows/deploy.yml'
             painel:
               - 'frontend/**'
+              - 'docs/guias/**'
               - '.github/workflows/deploy.yml'
 
   conferir:
