@@ -50,7 +50,7 @@ while IFS= read -r projeto; do
         echo "Se a pilha ativa é a do Python (a volta falhou), restaure por ela: /opt/assistente/deploy/restaurar.sh. Veja o README.md."
         exit 1
     fi
-done < <(docker ps -q --filter volume="$VOLUME" --format '{{.Label "com.docker.compose.project"}}')
+done < <(docker ps --filter volume="$VOLUME" --format '{{.Label "com.docker.compose.project"}}')
 
 # O profile do atendimento vale sempre que o alvo é ele (o serviço fica removido depois do `desligar`)
 compose_alvo() {

@@ -4,7 +4,7 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         docker.io docker-compose-v2 git util-linux sqlite3 cron curl jq iproute2 iptables ca-certificates python3 procps \
-        openssh-client xz-utils tzdata sudo \
+        openssh-client xz-utils tzdata sudo age \
     && rm -rf /var/lib/apt/lists/*
 # O usuario "deploy" da VPS: dono das pastas e do crontab (o root so sobe o dockerd)
 RUN useradd --create-home --shell /bin/bash deploy && usermod -aG docker deploy

@@ -5,6 +5,7 @@
 
 Nenhuma chamada sai do container. Os controles ficam em /_homolog/*. Nenhum segredo e impresso nem gravado.
 """
+import base64
 import json
 import os
 import sys
@@ -17,6 +18,8 @@ PASTA = os.environ.get("ESTADO_DIR", "/evolution/instances")
 ARQ_ESTADO = os.path.join(PASTA, "estado.json")
 ARQ_ENVIOS = os.path.join(PASTA, "envios.jsonl")
 ARQ_ATRASO = os.path.join(PASTA, "atraso.json")
+ARQ_WEBHOOKS = os.path.join(PASTA, "webhooks.json")  # instancia -> url (spec 19b: o atendimento.sh confere o /webhook/find)
+ARQ_SETS = os.path.join(PASTA, "webhook_sets.jsonl")  # cada /webhook/set: instancia e a URL SEM o token (CA19.23)
 TRAVA = threading.Lock()
 EM_CURSO = []  # sendText que chegou (para o teste saber que o disparo comecou)
 CHAMADAS = []  # anthropic/central/hc: o que chegou (sem corpo)
@@ -78,6 +81,15 @@ class Evolution(Base):
             nome = os.environ.get("EVOLUTION_INSTANCE", "assistente")
             return self.responder(200, [{"name": nome, "connectionStatus": est.get("state", "close"),
                                          "ownerJid": "5500000000009@s.whatsapp.net", "token": "t" * 20}])
+        if caminho.startswith("/webhook/find/"):
+            url = _ler(ARQ_WEBHOOKS, {}).get(caminho.rsplit("/", 1)[-1])
+            return self.responder(200, {"enabled": True, "url": url} if url else {})
+        if caminho == "/_homolog/webhook_sets":
+            try:
+                with open(ARQ_SETS, encoding="utf-8") as f:
+                    return self.responder(200, [json.loads(x) for x in f if x.strip()])
+            except OSError:
+                return self.responder(200, [])
         if caminho == "/_homolog/em_curso":
             return self.responder(200, {"n": len(EM_CURSO)})
         if caminho == "/_homolog/envios":
@@ -98,9 +110,23 @@ class Evolution(Base):
             if atraso:
                 time.sleep(atraso)
             with TRAVA, open(ARQ_ENVIOS, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"numero": corpo.get("number"), "texto": corpo.get("text"), "t": time.time()}) + "\n")
+                f.write(json.dumps({"numero": corpo.get("number"), "texto": corpo.get("text"), "t": time.time(),
+                                    "instancia": caminho.rsplit("/", 1)[-1]}) + "\n")
             return self.responder(201, {"key": {"id": "FALSO" + str(int(time.time() * 1000))}, "status": "PENDING"})
-        if caminho.startswith(("/chat/sendPresence", "/webhook/set")):
+        if caminho.startswith("/webhook/set/"):
+            with TRAVA:
+                urls = _ler(ARQ_WEBHOOKS, {})
+                url = (corpo.get("webhook") or {}).get("url", "")
+                urls[caminho.rsplit("/", 1)[-1]] = url
+                _gravar(ARQ_WEBHOOKS, urls)
+                with open(ARQ_SETS, "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"instancia": caminho.rsplit("/", 1)[-1], "base": url.rsplit("/", 1)[0], "t": time.time()}) + "\n")
+            return self.responder(200, {})
+        if caminho.startswith("/chat/getBase64FromMediaMessage/"):
+            # o "audio" e o id da mensagem: o transcritor falso devolve "transcricao de <id>" (spec 19b, CA19.28)
+            nome = ((corpo.get("message") or {}).get("key") or {}).get("id", "audio")
+            return self.responder(200, {"base64": base64.b64encode(("NOME:%s\nxxxx" % nome).encode()).decode()})
+        if caminho.startswith("/chat/sendPresence"):
             return self.responder(200, {})
         if caminho.startswith("/chat/whatsappNumbers"):
             return self.responder(200, [{"number": n, "exists": True, "jid": n + "@s.whatsapp.net"}
@@ -123,8 +149,15 @@ class Evolution(Base):
 
 class Anthropic(Base):
     def do_POST(self):
-        self.corpo()
+        corpo = self.corpo()
         CHAMADAS.append(self.path)
+        if any((t or {}).get("name") == "decidir" for t in corpo.get("tools") or []):
+            # o atendimento na nuvem (spec 12): a ferramenta `decidir`, forcada; o pedido_id o proprio bot confere por conta dele
+            return self.responder(200, {"id": "msg_falsa", "type": "message", "role": "assistant", "model": "falso",
+                                        "content": [{"type": "tool_use", "id": "toolu_falsa", "name": "decidir",
+                                                     "input": {"acao": "responder",
+                                                               "mensagens": ["Resposta sintetica %d da homologacao." % len(CHAMADAS)]}}],
+                                        "stop_reason": "tool_use", "usage": {"input_tokens": 1, "output_tokens": 1}})
         self.responder(200, {"id": "msg_falsa", "type": "message", "role": "assistant", "model": "falso",
                              "content": [{"type": "text", "text": "Resposta sintetica %d da homologacao." % len(CHAMADAS)}],
                              "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}})

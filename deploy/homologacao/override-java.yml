@@ -19,9 +19,18 @@ services:
       falsos:
         aliases:
           - assistente
+  assistente-java-atendimento:
+    networks:
+      default:
+        aliases:
+          - atendimento
+      falsos: {}
   caddy:
     volumes:
       - /homolog-estado/caddy-java:/etc/caddy/deploy:ro
+      # O estado do atendimento (spec 19a, D4): no deploy real e a subpasta estado/ da mesma pasta montada; aqui a pasta de cima e a
+      # gerada sem TLS, entao a de baixo entra por cima, a mesma que o atendimento.sh edita
+      - /opt/assistente-java/deploy/vps/caddy/estado:/etc/caddy/deploy/estado:ro
     networks: [default, proxy, publica]
 networks:
   default:
