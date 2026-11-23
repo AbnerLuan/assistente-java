@@ -71,6 +71,19 @@ public class Canais {
 		}
 	}
 
+	/** O pedido HTTP de envio ou verificação em curso de cada thread: o desligamento do envio em massa o aborta (spec 16, D8). */
+	final java.util.Map<Thread, java.util.concurrent.atomic.AtomicReference<org.apache.hc.client5.http.classic.methods.HttpPost>> emCurso =
+			new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** Aborta o pedido que a thread tem em curso, se houver (a thread já deve ter sido interrompida: o canal então a trata como cancelada). */
+	public void abortarPedidoDe(Thread thread) {
+		var atual = emCurso.get(thread);
+		var pedido = atual == null ? null : atual.get();
+		if (pedido != null) {
+			pedido.abort();
+		}
+	}
+
 	public CanalDoNumero doNumero(NumeroDoCanal numero) {
 		return new CanalEvolution(this, numero);
 	}

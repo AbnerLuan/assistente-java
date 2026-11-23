@@ -57,8 +57,12 @@ public abstract class BaseDaEmpresa extends BaseDoAgendador {
 
 		@Bean
 		@Primary
-		PrazosDaEmpresa prazosDaEmpresa() {
-			return PRAZOS;
+		PrazosDaEmpresa prazosDaEmpresa(ConfigurableEnvironment env) {
+			// teste.prazos.fator: as classes de carga (dezenas de pedidos TLS simultâneos) alargam os prazos curtos sem mexer nos demais
+			int fator = env.getProperty("teste.prazos.fator", Integer.class, 1);
+			return fator == 1 ? PRAZOS : new PrazosDaEmpresa(PRAZOS.conexao().multipliedBy(fator), PRAZOS.leituraSincrono().multipliedBy(fator),
+					PRAZOS.leituraGateway().multipliedBy(fator), PRAZOS.total().multipliedBy(fator), PRAZOS.auth().multipliedBy(fator),
+					PRAZOS.integracao().multipliedBy(fator), PRAZOS.teste().multipliedBy(fator));
 		}
 
 		@Bean

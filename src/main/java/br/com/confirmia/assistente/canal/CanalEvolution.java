@@ -7,7 +7,11 @@ import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicReference;
@@ -105,6 +109,18 @@ final class CanalEvolution implements CanalDoNumero {
 		});
 	}
 
+	/** Como {@code postar}, deixando o pedido à vista de {@link Canais#abortarPedidoDe}: o envio em massa o aborta ao cancelar. */
+	private Resposta postarRegistrado(CloseableHttpClient http, String url, String json) throws IOException {
+		var atual = new AtomicReference<HttpPost>();
+		canais.emCurso.put(Thread.currentThread(), atual);
+		try {
+			return postar(http, url, json, atual);
+		}
+		finally {
+			canais.emCurso.remove(Thread.currentThread());
+		}
+	}
+
 	private static void exigirSucesso(Resposta r) {
 		if (r.status() < 200 || r.status() >= 300) {
 			throw new StatusRecusado(r.status());
@@ -140,7 +156,7 @@ final class CanalEvolution implements CanalDoNumero {
 			var corpo = JSON.createObjectNode();
 			corpo.put("number", jid);
 			corpo.put("text", texto);
-			r = postar(canais.httpEnvio, urlDe("/message/sendText"), JSON.writeValueAsString(corpo), null);
+			r = postarRegistrado(canais.httpEnvio, urlDe("/message/sendText"), JSON.writeValueAsString(corpo));
 			exigirSucesso(r);
 		}
 		catch (Exception erro) {
@@ -185,6 +201,73 @@ final class CanalEvolution implements CanalDoNumero {
 		catch (RuntimeException naoEJson) {
 			return null;
 		}
+	}
+
+	// --- verificarWhatsapp ---
+
+	@Override
+	public Map<String, String> verificarWhatsapp(List<String> telefones) {
+		if (deOutroPerfil("verificar telefones")) {
+			throw new IllegalStateException("instância de outro perfil");
+		}
+		var pedido = JSON.createObjectNode();
+		var numeros = pedido.putArray("numbers");
+		telefones.forEach(numeros::add);
+		JsonNode corpo;
+		try {
+			Resposta r = postarRegistrado(canais.httpInstancias, urlDe("/chat/whatsappNumbers"), JSON.writeValueAsString(pedido));
+			exigirSucesso(r);
+			corpo = JSON.readTree(r.corpo());
+		}
+		catch (IOException erro) {
+			throw new IllegalStateException("falha ao verificar telefones: " + erro.getClass().getSimpleName(), erro);
+		}
+		if (corpo == null || !corpo.isArray()) {
+			// 200 sem lista é resposta anômala, não "ninguém tem WhatsApp": quem chama tenta de novo
+			throw new IllegalStateException("resposta inesperada ao verificar telefones");
+		}
+		var itens = new ArrayList<JsonNode>();
+		corpo.forEach(i -> {
+			if (i.isObject()) {
+				itens.add(i);
+			}
+		});
+		var achados = new LinkedHashMap<String, String>();
+		for (JsonNode item : itens) {
+			JsonNode jid = item.get("jid");
+			JsonNode existe = item.get("exists");
+			if (existe == null || !existe.isBoolean() || !existe.booleanValue() || jid == null || !jid.isString()
+					|| Jids.telefoneDoJid(jid.asString()) == null) {
+				continue;
+			}
+			String numero = digitos(item.get("number"));
+			achados.put(numero.isEmpty() ? Jids.telefoneDoJid(jid.asString()) : numero, jid.asString());
+		}
+		var resultado = new LinkedHashMap<String, String>();
+		for (String telefone : telefones) {
+			resultado.put(telefone, achados.get(telefone));
+		}
+		// Um telefone e uma resposta só: o "number" pode vir sem o nono dígito, e o casamento é pela posição
+		if (telefones.size() == 1 && itens.size() == 1 && resultado.get(telefones.getFirst()) == null && !achados.isEmpty()) {
+			resultado.put(telefones.getFirst(), achados.values().iterator().next());
+		}
+		return resultado;
+	}
+
+	/** O {@code re.sub(r"[^0-9]", "", str(valor or ""))}: só dígitos ASCII. */
+	private static String digitos(JsonNode no) {
+		if (no == null || no.isNull()) {
+			return "";
+		}
+		String texto = no.isString() ? no.asString() : no.isNumber() && no.decimalValue().signum() != 0 ? no.asString() : "";
+		var saida = new StringBuilder();
+		for (int i = 0; i < texto.length(); i++) {
+			char c = texto.charAt(i);
+			if (c >= '0' && c <= '9') {
+				saida.append(c);
+			}
+		}
+		return saida.toString();
 	}
 
 	// --- digitando ---
