@@ -127,7 +127,8 @@ class CA18_35_Backup(Base):
         self.assertFalse([l for l in a.chamadas("docker") if "atendimento" in l])
         texto = ler(VPS / "backup.sh")
         self.assertIn("sqlite3 /dados/memoria.db", texto)
-        self.assertNotIn("atendimento-$QUANDO", texto)
+        # 19a: a parte do atendimento so roda com o marcador .atendimento (ver test_backup_atendimento.py)
+        self.assertIn(".atendimento", texto)
 
 
 class CA18_35_ContarERestaurar(Base):

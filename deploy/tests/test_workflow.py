@@ -1,3 +1,4 @@
+from pathlib import Path
 """Spec 18c, CA18.21 (publicar), CA18.24 (RSS registrado) e CA18.29 (deploy e smoke): leitura do workflow.
 
 Sem biblioteca de YAML (so stdlib): o workflow e partido em jobs por texto. O smoke e extraido do passo "Smoke" do job
@@ -73,6 +74,17 @@ class CA18_21_Publicar(unittest.TestCase):
         self.assertRegex(b, r"guias=")
         self.assertIn("ghcr.io/abnerluan/assistente-java", b)
         self.assertIn("ghcr.io/abnerluan/assistente-java-transcritor", b)
+
+    def test_CA18_21_6c_prova_roda_com_os_limites_do_compose_de_producao(self):
+        # O RSS ocioso so e comparavel com a producao se a JVM ve os mesmos limites (no runner do PC ve 32 nucleos)
+        import re as _re
+        b = job("publicar")
+        compose = (Path(__file__).resolve().parents[2] / "deploy/vps/docker-compose.yml").read_text(encoding="utf-8")
+        bloco_java = compose.split("\n  assistente-java:\n", 1)[1].split("\n  transcritor:", 1)[0]
+        self.assertIn("mem_limit: 512m", bloco_java)
+        self.assertIn("cpus: 1.0", bloco_java)
+        self.assertRegex(b, r'docker create --name "\$J"[^\n]*--cpus 1 --memory 512m')
+        self.assertRegex(b, r'docker run -d --name "\$T"[^\n]*--cpus 1 --memory 1536m')
 
     def test_CA18_21_6b_prova_sobe_o_java_com_banco_na_versao_17(self):
         # A conferencia do schema da 18b recusa banco fora da 17: a prova grava as 17 migracoes no banco sintetico

@@ -328,7 +328,9 @@ jobs:
       - name: Prova das imagens
         run: |
           set -euo pipefail
-          # Nomes únicos por run: no runner do PC (18g) o daemon Docker é compartilhado entre runs
+          # Nomes únicos por run: no runner do PC (18g) o daemon Docker é compartilhado entre runs.
+          # Limites iguais aos do compose de produção (1 CPU e 512m/1536m): a JVM dimensiona compiladores e
+          # estruturas pelos núcleos que vê, e sem o limite o RSS medido no PC (32 núcleos) dobra.
           S="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"; J="java-prova-$S"; T="transcritor-prova-$S"; REDE="prova-rede-$S"
           falhou() { echo "::error::prova reprovada: $*"; docker logs --tail 60 "$J" 2>&1 || true; exit 1; }
           esperar() {
@@ -344,7 +346,7 @@ jobs:
           python3 -c 'import sqlite3; c = sqlite3.connect("prova/dados/memoria.db"); c.executescript(open("src/test/resources/banco/schema-python.sql", encoding="utf-8").read()); c.executemany("INSERT INTO schema_migracao VALUES (?, ?, ?)", [(v, "m%d" % v, "2026-10-01T00:00:00") for v in range(1, 18)]); c.commit()'
           chmod -R a+rwX prova/dados
           docker network create --internal "$REDE" >/dev/null
-          docker create --name "$J" --network "$REDE" \
+          docker create --name "$J" --network "$REDE" --cpus 1 --memory 512m \
             -e JWT_SECRET="$JWT" -e WEBHOOK_SECRET="$WEBHOOK" -e ADMIN_PASSWORD="$ADMIN" -e EVOLUTION_KEY="$EVO" \
             -e EVOLUTION_URL=http://evolution.invalid:8080 -e BOT_URL_INTERNA=http://assistente:8000 \
             -e TRANSCRITOR_URL=http://transcritor:9000 \
@@ -353,7 +355,7 @@ jobs:
             --assistente.central.tarefas-de-fundo=false --assistente.expurgo.tarefas-de-fundo=false >/dev/null
           docker cp prova/dados/. "$J:/dados"
           docker start "$J" >/dev/null
-          docker run -d --name "$T" --network "$REDE" "assistente-transcritor:prova-$S" >/dev/null
+          docker run -d --name "$T" --network "$REDE" --cpus 1 --memory 1536m "assistente-transcritor:prova-$S" >/dev/null
           esperar "$J" || falhou "o Java não ficou healthy em 120 s"
           esperar "$T" || falhou "o transcritor não ficou healthy em 120 s (/saude)"
           docker exec "$T" python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9000/saude', timeout=4).read().decode())" \

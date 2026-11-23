@@ -8,7 +8,10 @@
 #                                          nunca chega ao disco: o pg_dump vai por pipe direto para o age.
 #   Sem BACKUP_AGE_RECIPIENT, como o Python sem o perfil atendimento: sai aberto (.sql.gz) e o log avisa (WARNING).
 #   Com a variável mas sem o age instalado, falha e pinga /fail em vez de gravar aberto.
-# O banco do atendimento fica parado no volume dele, intocado.
+# Com o marcador .atendimento (spec 19a, o atendimento ligado ou aberto) há mais um, sempre cifrado como no Python:
+#   atendimento-AAAAMMDD-HHMMSS.tar.gz.age : memoria.db do assistente-java-atendimento (sqlite3 .backup dentro dele)
+#   e a Evolution passa a ser obrigatoriamente cifrada: sem BACKUP_AGE_RECIPIENT ou sem o age, falha e pinga /fail em vez de
+#   gravar qualquer um dos dois abertos. Sem o marcador, o banco do atendimento fica parado no volume dele, intocado.
 # Mesmo destino, mesmo formato de nome e mesmos 14 dias do Python: o deploy/baixar-backup.ps1 segue servindo.
 # -E: o trap de ERR vale também dentro das funções
 set -Eeuo pipefail
@@ -58,7 +61,7 @@ gravar_cifrado() {
 
 # O backup online do sqlite3 é seguro com o Java rodando (respeita o WAL e as escritas em andamento)
 copia_do_banco() {
-    compose exec -T assistente-java sh -euc '
+    compose exec -T "${1:-assistente-java}" sh -euc '
         # A cópia aberta do banco nunca fica na camada gravável do container, nem quando o tar falha
         trap "rm -rf /tmp/backup" EXIT
         rm -rf /tmp/backup && mkdir -p /tmp/backup
@@ -76,7 +79,15 @@ gravar "assistente-$QUANDO.tar.gz" copia_do_banco
 
 ETAPA="dump da Evolution"
 RECIPIENTE=$(valor BACKUP_AGE_RECIPIENT)
-if [[ -n $RECIPIENTE ]]; then
+ATENDIMENTO=0
+[[ $(atendimento_estado) == desligado ]] || ATENDIMENTO=1
+if ((ATENDIMENTO)); then
+    [[ -n $RECIPIENTE ]] || falhou "BACKUP_AGE_RECIPIENT vazio no .env: backup do atendimento e da Evolution não feito"
+    command -v age >/dev/null || falhou "age não instalado (apt-get install age): backup do atendimento e da Evolution não feito"
+    gravar_cifrado "evolution-$QUANDO.sql.gz.age" dump_evolution
+    ETAPA="backup do atendimento (o container está rodando?)"
+    gravar_cifrado "atendimento-$QUANDO.tar.gz.age" copia_do_banco assistente-java-atendimento
+elif [[ -n $RECIPIENTE ]]; then
     if ! command -v age >/dev/null; then
         falhou "age não instalado (apt-get install age): dump da Evolution não feito"
     fi
@@ -87,6 +98,8 @@ else
 fi
 
 ETAPA="limpeza dos backups antigos"
-find "$DESTINO" -maxdepth 1 -type f \( -name 'assistente-*' -o -name 'evolution-*' \) -mtime +"$((DIAS - 1))" -delete
-echo "$(date '+%F %T') backup ok: assistente $(du -h "$DESTINO/assistente-$QUANDO.tar.gz" | cut -f1)"
+find "$DESTINO" -maxdepth 1 -type f \( -name 'assistente-*' -o -name 'evolution-*' -o -name 'atendimento-*' \) -mtime +"$((DIAS - 1))" -delete
+tamanho="assistente $(du -h "$DESTINO/assistente-$QUANDO.tar.gz" | cut -f1)"
+if ((ATENDIMENTO)); then tamanho+=", atendimento $(du -h "$DESTINO/atendimento-$QUANDO.tar.gz.age" | cut -f1)"; fi
+echo "$(date '+%F %T') backup ok: $tamanho"
 if [[ -n $HC ]]; then curl -fsS -m 10 --retry 3 "$HC" >/dev/null || true; fi
