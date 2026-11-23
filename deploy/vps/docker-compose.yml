@@ -2,7 +2,8 @@
 #   docker compose --project-directory /opt/assistente-java -f deploy/vps/docker-compose.yml ...
 # evolution, postgres e redis são cópia do docker-compose.yml do Python (deploy/vps/referencia/, commit 2615734);
 # só os volumes mudam: são os de hoje, `external`, com o nome real (prefixo assistente_ do projeto do Python).
-# O dados_atendimento fica parado e intacto: não é montado aqui.
+# O dados_atendimento só é montado pelo assistente-java-atendimento (spec 19a), que fica no profile atendimento-java e só sobe
+# pelo deploy/vps/atendimento.sh.
 name: assistente-java
 
 services:
@@ -163,6 +164,46 @@ services:
         aliases:
           - assistente
 
+  # O ATENDIMENTO (spec 19a, D2): a mesma imagem, PERFIL=ATENDIMENTO, no profile atendimento-java. O nome do profile NÃO é
+  # "atendimento" de propósito: o .env do Java é cópia do Python e traz a variável de profiles dele (vps,atendimento), que ligaria o
+  # serviço no primeiro up. Só o atendimento.sh (ligar) o sobe; o caddy não depende dele.
+  assistente-java-atendimento:
+    image: assistente-java:atual
+    pull_policy: never
+    profiles:
+      - atendimento-java
+    restart: unless-stopped
+    # PIOR_CASO_ATENDIMENTO do desligamento (85 s) mais 15 s
+    stop_grace_period: 100s
+    # Nunca o .env do PESSOAL (garantia 8): o .env.atendimento é cópia do /opt/assistente/.env.atendimento, feita pelo dono
+    env_file: .env.atendimento
+    environment:
+      - PERFIL=ATENDIMENTO
+      - EVOLUTION_URL=http://evolution:8080
+      - BOT_URL_INTERNA=http://atendimento:8000
+      - TRANSCRITOR_URL=http://transcritor:9000
+      # Como o Python: a hora local gravada depende do fuso do processo
+      - TZ=America/Sao_Paulo
+      - JAVA_TOOL_OPTIONS=-Xmx320m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
+    volumes:
+      - dados_atendimento:/dados
+    mem_limit: 512m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    depends_on:
+      - evolution
+      - transcritor
+    # Alias: a URL dos webhooks das instâncias atend-* na Evolution e o Caddyfile do Python seguem apontando para "atendimento".
+    # Sem "ports" e fora da rede proxy: só o Caddy fala com ele
+    networks:
+      default:
+        aliases:
+          - atendimento
+
   transcritor:
     image: assistente-transcritor:atual
     pull_policy: never
@@ -188,7 +229,7 @@ services:
     environment:
       - PAINEL_ENDERECO=${PAINEL_ENDERECO:-}
       - IP_PUBLICO=${IP_PUBLICO:-}
-      # Só para o bloco de manutenção (503) do domínio do atendimento, que fica fora do ar (D6)
+      # O domínio do atendimento: 503 de manutenção ou o proxy, conforme o estado em deploy/vps/caddy/estado/ (dentro da pasta montada acima; spec 19a, D4)
       - ATENDIMENTO_ENDERECO=${ATENDIMENTO_ENDERECO:-http://atendimento.localhost}
       - SITE_ENDERECO=${SITE_ENDERECO:-http://site.localhost}
     # A pasta, não o arquivo: o git reset troca o Caddyfile por outro inode
@@ -237,3 +278,7 @@ volumes:
   caddy_config:
     external: true
     name: assistente_caddy_config
+  # O volume do atendimento (spec 19a): montado só pelo assistente-java-atendimento
+  dados_atendimento:
+    external: true
+    name: assistente_dados_atendimento

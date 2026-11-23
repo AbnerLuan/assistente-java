@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Confere se o Assistente em Java está de pé e avisa o healthchecks.io (cron do deploy, a cada 5 min):
 #   */5 * * * * /opt/assistente-java/deploy/vps/monitorar.sh >> /var/backups/assistente/monitor.log 2>&1
-# Derivado do monitorar.sh do Python (spec 18d, D15): mesmos WhatsApp, webhook, laço 440 e painel; sem o atendimento.
+# Derivado do monitorar.sh do Python (spec 18d, D15): mesmos WhatsApp, webhook, laço 440 e painel. O atendimento só entra com o
+# marcador /opt/assistente-java/.atendimento (spec 19a, D9): ligado ou aberto confere o serviço; aberto também confere o domínio.
 # Com tudo ok, pinga HC_MONITOR_URL; com problema, pinga HC_MONITOR_URL/fail com o motivo.
 # Se a VPS cair, os pings param e o healthchecks.io avisa do mesmo jeito (por silêncio).
 # Sem HC_MONITOR_URL no .env, só registra no log quando algo falha.
@@ -17,6 +18,8 @@ IP=$(valor IP_PUBLICO)
 problemas=()
 
 servicos=(assistente-java transcritor evolution postgres redis)
+atendimento=$(atendimento_estado)
+[[ $atendimento == desligado ]] || servicos+=(assistente-java-atendimento)
 for servico in "${servicos[@]}"; do
     estado=$(saude "$servico")
     [[ ${estado:-} == healthy ]] || problemas+=("$servico: ${estado:-parado}")
@@ -64,6 +67,31 @@ fi
 if [[ -n $IP ]]; then
     codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "https://$IP/")
     [[ $codigo == 200 ]] || problemas+=("painel https://$IP/: HTTP $codigo")
+fi
+
+# O atendimento (D9): marcador inválido, ligado há mais de 24 h sem abrir e, aberto, o domínio de cada endereço
+if [[ $atendimento != desligado ]]; then
+    read -r palavra data _ < "$PASTA/.atendimento" || true
+    if [[ ${palavra:-} != ligado && ${palavra:-} != aberto ]]; then
+        problemas+=("atendimento: marcador .atendimento com conteúdo inválido (tratado como ligado)")
+    fi
+    if [[ $atendimento == ligado ]]; then
+        desde=$(date -d "${data:-}" +%s 2>/dev/null || true)
+        if [[ ! $desde =~ ^[0-9]+$ ]] || (($(date +%s) - desde > 86400)); then
+            problemas+=("atendimento: ligado há mais de 24 h sem abrir (atendimento.sh abrir ou desligar)")
+        fi
+    else
+        enderecos=$(valor ATENDIMENTO_ENDERECO)
+        IFS=, read -ra lista <<<"$enderecos"
+        for endereco in "${lista[@]}"; do
+            endereco=${endereco//[[:space:]]/}
+            [[ -n $endereco ]] || continue
+            url=$endereco/
+            [[ $endereco == http*://* ]] || url=https://$endereco/
+            codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$url")
+            [[ $codigo == 200 ]] || problemas+=("atendimento $url: HTTP $codigo")
+        done
+    fi
 fi
 
 if ((${#problemas[@]})); then

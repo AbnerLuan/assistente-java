@@ -1,0 +1,24 @@
+cwd=<CWD> flock -w 600 9
+cwd=<CWD> docker image inspect assistente-java:atual
+cwd=<CWD> docker image inspect assistente-transcritor:atual
+sudo -n true
+cwd=<CWD> docker volume inspect assistente_dados
+cwd=<CWD> docker ps -a --filter volume=assistente_dados --format {{.Label "com.docker.compose.project"}}
+cwd=<CWD> docker volume inspect assistente_evolution_data
+cwd=<CWD> docker ps -a --filter volume=assistente_evolution_data --format {{.Label "com.docker.compose.project"}}
+cwd=<CWD> docker volume inspect assistente_evolution_store
+cwd=<CWD> docker ps -a --filter volume=assistente_evolution_store --format {{.Label "com.docker.compose.project"}}
+cwd=<CWD> docker volume inspect assistente_postgres_data
+cwd=<CWD> docker ps -a --filter volume=assistente_postgres_data --format {{.Label "com.docker.compose.project"}}
+cwd=<CWD> docker volume inspect assistente_redis_data
+cwd=<CWD> docker ps -a --filter volume=assistente_redis_data --format {{.Label "com.docker.compose.project"}}
+cwd=<CWD> docker volume inspect assistente_modelos
+cwd=<CWD> docker ps -a --filter volume=assistente_modelos --format {{.Label "com.docker.compose.project"}}
+cwd=<CWD> docker volume inspect assistente_caddy_data
+cwd=<CWD> docker ps -a --filter volume=assistente_caddy_data --format {{.Label "com.docker.compose.project"}}
+cwd=<CWD> docker volume inspect assistente_caddy_config
+cwd=<CWD> docker ps -a --filter volume=assistente_caddy_config --format {{.Label "com.docker.compose.project"}}
+crontab -l
+cwd=<CWD> docker network inspect proxy
+cwd=<CWD> docker compose --project-directory <TMP>/opt/assistente-java --file <TMP>/opt/assistente-java/deploy/vps/docker-compose.yml config -q
+cwd=<TMP>/opt/assistente docker compose --project-directory <TMP>/opt/assistente exec -T assistente python -c import sqlite3; c = sqlite3.connect("file:/dados/memoria.db?mode=ro", uri=True); print(c.execute("SELECT max(versao) FROM schema_migracao").fetchone()[0])

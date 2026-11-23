@@ -1,14 +1,25 @@
 #!/usr/bin/env bash
-# Restaura um backup do PESSOAL no Assistente em Java (spec 18d, D15) e, opcionalmente, o da Evolution:
+# Restaura um backup do PESSOAL ou do ATENDIMENTO (atendimento-*.tar.gz.age, spec 19a) no Assistente em Java (spec 18d, D15) e, opcionalmente, o da Evolution:
 #   [AGE_IDENTIDADE=/caminho/chave-age.txt] ./restaurar.sh /var/backups/assistente/assistente-AAAAMMDD-HHMMSS.tar.gz [evolution-AAAAMMDD-HHMMSS.sql.gz[.age]]
 # O .age é decifrado com a chave privada de AGE_IDENTIDADE (que não mora na VPS), num diretório temporário só do dono.
 # O que estava em /dados vai para /dados/anterior-<data>/: nada é apagado. Com a pilha do Java de pé (depois da troca).
 set -euo pipefail
 
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/comum.sh"
-ARQUIVO=$(realpath "${1:?uso: restaurar.sh <assistente-....tar.gz> [evolution-....sql.gz[.age]]}")
+ARQUIVO=$(realpath "${1:?uso: restaurar.sh <assistente-....tar.gz | atendimento-....tar.gz.age> [evolution-....sql.gz[.age]]}")
 EVOLUTION=${2:+$(realpath "$2")}
 cd "$PASTA"
+
+# O nome escolhe o serviço (o do atendimento é sempre cifrado: atendimento-*.tar.gz.age, também o atendimento-pre-ligar-*)
+NOME=$(basename "$ARQUIVO")
+SERVICO=assistente-java
+VOLUME=assistente_dados
+ATENDIMENTO=0
+if [[ $NOME == atendimento-*.tar.gz.age ]]; then
+    ATENDIMENTO=1
+    SERVICO=assistente-java-atendimento
+    VOLUME=assistente_dados_atendimento
+fi
 
 # Decifrados num diretório só do dono, apagado na saída
 TEMPORARIO=$(umask 077 && mktemp -d)
@@ -35,17 +46,22 @@ grep -qx './memoria.db' <(tar -tzf "$ARQUIVO") || { echo "$ARQUIVO não tem ./me
 # Só com a pilha do Java dona dos volumes: com o Python de pé, o Java não pode ser o alvo (e vice-versa)
 while IFS= read -r projeto; do
     if [[ $projeto != assistente-java ]]; then
-        echo "RECUSADO: o volume assistente_dados está em uso por container rodando do projeto '${projeto:-sem projeto}', não do assistente-java."
+        echo "RECUSADO: o volume $VOLUME está em uso por container rodando do projeto '${projeto:-sem projeto}', não do assistente-java."
         echo "Se a pilha ativa é a do Python (a volta falhou), restaure por ela: /opt/assistente/deploy/restaurar.sh. Veja o README.md."
         exit 1
     fi
-done < <(docker ps -q --filter volume=assistente_dados --format '{{.Label "com.docker.compose.project"}}')
+done < <(docker ps -q --filter volume="$VOLUME" --format '{{.Label "com.docker.compose.project"}}')
 
-echo "==> parando o assistente-java"
-compose stop assistente-java
+# O profile do atendimento vale sempre que o alvo é ele (o serviço fica removido depois do `desligar`)
+compose_alvo() {
+    if ((ATENDIMENTO)); then compose --profile atendimento-java "$@"; else compose "$@"; fi
+}
+
+echo "==> parando o $SERVICO"
+compose_alvo stop "$SERVICO"
 
 echo "==> restaurando $ARQUIVO"
-compose run --rm --no-deps -T -v "$ARQUIVO:/restaurar.tar.gz:ro" --entrypoint sh assistente-java -euc '
+compose_alvo run --rm --no-deps -T -v "$ARQUIVO:/restaurar.tar.gz:ro" --entrypoint sh "$SERVICO" -euc '
     cd /dados
     anterior="anterior-$(date +%Y%m%d-%H%M%S)"
     mkdir "$anterior"
@@ -63,8 +79,22 @@ if [[ -n $EVOLUTION ]]; then
     compose start evolution
 fi
 
-echo "==> subindo"
-compose up -d assistente-java
-sleep 3
-echo "Contagem no banco restaurado:"
-compose exec -T assistente-java sh -s -- /dados/memoria.db < "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/contar.sh"
+CONTAR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/contar.sh
+if ((ATENDIMENTO)); then
+    # Só sobe de volta se estava ligado (marcador): depois do `desligar`, quem o religa é o `atendimento.sh ligar`
+    if [[ -f $PASTA/.atendimento ]]; then
+        echo "==> subindo"
+        compose_alvo up -d --no-deps "$SERVICO"
+        sleep 3
+    else
+        echo "o atendimento segue desligado: rode atendimento.sh ligar quando quiser"
+    fi
+    echo "Contagem no banco restaurado:"
+    compose_alvo run --rm --no-deps -T --entrypoint sh "$SERVICO" -s -- /dados/memoria.db < "$CONTAR"
+else
+    echo "==> subindo"
+    compose up -d assistente-java
+    sleep 3
+    echo "Contagem no banco restaurado:"
+    compose exec -T assistente-java sh -s -- /dados/memoria.db < "$CONTAR"
+fi

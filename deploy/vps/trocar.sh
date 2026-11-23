@@ -4,6 +4,7 @@
 #   trocar.sh volta   desliga a do Java e religa a do Python
 # Uma pilha por vez nos volumes: dois Postgres no mesmo volume corromperiam o banco da Evolution. Nunca usa
 # `down -v`, `volume rm` nem `volume prune`, e nunca imprime o .env.
+# Com o atendimento do Java ligado (marcador .atendimento, spec 19a) a volta leva os dois perfis e a ida recusa.
 # Saída: 0 ok; 1 recusa ou falha (a ida desfeita diz "troca desfeita"); 2 o Python não subiu na volta.
 set -uo pipefail
 export LC_ALL=C
@@ -41,6 +42,7 @@ estado_do_segredo() {
 conferir_precondicoes() {
     local falhas=() v modo estado schema
     trocado && falhas+=("o marcador $PASTA/.trocado existe: a troca já foi feita (use: trocar.sh volta)")
+    [[ -f $PASTA/.atendimento ]] && falhas+=("o marcador $PASTA/.atendimento existe: o atendimento do Java está ligado (use: atendimento.sh desligar)")
     for v in assistente-java assistente-transcritor; do
         docker image inspect "$v:atual" >/dev/null 2>&1 || falhas+=("imagem $v:atual ausente (rode o deploy com ESTADO=preparado)")
     done
@@ -167,8 +169,10 @@ cron_do_deploy() {
 
 # Nenhum container usa os volumes e as portas 80 e 443 estão livres
 conferir_livres() {
-    local v ids falhou=0
-    for v in "${VOLUMES[@]}"; do
+    local v ids falhou=0 volumes=("${VOLUMES[@]}")
+    # Com o atendimento do Java ligado o volume dele também tem de estar livre (spec 19a, D9)
+    [[ -f $PASTA/.atendimento ]] && volumes+=(assistente_dados_atendimento)
+    for v in "${volumes[@]}"; do
         ids=$(docker ps -q --filter "volume=$v")
         if [[ -n $ids ]]; then
             echo "ERRO: o volume $v ainda é usado por container(s): ${ids//$'\n'/ }"
@@ -263,6 +267,9 @@ volta() {
     conferir_livres || { echo "ERRO: a pilha do Java não liberou os volumes e as portas: o Python NÃO foi religado"; return 1; }
     echo "==> desligando o que sobrou da pilha do Python (sem -v), para poder religar do zero"
     compose_py down || { echo "ERRO: o down do Python falhou"; return 1; }
+    # O atendimento do Java já está parado (o down acima levou o profile); o Python sobe o dele, no mesmo volume
+    rm -f "$PASTA/.atendimento"
+    fechar_estado_do_caddy || echo "AVISO: não consegui repor o estado fechado do Caddy (deploy/vps/caddy/estado/): reponha antes da próxima ida"
     echo "==> religando o deploy, o cron e a unit do Python"
     unit_do_python enable || echo "AVISO: não consegui rodar 'sudo -n systemctl enable assistente': religue à mão, ou o Python não sobe no boot"
     chave_do_ci_do_python religar || echo "AVISO: não consegui religar a chave do CI do Python em $AK"
@@ -313,6 +320,7 @@ ida() {
     conferir_livres || { desfazer "volumes ou portas ainda ocupados: o Java não foi subido"; return $?; }
 
     echo "==> subindo o Java"
+    garantir_estado_do_caddy || { desfazer "não consegui garantir o estado do Caddy (deploy/vps/caddy/estado/)"; return $?; }
     compose up -d || { desfazer "o up do Java falhou"; return $?; }
     esperar_pilha_java || { compose logs --tail 40 assistente-java 2>/dev/null; desfazer "o Java não ficou de pé"; return $?; }
 

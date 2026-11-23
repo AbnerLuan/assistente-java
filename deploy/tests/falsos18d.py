@@ -7,7 +7,7 @@ sqlite3 (um shim de python). Nenhum acesso a rede, ssh ou .env real. O docker fa
 Variaveis de roteiro (todas opcionais):
   FAKE_UNHEALTHY   lista "proj/servico,..." que fica unhealthy       FAKE_PARADO   idem, sem container (ps -q vazio)
   FAKE_UP_FALHA    basename do projeto cujo `up` falha               FAKE_SCHEMA_BANCO (padrao 17)
-  FAKE_EM_USO      volumes "em uso" ate o `down` do Java             FAKE_PORTA_OCUPADA  porta ocupada ate o `down`
+  FAKE_EM_USO      volumes "em uso" ate o `down` do Java (FAKE_EM_USO_SEMPRE: mesmo depois)             FAKE_PORTA_OCUPADA  porta ocupada ate o `down`
   FAKE_CONEXAO     estado da Evolution (padrao open)                 FAKE_WEBHOOK_URL / FAKE_PAINEL_CODIGO / FAKE_RAIZ
   FAKE_440         linhas "statusCode: 440" nos logs da Evolution    FAKE_RESTART_FALHA / FAKE_DUMP_FALHA / FAKE_BACKUP_FALHA
 O registro ($FAKE_LOG) tem tambem linhas "SNAP <evento> ak_off=<n> cron_java=<n> marcador=<0|1>".
@@ -61,6 +61,7 @@ case "$1" in
     fi
     for a in "$@"; do
       if [[ $a == volume=* ]] && em_uso && lista_tem "${FAKE_EM_USO:-}" "${a#volume=}"; then echo "cid:uso/${a#volume=}"; fi
+      if [[ $a == volume=* ]] && lista_tem "${FAKE_EM_USO_SEMPRE:-}" "${a#volume=}"; then echo "cid:uso/${a#volume=}"; fi
     done; exit 0 ;;
   image)
     case "$2" in
