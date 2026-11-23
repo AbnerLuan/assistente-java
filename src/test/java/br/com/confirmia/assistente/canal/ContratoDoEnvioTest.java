@@ -45,7 +45,7 @@ class ContratoDoEnvioTest extends BaseDeEnvio {
 	@Test
 	void ca08_33_toda_rota_api_do_java_esta_no_openapi_do_python() throws Exception {
 		String perfil = atendimento() ? "atendimento" : "pessoal";
-		JsonNode paths = JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-python-" + perfil + ".json"))).get("paths");
+		JsonNode paths = JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-" + perfil + ".json"))).get("paths");
 		var fora = new TreeSet<String>();
 		for (String rota : rotasDoJava()) {
 			String semBarra = rota.endsWith("/") ? rota.substring(0, rota.length() - 1) : rota;

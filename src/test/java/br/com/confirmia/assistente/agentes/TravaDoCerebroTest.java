@@ -3,7 +3,6 @@ package br.com.confirmia.assistente.agentes;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -12,7 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -29,8 +27,8 @@ import br.com.confirmia.assistente.AssistenteApplication;
 /**
  * CA10.1, TRAVA ABSOLUTA (D15): nada sai para a Anthropic, o transcritor, a Evolution ou um serviço reais. O profile test recusa
  * subir com assistente.anthropic.url ou assistente.transcritor.url fora do loopback; as duas chaves estão no
- * application.properties e no application-test.yml, no loopback (o SemRedeTest as cobre); a paridade recusa URL fora das
- * dela, antes de subir qualquer lado, e nunca lê o .env; nenhum JID real nem host real nas fixtures desta spec.
+ * application.properties e no application-test.yml, no loopback (o SemRedeTest as cobre); nenhum JID real nem host real
+ * nas fixtures desta spec (spec 20: os métodos sobre o script de paridade saíram com ele).
  */
 @Timeout(240)
 class TravaDoCerebroTest {
@@ -114,86 +112,6 @@ class TravaDoCerebroTest {
 		assertThat(todoOCodigo).contains("assistente.transcritor.url");
 	}
 
-	// --- a paridade ---
-
-	private static final Path SCRIPT = Path.of("scripts/paridade/paridade_cerebro.py");
-	private static final Map<String, String> CERTAS = Map.of("ANTHROPIC_BASE_URL", "http://127.0.0.1:18802", "EVOLUTION_URL",
-			"http://127.0.0.1:18801", "TRANSCRITOR_URL", "http://127.0.0.1:18804");
-
-	private static Process rodar(Map<String, String> ambiente, Path cwd) throws Exception {
-		var comando = new ArrayList<String>();
-		comando.add(new File("C:/Git/pessoal/assistente-py/.venv/Scripts/python.exe").exists() ? "C:/Git/pessoal/assistente-py/.venv/Scripts/python.exe" : "python");
-		comando.add(SCRIPT.toAbsolutePath().toString());
-		var pb = new ProcessBuilder(comando).directory(cwd.toFile()).redirectErrorStream(true);
-		for (String chave : CERTAS.keySet()) {
-			pb.environment().remove(chave);
-		}
-		pb.environment().putAll(ambiente);
-		return pb.start();
-	}
-
-	private static String saida(Process p) throws Exception {
-		boolean terminou = p.waitFor(60, TimeUnit.SECONDS);
-		if (!terminou) {
-			p.destroyForcibly();
-		}
-		assertThat(terminou).as("o script precisa recusar logo, antes de subir qualquer lado").isTrue();
-		return new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = { "ANTHROPIC_BASE_URL=https://api.anthropic.com", "ANTHROPIC_BASE_URL=http://127.0.0.1:18801",
-			"ANTHROPIC_BASE_URL=http://localhost:18802", "ANTHROPIC_BASE_URL=http://127.0.0.1:18802/",
-			"ANTHROPIC_BASE_URL=http://127.0.0.1:18802.exemplo.invalid", "EVOLUTION_URL=http://127.0.0.1:18701",
-			"EVOLUTION_URL=http://exemplo.invalid", "TRANSCRITOR_URL=http://127.0.0.1:18803", "TRANSCRITOR_URL=https://transcritor.exemplo.invalid",
-			"TRANSCRITOR_URL=http://127.0.0.1:18804/transcrever" })
-	void ca10_1_a_paridade_recusa_url_diferente_da_dela_antes_de_subir_qualquer_lado(String troca) throws Exception {
-		assertThat(Files.exists(SCRIPT)).as("scripts/paridade/paridade_cerebro.py existe").isTrue();
-		int i = troca.indexOf('=');
-		var ambiente = new java.util.HashMap<>(CERTAS);
-		ambiente.put(troca.substring(0, i), troca.substring(i + 1));
-		var p = rodar(ambiente, Files.createTempDirectory("paridade-cerebro-cwd"));
-		String texto = saida(p);
-		assertThat(p.exitValue()).as(texto).isNotZero();
-		assertThat(texto).contains(troca.substring(0, i)).contains(CERTAS.get(troca.substring(0, i)));
-		assertThat(texto).doesNotContain("TOTAL DIFEREN");
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = { "ANTHROPIC_BASE_URL", "EVOLUTION_URL", "TRANSCRITOR_URL" })
-	void ca10_1_a_paridade_recusa_variavel_ausente_e_nunca_carrega_o_env(String ausente) throws Exception {
-		assertThat(Files.exists(SCRIPT)).isTrue();
-		var cwd = Files.createTempDirectory("paridade-cerebro-env");
-		// um .env sintético com os valores certos: se o script o lesse, passaria da conferência
-		Files.writeString(cwd.resolve(".env"), CERTAS.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue() + "\n")
-			.reduce("", String::concat));
-		var ambiente = new java.util.HashMap<>(CERTAS);
-		ambiente.remove(ausente);
-		var p = rodar(ambiente, cwd);
-		String texto = saida(p);
-		assertThat(p.exitValue()).as(texto).isNotZero();
-		assertThat(texto).contains(ausente);
-		String fonte = Files.readString(SCRIPT);
-		assertThat(fonte).doesNotContain("load_dotenv").doesNotContain("dotenv").doesNotContain("open(\".env").doesNotContain("memoria.db'")
-			.doesNotContain("ANTHROPIC_API_KEY=sk-");
-	}
-
-	@Test
-	void ca10_1_as_falsas_da_paridade_so_escutam_no_loopback_e_nas_portas_18800_a_18899() throws IOException {
-		var pasta = Path.of("scripts/paridade");
-		assertThat(Files.exists(pasta.resolve("anthropic_falsa.py"))).as("scripts/paridade/anthropic_falsa.py").isTrue();
-		for (String nome : List.of("anthropic_falsa.py", "paridade_cerebro.py")) {
-			String fonte = Files.readString(pasta.resolve(nome));
-			assertThat(fonte).as(nome).contains("127.0.0.1").doesNotContain("0.0.0.0");
-			var porta = Pattern.compile("127\\.0\\.0\\.1:(\\d{4,5})").matcher(fonte);
-			while (porta.find()) {
-				int p = Integer.parseInt(porta.group(1));
-				assertThat(p).as(nome + " usa a porta " + p).isBetween(18800, 18899);
-			}
-		}
-		assertThat(Files.readString(pasta.resolve("anthropic_falsa.py"))).contains("/v1/messages");
-	}
-
 	// --- nenhum dado real nem host real nas fixtures desta spec ---
 
 	private static final Pattern JID_DE_PESSOA = Pattern.compile("(\\d{8,})@s\\.whatsapp\\.net");
@@ -209,11 +127,6 @@ class TravaDoCerebroTest {
 		for (String dir : new String[] { "src/test/java/br/com/confirmia/assistente/agentes" }) {
 			try (Stream<Path> s = Files.walk(Path.of(dir))) {
 				s.filter(Files::isRegularFile).forEach(arquivos::add);
-			}
-		}
-		for (String extra : new String[] { "scripts/paridade/paridade_cerebro.py", "scripts/paridade/anthropic_falsa.py" }) {
-			if (Files.exists(Path.of(extra))) {
-				arquivos.add(Path.of(extra));
 			}
 		}
 		assertThat(arquivos).isNotEmpty();
