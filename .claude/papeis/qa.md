@@ -8,7 +8,8 @@
 - Ataques mínimos por CA: vazio, malformado, limites, duplicidade, concorrência, dependência fora do ar, unicode, autorização.
 - Banco: SQLite temporário criado de `src/test/resources/banco/schema-python.sql` até a fundação multi-cliente
   (depois, PostgreSQL com Testcontainers); nunca o `memoria.db` real.
-- Integração estende `nucleo/TesteBase` ou `TesteDeIntegracao` (profile `test`, URLs externas no loopback); Evolution,
+- Integração estende `TesteDeIntegracao` (profile `test`) ou `nucleo/TesteBase` (sem profile; URLs externas no loopback
+  pelo `src/test/resources/application.properties`); Evolution,
   Anthropic e Central sempre mockados no processo. JIDs/números sintéticos (ex.: `5500000000001@s.whatsapp.net`).
 - Fixtures e oráculos gerados do Python (`src/test/resources/**/*python*`, `oraculo-*.json`) são dado de teste
   congelado: não há mais gerador; mudam só por spec.

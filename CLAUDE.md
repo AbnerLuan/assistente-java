@@ -51,8 +51,9 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
   com o `pronto` verde. Push na `main` é bloqueado pelo hook.
 - Spec de refatoração não muda comportamento: suíte e teste de contrato verdes do começo ao fim. Mover e
   renomear em commits separados de mudar lógica.
-- Testes de integração estendem `TesteDeIntegracao` ou `nucleo/TesteBase` (profile `test`); `SemRedeTest` garante que
-  toda URL externa configurável aponta para o loopback em `application-test.yml`.
+- Testes de integração estendem `TesteDeIntegracao` (profile `test`) ou `nucleo/TesteBase` (sem profile: o loopback vem
+  de `src/test/resources/application.properties`); `SemRedeTest` garante que toda URL externa configurável aponta
+  para o loopback em `application-test.yml`.
 
 ## Garantias
 

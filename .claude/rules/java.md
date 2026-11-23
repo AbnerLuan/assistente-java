@@ -22,8 +22,8 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 - Toda query filtra por `conversa_id` ou `numero_id`; nunca só por `jid`.
 - Segredo nunca em log, resposta, prompt, mensagem ou banco.
 - Chamada externa sempre com timeout e erro tratado.
-- Teste de integração estende `nucleo/TesteBase` ou `TesteDeIntegracao` (profile `test`, banco temporário, sem rede,
-  sem Docker). URL externa nova precisa de entrada em `application-test.yml` apontando para o loopback
-  (`SemRedeTest` cobra).
+- Teste de integração estende `TesteDeIntegracao` (profile `test`) ou `nucleo/TesteBase` (sem profile; loopback de
+  `src/test/resources/application.properties`): banco temporário, sem rede, sem Docker. URL externa nova precisa de
+  entrada em `application-test.yml` apontando para o loopback (`SemRedeTest` cobra).
 - Nome de teste cita o critério: `CA20_3_...` (ou `ca20_3_...`, como o módulo já usa).
 - Em spec de refatoração: nenhuma mudança de comportamento; não altere teste para fazer passar.

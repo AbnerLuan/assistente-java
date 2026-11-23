@@ -81,7 +81,7 @@ esteira ainda tratam o Python como referência. Esta spec deixa a base coerente 
   fato verificável no repo (nenhum "CONFERIR" sobra nesses arquivos).
 - **CA20.2** Dado `docs/roteiro.md`, quando lido, então diz que a migração terminou (com as datas dos dois perfis) e
   aponta para `docs/reestruturacao/README.md`.
-- **CA20.3** Dado cada perfil (PESSOAL e ATENDIMENTO), quando o contexto sobe no profile `test`, então o conjunto de
+- **CA20.3** Dado cada perfil (PESSOAL e ATENDIMENTO), quando o contexto de teste sobe (`TesteBase`), então o conjunto de
   pares (método, caminho) que o Spring registra é igual ao conjunto de `paths` de `docs/contrato/openapi-<perfil>.json`;
   uma rota a mais ou a menos em qualquer dos lados reprova com a lista das diferenças.
 - **CA20.4** Dado o comparador do CA20.3, quando recebe um conjunto com uma rota a mais, uma a menos ou um método
