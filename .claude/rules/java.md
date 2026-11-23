@@ -5,11 +5,25 @@ paths:
 
 # Convenções do backend (Java)
 
-- Pacote raiz `br.com.confirmia.assistente`; um pacote por módulo, com `domain` / `application` / `api` / `infra` dentro (ou a divisão que o projeto já usa — siga a existente).
-- Controllers não expõem entities: entrada em `XxxRequest` (record com Bean Validation e `@Valid`), saída em `XxxResponse` (record com `from(entity)`).
-- Erros num handler central (`ProblemDetail`): regra de negócio → 422 com `codigo`, não encontrado → 404, validação → 400 com erros por campo, unicidade → 409.
+Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
+
+- Java 25, Spring Boot 4, Spring MVC, JDBC com `JdbcClient`. Sem JPA, sem WebFlux, sem Lombok.
+- Pacote raiz `br.com.confirmia.assistente`, um pacote por módulo. Estrutura interna: a do módulo em que você
+  está mexendo, até a spec de refatoração dele chegar (padrão alvo em `docs/reestruturacao/README.md`).
+- Código novo não nasce com `Python` no nome nem imitando o Python. Compatibilidade com o painel ou com dado
+  antigo fica no pacote de compatibilidade, com o motivo no comentário.
+- Dado com forma fixa é `record`. `Map<String, Object>` e `JsonNode` só na borda (JSON de terceiros).
 - Dinheiro em `BigDecimal`, nunca `double`/`float`.
-- Tudo que depende de "hoje" usa um `Clock` injetado.
-- Carregue o que precisar dentro do service (`@Transactional`); nada de lazy loading na view.
-- Teste de integração estende a classe base do projeto (Testcontainers + MockMvc + profile `test`). URL externa nova (`${...-url:...}`) precisa de entrada no profile de teste apontando para o loopback.
-- Nome de teste cita a regra/CA: `RN45_...` ou `CA03_2_...`.
+- Erros da API: o formato atual (`{"detail": ...}`) pelo tratador central `nucleo/TratadorDeErros`. Não crie outro
+  formato sem ADR.
+- Rota nova ou removida muda `docs/contrato/openapi-<perfil>.json` junto (`ContratoDasRotas*Test` cobra).
+- Tempo por `Clock` injetado, nunca `Instant.now()` direto.
+- Configuração: nada de `@Value` novo espalhado; agrupe por módulo.
+- Toda query filtra por `conversa_id` ou `numero_id`; nunca só por `jid`.
+- Segredo nunca em log, resposta, prompt, mensagem ou banco.
+- Chamada externa sempre com timeout e erro tratado.
+- Teste de integração estende `nucleo/TesteBase` ou `TesteDeIntegracao` (profile `test`, banco temporário, sem rede,
+  sem Docker). URL externa nova precisa de entrada em `application-test.yml` apontando para o loopback
+  (`SemRedeTest` cobra).
+- Nome de teste cita o critério: `CA20_3_...` (ou `ca20_3_...`, como o módulo já usa).
+- Em spec de refatoração: nenhuma mudança de comportamento; não altere teste para fazer passar.
