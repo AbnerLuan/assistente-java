@@ -182,6 +182,40 @@ class EvolutionFalsa(unittest.TestCase):
         self.assertEqual([x["instancia"] for x in json.loads(b)][-1], "atend-b")
 
 
+class AnthropicFalsa(unittest.TestCase):
+    """A Anthropic falsa: texto para o PESSOAL e a ferramenta `decidir` (contrato do atendimento na nuvem, spec 12) quando o pedido a traz."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.servidor = ThreadingHTTPServer(("127.0.0.1", 0), falsos.Anthropic)
+        cls.base = f"http://127.0.0.1:{cls.servidor.server_port}"
+        threading.Thread(target=cls.servidor.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.servidor.shutdown()
+        cls.servidor.server_close()
+
+    def chamar(self, corpo):
+        req = urllib.request.Request(self.base + "/v1/messages", data=json.dumps(corpo).encode(), method="POST",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.loads(r.read())
+
+    def test_sem_ferramenta_devolve_texto(self):
+        r = self.chamar({"messages": []})
+        self.assertEqual(r["content"][0]["type"], "text")
+        self.assertEqual(r["stop_reason"], "end_turn")
+
+    def test_com_a_ferramenta_decidir_devolve_tool_use_que_responde(self):
+        r = self.chamar({"tools": [{"name": "decidir"}], "tool_choice": {"type": "tool", "name": "decidir"}})
+        bloco = r["content"][0]
+        self.assertEqual((bloco["type"], bloco["name"]), ("tool_use", "decidir"))
+        self.assertEqual(bloco["input"]["acao"], "responder")
+        self.assertTrue(bloco["input"]["mensagens"][0].startswith("Resposta sintetica"))
+        self.assertEqual(r["stop_reason"], "tool_use")
+
+
 class Verificar(unittest.TestCase):
     def test_a_ordem_roda_os_ca_19_20_a_19_29_depois_da_ida(self):
         nomes = [n for n, _ in verificar.ORDEM]
