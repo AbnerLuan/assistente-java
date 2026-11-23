@@ -282,6 +282,7 @@ def ca44():
     atend_antes = conteudo_volume("assistente_dados_atendimento")
     exigir("memoria.db" in atend_antes, "volume do atendimento sem conteudo")
     logico_atend_antes = sha_logico("assistente_dados_atendimento")
+    PY_ATEND["conversas"] = len(json.loads(atend("GET", "/api/atendimento/conversas", token=login_atend())[1]))  # o que o Java deve listar (CA19.20)
     # a sonda, na rede dos falsos (que os dois lados compartilham), a cada 200 ms
     d("rm -f sonda", guardar=False)
     sh("docker run -d --name sonda --network homolog_falsos python:3.13-slim python -u -c \""
@@ -649,6 +650,7 @@ SEG_ATEND: dict = {}  # os valores sinteticos do .env.atendimento (variante nuve
 SEG_ATEND_GATEWAY: dict = {}  # os da variante gateway
 PY_ATEND: dict = {}  # o que o atendimento do PYTHON respondeu antes da ida: a referencia dos CA19.21 e CA19.22
 RSS19: dict = {}
+RODADA = str(int(time.time()))  # ids e textos novos a cada execucao: o dedupe do webhook nao esconde uma repeticao
 
 
 def env_do_texto(texto: str) -> dict:
@@ -766,10 +768,13 @@ def conversa_id_de(lista_json: str, numero: str):
 
 
 def sql_volume(volume: str, sql: str) -> str:
-    """Le um volume de banco (com o WAL, se houver) numa COPIA: o original so e aberto de leitura. Devolve as linhas, como texto."""
-    codigo = ("import sqlite3,shutil,glob,os;os.makedirs('/t');"
+    """Le um volume de banco (com o WAL, se houver) numa COPIA: o original so e aberto de leitura. Devolve as linhas, como texto. O SQL
+    vai em base64: qualquer aspa dele passa sem quebrar o `python -c`."""
+    sql64 = base64.b64encode(sql.encode()).decode()
+    codigo = ("import sqlite3,shutil,glob,os,base64;os.makedirs('/t');"
               "[shutil.copy(f,'/t') for f in glob.glob('/dados/memoria.db*')];"
-              "c=sqlite3.connect('/t/memoria.db');print('\\n'.join('|'.join(str(x) for x in r) for r in c.execute('''" + sql + "''')))")
+              "c=sqlite3.connect('/t/memoria.db');"
+              f"print(chr(10).join('|'.join(str(x) for x in r) for r in c.execute(base64.b64decode('{sql64}').decode())))")
     rc, o = d(f"run --rm --network none -v {volume}:/dados:ro python:3.13-slim python -c \"{codigo}\"", guardar=False)
     exigir(rc == 0, f"sql_volume: {o[-300:]}")
     return o.strip()
@@ -850,11 +855,39 @@ def semear_atendimento_python():
     Path("/homolog-estado/py_atend.json").write_text(json.dumps(PY_ATEND))
 
 
+SQL_MODOS_ATEND = ("SELECT coalesce(c.modo, 'desligado'), count(*) FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id "
+                   "WHERE n.instancia LIKE 'atend-%' AND n.ativo = 1 GROUP BY 1 ORDER BY 1")
+
+
+def sonda_wal_do_ligar() -> dict:
+    """NAO e um CA: mede se a leitura fria do `atendimento.sh` (sqlite3 `immutable=1`, que ignora o -wal) enxerga o que uma queda do
+    atendimento do Python deixa so no -wal. Num volume de TESTE (copia do banco, nunca o real): os dois numeros ficam em `sombra` no
+    arquivo e um deles vai a `ia_primeiro` so no -wal (o processo sai sem fechar a conexao)."""
+    d("volume rm -f homolog_wal_probe", guardar=False)
+    d("volume create homolog_wal_probe", guardar=False)
+    codigo = ("import sqlite3,shutil,os;shutil.copy('/orig/memoria.db','/dados/memoria.db');c=sqlite3.connect('/dados/memoria.db');"
+              "c.execute(\\\"update atendimento_config set modo='sombra'\\\");c.commit();c.execute('pragma journal_mode=wal');"
+              "c.execute('pragma wal_autocheckpoint=0');c.execute(\\\"update atendimento_config set modo='ia_primeiro' where numero_id=1\\\");"
+              "c.commit();os._exit(0)")
+    rc, o = d(f"run --rm -v {VOL_ATEND}:/orig:ro -v homolog_wal_probe:/dados python:3.13-slim python -c \"{codigo}\"", guardar=False)
+    exigir(rc == 0, "preparo da sonda do WAL: " + o[-300:])
+    arquivos = d("run --rm -v homolog_wal_probe:/dados:ro python:3.13-slim ls /dados", guardar=False)[1].split()
+    fria = d(f"run --rm --network none -v homolog_wal_probe:/dados:ro --entrypoint sqlite3 assistente-java:atual "
+             f"'file:/dados/memoria.db?immutable=1' \"{SQL_MODOS_ATEND}\"", guardar=False)[1].split()
+    verdade = sql_volume("homolog_wal_probe", SQL_MODOS_ATEND).split()
+    d("volume rm -f homolog_wal_probe", guardar=False)
+    return {"arquivos_do_volume": arquivos, "consulta_fria_immutable": fria, "com_o_wal": verdade, "divergem": fria != verdade}
+
+
 def ca20():
     """Volume reaproveitado: 503 e o mesmo conteudo depois da ida; as recusas; o ligar; a conversa do Python listada pelo Java."""
     global SONDA
     SONDA = Sonda()
     SONDA.start()
+    try:
+        MEDIDAS["achado_wal_immutable"] = sonda_wal_do_ligar()
+    except Exception as e:  # e so uma medida: nao derruba o CA
+        MEDIDAS["achado_wal_immutable"] = f"sonda falhou: {type(e).__name__}: {str(e)[:200]}"
     s, b, _ = pelo_caddy("GET", "/", host=ATEND_HOST)
     exigir(s == 503 and "manuten" in b.lower(), f"atendimento depois da ida: {s} {b}")
     exigir(conteudo_volume(VOL_ATEND) == MEDIDAS["_atend_antes_ida"], "o volume do atendimento mudou entre a parada do Python e a ida")
@@ -896,7 +929,7 @@ def ca21():
     """Sem trafego publico ate abrir: 503 no dominio, webhook com o token de antes dando 200 {ok:true}, token do PESSOAL como no Python."""
     exigir(pelo_caddy("GET", "/", host=ATEND_HOST)[0] == 503, "dominio com ligado deveria dar 503")
     st, corpo = postar_webhook("atend-a", token_atend("atend-a"),
-                               payload_atend("atend-a", JID_CLIENTE_A, "HOMOLOG-ATEND-2", "segunda mensagem, agora pelo Java"))
+                               payload_atend("atend-a", JID_CLIENTE_A, f"HOMOLOG-ATEND-2-{RODADA}", f"segunda mensagem {RODADA}, agora pelo Java"))
     exigir(st == 200 and corpo.replace(" ", "") == '{"ok":true}', f"webhook do atend-a: {st} {corpo}")
     st2, corpo2 = postar_webhook("atend-a", token_webhook("atend-a"), payload_atend("atend-a", JID_CLIENTE_A, "HOMOLOG-ATEND-Y"))
     exigir((st2, corpo2) == tuple(PY_ATEND["token_errado"]), f"token do PESSOAL: Java ({st2}, {corpo2}), Python {PY_ATEND['token_errado']}")
@@ -904,7 +937,7 @@ def ca21():
 
     def apareceu():
         cid_ = conversa_id_de(api_direta("GET", "/api/atendimento/conversas", token=t)[1], "5500000000101")
-        return "segunda mensagem, agora pelo Java" in api_direta("GET", f"/api/atendimento/conversas/{cid_}/mensagens", token=t)[1]
+        return f"segunda mensagem {RODADA}, agora pelo Java" in api_direta("GET", f"/api/atendimento/conversas/{cid_}/mensagens", token=t)[1]
     esperar(apareceu, 40, 2, "a mensagem no Java do atendimento")
     return (f"dominio 503; webhook atend-a (token de antes) {st} {corpo}; token do PESSOAL igual ao Python: {st2} {corpo2}; "
             f"a mensagem aparece no painel")
@@ -938,8 +971,35 @@ def ca22():
     amostras = SONDA.total(t0 - 0.5, t1 + 0.5)
     exigir(amostras >= max(3, int((t1 - t0) / 0.5)), f"a sonda quase nao amostrou: {amostras} em {t1 - t0:.1f} s")
     exigir(not falhas, f"o PESSOAL piscou durante o abrir: {len(falhas)} falha(s) em {amostras}")
+    glob = _glob_sem_arquivo()
+    return_extra = f"; glob sem o arquivo de estado: {glob}"
     return (f"abrir em {t1 - t0:.0f} s; / 200 igual ao do Python, cabecalhos do Python, /admin/ HTML, /api/status 401, /webhook e /docs 404, "
-            f"/gateway/retorno sem token {s} (sincrono), 65 KB barrado (413); sonda do PESSOAL: {amostras} amostras, 0 falhas")
+            f"/gateway/retorno sem token {s} (sincrono), 65 KB barrado (413); sonda do PESSOAL: {amostras} amostras, 0 falhas" + return_extra)
+
+
+def _glob_sem_arquivo() -> str:
+    """O `import` do estado e um glob: sem o arquivo (um container antigo relendo o Caddyfile) o validate e o reload passam, o painel e os
+    sites dos outros projetos seguem de pe, e o arquivo de volta reabre o dominio. Tira e repoe o arquivo como o git reset nunca o faria."""
+    alvo = Path(JAVA, "deploy/vps/caddy/estado/atendimento.caddy")
+    guardado = alvo.read_bytes()
+    caddy = ["--config", "/etc/caddy/deploy/Caddyfile", "--adapter", "caddyfile"]
+    try:
+        alvo.unlink()
+        rc, o = cj("exec -T caddy caddy validate " + " ".join(caddy), guardar=False)
+        exigir(rc == 0, "validate sem o arquivo de estado: " + o[-300:])
+        rc, o = cj("exec -T caddy caddy reload " + " ".join(caddy), guardar=False)
+        exigir(rc == 0, "reload sem o arquivo de estado: " + o[-300:])
+        exigir(http("GET", "http://127.0.0.1/", host=PAINEL)[1] == '{"status":"ok"}', "o painel do PESSOAL caiu sem o arquivo de estado")
+        esperar(lambda: "outro-projeto-ok" in http("GET", "http://127.0.0.1/", host="outro.homolog")[1], 20, 2, "o site de outro projeto sem o arquivo")
+        s, b, _ = atend("GET", "/")
+        exigir(s == 200 and b == "", f"o dominio sem o arquivo deveria ser um site vazio: {s} {b[:80]!r}")
+    finally:
+        alvo.write_bytes(guardado)
+        alvo.chmod(0o644)
+        os.chown(alvo, *(lambda p: (p.st_uid, p.st_gid))(alvo.parent.stat()))
+        rc, o = cj("exec -T caddy caddy reload " + " ".join(caddy), guardar=False)
+    exigir(rc == 0 and atend("GET", "/")[0] == 200 and atend("GET", "/")[1] != "", "o arquivo de volta nao reabriu o dominio")
+    return "validate e reload passam, painel e outro.homolog de pe, dominio vazio; arquivo de volta reabre"
 
 
 def _passe(de_host: str, token: str, para_host: str):
@@ -1010,12 +1070,12 @@ def ca24():
 def ca28():
     """Memoria (parado, depois do roteiro, depois da descarga ociosa) e o audio de um numero atend-* transcrito pelo transcritor."""
     t = login_atend()
-    st, corpo = postar_webhook("atend-a", token_atend("atend-a"), payload_atend("atend-a", JID_CLIENTE_A, "AUDIO-ATEND-1", audio=True))
+    st, corpo = postar_webhook("atend-a", token_atend("atend-a"), payload_atend("atend-a", JID_CLIENTE_A, f"AUDIO-ATEND-1-{RODADA}", audio=True))
     exigir(st == 200 and corpo.replace(" ", "") == '{"ok":true}', f"webhook do audio: {st} {corpo}")
 
     def achou():
         cid_ = conversa_id_de(atend("GET", "/api/atendimento/conversas", token=t)[1], "5500000000101")
-        return "transcricao de AUDIO-ATEND-1" in atend("GET", f"/api/atendimento/conversas/{cid_}/mensagens", token=t)[1]
+        return f"transcricao de AUDIO-ATEND-1-{RODADA}" in atend("GET", f"/api/atendimento/conversas/{cid_}/mensagens", token=t)[1]
     esperar(achou, 60, 2, "a transcricao do audio no painel do atendimento")
     tr = cid("java", "transcritor")
     RSS19["roteiro"] = {"atendimento": rss_kb(cid_atend()) // 1024, "assistente-java": rss_kb(cid("java", "assistente-java")) // 1024,
@@ -1072,13 +1132,13 @@ def ca25():
     rc, o = atendimento("conferir")
     exigir(rc == 0, "conferir antes da volta: " + o[-500:])
     st, corpo = postar_webhook("atend-a", token_atend("atend-a"),
-                               payload_atend("atend-a", JID_CLIENTE_A, "HOMOLOG-ATEND-3", "mensagem gravada pelo Java do atendimento antes da volta"))
+                               payload_atend("atend-a", JID_CLIENTE_A, f"HOMOLOG-ATEND-3-{RODADA}", f"mensagem gravada pelo Java do atendimento antes da volta {RODADA}"))
     exigir(st == 200, f"webhook: {st} {corpo}")
     t = login_atend()
 
     def gravada():
         cid_ = conversa_id_de(atend("GET", "/api/atendimento/conversas", token=t)[1], "5500000000101")
-        return "antes da volta" in atend("GET", f"/api/atendimento/conversas/{cid_}/mensagens", token=t)[1]
+        return f"antes da volta {RODADA}" in atend("GET", f"/api/atendimento/conversas/{cid_}/mensagens", token=t)[1]
     esperar(gravada, 40, 2, "a mensagem no Java do atendimento")
     coletar_logs("atendimento antes da volta total")
     SONDA.parar()
@@ -1093,7 +1153,7 @@ def ca25():
     exigir("mais novo" not in logs.lower(), "o atendimento do Python reclamou de banco mais novo")
     ta = login_atend()
     cid_ = conversa_id_de(atend("GET", "/api/atendimento/conversas", token=ta)[1], "5500000000101")
-    exigir("antes da volta" in atend("GET", f"/api/atendimento/conversas/{cid_}/mensagens", token=ta)[1],
+    exigir(f"antes da volta {RODADA}" in atend("GET", f"/api/atendimento/conversas/{cid_}/mensagens", token=ta)[1],
            "a mensagem do Java nao aparece no atendimento do Python")
     exigir(atend("GET", "/")[0] == 200, "o dominio do atendimento nao voltou ao Python")
     rc, o = sh(f"{JAVA}/deploy/vps/trocar.sh ida", {"DEPLOY_INTERVALO": "3"}, timeout=1200)
@@ -1114,7 +1174,7 @@ def ca26():
     try:
         n0 = json.loads(http("GET", EVO + "/_homolog/em_curso")[1])["n"]
         st, corpo = postar_webhook("atend-b", token_atend("atend-b"),
-                                   payload_atend("atend-b", JID_CLIENTE_B, "HOMOLOG-ATEND-4", "preciso de ajuda com o meu pedido"))
+                                   payload_atend("atend-b", JID_CLIENTE_B, f"HOMOLOG-ATEND-4-{RODADA}", f"preciso de ajuda com o meu pedido {RODADA}"))
         exigir(st == 200, f"webhook: {st} {corpo}")
         esperar(lambda: json.loads(http("GET", EVO + "/_homolog/em_curso")[1])["n"] > n0, 90, 1, "o agendador entrar em envio (sendText)")
         t_stop = datetime.now(ZoneInfo("America/Sao_Paulo")).replace(tzinfo=None, microsecond=0)
