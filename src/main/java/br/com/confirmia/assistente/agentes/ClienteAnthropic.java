@@ -67,6 +67,7 @@ public class ClienteAnthropic {
 	private final CloseableHttpClient http;
 	private final int retentativas;
 	private final boolean exigirUsage;
+	private final boolean exigirContent;
 
 	@Autowired
 	ClienteAnthropic(@Value("${assistente.anthropic.url:https://api.anthropic.com}") String url,
@@ -81,6 +82,19 @@ public class ClienteAnthropic {
 	 */
 	public ClienteAnthropic(String url, Duration timeout, Duration conexao, int retentativas, boolean exigirUsage, Segredos segredos,
 			Espera espera, Clock relogio, Environment ambiente) {
+		this(url, timeout, conexao, retentativas, exigirUsage, true, segredos, espera, relogio, ambiente);
+	}
+
+	/**
+	 * A instância da assistente técnica (spec 17, D3): as {@link OpcoesDoCliente} dela. A resposta sem {@code usage} e com
+	 * {@code content} nulo vale (o SDK do Python não valida o corpo: as contagens são zero e o texto vira "(sem resposta)").
+	 */
+	public ClienteAnthropic(String url, OpcoesDoCliente opcoes, Segredos segredos, Espera espera, Clock relogio, Environment ambiente) {
+		this(url, opcoes.leitura(), opcoes.conexao(), opcoes.maxRetentativas(), false, false, segredos, espera, relogio, ambiente);
+	}
+
+	private ClienteAnthropic(String url, Duration timeout, Duration conexao, int retentativas, boolean exigirUsage, boolean exigirContent,
+			Segredos segredos, Espera espera, Clock relogio, Environment ambiente) {
 		TravaDeRede.conferir("assistente.anthropic.url", url, ambiente);
 		this.url = url.replaceAll("/+$", "");
 		this.segredos = segredos;
@@ -88,6 +102,7 @@ public class ClienteAnthropic {
 		this.relogio = relogio;
 		this.retentativas = retentativas;
 		this.exigirUsage = exigirUsage;
+		this.exigirContent = exigirContent;
 		this.http = ClienteHttp.criar(timeout, conexao, 1000, null);
 	}
 
@@ -120,7 +135,7 @@ public class ClienteAnthropic {
 	}
 
 	@PreDestroy
-	void fechar() throws IOException {
+	public void fechar() throws IOException {
 		http.close();
 	}
 
@@ -154,7 +169,7 @@ public class ClienteAnthropic {
 				continue;
 			}
 			if (resposta.status() >= 200 && resposta.status() < 300) {
-				return lerResposta(resposta, exigirUsage);
+				return lerResposta(resposta, exigirUsage, exigirContent);
 			}
 			if (ultima || !deveRepetir(resposta.status(), resposta.cabecalhos())) {
 				throw new ErroDaAnthropic(resposta.status(), tipoDoErro(resposta.corpo()));
@@ -284,7 +299,7 @@ public class ClienteAnthropic {
 	}
 
 	/** Um 200 só vale com {@code content} em lista e {@code usage} presente; o resto é resposta inválida (sem o corpo). */
-	private static JsonNode lerResposta(Resposta r, boolean exigirUsage) {
+	private static JsonNode lerResposta(Resposta r, boolean exigirUsage, boolean exigirContent) {
 		JsonNode no;
 		try {
 			no = JsonLoads.ler(r.corpo());
@@ -292,7 +307,7 @@ public class ClienteAnthropic {
 		catch (RuntimeException invalido) {
 			throw new ErroDaAnthropic(r.status(), "resposta_invalida");
 		}
-		if (!no.isObject() || !no.path("content").isArray() || (exigirUsage && !no.path("usage").isObject())) {
+		if (!no.isObject() || (exigirContent && !no.path("content").isArray()) || (exigirUsage && !no.path("usage").isObject())) {
 			throw new ErroDaAnthropic(r.status(), "resposta_invalida");
 		}
 		return no;

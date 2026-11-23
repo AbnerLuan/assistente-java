@@ -11,7 +11,8 @@
 #   toca algo que um teste Java lê; os testes Python (scripts/tests, deploy/tests, transcritor) ficam no job `python`,
 #   que roda em qualquer mudança que não seja só documentação. `pronto` exige todos.
 # Sem job `painel`: o Angular mora no repo Python e é construído de lá na imagem (deploy/painel-ref, spec 18c).
-# Runner fixo em ubuntu-24.04 (mesma versão da VPS), como no Python.
+# Runner: ubuntu-24.04 hospedado por padrão; com a variável RUNNER_LINUX (JSON, ex. ["self-hosted","linux","pc-abner"]) os jobs
+#   vão para os runners do PC (spec 18g, deploy/runner/). Sem a variável, volta ao GitHub.
 name: CI/CD
 
 on:
@@ -32,7 +33,7 @@ permissions:
 jobs:
   mudancas:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     permissions:
       contents: read
       pull-requests: read
@@ -108,7 +109,7 @@ jobs:
 
   conferir:
     if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -137,7 +138,7 @@ jobs:
         (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.testado != 'true')
         || (github.event_name != 'push' && needs.mudancas.outputs.backend == 'true')
       )
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -187,7 +188,7 @@ jobs:
         (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.testado != 'true')
         || (github.event_name != 'push' && needs.mudancas.outputs.python == 'true')
       )
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -203,7 +204,7 @@ jobs:
   imagem:
     needs: [mudancas]
     if: needs.mudancas.outputs.imagem == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     env:
       PYTHON_REPO_KEY: ${{ secrets.PYTHON_REPO_KEY }}
     steps:
@@ -239,20 +240,20 @@ jobs:
             painel=${{ steps.contextos.outputs.painel }}
             guias=${{ steps.contextos.outputs.guias }}
           push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
       - uses: docker/build-push-action@v7
         with:
           context: transcritor
           file: transcritor/Dockerfile
           push: false
-          cache-from: type=gha,scope=transcritor
-          cache-to: type=gha,mode=max,scope=transcritor
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=transcritor' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max,scope=transcritor' || '' }}
 
   # Só diz se o secret da chave de leitura do repo Python existe (secret não vale no `if` de um job)
   chave:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     permissions: {}
     env:
       PYTHON_REPO_KEY: ${{ secrets.PYTHON_REPO_KEY }}
@@ -278,7 +279,7 @@ jobs:
         || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success'))
       )
     needs: [chave, conferir, backend, python]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     timeout-minutes: 40
     permissions:
       contents: read
@@ -310,9 +311,9 @@ jobs:
             PAINEL_REF=${{ steps.ref.outputs.sha }}
           load: true
           push: false
-          tags: assistente-java:prova
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: assistente-java:prova-${{ github.run_id }}-${{ github.run_attempt }}
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
       - name: Constrói o transcritor (local, sem publicar)
         uses: docker/build-push-action@v7
         with:
@@ -320,14 +321,16 @@ jobs:
           file: transcritor/Dockerfile
           load: true
           push: false
-          tags: assistente-transcritor:prova
-          cache-from: type=gha,scope=transcritor
-          cache-to: type=gha,mode=max,scope=transcritor
+          tags: assistente-transcritor:prova-${{ github.run_id }}-${{ github.run_attempt }}
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=transcritor' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max,scope=transcritor' || '' }}
       # A prova: rede interna (sem saída), SQLite sintético do schema do Python, segredos aleatórios mascarados
       - name: Prova das imagens
         run: |
           set -euo pipefail
-          falhou() { echo "::error::prova reprovada: $*"; docker logs --tail 60 java-prova 2>&1 || true; exit 1; }
+          # Nomes únicos por run: no runner do PC (18g) o daemon Docker é compartilhado entre runs
+          S="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"; J="java-prova-$S"; T="transcritor-prova-$S"; REDE="prova-rede-$S"
+          falhou() { echo "::error::prova reprovada: $*"; docker logs --tail 60 "$J" 2>&1 || true; exit 1; }
           esperar() {
             for _ in $(seq 1 60); do
               [ "$(docker inspect -f '{{.State.Health.Status}}' "$1")" = healthy ] && return 0
@@ -340,36 +343,42 @@ jobs:
           mkdir -p prova/dados
           python3 -c 'import sqlite3; c = sqlite3.connect("prova/dados/memoria.db"); c.executescript(open("src/test/resources/banco/schema-python.sql", encoding="utf-8").read()); c.executemany("INSERT INTO schema_migracao VALUES (?, ?, ?)", [(v, "m%d" % v, "2026-10-01T00:00:00") for v in range(1, 18)]); c.commit()'
           chmod -R a+rwX prova/dados
-          docker network create --internal prova-rede >/dev/null
-          docker run -d --name java-prova --network prova-rede -v "$PWD/prova/dados:/dados" \
+          docker network create --internal "$REDE" >/dev/null
+          docker create --name "$J" --network "$REDE" \
             -e JWT_SECRET="$JWT" -e WEBHOOK_SECRET="$WEBHOOK" -e ADMIN_PASSWORD="$ADMIN" -e EVOLUTION_KEY="$EVO" \
             -e EVOLUTION_URL=http://evolution.invalid:8080 -e BOT_URL_INTERNA=http://assistente:8000 \
             -e TRANSCRITOR_URL=http://transcritor:9000 \
-            assistente-java:prova \
+            "assistente-java:prova-$S" \
             --assistente.numeros.tarefas-de-fundo=false --assistente.lembretes.tarefas-de-fundo=false \
             --assistente.central.tarefas-de-fundo=false --assistente.expurgo.tarefas-de-fundo=false >/dev/null
-          docker run -d --name transcritor-prova --network prova-rede assistente-transcritor:prova >/dev/null
-          esperar java-prova || falhou "o Java não ficou healthy em 120 s"
-          esperar transcritor-prova || falhou "o transcritor não ficou healthy em 120 s (/saude)"
-          docker exec transcritor-prova python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9000/saude', timeout=4).read().decode())" \
+          docker cp prova/dados/. "$J:/dados"
+          docker start "$J" >/dev/null
+          docker run -d --name "$T" --network "$REDE" "assistente-transcritor:prova-$S" >/dev/null
+          esperar "$J" || falhou "o Java não ficou healthy em 120 s"
+          esperar "$T" || falhou "o transcritor não ficou healthy em 120 s (/saude)"
+          docker exec "$T" python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9000/saude', timeout=4).read().decode())" \
             | grep -q '"ok": true' || falhou "GET /saude do transcritor"
-          [ "$(docker exec java-prova curl -fsS -m 4 http://127.0.0.1:8000/)" = '{"status":"ok"}' ] || falhou 'GET / diferente de {"status":"ok"}'
-          admin=$(docker exec java-prova curl -sS -m 4 -w '\n%{http_code}' http://127.0.0.1:8000/admin/)
+          [ "$(docker exec "$J" curl -fsS -m 4 http://127.0.0.1:8000/)" = '{"status":"ok"}' ] || falhou 'GET / diferente de {"status":"ok"}'
+          admin=$(docker exec "$J" curl -sS -m 4 -w '\n%{http_code}' http://127.0.0.1:8000/admin/)
           [ "$(printf '%s' "$admin" | tail -n 1)" = 200 ] && printf '%s' "$admin" | grep -qi '<html' || falhou "GET /admin/ sem 200 e HTML"
-          [ "$(docker exec java-prova curl -sS -m 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/eu)" = 401 ] || falhou "GET /api/eu sem token diferente de 401"
+          [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/eu)" = 401 ] || falhou "GET /api/eu sem token diferente de 401"
           # RSS do Java ocioso: abaixo de 80% de 512 MB (419430 kB)
-          rss=$(docker exec java-prova awk '/VmRSS/ {print $2}' /proc/1/status)
+          rss=$(docker exec "$J" awk '/VmRSS/ {print $2}' /proc/1/status)
           echo "RSS do Java ocioso: $((rss / 1024)) MB de 512 MB (limite de 80%: 409 MB)" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$rss" -lt 419430 ] || falhou "RSS do Java ocioso acima de 80% de 512 MB"
           inicio=$SECONDS
-          docker stop -t 75 java-prova >/dev/null
-          saida=$(docker inspect -f '{{.State.ExitCode}}' java-prova)
+          docker stop -t 75 "$J" >/dev/null
+          saida=$(docker inspect -f '{{.State.ExitCode}}' "$J")
           echo "docker stop: $((SECONDS - inicio)) s, saída $saida" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$saida" != 137 ] && [ $((SECONDS - inicio)) -lt 75 ] || falhou "o stop terminou à força (137) ou passou de 75 s"
           echo "prova ok"
       - name: Limpa a prova
         if: always()
-        run: docker rm -f java-prova transcritor-prova >/dev/null 2>&1 || true
+        run: |
+          S="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker rm -f "java-prova-$S" "transcritor-prova-$S" >/dev/null 2>&1 || true
+          docker network rm "prova-rede-$S" >/dev/null 2>&1 || true
+          docker image rm "assistente-java:prova-$S" "assistente-transcritor:prova-$S" >/dev/null 2>&1 || true
       # Só com a prova verde: publica
       - uses: docker/login-action@v4
         with:
@@ -390,7 +399,7 @@ jobs:
           tags: |
             ghcr.io/abnerluan/assistente-java:${{ github.sha }}
             ghcr.io/abnerluan/assistente-java:latest
-          cache-from: type=gha
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
       - name: Publica o transcritor
         uses: docker/build-push-action@v7
         with:
@@ -400,7 +409,7 @@ jobs:
           tags: |
             ghcr.io/abnerluan/assistente-java-transcritor:${{ github.sha }}
             ghcr.io/abnerluan/assistente-java-transcritor:latest
-          cache-from: type=gha,scope=transcritor
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=transcritor' || '' }}
 
   deploy:
     # Mesmas condições do deploy do Python, com o `publicar` verde
@@ -411,7 +420,7 @@ jobs:
         || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success'))
       )
     needs: [conferir, backend, python, publicar]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     environment: producao
     concurrency:
       group: deploy-producao
@@ -471,7 +480,7 @@ jobs:
   pronto:
     if: always() && github.event_name == 'pull_request' && !github.event.pull_request.draft
     needs: [mudancas, backend, python, imagem]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     permissions: {}
     steps:
       - name: Todos os necessários passaram ou foram pulados

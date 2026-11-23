@@ -129,6 +129,13 @@ public final class EvolutionFalsa {
 	private volatile AoEnviar antesDeResponder;
 	private volatile String corpoDaMidia;
 	private volatile String corpoDosGrupos;
+	// --- spec 16: whatsappNumbers com roteiro e sendText com roteiro / modo "segura" (nada sai de verdade: tudo no loopback) ---
+	private final java.util.Set<String> semWhatsapp = ConcurrentHashMap.newKeySet();
+	private final Map<String, String> jidDoTelefone = new ConcurrentHashMap<>();
+	private final java.util.concurrent.ConcurrentLinkedQueue<String> filaDoSendText = new java.util.concurrent.ConcurrentLinkedQueue<>();
+	private final Map<String, String> modoDoSendTextPorDestino = new ConcurrentHashMap<>();
+	private final List<Segura> seguras = new CopyOnWriteArrayList<>();
+	private volatile String corpoDosNumeros;
 
 	private EvolutionFalsa() {
 		try {
@@ -181,6 +188,89 @@ public final class EvolutionFalsa {
 		antesDeResponder = null;
 		corpoDaMidia = null;
 		corpoDosGrupos = null;
+		semWhatsapp.clear();
+		jidDoTelefone.clear();
+		filaDoSendText.clear();
+		modoDoSendTextPorDestino.clear();
+		corpoDosNumeros = null;
+		seguras.forEach(Segura::soltar);
+		seguras.clear();
+	}
+
+	// --- controle da spec 16 (envio em massa) ---
+
+	/** Esses telefones (so digitos) nao tem WhatsApp: {@code exists:false} no whatsappNumbers. O padrao e todos terem, com jid = telefone@s.whatsapp.net. */
+	public void semWhatsapp(String... telefones) {
+		semWhatsapp.addAll(List.of(telefones));
+	}
+
+	/** O jid que o whatsappNumbers devolve para o telefone (o nono digito resolvido, por exemplo). */
+	public void jidDoTelefone(String telefone, String jid) {
+		jidDoTelefone.put(telefone, jid);
+	}
+
+	/** O corpo cru (2xx) do whatsappNumbers, para o parser (itens malformados, nao lista...). Null volta ao padrao. */
+	public void corpoDosNumeros(String json) {
+		corpoDosNumeros = json;
+	}
+
+	/**
+	 * Roteiro do sendText, consumido em ordem, um por pedido, quando nao ha falhar("sendtext") nem modo por destino. Modos: "ok",
+	 * "400" (recusado), "500" (incerto), "recusada" (fecha a conexao depois do pedido: incerto), "sem_key_id" (200 sem key.id: incerto).
+	 */
+	public void roteiroDoSendText(String... modos) {
+		filaDoSendText.addAll(List.of(modos));
+	}
+
+	/** Modo fixo do sendText para um destino (telefone ou jid; so conta a parte antes do @). Mesmos modos de {@link #roteiroDoSendText}. */
+	public void sendTextDoDestino(String telefoneOuJid, String modo) {
+		modoDoSendTextPorDestino.put(telefoneOuJid.replaceAll("@.*$", ""), modo);
+	}
+
+	/** Uma rota segurada: o pedido chega (fica registrado), o servidor espera {@link #soltar()}; o teste espera {@link #aguardarChegada()}. */
+	public static final class Segura {
+
+		private final java.util.concurrent.CountDownLatch chegou = new java.util.concurrent.CountDownLatch(1);
+		private final java.util.concurrent.CountDownLatch soltou = new java.util.concurrent.CountDownLatch(1);
+		private final java.util.concurrent.atomic.AtomicInteger chegadas = new java.util.concurrent.atomic.AtomicInteger();
+
+		/** Espera o pedido chegar (teto de espera de 20 s, nunca o que faz o teste passar). */
+		public boolean aguardarChegada() {
+			try {
+				return chegou.await(20, java.util.concurrent.TimeUnit.SECONDS);
+			}
+			catch (InterruptedException erro) {
+				Thread.currentThread().interrupt();
+				return false;
+			}
+		}
+
+		public void soltar() {
+			soltou.countDown();
+		}
+
+		public int chegadas() {
+			return chegadas.get();
+		}
+
+		void prender() {
+			chegadas.incrementAndGet();
+			chegou.countDown();
+			try {
+				soltou.await(60, java.util.concurrent.TimeUnit.SECONDS);
+			}
+			catch (InterruptedException erro) {
+				Thread.currentThread().interrupt();
+			}
+		}
+	}
+
+	/** Segura todo pedido da rota ("sendtext" ou "numeros") ate soltar: o modo "segura" da D17. zerar() solta tudo. */
+	public Segura segurar(String rota) {
+		var s = new Segura();
+		seguras.add(s);
+		aoReceber(rota, p -> s.prender());
+		return s;
 	}
 
 	// --- controle da spec 08 (envio no WhatsApp: tudo no loopback, nada sai de verdade) ---
@@ -368,6 +458,9 @@ public final class EvolutionFalsa {
 		if (metodo.equals("GET") && caminho.startsWith("/group/fetchAllGroups/")) {
 			return "grupos";
 		}
+		if (metodo.equals("POST") && caminho.startsWith("/chat/whatsappNumbers/")) {
+			return "numeros";
+		}
 		return null;
 	}
 
@@ -425,6 +518,10 @@ public final class EvolutionFalsa {
 		String nome = caminho.substring(caminho.lastIndexOf('/') + 1);
 		if ("sendtext".equals(rota)) {
 			sendText(ex, pedido, corpo, minhaEpoca);
+			return;
+		}
+		if ("numeros".equals(rota)) {
+			numeros(ex, corpo);
 			return;
 		}
 		String modo = falhas.get(rota);
@@ -542,6 +639,12 @@ public final class EvolutionFalsa {
 			}
 			String modo = falhas.get("sendtext");
 			if (modo == null) {
+				modo = modoDoSendTextPorDestino.get(destino.replaceAll("@.*$", ""));
+			}
+			if (modo == null) {
+				modo = filaDoSendText.poll();
+			}
+			if (modo == null || "ok".equals(modo)) {
 				responder(ex, 201, "{\"key\":{\"id\":\"" + id + "\",\"fromMe\":true},\"status\":\"PENDING\"}", "application/json");
 				return;
 			}
@@ -570,6 +673,40 @@ public final class EvolutionFalsa {
 		finally {
 			contador.decrementAndGet();
 		}
+	}
+
+	/**
+	 * POST /chat/whatsappNumbers/{instancia}: {"numbers": [...]} devolve [{"exists", "jid", "number"}]. Padrao: todos tem WhatsApp, com jid
+	 * telefone@s.whatsapp.net; semWhatsapp, jidDoTelefone e corpoDosNumeros ajustam. falhar("numeros", modo): "objeto" (200 que nao e lista),
+	 * "string", "nulo", "numero" e os genericos (500, 404, nao_json, derrubar, 403, vazio).
+	 */
+	private void numeros(HttpExchange ex, String corpo) throws IOException {
+		String modo = falhas.get("numeros");
+		if (modo != null) {
+			switch (modo) {
+				case "objeto" -> responder(ex, 200, "{\"status\":\"error\",\"message\":\"x\"}", "application/json");
+				case "string" -> responder(ex, 200, "\"ok\"", "application/json");
+				case "nulo" -> responder(ex, 200, "null", "application/json");
+				case "numero" -> responder(ex, 200, "5", "application/json");
+				default -> falha(ex, "numeros", modo, corpo);
+			}
+			return;
+		}
+		if (corpoDosNumeros != null) {
+			responder(ex, 200, corpoDosNumeros, "application/json");
+			return;
+		}
+		var itens = new ArrayList<Map<String, Object>>();
+		for (var n : JSON.readTree(corpo).path("numbers")) {
+			String tel = n.asString();
+			var item = new LinkedHashMap<String, Object>();
+			boolean existe = !semWhatsapp.contains(tel);
+			item.put("exists", existe);
+			item.put("jid", jidDoTelefone.getOrDefault(tel, tel + "@s.whatsapp.net"));
+			item.put("number", tel);
+			itens.add(item);
+		}
+		responder(ex, 200, JSON.writeValueAsString(itens), "application/json");
 	}
 
 	private void criar(HttpExchange ex, String corpo) throws IOException {

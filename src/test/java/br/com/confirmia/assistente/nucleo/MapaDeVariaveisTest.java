@@ -29,9 +29,9 @@ class MapaDeVariaveisTest {
 			"TRANSCRITOR_URL", "DOCS_DIR", "PAINEL_DIR");
 	/** "Nao lida", com o motivo: BOT_LID so o bootstrap usa (D5); WHISPER_* sao do transcritor (18c). */
 	private static final Set<String> NAO_LIDAS = Set.of("BOT_LID", "WHISPER_MODELO", "WHISPER_DEVICE", "WHISPER_COMPUTE");
-	/** So do ATENDIMENTO (specs 12a/12b): fora do mapa do PESSOAL, mas legitimas. */
+	/** So do ATENDIMENTO (specs 12a/12b/17): fora do mapa do PESSOAL, mas legitimas. */
 	private static final Set<String> SO_ATENDIMENTO = Set.of("ATENDIMENTO_PROVEDOR", "ATENDIMENTO_LLM_CONCORRENCIA", "ATENDIMENTO_LLM_MODO",
-			"RETENCAO_MENSAGENS_DIAS", "RETENCAO_PEDIDOS_DIAS");
+			"RETENCAO_MENSAGENS_DIAS", "RETENCAO_PEDIDOS_DIAS", "ASSISTENTE_TECNICA_MODELO");
 	/** Do processo ou da imagem, sem leitura no codigo. */
 	private static final Set<String> DA_IMAGEM = Set.of("TZ", "SERVER_PORT");
 
