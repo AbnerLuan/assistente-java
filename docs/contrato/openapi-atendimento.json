@@ -53,6 +53,221 @@
     "title": "AgenteIn",
     "type": "object"
    },
+   "AvaliacaoIn": {
+    "additionalProperties": false,
+    "properties": {
+     "avaliacao": {
+      "enum": [
+       "boa",
+       "aceitavel",
+       "ruim"
+      ],
+      "title": "Avaliacao",
+      "type": "string"
+     },
+     "nota": {
+      "anyOf": [
+       {
+        "maxLength": 1000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nota"
+     }
+    },
+    "required": [
+     "avaliacao"
+    ],
+    "title": "AvaliacaoIn",
+    "type": "object"
+   },
+   "BloqueioIn": {
+    "properties": {
+     "jid": {
+      "title": "Jid",
+      "type": "string"
+     },
+     "motivo": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Motivo"
+     }
+    },
+    "required": [
+     "jid"
+    ],
+    "title": "BloqueioIn",
+    "type": "object"
+   },
+   "ConfigIn": {
+    "additionalProperties": false,
+    "properties": {
+     "agrupamento_s": {
+      "default": 8,
+      "maximum": 120.0,
+      "minimum": 2.0,
+      "title": "Agrupamento S",
+      "type": "integer"
+     },
+     "alerta_sem_resposta_min": {
+      "default": 10,
+      "maximum": 240.0,
+      "minimum": 1.0,
+      "title": "Alerta Sem Resposta Min",
+      "type": "integer"
+     },
+     "carencia_s": {
+      "default": 120,
+      "maximum": 1800.0,
+      "minimum": 0.0,
+      "title": "Carencia S",
+      "type": "integer"
+     },
+     "comandos_autorizados": {
+      "items": {
+       "maxLength": 40,
+       "type": "string"
+      },
+      "maxItems": 200,
+      "title": "Comandos Autorizados",
+      "type": "array"
+     },
+     "fuso": {
+      "default": "America/Sao_Paulo",
+      "maxLength": 64,
+      "title": "Fuso",
+      "type": "string"
+     },
+     "grupo_interno_jid": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "pattern": "^[0-9]+(-[0-9]+)?@g\\.us$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grupo Interno Jid"
+     },
+     "horario_json": {
+      "additionalProperties": true,
+      "title": "Horario Json",
+      "type": "object"
+     },
+     "ia_base": {
+      "anyOf": [
+       {
+        "maxLength": 30000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ia Base"
+     },
+     "ia_instrucoes": {
+      "anyOf": [
+       {
+        "maxLength": 4000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ia Instrucoes"
+     },
+     "ia_modelo": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ia Modelo"
+     },
+     "limite_diario_usd": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limite Diario Usd"
+     },
+     "max_respostas_hora": {
+      "default": 30,
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Max Respostas Hora",
+      "type": "integer"
+     },
+     "max_turnos_ia": {
+      "default": 12,
+      "maximum": 50.0,
+      "minimum": 2.0,
+      "title": "Max Turnos Ia",
+      "type": "integer"
+     },
+     "mensagem_transferencia": {
+      "default": "Vou verificar os detalhes com atenção e já te retorno.",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Mensagem Transferencia",
+      "type": "string"
+     },
+     "modo": {
+      "default": "desligado",
+      "enum": [
+       "desligado",
+       "sombra",
+       "ia_primeiro",
+       "humano_primeiro",
+       "so_fora_do_horario"
+      ],
+      "title": "Modo",
+      "type": "string"
+     },
+     "papel": {
+      "default": "atendimento",
+      "enum": [
+       "atendimento",
+       "comandos"
+      ],
+      "title": "Papel",
+      "type": "string"
+     },
+     "retorno_ia_min": {
+      "default": 30,
+      "maximum": 1440.0,
+      "minimum": 1.0,
+      "title": "Retorno Ia Min",
+      "type": "integer"
+     }
+    },
+    "title": "ConfigIn",
+    "type": "object"
+   },
    "ConversaIn": {
     "properties": {
      "apelido": {
@@ -242,6 +457,24 @@
     "title": "DestinoPadraoIn",
     "type": "object"
    },
+   "EstadoIn": {
+    "properties": {
+     "estado": {
+      "enum": [
+       "ia",
+       "humano",
+       "silenciada"
+      ],
+      "title": "Estado",
+      "type": "string"
+     }
+    },
+    "required": [
+     "estado"
+    ],
+    "title": "EstadoIn",
+    "type": "object"
+   },
    "FatoIn": {
     "properties": {
      "texto": {
@@ -291,6 +524,103 @@
      "senha"
     ],
     "title": "LoginIn",
+    "type": "object"
+   },
+   "LoteIn": {
+    "additionalProperties": false,
+    "properties": {
+     "aceite": {
+      "title": "Aceite",
+      "type": "boolean"
+     },
+     "chave": {
+      "maxLength": 128,
+      "title": "Chave",
+      "type": "string"
+     },
+     "intervalo_max_s": {
+      "title": "Intervalo Max S",
+      "type": "integer"
+     },
+     "intervalo_min_s": {
+      "title": "Intervalo Min S",
+      "type": "integer"
+     },
+     "janela_fim": {
+      "maxLength": 5,
+      "title": "Janela Fim",
+      "type": "string"
+     },
+     "janela_inicio": {
+      "maxLength": 5,
+      "title": "Janela Inicio",
+      "type": "string"
+     },
+     "nome": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nome"
+     },
+     "numero_id": {
+      "maximum": 9.223372036854776e+18,
+      "minimum": 1.0,
+      "title": "Numero Id",
+      "type": "integer"
+     },
+     "numeros": {
+      "items": {
+       "maxLength": 40,
+       "type": "string"
+      },
+      "maxItems": 2000,
+      "title": "Numeros",
+      "type": "array"
+     },
+     "texto": {
+      "maxLength": 16384,
+      "title": "Texto",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chave",
+     "numero_id",
+     "texto",
+     "numeros",
+     "intervalo_min_s",
+     "intervalo_max_s",
+     "janela_inicio",
+     "janela_fim",
+     "aceite"
+    ],
+    "title": "LoteIn",
+    "type": "object"
+   },
+   "MensagemIn": {
+    "properties": {
+     "chave": {
+      "maxLength": 128,
+      "title": "Chave",
+      "type": "string"
+     },
+     "texto": {
+      "maxLength": 40000,
+      "title": "Texto",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chave",
+     "texto"
+    ],
+    "title": "MensagemIn",
     "type": "object"
    },
    "NumeroIn": {
@@ -375,6 +705,71 @@
      "conteudo_md"
     ],
     "title": "PerfilIn",
+    "type": "object"
+   },
+   "PerguntaIn": {
+    "additionalProperties": false,
+    "properties": {
+     "fio_id": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fio Id"
+     },
+     "pergunta": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Pergunta",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pergunta"
+    ],
+    "title": "PerguntaIn",
+    "type": "object"
+   },
+   "PreviaIn": {
+    "additionalProperties": false,
+    "properties": {
+     "intervalo_max_s": {
+      "default": 200,
+      "title": "Intervalo Max S",
+      "type": "integer"
+     },
+     "intervalo_min_s": {
+      "default": 30,
+      "title": "Intervalo Min S",
+      "type": "integer"
+     },
+     "numero_id": {
+      "maximum": 9.223372036854776e+18,
+      "minimum": 1.0,
+      "title": "Numero Id",
+      "type": "integer"
+     },
+     "numeros": {
+      "items": {
+       "maxLength": 40,
+       "type": "string"
+      },
+      "maxItems": 2000,
+      "title": "Numeros",
+      "type": "array"
+     }
+    },
+    "required": [
+     "numero_id",
+     "numeros"
+    ],
+    "title": "PreviaIn",
     "type": "object"
    },
    "ResumoIn": {
@@ -633,6 +1028,55 @@
      }
     },
     "summary": "Ping"
+   },
+   "head": {
+    "responses": {
+     "200": {
+      "description": "Cabeçalhos da raiz"
+     }
+    },
+    "summary": "Raiz",
+    "x-compat": "HEAD do painel estático (o Spring responde HEAD junto com o GET)"
+   }
+  },
+  "/admin": {
+   "get": {
+    "responses": {
+     "200": {
+      "description": "HTML do painel"
+     }
+    },
+    "summary": "Painel (index.html)",
+    "x-compat": "painel Angular estático (index.html e arquivos), fora do OpenAPI do FastAPI (include_in_schema=False)"
+   },
+   "head": {
+    "responses": {
+     "200": {
+      "description": "Cabeçalhos do painel"
+     }
+    },
+    "summary": "Painel (index.html)",
+    "x-compat": "HEAD do painel estático (o Spring responde HEAD junto com o GET)"
+   }
+  },
+  "/admin/{caminho}": {
+   "get": {
+    "responses": {
+     "200": {
+      "description": "Arquivo do painel"
+     }
+    },
+    "summary": "Arquivo do painel ou index.html (deep link)",
+    "x-compat": "painel Angular estático (index.html e arquivos), fora do OpenAPI do FastAPI (include_in_schema=False)"
+   },
+   "head": {
+    "responses": {
+     "200": {
+      "description": "Cabeçalhos do arquivo"
+     }
+    },
+    "summary": "Arquivo do painel",
+    "x-compat": "HEAD do painel estático (o Spring responde HEAD junto com o GET)"
    }
   },
   "/api/admins": {
@@ -1089,6 +1533,2270 @@
      }
     },
     "summary": "Duplicar Agente"
+   }
+  },
+  "/api/atendimento/aguardando": {
+   "get": {
+    "description": "Conversas transferidas que o atendente ainda não respondeu, a espera mais longa primeiro.",
+    "operationId": "listar_aguardando_api_atendimento_aguardando_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Aguardando"
+   }
+  },
+  "/api/atendimento/assistente": {
+   "get": {
+    "operationId": "situacao_da_assistente_api_atendimento_assistente_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Situacao Da Assistente"
+   }
+  },
+  "/api/atendimento/assistente/fios": {
+   "get": {
+    "operationId": "listar_fios_api_atendimento_assistente_fios_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Fios"
+   }
+  },
+  "/api/atendimento/assistente/fios/{fio_id}": {
+   "get": {
+    "operationId": "mensagens_do_fio_api_atendimento_assistente_fios__fio_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fio_id",
+      "required": true,
+      "schema": {
+       "title": "Fio Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mensagens Do Fio"
+   }
+  },
+  "/api/atendimento/assistente/perguntar": {
+   "post": {
+    "operationId": "perguntar_api_atendimento_assistente_perguntar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PerguntaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Perguntar"
+   }
+  },
+  "/api/atendimento/comandos": {
+   "get": {
+    "description": "Qual número é o de comandos (spec 27), para a marca na tela Números, e se o gateway está ligado.",
+    "operationId": "numero_de_comandos_api_atendimento_comandos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Numero De Comandos"
+   }
+  },
+  "/api/atendimento/contatos/{numero_id}/{jid}": {
+   "delete": {
+    "description": "Apaga tudo o que o bot guarda do cliente neste número (o mesmo cliente em outro número fica).\nO bloqueio, se houver, é mantido. Não alcança a Evolution nem o grupo interno (runbook).",
+    "operationId": "apagar_contato_api_atendimento_contatos__numero_id___jid__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "jid",
+      "required": true,
+      "schema": {
+       "title": "Jid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Apagar Contato"
+   }
+  },
+  "/api/atendimento/conversas": {
+   "get": {
+    "description": "As mais recentes primeiro. Para a próxima página, passe o conversa_id da última como antes_de.",
+    "operationId": "listar_conversas_api_atendimento_conversas_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "estado",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "ia",
+          "humano",
+          "silenciada"
+         ],
+         "type": "string"
+        },
+        {
+         "const": "aguardando",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Estado"
+      }
+     },
+     {
+      "in": "query",
+      "name": "busca",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 100,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Busca"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "antes_de",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Antes De"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Conversas"
+   }
+  },
+  "/api/atendimento/conversas/{conversa_id}": {
+   "get": {
+    "description": "A conversa com as últimas `limite` mensagens e os últimos eventos, em ordem cronológica, e os\npedidos reais ao endpoint (o que a IA enviou, descartou ou não respondeu), do mais novo.",
+    "operationId": "obter_conversa_api_atendimento_conversas__conversa_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Obter Conversa"
+   }
+  },
+  "/api/atendimento/conversas/{conversa_id}/estado": {
+   "post": {
+    "description": "Com 'ia' (\"Devolver à IA\"), o cliente deixa de aguardar o humano. Nada é enviado ao cliente.",
+    "operationId": "mudar_estado_api_atendimento_conversas__conversa_id__estado_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EstadoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mudar Estado"
+   }
+  },
+  "/api/atendimento/conversas/{conversa_id}/mensagens": {
+   "get": {
+    "description": "Página de mensagens anteriores (spec 31), em ordem cronológica. `proximo` é o id da mais antiga\nquando a página veio cheia (use como antes_de), senão null.",
+    "operationId": "listar_mensagens_conversa_api_atendimento_conversas__conversa_id__mensagens_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "antes_de",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Antes De"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Mensagens Conversa"
+   },
+   "post": {
+    "description": "Envia um texto pelo número da conversa. 201 enviado; 200 a mesma chave já enviada; 202 incerto\n(confira no celular antes de mandar de novo).",
+    "operationId": "enviar_mensagem_api_atendimento_conversas__conversa_id__mensagens_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MensagemIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Enviar Mensagem"
+   }
+  },
+  "/api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem": {
+   "get": {
+    "description": "Busca a imagem na Evolution na hora e devolve os bytes. Nada é guardado (banco, disco ou log).",
+    "operationId": "imagem_da_mensagem_api_atendimento_conversas__conversa_id__mensagens__mensagem_id__imagem_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "mensagem_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Mensagem Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Imagem Da Mensagem"
+   }
+  },
+  "/api/atendimento/envios": {
+   "get": {
+    "operationId": "listar_lotes_api_atendimento_envios_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "estado",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^(em_andamento|pausado|cancelado|concluido)$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Estado"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Lotes"
+   },
+   "post": {
+    "operationId": "criar_lote_api_atendimento_envios_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar Lote"
+   }
+  },
+  "/api/atendimento/envios/previa": {
+   "post": {
+    "description": "Confere a lista sem gravar nada.",
+    "operationId": "previa_api_atendimento_envios_previa_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviaIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Previa"
+   }
+  },
+  "/api/atendimento/envios/{id}": {
+   "get": {
+    "operationId": "ler_lote_api_atendimento_envios__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "depois_de",
+      "required": false,
+      "schema": {
+       "default": -1,
+       "minimum": -1,
+       "title": "Depois De",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ler Lote"
+   }
+  },
+  "/api/atendimento/envios/{id}/cancelar": {
+   "post": {
+    "operationId": "cancelar_lote_api_atendimento_envios__id__cancelar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancelar Lote"
+   }
+  },
+  "/api/atendimento/envios/{id}/pausar": {
+   "post": {
+    "operationId": "pausar_lote_api_atendimento_envios__id__pausar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Pausar Lote"
+   }
+  },
+  "/api/atendimento/envios/{id}/retomar": {
+   "post": {
+    "operationId": "retomar_lote_api_atendimento_envios__id__retomar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Retomar Lote"
+   }
+  },
+  "/api/atendimento/indicadores": {
+   "get": {
+    "description": "Os indicadores do período (padrão: os últimos 7 dias), com os totais do período anterior de\nmesmo tamanho. Com so_saude, só a saúde do sistema e o sombra (a atualização automática do painel).",
+    "operationId": "obter_indicadores_api_atendimento_indicadores_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "so_saude",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "So Saude",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Obter Indicadores"
+   }
+  },
+  "/api/atendimento/indicadores.csv": {
+   "get": {
+    "description": "Uma linha por dia e número, com ';' e BOM, para o Excel em português.",
+    "operationId": "exportar_indicadores_api_atendimento_indicadores_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Exportar Indicadores"
+   }
+  },
+  "/api/atendimento/indicadores/sem-resposta": {
+   "get": {
+    "description": "Ao vivo: quem está sem resposta agora, a espera maior primeiro.",
+    "operationId": "listar_sem_resposta_api_atendimento_indicadores_sem_resposta_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Sem Resposta"
+   }
+  },
+  "/api/atendimento/integracao": {
+   "get": {
+    "description": "A configuração do endpoint, só leitura e sem nenhum segredo (garantia 3), e os últimos erros\ndas chamadas a ele, sem nada da conversa nem do cliente.",
+    "operationId": "integracao_api_atendimento_integracao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Integracao"
+   }
+  },
+  "/api/atendimento/integracao/testar": {
+   "post": {
+    "description": "Um pedido de teste ao endpoint da empresa, em modo sombra, pelo mesmo cliente das chamadas\nreais. Nada vai para atendimento_pedido nem para o WhatsApp: o resultado só volta ao painel.",
+    "operationId": "testar_integracao_api_atendimento_integracao_testar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Testar Integracao"
+   }
+  },
+  "/api/atendimento/modos": {
+   "get": {
+    "description": "O modo e o papel de todos os números (spec 32), para Números e a Visão geral. Número sem linha em\natendimento_config é desligado/atendimento, sem escrever nada.",
+    "operationId": "modos_dos_numeros_api_atendimento_modos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Modos Dos Numeros"
+   }
+  },
+  "/api/atendimento/numeros/resumo": {
+   "get": {
+    "description": "Spec 38: uma linha por número com o que a página do número precisa para dizer se a IA responde ali\ne por quê. Só banco: a conexão com a Evolution o painel cruza com /api/numeros. Cada contagem é do\nnúmero da linha (garantia 1).",
+    "operationId": "resumo_dos_numeros_api_atendimento_numeros_resumo_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Resumo Dos Numeros"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/bloqueios": {
+   "get": {
+    "operationId": "listar_bloqueios_api_atendimento_numeros__numero_id__bloqueios_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Bloqueios"
+   },
+   "post": {
+    "description": "A conversa do contato neste número, se existir, vai para 'silenciada'.",
+    "operationId": "bloquear_api_atendimento_numeros__numero_id__bloqueios_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BloqueioIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Bloquear"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/bloqueios/{jid}": {
+   "delete": {
+    "description": "A conversa silenciada do contato vai para 'humano' (nunca direto para 'ia').",
+    "operationId": "desbloquear_api_atendimento_numeros__numero_id__bloqueios__jid__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "jid",
+      "required": true,
+      "schema": {
+       "title": "Jid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Desbloquear"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/config": {
+   "get": {
+    "operationId": "obter_config_api_atendimento_numeros__numero_id__config_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Obter Config"
+   },
+   "put": {
+    "description": "Atualiza só os campos enviados. O limite vale para as conversas que nascerem depois.",
+    "operationId": "gravar_config_api_atendimento_numeros__numero_id__config_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfigIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Config"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/custos": {
+   "get": {
+    "description": "Gasto da IA na nuvem com as conversas deste número (pelo numero_id), hoje e nos últimos 30\ndias (hoje incluso). No empresa nada é registrado: os totais ficam em zero. A conversa apagada\n(exclusão por titular) sai da soma.",
+    "operationId": "custos_do_numero_api_atendimento_numeros__numero_id__custos_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Custos Do Numero"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/grupos": {
+   "get": {
+    "description": "Os grupos do WhatsApp de que a instância do número participa (para escolher o grupo interno).",
+    "operationId": "listar_grupos_api_atendimento_numeros__numero_id__grupos_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Grupos"
+   }
+  },
+  "/api/atendimento/sugestoes": {
+   "get": {
+    "description": "Pedidos do modo sombra já concluídos, do mais novo para o mais antigo. Para a próxima\npágina, passe o id do último como antes_de.",
+    "operationId": "listar_sugestoes_api_atendimento_sugestoes_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "acao",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "responder",
+          "nao_responder",
+          "transferir"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Acao"
+      }
+     },
+     {
+      "in": "query",
+      "name": "avaliacao",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "boa",
+          "aceitavel",
+          "ruim"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Avaliacao"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sem_avaliacao",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Sem Avaliacao",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "com_erro",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Com Erro",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limite",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limite",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "antes_de",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Antes De"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Sugestoes"
+   }
+  },
+  "/api/atendimento/sugestoes/resumo": {
+   "get": {
+    "operationId": "resumo_sugestoes_api_atendimento_sugestoes_resumo_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Resumo Sugestoes"
+   }
+  },
+  "/api/atendimento/sugestoes/{pedido_id}/avaliacao": {
+   "post": {
+    "description": "Grava (ou troca) a avaliação. Só de pedidos do modo sombra já concluídos.",
+    "operationId": "avaliar_sugestao_api_atendimento_sugestoes__pedido_id__avaliacao_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "pedido_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Pedido Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AvaliacaoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Avaliar Sugestao"
    }
   },
   "/api/auditoria": {
@@ -2665,6 +5373,17 @@
     "summary": "Listar Logs"
    }
   },
+  "/api/logs/": {
+   "get": {
+    "responses": {
+     "307": {
+      "description": "Redireciona para /api/logs"
+     }
+    },
+    "summary": "Barra final de /api/logs",
+    "x-compat": "imitação do redirect_slashes do FastAPI: 307 para a rota sem barra, antes da autenticação (candidata da auditoria, spec 21)"
+   }
+  },
   "/api/logs/origens": {
    "get": {
     "description": "As origens (nomes de logger) distintas dos últimos 7 dias, para o filtro da tela.",
@@ -2702,6 +5421,17 @@
      }
     },
     "summary": "Listar Origens Dos Logs"
+   }
+  },
+  "/api/logs/origens/": {
+   "get": {
+    "responses": {
+     "307": {
+      "description": "Redireciona para /api/logs/origens"
+     }
+    },
+    "summary": "Barra final de /api/logs/origens",
+    "x-compat": "imitação do redirect_slashes do FastAPI: 307 para a rota sem barra, antes da autenticação (candidata da auditoria, spec 21)"
    }
   },
   "/api/numeros": {
@@ -3879,6 +6609,33 @@
      }
     },
     "summary": "Redefinir Senha"
+   }
+  },
+  "/gateway/retorno": {
+   "post": {
+    "operationId": "retorno_gateway_retorno_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Retorno"
+   }
+  },
+  "/gateway/retorno/": {
+   "post": {
+    "responses": {
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Barra final do callback do gateway",
+    "x-compat": "imitação do FastAPI: responde 404 {\"detail\": \"Not Found\"} como se a rota não existisse (candidata da auditoria, spec 21)"
    }
   },
   "/webhook": {

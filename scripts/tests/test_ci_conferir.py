@@ -5,7 +5,6 @@ unittest. Spec 18a (D3), CA18.64. Todos os casos e asserções do original foram
 virou um loop com subTest.
 """
 import contextlib
-import hashlib
 import importlib.util
 import io
 import json
@@ -576,17 +575,6 @@ class TestMain(unittest.TestCase):
         self.urlopen(lambda req, timeout=None: RespFalsa(grande))
         self.rodar(["x", REPO, SHA])
         assert self.saida() == "testado=false\n"
-
-
-class TestIdentidadeComPython(unittest.TestCase):
-    """CA18.64: scripts/ci_conferir.py é cópia exata do ci_conferir.py do repo Python."""
-
-    def test_ca18_64_sha256_igual_ao_da_extracao_do_python(self):
-        raiz = Path(os.environ.get("ASSISTENTE_PY_RAIZ") or r"C:\Temp\par11c\python")
-        original = raiz / "scripts" / "ci_conferir.py"
-        if not original.is_file():
-            self.skipTest(f"extração do Python ausente: {raiz}")
-        assert hashlib.sha256(_CAMINHO.read_bytes()).hexdigest() == hashlib.sha256(original.read_bytes()).hexdigest()
 
 
 if __name__ == "__main__":

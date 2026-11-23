@@ -1,5 +1,5 @@
 package br.com.confirmia.assistente.conversas;
 
-/** CA06.19 contra {@code docs/contrato/openapi-python-pessoal.json}. */
+/** CA06.19 contra {@code docs/contrato/openapi-pessoal.json}. */
 class ContratoDeConversasPessoalTest extends ContratoDeConversasBase {
 }

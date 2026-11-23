@@ -10,13 +10,13 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * CA07.23: caminhos, metodos, parametros e corpos das 3 rotas sao os de docs/contrato/openapi-python-*.json nos dois
+ * CA07.23: caminhos, metodos, parametros e corpos das 3 rotas sao os de docs/contrato/openapi-*.json nos dois
  * perfis. Complementa o ContratoDeNumerosBase da spec 02, que cobre as 7 rotas anteriores.
  */
 abstract class ContratoDaConexaoBase extends BaseDeConexao {
 
 	private JsonNode contrato() throws Exception {
-		return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-python-" + (atendimento() ? "atendimento" : "pessoal") + ".json")));
+		return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-" + (atendimento() ? "atendimento" : "pessoal") + ".json")));
 	}
 
 	@Test

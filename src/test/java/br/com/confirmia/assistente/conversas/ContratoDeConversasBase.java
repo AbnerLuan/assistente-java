@@ -21,7 +21,7 @@ import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
 import tools.jackson.databind.JsonNode;
 
 /**
- * CA06.19: parâmetros, corpos e status das rotas novas iguais a {@code docs/contrato/openapi-python-*.json}, nos dois
+ * CA06.19: parâmetros, corpos e status das rotas novas iguais a {@code docs/contrato/openapi-*.json}, nos dois
  * perfis. As rotas, os limites, os padrões e os esquemas são lidos do OpenAPI (nada fixado à mão além da lista de rotas do
  * recorte, D1). O {@code validar} do catálogo aceitar a subida está provado por este contexto subir com os controllers
  * novos; o teste de catálogo confere que nenhuma rota de conversas, custos ou admins fica sem par.
@@ -45,7 +45,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 
 	static JsonNode openapi(String perfil) {
 		try {
-			return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-python-" + perfil + ".json")));
+			return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-" + perfil + ".json")));
 		}
 		catch (java.io.IOException e) {
 			throw new java.io.UncheckedIOException(e);

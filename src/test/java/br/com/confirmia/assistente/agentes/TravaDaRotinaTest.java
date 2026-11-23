@@ -3,9 +3,6 @@ package br.com.confirmia.assistente.agentes;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -15,7 +12,7 @@ import br.com.confirmia.assistente.central.CentralFalsa;
 /**
  * CA11b.1 (D13, regra do dono): nenhum envio, nenhuma consulta e nenhum script sai do loopback. O AfterEach da
  * {@link BaseDaRotina} confere, em todo teste da rotina, que cada sendText esta na EvolutionFalsa e vai so ao dono sintetico pelo
- * numero principal, e cada pedido a Central esta na CentralFalsa. Aqui: as URLs do contexto e o script de paridade.
+ * numero principal, e cada pedido a Central esta na CentralFalsa. Aqui: as URLs do contexto (spec 20: o metodo sobre o script de paridade saiu com ele).
  */
 @Timeout(120)
 class TravaDaRotinaTest extends BaseDaRotina {
@@ -42,16 +39,5 @@ class TravaDaRotinaTest extends BaseDaRotina {
 		assertThat(central.pedidos()).isNotEmpty();
 		assertThat(todosOsEnvios()).extracting(Enviado::number).containsOnly(DONO);
 		assertThat(CentralFalsa.compartilhada()).isSameAs(central);
-	}
-
-	// D13: o script de paridade da parte b so roda nas portas 19100-19199 e nao le o .env
-	@Test
-	void ca11b_1_o_script_de_paridade_parte_b_declara_as_portas_e_a_regra_de_recusa() throws Exception {
-		Path script = Path.of("scripts/paridade/paridade_central.py");
-		assertThat(script).as("scripts/paridade/paridade_central.py (spec 11b, D13)").exists();
-		String fonte = Files.readString(script, StandardCharsets.UTF_8);
-		assertThat(fonte).contains("--parte").contains("19100").contains("19199").contains("19101").contains("19102").contains("19103")
-			.contains("19110").contains("19120").contains("TOTAL DIFERENÇAS");
-		assertThat(fonte).doesNotContain("load_dotenv").doesNotContain("dotenv");
 	}
 }

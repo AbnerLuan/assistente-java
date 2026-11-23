@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
 
 /**
- * CA03.14: as duas rotas existem com os métodos e os parâmetros de docs/contrato/openapi-python-*.json (lido aqui,
+ * CA03.14: as duas rotas existem com os métodos e os parâmetros de docs/contrato/openapi-*.json (lido aqui,
  * como o ContratoDeNumerosBase). As subclasses escolhem o perfil.
  */
 abstract class ContratoDoWebhookBase extends BaseDoReceptor {
@@ -24,7 +24,7 @@ abstract class ContratoDoWebhookBase extends BaseDoReceptor {
 
 	private JsonNode contrato() throws Exception {
 		String perfil = ehAtendimento() ? "atendimento" : "pessoal";
-		return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-python-" + perfil + ".json")));
+		return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-" + perfil + ".json")));
 	}
 
 	private MvcResult enviar(String metodo, String caminho) {

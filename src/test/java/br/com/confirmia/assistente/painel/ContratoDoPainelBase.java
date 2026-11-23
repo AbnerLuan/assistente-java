@@ -19,7 +19,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import tools.jackson.databind.JsonNode;
 
 /**
- * CA05.15: parâmetros, corpos e status das rotas novas iguais a {@code docs/contrato/openapi-python-*.json}. As rotas, os
+ * CA05.15: parâmetros, corpos e status das rotas novas iguais a {@code docs/contrato/openapi-*.json}. As rotas, os
  * limites e os esquemas são lidos do OpenAPI (nada fixado à mão além da lista de rotas do recorte, D1). O {@code validar}
  * do catálogo aceitar a subida está provado por este contexto subir com todos os controllers novos.
  */
@@ -39,7 +39,7 @@ abstract class ContratoDoPainelBase extends BaseDePainel {
 
 	static JsonNode openapi(String perfil) {
 		try {
-			return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-python-" + perfil + ".json")));
+			return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-" + perfil + ".json")));
 		}
 		catch (java.io.IOException e) {
 			throw new java.io.UncheckedIOException(e);
