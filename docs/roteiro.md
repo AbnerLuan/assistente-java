@@ -1,4 +1,9 @@
-# Roteiro da migração (specs restantes)
+# Roteiro da migração (encerrado)
+
+**Migração encerrada em 2026-11-23.** O PESSOAL roda no Java desde 2026-11-22 (troca com `trocar.sh ida`) e o
+ATENDIMENTO desde 2026-11-23 (`atendimento.sh ligar` e `abrir`, specs 19a e 19b). O backend Python virou histórico.
+As próximas specs seguem o plano da reestruturação pós-migração em `docs/reestruturacao/README.md` (andamento em
+`docs/reestruturacao/progresso.md`). O resto deste arquivo é o registro de como a migração foi feita.
 
 Ordem decidida em 2026-11-19 (o dono autorizou rodar todas em sequência, sem pedir permissão; decisões em
 `docs/pendencias.md`). Python em linhas não vazias, sem comentário. Complexidade pelo fator medido nas fatias 02 a 05.

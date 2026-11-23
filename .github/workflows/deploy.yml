@@ -44,7 +44,7 @@ jobs:
       imagem: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro.outputs.imagem }}
     steps:
       # Python por exclusão: qualquer arquivo alterado dispara, menos o .claude/ e os docs que nenhum teste nem o
-      # código lê. CLAUDE.md e scripts/paridade/README.md ficam dentro: o CentralTravas11cTest os lê.
+      # código lê (o CLAUDE.md entre eles desde a spec 20: nenhum teste o lê mais).
       # `every`: o arquivo precisa casar todos os padrões, ou seja, '**' e nenhuma exclusão.
       - uses: dorny/paths-filter@v3
         id: filtro_python
@@ -60,13 +60,14 @@ jobs:
               - '!docs/roteiro.md'
               - '!docs/poc-medicao.md'
               - '!README.md'
+              - '!CLAUDE.md'
               - '!HELP.md'
               - '!DESIGN.md'
       # Backend (Maven, o job lento) = o filtro acima menos o que só os testes Python e o build da imagem leem. Lista
       # explícita do que sai (spec 18f, D2): deploy/**, transcritor/**, os scripts com testes próprios em Python
       # (scripts/tests/**, ci_conferir.py, ci_shards.py, suite.py), Dockerfile, .dockerignore e docker-compose*.yml.
-      # Ficam disparando o Maven, porque testes Java leem: scripts/paridade/** (e o README dele), CLAUDE.md,
-      # docs/contrato/**, pom.xml, .mvn/**, mvnw*, src/** e este workflow.
+      # Ficam disparando o Maven, porque testes Java leem: docs/contrato/**, pom.xml, .mvn/**, mvnw*, src/** e este
+      # workflow.
       - uses: dorny/paths-filter@v3
         id: filtro_backend
         if: github.event_name == 'pull_request'
@@ -81,6 +82,7 @@ jobs:
               - '!docs/roteiro.md'
               - '!docs/poc-medicao.md'
               - '!README.md'
+              - '!CLAUDE.md'
               - '!HELP.md'
               - '!DESIGN.md'
               - '!deploy/**'
@@ -152,7 +154,7 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-      # Testes Java chamam o `python` do PATH (paridade de oráculos, travas dos scripts)
+      # Os passos de shard e o resumo abaixo são scripts Python (nenhum teste Java chama Python desde a spec 20)
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"

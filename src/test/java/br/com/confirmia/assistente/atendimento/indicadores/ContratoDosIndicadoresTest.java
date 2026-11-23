@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * CA15.22 (spec 15): parametros, corpo e status das 7 rotas iguais a docs/contrato/openapi-python-atendimento.json (exportado do
- * FastAPI), e nenhuma delas no openapi-python-pessoal.json. O contrato e lido do repo e cada limite declarado vira uma sonda contra a
+ * CA15.22 (spec 15): parametros, corpo e status das 7 rotas iguais a docs/contrato/openapi-atendimento.json (exportado do
+ * FastAPI), e nenhuma delas no openapi-pessoal.json. O contrato e lido do repo e cada limite declarado vira uma sonda contra a
  * rota Java: minimum-1 e maximum+1 dao 422, maxLength+1 da 422, enum fora da lista da 422 e cada valor do enum passa.
  */
 class ContratoDosIndicadoresTest extends BaseDosIndicadores {
@@ -41,8 +41,8 @@ class ContratoDosIndicadoresTest extends BaseDosIndicadores {
 
 	@Test
 	void ca15_22_as_sete_rotas_estao_no_contrato_do_atendimento_e_nenhuma_no_do_pessoal() throws Exception {
-		var atend = contrato("openapi-python-atendimento.json").path("paths");
-		var pessoal = contrato("openapi-python-pessoal.json").path("paths");
+		var atend = contrato("openapi-atendimento.json").path("paths");
+		var pessoal = contrato("openapi-pessoal.json").path("paths");
 		for (String rota : ROTAS) {
 			assertThat(atend.has(rota)).as(rota).isTrue();
 			assertThat(pessoal.has(rota)).as("PESSOAL " + rota).isFalse();
@@ -51,7 +51,7 @@ class ContratoDosIndicadoresTest extends BaseDosIndicadores {
 
 	@Test
 	void ca15_22_cada_limite_do_contrato_e_respeitado_pela_rota_java() throws Exception {
-		var paths = contrato("openapi-python-atendimento.json").path("paths");
+		var paths = contrato("openapi-atendimento.json").path("paths");
 		var falhas = new ArrayList<String>();
 		for (String rota : List.of("/api/atendimento/indicadores", "/api/atendimento/indicadores.csv",
 				"/api/atendimento/indicadores/sem-resposta", "/api/atendimento/sugestoes", "/api/atendimento/sugestoes/resumo")) {
@@ -106,7 +106,7 @@ class ContratoDosIndicadoresTest extends BaseDosIndicadores {
 
 	@Test
 	void ca15_22_parametro_de_caminho_inteiro_de_1_a_2_63_menos_1_na_avaliacao_e_nos_custos() throws Exception {
-		var paths = contrato("openapi-python-atendimento.json").path("paths");
+		var paths = contrato("openapi-atendimento.json").path("paths");
 		for (String rota : List.of("/api/atendimento/sugestoes/{pedido_id}/avaliacao", "/api/atendimento/numeros/{numero_id}/custos")) {
 			var op = paths.path(rota);
 			var parametros = op.has("post") ? op.path("post").path("parameters") : op.path("get").path("parameters");
@@ -129,7 +129,7 @@ class ContratoDosIndicadoresTest extends BaseDosIndicadores {
 
 	@Test
 	void ca15_22_avaliacao_in_tem_additional_properties_false_enum_e_nota_com_max_length_1000() throws Exception {
-		var schema = contrato("openapi-python-atendimento.json").path("components").path("schemas").path("AvaliacaoIn");
+		var schema = contrato("openapi-atendimento.json").path("components").path("schemas").path("AvaliacaoIn");
 		assertThat(schema.path("additionalProperties").asBoolean(true)).isFalse();
 		assertThat(schema.path("required").toString()).isEqualTo("[\"avaliacao\"]");
 		assertThat(schema.path("properties").path("avaliacao").path("enum").toString()).isEqualTo("[\"boa\",\"aceitavel\",\"ruim\"]");
@@ -143,7 +143,7 @@ class ContratoDosIndicadoresTest extends BaseDosIndicadores {
 
 	@Test
 	void ca15_22_status_do_contrato_sao_200_e_422_e_as_respostas_de_validacao_seguem_o_formato_do_fastapi() throws Exception {
-		var paths = contrato("openapi-python-atendimento.json").path("paths");
+		var paths = contrato("openapi-atendimento.json").path("paths");
 		for (String rota : ROTAS) {
 			var op = paths.path(rota);
 			var metodo = op.has("get") ? op.path("get") : op.path("post");

@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
  */
 class ContratoDeLogsTest extends TesteBase {
 
-	private static final Path CONTRATO = Path.of("docs/contrato/openapi-python-atendimento.json");
+	private static final Path CONTRATO = Path.of("docs/contrato/openapi-atendimento.json");
 
 	private JsonNode operacao(String rota) throws Exception {
 		return JSON.readTree(Files.readString(CONTRATO)).get("paths").get(rota).get("get");

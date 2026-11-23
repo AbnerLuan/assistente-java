@@ -18,7 +18,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * CA02.16: os caminhos, os métodos, os parâmetros e os esquemas de corpo das 7 rotas são exatamente os de
- * docs/contrato/openapi-python-{atendimento,pessoal}.json (como ContratoDeLogsTest). O teste lê o JSON e sonda o
+ * docs/contrato/openapi-{atendimento,pessoal}.json (como ContratoDeLogsTest). O teste lê o JSON e sonda o
  * Java nas bordas de cada parâmetro e de cada campo. As rotas fora do recorte (conectar-novo, /qr, /reconectar) estão
  * no contrato do Python e ficam lá: não são exigidas do Java.
  */
@@ -38,7 +38,7 @@ abstract class ContratoDeNumerosBase extends NumerosComEvolution {
 
 	private JsonNode contrato() throws Exception {
 		String perfil = atendimento() ? "atendimento" : "pessoal";
-		return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-python-" + perfil + ".json")));
+		return JSON.readTree(Files.readString(Path.of("docs/contrato/openapi-" + perfil + ".json")));
 	}
 
 	private static JsonNode resolver(JsonNode raiz, JsonNode no) {

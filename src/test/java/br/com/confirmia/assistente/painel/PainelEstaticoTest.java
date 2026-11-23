@@ -36,7 +36,7 @@ import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 /**
  * Spec 18b, D3: {@code GET /}, {@code GET /admin} e {@code GET /admin/**} (CA18.1 a CA18.7), com uma pasta {@code static/} sintetica
  * numa pasta temporaria ({@code assistente.painel.dir}) e os casos de {@code py:tests/painel/test_painel_api.py}. A paridade byte a
- * byte (D14, o {@code Content-Type} de woff2/ico/webmanifest, ETag) fica no script {@code scripts/paridade/paridade_painel_estatico.py}.
+ * byte com o Python (D14) era do script de paridade, apagado na spec 20 com o fim da migração.
  *
  * <p>
  * Interface de producao esperada: {@code painel/PainelEstatico} com {@code static boolean caminhoRelativoSeguro(String)}.

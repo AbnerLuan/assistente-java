@@ -58,13 +58,12 @@ class CA18_70_FiltroDoBackend(unittest.TestCase):
         for c in ("deploy/vps/docker-compose.yml", "deploy/tests/test_x.py", "transcritor/app.py", "transcritor/Dockerfile",
                   "scripts/tests/test_ci_conferir.py", "scripts/ci_conferir.py", "scripts/ci_shards.py", "scripts/ci_afeta_producao.py", "scripts/suite.py",
                   "Dockerfile", ".dockerignore", "docker-compose.yml", "docs/specs/18f-esteira-rapida.md",
-                  "docs/pendencias.md", ".claude/guarda.json", "README.md"):
+                  "docs/pendencias.md", ".claude/guarda.json", "README.md", "CLAUDE.md"):
             self.assertFalse(dispara("backend", c), c)
 
     def test_CA18_70_2_o_que_os_testes_java_leem_e_o_codigo_continuam_disparando(self):
         for c in ("src/main/java/X.java", "src/test/java/XTest.java", "src/test/resources/banco/schema-python.sql", "pom.xml",
-                  "mvnw", ".mvn/wrapper/maven-wrapper.properties", "CLAUDE.md", "scripts/paridade/README.md",
-                  "scripts/paridade/paridade_central.py", "scripts/paridade/novo/x.py", "docs/contrato/openapi-python-pessoal.json",
+                  "mvnw", ".mvn/wrapper/maven-wrapper.properties", "scripts/outro/x.py", "docs/contrato/openapi-pessoal.json",
                   ".github/workflows/deploy.yml", "docs/outro-doc.md", "scripts/novo_script.py"):
             self.assertTrue(dispara("backend", c), c)
 
@@ -76,15 +75,15 @@ class CA18_70_FiltroDoBackend(unittest.TestCase):
             achados.update(re.findall(
                 r'"((?:scripts|deploy|transcritor|docs|\.github|\.claude)/[^"\n]*|CLAUDE\.md|README\.md|Dockerfile|\.dockerignore'
                 r'|docker-compose[^"\n]*)"', texto))
-        self.assertIn("scripts/paridade/paridade_central.py", achados)  # sanidade: a varredura enxerga os literais
-        self.assertIn("CLAUDE.md", achados)
+        self.assertIn("docs/contrato/openapi-atendimento.json", achados)  # sanidade: a varredura enxerga os literais
+        self.assertNotIn("CLAUDE.md", achados)  # spec 20: nenhum teste Java le o CLAUDE.md (ele saiu dos filtros)
         for c in sorted(achados):
             self.assertTrue(dispara("backend", c), "um teste Java le %r, mas o filtro nao dispara o Maven" % c)
 
     def test_CA18_70_4_o_filtro_python_dispara_em_tudo_menos_docs_e_claude(self):
         for c in ("deploy/vps/x.sh", "transcritor/app.py", "scripts/tests/t.py", "src/main/java/X.java", "pom.xml"):
             self.assertTrue(dispara("python", c), c)
-        for c in ("docs/specs/x.md", ".claude/guarda.json", "README.md", "docs/pendencias.md"):
+        for c in ("docs/specs/x.md", ".claude/guarda.json", "README.md", "docs/pendencias.md", "CLAUDE.md"):
             self.assertFalse(dispara("python", c), c)
 
     def test_CA18_70_5_mudancas_expoe_backend_e_python_e_o_disparo_manual_testa_tudo(self):
@@ -222,7 +221,7 @@ class CA18_75_AfetaProducao(unittest.TestCase):
             self.assertFalse(afeta.afeta(arqs), arqs)
 
     def test_CA18_75_2_qualquer_outro_arquivo_afeta(self):
-        for arqs in (["docs/a.md", "src/main/java/X.java"], ["deploy/vps/x"], ["Dockerfile"], ["pom.xml"], ["scripts/paridade/x.py"],
+        for arqs in (["docs/a.md", "src/main/java/X.java"], ["deploy/vps/x"], ["Dockerfile"], ["pom.xml"], ["scripts/outro/x.py"],
                      ["deploy/painel-ref"], ["docs/a.md", "deploy/vps/atualizar-java.sh"]):
             self.assertTrue(afeta.afeta(arqs), arqs)
 
