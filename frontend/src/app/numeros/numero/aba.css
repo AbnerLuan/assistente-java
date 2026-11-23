@@ -1,0 +1,131 @@
+/* Abas do número (spec 38): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.aba__form,
+.aba__secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.aba__secao {
+  gap: var(--otz-space-md);
+}
+
+.aba__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+}
+
+.aba__rotulo .otz-campo__rotulo {
+  margin-right: auto;
+}
+
+.aba__contador {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.aba__nota,
+.aba__apoio p {
+  margin: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.aba__apoio {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.aba__texto {
+  resize: vertical;
+}
+
+.aba__campo-curto {
+  max-width: 24rem;
+}
+
+.aba__subtitulo {
+  margin: 0;
+  font: var(--otz-typography-label);
+}
+
+.aba__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--otz-space-xs);
+}
+
+.aba__grupo {
+  flex: 1 1 15rem;
+  width: auto;
+  min-width: 0;
+}
+
+.aba__enviar {
+  justify-content: flex-end;
+}
+
+.aba__salvar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-sm);
+}
+
+/* Jid e motivo quebram só depois da largura mínima. */
+.aba__jid,
+.aba__motivo {
+  overflow-wrap: anywhere;
+}
+
+.aba__jid {
+  min-width: 11rem;
+}
+
+.aba__data {
+  white-space: nowrap;
+}
+
+.otz-tabela-rolagem {
+  position: relative;
+}
+
+.aba__acoes {
+  text-align: right;
+}
+
+.aba__lista {
+  margin: 0;
+  padding-left: var(--otz-space-lg);
+}
+
+.aba__glossario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--otz-space-sm);
+  margin: 0;
+}
+
+.aba__glossario dt {
+  font: var(--otz-typography-label);
+}
+
+.aba__glossario dd {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}

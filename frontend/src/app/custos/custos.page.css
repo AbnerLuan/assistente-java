@@ -1,0 +1,155 @@
+/* Custos (spec 24b): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* Contexto de posicionamento para o ícone de ajuda no canto do cartão. */
+.custos__kpi {
+  position: relative;
+}
+
+.custos__kpi-dados {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  margin: 0;
+  padding-right: var(--otz-space-lg);
+}
+
+.custos__kpi-valor {
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.custos__kpi-ajuda {
+  position: absolute;
+  top: var(--otz-space-sm);
+  right: var(--otz-space-sm);
+}
+
+/* TODO(design-system): gráfico de barras. Uma barra por dia, altura relativa ao dia mais caro. */
+.custos__barras {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--otz-space-2xs);
+  height: 7.5rem;
+  margin: 0;
+  padding: 0;
+  border-bottom-width: var(--otz-border-width-thin);
+  border-bottom-style: solid;
+  border-bottom-color: var(--otz-color-border-divider);
+  list-style: none;
+}
+
+/* Contexto de posicionamento para o otz-sr-only (absoluto) de cada dia. */
+.custos__dia {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  min-width: 0;
+  height: 100%;
+}
+
+.custos__barra {
+  display: block;
+  width: 100%;
+  border-top-left-radius: var(--otz-radius-tag);
+  border-top-right-radius: var(--otz-radius-tag);
+  background-color: var(--otz-color-chart-1);
+}
+
+/* Dia sem gasto: um traço neutro, sem a cor da série. */
+.custos__barra--vazia {
+  height: var(--otz-border-width-thin);
+  background-color: var(--otz-color-border-subtle);
+}
+
+.custos__eixo {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--otz-space-2xs);
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) não escaparem da rolagem. */
+.custos__rolagem {
+  position: relative;
+}
+
+/* Valores e cabeçalhos numéricos ficam numa linha; a tabela rola em .custos__rolagem. */
+.custos__rolagem .otz-num {
+  white-space: nowrap;
+}
+
+.custos__celula-conversa,
+.custos__celula-nome {
+  min-width: 10rem;
+  overflow-wrap: break-word;
+}
+
+.custos__conversa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+}
+
+.custos__celula-modelo {
+  min-width: 10rem;
+}
+
+/* jid e id do modelo são tokens sem espaço: quebram em qualquer ponto. */
+.custos__token {
+  overflow-wrap: anywhere;
+}
+
+.custos__conversa .custos__token {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.custos__link {
+  color: var(--otz-color-text-link);
+}
+
+.custos__link:hover {
+  color: var(--otz-color-text-link-strong);
+}
+
+.custos__ausente {
+  font-style: italic;
+  color: var(--otz-color-text-secondary);
+}
+
+.custos__rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.custos__cache {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.custos__nota {
+  margin: var(--otz-space-sm) 0 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.custos__selecionado {
+  margin: 0 0 var(--otz-space-xs);
+  font: var(--otz-typography-caption);
+}
+
+.custos__tecnico {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}

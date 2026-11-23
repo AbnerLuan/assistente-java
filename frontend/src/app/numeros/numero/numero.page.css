@@ -1,0 +1,58 @@
+/* Página do número (spec 38): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.numero__titulos,
+.numero__titulo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.numero__seletor {
+  min-width: 12rem;
+}
+
+/* A resposta da D5 em destaque, logo abaixo do cabeçalho. */
+.numero__resposta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+}
+
+.numero__pergunta,
+.numero__nota {
+  margin: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.numero__motivo {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  margin: 0;
+  font: var(--otz-typography-section-title);
+  color: var(--otz-color-text-default);
+}
+
+.numero__motivo--sim {
+  color: var(--otz-color-text-link-strong);
+}
+
+.numero__atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs);
+}
+
+.numero__painel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}

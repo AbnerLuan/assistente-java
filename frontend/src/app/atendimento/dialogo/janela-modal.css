@@ -1,0 +1,23 @@
+/* Janela modal com conteúdo (spec 21, pendência do design system): só tokens. */
+
+.janela-modal {
+  width: min(calc(100% - 2 * var(--otz-space-md)), 30rem);
+  max-width: none;
+  max-height: calc(100% - 2 * var(--otz-space-md));
+  /* O reset global (* { margin: 0 }) tira o margin: auto do navegador, que centraliza o modal. */
+  margin: auto;
+  padding: var(--otz-card-padding);
+  overflow-y: auto;
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-card-border-color);
+  border-radius: var(--otz-card-radius);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-body);
+  box-shadow: var(--otz-shadow-overlay);
+}
+
+.janela-modal::backdrop {
+  background-color: var(--otz-color-bg-mask);
+}

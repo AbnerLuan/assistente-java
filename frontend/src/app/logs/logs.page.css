@@ -1,0 +1,103 @@
+/* Logs (spec 30): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* Flex em vez da grade do otz-filtros: o Período (quatro opções) não cabe numa coluna de 14rem, e as ações
+   vão para uma linha própria. */
+.logs__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.logs__filtros > .otz-campo {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.logs__filtros > .logs__periodo {
+  flex: 0 0 auto;
+}
+
+.logs__periodo .otz-segmentado__opcao {
+  white-space: nowrap;
+}
+
+.logs__acoes-filtro {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--otz-space-sm);
+}
+
+.logs__rolagem {
+  position: relative;
+}
+
+.logs__hora {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A mensagem fica numa linha, cortada; o botão ocupa a célula inteira e abre o detalhe. */
+.logs__linha {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  padding: 0;
+  overflow: hidden;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.logs__origem {
+  min-width: 8rem;
+}
+
+.logs__origem code {
+  overflow-wrap: anywhere;
+}
+
+.logs__detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+}
+
+.logs__bloco {
+  max-height: 24rem;
+  margin: 0;
+  padding: var(--otz-space-sm) var(--otz-space-md);
+  overflow: auto;
+  font-size: var(--otz-font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background-color: var(--otz-color-bg-subtle);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
+  border-radius: var(--otz-radius-control);
+}
+
+.logs__mais,
+.logs__erro-mais {
+  margin-top: var(--otz-space-md);
+}
+
+.logs__erro-mais {
+  flex-wrap: wrap;
+  align-items: center;
+}

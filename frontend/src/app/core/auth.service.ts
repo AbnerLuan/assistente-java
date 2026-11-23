@@ -1,0 +1,241 @@
+import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Observable, finalize, map, share, tap } from 'rxjs';
+import { LoginResposta, PasseResposta } from './api';
+import { EuService } from './eu.service';
+
+const CHAVE_TOKEN = 'assistente.token';
+const CHAVE_EXPIRA = 'assistente.expira_em';
+
+// Sem Bearer e com o 401 tratado pela própria tela, como o login (auth.interceptor.ts).
+export const URL_TROCAR_PASSE = '/api/auth/passe/trocar';
+// /login?motivo=outro-painel: o /entrar não conseguiu trocar o passe, e o login diz isso.
+export const MOTIVO_OUTRO_PAINEL = 'outro-painel';
+// Spec 40, D1: /login?motivo=sessao&volta=<url>: a sessão venceu, e o login volta à tela de origem.
+export const MOTIVO_SESSAO = 'sessao';
+// /login?motivo=renovar: o aviso de 2 min antes do fim levou ao login com a sessão ainda valendo.
+export const MOTIVO_RENOVAR = 'renovar';
+
+// Quanto antes do expira_em o painel avisa que a sessão vai acabar.
+export const AVISO_ANTES_MS = 2 * 60 * 1000;
+const MAIOR_ESPERA_MS = 2_147_483_647;
+
+// Spec 40, D1: o login só volta para uma rota interna do painel. Barra dupla, esquema (http:, javascript:),
+// barra invertida e caracteres de controle (que o navegador descarta e transformam "/\t/x" em "//x")
+// são recusados, assim como o próprio login (laço).
+export function voltaInterna(url: string | null | undefined): string | null {
+  if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//')) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\\\u0000-\u001f\u007f]/.test(url)) return null;
+  if (/^\/(?:login|entrar)(?:[/?#]|$)/.test(url)) return null;
+  return url;
+}
+
+// Sai deste painel para o outro (outra origem), na mesma aba. Token para os testes trocarem o
+// navegador: o location.assign do jsdom não navega nem pode ser espionado.
+export const NAVEGAR_PARA_FORA = new InjectionToken<(url: string) => void>('NAVEGAR_PARA_FORA', {
+  providedIn: 'root',
+  factory: () => {
+    const documento = inject(DOCUMENT);
+    return (url: string) => documento.location.assign(url);
+  },
+});
+
+interface Sessao {
+  token: string;
+  // NaN quando o expira_em não veio ou não é data: aí só o 401 do backend encerra a sessão.
+  expiraEm: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly euService = inject(EuService);
+
+  private readonly _sessao = signal<Sessao | null>(lerSessaoValida());
+  // Spec 40, D1: verdadeiro nos 2 min finais da sessão (o Shell mostra o aviso).
+  readonly vaiExpirar = signal(false);
+  private temporizadores: ReturnType<typeof setTimeout>[] = [];
+
+  constructor() {
+    this.agendarAvisos();
+  }
+
+  token(): string | null {
+    return this.autenticado() ? this._sessao()!.token : null;
+  }
+
+  // Função e não computed: o relógio não é um signal, e um token que vence com o painel
+  // aberto tem que deixar de valer na próxima leitura (guard, interceptor).
+  autenticado(): boolean {
+    const sessao = this._sessao();
+    return sessao !== null && !expirou(sessao.expiraEm);
+  }
+
+  // Spec 13: com usuário, entra um colaborador; em branco, a senha é a do administrador.
+  login(senha: string, usuario = ''): Observable<LoginResposta> {
+    const comUsuario = !!usuario.trim();
+    const corpo = comUsuario ? { usuario: usuario.trim(), senha } : { senha };
+    return this.http
+      .post<LoginResposta>('/api/auth/login', corpo)
+      .pipe(tap((r) => this.gravar(r, !comUsuario)));
+  }
+
+  // Spec 13: o usuário troca a própria senha; a resposta é uma sessão nova (as outras caem).
+  trocarSenha(senhaAtual: string, senhaNova: string): Observable<LoginResposta> {
+    return this.http
+      .post<LoginResposta>('/api/auth/senha', { senha_atual: senhaAtual, senha_nova: senhaNova })
+      .pipe(tap((r) => this.gravar(r, false)));
+  }
+
+  // Spec 09: troca o passe vindo do outro painel por uma sessão desta instalação, gravada pelo
+  // mesmo caminho do login.
+  trocarPasse(passe: string): Observable<LoginResposta> {
+    return this.http
+      .post<LoginResposta>(URL_TROCAR_PASSE, { passe })
+      .pipe(tap((r) => this.gravar(r, true)));
+  }
+
+  // Spec 41 D5: troca o token por um novo (mesmo dono, mesmo teto de 7 dias desde o login), sem sair da tela.
+  // Não mexe nas permissões: a sessão é a mesma.
+  renovar(): Observable<LoginResposta> {
+    // Uma renovação por vez: quem chama durante uma em curso reaproveita a mesma requisição
+    if (this.renovacao) return this.renovacao;
+    this.renovando.set(true);
+    const pedido = this.http.post<LoginResposta>('/api/auth/renovar', {}).pipe(
+      map((r) => {
+        // Resposta malformada é falha: nada vai para o localStorage nem para a sessão
+        if (!r || typeof r.token !== 'string' || !r.token.trim() || typeof r.expira_em !== 'string' ||
+          Number.isNaN(Date.parse(r.expira_em))) {
+          throw new Error('Resposta de renovação inválida');
+        }
+        return r;
+      }),
+      tap((r) => {
+        localStorage.setItem(CHAVE_TOKEN, r.token);
+        localStorage.setItem(CHAVE_EXPIRA, r.expira_em);
+        this._sessao.set({ token: r.token, expiraEm: Date.parse(r.expira_em) });
+        // Reagenda os avisos e esconde o aviso (pararAvisos zera vaiExpirar)
+        this.agendarAvisos();
+      }),
+      finalize(() => {
+        this.renovacao = null;
+        this.renovando.set(false);
+      }),
+      share(),
+    );
+    this.renovacao = pedido;
+    return pedido;
+  }
+
+  readonly renovando = signal(false);
+  private renovacao: Observable<LoginResposta> | null = null;
+
+  // Spec 09: pede ao backend desta instalação a URL do outro painel, com o passe de 60 s.
+  pedirPasse(): Observable<PasseResposta> {
+    return this.http.post<PasseResposta>('/api/auth/passe', {});
+  }
+
+  // master: a sessão é do administrador (login sem usuário ou passe), que pode tudo.
+  private gravar(r: LoginResposta, master: boolean): void {
+    localStorage.setItem(CHAVE_TOKEN, r.token);
+    localStorage.setItem(CHAVE_EXPIRA, r.expira_em);
+    this._sessao.set({ token: r.token, expiraEm: Date.parse(r.expira_em) });
+    this.agendarAvisos();
+    // Spec 13: o usuário do painel tem as permissões no /api/eu, que chega logo depois; o guard das
+    // telas espera por ele antes de decidir a primeira tela.
+    if (master) {
+      this.euService.definirMaster();
+      return;
+    }
+    this.euService.limpar();
+    this.euService.carregar().subscribe();
+  }
+
+  // Aviso 2 min antes do expira_em e, no fim, o mesmo caminho do 401: login com o motivo e a tela de origem.
+  // "Continuar conectado" renova a sessão (renovar); se a renovação falhar, leva ao login (Shell.continuarConectado).
+  private agendarAvisos(): void {
+    this.pararAvisos();
+    const sessao = this._sessao();
+    if (!sessao || Number.isNaN(sessao.expiraEm)) return;
+    const esperar = (ms: number, acao: () => void) => {
+      const t = setTimeout(
+        () => (ms > MAIOR_ESPERA_MS ? this.agendarAvisos() : acao()),
+        Math.min(Math.max(ms, 0), MAIOR_ESPERA_MS),
+      );
+      this.temporizadores.push(t);
+    };
+    const restante = sessao.expiraEm - Date.now();
+    if (restante <= AVISO_ANTES_MS) this.vaiExpirar.set(true);
+    else esperar(restante - AVISO_ANTES_MS, () => this.vaiExpirar.set(true));
+    esperar(restante, () => this.expirar());
+  }
+
+  private pararAvisos(): void {
+    for (const t of this.temporizadores) clearTimeout(t);
+    this.temporizadores = [];
+    this.vaiExpirar.set(false);
+  }
+
+  // A sessão venceu com o painel aberto.
+  private expirar(): void {
+    if (!this._sessao()) return;
+    const volta = voltaInterna(this.router.url);
+    // Outra aba pode ter entrado de novo e gravado um token novo: esse não é apagado
+    if (this.tokenGravado() === this._sessao()?.token) {
+      this.limpar();
+    } else {
+      this.pararAvisos();
+      this._sessao.set(null);
+      this.euService.limpar();
+    }
+    void this.router.navigate(['/login'], {
+      queryParams: { motivo: MOTIVO_SESSAO, ...(volta ? { volta } : {}) },
+    });
+  }
+
+  private tokenGravado(): string | null {
+    try {
+      return localStorage.getItem(CHAVE_TOKEN);
+    } catch {
+      return null;
+    }
+  }
+
+  limpar(): void {
+    this.pararAvisos();
+    try {
+      localStorage.removeItem(CHAVE_TOKEN);
+      localStorage.removeItem(CHAVE_EXPIRA);
+    } catch {
+      // Sem armazenamento: a sessão some só desta aba.
+    }
+    this._sessao.set(null);
+    this.euService.limpar();
+  }
+
+  sair(): void {
+    this.limpar();
+    void this.router.navigate(['/login']);
+  }
+}
+
+function expirou(expiraEm: number): boolean {
+  return !Number.isNaN(expiraEm) && expiraEm <= Date.now();
+}
+
+// Token já expirado nem chega a ser enviado: evita um 401 certo na primeira chamada.
+function lerSessaoValida(): Sessao | null {
+  const token = localStorage.getItem(CHAVE_TOKEN);
+  if (!token) return null;
+  const expira = localStorage.getItem(CHAVE_EXPIRA);
+  const expiraEm = expira ? Date.parse(expira) : NaN;
+  if (expirou(expiraEm)) {
+    localStorage.removeItem(CHAVE_TOKEN);
+    localStorage.removeItem(CHAVE_EXPIRA);
+    return null;
+  }
+  return { token, expiraEm };
+}

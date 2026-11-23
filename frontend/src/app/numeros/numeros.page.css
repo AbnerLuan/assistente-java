@@ -1,0 +1,138 @@
+/* Números (spec 21): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* Contexto de posicionamento para os textos otz-sr-only (absolutos) não escaparem da rolagem. */
+.otz-tabela-rolagem {
+  position: relative;
+}
+
+.numeros__coluna-acoes {
+  position: relative;
+}
+
+/* Apelido e tags na mesma linha quando cabem; senão quebram, sem cortar. */
+.numeros__linha {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.numeros__apelido {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.numeros__instancia {
+  display: block;
+  /* Só o tamanho da legenda: o shorthand font trocaria a monoespaçada do <code> pela do corpo. */
+  font-size: var(--otz-font-size-xs);
+  color: var(--otz-color-text-secondary);
+}
+
+.numeros__status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--otz-space-2xs);
+}
+
+.numeros__sem-quebra {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Numa linha só: a tabela rola por dentro quando não cabe. */
+.numeros__botoes {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--otz-space-2xs);
+}
+
+/* O motivo de não excluir fica em texto visível, abaixo dos botões. */
+.numeros__motivo {
+  display: block;
+  max-width: 12rem;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.numeros__dica {
+  display: block;
+  max-width: 16rem;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+/* Spec 32: o link Configurar e os botões da linha lado a lado; o motivo continua abaixo dos botões. */
+.numeros__celula-acoes {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--otz-space-2xs);
+}
+
+
+.numeros__nome {
+  font-weight: var(--otz-font-weight-semibold, 600);
+}
+
+.numeros__resposta {
+  min-width: 11rem;
+}
+
+/* Spec 38, D6: abaixo de 1024 px cada número vira um cartão (sem rolagem horizontal). */
+@media (max-width: 63.999rem) {
+  .numeros__tabela--cartoes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .numeros__tabela--cartoes,
+  .numeros__tabela--cartoes tbody,
+  .numeros__tabela--cartoes tr,
+  .numeros__tabela--cartoes td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .numeros__tabela--cartoes tr {
+    padding: var(--otz-space-sm) 0;
+    border-bottom: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+  }
+
+  .numeros__tabela--cartoes td {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--otz-space-xs);
+    justify-content: space-between;
+    height: auto;
+    border: none;
+    text-align: left;
+  }
+
+  .numeros__tabela--cartoes td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    font: var(--otz-typography-caption);
+    color: var(--otz-color-text-secondary);
+  }
+
+  .numeros__tabela--cartoes td.numeros__apelido {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .numeros__tabela--cartoes td.numeros__apelido::before {
+    display: none;
+  }
+}

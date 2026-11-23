@@ -1,0 +1,110 @@
+/* Gráfico de barras empilhadas (spec 18). Só tokens: séries em --otz-color-chart-1..3. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+
+.serie__barras {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--otz-space-2xs);
+  height: 9rem;
+  margin: 0;
+  padding: var(--otz-space-md) 0 0;
+  border-bottom-width: var(--otz-border-width-thin);
+  border-bottom-style: solid;
+  border-bottom-color: var(--otz-color-border-divider);
+  list-style: none;
+}
+
+.serie__barras--densa {
+  column-gap: var(--otz-border-width-thin);
+}
+
+.serie__dia {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 100%;
+}
+
+.serie__pilha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.serie__pilha--zero {
+  height: var(--otz-border-width-thin);
+  background-color: var(--otz-color-border-divider);
+}
+
+/* Rótulo direto: o total do dia em cima da barra. */
+.serie__total {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+  text-align: center;
+}
+
+.serie__parte {
+  display: block;
+  flex-basis: 0;
+}
+
+/* A parte de cima (a primeira do empilhamento) leva o canto arredondado. */
+.serie__parte:not(.serie__parte ~ .serie__parte) {
+  border-top-left-radius: var(--otz-radius-tag);
+  border-top-right-radius: var(--otz-radius-tag);
+}
+
+.serie__parte--1 {
+  background-color: var(--otz-color-chart-1);
+}
+
+.serie__parte--2 {
+  background-color: var(--otz-color-chart-2);
+}
+
+.serie__parte--3 {
+  background-color: var(--otz-color-chart-3);
+}
+
+.serie__eixo {
+  display: flex;
+  justify-content: space-between;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.serie__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-2xs) var(--otz-space-md);
+  margin: 0;
+  padding: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+  list-style: none;
+}
+
+.serie__legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.serie__amostra {
+  width: var(--otz-space-sm);
+  height: var(--otz-space-sm);
+  border-radius: var(--otz-radius-tag);
+}

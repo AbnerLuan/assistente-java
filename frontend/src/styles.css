@@ -1,0 +1,283 @@
+/* Spec 18: a camada otz (design system do Otimiza) fica depois da base do Tailwind, para as classes
+   otz-* vencerem o preflight, e antes dos utilitários, para as telas ainda em spartan não mudarem
+   (só a fonte, que vem do body.otz-base). */
+@layer theme, base, otz, components, utilities;
+@import 'tailwindcss' source('.');
+/* Posicionamento de menu e modal do spartan (CDK). O preset do spartan não entra: traz tw-animate-css
+   e redefine os raios; dele só copiamos as variantes abaixo. */
+@import '@angular/cdk/overlay-prebuilt.css';
+/* Cópia do design system (styles/otz/VERSAO.md). Fontes e ícones entram pelo angular.json. */
+@import './styles/otz/tokens.css' layer(otz);
+@import './styles/otz/otz.css' layer(otz);
+
+/* Os helm marcam estado com data-state="checked|open|..."; estas variantes traduzem para o Tailwind. */
+@custom-variant data-open {
+  &:where([data-state='open']),
+  &:where([data-open]:not([data-open='false'])) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state='closed']),
+  &:where([data-closed]:not([data-closed='false'])) {
+    @slot;
+  }
+}
+@custom-variant data-checked {
+  &:where([data-state='checked']),
+  &:where([data-checked]:not([data-checked='false'])) {
+    @slot;
+  }
+}
+@custom-variant data-unchecked {
+  &:where([data-state='unchecked']),
+  &:where([data-unchecked]:not([data-unchecked='false'])) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled='true']),
+  &:where([data-disabled]:not([data-disabled='false'])) {
+    @slot;
+  }
+}
+
+/* Fontes locais (OFL, licenças em public/fonts). Variáveis: um arquivo cobre todos os pesos. */
+@font-face {
+  font-family: 'Inter Tight';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/admin/fonts/inter-tight-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Tight';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/admin/fonts/inter-tight-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('/admin/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('/admin/fonts/jetbrains-mono-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/* ------------------------------------------------------------------
+   CAMADA 1: primitivos. Portável: outro produto copia este bloco inteiro.
+   ------------------------------------------------------------------ */
+@theme static {
+  /* Escala de 4px: p-1=4, p-2=8, p-3=12, p-4=16, p-6=24, p-8=32, p-12=48, p-16=64 */
+  --spacing: 4px;
+
+  --font-*: initial;
+  --font-sans: 'Inter Tight', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 20px;
+  --text-lg--line-height: 28px;
+  --text-xl: 28px;
+  --text-xl--line-height: 36px;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-*: initial;
+  --shadow-dropdown: 0 4px 12px rgb(0 0 0 / 0.08);
+  --shadow-modal: 0 16px 48px rgb(0 0 0 / 0.16);
+
+  --duracao-feedback: 120ms;
+  --duracao-painel: 200ms;
+  --default-transition-duration: 120ms;
+
+  /* Único movimento: abrir menu (feedback) ou modal (painel), sempre em resposta a clique. */
+  --animate-*: initial;
+  --animate-abrir: abrir var(--duracao-feedback) ease-out;
+  --animate-abrir-painel: abrir var(--duracao-painel) ease-out;
+  /* Spinner de carregamento: indica espera, não é decoração. */
+  --animate-spin: spin 1s linear infinite;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes abrir {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   CAMADA 2: semânticos deste painel.
+   --live e --halt são só de estado (conexão, autorização, erro de campo):
+   nunca em botão, link, ícone decorativo ou destaque.
+   ------------------------------------------------------------------ */
+:root {
+  --ink: #16181d;
+  --surface: #ffffff;
+  --canvas: #f7f7f5;
+  --line: #e3e3df;
+  --muted: #6e7178;
+  --live: #2f7d53;
+  --halt: #b03a2e;
+
+  /* Ponte para os nomes que os componentes do spartan esperam */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--surface);
+  --secondary: var(--canvas);
+  --secondary-foreground: var(--ink);
+  --accent: var(--canvas);
+  --accent-foreground: var(--ink);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--ink);
+  --muted-foreground: var(--muted);
+  /* Ação destrutiva é neutra de propósito; a proteção é o diálogo de confirmação. */
+  --destructive: var(--ink);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-line: var(--line);
+  --color-live: var(--live);
+  --color-halt: var(--halt);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  /* No spartan "muted" é fundo (hover) e "muted-foreground" é o texto secundário (--muted). */
+  --color-muted: var(--canvas);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  *,
+  ::after,
+  ::before {
+    border-color: var(--line);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::after,
+    ::before {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* O CDK esmaece o fundo do modal em 400ms; aqui vale a duração de painel. Fora de @layer para
+   vencer a camada do CDK. */
+.cdk-overlay-backdrop:not(.cdk-overlay-transparent-backdrop) {
+  transition-duration: var(--duracao-painel);
+}
+
+/* Identificador literal (jid, chave, URL, ID, system prompt) */
+@utility literal {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* Mascara segredo em input type="text": com type="password" o navegador ofereceria salvá-lo. */
+.valor-oculto {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+
+/* Spec 18: o body.otz-base (camada otz) muda texto, cor, fundo e foco de tudo; no conteúdo legado
+   da casca, ainda em spartan, volta o visual de antes, menos a fonte. As telas fora da casca já
+   estão no design system (spec 22). Na camada components: vence a otz e perde para os utilitários
+   que essas telas usam. */
+@layer components {
+  .shell__conteudo--legado {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--ink);
+    background: var(--canvas);
+  }
+
+  .shell__conteudo--legado :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+

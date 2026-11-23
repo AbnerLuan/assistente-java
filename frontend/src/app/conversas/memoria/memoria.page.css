@@ -1,0 +1,33 @@
+/* Memória da conversa (spec 24b): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.memoria__cabecalho-texto {
+  min-width: 0;
+}
+
+.memoria__titulo {
+  overflow-wrap: break-word;
+}
+
+/* jid é um token sem espaço: quebra em qualquer ponto. */
+.memoria__token {
+  overflow-wrap: anywhere;
+}
+
+.memoria__link {
+  color: var(--otz-color-text-link);
+}
+
+.memoria__link:hover {
+  color: var(--otz-color-text-link-strong);
+}
+
+.memoria__painel {
+  min-width: 0;
+}

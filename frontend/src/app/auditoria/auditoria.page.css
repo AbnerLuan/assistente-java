@@ -1,0 +1,61 @@
+/* Auditoria (spec 23): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) não escaparem da rolagem. */
+.auditoria__rolagem {
+  position: relative;
+}
+
+.auditoria__sem-quebra {
+  white-space: nowrap;
+}
+
+.auditoria__filtros {
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+}
+
+/* Palavra normal fica inteira (break-word); a tabela rola em .auditoria__rolagem. */
+.auditoria__texto {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Login e rota crua são tokens sem espaço: quebram em qualquer ponto, com largura mínima legível. */
+.auditoria__texto code {
+  overflow-wrap: anywhere;
+}
+
+.auditoria__quem {
+  min-width: 8rem;
+}
+
+.auditoria__acao {
+  min-width: 10rem;
+}
+
+.auditoria__alvo {
+  min-width: 8rem;
+}
+
+.auditoria__resultado {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.auditoria__erro-mais {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--otz-space-md);
+}
+
+.auditoria__mais {
+  margin-top: var(--otz-space-md);
+}

@@ -1,0 +1,266 @@
+/**
+ * Gerado por build/build.mjs a partir de tokens/tokens.json. Não edite à mão.
+ */
+
+:root, :host {
+  --otz-p-color-brand-green: #3fa110; /** Manual p. 22 (Verde Sicredi Digital) */
+  --otz-p-color-brand-green-dark: #146e37; /** Manual p. 24 (Verde Escuro) */
+  --otz-p-color-primary-50: #ecf6e7; /** Diana $primary50 */
+  --otz-p-color-primary-100: #d7e6c8; /** Diana $primary100 (= Neutro Claro, manual p. 24) */
+  --otz-p-color-primary-700: #33820d; /** Diana $primary700 */
+  --otz-p-color-primary-800: #26610a; /** Diana $primary800 */
+  --otz-p-color-primary-900: #0a4b1e; /** Diana $primary900 */
+  --otz-p-color-neutral-0: #ffffff; /** Diana $secondary00 */
+  --otz-p-color-neutral-50: #fafafa; /** Diana $secondary50 */
+  --otz-p-color-neutral-75: #f5f5f5; /** Diana $supportGray75 */
+  --otz-p-color-neutral-100: #e1e6e1; /** Diana $supportGray100 */
+  --otz-p-color-neutral-200: #cdd3cd; /** Diana $secondary200 */
+  --otz-p-color-neutral-400: #aab0aa; /** Diana $supportGray400 */
+  --otz-p-color-neutral-600: #828a82; /** Diana $secondary600 */
+  --otz-p-color-neutral-700: #5a645a; /** Diana $secondary700 (= Neutro Escuro, manual p. 24) */
+  --otz-p-color-neutral-900: #323c32; /** Diana $secondary900 */
+  --otz-p-color-green-300: #a0dc8c; /** Diana $supportGreen300 */
+  --otz-p-color-green-600: #1e9b32; /** Diana $supportGreen600 */
+  --otz-p-color-green-800: #146e37; /** Diana $supportGreen800 */
+  --otz-p-color-red-50: #fde6ee; /** Diana $supportRed50 */
+  --otz-p-color-red-100: #faccdc; /** Diana $supportRed100 */
+  --otz-p-color-red-300: #f58c96; /** Diana $supportRed300 */
+  --otz-p-color-red-400: #ed5a6c; /** Diana $supportRed400 (= cor de interface, manual p. 24) */
+  --otz-p-color-red-500: #e60050; /** Diana $supportRed500 (= Magenta, manual p. 24) */
+  --otz-p-color-red-700: #aa003c; /** Diana $supportRed700 */
+  --otz-p-color-red-800: #730028; /** Diana $supportRed800 (= Bordô, manual p. 24) */
+  --otz-p-color-red-900: #550023; /** Diana $supportRed900 */
+  --otz-p-color-yellow-100: #fff0b3; /** Diana $supportYellow100 */
+  --otz-p-color-yellow-200: #ffeb8c; /** Diana $supportYellow200 */
+  --otz-p-color-yellow-500: #ffcd00; /** Diana $supportYellow500 (= Amarelo, manual p. 24) */
+  --otz-p-color-yellow-600: #e6a500; /** Diana $supportYellow600 */
+  --otz-p-color-yellow-700: #8c5f0f; /** Diana $supportYellow700 */
+  --otz-p-color-yellow-800: #5a3c1e; /** Diana $supportYellow800 (= Marrom, manual p. 24) */
+  --otz-p-color-yellow-900: #3c1e00; /** Diana $supportYellow900 */
+  --otz-p-color-orange-200: #faa56e; /** Diana $supportOrange200 */
+  --otz-p-color-orange-400: #ff823c; /** Diana $supportOrange400 */
+  --otz-p-color-orange-500: #ff6400; /** Diana $supportOrange500 (= Laranja, manual p. 24) */
+  --otz-p-color-orange-600: #e64600; /** Diana $supportOrange600 */
+  --otz-p-color-blue-75: #daf7ff; /** Diana $supportBlue75 */
+  --otz-p-color-blue-200: #b4ebff; /** Diana $supportBlue200 */
+  --otz-p-color-blue-300: #8ce6ff; /** Diana $supportBlue300 */
+  --otz-p-color-blue-500: #46d7ff; /** Diana $supportBlue500 (= Azul, manual p. 24) */
+  --otz-p-color-blue-600: #28b9ff; /** Diana $supportBlue600 */
+  --otz-p-color-blue-700: #229dd9; /** Derivado (conf. C): Diana $supportBlue600 escurecido até 3:1 sobre branco. Lacuna 5.1 */
+  --otz-p-color-chart-yellow: #c18b00; /** Derivado (conf. C): Diana $supportYellow600 escurecido até 3:1 sobre branco. Lacuna 5.1 */
+  --otz-p-color-mask: rgba(0, 0, 0, 0.4); /** Diana tema $maskBg rgba(0,0,0,.4) */
+  --otz-p-font-family-exo-2: 'Exo 2', Nunito, sans-serif; /** Manual p. 28; Diana $fontFamilyHighlighted */
+  --otz-p-font-family-nunito: Nunito, sans-serif; /** Manual p. 29; Diana $fontFamilyBase */
+  --otz-p-font-weight-light: 300; /** Diana $fontWeightLight */
+  --otz-p-font-weight-regular: 400; /** Diana $fontWeightRegular */
+  --otz-p-font-weight-medium: 500; /** Diana $fontWeightMedium */
+  --otz-p-font-weight-bold: 700; /** Diana $fontWeightBold */
+  --otz-p-font-size-12: 12px; /** Diana $fontSizeXSmall */
+  --otz-p-font-size-14: 14px; /** Diana $fontSizeSmall */
+  --otz-p-font-size-16: 16px; /** Diana $fontSizeMedium */
+  --otz-p-font-size-20: 20px; /** Diana UI Kit $fontSizeLarge = 20px (o tema declara 1.5rem por engano; corrigido) */
+  --otz-p-font-size-24: 24px; /** Diana $fontSizeXLarge */
+  --otz-p-font-size-32: 32px; /** Diana $fontSizeXXLarge */
+  --otz-p-font-size-40: 40px; /** Diana $fontSizeXXXLarge */
+  --otz-p-font-line-height-16: 16px; /** Diana $fontLineHeightSmall */
+  --otz-p-font-line-height-24: 24px; /** Diana $fontLineHeightMedium */
+  --otz-p-font-line-height-32: 32px; /** Diana $fontLineHeightLarge */
+  --otz-p-font-line-height-40: 40px; /** Diana $fontLineHeightXLarge */
+  --otz-p-font-line-height-48: 48px; /** Diana $fontLineHeightXXLarge */
+  --otz-p-space-0: 0px; /** Zero */
+  --otz-p-space-4: 4px; /** Diana $spacingXxxSmall */
+  --otz-p-space-8: 8px; /** Diana $spacingXxSmall */
+  --otz-p-space-12: 12px; /** Diana $spacingXSmall */
+  --otz-p-space-16: 16px; /** Diana $spacingSmall */
+  --otz-p-space-24: 24px; /** Diana $spacingMedium */
+  --otz-p-space-32: 32px; /** Diana $spacingLarge */
+  --otz-p-space-40: 40px; /** Diana $spacingXLarge */
+  --otz-p-space-48: 48px; /** Diana $spacingXxLarge */
+  --otz-p-space-64: 64px; /** Diana $spacingXxxLarge */
+  --otz-p-size-2: 2px; /** Diana padding vertical da tag (diana-tag.scss) */
+  --otz-p-size-16: 16px; /** Diana ícone da tag (diana-tag.scss) */
+  --otz-p-size-24: 24px; /** WCAG 2.2, 2.5.8 (alvo mínimo) */
+  --otz-p-size-32: 32px; /** Escala de 8 da Diana ($baseline) */
+  --otz-p-size-40: 40px; /** Decisão 4.5 (controle padrão, desktop denso) */
+  --otz-p-size-48: 48px; /** Decisão 4.5 (controle grande) e 5.6 (linha de tabela) */
+  --otz-p-size-56: 56px; /** Diana UI Kit (diana-button.scss height) e decisão 5.7 (Iza) */
+  --otz-p-size-80: 80px; /** Decisão 5.7 (área reservada da Iza) */
+  --otz-p-size-320: 320px; /** Otimiza (largura de coluna do Kanban, fotos) */
+  --otz-p-radius-none: 0px; /** Diana $radiusNone */
+  --otz-p-radius-small: 4px; /** Diana $radiusSmall */
+  --otz-p-radius-medium: 8px; /** Diana $radiusMedium */
+  --otz-p-radius-large: 12px; /** Diana $radiusLarge */
+  --otz-p-radius-full: 999px; /** Pílula (conf. B): chip de filtro e atalho das fotos do Otimiza */
+  --otz-p-border-width-small: 1px; /** Diana $borderSmall */
+  --otz-p-border-width-medium: 2px; /** Diana $borderMedium */
+  --otz-p-shadow-small: 0px 2px 2px 0px #323c3233; /** Diana $shadowSmall: rgba(50,60,50,.2) */
+  --otz-p-shadow-medium: 0px 2px 4px 0px #323c3233; /** Diana $shadowMedium */
+  --otz-p-shadow-large: 0px 4px 8px 0px #323c3233; /** Diana $shadowLarge */
+  --otz-p-opacity-disabled: 0.6; /** Diana $opacity3 / tema $disabledOpacity */
+  --otz-p-opacity-mask: 0.4; /** Diana tema $maskBg rgba(0,0,0,.4) */
+  --otz-p-duration-fast: 200ms; /** Diana tema $transitionDuration (.2s) */
+  --otz-p-duration-slow: 300ms; /** Diana $animationTimeSmall */
+  --otz-p-z-index-drawer: 50; /** Diana $z-index drawer */
+  --otz-p-z-index-fab: 40; /** Decisão 5.7: Iza abaixo de drawer e dialog */
+  --otz-p-breakpoint-sm: 576px; /** @sicredi/styles e PrimeFlex */
+  --otz-p-breakpoint-md: 768px; /** @sicredi/styles e PrimeFlex */
+  --otz-p-breakpoint-lg: 1024px; /** @sicredi/styles e PrimeFlex */
+  --otz-p-breakpoint-xl: 1200px; /** @sicredi/styles e PrimeFlex */
+  --otz-color-text-default: var(--otz-p-color-neutral-900); /** Texto principal. Origem: Diana $secondary900 (REFERENCE 2.3) */
+  --otz-color-text-secondary: var(--otz-p-color-neutral-700); /** Texto secundário, legenda, rótulo de KPI. Origem: Diana $secondary700; decisão 5.2 (não verde) */
+  --otz-color-text-disabled: var(--otz-p-color-neutral-600); /** Texto desabilitado (isento de contraste pela WCAG 1.4.3). Origem: Diana $secondary600 (REFERENCE 2.3) */
+  --otz-color-text-on-primary: var(--otz-p-color-neutral-0); /** Texto sobre a ação primária e sobre o botão de perigo. Origem: Diana $primaryTextColor */
+  --otz-color-text-link: var(--otz-p-color-primary-700); /** Link dentro de card ou superfície branca. Origem: Diana $primary700 (REFERENCE 2.2; no chão use link-strong, REFERENCE 6) */
+  --otz-color-text-link-strong: var(--otz-p-color-primary-800); /** Link no chão da aplicação, hover de link, texto ativo de aba/chip. Origem: Diana $primary800 (REFERENCE 2.2 e 6) */
+  --otz-color-text-on-tint: var(--otz-p-color-primary-900); /** Texto sobre fundo verde claro (tint) e pressed. Origem: Diana $primary900 (REFERENCE 2.2) */
+  --otz-color-text-danger: var(--otz-p-color-red-700); /** Erro de campo, "Atrasado". Origem: Diana $supportRed700 (REFERENCE 2.4; substitui $errorColor #e4677e) */
+  --otz-color-bg-app: var(--otz-p-color-neutral-75); /** Chão da aplicação. Origem: Diana $supportGray75; decisão 4.4 (substitui #eff3f8) */
+  --otz-color-bg-surface: var(--otz-p-color-neutral-0); /** Card, dialog, superfície. Origem: Diana $secondary00 */
+  --otz-color-bg-subtle: var(--otz-p-color-neutral-50); /** Cabeçalho de tabela, coluna de Kanban, área sutil. Origem: Diana $secondary50 (REFERENCE 2.3, 5.6) */
+  --otz-color-bg-hover: var(--otz-p-color-neutral-75); /** Hover de linha e item neutro. Origem: Diana $supportGray75 */
+  --otz-color-bg-selected: var(--otz-p-color-primary-50); /** Item selecionado, aba/chip ativo, hover de botão secundário. Origem: Diana $primary50 (REFERENCE 2.2) */
+  --otz-color-bg-tint: var(--otz-p-color-primary-100); /** Fundo verde claro, active de botão secundário. Origem: Diana $primary100 (REFERENCE 2.2) */
+  --otz-color-bg-mask: var(--otz-p-color-mask); /** Máscara de overlay. Origem: Diana tema $maskBg rgba(0,0,0,.4) */
+  --otz-color-border-subtle: var(--otz-p-color-neutral-100); /** Borda de card, divisor (decorativa). Origem: Diana $supportGray100 (REFERENCE 2.3, 4.4) */
+  --otz-color-border-divider: var(--otz-p-color-neutral-200); /** Divisor e borda decorativa; nunca borda de controle. Origem: Diana $secondary200 (REFERENCE 2.3) */
+  --otz-color-border-control: var(--otz-p-color-neutral-600); /** Borda de input, checkbox, chip e controle. Origem: Diana $secondary600; decisão 4.1 (a Diana usa #cdd3cd, que reprova) */
+  --otz-color-border-active: var(--otz-p-color-primary-700); /** Borda ativa, foco de input, indicador de aba. Origem: Diana $primary700 (REFERENCE 2.2) */
+  --otz-color-border-danger: var(--otz-p-color-red-700); /** Borda de campo inválido. Origem: Diana $supportRed700 (REFERENCE 2.4) */
+  --otz-color-icon-default: var(--otz-p-color-neutral-700); /** Ícone de ação neutra (editar, excluir, alternar visão). Origem: Diana $secondary700; decisão 4.6 */
+  --otz-color-icon-disabled: var(--otz-p-color-neutral-400); /** Ícone desabilitado (isento). Origem: Diana $supportGray400 (REFERENCE 2.3) */
+  --otz-color-action-primary-bg: var(--otz-p-color-primary-700); /** Botão primário. Origem: Diana $primary700; decisão P-1 */
+  --otz-color-action-primary-bg-hover: var(--otz-p-color-primary-800); /** Hover do primário. Origem: Diana $primary800 */
+  --otz-color-action-primary-bg-active: var(--otz-p-color-primary-900); /** Pressed do primário. Origem: Diana $primary900 */
+  --otz-color-action-secondary-text: var(--otz-p-color-primary-700); /** Texto e contorno do botão secundário em repouso. Origem: Diana $primary700; decisão 4.9 */
+  --otz-color-action-secondary-text-hover: var(--otz-p-color-primary-800); /** Texto do secundário em hover/active (sobre verde claro). Origem: Diana $primary800 (REFERENCE 6) */
+  --otz-color-action-secondary-border: var(--otz-p-color-primary-700); /** Contorno do botão secundário. Origem: Diana $primary700; decisão 4.9 */
+  --otz-color-action-danger-bg: var(--otz-p-color-red-700); /** Só no botão de confirmação de exclusão dentro do dialog. Origem: Diana $supportRed700 (tema $dangerButtonBg); decisão 4.6 */
+  --otz-color-action-danger-bg-hover: var(--otz-p-color-red-800); /** Hover do botão de perigo. Origem: Diana $supportRed800 */
+  --otz-color-focus-ring: var(--otz-p-color-primary-700); /** Contorno de foco sólido. Origem: Diana $primary700; decisão 5.3 (a sombra de 24% da Diana reprova) */
+  --otz-color-feedback-success-text: var(--otz-p-color-green-800); /** Origem: Diana $supportGreen800 (REFERENCE 2.4) */
+  --otz-color-feedback-success-bg: var(--otz-p-color-primary-50); /** Origem: Diana $primary50 (REFERENCE 2.4) */
+  --otz-color-feedback-success-border: var(--otz-p-color-green-600); /** Origem: Diana $supportGreen600 (REFERENCE 2.4) */
+  --otz-color-feedback-error-text: var(--otz-p-color-red-700); /** Origem: Diana $supportRed700 (REFERENCE 2.4) */
+  --otz-color-feedback-error-bg: var(--otz-p-color-red-50); /** Origem: Diana $supportRed50 (REFERENCE 2.4) */
+  --otz-color-feedback-error-border: var(--otz-p-color-red-700); /** Origem: Diana $supportRed700 (REFERENCE 2.4) */
+  --otz-color-feedback-warning-text: var(--otz-p-color-yellow-700); /** Origem: Diana $supportYellow700 (REFERENCE 2.4) */
+  --otz-color-feedback-warning-bg: var(--otz-p-color-yellow-100); /** Origem: Diana $supportYellow100 (REFERENCE 2.4) */
+  --otz-color-feedback-warning-border: var(--otz-p-color-yellow-700); /** Origem: Diana $supportYellow700. Ajuste de contraste: o REFERENCE 2.4 propunha #ffcd00 (1,50:1 sobre branco, reprova 1.4.11) */
+  --otz-color-feedback-info-text: var(--otz-p-color-neutral-900); /** Origem: Diana $secondary900 (REFERENCE 2.4) */
+  --otz-color-feedback-info-bg: var(--otz-p-color-blue-75); /** Origem: Diana $supportBlue75 (REFERENCE 2.4) */
+  --otz-color-feedback-info-border: var(--otz-p-color-blue-700); /** Origem: Diana $supportBlue600 escurecido. Ajuste de contraste: o REFERENCE 2.4 propunha #28b9ff (2,22:1 sobre branco, reprova 1.4.11) */
+  --otz-color-status-concluido-bg: var(--otz-p-color-primary-100); /** Tag Concluído. Origem: diana-tag green-light (REFERENCE 2.5) */
+  --otz-color-status-concluido-text: var(--otz-p-color-primary-900); /** Tag Concluído. Origem: diana-tag green-light (REFERENCE 2.5) */
+  --otz-color-status-pendente-bg: var(--otz-p-color-neutral-200); /** Tag Pendente. Origem: diana-tag gray-light (REFERENCE 2.5) */
+  --otz-color-status-pendente-text: var(--otz-p-color-neutral-900); /** Tag Pendente. Origem: diana-tag gray-light (REFERENCE 2.5) */
+  --otz-color-status-andamento-bg: var(--otz-p-color-yellow-200); /** Tag Em andamento. Origem: diana-tag yellow-light (REFERENCE 2.5) */
+  --otz-color-status-andamento-text: var(--otz-p-color-yellow-900); /** Tag Em andamento. Origem: diana-tag yellow-light (REFERENCE 2.5) */
+  --otz-color-status-externo-bg: var(--otz-p-color-red-100); /** Tag Pendência externa. Origem: diana-tag red-light (REFERENCE 2.5) */
+  --otz-color-status-externo-text: var(--otz-p-color-red-900); /** Tag Pendência externa. Origem: diana-tag red-light (REFERENCE 2.5) */
+  --otz-color-status-novo-bg: var(--otz-p-color-blue-200); /** Tag Novo/informativo. Origem: diana-tag blue-light (REFERENCE 2.5) */
+  --otz-color-status-novo-text: var(--otz-p-color-neutral-900); /** Tag Novo/informativo. Origem: diana-tag blue-light (REFERENCE 2.5) */
+  --otz-color-chart-1: var(--otz-p-color-primary-700); /** Série 1. Origem: Diana $primary700; lacuna 5.1, validada (skill dataviz: lightness, croma, CVD adjacente ΔE ≥ 9,7, normal ≥ 26,7). Ordem fixa; máx. 4 séries com rótulo direto */
+  --otz-color-chart-2: var(--otz-p-color-red-400); /** Série 2. Origem: Diana $supportRed400 e manual p. 24; lacuna 5.1 (cor de interface #ED5A6C) */
+  --otz-color-chart-3: var(--otz-p-color-blue-700); /** Série 3. Origem: Diana $supportBlue600; lacuna 5.1 escurecido (conf. C) */
+  --otz-color-chart-4: var(--otz-p-color-chart-yellow); /** Série 4. Origem: Diana $supportYellow600; lacuna 5.1 escurecido (conf. C) */
+  --otz-color-brand-green: var(--otz-p-color-brand-green); /** Logo, ilustração, grafismo. Nunca fundo de texto normal (3,32:1). Origem: manual p. 22 */
+  --otz-color-brand-green-dark: var(--otz-p-color-brand-green-dark); /** Grafismo, ilustração. Origem: manual p. 24 */
+  --otz-font-family-display: var(--otz-p-font-family-exo-2); /** Títulos, cabeçalho de tabela, valor de KPI. Origem: manual p. 28; Diana $fontFamilyHighlighted */
+  --otz-font-family-body: var(--otz-p-font-family-nunito); /** Corpo, input, célula. Origem: manual p. 29; Diana $fontFamilyBase */
+  --otz-font-weight-regular: var(--otz-p-font-weight-regular); /** Corpo. Origem: Diana $fontWeightRegular */
+  --otz-font-weight-medium: var(--otz-p-font-weight-medium); /** Rótulo de campo. Origem: Diana $fontWeightMedium */
+  --otz-font-weight-bold: var(--otz-p-font-weight-bold); /** Título, tag, botão. Origem: Diana $fontWeightBold; decisão D2 */
+  --otz-font-size-xs: var(--otz-p-font-size-12); /** Legenda, rótulo de KPI. Origem: Diana $fontSizeXSmall */
+  --otz-font-size-sm: var(--otz-p-font-size-14); /** Célula, texto denso, tag. Origem: Diana $fontSizeSmall */
+  --otz-font-size-md: var(--otz-p-font-size-16); /** Corpo, input. Origem: Diana $fontSizeMedium */
+  --otz-font-size-lg: var(--otz-p-font-size-20); /** Título de card/seção. Origem: Diana UI Kit $fontSizeLarge (20px) */
+  --otz-font-size-xl: var(--otz-p-font-size-24); /** Destaque. Origem: Diana $fontSizeXLarge */
+  --otz-font-size-2xl: var(--otz-p-font-size-32); /** Título de página, valor de KPI. Origem: Diana $fontSizeXXLarge */
+  --otz-font-size-3xl: var(--otz-p-font-size-40); /** Boas-vindas. Origem: Diana $fontSizeXXXLarge */
+  --otz-font-line-height-xs: var(--otz-p-font-line-height-16); /** Origem: Diana $fontLineHeightSmall */
+  --otz-font-line-height-sm: var(--otz-p-font-line-height-24); /** Origem: Diana $fontLineHeightMedium */
+  --otz-font-line-height-md: var(--otz-p-font-line-height-24); /** Origem: Diana $fontLineHeightMedium */
+  --otz-font-line-height-lg: var(--otz-p-font-line-height-32); /** Origem: Diana $fontLineHeightLarge */
+  --otz-font-line-height-xl: var(--otz-p-font-line-height-40); /** Origem: Diana $fontLineHeightXLarge */
+  --otz-font-line-height-2xl: var(--otz-p-font-line-height-48); /** Origem: Diana $fontLineHeightXXLarge */
+  --otz-space-none: var(--otz-p-space-0); /** Origem: Diana (zero) */
+  --otz-space-2xs: var(--otz-p-space-4); /** Origem: Diana $spacingXxxSmall */
+  --otz-space-xs: var(--otz-p-space-8); /** Origem: Diana $spacingXxSmall */
+  --otz-space-sm: var(--otz-p-space-12); /** Origem: Diana $spacingXSmall */
+  --otz-space-md: var(--otz-p-space-16); /** Origem: Diana $spacingSmall */
+  --otz-space-lg: var(--otz-p-space-24); /** Origem: Diana $spacingMedium */
+  --otz-space-xl: var(--otz-p-space-32); /** Origem: Diana $spacingLarge */
+  --otz-space-2xl: var(--otz-p-space-40); /** Origem: Diana $spacingXLarge */
+  --otz-space-3xl: var(--otz-p-space-48); /** Origem: Diana $spacingXxLarge */
+  --otz-space-4xl: var(--otz-p-space-64); /** Origem: Diana $spacingXxxLarge */
+  --otz-radius-none: var(--otz-p-radius-none); /** Cantos retos (decisão 4.7). Origem: Diana $radiusNone */
+  --otz-radius-tag: var(--otz-p-radius-small); /** Tag. Origem: Diana $radiusSmall; diana-tag.scss */
+  --otz-radius-control: var(--otz-p-radius-medium); /** Botão, input, card de tarefa. Origem: Diana $radiusMedium / tema $borderRadius */
+  --otz-radius-card: var(--otz-p-radius-large); /** Card e container de página. Origem: Diana $radiusLarge; decisão 4.3 */
+  --otz-radius-pill: var(--otz-p-radius-full); /** Chip de filtro, atalho, botão flutuante. Origem: fotos do Otimiza (conf. B) */
+  --otz-border-width-thin: var(--otz-p-border-width-small); /** Borda padrão 1px. Origem: Diana $borderSmall */
+  --otz-border-width-thick: var(--otz-p-border-width-medium); /** Input e aba ativa 2px. Origem: Diana $borderMedium */
+  --otz-shadow-card: var(--otz-p-shadow-small); /** Card sobre o chão. Origem: Diana $shadowSmall; decisão 4.4 */
+  --otz-shadow-raised: var(--otz-p-shadow-medium); /** Card em hover, menu. Origem: Diana $shadowMedium */
+  --otz-shadow-overlay: var(--otz-p-shadow-large); /** Dialog, popover, botão flutuante. Origem: Diana $shadowLarge */
+  --otz-focus-width: var(--otz-p-border-width-medium); /** Contorno de foco 2px. Origem: decisão 5.3 */
+  --otz-focus-offset: var(--otz-p-border-width-medium); /** Afastamento do foco 2px. Origem: decisão 5.3 */
+  --otz-control-height: var(--otz-p-size-40); /** Altura padrão de botão e controle. Origem: decisão 4.5 */
+  --otz-control-height-lg: var(--otz-p-size-48); /** Altura grande (mobile, chamada principal). Origem: decisão 4.5 */
+  --otz-control-target-min: var(--otz-p-size-24); /** Alvo de toque mínimo. Origem: WCAG 2.2 2.5.8 (decisão 4.5) */
+  --otz-opacity-disabled: var(--otz-p-opacity-disabled); /** Controle desabilitado. Origem: Diana tema $disabledOpacity */
+  --otz-duration-fast: var(--otz-p-duration-fast); /** Cor, fundo, borda. Origem: Diana tema $transitionDuration */
+  --otz-duration-slow: var(--otz-p-duration-slow); /** Animação. Origem: Diana $animationTimeSmall */
+  --otz-z-index-fab: var(--otz-p-z-index-fab); /** Botão flutuante da Iza. Origem: decisão 5.7 */
+  --otz-z-index-drawer: var(--otz-p-z-index-drawer); /** Drawer. Origem: Diana $z-index */
+  --otz-tag-padding-y: var(--otz-p-size-2); /** diana-tag.scss */
+  --otz-tag-icon-size: var(--otz-p-size-16); /** diana-tag.scss */
+  --otz-kpi-icon-size: var(--otz-p-size-48); /** Ícone em círculo (Portal) */
+  --otz-card-acao-icon-size: var(--otz-p-size-48); /** Quadrado tingido (Central de ações) */
+  --otz-chip-filtro-height: var(--otz-p-size-32); /** Escala de 8 da Diana; alvo ≥ 24px */
+  --otz-kanban-column-width: var(--otz-p-size-320); /** Fotos do Otimiza (O que fazer) */
+  --otz-table-row-height: var(--otz-p-size-48); /** Decisão 5.6 */
+  --otz-table-row-height-compact: var(--otz-p-size-40); /** Decisão 5.6 */
+  --otz-iza-size: var(--otz-p-size-56); /** Decisão 5.7 */
+  --otz-iza-reserve: var(--otz-p-size-80); /** Decisão 5.7 */
+  --otz-typography-page-title: var(--otz-p-font-weight-bold) var(--otz-p-font-size-32)/var(--otz-p-font-line-height-40) var(--otz-font-family-display); /** Título de página 32/40 Exo 2 700. Origem: REFERENCE 2.6 */
+  --otz-typography-section-title: var(--otz-p-font-weight-bold) var(--otz-p-font-size-20)/var(--otz-p-font-line-height-32) var(--otz-font-family-display); /** Título de card/seção 20/32 Exo 2 700. Origem: REFERENCE 2.6; decisão D2 */
+  --otz-typography-body: var(--otz-p-font-weight-regular) var(--otz-p-font-size-16)/var(--otz-p-font-line-height-24) var(--otz-font-family-body); /** Corpo e input 16/24 Nunito. Origem: REFERENCE 2.6 */
+  --otz-typography-dense: var(--otz-p-font-weight-regular) var(--otz-p-font-size-14)/var(--otz-p-font-line-height-24) var(--otz-font-family-body); /** Célula de tabela, texto denso 14/24. Origem: REFERENCE 2.6 */
+  --otz-typography-caption: var(--otz-p-font-weight-regular) var(--otz-p-font-size-12)/var(--otz-p-font-line-height-16) var(--otz-font-family-body); /** Legenda 12/16. Origem: REFERENCE 2.6 */
+  --otz-typography-label: var(--otz-p-font-weight-bold) var(--otz-p-font-size-14)/var(--otz-p-font-line-height-24) var(--otz-font-family-body); /** Tag e rótulo forte 14 bold. Origem: diana-tag.scss (REFERENCE 2.5) */
+  --otz-typography-table-header: var(--otz-p-font-weight-bold) var(--otz-p-font-size-14)/var(--otz-p-font-line-height-24) var(--otz-font-family-display); /** Cabeçalho de tabela Exo 2 700 14. Origem: decisão 5.6 */
+  --otz-typography-kpi-value: var(--otz-p-font-weight-bold) var(--otz-p-font-size-32)/var(--otz-p-font-line-height-40) var(--otz-font-family-display); /** Valor grande de KPI. Origem: fotos do Otimiza + escala Diana */
+  --otz-button-height: var(--otz-control-height); /** Decisão 4.5 */
+  --otz-button-height-lg: var(--otz-control-height-lg); /** Decisão 4.5 */
+  --otz-button-padding-x: var(--otz-space-md); /** Diana tema $buttonPadding (1rem) */
+  --otz-button-radius: var(--otz-radius-control); /** Diana tema $borderRadius */
+  --otz-button-font-weight: var(--otz-font-weight-bold); /** Diana UI Kit diana-button */
+  --otz-input-border-width: var(--otz-border-width-thick); /** Sublinhado 2px. Decisão 4.1; Diana $inputBorder */
+  --otz-input-border-color: var(--otz-color-border-control); /** Decisão 4.1 */
+  --otz-input-border-color-focus: var(--otz-color-border-active); /** Diana $inputFocusBorderColor */
+  --otz-input-border-color-invalid: var(--otz-color-border-danger); /** REFERENCE 2.4 */
+  --otz-input-height: var(--otz-control-height-lg); /** Campo com rótulo flutuante (Diana $inputPadding 1.3rem 0 0) */
+  --otz-tag-padding-x: var(--otz-space-xs); /** diana-tag.scss */
+  --otz-tag-radius: var(--otz-radius-tag); /** diana-tag.scss */
+  --otz-card-radius: var(--otz-radius-card); /** Decisão 4.3 */
+  --otz-card-padding: var(--otz-space-lg); /** Otimiza .card (1.5rem) */
+  --otz-card-border-color: var(--otz-color-border-subtle); /** Decisão 4.4 */
+  --otz-kpi-icon-bg: var(--otz-color-bg-selected); /** Tinta Diana light */
+  --otz-kpi-icon-color: var(--otz-color-text-link-strong); /** primary.800 sobre primary.50 (6,76:1) */
+  --otz-card-acao-icon-radius: var(--otz-radius-control); /** Escala Diana */
+  --otz-chip-filtro-bg-active: var(--otz-color-bg-selected); /** REFERENCE 3 */
+  --otz-chip-filtro-text-active: var(--otz-color-text-link-strong); /** REFERENCE 3 (6,76:1) */
+  --otz-chip-filtro-border-color: var(--otz-color-border-control); /** Decisão 4.1 */
+  --otz-chip-filtro-border-color-active: var(--otz-color-border-active); /** REFERENCE 3 */
+  --otz-kanban-column-bg: var(--otz-color-bg-subtle); /** Área sutil */
+  --otz-kanban-gap: var(--otz-space-md); /** Escala Diana */
+  --otz-card-tarefa-padding: var(--otz-space-md); /** Escala Diana */
+  --otz-card-tarefa-radius: var(--otz-radius-control); /** Escala Diana */
+  --otz-card-tarefa-dot-size: var(--otz-space-xs); /** Ponto de categoria (fotos) */
+  --otz-table-header-bg: var(--otz-color-bg-subtle); /** Decisão 5.6 */
+  --otz-tabs-text-active: var(--otz-color-text-link-strong); /** REFERENCE 3 (Portal) */
+  --otz-tabs-indicator: var(--otz-color-border-active); /** REFERENCE 3 */
+  --otz-tabs-indicator-width: var(--otz-border-width-thick); /** Diana aba ativa 2px */
+  --otz-iza-offset: var(--otz-space-lg); /** Decisão 5.7 */
+}

@@ -1,0 +1,53 @@
+/* Conectar novo número (spec 21): só classes otz-* e tokens do design system. */
+
+.novo-numero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.novo-numero__cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+}
+
+.novo-numero__titulo {
+  margin: 0;
+  font: var(--otz-typography-section-title);
+  overflow-wrap: anywhere;
+}
+
+.novo-numero__descricao,
+.novo-numero__apoio {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}
+
+.novo-numero__apoio {
+  font: var(--otz-typography-caption);
+}
+
+.novo-numero .otz-mensagem span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.novo-numero__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--otz-space-xs);
+}
+
+.novo-numero__avancado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--otz-space-xs);
+}
+
+.novo-numero__avancado > div {
+  width: 100%;
+}

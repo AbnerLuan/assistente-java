@@ -1,0 +1,66 @@
+/* Lista do atendimento (spec 20). */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+.atendimento-lista__corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--otz-space-lg); align-items: start; }
+.atendimento-lista__lista,
+.atendimento-lista__detalhe { display: flex; flex-direction: column; gap: var(--otz-space-lg); min-width: 0; }
+.atendimento-lista__detalhe[hidden] { display: none; }
+/* Spec 39: abaixo de 1024 px, a lista ou a conversa; a partir daí, lado a lado. */
+.atendimento-lista__corpo--com-detalhe .atendimento-lista__lista { display: none; }
+@media (min-width: 1024px) {
+  .atendimento-lista__corpo--com-detalhe { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); }
+  .atendimento-lista__corpo--com-detalhe .atendimento-lista__lista { display: flex; }
+}
+.atendimento-lista__filtros { display: flex; flex-wrap: wrap; align-items: flex-start; container-type: inline-size; }
+.atendimento-lista__campo { flex: 1 1 14rem; min-width: 0; }
+.atendimento-lista__campo--estreito { flex: 0 1 auto; min-width: 0; }
+.atendimento-lista__segmentado { flex-wrap: wrap; max-width: 100%; }
+.atendimento-lista__busca { display: flex; flex-wrap: wrap; align-items: center; gap: var(--otz-space-xs); }
+.atendimento-lista__busca .otz-campo__controle { flex: 1 1 10rem; min-width: 0; }
+/* Card estreito: o segmentado vira uma grade 2×2. */
+@container (max-width: 18rem) {
+  .atendimento-lista__campo--estreito:has(.atendimento-lista__segmentado) {
+    flex-basis: 100%;
+  }
+  .atendimento-lista__segmentado {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+.atendimento-lista__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs) var(--otz-space-lg);
+  margin: 0 0 var(--otz-space-md);
+  padding: 0;
+  list-style: none;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+.atendimento-lista__legenda-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--otz-space-2xs); max-width: 100%; }
+.atendimento-lista__linha:has(.atendimento-lista__link--ativo) { background-color: var(--otz-color-bg-selected); }
+.atendimento-lista__cliente { min-width: 12rem; padding-top: var(--otz-space-2xs); padding-bottom: var(--otz-space-2xs); overflow-wrap: anywhere; }
+.atendimento-lista__link { color: var(--otz-color-text-link); }
+.atendimento-lista__link--ativo { color: var(--otz-color-text-link-strong); }
+.atendimento-lista__jid,
+.atendimento-lista__resumo,
+.atendimento-lista__cliente .atendimento-lista__ultima { display: block; font: var(--otz-typography-caption); color: var(--otz-color-text-secondary); }
+.atendimento-lista__estado { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--otz-space-2xs); }
+.atendimento-lista__ultima { display: block; max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Filha aberta: sem rolagem, com reticências. */
+.atendimento-lista__tabela--compacta .atendimento-lista__cliente { width: 100%; min-width: 0; max-width: 0; }
+.atendimento-lista__tabela--compacta .atendimento-lista__jid,
+.atendimento-lista__tabela--compacta .atendimento-lista__resumo,
+.atendimento-lista__tabela--compacta .atendimento-lista__ultima { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atendimento-lista__tabela--compacta th,
+.atendimento-lista__tabela--compacta .atendimento-lista__estado { white-space: nowrap; }
+.atendimento-lista__quando,
+.atendimento-lista__jid { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Os textos otz-sr-only (absolutos) não escapam da rolagem. */
+.otz-tabela-rolagem { position: relative; }
+.atendimento-lista__como-funciona { display: flex; flex-direction: column; gap: var(--otz-space-xs); }

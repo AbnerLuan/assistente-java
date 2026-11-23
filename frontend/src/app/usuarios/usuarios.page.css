@@ -1,0 +1,131 @@
+/* Usuários (spec 23): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) não escaparem da rolagem. */
+.usuarios__rolagem,
+.usuarios__permissoes {
+  position: relative;
+}
+
+.usuarios__form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.usuarios__titulo,
+.usuarios__descricao {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Nome e função: palavra normal fica inteira; a tabela rola em .usuarios__rolagem. */
+.usuarios__celula-nome,
+.usuarios__funcao {
+  overflow-wrap: break-word;
+}
+
+/* O login é um token sem espaço: quebra em qualquer ponto, com largura mínima legível. */
+.usuarios__celula-login {
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+
+/* Card estreito: um campo por linha, sem passar do conteúdo do card. */
+.otz-filtros {
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+}
+
+.usuarios__celula-nome {
+  min-width: 12rem;
+}
+
+/* O nome é um botão com aparência de link: a seleção não muda a URL. */
+.usuarios__nome {
+  padding: 0;
+  border: none;
+  background-color: transparent;
+  color: var(--otz-color-text-link);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+
+.usuarios__nome:hover {
+  color: var(--otz-color-text-link-strong);
+}
+
+.usuarios__nome[aria-current='true'] {
+  color: var(--otz-color-text-link-strong);
+  font-weight: var(--otz-font-weight-bold);
+}
+
+.usuarios__sem-quebra {
+  white-space: nowrap;
+}
+
+.usuarios__linha {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.usuarios__senha-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+
+.usuarios__senha-titulo {
+  margin: 0;
+  font-weight: var(--otz-font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.usuarios__senha-valor {
+  overflow-wrap: anywhere;
+}
+
+.usuarios__permissoes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.usuarios__permissoes > .otz-mensagem {
+  margin-bottom: var(--otz-space-md);
+}
+
+.usuarios__catalogo {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.usuarios__descricao {
+  min-width: 12rem;
+}
+
+/* O nível que a função não tem: desabilitado e sem efeito de hover. */
+.usuarios__permissoes .otz-segmentado__opcao:disabled {
+  opacity: var(--otz-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.usuarios__permissoes .otz-segmentado__opcao:disabled:hover {
+  background-color: transparent;
+  color: var(--otz-color-text-secondary);
+}
+
+.usuarios__escolha {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}

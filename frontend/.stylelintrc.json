@@ -1,0 +1,42 @@
+{
+  "plugins": ["stylelint-declaration-strict-value"],
+  "rules": {
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color"],
+    "declaration-property-value-disallowed-list": {
+      "/.*/": ["/var[(]--otz-p-/"]
+    },
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "/color$/",
+        "fill",
+        "stroke",
+        "background",
+        "font",
+        "font-family",
+        "font-size",
+        "font-weight",
+        "line-height",
+        "/^margin/",
+        "/^padding/",
+        "gap",
+        "row-gap",
+        "column-gap",
+        "/radius$/",
+        "box-shadow",
+        "border",
+        "/^border-(top|right|bottom|left)$/",
+        "outline",
+        "/^border(-(top|right|bottom|left))?-width$/",
+        "outline-width",
+        "outline-offset"
+      ],
+      {
+        "ignoreValues": ["0", "inherit", "initial", "unset", "transparent", "currentColor", "none", "auto"],
+        "expandShorthand": true,
+        "message": "Use var(--otz-…) para \"${property}\" (valor literal \"${value}\" proibido). Ver DESIGN.md."
+      }
+    ]
+  }
+}

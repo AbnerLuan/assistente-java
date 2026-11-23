@@ -1,0 +1,77 @@
+// Formatação dos indicadores (spec 14): tempos, porcentagens e o delta sobre o período anterior.
+
+// 45 s, 3 min, 1 h 5 min. Mediana em segundos (pode ter meio segundo); null é ausência.
+export function tempoLegivel(segundos: number | null | undefined): string | null {
+  if (segundos === null || segundos === undefined || Number.isNaN(segundos)) return null;
+  const s = Math.round(segundos);
+  if (s < 60) return `${s} s`;
+  const minutos = Math.round(s / 60);
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto ? `${horas} h ${resto} min` : `${horas} h`;
+}
+
+export function porcentagem(taxa: number | null | undefined): string | null {
+  if (taxa === null || taxa === undefined || Number.isNaN(taxa)) return null;
+  return `${Math.round(taxa * 100)}%`;
+}
+
+export function inteiro(valor: number): string {
+  return new Intl.NumberFormat('pt-BR').format(valor);
+}
+
+// "os 7 dias anteriores", "o dia anterior".
+export function periodoAnterior(dias: number): string {
+  return dias === 1 ? 'o dia anterior' : `os ${dias} dias anteriores`;
+}
+
+// Delta em texto, sem cor: "+12% que os 7 dias anteriores". Para taxas (pontos percentuais),
+// "+5 pontos que...". Sem base no anterior, diz que não há com o que comparar.
+export function delta(
+  atual: number | null | undefined,
+  anterior: number | null | undefined,
+  dias: number,
+  tipo: 'relativo' | 'pontos' = 'relativo',
+): string {
+  const quando = periodoAnterior(dias);
+  if (atual === null || atual === undefined || anterior === null || anterior === undefined) {
+    return `Sem dados para comparar com ${quando}`;
+  }
+  if (tipo === 'pontos') {
+    const pontos = Math.round((atual - anterior) * 100);
+    if (pontos === 0) return `Igual a ${quando}`;
+    return `${pontos > 0 ? '+' : ''}${pontos} ${Math.abs(pontos) === 1 ? 'ponto' : 'pontos'} que ${quando}`;
+  }
+  if (anterior === 0) return atual === 0 ? `Igual a ${quando}` : `Sem dados para comparar com ${quando}`;
+  const pct = Math.round(((atual - anterior) / anterior) * 100);
+  if (pct === 0) return `Igual a ${quando}`;
+  return `${pct > 0 ? '+' : ''}${pct}% que ${quando}`;
+}
+
+// "2026-10-12" -> "12/10", sem passar por Date (que leria como UTC e poderia trocar o dia).
+export function diaCurto(dia: string): string {
+  const [, mes, d] = dia.split('-');
+  return `${d}/${mes}`;
+}
+
+export const DIAS_DA_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+export const DIAS_CURTOS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+// Direção do delta para o otz-kpi__tendencia ("Maior"/"Menor"), com o mesmo arredondamento do
+// texto: sem base para comparar ou igual, não há tendência.
+export function tendencia(
+  atual: number | null | undefined,
+  anterior: number | null | undefined,
+  tipo: 'relativo' | 'pontos' = 'relativo',
+): 'alta' | 'baixa' | null {
+  if (atual === null || atual === undefined || anterior === null || anterior === undefined) return null;
+  const variacao =
+    tipo === 'pontos'
+      ? Math.round((atual - anterior) * 100)
+      : anterior === 0
+        ? 0
+        : Math.round(((atual - anterior) / anterior) * 100);
+  if (!variacao || Number.isNaN(variacao)) return null;
+  return variacao > 0 ? 'alta' : 'baixa';
+}

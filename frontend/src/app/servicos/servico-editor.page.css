@@ -1,0 +1,134 @@
+/* Editor de Serviço (spec 24a): só classes otz-* e tokens do design system. */
+
+:host,
+.servico__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.servico__cabecalho-texto {
+  min-width: 0;
+}
+
+/* Nome longo quebra linha, sem reticências. */
+.servico__titulo {
+  overflow-wrap: anywhere;
+}
+
+.servico__link {
+  color: var(--otz-color-text-link);
+}
+
+.servico__link:hover {
+  color: var(--otz-color-text-link-strong);
+}
+
+.servico__campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+}
+
+.servico__rotulo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.servico__rotulo--campo {
+  justify-content: space-between;
+}
+
+.servico__contador {
+  font-size: var(--otz-font-size-sm);
+  color: var(--otz-color-text-secondary);
+}
+
+/* O fieldset é o ancestral posicionado da legend otz-sr-only. */
+.servico__headers {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* Contexto de posicionamento para o "Ações" (otz-sr-only) não escapar da rolagem. */
+.servico__rolagem {
+  position: relative;
+}
+
+.servico__celula-chave {
+  min-width: 10rem;
+}
+
+.servico__celula-valor {
+  min-width: 12rem;
+}
+
+.servico__celula-acoes {
+  white-space: nowrap;
+}
+
+/* TODO(design-system): campo e bloco de código. A máscara do valor fica no CSS (D11). */
+.servico__valor-oculto {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+
+.servico__repetido {
+  margin: var(--otz-space-md) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.servico__token {
+  overflow-wrap: anywhere;
+}
+
+.servico__texto,
+.servico__apoio {
+  margin: 0 0 var(--otz-space-sm);
+  color: var(--otz-color-text-secondary);
+}
+
+.servico__resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+}
+
+.servico__erro-teste {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+/* O corpo rola dentro de si: quem lê pelo teclado foca o pre e rola pelas setas. */
+.servico__corpo {
+  position: relative;
+  max-height: 17.5rem;
+  margin: 0;
+  padding: var(--otz-space-sm);
+  overflow: auto;
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-hover);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.servico__segmentado .otz-segmentado__opcao:disabled {
+  opacity: var(--otz-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.servico__segmentado .otz-segmentado__opcao:disabled:not([aria-pressed='true']):hover {
+  background-color: transparent;
+  color: var(--otz-color-text-secondary);
+}
+
+.servico__acoes-estado {
+  justify-content: center;
+}

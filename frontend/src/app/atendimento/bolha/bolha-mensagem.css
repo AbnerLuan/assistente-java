@@ -1,0 +1,105 @@
+/* Bolha de mensagem de chat (spec 20, pendência do design system): só tokens. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bolha-mensagem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  max-width: min(100%, 40rem);
+  padding: var(--otz-space-xs) var(--otz-space-sm);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
+  border-radius: var(--otz-card-radius);
+  background-color: var(--otz-color-bg-surface);
+}
+
+/* O cliente de um lado; a IA e o colaborador do outro. */
+.bolha-mensagem--contato {
+  align-self: flex-end;
+  border-color: var(--otz-color-border-divider);
+  background-color: var(--otz-color-bg-subtle);
+}
+
+.bolha-mensagem--ia {
+  align-self: flex-start;
+}
+
+.bolha-mensagem--atendente {
+  align-self: flex-start;
+  border-color: var(--otz-color-border-active);
+  background-color: var(--otz-color-bg-selected);
+}
+
+/* Depois dos lados, para valer sobre o align-self deles. */
+.bolha-mensagem--coluna {
+  align-self: stretch;
+  max-width: 100%;
+}
+
+.bolha-mensagem__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.bolha-mensagem__autor {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bolha-mensagem__hora {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.bolha-mensagem__texto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--otz-space-2xs);
+  margin: 0;
+  min-width: 0;
+}
+
+.bolha-mensagem__conteudo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bolha-mensagem__texto--midia {
+  font-style: italic;
+}
+
+.bolha-mensagem__icone {
+  margin-top: var(--otz-space-2xs);
+  color: var(--otz-color-icon-default);
+}
+
+/* Spec 25: imagem aberta sob demanda, dentro da bolha. */
+.bolha-mensagem__imagem {
+  display: block;
+  max-width: 100%;
+  max-height: 20rem;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--otz-card-radius);
+}
+
+.bolha-mensagem__secundario {
+  margin: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.bolha-mensagem__ver {
+  align-self: flex-start;
+}

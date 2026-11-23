@@ -1,0 +1,42 @@
+/* Aba Resumo da memória (spec 24b): só classes otz-* e tokens do design system. */
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.resumo__quando,
+.resumo__contador {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.resumo__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+}
+
+.resumo__editor {
+  min-height: 20rem;
+  resize: vertical;
+}
+
+.resumo__acoes {
+  margin-top: var(--otz-space-md);
+}
+
+.resumo__apoio {
+  max-width: 80ch;
+  margin: 0 0 var(--otz-space-md);
+  color: var(--otz-color-text-secondary);
+}
+
+/* Texto puro: quebras preservadas, sem markdown. */
+.resumo__texto {
+  max-width: 80ch;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}

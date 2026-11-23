@@ -1,0 +1,82 @@
+/* Aba Mensagens da memória (spec 24b): só classes otz-* e tokens do design system. */
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* A linha do tempo rola por dentro do cartão, sem empurrar o resto da página. */
+.mensagens__rolagem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  min-height: 15rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 0 var(--otz-space-2xs) 0 0;
+}
+
+.mensagens__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--otz-space-sm);
+}
+
+.mensagens__erro {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mensagens__lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Contexto de posicionamento para o otz-sr-only (absoluto) da bolha. */
+.mensagens__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  min-width: 0;
+  margin-top: var(--otz-space-2xs);
+}
+
+.mensagens__item--inicio {
+  margin-top: var(--otz-space-md);
+}
+
+.mensagens__dia {
+  display: flex;
+  justify-content: center;
+  padding: var(--otz-space-xs) 0;
+}
+
+/* Quem escreveu (útil em grupo), acima da primeira bolha da sequência do contato. */
+.mensagens__autor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--otz-space-2xs) var(--otz-space-xs);
+  min-width: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.mensagens__autor-nome {
+  min-width: 0;
+  font-weight: var(--otz-font-weight-bold);
+  color: var(--otz-color-text-default);
+  overflow-wrap: break-word;
+}
+
+.mensagens__autor-jid {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

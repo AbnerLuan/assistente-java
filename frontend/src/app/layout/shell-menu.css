@@ -1,0 +1,90 @@
+/* Menu lateral (spec 38, D1 e D2): trilho com rótulo curto abaixo de 1024 px e texto inteiro a partir dela. */
+
+.shell__menu {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--otz-space-2xs);
+  width: 100%;
+  padding: var(--otz-space-none) var(--otz-space-2xs);
+}
+
+/* Spec 38, D1: o trilho estreito (~72 px) mostra o ícone com o rótulo curto embaixo. */
+:host(.otz-app) {
+  grid-template-columns: 4.5rem 1fr;
+}
+
+.shell__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--otz-space-2xs);
+  width: 100%;
+  height: auto;
+  min-height: var(--otz-control-height);
+  padding: var(--otz-space-2xs);
+  text-align: center;
+}
+
+.shell__rotulo {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font: var(--otz-typography-caption);
+  line-height: 1.1;
+}
+
+.shell__rotulo--longo {
+  display: none;
+}
+
+.shell__administracao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  margin-top: var(--otz-space-sm);
+  padding-top: var(--otz-space-xs);
+  border-top: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+}
+
+/* No trilho estreito o título não cabe: a borda separa o grupo e o aria-labelledby continua dando o nome. */
+.shell__grupo-titulo {
+  display: none;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+/* A partir de 1024 px a barra mostra o texto inteiro ao lado do ícone. */
+@media (min-width: 64rem) {
+  :host(.otz-app) {
+    grid-template-columns: 14rem 1fr;
+  }
+
+  .shell__item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--otz-space-sm);
+    padding: var(--otz-space-2xs) var(--otz-space-sm);
+    text-align: left;
+  }
+
+  .shell__rotulo--longo {
+    display: inline;
+  }
+
+  .shell__rotulo--curto {
+    display: none;
+  }
+
+  .shell__grupo-titulo {
+    display: block;
+    padding: var(--otz-space-none) var(--otz-space-sm);
+  }
+
+  .shell__item .shell__contador {
+    position: static;
+    margin-left: auto;
+    transform: none;
+  }
+}

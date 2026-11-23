@@ -1,0 +1,137 @@
+/* Modo sombra (spec 21): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.sombra__resumo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+}
+
+.sombra__sem-dados,
+.sombra__vazio {
+  color: var(--otz-color-text-secondary);
+}
+
+.sombra__transferencias,
+.sombra__apoio {
+  margin: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.sombra__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sombra__titulo,
+.sombra__contadores,
+.sombra__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Contexto de posicionamento para o "Respondida por:" (otz-sr-only, absoluto). */
+.sombra__provedor {
+  position: relative;
+}
+
+.sombra__coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+}
+
+.sombra__coluna-titulo {
+  margin: 0;
+  font: var(--otz-typography-label);
+  color: var(--otz-color-text-secondary);
+}
+
+.sombra__coluna p {
+  margin: 0;
+}
+
+.sombra__acao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+/* position: o "Mensagem ao cliente:" escondido fica preso aqui, e não cria rolagem na página. */
+.sombra__bolhas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sombra__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-sm);
+  margin-top: var(--otz-space-md);
+  padding-top: var(--otz-space-md);
+  border-top-width: var(--otz-border-width-thin);
+  border-top-style: solid;
+  border-top-color: var(--otz-color-border-subtle);
+}
+
+.sombra__rodape .otz-filtros {
+  flex: 1 1 100%;
+}
+
+.sombra__rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+/* Sem espaço, as opções encolhem e o texto quebra, em vez de cortar. */
+.sombra__segmentado {
+  display: flex;
+  max-width: 100%;
+}
+
+.sombra__segmentado .otz-segmentado__opcao {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--otz-space-2xs) var(--otz-space-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Card estreito: um campo por linha, sem passar da largura do card. */
+.sombra__filtros,
+.sombra__rodape .otz-filtros {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.sombra__telefone {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Spec 32: a tag e o botão de gravar a nota; quebram em telas estreitas. */
+.sombra__nota-estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+.sombra__periodo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--otz-space-xs); }

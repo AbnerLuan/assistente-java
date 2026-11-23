@@ -1,0 +1,26 @@
+/* Spec 39: colunas (principal + lateral com abas) quando há largura; senão a lateral abre por "Detalhes". */
+:host { container-type: inline-size; }
+.atendimento-conversa__corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--otz-space-lg); align-items: start; }
+.atendimento-conversa__principal, .atendimento-conversa__lateral { min-width: 0; }
+.atendimento-conversa__lateral { display: none; }
+.atendimento-conversa__lateral--aberta { display: block; }
+.atendimento-conversa__painel[hidden] { display: none; }
+.atendimento-conversa__painel { display: flex; flex-direction: column; gap: var(--otz-space-md); padding-top: var(--otz-space-md); }
+.atendimento-conversa__acoes { align-items: flex-start; }
+.atendimento-conversa__acao--texto { flex-direction: column; align-items: flex-start; }
+.atendimento-conversa__explica { max-width: 22rem; font: var(--otz-typography-caption); color: var(--otz-color-text-secondary); }
+.atendimento-conversa__mais-acoes { display: flex; flex-wrap: wrap; gap: var(--otz-space-xs); }
+.atendimento-conversa__grade { display: flex; flex-direction: column; gap: var(--otz-space-md); }
+.atendimento-conversa__por-que { align-self: flex-start; }
+.atendimento-conversa__destaque { background-color: var(--otz-color-bg-selected); }
+.atendimento-conversa__tecnico { margin-top: var(--otz-space-2xs); font: var(--otz-typography-caption); color: var(--otz-color-text-secondary); }
+.atendimento-conversa__tecnico > span { display: block; }
+@media (min-width: 1024px) { .atendimento-conversa__voltar { display: none; } }
+@container (min-width: 52rem) {
+  .atendimento-conversa__corpo { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); }
+  .atendimento-conversa__lateral { display: block; }
+  .atendimento-conversa__detalhes { display: none; }
+  .atendimento-conversa__historico { display: flex; flex-direction: column; }
+  .atendimento-conversa__mensagens { max-height: calc(100vh - 24rem); }
+  .atendimento-conversa__envio { position: sticky; bottom: 0; padding-top: var(--otz-space-sm); background-color: var(--otz-color-bg-surface); }
+}

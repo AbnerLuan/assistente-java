@@ -1,0 +1,159 @@
+/* Documento longo do markdown (spec 23): só tokens do design system, tudo sob .docs__markdown. */
+
+.docs__markdown {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-body);
+}
+
+.docs__markdown h1,
+.docs__markdown h2,
+.docs__markdown h3,
+.docs__markdown h4 {
+  font-family: var(--otz-font-family-display);
+  font-weight: var(--otz-font-weight-bold);
+}
+
+.docs__markdown h1 {
+  margin: 0 0 var(--otz-space-md);
+  font-size: var(--otz-font-size-2xl);
+  line-height: var(--otz-font-line-height-2xl);
+}
+
+.docs__markdown h2 {
+  margin: var(--otz-space-xl) 0 var(--otz-space-sm);
+  font-size: var(--otz-font-size-xl);
+  line-height: var(--otz-font-line-height-xl);
+}
+
+.docs__markdown h3 {
+  margin: var(--otz-space-lg) 0 var(--otz-space-xs);
+  font-size: var(--otz-font-size-lg);
+  line-height: var(--otz-font-line-height-lg);
+}
+
+.docs__markdown h4 {
+  margin: var(--otz-space-md) 0 var(--otz-space-xs);
+  font-size: var(--otz-font-size-md);
+  line-height: var(--otz-font-line-height-md);
+}
+
+/* Largura de leitura nos blocos de texto. */
+.docs__markdown p,
+.docs__markdown ul,
+.docs__markdown ol,
+.docs__markdown blockquote {
+  max-width: 80ch;
+}
+
+.docs__markdown p,
+.docs__markdown ul,
+.docs__markdown ol,
+.docs__markdown pre,
+.docs__markdown table,
+.docs__markdown blockquote {
+  margin: 0 0 var(--otz-space-sm);
+}
+
+.docs__markdown ul,
+.docs__markdown ol {
+  padding-left: var(--otz-space-lg);
+}
+
+.docs__markdown ul {
+  list-style: disc;
+}
+
+.docs__markdown ol {
+  list-style: decimal;
+}
+
+.docs__markdown li + li {
+  margin-top: var(--otz-space-2xs);
+}
+
+.docs__markdown a {
+  color: var(--otz-color-text-link);
+  text-decoration: underline;
+}
+
+.docs__markdown a:hover {
+  color: var(--otz-color-text-link-strong);
+}
+
+.docs__markdown strong {
+  font-weight: var(--otz-font-weight-bold);
+}
+
+.docs__markdown code {
+  padding: 0 var(--otz-space-2xs);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
+  border-radius: var(--otz-radius-tag);
+  background-color: var(--otz-color-bg-subtle);
+  font-size: var(--otz-font-size-sm);
+}
+
+/* pre e tabela rolam dentro de si: a página nunca alarga. */
+.docs__markdown pre,
+.docs__markdown table {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.docs__markdown pre {
+  padding: var(--otz-space-sm) var(--otz-space-md);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-subtle);
+  overflow-wrap: normal;
+}
+
+.docs__markdown pre code {
+  padding: 0;
+  border: none;
+  background-color: transparent;
+}
+
+.docs__markdown blockquote {
+  padding-left: var(--otz-space-md);
+  border-left-width: var(--otz-border-width-thick);
+  border-left-style: solid;
+  border-left-color: var(--otz-color-border-divider);
+  color: var(--otz-color-text-secondary);
+}
+
+.docs__markdown table {
+  border-collapse: collapse;
+  font: var(--otz-typography-dense);
+  overflow-wrap: normal;
+}
+
+.docs__markdown th,
+.docs__markdown td {
+  padding: var(--otz-space-xs) var(--otz-space-sm);
+  border-top-width: var(--otz-border-width-thin);
+  border-top-style: solid;
+  border-top-color: var(--otz-color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.docs__markdown th {
+  background-color: var(--otz-table-header-bg);
+  font: var(--otz-typography-table-header);
+}
+
+.docs__markdown hr {
+  margin: var(--otz-space-lg) 0;
+  border: none;
+  border-top-width: var(--otz-border-width-thin);
+  border-top-style: solid;
+  border-top-color: var(--otz-color-border-divider);
+}
