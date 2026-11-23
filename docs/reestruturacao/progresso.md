@@ -9,7 +9,7 @@ contrato.
 | Spec | Situação | PR | Observação |
 |---|---|---|---|
 | 20 — base pós-migração | implementada, indo para PR (branch `spec-20-base-pos-migracao`) | — | spec em `docs/specs/20-base-pos-migracao.md`; inventário em `inventario-python.md` |
-| 20b — Java dono de tudo (painel, guias, schema, fim do corte) | fila | — | nasce do inventário da 20 |
+| 20b — Java dono do painel e dos guias (build sem o repo Python) | em implementação | spec-20b-java-dono-do-painel | schema, `trocar.sh` e homologação ficam para a 20c |
 | 21 — auditoria (só leitura) | fila | — | **parar e mostrar ao dono** resumo, ordem e ADRs |
 | 22 — padrões por ferramenta | aguarda ADRs | — | |
 | 23+ — refatoração por módulo | aguarda ADRs | — | ordem sai da 21 |
