@@ -20,6 +20,9 @@ do painel e os guias passam a morar aqui, a esteira testa e constrói o painel, 
   workflow; apagar o secret no GitHub fica para o dono depois do merge) e os contextos nomeados `painel` e `guias` do
   build. O rótulo `br.com.confirmia.painel-ref` sai; a revisão da imagem (`org.opencontainers.image.revision`) já
   identifica o painel, porque ele está no mesmo commit.
+- **D7 (implementação, 2026-11-23):** única diferença de byte para o Python: o teste `frontend/src/app/**/spec11-ajuda.spec.ts`
+  lia os guias em `../docs/guia*.md`; com a D3 passou a ler `../docs/guias/` (linha 1254). Código do painel intacto. A
+  prova do `publicar` passou a conferir `/app/static/index.html` e o SHA-256 dos guias na imagem.
 - **D6 (sessão):** a máquina da troca Python → Java (`trocar.sh`, `deploy/homologacao` com o Python,
   `deploy/vps/referencia/`) e o nome `schema-python.sql` ficam para a **20c**, para esta spec mexer só no build.
 
