@@ -42,7 +42,7 @@ class RajadaComGravadorDeLogsTest extends BaseDaAssistente {
 		});
 		ruido.start();
 		try {
-			for (int rodada = 0; rodada < 3; rodada++) {
+			for (int rodada = 0; rodada < 10; rodada++) {
 				var rs = emParaleloPerguntas(10, "r" + rodada + "-", tokenDoDono);
 				assertThat(rs).allSatisfy(r -> assertThat(r.status()).as(r.corpo()).isIn(200, 429));
 			}
