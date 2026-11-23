@@ -19,6 +19,16 @@ class OrigemConferidaTest extends BaseDoTratador {
 
 	private static final String LID_ANONIMO = "933333333333333@lid";
 	private final AtomicReference<Envio> resultado = new AtomicReference<>();
+	private final java.util.List<Thread> entregas = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	/** Entregas atrasadas do espelho precisam acabar antes do teste seguinte recriar o banco (senão postam num número que não existe mais). */
+	@org.junit.jupiter.api.AfterEach
+	void esperarEntregasAtrasadas() throws InterruptedException {
+		for (Thread t : entregas) {
+			t.join(15_000);
+		}
+		entregas.clear();
+	}
 
 	private void cerebroQue(Runnable antes, String resposta) {
 		cerebro.aoReceber(c -> {
@@ -39,6 +49,7 @@ class OrigemConferidaTest extends BaseDoTratador {
 		postar(msg(CLIENTE).texto("oi"));
 		esperarEnvios(1);
 		assertThat(envios().getFirst().text()).isEqualTo("resposta normal");
+		esperarAte(() -> resultado.get() != null, 10);
 		assertThat(resultado.get().ok()).isTrue();
 		assertThat(log.tem("INFO", "descartada")).isFalse();
 	}
@@ -148,10 +159,10 @@ class OrigemConferidaTest extends BaseDoTratador {
 				dormir(300);
 			}
 			else {
-				Thread.ofVirtual().start(() -> {
+				entregas.add(Thread.ofVirtual().start(() -> {
 					dormir(500);
 					entregar.run();
-				});
+				}));
 			}
 		});
 	}

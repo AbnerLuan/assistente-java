@@ -169,6 +169,9 @@ class RetryEFalhaNoMeioTest extends BaseDoTratador {
 		postar(msg(CLIENTE, "M1").texto("ANOTAR x"));
 		assertThat((System.nanoTime() - inicio) / 1e9).as("o webhook já respondeu 200").isLessThan(3.0);
 		esperarAte(() -> log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + CLIENTE), 10);
+		// o log de erro sai ANTES de o envio ser registrado como em dúvida (CanalEvolution): espera-se o registro e o lock solto
+		esperarAte(() -> emDuvida.quantos() == 1, 10);
+		esperarAte(() -> locks.quantos() == 0, 10);
 		assertThat(fatos(c)).containsExactly("x");
 		assertThat(emDuvida.quantos()).isEqualTo(1);
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
@@ -186,6 +189,9 @@ class RetryEFalhaNoMeioTest extends BaseDoTratador {
 		postar(msg(CLIENTE, "M1").texto("ANOTAR x"));
 		assertThat((System.nanoTime() - inicio) / 1e9).as("o webhook responde antes do timeout do envio").isLessThan(5.0);
 		esperarAte(() -> log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + CLIENTE), 30);
+		// o log de erro sai ANTES de o envio ser registrado como em dúvida (CanalEvolution): espera-se o registro e o lock solto
+		esperarAte(() -> emDuvida.quantos() == 1, 10);
+		esperarAte(() -> locks.quantos() == 0, 10);
 		assertThat(fatos(c)).containsExactly("x");
 		assertThat(emDuvida.quantos()).isEqualTo(1);
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();

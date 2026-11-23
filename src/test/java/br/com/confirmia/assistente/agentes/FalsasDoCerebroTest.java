@@ -138,7 +138,7 @@ class FalsasDoCerebroTest {
 			catch (Exception erro) {
 				throw new IllegalStateException(erro);
 			}
-		});
+		}, c -> Thread.ofVirtual().start(c));
 		var f2 = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
 			try {
 				return mensagens("m", AnthropicFalsa.CHAVE).statusCode();
@@ -146,7 +146,7 @@ class FalsasDoCerebroTest {
 			catch (Exception erro) {
 				throw new IllegalStateException(erro);
 			}
-		});
+		}, c -> Thread.ofVirtual().start(c));
 		assertThat(retencao.aguardarEntradas(2)).isTrue();
 		assertThat(f1.isDone()).isFalse();
 		assertThat(claude.maximoSimultaneo()).isGreaterThanOrEqualTo(2);
@@ -182,7 +182,7 @@ class FalsasDoCerebroTest {
 			catch (Exception erro) {
 				throw new IllegalStateException(erro);
 			}
-		});
+		}, c -> Thread.ofVirtual().start(c));
 		assertThat(servico.aguardarEntrada(4)).isTrue();
 		assertThat(f.isDone()).isFalse();
 		servico.liberar();
