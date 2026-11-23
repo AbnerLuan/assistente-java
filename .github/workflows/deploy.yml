@@ -5,12 +5,13 @@
 # Push na main: `conferir` acha o PR do merge e exige `pronto` verde no head e PR atualizado com a main.
 #   Se sim (testado=true), não testa de novo; se não (push direto, PR vermelho/desatualizado), roda o backend
 #   na própria main. Depois: `publicar` (constrói, prova e publica as imagens no GHCR) e `deploy` (SSH na VPS + smoke,
-#   spec 18c). Sem o secret PYTHON_REPO_KEY a imagem não é publicada; sem VPS_HOST o deploy é pulado, com aviso.
+#   spec 18c). Sem VPS_HOST o deploy é pulado, com aviso.
 # workflow_dispatch: testa tudo.
 # Spec 18f (esteira rápida): o `backend` (Maven) é uma matriz de 4 shards (scripts/ci_shards.py) e só roda se a mudança
 #   toca algo que um teste Java lê; os testes Python (scripts/tests, deploy/tests, transcritor) ficam no job `python`,
 #   que roda em qualquer mudança que não seja só documentação. `pronto` exige todos.
-# Sem job `painel`: o Angular mora no repo Python e é construído de lá na imagem (deploy/painel-ref, spec 18c).
+# Spec 20b: o painel Angular mora em frontend/ e os guias em docs/guias/; o job `painel` testa e constrói o Angular, e a
+#   imagem sai só com este repo (sem checkout do repo Python, sem secret de leitura dele).
 # Runner: ubuntu-24.04 hospedado por padrão; com a variável RUNNER_LINUX (JSON, ex. ["self-hosted","linux","pc-abner"]) os jobs
 #   vão para os runners do PC (spec 18g, deploy/runner/). Sem a variável, volta ao GitHub.
 name: CI/CD
@@ -42,6 +43,7 @@ jobs:
       backend: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro_backend.outputs.backend }}
       python: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro_python.outputs.python }}
       imagem: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro.outputs.imagem }}
+      painel: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filtro.outputs.painel }}
     steps:
       # Python por exclusão: qualquer arquivo alterado dispara, menos o .claude/ e os docs que nenhum teste nem o
       # código lê (o CLAUDE.md entre eles desde a spec 20: nenhum teste o lê mais).
@@ -95,6 +97,8 @@ jobs:
               - '!Dockerfile'
               - '!.dockerignore'
               - '!docker-compose*.yml'
+              - '!frontend/**'
+              - '!docs/guias/**'
       - uses: dorny/paths-filter@v3
         id: filtro
         if: github.event_name == 'pull_request'
@@ -107,6 +111,11 @@ jobs:
               - 'docker-compose*.yml'
               - 'deploy/**'
               - 'pom.xml'
+              - 'frontend/**'
+              - 'docs/guias/**'
+              - '.github/workflows/deploy.yml'
+            painel:
+              - 'frontend/**'
               - '.github/workflows/deploy.yml'
 
   conferir:
@@ -201,46 +210,46 @@ jobs:
       - run: python -I -m unittest discover -s deploy/tests
       - run: python -I -m unittest discover -s transcritor -p 'test_*.py'
 
-  # PR: constrói as duas imagens sem publicar. O painel vem do repo Python no commit de deploy/painel-ref; sem o
-  # secret (PR de fork, ou ainda não criado), usa o stub sintético e o PR continua verde.
+  # Painel Angular (spec 20b): testes (vitest + jsdom, sem navegador) e build de produção
+  painel:
+    needs: [mudancas, conferir]
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.testado != 'true')
+        || (github.event_name != 'push' && needs.mudancas.outputs.painel == 'true')
+      )
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: frontend/.angular/cache
+          key: angular-cache-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: angular-cache-${{ runner.os }}-
+      - run: npm ci --no-audit --no-fund
+      - run: npx ng test --watch=false
+      - run: npx ng build
+
+  # PR: constrói as duas imagens sem publicar (o painel e os guias vêm deste repo).
   imagem:
     needs: [mudancas]
     if: needs.mudancas.outputs.imagem == 'true'
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
-    env:
-      PYTHON_REPO_KEY: ${{ secrets.PYTHON_REPO_KEY }}
     steps:
       - uses: actions/checkout@v5
-      - id: ref
-        run: echo "sha=$(tr -d '[:space:]' < deploy/painel-ref)" >> "$GITHUB_OUTPUT"
-      - name: Painel do repo Python
-        if: env.PYTHON_REPO_KEY != ''
-        uses: actions/checkout@v5
-        with:
-          repository: AbnerLuan/assistente
-          ref: ${{ steps.ref.outputs.sha }}
-          ssh-key: ${{ secrets.PYTHON_REPO_KEY }}
-          path: python-ref
-          sparse-checkout: |
-            frontend
-            docs
-      - id: contextos
-        run: |
-          if [ -d python-ref/frontend ]; then
-            echo "painel=./python-ref/frontend" >> "$GITHUB_OUTPUT"
-            echo "guias=./python-ref/docs" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Sem PYTHON_REPO_KEY: painel sintético (deploy/ci/painel-stub)"
-            echo "painel=./deploy/ci/painel-stub" >> "$GITHUB_OUTPUT"
-            echo "guias=./deploy/ci/painel-stub" >> "$GITHUB_OUTPUT"
-          fi
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
           context: .
-          build-contexts: |
-            painel=${{ steps.contextos.outputs.painel }}
-            guias=${{ steps.contextos.outputs.guias }}
           push: false
           cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
           cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
@@ -252,35 +261,16 @@ jobs:
           cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=transcritor' || '' }}
           cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max,scope=transcritor' || '' }}
 
-  # Só diz se o secret da chave de leitura do repo Python existe (secret não vale no `if` de um job)
-  chave:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
-    permissions: {}
-    env:
-      PYTHON_REPO_KEY: ${{ secrets.PYTHON_REPO_KEY }}
-    outputs:
-      ok: ${{ steps.tem.outputs.ok }}
-    steps:
-      - id: tem
-        run: |
-          if [ -n "$PYTHON_REPO_KEY" ]; then
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Secret PYTHON_REPO_KEY vazio: imagens não publicadas e deploy pulado"
-          fi
-
   # Constrói as duas imagens, PROVA que sobem e só então publica <sha> e latest no GHCR (spec 18c, D4)
   publicar:
     # Mesmas condições do deploy do Python: push com PR já testado (ou backend verde) ou disparo manual com backend verde
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && needs.chave.outputs.ok == 'true' && (
+      !cancelled() && github.ref == 'refs/heads/main' && (
         (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'
-          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success')))
-        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success'))
+          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success')))
+        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success'))
       )
-    needs: [chave, conferir, backend, python]
+    needs: [conferir, backend, python, painel]
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     timeout-minutes: 40
     permissions:
@@ -288,29 +278,13 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v5
-      - id: ref
-        run: echo "sha=$(tr -d '[:space:]' < deploy/painel-ref)" >> "$GITHUB_OUTPUT"
-      - name: Painel e guias do repo Python (deploy/painel-ref)
-        uses: actions/checkout@v5
-        with:
-          repository: AbnerLuan/assistente
-          ref: ${{ steps.ref.outputs.sha }}
-          ssh-key: ${{ secrets.PYTHON_REPO_KEY }}
-          path: python-ref
-          sparse-checkout: |
-            frontend
-            docs
       - uses: docker/setup-buildx-action@v4
       - name: Constrói o Java (local, sem publicar)
         uses: docker/build-push-action@v7
         with:
           context: .
-          build-contexts: |
-            painel=./python-ref/frontend
-            guias=./python-ref/docs
           build-args: |
             REVISION=${{ github.sha }}
-            PAINEL_REF=${{ steps.ref.outputs.sha }}
           load: true
           push: false
           tags: assistente-java:prova-${{ github.run_id }}-${{ github.run_attempt }}
@@ -363,6 +337,9 @@ jobs:
           docker exec "$T" python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9000/saude', timeout=4).read().decode())" \
             | grep -q '"ok": true' || falhou "GET /saude do transcritor"
           [ "$(docker exec "$J" curl -fsS -m 4 http://127.0.0.1:8000/)" = '{"status":"ok"}' ] || falhou 'GET / diferente de {"status":"ok"}'
+          # Spec 20b: o painel e os guias da imagem são os deste repo
+          docker exec "$J" test -f /app/static/index.html || falhou "sem /app/static/index.html"
+          [ "$(docker exec "$J" sh -c 'cd /app/docs && sha256sum guia.md guia-atendimento.md contrato-gateway-empresa.md')" = "$(cd docs/guias && sha256sum guia.md guia-atendimento.md contrato-gateway-empresa.md)" ] || falhou "guias da imagem diferentes de docs/guias/"
           admin=$(docker exec "$J" curl -sS -m 4 -w '\n%{http_code}' http://127.0.0.1:8000/admin/)
           [ "$(printf '%s' "$admin" | tail -n 1)" = 200 ] && printf '%s' "$admin" | grep -qi '<html' || falhou "GET /admin/ sem 200 e HTML"
           [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/eu)" = 401 ] || falhou "GET /api/eu sem token diferente de 401"
@@ -393,12 +370,8 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          build-contexts: |
-            painel=./python-ref/frontend
-            guias=./python-ref/docs
           build-args: |
             REVISION=${{ github.sha }}
-            PAINEL_REF=${{ steps.ref.outputs.sha }}
           push: true
           tags: |
             ghcr.io/abnerluan/assistente-java:${{ github.sha }}
@@ -420,10 +393,10 @@ jobs:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.publicar.result == 'success' && (
         (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'
-          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success')))
-        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success'))
+          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success')))
+        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success'))
       )
-    needs: [conferir, backend, python, publicar]
+    needs: [conferir, backend, python, painel, publicar]
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     environment: producao
     concurrency:
@@ -483,7 +456,7 @@ jobs:
   # que não foi testado não pula os testes no push.
   pronto:
     if: always() && github.event_name == 'pull_request' && !github.event.pull_request.draft
-    needs: [mudancas, backend, python, imagem]
+    needs: [mudancas, backend, python, painel, imagem]
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     permissions: {}
     steps:

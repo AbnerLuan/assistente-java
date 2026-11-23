@@ -1251,7 +1251,7 @@ describe('Spec 11: CA11.9 ajuda por perfil', () => {
 
 // ==========================================================================================
 describe('Spec 11: âncoras do "Ver na documentação"', () => {
-  const GUIA: Record<PerfilInstalacao, string[]> = { PESSOAL: ['..', 'docs', 'guia.md'], ATENDIMENTO: ['..', 'docs', 'guia-atendimento.md'] };
+  const GUIA: Record<PerfilInstalacao, string[]> = { PESSOAL: ['..', 'docs', 'guias', 'guia.md'], ATENDIMENTO: ['..', 'docs', 'guias', 'guia-atendimento.md'] };
 
   function titulos(md: string): string[] {
     return md

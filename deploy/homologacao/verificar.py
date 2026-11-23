@@ -457,9 +457,9 @@ def ca50():
     exigir(s == 200, f"/api/docs {s}")
     bruto = corpo.encode("utf-8")
     exigir(b"\r" not in bruto and not bruto.startswith(b"\xef\xbb\xbf"), "CR ou BOM no guia")
-    exigir(bruto == esperado.replace(b"\r\n", b"\n"), "o guia nao e o texto do painel-ref (guia.md)")
+    exigir(bruto == esperado.replace(b"\r\n", b"\n"), "o guia nao e o texto de docs/guias/guia.md (Python 2615734)")
     exigir(pelo_caddy("GET", "/api/docs/integracao", token=t)[0] == 404, "/api/docs/integracao deveria dar 404")
-    return f"/api/docs = guia.md do painel-ref ({len(bruto)} bytes), LF, sem BOM; /api/docs/integracao 404"
+    return f"/api/docs = guia.md de 2615734 ({len(bruto)} bytes), LF, sem BOM; /api/docs/integracao 404"
 
 
 def ca49_api():

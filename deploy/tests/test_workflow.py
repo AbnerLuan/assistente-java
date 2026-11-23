@@ -65,13 +65,12 @@ class CA18_21_Publicar(unittest.TestCase):
     def test_CA18_21_4_deploy_depende_do_publicar(self):
         self.assertLessEqual({"conferir", "backend", "publicar"}, needs_de("deploy"))
 
-    def test_CA18_21_5_constroi_as_duas_imagens_com_cache_gha_e_contextos_nomeados(self):
+    def test_CA18_21_5_constroi_as_duas_imagens_com_cache_gha_sem_contextos_nomeados(self):
         b = job("publicar")
         self.assertGreaterEqual(b.count("docker/build-push-action"), 2)
         self.assertIn("type=gha", b)
         self.assertIn("transcritor/Dockerfile", b)
-        self.assertRegex(b, r"build-contexts:[\s\S]*painel=")
-        self.assertRegex(b, r"guias=")
+        self.assertNotIn("build-contexts", b)  # spec 20b: o contexto do build basta
         self.assertIn("ghcr.io/abnerluan/assistente-java", b)
         self.assertIn("ghcr.io/abnerluan/assistente-java-transcritor", b)
 
@@ -92,14 +91,29 @@ class CA18_21_Publicar(unittest.TestCase):
         self.assertIn("INSERT INTO schema_migracao", b)
         self.assertIn("range(1, 18)", b)
 
-    def test_CA18_21_6_checkout_do_painel_do_python_pelo_painel_ref_com_sparse_e_chave(self):
+    def test_CA20b_4_workflow_sem_o_repo_python_sem_secret_e_sem_job_chave(self):
+        for proibido in ("PYTHON_REPO_KEY", "painel-ref", "painel-stub", "python-ref", "sparse-checkout", "ssh-key"):
+            self.assertNotIn(proibido, TEXTO, proibido)
+        self.assertNotRegex(TEXTO, r"AbnerLuan/assistente(?!-java)")
+        self.assertNotIn("chave", JOBS)
+        self.assertNotIn("chave", needs_de("publicar"))
+        self.assertNotIn("needs.chave", TEXTO)
+
+    def test_CA20b_4_job_painel_testa_e_constroi_o_angular_e_o_pronto_exige(self):
+        b = job("painel")
+        for trecho in ("actions/setup-node", 'node-version: "24"', "cache: npm", "cache-dependency-path: frontend/package-lock.json",
+                       "actions/cache", "frontend/.angular/cache", "working-directory: frontend", "npm ci --no-audit --no-fund",
+                       "npx ng test --watch=false", "npx ng build"):
+            self.assertIn(trecho, b)
+        self.assertIn("painel", needs_de("pronto"))
+        for nome in ("publicar", "deploy"):
+            self.assertIn("painel", needs_de(nome), nome)
+            self.assertIn("needs.painel.result == 'success'", job(nome), nome)
+
+    def test_CA20b_3_prova_confere_painel_e_guias_da_imagem(self):
         b = job("publicar")
-        self.assertRegex(b, re.compile(r"repository: AbnerLuan/assistente\s*$", re.M))
-        self.assertIn("sparse-checkout", b)
-        self.assertRegex(b, r"frontend")
-        self.assertRegex(b, r"docs")
-        self.assertIn("deploy/painel-ref", b)
-        self.assertIn("secrets.PYTHON_REPO_KEY", b)
+        self.assertIn("/app/static/index.html", b)
+        self.assertIn("sha256sum guia.md guia-atendimento.md contrato-gateway-empresa.md", b)
 
     def test_CA18_21_7_prova_no_ci_antes_de_publicar(self):
         b = job("publicar")
@@ -124,7 +138,7 @@ class CA18_21_Publicar(unittest.TestCase):
         self.assertIn("${{ github.sha }}", b)
         self.assertIn(":latest", b)
 
-    def test_CA18_21_9_segredos_da_prova_mascarados_e_chave_do_python_nunca_ecoada(self):
+    def test_CA18_21_9_segredos_da_prova_mascarados_e_sem_segredo_do_python(self):
         b = job("publicar")
         self.assertRegex(b, r"openssl rand|/dev/urandom|secrets\.token")
         self.assertIn("::add-mask::", b)
@@ -133,12 +147,11 @@ class CA18_21_Publicar(unittest.TestCase):
             if re.match(r"\s*(echo|printf)\b", linha):
                 self.assertNotIn("PYTHON_REPO_KEY", linha)
 
-    def test_CA18_21_10_prs_constroem_sem_push_e_com_o_stub_sem_o_secret(self):
+    def test_CA18_21_10_prs_constroem_sem_push_e_sem_contexto_nomeado(self):
         b = job("imagem")
         self.assertRegex(b, r"push:\s*false")
         self.assertNotRegex(b, r"push:\s*true")
-        self.assertIn("deploy/ci/painel-stub", b)
-        self.assertIn("PYTHON_REPO_KEY", b)
+        self.assertNotIn("build-contexts", b)
         self.assertNotIn("docker/login-action", b)
 
     def test_CA18_24_2_prova_registra_o_rss_do_java_ocioso(self):
