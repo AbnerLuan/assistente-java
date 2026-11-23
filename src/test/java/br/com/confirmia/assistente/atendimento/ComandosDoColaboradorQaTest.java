@@ -258,15 +258,23 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 	// port: test_qa_spec27_ataques.py::test_qa27_cancelado_no_envio_nao_repete_na_subida
 	@Test
 	void ca13_41_qa_cancelado_no_meio_do_envio_nao_repete_a_resposta_na_subida() throws Exception {
-		evo.antesDeResponderSendText((pedido, idDaResposta) -> Thread.sleep(3000));
+		// Conta os pedidos que CHEGAM ao servidor falso (o registro em chamadas() do pedido em voo é assíncrono e, se o
+		// cliente foi cancelado, pode até nem acontecer: não serve de base de contagem).
+		var chegaram = new java.util.concurrent.atomic.AtomicInteger();
+		evo.antesDeResponderSendText((pedido, idDaResposta) -> {
+			if (chegaram.incrementAndGet() == 1) {
+				Thread.sleep(3000);
+			}
+		});
 		String id = enviarComando(B_JID, "CANC-1", TEXTO);
 		enviarRetorno(id, Map.of("mensagens", List.of("lenta")));
 		esperarAte(() -> "enviando".equals(linhaDoComando("CANC-1").get("resposta")), 20);
+		esperarAte(() -> chegaram.get() == 1, 20);
 		comandosDoColaborador.encerrar();
-		evo.antesDeResponderSendText(null);
-		int antes = evo.chamadas("sendtext").size();
 		comandosDoColaborador.recuperar();
-		assertThat(evo.chamadas("sendtext")).as("a subida não manda de novo").hasSize(antes);
+		assertThat(chegaram.get()).as("a subida não manda de novo").isEqualTo(1);
+		assertThat(evo.chamadas("sendtext")).as("a subida não manda de novo").hasSizeLessThanOrEqualTo(1);
+		evo.antesDeResponderSendText(null);
 		assertThat(linhaDoComando("CANC-1").get("resposta")).isEqualTo("enviando");
 		assertThat(linhaDoComando("CANC-1").get("concluido_em")).isNotNull();
 		assertThat(gwFalso.integracoes()).hasSize(1);
