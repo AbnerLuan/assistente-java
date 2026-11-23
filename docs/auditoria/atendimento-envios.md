@@ -1,0 +1,48 @@
+# atendimento.envios
+
+O envio em massa do ATENDIMENTO (spec 16): o mesmo texto a até 500 telefones, um de cada vez, com intervalo aleatório e
+janela de horário, e o trabalhador que envia, sobrevive a reinício e nunca reenvia. 11 classes, 1.598 linhas; o
+`TrabalhadorDoEnvioEmMassa` tem 628. A lógica de at-most-once é sólida e bem comentada; o desenho é de dicionários (linhas do
+banco como `Map`), threads e transações à mão, e depende de classes do subpacote `painel`.
+
+| # | Achado | Arquivo:linha | Tipo | Evidência | Risco de mexer | Esforço | Proposta |
+|---|---|---|---|---|---|---|---|
+| 1 | Trabalhador grande que mistura ciclo de vida e threads, agendamento por SQL, máquina de estados do lote e do item, envio e recuperação | `TrabalhadorDoEnvioEmMassa.java:1-628`; `enviarProximo` em `:306-391` (86 linhas) | 3 | 628 linhas; 18 `jdbc.sql(` no arquivo | alto | G | Separar: `RepositorioDoEnvioEmMassa` (SQL do lote e do item), `MaquinaDoLote` (transições `pausar`, `concluirSeAcabou`, `fimDoItem`, `desfecho`), `EnvioDeUmItem` (o `enviarProximo`) e o laço. Sem mudar a ordem das transações |
+| 2 | Threads, laço com pausa, `join`, interrupção e desligamento feitos à mão | `TrabalhadorDoEnvioEmMassa.java:498-537`, `:547-577`, `:581-627`; `PausaMonotonica.java:22-33` | 3 | Thread virtual por lote devido, `SmartLifecycle` com fase `MAX-2200`, espera de 20 s no desligamento | alto | M | Manter o desenho (a interrupção aborta o HTTP em curso: D8, garantia de "nada gravado depois de cancelar"); só trocar o laço por um `TaskScheduler`/`ScheduledExecutorService` gerenciado se a ADR de concorrência aprovar. Na dúvida, fica |
+| 3 | Linhas do banco circulam como `Map<String, Object>` com cast em toda leitura (`l(lote.get("id"))`, `(String) lote.get("texto")`) | `TrabalhadorDoEnvioEmMassa.java:146-153`, `:167-170`, `:197-208`, `:282-289`, `:306-446`; `EnvioEmMassa.java:216-222`, `:264-344` | 3 | 33 `Map<String, Object>` no subpacote; o helper `l(Object)` existe só para isso | médio | M | `record Lote(...)` e `record Item(...)` lidos por `RowMapper`; a saída da API como `record LoteSaida` com os mesmos nomes de campo (tipo 1: telas Envios, lista e detalhe) |
+| 4 | Intervalo tipado como `Object` (Long, BigInteger ou outro) para reproduzir o `StrictInt` do pydantic sem limite de 64 bits | `ModelosDoEnvio.java:30-36`, `:91-99`; `EnvioEmMassa.java:157-170`, `:213`, `:241`; `EnviosController.java:103-105` | 3 | `intervaloMinS` é `Object` e é convertido com `((Number) x).intValue()` depois de validado | médio | P | Ler como `long` com limite na borda (o 422 continua); `BigInteger` só se o 422 de número gigante for observado (não é: o painel limita o campo) |
+| 5 | `str()` do Python para valor que não é texto (`None`, `True`) no eco do inválido | `EnvioEmMassa.java:87-96`, `:116` | 2 | O próprio comentário diz que "só os testes passam isso: o corpo do pedido só traz texto" (`ModelosDoEnvio.java:60-89` só aceita texto) | baixo | P | `String.valueOf`; ajustar o teste |
+| 6 | Duração estimada com o `round()` do Python (meio-par) | `EnvioEmMassa.java:134-137` | 1 | Quem observa: tela Envios > Novo envio, diálogo "cerca de ..." (`envio-novo.page.ts:487-489`, campo `duracao_estimada_s`). A diferença é de 1 s em estimativas de minutos, mas é visível no número | baixo | P | Fica em `compat/` (ou `Math.rint` documentado) até a tela mudar |
+| 7 | Erro de validação decidido pelo texto da mensagem da exceção | `EnvioEmMassa.java:200-207` | 3 | `invalido.getMessage().contains("chave") ? "chave_invalida" : "texto_invalido"`; frágil a qualquer mudança no texto de `EnvioPeloPainel` | baixo | P | Validadores devolvem um código (enum) ou lançam exceções distintas |
+| 8 | `envios` depende de classes do subpacote `painel` (validação de texto e chave, envio na conversa, espera do lock) | `EnvioEmMassa.java:21`, `:202-203`; `TrabalhadorDoEnvioEmMassa.java:28-29`, `:381`, `:386` | 3 | `EnvioPeloPainel.validarChave/validarTexto/enviarNaConversa/Recusa` e `EsperaDoLockDoEnvio` | médio | M | Mover o "enviar texto numa conversa do atendimento sob lock" e os validadores para a API pública do `atendimento` (ex.: `atendimento.envio`), usada por `painel` e `envios` |
+| 9 | Leitura da conversa e montagem de `ConversaDoModulo` / `NumeroDoCanal` repetidas | `TrabalhadorDoEnvioEmMassa.java:291-304` (iguais a `painel/EnvioPeloPainel.java:166-185`, `:224-226`, `painel/ConversasDoAtendimentoController.java:218-225`, `painel/ImagemDaMensagem.java:103-104`) | 3 | Mesmo SQL de `conversa` e o mesmo `new NumeroDoCanal(n.id(), n.instancia(), ...)` em 4 lugares | baixo | P | Um `RepositorioDeConversasDoAtendimento.conversa(numeroId, jid)` na raiz e `NumeroDoCanal.de(Numero)` |
+| 10 | Transações por `TransactionTemplate` envolvido em `emTransacao(Supplier)` | `EnvioEmMassa.java:81-83`; `TrabalhadorDoEnvioEmMassa.java:138-144` | BANCO | "Cada trecho que no Python não tem `await` é uma transação aqui (D6)" (`EnvioEmMassa.java:30-31`) | alto | M | Na fundação: `@Transactional` nos casos de uso, mantendo o mesmo recorte (nenhuma transação aberta durante o HTTP) |
+| 11 | Agendamento e estado por comparação de texto de data (`proximo_envio_em <= ?`, `reservado_em < ?`) e compare-and-set em texto | `TrabalhadorDoEnvioEmMassa.java:212-214`, `:231-235`, `:240-242`, `:258-260`; `EnvioEmMassa.java:367-368`, `:393-397`; `TempoDoEnvio.java:8-31` | BANCO | Datas ISO em texto com segundos; `TempoDoEnvio` formata à mão | médio | M | `timestamptz` na fundação; o CAS vira `UPDATE ... WHERE proximo_envio_em = ?` sobre o tipo certo ou `SELECT ... FOR UPDATE SKIP LOCKED` |
+| 12 | SQL espalhado: 37 `jdbc.sql(` entre `EnvioEmMassa` e o trabalhador; lista `IN (?, ?, ...)` montada com `nCopies`; `SELECT *` | `EnvioEmMassa.java:216-247`, `:272-275`, `:339`; `TrabalhadorDoEnvioEmMassa.java:147`, `:240`, `:316` | BANCO | Sem repositório; `atendimento_envio_lote` e `atendimento_envio_item` escritas de dois componentes | médio | M | `RepositorioDoEnvioEmMassa` em `infra/` na fundação |
+| 13 | Formatação de data ISO à mão repetida em 5 classes | `TempoDoEnvio.java:11-30` (iguais a `painel/RelogioDoPainel.java:11-22`, `assistente/HistoricoDaAssistente.java:32`, `:49-51`, `indicadores/SemRespostaAgora.java:32`, `sugestoes/DesdeDaSugestao.java:20`) | 3 | 5 `DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")` | baixo | P | Um `RelogioDoBanco` (ou `TempoDoBanco`) só, em `nucleo`/`shared`; some na fundação com `timestamptz` |
+| 14 | `catch (Exception semBanco)` vazio | `TrabalhadorDoEnvioEmMassa.java:488-490` | 3 | Comentado ("o recolocar abaixo loga a falha"), mas engole a causa | baixo | P | Logar WARN só com o tipo |
+| 15 | Configuração solta | `TrabalhadorDoEnvioEmMassa.java:90-92`; constantes de limite em `EnvioEmMassa.java:39-51`, `TrabalhadorDoEnvioEmMassa.java:55-63` | 3 | 3 `@Value` (`evolution-url`, `sem-rede`, `tarefas-de-fundo`) | baixo | P | `@ConfigurationProperties("assistente.atendimento.envio-em-massa")`; os limites de produto ficam constantes |
+| 16 | Nomes e comentários do Python nas interfaces de teste (`randint`, `random.SystemRandom()`, `asyncio.sleep`, `main.py`, `envio_massa.py:...`) | `Sorteio.java:3-6`; `SorteioSeguro.java:9`; `PausaDoTrabalhador.java:5`; `TempoDoEnvio.java:8`; `TrabalhadorDoEnvioEmMassa.java:39`, `:62`, `:625`; `EnvioEmMassa.java:28-31` | 2 | 52 menções a `.py`, Python ou pydantic no subpacote | baixo | P | `Sorteio.entre(a, b)`; Javadoc pelo comportamento |
+| 17 | Validação dos corpos `PreviaIn` e `LoteIn` reproduz o pydantic à mão, com `ctx` e textos em inglês ("after validation") | `ModelosDoEnvio.java:13-171`; `EnviosController.java:63-72` | 1 | Quem observa: o painel mostra `loc` e `msg` do 422 (`shared/erro.ts:10-18`); `type`, `input` e `ctx` não são lidos | médio | M | Ver o achado agrupado do `Pydantic` em `atendimento-painel.md` (#1) |
+| 18 | Utilitários de controller repetidos: `ultimoValor` do parâmetro e "quem é o usuário (master se nulo)" | `EnviosController.java:49-52`, `:117-119` (iguais a `painel/ConversasDoAtendimentoController.java:67-70`, `:229-231`, `assistente/AssistenteController.java:45-51`) | 3 | Mesmo código em 3 controllers | baixo | P | Um `ArgumentResolver` para a sessão (`@UsuarioLogado Quem`) e o parâmetro na borda comum |
+| 19 | Regex do estado escrita duas vezes (com e sem âncoras) | `EnviosController.java:37-38` | 3 | `PADRAO_ESTADO` existe só para o `ctx.pattern` do 422 | baixo | P | Enum `EstadoDoLote`; o texto do padrão sai junto com o `ctx` (tipo 2) |
+
+## Dependências
+
+**Usa:**
+- `atendimento.painel`: `EnvioPeloPainel` (validadores estáticos, `enviarNaConversa`, `Recusa`), `EsperaDoLockDoEnvio`.
+- `atendimento` (raiz): `EstadoDaConversa` (abrir conversa, `registrarEnvioEmMassa`), `ConversaDoModulo`, `BloqueiosDeContato`,
+  `ComandosDoAtendente` (`formasDoTelefone`).
+- `canal`: `Canais`, `Envio`, `NumeroDoCanal` (verificar WhatsApp, abortar pedido da thread).
+- `numeros.banco`: `RepositorioDeNumeros`, `Numero`.
+- `nucleo`: `NoPerfilAtendimento`, `SoNoAtendimento`, `ExigePermissao`, `Sessao`, `ComCorpoJson`, `Erros`, `ErroHttp`,
+  `Pydantic`, `PythonTexto`, `Monotonico`.
+- Tabelas: `atendimento_envio_lote`, `atendimento_envio_item` (donas), `numero`, `conversa` (leitura direta).
+
+**É usado por:** nenhuma classe de produção fora do subpacote. `atendimento/Retencao.java` apaga lotes antigos por SQL
+(`atendimento_envio_lote`, retenção de 90 dias).
+
+## Dúvidas para o dono
+
+1. **Laço do trabalhador (#2):** aceita manter threads e `SmartLifecycle` à mão no envio em massa (o cancelamento precisa
+   abortar o HTTP em curso), registrando isso numa ADR de concorrência, em vez de migrar para `@Scheduled`?
