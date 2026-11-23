@@ -9,8 +9,9 @@ contrato.
 | Spec | Situação | PR | Observação |
 |---|---|---|---|
 | 20 — base pós-migração | implementada, indo para PR (branch `spec-20-base-pos-migracao`) | — | spec em `docs/specs/20-base-pos-migracao.md`; inventário em `inventario-python.md` |
-| 20b — Java dono de tudo (painel, guias, schema, fim do corte) | fila | — | nasce do inventário da 20 |
-| 21 — auditoria (só leitura) | fila | — | **parar e mostrar ao dono** resumo, ordem e ADRs |
+| 20b — painel e guias no repo Java | em andamento em paralelo (worktree `C:\Temp\wt20b`, branch `spec-20b-java-dono-do-painel`) | — | só o build; a máquina da troca vai para a 20c |
+| 20c — fim da máquina da troca (`trocar.sh` volta, homologação do Python, `referencia/`, nome do schema) | fila | — | depois da 20b |
+| 21 — auditoria (só leitura) | em andamento em paralelo (worktree `C:\Temp\wt21`, branch `spec-21-auditoria`, 8 auditores) | — | **parar e mostrar ao dono** resumo, ordem e ADRs |
 | 22 — padrões por ferramenta | aguarda ADRs | — | |
 | 23+ — refatoração por módulo | aguarda ADRs | — | ordem sai da 21 |
 
@@ -23,6 +24,7 @@ contrato.
 - 2026-11-23: contrato sem springdoc (rotas do Spring contra o OpenAPI herdado, que vira do Java); testes que
   conferiam a migração saem com ela.
 - 2026-11-23: reestruturar para crescer com estrutura, "mesmo que signifique dar um passo atrás".
+- 2026-11-23: acelerar com frentes em paralelo (20, 20b e 21 ao mesmo tempo, cada uma no seu worktree).
 
 ## Dúvidas abertas
 
@@ -30,4 +32,5 @@ contrato.
 
 ## Próximo passo
 
-Implementar a spec 20 (`/abner:entrega docs/specs/20-base-pos-migracao.md`), PR e merge; depois escrever a 20b.
+PR e merge da 20; em paralelo a 20b (worktree `C:\Temp\wt20b`) e a 21 (worktree `C:\Temp\wt21`). Na 21, parar e mostrar
+ao dono o resumo, a ordem e as ADRs.

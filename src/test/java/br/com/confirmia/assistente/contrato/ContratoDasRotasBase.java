@@ -18,8 +18,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import br.com.confirmia.assistente.nucleo.TesteBase;
 
 /**
- * Spec 20, CA20.3: as rotas que o Spring registra no perfil são exatamente as de {@code docs/contrato/openapi-<perfil>.json}. Mudou
- * uma rota (a mais, a menos, outro método) sem mudar o arquivo, reprova com a lista das diferenças. Os corpos e parâmetros de cada
+ * Spec 20, CA20.3: as rotas que o Spring registra no perfil (contexto do {@link TesteBase}; nenhum {@code @Profile} muda
+ * rotas) são exatamente as de {@code docs/contrato/openapi-<perfil>.json}. Mudou uma rota (a mais, a menos, outro método) sem mudar o arquivo, reprova com a lista das diferenças. Os corpos e parâmetros de cada
  * rota são cobertos pelos testes de contrato de cada módulo, que leem o mesmo arquivo.
  */
 abstract class ContratoDasRotasBase extends TesteBase {
