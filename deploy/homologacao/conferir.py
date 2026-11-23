@@ -15,7 +15,7 @@ HOSTS_PERMITIDOS = {"localhost", "127.0.0.1", "falsos", "evolution", "postgres",
 SUFIXOS_PERMITIDOS = (".homolog", ".localhost")
 URL = re.compile(r"https?://[^\s'\"<>,)]+")
 # O que nao e URL de servico: documentacao e esquemas de XML no texto dos arquivos nao entram (so valores de variavel)
-ARQUIVOS_COM_URL = ("homolog.env", "override-python.yml", "override-java.yml")
+ARQUIVOS_COM_URL = ("homolog.env", "override-python.yml", "override-java.yml", "atendimento.env", "atendimento-gateway.env")
 
 
 def urls_fora_da_rede(pasta: Path) -> list[str]:

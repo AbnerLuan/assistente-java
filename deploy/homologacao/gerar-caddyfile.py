@@ -25,6 +25,9 @@ def sem_tls(texto: str) -> str:
 def gerar(origem: Path, destino: Path) -> None:
     destino.mkdir(parents=True, exist_ok=True)
     (destino / "Caddyfile").write_text(sem_tls((origem / "Caddyfile").read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+    # O ponto de montagem do estado do atendimento (spec 19b): o override monta caddy/estado/ da VPS aqui dentro, e um bind aninhado
+    # numa pasta :ro so funciona com a pasta ja existindo
+    (destino / "estado").mkdir(exist_ok=True)
     site = origem / "site"
     if site.is_dir():
         shutil.copytree(site, destino / "site", dirs_exist_ok=True)
