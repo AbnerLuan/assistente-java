@@ -17,6 +17,7 @@ import br.com.confirmia.assistente.central.DestinoDaRotina.Destino;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
+import br.com.confirmia.assistente.central.infra.RepositorioDaCentral;
 
 /**
  * A rotina das revisões do mês (central.py:1328-1491, spec 34, RN-110): a Central gera o texto, o assistente envia uma vez e marca.

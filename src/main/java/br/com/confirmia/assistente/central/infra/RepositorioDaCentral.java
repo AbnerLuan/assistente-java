@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.central;
+package br.com.confirmia.assistente.central.infra;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -26,24 +26,24 @@ public class RepositorioDaCentral {
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
 	/** A linha da reserva: o que o desfecho precisa saber dela. */
-	record Reserva(String reservadoEm, String enviadoEm, String marcadoEm) {
+	public record Reserva(String reservadoEm, String enviadoEm, String marcadoEm) {
 	}
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
-	RepositorioDaCentral(JdbcClient jdbc, Clock relogio) {
+	public RepositorioDaCentral(JdbcClient jdbc, Clock relogio) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 	}
 
 	/** O {@code db.agora()}: hora local, em segundos. */
-	String agora() {
+	public String agora() {
 		return formatar(LocalDateTime.now(relogio));
 	}
 
 	/** O {@code _ha}: o instante de {@code segundos} atrás, no mesmo formato (a comparação é de texto, como no Python). */
-	String ha(long segundos) {
+	public String ha(long segundos) {
 		return formatar(LocalDateTime.now(relogio).minusSeconds(segundos));
 	}
 
@@ -53,7 +53,7 @@ public class RepositorioDaCentral {
 
 	// --- lembretes das pendências (spec 19) ---
 
-	Reserva lembrete(Object pendenciaId, String lembrarEm) {
+	public Reserva lembrete(Object pendenciaId, String lembrarEm) {
 		return jdbc.sql("SELECT reservado_em, enviado_em, marcado_em FROM central_lembrete WHERE pendencia_id = ? AND lembrar_em = ?")
 				.params(pendenciaId, lembrarEm).query((rs, i) -> new Reserva(rs.getString("reservado_em"), rs.getString("enviado_em"),
 						rs.getString("marcado_em")))
@@ -95,7 +95,7 @@ public class RepositorioDaCentral {
 
 	// --- revisões do mês (spec 34) ---
 
-	Reserva revisao(String competencia, String geradaEm) {
+	public Reserva revisao(String competencia, String geradaEm) {
 		return jdbc.sql("SELECT reservado_em, enviado_em, marcado_em FROM central_revisao WHERE competencia = ? AND gerada_em = ?")
 				.params(competencia, geradaEm).query((rs, i) -> new Reserva(rs.getString("reservado_em"), rs.getString("enviado_em"),
 						rs.getString("marcado_em")))

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.expurgo.ParteDoExpurgo;
+import br.com.confirmia.assistente.central.infra.RepositorioDaCentral;
 
 /** Os lembretes antigos da Central no expurgo diário (spec 23b, D2); só no PESSOAL, como o {@link RepositorioDaCentral}. */
 @Component

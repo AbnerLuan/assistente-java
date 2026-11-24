@@ -842,8 +842,8 @@ central/PyValor.java | IfChainToSwitch | This if-chain may be converted into a s
 central/PyValor.java | IfChainToSwitch | This if-chain may be converted into a switch
 central/PyValor.java | NullAway | passing @Nullable parameter '((Map<String, Object>) mapa).get(chave)' where @NonNull is required
 central/PyValor.java | NullAway | returning @Nullable expression from method with @NonNull return type
-central/RepositorioDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
-central/RepositorioDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/infra/RepositorioDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/infra/RepositorioDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/RevisoesDaCentral.java | NullAway | initializer method does not guarantee @NonNull field 'ultimaConsulta' (line 46) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
 central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required

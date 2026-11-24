@@ -12,7 +12,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import br.com.confirmia.assistente.central.CentralFalsa;
 import br.com.confirmia.assistente.central.LembretesDaCentral;
-import br.com.confirmia.assistente.central.RepositorioDaCentral;
+import br.com.confirmia.assistente.central.infra.RepositorioDaCentral;
 import br.com.confirmia.assistente.central.RevisoesDaCentral;
 import br.com.confirmia.assistente.central.RotinaDaCentral;
 

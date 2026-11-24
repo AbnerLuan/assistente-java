@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import br.com.confirmia.assistente.central.RepositorioDaCentral;
+import br.com.confirmia.assistente.central.infra.RepositorioDaCentral;
 
 /**
  * CA11b.14 e D10 (db.py:770-868, garantia 2): o {@code RepositorioDaCentral} faz as consultas do Python, inclusive o
