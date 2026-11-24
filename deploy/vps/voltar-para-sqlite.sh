@@ -49,7 +49,15 @@ principal() {
         echo "A imagem anterior não ficou saudável: o marcador $ARQUIVO_DO_BANCO_PG foi mantido e nenhum banco foi mexido."
         echo "Últimos logs:"
         compose logs --tail 60 "${servicos[@]}" || true
-        echo "Siga o runbook (deploy/vps/README.md)."
+        # O PostgreSQL segue com os dados e o marcador: as tags voltam (a pg1 estava em :anterior) e a imagem do PostgreSQL sobe de novo
+        echo "==> devolvendo as tags e subindo a imagem do PostgreSQL de novo"
+        docker image tag "$IMG_JAVA_LOCAL:anterior" "$IMG_JAVA_LOCAL:atual"
+        if compose up -d --no-deps --force-recreate "${servicos[@]}" && esperar_saude "${servicos[@]}"; then
+            echo "A imagem do PostgreSQL voltou e está saudável; nada mudou (o marcador e os bancos seguem como estavam). A volta falhou: veja os logs acima."
+        else
+            echo "A imagem do PostgreSQL também não ficou saudável: siga o runbook (deploy/vps/README.md)."
+            compose logs --tail 40 "${servicos[@]}" || true
+        fi
         return 1
     fi
     rm -f "$ARQUIVO_DO_BANCO_PG"

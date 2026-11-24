@@ -335,6 +335,111 @@ class CAF1c_4_CadaPassoFalhando(Troca):
         self.assertNotIn("Rollback ok", r.stdout)
 
 
+class CAF1c_Achados_Revisor(Troca):
+    """Achados do revisor da F1c: a volta de tags quando um perfil ja esta no PostgreSQL, o limite do postgres, a limpeza das copias antigas."""
+
+    NOVA_PG = "ghcr.io/abnerluan/assistente-java:ANTERIOR-PG1"
+
+    def pessoal_ja_no_pg(self, a):
+        # o PESSOAL ja esta no PostgreSQL (deploy anterior, imagem pg1 de antes); o ATENDIMENTO foi ligado depois e ainda e do SQLite
+        (a.pasta / ".banco-pg").write_text("pessoal 2026-11-25T10:00:00 abc pre-pg-guardada.db\n", encoding="utf-8", newline="\n")
+        a.imagem("assistente-java:atual", self.NOVA_PG)
+        (a.dir / "rodando" / "assistente-java").write_text(self.NOVA_PG, encoding="utf-8")
+
+    # --- achado 2: ja no PostgreSQL, o up da imagem nova falha ---
+    def test_um_perfil_ja_no_pg_e_o_up_da_imagem_nova_falha_na_saude_volta_a_anterior_nele(self):
+        a = self.preparar(atendimento=True)
+        self.pessoal_ja_no_pg(a)
+        r = self.deploy(a, FAKE_IDENT_NOVA=JAVA_SHA, FAKE_SAUDE_NOVA="unhealthy")
+        saida = self.tudo(a, r)
+        self.assertEqual(r.returncode, 1, saida)
+        # a imagem anterior (pg1) volta nas tags e roda de novo no PESSOAL; o ATENDIMENTO fica parado no SQLite intacto
+        self.assertEqual(a.identidade("assistente-java:atual"), self.NOVA_PG)
+        self.assertEqual(self.rodando(a), self.NOVA_PG)
+        self.assertEqual(a.identidade("assistente-transcritor:atual"), "TR-ANTIGA")
+        self.assertIsNone(self.rodando(a, ATEND))
+        self.assertEqual([l.split()[0] for l in self.marcador(a)], ["pessoal"])
+        self.assertEqual(len([d for d in self.com_dados(a) if "_descartado_" in d]), 1)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertNotIn("assistente-java-atendimento", [e.split()[1] for e in self.eventos(a) if e.startswith("UP ") and e.split()[2] == self.NOVA_PG])
+        self.sqlite_intacto(a)
+        self.sem_senha(a, r)
+
+    def test_um_perfil_ja_no_pg_e_o_up_da_imagem_nova_falha_no_compose_volta_a_anterior_nele(self):
+        a = self.preparar(atendimento=True)
+        self.pessoal_ja_no_pg(a)
+        r = self.deploy(a, FAKE_IDENT_NOVA=JAVA_SHA, FAKE_UP_FALHA_NOVA="1")
+        self.assertEqual(r.returncode, 1, self.tudo(a, r))
+        self.assertEqual(a.identidade("assistente-java:atual"), self.NOVA_PG)
+        self.assertEqual(self.rodando(a), self.NOVA_PG)
+        self.assertIsNone(self.rodando(a, ATEND))
+
+    def test_a_anterior_tambem_nao_fica_saudavel_no_pg_o_script_avisa(self):
+        a = self.preparar(atendimento=True)
+        self.pessoal_ja_no_pg(a)
+        r = self.deploy(a, FAKE_IDENT_NOVA=JAVA_SHA, FAKE_SAUDE_NOVA="unhealthy", FAKE_SAUDE_ANTIGA="unhealthy")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("A versão anterior também não subiu", r.stdout)
+
+    # --- achado 3: o limite de memoria do postgres ---
+    def test_postgres_no_limite_certo_nao_e_recriado(self):
+        a = self.preparar()
+        r = self.deploy(a)
+        self.assertEqual(r.returncode, 0, self.tudo(a, r))
+        self.assertEqual(indice(self.eventos(a), "UP postgres"), -1)
+        self.assertFalse([l for l in a.chamadas("docker") if " up " in l and l.rstrip().endswith(" postgres")])
+
+    def test_postgres_com_outro_limite_e_recriado_so_ele_antes_de_migrar(self):
+        a = self.preparar(atendimento=True)
+        r = self.deploy(a, FAKE_PG_MEMORIA="536870912")
+        self.assertEqual(r.returncode, 0, self.tudo(a, r))
+        ev = self.eventos(a)
+        self.assertEqual(len([e for e in ev if e == "UP postgres"]), 1)
+        self.assertLess(indice(ev, "UP postgres"), indice(ev, "STOP "))
+        self.assertLess(indice(ev, "UP postgres"), indice(ev, "COPIA "))
+        # so o postgres, sem dependencias (a Evolution e o redis ficam como estao); antes de o script criar os bancos
+        sobe = [l for l in a.chamadas("docker") if " up -d --no-deps postgres" in l]
+        self.assertEqual(len(sobe), 1, sobe)
+        self.assertFalse([l for l in a.chamadas("docker") if " up " in l and "evolution" in l])
+        self.assertIn("Evolution", r.stdout)
+
+    def test_postgres_recriado_que_nao_fica_saudavel_para_antes_de_parar_a_aplicacao(self):
+        a = self.preparar()
+        r = self.deploy(a, FAKE_PG_MEMORIA="536870912", FAKE_PG_SAUDE="unhealthy")
+        self.assertEqual(r.returncode, 1, self.tudo(a, r))
+        self.assertEqual(indice(self.eventos(a), "STOP "), -1)
+        self.assertEqual(self.rodando(a), ANTIGA)
+        self.assertEqual(a.identidade("assistente-java:atual"), ANTIGA)
+        self.assertEqual(self.sql(a), "", "nao criou banco nem usuario")
+        self.assertEqual(self.marcador(a), [])
+        self.sqlite_intacto(a)
+
+    # --- achado 8: copias antigas ---
+    def test_copias_de_tentativas_que_falharam_saem_so_a_de_agora_e_as_guardadas_ficam(self):
+        a = self.preparar(atendimento=True)
+        self.pessoal_ja_no_pg(a)
+        vol = a.dir / "volumes" / ATEND
+        for nome in ("pre-pg-20260101-000000.db", "pre-pg-20260102-000000.db", "pre-pg-guardada.db"):
+            (vol / nome).write_bytes(b"x")
+        r = self.deploy(a)
+        self.assertEqual(r.returncode, 0, self.tudo(a, r))
+        restantes = sorted(p.name for p in vol.glob("pre-pg-*.db"))
+        guardada_do_marcador = "pre-pg-guardada.db"
+        self.assertIn(guardada_do_marcador, restantes)
+        self.assertEqual(len(restantes), 2, restantes)  # a guardada e a desta tentativa
+        self.assertEqual(len([e for e in self.eventos(a) if e.startswith("APAGOU ")]), 2)
+        self.assertTrue((vol / "memoria.db").exists())
+        self.sqlite_intacto(a)
+
+    def test_a_copia_antiga_so_sai_depois_de_a_nova_existir(self):
+        a = self.preparar()
+        vol = a.dir / "volumes" / "assistente-java"
+        (vol / "pre-pg-20260101-000000.db").write_bytes(b"x")
+        r = self.deploy(a, FAKE_BACKUP_FALHA="assistente-java")
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue((vol / "pre-pg-20260101-000000.db").exists())
+
+
 class CAF1c_5_Volta(Troca):
     def depois_da_troca(self, atendimento=False):
         a = self.preparar(atendimento=atendimento)
@@ -425,6 +530,27 @@ class CAF1c_5_Volta(Troca):
         self.assertEqual(len(self.marcador(a)), 1)
         self.assertEqual(self.com_dados(a), ["assistente_pessoal"])
         self.assertNotIn("ESTADO=voltou", r.stdout)
+
+    def test_anterior_que_nao_fica_saudavel_devolve_as_tags_e_sobe_a_imagem_pg1_de_novo(self):
+        a = self.depois_da_troca(atendimento=True)
+        r = self.voltar(a, "--confirmo", FAKE_IDENT_NOVA=ANTIGA, FAKE_SAUDE_NOVA="unhealthy")
+        saida = self.tudo(a, r)
+        self.assertEqual(r.returncode, 1, saida)
+        self.assertNotIn("ESTADO=voltou", r.stdout)
+        # as tags voltaram e a imagem pg1 roda de novo nos dois servicos; o marcador e os bancos ficam como estavam
+        self.assertEqual(a.identidade("assistente-java:atual"), JAVA_SHA)
+        self.assertEqual(self.rodando(a), JAVA_SHA)
+        self.assertEqual(self.rodando(a, ATEND), JAVA_SHA)
+        self.assertEqual(len(self.marcador(a)), 2)
+        self.assertEqual(self.com_dados(a), ["assistente_atendimento", "assistente_pessoal"])
+        self.assertIn("imagem do PostgreSQL voltou", r.stdout)
+
+    def test_anterior_e_pg1_nenhuma_sobe_o_script_avisa_sem_mexer_no_marcador(self):
+        a = self.depois_da_troca()
+        r = self.voltar(a, "--confirmo", FAKE_SAUDE_ANTIGA="unhealthy", FAKE_SAUDE_NOVA="unhealthy")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("também não ficou saudável", r.stdout)
+        self.assertEqual(len(self.marcador(a)), 1)
 
     def test_nao_parar_deixa_tudo_como_estava(self):
         a = self.depois_da_troca()

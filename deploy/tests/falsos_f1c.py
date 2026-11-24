@@ -11,7 +11,8 @@ O docker falso aqui TEM ESTADO (em $FAKE_DIR), o bastante para ensaiar a troca e
                     recusa destino com dados, como o de verdade; o `ALTER DATABASE ... RENAME` move os dados junto.
 Variaveis de roteiro (todas opcionais): FAKE_BANCO, FAKE_PULL_FALHA, FAKE_SAUDE_NOVA, FAKE_SAUDE_ANTIGA, FAKE_UP_FALHA_NOVA, FAKE_STOP_FALHA,
 FAKE_SEM_SQLITE (servico sem memoria.db: o `run` sai 3), FAKE_BACKUP_FALHA (servicos separados por virgula), FAKE_MIGRADOR (servico=modo,...; modos:
-ok, falha, diverge, diverge0, semlinha, vaza, semsenha), FAKE_PG_FORA, FAKE_RENAME_FALHA, FAKE_COMPOSE_CONFIG_FALHA, FAKE_VOLUME_SEM_SQLITE.
+ok, falha, diverge, diverge0, semlinha, vaza, semsenha), FAKE_PG_FORA, FAKE_RENAME_FALHA, FAKE_COMPOSE_CONFIG_FALHA, FAKE_VOLUME_SEM_SQLITE, FAKE_IDENT_NOVA (so essa identidade conta como imagem nova),
+FAKE_PG_MEMORIA (limite do container postgres, em bytes; padrao 1g; o `up postgres` o leva a 1g), FAKE_PG_SAUDE.
 Nada de rede, de ssh nem de .env real; as senhas dos testes sao sinteticas.
 """
 import hashlib
@@ -21,10 +22,10 @@ from pathlib import Path
 from falsos import SHA, Ambiente, TesteComBash, _escrever, posix  # noqa: F401
 
 SENHAS = {
-    "PG_PESSOAL_DONO_SENHA": "sintetica-pessoal-dono-aaaa1111",
-    "PG_PESSOAL_APP_SENHA": "sintetica-pessoal-app-bbbb2222",
-    "PG_ATENDIMENTO_DONO_SENHA": "sintetica-atend-dono-cccc3333",
-    "PG_ATENDIMENTO_APP_SENHA": "sintetica-atend-app-dddd4444",
+    "PG_PESSOAL_DONO_SENHA": "sinteticapessoaldonoaaaa1111",
+    "PG_PESSOAL_APP_SENHA": "sinteticapessoalappbbbb2222",
+    "PG_ATENDIMENTO_DONO_SENHA": "sinteticaatenddonocccc3333",
+    "PG_ATENDIMENTO_APP_SENHA": "sinteticaatendappdddd4444",
 }
 SEGREDO_ENV = "segredo-sintetico-do-env-0123456789"
 
@@ -37,12 +38,14 @@ chave() { printf '%s' "$1" | tr '/:' '__'; }
 lista_tem() { [[ ",$1," == *",$2,"* ]]; }
 # FAKE_X="servico=valor,servico=valor": o valor do servico (ou vazio)
 por_servico() { local par; for par in ${1//,/ }; do [[ ${par%%=*} == "$2" ]] && { echo "${par#*=}"; return 0; }; done; return 0; }
+eh_nova() { if [[ -n "${FAKE_IDENT_NOVA:-}" ]]; then [[ $1 == "$FAKE_IDENT_NOVA" ]]; else [[ $1 == ghcr* ]]; fi; }
 saude_de() {
   local s="$1" ident
+  [[ $s == postgres ]] && { echo "${FAKE_PG_SAUDE:-healthy}"; return 0; }
   [[ -f "$rodando/$s" ]] || return 0
   ident=$(cat "$rodando/$s")
   if [[ $s == transcritor ]]; then echo healthy
-  elif [[ $ident == ghcr* ]]; then echo "${FAKE_SAUDE_NOVA:-healthy}"
+  elif eh_nova "$ident"; then echo "${FAKE_SAUDE_NOVA:-healthy}"
   else echo "${FAKE_SAUDE_ANTIGA:-healthy}"; fi
 }
 imagem_do_servico() { case "$1" in transcritor) echo assistente-transcritor_atual ;; *) echo assistente-java_atual ;; esac; }
@@ -60,6 +63,7 @@ psql_falso() {
     if [[ $consulta == "SELECT 1" ]]; then echo 1
     elif [[ $consulta =~ rolname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_roles" && echo 1
     elif [[ $consulta =~ extname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_ext_$banco" 2>/dev/null && echo 1
+    elif [[ $consulta == *datcollate* && $consulta =~ datname\ =\ \'([a-z_]+)\' ]]; then cat "$FAKE_DIR/pg_collate_${BASH_REMATCH[1]}" 2>/dev/null || echo C
     elif [[ $consulta =~ datname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_dbs" && echo 1
     elif [[ $consulta =~ ^ALTER\ DATABASE\ ([a-z_0-9]+)\ RENAME\ TO\ ([a-z_0-9]+)$ ]]; then
       [[ -z "${FAKE_RENAME_FALHA:-}" ]] || { echo "ERROR: database is being accessed by other users" >&2; return 1; }
@@ -78,7 +82,10 @@ psql_falso() {
     if [[ $banco != postgres ]]; then echo "SQL em $banco" >> "$FAKE_DIR/sql.log"; fi
     while IFS= read -r linha; do
       if [[ $linha =~ ^CREATE\ ROLE\ ([a-z_]+)\  ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_roles"; fi
-      if [[ $linha =~ ^CREATE\ DATABASE\ ([a-z_]+)\  ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_dbs"; fi
+      if [[ $linha =~ ^CREATE\ DATABASE\ ([a-z_]+)\  ]]; then
+        nome="${BASH_REMATCH[1]}"; echo "$nome" >> "$FAKE_DIR/pg_dbs"
+        if [[ $linha =~ LC_COLLATE\ \'([A-Za-z_.0-9-]+)\' ]]; then echo "${BASH_REMATCH[1]}" > "$FAKE_DIR/pg_collate_$nome"; else echo en_US.utf8 > "$FAKE_DIR/pg_collate_$nome"; fi
+      fi
       if [[ $linha =~ ^CREATE\ EXTENSION\ IF\ NOT\ EXISTS\ ([a-z_]+) ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_ext_$banco"; fi
     done <<< "$sql"
   fi
@@ -101,8 +108,17 @@ run_falso() {
       # a copia do SQLite: `sh -euc <script> sh <nome da copia>`
       if lista_tem "${FAKE_BACKUP_FALHA:-}" "$servico"; then echo "sqlite3: disk I/O error" >&2; return 1; fi
       if lista_tem "${FAKE_SEM_SQLITE:-}" "$servico" || [[ ! -f "$volumes/$servico/memoria.db" ]]; then return 3; fi
-      cp "$volumes/$servico/memoria.db" "$volumes/$servico/${@: -1}"
-      echo "COPIA $servico ${@: -1}" >> "$FAKE_DIR/eventos"
+      # `-euc <script> sh <copia> [copia a manter...]`: depois da copia, as pre-pg-*.db de tentativas anteriores (que nao sao a de agora nem
+      # uma das guardadas) saem do volume
+      local copia="$4" f n k guardar
+      cp "$volumes/$servico/memoria.db" "$volumes/$servico/$copia"
+      echo "COPIA $servico $copia" >> "$FAKE_DIR/eventos"
+      for f in "$volumes/$servico"/pre-pg-*.db; do
+        [[ -e $f ]] || continue
+        n=${f##*/}; guardar=0
+        for k in "${@:4}"; do [[ $k == "$n" ]] && guardar=1; done
+        if ((guardar == 0)); then rm -f "$f"; echo "APAGOU $servico $n" >> "$FAKE_DIR/eventos"; fi
+      done
       return 0 ;;
     test)
       # `--entrypoint test <servico> -f /dados/memoria.db`: o SQLite esta no volume do servico?
@@ -165,6 +181,7 @@ case "$1" in
       prune) exit 0 ;;
     esac; exit 0 ;;
   inspect)
+    if [[ "$*" == *HostConfig.Memory* ]]; then cat "$FAKE_DIR/pg_memoria" 2>/dev/null || echo "${FAKE_PG_MEMORIA:-1073741824}"; exit 0; fi
     if [[ "$*" == *Health* ]]; then saude_de "$(echo "${@: -1}" | sed 's/^cid-//')"; fi
     exit 0 ;;
   compose)
@@ -182,8 +199,9 @@ case "$1" in
       up)
         servicos=(); for a in "$@"; do [[ $a == -* ]] || servicos+=("$a"); done
         ident=$(cat "$imagens/assistente-java_atual" 2>/dev/null)
-        if [[ -n "${FAKE_UP_FALHA_NOVA:-}" && $ident == ghcr* ]]; then exit 1; fi
+        if [[ -n "${FAKE_UP_FALHA_NOVA:-}" ]] && eh_nova "$ident"; then exit 1; fi
         for s in "${servicos[@]}"; do
+          if [[ $s == postgres ]]; then echo 1073741824 > "$FAKE_DIR/pg_memoria"; echo "UP postgres" >> "$FAKE_DIR/eventos"; continue; fi
           cat "$imagens/$(imagem_do_servico "$s")" > "$rodando/$s"
           echo "UP $s $(cat "$rodando/$s")" >> "$FAKE_DIR/eventos"
         done

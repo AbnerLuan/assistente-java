@@ -350,9 +350,11 @@ class EstruturaDoScript(Base):
         self.assertNotRegex(sem_a_leitura, r"(cat|grep|sed|source|awk)[ \t]+[^\n]*[.]env\b")
         self.assertNotRegex(fonte, r"docker\s+compose[^\n]*\b(evolution|redis|caddy)\b")
         # ... e o postgres so recebe o psql que renomeia o banco da instalacao (nunca o da Evolution); os bancos novos nascem do postgres-assistente.sh
+        # Unica outra mexida no postgres (achado do revisor da F1c): ler o limite do container (ps -q) e recriar so ele (up -d --no-deps postgres)
+        permitidas = (r"compose exec -T postgres psql ", r"compose ps -q postgres 2>/dev/null", r"compose up -d --no-deps postgres( |;|$)")
         for linha in fonte.splitlines():
             if re.search(r"compose[^\n]*\bpostgres\b", linha):
-                self.assertRegex(linha, r"compose exec -T postgres psql ", linha)
+                self.assertTrue(any(re.search(p, linha) for p in permitidas), linha)
         self.assertNotIn("-d evolution", fonte)
 
 

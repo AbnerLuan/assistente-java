@@ -73,6 +73,7 @@ principal() {
     MIGRADAS=()
     PARADAS=0
     JA_NO_PG=0
+    SUBIU=0
     if ((pg1)); then
         [[ ! -s $ARQUIVO_DO_BANCO_PG ]] || JA_NO_PG=1
         banco_pg_tem pessoal || A_MIGRAR+=(pessoal)
@@ -103,6 +104,7 @@ principal() {
     if ((${#A_MIGRAR[@]} > 0)); then
         trocar_banco || { reverter_troca; return 1; }
     fi
+    SUBIU=1
     if compose up -d --no-deps "${servicos[@]}" && esperar_saude "${servicos[@]}"; then
         for inst in ${A_MIGRAR[@]+"${A_MIGRAR[@]}"}; do
             banco_pg_marcar "$inst" "$sha" "$COPIA"
@@ -130,7 +132,9 @@ A_MIGRAR=()
 MIGRADAS=()
 PARADAS=0
 JA_NO_PG=0
+SUBIU=0
 COPIA=
+LIMITE_POSTGRES=1073741824
 MIGRADOR_CLASSE=br.com.confirmia.assistente.base.banco.migracao.MigradorCli
 
 fuso_da_instalacao() {
@@ -142,15 +146,38 @@ fuso_da_instalacao() {
 
 # Cópia consistente do SQLite, feita com a aplicação parada, dentro do volume da instalação (é ela que o migrador lê: o memoria.db original
 # nunca é aberto para escrita). Saída 3: a instalação não tem SQLite (instalação nova: só o schema)
+# Depois da cópia nova, as pre-pg-*.db de tentativas anteriores que falharam saem do volume: ficam só a desta tentativa e as já guardadas no
+# marcador (a 4ª coluna: a da troca que deu certo). Nunca antes de a nova existir
 copiar_sqlite() {
-    local servico=$1 copia=$2 rc=0
+    local servico=$1 copia=$2 rc=0 guardadas=()
+    [[ ! -f $ARQUIVO_DO_BANCO_PG ]] || read -ra guardadas <<<"$(cut -d' ' -f4 "$ARQUIVO_DO_BANCO_PG" | grep -E '^pre-pg-[A-Za-z0-9._-]+\.db$' | tr '\n' ' ')"
     compose run --rm --no-deps -T --entrypoint sh "$servico" -euc '
         [ -f /dados/memoria.db ] || exit 3
         rm -f "/dados/$1"
         sqlite3 /dados/memoria.db ".backup /dados/$1"
         [ -s "/dados/$1" ]
-    ' sh "$copia" </dev/null || rc=$?
+        for f in /dados/pre-pg-*.db; do
+            [ -e "$f" ] || continue
+            nome=${f##*/}
+            manter=0
+            for k in "$@"; do [ "$k" = "$nome" ] && manter=1; done
+            [ "$manter" = 1 ] || rm -f "$f"
+        done
+    ' sh "$copia" ${guardadas[@]+"${guardadas[@]}"} </dev/null || rc=$?
     return "$rc"
+}
+
+# O postgres é o mesmo container da Evolution e agora leva os dois bancos do Assistente: o limite tem de ser o de 1g do compose. Se o container ainda
+# está com outro (era 512m), só ele é recriado (up --no-deps) e esperado saudável ANTES de migrar; a Evolution perde a conexão com o banco por alguns segundos
+garantir_limite_do_postgres() {
+    local limite
+    limite=$(docker inspect -f '{{.HostConfig.Memory}}' "$(compose ps -q postgres 2>/dev/null)" 2>/dev/null || true)
+    [[ $limite == "$LIMITE_POSTGRES" ]] && return 0
+    echo "--> o postgres está com limite '${limite:-desconhecido}' (esperado $LIMITE_POSTGRES, 1g): recriando só o postgres; a Evolution fica sem banco por alguns segundos"
+    compose up -d --no-deps postgres || { echo "ERRO: não consegui recriar o postgres"; return 1; }
+    esperar_saude postgres || { echo "ERRO: o postgres recriado não ficou saudável"; return 1; }
+    limite=$(docker inspect -f '{{.HostConfig.Memory}}' "$(compose ps -q postgres 2>/dev/null)" 2>/dev/null || true)
+    [[ $limite == "$LIMITE_POSTGRES" ]] || { echo "ERRO: o postgres segue com limite '${limite:-desconhecido}' depois de recriado"; return 1; }
 }
 
 # O migrador pela imagem nova, sem subir a aplicação. A senha do DONO vai só pelo ambiente (-e sem valor: o docker lê do ambiente do processo),
@@ -195,6 +222,7 @@ trocar_banco() {
     local inst servico rc
     COPIA=pre-pg-$(date +%Y%m%d-%H%M%S).db
     echo "==> troca do banco: SQLite -> PostgreSQL (${A_MIGRAR[*]})"
+    garantir_limite_do_postgres || return 1
     echo "--> bancos, usuários e extensão no PostgreSQL"
     bash "$PASTA/deploy/vps/postgres-assistente.sh" || { echo "ERRO: postgres-assistente.sh falhou"; return 1; }
 
@@ -237,8 +265,15 @@ reverter_troca() {
     for inst in ${MIGRADAS[@]+"${MIGRADAS[@]}"}; do
         por_de_lado "$inst" || echo "AVISO: não consegui pôr o banco de $inst de lado; antes de tentar de novo, renomeie assistente_$inst à mão"
     done
+    if ((JA_NO_PG && SUBIU)); then
+        # A imagem anterior também é a do PostgreSQL (a instalação já estava nele): volta nas tags e recria só o que já estava no PostgreSQL;
+        # a que ia migrar fica parada no SQLite intacto (rollback_para_anterior)
+        echo "Já havia instalação no PostgreSQL: a imagem anterior volta nela; ${A_MIGRAR[*]} ficou parado no SQLite intacto"
+        rollback_para_anterior 1
+        return 0
+    fi
     if ((JA_NO_PG)); then
-        # A imagem anterior não fala com o PostgreSQL: não dá para voltar a imagem sem derrubar a instalação que já migrou
+        # A troca falhou antes de subir a imagem nova: a que roda segue rodando. A anterior (do SQLite ou não) não é recolocada
         echo "Já havia instalação no PostgreSQL: a imagem nova segue nela; ${A_MIGRAR[*]} ficou parado no SQLite intacto. Siga o runbook (deploy/vps/README.md)"
         return 0
     fi
@@ -247,8 +282,16 @@ reverter_troca() {
 
 # O rollback de sempre (spec 18c): a :anterior vira a :atual e sobe de novo. Com $1 = 0 nada foi parado: só as tags voltam
 rollback_para_anterior() {
-    local recriar=${1:-1} servicos
-    read -ra servicos <<<"$(servicos_java)"
+    local recriar=${1:-1} servicos todos inst s
+    read -ra todos <<<"$(servicos_java)"
+    servicos=()
+    for s in "${todos[@]}"; do
+        # Quem ia migrar e ficou parado no SQLite não sobe (nem a anterior fala com o banco dele): só o que já estava no PostgreSQL
+        if ((JA_NO_PG)); then
+            for inst in ${A_MIGRAR[@]+"${A_MIGRAR[@]}"}; do [[ $s == "$(servico_da_instalacao "$inst")" ]] && continue 2; done
+        fi
+        servicos+=("$s")
+    done
     if ! docker image inspect "$IMG_JAVA_LOCAL:anterior" >/dev/null 2>&1 \
         || ! docker image inspect "$IMG_TRANSCRITOR_LOCAL:anterior" >/dev/null 2>&1; then
         echo "Sem :anterior para voltar (primeiro deploy?): corrija e rode de novo; veja o runbook (deploy/vps/README.md)"
