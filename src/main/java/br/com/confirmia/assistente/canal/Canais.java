@@ -16,6 +16,8 @@ import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.http.ClienteHttp;
+import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
+import br.com.confirmia.assistente.base.whatsapp.NumeroDoCanal;
 import jakarta.annotation.PreDestroy;
 
 /**

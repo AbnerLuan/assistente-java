@@ -14,6 +14,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.whatsapp.Envio;
+
 /**
  * CA08.6 (garantia 8, D4): o canal de uma instância do outro perfil não faz pedido nenhum em enviarTexto, digitando,
  * baixarMidia e idsDoBot, grava o ERROR de canal.py:191 com a ação e devolve a falha de cada operação. A do próprio perfil

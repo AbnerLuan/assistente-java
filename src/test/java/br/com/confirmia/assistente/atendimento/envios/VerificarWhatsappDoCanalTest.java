@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import br.com.confirmia.assistente.canal.CanalDoNumero;
-import br.com.confirmia.assistente.canal.Envio;
+import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
+import br.com.confirmia.assistente.base.whatsapp.Envio;
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
 
 /**

@@ -897,15 +897,15 @@ class LembretesEnvioTest extends BaseDaRotina {
 	// port: test_envio_incerto_fora_da_comparacao_e_ok_nao_e_incerto
 	@Test
 	void ca11b_8_o_envio_incerto_fica_fora_da_comparacao_do_envio() {
-		var incerto = new br.com.confirmia.assistente.canal.Envio(false, null, true, false);
-		assertThat(incerto).isEqualTo(new br.com.confirmia.assistente.canal.Envio(false, null));
-		assertThat(new br.com.confirmia.assistente.canal.Envio(false, null).incerto()).isFalse();
+		var incerto = new br.com.confirmia.assistente.base.whatsapp.Envio(false, null, true, false);
+		assertThat(incerto).isEqualTo(new br.com.confirmia.assistente.base.whatsapp.Envio(false, null));
+		assertThat(new br.com.confirmia.assistente.base.whatsapp.Envio(false, null).incerto()).isFalse();
 	}
 
 	// port: test_envio_de_outro_perfil_e_falha_certa
 	@Test
 	void ca11b_8_envio_por_instancia_do_outro_perfil_e_falha_certa_sem_chamar_a_evolution() {
-		var numero = new br.com.confirmia.assistente.canal.NumeroDoCanal(idPrincipal, "atend-x", TELEFONE_DO_BOT, null, true, "conectado");
+		var numero = new br.com.confirmia.assistente.base.whatsapp.NumeroDoCanal(idPrincipal, "atend-x", TELEFONE_DO_BOT, null, true, "conectado");
 		var envio = canais.doNumero(numero).enviarTexto(DONO, "oi", null);
 		assertThat(envio.ok()).isFalse();
 		assertThat(envio.incerto()).isFalse();

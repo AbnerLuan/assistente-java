@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import br.com.confirmia.assistente.agentes.CerebroDoAgente;
-import br.com.confirmia.assistente.webhook.ContextoDaMensagem;
+import br.com.confirmia.assistente.base.whatsapp.ContextoDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 
 /**

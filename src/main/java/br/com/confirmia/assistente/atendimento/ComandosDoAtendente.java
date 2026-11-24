@@ -9,8 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.canal.Canais;
-import br.com.confirmia.assistente.canal.Envio;
-import br.com.confirmia.assistente.canal.NumeroDoCanal;
+import br.com.confirmia.assistente.base.whatsapp.Envio;
+import br.com.confirmia.assistente.base.whatsapp.NumeroDoCanal;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.numeros.banco.Numero;

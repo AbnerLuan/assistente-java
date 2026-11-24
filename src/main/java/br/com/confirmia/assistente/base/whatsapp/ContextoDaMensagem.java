@@ -1,7 +1,7 @@
-package br.com.confirmia.assistente.webhook;
+package br.com.confirmia.assistente.base.whatsapp;
 
-import br.com.confirmia.assistente.canal.CanalDoNumero;
-import br.com.confirmia.assistente.canal.NumeroDoCanal;
+import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
+import br.com.confirmia.assistente.base.whatsapp.NumeroDoCanal;
 
 /**
  * O que o destino recebe junto com a entrada (roteamento.Contexto). {@code canal} é o {@link CanalDaMensagem}: todo envio

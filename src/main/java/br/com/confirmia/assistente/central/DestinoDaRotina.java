@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agentes.DadosDaConversa;
-import br.com.confirmia.assistente.canal.NumeroDoCanal;
+import br.com.confirmia.assistente.base.whatsapp.NumeroDoCanal;
 import br.com.confirmia.assistente.conversas.HistoricoMigrado;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;

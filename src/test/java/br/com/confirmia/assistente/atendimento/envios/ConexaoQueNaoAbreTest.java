@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
 import br.com.confirmia.assistente.canal.CanaisComRoteiro;
-import br.com.confirmia.assistente.canal.Envio;
+import br.com.confirmia.assistente.base.whatsapp.Envio;
 
 /**
  * CA16.12 (conexao que nao abriu e excecao inesperada do canal), os 4 casos da D17 em que a EvolutionFalsa nao basta: com uma URL so, a

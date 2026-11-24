@@ -7,6 +7,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.whatsapp.Envio;
+
 /**
  * CA08.16 (D10, roteamento.py:63-102): o CanalDaMensagem confere a origem da mensagem imediatamente antes de cada envio. Se,
  * enquanto a resposta é gerada, o key.id passa a constar em mensagem_enviada de outro número, ou o autor passa a ser

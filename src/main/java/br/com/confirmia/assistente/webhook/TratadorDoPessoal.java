@@ -10,9 +10,10 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agentes.RespostaDoAgente;
+import br.com.confirmia.assistente.base.whatsapp.ContextoDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
-import br.com.confirmia.assistente.canal.CanalDoNumero;
+import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;

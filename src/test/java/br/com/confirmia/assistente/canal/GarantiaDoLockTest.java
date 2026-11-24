@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.agentes.DisparoDeLembretes;
+import br.com.confirmia.assistente.base.whatsapp.Envio;
 
 /**
  * CA08.12 (garantia 9, D5): o eco do envio espera o lock, encontra o key.id em mensagem_enviada e é ignorado; todo sendText
