@@ -10,7 +10,10 @@ import java.util.regex.Pattern;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Os modelos do corpo (rotas.py:325-330, 667-670 e 703-728: LoginIn, TrocaDeSenhaIn, UsuarioIn, UsuarioUpdate), validados
@@ -187,46 +190,53 @@ final class ModelosDeSessao {
 		return corpo == null ? null : Pydantic.objeto(erros, base, corpo);
 	}
 
-	// --- PasseIn (rotas.py:575-587, D8 da spec 09) ---
+	// --- PasseIn ---
 
 	static final int LIMITE_DO_PASSE = 4096;
+	private static final JsonMapper LEITOR = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
 
 	/**
-	 * O {@code PasseIn.model_validate_json} sobre os BYTES, no formato do pydantic-core: JSON inválido e erros do modelo saem
-	 * com loc prefixado por body e nunca com o input (o passe, mesmo inválido, não volta numa resposta).
+	 * O corpo do {@code PasseIn} lido com o Jackson, sobre os BYTES: JSON inválido e erros do modelo saem com loc prefixado
+	 * por body e nunca com o valor (o passe, mesmo inválido, não volta numa resposta).
 	 */
 	static String lerPasseIn(byte[] corpo) {
 		var base = Pydantic.loc("body");
 		var erros = new Erros();
-		Object lido;
+		JsonNode lido;
 		try {
-			lido = br.com.confirmia.assistente.sessao.JsonDoJiter.ler(corpo);
+			lido = LEITOR.readTree(corpo);
 		}
-		catch (br.com.confirmia.assistente.sessao.JsonDoJiter.JsonInvalido invalido) {
-			erros.adicionar(base, invalido.getMessage());
+		catch (JacksonException invalido) {
+			erros.adicionar(base, "JSON decode error");
 			erros.lancarSeHouver();
 			return null;
 		}
-		if (!(lido instanceof Map<?, ?> objeto)) {
+		if (lido == null || lido.isMissingNode()) {
+			erros.adicionar(base, "JSON decode error");
+			erros.lancarSeHouver();
+			return null;
+		}
+		if (!lido.isObject()) {
 			erros.adicionar(base, "Input should be an object");
 			erros.lancarSeHouver();
 			return null;
 		}
 		var local = Pydantic.loc(base, "passe");
-		if (!objeto.containsKey("passe")) {
+		JsonNode no = lido.get("passe");
+		if (no == null) {
 			erros.adicionar(local, "Field required");
 		}
-		else if (!(objeto.get("passe") instanceof String passe)) {
+		else if (!no.isString()) {
 			erros.adicionar(local, "Input should be a valid string");
 		}
-		else if (PythonTexto.tamanho(passe) < 1) {
+		else if (PythonTexto.tamanho(no.asString()) < 1) {
 			erros.adicionar(local, "String should have at least 1 character");
 		}
-		else if (PythonTexto.tamanho(passe) > LIMITE_DO_PASSE) {
+		else if (PythonTexto.tamanho(no.asString()) > LIMITE_DO_PASSE) {
 			erros.adicionar(local, "String should have at most " + LIMITE_DO_PASSE + " characters");
 		}
 		else {
-			return passe;
+			return no.asString();
 		}
 		erros.lancarSeHouver();
 		return null;

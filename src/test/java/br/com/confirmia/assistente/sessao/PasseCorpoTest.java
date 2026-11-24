@@ -2,12 +2,7 @@ package br.com.confirmia.assistente.sessao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -16,12 +11,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.web.servlet.MvcResult;
 
-import tools.jackson.databind.JsonNode;
-
-/** CA09.8: corpo do trocar lido à mão (D7), JSON no formato do jiter (D8) e Content-Length cru (D9), no MockMvc. */
+/** CA09.8: corpo do trocar lido à mão (D7), JSON lido pelo Jackson (FI-1, regra 5) e Content-Length cru (D9), no MockMvc. */
 class PasseCorpoTest extends PasseBase {
 
 	private static byte[] bytes(String texto) {
@@ -164,40 +156,31 @@ class PasseCorpoTest extends PasseBase {
 		}
 	}
 
-	// --- a tabela do jiter, gerada pelo .venv do Python (D8) ---
+	// --- o corpo lido com o Jackson (FI-1, regra 5): erro de JSON no formato da regra 3 ---
 
-	static List<JsonNode> casosDoJiter() {
-		try {
-			var lista = new ArrayList<JsonNode>();
-			JSON.readTree(new ClassPathResource("passe/jiter-casos.json").getInputStream()).forEach(lista::add);
-			return lista;
-		}
-		catch (IOException erro) {
-			throw new UncheckedIOException(erro);
-		}
-	}
-
-	static Stream<Arguments> tabela() {
-		return casosDoJiter().stream().map(c -> Arguments.of(c.get("nome").asString(), c));
-	}
-
-	@ParameterizedTest(name = "{0}")
-	@MethodSource("tabela")
-	void ca09_8_cada_linha_do_jiter_casos_da_o_status_e_o_corpo_do_python(String nome, JsonNode caso) {
-		byte[] corpo = Base64.getDecoder().decode(caso.get("corpo").asString());
-		relogio.avancar(Duration.ofSeconds(61));
-		var r = trocarCru(corpo);
-		assertThat(status(r)).as(nome + ": " + texto(r)).isEqualTo(caso.get("status").asInt());
-		assertThat(corpo(r).toString()).as(nome).isEqualTo(caso.get("resposta").toString());
+	@ParameterizedTest
+	@ValueSource(strings = {"", "{", "nao e json", "{\"passe\": }", "{\"passe\": \"x\",}", "{\"passe\": \"x\"} lixo", "[1,"})
+	void ca09_8_json_malformado_da_422_com_loc_body_e_nunca_grava(String corpo) {
+		var r = trocarCru(bytes(corpo));
+		assertThat(erros(r)).containsExactly(erro("json_invalid", "JSON decode error", "body"));
 		assertThat(jtiUsados()).isEmpty();
 	}
 
 	@Test
-	void ca09_8_a_tabela_tem_os_casos_da_d8_e_os_20_do_python() {
-		var nomes = casosDoJiter().stream().map(c -> c.get("nome").asString()).toList();
-		assertThat(nomes).contains("vazio", "nao-e-json", "virgula-sobrando", "bom", "surrogate-cru", "chave-repetida",
-				"aninhamento-900", "controle-no-texto", "utf8-invalido-no-texto");
-		assertThat(nomes.stream().filter(n -> n.startsWith("t-"))).hasSize(20);
-		assertThat(nomes.size()).isGreaterThanOrEqualTo(120);
+	void ca09_8_bytes_que_nao_sao_utf8_dao_422_json_decode_error() {
+		var r = trocarCru(new byte[]{'{', '"', 'p', 'a', 's', 's', 'e', '"', ':', '"', (byte) 0xFF, '"', '}'});
+		assertThat(erros(r)).containsExactly(erro("json_invalid", "JSON decode error", "body"));
+	}
+
+	@Test
+	void ca09_8_json_que_nao_e_objeto_ou_sem_passe_ou_com_passe_de_outro_tipo_dao_422() {
+		assertThat(erros(trocarCru(bytes("[1]")))).containsExactly(erro("model_type", "Input should be an object", "body"));
+		assertThat(erros(trocarCru(bytes("null")))).containsExactly(erro("model_type", "Input should be an object", "body"));
+		assertThat(erros(trocarCru(bytes("{}")))).containsExactly(erro("missing", "Field required", "body", "passe"));
+		assertThat(erros(trocarCru(bytes("{\"passe\": 5}"))))
+				.containsExactly(erro("string_type", "Input should be a valid string", "body", "passe"));
+		assertThat(erros(trocarCru(bytes("{\"passe\": \"\"}"))))
+				.containsExactly(erro("string_too_short", "String should have at least 1 character", "body", "passe"));
+		assertThat(jtiUsados()).isEmpty();
 	}
 }
