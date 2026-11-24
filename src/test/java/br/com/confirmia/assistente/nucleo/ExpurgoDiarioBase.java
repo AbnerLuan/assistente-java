@@ -13,8 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import br.com.confirmia.assistente.base.teste.TesteBase;
-import br.com.confirmia.assistente.logs.RepositorioDeLogs;
-import br.com.confirmia.assistente.webhook.BancoDoWebhook;
+import br.com.confirmia.assistente.logs.infra.RepositorioDeLogs;
+import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;

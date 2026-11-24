@@ -967,8 +967,8 @@ ia/ClienteAnthropic.java | NullAway | returning @Nullable expression from method
 ia/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 ia/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
 ia/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
-logs/ConsultaDeLogs.java | NullAway | enhanced-for expression 'NIVEIS_A_PARTIR_DE.get(p.nivel())' is @Nullable
-logs/ConsultaDeLogs.java | NullAway | returning @Nullable expression from method with @NonNull return type
+logs/infra/ConsultaDeLogs.java | NullAway | enhanced-for expression 'NIVEIS_A_PARTIR_DE.get(p.nivel())' is @Nullable
+logs/infra/ConsultaDeLogs.java | NullAway | returning @Nullable expression from method with @NonNull return type
 logs/GravadorDeLogs.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 78) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
 logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required

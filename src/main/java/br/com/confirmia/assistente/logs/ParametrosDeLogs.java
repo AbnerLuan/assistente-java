@@ -12,7 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * Os parâmetros de GET /api/logs com os limites do contrato do Python. Valor ruim é 422 sem eco do valor.
  * Como no FastAPI, parâmetro repetido vale o último e parâmetro desconhecido é ignorado.
  */
-record ParametrosDeLogs(String nivel, String origem, String busca, String desde, String ate, Long antesDe,
+public record ParametrosDeLogs(String nivel, String origem, String busca, String desde, String ate, Long antesDe,
 		int limite, boolean auto) {
 
 	/** Os parâmetros de consulta que a rota lê (o teste de contrato confere com o OpenAPI do Python). */

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.logs;
+package br.com.confirmia.assistente.logs.infra;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -14,9 +14,12 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.logs.ItemDeLog;
+import br.com.confirmia.assistente.logs.ParametrosDeLogs;
+
 /** As consultas de log_servidor, com a mesma estratégia do listar_logs do Python. */
 @Component
-class ConsultaDeLogs {
+public class ConsultaDeLogs {
 
 	static final int DIAS_RETENCAO = 7;
 	private static final List<String> NIVEIS = List.of("INFO", "WARNING", "ERROR", "CRITICAL");
@@ -29,21 +32,21 @@ class ConsultaDeLogs {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
-	ConsultaDeLogs(JdbcClient jdbc, Clock relogio) {
+	public ConsultaDeLogs(JdbcClient jdbc, Clock relogio) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 	}
 
-	ZoneId zona() {
+	public ZoneId zona() {
 		return relogio.getZone();
 	}
 
-	static String escaparLike(String texto) {
+	public static String escaparLike(String texto) {
 		return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
 	}
 
 	/** Os itens (no máximo limite) e se há mais. `inicio`/`fim` já no formato gravado; dataSemHoraEmAte = ate sem hora. */
-	Pagina listar(ParametrosDeLogs p, String inicio, String fim, boolean ateSoComData) {
+	public Pagina listar(ParametrosDeLogs p, String inicio, String fim, boolean ateSoComData) {
 		var filtros = new ArrayList<String>();
 		var params = new ArrayList<Object>();
 		boolean semRegistros = false;
@@ -118,7 +121,7 @@ class ConsultaDeLogs {
 	}
 
 	/** As origens distintas dos últimos 7 dias, em ordem, até 500. */
-	List<String> origens() {
+	public List<String> origens() {
 		String desde = LocalDateTime.now(relogio).minusDays(DIAS_RETENCAO).truncatedTo(ChronoUnit.MILLIS)
 				.format(MILISSEGUNDOS);
 		return jdbc.sql("SELECT DISTINCT origem FROM log_servidor WHERE criado_em >= ? ORDER BY origem LIMIT 500")
@@ -127,7 +130,7 @@ class ConsultaDeLogs {
 				.list();
 	}
 
-	record Pagina(List<ItemDeLog> itens, boolean mais) {
+	public record Pagina(List<ItemDeLog> itens, boolean mais) {
 	}
 
 	private List<ItemDeLog> consultar(String sql, List<Object> params, int limite) {
