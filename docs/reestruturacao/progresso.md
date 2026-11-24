@@ -192,4 +192,11 @@ registra na espera, no prazo, nos silenciosos e no texto do log: o ganho não pa
 `ComandosDoColaborador`/`EstadoDaConversa` (spec própria: reserva `resposta = 'enviando'`, `ON CONFLICT`, cada função uma transação); tipo 1, tipo 2 observável e BANCO.
 ArchUnit: 311 -> 307 linhas no store (as violações "só a raiz do outro módulo" de `numeros` ficaram todas em `NumerosDoAgendador`; espalhadas pelas classes novas dariam 317). Avisos (Error Prone/NullAway):
 1286 -> 1265 (`@Nullable` nas classes novas; as `null` passadas a `Transferencias.avisar`, `ReservasDaHora.Reserva.soltar` e `JdbcClient.params` seguem avisando, agora no arquivo novo).
-Pendente para o QA: `PedidoAoProvedorTest` (ordem das chaves, tipos, ausência de `nome`/`telefone`/`nome_whatsapp`, corpo esperado em arquivo), regra de arquitetura (o agendador e as classes do corte não importam `JdbcClient`, só `RepositorioDePedidos`; até 400 linhas).
+QA: `PedidoAoProvedorTest` (CA28.5), `CorpoDoPedidoGoldenTest` (CA28.4, referência gravada com o código de `b5309ea`) e
+`Spec28CorteDoAgendadorTest` (CA28.3). Revisão reforçada sem achado de correção. PR #42.
+
+## 30: fuso do log (só o carimbo)
+
+`LOG_DATEFORMAT_PATTERN` com America/Sao_Paulo no `logback-spring.xml`: o log do PESSOAL (container em UTC) passa a sair
+com `-03:00`, igual ao do ATENDIMENTO; `TZ` e `Clock` intactos. `FusoDoLogTest` passa com a JVM em UTC e falha sem a
+mudança.
