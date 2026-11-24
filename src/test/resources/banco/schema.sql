@@ -1,5 +1,5 @@
--- Schema do backend em Python (migrações aplicadas pelo próprio app; versão 17). Gerado de um banco vazio de smoke.
--- Não editar à mão: regenerar a partir do repo Python.
+-- Schema do banco (SQLite), versão 17, congelado até a fundação multi-cliente (que o substitui por migrações).
+-- O Java não migra: mudança de schema só por spec.
 
 CREATE TABLE admin (
   jid       TEXT PRIMARY KEY,
