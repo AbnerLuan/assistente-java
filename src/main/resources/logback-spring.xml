@@ -2,8 +2,11 @@
 <!--
 Igual ao padrão do Spring Boot (só o console), com o token do webhook mascarado em toda mensagem e exceção
 (spec 03, D6). As regras de conversão vêm depois do defaults.xml e antes do appender, que as lê ao subir.
+O carimbo sai em America/Sao_Paulo nos dois perfis (spec 30): só o log; o TZ do container e o Clock não mudam. A
+propriedade local vem antes do defaults.xml, que monta o padrão do console com ela.
 -->
 <configuration>
+	<property name="LOG_DATEFORMAT_PATTERN" value="yyyy-MM-dd'T'HH:mm:ss.SSSXXX, America/Sao_Paulo"/>
 	<include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 	<conversionRule conversionWord="m" class="br.com.confirmia.assistente.logs.TokenNoLog$Mensagem"/>
 	<conversionRule conversionWord="msg" class="br.com.confirmia.assistente.logs.TokenNoLog$Mensagem"/>

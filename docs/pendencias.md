@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-24 · spec 30 · o fuso do log (America/Sao_Paulo, aprovado pelo dono só para o LOG) vai no `logback-spring.xml` (`LOG_DATEFORMAT_PATTERN`), não em `application.properties`, que o de `src/test/resources` sombreia; vale nos dois perfis (no ATENDIMENTO o texto não muda). Achado para a fundação: o relógio de negócio do PESSOAL é UTC (sem `TZ` no container) desde o Python, o do ATENDIMENTO é America/Sao_Paulo · recomendação
 - 2026-11-24 · FI-1 · a regra 1 também unificou a msg dos casos que já davam 422: "abc" ou 1.5 num int agora dão `Input should be a valid integer` (antes com o sufixo do pydantic), e "talvez"/7 num bool dão `Input should be a valid boolean`; o painel só mostra a msg; nenhum `loc` mudou · revisor (registrado depois do merge)
 - 2026-11-24 · spec 23b · desvio da D4: `ContextoDaMensagem`, `ConversaDaMensagem`, `CanalDoNumero`, `NumeroDoCanal` e `Envio` ficaram no `canal` (não em `base.whatsapp`): o `IsolamentoDoEnvioTest` exige ao menos 4 arquivos em `canal/` e a base não pode depender do canal; o ciclo agentes↔webhook sumiu igual · implementador
 - [ ] 2026-11-24 · pós-deploy da 23a · o log de console do PESSOAL sai em UTC e o do ATENDIMENTO em -03:00: o `TZ=America/Sao_Paulo` está só no serviço do atendimento no compose (já era assim; o relógio de negócio é o `Clock`). Igualar é uma linha no compose · dono decide
