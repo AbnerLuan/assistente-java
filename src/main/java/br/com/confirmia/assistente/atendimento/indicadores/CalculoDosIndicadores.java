@@ -14,10 +14,13 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
+import br.com.confirmia.assistente.atendimento.indicadores.LeiturasDosIndicadores.ConversaLinha;
+import br.com.confirmia.assistente.atendimento.indicadores.LeiturasDosIndicadores.Evento;
+import br.com.confirmia.assistente.atendimento.indicadores.LeiturasDosIndicadores.Msg;
+import br.com.confirmia.assistente.atendimento.ContagemDeTransferencias;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
 import br.com.confirmia.assistente.atendimento.Modos;
 import br.com.confirmia.assistente.atendimento.Realertas;
@@ -46,15 +49,6 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 public class CalculoDosIndicadores {
 
 	static final int SEM_RESPOSTA_MIN = SemRespostaAgora.SEM_RESPOSTA_MIN;
-
-	private record Msg(long id, String papel, MomentoDoBanco em) {
-	}
-
-	private record Evento(String tipo, String para, String origem, String dadosJson, MomentoDoBanco em) {
-	}
-
-	private record ConversaLinha(long id, long numeroId, String criadaEm) {
-	}
 
 	private record Cel(LocalDate dia, long numeroId) {
 	}
@@ -105,16 +99,16 @@ public class CalculoDosIndicadores {
 		}
 	}
 
-	private final JdbcClient jdbc;
+	private final LeiturasDosIndicadores leituras;
 	private final Clock relogio;
 	private final HorarioComercial horario;
 	private final Modos modos;
 	private final ConfigDoAtendimento configs;
 	private final SaudeESombra saudeESombra;
 
-	CalculoDosIndicadores(JdbcClient jdbc, Clock relogio, HorarioComercial horario, Modos modos, ConfigDoAtendimento configs,
+	CalculoDosIndicadores(LeiturasDosIndicadores leituras, Clock relogio, HorarioComercial horario, Modos modos, ConfigDoAtendimento configs,
 			SaudeESombra saudeESombra) {
-		this.jdbc = jdbc;
+		this.leituras = leituras;
 		this.relogio = relogio;
 		this.horario = horario;
 		this.modos = modos;
@@ -197,7 +191,7 @@ public class CalculoDosIndicadores {
 			// Respostas e fins de transferência ainda contam até o horizonte depois do período
 			this.cargaAte = PeriodoDosIndicadores
 					.limites(new Periodo(inicio, fim.plusDays(PeriodoDosIndicadores.HORIZONTE_RESPOSTA_DIAS))).fim();
-			this.conversas = conversas();
+			this.conversas = leituras.conversas(numeroId);
 			this.configsDoPeriodo = configs.configs(numeroId);
 			configsDoPeriodo.forEach((nid, cfg) -> horarios.put(nid, horario.verificador(cfg)));
 			this.pedidos = saudeESombra.pedidosReais(de, cargaAte, numeroId);
@@ -211,73 +205,6 @@ public class CalculoDosIndicadores {
 		private boolean noPeriodo(MomentoDoBanco momento) {
 			LocalDate d = momento.data();
 			return !d.isBefore(inicio) && !d.isAfter(fim);
-		}
-
-		// --- leituras (todas filtradas pelo número, quando há filtro) ---
-
-		private Map<Long, ConversaLinha> conversas() {
-			String filtro = numeroId == null ? "" : " AND c.numero_id = ?";
-			var consulta = jdbc.sql("SELECT c.id, c.numero_id, c.criada_em FROM atendimento_conversa a JOIN conversa c "
-					+ "ON c.id = a.conversa_id WHERE true" + filtro);
-			if (numeroId != null) {
-				consulta = consulta.param(numeroId);
-			}
-			var saida = new LinkedHashMap<Long, ConversaLinha>();
-			consulta.query((rs, i) -> new ConversaLinha(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("criada_em")))
-					.list().forEach(c -> saida.put(c.id(), c));
-			return saida;
-		}
-
-		private Map<Long, List<Msg>> mensagens(String desdeTexto, String ateTexto) {
-			var params = new ArrayList<Object>(List.of(desdeTexto, ateTexto));
-			String filtro = "";
-			if (numeroId != null) {
-				filtro = " AND c.numero_id = ?";
-				params.add(numeroId);
-			}
-			var porConversa = new LinkedHashMap<Long, List<Msg>>();
-			jdbc.sql("SELECT m.id, m.conversa_id, m.papel, m.criado_em FROM mensagem m "
-					+ "JOIN atendimento_conversa a ON a.conversa_id = m.conversa_id JOIN conversa c ON c.id = m.conversa_id "
-					+ "WHERE m.criado_em >= ? AND m.criado_em < ?" + filtro + " ORDER BY m.conversa_id, m.id")
-					.params(params).query((rs, i) -> {
-						MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
-						if (em != null) {
-							porConversa.computeIfAbsent(rs.getLong("conversa_id"), k -> new ArrayList<>())
-									.add(new Msg(rs.getLong("id"), rs.getString("papel"), em));
-						}
-						return null;
-					}).list();
-			return porConversa;
-		}
-
-		private Map<Long, List<Evento>> eventos(String desdeTexto, String ateTexto) {
-			var params = new ArrayList<Object>(List.of(Realertas.EVENTO_REALERTA, desdeTexto, ateTexto));
-			String filtro = "";
-			if (numeroId != null) {
-				filtro = " AND c.numero_id = ?";
-				params.add(numeroId);
-			}
-			var porConversa = new LinkedHashMap<Long, List<Evento>>();
-			jdbc.sql("SELECT e.id, e.conversa_id, e.tipo, e.para, e.origem, e.dados_json, e.criado_em FROM atendimento_evento e "
-					+ "JOIN conversa c ON c.id = e.conversa_id "
-					+ "WHERE e.tipo IN ('estado_alterado', ?) AND e.criado_em >= ? AND e.criado_em < ?" + filtro
-					+ " ORDER BY e.conversa_id, e.id")
-					.params(params).query((rs, i) -> {
-						MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
-						if (em != null) {
-							porConversa.computeIfAbsent(rs.getLong("conversa_id"), k -> new ArrayList<>())
-									.add(new Evento(rs.getString("tipo"), rs.getString("para"), rs.getString("origem"),
-											rs.getString("dados_json"), em));
-						}
-						return null;
-					}).list();
-			return porConversa;
-		}
-
-		/** Papel da mensagem logo antes da primeira do período (null no começo da conversa). */
-		private String anteriorAoPeriodo(long conversaId, long primeiroId) {
-			return jdbc.sql("SELECT papel FROM mensagem WHERE conversa_id = ? AND id < ? ORDER BY id DESC LIMIT 1")
-					.params(conversaId, primeiroId).query(String.class).optional().orElse(null);
 		}
 
 		// --- cálculo ---
@@ -307,8 +234,8 @@ public class CalculoDosIndicadores {
 					celula(criada.data(), c.numeroId()).contatosNovos++;
 				}
 			}
-			var mensagens = mensagens(de, cargaAte);
-			var eventos = eventos(de, cargaAte);
+			var mensagens = leituras.mensagens(numeroId, de, cargaAte);
+			var eventos = leituras.eventos(numeroId, de, cargaAte);
 			var pedidosPorConversa = new HashMap<Long, List<Pedido>>();
 			for (Pedido p : pedidos) {
 				pedidosPorConversa.computeIfAbsent(p.conversaId(), k -> new ArrayList<>()).add(p);
@@ -371,7 +298,7 @@ public class CalculoDosIndicadores {
 			boolean aberta = false;
 			String anterior = null;
 			if (!lista.isEmpty() && "user".equals(lista.getFirst().papel())) {
-				anterior = anteriorAoPeriodo(conversa.id(), lista.getFirst().id());
+				anterior = leituras.anteriorAoPeriodo(conversa.id(), lista.getFirst().id());
 			}
 			for (Msg m : lista) {
 				if ("user".equals(m.papel())) {

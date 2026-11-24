@@ -5,28 +5,19 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
+import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
+import br.com.confirmia.assistente.atendimento.EsperaDoLockDoEnvio;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
-import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
-import br.com.confirmia.assistente.canal.NumeroDoCanal;
-import br.com.confirmia.assistente.base.concorrencia.ConversaOcupada;
-import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
-import br.com.confirmia.assistente.base.texto.PythonTexto;
-import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 
 /**
@@ -34,39 +25,16 @@ import br.com.confirmia.assistente.base.whatsapp.Entrada;
  * Ordem (garantias 7 e 9): lock da conversa (espera máxima) -> reserva da chave -> trava de envio do destino -> canal (que grava
  * {@code mensagem_enviada}) -> histórico e reserva numa transação -> solta o lock. O eco chega depois do registro e é ignorado.
  * At-most-once: falha certa apaga a reserva; falha incerta a mantém como {@code incerto}. O texto nunca é guardado fora de
- * {@code mensagem}: a reserva leva só o hash. O envio em massa (spec 16) usa {@link #enviarNaConversa}.
+ * {@code mensagem}: a reserva leva só o hash. O envio em si (lock, trava, canal) é o {@link EnvioNaConversa}, que o envio em massa (spec 16) também usa.
  */
 @Component
 @NoPerfilAtendimento
 public class EnvioPeloPainel {
 
-	private static final Logger log = LoggerFactory.getLogger(EnvioPeloPainel.class);
-
-	static final int LIMITE_TEXTO = 10000;
 	static final int POR_MINUTO = 20;
 	/** Reserva 'enviando' há mais que isto: o processo caiu no meio, o envio é incerto. */
 	static final int RESERVA_VENCE_S = 300;
 	static final String ORIGEM = "painel_mensagem";
-	private static final Pattern UUID_V4 = Pattern
-			.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}");
-
-	/** Código da recusa -> status HTTP (a rota traduz; o corpo nunca leva o texto). */
-	public static final Map<String, Integer> STATUS = Map.of("conversa_ocupada", 409, "em_andamento", 409, "chave_reutilizada", 409,
-			"numero_indisponivel", 409, "conversa_nao_autorizada", 409, "limite", 429, "nao_enviada", 502);
-
-	public static class Recusa extends RuntimeException {
-
-		private final String codigo;
-
-		public Recusa(String codigo) {
-			super(codigo);
-			this.codigo = codigo;
-		}
-
-		public String codigo() {
-			return codigo;
-		}
-	}
 
 	/** O desfecho: {@code estado} é {@code enviado} ou {@code incerto}; {@code repetido} se a chave já tinha desfecho. */
 	public record ResultadoPainel(String estado, boolean repetido, Long mensagemId) {
@@ -86,57 +54,18 @@ public class EnvioPeloPainel {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
-	private final LocksDeConversa locks;
-	private final TravasDeEnvio travas;
-	private final Canais canais;
+	private final EnvioNaConversa envioNaConversa;
 	private final EstadoDaConversa estado;
-	private final RepositorioDeNumeros numeros;
 	private final EsperaDoLockDoEnvio espera;
 
-	EnvioPeloPainel(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, LocksDeConversa locks, TravasDeEnvio travas,
-			Canais canais, EstadoDaConversa estado, RepositorioDeNumeros numeros, EsperaDoLockDoEnvio espera) {
+	EnvioPeloPainel(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, EnvioNaConversa envioNaConversa,
+			EstadoDaConversa estado, EsperaDoLockDoEnvio espera) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.transacao = transacao;
-		this.locks = locks;
-		this.travas = travas;
-		this.canais = canais;
+		this.envioNaConversa = envioNaConversa;
 		this.estado = estado;
-		this.numeros = numeros;
 		this.espera = espera;
-	}
-
-	// --- validação (estática, sem Spring) ---
-
-	/** {@code validar_texto}: o texto sem as pontas, de 1 a 10.000 pontos de código, sem surrogate nem controle (menos \n e \t). */
-	public static String validarTexto(Object bruto) {
-		String texto = bruto instanceof String s ? PythonTexto.strip(s) : "";
-		if (texto.isEmpty()) {
-			throw new IllegalArgumentException("escreva a mensagem");
-		}
-		if (texto.codePointCount(0, texto.length()) > LIMITE_TEXTO) {
-			throw new IllegalArgumentException("a mensagem passa de " + LIMITE_TEXTO + " caracteres");
-		}
-		for (int i = 0; i < texto.length();) {
-			int c = texto.codePointAt(i);
-			i += Character.charCount(c);
-			int tipo = Character.getType(c);
-			if (tipo == Character.SURROGATE) {
-				throw new IllegalArgumentException("texto com caractere inválido (surrogate)");
-			}
-			if (tipo == Character.CONTROL && c != '\n' && c != '\t') {
-				throw new IllegalArgumentException("texto com caractere de controle");
-			}
-		}
-		return texto;
-	}
-
-	/** {@code validar_chave}: um UUID v4 canônico (maiúscula é aceita e volta em minúscula). */
-	public static String validarChave(Object bruta) {
-		if (!(bruta instanceof String chave) || !UUID_V4.matcher(chave).matches()) {
-			throw new IllegalArgumentException("chave inválida: use um UUID v4");
-		}
-		return chave.toLowerCase(java.util.Locale.ROOT);
 	}
 
 	private static String sha256(String texto) {
@@ -155,74 +84,6 @@ public class EnvioPeloPainel {
 
 	private String agora() {
 		return RelogioDoPainel.agora(relogio);
-	}
-
-	// --- conferência ---
-
-	private record Conferida(ConversaDoModulo conversa, Numero numero) {
-	}
-
-	/** Conversa e número lidos agora (decisão 7 da spec do Python). */
-	private Conferida conferir(long conversaId) {
-		record Linha(long id, long numeroId, String jid, String apelido, int autorizada, String tipoJid, String destinoTipo,
-				String destinoModulo) {
-		}
-		Linha c = jdbc.sql("SELECT id, numero_id, jid, apelido, autorizada, tipo_jid, destino_tipo, destino_modulo FROM conversa "
-				+ "WHERE id = ?").param(conversaId)
-				.query((rs, i) -> new Linha(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("apelido"),
-						rs.getInt("autorizada"), rs.getString("tipo_jid"), rs.getString("destino_tipo"), rs.getString("destino_modulo")))
-				.optional().orElse(null);
-		if (c == null || !"individual".equals(c.tipoJid()) || c.autorizada() == 0 || !"MODULO".equals(c.destinoTipo())
-				|| !EstadoDaConversa.NOME.equals(c.destinoModulo())) {
-			throw new Recusa("conversa_nao_autorizada");
-		}
-		Numero numero = numeros.achar(c.numeroId()).orElse(null);
-		if (numero == null || !numero.ativo() || "desconectado".equals(numero.status())) {
-			throw new Recusa("numero_indisponivel");
-		}
-		return new Conferida(new ConversaDoModulo(c.id(), c.numeroId(), c.jid(), c.apelido(), true, c.destinoTipo(),
-				c.destinoModulo()), numero);
-	}
-
-	/**
-	 * Confere o número, segura o lock da conversa e a trava de envio, envia pelo canal do número e, com ok, chama
-	 * {@code registrar(waMsgId)} ainda sob o lock. {@code reservar} (opcional) roda sob o lock, antes da trava de envio e do
-	 * POST. Levanta {@link Recusa} ({@code conversa_ocupada} se o lock não veio no prazo; os demais códigos de {@link #STATUS}).
-	 */
-	public Envio enviarNaConversa(ConversaDoModulo conversa, Numero numero, String texto, Function<String, Long> registrar,
-			Duration prazo, Runnable reservar) {
-		// Sem lock: recusa logo o que já se sabe errado
-		conferir(conversa.id());
-		try {
-			return locks.comLock(numero.id(), conversa.jid(), prazo, () -> {
-				Conferida atual = conferir(conversa.id());
-				if (reservar != null) {
-					reservar.run();
-				}
-				return travas.comTrava(atual.conversa().jid(), atual.numero().id(), texto, () -> {
-					Envio envio = canais.doNumero(doCanal(atual.numero()))
-							.enviarTexto(atual.conversa().jid(), texto, atual.conversa().id());
-					if (envio.ok()) {
-						try {
-							registrar.apply(envio.waMsgId());
-						}
-						catch (Exception falha) {
-							// A mensagem saiu e o eco dela já está coberto por mensagem_enviada
-							log.error("Atendimento: falha ao registrar o envio pelo painel na conversa {}", atual.conversa().id(),
-									falha);
-						}
-					}
-					return envio;
-				});
-			});
-		}
-		catch (ConversaOcupada ocupada) {
-			throw new Recusa("conversa_ocupada");
-		}
-	}
-
-	private static NumeroDoCanal doCanal(Numero n) {
-		return new NumeroDoCanal(n.id(), n.instancia(), n.telefone(), n.botLid(), n.ativo(), n.status());
 	}
 
 	// --- a reserva da chave ---
@@ -247,7 +108,7 @@ public class EnvioPeloPainel {
 			return null;
 		}
 		if (linha.conversaId() != conversaId || !linha.textoSha256().equals(sha)) {
-			throw new Recusa("chave_reutilizada");
+			throw new EnvioNaConversa.Recusa("chave_reutilizada");
 		}
 		if ("enviando".equals(linha.estado()) && vencida(linha.criadoEm())) {
 			jdbc.sql("UPDATE atendimento_envio_painel SET estado = 'incerto', concluido_em = ? "
@@ -255,7 +116,7 @@ public class EnvioPeloPainel {
 			return new ResultadoPainel("incerto", true, null);
 		}
 		if ("enviando".equals(linha.estado())) {
-			throw new Recusa("em_andamento");
+			throw new EnvioNaConversa.Recusa("em_andamento");
 		}
 		return new ResultadoPainel(linha.estado(), true, linha.mensagemId());
 	}
@@ -265,12 +126,12 @@ public class EnvioPeloPainel {
 		long n = jdbc.sql("SELECT count(*) FROM atendimento_envio_painel WHERE numero_id = ? AND criado_em >= ?")
 				.params(numeroId, desde).query(Long.class).single();
 		if (n >= POR_MINUTO) {
-			throw new Recusa("limite");
+			throw new EnvioNaConversa.Recusa("limite");
 		}
 	}
 
 	/**
-	 * A reserva da chave (idempotência, at-most-once) em volta de {@link #enviarNaConversa}. {@code texto} e {@code chave} já
+	 * A reserva da chave (idempotência, at-most-once) em volta de {@link EnvioNaConversa#enviarNaConversa}. {@code texto} e {@code chave} já
 	 * validados. {@code usuarioId} é nulo para o dono, que aparece como {@code login} {@code master}.
 	 */
 	public ResultadoPainel enviarPeloPainel(ConversaDoModulo conversa, Numero numero, String texto, String chave, Long usuarioId,
@@ -315,7 +176,7 @@ public class EnvioPeloPainel {
 
 		Envio envio;
 		try {
-			envio = enviarNaConversa(conversa, numero, texto, registrar, espera.espera(), reservar);
+			envio = envioNaConversa.enviarNaConversa(conversa, numero, texto, registrar, espera.espera(), reservar);
 		}
 		catch (Concluido c) {
 			return c.resultado;
@@ -330,6 +191,6 @@ public class EnvioPeloPainel {
 		}
 		// Falha certa: a mensagem não saiu, a mesma chave pode tentar de novo
 		jdbc.sql("DELETE FROM atendimento_envio_painel WHERE chave = ? AND estado = 'enviando'").param(chave).update();
-		throw new Recusa("nao_enviada");
+		throw new EnvioNaConversa.Recusa("nao_enviada");
 	}
 }

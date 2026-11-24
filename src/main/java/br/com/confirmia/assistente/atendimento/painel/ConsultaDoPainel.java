@@ -1,15 +1,17 @@
 package br.com.confirmia.assistente.atendimento.painel;
 
-import java.sql.ResultSetMetaData;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
+import br.com.confirmia.assistente.atendimento.LinhaDoBanco;
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -85,22 +87,12 @@ public class ConsultaDoPainel {
 		return PythonTexto.rstrip(texto.substring(0, texto.offsetByCodePoints(0, LIMITE_TRECHO - 1))) + "…";
 	}
 
-	/** A linha crua de um SELECT, com as colunas na ordem do SELECT. */
-	private static Map<String, Object> linha(java.sql.ResultSet rs) throws java.sql.SQLException {
-		ResultSetMetaData colunas = rs.getMetaData();
-		var saida = new LinkedHashMap<String, Object>();
-		for (int i = 1; i <= colunas.getColumnCount(); i++) {
-			saida.put(colunas.getColumnLabel(i), rs.getObject(i));
-		}
-		return saida;
-	}
-
 	List<Map<String, Object>> varios(String sql, Object... parametros) {
 		var comando = jdbc.sql(sql);
 		for (Object p : parametros) {
 			comando = comando.param(p);
 		}
-		return comando.query((rs, i) -> linha(rs)).list();
+		return comando.query((rs, i) -> LinhaDoBanco.doResultSet(rs)).list();
 	}
 
 	/** {@code _saida}: a linha da lista com o bool do bloqueio e a última mensagem. */
@@ -210,5 +202,17 @@ public class ConsultaDoPainel {
 		}
 		detalhe.put("eventos", eventosSaida);
 		return Optional.of(detalhe);
+	}
+
+	/** A conversa do atendimento para o envio pelo painel (id, número, jid, apelido, autorizada, destino), ou nulo. */
+	@Nullable
+	ConversaDoModulo conversaParaEnvio(long conversaId) {
+		return jdbc.sql("SELECT c.id, c.numero_id, c.jid, c.apelido, c.autorizada, c.destino_tipo, "
+				+ "c.destino_modulo FROM conversa c JOIN atendimento_conversa a ON a.conversa_id = c.id WHERE c.id = ?")
+				.param(conversaId)
+				.query((rs, i) -> new ConversaDoModulo(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"),
+						rs.getString("apelido"), rs.getInt("autorizada") != 0, rs.getString("destino_tipo"),
+						rs.getString("destino_modulo")))
+				.optional().orElse(null);
 	}
 }

@@ -19,7 +19,8 @@ mudança de contrato. Frentes independentes rodam em paralelo, cada uma no seu w
 | 23a — fatiar o `nucleo` (só mover) | implementada, base da 23b | — | totais abaixo |
 | 23b — quebrar os ciclos (expurgo por módulo, `Jids`, `ClienteHttp`, `ia/`) | implementada na branch `spec-23b-quebrar-ciclos`, empilhada na 23a | — | regra 1: 249 -> 0; totais abaixo |
 | FI-1 — fim das imitações: validação e erros | fila, depois da 23 | — | lista do resumo da auditoria aprovada pelo dono (2026-11-23) |
-| 24-29 — módulos | fila | — | ordem no resumo da auditoria |
+| 24-28 — módulos | ver as seções 24 a 28 abaixo | — | ordem no resumo da auditoria |
+| 29 — subpacotes do `atendimento` | implementada na branch `spec-29-atendimento-subpacotes` (sem PR ainda) | — | seção 29 abaixo; comportamento idêntico |
 | FI-2 a FI-6 | aguarda o dono | — | cada lote com a lista de mudanças aprovada |
 
 ## Ponto de partida das 23+ (spec 22b, 2026-11-24)
@@ -194,6 +195,23 @@ ArchUnit: 311 -> 307 linhas no store (as violações "só a raiz do outro módul
 1286 -> 1265 (`@Nullable` nas classes novas; as `null` passadas a `Transferencias.avisar`, `ReservasDaHora.Reserva.soltar` e `JdbcClient.params` seguem avisando, agora no arquivo novo).
 QA: `PedidoAoProvedorTest` (CA28.5), `CorpoDoPedidoGoldenTest` (CA28.4, referência gravada com o código de `b5309ea`) e
 `Spec28CorteDoAgendadorTest` (CA28.3). Revisão reforçada sem achado de correção. PR #42.
+
+## 29: atendimento, subpacotes (comportamento idêntico)
+
+Entrou: os acoplamentos de dentro do `atendimento` desfeitos. `envios` -> `painel`: o envio sob lock (`validarTexto`, `validarChave`, `enviarNaConversa`, `Recusa`, `STATUS`, a conferência da conversa e do número) saiu de
+`EnvioPeloPainel` para `EnvioNaConversa` na raiz, com `EsperaDoLockDoEnvio`/`EsperaDoLockReal`; `EnvioPeloPainel` ficou com a reserva da chave (a regra da tela) e delega, na mesma ordem (lock -> reserva -> trava -> canal ->
+registro -> solta), e o log de erro mantém o nome do logger de antes. `sugestoes` -> `indicadores`: `ContagemDeTransferencias` foi para a raiz, ao lado de `Transferencias`. Um teste de arquitetura (`Spec29SubpacotesTest`) prova
+que nenhum dos cinco subpacotes usa outro. Mapper `ResultSet -> Map` único (`LinhaDoBanco`, eram 3 cópias) e fim do `SELECT *` virando JSON: a config do número lista as colunas da tabela (menos o JSON dos autorizados, como antes) e a
+sugestão lista as colunas do pedido que a saída lê. O SQL que estava em 3 controllers (`ConversasDoAtendimentoController`, `ConfigDoNumeroController`, `SugestoesController`) foi para `ConsultaDoPainel`, `ResumoDosNumeros` e
+`SaidaDaSugestao` (texto do SQL idêntico). `TrabalhadorDoEnvioEmMassa` (628 -> 574 linhas) perdeu os 18 `jdbc.sql` para o `RepositorioDoEnvioEmMassa` e os `Map<String, Object>` de lote e item para os records `LoteDoEnvio`/`ItemDoEnvio`
+(as transações continuam abertas no trabalhador). `FerramentasDaAssistente` (598 -> 224 linhas) ficou como registro (esquema na ordem, permissão D11, `executar`, ganchos de teste) e cada uma das sete ferramentas virou uma classe
+(`FerramentaBuscarLogs` etc., interface `FerramentaDaAssistente`). As leituras do cálculo dos indicadores foram para `LeiturasDosIndicadores`.
+Ficou de fora (e por quê): `record`s de saída da API no lugar dos mapas (ADR-006: trocam tipo/`null` na borda; vão para o "fim das imitações" com a lista aprovada pelo dono; o ganho de "coluna nova não vaza" já vem da lista de
+colunas); tipar a assistente (`Fonte`, `Fio`, `Situacao`, assistente #10); máquina do lote e do item do envio em massa em classe própria (pede a transação exposta); `SaidaDosIndicadores` e o cálculo puro (o `Calculo` guarda estado mutável e a
+ordem das operações é contrato, D11 da spec 15); o `SELECT *` de `config_numero` na assistente (vai ao modelo, assistente #9); `LoteSaida` e as consultas da tela de lotes em `EnvioEmMassa`; BANCO.
+ArchUnit: 307 -> 298 linhas no store (regra 5, controller com `JdbcClient`: 20 -> 11, nenhum do atendimento; regra 2: 243 -> 243, as de `EnvioPeloPainel` foram para `EnvioNaConversa`). Avisos (Error Prone/NullAway): 1265 -> 1227
+(`@Nullable` nas classes novas; o resto é código movido, reescrito pela linha de base com o novo nome do arquivo).
+Testes: `Spec29SubpacotesTest` (CA29.1, CA29.3 a CA29.6); mudaram só `import`/nome de classe movida em `EnvioPeloPainelUnidadeTest`, `EsperaDoLockDeTeste` e `TransferenciasEPreviaUnidadeTest`.
 
 ## 30: fuso do log (só o carimbo)
 

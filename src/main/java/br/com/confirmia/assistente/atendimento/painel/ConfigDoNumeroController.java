@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -43,17 +42,15 @@ class ConfigDoNumeroController {
 	private final EmpresaDoAtendimento empresa;
 	private final NumerosDoPerfil doPerfil;
 	private final ClienteEvolution evolution;
-	private final JdbcClient jdbc;
 
 	ConfigDoNumeroController(GravacaoDaConfig gravacao, ResumoDosNumeros resumo, ConfigDoAtendimento configs,
-			EmpresaDoAtendimento empresa, NumerosDoPerfil doPerfil, ClienteEvolution evolution, JdbcClient jdbc) {
+			EmpresaDoAtendimento empresa, NumerosDoPerfil doPerfil, ClienteEvolution evolution) {
 		this.gravacao = gravacao;
 		this.resumo = resumo;
 		this.configs = configs;
 		this.empresa = empresa;
 		this.doPerfil = doPerfil;
 		this.evolution = evolution;
-		this.jdbc = jdbc;
 	}
 
 	@ExceptionHandler(ErroEvolution.class)
@@ -106,16 +103,7 @@ class ConfigDoNumeroController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "atendimento_config", nivel = "ver")
 	List<Map<String, Object>> modos() {
-		return jdbc.sql("SELECT n.id AS numero_id, coalesce(c.modo, 'desligado') AS modo, "
-				+ "coalesce(c.papel, 'atendimento') AS papel FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id "
-				+ "ORDER BY n.id")
-				.query((rs, i) -> {
-					var m = new LinkedHashMap<String, Object>();
-					m.put("numero_id", rs.getLong("numero_id"));
-					m.put("modo", rs.getString("modo"));
-					m.put("papel", rs.getString("papel"));
-					return (Map<String, Object>) m;
-				}).list();
+		return resumo.modos();
 	}
 
 	@GetMapping(ROTA + "/numeros/resumo")

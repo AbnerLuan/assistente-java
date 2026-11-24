@@ -1,6 +1,5 @@
 package br.com.confirmia.assistente.atendimento.painel;
 
-import java.sql.ResultSetMetaData;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +15,7 @@ import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EmpresaDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
+import br.com.confirmia.assistente.atendimento.LinhaDoBanco;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -36,6 +36,11 @@ public class GravacaoDaConfig {
 
 	static final String COMANDOS = "comandos";
 	static final String JA_EXISTE_COMANDOS = "já existe um número de comandos: volte aquele para atendimento antes";
+
+	/** O que a config do número devolve do banco, na ordem da tabela. */
+	private static final String COLUNAS = "numero_id, modo, agente_id, limite_diario_usd, agrupamento_s, carencia_s, retorno_ia_min, "
+			+ "horario_json, fuso, max_respostas_hora, max_turnos_ia, grupo_interno_jid, alerta_sem_resposta_min, mensagem_transferencia, "
+			+ "atualizado_em, ia_instrucoes, ia_base, ia_modelo, papel";
 
 	private final JdbcClient jdbc;
 	private final TransactionTemplate transacao;
@@ -66,15 +71,9 @@ public class GravacaoDaConfig {
 		// Do provedor, só o nome e o booleano: nunca a URL, a credencial da empresa nem a chave da Anthropic
 		boolean configurado = provedor.configurado();
 		ConfigDoAtendimento.Config cfg = configs.config(numeroId);
-		var linha = jdbc.sql("SELECT * FROM atendimento_config WHERE numero_id = ?").param(numeroId).query((rs, i) -> {
-			ResultSetMetaData colunas = rs.getMetaData();
-			var mapa = new LinkedHashMap<String, Object>();
-			for (int c = 1; c <= colunas.getColumnCount(); c++) {
-				mapa.put(colunas.getColumnLabel(c), rs.getObject(c));
-			}
-			return mapa;
-		}).single();
-		linha.remove("comandos_autorizados_json");
+		// As colunas listadas (as da tabela, menos o JSON dos autorizados, que sai como lista): coluna nova não vai sozinha à API
+		var linha = jdbc.sql("SELECT " + COLUNAS + " FROM atendimento_config WHERE numero_id = ?").param(numeroId)
+				.query((rs, i) -> LinhaDoBanco.doResultSet(rs)).single();
 		linha.put("comandos_autorizados", configs.comandosAutorizados(cfg));
 		linha.put("provedor", provedor.nuvemAtiva() ? EscolhaDoProvedor.NUVEM : EscolhaDoProvedor.EMPRESA);
 		linha.put("provedor_configurado", configurado);

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.atendimento.indicadores;
+package br.com.confirmia.assistente.atendimento;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,7 +9,6 @@ import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.atendimento.Transferencias;
 import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -24,8 +23,8 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 public class ContagemDeTransferencias {
 
 	static final String POR_EMPRESA = "ia";
-	static final String PELO_ATENDENTE = "atendente";
-	static final String PELO_PAINEL = "painel";
+	public static final String PELO_ATENDENTE = "atendente";
+	public static final String PELO_PAINEL = "painel";
 
 	/** Na ordem do painel: a pedida pela empresa, as automáticas, o colaborador e o painel. */
 	public static final Map<String, String> ROTULOS = rotulos();

@@ -1,8 +1,5 @@
 package br.com.confirmia.assistente.atendimento.sugestoes;
 
-import java.sql.ResultSet;
-import java.sql.ResultSetMetaData;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,6 +8,7 @@ import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.LinhaDoBanco;
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
@@ -26,7 +24,9 @@ import br.com.confirmia.assistente.base.whatsapp.Jids;
 @NoPerfilAtendimento
 class SaidaDaSugestao {
 
-	static final String SELECT = "SELECT p.*, c.numero_id, c.jid, c.apelido AS nome_cliente, n.apelido AS numero_apelido "
+	static final String SELECT = "SELECT p.id, p.conversa_id, p.ultima_msg_cliente_id, p.novas_a_partir_de_id, p.acao, p.mensagens_json, p.motivo, "
+			+ "p.mensagem_cliente, p.erro, p.http_status, p.duracao_ms, p.provedor, p.iniciado_em, p.concluido_em, p.resposta_atendente, "
+			+ "p.respondida_em, p.avaliacao, p.avaliacao_nota, c.numero_id, c.jid, c.apelido AS nome_cliente, n.apelido AS numero_apelido "
 			+ "FROM atendimento_pedido p JOIN conversa c ON c.id = p.conversa_id JOIN numero n ON n.id = c.numero_id "
 			+ "WHERE p.modo = 'sombra' AND p.concluido_em IS NOT NULL";
 
@@ -36,17 +36,8 @@ class SaidaDaSugestao {
 		this.jdbc = jdbc;
 	}
 
-	private static Map<String, Object> linha(ResultSet rs) throws SQLException {
-		ResultSetMetaData colunas = rs.getMetaData();
-		var saida = new LinkedHashMap<String, Object>();
-		for (int i = 1; i <= colunas.getColumnCount(); i++) {
-			saida.put(colunas.getColumnLabel(i), rs.getObject(i));
-		}
-		return saida;
-	}
-
 	List<Map<String, Object>> linhas(String sql, List<Object> params) {
-		return jdbc.sql(sql).params(params).query((rs, i) -> linha(rs)).list();
+		return jdbc.sql(sql).params(params).query((rs, i) -> LinhaDoBanco.doResultSet(rs)).list();
 	}
 
 	/** {@code _texto_do_cliente}. */
@@ -112,5 +103,83 @@ class SaidaDaSugestao {
 			s.put(k, p.get(k));
 		}
 		return s;
+	}
+
+	/** A lista de sugestões, as mais novas primeiro, com os filtros que vieram preenchidos; {@code inicio} já convertido. */
+	List<Map<String, Object>> listar(Long numeroId, String acao, String avaliacao, Boolean semAvaliacao, Boolean comErro, String inicio,
+			Long antesDe, Long limite) {
+		var filtros = new ArrayList<String>();
+		var params = new ArrayList<Object>();
+		if (numeroId != null) {
+			filtros.add("c.numero_id = ?");
+			params.add(numeroId);
+		}
+		if (acao != null) {
+			filtros.add("p.acao = ?");
+			params.add(acao);
+		}
+		if (avaliacao != null) {
+			filtros.add("p.avaliacao = ?");
+			params.add(avaliacao);
+		}
+		if (Boolean.TRUE.equals(semAvaliacao)) {
+			filtros.add("p.avaliacao IS NULL");
+		}
+		if (Boolean.TRUE.equals(comErro)) {
+			filtros.add("p.erro IS NOT NULL");
+		}
+		if (inicio != null) {
+			filtros.add("p.iniciado_em >= ?");
+			params.add(inicio);
+		}
+		if (antesDe != null) {
+			filtros.add("p.id < ?");
+			params.add(antesDe);
+		}
+		params.add(limite == null ? 50L : limite);
+		var onde = new StringBuilder();
+		filtros.forEach(f -> onde.append(" AND ").append(f));
+		var saidas = new ArrayList<Map<String, Object>>();
+		for (var p : linhas(SELECT + onde + " ORDER BY p.id DESC LIMIT ?", params)) {
+			saidas.add(saida(p));
+		}
+		return saidas;
+	}
+
+	/** As contagens do resumo do período (uma linha), no número e a partir do momento já convertido, se vierem. */
+	Map<String, Object> contagensDoResumo(Long numeroId, String inicio) {
+		var filtros = new StringBuilder();
+		var params = new ArrayList<Object>();
+		if (numeroId != null) {
+			filtros.append(" AND c.numero_id = ?");
+			params.add(numeroId);
+		}
+		if (inicio != null) {
+			filtros.append(" AND p.iniciado_em >= ?");
+			params.add(inicio);
+		}
+		return linhas("SELECT count(*) AS total, "
+				+ "count(*) FILTER (WHERE p.acao = 'responder') AS responder, "
+				+ "count(*) FILTER (WHERE p.acao = 'nao_responder') AS nao_responder, "
+				+ "count(*) FILTER (WHERE p.acao = 'transferir') AS transferir, "
+				+ "count(*) FILTER (WHERE p.erro IS NOT NULL) AS falhas, "
+				+ "count(p.avaliacao) AS avaliadas, "
+				+ "count(*) FILTER (WHERE p.avaliacao = 'boa') AS boa, "
+				+ "count(*) FILTER (WHERE p.avaliacao = 'aceitavel') AS aceitavel, "
+				+ "count(*) FILTER (WHERE p.avaliacao = 'ruim') AS ruim, "
+				+ "avg(p.duracao_ms) AS duracao_media_ms "
+				+ "FROM atendimento_pedido p JOIN conversa c ON c.id = p.conversa_id "
+				+ "WHERE p.modo = 'sombra' AND p.concluido_em IS NOT NULL" + filtros, params).getFirst();
+	}
+
+	/** Grava (ou troca) a avaliação, só de pedido do modo sombra já concluído; devolve quantas linhas mudaram. */
+	int gravarAvaliacao(long pedidoId, String avaliacao, String nota) {
+		return jdbc.sql("UPDATE atendimento_pedido SET avaliacao = ?, avaliacao_nota = ? "
+				+ "WHERE id = ? AND modo = 'sombra' AND concluido_em IS NOT NULL").params(avaliacao, nota, pedidoId).update();
+	}
+
+	/** A sugestão pelo id, como a lista a mostra. */
+	Map<String, Object> doPedido(long pedidoId) {
+		return saida(linhas(SELECT + " AND p.id = ?", List.of(pedidoId)).getFirst());
 	}
 }

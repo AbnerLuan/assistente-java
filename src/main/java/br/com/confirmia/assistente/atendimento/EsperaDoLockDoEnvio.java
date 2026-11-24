@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.atendimento.painel;
+package br.com.confirmia.assistente.atendimento;
 
 import java.time.Duration;
 
