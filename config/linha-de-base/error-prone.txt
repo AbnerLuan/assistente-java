@@ -532,8 +532,6 @@ atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable paramete
 atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/painel/ResumoDosNumeros.java | NullAway | returning @Nullable expression from method with @NonNull return type
-atendimento/painel/infra/ConsultaDoPainel.java | NullAway | dereferenced expression '((Number) linha.get("bloqueado"))' is @Nullable
-atendimento/painel/infra/ConsultaDoPainel.java | NullAway | dereferenced expression '((Number) m.get("pelo_painel"))' is @Nullable
 atendimento/painel/infra/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("conteudo")' where @NonNull is required
 atendimento/painel/infra/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("papel")' where @NonNull is required
 atendimento/painel/infra/ConsultaDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -633,7 +631,6 @@ base/seguranca/ValidadorDoCatalogo.java | NullAway | passing @Nullable parameter
 base/tempo/FromIsoFormat.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
 base/tempo/FromIsoFormat.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/tempo/IsoDoPython.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
-base/tempo/RelogioConfig.java | JavaTimeDefaultTimeZone | Clock.systemDefaultZone() is not allowed because it silently uses the system default time-zone. You must pass an explicit time-zone (e.g., ZoneId.of("America/Los_Angeles")) to this method.
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type

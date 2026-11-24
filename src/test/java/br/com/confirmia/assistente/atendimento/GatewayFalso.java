@@ -72,6 +72,8 @@ public final class GatewayFalso {
 	public volatile Runnable aposAuth;
 	/** Se não nulo, o /integracao só aceita este Bearer (outro recebe 401, antes de decifrar). */
 	public volatile String bearerAceito;
+	/** Se > 0, o 401 só sai quando essa quantidade de pedidos recusados já chegou (prende o primeiro 401 até os demais estarem em voo). */
+	public volatile int recusasAntesDoPrimeiro401;
 
 	private GatewayFalso() {
 		servidor.acao(this::tratar);
@@ -100,6 +102,7 @@ public final class GatewayFalso {
 		chaveEmUso = CHAVE;
 		aposAuth = null;
 		bearerAceito = null;
+		recusasAntesDoPrimeiro401 = 0;
 	}
 
 	public void parar() {
@@ -212,6 +215,10 @@ public final class GatewayFalso {
 		}
 		if (bearerAceito != null && !("Bearer " + bearerAceito).equals(t.pedido.header("authorization"))) {
 			integracoesRecusadas.incrementAndGet();
+			long limite = System.nanoTime() + 20_000_000_000L;
+			while (integracoesRecusadas.get() < recusasAntesDoPrimeiro401 && System.nanoTime() < limite) {
+				Thread.sleep(5);
+			}
 			t.responder(401);
 			return;
 		}

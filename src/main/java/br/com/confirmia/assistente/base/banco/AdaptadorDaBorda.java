@@ -103,7 +103,7 @@ public final class AdaptadorDaBorda {
 	// --- proxies ---
 
 	private static Connection conexao(Connection alvo, ZoneId fuso) {
-		return (Connection) Proxy.newProxyInstance(AdaptadorDaBorda.class.getClassLoader(), new Class<?>[] {Connection.class},
+		return (Connection) Proxy.newProxyInstance(AdaptadorDaBorda.class.getClassLoader(), new Class<?>[]{Connection.class},
 				(proxy, metodo, args) -> {
 					Object resultado = PEDE_A_REDE_CONEXAO.contains(metodo.getName()) ? semInterrupcao(alvo, metodo, args) : chamar(alvo, metodo, args);
 					if (resultado instanceof Statement comando) {
@@ -119,12 +119,15 @@ public final class AdaptadorDaBorda {
 	}
 
 	private static Object comando(Statement alvo, Class<?> interfaceDoComando, ZoneId fuso) {
-		return Proxy.newProxyInstance(AdaptadorDaBorda.class.getClassLoader(), new Class<?>[] {interfaceDoComando}, (proxy, metodo, args) -> {
+		return Proxy.newProxyInstance(AdaptadorDaBorda.class.getClassLoader(), new Class<?>[]{interfaceDoComando}, (proxy, metodo, args) -> {
 			Object resultado = metodo.getName().startsWith("execute") ? semInterrupcao(alvo, metodo, args) : chamar(alvo, metodo, args);
 			if (resultado instanceof ResultSet rs && !"getConnection".equals(metodo.getName())) {
 				return resultado(rs, fuso);
 			}
-			if (resultado == alvo) {
+			// identidade de propósito: o comando devolve a si mesmo (ex.: getStatement/encadeamento) e o proxy deve ser devolvido no lugar
+			@SuppressWarnings("ReferenceEquality")
+			boolean eOProprioComando = resultado == alvo;
+			if (eOProprioComando) {
 				return proxy;
 			}
 			return resultado;
@@ -132,7 +135,7 @@ public final class AdaptadorDaBorda {
 	}
 
 	private static ResultSet resultado(ResultSet alvo, ZoneId fuso) {
-		return (ResultSet) Proxy.newProxyInstance(AdaptadorDaBorda.class.getClassLoader(), new Class<?>[] {ResultSet.class},
+		return (ResultSet) Proxy.newProxyInstance(AdaptadorDaBorda.class.getClassLoader(), new Class<?>[]{ResultSet.class},
 				new LeituraDaBorda(alvo, fuso));
 	}
 
