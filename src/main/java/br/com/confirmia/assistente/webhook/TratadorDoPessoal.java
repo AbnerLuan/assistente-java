@@ -56,7 +56,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 	@Override
 	public void tratar(MensagemRecebida m) {
 		JsonNode data = m.data();
-		JsonNode key = JsonPython.objeto(data.get("key"));
+		JsonNode key = LeituraDoPayload.objeto(data.get("key"));
 		String jid = m.jid();
 		var conversa = banco.conversaPorId(m.conversaId()).orElse(null);
 		var numero = banco.numeroDoCanal(m.numeroId()).orElse(null);
@@ -69,7 +69,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		boolean grupo = jid.endsWith("@g.us");
 		String tipoJid = grupo ? "grupo" : "individual";
 		String autorJid = Jids.resolverAutor(key, jid);
-		String pushBruto = JsonPython.texto(data.get("pushName"));
+		String pushBruto = LeituraDoPayload.texto(data.get("pushName"));
 		String pushName = Jids.limparNome(pushBruto == null ? "" : pushBruto);
 		String parteLocal = autorJid.split("@", -1)[0];
 		String autorNome = !pushName.isEmpty() ? pushName : !parteLocal.isEmpty() ? parteLocal : "Participante";
@@ -84,15 +84,15 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		// antes de qualquer envio. Com o telefone gravado, não consulta
 		Set<String> idsDoBot = numero.telefone() == null || numero.telefone().isEmpty() ? canal.idsDoBot() : null;
 
-		JsonNode message = JsonPython.objeto(data.get("message"));
-		String tipo = JsonPython.texto(data.get("messageType")) == null ? "" : JsonPython.texto(data.get("messageType"));
+		JsonNode message = LeituraDoPayload.objeto(data.get("message"));
+		String tipo = LeituraDoPayload.texto(data.get("messageType")) == null ? "" : LeituraDoPayload.texto(data.get("messageType"));
 
 		String texto = "";
 		if (tipo.equals("conversation") || tipo.equals("extendedTextMessage")) {
-			texto = JsonPython.textoSimples(data);
+			texto = LeituraDoPayload.textoSimples(data);
 		}
 		else if (tipo.equals("imageMessage")) {
-			texto = JsonPython.primeiroVerdadeiroComoTexto(JsonPython.objeto(message.get("imageMessage")).get("caption"));
+			texto = LeituraDoPayload.primeiroVerdadeiroComoTexto(LeituraDoPayload.objeto(message.get("imageMessage")).get("caption"));
 		}
 
 		if (grupo && !conversa.responderSempre()) {
@@ -111,7 +111,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 				}
 			}
 			boolean chamou = idsDoBot.stream().anyMatch(mencoes::contains);
-			String participante = JsonPython.texto(info.get("participant"));
+			String participante = LeituraDoPayload.texto(info.get("participant"));
 			boolean respondeu = participante != null && idsDoBot.contains(participante);
 			if (!(chamou || respondeu)) {
 				if (!mencoes.isEmpty()) {
@@ -132,20 +132,20 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			texto = PythonTexto.recuarLinhas(texto);
 		}
 
-		String mensagemId = JsonPython.texto(key.get("id")) == null ? "" : JsonPython.texto(key.get("id"));
+		String mensagemId = LeituraDoPayload.texto(key.get("id")) == null ? "" : LeituraDoPayload.texto(key.get("id"));
 		var entrada = new Entrada(jid, tipoJid, autorJid, autorNome, "texto", PythonTexto.strip(texto), mensagemId,
 				timestamp(data.get("messageTimestamp")), key, null, false);
 
 		if (tipo.equals("imageMessage")) {
-			JsonNode imagem = JsonPython.objeto(message.get("imageMessage"));
-			String mimetype = JsonPython.verdadeiro(imagem.get("mimetype")) ? comoTexto(imagem.get("mimetype")) : "image/jpeg";
+			JsonNode imagem = LeituraDoPayload.objeto(message.get("imageMessage"));
+			String mimetype = LeituraDoPayload.verdadeiro(imagem.get("mimetype")) ? comoTexto(imagem.get("mimetype")) : "image/jpeg";
 			int ponto = mimetype.indexOf(';');
 			entrada = new Entrada(jid, tipoJid, autorJid, autorNome, "imagem", entrada.texto(), mensagemId,
 					entrada.timestamp(), key, ponto >= 0 ? mimetype.substring(0, ponto) : mimetype, false);
 		}
 		else if (tipo.equals("audioMessage")) {
 			// A duração vem no payload: recusa sem baixar nada. Sem duração não dá para garantir o limite
-			JsonNode segundos = JsonPython.objeto(message.get("audioMessage")).get("seconds");
+			JsonNode segundos = LeituraDoPayload.objeto(message.get("audioMessage")).get("seconds");
 			if (segundos == null || !segundos.isNumber() || !(0 <= segundos.doubleValue())) {
 				canal.enviarTexto(jid, NAO_ENTENDI, conversa.id());
 				return;
@@ -216,7 +216,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 
 	/** roteamento.contexto_da_mensagem: o contextInfo da mensagem do tipo, ou o do nível de data. */
 	private static JsonNode contextoDaMensagem(JsonNode data, JsonNode message, String tipo) {
-		JsonNode doTipo = JsonPython.objeto(JsonPython.objeto(message.get(tipo)).get("contextInfo"));
-		return doTipo.size() > 0 ? doTipo : JsonPython.objeto(data.get("contextInfo"));
+		JsonNode doTipo = LeituraDoPayload.objeto(LeituraDoPayload.objeto(message.get(tipo)).get("contextInfo"));
+		return doTipo.size() > 0 ? doTipo : LeituraDoPayload.objeto(data.get("contextInfo"));
 	}
 }

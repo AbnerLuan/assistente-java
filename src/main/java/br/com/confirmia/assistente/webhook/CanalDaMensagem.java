@@ -38,7 +38,7 @@ public final class CanalDaMensagem implements CanalDoNumero {
 	}
 
 	private String waMsgId() {
-		String id = JsonPython.texto(key.get("id"));
+		String id = LeituraDoPayload.texto(key.get("id"));
 		return id != null && !id.isEmpty() ? id : null;
 	}
 

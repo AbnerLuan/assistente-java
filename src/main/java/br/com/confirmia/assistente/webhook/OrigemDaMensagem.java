@@ -33,7 +33,7 @@ public class OrigemDaMensagem {
 	boolean autorEDoBot(JsonNode key) {
 		Set<String> doBot = null;
 		for (String campo : new String[]{"participant", "participantAlt", "remoteJid", "remoteJidAlt"}) {
-			String id = Jids.identidade(JsonPython.texto(key.get(campo)));
+			String id = Jids.identidade(LeituraDoPayload.texto(key.get(campo)));
 			if (id != null) {
 				if (doBot == null) {
 					doBot = banco.idsDeTodosOsNumeros();
@@ -52,7 +52,7 @@ public class OrigemDaMensagem {
 	 * número (roteamento._eco_de_envio_em_curso). Usado pelo PESSOAL e pelo módulo do atendimento (spec 12a).
 	 */
 	public boolean ecoDeEnvioEmCurso(long numeroId, String telefoneDoNumero, String botLid, String jid, JsonNode data) {
-		String texto = JsonPython.textoSimples(data);
+		String texto = LeituraDoPayload.textoSimples(data);
 		if (texto.isEmpty()) {
 			return false;
 		}

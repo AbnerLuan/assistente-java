@@ -3,12 +3,12 @@ package br.com.confirmia.assistente.webhook;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Leituras do JSON do webhook com a semântica do Python ({@code _dict}, {@code isinstance(str)}, {@code bool()}). */
-public final class JsonPython {
+/** Leituras tolerantes do JSON que a Evolution manda: objeto ausente vira vazio, só texto é texto, valor "vazio" é falso. */
+public final class LeituraDoPayload {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
-	private JsonPython() {
+	private LeituraDoPayload() {
 	}
 
 	/** O {@code _dict}: o próprio objeto, ou um vazio. */
