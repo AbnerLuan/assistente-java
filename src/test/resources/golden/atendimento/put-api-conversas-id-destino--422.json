@@ -1,0 +1,10 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "tipo" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    } ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "id" : 1,
+    "instancia" : "atend-sintetica-1",
+    "apelido" : "Principal",
+    "telefone" : "5500000000001",
+    "status" : "conectado",
+    "status_em" : "2026-10-12T09:30:00",
+    "principal" : true,
+    "ativo" : true,
+    "destino_padrao" : null,
+    "conversas" : 2,
+    "motivo" : null,
+    "proxima_tentativa" : null,
+    "aviso" : null
+  }, {
+    "id" : 2,
+    "instancia" : "atend-sintetica-2",
+    "apelido" : "Secundário",
+    "telefone" : "5500000000009",
+    "status" : "desconectado",
+    "status_em" : "2026-10-12T09:30:00",
+    "principal" : false,
+    "ativo" : true,
+    "destino_padrao" : null,
+    "conversas" : 1,
+    "motivo" : null,
+    "proxima_tentativa" : null,
+    "aviso" : null
+  } ]
+}

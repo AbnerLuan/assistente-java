@@ -1,0 +1,9 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "provedor" : "empresa",
+    "hoje" : 0.024,
+    "ultimos_30_dias" : 0.024,
+    "desde" : "2026-09-13"
+  }
+}

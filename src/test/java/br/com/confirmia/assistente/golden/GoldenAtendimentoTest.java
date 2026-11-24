@@ -1,0 +1,105 @@
+package br.com.confirmia.assistente.golden;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import org.springframework.test.context.TestPropertySource;
+
+/** CA22c.3, CA22c.4 e CA22c.5 no perfil ATENDIMENTO. */
+@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+class GoldenAtendimentoTest extends GoldenBase {
+
+	private static final String A = "/api/atendimento";
+	private static final String INEX = INEXISTENTE;
+
+	@Override
+	String perfil() {
+		return "atendimento";
+	}
+
+	@Override
+	String prefixoDaInstancia() {
+		return "atend-sintetica";
+	}
+
+	@Override
+	Map<String, String> gets() {
+		var m = RotasComuns.gets();
+		m.put(A + "/aguardando", A + "/aguardando");
+		m.put(A + "/assistente", A + "/assistente");
+		m.put(A + "/assistente/fios", A + "/assistente/fios");
+		m.put(A + "/assistente/fios/{fio_id}", A + "/assistente/fios/fio-sintetico-1");
+		m.put(A + "/comandos", A + "/comandos");
+		m.put(A + "/conversas", A + "/conversas");
+		m.put(A + "/conversas/{conversa_id}", A + "/conversas/1");
+		m.put(A + "/conversas/{conversa_id}/mensagens", A + "/conversas/1/mensagens");
+		m.put(A + "/envios", A + "/envios");
+		m.put(A + "/envios/{id}", A + "/envios/1");
+		m.put(A + "/indicadores", A + "/indicadores");
+		m.put(A + "/indicadores.csv", A + "/indicadores.csv");
+		m.put(A + "/indicadores/sem-resposta", A + "/indicadores/sem-resposta");
+		m.put(A + "/integracao", A + "/integracao");
+		m.put(A + "/modos", A + "/modos");
+		m.put(A + "/numeros/resumo", A + "/numeros/resumo");
+		m.put(A + "/numeros/{numero_id}/bloqueios", A + "/numeros/1/bloqueios");
+		m.put(A + "/numeros/{numero_id}/config", A + "/numeros/1/config");
+		m.put(A + "/numeros/{numero_id}/custos", A + "/numeros/1/custos");
+		m.put(A + "/numeros/{numero_id}/grupos", A + "/numeros/1/grupos");
+		m.put(A + "/sugestoes", A + "/sugestoes");
+		m.put(A + "/sugestoes/resumo", A + "/sugestoes/resumo");
+		return m;
+	}
+
+	@Override
+	List<Erro> erros() {
+		var l = new ArrayList<>(RotasComuns.erros());
+		l.add(new Erro("POST " + A + "/assistente/perguntar", "422", "POST", A + "/assistente/perguntar", "{}"));
+		l.add(new Erro("GET " + A + "/assistente/fios/{fio_id}", "404", "GET", A + "/assistente/fios/fio-inexistente", null));
+		l.add(new Erro("DELETE " + A + "/contatos/{numero_id}/{jid}", "404", "DELETE",
+				A + "/contatos/" + INEX + "/5500000000002@s.whatsapp.net", null));
+		l.add(new Erro("GET " + A + "/conversas/{conversa_id}", "404", "GET", A + "/conversas/" + INEX, null));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/estado", "422", "POST", A + "/conversas/1/estado", "{}"));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/estado", "404", "POST", A + "/conversas/" + INEX + "/estado",
+				"{\"estado\":\"humano\"}"));
+		l.add(new Erro("GET " + A + "/conversas/{conversa_id}/mensagens", "404", "GET", A + "/conversas/" + INEX + "/mensagens", null));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/mensagens", "422", "POST", A + "/conversas/1/mensagens", "{}"));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/mensagens", "404", "POST", A + "/conversas/" + INEX + "/mensagens",
+				"{\"chave\":\"3f2b8c1e-5d4a-4b7e-9a10-0123456789ab\",\"texto\":\"oi\"}"));
+		l.add(new Erro("GET " + A + "/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem", "404", "GET",
+				A + "/conversas/1/mensagens/" + INEX + "/imagem", null));
+		l.add(new Erro("POST " + A + "/envios", "422", "POST", A + "/envios", "{}"));
+		l.add(new Erro("POST " + A + "/envios/previa", "422", "POST", A + "/envios/previa", "{}"));
+		l.add(new Erro("GET " + A + "/envios/{id}", "404", "GET", A + "/envios/" + INEX, null));
+		l.add(new Erro("POST " + A + "/envios/{id}/cancelar", "404", "POST", A + "/envios/" + INEX + "/cancelar", null));
+		l.add(new Erro("POST " + A + "/envios/{id}/pausar", "404", "POST", A + "/envios/" + INEX + "/pausar", null));
+		l.add(new Erro("POST " + A + "/envios/{id}/retomar", "404", "POST", A + "/envios/" + INEX + "/retomar", null));
+		// Sem corpo: o teste só chama o endpoint da empresa; sem endpoint configurado no servidor é o 409
+		l.add(new Erro("POST " + A + "/integracao/testar", "sem-endpoint", "POST", A + "/integracao/testar", null));
+		l.add(new Erro("GET " + A + "/numeros/{numero_id}/bloqueios", "404", "GET", A + "/numeros/" + INEX + "/bloqueios", null));
+		l.add(new Erro("POST " + A + "/numeros/{numero_id}/bloqueios", "422", "POST", A + "/numeros/1/bloqueios", "{}"));
+		l.add(new Erro("DELETE " + A + "/numeros/{numero_id}/bloqueios/{jid}", "404", "DELETE",
+				A + "/numeros/1/bloqueios/5599999999999@s.whatsapp.net", null));
+		l.add(new Erro("GET " + A + "/numeros/{numero_id}/config", "404", "GET", A + "/numeros/" + INEX + "/config", null));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/config", "422", "PUT", A + "/numeros/1/config", "{\"modo\":\"inexistente\"}"));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/config", "404", "PUT", A + "/numeros/" + INEX + "/config", "{}"));
+		l.add(new Erro("GET " + A + "/numeros/{numero_id}/custos", "404", "GET", A + "/numeros/" + INEX + "/custos", null));
+		l.add(new Erro("GET " + A + "/numeros/{numero_id}/grupos", "404", "GET", A + "/numeros/" + INEX + "/grupos", null));
+		l.add(new Erro("POST " + A + "/sugestoes/{pedido_id}/avaliacao", "422", "POST", A + "/sugestoes/1/avaliacao", "{}"));
+		l.add(new Erro("POST " + A + "/sugestoes/{pedido_id}/avaliacao", "404", "POST", A + "/sugestoes/" + INEX + "/avaliacao",
+				"{\"avaliacao\":\"boa\"}"));
+		l.add(new Erro("POST /gateway/retorno", "sem-gateway", "POST", "/gateway/retorno", "{}"));
+		l.add(new Erro("POST /gateway/retorno/", "404", "POST", "/gateway/retorno/", "{}"));
+		return l;
+	}
+
+	@Override
+	Map<String, String> excluidas() {
+		var m = new TreeMap<>(RotasComuns.excluidas());
+		m.remove("GET /api/docs/integracao");
+		m.put("GET /api/docs/integracao", "devolve markdown (arquivo de docs/), não JSON");
+		m.put("GET " + A + "/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem", "devolve a imagem (binário) quando existe; só o 404 tem golden");
+		return m;
+	}
+}

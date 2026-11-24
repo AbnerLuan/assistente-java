@@ -1,0 +1,10 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "autorizada" ],
+      "msg" : "Input should be a valid boolean, unable to interpret input",
+      "type" : "bool_parsing"
+    } ]
+  }
+}

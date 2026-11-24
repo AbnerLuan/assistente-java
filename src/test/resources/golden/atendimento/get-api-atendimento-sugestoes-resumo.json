@@ -1,0 +1,21 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "total" : 1,
+    "responder" : 1,
+    "nao_responder" : 0,
+    "transferir" : 0,
+    "falhas" : 0,
+    "avaliadas" : 1,
+    "boa" : 1,
+    "aceitavel" : 0,
+    "ruim" : 0,
+    "duracao_media_ms" : 850,
+    "transferencias" : {
+      "empresa" : 0,
+      "limite_hora" : 0,
+      "erro_ia" : 0,
+      "muitos_turnos" : 0
+    }
+  }
+}

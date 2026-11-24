@@ -1,0 +1,49 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "mensagens" : [ {
+      "id" : 3,
+      "conversa_id" : 1,
+      "jid" : "5500000000002@s.whatsapp.net",
+      "papel" : "user",
+      "autor_jid" : "5500000000002@s.whatsapp.net",
+      "autor_nome" : "Cliente Um",
+      "conteudo" : "Quero saber o horário.",
+      "criado_em" : "2026-10-12T09:45:00",
+      "wa_msg_id" : "WA-SINT-0003",
+      "pedido_id" : null,
+      "tipo" : "texto",
+      "autor" : null,
+      "texto" : "Quero saber o horário."
+    }, {
+      "id" : 2,
+      "conversa_id" : 1,
+      "jid" : "5500000000002@s.whatsapp.net",
+      "papel" : "assistant",
+      "autor_jid" : null,
+      "autor_nome" : null,
+      "conteudo" : "Claro, como posso ajudar?",
+      "criado_em" : "2026-10-12T09:30:00",
+      "wa_msg_id" : "WA-SINT-0002",
+      "pedido_id" : null,
+      "tipo" : "texto",
+      "autor" : null,
+      "texto" : "Claro, como posso ajudar?"
+    }, {
+      "id" : 1,
+      "conversa_id" : 1,
+      "jid" : "5500000000002@s.whatsapp.net",
+      "papel" : "user",
+      "autor_jid" : "5500000000002@s.whatsapp.net",
+      "autor_nome" : "Cliente Um",
+      "conteudo" : "Olá, preciso de ajuda.",
+      "criado_em" : "2026-10-12T09:00:00",
+      "wa_msg_id" : "WA-SINT-0001",
+      "pedido_id" : null,
+      "tipo" : "texto",
+      "autor" : null,
+      "texto" : "Olá, preciso de ajuda."
+    } ],
+    "proximo" : null
+  }
+}

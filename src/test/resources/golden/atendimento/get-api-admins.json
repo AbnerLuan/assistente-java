@@ -1,0 +1,10 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "jid" : "5500000000001@s.whatsapp.net",
+    "criado_em" : "2026-10-12T09:00:00"
+  }, {
+    "jid" : "5500000000005@s.whatsapp.net",
+    "criado_em" : "2026-10-12T09:30:00"
+  } ]
+}

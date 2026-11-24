@@ -1,0 +1,17 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "conversa_id" : 1,
+    "numero_id" : 1,
+    "numero_apelido" : "Principal",
+    "jid" : "5500000000002@s.whatsapp.net",
+    "nome" : "Cliente Um",
+    "estado" : "humano",
+    "ultimo_cliente_em" : "2026-10-12T09:45:00",
+    "ultimo_humano_em" : null,
+    "aguardando_humano_desde" : "2026-10-12T09:45:00",
+    "ultima_mensagem_em" : "2026-10-12T09:45:00",
+    "bloqueado" : false,
+    "ultima_mensagem" : "Quero saber o horário."
+  } ]
+}

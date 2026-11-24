@@ -47,6 +47,11 @@ abstract class GoldenBase extends TesteBase {
 
 	abstract String perfil();
 
+	/** O ATENDIMENTO só opera instâncias {@code atend-*} e o PESSOAL as outras. */
+	String prefixoDaInstancia() {
+		return "instancia-sintetica";
+	}
+
 	/** Caminho do contrato (com {chaves}) -> URL concreta do GET, para os GET que devolvem JSON. */
 	abstract Map<String, String> gets();
 
@@ -57,7 +62,7 @@ abstract class GoldenBase extends TesteBase {
 
 	@BeforeEach
 	void semearCenario() {
-		CenarioSintetico.semear(jdbc);
+		CenarioSintetico.semear(jdbc, prefixoDaInstancia());
 	}
 
 	@Test

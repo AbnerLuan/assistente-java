@@ -1,0 +1,15 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "conversa_id" : 1,
+    "numero_id" : 1,
+    "numero_apelido" : "Principal",
+    "nome" : "Cliente Um",
+    "telefone" : "5500000000002",
+    "motivo" : "pediu atendente",
+    "desde" : "2026-10-12T09:45:00",
+    "alertas_enviados" : 1,
+    "alerta_sem_resposta_min" : 10,
+    "ultima_mensagem" : "Quero saber o horário."
+  } ]
+}

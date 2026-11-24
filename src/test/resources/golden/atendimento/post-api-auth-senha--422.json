@@ -1,0 +1,14 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "senha_atual" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "senha_nova" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    } ]
+  }
+}

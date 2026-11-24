@@ -16,13 +16,13 @@ final class CenarioSintetico {
 	private CenarioSintetico() {
 	}
 
-	static void semear(JdbcClient jdbc) {
+	static void semear(JdbcClient jdbc, String prefixoDaInstancia) {
 		String t0 = "2026-10-12T09:00:00";
 		String t1 = "2026-10-12T09:30:00";
 		String t2 = "2026-10-12T09:45:00";
 		sql(jdbc, "INSERT INTO numero (id, instancia, apelido, telefone, bot_lid, status, status_em, principal, ativo, criado_em) VALUES "
-				+ "(1, 'instancia-sintetica-1', 'Principal', '5500000000001', 'lid-sintetico-1', 'conectado', '" + t1 + "', 1, 1, '" + t0 + "'), "
-				+ "(2, 'instancia-sintetica-2', 'Secundário', '5500000000009', NULL, 'desconectado', '" + t1 + "', 0, 1, '" + t0 + "')");
+				+ "(1, '" + prefixoDaInstancia + "-1', 'Principal', '5500000000001', 'lid-sintetico-1', 'conectado', '" + t1 + "', 1, 1, '" + t0 + "'), "
+				+ "(2, '" + prefixoDaInstancia + "-2', 'Secundário', '5500000000009', NULL, 'desconectado', '" + t1 + "', 0, 1, '" + t0 + "')");
 		sql(jdbc, "INSERT INTO agente (id, nome, system_prompt, modelo, ferramentas_json, ativo, criado_em, atualizado_em) VALUES "
 				+ "(1, 'Agente Sintético', 'Você é um agente de teste.', 'modelo-sintetico', '[]', 1, '" + t0 + "', '" + t1 + "'), "
 				+ "(2, 'Agente Inativo', 'Outro prompt de teste.', 'modelo-sintetico', '[]', 0, '" + t0 + "', '" + t0 + "')");
@@ -63,8 +63,9 @@ final class CenarioSintetico {
 				+ "(1, 1, 'ana', 'GET', '/api/logs', NULL, 200, '" + t1 + "'), "
 				+ "(2, 1, 'ana', 'PUT', '/api/agentes/{id}', '1', 200, '" + t2 + "')");
 		sql(jdbc, "INSERT INTO assistente_tecnica_mensagem (id, fio_id, usuario_id, login, papel, texto, fontes_json, tokens_entrada, tokens_saida, modelo, criado_em) VALUES "
-				+ "(1, 'fio-sintetico-1', 1, 'ana', 'user', 'Pergunta sintética?', NULL, 0, 0, NULL, '" + t1 + "'), "
-				+ "(2, 'fio-sintetico-1', 1, 'ana', 'assistant', 'Resposta sintética.', '[\"guia.md\"]', 120, 40, 'modelo-sintetico', '" + t2 + "')");
+				+ "(1, 'fio-sintetico-1', NULL, 'master', 'user', 'Pergunta sintética?', NULL, 0, 0, NULL, '" + t1 + "'), "
+				+ "(2, 'fio-sintetico-1', NULL, 'master', 'assistant', 'Resposta sintética.', '[\"guia.md\"]', 120, 40, 'modelo-sintetico', '" + t2 + "'), "
+				+ "(3, 'fio-sintetico-2', 1, 'ana', 'user', 'Pergunta da Ana?', NULL, 0, 0, NULL, '" + t2 + "')");
 		// ATENDIMENTO
 		sql(jdbc, "INSERT INTO atendimento_config (numero_id, modo, agente_id, limite_diario_usd, horario_json, atualizado_em) VALUES "
 				+ "(1, 'ia_primeiro', 1, 1.5, '{}', '" + t1 + "')");

@@ -1,0 +1,7 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "numero_id" : null,
+    "gateway_ativo" : false
+  }
+}

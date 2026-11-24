@@ -1,0 +1,13 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "id" : 1,
+    "nome" : "Agente Sintético",
+    "system_prompt" : "Você é um agente de teste.",
+    "modelo" : "modelo-sintetico",
+    "ativo" : true,
+    "criado_em" : "2026-10-12T09:00:00",
+    "atualizado_em" : "2026-10-12T09:30:00",
+    "ferramentas" : [ ]
+  }
+}

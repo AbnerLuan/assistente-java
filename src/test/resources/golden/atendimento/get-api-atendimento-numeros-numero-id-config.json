@@ -1,0 +1,29 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "numero_id" : 1,
+    "modo" : "ia_primeiro",
+    "agente_id" : 1,
+    "limite_diario_usd" : 1.5,
+    "agrupamento_s" : 8,
+    "carencia_s" : 120,
+    "retorno_ia_min" : 30,
+    "horario_json" : "{}",
+    "fuso" : "America/Sao_Paulo",
+    "max_respostas_hora" : 30,
+    "max_turnos_ia" : 12,
+    "grupo_interno_jid" : null,
+    "alerta_sem_resposta_min" : 10,
+    "mensagem_transferencia" : "Vou chamar um atendente para te ajudar, só um momento.",
+    "atualizado_em" : "2026-10-12T09:30:00",
+    "ia_instrucoes" : null,
+    "ia_base" : null,
+    "ia_modelo" : null,
+    "papel" : "atendimento",
+    "comandos_autorizados" : [ ],
+    "provedor" : "empresa",
+    "provedor_configurado" : false,
+    "endpoint_configurado" : false,
+    "gateway_ativo" : false
+  }
+}

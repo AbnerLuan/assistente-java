@@ -1,0 +1,15 @@
+﻿dia;numero;conversas_atendidas;contatos_novos;mensagens_recebidas;rodadas;respondidas_ia;respondidas_colaborador;sem_resposta;fora_do_horario;transferencias;primeira_resposta_mediana_s;primeira_resposta_p90_s;espera_transferencia_mediana_s;espera_transferencia_p90_s
+2026-10-06;Principal;0;0;0;0;0;0;0;0;0;;;;
+2026-10-06;Secundário;0;0;0;0;0;0;0;0;0;;;;
+2026-10-07;Principal;0;0;0;0;0;0;0;0;0;;;;
+2026-10-07;Secundário;0;0;0;0;0;0;0;0;0;;;;
+2026-10-08;Principal;0;0;0;0;0;0;0;0;0;;;;
+2026-10-08;Secundário;0;0;0;0;0;0;0;0;0;;;;
+2026-10-09;Principal;0;0;0;0;0;0;0;0;0;;;;
+2026-10-09;Secundário;0;0;0;0;0;0;0;0;0;;;;
+2026-10-10;Principal;0;0;0;0;0;0;0;0;0;;;;
+2026-10-10;Secundário;0;0;0;0;0;0;0;0;0;;;;
+2026-10-11;Principal;0;0;0;0;0;0;0;0;0;;;;
+2026-10-11;Secundário;0;0;0;0;0;0;0;0;0;;;;
+2026-10-12;Principal;1;1;2;2;1;0;1;2;0;1800,0;1800,0;;
+2026-10-12;Secundário;0;0;0;0;0;0;0;0;0;;;;

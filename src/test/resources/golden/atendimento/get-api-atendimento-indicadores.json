@@ -1,0 +1,309 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "periodo" : {
+      "desde" : "2026-10-06",
+      "ate" : "2026-10-12",
+      "dias" : 7
+    },
+    "numero_id" : null,
+    "numeros" : [ {
+      "numero_id" : 1,
+      "apelido" : "Principal"
+    }, {
+      "numero_id" : 2,
+      "apelido" : "Secundário"
+    } ],
+    "volume" : {
+      "conversas_atendidas" : 1,
+      "contatos_novos" : 1,
+      "mensagens_recebidas" : 2
+    },
+    "ia" : {
+      "ligada" : true,
+      "conversas" : 1,
+      "resolvidas" : 1,
+      "taxa" : 1.0
+    },
+    "tempos" : {
+      "rodadas" : 2,
+      "respondidas_ia" : 1,
+      "respondidas_colaborador" : 0,
+      "sem_resposta" : 1,
+      "primeira_resposta" : {
+        "mediana_s" : 1800.0,
+        "p90_s" : 1800.0,
+        "amostras" : 1
+      },
+      "primeira_resposta_ia" : {
+        "mediana_s" : 1800.0,
+        "p90_s" : 1800.0,
+        "amostras" : 1
+      },
+      "primeira_resposta_colaborador" : {
+        "mediana_s" : null,
+        "p90_s" : null,
+        "amostras" : 0
+      },
+      "espera_transferencia" : {
+        "mediana_s" : null,
+        "p90_s" : null,
+        "amostras" : 0
+      }
+    },
+    "transferencias" : {
+      "total" : 0,
+      "por_motivo" : [ {
+        "motivo" : "ia",
+        "rotulo" : "pedida pela empresa",
+        "total" : 0
+      }, {
+        "motivo" : "limite_hora",
+        "rotulo" : "limite de respostas por hora",
+        "total" : 0
+      }, {
+        "motivo" : "erro_ia",
+        "rotulo" : "falhas seguidas do sistema da empresa",
+        "total" : 0
+      }, {
+        "motivo" : "muitos_turnos",
+        "rotulo" : "muitas respostas automáticas seguidas",
+        "total" : 0
+      }, {
+        "motivo" : "sem_telefone",
+        "rotulo" : "cliente sem telefone identificado",
+        "total" : 0
+      }, {
+        "motivo" : "limite_custo",
+        "rotulo" : "limite de custo do dia",
+        "total" : 0
+      }, {
+        "motivo" : "nao_associado",
+        "rotulo" : "colaborador ou cliente não associado no sistema da empresa",
+        "total" : 0
+      }, {
+        "motivo" : "falha_cadastro",
+        "rotulo" : "problema de cadastro no sistema da empresa",
+        "total" : 0
+      }, {
+        "motivo" : "atendente",
+        "rotulo" : "o colaborador assumiu escrevendo",
+        "total" : 0
+      }, {
+        "motivo" : "painel",
+        "rotulo" : "passada pelo painel",
+        "total" : 0
+      } ],
+      "sem_resposta" : 0,
+      "com_realerta" : 0
+    },
+    "fora_do_horario" : {
+      "rodadas" : 2,
+      "respondidas" : 1
+    },
+    "por_numero" : [ {
+      "numero_id" : 1,
+      "apelido" : "Principal",
+      "conversas" : 1,
+      "respondidas_ia" : 1,
+      "transferencias_recebidas" : 0,
+      "primeira_resposta_colaborador" : {
+        "mediana_s" : null,
+        "p90_s" : null,
+        "amostras" : 0
+      },
+      "espera_transferencia" : {
+        "mediana_s" : null,
+        "p90_s" : null,
+        "amostras" : 0
+      },
+      "sem_resposta" : 1
+    }, {
+      "numero_id" : 2,
+      "apelido" : "Secundário",
+      "conversas" : 0,
+      "respondidas_ia" : 0,
+      "transferencias_recebidas" : 0,
+      "primeira_resposta_colaborador" : {
+        "mediana_s" : null,
+        "p90_s" : null,
+        "amostras" : 0
+      },
+      "espera_transferencia" : {
+        "mediana_s" : null,
+        "p90_s" : null,
+        "amostras" : 0
+      },
+      "sem_resposta" : 0
+    } ],
+    "por_dia" : [ {
+      "dia" : "2026-10-06",
+      "conversas" : 0,
+      "respondidas_colaborador" : 0,
+      "respondidas_ia" : 0
+    }, {
+      "dia" : "2026-10-07",
+      "conversas" : 0,
+      "respondidas_colaborador" : 0,
+      "respondidas_ia" : 0
+    }, {
+      "dia" : "2026-10-08",
+      "conversas" : 0,
+      "respondidas_colaborador" : 0,
+      "respondidas_ia" : 0
+    }, {
+      "dia" : "2026-10-09",
+      "conversas" : 0,
+      "respondidas_colaborador" : 0,
+      "respondidas_ia" : 0
+    }, {
+      "dia" : "2026-10-10",
+      "conversas" : 0,
+      "respondidas_colaborador" : 0,
+      "respondidas_ia" : 0
+    }, {
+      "dia" : "2026-10-11",
+      "conversas" : 0,
+      "respondidas_colaborador" : 0,
+      "respondidas_ia" : 0
+    }, {
+      "dia" : "2026-10-12",
+      "conversas" : 1,
+      "respondidas_colaborador" : 0,
+      "respondidas_ia" : 1
+    } ],
+    "mapa_hora" : [ [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ] ],
+    "saude" : {
+      "numeros" : {
+        "conectados" : 1,
+        "ativos" : 2,
+        "lista" : [ {
+          "numero_id" : 1,
+          "apelido" : "Principal",
+          "status" : "conectado",
+          "status_em" : "2026-10-12T09:30:00",
+          "modo" : "ia_primeiro",
+          "papel" : "atendimento"
+        }, {
+          "numero_id" : 2,
+          "apelido" : "Secundário",
+          "status" : "desconectado",
+          "status_em" : "2026-10-12T09:30:00",
+          "modo" : "desligado",
+          "papel" : "atendimento"
+        } ]
+      },
+      "pedidos" : 0,
+      "falhas" : {
+        "total" : 0,
+        "por_codigo" : { }
+      },
+      "duracao_ms" : {
+        "mediana" : null,
+        "p90" : null,
+        "amostras" : 0
+      },
+      "descartadas" : {
+        "total" : 0,
+        "por_motivo" : { }
+      }
+    },
+    "sombra" : {
+      "avaliadas" : 1,
+      "boa" : 1,
+      "taxa_boa" : 1.0
+    },
+    "anterior" : {
+      "desde" : "2026-09-29",
+      "ate" : "2026-10-05",
+      "volume" : {
+        "conversas_atendidas" : 0,
+        "contatos_novos" : 0,
+        "mensagens_recebidas" : 0
+      },
+      "ia" : {
+        "ligada" : false,
+        "conversas" : 0,
+        "resolvidas" : 0,
+        "taxa" : null
+      },
+      "tempos" : {
+        "rodadas" : 0,
+        "respondidas_ia" : 0,
+        "respondidas_colaborador" : 0,
+        "sem_resposta" : 0,
+        "primeira_resposta" : {
+          "mediana_s" : null,
+          "p90_s" : null,
+          "amostras" : 0
+        },
+        "primeira_resposta_ia" : {
+          "mediana_s" : null,
+          "p90_s" : null,
+          "amostras" : 0
+        },
+        "primeira_resposta_colaborador" : {
+          "mediana_s" : null,
+          "p90_s" : null,
+          "amostras" : 0
+        },
+        "espera_transferencia" : {
+          "mediana_s" : null,
+          "p90_s" : null,
+          "amostras" : 0
+        }
+      },
+      "transferencias" : {
+        "total" : 0,
+        "por_motivo" : [ {
+          "motivo" : "ia",
+          "rotulo" : "pedida pela empresa",
+          "total" : 0
+        }, {
+          "motivo" : "limite_hora",
+          "rotulo" : "limite de respostas por hora",
+          "total" : 0
+        }, {
+          "motivo" : "erro_ia",
+          "rotulo" : "falhas seguidas do sistema da empresa",
+          "total" : 0
+        }, {
+          "motivo" : "muitos_turnos",
+          "rotulo" : "muitas respostas automáticas seguidas",
+          "total" : 0
+        }, {
+          "motivo" : "sem_telefone",
+          "rotulo" : "cliente sem telefone identificado",
+          "total" : 0
+        }, {
+          "motivo" : "limite_custo",
+          "rotulo" : "limite de custo do dia",
+          "total" : 0
+        }, {
+          "motivo" : "nao_associado",
+          "rotulo" : "colaborador ou cliente não associado no sistema da empresa",
+          "total" : 0
+        }, {
+          "motivo" : "falha_cadastro",
+          "rotulo" : "problema de cadastro no sistema da empresa",
+          "total" : 0
+        }, {
+          "motivo" : "atendente",
+          "rotulo" : "o colaborador assumiu escrevendo",
+          "total" : 0
+        }, {
+          "motivo" : "painel",
+          "rotulo" : "passada pelo painel",
+          "total" : 0
+        } ],
+        "sem_resposta" : 0,
+        "com_realerta" : 0
+      },
+      "fora_do_horario" : {
+        "rodadas" : 0,
+        "respondidas" : 0
+      }
+    },
+    "sem_resposta_min" : 15
+  }
+}
