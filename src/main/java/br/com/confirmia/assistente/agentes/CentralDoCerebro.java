@@ -6,9 +6,9 @@ import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
 /**
- * O encaixe da Central (D13, spec 11): as ferramentas {@code central_*}, os executores, a regra de em que conversa valem e o
- * turno em volta do laço ({@code central.iniciar_turno}/{@code encerrar_turno}). Só existe no PESSOAL: no ATENDIMENTO nenhum bean
- * implementa isto, como o {@code central = None} do Python.
+ * O encaixe da Central: as ferramentas {@code central_*}, os executores, a regra de em que conversa valem e o turno em volta do
+ * laço. Só existe no PESSOAL (a implementação é {@code central.FerramentasDaCentral}): no ATENDIMENTO nenhum bean implementa isto
+ * e o laço segue sem Central.
  */
 public interface CentralDoCerebro {
 
