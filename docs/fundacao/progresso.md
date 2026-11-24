@@ -212,3 +212,51 @@ Spec `docs/specs/f1c-troca-postgres.md`, branch `spec-f1c-troca-postgres` (sobre
 - O cast `int4 -> boolean` (contexto de atribuição) existe só no template do PostgreSQL de teste; o código de produção grava boolean de verdade (ver `docs/pendencias.md`).
 - `ExpurgoDiario`: o prazo da próxima rodada passou a contar do começo do ciclo (corrida com o relógio de teste no PostgreSQL).
 - Fora desta frente (Escopo 7): deploy, compose, backup e `voltar-para-sqlite.sh`. Não mergeado nem publicado.
+
+### Ensaio final da F1c (2026-11-24, branch junta aplicação + deploy)
+
+Cópia consistente (`sqlite3 .backup`) dos dois bancos de produção em `C:\Temp\ensaio-f1c` (fora do repo), PostgreSQL 16 alpine descartável com bancos em `LC_COLLATE 'C'`, dono + app (D6) e `unaccent`; jar da branch (merge 3ba9d4c + main) com `--aplicar-schema` (V1–V3). Saída 0, nenhum `DIVERGE`. Cópias e container apagados depois.
+
+- **PESSOAL**: Migrado e conferido: 30 tabelas, 8995 linhas. Tabelas com linhas (contagem e hash iguais):
+
+| Tabela | Linhas | Hash |
+|---|---|---|
+| `admin` | 1 | `cb5580e5d5c9ab9b` |
+| `agente` | 3 | `7e3b3583a0cd0f28` |
+| `log_servidor` | 8069 | `b91ae95450f16160` |
+| `numero` | 1 | `bffed2b41c3f7e45` |
+| `conversa` | 20 | `77830cc142af793f` |
+| `fato` | 148 | `d00ef76cc7deaba2` |
+| `lembrete` | 2 | `43571fe8c0ad0f4f` |
+| `mensagem` | 282 | `dc1232a603248e8b` |
+| `mensagem_enviada` | 94 | `35f5f592fc537a03` |
+| `painel_auditoria` | 57 | `b89abf49172ccba0` |
+| `painel_passe_usado` | 5 | `7eb3e06a35b59920` |
+| `painel_usuario` | 2 | `ac83f0f219fffed1` |
+| `painel_permissao` | 1 | `a0fdccc87758b7d2` |
+| `perfil` | 1 | `f54061a94f8e4d26` |
+| `uso` | 273 | `bb009ed35db87b1e` |
+| `webhook_evento` | 36 | `930efd0c535feb47` |
+
+- **ATENDIMENTO**: Migrado e conferido: 30 tabelas, 3076 linhas. Tabelas com linhas (contagem e hash iguais):
+
+| Tabela | Linhas | Hash |
+|---|---|---|
+| `assistente_tecnica_mensagem` | 8 | `0b436fd4191ebe2c` |
+| `log_servidor` | 2002 | `751ae42d7cda6295` |
+| `meta` | 1 | `27c0037fbee52764` |
+| `numero` | 2 | `dd2f97eebd5d9f61` |
+| `atendimento_config` | 2 | `6891838996fa341a` |
+| `conversa` | 9 | `1ff8193f8b9d30a8` |
+| `atendimento_conversa` | 9 | `4b8115ab6e42464a` |
+| `atendimento_evento` | 14 | `9f924ccdd7c30562` |
+| `mensagem` | 129 | `11245ef4a191c5cc` |
+| `atendimento_pedido` | 48 | `e48ac8d881cd8d04` |
+| `mensagem_enviada` | 1 | `fa34e7df83f2c108` |
+| `painel_auditoria` | 168 | `424ac0ba2de052b0` |
+| `painel_passe_usado` | 3 | `6e2ad795862e2872` |
+| `painel_usuario` | 1 | `990df52cb15ecafc` |
+| `painel_permissao` | 11 | `3f68e290205882b4` |
+| `uso` | 45 | `ab5140693f05208b` |
+| `webhook_evento` | 623 | `82de5cd5f28e5553` |
+
