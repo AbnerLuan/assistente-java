@@ -18,7 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -64,7 +64,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	private static final String MENSAGEM_DA_TRAVA = "Envio em massa: assistente.evolution-url fora do loopback com assistente.sem-rede=true; "
 			+ "a subida foi recusada";
 
-	private final JdbcClient jdbc;
+	private final RepositorioDoEnvioEmMassa repositorio;
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
 	private final Sorteio sorteio;
@@ -85,12 +85,12 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	private volatile boolean rodando;
 	private volatile Thread laco;
 
-	TrabalhadorDoEnvioEmMassa(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, Sorteio sorteio, PausaDoTrabalhador pausa,
+	TrabalhadorDoEnvioEmMassa(RepositorioDoEnvioEmMassa repositorio, Clock relogio, TransactionTemplate transacao, Sorteio sorteio, PausaDoTrabalhador pausa,
 			Monotonico monotonico, Canais canais, EnvioNaConversa envio, EstadoDaConversa estado, BloqueiosDeContato bloqueios,
 			RepositorioDeNumeros numeros, EsperaDoLockDoEnvio espera, EnvioEmMassa regra, @Value("${assistente.evolution-url:}") String evolutionUrl,
 			@Value("${assistente.sem-rede:false}") boolean semRede,
 			@Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado) {
-		this.jdbc = jdbc;
+		this.repositorio = repositorio;
 		this.relogio = relogio;
 		this.transacao = transacao;
 		this.sorteio = sorteio;
@@ -127,10 +127,6 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 
 	// --- tempo e banco ---
 
-	private String agora() {
-		return TempoDoEnvio.agora(relogio);
-	}
-
 	private String depois(long segundos) {
 		return TempoDoEnvio.depois(relogio, segundos);
 	}
@@ -143,65 +139,47 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		transacao.executeWithoutResult(status -> acao.run());
 	}
 
-	private Map<String, Object> lote(long loteId) {
-		return jdbc.sql("SELECT * FROM atendimento_envio_lote WHERE id = ?").param(loteId).query().listOfRows().stream().findFirst()
-				.orElse(null);
-	}
-
-	private static long l(Object valor) {
-		return ((Number) valor).longValue();
-	}
-
 	// --- estado do lote ---
 
 	private void pausar(long loteId, String motivo) {
-		jdbc.sql("UPDATE atendimento_envio_lote SET estado = 'pausado', pausa_motivo = ?, atualizado_em = ? "
-				+ "WHERE id = ? AND estado = 'em_andamento'").params(motivo, agora(), loteId).update();
+		repositorio.pausar(loteId, motivo);
 	}
 
 	private void agendar(long loteId, String quando) {
-		jdbc.sql("UPDATE atendimento_envio_lote SET proximo_envio_em = ?, atualizado_em = ? WHERE id = ? AND estado = 'em_andamento'")
-				.params(quando, agora(), loteId).update();
+		repositorio.agendar(loteId, quando);
 	}
 
-	private void agendarAleatorio(Map<String, Object> lote) {
-		agendar(l(lote.get("id")),
-				depois(sorteio.randint((int) l(lote.get("intervalo_min_s")), (int) l(lote.get("intervalo_max_s")))));
+	private void agendarAleatorio(LoteDoEnvio lote) {
+		agendar(lote.id(), depois(sorteio.randint(lote.intervaloMinS(), lote.intervaloMaxS())));
 	}
 
 	private void falhaSeguida(long loteId) {
-		jdbc.sql("UPDATE atendimento_envio_lote SET falhas_seguidas = falhas_seguidas + 1 WHERE id = ?").param(loteId).update();
-		var lote = lote(loteId);
-		if (lote != null && l(lote.get("falhas_seguidas")) >= FALHAS_SEGUIDAS_PARA_PAUSAR) {
+		repositorio.somarFalhaSeguida(loteId);
+		var lote = repositorio.lote(loteId);
+		if (lote != null && lote.falhasSeguidas() >= FALHAS_SEGUIDAS_PARA_PAUSAR) {
 			pausar(loteId, "falhas_seguidas");
 		}
 	}
 
 	private void concluirSeAcabou(long loteId) {
-		String momento = agora();
-		jdbc.sql("UPDATE atendimento_envio_lote SET estado = 'concluido', encerrado_em = ?, proximo_envio_em = NULL, atualizado_em = ? "
-				+ "WHERE id = ? AND estado = 'em_andamento' AND NOT EXISTS (SELECT 1 FROM atendimento_envio_item WHERE lote_id = ? "
-				+ "AND estado IN ('pendente','enviando'))").params(momento, momento, loteId, loteId).update();
+		repositorio.concluirSeAcabou(loteId);
 	}
 
 	/** Transição do item guardada pelo estado de origem: nunca volta nem repete. */
-	private int fimDoItem(long itemId, String novo, String motivo, String de, boolean enviado) {
-		String momento = agora();
-		return jdbc.sql("UPDATE atendimento_envio_item SET estado = ?, motivo = ?, atualizado_em = ?, "
-				+ "enviado_em = CASE WHEN ? THEN ? ELSE enviado_em END WHERE id = ? AND estado = ?")
-				.params(novo, motivo, momento, enviado ? 1 : 0, momento, itemId, de).update();
+	private int fimDoItem(long itemId, String novo, @Nullable String motivo, String de, boolean enviado) {
+		return repositorio.fimDoItem(itemId, novo, motivo, de, enviado);
 	}
 
 	// --- janela, teto e recuperação ---
 
-	private static boolean naJanela(Map<String, Object> lote, LocalDateTime momento) {
+	private static boolean naJanela(LoteDoEnvio lote, LocalDateTime momento) {
 		int agora = momento.getHour() * 60 + momento.getMinute();
-		return EnvioEmMassa.minutos(lote.get("janela_inicio")) <= agora && agora < EnvioEmMassa.minutos(lote.get("janela_fim"));
+		return EnvioEmMassa.minutos(lote.janelaInicio()) <= agora && agora < EnvioEmMassa.minutos(lote.janelaFim());
 	}
 
 	/** A próxima abertura: hoje, se a janela ainda não abriu; senão amanhã. */
-	private static LocalDateTime proximaAbertura(Map<String, Object> lote, LocalDateTime momento) {
-		int minutos = EnvioEmMassa.minutos(lote.get("janela_inicio"));
+	private static LocalDateTime proximaAbertura(LoteDoEnvio lote, LocalDateTime momento) {
+		int minutos = EnvioEmMassa.minutos(lote.janelaInicio());
 		LocalTime inicio = LocalTime.of(minutos / 60, minutos % 60);
 		var dia = momento.toLocalTime().isBefore(inicio) ? momento.toLocalDate() : momento.toLocalDate().plusDays(1);
 		return LocalDateTime.of(dia, inicio);
@@ -210,57 +188,45 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	/** Item 'enviando' há mais que o prazo: o processo caiu depois da reserva. Pode ter saído: 'incerto', nunca reenviado. */
 	public void recuperarVencidos() {
 		String limite = TempoDoEnvio.formatar(LocalDateTime.now(relogio).minusSeconds(PRAZO_DE_UM_ENVIO));
-		var vencidos = jdbc.sql("SELECT id, lote_id FROM atendimento_envio_item WHERE estado = 'enviando' AND reservado_em < ?")
-				.param(limite).query().listOfRows();
-		for (var item : vencidos) {
+		for (var item : repositorio.vencidos(limite)) {
 			emTransacao(() -> {
-				if (fimDoItem(l(item.get("id")), "incerto", "interrompido", "enviando", false) > 0) {
-					falhaSeguida(l(item.get("lote_id")));
+				if (fimDoItem(item.itemId(), "incerto", "interrompido", "enviando", false) > 0) {
+					falhaSeguida(item.loteId());
 				}
 			});
 		}
 	}
 
 	public void pausarDesconectados() {
-		emTransacao(() -> jdbc.sql("UPDATE atendimento_envio_lote SET estado = 'pausado', pausa_motivo = 'numero_desconectado', "
-				+ "atualizado_em = ? WHERE estado = 'em_andamento' AND numero_id IN "
-				+ "(SELECT id FROM numero WHERE ativo = 0 OR status = 'desconectado')").param(agora()).update());
+		emTransacao(repositorio::pausarDesconectados);
 	}
 
 	/** Compare-and-set em {@code proximo_envio_em}: de dois trabalhadores, só um fica com o lote. */
-	public boolean tomar(long loteId, String proximoEnvioEmLido) {
-		return jdbc.sql("UPDATE atendimento_envio_lote SET proximo_envio_em = ?, atualizado_em = ? "
-				+ "WHERE id = ? AND estado = 'em_andamento' AND proximo_envio_em = ?")
-				.params(depois(TOMADO_POR_S), agora(), loteId, proximoEnvioEmLido).update() > 0;
+	public boolean tomar(long loteId, @Nullable String proximoEnvioEmLido) {
+		return repositorio.tomar(loteId, proximoEnvioEmLido, depois(TOMADO_POR_S));
 	}
 
 	/** Os lotes devidos agora, já tomados; fora da janela ou no teto do dia o lote só é adiado para a próxima abertura. */
 	public List<Long> devidos() {
 		LocalDateTime momento = TempoDoEnvio.momento(relogio);
-		var candidatos = jdbc.sql("SELECT * FROM atendimento_envio_lote l WHERE estado = 'em_andamento' AND proximo_envio_em <= ? "
-				+ "AND NOT EXISTS (SELECT 1 FROM atendimento_envio_item i WHERE i.lote_id = l.id AND i.estado = 'enviando') "
-				+ "ORDER BY proximo_envio_em, id").param(TempoDoEnvio.formatar(momento)).query().listOfRows();
+		var candidatos = repositorio.candidatos(TempoDoEnvio.formatar(momento));
 		var prontos = new ArrayList<Long>();
 		for (var lote : candidatos) {
-			long loteId = l(lote.get("id"));
+			long loteId = lote.id();
 			boolean tomado = emTransacao(() -> {
-				if (jdbc.sql("SELECT 1 FROM atendimento_envio_item WHERE lote_id = ? AND estado = 'pendente' LIMIT 1").param(loteId)
-						.query().listOfRows().isEmpty()) {
+				if (!repositorio.temPendente(loteId)) {
 					concluirSeAcabou(loteId);
 					return false;
 				}
 				LocalDateTime espera = null;
-				if (!naJanela(lote, momento) || regra.enviadosHoje(l(lote.get("numero_id"))) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA) {
-					espera = proximaAbertura(lote, momento)
-							.plusSeconds(sorteio.randint(0, (int) l(lote.get("intervalo_min_s"))));
+				if (!naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA) {
+					espera = proximaAbertura(lote, momento).plusSeconds(sorteio.randint(0, lote.intervaloMinS()));
 				}
 				if (espera != null) {
-					jdbc.sql("UPDATE atendimento_envio_lote SET proximo_envio_em = ?, atualizado_em = ? "
-							+ "WHERE id = ? AND estado = 'em_andamento' AND proximo_envio_em = ?")
-							.params(TempoDoEnvio.formatar(espera), agora(), loteId, lote.get("proximo_envio_em")).update();
+					repositorio.adiar(loteId, TempoDoEnvio.formatar(espera), lote.proximoEnvioEm());
 					return false;
 				}
-				return tomar(loteId, (String) lote.get("proximo_envio_em"));
+				return tomar(loteId, lote.proximoEnvioEm());
 			});
 			if (tomado) {
 				prontos.add(loteId);
@@ -279,11 +245,11 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		}
 	}
 
-	private void pular(Map<String, Object> item, Map<String, Object> lote, String motivo) {
+	private void pular(ItemDoEnvio item, LoteDoEnvio lote, String motivo) {
 		emTransacao(() -> {
-			if (fimDoItem(l(item.get("id")), "pulado", motivo, "pendente", false) > 0) {
-				agendar(l(lote.get("id")), depois(APOS_PULO_S));
-				concluirSeAcabou(l(lote.get("id")));
+			if (fimDoItem(item.id(), "pulado", motivo, "pendente", false) > 0) {
+				agendar(lote.id(), depois(APOS_PULO_S));
+				concluirSeAcabou(lote.id());
 			}
 		});
 	}
@@ -292,35 +258,22 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		return new NumeroDoCanal(n.id(), n.instancia(), n.telefone(), n.botLid(), n.ativo(), n.status());
 	}
 
-	private ConversaDoModulo conversaDoPar(long numeroId, String jid) {
-		var linhas = jdbc.sql("SELECT id, numero_id, jid, apelido, autorizada, destino_tipo, destino_modulo FROM conversa "
-				+ "WHERE numero_id = ? AND jid = ?").params(numeroId, jid).query().listOfRows();
-		if (linhas.isEmpty()) {
-			return null;
-		}
-		var c = linhas.getFirst();
-		return new ConversaDoModulo(l(c.get("id")), l(c.get("numero_id")), (String) c.get("jid"), (String) c.get("apelido"),
-				l(c.get("autorizada")) != 0, (String) c.get("destino_tipo"), (String) c.get("destino_modulo"));
-	}
-
 	void enviarProximo(long loteId) {
-		var lote = lote(loteId);
-		if (lote == null || !"em_andamento".equals(lote.get("estado"))) {
+		var lote = repositorio.lote(loteId);
+		if (lote == null || !"em_andamento".equals(lote.estado())) {
 			return;
 		}
-		Numero numero = numeros.achar(l(lote.get("numero_id"))).orElse(null);
+		Numero numero = numeros.achar(lote.numeroId()).orElse(null);
 		if (numero == null || !numero.ativo() || "desconectado".equals(numero.status())) {
 			pausar(loteId, "numero_desconectado");
 			return;
 		}
-		var itens = jdbc.sql("SELECT * FROM atendimento_envio_item WHERE lote_id = ? AND estado = 'pendente' ORDER BY ordem LIMIT 1")
-				.param(loteId).query().listOfRows();
-		if (itens.isEmpty()) {
+		var item = repositorio.proximoPendente(loteId);
+		if (item == null) {
 			emTransacao(() -> concluirSeAcabou(loteId));
 			return;
 		}
-		var item = itens.getFirst();
-		String telefone = (String) item.get("telefone");
+		String telefone = item.telefone();
 		Map<String, String> achados;
 		try {
 			achados = canais.doNumero(doCanal(numero)).verificarWhatsapp(List.of(telefone));
@@ -344,7 +297,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 				pular(item, lote, "bloqueado");
 				return null;
 			}
-			ConversaDoModulo achada = conversaDoPar(numero.id(), jid);
+			ConversaDoModulo achada = repositorio.conversaDoPar(numero.id(), jid);
 			if (achada == null) {
 				achada = estado.abrirConversa(numero.id(), numero.instancia(), jid, null);
 			}
@@ -355,27 +308,20 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 					return null;
 				}
 			}
-			jdbc.sql("UPDATE atendimento_envio_item SET jid = ?, conversa_id = ?, atualizado_em = ? WHERE id = ? AND estado = 'pendente'")
-					.params(jid, achada.id(), agora(), item.get("id")).update();
+			repositorio.ligarAConversa(item.id(), jid, achada.id());
 			return achada;
 		});
 		if (conversa == null) {
 			return;
 		}
-		String texto = (String) lote.get("texto");
+		String texto = lote.texto();
 		Runnable reservar = () -> emTransacao(() -> {
-			int reservado = jdbc.sql("UPDATE atendimento_envio_item SET estado = 'enviando', reservado_em = ?, tentativas = tentativas + 1, "
-					+ "atualizado_em = ? WHERE id = ? AND estado = 'pendente' AND EXISTS "
-					+ "(SELECT 1 FROM atendimento_envio_lote WHERE id = ? AND estado = 'em_andamento')")
-					.params(agora(), agora(), item.get("id"), loteId).update();
-			if (reservado == 0) {
+			if (repositorio.reservar(item.id(), loteId) == 0) {
 				throw new NaoReservado();
 			}
 		});
 		Function<String, Long> registrar = waMsgId -> estado.registrarEnvioEmMassa(conversa, numero.instancia(), texto, waMsgId, loteId,
-				mensagemId -> jdbc.sql("UPDATE atendimento_envio_item SET estado = 'enviado', motivo = NULL, mensagem_id = ?, wa_msg_id = ?, "
-						+ "enviado_em = ?, atualizado_em = ? WHERE id = ? AND estado = 'enviando'")
-						.params(mensagemId, waMsgId, agora(), agora(), item.get("id")).update());
+				mensagemId -> repositorio.gravarEnviado(item.id(), mensagemId, waMsgId));
 		Envio resultado;
 		try {
 			resultado = envio.enviarNaConversa(conversa, numero, texto, registrar, espera.espera(), reservar);
@@ -390,14 +336,14 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		emTransacao(() -> desfecho(resultado, item, lote));
 	}
 
-	private void recusa(String codigo, Map<String, Object> item, Map<String, Object> lote) {
-		long loteId = l(lote.get("id"));
+	private void recusa(String codigo, ItemDoEnvio item, LoteDoEnvio lote) {
+		long loteId = lote.id();
 		// Nada foi reservado nem enviado: o item continua pendente
 		if ("numero_indisponivel".equals(codigo)) {
 			pausar(loteId, "numero_desconectado");
 		}
 		else if ("conversa_nao_autorizada".equals(codigo)) {
-			fimDoItem(l(item.get("id")), "falhou", "conversa_indisponivel", "pendente", false);
+			fimDoItem(item.id(), "falhou", "conversa_indisponivel", "pendente", false);
 			falhaSeguida(loteId);
 			agendarAleatorio(lote);
 			concluirSeAcabou(loteId);
@@ -407,15 +353,14 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		}
 	}
 
-	private void desfecho(Envio resultado, Map<String, Object> item, Map<String, Object> lote) {
-		long itemId = l(item.get("id"));
-		long loteId = l(lote.get("id"));
+	private void desfecho(Envio resultado, ItemDoEnvio item, LoteDoEnvio lote) {
+		long itemId = item.id();
+		long loteId = lote.id();
 		if (resultado.ok()) {
 			// O histórico pode não ter sido gravado (registrar falhou e foi logado): a mensagem saiu, o item fica enviado
 			fimDoItem(itemId, "enviado", null, "enviando", true);
-			jdbc.sql("UPDATE atendimento_envio_item SET wa_msg_id = coalesce(wa_msg_id, ?) WHERE id = ?").params(resultado.waMsgId(), itemId)
-					.update();
-			jdbc.sql("UPDATE atendimento_envio_lote SET falhas_seguidas = 0 WHERE id = ?").param(loteId).update();
+			repositorio.completarWaMsgId(itemId, resultado.waMsgId());
+			repositorio.zerarFalhasSeguidas(loteId);
 			agendarAleatorio(lote);
 		}
 		else if (resultado.incerto()) {
@@ -430,8 +375,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		}
 		else {
 			// A conexão nem abriu: a mensagem não saiu e pode tentar de novo
-			long tentativas = jdbc.sql("SELECT tentativas FROM atendimento_envio_item WHERE id = ?").param(itemId).query(Long.class)
-					.single();
+			long tentativas = repositorio.tentativas(itemId);
 			if (tentativas >= TENTATIVAS_POR_ITEM) {
 				fimDoItem(itemId, "falhou", "tentativas", "enviando", false);
 				falhaSeguida(loteId);
@@ -446,7 +390,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	}
 
 	/** Exceção inesperada: o que estava enviando pode ter saído (incerto, nunca reenviado); o lote espera. */
-	private void depoisDoErro(long loteId, Long itemId) {
+	private void depoisDoErro(long loteId, @Nullable Long itemId) {
 		try {
 			emTransacao(() -> {
 				if (itemId != null && fimDoItem(itemId, "incerto", "interrompido", "enviando", true) > 0) {
@@ -482,8 +426,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 			log.error("Envio em massa: falha inesperada no lote {}", loteId, semMensagem(falha));
 			Long itemId = null;
 			try {
-				itemId = jdbc.sql("SELECT id FROM atendimento_envio_item WHERE lote_id = ? AND estado = 'enviando'").param(loteId)
-						.query(Long.class).optional().orElse(null);
+				itemId = repositorio.itemEnviando(loteId);
 			}
 			catch (Exception semBanco) {
 				// o recolocar abaixo loga a falha
