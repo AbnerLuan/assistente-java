@@ -3,40 +3,31 @@
   "corpo" : {
     "detail" : [ {
       "loc" : [ "body", "chave" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "numero_id" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "texto" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "numeros" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "intervalo_min_s" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "intervalo_max_s" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "janela_inicio" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "janela_fim" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "aceite" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     } ]
   }
 }

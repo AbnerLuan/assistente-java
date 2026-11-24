@@ -3,12 +3,10 @@
   "corpo" : {
     "detail" : [ {
       "loc" : [ "body", "nome" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "system_prompt" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     } ]
   }
 }
