@@ -40,11 +40,11 @@ que cabem **sem mudar nada observável**.
    (o número + `webhook_sincronizado`), `QrCodigo` (`base64`, `expira_em`), `QrSaida` (`status`, `qr`), `StatusSaida`
    (`status`, `telefone`, `status_em`), `ConexaoNova` (`numero`, `qr`), `Falha502` (`ok`, `erro`) e `Confirmacao` (`ok`).
    `SaidaDoNumero` sai; as rotas deixam de devolver `Object`.
-6. **Casos de uso** extraídos do controller, na mesma ordem de efeitos: `CadastroDeNumero` (`cadastrar`, `conectarNovo`:
+6. **Casos de uso** extraídos do controller, na mesma ordem de efeitos: `CadastroDeNumero` (`cadastrar`, `conectarNovo`, `atualizar`:
    checagens de perfil e destino, seção de criação, gancho, webhook), `StatusDoNumero` (consulta à Evolution, telefone/LID,
-   gravação, remoção do pareamento), `DesconexaoDoNumero` (Evolution, memória, banco) e `ExclusaoDoNumero` (principal,
+   gravação, remoção do pareamento), `DesconexaoDoNumero` (Evolution, memória, banco) e `SaidaDosNumeros` (monta o `NumeroSaida` e a lista) e `ExclusaoDoNumero` (principal,
    conversas, Evolution, memória, banco, log). O controller fica com validação do corpo/id, permissão e a tradução de resposta.
-7. **Trava de criação:** `EstadoDasConexoes.naCriacao(Supplier)` (mesmo monitor) no lugar do campo público `criacao`, usada
+7. **Trava de criação:** `EstadoDasConexoes.naCriacao(Runnable)` e `naCriacaoCom(Supplier)` (mesmo monitor) no lugar do campo público `criacao`, usada
    por `CadastroDeNumero` e `CriacaoDeNumero`.
 8. **Comentários** nos arquivos tocados: o que citava `rotas.py:...`/`numeros.py:...` passa a dizer a regra.
 9. ArchUnit e avisos (Error Prone/NullAway) regravados: **nenhuma linha de base cresce** e a de `numeros` diminui.
@@ -60,7 +60,7 @@ que cabem **sem mudar nada observável**.
 
 ## Arquivos e interfaces
 - Criar (pacote `numeros`): `NumerosProperties` (público), `NumeroSaida`, `NumeroCadastrado`, `QrCodigo`, `QrSaida`, `StatusSaida`,
-  `ConexaoNova`, `Falha502`, `Confirmacao`, `CadastroDeNumero`, `StatusDoNumero`, `DesconexaoDoNumero`, `ExclusaoDoNumero`;
+  `ConexaoNova`, `Falha502`, `Confirmacao`, `CadastroDeNumero`, `StatusDoNumero`, `DesconexaoDoNumero`, `ExclusaoDoNumero`, `SaidaDosNumeros`;
   `numeros/conexao/StatusDaConexao`.
 - Alterar: `NumerosController`, `NumerosDoPerfil`, `conexao/{MaquinaDeConexao,VerificacaoDosNumeros,CriacaoDeNumero,TarefasDeFundo,
   EstadoDasConexoes}`, `evolution/{ClienteEvolution,WebhookDosNumeros}`, `banco/RepositorioDeNumeros`;
@@ -81,7 +81,8 @@ que cabem **sem mudar nada observável**.
   quando o contexto sobe, então os valores (barra final retirada; padrão `""` e `true`) são os de antes, e `EVOLUTION_URL`/`EVOLUTION_KEY` sem valor continuam derrubando a subida.
 - **CA25.5** Dado o cadastro, o conectar-novo, o status, a desconexão e a exclusão, quando executados pelos casos de uso, então a
   ordem dos efeitos (Evolution, memória, banco, gancho, log) e os 409 são os de antes; `NumerosController` não depende de
-  `RepositorioDeNumeros`, `ClienteEvolution`, `EstadoDasConexoes` nem `MaquinaDeConexao`.
+  `RepositorioDeNumeros`, `ClienteEvolution`, `EstadoDasConexoes`, `DestinosDeNumero` nem `GanchoNumeroCriado` (o `/qr` e o
+  `/reconectar` seguem pela `MaquinaDeConexao`, e o `atualizar` e a lista saem por `CadastroDeNumero` e `SaidaDosNumeros`).
 - **CA25.6** Dado dois pedidos simultâneos de cadastro/conectar-novo da mesma instância, quando executados, então um vence e o
   outro recebe o mesmo 409 de antes (mesmo monitor).
 - **CA25.7** Dado o contrato (`ContratoDasRotas*Test`) e o golden, quando rodam, então passam sem alteração.

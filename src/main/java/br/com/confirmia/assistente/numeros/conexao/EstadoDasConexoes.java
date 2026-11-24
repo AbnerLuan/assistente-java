@@ -11,6 +11,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,8 +51,8 @@ public class EstadoDasConexoes {
 	private record QrGuardado(String dataUrl, long em) {
 	}
 
-	/** Monitor de quem cria: a checagem do banco e de "em criação" e a marca/INSERT são uma seção só (D6). */
-	public final Object criacao = new Object();
+	/** Monitor de quem cria: a checagem do banco e de "em criação" e a marca/INSERT são uma seção só. */
+	private final Object criacao = new Object();
 
 	private final Monotonico relogio;
 
@@ -72,6 +73,23 @@ public class EstadoDasConexoes {
 
 	EstadoDasConexoes(Monotonico relogio) {
 		this.relogio = relogio;
+	}
+
+	/**
+	 * Roda a seção de criação sob o monitor único de quem cria (cadastro e conectar-novo): a checagem do banco e de "em criação" e a
+	 * marca ou o INSERT não podem se intercalar com a de outro pedido.
+	 */
+	public void naCriacao(Runnable secao) {
+		synchronized (criacao) {
+			secao.run();
+		}
+	}
+
+	/** Como {@link #naCriacao(Runnable)}, devolvendo o resultado da seção. */
+	public <T> T naCriacaoCom(Supplier<T> secao) {
+		synchronized (criacao) {
+			return secao.get();
+		}
 	}
 
 	/** Lock justo por instância (D4), segurado durante a chamada à Evolution, como o asyncio.Lock do Python. */

@@ -41,7 +41,7 @@ e cópias da mesma função. Esta spec resolve os que cabem **sem mudar nada obs
    depois das conferências; `enviarTextoSemLock` continua conferindo o perfil e **não** confere o lock).
 5. **`base.whatsapp.Telefones.soDigitos`:** uma função só para "só dígitos ASCII do telefone", usada por `CanalEvolution`,
    `BancoDoWebhook` e `OrigemDaMensagem` (hoje três cópias; a regra de `0` numérico do canal fica no canal).
-6. **`MensagemRecebida` tipada:** acessores `key()`, `tipo()`, `nomeDoAutor()`, `idDaMensagem()`, `textoSimples()`
+6. **`MensagemRecebida` tipada:** acessores `key()`, `tipo()`, `nomeBruto()`, `idNoPayload()`, `textoSimples()`
    (sem mudar os componentes); `TratadorDoPessoal`, `CanalDaMensagem`, `OrigemDaMensagem` e os dois pontos de
    `atendimento` que releem `data` para isso passam a usá-los.
 7. **`TratadorDoPessoal.tratar` fatiado** em etapas privadas (identidade do autor, texto da mensagem, filtro do grupo,
@@ -85,8 +85,8 @@ e cópias da mesma função. Esta spec resolve os que cabem **sem mudar nada obs
   `webhook/CanalDaMensagem`, `webhook/OrigemDaMensagem`, `webhook/BancoDoWebhook`, `webhook/ProcessadorDoWebhook`,
   `webhook/ReceptorDoWebhook`, `webhook/TranscritorHttp`, os cinco Javadocs de interface, `atendimento/ProcessadorDoModulo` e
   `atendimento/ComandosDoColaborador` (só as leituras do payload e o nome da classe renomeada).
-- Sem rota, DTO, tabela ou migração nova. Propriedades novas (opcionais, com padrão): `assistente.canal.prazo-envio`,
-  `prazo-midia`, `prazo-presenca`, `prazo-instancias`.
+- Sem rota, DTO, tabela ou migração nova. Propriedades novas (opcionais, com padrão): `assistente.canal.prazos.envio`,
+  `prazos.midia`, `prazos.presenca`, `prazos.instancias`.
 
 ## Critérios de aceite
 - **CA24.1** Dado qualquer POST do webhook (válido, JSON inválido, banco indisponível, falha ao agendar), quando recebido,

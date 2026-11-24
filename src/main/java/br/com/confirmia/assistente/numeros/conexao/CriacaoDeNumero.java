@@ -54,13 +54,13 @@ public class CriacaoDeNumero {
 	 */
 	public Criado conectarNovo(String instancia, String apelido, Destino destino) {
 		maquina.exigirDoPerfil(instancia, "criar a instância");
-		// D6: a checagem do banco e de "em criação" e a marca são uma seção só, como no Python (sem await no meio)
-		synchronized (estado.criacao) {
+		// A checagem do banco e de "em criação" e a marca são uma seção só: dois pedidos não passam juntos
+		estado.naCriacao(() -> {
 			if (estado.emCriacao(instancia) || repositorio.instanciaExiste(instancia)) {
 				throw new InstanciaJaExiste();
 			}
 			estado.marcarCriando(instancia);
-		}
+		});
 		// Só desta criação, nunca em log nem banco: no desfazer, prova que a instância é nossa
 		String token = novoToken();
 		try {
