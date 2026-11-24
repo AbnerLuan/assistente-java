@@ -1112,8 +1112,8 @@ servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from 
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
-servicos/RepositorioDeServicos.java | ReferenceEquality | Comparison using reference equality instead of value equality
-servicos/RepositorioDeServicos.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+servicos/infra/RepositorioDeServicos.java | ReferenceEquality | Comparison using reference equality instead of value equality
+servicos/infra/RepositorioDeServicos.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
 servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
