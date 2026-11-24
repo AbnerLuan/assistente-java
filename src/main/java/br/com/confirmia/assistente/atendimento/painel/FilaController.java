@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.atendimento.Transferencias;
+import br.com.confirmia.assistente.atendimento.painel.infra.ConsultaDoPainel;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;

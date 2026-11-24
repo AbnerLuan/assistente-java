@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.atendimento;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.infra.RepositorioDePedidos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**

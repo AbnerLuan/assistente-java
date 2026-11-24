@@ -8,6 +8,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.confirmia.assistente.atendimento.painel.infra.ConsultaDoPainel;
+
 /**
  * Unitarios exigidos pela spec 14 que nao sao de rota: {@code AutorizadosDeComandos} (normalizar_autorizados e autorizados_json de
  * tarefas.py:120-133 e :386-387) e {@code ConsultaDoPainel.trecho} (rotas.py:79-86). Sem Spring: os dois sao estaticos. Portado de

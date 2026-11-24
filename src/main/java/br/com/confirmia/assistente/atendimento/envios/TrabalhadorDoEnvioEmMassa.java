@@ -28,6 +28,7 @@ import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.atendimento.EsperaDoLockDoEnvio;
+import br.com.confirmia.assistente.atendimento.envios.infra.RepositorioDoEnvioEmMassa;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;

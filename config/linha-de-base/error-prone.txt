@@ -319,10 +319,10 @@ atendimento/ProcessamentoDaConversa.java | NullAway | passing @Nullable paramete
 atendimento/RecuperacaoNaSubida.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/RecuperacaoNaSubida.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/RecuperacaoNaSubida.java | NullAway | passing @Nullable parameter 'vivoEm' where @NonNull is required
-atendimento/RepositorioDePedidos.java | NullAway | passing @Nullable parameter 'anterior' where @NonNull is required
-atendimento/RepositorioDePedidos.java | NullAway | passing @Nullable parameter 'descartadaMotivo' where @NonNull is required
-atendimento/RepositorioDePedidos.java | NullAway | passing @Nullable parameter 'mensagensJson' where @NonNull is required
-atendimento/RepositorioDePedidos.java | NullAway | passing @Nullable parameter 'waMsgId == null || waMsgId.isEmpty() ? null : waMsgId' where @NonNull is required
+atendimento/infra/RepositorioDePedidos.java | NullAway | passing @Nullable parameter 'anterior' where @NonNull is required
+atendimento/infra/RepositorioDePedidos.java | NullAway | passing @Nullable parameter 'descartadaMotivo' where @NonNull is required
+atendimento/infra/RepositorioDePedidos.java | NullAway | passing @Nullable parameter 'mensagensJson' where @NonNull is required
+atendimento/infra/RepositorioDePedidos.java | NullAway | passing @Nullable parameter 'waMsgId == null || waMsgId.isEmpty() ? null : waMsgId' where @NonNull is required
 atendimento/Retencao.java | NullAway | passing @Nullable parameter 'conversaId' where @NonNull is required
 atendimento/RetornoDoGatewayController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/RetornoDoGatewayController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -458,8 +458,8 @@ atendimento/indicadores/Estatistica.java | NullAway | passing @Nullable paramete
 atendimento/indicadores/Estatistica.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/indicadores/Estatistica.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/indicadores/IndicadoresController.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
-atendimento/indicadores/LeiturasDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
-atendimento/indicadores/LeiturasDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/infra/LeiturasDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/infra/LeiturasDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/indicadores/MomentoDoBanco.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/indicadores/MomentoDoBanco.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/indicadores/PeriodoDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -469,11 +469,11 @@ atendimento/indicadores/SaudeESombra.java | NullAway | passing @Nullable paramet
 atendimento/indicadores/SaudeESombra.java | NullAway | passing @Nullable parameter 'ultimaId' where @NonNull is required
 atendimento/indicadores/SemRespostaAgora.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/BloqueiosController.java | NullAway | passing @Nullable parameter 'motivo' where @NonNull is required
-atendimento/painel/ConsultaDoPainel.java | NullAway | dereferenced expression '((Number) linha.get("bloqueado"))' is @Nullable
-atendimento/painel/ConsultaDoPainel.java | NullAway | dereferenced expression '((Number) m.get("pelo_painel"))' is @Nullable
-atendimento/painel/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("conteudo")' where @NonNull is required
-atendimento/painel/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("papel")' where @NonNull is required
-atendimento/painel/ConsultaDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/infra/ConsultaDoPainel.java | NullAway | dereferenced expression '((Number) linha.get("bloqueado"))' is @Nullable
+atendimento/painel/infra/ConsultaDoPainel.java | NullAway | dereferenced expression '((Number) m.get("pelo_painel"))' is @Nullable
+atendimento/painel/infra/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("conteudo")' where @NonNull is required
+atendimento/painel/infra/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("papel")' where @NonNull is required
+atendimento/painel/infra/ConsultaDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
 atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'recusado.getMessage()' where @NonNull is required
 atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'usuarioId' where @NonNull is required

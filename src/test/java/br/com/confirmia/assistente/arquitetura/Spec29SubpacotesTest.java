@@ -77,7 +77,7 @@ class Spec29SubpacotesTest {
 	void ca29_5_o_trabalhador_do_envio_em_massa_nao_tem_sql_nem_mapa_de_linha() throws IOException {
 		String fonte = leia(FONTES.resolve("envios/TrabalhadorDoEnvioEmMassa.java"));
 		assertThat(fonte).doesNotContain("jdbc.sql(").doesNotContain("JdbcClient").doesNotContain("Map<String, Object>");
-		assertThat(leia(FONTES.resolve("envios/RepositorioDoEnvioEmMassa.java"))).contains("JdbcClient").contains("jdbc.sql(");
+		assertThat(leia(FONTES.resolve("envios/infra/RepositorioDoEnvioEmMassa.java"))).contains("JdbcClient").contains("jdbc.sql(");
 		try (var linhas = Files.lines(FONTES.resolve("envios/TrabalhadorDoEnvioEmMassa.java"))) {
 			assertThat(linhas.count()).as("linhas do trabalhador").isLessThan(600);
 		}

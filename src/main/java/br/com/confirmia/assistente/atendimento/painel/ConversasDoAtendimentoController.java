@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
+import br.com.confirmia.assistente.atendimento.painel.infra.ConsultaDoPainel;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;

@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
+import br.com.confirmia.assistente.atendimento.painel.infra.ConsultaDoPainel;
 import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /**
@@ -79,7 +80,13 @@ class PessoalSemRotasDoAtendimentoTest extends TesteBase {
 			return Class.forName("br.com.confirmia.assistente.atendimento.painel." + simples);
 		}
 		catch (ClassNotFoundException e) {
-			throw new AssertionError("classe esperada pela spec 14 nao existe: " + simples, e);
+			try {
+				// A leitura do painel mora em painel/infra desde a F1b (D6)
+				return Class.forName("br.com.confirmia.assistente.atendimento.painel.infra." + simples);
+			}
+			catch (ClassNotFoundException semInfra) {
+				throw new AssertionError("classe esperada pela spec 14 nao existe: " + simples, e);
+			}
 		}
 	}
 }

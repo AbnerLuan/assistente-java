@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.atendimento.indicadores;
+package br.com.confirmia.assistente.atendimento.indicadores.infra;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -10,6 +10,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.Realertas;
+import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores;
+import br.com.confirmia.assistente.atendimento.indicadores.MomentoDoBanco;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
@@ -18,24 +20,24 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
  */
 @Component
 @NoPerfilAtendimento
-class LeiturasDosIndicadores {
+public class LeiturasDosIndicadores {
 
-	record Msg(long id, String papel, MomentoDoBanco em) {
+	public record Msg(long id, String papel, MomentoDoBanco em) {
 	}
 
-	record Evento(String tipo, String para, String origem, String dadosJson, MomentoDoBanco em) {
+	public record Evento(String tipo, String para, String origem, String dadosJson, MomentoDoBanco em) {
 	}
 
-	record ConversaLinha(long id, long numeroId, String criadaEm) {
+	public record ConversaLinha(long id, long numeroId, String criadaEm) {
 	}
 
 	private final JdbcClient jdbc;
 
-	LeiturasDosIndicadores(JdbcClient jdbc) {
+	public LeiturasDosIndicadores(JdbcClient jdbc) {
 		this.jdbc = jdbc;
 	}
 
-	Map<Long, ConversaLinha> conversas(Long numeroId) {
+	public Map<Long, ConversaLinha> conversas(Long numeroId) {
 		String filtro = numeroId == null ? "" : " AND c.numero_id = ?";
 		var consulta = jdbc.sql("SELECT c.id, c.numero_id, c.criada_em FROM atendimento_conversa a JOIN conversa c "
 				+ "ON c.id = a.conversa_id WHERE true" + filtro);
@@ -48,7 +50,7 @@ class LeiturasDosIndicadores {
 		return saida;
 	}
 
-	Map<Long, List<Msg>> mensagens(Long numeroId, String desdeTexto, String ateTexto) {
+	public Map<Long, List<Msg>> mensagens(Long numeroId, String desdeTexto, String ateTexto) {
 		var params = new ArrayList<Object>(List.of(desdeTexto, ateTexto));
 		String filtro = "";
 		if (numeroId != null) {
@@ -70,7 +72,7 @@ class LeiturasDosIndicadores {
 		return porConversa;
 	}
 
-	Map<Long, List<Evento>> eventos(Long numeroId, String desdeTexto, String ateTexto) {
+	public Map<Long, List<Evento>> eventos(Long numeroId, String desdeTexto, String ateTexto) {
 		var params = new ArrayList<Object>(List.of(Realertas.EVENTO_REALERTA, desdeTexto, ateTexto));
 		String filtro = "";
 		if (numeroId != null) {
@@ -96,7 +98,7 @@ class LeiturasDosIndicadores {
 
 	/** Papel da mensagem logo antes da primeira do período (null no começo da conversa). */
 	@Nullable
-	String anteriorAoPeriodo(long conversaId, long primeiroId) {
+	public String anteriorAoPeriodo(long conversaId, long primeiroId) {
 		return jdbc.sql("SELECT papel FROM mensagem WHERE conversa_id = ? AND id < ? ORDER BY id DESC LIMIT 1")
 				.params(conversaId, primeiroId).query(String.class).optional().orElse(null);
 	}
