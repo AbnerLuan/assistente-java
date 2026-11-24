@@ -59,7 +59,7 @@ class PasseBloqueioTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "replay", "vencido", "forjado", "aud" })
+	@ValueSource(strings = {"replay", "vencido", "forjado", "aud"})
 	void ca09_9_cada_tipo_de_recusa_conta(String motivo) {
 		// port: test_spec09_passe.py::test_ca09_6_cada_tipo_de_recusa_conta
 		String usado = passe();
@@ -144,15 +144,15 @@ class PasseBloqueioTest extends PasseBase {
 		// X-Forwarded-For não tira ninguém do bloqueio (a pendência do forward-headers é da spec 04)
 		for (int i = 0; i < LIMITE; i++) {
 			var r = chamar(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(URL_TROCAR)
-				.header("X-Forwarded-For", "9.9.9." + i)
-				.contentType("application/json")
-				.content(paraJson(mapa("passe", "lixo"))));
+					.header("X-Forwarded-For", "9.9.9." + i)
+					.contentType("application/json")
+					.content(paraJson(mapa("passe", "lixo"))));
 			recusado(r);
 		}
 		var r = chamar(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(URL_TROCAR)
-			.header("X-Forwarded-For", "9.9.9.200")
-			.contentType("application/json")
-			.content(paraJson(mapa("passe", "lixo"))));
+				.header("X-Forwarded-For", "9.9.9.200")
+				.contentType("application/json")
+				.content(paraJson(mapa("passe", "lixo"))));
 		assertThat(status(r)).isEqualTo(429);
 	}
 }

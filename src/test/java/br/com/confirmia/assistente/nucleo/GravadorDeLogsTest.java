@@ -287,7 +287,7 @@ class GravadorDeLogsTest {
 		nadaMais(50_001);
 		assertThat(avisos()).hasSize(1);
 		assertThat((String) avisos().getFirst().get("mensagem"))
-			.contains("teto diário de logs atingido (50000 registros); o resto do dia só vai para o console");
+				.contains("teto diário de logs atingido (50000 registros); o resto do dia só vai para o console");
 		assertThat(jdbc.sql("SELECT count(*) FROM log_servidor WHERE mensagem IN ('segundo', 'terceiro')").query(Long.class).single()).isZero();
 		assertThat(gravador.contadores().descartadosTeto()).isEqualTo(2);
 	}

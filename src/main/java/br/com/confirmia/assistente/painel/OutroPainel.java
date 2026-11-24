@@ -61,7 +61,7 @@ public final class OutroPainel {
 
 	/** O {@code url_do_painel_valida}: sem espaço, não imprimível, # nem ?; sem usuário e senha; http(s) com host. */
 	static boolean urlValida(String url) {
-		for (int i = 0; i < url.length(); ) {
+		for (int i = 0; i < url.length();) {
 			int c = url.codePointAt(i);
 			i += Character.charCount(c);
 			if (PythonTexto.espacoOuNaoImprimivel(c) || c == '#' || c == '?') {

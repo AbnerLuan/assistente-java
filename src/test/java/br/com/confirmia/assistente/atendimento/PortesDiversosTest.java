@@ -73,8 +73,10 @@ class PortesDiversosTest extends BaseDoAgendador {
 	void ca12_30_pedido_inexistente_viola_a_chave_estrangeira() {
 		cliente("oi");
 		long c = convA();
-		assertThatThrownBy(() -> jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em, pedido_id) VALUES (?, ?, 'assistant', 'oi', ?, 987654)")
-			.params(c, CLI, agora()).update()).isInstanceOf(Exception.class);
+		assertThatThrownBy(
+				() -> jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em, pedido_id) VALUES (?, ?, 'assistant', 'oi', ?, 987654)")
+						.params(c, CLI, agora()).update())
+				.isInstanceOf(Exception.class);
 	}
 
 	// port: test_spec43_passagem.py::test_ca43_4_instrucao_do_nuvem_nao_pede_para_avisar_de_atendente, test_qa_spec43_ataques.py::test_ca43_4_instrucao_do_nuvem_so_cita_atendente_na_proibicao
@@ -82,7 +84,7 @@ class PortesDiversosTest extends BaseDoAgendador {
 	void ca12_24_a_instrucao_do_nuvem_so_cita_atendente_na_proibicao() {
 		String linha = IaNaNuvem.REGRAS.lines().filter(l -> l.startsWith("- transferir")).findFirst().orElseThrow();
 		assertThat(linha).doesNotContain("avisando que um atendente")
-			.contains("Nunca mencione atendente, transferência, outra pessoa nem IA");
+				.contains("Nunca mencione atendente, transferência, outra pessoa nem IA");
 		String semProibicao = linha.replace("Nunca mencione atendente, transferência, outra pessoa nem IA nessa frase.", "");
 		String trecho = semProibicao.split("Em mensagem_cliente", 2)[1].toLowerCase();
 		assertThat(trecho).doesNotContain("atendente").doesNotContain("avisando");

@@ -39,7 +39,7 @@ class LeituraDaConfigDaEmpresaTest {
 		}
 		else {
 			assertThatThrownBy(() -> LeituraDaConfigDaEmpresa.lerUrl(entrada)).isInstanceOf(ErroConfiguracao.class)
-				.hasMessage(esperado.get("erro").asString());
+					.hasMessage(esperado.get("erro").asString());
 		}
 	}
 
@@ -69,7 +69,8 @@ class LeituraDaConfigDaEmpresaTest {
 	void ca13_1_barra_final_tirada_e_credencial_codificada_aceita() {
 		assertThat(LeituraDaConfigDaEmpresa.lerUrl("https://ia.empresa.invalid/base///")).isEqualTo("https://ia.empresa.invalid/base");
 		for (String cod : List.of("%40", "%2F", "%3F", "%23")) {
-			assertThat(LeituraDaConfigDaEmpresa.lerUrl("https://u" + cod + ":p" + cod + "@ia.invalid/b")).isEqualTo("https://u" + cod + ":p" + cod + "@ia.invalid/b");
+			assertThat(LeituraDaConfigDaEmpresa.lerUrl("https://u" + cod + ":p" + cod + "@ia.invalid/b"))
+					.isEqualTo("https://u" + cod + ":p" + cod + "@ia.invalid/b");
 		}
 	}
 
@@ -99,9 +100,9 @@ class LeituraDaConfigDaEmpresaTest {
 	void ca13_2_configuracao_incoerente_derruba_com_o_texto_do_python_sem_o_valor(String nome, JsonNode caso) {
 		var amb = ambiente(caso.get("ambiente"));
 		assertThatThrownBy(() -> LeituraDaConfigDaEmpresa.ler(amb)).isInstanceOf(ErroConfiguracao.class)
-			.hasMessage(caso.get("erro").asString()).satisfies(e -> {
-				assertThat(e.getMessage()).contains("ATENDIMENTO_").doesNotContain(MARCA).doesNotContain("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=");
-			});
+				.hasMessage(caso.get("erro").asString()).satisfies(e -> {
+					assertThat(e.getMessage()).contains("ATENDIMENTO_").doesNotContain(MARCA).doesNotContain("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=");
+				});
 	}
 
 	static Stream<Arguments> validas() {
@@ -145,9 +146,9 @@ class LeituraDaConfigDaEmpresaTest {
 		assertThat(LeituraDaConfigDaEmpresa.ler(gw).concorrencia()).isEqualTo(500);
 		gw.put("ATENDIMENTO_LLM_CONCORRENCIA", "501");
 		assertThatThrownBy(() -> LeituraDaConfigDaEmpresa.ler(gw))
-			.hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 500 com ATENDIMENTO_LLM_MODO=gateway");
+				.hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 500 com ATENDIMENTO_LLM_MODO=gateway");
 		assertThatThrownBy(() -> LeituraDaConfigDaEmpresa.ler(Map.of("ATENDIMENTO_LLM_CONCORRENCIA", "51")))
-			.hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 50");
+				.hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 50");
 	}
 
 	@Test
@@ -160,7 +161,8 @@ class LeituraDaConfigDaEmpresaTest {
 		amb.remove("ATENDIMENTO_LLM_URL");
 		assertThatThrownBy(() -> LeituraDaConfigDaEmpresa.ler(amb)).hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 50");
 		amb.remove("ATENDIMENTO_LLM_CONCORRENCIA");
-		assertThatThrownBy(() -> LeituraDaConfigDaEmpresa.ler(amb)).hasMessage("ATENDIMENTO_LLM_MODO precisa ser sincrono ou gateway (ou ficar vazia, que é sincrono)");
+		assertThatThrownBy(() -> LeituraDaConfigDaEmpresa.ler(amb))
+				.hasMessage("ATENDIMENTO_LLM_MODO precisa ser sincrono ou gateway (ou ficar vazia, que é sincrono)");
 	}
 
 	@Test
@@ -181,8 +183,9 @@ class LeituraDaConfigDaEmpresaTest {
 		var cfg = LeituraDaConfigDaEmpresa.ler(amb);
 		String s = cfg.toString();
 		assertThat(s).doesNotContain(amb.get("ATENDIMENTO_GATEWAY_CLIENT_SECRET")).doesNotContain(amb.get("ATENDIMENTO_GATEWAY_CLIENT_ID"))
-			.doesNotContain(amb.get("ATENDIMENTO_GATEWAY_CHAVE")).doesNotContain(amb.get("ATENDIMENTO_GATEWAY_RETORNO_TOKEN"));
-		var sinc = LeituraDaConfigDaEmpresa.ler(Map.of("ATENDIMENTO_LLM_URL", "https://usuario:senhaSECRETA@ia.invalid/b", "ATENDIMENTO_LLM_AUTH_VALOR", "tok-SECRETO-9"));
+				.doesNotContain(amb.get("ATENDIMENTO_GATEWAY_CHAVE")).doesNotContain(amb.get("ATENDIMENTO_GATEWAY_RETORNO_TOKEN"));
+		var sinc = LeituraDaConfigDaEmpresa
+				.ler(Map.of("ATENDIMENTO_LLM_URL", "https://usuario:senhaSECRETA@ia.invalid/b", "ATENDIMENTO_LLM_AUTH_VALOR", "tok-SECRETO-9"));
 		assertThat(sinc.toString()).doesNotContain("senhaSECRETA").doesNotContain("tok-SECRETO-9").doesNotContain("usuario");
 	}
 
@@ -190,7 +193,7 @@ class LeituraDaConfigDaEmpresaTest {
 	@Test
 	void ca13_2_o_ambiente_do_processo_so_com_nomes_desconhecidos_do_prefixo_tambem_conta_no_sincrono() {
 		assertThatThrownBy(() -> LeituraDaConfigDaEmpresa.ler(Map.of("ATENDIMENTO_GATEWAY_NOME_QUALQUER", MARCA)))
-			.hasMessage("ATENDIMENTO_GATEWAY_NOME_QUALQUER só vale(m) com ATENDIMENTO_LLM_MODO=gateway: apague ou ligue o modo gateway");
+				.hasMessage("ATENDIMENTO_GATEWAY_NOME_QUALQUER só vale(m) com ATENDIMENTO_LLM_MODO=gateway: apague ou ligue o modo gateway");
 		assertThat(LeituraDaConfigDaEmpresa.ler(Map.of("ATENDIMENTO_GATEWAY_NOME_QUALQUER", "   ")).modo()).isEqualTo("sincrono");
 	}
 }

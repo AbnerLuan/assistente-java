@@ -46,22 +46,22 @@ class StatusController {
 		String[] ultima = new String[1];
 		jdbc.sql("SELECT count(*) AS total, coalesce(sum(autorizada), 0) AS autorizadas, "
 				+ "max(ultima_mensagem_em) AS ultima FROM conversa").query((rs, i) -> {
-			long total = rs.getLong("total");
-			long autorizadas = rs.getLong("autorizadas");
-			conversas.put("total", total);
-			conversas.put("autorizadas", autorizadas);
-			conversas.put("pendentes", total - autorizadas);
-			ultima[0] = rs.getString("ultima");
-			return total;
-		}).single();
+					long total = rs.getLong("total");
+					long autorizadas = rs.getLong("autorizadas");
+					conversas.put("total", total);
+					conversas.put("autorizadas", autorizadas);
+					conversas.put("pendentes", total - autorizadas);
+					ultima[0] = rs.getString("ultima");
+					return total;
+				}).single();
 		var numeros = new LinkedHashMap<String, Object>();
 		jdbc.sql("SELECT count(*) AS ativos, coalesce(sum(status = 'conectado'), 0) AS conectados FROM numero WHERE ativo = 1")
-			.query((rs, i) -> {
-				numeros.put("conectados", rs.getLong("conectados"));
-				numeros.put("ativos", rs.getLong("ativos"));
-				return 0;
-			})
-			.single();
+				.query((rs, i) -> {
+					numeros.put("conectados", rs.getLong("conectados"));
+					numeros.put("ativos", rs.getLong("ativos"));
+					return 0;
+				})
+				.single();
 		var evolucao = new LinkedHashMap<String, Object>();
 		evolucao.put("estado", estadoDaEvolution());
 		var corpo = new LinkedHashMap<String, Object>();

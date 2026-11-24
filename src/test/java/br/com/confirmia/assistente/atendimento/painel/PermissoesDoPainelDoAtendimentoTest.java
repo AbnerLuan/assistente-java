@@ -83,10 +83,10 @@ class PermissoesDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 
 	private Resp chamar(R r, String token) {
 		String url = r.modelo().replace("{c}", "" + conv).replace("{m}", "" + msgImagem).replace("{n}", "" + numA)
-			.replace("{j}", CLI_TEL);
+				.replace("{j}", CLI_TEL);
 		if (r.metodo().equals("DELETE") && r.modelo().contains("bloqueios")) {
 			jdbc.sql("INSERT OR IGNORE INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, NULL, '2026-10-01T00:00:00')")
-				.params(numA, CLI).update();
+					.params(numA, CLI).update();
 		}
 		String corpo = switch (r.metodo() + " " + r.modelo()) {
 			case "POST /conversas/{c}/estado" -> "{\"estado\":\"humano\"}";
@@ -108,7 +108,7 @@ class PermissoesDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 	void ca14_20_o_catalogo_tem_cada_rota_do_recorte_na_funcao_e_nivel_certos() {
 		for (R r : ROTAS) {
 			String[] exigencia = CatalogoDePermissoes.exigencia(r.metodo(), "/api/atendimento" + r.modelo()
-				.replace("{c}", "{conversa_id}").replace("{m}", "{mensagem_id}").replace("{n}", "{numero_id}").replace("{j}", "{jid}"));
+					.replace("{c}", "{conversa_id}").replace("{m}", "{mensagem_id}").replace("{n}", "{numero_id}").replace("{j}", "{jid}"));
 			assertThat(exigencia).as(r.toString()).isNotNull();
 			assertThat(exigencia[0]).as(r.toString()).isEqualTo(r.funcao());
 			assertThat(exigencia[1]).as(r.toString()).isEqualTo(r.nivel());
@@ -141,7 +141,7 @@ class PermissoesDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-10))), SEGREDO);
 		String outroSegredo = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofHours(1))),
 				"outro-segredo-qualquer-com-mais-de-32-bytes");
-		for (String token : new String[] { "lixo", "a.b.c", tokenAlgNone(), expirado, outroSegredo }) {
+		for (String token : new String[]{"lixo", "a.b.c", tokenAlgNone(), expirado, outroSegredo}) {
 			var resp = chamar(r, token);
 			assertThat(resp.status()).as(token).isEqualTo(401);
 			assertThat(resp.detail()).isEqualTo(INVALIDO);

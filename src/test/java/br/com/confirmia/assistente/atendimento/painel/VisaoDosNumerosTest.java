@@ -19,7 +19,6 @@ class VisaoDosNumerosTest extends BaseDoPainelDoAtendimento {
 	private static final String TODOS_OS_DIAS = "{\"seg\":[[\"00:00\",\"23:59\"]],\"ter\":[[\"00:00\",\"23:59\"]],\"qua\":[[\"00:00\",\"23:59\"]],"
 			+ "\"qui\":[[\"00:00\",\"23:59\"]],\"sex\":[[\"00:00\",\"23:59\"]],\"sab\":[[\"00:00\",\"23:59\"]],\"dom\":[[\"00:00\",\"23:59\"]]}";
 
-
 	private tools.jackson.databind.JsonNode linha(long numeroId) {
 		tokenDoDono = tokenDoDono(); // o token de 1 h acompanha o relogio que o teste move
 		for (var l : get("/numeros/resumo").json()) {
@@ -63,7 +62,7 @@ class VisaoDosNumerosTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "POST", "PUT", "DELETE" })
+	@ValueSource(strings = {"POST", "PUT", "DELETE"})
 	void ca14_12_nao_ha_escrita_em_comandos_nem_modos_405(String metodo) {
 		for (String rota : List.of("/comandos", "/modos")) {
 			assertThat(http(metodo, API + rota, tokenDoDono, "{}").status()).as(metodo + " " + rota).isEqualTo(405);

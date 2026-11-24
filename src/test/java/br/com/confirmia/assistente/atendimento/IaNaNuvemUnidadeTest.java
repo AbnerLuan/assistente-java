@@ -81,7 +81,7 @@ class IaNaNuvemUnidadeTest {
 		assertThat(texto).contains("&amp;amp; &amp;lt; &amp;gt; &amp;#60; &amp;");
 		var tag = IaNaNuvem.montarMensagens(pedido(caso("nome_com_tag")));
 		assertThat((String) lista(tag.getFirst().get("content")).getFirst().get("text"))
-			.contains("Nome do cliente no WhatsApp: &lt;script&gt;alert(1)&lt;/script&gt; &amp; Cia").doesNotContain("<script>");
+				.contains("Nome do cliente no WhatsApp: &lt;script&gt;alert(1)&lt;/script&gt; &amp; Cia").doesNotContain("<script>");
 	}
 
 	@Test
@@ -102,7 +102,7 @@ class IaNaNuvemUnidadeTest {
 	@Test
 	void ca12_38_o_schema_da_ferramenta_decidir_e_o_do_python() {
 		assertThat(Oraculo12b.JSON.writeValueAsString(IaNaNuvem.FERRAMENTA))
-			.isEqualTo(Oraculo12b.JSON.writeValueAsString(Oraculo12b.secao("ferramenta")));
+				.isEqualTo(Oraculo12b.JSON.writeValueAsString(Oraculo12b.secao("ferramenta")));
 	}
 
 	static Stream<JsonNode> interpretacoes() {
@@ -140,7 +140,7 @@ class IaNaNuvemUnidadeTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 401, 529, 302 })
+	@ValueSource(ints = {401, 529, 302})
 	void ca12_25_erro_http_exemplos_da_spec(int status) {
 		assertThat(IaNaNuvem.erroHttp(status)).isEqualTo(status == 401 ? "http_4xx" : status == 529 ? "http_5xx" : "http_inesperado");
 	}

@@ -190,7 +190,7 @@ public class RevisoesDaCentral {
 		}
 		// A Central já manda do mais antigo para o mais novo; garante a ordem aqui também (por ponto de código, como o sort do Python)
 		itens.sort(Comparator.comparing(Revisao::competencia, PyValor.POR_PONTO_DE_CODIGO)
-			.thenComparing(Revisao::geradaEm, PyValor.POR_PONTO_DE_CODIGO));
+				.thenComparing(Revisao::geradaEm, PyValor.POR_PONTO_DE_CODIGO));
 		int enviados = 0;
 		int tentativas = 0;
 		for (Revisao revisao : itens) {

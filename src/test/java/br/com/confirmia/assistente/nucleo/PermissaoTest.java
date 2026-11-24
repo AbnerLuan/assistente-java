@@ -12,13 +12,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 class PermissaoTest extends TesteBase {
 
 	@ParameterizedTest
-	@ValueSource(strings = { "/api/logs", "/api/logs/origens" })
+	@ValueSource(strings = {"/api/logs", "/api/logs/origens"})
 	void ca01_2_403_sem_a_funcao_200_com_ela_e_com_o_dono(String rota) {
 		semear(momento(0), "INFO", "o", "m");
 		long semFuncao = criarUsuario("semfuncao", Map.of());
 		long outras = criarUsuario("outras", Map.of("numeros", "editar", "custos", "ver", "conversas", "editar"));
 		long comLogs = criarUsuario("comlogs", Map.of("logs", "ver"));
-		for (long id : new long[] { semFuncao, outras }) {
+		for (long id : new long[]{semFuncao, outras}) {
 			var r = chamar(pedido(rota, tokenDoUsuario(id)));
 			assertThat(status(r)).isEqualTo(403);
 			assertThat(texto(r)).isEqualTo("{\"detail\":\"logs\"}");

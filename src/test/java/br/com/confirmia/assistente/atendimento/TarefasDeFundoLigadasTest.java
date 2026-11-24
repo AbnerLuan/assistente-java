@@ -47,7 +47,7 @@ class TarefasDeFundoLigadasTest extends BaseDoAtendimento {
 		relogio.avancar(Duration.ofMinutes(10));
 		esperarAte(() -> envios().stream().filter(e -> e.number().equals(GRUPO_INTERNO)).count() >= 2, 100);
 		assertThat(envios().stream().filter(e -> e.number().equals(GRUPO_INTERNO)).map(Enviado::text).toList().get(1))
-			.startsWith("⏰ Ainda aguardando (há 10 min)\n");
+				.startsWith("⏰ Ainda aguardando (há 10 min)\n");
 		assertThat(num(linhaDe(c).get("alertas_enviados"))).isEqualTo(1);
 	}
 

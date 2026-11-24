@@ -32,7 +32,8 @@ class PendenciasConexaoRecusadaTest extends BaseDaRotina {
 		assertThat(ehErroCentral(e)).isTrue();
 		assertThat(ehIncerto(e)).isFalse();
 		assertThat(e.getMessage()).isEqualTo(NAO_CONECTOU);
-		assertThat(log.linhas().stream().filter(l -> l.startsWith("WARNING Central ")).toList()).hasSize(1).allMatch(l -> l.endsWith("falha de conexão (ConnectError)"));
+		assertThat(log.linhas().stream().filter(l -> l.startsWith("WARNING Central ")).toList()).hasSize(1)
+				.allMatch(l -> l.endsWith("falha de conexão (ConnectError)"));
 		assertThat(log.tudo().toLowerCase()).doesNotContain("refused").doesNotContain("127.0.0.1").doesNotContain("bearer");
 	}
 }

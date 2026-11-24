@@ -1,6 +1,6 @@
 # ADR-002 — Verificação de arquitetura: ArchUnit ou Spring Modulith
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** qual ferramenta cobra na esteira o desenho da ADR-001.
 
 ## Contexto

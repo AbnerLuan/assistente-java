@@ -177,7 +177,7 @@ class CentralContratoTest extends BaseDaCentral {
 	void ca11a_15_todo_executor_esta_coberto_por_esta_lista() {
 		assertThat(centralDoCerebro.executores().keySet()).containsAll(NOMES);
 		assertThat(centralDoCerebro.executores().keySet().stream().filter(n -> n.startsWith("central_")).toList())
-			.containsAll(NOMES);
+				.containsAll(NOMES);
 	}
 
 	static Pedido pedido(String metodo, String alvo, Map<String, String> headers, String corpo) {
@@ -193,11 +193,13 @@ class CentralContratoTest extends BaseDaCentral {
 		String base = PREFIXO;
 		assertThat(problemasDaRequisicao(doc, pedido("GET", base + "/nao-existe", Map.of(), "")).getFirst()).endsWith("n\u00e3o existe no contrato");
 		assertThat(problemasDaRequisicao(doc, pedido("GET", base + "/metas?inventado=1", Map.of(), "")).getFirst())
-			.contains("par\u00e2metro de query 'inventado'");
+				.contains("par\u00e2metro de query 'inventado'");
 		var erros = problemasDaRequisicao(doc, pedido("POST", base + "/lancamentos", Map.of("Idempotency-Key", "k:1"), "{\"inventado\":1}"));
 		assertThat(erros).anyMatch(e -> e.contains("campo 'inventado'")).anyMatch(e -> e.contains("obrigat\u00f3rio"));
-		assertThat(problemasDaRequisicao(doc, pedido("POST", base + "/peso", Map.of(), "{\"pesoKg\":\"80\"}"))).anyMatch(e -> e.contains("sem Idempotency-Key"));
-		assertThat(problemasDaRequisicao(doc, pedido("GET", base + "/resumo", Map.of("Idempotency-Key", "k"), ""))).anyMatch(e -> e.contains("manda Idempotency-Key"));
+		assertThat(problemasDaRequisicao(doc, pedido("POST", base + "/peso", Map.of(), "{\"pesoKg\":\"80\"}")))
+				.anyMatch(e -> e.contains("sem Idempotency-Key"));
+		assertThat(problemasDaRequisicao(doc, pedido("GET", base + "/resumo", Map.of("Idempotency-Key", "k"), "")))
+				.anyMatch(e -> e.contains("manda Idempotency-Key"));
 		assertThat(problemasDaRequisicao(doc, pedido("POST", base + "/peso", Map.of("Idempotency-Key", "k:1"), "{\"pesoKg\":\"80\"}"))).isEmpty();
 	}
 

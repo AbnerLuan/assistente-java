@@ -24,8 +24,8 @@ class FerramentasHabilitadasTest extends BaseDoCerebro {
 
 	// port: test_ferramenta_desconhecida
 	@ParameterizedTest
-	@ValueSource(strings = { "apagar_tudo", "web_search", "central_lancar", "central_consultar", "Listar_Lembretes",
-			" listar_lembretes", "listar_lembretes ", "", "criar_lembrete\u0000", "../etc/passwd", "__import__", "buscar_historico2" })
+	@ValueSource(strings = {"apagar_tudo", "web_search", "central_lancar", "central_consultar", "Listar_Lembretes",
+			" listar_lembretes", "listar_lembretes ", "", "criar_lembrete\u0000", "../etc/passwd", "__import__", "buscar_historico2"})
 	void ca10_5_nome_fora_do_que_foi_oferecido_vira_tool_result_de_erro_e_nao_executa(String nome) {
 		long c = conversaCom(CLIENTE, agenteCom(SONNET, "[\"lembretes\",\"central\"]"));
 		var r = resultadoDaFerramenta(SONNET, nome, entrada("quando", futuro(60), "texto", "nao pode gravar"));
@@ -44,7 +44,7 @@ class FerramentasHabilitadasTest extends BaseDoCerebro {
 		mensagem(c, "user", "segredo antigo");
 		mensagem(c, "assistant", "ok");
 		jdbc.sql("UPDATE conversa SET janela_desde_id = (SELECT max(id) FROM mensagem WHERE conversa_id = ?) WHERE id = ?")
-			.params(c, c).update();
+				.params(c, c).update();
 		var r = resultadoDaFerramenta(SONNET, "buscar_historico", entrada("termos", "segredo"));
 		assertThat(r.get("is_error").asBoolean()).isTrue();
 		assertThat(r.get("content").asString()).isEqualTo(naoHabilitada("buscar_historico"));

@@ -17,7 +17,7 @@ import br.com.confirmia.assistente.central.ConfigDaCentral;
  * tem {@code central} e nenhum executor {@code central_*} existe: como o {@code central = None} do Python
  * (test_ca16_7_atendimento_sem_nenhuma_das_sete).
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(120)
 class CentralNoAtendimentoTest extends BaseDoCerebro {

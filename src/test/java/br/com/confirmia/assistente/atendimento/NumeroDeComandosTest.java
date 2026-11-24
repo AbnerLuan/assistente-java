@@ -102,7 +102,7 @@ class NumeroDeComandosTest extends BaseDoAtendimento {
 	void ca12_10_chat_com_o_numero_de_comandos_visto_de_outro_numero_e_ignorado_por_telefone_sem_nono_e_lid() {
 		numeroAEDeComandos();
 		int n = 0;
-		for (String jid : new String[] { "5542911110000" + SUFIXO, "554211110000" + SUFIXO }) {
+		for (String jid : new String[]{"5542911110000" + SUFIXO, "554211110000" + SUFIXO}) {
 			String id = "VISTO-" + n++;
 			postar("atend-b", msg(jid, id).texto("oi corporativo"));
 			postar("atend-b", msg(jid).deMim().texto("resposta do corporativo"));

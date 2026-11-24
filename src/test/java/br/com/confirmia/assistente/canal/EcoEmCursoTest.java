@@ -41,7 +41,7 @@ class EcoEmCursoTest extends BaseDoTratador {
 
 	// port: test_ca02_14_v2_corrida_entrega_antes_do_registro_com_autor_pelo_telefone / _lid_only
 	@ParameterizedTest
-	@ValueSource(strings = { JID1, LID1 })
+	@ValueSource(strings = {JID1, LID1})
 	void ca08_11_texto_igual_ao_do_envio_em_curso_de_outro_numero_e_ignorado_sem_pendente_nem_tratamento(String destino) {
 		jdbc.sql("UPDATE numero SET bot_lid = ? WHERE id = ?").params(LID1, idPrincipal).update();
 		bEnviaEAChega(destino, "oi", TELEFONE_DESCONHECIDO_DE_B, "oi");

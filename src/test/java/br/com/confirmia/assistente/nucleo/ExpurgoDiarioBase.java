@@ -73,12 +73,12 @@ abstract class ExpurgoDiarioBase extends TesteBase {
 
 	protected void evento(String waMsgId, long dias) {
 		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (?, ?, ?)")
-			.params(numeroId(), waMsgId, ha(dias, SEGUNDOS)).update();
+				.params(numeroId(), waMsgId, ha(dias, SEGUNDOS)).update();
 	}
 
 	protected void enviada(String waMsgId, long dias) {
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (?, ?, NULL, ?)")
-			.params(numeroId(), waMsgId, ha(dias, SEGUNDOS)).update();
+				.params(numeroId(), waMsgId, ha(dias, SEGUNDOS)).update();
 	}
 
 	protected void logAntigo(String mensagem, long dias) {
@@ -88,13 +88,15 @@ abstract class ExpurgoDiarioBase extends TesteBase {
 	protected void lembreteDaCentral(long pendenciaId, long diasMarcado) {
 		jdbc.sql("INSERT INTO central_lembrete (pendencia_id, lembrar_em, conversa_id, reservado_em, enviado_em, marcado_em) "
 				+ "VALUES (?, 'A', NULL, ?, ?, ?)").params(pendenciaId, ha(diasMarcado, SEGUNDOS), ha(diasMarcado, SEGUNDOS),
-						ha(diasMarcado, SEGUNDOS)).update();
+						ha(diasMarcado, SEGUNDOS))
+				.update();
 	}
 
 	protected void revisaoDaCentral(String competencia, long diasMarcado) {
 		jdbc.sql("INSERT INTO central_revisao (competencia, gerada_em, conversa_id, reservado_em, enviado_em, marcado_em) "
 				+ "VALUES (?, 'G', NULL, ?, ?, ?)").params(competencia, ha(diasMarcado, SEGUNDOS), ha(diasMarcado, SEGUNDOS),
-						ha(diasMarcado, SEGUNDOS)).update();
+						ha(diasMarcado, SEGUNDOS))
+				.update();
 	}
 
 	protected List<String> ids(String sql) {

@@ -128,7 +128,7 @@ class IdsDoBotTest extends BaseComEvolution {
 		donoNaEvolution(LID2);
 		// qualquer UPDATE de bot_lid vira erro: o canal não pode nem tentar
 		jdbc.sql("CREATE TRIGGER sem_regravar_lid BEFORE UPDATE OF bot_lid ON numero BEGIN SELECT RAISE(ABORT, 'regravou'); END")
-			.update();
+				.update();
 		var ids = canal(idPrincipal).idsDoBot();
 		assertThat(ids).containsExactly(LID2);
 		assertThat(log.tem("ERROR", "Falha ao gravar o LID")).as(log.tudo()).isFalse();

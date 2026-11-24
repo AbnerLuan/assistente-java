@@ -14,7 +14,7 @@ class RecusaDaEsperaDeEnvioTest {
 	private static final String ESPERA = "assistente.atendimento.espera-envio-no-desligamento";
 
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
-		.withUserConfiguration(PrazosDoDesligamento.PrazosPorFase.class);
+			.withUserConfiguration(PrazosDoDesligamento.PrazosPorFase.class);
 
 	@Test
 	void ca19_2_a_espera_de_16_s_derruba_a_subida_citando_a_propriedade() {
@@ -26,9 +26,9 @@ class RecusaDaEsperaDeEnvioTest {
 
 	@Test
 	void ca19_2_a_espera_de_15_s_ou_menos_ou_ausente_sobe() {
-		for (String espera : new String[] { "15s", "1s", "PT10S" }) {
+		for (String espera : new String[]{"15s", "1s", "PT10S"}) {
 			runner.withPropertyValues("assistente.perfil=ATENDIMENTO", ESPERA + "=" + espera)
-				.run(contexto -> assertThat(contexto).hasNotFailed());
+					.run(contexto -> assertThat(contexto).hasNotFailed());
 		}
 		runner.withPropertyValues("assistente.perfil=ATENDIMENTO").run(contexto -> assertThat(contexto).hasNotFailed());
 	}

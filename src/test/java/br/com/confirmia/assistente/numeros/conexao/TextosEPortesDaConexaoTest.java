@@ -64,7 +64,7 @@ class TextosEPortesDaConexaoTest extends BaseDeConexao {
 
 	// port: test_ca15_2_id_inexistente_404
 	@ParameterizedTest
-	@CsvSource({ "GET,/api/numeros/999999/qr", "POST,/api/numeros/999999/reconectar" })
+	@CsvSource({"GET,/api/numeros/999999/qr", "POST,/api/numeros/999999/reconectar"})
 	void ca07_20_id_inexistente_404_sem_citar_o_fornecedor(String metodo, String url) {
 		var r = enviar(metodo, url, tokenDoDono(), null);
 		espera(r, 404, "Número não encontrado");
@@ -87,7 +87,7 @@ class TextosEPortesDaConexaoTest extends BaseDeConexao {
 
 	// port: test_ca15_3_log_de_falha_cita_evolution
 	@ParameterizedTest
-	@CsvSource({ "derrubar,Evolution indisponível", "500,A Evolution respondeu 500", "nao_json,A Evolution devolveu uma resposta que não é JSON" })
+	@CsvSource({"derrubar,Evolution indisponível", "500,A Evolution respondeu 500", "nao_json,A Evolution devolveu uma resposta que não é JSON"})
 	void ca07_20_o_log_da_falha_do_connect_cita_a_evolution(String modo, String trecho, CapturedOutput saida) {
 		long id = numero("b", "close");
 		evo.falhar("connect", modo);
@@ -109,8 +109,8 @@ class TextosEPortesDaConexaoTest extends BaseDeConexao {
 		var catalogo = JSON.readTree(Files.readString(Path.of("src/test/resources/catalogo-python.json")));
 		var numeros = catalogo.get("funcoes").valueStream().filter(f -> f.get("funcao").asString().equals("numeros")).findFirst().orElseThrow();
 		var editar = numeros.get("editar").toString();
-		for (String rota : new String[] { "\"GET\",\"/api/numeros/{id}/qr\"", "\"POST\",\"/api/numeros/conectar-novo\"",
-				"\"POST\",\"/api/numeros/{id}/reconectar\"" }) {
+		for (String rota : new String[]{"\"GET\",\"/api/numeros/{id}/qr\"", "\"POST\",\"/api/numeros/conectar-novo\"",
+				"\"POST\",\"/api/numeros/{id}/reconectar\""}) {
 			assertThat(editar).contains(rota);
 		}
 		assertThat(numeros.get("ver").toString()).doesNotContain("/qr");

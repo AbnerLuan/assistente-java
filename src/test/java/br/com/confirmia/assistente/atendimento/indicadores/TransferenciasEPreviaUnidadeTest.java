@@ -45,7 +45,7 @@ class TransferenciasEPreviaUnidadeTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{quebrado", "[]", "\"texto\"", "7", "{\"motivo\": []}", "{\"motivo\": {}}", "{\"motivo\": [\"erro_ia\"]}" })
+	@ValueSource(strings = {"{quebrado", "[]", "\"texto\"", "7", "{\"motivo\": []}", "{\"motivo\": {}}", "{\"motivo\": [\"erro_ia\"]}"})
 	void ca15_7_dados_json_ilegivel_nao_objeto_ou_motivo_nao_hashavel_da_500(String dados) {
 		assertThatThrownBy(() -> g("sistema", dados)).isInstanceOf(ErroInternoDoPython.class);
 	}
@@ -63,7 +63,8 @@ class TransferenciasEPreviaUnidadeTest {
 				"sem_telefone", "limite_custo", "nao_associado", "falha_cadastro", "atendente", "painel");
 		assertThat(ContagemDeTransferencias.ROTULOS).containsEntry("ia", "pedida pela empresa").containsEntry("atendente",
 				"o colaborador assumiu escrevendo").containsEntry("painel", "passada pelo painel").containsEntry("limite_hora",
-						"limite de respostas por hora").containsEntry("erro_ia", "falhas seguidas do sistema da empresa");
+						"limite de respostas por hora")
+				.containsEntry("erro_ia", "falhas seguidas do sistema da empresa");
 		assertThat(ContagemDeTransferencias.ESPERAM_ATENDENTE).containsExactly("ia", "sistema");
 	}
 

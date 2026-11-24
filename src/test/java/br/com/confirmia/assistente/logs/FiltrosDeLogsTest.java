@@ -57,10 +57,10 @@ class FiltrosDeLogsTest extends TesteBase {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = ';', value = { "INFO;i1,w1,e1,c1,i2,w2,e2,c2", "WARNING;w1,e1,c1,w2,e2,c2", "ERROR;e1,c1,e2,c2" })
+	@CsvSource(delimiter = ';', value = {"INFO;i1,w1,e1,c1,i2,w2,e2,c2", "WARNING;w1,e1,c1,w2,e2,c2", "ERROR;e1,c1,e2,c2"})
 	void ca01_3_nivel_minimo_inclui_critical(String minimo, String esperados) {
-		String[][] mistos = { { "INFO", "i1" }, { "WARNING", "w1" }, { "ERROR", "e1" }, { "CRITICAL", "c1" },
-				{ "INFO", "i2" }, { "WARNING", "w2" }, { "ERROR", "e2" }, { "CRITICAL", "c2" } };
+		String[][] mistos = {{"INFO", "i1"}, {"WARNING", "w1"}, {"ERROR", "e1"}, {"CRITICAL", "c1"},
+				{"INFO", "i2"}, {"WARNING", "w2"}, {"ERROR", "e2"}, {"CRITICAL", "c2"}};
 		for (int i = 0; i < mistos.length; i++) {
 			semear(momento(i), mistos[i][0], "o", mistos[i][1]);
 		}
@@ -110,8 +110,8 @@ class FiltrosDeLogsTest extends TesteBase {
 	@Test
 	void ca01_3_busca_com_aspas_e_sql_nao_injeta() {
 		semear(momento(0), "INFO", "o", "normal");
-		for (String busca : new String[] { "' OR '1'='1", "'; DROP TABLE log_servidor; --", "\" OR 1=1 --",
-				"%' ESCAPE '\\" }) {
+		for (String busca : new String[]{"' OR '1'='1", "'; DROP TABLE log_servidor; --", "\" OR 1=1 --",
+				"%' ESCAPE '\\"}) {
 			var r = pegarComoDono("busca", busca);
 			assertThat(status(r)).isEqualTo(200);
 			assertThat(mensagens(r)).isEmpty();
@@ -128,7 +128,7 @@ class FiltrosDeLogsTest extends TesteBase {
 
 	@Test
 	void ca01_3_desde_e_ate_com_data_e_hora() {
-		for (int m : new int[] { 0, 30, 60, 90, 120 }) {
+		for (int m : new int[]{0, 30, 60, 90, 120}) {
 			semear(momento(m), "INFO", "o", "m" + m);
 		}
 		assertThat(msgs("desde", seg(30))).containsExactly("m120", "m90", "m60", "m30"); // inclusivo
@@ -153,12 +153,12 @@ class FiltrosDeLogsTest extends TesteBase {
 
 	@Test
 	void ca01_3_instante_com_fuso_vira_a_hora_local_do_servidor() {
-		for (int m : new int[] { -60, 0, 60 }) {
+		for (int m : new int[]{-60, 0, 60}) {
 			semear(momento(m), "INFO", "o", "m" + m);
 		}
 		// 10:00 locais (-03:00) escritos de três jeitos
-		for (String texto : new String[] { "2026-10-12T10:00:00-03:00", "2026-10-12T13:00:00Z", "2026-10-12T13:00:00+00:00",
-				"2026-10-12T18:30:00+05:30" }) {
+		for (String texto : new String[]{"2026-10-12T10:00:00-03:00", "2026-10-12T13:00:00Z", "2026-10-12T13:00:00+00:00",
+				"2026-10-12T18:30:00+05:30"}) {
 			assertThat(msgs("desde", texto, "ate", texto)).as(texto).containsExactly("m0");
 		}
 	}
@@ -174,7 +174,7 @@ class FiltrosDeLogsTest extends TesteBase {
 	@Test
 	void ca01_3_periodo_vazio_nao_consulta_nem_estoura() {
 		semear(momento(0), "INFO", "o", "m");
-		for (String nivel : new String[] { "INFO", "WARNING", "ERROR" }) {
+		for (String nivel : new String[]{"INFO", "WARNING", "ERROR"}) {
 			var r = pegarComoDono("nivel", nivel, "desde", "2030-01-01", "ate", "2030-01-02");
 			assertThat(status(r)).isEqualTo(200);
 			assertThat(corpo(r).toString()).isEqualTo("{\"itens\":[],\"proximo\":null}");
@@ -225,9 +225,9 @@ class FiltrosDeLogsTest extends TesteBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "INFO", "WARNING", "ERROR" })
+	@ValueSource(strings = {"INFO", "WARNING", "ERROR"})
 	void ca01_3_paginar_por_antes_de_nao_repete_nem_pula(String nivel) {
-		String[] niveis = { "INFO", "WARNING", "ERROR", "CRITICAL" };
+		String[] niveis = {"INFO", "WARNING", "ERROR", "CRITICAL"};
 		for (int i = 0; i < 60; i++) {
 			semear(momento(i), niveis[i % 4], "o", "m" + i);
 		}
@@ -237,7 +237,7 @@ class FiltrosDeLogsTest extends TesteBase {
 			case "WARNING" -> 45;
 			default -> 30;
 		});
-		for (int limite : new int[] { 1, 7, 50 }) {
+		for (int limite : new int[]{1, 7, 50}) {
 			var vistos = new ArrayList<Long>();
 			String antes = null;
 			for (int volta = 0; volta < 100; volta++) {
@@ -257,10 +257,10 @@ class FiltrosDeLogsTest extends TesteBase {
 	@Test
 	void ca01_3_resultado_igual_a_um_filtro_em_java_com_dados_aleatorios() {
 		var gerador = new Random(30);
-		String[] niveis = { "INFO", "WARNING", "ERROR", "CRITICAL" };
-		String[] origens = { "modulos.a", "modulos.b", "main", "numeros", "rotas.x" };
-		String[] palavras = { "alfa", "beta", "gama", "50%", "a_b", "erro", "ok" };
-		String[] traces = { null, "Traceback KeyError beta", "Traceback ValueError" };
+		String[] niveis = {"INFO", "WARNING", "ERROR", "CRITICAL"};
+		String[] origens = {"modulos.a", "modulos.b", "main", "numeros", "rotas.x"};
+		String[] palavras = {"alfa", "beta", "gama", "50%", "a_b", "erro", "ok"};
+		String[] traces = {null, "Traceback KeyError beta", "Traceback ValueError"};
 		record Linha(long id, String criado, String nivel, String origem, String mensagem, String traceback) {
 		}
 		var todos = new ArrayList<Linha>();
@@ -275,15 +275,15 @@ class FiltrosDeLogsTest extends TesteBase {
 			todos.add(new Linha(semear(criado, nivel, origem, mensagem, trace), criado, nivel, origem, mensagem, trace));
 		}
 		List<String> ordem = List.of(niveis);
-		String[] origensDoFiltro = { null, "modulos", "modulos.a", "main", "zzz" };
-		String[] buscas = { null, "alfa", "50%", "a_b", "KeyError", "nada" };
+		String[] origensDoFiltro = {null, "modulos", "modulos.a", "main", "zzz"};
+		String[] buscas = {null, "alfa", "50%", "a_b", "KeyError", "nada"};
 		for (int volta = 0; volta < 60; volta++) {
-			String nivel = new String[] { "INFO", "WARNING", "ERROR" }[gerador.nextInt(3)];
+			String nivel = new String[]{"INFO", "WARNING", "ERROR"}[gerador.nextInt(3)];
 			String origem = origensDoFiltro[gerador.nextInt(origensDoFiltro.length)];
 			String busca = buscas[gerador.nextInt(buscas.length)];
 			String desde = gerador.nextBoolean() ? null : seg(gerador.nextInt(3001));
 			String ate = gerador.nextBoolean() ? null : seg(gerador.nextInt(3001));
-			int limite = new int[] { 1, 5, 30, 500 }[gerador.nextInt(4)];
+			int limite = new int[]{1, 5, 30, 500}[gerador.nextInt(4)];
 			var params = new ArrayList<String>(List.of("nivel", nivel, "limite", "" + limite));
 			if (origem != null) {
 				params.addAll(List.of("origem", origem));
@@ -298,15 +298,15 @@ class FiltrosDeLogsTest extends TesteBase {
 				params.addAll(List.of("ate", ate));
 			}
 			var esperado = todos.stream()
-				.filter(x -> ordem.indexOf(x.nivel()) >= ordem.indexOf(nivel))
-				.filter(x -> origem == null || x.origem().startsWith(origem))
-				.filter(x -> busca == null || x.mensagem().contains(busca)
-						|| (x.traceback() != null && x.traceback().contains(busca)))
-				.filter(x -> desde == null || x.criado().compareTo(desde + ".000") >= 0)
-				.filter(x -> ate == null || x.criado().compareTo(ate + ".000") <= 0)
-				.sorted((x, y) -> Long.compare(y.id(), x.id()))
-				.map(Linha::id)
-				.toList();
+					.filter(x -> ordem.indexOf(x.nivel()) >= ordem.indexOf(nivel))
+					.filter(x -> origem == null || x.origem().startsWith(origem))
+					.filter(x -> busca == null || x.mensagem().contains(busca)
+							|| (x.traceback() != null && x.traceback().contains(busca)))
+					.filter(x -> desde == null || x.criado().compareTo(desde + ".000") >= 0)
+					.filter(x -> ate == null || x.criado().compareTo(ate + ".000") <= 0)
+					.sorted((x, y) -> Long.compare(y.id(), x.id()))
+					.map(Linha::id)
+					.toList();
 			var vistos = new ArrayList<Long>();
 			String antes = null;
 			for (int pagina = 0; pagina < 500; pagina++) {
@@ -361,7 +361,7 @@ class FiltrosDeLogsTest extends TesteBase {
 	@Test
 	void ca01_3_quebra_busca_com_unicode_e_nul_nao_da_500() {
 		semear(momento(0), "INFO", "o", "normal");
-		for (String busca : new String[] { "\u0000", "a\u0000b", "\u202e", "\uD800", "á", "日本" }) {
+		for (String busca : new String[]{"\u0000", "a\u0000b", "\u202e", "\uD800", "á", "日本"}) {
 			int s = status(pegarComoDono("busca", busca));
 			assertThat(s).as(busca).isIn(200, 422);
 		}
@@ -372,7 +372,7 @@ class FiltrosDeLogsTest extends TesteBase {
 	@Test
 	void ca01_3_quebra_busca_com_bytes_invalidos_na_url_nao_da_500() {
 		semear(momento(0), "INFO", "o", "normal");
-		for (String bruto : new String[] { "%00", "%ED%A0%80", "%FF%FE", "a%00b" }) {
+		for (String bruto : new String[]{"%00", "%ED%A0%80", "%FF%FE", "a%00b"}) {
 			var r = chamar(MockMvcRequestBuilders_get("/api/logs?busca=" + bruto, tokenDoDono()));
 			assertThat(status(r)).as(bruto).isIn(200, 422);
 		}
@@ -381,7 +381,7 @@ class FiltrosDeLogsTest extends TesteBase {
 	private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder MockMvcRequestBuilders_get(
 			String uriBruta, String token) {
 		return org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(java.net.URI.create(uriBruta))
-			.header("Authorization", "Bearer " + token);
+				.header("Authorization", "Bearer " + token);
 	}
 
 	@Test

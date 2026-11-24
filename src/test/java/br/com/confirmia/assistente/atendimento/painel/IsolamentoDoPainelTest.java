@@ -33,7 +33,7 @@ class IsolamentoDoPainelTest extends BaseDoPainelDoAtendimento {
 		usoDe(b, CLI, 777.0, "2026-10-12T09:00:00");
 		config(numB, "grupo_interno_jid", GRUPO_B);
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (?, 'BOT-B', ?, '2026-10-12T09:00:00')")
-			.params(numB, b).update();
+				.params(numB, b).update();
 		evo.midia(JPEG);
 		evo.corpoDosGrupos("[]");
 	}
@@ -42,13 +42,13 @@ class IsolamentoDoPainelTest extends BaseDoPainelDoAtendimento {
 		return List.of(
 				jdbc.sql("SELECT * FROM conversa WHERE numero_id = ? ORDER BY id").param(numB).query().listOfRows(),
 				jdbc.sql("SELECT m.* FROM mensagem m JOIN conversa c ON c.id = m.conversa_id WHERE c.numero_id = ? ORDER BY m.id").param(numB)
-					.query().listOfRows(),
+						.query().listOfRows(),
 				jdbc.sql("SELECT a.* FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id WHERE c.numero_id = ?").param(numB)
-					.query().listOfRows(),
+						.query().listOfRows(),
 				jdbc.sql("SELECT e.* FROM atendimento_evento e JOIN conversa c ON c.id = e.conversa_id WHERE c.numero_id = ?").param(numB)
-					.query().listOfRows(),
+						.query().listOfRows(),
 				jdbc.sql("SELECT p.* FROM atendimento_pedido p JOIN conversa c ON c.id = p.conversa_id WHERE c.numero_id = ?").param(numB)
-					.query().listOfRows(),
+						.query().listOfRows(),
 				jdbc.sql("SELECT u.* FROM uso u JOIN conversa c ON c.id = u.conversa_id WHERE c.numero_id = ?").param(numB).query().listOfRows(),
 				jdbc.sql("SELECT * FROM bloqueio_contato WHERE numero_id = ?").param(numB).query().listOfRows(),
 				jdbc.sql("SELECT * FROM atendimento_config WHERE numero_id = ?").param(numB).query().listOfRows(),
@@ -68,7 +68,7 @@ class IsolamentoDoPainelTest extends BaseDoPainelDoAtendimento {
 			corpos.append(rota.contains("imagem") ? "" : r.corpo());
 		}
 		assertThat(corpos.toString()).doesNotContain("texto-so-de-B").doesNotContain("EVENTO-DE-B").doesNotContain("motivo-de-B")
-			.doesNotContain("Cliente B").doesNotContain(GRUPO_B).doesNotContain("777");
+				.doesNotContain("Cliente B").doesNotContain(GRUPO_B).doesNotContain("777");
 		var custos = get("/numeros/" + numA + "/custos").json();
 		assertThat(custos.get("hoje").asDouble()).isZero();
 		assertThat(get("/numeros/resumo").json().get(0).get("aguardando").asInt()).isZero();

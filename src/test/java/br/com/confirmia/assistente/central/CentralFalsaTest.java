@@ -27,7 +27,7 @@ class CentralFalsaTest {
 	private static final String CRLF = "\r\n";
 	private final CentralFalsa central = CentralFalsa.compartilhada();
 	private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
-		.connectTimeout(Duration.ofSeconds(2)).build();
+			.connectTimeout(Duration.ofSeconds(2)).build();
 
 	@BeforeEach
 	void zerar() {
@@ -85,7 +85,7 @@ class CentralFalsaTest {
 
 	/** O que um cliente cru le do loopback: tudo ate o servidor fechar (ou 3 s). */
 	private byte[] lerCru() throws Exception {
-		try (var s = new java.net.Socket(java.net.InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }), central.porta())) {
+		try (var s = new java.net.Socket(java.net.InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), central.porta())) {
 			s.setSoTimeout(3000);
 			s.getOutputStream().write(("GET /api/v1/integracao/resumo HTTP/1.1" + CRLF + "Host: x" + CRLF + CRLF).getBytes(StandardCharsets.ISO_8859_1));
 			s.getOutputStream().flush();
@@ -118,8 +118,8 @@ class CentralFalsaTest {
 	void ca11a_1_silencio_estoura_o_timeout_de_leitura_e_zerar_solta_a_thread() {
 		central.roteiro(Resp.silencio());
 		assertThatThrownBy(() -> http.send(HttpRequest.newBuilder(URI.create(central.url() + "/api/v1/integracao/resumo"))
-			.timeout(Duration.ofMillis(300)).GET().build(), HttpResponse.BodyHandlers.ofString()))
-			.isInstanceOf(java.net.http.HttpTimeoutException.class);
+				.timeout(Duration.ofMillis(300)).GET().build(), HttpResponse.BodyHandlers.ofString()))
+				.isInstanceOf(java.net.http.HttpTimeoutException.class);
 	}
 
 	@Test
@@ -162,7 +162,7 @@ class CentralFalsaTest {
 
 	@Test
 	void ca11a_1_bytes_crus_do_corpo_chegam_sem_mexer() throws Exception {
-		byte[] bom = { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF, '{', '}' };
+		byte[] bom = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, '{', '}'};
 		central.roteiro(Resp.jsonCru(200, bom));
 		var r = http.send(HttpRequest.newBuilder(URI.create(central.url() + "/api/v1/integracao/resumo")).GET().build(),
 				HttpResponse.BodyHandlers.ofByteArray());

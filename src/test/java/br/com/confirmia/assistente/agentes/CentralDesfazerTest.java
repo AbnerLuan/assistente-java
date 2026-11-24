@@ -381,7 +381,7 @@ class CentralDesfazerTest extends BaseDaCentral {
 	// port: test_v5_falha_depois_do_2xx_bloqueia (por um corpo 2xx que nao da para ler: o turno nao pode desfazer outro)
 	@Test
 	void ca11a_12_falha_depois_do_2xx_bloqueia_o_turno_com_id_e_sem_id() {
-		for (String id : new String[] { mid("V5F"), null }) {
+		for (String id : new String[]{mid("V5F"), null}) {
 			central.zerar();
 			central.roteiro(Resp.jsonCru(200, "[".repeat(100_000).getBytes(StandardCharsets.UTF_8)));
 			var s = emTurno(id, desfazer(), desfazer());
@@ -451,7 +451,8 @@ class CentralDesfazerTest extends BaseDaCentral {
 				saidas.add(f.get(30, TimeUnit.SECONDS));
 			}
 			assertThat(desfazeres()).as("a mesma mensagem entregue 3x ao mesmo tempo desfez %s registros", desfazeres()).isEqualTo(1);
-			assertThat(saidas).as("o Python so garante um pedido; as demais saidas ficam no conjunto permitido").isSubsetOf(DESFEITO, EM_ANDAMENTO, ATENDIDA + DESFEITO);
+			assertThat(saidas).as("o Python so garante um pedido; as demais saidas ficam no conjunto permitido").isSubsetOf(DESFEITO, EM_ANDAMENTO,
+					ATENDIDA + DESFEITO);
 			assertThat(saidas.stream().filter(DESFEITO::equals).count()).isEqualTo(1);
 		}
 		finally {
@@ -596,7 +597,7 @@ class CentralDesfazerTest extends BaseDaCentral {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 2, 8 })
+	@ValueSource(ints = {2, 8})
 	void ca11a_12_muitas_mensagens_diferentes_desfazem_cada_uma_o_seu_sem_misturar_memoria(int n) throws Exception {
 		central.regra(p -> Resp.json(200, Map.of("descricao", "Despesa desfeita", "jaDesfeito", false)).aposDormir(10));
 		convDoDono();

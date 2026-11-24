@@ -58,11 +58,11 @@ class NumerosSemEvolutionTest extends NumerosSemEvolution {
 	@Test
 	void ca02_12_a_recusa_nao_vaza_a_url_nem_a_chave_nas_respostas() {
 		long id = semearNumero("b");
-		for (var r : new org.springframework.test.web.servlet.MvcResult[] { sincronizar(id), consultarStatus(id),
-				desconectar(id), delete(id) }) {
+		for (var r : new org.springframework.test.web.servlet.MvcResult[]{sincronizar(id), consultarStatus(id),
+				desconectar(id), delete(id)}) {
 			espera502(r, "evolution_indisponivel");
 			assertThat(texto(r)).doesNotContain("127.0.0.1").doesNotContain(EvolutionFalsa.CHAVE)
-				.doesNotContain("Connection refused").doesNotContain("refused");
+					.doesNotContain("Connection refused").doesNotContain("refused");
 		}
 	}
 

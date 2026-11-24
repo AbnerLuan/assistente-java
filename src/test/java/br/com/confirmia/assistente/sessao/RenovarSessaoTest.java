@@ -60,8 +60,8 @@ class RenovarSessaoTest extends BaseDeSessao {
 		assertThat(novo.get("exp").asLong()).isEqualTo(agoraEpoch() + 12 * 3600);
 		assertThat(novo.get("iat").asLong()).isEqualTo(agoraEpoch());
 		assertThat(corpo(r).get("expira_em").asString())
-			.isEqualTo(DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochSecond(novo.get("exp").asLong())))
-			.endsWith("Z");
+				.isEqualTo(DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochSecond(novo.get("exp").asLong())))
+				.endsWith("Z");
 		assertThat(status(obter("/api/eu", corpo(r).get("token").asString()))).isEqualTo(200);
 	}
 
@@ -119,11 +119,11 @@ class RenovarSessaoTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "abc", "a.b.c", "Basic xyz" })
+	@ValueSource(strings = {"abc", "a.b.c", "Basic xyz"})
 	void ca04_6_token_malformado_401(String lixo) {
 		// port: test_ca41_12_token_malformado_401
 		var puro = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(URL)
-			.header("Authorization", lixo);
+				.header("Authorization", lixo);
 		assertThat(status(chamar(puro))).isEqualTo(401);
 		assertThat(status(renovar(lixo))).isEqualTo(401);
 	}
@@ -188,7 +188,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 
 	@ParameterizedTest
 	@NullSource
-	@ValueSource(strings = { "\"1\"", "true", "1.0" })
+	@ValueSource(strings = {"\"1\"", "true", "1.0"})
 	void ca04_6_usuario_com_v_ausente_ou_de_tipo_errado_401(String v) {
 		// port: test_ca41_12_usuario_com_v_ausente_ou_de_tipo_errado_401
 		long id = criarUsuario("tipo", Map.of());
@@ -201,7 +201,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 	@Test
 	void ca04_6_usuario_inexistente_ou_sub_estranho_401() {
 		// port: test_ca41_12_usuario_inexistente_ou_sub_estranho_401
-		for (String sub : new String[] { "u:999999", "u:abc", "u:-1", "root", "admin ", "ADMIN" }) {
+		for (String sub : new String[]{"u:999999", "u:abc", "u:-1", "root", "admin ", "ADMIN"}) {
 			assertThat(status(renovar(assinarMapa(padrao(sub, 1L))))).as(sub).isEqualTo(401);
 		}
 	}
@@ -230,7 +230,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 		assertThat(novo.get("login").asLong()).isEqualTo(login);
 		assertThat(novo.get("exp").asLong()).isEqualTo(login + SETE_DIAS).isEqualTo(agoraEpoch() + 3600);
 		assertThat(corpo(r).get("expira_em").asString())
-			.isEqualTo(DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochSecond(login + SETE_DIAS)));
+				.isEqualTo(DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochSecond(login + SETE_DIAS)));
 	}
 
 	@Test
@@ -266,7 +266,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "\"ontem\"", "true", "null", "[1]", "{\"a\":1}" })
+	@ValueSource(strings = {"\"ontem\"", "true", "null", "[1]", "{\"a\":1}"})
 	void ca04_6_login_de_tipo_errado_cai_no_iat(String login) {
 		// port: test_ca41_12_login_de_tipo_errado_cai_no_iat
 		long iat = agoraEpoch() - 100;
@@ -280,8 +280,8 @@ class RenovarSessaoTest extends BaseDeSessao {
 	@Test
 	void ca04_6_login_absurdo_nao_vira_500() {
 		// port: test_ca41_12_login_absurdo_nao_vira_erro_500
-		for (String absurdo : new String[] { BigInteger.TEN.pow(20).toString(), "-" + BigInteger.TEN.pow(20), "1e300",
-				"-1e300" }) {
+		for (String absurdo : new String[]{BigInteger.TEN.pow(20).toString(), "-" + BigInteger.TEN.pow(20), "1e300",
+				"-1e300"}) {
 			String payload = "{\"sub\":\"admin\",\"iat\":" + agoraEpoch() + ",\"exp\":" + (agoraEpoch() + 3600)
 					+ ",\"login\":" + absurdo + "}";
 			int s = status(renovar(assinar(CABECALHO, payload, SEGREDO)));

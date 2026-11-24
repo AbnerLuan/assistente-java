@@ -59,7 +59,7 @@ class CifraDoGatewayTest {
 		@SuppressWarnings("unchecked")
 		var esperado = (Map<String, Object>) Oraculo13a.objeto(v.get("claro"));
 		assertThat(CifraDoGateway.decifrar(v.get("payload").asString(), chave)).isEqualTo(esperado);
-		byte[] iv = new byte[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+		byte[] iv = new byte[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
 		assertThat(CifraDoGateway.cifrar(esperado, chave, iv)).isEqualTo(v.get("payload").asString());
 	}
 
@@ -88,9 +88,9 @@ class CifraDoGatewayTest {
 			return;
 		}
 		assertThatThrownBy(() -> CifraDoGateway.decifrar(payload, CHAVE)).isInstanceOf(ErroCifra.class)
-			.satisfies(e -> {
-				assertThat(e.getMessage()).isEqualTo(esperado.get("erro").asString());
-			});
+				.satisfies(e -> {
+					assertThat(e.getMessage()).isEqualTo(esperado.get("erro").asString());
+				});
 	}
 
 	// port: test_spec28_gateway.py::test_ca28_3_recusas
@@ -115,10 +115,10 @@ class CifraDoGatewayTest {
 		casos.put("vazio", "");
 		msgs.put("vazio", "o payload tem menos de 28 bytes");
 		casos.forEach((nome, valor) -> assertThatThrownBy(() -> CifraDoGateway.decifrar(valor, CHAVE)).as(nome)
-			.isInstanceOf(ErroCifra.class).hasMessage(msgs.get(nome)).satisfies(e -> {
-				assertThat(valor.isEmpty() || !e.getMessage().contains(valor)).isTrue();
-				assertThat(e.getMessage()).doesNotContain(chaveB64);
-			}));
+				.isInstanceOf(ErroCifra.class).hasMessage(msgs.get(nome)).satisfies(e -> {
+					assertThat(valor.isEmpty() || !e.getMessage().contains(valor)).isTrue();
+					assertThat(e.getMessage()).doesNotContain(chaveB64);
+				}));
 		assertThatThrownBy(() -> CifraDoGateway.decifrar(null, CHAVE)).isInstanceOf(ErroCifra.class).hasMessage("o payload não é um texto");
 	}
 
@@ -128,12 +128,12 @@ class CifraDoGatewayTest {
 		byte[] iv = new byte[12];
 		var c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
 		c.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec(CHAVE, "AES"), new javax.crypto.spec.GCMParameterSpec(128, iv));
-		byte[] cifrado = c.doFinal(new byte[] { (byte) 0xFF, (byte) 0xFE, '{', '}' });
+		byte[] cifrado = c.doFinal(new byte[]{(byte) 0xFF, (byte) 0xFE, '{', '}'});
 		byte[] tudo = new byte[12 + cifrado.length];
 		System.arraycopy(iv, 0, tudo, 0, 12);
 		System.arraycopy(cifrado, 0, tudo, 12, cifrado.length);
 		assertThatThrownBy(() -> CifraDoGateway.decifrar(Base64.getEncoder().encodeToString(tudo), CHAVE)).isInstanceOf(ErroCifra.class)
-			.hasMessage("o texto decifrado não é UTF-8");
+				.hasMessage("o texto decifrado não é UTF-8");
 	}
 
 	@Test

@@ -131,7 +131,7 @@ class PortesComplementaresTest extends BaseDoCerebro {
 		esperarEnvios(1);
 		assertThat(retencao.aguardarEntradas(1)).isTrue();
 		mvc.perform(MockMvcRequestBuilders.put("/api/conversas/" + c + "/resumo").header("Authorization", "Bearer " + tokenDoDono())
-			.contentType(MediaType.APPLICATION_JSON).content("{\"resumo\":\"igual\"}")).andReturn();
+				.contentType(MediaType.APPLICATION_JSON).content("{\"resumo\":\"igual\"}")).andReturn();
 		retencao.liberar();
 		assentar();
 		assertThat(conversaDe(c).get("resumo")).isEqualTo("igual");
@@ -159,7 +159,7 @@ class PortesComplementaresTest extends BaseDoCerebro {
 	@Test
 	void ca10_10_legenda_multilinha_em_grupo_fica_recuada_no_texto_ao_claude_e_no_historico() {
 		long g = grupoCom(GRUPO, agenteTres(SONNET), true);
-		evo.midia(new byte[] { 1, 2, 3 });
+		evo.midia(new byte[]{1, 2, 3});
 		falarMsg(msg(GRUPO).participant(MEMBRO).push("Maria").imagem("linha um\nlinha dois", "image/png"));
 		var texto = ultimaMensagem(claude.pedidos().getFirst()).get("content").get(1).get("text").asString();
 		assertThat(texto).isEqualTo(carimbo() + " (…0013) Maria: linha um\n  linha dois");

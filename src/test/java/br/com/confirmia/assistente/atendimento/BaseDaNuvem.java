@@ -7,8 +7,8 @@ import org.springframework.test.context.TestPropertySource;
  * AnthropicFalsa do loopback pelo segundo cliente (D4). Tempos curtos de teste: 1 s por etapa e 5 s de prazo total (o padrão de
  * produção é 300 s e 300 s; a constante RECUPERAR_ABERTO_ATE_MIN continua 15 min).
  */
-@TestPropertySource(properties = { "assistente.atendimento.provedor=nuvem", "assistente.atendimento.nuvem.timeout=1s",
-		"assistente.atendimento.prazo-total=5s" })
+@TestPropertySource(properties = {"assistente.atendimento.provedor=nuvem", "assistente.atendimento.nuvem.timeout=1s",
+		"assistente.atendimento.prazo-total=5s"})
 public abstract class BaseDaNuvem extends BaseDoAgendador {
 
 	@Override

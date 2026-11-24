@@ -155,7 +155,7 @@ public abstract class BaseDaRotina extends BaseDaCentral {
 
 	protected Map<String, Object> reserva(long id, String lembrarEm) {
 		return jdbc.sql("SELECT * FROM central_lembrete WHERE pendencia_id = ? AND lembrar_em = ?").params(id, lembrarEm).query()
-			.listOfRows().stream().findFirst().orElse(null);
+				.listOfRows().stream().findFirst().orElse(null);
 	}
 
 	protected Map<String, Object> reserva() {
@@ -164,7 +164,7 @@ public abstract class BaseDaRotina extends BaseDaCentral {
 
 	protected Map<String, Object> reservaRev(String competencia, String gerada) {
 		return jdbc.sql("SELECT * FROM central_revisao WHERE competencia = ? AND gerada_em = ?").params(competencia, gerada).query()
-			.listOfRows().stream().findFirst().orElse(null);
+				.listOfRows().stream().findFirst().orElse(null);
 	}
 
 	protected Map<String, Object> reservaRev() {

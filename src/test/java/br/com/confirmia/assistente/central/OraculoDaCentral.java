@@ -47,7 +47,7 @@ final class OraculoDaCentral {
 			case "int" -> JSON.valueToTree(new BigInteger(tipado.get("v").asString()).bitLength() < 32
 					? (Object) new BigInteger(tipado.get("v").asString()).intValue()
 					: new BigInteger(tipado.get("v").asString()).bitLength() < 64 ? (Object) new BigInteger(tipado.get("v").asString()).longValue()
-							: (Object) new BigInteger(tipado.get("v").asString()));
+					: (Object) new BigInteger(tipado.get("v").asString()));
 			case "float" -> {
 				String v = tipado.get("v").asString();
 				yield JSON.valueToTree(switch (v) {

@@ -34,8 +34,8 @@ class CorpoJsonUtf8InvalidoTest extends BaseDeSessao {
 	@org.junit.jupiter.api.Test
 	void ca04_13_surrogate_codificado_nao_e_400_o_python_decodifica_com_surrogatepass() {
 		// json.loads(bytes) do Python 3.13 aceita ED A0 80 (um surrogate codificado): o login segue e a senha não confere
-		byte[] bytes = { '{', '"', 's', 'e', 'n', 'h', 'a', '"', ':', '"', 'a', (byte) 0xED, (byte) 0xA0, (byte) 0x80, 'b', '"',
-				'}' };
+		byte[] bytes = {'{', '"', 's', 'e', 'n', 'h', 'a', '"', ':', '"', 'a', (byte) 0xED, (byte) 0xA0, (byte) 0x80, 'b', '"',
+				'}'};
 		var r = enviar("POST", "/api/auth/login", null, bytes, "application/json", null);
 		assertThat(status(r)).isEqualTo(401);
 	}
@@ -50,7 +50,7 @@ class CorpoJsonUtf8InvalidoTest extends BaseDeSessao {
 
 	@Test
 	void ca04_13_vale_para_json_de_charset_utf8_e_para_o_sufixo_mais_json() {
-		for (String tipo : new String[] { "application/json; charset=utf-8", "application/problem+json" }) {
+		for (String tipo : new String[]{"application/json; charset=utf-8", "application/problem+json"}) {
 			var r = enviar("POST", "/api/auth/login", null, corpo(0xFF), tipo, null);
 			assertThat(status(r)).as(tipo).isEqualTo(400);
 			assertThat(texto(r)).isEqualTo(ERRO);
@@ -73,13 +73,13 @@ class CorpoJsonUtf8InvalidoTest extends BaseDeSessao {
 	@Test
 	void ca04_13_antes_do_token_em_toda_rota_com_corpo_json() {
 		long id = criarUsuario("alvo", Map.of());
-		String[][] rotas = { { "POST", "/api/auth/senha" }, { "POST", "/api/usuarios" }, { "PUT", "/api/usuarios/" + id },
-				{ "POST", "/api/numeros" }, { "PATCH", "/api/numeros/1" } };
+		String[][] rotas = {{"POST", "/api/auth/senha"}, {"POST", "/api/usuarios"}, {"PUT", "/api/usuarios/" + id},
+				{"POST", "/api/numeros"}, {"PATCH", "/api/numeros/1"}};
 		for (String[] rota : rotas) {
-			for (String token : new String[] { null, "lixo", tokenDoDono() }) {
+			for (String token : new String[]{null, "lixo", tokenDoDono()}) {
 				MvcResult r = enviar(rota[0], rota[1], token, corpo(0xFF), "application/json", null);
 				assertThat(status(r)).as(rota[0] + " " + rota[1] + " token=" + (token == null ? "nenhum" : "x"))
-					.isEqualTo(400);
+						.isEqualTo(400);
 				assertThat(texto(r)).isEqualTo(ERRO);
 			}
 		}

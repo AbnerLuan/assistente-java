@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SegredoDoTokenTest {
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "curto", "1234567890123456789012345678901" })
+	@ValueSource(strings = {"", "curto", "1234567890123456789012345678901"})
 	void ca01_1_segredo_vazio_ou_curto_nao_sobe_e_nao_mostra_o_valor(String segredo) {
 		assertThatThrownBy(() -> new ServicoDeToken(segredo, null, Clock.systemUTC()))
 				.isInstanceOf(IllegalStateException.class)
@@ -25,7 +25,7 @@ class SegredoDoTokenTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "12345678901234567890123456789012", "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀" })
+	@ValueSource(strings = {"12345678901234567890123456789012", "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀"})
 	void ca01_1_segredo_com_32_caracteres_sobe(String segredo) {
 		new ServicoDeToken(segredo, null, Clock.systemUTC());
 	}

@@ -41,7 +41,7 @@ class CentralSubidaTest {
 			}
 		};
 		return new SpringApplicationBuilder(AssistenteApplication.class).web(WebApplicationType.SERVLET).environment(env)
-			.run(args.toArray(String[]::new));
+				.run(args.toArray(String[]::new));
 	}
 
 	/** Sobe e desliga na hora (quando a recusa nao vem, nao deixa a aplicacao de pe). */
@@ -71,20 +71,21 @@ class CentralSubidaTest {
 	@Test
 	void ca11a_1_profile_test_recusa_subir_com_a_url_da_central_fora_do_loopback_por_propriedade() {
 		assertThatThrownBy(() -> sobe(Map.of("spring.profiles.active", "test", "assistente.central.url", "https://central.exemplo.test"), Map.of()))
-			.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("central"));
+				.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("central"));
 	}
 
 	@Test
 	void ca11a_1_profile_test_recusa_subir_com_CENTRAL_URL_do_ambiente_fora_do_loopback() {
 		assertThatThrownBy(() -> sobe(Map.of("spring.profiles.active", "test"), Map.of("CENTRAL_URL", "https://central.exemplo.test")))
-			.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("central"));
+				.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("central"));
 	}
 
 	@Test
 	void ca11a_1_profile_test_recusa_tambem_o_ip_publico_e_o_host_que_so_comeca_como_loopback() {
-		for (String url : new String[] { "http://93.184.216.34:8080", "http://127.0.0.1.example.test", "http://localhost.example.test", "http://central.invalid" }) {
+		for (String url : new String[]{"http://93.184.216.34:8080", "http://127.0.0.1.example.test", "http://localhost.example.test",
+				"http://central.invalid"}) {
 			assertThatThrownBy(() -> sobe(Map.of("spring.profiles.active", "test", "assistente.central.url", url), Map.of()))
-				.as(url).satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("central"));
+					.as(url).satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("central"));
 		}
 	}
 

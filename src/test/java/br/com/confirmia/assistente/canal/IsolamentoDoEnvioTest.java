@@ -73,9 +73,9 @@ class IsolamentoDoEnvioTest extends BaseDoTratador {
 		long a = autorizada(CLIENTE);
 		long b = autorizadaEm(beta, CLIENTE);
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, ?, 'user', 'x', '2026-10-01T00:00:00')")
-			.params(a, CLIENTE).update();
+				.params(a, CLIENTE).update();
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, ?, 'user', 'y', '2026-10-01T00:00:00')")
-			.params(b, CLIENTE).update();
+				.params(b, CLIENTE).update();
 		jdbc.sql("UPDATE conversa SET limite_diario_usd = 0 WHERE id = ?").param(a).update();
 		postar(inst("beta"), msg(CLIENTE).texto("LIMPAR"));
 		esperarEnvios(1);
@@ -124,7 +124,7 @@ class IsolamentoDoEnvioTest extends BaseDoTratador {
 	void ca08_30_nenhuma_consulta_do_codigo_novo_filtra_so_por_jid() throws Exception {
 		var achados = new ArrayList<String>();
 		var padrao = Pattern.compile("\\bjid\\s*=\\s*\\?");
-		for (String pacote : new String[] { "canal", "webhook", "agentes" }) {
+		for (String pacote : new String[]{"canal", "webhook", "agentes"}) {
 			Path dir = Path.of("src/main/java/br/com/confirmia/assistente/" + pacote);
 			if (!Files.isDirectory(dir)) {
 				continue;

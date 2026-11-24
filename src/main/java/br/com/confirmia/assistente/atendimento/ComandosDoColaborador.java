@@ -144,7 +144,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 		}
 		List<String> corporativos = jdbc.sql("SELECT n.telefone FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id "
 				+ "WHERE n.ativo = 1 AND n.telefone IS NOT NULL AND coalesce(c.papel, 'atendimento') = 'atendimento'")
-			.query(String.class).list();
+				.query(String.class).list();
 		for (String corporativo : corporativos) {
 			if (cruzam(formas, formas(digitos(corporativo)))) {
 				return CORPORATIVO;
@@ -212,7 +212,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 
 	private boolean enviadaPorAlgumNumero(String waMsgId) {
 		return jdbc.sql("SELECT 1 FROM mensagem_enviada WHERE wa_msg_id = ? LIMIT 1").param(waMsgId).query(Integer.class).optional()
-			.isPresent();
+				.isPresent();
 	}
 
 	private boolean ecoDeEnvioEmCurso(Numero numero, MensagemRecebida m) {
@@ -248,7 +248,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 
 	private void concluir(long comandoId, String desfecho) {
 		jdbc.sql("UPDATE atendimento_comando SET desfecho = coalesce(?, desfecho), concluido_em = coalesce(concluido_em, ?) WHERE id = ?")
-			.params(desfecho, agora(), comandoId).update();
+				.params(desfecho, agora(), comandoId).update();
 	}
 
 	/**
@@ -263,7 +263,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 			return;
 		}
 		int reservou = jdbc.sql("UPDATE atendimento_comando SET resposta = 'enviando' WHERE id = ? AND resposta IS NULL").param(comandoId)
-			.update();
+				.update();
 		if (reservou == 0) {
 			log.info("Atendimento: comando {} já tinha resposta: nada enviado de novo", comandoId);
 			concluir(comandoId, null);
@@ -352,12 +352,12 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 		Long comandoId = transacao.execute(status -> {
 			int inseriu = jdbc.sql("INSERT INTO atendimento_comando (numero_id, wa_msg_id, jid, remetente, origem, tipo, criado_em) "
 					+ "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(numero_id, wa_msg_id) DO NOTHING")
-				.params(numero.id(), waMsgId, jid, remetente, origem, tipo, momento).update();
+					.params(numero.id(), waMsgId, jid, remetente, origem, tipo, momento).update();
 			if (inseriu == 0) {
 				return null;
 			}
 			return jdbc.sql("SELECT id FROM atendimento_comando WHERE numero_id = ? AND wa_msg_id = ?").params(numero.id(), waMsgId)
-				.query(Long.class).single();
+					.query(Long.class).single();
 		});
 		if (comandoId == null) {
 			log.info("Atendimento: comando repetido na instância {}: ignorado", numero.instancia());
@@ -380,7 +380,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 	private void falharSobLock(long comandoId) {
 		try {
 			jdbc.sql("UPDATE atendimento_comando SET desfecho = coalesce(desfecho, 'falha'), erro = coalesce(erro, 'interno') WHERE id = ?")
-				.param(comandoId).update();
+					.param(comandoId).update();
 			Map<String, Object> comando = comando(comandoId);
 			if (comando != null) {
 				responder(comando, List.of(FALHA));
@@ -464,8 +464,8 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 	private void gravar(long comandoId, Resultado r, String desfecho) {
 		jdbc.sql("UPDATE atendimento_comando SET desfecho = ?, erro = ?, http_status = ?, gateway_mensagem_id = ?, gateway_status = ?, "
 				+ "aceito_em = ?, retorno_em = ? WHERE id = ?")
-			.params(desfecho, r.erro(), r.httpStatus(), r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(), comandoId)
-			.update();
+				.params(desfecho, r.erro(), r.httpStatus(), r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(), comandoId)
+				.update();
 	}
 
 	private void responderSobLock(long comandoId, List<String> textos) {
@@ -511,7 +511,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 			log.error("Atendimento: falha no comando {}, pedido {} ({})", comandoId, idPedido, erro.getClass().getSimpleName());
 			try {
 				jdbc.sql("UPDATE atendimento_comando SET desfecho = coalesce(desfecho, 'falha'), erro = coalesce(erro, 'interno') WHERE id = ?")
-					.param(comandoId).update();
+						.param(comandoId).update();
 				// A reserva garante: se a resposta já tinha saído (ou estava saindo), nada sai de novo
 				responderSobLock(comandoId, List.of(FALHA));
 			}

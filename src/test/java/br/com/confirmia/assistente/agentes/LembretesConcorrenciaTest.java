@@ -32,7 +32,7 @@ class LembretesConcorrenciaTest extends BaseDaRotina {
 
 	// port: test_duas_voltas_concorrentes_nunca_marcam_envio_em_andamento
 	@ParameterizedTest
-	@ValueSource(strings = { "400", "ok", "500" })
+	@ValueSource(strings = {"400", "ok", "500"})
 	void ca11b_8_duas_voltas_concorrentes_nunca_marcam_envio_em_andamento_nem_enviam_duas_vezes(String primeiro) throws Exception {
 		falsa.lembretes.add(item());
 		resultadosDeEnvio(primeiro + "@200");

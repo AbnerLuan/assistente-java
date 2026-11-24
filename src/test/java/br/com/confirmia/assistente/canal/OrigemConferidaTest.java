@@ -138,13 +138,13 @@ class OrigemConferidaTest extends BaseDoTratador {
 			String idDeEntrega = imediato ? id : "FRESCO-" + id;
 			Runnable entregar = () -> {
 				String telefoneDeOrigem = donoDe(origem);
-				for (String outra : new String[] { inst("teste"), inst("beta") }) {
+				for (String outra : new String[]{inst("teste"), inst("beta")}) {
 					if (outra.equals(origem)) {
 						continue;
 					}
 					if (destino.endsWith("@g.us")) {
 						postar(outra, msg(destino, idDeEntrega)
-							.participant(idDoRemetenteNoGrupo != null ? idDoRemetenteNoGrupo : telefoneDeOrigem).texto(texto));
+								.participant(idDoRemetenteNoGrupo != null ? idDoRemetenteNoGrupo : telefoneDeOrigem).texto(texto));
 					}
 					else if (destino.equals(donoDe(outra))) {
 						postar(outra, msg(telefoneDeOrigem, idDeEntrega).texto(texto));

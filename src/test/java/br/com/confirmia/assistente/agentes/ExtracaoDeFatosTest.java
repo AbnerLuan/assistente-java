@@ -98,7 +98,7 @@ class ExtracaoDeFatosTest extends BaseDoCerebro {
 		assertThat(j.get("messages").get(0).get("content").asString()).isEqualTo(esperado);
 		assertThat(fatosAuto(conversa)).containsExactly("Mora em Recife", "Tem um gato");
 		assertThat(jdbc.sql("SELECT origem FROM fato WHERE conversa_id = ?").param(conversa).query(String.class).list())
-			.containsOnly("auto");
+				.containsOnly("auto");
 		assertThat(log.tem("INFO", "Memória de " + CLIENTE + ": 2 fato(s) novo(s) extraído(s)")).isTrue();
 		// o 10º par dispara a 2ª
 		trocas(CLIENTE, "n", 5);
@@ -128,7 +128,7 @@ class ExtracaoDeFatosTest extends BaseDoCerebro {
 	@Test
 	void ca10_13_perfil_e_fatos_existentes_entram_no_prompt() {
 		jdbc.sql("INSERT INTO perfil (conversa_id, jid, conteudo_md, atualizado_em) VALUES (?, ?, ?, '2026-10-01T00:00:00')")
-			.params(conversa, CLIENTE, "<!-- x -->\nEngenheiro").update();
+				.params(conversa, CLIENTE, "<!-- x -->\nEngenheiro").update();
 		semearFato(conversa, "Gosta de café");
 		semearFato(conversa, "Mora em Recife");
 		quatroTrocasSemExtrair();
@@ -140,7 +140,7 @@ class ExtracaoDeFatosTest extends BaseDoCerebro {
 	@Test
 	void ca10_13_perfil_so_com_titulos_vira_vazio_e_sem_fatos_vira_nenhum() {
 		jdbc.sql("INSERT INTO perfil (conversa_id, jid, conteudo_md, atualizado_em) VALUES (?, ?, ?, '2026-10-01T00:00:00')")
-			.params(conversa, CLIENTE, "# Perfil\n<!-- x -->\n## Trabalho").update();
+				.params(conversa, CLIENTE, "# Perfil\n<!-- x -->\n## Trabalho").update();
 		quatroTrocasSemExtrair();
 		falar(CLIENTE, "m4");
 		var prompt = claude.doHaiku().getFirst().json().get("messages").get(0).get("content").asString();
@@ -158,7 +158,7 @@ class ExtracaoDeFatosTest extends BaseDoCerebro {
 		falarMsg(msg(GRUPO).participant(MEMBRO).push("Maria").texto("m4"));
 		var prompt = claude.doHaiku().getFirst().json().get("messages").get(0).get("content").asString();
 		assertThat(prompt).contains("duráveis sobre o grupo Família e seus participantes (quem são,")
-			.contains("guardados.\nEm cada fato, diga de quem ele é.\n");
+				.contains("guardados.\nEm cada fato, diga de quem ele é.\n");
 		assertThat(prompt).contains(carimbo() + " (…0013) Maria: m0\nAssistente: resposta do agente\n");
 		assertThat(prompt).doesNotContain("Usuário: ");
 	}
@@ -347,7 +347,7 @@ class ExtracaoDeFatosTest extends BaseDoCerebro {
 	void ca10_13_ultima_mensagem_do_bloco_trocada_durante_a_extracao_descarta_os_fatos() {
 		var retencao = dispararExtracaoRetida();
 		jdbc.sql("UPDATE mensagem SET conteudo = 'editada' WHERE id = (SELECT max(id) FROM mensagem WHERE conversa_id = ?)")
-			.param(conversa).update();
+				.param(conversa).update();
 		retencao.liberar();
 		assentar();
 		assertThat(contar("fato", "")).isZero();

@@ -19,7 +19,7 @@ class ImagemNoAgenteTest extends BaseDoTratador {
 
 	// port: test_imagem_formato_nao_suportado
 	@ParameterizedTest
-	@ValueSource(strings = { "image/bmp", "image/heic", "image/tiff", "application/pdf", "IMAGE/PNG" })
+	@ValueSource(strings = {"image/bmp", "image/heic", "image/tiff", "application/pdf", "IMAGE/PNG"})
 	void ca08_25_formato_fora_da_lista_recusa_sem_baixar(String mimetype) {
 		autorizada(CLIENTE);
 		assertThat(respostaA(msg(CLIENTE).imagem(null, mimetype))).isEqualTo("Esse formato de imagem eu não consigo ler.");
@@ -28,7 +28,7 @@ class ImagemNoAgenteTest extends BaseDoTratador {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "image/jpeg", "image/png", "image/gif", "image/webp" })
+	@ValueSource(strings = {"image/jpeg", "image/png", "image/gif", "image/webp"})
 	void ca08_25_formatos_aceitos_seguem_ao_cerebro_com_os_bytes(String mimetype) {
 		autorizada(CLIENTE);
 		evo.midia("conteudo-da-imagem".getBytes());

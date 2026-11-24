@@ -39,11 +39,11 @@ public class ConsultaDeConversas {
 			nomes.append("CASE WHEN c.destino_tipo = 'MODULO' THEN c.destino_modulo END, ");
 		}
 		else {
-			String[][] destinos = { { "AGENTE", "agente" }, { "SERVICO", "servico" } };
+			String[][] destinos = {{"AGENTE", "agente"}, {"SERVICO", "servico"}};
 			for (int i = 0; i < destinos.length; i++) {
 				nomes.append("d").append(i).append(".nome, ");
 				juncoes.append(" LEFT JOIN ").append(destinos[i][1]).append(" d").append(i).append(" ON c.destino_tipo = '")
-					.append(destinos[i][0]).append("' AND d").append(i).append(".id = c.destino_id");
+						.append(destinos[i][0]).append("' AND d").append(i).append(".id = c.destino_id");
 			}
 		}
 		return "SELECT c.*, n.apelido AS numero_apelido, coalesce(" + nomes + "NULL) AS destino_nome "

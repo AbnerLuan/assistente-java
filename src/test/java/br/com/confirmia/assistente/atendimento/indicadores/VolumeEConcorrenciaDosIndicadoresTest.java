@@ -40,7 +40,7 @@ class VolumeEConcorrenciaDosIndicadoresTest extends BaseDosIndicadores {
 			conversas.add(conv(numeros.get(i % numeros.size()), String.format("55429200%05d@s.whatsapp.net", i)));
 		}
 		LocalDateTime inicio = LocalDateTime.of(2026, 7, 19, 8, 0, 0);
-		String[] papeis = { "user", "user", "assistant", "user", "atendente" };
+		String[] papeis = {"user", "user", "assistant", "user", "atendente"};
 		try (Connection c = dados.getConnection()) {
 			boolean auto = c.getAutoCommit();
 			c.setAutoCommit(false);

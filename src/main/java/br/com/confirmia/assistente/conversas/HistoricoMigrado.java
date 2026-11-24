@@ -101,13 +101,13 @@ public class HistoricoMigrado {
 	/** Tamanho do histórico antigo que a migração copiou; 0 sem a tabela, ilegível ou fora do formato. */
 	private int quantasMigradas() {
 		boolean existe = jdbc.sql("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'historico_migrado'")
-			.query(Long.class).single() > 0;
+				.query(Long.class).single() > 0;
 		if (!existe) {
 			return 0;
 		}
 		try {
 			var bruto = jdbc.sql("SELECT mensagens FROM historico_migrado WHERE remetente = ?").param(meuNumero)
-				.query((rs, n) -> rs.getString(1)).optional();
+					.query((rs, n) -> rs.getString(1)).optional();
 			if (bruto.isEmpty()) {
 				return 0;
 			}
@@ -125,7 +125,7 @@ public class HistoricoMigrado {
 
 	private Long idDaConversaPadrao() {
 		return jdbc.sql("SELECT c.id FROM conversa c JOIN numero n ON n.id = c.numero_id WHERE n.principal = 1 AND c.jid = ?")
-			.param(meuJid()).query(Long.class).optional().orElse(null);
+				.param(meuJid()).query(Long.class).optional().orElse(null);
 	}
 
 	/**
@@ -159,7 +159,7 @@ public class HistoricoMigrado {
 		}
 		long ultimo = 0;
 		var linhas = jdbc.sql("SELECT id, criado_em FROM mensagem WHERE conversa_id = ? ORDER BY id LIMIT ?")
-			.params(padrao, quantas).query((rs, n) -> new Object[] { rs.getLong("id"), rs.getString("criado_em") }).list();
+				.params(padrao, quantas).query((rs, n) -> new Object[]{rs.getLong("id"), rs.getString("criado_em")}).list();
 		for (Object[] linha : linhas) {
 			if (linha[1] != null) {
 				LocalDateTime criado = hora((String) linha[1]);

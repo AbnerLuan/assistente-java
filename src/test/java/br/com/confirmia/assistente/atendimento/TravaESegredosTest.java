@@ -20,8 +20,8 @@ import br.com.confirmia.assistente.agentes.PonteDasFalsas;
  * sentinela não aparece em log, tabela nem corpo enviado à falsa, porque a 12a nunca lê a variável; o texto das mensagens não
  * aparece em log.
  */
-@TestPropertySource(properties = { "ATENDIMENTO_LLM_AUTH_VALOR=" + BaseDoAtendimento.SEGREDO_SENTINELA, "ATENDIMENTO_LLM_URL=http://127.0.0.1:1",
-		"ATENDIMENTO_LLM_AUTH_CABECALHO=X-Sentinela", "ATENDIMENTO_LLM_MODO=gateway" })
+@TestPropertySource(properties = {"ATENDIMENTO_LLM_AUTH_VALOR=" + BaseDoAtendimento.SEGREDO_SENTINELA, "ATENDIMENTO_LLM_URL=http://127.0.0.1:1",
+		"ATENDIMENTO_LLM_AUTH_CABECALHO=X-Sentinela", "ATENDIMENTO_LLM_MODO=gateway"})
 @Timeout(240)
 class TravaESegredosTest extends BaseDoAtendimento {
 
@@ -69,7 +69,7 @@ class TravaESegredosTest extends BaseDoAtendimento {
 		assentar();
 		// log
 		assertThat(log.tudo()).doesNotContain(SEGREDO_SENTINELA).doesNotContain("X-Sentinela").doesNotContain("TEXTO-DO-CLIENTE-12A")
-			.doesNotContain("TEXTO-DO-ATENDENTE-12A");
+				.doesNotContain("TEXTO-DO-ATENDENTE-12A");
 		// corpo enviado
 		for (var p : evo.pedidos()) {
 			assertThat(p.corpo() == null ? "" : p.corpo()).doesNotContain(SEGREDO_SENTINELA);
@@ -80,7 +80,7 @@ class TravaESegredosTest extends BaseDoAtendimento {
 			for (Map<String, Object> coluna : jdbc.sql("PRAGMA table_info(\"" + t + "\")").query().listOfRows()) {
 				String nome = (String) coluna.get("name");
 				long achados = jdbc.sql("SELECT count(*) FROM \"" + t + "\" WHERE CAST(\"" + nome + "\" AS TEXT) LIKE ?").param("%" + SEGREDO_SENTINELA + "%")
-					.query(Long.class).single();
+						.query(Long.class).single();
 				assertThat(achados).as(t + "." + nome).isZero();
 			}
 		}
@@ -96,7 +96,7 @@ class TravaESegredosTest extends BaseDoAtendimento {
 		String chave = PonteDasFalsas.anthropicChave();
 		assertThat(log.tudo()).doesNotContain(chave);
 		assertThat(jdbc.sql("SELECT count(*) FROM atendimento_config WHERE CAST(ia_instrucoes AS TEXT) LIKE ? OR CAST(ia_base AS TEXT) LIKE ?")
-			.params("%" + chave + "%", "%" + chave + "%").query(Long.class).single()).isZero();
+				.params("%" + chave + "%", "%" + chave + "%").query(Long.class).single()).isZero();
 	}
 
 	@Test

@@ -131,7 +131,7 @@ class Real06Test extends BaseDoAgendador {
 		cicloCom("oi");
 		assertThat(enviadasAo(CLI)).isEqualTo(textos);
 		assertThat(mensagensDaConversa().stream().filter(m -> "assistant".equals(m.get("papel"))).map(m -> m.get("conteudo")).toList())
-			.isEqualTo(textos);
+				.isEqualTo(textos);
 	}
 
 	// port: test_spec06_ia_respondendo.py::test_responder_grava_a_ia_no_historico_do_proximo_pedido
@@ -205,7 +205,7 @@ class Real06Test extends BaseDoAgendador {
 		assertThat(num(ps.get(1).get("enviadas"))).isEqualTo(1);
 		assertThat(ps.get(1).get("descartada_motivo")).isNull();
 		assertThat(lista(empresa.pedidos().get(1).get("mensagens")).stream().map(m -> m.get("texto")).toList())
-			.containsExactly("primeira", "segunda, durante o pedido");
+				.containsExactly("primeira", "segunda, durante o pedido");
 	}
 
 	// port: test_spec06_ia_respondendo.py::test_ca06_9_lock_livre_no_digitando
@@ -288,7 +288,7 @@ class Real06Test extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_ca06_10_silenciada_nunca_recebe
 	@ParameterizedTest
-	@ValueSource(strings = { "sombra", "ia_primeiro", "humano_primeiro", "so_fora_do_horario" })
+	@ValueSource(strings = {"sombra", "ia_primeiro", "humano_primeiro", "so_fora_do_horario"})
 	void ca12_28_silenciada_nunca_recebe_nada(String modo) {
 		ligar(modo);
 		cliente("oi");
@@ -456,7 +456,7 @@ class Real06Test extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_caso_3_evolution_falhando_no_envio
 	@ParameterizedTest
-	@ValueSource(ints = { 1, 2 })
+	@ValueSource(ints = {1, 2})
 	void ca12_30_falha_de_envio_para_em_erro_envio_com_enviadas_parcial_e_nunca_tenta_de_novo(int falharEm) {
 		empresa.responder("responder", Map.of("mensagens", List.of("um", "dois", "três")));
 		var n = new AtomicInteger();
@@ -472,7 +472,7 @@ class Real06Test extends BaseDoAgendador {
 		assertThat(num(p.get("enviadas"))).isEqualTo(falharEm - 1);
 		assertThat(p.get("descartada_motivo")).isEqualTo("erro_envio");
 		assertThat(mensagensDaConversa().stream().filter(m -> "assistant".equals(m.get("papel"))).map(m -> m.get("conteudo")).toList())
-			.isEqualTo(List.of("um", "dois").subList(0, falharEm - 1));
+				.isEqualTo(List.of("um", "dois").subList(0, falharEm - 1));
 		vencer(600);
 		assertThat(pedidosNovos()).isZero();
 		assertThat(envios()).hasSize(falharEm);
@@ -489,7 +489,7 @@ class Real06Test extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_ca06_15_falha_do_endpoint_nao_envia
 	@ParameterizedTest
-	@ValueSource(ints = { 0, 1, 2, 3 })
+	@ValueSource(ints = {0, 1, 2, 3})
 	void ca12_30_falha_do_provedor_nao_envia_nem_digita(int caso) {
 		empresa.handler = switch (caso) {
 			case 0 -> EmpresaDeTeste.erro("http_5xx", 500);
@@ -527,7 +527,7 @@ class Real06Test extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_numero_parado_antes_do_envio_descarta
 	@ParameterizedTest
-	@ValueSource(strings = { "ativo=0", "status=desconectado" })
+	@ValueSource(strings = {"ativo=0", "status=desconectado"})
 	void ca12_30_numero_parado_antes_do_envio_descarta_com_numero_inativo(String campo) {
 		ligarReal();
 		cliente("oi");
@@ -569,7 +569,7 @@ class Real06Test extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_limite_por_hora_reconferido_no_envio, test_limite_por_hora_nao_segura_a_transferencia
 	@ParameterizedTest
-	@ValueSource(strings = { "responder", "transferir" })
+	@ValueSource(strings = {"responder", "transferir"})
 	void ca12_33_duas_conversas_juntas_o_limite_por_hora_e_reconferido_no_envio(String segunda) {
 		ligarReal("max_respostas_hora", 2);
 		cliente("oi");
@@ -617,7 +617,7 @@ class Real06Test extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_passar_para_humano_zera_o_agendado_nos_modos_reais, test_passar_para_humano_no_sombra_mantem_o_agendado
 	@ParameterizedTest
-	@ValueSource(strings = { "atendente", "painel", "limite", "transferir" })
+	@ValueSource(strings = {"atendente", "painel", "limite", "transferir"})
 	void ca12_28_passar_para_humano_zera_o_agendado_nos_modos_reais(String como) {
 		ligar("humano_primeiro", "carencia_s", 120);
 		clienteDizComo("oi", "Maria");

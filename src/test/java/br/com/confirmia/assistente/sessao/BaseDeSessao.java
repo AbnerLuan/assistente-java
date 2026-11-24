@@ -198,13 +198,13 @@ public abstract class BaseDeSessao extends TesteBase {
 			Map<String, String> permissoes) {
 		jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, versao_sessao, trocar_senha, criado_em, "
 				+ "atualizado_em) VALUES (?, ?, ?, ?, ?, ?, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
-			.params(login, login, hash, ativo, versao, trocarSenha)
-			.update();
+				.params(login, login, hash, ativo, versao, trocarSenha)
+				.update();
 		long id = jdbc.sql("SELECT id FROM painel_usuario WHERE login = ?").param(login).query(Long.class).single();
 		permissoes.forEach((funcao, nivel) -> jdbc
-			.sql("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (?, ?, ?)")
-			.params(id, funcao, nivel)
-			.update());
+				.sql("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (?, ?, ?)")
+				.params(id, funcao, nivel)
+				.update());
 		return id;
 	}
 
@@ -232,8 +232,8 @@ public abstract class BaseDeSessao extends TesteBase {
 
 	protected List<Map<String, Object>> auditoriaTodas() {
 		return jdbc.sql("SELECT * FROM painel_auditoria ORDER BY id").query().listOfRows().stream()
-			.map(BaseDeSessao::normalizar)
-			.toList();
+				.map(BaseDeSessao::normalizar)
+				.toList();
 	}
 
 	private static Map<String, Object> normalizar(Map<String, Object> linha) {

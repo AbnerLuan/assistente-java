@@ -31,7 +31,7 @@ class ReconexaoAutomaticaTest extends BaseDeConexao {
 
 	// port: test_ca35_4_motivos_que_reconectam
 	@ParameterizedTest
-	@ValueSource(ints = { 408, 428, 500, 503, 515, 440 })
+	@ValueSource(ints = {408, 428, 500, 503, 515, 440})
 	void ca07_14_queda_que_nao_e_logout_ganha_connect_com_motivo_automatica(int motivo) {
 		long id = fechado();
 		conexao(id, "close", motivo);
@@ -52,7 +52,7 @@ class ReconexaoAutomaticaTest extends BaseDeConexao {
 	@Test
 	void ca07_14_esperas_de_1_2_5_10_e_30_min_com_a_proxima_tentativa_na_saida() {
 		long id = fechado();
-		long[] esperas = { 60, 120, 300, 600, 1800 };
+		long[] esperas = {60, 120, 300, 600, 1800};
 		for (int k = 0; k < esperas.length; k++) {
 			ciclo();
 			assertThat(connects()).as("tentativa " + (k + 1)).isEqualTo(k + 1);
@@ -98,7 +98,7 @@ class ReconexaoAutomaticaTest extends BaseDeConexao {
 
 	// port: test_ca35_4_logout_nunca_reconecta_e_vira_sessao_encerrada
 	@ParameterizedTest
-	@ValueSource(strings = { "401", "\"loggedOut\"", "\"401\"" })
+	@ValueSource(strings = {"401", "\"loggedOut\"", "\"401\""})
 	void ca07_14_logout_nunca_reconecta(String literal) {
 		long id = fechado();
 		maquina.atualizarStatus(num(id), JSON.readTree("{\"state\":\"close\",\"statusReason\":" + literal + "}"));
@@ -151,7 +151,7 @@ class ReconexaoAutomaticaTest extends BaseDeConexao {
 
 	// port: test_ca35_4_nao_reconecta_instancia_conectada_nem_connecting
 	@ParameterizedTest
-	@ValueSource(strings = { "open", "connecting" })
+	@ValueSource(strings = {"open", "connecting"})
 	void ca07_14_nao_reconecta_instancia_conectada_nem_connecting(String state) {
 		fechado();
 		evo.instancias().get("b").estado = state;

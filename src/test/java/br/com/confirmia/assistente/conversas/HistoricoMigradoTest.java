@@ -95,8 +95,8 @@ class HistoricoMigradoTest extends BaseDeConversas {
 	}
 
 	static Stream<Arguments> horasInvalidas() {
-		var horas = new String[] { "2026-09-01T10:00:00+00:00", "2026-09-01T10:00:00Z", "2026-09-01T13:00:00-03:00",
-				"2999-01-01T00:00:00", "", "nan", "2026-02-30T10:00:00", "ontem", "2026-09-01T25:00:00" };
+		var horas = new String[]{"2026-09-01T10:00:00+00:00", "2026-09-01T10:00:00Z", "2026-09-01T13:00:00-03:00",
+				"2999-01-01T00:00:00", "", "nan", "2026-02-30T10:00:00", "ontem", "2026-09-01T25:00:00"};
 		var args = new ArrayList<Arguments>();
 		for (String hora : horas) {
 			args.add(Arguments.of(hora, true));
@@ -161,7 +161,7 @@ class HistoricoMigradoTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "ultimo id [{0}]")
-	@ValueSource(strings = { "abc", "", "1.5", "-3", "0" })
+	@ValueSource(strings = {"abc", "", "1.5", "-3", "0"})
 	void ca06_11_ultimo_id_ilegivel_negativo_ou_zero_da_nada_migrado(String valor) {
 		semear(2, null, meu);
 		meta(MIGRACAO, HORA);
@@ -324,7 +324,7 @@ class HistoricoMigradoTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "historico_migrado {0}")
-	@ValueSource(strings = { "nao é json", "{\"a\": 1}", "[1, 2]", "[\"x\"]", "[]", "null", "[[[[[[[[[[1]]]]]]]]]]" })
+	@ValueSource(strings = {"nao é json", "{\"a\": 1}", "[1, 2]", "[\"x\"]", "[]", "null", "[[[[[[[[[[1]]]]]]]]]]"})
 	void ca06_11_historico_migrado_que_nao_e_lista_de_dicts_conta_zero(String mensagensJson) {
 		semear(2, null, meu);
 		historicoMigrado(MEU_NUMERO, mensagensJson);

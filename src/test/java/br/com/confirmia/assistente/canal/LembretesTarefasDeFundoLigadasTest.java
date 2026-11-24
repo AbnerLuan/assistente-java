@@ -33,6 +33,6 @@ class LembretesTarefasDeFundoLigadasTest extends BaseDoTratador {
 		esperarAte(() -> !envios().isEmpty(), 45);
 		assertThat(textosEnviados()).containsExactly("⏰ Lembrete: sozinho");
 		esperarAte(() -> jdbc.sql("SELECT disparado_em FROM lembrete WHERE id = ?").param(l).query().listOfRows().getFirst()
-			.get("disparado_em") != null, 10);
+				.get("disparado_em") != null, 10);
 	}
 }

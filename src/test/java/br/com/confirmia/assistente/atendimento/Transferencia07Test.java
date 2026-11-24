@@ -68,7 +68,7 @@ class Transferencia07Test extends BaseDoAgendador {
 		assertThat(ev.get("para")).isEqualTo("humano");
 		assertThat(ev.get("dados_json")).isEqualTo("{\"motivo\": \"" + MOTIVO + "\"}");
 		assertThat(envios().stream().map(e -> e.instancia() + "|" + e.number()).toList())
-			.containsExactly("atend-a|" + CLI, "atend-a|" + GRUPO_INTERNO);
+				.containsExactly("atend-a|" + CLI, "atend-a|" + GRUPO_INTERNO);
 		assertThat(aoGrupo()).containsExactly("🔔 Cliente aguardando atendimento\nNúmero: João - Vendas\nCliente: Maria (42 99999-0001)\nMotivo: "
 				+ MOTIVO + "\nÚltima mensagem: \"quero cancelar meu pedido\"");
 		assertThat(enviadasAo(CLI).stream().noneMatch(t -> t.contains(MOTIVO))).isTrue();
@@ -303,7 +303,7 @@ class Transferencia07Test extends BaseDoAgendador {
 		long c = convA();
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em, concluido_em, acao, mensagens_json, "
 				+ "descartada_motivo) VALUES ('ok-1', ?, 'real', ?, ?, 'responder', '[\"x\"]', 'interrompido_no_envio')")
-			.params(c, agora(), agora()).update();
+				.params(c, agora(), agora()).update();
 		falhar();
 		mensagemECiclo("dois");
 		assertThat(estadoIa()).isTrue();

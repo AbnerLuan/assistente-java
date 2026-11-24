@@ -1,6 +1,6 @@
 # ADR-012 — Rede de testes para as refatorações
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** o que a spec 22 coloca de rede antes das specs 23+ mudarem pacote, tipo e desenho.
 
 ## Contexto

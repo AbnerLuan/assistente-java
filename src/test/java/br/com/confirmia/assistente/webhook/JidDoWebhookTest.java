@@ -84,7 +84,7 @@ class JidDoWebhookTest extends BaseDeEventos {
 				"\"remoteJid\":\"" + l + "\",\"remoteJidAlt\":\"5500000000011@s.whatsapp.net\\n\"",
 				"\"remoteJid\":\"" + l + "\",\"remoteJidAlt\":123",
 				"\"remoteJid\":\"" + l + "\",\"remoteJidAlt\":[\"5500000000011@s.whatsapp.net\"]")
-			.map(Arguments::of);
+				.map(Arguments::of);
 	}
 
 	@ParameterizedTest
@@ -135,7 +135,7 @@ class JidDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "5500000000012@s.whatsapp.net", "999@lid" })
+	@ValueSource(strings = {"5500000000012@s.whatsapp.net", "999@lid"})
 	void ca03_7_em_conversa_individual_o_autor_e_o_proprio_jid_e_participant_e_ignorado(String participant) {
 		semearConversa(idDoPrincipal, JID_A);
 		postar(principal(), corpo(principal(), "{\"remoteJid\":\"" + JID_A + "\",\"fromMe\":false,\"id\":\"I1\",\"participant\":\""
@@ -150,7 +150,7 @@ class JidDoWebhookTest extends BaseDeEventos {
 		org.awaitility.Awaitility.await().atMost(PRAZO).until(() -> contarConversas(idDoPrincipal, GRUPO) == 1);
 		esperarQuieto();
 		assertThat(jdbc.sql("SELECT tipo_jid FROM conversa WHERE jid = ?").param(GRUPO).query(String.class).single())
-			.isEqualTo("grupo");
+				.isEqualTo("grupo");
 		assertThat(tratador.chamadas()).isZero();
 	}
 }

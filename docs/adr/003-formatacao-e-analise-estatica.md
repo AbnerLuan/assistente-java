@@ -1,6 +1,6 @@
 # ADR-003 — Formatação e análise estática
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** formatador e ferramentas de análise estática da esteira.
 
 ## Contexto
@@ -42,7 +42,7 @@ A auditoria achou classes de defeito que um analisador pega cedo: `catch` que en
 ## Recomendação
 
 Sim aos dois:
-- **Spotless com o Eclipse JDT** configurado para o estilo atual (tab, 120 colunas), aplicado **num commit só de
+- **Spotless com o Eclipse JDT** configurado para o estilo atual (tab, **160** colunas; ver a nota da implementação), aplicado **num commit só de
   formatação**, listado em `.git-blame-ignore-revs`. No mesmo commit, `*.java text eol=lf` no `.gitattributes` para
   normalizar o fim de linha (decisão a confirmar pelo dono; sem ela o Spotless respeita o que está no git).
   Se o dono preferir estilo sem configuração, palantir-java-format, aceitando o diff total.
@@ -55,3 +55,10 @@ Sim aos dois:
   isolado; linha de base de avisos versionada. Medir o custo de tempo da compilação.
 - **Specs 23+:** cada módulo refatorado ganha `@NullMarked` e zera os seus avisos; nenhuma spec 23+ mistura formatação
   com refatoração.
+
+## Nota da implementação (spec 22a, 2026-11-23)
+
+O limite ficou em **160 colunas**, não 120: medido no código, 7.089 linhas passam de 120 e só ~220 de 160. Com 120 o
+commit de formatação mexeria em ~12.700 linhas; com 160, em 317 (bytecode das 531 classes idêntico antes e depois).
+A intenção da ADR era reproduzir o estilo atual, que é o de 160. Decisão da sessão pela recomendação, registrada em
+`docs/pendencias.md`. Voltar a 120 é trocar `lineSplit` em `config/eclipse-formatter.xml` e refazer o commit de formatação.

@@ -129,7 +129,7 @@ class DedupeDoWebhookTest extends BaseDeEventos {
 		assertThat(contarConversas(b, JID_B)).isEqualTo(1);
 		assertThat(eventosGravados(b, "P1")).isEqualTo(1);
 		assertThat(jdbc.sql("SELECT autorizada FROM conversa WHERE numero_id = ? AND jid = ?").params(b, JID_B)
-			.query(Integer.class).single()).isZero();
+				.query(Integer.class).single()).isZero();
 		// port: test_ca02_3_dedupe_vale_para_pendente
 	}
 
@@ -144,7 +144,7 @@ class DedupeDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "null", "\"\"", "123", "[\"x\"]", "{\"a\":1}", "true", "AUSENTE" })
+	@ValueSource(strings = {"null", "\"\"", "123", "[\"x\"]", "{\"a\":1}", "true", "AUSENTE"})
 	void ca03_6_sem_key_id_texto_segue_sem_dedupe_e_nao_grava(String id, CapturedOutput saida) {
 		semearConversa(idDoPrincipal, JID_A);
 		String key = id.equals("AUSENTE") ? "" : ",\"id\":" + id;

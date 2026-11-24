@@ -112,7 +112,7 @@ public class EstadoDaConversa {
 
 	boolean bloqueado(long numeroId, String jid) {
 		return jdbc.sql("SELECT 1 FROM bloqueio_contato WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
-			.query(Integer.class).optional().isPresent();
+				.query(Integer.class).optional().isPresent();
 	}
 
 	/** Linha de estado da conversa: 'ia', ou 'silenciada' se o contato está bloqueado no número. */
@@ -120,12 +120,12 @@ public class EstadoDaConversa {
 		jdbc.sql("INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) "
 				+ "SELECT ?, CASE WHEN EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = ? AND b.jid = ?) "
 				+ "THEN 'silenciada' ELSE 'ia' END, ? WHERE true ON CONFLICT(conversa_id) DO NOTHING")
-			.params(conversa.id(), conversa.numeroId(), conversa.jid(), agora()).update();
+				.params(conversa.id(), conversa.numeroId(), conversa.jid(), agora()).update();
 	}
 
 	public LinhaDeEstado linha(long conversaId) {
 		return jdbc.sql("SELECT * FROM atendimento_conversa WHERE conversa_id = ?").param(conversaId).query(LINHA).optional()
-			.orElse(null);
+				.orElse(null);
 	}
 
 	/** O {@code json.dumps(dados or {}, ensure_ascii=False)} do Python. */
@@ -140,7 +140,7 @@ public class EstadoDaConversa {
 
 	private boolean modoRealDaConversa(long conversaId) {
 		Long numeroId = jdbc.sql("SELECT numero_id FROM conversa WHERE id = ?").param(conversaId).query(Long.class).optional()
-			.orElse(null);
+				.orElse(null);
 		return numeroId != null && modos.real(configs.config(numeroId).modo());
 	}
 
@@ -154,7 +154,7 @@ public class EstadoDaConversa {
 			limpar += ", aguardando_humano_desde = NULL, alertas_enviados = 0, motivo_transferencia = NULL";
 		}
 		jdbc.sql("UPDATE atendimento_conversa SET estado = ?" + limpar + ", atualizado_em = ? WHERE conversa_id = ?")
-			.params(para, agora(), conversaId).update();
+				.params(para, agora(), conversaId).update();
 		evento(conversaId, tipo, de, para, origem, dados);
 	}
 
@@ -168,7 +168,7 @@ public class EstadoDaConversa {
 			jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, "
 					+ "autorizada, limite_diario_usd, criada_em, ultima_mensagem_em) "
 					+ "VALUES (?, ?, ?, 'individual', 'MODULO', NULL, ?, 1, ?, ?, ?) ON CONFLICT(numero_id, jid) DO NOTHING")
-				.params(numeroId, jid, apelido, NOME, limite, momento, momento).update();
+					.params(numeroId, jid, apelido, NOME, limite, momento, momento).update();
 			ConversaDoModulo aberta = conversaPorJid(numeroId, jid);
 			garantirLinha(aberta);
 			return aberta;
@@ -189,9 +189,9 @@ public class EstadoDaConversa {
 			String waMsgId) {
 		return jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em, wa_msg_id, "
 				+ "pedido_id) VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?, ?, ?, ?, ?, NULL) RETURNING id")
-			.params(conversaId, conversaId, papel, vazioViraNulo(autorJid), vazioViraNulo(autorNome), conteudo, agora(),
-					vazioViraNulo(waMsgId))
-			.query(Long.class).single();
+				.params(conversaId, conversaId, papel, vazioViraNulo(autorJid), vazioViraNulo(autorNome), conteudo, agora(),
+						vazioViraNulo(waMsgId))
+				.query(Long.class).single();
 	}
 
 	/** O {@code x or None} do Python sobre texto. */
@@ -212,11 +212,11 @@ public class EstadoDaConversa {
 			garantirLinha(conversa);
 			gravarMensagem(conversa.id(), "user", conteudo, entrada.autorJid(), entrada.autorNome(), entrada.mensagemId());
 			jdbc.sql("UPDATE atendimento_conversa SET ultimo_cliente_em = ?, atualizado_em = ? WHERE conversa_id = ?")
-				.params(momento, momento, conversa.id()).update();
+					.params(momento, momento, conversa.id()).update();
 			// Conversa aberta pelo atendente nasce sem apelido: fica o nome do cliente quando ele escrever
 			if (entrada.autorNome() != null && !entrada.autorNome().isEmpty()) {
 				jdbc.sql("UPDATE conversa SET apelido = ? WHERE id = ? AND apelido IS NULL")
-					.params(entrada.autorNome(), conversa.id()).update();
+						.params(entrada.autorNome(), conversa.id()).update();
 			}
 			tocarConversa(conversa.id());
 		});
@@ -228,7 +228,7 @@ public class EstadoDaConversa {
 	 */
 	private String referenciaDoHumano(long conversaId, LinhaDeEstado atual) {
 		String evento = jdbc.sql("SELECT max(criado_em) AS em FROM atendimento_evento WHERE conversa_id = ? AND para = 'humano'")
-			.param(conversaId).query(String.class).optional().orElse(null);
+				.param(conversaId).query(String.class).optional().orElse(null);
 		String ultimo = atual.ultimoHumanoEm();
 		if (ultimo == null || ultimo.isEmpty()) {
 			return evento == null || evento.isEmpty() ? null : evento;
@@ -297,7 +297,7 @@ public class EstadoDaConversa {
 				return;
 			}
 			jdbc.sql("UPDATE atendimento_conversa SET responder_em = ?, atualizado_em = ? WHERE conversa_id = ?")
-				.params(quando, momento, conversa.id()).update();
+					.params(quando, momento, conversa.id()).update();
 		});
 	}
 
@@ -310,14 +310,14 @@ public class EstadoDaConversa {
 		}
 		Pedido pedido = jdbc.sql("SELECT id, iniciado_em, resposta_atendente FROM atendimento_pedido WHERE conversa_id = ? "
 				+ "AND modo = 'sombra' ORDER BY id DESC LIMIT 1").param(conversaId)
-			.query((rs, i) -> new Pedido(rs.getLong("id"), rs.getString("iniciado_em"), rs.getString("resposta_atendente")))
-			.optional().orElse(null);
+				.query((rs, i) -> new Pedido(rs.getLong("id"), rs.getString("iniciado_em"), rs.getString("resposta_atendente")))
+				.optional().orElse(null);
 		if (pedido == null || pedido.respostaAtendente() != null
 				|| pedido.iniciadoEm().compareTo(Tempo.mais(momento, Duration.ofMinutes(-LIGACAO_ATENDENTE_MIN))) < 0) {
 			return;
 		}
 		jdbc.sql("UPDATE atendimento_pedido SET resposta_atendente = ?, respondida_em = ? WHERE id = ?")
-			.params(texto, momento, pedido.id()).update();
+				.params(texto, momento, pedido.id()).update();
 	}
 
 	/** O registro do atendente (origem 'atendente_mensagem'), sem o gancho da reserva do painel. */
@@ -347,7 +347,7 @@ public class EstadoDaConversa {
 			// O humano respondeu: o cliente não está mais esperando por um (spec 06)
 			jdbc.sql("UPDATE atendimento_conversa SET ultimo_humano_em = ?, aguardando_humano_desde = NULL, "
 					+ "alertas_enviados = 0, atualizado_em = ? WHERE conversa_id = ?").params(momento, momento, conversa.id())
-				.update();
+					.update();
 			LinhaDeEstado atual = linha(conversa.id());
 			if ("ia".equals(atual.estado())) {
 				trocarEstado(conversa.id(), "ia", "humano", "estado_alterado", origem,
@@ -402,8 +402,8 @@ public class EstadoDaConversa {
 			}
 			Atual atual = jdbc.sql("SELECT a.estado, c.numero_id, c.jid FROM atendimento_conversa a JOIN conversa c "
 					+ "ON c.id = a.conversa_id WHERE a.conversa_id = ?").param(conversaId)
-				.query((rs, i) -> new Atual(rs.getString("estado"), rs.getLong("numero_id"), rs.getString("jid"))).optional()
-				.orElse(null);
+					.query((rs, i) -> new Atual(rs.getString("estado"), rs.getLong("numero_id"), rs.getString("jid"))).optional()
+					.orElse(null);
 			if (atual == null) {
 				throw new NoSuchElementException(String.valueOf(conversaId));
 			}
@@ -431,7 +431,7 @@ public class EstadoDaConversa {
 		String desde = Tempo.mais(agora(), Duration.ofHours(-1));
 		return jdbc.sql("SELECT count(*) FROM mensagem JOIN conversa ON conversa.id = mensagem.conversa_id "
 				+ "WHERE conversa.numero_id = ? AND mensagem.papel = 'assistant' AND mensagem.criado_em >= ?")
-			.params(numeroId, desde).query(Integer.class).single();
+				.params(numeroId, desde).query(Integer.class).single();
 	}
 
 	/**

@@ -162,7 +162,7 @@ class AgentesConversasTest extends BaseDePainel {
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(jids(corpo(r))).containsExactly(JID1);
 		assertThat(status(obter("/api/agentes/" + a + "/conversas", usuario("conv-editar", Map.of("conversas", "editar")))))
-			.isEqualTo(200);
+				.isEqualTo(200);
 	}
 
 	@Test

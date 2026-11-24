@@ -148,7 +148,8 @@ class MascaraDoRegistroTest extends TesteBase {
 		m.recarregarTokens(jdbc);
 		String a = TOKEN.apply("inst-qa-a");
 		String b = TOKEN.apply("inst-qa-b");
-		String saida = m.mascarar("solto " + a + " e " + b + "; POST /webhook/evolution/inst-qa-a/" + a + " e /webhook/evolution/nao-existe/TOKEN-QUALQUER-123");
+		String saida = m
+				.mascarar("solto " + a + " e " + b + "; POST /webhook/evolution/inst-qa-a/" + a + " e /webhook/evolution/nao-existe/TOKEN-QUALQUER-123");
 		assertThat(saida).doesNotContain(a).doesNotContain(b).doesNotContain("TOKEN-QUALQUER-123");
 		assertThat(saida).contains("/webhook/evolution/inst-qa-a/***").contains("inst-qa-a");
 	}

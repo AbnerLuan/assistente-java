@@ -12,7 +12,7 @@ import br.com.confirmia.assistente.agentes.PonteDasFalsas;
  * nuvem. Porte de test_spec12_nuvem.py::test_custos_do_numero_soma_so_as_conversas_dele (fixture nuvem_on) e
  * test_sugestoes_antigas_e_novas_com_o_selo.
  */
-@TestPropertySource(properties = { "assistente.atendimento.provedor=nuvem" })
+@TestPropertySource(properties = {"assistente.atendimento.provedor=nuvem"})
 class CustosDoNumeroNaNuvemTest extends BaseDosIndicadores {
 
 	@Override

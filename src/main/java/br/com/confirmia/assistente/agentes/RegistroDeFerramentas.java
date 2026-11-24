@@ -34,33 +34,35 @@ public class RegistroDeFerramentas {
 	/** A busca web_search_20260209 (com filtragem dinâmica) só existe do Opus/Sonnet 4.6 em diante. */
 	private static final List<String> MODELOS_BUSCA_BASICA = List.of("claude-haiku-", "claude-sonnet-4-5", "claude-opus-4-5");
 
-	private static final List<JsonNode> FERRAMENTAS_LEMBRETE = lista("""
-			[
-			 {"name": "criar_lembrete",
-			  "description": "Agenda uma mensagem de lembrete nesta conversa do WhatsApp. Use quando pedirem para lembrar de algo. Calcule o horário a partir da data e hora atuais no carimbo da última mensagem. Se não disserem a hora, pergunte antes de criar.",
-			  "input_schema": {"type": "object",
-			   "properties": {
-			    "quando": {"type": "string", "description": "Data e hora locais no formato AAAA-MM-DDTHH:MM, ex.: 2026-09-29T09:00"},
-			    "texto": {"type": "string", "description": "O que lembrar, curto e direto"}},
-			   "required": ["quando", "texto"]}},
-			 {"name": "listar_lembretes",
-			  "description": "Lista os lembretes pendentes desta conversa, com id, data e texto.",
-			  "input_schema": {"type": "object", "properties": {}}},
-			 {"name": "cancelar_lembrete",
-			  "description": "Cancela um lembrete pelo id. Se não souber o id, liste antes.",
-			  "input_schema": {"type": "object", "properties": {"id": {"type": "integer"}}, "required": ["id"]}}
-			]""");
+	private static final List<JsonNode> FERRAMENTAS_LEMBRETE = lista(
+			"""
+					[
+					 {"name": "criar_lembrete",
+					  "description": "Agenda uma mensagem de lembrete nesta conversa do WhatsApp. Use quando pedirem para lembrar de algo. Calcule o horário a partir da data e hora atuais no carimbo da última mensagem. Se não disserem a hora, pergunte antes de criar.",
+					  "input_schema": {"type": "object",
+					   "properties": {
+					    "quando": {"type": "string", "description": "Data e hora locais no formato AAAA-MM-DDTHH:MM, ex.: 2026-09-29T09:00"},
+					    "texto": {"type": "string", "description": "O que lembrar, curto e direto"}},
+					   "required": ["quando", "texto"]}},
+					 {"name": "listar_lembretes",
+					  "description": "Lista os lembretes pendentes desta conversa, com id, data e texto.",
+					  "input_schema": {"type": "object", "properties": {}}},
+					 {"name": "cancelar_lembrete",
+					  "description": "Cancela um lembrete pelo id. Se não souber o id, liste antes.",
+					  "input_schema": {"type": "object", "properties": {"id": {"type": "integer"}}, "required": ["id"]}}
+					]""");
 
-	private static final List<JsonNode> FERRAMENTAS_HISTORICO = lista("""
-			[
-			 {"name": "buscar_historico",
-			  "description": "Busca, por palavras-chave, mensagens antigas desta conversa do WhatsApp que já não estão no contexto (anteriores às mensagens que você está vendo e ao resumo). Use quando perguntarem de algo dito há tempo, ou quando o resumo citar um assunto sem os detalhes. Volta só as mensagens que têm todos os termos, sem diferenciar maiúsculas nem acentos, das mais recentes para as mais antigas.",
-			  "input_schema": {"type": "object",
-			   "properties": {
-			    "termos": {"type": "string", "description": "Palavras-chave separadas por espaço, ex.: 'viagem chile'. Prefira poucas e específicas"},
-			    "limite": {"type": "integer", "minimum": 1, "maximum": 10, "description": "Quantas mensagens trazer, de 1 a 10 (padrão 5)"}},
-			   "required": ["termos"]}}
-			]""");
+	private static final List<JsonNode> FERRAMENTAS_HISTORICO = lista(
+			"""
+					[
+					 {"name": "buscar_historico",
+					  "description": "Busca, por palavras-chave, mensagens antigas desta conversa do WhatsApp que já não estão no contexto (anteriores às mensagens que você está vendo e ao resumo). Use quando perguntarem de algo dito há tempo, ou quando o resumo citar um assunto sem os detalhes. Volta só as mensagens que têm todos os termos, sem diferenciar maiúsculas nem acentos, das mais recentes para as mais antigas.",
+					  "input_schema": {"type": "object",
+					   "properties": {
+					    "termos": {"type": "string", "description": "Palavras-chave separadas por espaço, ex.: 'viagem chile'. Prefira poucas e específicas"},
+					    "limite": {"type": "integer", "minimum": 1, "maximum": 10, "description": "Quantas mensagens trazer, de 1 a 10 (padrão 5)"}},
+					   "required": ["termos"]}}
+					]""");
 
 	private final Map<String, Function<String, List<JsonNode>>> registro = new LinkedHashMap<>();
 	private final Map<String, ExecutorDeFerramenta> executores = new LinkedHashMap<>();

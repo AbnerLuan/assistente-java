@@ -87,7 +87,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 	@Test
 	void ca12_7_midia_do_atendente_com_legenda_igual_ao_texto_em_duvida_nao_e_eco() {
 		cliente("oi");
-		evo.midia(new byte[] { 1, 2, 3 });
+		evo.midia(new byte[]{1, 2, 3});
 		emDuvida.registrar(numA, CLI, "foto do pedido");
 		postar("atend-a", msg(CLI).deMim().imagem("foto do pedido", "image/jpeg").push("Atendente Zé"));
 		esperarMensagens(numA, CLI, 2);
@@ -97,7 +97,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 
 	// port: test_qa_revisao_final.py::test_qa_rf_a_resposta_da_ia_em_duvida_eco_nao_passa_para_humano_ponta_a_ponta
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "sem_key_id" })
+	@ValueSource(strings = {"500", "sem_key_id"})
 	void ca12_7_resposta_da_ia_em_duvida_o_eco_nao_passa_para_humano_ponta_a_ponta(String falha) {
 		ligar("ia_primeiro");
 		cliente("oi");
@@ -212,7 +212,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 
 	// port: test_revisao_final_05_07.py::test_c_transferencia_nao_refeita_e_aplicada_sem_mensagem
 	@ParameterizedTest
-	@CsvSource(value = { "null,false", "30,false", "0,true" }, nullValues = "null")
+	@CsvSource(value = {"null,false", "30,false", "0,true"}, nullValues = "null")
 	void ca12_35_transferencia_nao_refeita_e_aplicada_sem_mensagem_e_avisada_uma_vez(Double foraMin, boolean antigo) {
 		long c = transferenciaPerdida();
 		if (antigo) {
@@ -259,7 +259,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 
 	// port: test_qa_revisao_final.py::test_qa_rf_c_recuperacao_com_mudanca_antes_da_queda
 	@ParameterizedTest
-	@ValueSource(strings = { "atendente", "bloqueio", "silenciar", "atendente_e_ia" })
+	@ValueSource(strings = {"atendente", "bloqueio", "silenciar", "atendente_e_ia"})
 	void ca12_35_recuperacao_com_mudanca_antes_da_queda_a_transferencia_antiga_nao_vale_por_cima(String antesDaQueda) {
 		long c = transferenciaPerdida();
 		switch (antesDaQueda) {
@@ -330,7 +330,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 		assertThat(envios()).hasSize(2);
 		assertThat(estado.respostasNaUltimaHora(numA)).isLessThanOrEqualTo(3);
 		assertThat(pedidos().stream().map(p -> p.get("descartada_motivo") == null ? "" : (String) p.get("descartada_motivo")).sorted().toList())
-			.containsExactly("", "limite_hora");
+				.containsExactly("", "limite_hora");
 		assertThat(estadoDoAgendador.reservadas(numA)).isZero();
 	}
 
@@ -352,7 +352,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 		var motivos = pedidos().stream().map(p -> p.get("descartada_motivo") == null ? "" : (String) p.get("descartada_motivo")).sorted().toList();
 		assertThat(motivos).isIn(List.of("", "", "limite_hora"), List.of("", ""));
 		long transferidas = List.of(CLI, CLI2, CLI3).stream()
-			.filter(j -> "limite_hora".equals(linhaDe(conversaId(numA, j)).get("motivo_transferencia"))).count();
+				.filter(j -> "limite_hora".equals(linhaDe(conversaId(numA, j)).get("motivo_transferencia"))).count();
 		assertThat(transferidas).isEqualTo(1);
 		assertThat(aoGrupo()).hasSize(1);
 		assertThat(estadoDoAgendador.reservadas(numA)).isZero();
@@ -376,7 +376,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 
 	// port: test_qa_revisao_final.py::test_qa_rf_d_reserva_nunca_fica_presa (o cancelamento está em CancelamentoNoEnvioTest)
 	@ParameterizedTest
-	@ValueSource(strings = { "evolution_500", "evolution_excecao", "endpoint_500", "descarte_atendente", "estado_muda_no_meio" })
+	@ValueSource(strings = {"evolution_500", "evolution_excecao", "endpoint_500", "descarte_atendente", "estado_muda_no_meio"})
 	void ca12_33_a_reserva_nunca_fica_presa_e_o_numero_continua_respondendo(String como) {
 		ligar("ia_primeiro", "max_respostas_hora", 2);
 		responderCom("a", "b");
@@ -504,7 +504,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 		for (int i = 0; i < 2; i++) {
 			semearMensagem(c, "user", "oi " + i, agora());
 			jdbc.sql("UPDATE atendimento_conversa SET responder_em = ?, ultimo_cliente_em = ? WHERE conversa_id = ?")
-				.params(agora(), agora(), c).update();
+					.params(agora(), agora(), c).update();
 			vencer();
 			assertThat(pedidosNovos()).isZero();
 		}
@@ -543,7 +543,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 
 	// port: test_qa_revisao_final.py::test_qa_rf_f_sem_digitando_quando_ja_ha_motivo
 	@ParameterizedTest
-	@ValueSource(strings = { "atendente", "cliente", "bloqueio", "painel_humano", "modo_desligado", "limite", "numero_desativado" })
+	@ValueSource(strings = {"atendente", "cliente", "bloqueio", "painel_humano", "modo_desligado", "limite", "numero_desativado"})
 	void ca12_34_sem_digitando_quando_ja_ha_motivo_para_descartar(String mudanca) {
 		ligar("ia_primeiro", "max_respostas_hora", 1);
 		cliente("oi");

@@ -8,14 +8,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /** CA02.3 (gancho) e CA02.5 no ATENDIMENTO: só opera instâncias atend-*, e o cadastro cria a config do módulo. */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class PerfilDeNumerosAtendimentoTest extends NumerosComEvolution {
 
 	private static final String OUTRO_PERFIL = PerfilDeNumerosPessoalTest.OUTRO_PERFIL;
 
 	@Test
 	void ca02_5_cadastrar_sem_atend_no_atendimento_da_422_com_o_texto_do_python() {
-		for (String inst : new String[] { "b", "teste", "x-atend-y", "atend" }) {
+		for (String inst : new String[]{"b", "teste", "x-atend-y", "atend"}) {
 			var r = cadastrar(inst, "X");
 			espera(r, 422, "No atendimento, o identificador da conexão começa por 'atend-'");
 		}
@@ -65,7 +65,7 @@ class PerfilDeNumerosAtendimentoTest extends NumerosComEvolution {
 		assertThat(config).containsEntry("modo", "desligado").containsEntry("papel", "atendimento");
 		assertThat((String) config.get("atualizado_em")).isEqualTo("2026-10-12T10:00:00");
 		assertThat(jdbc.sql("SELECT count(*) FROM atendimento_config WHERE numero_id = ?").param(id)
-			.query(Integer.class).single()).isEqualTo(1);
+				.query(Integer.class).single()).isEqualTo(1);
 	}
 
 	@Test

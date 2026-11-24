@@ -145,7 +145,7 @@ class PydanticRealEstritoTest {
 		// 1e400 e -1e400 chegam do texto JSON como real que não cabe no double
 		var grande = new tools.jackson.databind.node.DecimalNode(new java.math.BigDecimal("1e400"));
 		var pequeno = new tools.jackson.databind.node.DecimalNode(new java.math.BigDecimal("-1e400"));
-		for (JsonNode n : new JsonNode[] { grande, pequeno }) {
+		for (JsonNode n : new JsonNode[]{grande, pequeno}) {
 			var l = ler(n, 0.0);
 			assertThat(l.valor()).isNull();
 			assertThat(l.erros()).hasSize(1);

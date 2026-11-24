@@ -98,7 +98,7 @@ class CorpoDoPerguntarTest extends BaseDaAssistente {
 	void ca17_3_corpo_acima_de_1_mib_da_413_e_utf8_invalido_da_400_sem_pedido() {
 		var enorme = "{\"pergunta\":\"" + "a".repeat(1_048_576) + "\"}";
 		assertThat(perguntarComCorpo(enorme).status()).isEqualTo(413);
-		var ruim = http("POST", API + R_PERGUNTAR, tokenDoDono, new byte[] { '{', '"', 'p', (byte) 0xff, (byte) 0xfe, '"', '}' });
+		var ruim = http("POST", API + R_PERGUNTAR, tokenDoDono, new byte[]{'{', '"', 'p', (byte) 0xff, (byte) 0xfe, '"', '}'});
 		assertThat(ruim.status()).isEqualTo(400);
 		assertThat(chamadas()).isEmpty();
 		assertThat(linhas()).isEmpty();

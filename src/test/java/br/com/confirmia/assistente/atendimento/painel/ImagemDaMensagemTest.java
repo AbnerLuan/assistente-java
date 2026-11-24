@@ -48,7 +48,7 @@ class ImagemDaMensagemTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "JPEG,image/jpeg", "PNG,image/png", "GIF,image/gif", "WEBP,image/webp" })
+	@CsvSource({"JPEG,image/jpeg", "PNG,image/png", "GIF,image/gif", "WEBP,image/webp"})
 	void ca14_8_devolve_os_bytes_com_tipo_detectado_e_os_quatro_cabecalhos(String nome, String tipo) {
 		byte[] bytes = switch (nome) {
 			case "JPEG" -> JPEG;
@@ -87,7 +87,7 @@ class ImagemDaMensagemTest extends BaseDoPainelDoAtendimento {
 		long midia = mensagem(conv, "user", "[mídia] doc", "2026-10-12T09:00:00", "WA-M");
 		long digitado = mensagem(conv, "user", "\\[imagem] x", "2026-10-12T09:00:00", "WA-D");
 		long semId = mensagem(conv, "user", "[imagem] sem id", "2026-10-12T09:00:00", null);
-		for (long m : new long[] { audio, midia, digitado, semId }) {
+		for (long m : new long[]{audio, midia, digitado, semId}) {
 			var r = imagem(conv, m);
 			assertThat(r.status()).isEqualTo(404);
 			assertThat(r.detail()).isEqualTo("Imagem não encontrada");
@@ -115,7 +115,7 @@ class ImagemDaMensagemTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "500", "nao_json", "404", "403", "recusada", "derrubar" })
+	@CsvSource({"500", "nao_json", "404", "403", "recusada", "derrubar"})
 	void ca14_8_evolution_fora_ou_com_resposta_invalida_502_imagem_indisponivel_sem_vazar(String modo) {
 		evo.falhar("midia", modo.equals("recusada") ? "derrubar" : modo);
 		var r = imagem(conv, msg);
@@ -163,14 +163,14 @@ class ImagemDaMensagemTest extends BaseDoPainelDoAtendimento {
 	@Test
 	void ca14_8_nada_e_gravado_no_banco() {
 		var antes = new ArrayList<Object>();
-		for (String t : new String[] { "mensagem", "conversa", "mensagem_enviada", "atendimento_evento", "painel_auditoria",
-				"atendimento_envio_painel" }) {
+		for (String t : new String[]{"mensagem", "conversa", "mensagem_enviada", "atendimento_evento", "painel_auditoria",
+				"atendimento_envio_painel"}) {
 			antes.add(tabela(t));
 		}
 		imagem(conv, msg);
 		var depois = new ArrayList<Object>();
-		for (String t : new String[] { "mensagem", "conversa", "mensagem_enviada", "atendimento_evento", "painel_auditoria",
-				"atendimento_envio_painel" }) {
+		for (String t : new String[]{"mensagem", "conversa", "mensagem_enviada", "atendimento_evento", "painel_auditoria",
+				"atendimento_envio_painel"}) {
 			depois.add(tabela(t));
 		}
 		assertThat(depois).isEqualTo(antes);

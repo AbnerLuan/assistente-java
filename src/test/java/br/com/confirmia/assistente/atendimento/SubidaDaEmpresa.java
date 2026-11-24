@@ -35,6 +35,6 @@ final class SubidaDaEmpresa {
 			args.add(p);
 		}
 		return new SpringApplicationBuilder(AssistenteApplication.class, BaseDaEmpresa.Duplos13a.class).profiles("test").web(WebApplicationType.SERVLET)
-			.run(args.toArray(new String[0]));
+				.run(args.toArray(new String[0]));
 	}
 }

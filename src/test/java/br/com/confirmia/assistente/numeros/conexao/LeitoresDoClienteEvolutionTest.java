@@ -28,7 +28,7 @@ class LeitoresDoClienteEvolutionTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "png", "jpeg", "webp", "gif" })
+	@ValueSource(strings = {"png", "jpeg", "webp", "gif"})
 	void ca07_11_qrDe_data_url_de_cada_tipo_de_imagem_passa_como_veio(String tipo) {
 		String url = "data:image/" + tipo + ";base64," + B64;
 		assertThat(ClienteEvolution.qrDe(j("{\"base64\":\"" + url + "\"}"))).isEqualTo(url);
@@ -38,14 +38,14 @@ class LeitoresDoClienteEvolutionTest {
 	void ca07_11_qrDe_formatos_do_connect_e_do_create() {
 		assertThat(ClienteEvolution.qrDe(j("{\"base64\":\"" + B64 + "\"}"))).isEqualTo("data:image/png;base64," + B64);
 		assertThat(ClienteEvolution.qrDe(j("{\"qrcode\":{\"base64\":\"" + B64 + "\"}}")))
-			.isEqualTo("data:image/png;base64," + B64);
+				.isEqualTo("data:image/png;base64," + B64);
 		// o base64 do topo vence o aninhado
 		assertThat(ClienteEvolution.qrDe(j("{\"base64\":\"AAAA\",\"qrcode\":{\"base64\":\"BBBB\"}}")))
-			.isEqualTo("data:image/png;base64,AAAA");
+				.isEqualTo("data:image/png;base64,AAAA");
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "QUJD", "QUI=", "QQ==" })
+	@ValueSource(strings = {"QUJD", "QUI=", "QQ=="})
 	void ca07_11_qrDe_base64_puro_com_ou_sem_preenchimento_ganha_o_prefixo(String b64) {
 		assertThat(ClienteEvolution.qrDe(j("{\"base64\":\"" + b64 + "\"}"))).isEqualTo("data:image/png;base64," + b64);
 	}
@@ -97,9 +97,9 @@ class LeitoresDoClienteEvolutionTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "[]", "null", "\"AAAA\"", "7", "{\"qrcode\":7}", "{\"qrcode\":null}", "{\"qrcode\":\"\"}",
+	@ValueSource(strings = {"{}", "[]", "null", "\"AAAA\"", "7", "{\"qrcode\":7}", "{\"qrcode\":null}", "{\"qrcode\":\"\"}",
 			"{\"qrcode\":\"javascript:alert(1)\"}", "{\"qrcode\":{\"base64\":\"data:text/html;base64,AAAA\"}}",
-			"{\"qrcode\":[\"AAAA\"]}", "{\"base64\":true}" })
+			"{\"qrcode\":[\"AAAA\"]}", "{\"base64\":true}"})
 	void ca07_11_qrDoEvento_qualquer_outra_forma_e_nulo(String json) {
 		assertThat(ClienteEvolution.qrDoEvento(j(json))).isNull();
 	}
@@ -114,8 +114,8 @@ class LeitoresDoClienteEvolutionTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "[]", "null", "\"abc\"", "{\"token\":\"\"}", "{\"token\":7}", "{\"hash\":{}}",
-			"{\"hash\":{\"apikey\":\"\"}}", "{\"hash\":{\"apikey\":5}}", "{\"hash\":[\"a\"]}", "{\"hash\":null}" })
+	@ValueSource(strings = {"{}", "[]", "null", "\"abc\"", "{\"token\":\"\"}", "{\"token\":7}", "{\"hash\":{}}",
+			"{\"hash\":{\"apikey\":\"\"}}", "{\"hash\":{\"apikey\":5}}", "{\"hash\":[\"a\"]}", "{\"hash\":null}"})
 	void ca07_6_tokenDe_ausente_vazio_ou_de_tipo_errado_e_nulo(String json) {
 		assertThat(ClienteEvolution.tokenDe(j(json))).isNull();
 	}

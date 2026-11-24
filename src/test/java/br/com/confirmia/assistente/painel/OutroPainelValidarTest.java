@@ -54,10 +54,10 @@ class OutroPainelValidarTest {
 	@MethodSource("invalidas")
 	void ca09_10_cada_violacao_lanca_a_mensagem_exata_do_python_e_nunca_o_valor(String segredo, String url, String mensagem) {
 		assertThatThrownBy(() -> OutroPainel.validar(segredo, url, JWT)).isInstanceOf(ErroConfiguracaoPainel.class)
-			.isInstanceOf(RuntimeException.class)
-			.hasMessage(mensagem);
+				.isInstanceOf(RuntimeException.class)
+				.hasMessage(mensagem);
 		assertThat(OutroPainel.ligado(segredo, url, JWT)).as("a conferência booleana concorda").isFalse();
-		for (String valor : new String[] { segredo, url }) {
+		for (String valor : new String[]{segredo, url}) {
 			if (valor != null && valor.strip().length() >= 8 && !valor.strip().startsWith("http")) {
 				assertThat(mensagem).doesNotContain(valor.strip());
 			}

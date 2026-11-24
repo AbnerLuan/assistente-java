@@ -41,7 +41,7 @@ class Sombra05Test extends BaseDoAgendador {
 
 	// port: test_spec05_endpoint_sombra.py::test_ca05_1_mensagem_gera_um_post_depois_do_agrupamento_e_nada_sai
 	@ParameterizedTest
-	@ValueSource(strings = { "responder", "nao_responder", "transferir" })
+	@ValueSource(strings = {"responder", "nao_responder", "transferir"})
 	void ca12_29_mensagem_gera_um_pedido_depois_do_agrupamento_e_nada_sai(String acao) {
 		empresa.handler = "transferir".equals(acao)
 				? EmpresaDeTeste.resposta(acao, Map.of("mensagem_cliente", "Já te passo para o time"))
@@ -102,7 +102,7 @@ class Sombra05Test extends BaseDoAgendador {
 		var ids = mensagensDaConversa().stream().map(m -> num(m.get("id"))).toList();
 		assertThat(corpo.get("novas_a_partir_de")).isEqualTo("m-" + ids.getFirst());
 		assertThat(lista(corpo.get("mensagens")).stream().map(m -> m.get("id")).toList())
-			.isEqualTo(ids.stream().map(i -> "m-" + i).toList());
+				.isEqualTo(ids.stream().map(i -> "m-" + i).toList());
 		assertThat(lista(corpo.get("mensagens")).getLast().get("texto")).isEqualTo("mensagem 4");
 		var p = pedidoUnico();
 		assertThat(num(p.get("novas_a_partir_de_id"))).isEqualTo(ids.getFirst());
@@ -124,7 +124,7 @@ class Sombra05Test extends BaseDoAgendador {
 		assertThat(rodarAgendador()).isEqualTo(1);
 		var corpo = ultimoPedidoDaEmpresa();
 		var primeiraNova = mensagensDaConversa().stream().filter(m -> ((String) m.get("conteudo")).endsWith("nova 0")).findFirst()
-			.orElseThrow();
+				.orElseThrow();
 		assertThat(corpo.get("novas_a_partir_de")).isEqualTo("m-" + num(primeiraNova.get("id")));
 		var autores = new ArrayList<>(List.of("cliente", "atendente"));
 		autores.addAll(List.of("cliente", "cliente", "cliente", "cliente", "cliente"));
@@ -230,7 +230,7 @@ class Sombra05Test extends BaseDoAgendador {
 		assertThat(rodarAgendador()).isEqualTo(1);
 		var corpo = ultimoPedidoDaEmpresa();
 		assertThat(lista(corpo.get("mensagens")).stream().map(m -> m.get("id")).toList())
-			.isEqualTo(banco.subList(10, 40).stream().map(m -> "m-" + num(m.get("id"))).toList());
+				.isEqualTo(banco.subList(10, 40).stream().map(m -> "m-" + num(m.get("id"))).toList());
 		assertThat(lista(corpo.get("mensagens")).getLast().get("autor")).isEqualTo("cliente");
 	}
 
@@ -271,7 +271,7 @@ class Sombra05Test extends BaseDoAgendador {
 		rodarAgendador();
 		var corpo = ultimoPedidoDaEmpresa();
 		assertThat(lista(corpo.get("mensagens")).stream().map(m -> m.get("id")).toList())
-			.isEqualTo(ids.stream().map(i -> "m-" + i).toList());
+				.isEqualTo(ids.stream().map(i -> "m-" + i).toList());
 		assertThat(corpo.get("novas_a_partir_de")).isEqualTo("m-" + ids.getFirst());
 	}
 
@@ -285,7 +285,7 @@ class Sombra05Test extends BaseDoAgendador {
 		vencer();
 		assertThat(rodarAgendador()).isEqualTo(1);
 		assertThat(lista(empresa.pedidos().getFirst().get("mensagens")).stream().map(m -> m.get("autor")).toList())
-			.containsExactly("cliente");
+				.containsExactly("cliente");
 		assertThat(num(pedidoUnico().get("ultima_msg_cliente_id"))).isEqualTo(num(mensagensDaConversa().getFirst().get("id")));
 	}
 
@@ -305,12 +305,12 @@ class Sombra05Test extends BaseDoAgendador {
 		long cb = conversaId(numB, CLI);
 		long c2 = conversaId(numA, CLI2);
 		assertThat(corpos.keySet()).containsExactlyInAnyOrder("c-" + ca, "c-" + cb, "c-" + c2);
-		long[][] pares = { { ca, numA }, { cb, numB }, { c2, numA } };
+		long[][] pares = {{ca, numA}, {cb, numB}, {c2, numA}};
 		for (long[] par : pares) {
 			var corpo = corpos.get("c-" + par[0]);
 			assertThat(mapa(corpo.get("atendente")).get("numero_id")).isEqualTo("n-" + par[1]);
 			var dela = jdbc.sql("SELECT id FROM mensagem WHERE conversa_id = ?").param(par[0]).query(Long.class).list().stream()
-				.map(i -> "m-" + i).toList();
+					.map(i -> "m-" + i).toList();
 			assertThat(lista(corpo.get("mensagens")).stream().map(m -> (String) m.get("id")).toList()).isSubsetOf(dela);
 		}
 		assertThat(lista(corpos.get("c-" + ca).get("mensagens")).getFirst().get("texto")).isEqualTo("falando com o João");
@@ -528,7 +528,7 @@ class Sombra05Test extends BaseDoAgendador {
 		assertThat(agendador.ciclo()).as("o ux_pedido_em_aberto e o NOT EXISTS seguram mesmo sem o estado em memória").isEmpty();
 		org.junit.jupiter.api.Assertions.assertThrows(Exception.class,
 				() -> jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em) VALUES ('x', ?, 'sombra', ?)")
-					.params(c, agora()).update());
+						.params(c, agora()).update());
 		assertThat(empresa.entradas()).isEqualTo(1);
 		empresa.liberar();
 		esperar(tarefas);
@@ -544,7 +544,7 @@ class Sombra05Test extends BaseDoAgendador {
 		assertThat(ps.get(0).get("pedido_id")).isNotEqualTo(ps.get(1).get("pedido_id"));
 		var corpos = empresa.pedidos();
 		assertThat(lista(corpos.get(1).get("mensagens")).stream().map(m -> m.get("texto")).toList())
-			.containsExactly("primeira", "segunda, durante o pedido");
+				.containsExactly("primeira", "segunda, durante o pedido");
 		assertThat(corpos.get(1).get("novas_a_partir_de")).isEqualTo(corpos.get(0).get("novas_a_partir_de"));
 		assertThat(num(ps.get(1).get("ultima_msg_cliente_id"))).isEqualTo(num(mensagensDaConversa().getLast().get("id")));
 	}
@@ -769,13 +769,13 @@ class Sombra05Test extends BaseDoAgendador {
 	@Test
 	void ca12_22_tipo_e_texto_do_atendente_e_da_ia() {
 		assertThat(montagem.tipoETexto(Map.of("papel", "atendente", "conteudo", "[áudio] (não transcrito)")))
-			.isEqualTo(new MontagemDoPedido.TipoETexto("audio", ""));
+				.isEqualTo(new MontagemDoPedido.TipoETexto("audio", ""));
 		assertThat(montagem.tipoETexto(Map.of("papel", "atendente", "conteudo", "[mídia]")))
-			.isEqualTo(new MontagemDoPedido.TipoETexto("midia", ""));
+				.isEqualTo(new MontagemDoPedido.TipoETexto("midia", ""));
 		assertThat(montagem.tipoETexto(Map.of("papel", "atendente", "conteudo", "[imagem]x")))
-			.isEqualTo(new MontagemDoPedido.TipoETexto("texto", "[imagem]x"));
+				.isEqualTo(new MontagemDoPedido.TipoETexto("texto", "[imagem]x"));
 		assertThat(montagem.tipoETexto(Map.of("papel", "assistant", "conteudo", "[imagem] oi")))
-			.isEqualTo(new MontagemDoPedido.TipoETexto("texto", "[imagem] oi"));
+				.isEqualTo(new MontagemDoPedido.TipoETexto("texto", "[imagem] oi"));
 	}
 
 	protected void semearPedidoAberto(long conversaId, long ultimaId, String pedidoId, String modo) {

@@ -35,7 +35,7 @@ public final class ExibicaoDeMensagem {
 	private static final String QUEBRAS = "\n\r\u000b\f\u001c\u001d\u001e\u0085  ";
 	/** \d do Python é Unicode (categoria Nd): dígitos arábicos casam no carimbo gravado. */
 	private static final Pattern CARIMBO_GRAVADO = Pattern
-		.compile("\\[[^\\]\\n]*\\p{Nd}{2}/\\p{Nd}{2}/\\p{Nd}{4} \\p{Nd}{2}:\\p{Nd}{2}\\] ?");
+			.compile("\\[[^\\]\\n]*\\p{Nd}{2}/\\p{Nd}{2}/\\p{Nd}{4} \\p{Nd}{2}:\\p{Nd}{2}\\] ?");
 	private static final Pattern CABECALHO_GRAVADO = Pattern.compile("\\(…(?:[0-9]{4}|\\?{4})\\) ([^:\\n]*): ?");
 	/** Só o formato exato de carimbo_agora(); a data e a hora ainda são conferidas (strptime). */
 	private static final Pattern CARIMBO_DIGITADO = Pattern.compile("\\[(?:" + String.join("|", DIAS_SEMANA)

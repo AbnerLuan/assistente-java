@@ -75,7 +75,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 		assertThat(transferencias.avisar(c, semMin, semDesde)).isTrue();
 		String id = enviadasRegistradas(numA).getFirst();
 		assertThat(jdbc.sql("SELECT conversa_id FROM mensagem_enviada WHERE numero_id = ? AND wa_msg_id = ?").params(numA, id).query()
-			.singleRow().get("conversa_id")).isNull();
+				.singleRow().get("conversa_id")).isNull();
 		var antes = mensagensDe(numA, CLI).size();
 		postar("atend-a", msg(GRUPO_INTERNO, id).deMim().participant(A_JID).texto(aoGrupo().getFirst()));
 		postar("atend-b", msg(GRUPO_INTERNO, id).participant(A_JID).texto(aoGrupo().getFirst()));
@@ -180,7 +180,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 	@Test
 	void ca12_17_falha_da_evolution_grava_o_error_devolve_false_e_nunca_lanca() {
 		long c = transferida("oi", MOTIVO, "ia");
-		for (String modo : new String[] { "500", "recusada", "404", "nao_json", "sem_key_id" }) {
+		for (String modo : new String[]{"500", "recusada", "404", "nao_json", "sem_key_id"}) {
 			evo.falhar("sendtext", modo);
 			boolean saiu = transferencias.avisar(c, semMin, semDesde);
 			// Python (canal.py:217-221): 200 sem key.id legível (corpo não JSON ou sem key) é Envio(ok=True): o aviso saiu
@@ -189,7 +189,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 			}
 		}
 		assertThat(log.tem("ERROR", "Atendimento: o aviso à equipe sobre a conversa " + c + " não saiu (a instância atend-a está no grupo interno?)"))
-			.as(log.tudo()).isTrue();
+				.as(log.tudo()).isTrue();
 		assertThat(estadoDe(numA, CLI)).as("a transferência não é desfeita").isEqualTo("humano");
 		assertThat(transferencias.avisar(999_999L, semMin, semDesde)).isFalse();
 	}
@@ -203,7 +203,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 		long soTelefone = semearConversa(numA, CLI2, null, "ia");
 		long doze = semearConversa(numA, "554299990003" + SUFIXO, "Ana", "ia");
 		long estrangeiro = semearConversa(numA, "14155550100" + SUFIXO, "John", "ia");
-		for (long c : new long[] { lidComNome, lidSemNome, soTelefone, doze, estrangeiro }) {
+		for (long c : new long[]{lidComNome, lidSemNome, soTelefone, doze, estrangeiro}) {
 			estado.transferir(c, "x", "ia");
 		}
 		assertThat(transferencias.textoDoAviso(lidComNome, semMin)).contains("\nCliente: Zé do LID\n");
@@ -256,7 +256,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 		assertThat(ultima.length()).isLessThanOrEqualTo(100);
 		assertThat(ultima).endsWith("…");
 		assertThat(longa.strip()).startsWith(ultima.substring(0, ultima.length() - 1));
-		for (String proibido : new String[] { "segredo", "Pedro", "Maria B", "5542999990002", "99999-0002" }) {
+		for (String proibido : new String[]{"segredo", "Pedro", "Maria B", "5542999990002", "99999-0002"}) {
 			assertThat(aviso).doesNotContain(proibido);
 		}
 		assertThat(ultima).doesNotContain("[");
@@ -284,7 +284,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 		estado.transferir(c, "linha 1\nlinha 2", "ia");
 		String aviso = transferencias.textoDoAviso(c, semMin);
 		assertThat(aviso).contains("Cliente: 42 99999-0001\n").contains("Última mensagem: \"[imagem] foto do defeito\"")
-			.contains("Motivo: linha 1 linha 2\n");
+				.contains("Motivo: linha 1 linha 2\n");
 	}
 
 	@Test
@@ -323,15 +323,15 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 	@Test
 	void ca12_17_falhas_seguidas_tabela_do_python() {
 		Object[][] casos = {
-				{ new String[] { "http_500", "http_500" }, true },
-				{ new String[] { "http_500" }, false },
-				{ new String[] { "http_500", null, "http_500" }, false },
-				{ new String[] { null, "http_500", "http_500" }, true },
-				{ new String[] { "http_500", "http_500", null }, false },
-				{ new String[] { "http_500", "interrompido", "http_500" }, true },
-				{ new String[] { "interrompido", "interrompido" }, false },
-				{ new String[] { "interrompido", "http_500", "interrompido" }, false },
-				{ new String[] { "interno", "timeout" }, true } };
+				{new String[]{"http_500", "http_500"}, true},
+				{new String[]{"http_500"}, false},
+				{new String[]{"http_500", null, "http_500"}, false},
+				{new String[]{null, "http_500", "http_500"}, true},
+				{new String[]{"http_500", "http_500", null}, false},
+				{new String[]{"http_500", "interrompido", "http_500"}, true},
+				{new String[]{"interrompido", "interrompido"}, false},
+				{new String[]{"interrompido", "http_500", "interrompido"}, false},
+				{new String[]{"interno", "timeout"}, true}};
 		int n = 0;
 		for (Object[] caso : casos) {
 			String jid = "55000000000" + (70 + n) + SUFIXO;

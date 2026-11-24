@@ -109,7 +109,7 @@ class RegrasDoConnectTest extends BaseDeConexao {
 
 	// port: test_ca35_3_so_o_estado_close_chama_o_connect
 	@ParameterizedTest
-	@ValueSource(strings = { "connecting", "open", "refused", "", "CLOSE" })
+	@ValueSource(strings = {"connecting", "open", "refused", "", "CLOSE"})
 	void ca07_10_so_o_estado_close_chama_o_connect(String estadoDaEvolution) {
 		long id = numero("b", estadoDaEvolution);
 		var r = iniciar(id, estadoDaEvolution);
@@ -186,7 +186,7 @@ class RegrasDoConnectTest extends BaseDeConexao {
 
 	// port: test_ca35_4_queda_com_reconexao_automatica_da_evolution_nao_gera_connect
 	@ParameterizedTest
-	@ValueSource(strings = { "open", "connecting", "close" })
+	@ValueSource(strings = {"open", "connecting", "close"})
 	void ca07_10_qualquer_connection_update_menos_logout_segura_o_connect_por_30_s(String state) {
 		long id = numero("b", "close");
 		conexao(id, state, state.equals("close") ? 515 : null);
@@ -217,7 +217,7 @@ class RegrasDoConnectTest extends BaseDeConexao {
 
 	// port: test_ca35_4_close_401_nao_renova_a_janela, test_ca35_4_close_loggedout_em_texto_nao_renova_a_janela
 	@ParameterizedTest
-	@ValueSource(strings = { "401", "loggedOut", "LOGGEDOUT", " 401 " })
+	@ValueSource(strings = {"401", "loggedOut", "LOGGEDOUT", " 401 "})
 	void ca07_10_close_com_401_ou_loggedout_nao_renova_a_janela_de_30_s(String motivo) {
 		long id = numero("b", "close");
 		Object valor = motivo.trim().matches("\\d+") && !motivo.startsWith(" ") ? (Object) Integer.parseInt(motivo) : motivo;

@@ -86,7 +86,7 @@ public class Transferencias {
 	 */
 	private String ultimaVoltaAIa(long conversaId) {
 		return jdbc.sql("SELECT max(criado_em) FROM atendimento_evento WHERE conversa_id = ? AND para = 'ia'").param(conversaId)
-			.query(String.class).optional().orElse(null);
+				.query(String.class).optional().orElse(null);
 	}
 
 	/**
@@ -95,7 +95,7 @@ public class Transferencias {
 	 */
 	public int turnosDaIa(long conversaId) {
 		long ultima = jdbc.sql("SELECT coalesce(max(id), 0) FROM mensagem WHERE conversa_id = ? AND papel = 'atendente'")
-			.param(conversaId).query(Long.class).single();
+				.param(conversaId).query(Long.class).single();
 		String volta = ultimaVoltaAIa(conversaId);
 		String sql = "SELECT count(*) FROM mensagem WHERE conversa_id = ? AND papel = 'assistant' AND id > ?";
 		var comando = volta != null && !volta.isEmpty() ? jdbc.sql(sql + " AND criado_em > ?").params(conversaId, ultima, volta)
@@ -216,7 +216,7 @@ public class Transferencias {
 	 */
 	public String ultimaDoCliente(long conversaId) {
 		String conteudo = jdbc.sql("SELECT conteudo FROM mensagem WHERE conversa_id = ? AND papel = 'user' ORDER BY id DESC LIMIT 1")
-			.param(conversaId).query(String.class).optional().orElse(null);
+				.param(conversaId).query(String.class).optional().orElse(null);
 		if (conteudo == null) {
 			return null;
 		}
@@ -234,9 +234,9 @@ public class Transferencias {
 		Linha linha = jdbc.sql("SELECT c.jid, c.apelido AS nome, n.apelido AS numero_apelido, n.instancia, a.motivo_transferencia "
 				+ "FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id JOIN numero n ON n.id = c.numero_id "
 				+ "WHERE a.conversa_id = ?").param(conversaId)
-			.query((rs, i) -> new Linha(rs.getString("jid"), rs.getString("nome"), rs.getString("numero_apelido"),
-					rs.getString("instancia"), rs.getString("motivo_transferencia")))
-			.optional().orElse(null);
+				.query((rs, i) -> new Linha(rs.getString("jid"), rs.getString("nome"), rs.getString("numero_apelido"),
+						rs.getString("instancia"), rs.getString("motivo_transferencia")))
+				.optional().orElse(null);
 		if (linha == null) {
 			return null;
 		}
@@ -296,7 +296,7 @@ public class Transferencias {
 
 	private boolean avisarSemProteger(long conversaId, Integer aguardandoMin, String desde) {
 		Long numeroId = jdbc.sql("SELECT numero_id FROM conversa WHERE id = ?").param(conversaId).query(Long.class).optional()
-			.orElse(null);
+				.orElse(null);
 		if (numeroId == null) {
 			return false;
 		}

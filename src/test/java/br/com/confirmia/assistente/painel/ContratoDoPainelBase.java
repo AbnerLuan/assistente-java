@@ -26,12 +26,12 @@ import tools.jackson.databind.JsonNode;
 abstract class ContratoDoPainelBase extends BaseDePainel {
 
 	/** As rotas do recorte da spec 05 (D1), como método e caminho do OpenAPI. */
-	static final String[][] ROTAS = { { "get", "/api/status" }, { "get", "/api/opcoes" }, { "get", "/api/docs" },
-			{ "get", "/api/docs/integracao" }, { "get", "/api/agentes" }, { "post", "/api/agentes" },
-			{ "get", "/api/agentes/{id}" }, { "put", "/api/agentes/{id}" }, { "delete", "/api/agentes/{id}" },
-			{ "post", "/api/agentes/{id}/duplicar" }, { "get", "/api/agentes/{id}/conversas" }, { "get", "/api/servicos" },
-			{ "post", "/api/servicos" }, { "get", "/api/servicos/{id}" }, { "put", "/api/servicos/{id}" },
-			{ "delete", "/api/servicos/{id}" }, { "post", "/api/servicos/testar" }, { "post", "/api/servicos/{id}/testar" } };
+	static final String[][] ROTAS = {{"get", "/api/status"}, {"get", "/api/opcoes"}, {"get", "/api/docs"},
+			{"get", "/api/docs/integracao"}, {"get", "/api/agentes"}, {"post", "/api/agentes"},
+			{"get", "/api/agentes/{id}"}, {"put", "/api/agentes/{id}"}, {"delete", "/api/agentes/{id}"},
+			{"post", "/api/agentes/{id}/duplicar"}, {"get", "/api/agentes/{id}/conversas"}, {"get", "/api/servicos"},
+			{"post", "/api/servicos"}, {"get", "/api/servicos/{id}"}, {"put", "/api/servicos/{id}"},
+			{"delete", "/api/servicos/{id}"}, {"post", "/api/servicos/testar"}, {"post", "/api/servicos/{id}/testar"}};
 
 	@Autowired
 	@Qualifier("requestMappingHandlerMapping")
@@ -60,7 +60,7 @@ abstract class ContratoDoPainelBase extends BaseDePainel {
 			Set<String> caminhos = info.getPathPatternsCondition() == null ? Set.<String>of()
 					: info.getPathPatternsCondition().getPatternValues();
 			info.getMethodsCondition().getMethods()
-				.forEach(m -> caminhos.forEach(c -> rotas.add(m.name().toLowerCase() + " " + c)));
+					.forEach(m -> caminhos.forEach(c -> rotas.add(m.name().toLowerCase() + " " + c)));
 		});
 		return rotas;
 	}
@@ -144,7 +144,7 @@ abstract class ContratoDoPainelBase extends BaseDePainel {
 			var r = resultados.get(rota[0] + " " + rota[1]);
 			assertThat(r).as(rota[0] + " " + rota[1]).isNotNull();
 			assertThat(String.valueOf(status(r))).as(rota[0] + " " + rota[1] + ": " + texto(r))
-				.isEqualTo(sucessoDoOpenapi(rota[0], rota[1]));
+					.isEqualTo(sucessoDoOpenapi(rota[0], rota[1]));
 		}
 	}
 
@@ -178,7 +178,7 @@ abstract class ContratoDoPainelBase extends BaseDePainel {
 			long max = id.get("maximum").asLong();
 			assertThat(min).isEqualTo(1);
 			assertThat(max).isEqualTo(Long.MAX_VALUE);
-			for (String ruim : new String[] { String.valueOf(min - 1), "9223372036854775808" }) {
+			for (String ruim : new String[]{String.valueOf(min - 1), "9223372036854775808"}) {
 				assertThat(status(chamarId(rota, ruim))).as(rota[0] + " " + rota[1] + " " + ruim).isEqualTo(422);
 			}
 			assertThat(status(chamarId(rota, String.valueOf(max)))).as(rota[0] + " " + rota[1] + " max").isEqualTo(404);
@@ -252,10 +252,10 @@ abstract class ContratoDoPainelBase extends BaseDePainel {
 		}
 		assertThat(status(post("/api/servicos", tokenDoDono(), corpoDoServico("x".repeat(max), "http://10.0.0.5/x")))).isEqualTo(201);
 		assertThat(status(post("/api/servicos", tokenDoDono(), corpoDoServico("y".repeat(max + 1), "http://10.0.0.5/x"))))
-			.isEqualTo(422);
+				.isEqualTo(422);
 		assertThat(status(post("/api/servicos", tokenDoDono(), corpoDoServico("w", "ftp://x")))).isEqualTo(422);
 		assertThat(status(post("/api/servicos", tokenDoDono(), mapa("nome", "ok", "webhook_url", "http://10.0.0.5/x", "extra", 1))))
-			.isEqualTo(201);
+				.isEqualTo(201);
 	}
 
 	@Test
@@ -267,9 +267,9 @@ abstract class ContratoDoPainelBase extends BaseDePainel {
 		assertThat(s.get("properties").get("nome").get("default").asString()).isEmpty();
 		assertThat(s.get("properties").get("webhook_url").get("pattern").asString()).isEqualTo("^https?://");
 		assertThat(status(post("/api/servicos/testar", tokenDoDono(), mapa("nome", "x".repeat(max), "webhook_url", "http://10.0.0.5/x"))))
-			.isEqualTo(200);
+				.isEqualTo(200);
 		assertThat(status(post("/api/servicos/testar", tokenDoDono(), mapa("nome", "x".repeat(max + 1), "webhook_url", "http://10.0.0.5/x"))))
-			.isEqualTo(422);
+				.isEqualTo(422);
 		assertThat(status(post("/api/servicos/testar", tokenDoDono(), mapa("nome", "x")))).isEqualTo(422);
 		assertThat(status(post("/api/servicos/testar", tokenDoDono(), mapa("webhook_url", "http://10.0.0.5/x")))).isEqualTo(200);
 	}
@@ -285,6 +285,6 @@ abstract class ContratoDoPainelBase extends BaseDePainel {
 		assertThat(operacao("post", "/api/servicos/{id}/testar").has("requestBody")).isFalse();
 		assertThat(Map.of("status", sucessoDoOpenapi("post", "/api/agentes"), "del", sucessoDoOpenapi("delete", "/api/agentes/{id}"),
 				"dup", sucessoDoOpenapi("post", "/api/agentes/{id}/duplicar"))).containsEntry("status", "201")
-			.containsEntry("del", "204").containsEntry("dup", "201");
+				.containsEntry("del", "204").containsEntry("dup", "201");
 	}
 }

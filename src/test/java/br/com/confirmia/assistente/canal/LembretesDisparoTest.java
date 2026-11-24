@@ -99,7 +99,7 @@ class LembretesDisparoTest extends BaseDoTratador {
 
 	// port: test_lembrete_numero_indisponivel_nao_envia_nem_marca
 	@ParameterizedTest
-	@ValueSource(strings = { "inativo", "desconectado" })
+	@ValueSource(strings = {"inativo", "desconectado"})
 	void ca08_27_numero_inativo_ou_desconectado_nao_envia_nem_marca_e_depois_de_24_h_cancela(String situacao) {
 		long beta = numeroBeta();
 		if (situacao.equals("inativo")) {
@@ -123,7 +123,7 @@ class LembretesDisparoTest extends BaseDoTratador {
 
 	// port: test_lembrete_status_que_nao_segura
 	@ParameterizedTest
-	@ValueSource(strings = { "conectando", "desconhecido", "conectado" })
+	@ValueSource(strings = {"conectando", "desconhecido", "conectado"})
 	void ca08_27_status_que_nao_segura_o_lembrete_envia(String status) {
 		long beta = numeroBeta();
 		jdbc.sql("UPDATE numero SET status = ? WHERE id = ?").params(status, beta).update();
@@ -183,7 +183,7 @@ class LembretesDisparoTest extends BaseDoTratador {
 			assertThat(textosEnviados()).containsExactly("⏰ Lembrete: meu");
 			assertThat(disparado(meu)).isTrue();
 		}
-		for (long id : new long[] { recente, antigo }) {
+		for (long id : new long[]{recente, antigo}) {
 			assertThat(disparado(id)).isFalse();
 			assertThat(lembrete(id).get("cancelado")).isEqualTo(0);
 			assertThat(log.quantos("ERROR", "Lembrete " + id + " ignorado: a instância ")).as("lembrete " + id).isEqualTo(1);

@@ -75,7 +75,7 @@ public class HistoricoDaAssistente {
 
 	boolean fioEDaPessoa(String fioId, Long usuarioId) {
 		return !jdbc.sql("SELECT 1 AS v FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS ? LIMIT 1")
-			.params(parametros(fioId, usuarioId)).query().listOfRows().isEmpty();
+				.params(parametros(fioId, usuarioId)).query().listOfRows().isEmpty();
 	}
 
 	private static List<Object> parametros(Object... valores) {
@@ -90,7 +90,7 @@ public class HistoricoDaAssistente {
 		var saida = new ArrayList<Map<String, Object>>();
 		for (var linha : linhas) {
 			String primeira = jdbc.sql("SELECT texto FROM assistente_tecnica_mensagem WHERE id = ?").params(parametros(linha.get("primeira")))
-				.query(String.class).single();
+					.query(String.class).single();
 			var fio = new LinkedHashMap<String, Object>();
 			fio.put("fio_id", linha.get("fio_id"));
 			fio.put("titulo", mascara.cortar(primeira, MAX_TITULO));
@@ -139,13 +139,13 @@ public class HistoricoDaAssistente {
 	/** Quantas perguntas a pessoa fez desde {@code desde} (só {@code papel = 'user'}). */
 	long perguntasDaPessoaDesde(Long usuarioId, String desde) {
 		return jdbc.sql("SELECT count(*) AS n FROM assistente_tecnica_mensagem WHERE papel = 'user' AND usuario_id IS ? AND criado_em >= ?")
-			.params(parametros(usuarioId, desde)).query(Long.class).single();
+				.params(parametros(usuarioId, desde)).query(Long.class).single();
 	}
 
 	/** Quantas perguntas a instalação recebeu desde {@code desde}. */
 	long perguntasDesde(String desde) {
 		return jdbc.sql("SELECT count(*) AS n FROM assistente_tecnica_mensagem WHERE papel = 'user' AND criado_em >= ?").params(parametros(desde))
-			.query(Long.class).single();
+				.query(Long.class).single();
 	}
 
 	/** Apaga as mensagens com mais de {@code dias} dias. Devolve quantas. */

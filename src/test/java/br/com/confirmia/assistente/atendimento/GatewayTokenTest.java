@@ -87,7 +87,8 @@ class GatewayTokenTest extends BaseDoGateway {
 		assertThat(r2.erro()).isEqualTo("auth_5xx");
 		assertThat(gwFalso.logins.get()).as("o segundo falha na hora, sem novo login").isEqualTo(1);
 		assertThat(gwFalso.integracoes()).isEmpty();
-		assertThat(log.linhas()).anyMatch(l -> l.equals("WARNING Gateway da empresa (127.0.0.1): login recusado ou sem resposta (auth_5xx): novos logins só daqui a 10 s"));
+		assertThat(log.linhas())
+				.anyMatch(l -> l.equals("WARNING Gateway da empresa (127.0.0.1): login recusado ou sem resposta (auth_5xx): novos logins só daqui a 10 s"));
 		relogio.avancar(Duration.ofMillis(10_500));
 		gwFalso.statusAuth = 200;
 		gwFalso.statusRecibo = "NAO_ASSOCIADO";
@@ -109,7 +110,7 @@ class GatewayTokenTest extends BaseDoGateway {
 		relogio.avancar(Duration.ofSeconds(16));
 		// agora o antigo venceu (101 s > 100 s): nunca usa o vencido; passado o bloqueio, tenta e falha com o código do login
 		assertThatThrownBy(() -> tokenDoGateway.obterToken()).isInstanceOf(ClienteDoGateway.Falha.class)
-			.satisfies(e -> assertThat(((ClienteDoGateway.Falha) e).codigo()).isEqualTo("auth_5xx"));
+				.satisfies(e -> assertThat(((ClienteDoGateway.Falha) e).codigo()).isEqualTo("auth_5xx"));
 	}
 
 	// port: test_spec28_gateway.py::test_ca28_6_erros_do_auth
@@ -130,12 +131,12 @@ class GatewayTokenTest extends BaseDoGateway {
 
 	// port: test_spec28_gateway.py::test_ca28_6_auth_fora_do_contrato, test_qa_spec28_ataques.py::test_ca28_6_auth_com_corpo_fora_do_contrato
 	@ParameterizedTest(name = "ca13_10_auth_corpo #{index}")
-	@ValueSource(strings = { "{\"token\":\"t\",\"segundosParaExpiracao\":0}", "{\"token\":\"t\",\"segundosParaExpiracao\":86401}",
+	@ValueSource(strings = {"{\"token\":\"t\",\"segundosParaExpiracao\":0}", "{\"token\":\"t\",\"segundosParaExpiracao\":86401}",
 			"{\"token\":\"t\",\"segundosParaExpiracao\":\"300\"}", "{\"token\":\"t\",\"segundosParaExpiracao\":true}",
 			"{\"token\":\"t\",\"segundosParaExpiracao\":30.5}", "{\"token\":\"t\",\"segundosParaExpiracao\":300.0}", "{\"segundosParaExpiracao\":300}",
 			"{\"token\":\"\",\"segundosParaExpiracao\":300}", "{\"token\":\"com espaço\",\"segundosParaExpiracao\":300}", "[1]", "nao json", "",
 			"{\"token\":\"t\"}", "{\"token\":123,\"segundosParaExpiracao\":300}", "{\"token\":\"tab\\tx\",\"segundosParaExpiracao\":300}",
-			"{\"token\":\"á\",\"segundosParaExpiracao\":300}" })
+			"{\"token\":\"á\",\"segundosParaExpiracao\":300}"})
 	void ca13_10_auth_com_corpo_fora_do_contrato(String corpo) {
 		gwFalso.corpoAuth = corpo;
 		assertThat(chamar(PedidosDaEmpresa.pedidoV1()).erro()).isEqualTo("auth_fora_do_contrato");
@@ -185,7 +186,7 @@ class GatewayTokenTest extends BaseDoGateway {
 		tokenDoGateway.obterToken();
 		String ate = tokenDoGateway.tokenValidoAte();
 		assertThat(ate).isEqualTo(java.time.LocalDateTime.ofInstant(relogio.instant().plusSeconds(600), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
-			.format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")));
+				.format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")));
 		assertThat(ate).doesNotContain(BEARER);
 	}
 

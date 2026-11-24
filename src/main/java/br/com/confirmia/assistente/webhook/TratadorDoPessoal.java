@@ -122,8 +122,8 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			}
 			// O buraco deixado pela menção vira espaço duplo; as quebras ficam para recuarLinhas
 			texto = String.join("\n", PythonTexto.linhas(texto).stream()
-				.map(linha -> PythonTexto.strip(ESPACOS.matcher(linha).replaceAll(" ")))
-				.toList());
+					.map(linha -> PythonTexto.strip(ESPACOS.matcher(linha).replaceAll(" ")))
+					.toList());
 		}
 		if (grupo) {
 			texto = PythonTexto.recuarLinhas(texto);

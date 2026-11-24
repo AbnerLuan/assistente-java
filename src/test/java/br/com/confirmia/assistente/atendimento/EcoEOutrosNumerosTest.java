@@ -17,7 +17,7 @@ class EcoEOutrosNumerosTest extends BaseDoAtendimento {
 
 	private void registrarEnviada(long numeroId, String waMsgId, Long conversaId) {
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (?, ?, ?, ?)")
-			.params(numeroId, waMsgId, conversaId, "2026-10-12T10:00:00").update();
+				.params(numeroId, waMsgId, conversaId, "2026-10-12T10:00:00").update();
 	}
 
 	// port: test_spec04_atendimento.py::test_ca04_6_fromme_com_registro_nao_e_atendente
@@ -88,7 +88,7 @@ class EcoEOutrosNumerosTest extends BaseDoAtendimento {
 		esperarMensagens(numA, CLI, 4);
 		aquietarAtendimento();
 		assertThat(mensagensDe(numA, CLI).stream().map(m -> m.get("papel") + ":" + m.get("wa_msg_id")).toList())
-			.containsExactly("user:S1", "atendente:S2", "user:S4", "atendente:S5");
+				.containsExactly("user:S1", "atendente:S2", "user:S4", "atendente:S5");
 		assertThat(estadoDe(numA, CLI)).isEqualTo("humano");
 		assertThat(eventos(conversaId(numA, CLI))).hasSize(1);
 	}
@@ -238,7 +238,7 @@ class EcoEOutrosNumerosTest extends BaseDoAtendimento {
 		assertThat(estadoDe(numA, CLI)).isEqualTo("ia");
 		assertThat(conversaId(numA, A_JID)).as("o chat do próprio número não virou conversa").isNull();
 		assertThat(log.tem("WARNING", "fromMe na instância atend-a sem o telefone do número (Evolution indisponível?): ignorado"))
-			.as(log.tudo()).isTrue();
+				.as(log.tudo()).isTrue();
 	}
 
 	// port: test_spec04_atendimento.py::test_chat_consigo_mesmo_sem_telefone_gravado_usa_a_evolution
@@ -317,7 +317,7 @@ class EcoEOutrosNumerosTest extends BaseDoAtendimento {
 		aquietarAtendimento();
 		assertThat(mensagensDe(numA, CLI)).isEmpty();
 		assertThat(log.tem("WARNING", "Conversa " + c + " aponta para o módulo 'outro_modulo', que não está registrado neste perfil"))
-			.as(log.tudo()).isTrue();
+				.as(log.tudo()).isTrue();
 	}
 
 	@Test

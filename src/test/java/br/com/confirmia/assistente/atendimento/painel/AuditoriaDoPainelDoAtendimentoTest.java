@@ -101,10 +101,10 @@ class AuditoriaDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 		long m = mensagem(conv, "user", "[imagem] f", "2026-10-12T09:00:00", "WA1");
 		evo.midia(JPEG);
 		evo.corpoDosGrupos("[]");
-		for (String rota : new String[] { "/conversas", "/conversas/" + conv, "/conversas/" + conv + "/mensagens",
+		for (String rota : new String[]{"/conversas", "/conversas/" + conv, "/conversas/" + conv + "/mensagens",
 				"/conversas/" + conv + "/mensagens/" + m + "/imagem", "/numeros/" + numA + "/config", "/comandos", "/modos",
 				"/numeros/resumo", "/numeros/" + numA + "/custos", "/numeros/" + numA + "/grupos", "/aguardando",
-				"/numeros/" + numA + "/bloqueios" }) {
+				"/numeros/" + numA + "/bloqueios"}) {
 			assertThat(get(rota).status()).as(rota).isEqualTo(200);
 		}
 		assertThat(auditoriaDoAtendimento()).isEmpty();

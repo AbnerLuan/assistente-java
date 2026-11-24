@@ -18,7 +18,7 @@ import ch.qos.logback.classic.Level;
  * (90 dias), depois dos logs, no seu proprio try.
  */
 @Timeout(60)
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class ExpurgoDiarioAtendimentoTest extends ExpurgoDiarioBase {
 
 	@Autowired

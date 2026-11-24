@@ -29,7 +29,7 @@ class PasseSegredosTest extends PasseBase {
 		String jti = claimsDoPasse(valido).get("jti").asString();
 		assertThat(jtiUsados()).containsExactly(jti);
 		assertThat(jdbc.sql("SELECT name FROM pragma_table_info('painel_passe_usado')").query(String.class).list())
-			.containsExactly("jti", "usado_em");
+				.containsExactly("jti", "usado_em");
 		assertThat(saida.getAll().toLowerCase()).contains("recusado");
 		assertThat(saida.getAll()).doesNotContain(p).doesNotContain(valido).doesNotContain(adulterado);
 	}
@@ -51,7 +51,7 @@ class PasseSegredosTest extends PasseBase {
 				passe(Map.of("aud", "ATENDIMENTO")), passeCom(SEGREDO, Map.of()), "lixo-" + MASTER)) {
 			var r = trocar(valor, ip(++n));
 			assertThat(texto(r)).doesNotContain(valor).doesNotContain(valor.split("\\.")[valor.split("\\.").length - 1])
-				.doesNotContain(MASTER);
+					.doesNotContain(MASTER);
 		}
 	}
 
@@ -79,7 +79,7 @@ class PasseSegredosTest extends PasseBase {
 		var r = obter("/api/status", tokenDoDono());
 		assertThat(corpo(r).get("outro_painel").asBoolean()).isTrue();
 		assertThat(texto(r)).doesNotContain(URL_ATENDIMENTO).doesNotContain("exemplo.invalid").doesNotContain(MASTER)
-			.doesNotContain("PAINEL");
+				.doesNotContain("PAINEL");
 	}
 
 	@Test

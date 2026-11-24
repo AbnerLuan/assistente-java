@@ -27,7 +27,8 @@ class SoLeituraTest extends BaseDaAssistente {
 	@Autowired
 	private Environment ambiente;
 
-	private static final List<String> TABELAS_DE_CONTEUDO = List.of("atendimento_config", "atendimento_pedido", "mensagem", "numero", "conversa", "log_servidor");
+	private static final List<String> TABELAS_DE_CONTEUDO = List.of("atendimento_config", "atendimento_pedido", "mensagem", "numero", "conversa",
+			"log_servidor");
 
 	private Map<String, List<Map<String, Object>>> conteudo() {
 		var m = new LinkedHashMap<String, List<Map<String, Object>>>();
@@ -67,7 +68,8 @@ class SoLeituraTest extends BaseDaAssistente {
 			s.filter(p -> p.toString().endsWith(".java")).forEach(fontes::add);
 		}
 		assertThat(fontes).isNotEmpty();
-		var escrita = Pattern.compile("\\b(INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO|UPDATE|DELETE\\s+FROM|REPLACE\\s+INTO|DROP|ALTER|CREATE)\\s+(\\w+)", Pattern.CASE_INSENSITIVE);
+		var escrita = Pattern.compile("\\b(INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO|UPDATE|DELETE\\s+FROM|REPLACE\\s+INTO|DROP|ALTER|CREATE)\\s+(\\w+)",
+				Pattern.CASE_INSENSITIVE);
 		for (Path f : fontes) {
 			String texto = Files.readString(f);
 			var m = escrita.matcher(texto);
@@ -85,7 +87,8 @@ class SoLeituraTest extends BaseDaAssistente {
 	@Test
 	void ca17_25_nada_sai_para_o_whatsapp_nem_para_a_evolution_nem_para_a_empresa() {
 		cenario();
-		roteiro(varias(pede("buscar_logs", Map.of()), pede("estado_numeros", Map.of()), pede("situacao_integracao", Map.of()), pede("pedidos_recentes", Map.of())));
+		roteiro(varias(pede("buscar_logs", Map.of()), pede("estado_numeros", Map.of()), pede("situacao_integracao", Map.of()),
+				pede("pedidos_recentes", Map.of())));
 		perguntarOk("oi");
 		assertThat(todosOsEnvios()).isEmpty();
 		assertThat(evo.pedidos().stream().filter(p -> p.caminho().contains("sendText") || p.caminho().contains("sendPresence")).toList()).isEmpty();
@@ -99,10 +102,10 @@ class SoLeituraTest extends BaseDaAssistente {
 	// port: test_spec42_assistente.py::test_ca42_10_a_limpeza_apaga_so_o_que_passa_de_90_dias
 	@Test
 	void ca17_26_expurgar_apaga_so_o_que_passa_de_90_dias_e_a_segunda_chamada_devolve_zero() {
-		String[][] linhas = { { "120", "velha" }, { "91", "noventa e um" }, { "89", "recente" }, { "0", "hoje" } };
+		String[][] linhas = {{"120", "velha"}, {"91", "noventa e um"}, {"89", "recente"}, {"0", "hoje"}};
 		for (String[] l : linhas) {
 			jdbc.sql("INSERT INTO assistente_tecnica_mensagem (fio_id, usuario_id, login, papel, texto, criado_em) VALUES ('f', NULL, 'm', 'user', ?, ?)")
-				.params(l[1], agoraMenos(Long.parseLong(l[0]) * 24 * 60, false)).update();
+					.params(l[1], agoraMenos(Long.parseLong(l[0]) * 24 * 60, false)).update();
 		}
 		assertThat(assistente.expurgar()).isEqualTo(2);
 		assertThat(linhas().stream().map(m -> m.get("texto")).toList()).containsExactly("recente", "hoje");
@@ -113,7 +116,7 @@ class SoLeituraTest extends BaseDaAssistente {
 	@Test
 	void ca17_26_expurgar_com_dias_explicitos() {
 		jdbc.sql("INSERT INTO assistente_tecnica_mensagem (fio_id, usuario_id, login, papel, texto, criado_em) VALUES ('f', NULL, 'm', 'user', 'x', ?)")
-			.param(agoraMenos(10L * 24 * 60, false)).update();
+				.param(agoraMenos(10L * 24 * 60, false)).update();
 		assertThat(assistente.expurgar(30)).isZero();
 		assertThat(assistente.expurgar(5)).isEqualTo(1);
 	}

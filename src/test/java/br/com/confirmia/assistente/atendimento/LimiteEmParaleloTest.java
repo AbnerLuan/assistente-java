@@ -63,7 +63,8 @@ class LimiteEmParaleloTest extends BaseDoAgendador {
 		evo.falhar("sendtext", "500");
 		quatroEmParalelo();
 		assertThat(reservas.reservadas(numA)).isZero();
-		assertThat(pedidos().stream().allMatch(p -> "erro_envio".equals(p.get("descartada_motivo")) || "limite_hora".equals(p.get("descartada_motivo")))).isTrue();
+		assertThat(pedidos().stream().allMatch(p -> "erro_envio".equals(p.get("descartada_motivo")) || "limite_hora".equals(p.get("descartada_motivo"))))
+				.isTrue();
 	}
 
 	@Test

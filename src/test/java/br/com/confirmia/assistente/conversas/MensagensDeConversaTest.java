@@ -72,7 +72,7 @@ class MensagensDeConversaTest extends BaseDeConversas {
 		assertThat(item.get("autor_jid").asString()).isEqualTo(JID_B);
 		assertThat(item.get("autor_nome").asString()).isEqualTo("Ana");
 		assertThat(item.get("conteudo").asString()).as("o conteúdo gravado não muda: é o que o Claude vê")
-			.isEqualTo(CARIMBO + " oi");
+				.isEqualTo(CARIMBO + " oi");
 		assertThat(item.get("criado_em").asString()).isEqualTo("2026-10-02T10:00:00");
 		assertThat(item.get("wa_msg_id").asString()).isEqualTo("WA1");
 		assertThat(item.get("pedido_id").isNull()).isTrue();
@@ -242,7 +242,7 @@ class MensagensDeConversaTest extends BaseDeConversas {
 
 	@Test
 	void ca06_10_o_assistente_nunca_vira_midia() {
-		for (String c : new String[] { "[imagem] x", "[áudio] x", "[mídia]" }) {
+		for (String c : new String[]{"[imagem] x", "[áudio] x", "[mídia]"}) {
 			var m = unica(a, "assistant", c);
 			assertThat(m.get("tipo").asString()).isEqualTo("texto");
 			assertThat(m.get("texto").asString()).isEqualTo(c);
@@ -280,7 +280,7 @@ class MensagensDeConversaTest extends BaseDeConversas {
 	@Test
 	void ca06_10_em_conversa_individual_o_recuo_do_proprio_texto_fica() {
 		assertThat(unica(a, "assistant", "  recuo do próprio texto").get("texto").asString())
-			.isEqualTo("  recuo do próprio texto");
+				.isEqualTo("  recuo do próprio texto");
 	}
 
 	@Test
@@ -328,9 +328,9 @@ class MensagensDeConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "papel {0}")
-	@ValueSource(strings = { "user", "assistant", "atendente" })
+	@ValueSource(strings = {"user", "assistant", "atendente"})
 	void ca06_10_conteudo_vazio_e_so_carimbo_nao_derrubam_a_pagina(String papel) {
-		for (String c : new String[] { "", CARIMBO, CARIMBO + " ", " ", "\n" }) {
+		for (String c : new String[]{"", CARIMBO, CARIMBO + " ", " ", "\n"}) {
 			var m = unica(a, papel, c);
 			assertThat(m.get("texto").isString()).isTrue();
 			assertThat(m.get("tipo").asString()).isEqualTo("texto");
@@ -351,7 +351,7 @@ class MensagensDeConversaTest extends BaseDeConversas {
 	@Test
 	void ca06_10_so_o_carimbo_do_comeco_sai_e_nao_o_que_aparece_no_meio() {
 		assertThat(unica(a, "user", CARIMBO + " olha " + CARIMBO + " isso").get("texto").asString())
-			.isEqualTo("olha " + CARIMBO + " isso");
+				.isEqualTo("olha " + CARIMBO + " isso");
 	}
 
 	@Test

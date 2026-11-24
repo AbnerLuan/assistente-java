@@ -148,7 +148,7 @@ class SessaoController {
 
 	/** O `login` do token; sem ele (token de antes da spec 41 do Python), o `iat`. Número fora do calendário é 401. */
 	private static double instanteDoLogin(JsonNode claims) {
-		for (String chave : new String[] { "login", "iat" }) {
+		for (String chave : new String[]{"login", "iat"}) {
 			JsonNode valor = claims.get(chave);
 			if (valor != null && valor.isNumber()) {
 				double epoch = valor.asDouble();
@@ -201,9 +201,9 @@ class SessaoController {
 		}
 		log.info("Usuário {} do painel trocou a própria senha", sessao.usuarioId());
 		return ResponseEntity.ok()
-			.header("Cache-Control", "no-store")
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(resposta(token.emitir("u:" + sessao.usuarioId(), sessao.versao() + 1, null)));
+				.header("Cache-Control", "no-store")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(resposta(token.emitir("u:" + sessao.usuarioId(), sessao.versao() + 1, null)));
 	}
 
 	/** 422 com a regra que falhou, nunca com a senha. */

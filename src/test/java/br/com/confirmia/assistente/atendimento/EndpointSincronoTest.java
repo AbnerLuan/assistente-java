@@ -183,10 +183,11 @@ class EndpointSincronoTest extends BaseDaEmpresa {
 
 	// port: test_spec05_endpoint_sombra.py::test_ca05_6_falhas_viram_erro_sem_excecao_e_sem_nova_tentativa (json_invalido, pedido_id_diferente, fora_do_contrato)
 	@ParameterizedTest(name = "ca13_6_corpo {0}")
-	@ValueSource(strings = { "isto não é json", "[1,2]", "\"texto\"", "null", "{}", "{\"pedido_id\":\"outro\",\"acao\":\"responder\",\"mensagens\":[\"x\"]}",
+	@ValueSource(strings = {"isto não é json", "[1,2]", "\"texto\"", "null", "{}", "{\"pedido_id\":\"outro\",\"acao\":\"responder\",\"mensagens\":[\"x\"]}",
 			"{\"pedido_id\":\"PID\",\"acao\":\"voar\"}", "{\"pedido_id\":\"PID\",\"acao\":\"responder\",\"mensagens\":[]}",
-			"{\"pedido_id\":\"PID\",\"acao\":\"responder\",\"mensagens\":[\"a\",\"b\",\"c\",\"d\"]}", "{\"pedido_id\":\"PID\",\"acao\":\"responder\",\"mensagens\":[\"\\ud800\"]}",
-			"", "{\"pedido_id\":\"PID\",\"acao\":\"responder\",\"mensagens\":[\"ok\"]} lixo" })
+			"{\"pedido_id\":\"PID\",\"acao\":\"responder\",\"mensagens\":[\"a\",\"b\",\"c\",\"d\"]}",
+			"{\"pedido_id\":\"PID\",\"acao\":\"responder\",\"mensagens\":[\"\\ud800\"]}",
+			"", "{\"pedido_id\":\"PID\",\"acao\":\"responder\",\"mensagens\":[\"ok\"]} lixo"})
 	void ca13_6_corpo_fora_do_contrato_da_o_erro_e_o_detalhe_do_validar_com_http_200(String corpo) {
 		falsa.corpoBruto(corpo);
 		var pedido = PedidosDaEmpresa.pedidoV1();
@@ -242,7 +243,7 @@ class EndpointSincronoTest extends BaseDaEmpresa {
 
 	// port: test_spec05_endpoint_sombra.py::test_ca05_6_falhas_viram_erro_sem_excecao_e_sem_nova_tentativa (4xx, 5xx, 3xx)
 	@ParameterizedTest(name = "ca13_6_status {0}")
-	@ValueSource(ints = { 400, 401, 403, 404, 408, 422, 429, 499, 500, 502, 503, 504, 599 })
+	@ValueSource(ints = {400, 401, 403, 404, 408, 422, 429, 499, 500, 502, 503, 504, 599})
 	void ca13_6_4xx_da_http_4xx_e_5xx_da_http_5xx_sem_ler_o_corpo(int status) {
 		var pedacos = new int[1];
 		falsa.gotejar(status, "x".repeat(300 * 1024).getBytes(StandardCharsets.UTF_8), 1024, 2, pedacos);
@@ -257,7 +258,7 @@ class EndpointSincronoTest extends BaseDaEmpresa {
 
 	// port: test_spec05_endpoint_sombra.py::test_ca05_6_falhas_viram_erro_sem_excecao_e_sem_nova_tentativa (3xx, 1xx, 201)
 	@ParameterizedTest(name = "ca13_6_inesperado {0}")
-	@ValueSource(ints = { 201, 202, 204, 300, 304 })
+	@ValueSource(ints = {201, 202, 204, 300, 304})
 	void ca13_6_status_que_nao_e_200_nem_4xx_nem_5xx_da_http_inesperado(int status) {
 		falsa.status(status);
 		var r = chamar(PedidosDaEmpresa.pedidoV1());
@@ -267,7 +268,7 @@ class EndpointSincronoTest extends BaseDaEmpresa {
 
 	// port: test_qa_spec05_endpoint.py::test_qa_redirecionamento_nao_e_seguido
 	@ParameterizedTest(name = "ca13_6_redirect {0}")
-	@ValueSource(ints = { 301, 302, 303, 307, 308 })
+	@ValueSource(ints = {301, 302, 303, 307, 308})
 	void ca13_6_o_redirecionamento_nao_e_seguido_a_falsa_recebe_um_pedido_so(int status) throws Exception {
 		try (var destino = new ServidorFalso(false, null)) {
 			destino.acao(t -> t.responder(200, "{}"));
@@ -293,7 +294,8 @@ class EndpointSincronoTest extends BaseDaEmpresa {
 		assertThat(falsa.quantos()).isZero();
 		String id = (String) pedido.get("pedido_id");
 		var erros = log.linhas().stream().filter(l -> l.startsWith("ERROR ")).toList();
-		assertThat(erros).anyMatch(l -> Pattern.matches("(?s)ERROR Endpoint da empresa: falha inesperada no pedido " + Pattern.quote(id) + " \\(\\w+\\)", l.split("\n")[0]));
+		assertThat(erros).anyMatch(
+				l -> Pattern.matches("(?s)ERROR Endpoint da empresa: falha inesperada no pedido " + Pattern.quote(id) + " \\(\\w+\\)", l.split("\n")[0]));
 		assertThat(log.tudo()).doesNotContain("SEGREDO-DA-BOMBA").doesNotContain("usuario:senha");
 	}
 
@@ -326,7 +328,8 @@ class EndpointSincronoTest extends BaseDaEmpresa {
 		falsa.corpoBruto("lixo");
 		var p3 = PedidosDaEmpresa.pedidoV1();
 		chamar(p3);
-		assertThat(log.linhas()).anyMatch(l -> Pattern.matches(String.format(PADRAO_INFO, Pattern.quote((String) p3.get("pedido_id")), "200", "json_invalido"), l));
+		assertThat(log.linhas())
+				.anyMatch(l -> Pattern.matches(String.format(PADRAO_INFO, Pattern.quote((String) p3.get("pedido_id")), "200", "json_invalido"), l));
 	}
 
 	@Test

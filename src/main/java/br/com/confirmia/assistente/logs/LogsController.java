@@ -58,7 +58,7 @@ class LogsController {
 	}
 
 	/** redirect_slashes do FastAPI: 307 para a rota sem barra, com a query, antes de qualquer autenticação. */
-	@GetMapping({ ROTA + "/", ROTA + "/origens/" })
+	@GetMapping({ROTA + "/", ROTA + "/origens/"})
 	@SemSessao
 	@br.com.confirmia.assistente.nucleo.RedirectDeBarra
 	ResponseEntity<Void> semBarra(HttpServletRequest request) {

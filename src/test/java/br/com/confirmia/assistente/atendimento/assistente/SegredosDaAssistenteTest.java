@@ -59,7 +59,8 @@ class SegredosDaAssistenteTest extends BaseDaAssistente {
 	 */
 	@BeforeEach
 	void plantarOAuthDoEndpoint() {
-		ambienteDoSpring.getPropertySources().addFirst(new MapPropertySource("llm-auth-17", Map.of(AmbienteDeTeste.PREFIXO + "ATENDIMENTO_LLM_AUTH_VALOR", SEG_LLM)));
+		ambienteDoSpring.getPropertySources()
+				.addFirst(new MapPropertySource("llm-auth-17", Map.of(AmbienteDeTeste.PREFIXO + "ATENDIMENTO_LLM_AUTH_VALOR", SEG_LLM)));
 	}
 
 	@AfterEach
@@ -123,9 +124,9 @@ class SegredosDaAssistenteTest extends BaseDaAssistente {
 	void ca17_23_segredo_em_cada_ferramenta_isolada() {
 		var s = segredos();
 		var p = plantar();
-		for (var par : List.<Object[]>of(new Object[] { "buscar_logs", Map.of() }, new Object[] { "pedidos_recentes", Map.of() },
-				new Object[] { "config_numero", mapa("numero_id", numA) }, new Object[] { "mensagens_conversa", mapa("conversa_id", p.conversa()) },
-				new Object[] { "situacao_integracao", Map.of() }, new Object[] { "estado_numeros", Map.of() })) {
+		for (var par : List.<Object[]>of(new Object[]{"buscar_logs", Map.of()}, new Object[]{"pedidos_recentes", Map.of()},
+				new Object[]{"config_numero", mapa("numero_id", numA)}, new Object[]{"mensagens_conversa", mapa("conversa_id", p.conversa())},
+				new Object[]{"situacao_integracao", Map.of()}, new Object[]{"estado_numeros", Map.of()})) {
 			var r = ferramentas.executar((String) par[0], par[1]);
 			assertThat(varre(r.texto(), s)).as((String) par[0]).isEmpty();
 		}
@@ -187,11 +188,13 @@ class SegredosDaAssistenteTest extends BaseDaAssistente {
 
 	@Test
 	void ca17_23_ler_documento_mascara_os_valores_do_ambiente_mas_nao_troca_bearer_com_validade() throws IOException {
-		documentos(Map.of("manual-tecnico", "# Manual\nO cabeçalho vai como Bearer com validade de 5 minutos.\nSegredo vazado: " + SEG_LLM + " e " + SEG_GW_CLIENT
-				+ "\n" + "texto de enchimento ".repeat(40)));
+		documentos(
+				Map.of("manual-tecnico", "# Manual\nO cabeçalho vai como Bearer com validade de 5 minutos.\nSegredo vazado: " + SEG_LLM + " e " + SEG_GW_CLIENT
+						+ "\n" + "texto de enchimento ".repeat(40)));
 		JsonNode d = ferramenta("ler_documento", "nome", "manual-tecnico");
 		String c = d.path("conteudo").asString();
-		assertThat(c).contains("Bearer com validade de 5 minutos").doesNotContain("Bearer ***").doesNotContain(SEG_LLM).doesNotContain(SEG_GW_CLIENT).contains("***");
+		assertThat(c).contains("Bearer com validade de 5 minutos").doesNotContain("Bearer ***").doesNotContain(SEG_LLM).doesNotContain(SEG_GW_CLIENT)
+				.contains("***");
 	}
 
 	@Test

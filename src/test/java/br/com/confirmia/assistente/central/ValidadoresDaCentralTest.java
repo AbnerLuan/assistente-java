@@ -119,6 +119,6 @@ class ValidadoresDaCentralTest {
 		assertThat(ValidadoresDaCentral.SUBTIPOS_PROVENTO).containsExactly("DIVIDENDO", "JCP", "RENDIMENTO_FII", "JUROS_CUPOM", "REEMBOLSO",
 				"ALUGUEL_ACOES");
 		assertThat(ValidadoresDaCentral.CASAS_DA_GRANDEZA).containsEntry("quantidade", 8).containsEntry("precoUnitario", 6).containsEntry("valor", 2)
-			.containsEntry("taxas", 2);
+				.containsEntry("taxas", 2);
 	}
 }

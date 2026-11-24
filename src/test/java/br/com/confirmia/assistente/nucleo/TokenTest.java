@@ -31,7 +31,7 @@ class TokenTest extends TesteBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "/api/logs", "/api/logs/origens" })
+	@ValueSource(strings = {"/api/logs", "/api/logs/origens"})
 	void ca01_1_sem_header_ou_esquema_diferente_de_bearer_da_401_token_ausente(String rota) {
 		esperar401(comCabecalho(rota, null), AUSENTE);
 		esperar401(comCabecalho(rota, ""), AUSENTE);
@@ -47,7 +47,7 @@ class TokenTest extends TesteBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "/api/logs", "/api/logs/origens" })
+	@ValueSource(strings = {"/api/logs", "/api/logs/origens"})
 	void ca01_1_token_ruim_da_401_invalido_com_www_authenticate(String rota) {
 		esperar401(chamar(pedido(rota, "lixo")), INVALIDO);
 		esperar401(chamar(pedido(rota, "a.b.c")), INVALIDO);
@@ -70,7 +70,7 @@ class TokenTest extends TesteBase {
 		esperar401(pegar(assinar("{\"typ\":\"JWT\"}", corpo, SEGREDO)), INVALIDO);
 		// alg none de verdade: sem assinatura
 		var semAssinatura = java.util.Base64.getUrlEncoder().withoutPadding()
-			.encodeToString("{\"alg\":\"none\"}".getBytes()) + "."
+				.encodeToString("{\"alg\":\"none\"}".getBytes()) + "."
 				+ java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(corpo.getBytes()) + ".";
 		esperar401(pegar(semAssinatura), INVALIDO);
 	}
@@ -86,7 +86,7 @@ class TokenTest extends TesteBase {
 		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"admin\",\"exp\":true}", SEGREDO)), INVALIDO);
 		// vale por um segundo a mais
 		assertThat(status(pegar(assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(1))), SEGREDO))))
-			.isEqualTo(200);
+				.isEqualTo(200);
 	}
 
 	@Test
@@ -101,9 +101,9 @@ class TokenTest extends TesteBase {
 	void ca01_1_sub_ausente_ou_fora_do_padrao() {
 		long exp = expiraEm(Duration.ofHours(1));
 		esperar401(pegar(assinar(CABECALHO, payload(null, "1", exp), SEGREDO)), INVALIDO);
-		for (String sub : new String[] { "\"ADMIN\"", "\"root\"", "\"u:0\"", "\"u:01\"", "\"u:abc\"", "\"u:\"",
+		for (String sub : new String[]{"\"ADMIN\"", "\"root\"", "\"u:0\"", "\"u:01\"", "\"u:abc\"", "\"u:\"",
 				"\"u:1234567890123456789\"", "\"x:1\"", "\" u:1\"", "\"u:1 \"", "\"u:1\\n\"", "\"\"", "1", "true", "null",
-				"[\"admin\"]", "{\"a\":1}" }) {
+				"[\"admin\"]", "{\"a\":1}"}) {
 			esperar401(pegar(assinar(CABECALHO, payload(sub, "1", exp), SEGREDO)), INVALIDO);
 		}
 	}
@@ -113,8 +113,8 @@ class TokenTest extends TesteBase {
 		long id = usuarioComLogs("ana");
 		long exp = expiraEm(Duration.ofHours(1));
 		assertThat(status(pegar(tokenDoUsuario(id, 1)))).isEqualTo(200);
-		for (String v : new String[] { null, "true", "false", "2", "0", "-1", "\"1\"", "1.0", "1.5", "null", "[1]",
-				"99999999999999999999" }) {
+		for (String v : new String[]{null, "true", "false", "2", "0", "-1", "\"1\"", "1.0", "1.5", "null", "[1]",
+				"99999999999999999999"}) {
 			esperar401(pegar(assinar(CABECALHO, payload("\"u:" + id + "\"", v, exp), SEGREDO)), INVALIDO);
 		}
 	}
@@ -124,7 +124,7 @@ class TokenTest extends TesteBase {
 		// O caso clássico: o True do PyJWT passaria por int
 		long id = usuarioComLogs("ana");
 		assertThat(jdbc.sql("SELECT versao_sessao FROM painel_usuario WHERE id = ?").param(id).query(Long.class)
-			.single()).isEqualTo(1L);
+				.single()).isEqualTo(1L);
 		esperar401(pegar(assinar(CABECALHO, payload("\"u:" + id + "\"", "true", expiraEm(Duration.ofHours(1))), SEGREDO)),
 				INVALIDO);
 	}

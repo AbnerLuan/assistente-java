@@ -276,7 +276,7 @@ public abstract class BaseDaConversa extends NumerosSemEvolution {
 	/** POST no webhook da instância; autenticado, o Python sempre responde 200 {"ok": true}. */
 	protected MvcResult postar(String instancia, Msg m) {
 		var r = chamar(MockMvcRequestBuilders.post(url(instancia)).contentType(MediaType.APPLICATION_JSON)
-			.content(m.json().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+				.content(m.json().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 		assertThat(status(r)).as("webhook " + instancia + ": " + texto(r)).isEqualTo(200);
 		assertThat(texto(r).replace(" ", "")).isEqualTo("{\"ok\":true}");
 		return r;
@@ -313,7 +313,7 @@ public abstract class BaseDaConversa extends NumerosSemEvolution {
 	 */
 	protected void aquietar() {
 		if (jdbc.sql("SELECT count(*) FROM conversa WHERE numero_id = ? AND jid = ?").params(idDoPrincipal, SENTINELA)
-			.query(Integer.class).single() == 0) {
+				.query(Integer.class).single() == 0) {
 			semearConversa(idDoPrincipal, SENTINELA);
 		}
 		String id = proximoId();
@@ -324,9 +324,9 @@ public abstract class BaseDaConversa extends NumerosSemEvolution {
 
 	protected long semearGrupo(long numeroId, String jid) {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em) VALUES (?, ?, 'grupo', '2026-10-01T00:00:00')")
-			.params(numeroId, jid).update();
+				.params(numeroId, jid).update();
 		return jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
-			.query(Long.class).single();
+				.query(Long.class).single();
 	}
 
 	protected long numeroB() {
@@ -340,17 +340,17 @@ public abstract class BaseDaConversa extends NumerosSemEvolution {
 
 	protected int conversasDe(long numeroId, String jid) {
 		return jdbc.sql("SELECT count(*) FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
-			.query(Integer.class).single();
+				.query(Integer.class).single();
 	}
 
 	protected Map<String, Object> conversa(long numeroId, String jid) {
 		return jdbc.sql("SELECT * FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid).query()
-			.listOfRows().stream().findFirst().orElse(null);
+				.listOfRows().stream().findFirst().orElse(null);
 	}
 
 	protected int eventosRegistrados(long numeroId, String waMsgId) {
 		return jdbc.sql("SELECT count(*) FROM webhook_evento WHERE numero_id = ? AND wa_msg_id = ?")
-			.params(numeroId, waMsgId).query(Integer.class).single();
+				.params(numeroId, waMsgId).query(Integer.class).single();
 	}
 
 	/** Posta as mensagens em sequência, esperando cada uma passar do dedupe (e uma folga) para chegarem ao lock em ordem. */

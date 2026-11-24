@@ -19,7 +19,7 @@ class AchadosDaSubidaDoRevisorTest {
 
 	// port: endpoint.py:94-113 (ler_concorrencia(os.environ["ATENDIMENTO_LLM_CONCORRENCIA"]) na importação: valor inválido derruba a subida)
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "51", "abc" })
+	@ValueSource(strings = {"0", "51", "abc"})
 	void ca12_26_atendimento_llm_concorrencia_invalida_do_ambiente_derruba_a_subida(String valor) {
 		assertThatThrownBy(() -> SubidaDoAtendimento.subir("ATENDIMENTO", "--ATENDIMENTO_LLM_CONCORRENCIA=" + valor)).satisfies(
 				e -> assertThat(SubidaDoAtendimento.pilha(e)).contains("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 50"));
@@ -51,7 +51,7 @@ class AchadosDaSubidaDoRevisorTest {
 			assertThat(web).as("o ciclo de vida do servidor web").isPresent();
 			var agendador = ctx.getBean(Agendador.class);
 			assertThat(agendador.getPhase()).as("fase do Agendador (recupera no start) deve ser menor que a do servidor web (aceita webhooks)")
-				.isLessThan(web.get().getPhase());
+					.isLessThan(web.get().getPhase());
 		}
 	}
 }

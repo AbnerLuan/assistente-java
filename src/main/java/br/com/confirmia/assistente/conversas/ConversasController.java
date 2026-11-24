@@ -66,7 +66,7 @@ class ConversasController {
 	@ExceptionHandler(ErroDeRegra.class)
 	ResponseEntity<Map<String, String>> regra(ErroDeRegra erro) {
 		return ResponseEntity.status(erro.status()).contentType(MediaType.APPLICATION_JSON)
-			.body(Map.of("detail", erro.detail()));
+				.body(Map.of("detail", erro.detail()));
 	}
 
 	// --- lista, detalhe, cadastro, edição, apagar ---
@@ -111,7 +111,7 @@ class ConversasController {
 		destinos.validar(destino, perfil.atendimento());
 		var cadastro = repositorio.cadastrar(numeroId, jid, corpo.apelido(), destino, corpo.autorizada(), corpo.responderSempre());
 		return ResponseEntity.status(cadastro.existia() ? HttpStatus.OK : HttpStatus.CREATED)
-			.contentType(MediaType.APPLICATION_JSON).body(detalhe(cadastro.id()));
+				.contentType(MediaType.APPLICATION_JSON).body(detalhe(cadastro.id()));
 	}
 
 	/** numero_da_conversa: sem numero_id, o principal. */
@@ -256,7 +256,7 @@ class ConversasController {
 
 		existente(id);
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
-			.body(repositorio.adicionarFato(id, texto));
+				.body(repositorio.adicionarFato(id, texto));
 	}
 
 	@DeleteMapping(ROTA_ID + "/fatos/{fato_id}")

@@ -116,7 +116,7 @@ class Conflito440Test extends BaseDeConexao {
 	@Test
 	void ca07_13_so_o_440_conta() {
 		long id = numero("b", "open");
-		for (int motivo : new int[] { 401, 408, 428, 500, 515 }) {
+		for (int motivo : new int[]{401, 408, 428, 500, 515}) {
 			for (int i = 0; i < 5; i++) {
 				conexao(id, "close", motivo);
 			}
@@ -140,7 +140,7 @@ class Conflito440Test extends BaseDeConexao {
 
 	// port: test_ca35_5_estado_que_nao_e_close_com_440_tambem_conta
 	@ParameterizedTest
-	@ValueSource(strings = { "open", "connecting", "lixo" })
+	@ValueSource(strings = {"open", "connecting", "lixo"})
 	void ca07_13_o_440_conta_em_qualquer_estado(String state) {
 		long id = numero("b", "open");
 		for (int i = 0; i < 10; i++) {

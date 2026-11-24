@@ -75,7 +75,7 @@ public final class EvolutionFalsa {
 	}
 
 	private static InetAddress loopback() throws IOException {
-		return InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 });
+		return InetAddress.getByAddress(new byte[]{127, 0, 0, 1});
 	}
 
 	public record Pedido(String metodo, String caminho, String consulta, Map<String, String> headers, String corpo) {
@@ -533,21 +533,21 @@ public final class EvolutionFalsa {
 			case "fetch" -> {
 				String alvo = parametro(consulta, "instanceName");
 				var itens = new ArrayList<Map<String, Object>>();
-					instancias.forEach((n, i) -> {
-						// sem o filtro instanceName, o fetch lista todas (como a Evolution); fetchVazio nunca lista
-						if (!fetchVazio && (listaTudo || alvo == null || n.equals(alvo))) {
-							var item = new LinkedHashMap<String, Object>();
-							item.put("name", n);
-							item.put("ownerJid", i.ownerJid);
-							item.put("connectionStatus", i.estado);
-							switch (formatoToken) {
-								case "hash" -> item.put("hash", i.token);
-								case "hash_apikey" -> item.put("hash", Map.of("apikey", i.token == null ? "" : i.token));
-								default -> item.put("token", i.token);
-							}
-							itens.add(item);
+				instancias.forEach((n, i) -> {
+					// sem o filtro instanceName, o fetch lista todas (como a Evolution); fetchVazio nunca lista
+					if (!fetchVazio && (listaTudo || alvo == null || n.equals(alvo))) {
+						var item = new LinkedHashMap<String, Object>();
+						item.put("name", n);
+						item.put("ownerJid", i.ownerJid);
+						item.put("connectionStatus", i.estado);
+						switch (formatoToken) {
+							case "hash" -> item.put("hash", i.token);
+							case "hash_apikey" -> item.put("hash", Map.of("apikey", i.token == null ? "" : i.token));
+							default -> item.put("token", i.token);
 						}
-					});
+						itens.add(item);
+					}
+				});
 				responder(ex, 200, JSON.writeValueAsString(itens), "application/json");
 			}
 			case "presence" -> responder(ex, 201, "{}", "application/json");
@@ -559,10 +559,10 @@ public final class EvolutionFalsa {
 					"application/json");
 			case "webhook" -> {
 				webhooks.put(nome, corpo);
-					responder(ex, 201, "{\"webhook\":{\"enabled\":true}}", "application/json");
-				}
-				case "create" -> criar(ex, corpo);
-				default -> {
+				responder(ex, 201, "{\"webhook\":{\"enabled\":true}}", "application/json");
+			}
+			case "create" -> criar(ex, corpo);
+			default -> {
 				var inst = instancias.get(nome);
 				if (inst == null) {
 					responder(ex, 404, "{\"response\":{\"message\":[\"The \\\"" + nome + "\\\" instance does not exist\"]}}",

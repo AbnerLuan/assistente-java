@@ -28,18 +28,18 @@ class ConfigDaCentralTest {
 
 	// port: test_cn_formatos_aceitos_derivam_o_mesmo_jid
 	@ParameterizedTest
-	@ValueSource(strings = { "5511975070239", "+5511975070239", "+55 (11) 97507-0239", "55-11-97507-0239", "+55 11 97507-0239",
+	@ValueSource(strings = {"5511975070239", "+5511975070239", "+55 (11) 97507-0239", "55-11-97507-0239", "+55 11 97507-0239",
 			"55\t11\t975070239", "(55)(11)975070239", "55 11 975070239",
 			// o espaco do Python (str) inclui os separadores 0x1c a 0x1f, o 0x85 e os espacos Unicode; o do Java nao inclui 0x1c a 0x1f
 			"55\u001c11\u001f975070239", "55\u202f11\u2003975070239", "55\u30001197507\u00850239", "55\u001e11975070239\u001d",
-			"\u00a0+5511975070239\u00a0" })
+			"\u00a0+5511975070239\u00a0"})
 	void ca11a_3_formatos_aceitos_derivam_o_mesmo_jid(String valor) {
 		assertThat(ConfigDaCentral.jidDoDono(valor, MEU_JID)).isEqualTo(JID_CENTRAL);
 	}
 
 	// port: test_cn_limites_de_10_e_15_digitos_valem
 	@ParameterizedTest
-	@ValueSource(ints = { 10, 15 })
+	@ValueSource(ints = {10, 15})
 	void ca11a_3_limites_de_10_e_15_digitos_valem(int digitos) {
 		String numero = "551197507023912".substring(0, digitos);
 		assertThat(ConfigDaCentral.jidDoDono(numero, MEU_JID)).isEqualTo(numero + "@s.whatsapp.net");
@@ -62,7 +62,7 @@ class ConfigDaCentralTest {
 				"²³¹⁴⁵⁶⁷⁸⁹⁰", "1e10000000000",
 				// nao sao espaco para o Python: o numero fica invalido
 				"55\u200b11975070239", "55\ufeff11975070239", "55\u180e11975070239")
-			.map(Arguments::of);
+				.map(Arguments::of);
 	}
 
 	// port: test_cn_reload_vazia_ou_so_espaco_volta_para_meu_jid (o strip e do ConfigDaCentral; aqui o valor ja vem vazio)

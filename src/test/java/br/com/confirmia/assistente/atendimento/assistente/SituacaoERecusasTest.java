@@ -25,7 +25,7 @@ class SituacaoERecusasTest extends BaseDaAssistente {
 	// port: test_spec42_assistente.py::test_ca42_3_sem_chave_diz_nao_configurada_e_perguntar_da_409
 	@Test
 	void ca17_4_sem_chave_ausente_vazia_ou_so_espaco_diz_nao_configurada_e_perguntar_da_409() {
-		for (String valor : new String[] { null, "", "   " }) {
+		for (String valor : new String[]{null, "", "   "}) {
 			config17.chave = valor;
 			assertThat(ok(get(R_SITUACAO)).path("configurada").asBoolean()).as("[" + valor + "]").isFalse();
 			var r = perguntar("oi");

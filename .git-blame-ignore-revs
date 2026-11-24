@@ -1,0 +1,3 @@
+# Commits de formatacao em massa (git config blame.ignoreRevsFile .git-blame-ignore-revs)
+# spec 22a: spotless:apply + fim de linha LF nos .java
+aeed74f7c46a9d0955bbeedd940ed85baabec54d

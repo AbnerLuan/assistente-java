@@ -87,7 +87,7 @@ class NomeDaCopiaTest {
 		// espaço Unicode (U+3000) no fim do corte também sai (str.rstrip do Python)
 		String unicode = NomeDaCopia.de("x".repeat(91) + "　" + "w".repeat(20), "");
 		assertThat(unicode).isEqualTo("x".repeat(91) + " (cópia)");
-		for (String c : new String[] { copia, outra, unicode }) {
+		for (String c : new String[]{copia, outra, unicode}) {
 			assertThat(tamanho(c)).isLessThanOrEqualTo(100);
 		}
 	}

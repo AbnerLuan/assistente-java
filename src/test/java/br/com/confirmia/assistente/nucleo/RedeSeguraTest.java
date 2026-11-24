@@ -137,7 +137,7 @@ class RedeSeguraTest {
 	// --- não resolve ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "gaierror", "vazio", "lixo", "timeout", "excecao_estranha" })
+	@ValueSource(strings = {"gaierror", "vazio", "lixo", "timeout", "excecao_estranha"})
 	void ca05_11_host_que_nao_resolve_da_a_mensagem_de_nao_encontrado(String como) {
 		switch (como) {
 			case "gaierror" -> dns.naoResolve("sumiu.exemplo.test");
@@ -152,7 +152,7 @@ class RedeSeguraTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "gaierror", "vazio", "timeout" })
+	@ValueSource(strings = {"gaierror", "vazio", "timeout"})
 	void ca05_11_mesmo_com_a_liberacao_do_dono_host_que_nao_resolve_nao_passa(String como) {
 		switch (como) {
 			case "gaierror" -> dns.naoResolve("sumiu.exemplo.test");
@@ -170,7 +170,7 @@ class RedeSeguraTest {
 			return List.of(PUBLICO);
 		};
 		var devagar = new RedeSegura(travado);
-		for (boolean libera : new boolean[] { false, true }) {
+		for (boolean libera : new boolean[]{false, true}) {
 			long inicio = System.nanoTime();
 			var motivo = devagar.conferirUrl("http://lento.exemplo.test/x", libera);
 			long ms = Duration.ofNanos(System.nanoTime() - inicio).toMillis();
@@ -182,7 +182,7 @@ class RedeSeguraTest {
 	// --- URL inválida ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://127.0.0.1:99999/x", "http://[::1/x", "http:///x", "http://:80/x" })
+	@ValueSource(strings = {"http://127.0.0.1:99999/x", "http://[::1/x", "http:///x", "http://:80/x"})
 	void ca05_11_url_malformada_da_endereco_invalido_sem_chamar_o_resolvedor(String url) {
 		var motivo = conferir(url);
 		assertThat(motivo).as(url).contains(Motivo.URL_INVALIDA);
@@ -191,7 +191,7 @@ class RedeSeguraTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://[zzzz]/x", "http://exemplo.exemplo.test:abc/x", "http://exemplo.exemplo.test:-1/x" })
+	@ValueSource(strings = {"http://[zzzz]/x", "http://exemplo.exemplo.test:abc/x", "http://exemplo.exemplo.test:-1/x"})
 	void ca05_11_outras_urls_malformadas_nunca_passam_e_nunca_derrubam(String url) {
 		assertThat(conferir(url)).as(url).isPresent();
 	}
@@ -216,8 +216,8 @@ class RedeSeguraTest {
 	// --- o resolvedor de verdade, só com literais (nenhum DNS) ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://127.0.0.1/x", "http://[::1]/x", "http://10.0.0.5/x", "http://169.254.169.254/x",
-			"http://[fe80::1]/x" })
+	@ValueSource(strings = {"http://127.0.0.1/x", "http://[::1]/x", "http://10.0.0.5/x", "http://169.254.169.254/x",
+			"http://[fe80::1]/x"})
 	void ca05_11_o_resolvedor_do_sistema_recusa_literal_interno_sem_consultar_dns(String url) {
 		var real = new RedeSegura(new ResolvedorDoSistema());
 		assertThat(real.conferirUrl(url, false)).as(url).contains(Motivo.REDE_INTERNA);

@@ -74,12 +74,12 @@ class GarantiaDoLockTest extends BaseDoTratador {
 	void ca08_12_apagar_a_conversa_mantem_o_registro_e_o_eco_depois_e_ignorado() {
 		long c = autorizada(CLIENTE);
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (?, 'W1', ?, '2026-10-01T00:00:00')")
-			.params(idPrincipal, c).update();
+				.params(idPrincipal, c).update();
 		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (?, 'E1', '2026-10-01T00:00:00')")
-			.param(idPrincipal).update();
+				.param(idPrincipal).update();
 		jdbc.sql("DELETE FROM conversa WHERE id = ?").param(c).update();
 		assertThat(jdbc.sql("SELECT conversa_id FROM mensagem_enviada WHERE wa_msg_id = 'W1'").query().listOfRows().getFirst()
-			.get("conversa_id")).isNull();
+				.get("conversa_id")).isNull();
 		postar(msg(CLIENTE, "W1").deMim().texto("resposta"));
 		aquietar();
 		assertThat(contar("conversa", "jid = ?", CLIENTE)).isZero();

@@ -68,6 +68,6 @@ class PrazoDoDesligamentoTest extends TesteBase {
 	@Test
 	void ca18_12_o_pior_caso_e_a_soma_das_tres_fases() {
 		assertThat(PrazosDoDesligamento.PIOR_CASO).isEqualTo(PrazosDoDesligamento.PRAZO_HTTP_E_WEBHOOK
-			.plus(PrazosDoDesligamento.PRAZO_LEMBRETES).plus(PrazosDoDesligamento.PRAZO_LOGS));
+				.plus(PrazosDoDesligamento.PRAZO_LEMBRETES).plus(PrazosDoDesligamento.PRAZO_LOGS));
 	}
 }

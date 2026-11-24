@@ -83,12 +83,12 @@ public class SystemPromptDoAgente {
 		String apelido = Jids.limparNome(conversa.apelido() == null ? "" : conversa.apelido());
 		if (conversa.grupo()) {
 			String grupo = apelido.isEmpty() ? "o grupo" : "o grupo " + apelido;
-			return new String[] { "d" + grupo, "sobre " + grupo + " e seus participantes" };
+			return new String[]{"d" + grupo, "sobre " + grupo + " e seus participantes"};
 		}
 		if (!apelido.isEmpty()) {
-			return new String[] { "de " + apelido, "sobre " + apelido };
+			return new String[]{"de " + apelido, "sobre " + apelido};
 		}
-		return new String[] { "do usuário", "sobre o usuário" };
+		return new String[]{"do usuário", "sobre o usuário"};
 	}
 
 	/** Um bloco {@code text} com {@code cache_control ephemeral}, juntando as partes com linha em branco. */

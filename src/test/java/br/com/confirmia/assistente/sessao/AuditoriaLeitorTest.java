@@ -19,8 +19,8 @@ class AuditoriaLeitorTest extends BaseDeSessao {
 	private long linha(Long usuarioId, String login, String criadoEm, String alvo, int status) {
 		jdbc.sql("INSERT INTO painel_auditoria (usuario_id, login, metodo, rota, alvo, status, criado_em) "
 				+ "VALUES (?, ?, 'POST', '/api/numeros', ?, ?, ?)")
-			.params(usuarioId, login, alvo, status, criadoEm)
-			.update();
+				.params(usuarioId, login, alvo, status, criadoEm)
+				.update();
 		return jdbc.sql("SELECT max(id) FROM painel_auditoria").query(Long.class).single();
 	}
 
@@ -112,7 +112,7 @@ class AuditoriaLeitorTest extends BaseDeSessao {
 		var p2 = corpo(ler("?limite=2&antes_de=" + p1.get("proximo").asLong()));
 		var p3 = corpo(ler("?limite=2&antes_de=" + p2.get("proximo").asLong()));
 		var ids = new ArrayList<Long>();
-		for (JsonNode p : new JsonNode[] { p1, p2, p3 }) {
+		for (JsonNode p : new JsonNode[]{p1, p2, p3}) {
 			p.get("itens").forEach(i -> ids.add(i.get("id").asLong()));
 		}
 		assertThat(ids).hasSize(5).doesNotHaveDuplicates().isSortedAccordingTo(java.util.Comparator.reverseOrder());
@@ -129,9 +129,9 @@ class AuditoriaLeitorTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "?desde=ontem", "?ate=2026-13-01", "?usuario=abc", "?usuario=0", "?limite=0", "?limite=201",
+	@ValueSource(strings = {"?desde=ontem", "?ate=2026-13-01", "?usuario=abc", "?usuario=0", "?limite=0", "?limite=201",
 			"?antes_de=0", "?usuario=1%20OR%201=1", "?desde=2026-10-01T00:00", "?limite=abc", "?antes_de=abc",
-			"?desde=2026-10-011", "?usuario=-1", "?usuario=1234567890123456789", "?antes_de=9223372036854775808" })
+			"?desde=2026-10-011", "?usuario=-1", "?usuario=1234567890123456789", "?antes_de=9223372036854775808"})
 	void ca04_10_parametro_invalido_da_422(String consulta) {
 		// port: test_auditoria_filtros_e_paginacao (lista de inválidos)
 		assertThat(status(ler(consulta))).as(consulta).isEqualTo(422);

@@ -36,7 +36,7 @@ public class TabelaDePrecos {
 
 	/** O mais longo primeiro: claude-opus-5-5 casa antes de claude-opus-5. */
 	private static final List<String> PREFIXOS = PRECOS.keySet().stream()
-		.sorted(Comparator.comparingInt(String::length).reversed()).toList();
+			.sorted(Comparator.comparingInt(String::length).reversed()).toList();
 	private static final Preco PRECO_DESCONHECIDO = new Preco(
 			PRECOS.values().stream().mapToDouble(Preco::entrada).max().orElseThrow(),
 			PRECOS.values().stream().mapToDouble(Preco::cacheGravado).max().orElseThrow(),

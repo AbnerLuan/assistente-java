@@ -205,7 +205,8 @@ class CorpoAntesDoTokenTest extends NumerosComEvolution {
 		try {
 			return org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(contexto)
 					.addFilters(filtro).build().perform(b).andReturn();
-		} catch (Exception e) {
+		}
+		catch (Exception e) {
 			throw new IllegalStateException(e);
 		}
 	}
@@ -279,7 +280,7 @@ class CorpoAntesDoTokenTest extends NumerosComEvolution {
 		var alvos = rotasDeEscrita();
 		long antes = contarNumeros();
 		for (Alvo a : alvos) {
-			for (String token : new String[] { null, tokenDoDono(), tokenDoUsuario(id) }) {
+			for (String token : new String[]{null, tokenDoDono(), tokenDoUsuario(id)}) {
 				espera413(enviarComLength(a.metodo(), a.url(), token, "{".getBytes(StandardCharsets.UTF_8),
 						String.valueOf(TETO + 1)));
 			}

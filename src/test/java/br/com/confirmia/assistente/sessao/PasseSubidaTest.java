@@ -71,7 +71,7 @@ class PasseSubidaTest {
 			assertThat(causas).anyMatch(c -> c.startsWith(ErroConfiguracaoPainel.class.getName() + ": " + esperada));
 			String tudo = String.join("\n", causas);
 			assertThat(tudo).contains(esperada.substring(0, esperada.indexOf(' ')));
-			for (String valor : new String[] { segredo.strip(), url.strip() }) {
+			for (String valor : new String[]{segredo.strip(), url.strip()}) {
 				// "https://" sozinho é o próprio texto da instrução
 				if (valor.length() >= 4 && !valor.equals("https://") && !valor.equals("http://")) {
 					assertThat(tudo).as("valor da variável na mensagem").doesNotContain(valor);
@@ -79,7 +79,7 @@ class PasseSubidaTest {
 			}
 			assertThat(tudo).doesNotContain(JWT);
 		});
-		for (String valor : new String[] { segredo.strip(), JWT }) {
+		for (String valor : new String[]{segredo.strip(), JWT}) {
 			if (valor.length() >= 8) {
 				assertThat(saida.getAll()).doesNotContain(valor);
 			}
@@ -101,7 +101,7 @@ class PasseSubidaTest {
 		try (var painel = PaineisDeTeste.painel("PESSOAL", JWT, PaineisDeTeste.novoBanco(), segredo, url)) {
 			PaineisDeTeste.RELOGIO.definir(br.com.confirmia.assistente.nucleo.RelogioDeTeste.INICIO);
 			var r = painel.mvc().perform(MockMvcRequestBuilders.get("/api/status")
-				.header("Authorization", "Bearer " + PasseDoisPaineisTest.tokenDoDono(JWT))).andReturn();
+					.header("Authorization", "Bearer " + PasseDoisPaineisTest.tokenDoDono(JWT))).andReturn();
 			assertThat(r.getResponse().getStatus()).isEqualTo(200);
 			String corpo = new String(r.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
 			assertThat(corpo).contains("\"outro_painel\":true");
@@ -115,11 +115,11 @@ class PasseSubidaTest {
 		try (var painel = PaineisDeTeste.painel("PESSOAL", JWT, PaineisDeTeste.novoBanco(), segredo, url)) {
 			PaineisDeTeste.RELOGIO.definir(br.com.confirmia.assistente.nucleo.RelogioDeTeste.INICIO);
 			var r = painel.mvc().perform(MockMvcRequestBuilders.get("/api/status")
-				.header("Authorization", "Bearer " + PasseDoisPaineisTest.tokenDoDono(JWT))).andReturn();
+					.header("Authorization", "Bearer " + PasseDoisPaineisTest.tokenDoDono(JWT))).andReturn();
 			assertThat(new String(r.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8))
-				.contains("\"outro_painel\":false");
+					.contains("\"outro_painel\":false");
 			var passe = painel.mvc().perform(MockMvcRequestBuilders.post("/api/auth/passe")
-				.header("Authorization", "Bearer " + PasseDoisPaineisTest.tokenDoDono(JWT))).andReturn();
+					.header("Authorization", "Bearer " + PasseDoisPaineisTest.tokenDoDono(JWT))).andReturn();
 			assertThat(passe.getResponse().getStatus()).isEqualTo(404);
 		}
 	}
@@ -132,6 +132,6 @@ class PasseSubidaTest {
 	void ca09_10_segredo_de_15_c_cedilha_mais_x_31_bytes_falha_citando_a_variavel() {
 		var banco = PaineisDeTeste.novoBanco();
 		assertThatThrownBy(() -> PaineisDeTeste.subir("ATENDIMENTO", JWT, banco, "ç".repeat(15) + "x", URL_ATENDIMENTO))
-			.satisfies(e -> assertThat(String.join("\n", PaineisDeTeste.mensagensDaCausa(e))).contains("PAINEL_MASTER_SECRET"));
+				.satisfies(e -> assertThat(String.join("\n", PaineisDeTeste.mensagensDaCausa(e))).contains("PAINEL_MASTER_SECRET"));
 	}
 }

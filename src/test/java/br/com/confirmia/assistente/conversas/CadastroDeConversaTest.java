@@ -49,7 +49,7 @@ class CadastroDeConversaTest extends BaseDeConversas {
 		assertThat(c.get("custo_hoje").asDouble()).isZero();
 		var linha = conversaNoBanco(c.get("id").asLong());
 		assertThat(linha).containsEntry("criada_em", agoraLocal()).containsEntry("autorizada", 1L)
-			.containsEntry("responder_sempre", 0L).containsEntry("contexto_desde_id", 0L);
+				.containsEntry("responder_sempre", 0L).containsEntry("contexto_desde_id", 0L);
 		assertThat(contarConversas()).isEqualTo(1);
 	}
 
@@ -67,7 +67,7 @@ class CadastroDeConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = { GRUPO_A, "5511-123456@g.us" })
+	@ValueSource(strings = {GRUPO_A, "5511-123456@g.us"})
 	void ca06_3_jid_de_grupo_grava_tipo_jid_grupo(String grupo) {
 		var c = ok(cadastrar(corpoDeConversa(grupo)), 201);
 		assertThat(c.get("tipo_jid").asString()).isEqualTo("grupo");
@@ -102,9 +102,9 @@ class CadastroDeConversaTest extends BaseDeConversas {
 		assertThat(c.get("responder_sempre").asBoolean()).isTrue();
 		var linha = conversaNoBanco(id);
 		assertThat(linha).containsEntry("apelido", "Antigo").containsEntry("criada_em", "2026-09-01T00:00:00")
-			.containsEntry("tipo_jid", "grupo").containsEntry("limite_diario_usd", 3.5)
-			.containsEntry("ultima_mensagem_em", "2026-10-01T10:00:00").containsEntry("contexto_desde_id", 7L)
-			.containsEntry("resumo", "meu resumo").containsEntry("resumo_versao", 4L);
+				.containsEntry("tipo_jid", "grupo").containsEntry("limite_diario_usd", 3.5)
+				.containsEntry("ultima_mensagem_em", "2026-10-01T10:00:00").containsEntry("contexto_desde_id", 7L)
+				.containsEntry("resumo", "meu resumo").containsEntry("resumo_versao", 4L);
 		assertThat(contarConversas()).isEqualTo(1);
 	}
 
@@ -322,7 +322,7 @@ class CadastroDeConversaTest extends BaseDeConversas {
 
 	@Test
 	void ca06_4_tipo_de_destino_desconhecido_traz_a_lista_do_perfil_no_repr() {
-		for (String tipo : new String[] { "XPTO", "agente", "", "MODULO" }) {
+		for (String tipo : new String[]{"XPTO", "agente", "", "MODULO"}) {
 			var r = cadastrar(mapa("jid", JID_A, "destino_tipo", tipo, "destino_id", 1));
 			espera(r, 422, "Tipo de destino desconhecido: " + tipo + ". Existem: " + TIPOS);
 		}
@@ -346,7 +346,7 @@ class CadastroDeConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = { "AGENTE", "SERVICO" })
+	@ValueSource(strings = {"AGENTE", "SERVICO"})
 	void ca06_4_destino_inativo_da_409_com_a_mensagem_e_nada_e_gravado(String tipo) {
 		long inativo = tipo.equals("AGENTE") ? agente("Inativo", "p", "m", "[]", 0) : servico("Inativo", "https://servico.exemplo.test/x", "{}", 0, 0);
 		var r = cadastrar(mapa("jid", JID_A, "destino_tipo", tipo, "destino_id", inativo));
@@ -356,14 +356,14 @@ class CadastroDeConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = { "AGENTE", "SERVICO" })
+	@ValueSource(strings = {"AGENTE", "SERVICO"})
 	void ca06_4_pendente_que_recebe_destino_inativo_continua_pendente_com_o_apelido_do_webhook(String tipo) {
 		long id = pendente(n1, JID_A, "Zé");
 		long inativo = tipo.equals("AGENTE") ? agente("Inativo", "p", "m", "[]", 0) : servico("Inativo", "https://servico.exemplo.test/x", "{}", 0, 0);
 		var r = cadastrar(mapa("jid", JID_A, "destino_tipo", tipo, "destino_id", inativo, "apelido", "Outro"));
 		assertThat(status(r)).isEqualTo(409);
 		assertThat(conversaNoBanco(id)).containsEntry("autorizada", 0L).containsEntry("apelido", "Zé")
-			.containsEntry("destino_tipo", null);
+				.containsEntry("destino_tipo", null);
 		// port: test_post_conversa_pendente_com_destino_inativo_continua_pendente
 	}
 
@@ -393,7 +393,7 @@ class CadastroDeConversaTest extends BaseDeConversas {
 		var l = auditoriaTodas();
 		assertThat(l).hasSize(1);
 		assertThat(l.getFirst()).containsEntry("metodo", "POST").containsEntry("rota", "/api/conversas")
-			.containsEntry("status", 422L);
+				.containsEntry("status", 422L);
 		assertThat(l.getFirst().get("alvo")).isNull();
 	}
 }

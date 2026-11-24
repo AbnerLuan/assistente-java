@@ -29,7 +29,7 @@ class QuandoPedirTest extends BaseDoAtendimento {
 
 	// port: test_spec06_ia_respondendo.py::test_ca06_1 / test_modos_responder_em_unidade (pelo webhook)
 	@ParameterizedTest
-	@ValueSource(strings = { "sombra", "ia_primeiro" })
+	@ValueSource(strings = {"sombra", "ia_primeiro"})
 	void ca12_11_sombra_e_ia_primeiro_agendam_agora_mais_8_e_a_segunda_mensagem_empurra(String modo) {
 		config(numA, "modo", modo, "agrupamento_s", 8, "carencia_s", 120);
 		cliente("atend-a", CLI, "primeira", numA, 1);
@@ -104,7 +104,7 @@ class QuandoPedirTest extends BaseDoAtendimento {
 
 	// port: test_spec06_ia_respondendo.py::test_modos_reais_com_estado_humano_nao_agendam / test_ca06_10_silenciada_nunca_recebe
 	@ParameterizedTest
-	@ValueSource(strings = { "ia_primeiro", "humano_primeiro", "so_fora_do_horario" })
+	@ValueSource(strings = {"ia_primeiro", "humano_primeiro", "so_fora_do_horario"})
 	void ca12_11_nos_modos_reais_so_com_estado_ia(String modo) {
 		config(numA, "modo", modo);
 		long humano = semearConversa(numA, CLI, "Maria", "humano");

@@ -49,7 +49,7 @@ class TarefasDeFundoLigadasTest extends BaseDeConexao {
 		evo.zerar();
 		tarefas.sincronizacaoDaSubida().get(30, TimeUnit.SECONDS);
 		assertThat(evo.chamadas("webhook").stream().map(p -> p.caminho()).toList())
-			.containsExactly("/webhook/set/" + principal(), "/webhook/set/c", "/webhook/set/b");
+				.containsExactly("/webhook/set/" + principal(), "/webhook/set/c", "/webhook/set/b");
 		assertThat(evo.webhook("c")).isEqualTo(corpoEsperadoDoWebhook("c"));
 	}
 

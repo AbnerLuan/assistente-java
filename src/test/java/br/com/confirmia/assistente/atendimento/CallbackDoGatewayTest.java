@@ -54,10 +54,12 @@ class CallbackDoGatewayTest extends BaseDoGateway {
 
 	static Stream<Arguments> naoAutenticados() {
 		return Stream.of(Arguments.of("sem cabecalho", (String) null), Arguments.of("outro esquema", "Basic " + TOKEN), Arguments.of("token vazio", "Bearer "),
-				Arguments.of("so o esquema", "Bearer"), Arguments.of("token errado", "Bearer " + TOKEN + "x"), Arguments.of("token de outra instalacao", "Bearer " + OUTRO_TOKEN),
+				Arguments.of("so o esquema", "Bearer"), Arguments.of("token errado", "Bearer " + TOKEN + "x"),
+				Arguments.of("token de outra instalacao", "Bearer " + OUTRO_TOKEN),
 				Arguments.of("caixa trocada", "Bearer " + TOKEN.toUpperCase()), Arguments.of("caixa trocada 2", "Bearer " + TOKEN.toLowerCase()),
 				Arguments.of("token com espaco no fim", "Bearer " + TOKEN + " "), Arguments.of("token curto", "Bearer " + TOKEN.substring(0, 10)),
-				Arguments.of("so o token", TOKEN), Arguments.of("nao ascii", "Bearer " + TOKEN.replace("K", "Ķ")), Arguments.of("dois tokens", "Bearer " + TOKEN + " " + TOKEN),
+				Arguments.of("so o token", TOKEN), Arguments.of("nao ascii", "Bearer " + TOKEN.replace("K", "Ķ")),
+				Arguments.of("dois tokens", "Bearer " + TOKEN + " " + TOKEN),
 				Arguments.of("esquema com tab", "Bearer\t" + TOKEN), Arguments.of("token entre aspas", "Bearer \"" + TOKEN + "\""));
 	}
 
@@ -78,10 +80,10 @@ class CallbackDoGatewayTest extends BaseDoGateway {
 	@Test
 	void ca13_15_dois_cabecalhos_authorization_dao_401_mesmo_com_o_certo_num_deles() throws Exception {
 		var r = mvc.perform(MockMvcRequestBuilders.post("/gateway/retorno").contentType(MediaType.APPLICATION_JSON).content("{}")
-			.header("Authorization", "Bearer " + TOKEN, "Bearer " + TOKEN)).andReturn();
+				.header("Authorization", "Bearer " + TOKEN, "Bearer " + TOKEN)).andReturn();
 		assertThat(r.getResponse().getStatus()).isEqualTo(401);
 		var r2 = mvc.perform(MockMvcRequestBuilders.post("/gateway/retorno").contentType(MediaType.APPLICATION_JSON).content("{}")
-			.header("Authorization", "Bearer errado", "Bearer " + TOKEN)).andReturn();
+				.header("Authorization", "Bearer errado", "Bearer " + TOKEN)).andReturn();
 		assertThat(r2.getResponse().getStatus()).isEqualTo(401);
 		assertThat(esperas.descartes()).isEmpty();
 	}
@@ -108,7 +110,7 @@ class CallbackDoGatewayTest extends BaseDoGateway {
 
 	// port: test_spec28b_bearer.py::test_ca28b_2_esquema_sem_diferenciar_maiusculas, test_ca28b_2_o_token_diferencia_maiusculas
 	@ParameterizedTest(name = "ca13_15_esquema {0}")
-	@ValueSource(strings = { "bearer", "BEARER", "Bearer", "bEaReR" })
+	@ValueSource(strings = {"bearer", "BEARER", "Bearer", "bEaReR"})
 	void ca13_15_o_esquema_vale_em_qualquer_caixa(String esquema) throws Exception {
 		ok(postar(esquema + " " + TOKEN, GatewayFalso.corpoDoRetorno("desconhecido-1")));
 		assertThat(codigos()).containsExactly("pedido_desconhecido");
@@ -162,7 +164,7 @@ class CallbackDoGatewayTest extends BaseDoGateway {
 
 	@Test
 	void ca13_16_sem_id_pedido_em_texto_vira_sem_id_pedido() throws Exception {
-		for (Object ruim : new Object[] { null, 123, "", List.of("x"), true }) {
+		for (Object ruim : new Object[]{null, 123, "", List.of("x"), true}) {
 			var dados = GatewayFalso.dadosDoRetorno("x", Map.of());
 			if (ruim == null) {
 				dados.remove("idPedido");
@@ -191,14 +193,15 @@ class CallbackDoGatewayTest extends BaseDoGateway {
 
 	// port: test_qa_spec28_ataques.py::test_ca28_7_content_type_errado_e_corpo_no_limite
 	@ParameterizedTest(name = "ca13_16_content_type {0}")
-	@ValueSource(strings = { "text/plain", "application/octet-stream", "application/x-www-form-urlencoded", "text/html; charset=latin1", "application/json; charset=utf-16" })
+	@ValueSource(strings = {"text/plain", "application/octet-stream", "application/x-www-form-urlencoded", "text/html; charset=latin1",
+			"application/json; charset=utf-16"})
 	void ca13_16_qualquer_content_type_e_lido(String tipo) throws Exception {
 		var pedido = PedidosDaEmpresa.pedidoV1();
 		String id = (String) pedido.get("pedido_id");
 		var f = chamarEmSegundoPlano(pedido, 77L);
 		esperarRecibo(id);
 		var r = mvc.perform(MockMvcRequestBuilders.post("/gateway/retorno").header("Authorization", "Bearer " + TOKEN).header("Content-Type", tipo)
-			.content(GatewayFalso.corpoDoRetorno(id).getBytes(StandardCharsets.UTF_8))).andReturn();
+				.content(GatewayFalso.corpoDoRetorno(id).getBytes(StandardCharsets.UTF_8))).andReturn();
 		ok(r);
 		assertThat(esperarResultado(f).acao()).isEqualTo("responder");
 	}

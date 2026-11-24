@@ -55,18 +55,18 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 		config(numA, "limite_diario_usd", 1.0);
 		var r = get("/numeros/" + numA + "/config");
 		assertThat(r.corpo()).startsWith("{\"numero_id\":" + numA + ",\"modo\":\"desligado\",\"agente_id\":null,\"limite_diario_usd\":1.0,")
-			.contains(",\"papel\":\"atendimento\",\"comandos_autorizados\":[],\"provedor\":\"empresa\",\"provedor_configurado\":true,"
-					+ "\"endpoint_configurado\":true,\"gateway_ativo\":false}");
+				.contains(",\"papel\":\"atendimento\",\"comandos_autorizados\":[],\"provedor\":\"empresa\",\"provedor_configurado\":true,"
+						+ "\"endpoint_configurado\":true,\"gateway_ativo\":false}");
 	}
 
 	@Test
 	void ca14_22_custos_0_0_e_apagar_titular_nas_duas_ordens() {
 		assertThat(get("/numeros/" + numA + "/custos").corpo()).contains("\"hoje\":0.0,\"ultimos_30_dias\":0.0");
 		assertThat(delete("/contatos/" + numA + "/" + CLI_TEL).corpo())
-			.isEqualTo("{\"conversas\":0,\"mensagens\":0,\"pedidos\":0,\"eventos\":0,\"uso_anonimizado\":0,\"assistente_fios\":0}");
+				.isEqualTo("{\"conversas\":0,\"mensagens\":0,\"pedidos\":0,\"eventos\":0,\"uso_anonimizado\":0,\"assistente_fios\":0}");
 		conversaDoAtendimento(numA, CLI, "ia", "A");
 		assertThat(delete("/contatos/" + numA + "/" + CLI_TEL).corpo())
-			.isEqualTo("{\"conversas\":1,\"assistente_fios\":0,\"mensagens\":0,\"pedidos\":0,\"eventos\":0,\"uso_anonimizado\":0}");
+				.isEqualTo("{\"conversas\":1,\"assistente_fios\":0,\"mensagens\":0,\"pedidos\":0,\"eventos\":0,\"uso_anonimizado\":0}");
 	}
 
 	@Test
@@ -84,8 +84,8 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 	// --- CA14.23: nas rotas com corpo ---
 
 	static List<String[]> comCorpo() {
-		return List.of(new String[] { "POST", "/conversas/{c}/estado" }, new String[] { "POST", "/conversas/{c}/mensagens" },
-				new String[] { "PUT", "/numeros/{n}/config" }, new String[] { "POST", "/numeros/{n}/bloqueios" });
+		return List.of(new String[]{"POST", "/conversas/{c}/estado"}, new String[]{"POST", "/conversas/{c}/mensagens"},
+				new String[]{"PUT", "/numeros/{n}/config"}, new String[]{"POST", "/numeros/{n}/bloqueios"});
 	}
 
 	static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> rotasComCorpo() {
@@ -107,7 +107,7 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 	@ParameterizedTest(name = "{0} {1}")
 	@org.junit.jupiter.params.provider.MethodSource("rotasComCorpo")
 	void ca14_23_utf8_invalido_da_400_antes_do_token(String metodo, String modelo) {
-		byte[] ruim = new byte[] { '{', '"', 'a', '"', ':', '"', (byte) 0xff, (byte) 0xfe, '"', '}' };
+		byte[] ruim = new byte[]{'{', '"', 'a', '"', ':', '"', (byte) 0xff, (byte) 0xfe, '"', '}'};
 		assertThat(http(metodo, url(modelo), null, ruim).status()).isEqualTo(400);
 		assertThat(http(metodo, url(modelo), "lixo", ruim).status()).isEqualTo(400);
 	}
@@ -115,7 +115,8 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 	@ParameterizedTest(name = "{0} {1}")
 	@org.junit.jupiter.params.provider.MethodSource("rotasComCorpo")
 	void ca14_23_422_nunca_ecoa_o_input(String metodo, String modelo) {
-		var r = http(metodo, url(modelo), tokenDoDono, "{\"estado\":\"SEGREDO-ECO\",\"chave\":1,\"texto\":\"SEGREDO-ECO\",\"agrupamento_s\":\"SEGREDO-ECO\",\"jid\":5}");
+		var r = http(metodo, url(modelo), tokenDoDono,
+				"{\"estado\":\"SEGREDO-ECO\",\"chave\":1,\"texto\":\"SEGREDO-ECO\",\"agrupamento_s\":\"SEGREDO-ECO\",\"jid\":5}");
 		assertThat(r.status()).isEqualTo(422);
 		assertThat(r.corpo()).doesNotContain("SEGREDO-ECO").doesNotContain("\"input\"");
 		for (var e : r.json().get("detail")) {

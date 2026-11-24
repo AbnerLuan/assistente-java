@@ -33,7 +33,7 @@ class WebhookSempre200Test extends BaseDoTratador {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "400", "404", "302", "recusada", "nao_json", "sem_key_id" })
+	@ValueSource(strings = {"500", "400", "404", "302", "recusada", "nao_json", "sem_key_id"})
 	void ca08_31_envio_que_falha_nunca_muda_o_200_e_a_conversa_segue(String modo) {
 		long c = autorizada(CLIENTE);
 		evo.falhar("sendtext", modo);
@@ -50,7 +50,7 @@ class WebhookSempre200Test extends BaseDoTratador {
 	@Test
 	void ca08_31_corpo_que_nao_e_json_ou_malformado_continua_200() {
 		autorizada(CLIENTE);
-		for (String corpo : new String[] { "{", "", "[]", "\"x\"", "{\"data\":{\"key\":", "NaN", "{\"data\": NaN}" }) {
+		for (String corpo : new String[]{"{", "", "[]", "\"x\"", "{\"data\":{\"key\":", "NaN", "{\"data\": NaN}"}) {
 			var r = postarJson(principal(), corpo);
 			assertThat(status(r)).as(corpo).isEqualTo(200);
 			assertThat(texto(r).replace(" ", "")).isEqualTo("{\"ok\":true}");

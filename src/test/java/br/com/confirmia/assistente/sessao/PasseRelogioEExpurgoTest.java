@@ -28,7 +28,7 @@ class PasseRelogioEExpurgoTest extends PasseBase {
 	// --- CA09.6 ---
 
 	@ParameterizedTest
-	@CsvSource({ "0,200", "1,200", "59,200", "60,401", "61,401", "3600,401" })
+	@CsvSource({"0,200", "1,200", "59,200", "60,401", "61,401", "3600,401"})
 	void ca09_6_relogio_idade_do_passe(long idade, int codigo) {
 		// port: test_spec09_passe.py::test_ca09_5_relogio_idade_do_passe
 		var r = trocar(passe(Map.of("iat", agoraEpoch() - idade, "exp", agoraEpoch() - idade + 60)));
@@ -39,7 +39,7 @@ class PasseRelogioEExpurgoTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "1,200", "29,200", "30,200", "31,401", "90,401" })
+	@CsvSource({"1,200", "29,200", "30,200", "31,401", "90,401"})
 	void ca09_6_relogio_iat_no_futuro(long adiantado, int codigo) {
 		// port: test_spec09_passe.py::test_ca09_5_relogio_iat_no_futuro
 		long iat = agoraEpoch() + adiantado;
@@ -51,7 +51,7 @@ class PasseRelogioEExpurgoTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "1,200", "60,200", "61,401", "0,401", "-1,401" })
+	@CsvSource({"1,200", "60,200", "61,401", "0,401", "-1,401"})
 	void ca09_6_validade_maxima_60s(long validade, int codigo) {
 		// port: test_spec09_passe.py::test_ca09_5_validade_maxima_60s
 		long agora = agoraEpoch();
@@ -105,8 +105,8 @@ class PasseRelogioEExpurgoTest extends PasseBase {
 		recusado(trocar(valor));
 		assertThat(saida.getAll()).contains("Passe do outro painel recusado (" + motivo + ")");
 		// um caso por motivo: nenhum outro motivo aparece
-		for (String outro : new String[] { "assinatura ou formato", "iat/exp", "sub", "aud/iss", "jti", "vencido",
-				"iat no futuro", "validade", "já usado" }) {
+		for (String outro : new String[]{"assinatura ou formato", "iat/exp", "sub", "aud/iss", "jti", "vencido",
+				"iat no futuro", "validade", "já usado"}) {
 			if (!outro.equals(motivo)) {
 				assertThat(saida.getAll()).doesNotContain("recusado (" + outro + ")");
 			}

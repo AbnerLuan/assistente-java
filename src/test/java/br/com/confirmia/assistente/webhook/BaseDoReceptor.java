@@ -186,16 +186,16 @@ public abstract class BaseDoReceptor extends TesteBase {
 	protected long semearNumero(String instancia, int ativo) {
 		jdbc.sql("INSERT INTO numero (instancia, apelido, principal, ativo, status, criado_em) "
 				+ "VALUES (?, ?, ?, ?, 'desconhecido', '2026-10-01T00:00:00')")
-			.params(instancia, instancia.toUpperCase(), instancia.equals(principal()) ? 1 : 0, ativo)
-			.update();
+				.params(instancia, instancia.toUpperCase(), instancia.equals(principal()) ? 1 : 0, ativo)
+				.update();
 		return jdbc.sql("SELECT id FROM numero WHERE instancia = ?").param(instancia).query(Long.class).single();
 	}
 
 	protected long semearConversa(long numero, String jid) {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em) "
 				+ "VALUES (?, ?, 'individual', '2026-10-01T00:00:00')")
-			.params(numero, jid)
-			.update();
+				.params(numero, jid)
+				.update();
 		return jdbc.sql("SELECT max(id) FROM conversa").query(Long.class).single();
 	}
 

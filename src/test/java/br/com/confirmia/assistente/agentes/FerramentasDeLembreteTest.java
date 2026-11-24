@@ -54,7 +54,7 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 		assertThat(r.erro()).isFalse();
 		assertThat(r.texto()).isEqualTo("Lembrete 1 criado para 12/10/2026 11:00.");
 		var linhas = jdbc.sql("SELECT conversa_id, jid, texto, disparar_em, cancelado, disparado_em FROM lembrete").query()
-			.listOfRows();
+				.listOfRows();
 		assertThat(linhas).hasSize(1);
 		assertThat(num(linhas.getFirst().get("conversa_id"))).isEqualTo(a);
 		assertThat(linhas.getFirst().get("jid")).isEqualTo(CLIENTE);
@@ -89,7 +89,7 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 			"2099-01-01T09:00:00|unconverted data remains: :00",
 			"2099-01-01T09:00Z|unconverted data remains: Z",
 			"2099-02-30T09:00|day is out of range for month",
-			"2000-01-01T00:00|Esse horário já passou." })
+			"2000-01-01T00:00|Esse horário já passou."})
 	void ca10_6_quando_invalido_ou_passado_vira_erro_e_nada_e_gravado(String quando, String mensagem) {
 		var r = usar("criar_lembrete", entrada("quando", quando, "texto", "x"));
 		assertThat(r.erro()).isTrue();
@@ -142,9 +142,9 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 	@Test
 	void ca10_6_cancelar_sem_id_e_listar_com_argumento_a_mais() {
 		assertThat(usar("cancelar_lembrete", entrada()).texto())
-			.isEqualTo("Erro: cancelar_lembrete() missing 1 required positional argument: 'id'");
+				.isEqualTo("Erro: cancelar_lembrete() missing 1 required positional argument: 'id'");
 		assertThat(usar("listar_lembretes", entrada("x", 1)).texto())
-			.isEqualTo("Erro: listar_lembretes() got an unexpected keyword argument 'x'");
+				.isEqualTo("Erro: listar_lembretes() got an unexpected keyword argument 'x'");
 	}
 
 	@Test
@@ -168,13 +168,13 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 	@Test
 	void ca10_6_argumento_a_mais_e_reportado_antes_do_que_falta_e_o_primeiro_a_mais_na_ordem_do_json() {
 		assertThat(usar("criar_lembrete", entrada("jid", TERCEIRO)).texto())
-			.isEqualTo("Erro: criar_lembrete() got an unexpected keyword argument 'jid'");
+				.isEqualTo("Erro: criar_lembrete() got an unexpected keyword argument 'jid'");
 		assertThat(usar("cancelar_lembrete", entrada("id", 1, "extra", 2, "outro", 3)).texto())
-			.isEqualTo("Erro: cancelar_lembrete() got an unexpected keyword argument 'extra'");
+				.isEqualTo("Erro: cancelar_lembrete() got an unexpected keyword argument 'extra'");
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "conversa_id", "numero_id", "jid", "conversa", "self" })
+	@CsvSource({"conversa_id", "numero_id", "jid", "conversa", "self"})
 	void ca10_6_nenhuma_chave_extra_escolhe_conversa_jid_ou_numero(String chave) {
 		var r = usar("listar_lembretes", entrada(chave, b));
 		assertThat(r.erro()).isTrue();
@@ -243,7 +243,7 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 		long disparado = semearLembrete(a, "d", "2026-10-13T09:00:00");
 		jdbc.sql("UPDATE lembrete SET disparado_em = '2026-10-13T09:00:01' WHERE id = ?").param(disparado).update();
 		assertThat(usar("cancelar_lembrete", entrada("id", disparado)).texto())
-			.isEqualTo("Erro: Não existe lembrete pendente com id " + disparado + ".");
+				.isEqualTo("Erro: Não existe lembrete pendente com id " + disparado + ".");
 	}
 
 	@Test
@@ -264,13 +264,13 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 	@Test
 	void ca10_6_id_abc_segue_o_int_do_python() {
 		assertThat(usar("cancelar_lembrete", entrada("id", "abc")).texto())
-			.isEqualTo("Erro: invalid literal for int() with base 10: 'abc'");
+				.isEqualTo("Erro: invalid literal for int() with base 10: 'abc'");
 	}
 
 	@Test
 	void ca10_6_id_texto_com_ponto_decimal_nao_converte() {
 		assertThat(usar("cancelar_lembrete", entrada("id", "3.0")).texto())
-			.isEqualTo("Erro: invalid literal for int() with base 10: '3.0'");
+				.isEqualTo("Erro: invalid literal for int() with base 10: '3.0'");
 	}
 
 	@Test
@@ -297,15 +297,15 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 		var m = new LinkedHashMap<String, Object>();
 		m.put("id", null);
 		assertThat(usar("cancelar_lembrete", m).texto())
-			.isEqualTo("Erro: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'");
+				.isEqualTo("Erro: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'");
 	}
 
 	@Test
 	void ca10_6_id_lista_e_objeto_dao_o_erro_do_int_com_list_e_dict() {
 		assertThat(usar("cancelar_lembrete", entrada("id", java.util.List.of(1))).texto())
-			.isEqualTo("Erro: int() argument must be a string, a bytes-like object or a real number, not 'list'");
+				.isEqualTo("Erro: int() argument must be a string, a bytes-like object or a real number, not 'list'");
 		assertThat(usar("cancelar_lembrete", entrada("id", Map.of("a", 1))).texto())
-			.isEqualTo("Erro: int() argument must be a string, a bytes-like object or a real number, not 'dict'");
+				.isEqualTo("Erro: int() argument must be a string, a bytes-like object or a real number, not 'dict'");
 	}
 
 	@Test

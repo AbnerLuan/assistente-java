@@ -38,7 +38,7 @@ class CadastroDeNumeroTest extends NumerosComEvolution {
 		var linha = linha("b");
 		assertThat(((Number) linha.get("id")).longValue()).isEqualTo(c.get("id").asLong());
 		assertThat(linha).containsEntry("status", "desconhecido").containsEntry("principal", 0)
-			.containsEntry("ativo", 1).containsEntry("criado_em", "2026-10-12T10:00:00");
+				.containsEntry("ativo", 1).containsEntry("criado_em", "2026-10-12T10:00:00");
 		assertThat(linha.get("status_em")).isNull();
 
 		var pedidos = evo.pedidos();
@@ -58,7 +58,7 @@ class CadastroDeNumeroTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "nova-1", "b" })
+	@ValueSource(strings = {"nova-1", "b"})
 	void ca02_3_o_token_do_webhook_e_o_hmac_base64url_sem_padding_que_o_python_calcula(String instancia) {
 		assertThat(status(cadastrar(instancia, "X"))).isEqualTo(201);
 		String url = evo.webhook(instancia).get("webhook").get("url").asString();
@@ -71,7 +71,7 @@ class CadastroDeNumeroTest extends NumerosComEvolution {
 		String longa = "a".repeat(40);
 		assertThat(status(cadastrar(longa, "X"))).isEqualTo(201);
 		assertThat(evo.webhook(longa).get("webhook").get("url").asString())
-			.endsWith("/" + TOKEN_DO_WEBHOOK.get(longa));
+				.endsWith("/" + TOKEN_DO_WEBHOOK.get(longa));
 	}
 
 	@Test
@@ -96,12 +96,12 @@ class CadastroDeNumeroTest extends NumerosComEvolution {
 		assertThat(corpo(r).get("webhook_sincronizado").asBoolean()).isFalse();
 		assertThat(linha("b")).isNotNull();
 		assertThat(texto(r)).doesNotContain(EvolutionFalsa.HASH).doesNotContain(EvolutionFalsa.qr(999999))
-			.doesNotContain(TOKEN_DO_WEBHOOK.get("b")).doesNotContain(EvolutionFalsa.CHAVE);
+				.doesNotContain(TOKEN_DO_WEBHOOK.get("b")).doesNotContain(EvolutionFalsa.CHAVE);
 		// port: test_post_numero_evolution_fora_do_ar_201_com_sincronizado_false
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "403,false", "404,false", "licenca,false", "inesperado,false", "nao_json,true", "vazio,true" })
+	@CsvSource({"403,false", "404,false", "licenca,false", "inesperado,false", "nao_json,true", "vazio,true"})
 	void ca02_3_so_o_status_2xx_do_webhook_set_conta_o_corpo_nao_e_lido(String modo, boolean esperado) {
 		evo.falhar("webhook", modo);
 		var r = cadastrar("b", "B");
@@ -123,12 +123,12 @@ class CadastroDeNumeroTest extends NumerosComEvolution {
 		assertThat(linha.get("bot_lid")).isNull();
 		assertThat(linha.get("status")).isEqualTo("desconhecido");
 		assertThat(jdbc.sql("SELECT instancia FROM numero WHERE principal = 1").query(String.class).list())
-			.containsExactly("teste");
+				.containsExactly("teste");
 		// port: test_post_numero_ignora_principal_e_ativo_no_corpo
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "teste", "b" })
+	@ValueSource(strings = {"teste", "b"})
 	void ca02_3_instancia_duplicada_da_409_conexao_ja_cadastrada_sem_chamar_a_evolution(String instancia) {
 		if (instancia.equals("b")) {
 			assertThat(status(cadastrar("b", "B"))).isEqualTo(201);
@@ -152,7 +152,7 @@ class CadastroDeNumeroTest extends NumerosComEvolution {
 		var codigos = emParalelo(tarefas).stream().map(r -> status(r)).sorted().toList();
 		assertThat(codigos).containsExactly(201, 409, 409, 409, 409);
 		assertThat(jdbc.sql("SELECT count(*) FROM numero WHERE instancia = 'corrida'").query(Integer.class).single())
-			.isEqualTo(1);
+				.isEqualTo(1);
 	}
 
 	@Test

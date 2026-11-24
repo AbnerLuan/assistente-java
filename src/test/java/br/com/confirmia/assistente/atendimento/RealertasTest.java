@@ -68,7 +68,7 @@ class RealertasTest extends BaseDoAtendimento {
 		}
 		assertThat(aoGrupo()).hasSize(3);
 		assertThat(todosOsEnvios().stream().filter(e -> e.number().equals(GRUPO_INTERNO)).map(Enviado::instancia).distinct().toList())
-			.containsExactly("atend-a");
+				.containsExactly("atend-a");
 	}
 
 	@Test
@@ -250,14 +250,14 @@ class RealertasTest extends BaseDoAtendimento {
 			realertas.realertar();
 			if (aoGrupo().size() > antes) {
 				momentos.add(java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
-					.withNano(0).toString());
+						.withNano(0).toString());
 			}
 		}
 		assertThat(momentos).hasSize(3);
 		assertThat(java.time.Duration.between(java.time.LocalDateTime.parse(momentos.get(0)), java.time.LocalDateTime.parse(momentos.get(1))).toMinutes())
-			.isGreaterThanOrEqualTo(10);
+				.isGreaterThanOrEqualTo(10);
 		assertThat(java.time.Duration.between(java.time.LocalDateTime.parse(momentos.get(1)), java.time.LocalDateTime.parse(momentos.get(2))).toMinutes())
-			.isGreaterThanOrEqualTo(10);
+				.isGreaterThanOrEqualTo(10);
 		assertThat(num(linhaDe(c).get("alertas_enviados"))).isEqualTo(2);
 	}
 

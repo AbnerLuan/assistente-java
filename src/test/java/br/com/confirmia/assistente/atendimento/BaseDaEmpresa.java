@@ -147,7 +147,7 @@ public abstract class BaseDaEmpresa extends BaseDoAgendador {
 
 	protected MvcResult retorno(String corpo, String token) throws Exception {
 		return mvc.perform(MockMvcRequestBuilders.post("/gateway/retorno").header("Authorization", "Bearer " + token)
-			.contentType(MediaType.APPLICATION_JSON).content(corpo)).andReturn();
+				.contentType(MediaType.APPLICATION_JSON).content(corpo)).andReturn();
 	}
 
 	protected MvcResult retorno(String corpo) throws Exception {

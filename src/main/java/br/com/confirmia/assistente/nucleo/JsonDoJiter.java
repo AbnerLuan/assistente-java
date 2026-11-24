@@ -85,28 +85,28 @@ public final class JsonDoJiter {
 		}
 		int c = d[i];
 		switch (c) {
-			case '"':
+			case '"' :
 				return texto();
-			case '{':
+			case '{' :
 				return objeto(nivel);
-			case '[':
+			case '[' :
 				return lista(nivel);
-			case 't':
+			case 't' :
 				ident("true");
 				return Boolean.TRUE;
-			case 'f':
+			case 'f' :
 				ident("false");
 				return Boolean.FALSE;
-			case 'n':
+			case 'n' :
 				ident("null");
 				return null;
-			case 'N':
+			case 'N' :
 				ident("NaN");
 				return Double.NaN;
-			case 'I':
+			case 'I' :
 				ident("Infinity");
 				return Double.POSITIVE_INFINITY;
-			default:
+			default :
 				if (c == '-' || (c >= '0' && c <= '9')) {
 					return numero();
 				}

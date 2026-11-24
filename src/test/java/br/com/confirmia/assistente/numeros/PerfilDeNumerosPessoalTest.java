@@ -12,7 +12,7 @@ class PerfilDeNumerosPessoalTest extends NumerosComEvolution {
 	static final String OUTRO_PERFIL = "A conexão deste número é do outro perfil: esta instalação não a opera";
 
 	@ParameterizedTest
-	@ValueSource(strings = { "atend-x", "atend-joao", "atend-" })
+	@ValueSource(strings = {"atend-x", "atend-joao", "atend-"})
 	void ca02_5_cadastrar_atend_no_pessoal_da_422_com_o_texto_do_python_sem_gravar_nem_chamar_a_evolution(String inst) {
 		var r = cadastrar(inst, "X");
 		espera(r, 422, "Conexões atend-* são do atendimento: use outro identificador");
@@ -33,8 +33,8 @@ class PerfilDeNumerosPessoalTest extends NumerosComEvolution {
 		long id = semearNumero("atend-b");
 		evo.instancia("atend-b", "open", JID_DO_BOT);
 		var antes = todosOsNumeros();
-		for (MvcResultSupplier rota : new MvcResultSupplier[] { () -> sincronizar(id), () -> consultarStatus(id),
-				() -> desconectar(id), () -> delete(id) }) {
+		for (MvcResultSupplier rota : new MvcResultSupplier[]{() -> sincronizar(id), () -> consultarStatus(id),
+				() -> desconectar(id), () -> delete(id)}) {
 			espera(rota.chamar(), 409, OUTRO_PERFIL);
 		}
 		assertThat(todosOsNumeros()).isEqualTo(antes);
