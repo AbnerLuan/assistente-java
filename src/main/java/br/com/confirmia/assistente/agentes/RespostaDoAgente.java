@@ -43,7 +43,7 @@ public class RespostaDoAgente {
 		String jid = conversa.jid();
 		Boolean ativo = conversa.destinoId() == null ? null
 				: jdbc.sql("SELECT ativo FROM agente WHERE id = ?").param(conversa.destinoId())
-						.query((rs, i) -> rs.getInt(1) != 0).optional().orElse(null);
+						.query((rs, i) -> rs.getBoolean(1)).optional().orElse(null);
 		if (ativo == null || !ativo) {
 			log.warn("Conversa {} aponta para o agente {}, inexistente ou inativo", jid,
 					conversa.destinoId() == null ? "None" : conversa.destinoId());

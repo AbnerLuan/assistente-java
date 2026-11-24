@@ -17,9 +17,10 @@ import java.util.function.Predicate;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
-import br.com.confirmia.assistente.atendimento.indicadores.LeiturasDosIndicadores.ConversaLinha;
-import br.com.confirmia.assistente.atendimento.indicadores.LeiturasDosIndicadores.Evento;
-import br.com.confirmia.assistente.atendimento.indicadores.LeiturasDosIndicadores.Msg;
+import br.com.confirmia.assistente.atendimento.indicadores.infra.LeiturasDosIndicadores;
+import br.com.confirmia.assistente.atendimento.indicadores.infra.LeiturasDosIndicadores.ConversaLinha;
+import br.com.confirmia.assistente.atendimento.indicadores.infra.LeiturasDosIndicadores.Evento;
+import br.com.confirmia.assistente.atendimento.indicadores.infra.LeiturasDosIndicadores.Msg;
 import br.com.confirmia.assistente.atendimento.ContagemDeTransferencias;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
 import br.com.confirmia.assistente.atendimento.Modos;

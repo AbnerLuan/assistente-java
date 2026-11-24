@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.agentes.infra.RepositorioDeAgentes;
 import br.com.confirmia.assistente.base.json.JsonLoads;
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.texto.PythonTexto;

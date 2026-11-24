@@ -14,7 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-import br.com.confirmia.assistente.central.RepositorioDaCentral;
+import br.com.confirmia.assistente.central.infra.RepositorioDaCentral;
 import ch.qos.logback.classic.Level;
 
 /**

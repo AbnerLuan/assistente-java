@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.sessao;
+package br.com.confirmia.assistente.sessao.infra;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * A tabela é da migração 0006 do Python; o Java não a cria.
  */
 @Component
-class RepositorioDePasses {
+public class RepositorioDePasses {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	/** O passe vale 60 s: um dia guardado cobre com folga qualquer diferença de relógio. */
@@ -21,13 +21,13 @@ class RepositorioDePasses {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
-	RepositorioDePasses(JdbcClient jdbc, Clock relogio) {
+	public RepositorioDePasses(JdbcClient jdbc, Clock relogio) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 	}
 
 	/** Verdadeiro se o jti nunca foi usado. Um INSERT só: dois pedidos com o mesmo passe não passam os dois. */
-	boolean registrarUsado(String jti) {
+	public boolean registrarUsado(String jti) {
 		return jdbc.sql("INSERT INTO painel_passe_usado (jti, usado_em) VALUES (?, ?) ON CONFLICT(jti) DO NOTHING")
 				.param(jti)
 				.param(LocalDateTime.now(relogio).format(SEGUNDOS))
@@ -35,7 +35,7 @@ class RepositorioDePasses {
 	}
 
 	/** Apaga o que foi usado há mais de um dia; devolve as linhas apagadas. */
-	int expurgar() {
+	public int expurgar() {
 		String limite = LocalDateTime.now(relogio).minusDays(DIAS_PASSE_USADO).format(SEGUNDOS);
 		return jdbc.sql("DELETE FROM painel_passe_usado WHERE usado_em < ?").param(limite).update();
 	}

@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agentes.DadosDaConversa;
+import br.com.confirmia.assistente.base.banco.BooleanoDoBanco;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.conversas.MeuNumero;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
@@ -79,9 +80,9 @@ class DestinoDaRotina {
 			avisarDeHoraEmHora("numero", "Lembretes da Central não enviados: CENTRAL_NUMERO inválido");
 			return null;
 		}
-		NumeroDoCanal numero = jdbc.sql("SELECT id, instancia, telefone, bot_lid, ativo, status FROM numero WHERE principal = 1")
+		NumeroDoCanal numero = jdbc.sql("SELECT id, instancia, telefone, bot_lid, ativo, status FROM numero WHERE principal")
 				.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
-						rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
+						rs.getString("bot_lid"), rs.getBoolean("ativo"), rs.getString("status")))
 				.optional().orElse(null);
 		if (numero == null || !numero.ativo() || "desconectado".equals(numero.status())) {
 			avisarDeHoraEmHora("principal",
@@ -97,9 +98,9 @@ class DestinoDaRotina {
 			Object responder = linha.get("responder_sempre");
 			conversa = new DadosDaConversa(((Number) linha.get("id")).longValue(), (String) linha.get("jid"),
 					(String) linha.get("tipo_jid"), (String) linha.get("apelido"),
-					responder instanceof Number n && n.longValue() != 0, (String) linha.get("resumo"), (String) linha.get("criada_em"),
+					BooleanoDoBanco.de(responder), (String) linha.get("resumo"), (String) linha.get("criada_em"),
 					(String) linha.get("destino_tipo"), destinoId instanceof Number n ? n.longValue() : null);
-			autorizada = linha.get("autorizada") instanceof Number a && a.longValue() != 0;
+			autorizada = BooleanoDoBanco.de(linha.get("autorizada"));
 		}
 		if (conversa == null || !autorizada || !ferramentas.conversaPermitida(conversa)) {
 			avisarDeHoraEmHora("conversa",

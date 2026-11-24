@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.logs;
+package br.com.confirmia.assistente.logs.infra;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -18,7 +18,7 @@ public class RepositorioDeLogs {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
-	RepositorioDeLogs(JdbcClient jdbc, Clock relogio) {
+	public RepositorioDeLogs(JdbcClient jdbc, Clock relogio) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 	}

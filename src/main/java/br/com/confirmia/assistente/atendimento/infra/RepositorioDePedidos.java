@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.atendimento;
+package br.com.confirmia.assistente.atendimento.infra;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,36 +29,36 @@ public class RepositorioDePedidos {
 	private static final String FALHA_CADASTRO = "FALHA_CADASTRO";
 
 	/** O pedido em aberto na subida. */
-	record Aberto(long id, long conversaId, String modo, String iniciadoEm) {
+	public record Aberto(long id, long conversaId, String modo, String iniciadoEm) {
 	}
 
 	/** O pedido real respondido que não chegou ao envio. */
-	record Pendente(long id, long conversaId, String concluidoEm, String acao, String motivo, @Nullable Long ultimaMsgClienteId, long numeroId) {
+	public record Pendente(long id, long conversaId, String concluidoEm, String acao, String motivo, @Nullable Long ultimaMsgClienteId, long numeroId) {
 	}
 
 	/** A conversa com a transferência que estava saindo quando o processo caiu. */
-	record Marcado(long conversaId, String motivo) {
+	public record Marcado(long conversaId, String motivo) {
 	}
 
 	/** A conversa com {@code responder_em} marcado. */
-	record Agendada(long conversaId, long numeroId, String responderEm) {
+	public record Agendada(long conversaId, long numeroId, String responderEm) {
 	}
 
 	/** A conversa vencida que o ciclo transforma em tarefa. */
-	record Vencida(long conversaId, long numeroId, String jid) {
+	public record Vencida(long conversaId, long numeroId, String jid) {
 	}
 
 	/** O número e o jid da conversa. */
-	record DaConversa(long numeroId, String jid) {
+	public record DaConversa(long numeroId, String jid) {
 	}
 
 	/** A última mensagem do cliente que o pedido responde (pode ser nula na coluna). */
-	record UltimaDoPedido(@Nullable Long id) {
+	public record UltimaDoPedido(@Nullable Long id) {
 	}
 
 	private final JdbcClient jdbc;
 
-	RepositorioDePedidos(JdbcClient jdbc) {
+	public RepositorioDePedidos(JdbcClient jdbc) {
 		this.jdbc = jdbc;
 	}
 
@@ -69,40 +69,40 @@ public class RepositorioDePedidos {
 
 	// --- batimento ---
 
-	void gravarBatimento(String em) {
+	public void gravarBatimento(String em) {
 		jdbc.sql("INSERT INTO meta (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor")
 				.params(CHAVE_VIVO, em).update();
 	}
 
 	@Nullable
-	String batimento() {
+	public String batimento() {
 		return jdbc.sql("SELECT valor FROM meta WHERE chave = ?").param(CHAVE_VIVO).query(String.class).optional().orElse(null);
 	}
 
 	// --- recuperação na subida ---
 
-	void concluirComoInterrompido(long pedidoDbId, String momento) {
+	public void concluirComoInterrompido(long pedidoDbId, String momento) {
 		jdbc.sql("UPDATE atendimento_pedido SET concluido_em = ?, erro = 'interrompido' WHERE id = ? AND concluido_em IS NULL")
 				.params(momento, pedidoDbId).update();
 	}
 
-	void reagendar(long conversaId, String momento) {
+	public void reagendar(long conversaId, String momento) {
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = ?, atualizado_em = ? WHERE conversa_id = ? "
 				+ "AND responder_em IS NULL").params(momento, momento, conversaId).update();
 	}
 
-	boolean ultimaEDoCliente(long conversaId) {
+	public boolean ultimaEDoCliente(long conversaId) {
 		String papel = jdbc.sql("SELECT papel FROM mensagem WHERE conversa_id = ? ORDER BY id DESC LIMIT 1").param(conversaId)
 				.query(String.class).optional().orElse(null);
 		return "user".equals(papel);
 	}
 
-	int marcarInterrompidosNoEnvio() {
+	public int marcarInterrompidosNoEnvio() {
 		return jdbc.sql("UPDATE atendimento_pedido SET descartada_motivo = 'interrompido_no_envio' "
 				+ "WHERE modo = 'real' AND descartada_motivo = ?").param(ENVIANDO).update();
 	}
 
-	List<Pendente> respondidosSemEnvio() {
+	public List<Pendente> respondidosSemEnvio() {
 		return jdbc.sql("SELECT p.id, p.conversa_id, p.concluido_em, p.acao, p.motivo, p.ultima_msg_cliente_id, "
 				+ "c.numero_id FROM atendimento_pedido p JOIN conversa c ON c.id = p.conversa_id WHERE p.modo = 'real' "
 				+ "AND p.concluido_em IS NOT NULL AND p.acao IN ('responder', 'transferir') AND p.enviadas = 0 "
@@ -113,43 +113,43 @@ public class RepositorioDePedidos {
 				.list();
 	}
 
-	void descartarComoInterrompido(long pedidoDbId) {
+	public void descartarComoInterrompido(long pedidoDbId) {
 		jdbc.sql("UPDATE atendimento_pedido SET descartada_motivo = 'interrompido' WHERE id = ?").param(pedidoDbId).update();
 	}
 
-	List<Marcado> transferenciasPedidasEmEnvio() {
+	public List<Marcado> transferenciasPedidasEmEnvio() {
 		return jdbc.sql("SELECT conversa_id, motivo FROM atendimento_pedido WHERE modo = 'real' AND acao = 'transferir' "
 				+ "AND descartada_motivo = ?").param(ENVIANDO)
 				.query((rs, i) -> new Marcado(rs.getLong("conversa_id"), rs.getString("motivo"))).list();
 	}
 
-	List<Marcado> automaticasEmEnvio(String prefixoDaMarca) {
+	public List<Marcado> automaticasEmEnvio(String prefixoDaMarca) {
 		return jdbc.sql("SELECT conversa_id, motivo_transferencia FROM atendimento_conversa WHERE motivo_transferencia LIKE ?")
 				.param(prefixoDaMarca + "%")
 				.query((rs, i) -> new Marcado(rs.getLong("conversa_id"), rs.getString("motivo_transferencia"))).list();
 	}
 
-	void marcarAutomatica(long conversaId, String marca) {
+	public void marcarAutomatica(long conversaId, String marca) {
 		jdbc.sql("UPDATE atendimento_conversa SET motivo_transferencia = ? WHERE conversa_id = ?").params(marca, conversaId).update();
 	}
 
-	void desmarcarAutomatica(long conversaId, String marca, @Nullable String anterior) {
+	public void desmarcarAutomatica(long conversaId, String marca, @Nullable String anterior) {
 		jdbc.sql("UPDATE atendimento_conversa SET motivo_transferencia = ? WHERE conversa_id = ? AND motivo_transferencia = ?")
 				.params(anterior, conversaId, marca).update();
 	}
 
-	List<Agendada> agendadas() {
+	public List<Agendada> agendadas() {
 		return jdbc.sql("SELECT a.conversa_id, c.numero_id, a.responder_em FROM atendimento_conversa a "
 				+ "JOIN conversa c ON c.id = a.conversa_id WHERE a.responder_em IS NOT NULL")
 				.query((rs, i) -> new Agendada(rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("responder_em"))).list();
 	}
 
-	void descartarAgendada(long conversaId, String momento) {
+	public void descartarAgendada(long conversaId, String momento) {
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL, atualizado_em = ? WHERE conversa_id = ?")
 				.params(momento, conversaId).update();
 	}
 
-	List<Aberto> emAberto() {
+	public List<Aberto> emAberto() {
 		return jdbc.sql("SELECT id, conversa_id, modo, iniciado_em FROM atendimento_pedido WHERE concluido_em IS NULL")
 				.query((rs, i) -> new Aberto(rs.getLong("id"), rs.getLong("conversa_id"), rs.getString("modo"), rs.getString("iniciado_em")))
 				.list();
@@ -157,12 +157,12 @@ public class RepositorioDePedidos {
 
 	// --- passo 1 ---
 
-	void iniciarGeracao(long conversaId, String momento) {
+	public void iniciarGeracao(long conversaId, String momento) {
 		jdbc.sql("UPDATE atendimento_conversa SET geracao_iniciada_em = ?, atualizado_em = ? WHERE conversa_id = ?")
 				.params(momento, momento, conversaId).update();
 	}
 
-	long abrir(String pedidoId, long conversaId, String modo, long ultima, long novasId, String momento, String provedor,
+	public long abrir(String pedidoId, long conversaId, String modo, long ultima, long novasId, String momento, String provedor,
 			String transporte) {
 		return jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, novas_a_partir_de_id, "
 				+ "iniciado_em, provedor, transporte) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
@@ -170,25 +170,25 @@ public class RepositorioDePedidos {
 	}
 
 	/** Já pedido para esta mesma mensagem (inclusive se falhou): o interrompido não conta. */
-	boolean jaPedidoNaSombra(long conversaId, long ultima) {
+	public boolean jaPedidoNaSombra(long conversaId, long ultima) {
 		return jdbc.sql("SELECT 1 FROM atendimento_pedido WHERE conversa_id = ? AND modo = 'sombra' "
 				+ "AND ultima_msg_cliente_id = ? AND concluido_em IS NOT NULL AND coalesce(erro, '') != 'interrompido'")
 				.params(conversaId, ultima).query(Integer.class).optional().isPresent();
 	}
 
 	@Nullable
-	DaConversa daConversa(long conversaId) {
+	public DaConversa daConversa(long conversaId) {
 		return jdbc.sql("SELECT numero_id, jid FROM conversa WHERE id = ?").param(conversaId)
 				.query((rs, i) -> new DaConversa(rs.getLong("numero_id"), rs.getString("jid"))).optional().orElse(null);
 	}
 
-	void zerarResponderEm(long conversaId, String momento) {
+	public void zerarResponderEm(long conversaId, String momento) {
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL, atualizado_em = ? WHERE conversa_id = ?")
 				.params(momento, conversaId).update();
 	}
 
 	/** false se o pedido não está mais em aberto (a conversa foi apagada). */
-	boolean concluir(long pedidoDbId, Resultado r, String concluidoEm, @Nullable String mensagensJson) {
+	public boolean concluir(long pedidoDbId, Resultado r, String concluidoEm, @Nullable String mensagensJson) {
 		int linhas = jdbc.sql("UPDATE atendimento_pedido SET concluido_em = ?, duracao_ms = ?, http_status = ?, acao = ?, "
 				+ "mensagens_json = ?, motivo = ?, mensagem_cliente = ?, erro = ?, gateway_mensagem_id = ?, gateway_status = ?, "
 				+ "aceito_em = ?, retorno_em = ? WHERE id = ? AND concluido_em IS NULL")
@@ -200,45 +200,45 @@ public class RepositorioDePedidos {
 
 	// --- conferências e envio ---
 
-	boolean existeMensagemDoAtendenteDepoisDe(long conversaId, long depoisDe) {
+	public boolean existeMensagemDoAtendenteDepoisDe(long conversaId, long depoisDe) {
 		return jdbc.sql("SELECT 1 FROM mensagem WHERE conversa_id = ? AND papel = 'atendente' AND id > ? LIMIT 1")
 				.params(conversaId, depoisDe).query(Integer.class).optional().isPresent();
 	}
 
-	boolean existeMensagemDoClienteDepoisDe(long conversaId, long depoisDe) {
+	public boolean existeMensagemDoClienteDepoisDe(long conversaId, long depoisDe) {
 		return jdbc.sql("SELECT 1 FROM mensagem WHERE conversa_id = ? AND papel = 'user' AND id > ? LIMIT 1")
 				.params(conversaId, depoisDe).query(Integer.class).optional().isPresent();
 	}
 
-	void marcar(long pedidoDbId, int enviadas, @Nullable String descartadaMotivo) {
+	public void marcar(long pedidoDbId, int enviadas, @Nullable String descartadaMotivo) {
 		jdbc.sql("UPDATE atendimento_pedido SET enviadas = ?, descartada_motivo = ? WHERE id = ?")
 				.params(enviadas, descartadaMotivo, pedidoDbId).update();
 	}
 
 	/** Vazio se o pedido não existe mais (a conversa foi apagada); o id dentro dele pode ser nulo. */
-	Optional<UltimaDoPedido> ultimaDoPedido(long pedidoDbId) {
+	public Optional<UltimaDoPedido> ultimaDoPedido(long pedidoDbId) {
 		return jdbc.sql("SELECT ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?").param(pedidoDbId)
 				.query((rs, i) -> new UltimaDoPedido(longOuNulo(rs, "ultima_msg_cliente_id"))).optional();
 	}
 
-	void gravarMensagemDaIa(long conversaId, String texto, String momento, @Nullable String waMsgId, Long pedidoDbId) {
+	public void gravarMensagemDaIa(long conversaId, String texto, String momento, @Nullable String waMsgId, Long pedidoDbId) {
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em, wa_msg_id, pedido_id) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), 'assistant', NULL, NULL, ?, ?, ?, ?)")
 				.params(conversaId, conversaId, texto, momento, waMsgId == null || waMsgId.isEmpty() ? null : waMsgId, pedidoDbId).update();
 	}
 
-	void registrarUltimaIa(long conversaId, String momento) {
+	public void registrarUltimaIa(long conversaId, String momento) {
 		jdbc.sql("UPDATE atendimento_conversa SET ultima_ia_em = ?, atualizado_em = ? WHERE conversa_id = ?")
 				.params(momento, momento, conversaId).update();
 	}
 
-	void registrarUltimaMensagem(long conversaId, String momento) {
+	public void registrarUltimaMensagem(long conversaId, String momento) {
 		jdbc.sql("UPDATE conversa SET ultima_mensagem_em = ? WHERE id = ?").params(momento, conversaId).update();
 	}
 
 	// --- ciclo ---
 
-	List<Vencida> vencidas(String agora, int limite) {
+	public List<Vencida> vencidas(String agora, int limite) {
 		return jdbc.sql("SELECT a.conversa_id, c.numero_id, c.jid FROM atendimento_conversa a "
 				+ "JOIN conversa c ON c.id = a.conversa_id WHERE a.responder_em IS NOT NULL AND a.responder_em <= ? AND NOT EXISTS "
 				+ "(SELECT 1 FROM atendimento_pedido p WHERE p.conversa_id = a.conversa_id AND p.concluido_em IS NULL) "

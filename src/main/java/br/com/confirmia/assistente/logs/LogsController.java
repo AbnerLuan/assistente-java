@@ -17,6 +17,7 @@ import br.com.confirmia.assistente.auditoria.Auditoria;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
+import br.com.confirmia.assistente.logs.infra.ConsultaDeLogs;
 import jakarta.servlet.http.HttpServletRequest;
 
 /** Leitura dos logs do servidor (spec 30 do Python): GET /api/logs e GET /api/logs/origens. */

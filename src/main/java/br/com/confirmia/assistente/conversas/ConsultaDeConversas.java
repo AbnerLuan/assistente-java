@@ -62,7 +62,7 @@ public class ConsultaDeConversas {
 	private static ConversaSaida conversa(ResultSet rs, int linha) throws SQLException {
 		return new ConversaSaida(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("apelido"),
 				rs.getString("tipo_jid"), rs.getString("destino_tipo"), longOuNulo(rs, "destino_id"), rs.getString("destino_modulo"),
-				rs.getLong("autorizada") != 0, rs.getLong("responder_sempre") != 0, rs.getLong("contexto_desde_id"),
+				rs.getBoolean("autorizada"), rs.getBoolean("responder_sempre"), rs.getLong("contexto_desde_id"),
 				rs.getLong("extraido_ate_id"), rs.getString("criada_em"), rs.getString("ultima_mensagem_em"),
 				doubleOuNulo(rs, "limite_diario_usd"), rs.getString("limite_avisado_em"), rs.getLong("janela_desde_id"),
 				rs.getString("resumo_atualizado_em"), rs.getLong("resumo_versao"), rs.getString("numero_apelido"),

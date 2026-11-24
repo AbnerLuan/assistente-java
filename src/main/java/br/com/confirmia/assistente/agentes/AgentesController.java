@@ -19,7 +19,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.agentes.ModelosDeAgente.AgenteIn;
-import br.com.confirmia.assistente.agentes.RepositorioDeAgentes.Agente;
+import br.com.confirmia.assistente.agentes.infra.RepositorioDeAgentes;
+import br.com.confirmia.assistente.agentes.infra.RepositorioDeAgentes.Agente;
 import br.com.confirmia.assistente.conversas.ConsultaDeConversas;
 import br.com.confirmia.assistente.conversas.ConversaSaida;
 import br.com.confirmia.assistente.conversas.DestinosEmUso;

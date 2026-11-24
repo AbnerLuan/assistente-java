@@ -16,6 +16,7 @@ import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
 import br.com.confirmia.assistente.atendimento.Modos;
+import br.com.confirmia.assistente.base.banco.SqlPortavel;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -116,7 +117,7 @@ public class ResumoDosNumeros {
 				+ "coalesce(c.papel, 'atendimento') AS papel, coalesce(c.horario_json, '{}') AS horario_json, "
 				+ "coalesce(c.fuso, 'America/Sao_Paulo') AS fuso, c.grupo_interno_jid FROM numero n "
 				+ "LEFT JOIN atendimento_config c ON c.numero_id = n.id ORDER BY n.id")
-				.query((rs, i) -> new Linha(rs.getLong("numero_id"), rs.getInt("ativo") != 0, rs.getString("modo"),
+				.query((rs, i) -> new Linha(rs.getLong("numero_id"), rs.getBoolean("ativo"), rs.getString("modo"),
 						rs.getString("papel"), rs.getString("horario_json"), rs.getString("fuso"), rs.getString("grupo_interno_jid")))
 				.list();
 		var saida = new ArrayList<Map<String, Object>>();
@@ -146,8 +147,8 @@ public class ResumoDosNumeros {
 		// O dia de db.agora(), o mesmo relógio que grava o uso
 		LocalDate hoje = LocalDate.parse(RelogioDoPainel.agora(relogio).substring(0, 10));
 		String desde = hoje.minusDays(DIAS_DE_CUSTO - 1).toString();
-		double[] soma = jdbc.sql("SELECT total(CASE WHEN u.criado_em >= :hoje THEN u.custo_usd END) AS hoje, "
-				+ "total(u.custo_usd) AS periodo FROM uso u JOIN conversa c ON c.id = u.conversa_id "
+		double[] soma = jdbc.sql("SELECT " + SqlPortavel.somaReal("CASE WHEN u.criado_em >= :hoje THEN u.custo_usd END") + " AS hoje, "
+				+ SqlPortavel.somaReal("u.custo_usd") + " AS periodo FROM uso u JOIN conversa c ON c.id = u.conversa_id "
 				+ "WHERE c.numero_id = :numero AND u.criado_em >= :desde")
 				.param("hoje", hoje.toString()).param("numero", numeroId).param("desde", desde)
 				.query((rs, i) -> new double[]{rs.getDouble("hoje"), rs.getDouble("periodo")}).single();

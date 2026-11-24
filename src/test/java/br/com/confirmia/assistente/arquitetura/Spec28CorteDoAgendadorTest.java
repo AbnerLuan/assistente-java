@@ -25,10 +25,15 @@ class Spec28CorteDoAgendadorTest {
 			"PedidoAoProvedor", "RepositorioDePedidos");
 	private static final List<String> SEM_JDBC = CORTE.stream().filter(n -> !n.equals("RepositorioDePedidos")).toList();
 
+	/** O repositório mora em {@code infra/} desde a F1b (D6); as demais classes do corte seguem na raiz. */
+	private static Path fonte(String nome) {
+		return nome.equals("RepositorioDePedidos") ? FONTES.resolve("infra").resolve(nome + ".java") : FONTES.resolve(nome + ".java");
+	}
+
 	@Test
 	void ca28_3_as_classes_do_corte_existem() {
 		for (String nome : CORTE) {
-			assertThat(FONTES.resolve(nome + ".java")).as(nome).exists();
+			assertThat(fonte(nome)).as(nome).exists();
 		}
 	}
 
@@ -45,20 +50,20 @@ class Spec28CorteDoAgendadorTest {
 	@Test
 	void ca28_3_o_corte_menos_o_repositorio_nao_tem_jdbc_sql_nem_import_de_jdbc() throws IOException {
 		for (String nome : SEM_JDBC) {
-			String fonte = Files.readString(FONTES.resolve(nome + ".java"));
+			String fonte = Files.readString(fonte(nome));
 			assertThat(fonte).as(nome).doesNotContain("jdbc.sql(").doesNotContain("JdbcClient").doesNotContain("JdbcTemplate");
 		}
 	}
 
 	@Test
 	void ca28_3_o_repositorio_de_pedidos_tem_o_jdbc() throws IOException {
-		assertThat(Files.readString(FONTES.resolve("RepositorioDePedidos.java"))).contains("JdbcClient").contains("jdbc.sql(");
+		assertThat(Files.readString(fonte("RepositorioDePedidos"))).contains("JdbcClient").contains("jdbc.sql(");
 	}
 
 	@Test
 	void ca28_3_nenhuma_classe_do_corte_passa_de_400_linhas() throws IOException {
 		for (String nome : CORTE) {
-			try (var linhas = Files.lines(FONTES.resolve(nome + ".java"))) {
+			try (var linhas = Files.lines(fonte(nome))) {
 				assertThat(linhas.count()).as("linhas de " + nome).isLessThanOrEqualTo(400);
 			}
 		}

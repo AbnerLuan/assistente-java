@@ -111,15 +111,15 @@ public class EnvioNaConversa {
 
 	/** Conversa e número lidos agora (decisão 7 da spec do Python). */
 	private Conferida conferir(long conversaId) {
-		record Linha(long id, long numeroId, String jid, String apelido, int autorizada, String tipoJid, String destinoTipo,
+		record Linha(long id, long numeroId, String jid, String apelido, boolean autorizada, String tipoJid, String destinoTipo,
 				String destinoModulo) {
 		}
 		Linha c = jdbc.sql("SELECT id, numero_id, jid, apelido, autorizada, tipo_jid, destino_tipo, destino_modulo FROM conversa "
 				+ "WHERE id = ?").param(conversaId)
 				.query((rs, i) -> new Linha(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("apelido"),
-						rs.getInt("autorizada"), rs.getString("tipo_jid"), rs.getString("destino_tipo"), rs.getString("destino_modulo")))
+						rs.getBoolean("autorizada"), rs.getString("tipo_jid"), rs.getString("destino_tipo"), rs.getString("destino_modulo")))
 				.optional().orElse(null);
-		if (c == null || !"individual".equals(c.tipoJid()) || c.autorizada() == 0 || !"MODULO".equals(c.destinoTipo())
+		if (c == null || !"individual".equals(c.tipoJid()) || !c.autorizada() || !"MODULO".equals(c.destinoTipo())
 				|| !EstadoDaConversa.NOME.equals(c.destinoModulo())) {
 			throw new Recusa("conversa_nao_autorizada");
 		}

@@ -67,7 +67,7 @@ public class EstadoDaConversa {
 			rs.getString("atualizado_em"));
 
 	private static final RowMapper<ConversaDoModulo> CONVERSA = (rs, i) -> new ConversaDoModulo(rs.getLong("id"),
-			rs.getLong("numero_id"), rs.getString("jid"), rs.getString("apelido"), rs.getInt("autorizada") != 0,
+			rs.getLong("numero_id"), rs.getString("jid"), rs.getString("apelido"), rs.getBoolean("autorizada"),
 			rs.getString("destino_tipo"), rs.getString("destino_modulo"));
 
 	private final JdbcClient jdbc;
@@ -167,7 +167,7 @@ public class EstadoDaConversa {
 			String momento = agora();
 			jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, "
 					+ "autorizada, limite_diario_usd, criada_em, ultima_mensagem_em) "
-					+ "VALUES (?, ?, ?, 'individual', 'MODULO', NULL, ?, 1, ?, ?, ?) ON CONFLICT(numero_id, jid) DO NOTHING")
+					+ "VALUES (?, ?, ?, 'individual', 'MODULO', NULL, ?, TRUE, ?, ?, ?) ON CONFLICT(numero_id, jid) DO NOTHING")
 					.params(numeroId, jid, apelido, NOME, limite, momento, momento).update();
 			ConversaDoModulo aberta = conversaPorJid(numeroId, jid);
 			garantirLinha(aberta);

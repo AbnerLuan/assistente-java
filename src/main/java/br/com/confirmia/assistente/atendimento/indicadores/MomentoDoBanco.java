@@ -10,9 +10,9 @@ import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
  * {@code _momento} (indicadores.py:99-107): a data do banco como hora de parede e microssegundos; nula, que não é texto ou
  * malformada é {@code null} (ignorada, sem derrubar o cálculo). O fuso, se vier, é só tirado, sem converter.
  */
-record MomentoDoBanco(LocalDateTime local, int micro) {
+public record MomentoDoBanco(LocalDateTime local, int micro) {
 
-	static MomentoDoBanco ler(Object valor) {
+	public static MomentoDoBanco ler(Object valor) {
 		if (!(valor instanceof String texto)) {
 			return null;
 		}

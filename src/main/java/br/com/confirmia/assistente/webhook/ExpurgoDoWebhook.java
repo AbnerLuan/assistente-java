@@ -6,6 +6,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.expurgo.ParteDoExpurgo;
+import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
 
 /** A parte do webhook no expurgo diário (spec 23b, D2): o dedupe de eventos e de envios. Sempre loga o resultado, mesmo zerado. */
 @Component

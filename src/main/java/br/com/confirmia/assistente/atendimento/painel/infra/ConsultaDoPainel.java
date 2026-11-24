@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.atendimento.painel;
+package br.com.confirmia.assistente.atendimento.painel.infra;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,9 +28,9 @@ public class ConsultaDoPainel {
 
 	static final int LIMITE_TRECHO = 120;
 	static final int LIMITE_PEDIDOS = 50;
-	static final String NAO_ENCONTRADA = "Conversa de atendimento não encontrada";
+	public static final String NAO_ENCONTRADA = "Conversa de atendimento não encontrada";
 
-	static final String SELECT_CONVERSA = "SELECT c.id AS conversa_id, c.numero_id, n.apelido AS numero_apelido, c.jid, "
+	public static final String SELECT_CONVERSA = "SELECT c.id AS conversa_id, c.numero_id, n.apelido AS numero_apelido, c.jid, "
 			+ "c.apelido AS nome, a.estado, a.ultimo_cliente_em, a.ultimo_humano_em, a.aguardando_humano_desde, "
 			+ "c.ultima_mensagem_em, EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id "
 			+ "AND b.jid = c.jid) AS bloqueado "
@@ -43,7 +43,7 @@ public class ConsultaDoPainel {
 
 	private final JdbcClient jdbc;
 
-	ConsultaDoPainel(JdbcClient jdbc) {
+	public ConsultaDoPainel(JdbcClient jdbc) {
 		this.jdbc = jdbc;
 	}
 
@@ -87,7 +87,7 @@ public class ConsultaDoPainel {
 		return PythonTexto.rstrip(texto.substring(0, texto.offsetByCodePoints(0, LIMITE_TRECHO - 1))) + "…";
 	}
 
-	List<Map<String, Object>> varios(String sql, Object... parametros) {
+	public List<Map<String, Object>> varios(String sql, Object... parametros) {
 		var comando = jdbc.sql(sql);
 		for (Object p : parametros) {
 			comando = comando.param(p);
@@ -96,7 +96,7 @@ public class ConsultaDoPainel {
 	}
 
 	/** {@code _saida}: a linha da lista com o bool do bloqueio e a última mensagem. */
-	Map<String, Object> saida(Map<String, Object> linha) {
+	public Map<String, Object> saida(Map<String, Object> linha) {
 		var ultima = jdbc.sql("SELECT papel, conteudo FROM mensagem WHERE conversa_id = ? ORDER BY id DESC LIMIT 1")
 				.param(linha.get("conversa_id")).query((rs, i) -> new String[]{rs.getString("papel"), rs.getString("conteudo")})
 				.optional().orElse(null);
@@ -112,7 +112,7 @@ public class ConsultaDoPainel {
 	}
 
 	/** {@code _mensagem_saida}. */
-	Map<String, Object> mensagemSaida(Map<String, Object> m) {
+	public Map<String, Object> mensagemSaida(Map<String, Object> m) {
 		var exibicao = ExibicaoDeMensagem.paraExibicao((String) m.get("conteudo"), (String) m.get("papel"), false);
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("id", m.get("id"));
@@ -129,12 +129,12 @@ public class ConsultaDoPainel {
 	}
 
 	/** A mensagem pelo id, como a lista a mostra, ou vazio (a do envio pelo painel). */
-	Optional<Map<String, Object>> mensagem(long conversaId, long mensagemId) {
+	public Optional<Map<String, Object>> mensagem(long conversaId, long mensagemId) {
 		return varios(SELECT_MENSAGEM + " AND m.id = ?", conversaId, mensagemId).stream().findFirst().map(this::mensagemSaida);
 	}
 
 	/** A página de mensagens (as mais novas primeiro), com {@code antesDe} opcional. */
-	List<Map<String, Object>> paginaDeMensagens(long conversaId, Long antesDe, int limite) {
+	public List<Map<String, Object>> paginaDeMensagens(long conversaId, Long antesDe, int limite) {
 		if (antesDe == null) {
 			return varios(SELECT_MENSAGEM + " ORDER BY m.id DESC LIMIT ?", conversaId, limite);
 		}
@@ -206,12 +206,12 @@ public class ConsultaDoPainel {
 
 	/** A conversa do atendimento para o envio pelo painel (id, número, jid, apelido, autorizada, destino), ou nulo. */
 	@Nullable
-	ConversaDoModulo conversaParaEnvio(long conversaId) {
+	public ConversaDoModulo conversaParaEnvio(long conversaId) {
 		return jdbc.sql("SELECT c.id, c.numero_id, c.jid, c.apelido, c.autorizada, c.destino_tipo, "
 				+ "c.destino_modulo FROM conversa c JOIN atendimento_conversa a ON a.conversa_id = c.id WHERE c.id = ?")
 				.param(conversaId)
 				.query((rs, i) -> new ConversaDoModulo(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"),
-						rs.getString("apelido"), rs.getInt("autorizada") != 0, rs.getString("destino_tipo"),
+						rs.getString("apelido"), rs.getBoolean("autorizada"), rs.getString("destino_tipo"),
 						rs.getString("destino_modulo")))
 				.optional().orElse(null);
 	}

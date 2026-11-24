@@ -19,7 +19,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O histórico em fios (at.py:551-598): o SQL de {@code assistente_tecnica_mensagem}, a única tabela em que a assistente escreve. Cada
- * pessoa vê só os próprios fios: o filtro é sempre pelo {@code fio_id} E pelo {@code usuario_id} ({@code IS ?}: o dono é nulo).
+ * pessoa vê só os próprios fios: o filtro é sempre pelo {@code fio_id} E pelo {@code usuario_id} ({@code IS NOT DISTINCT FROM}: o dono é nulo).
  */
 @Component
 @NoPerfilAtendimento
@@ -74,7 +74,7 @@ public class HistoricoDaAssistente {
 	}
 
 	boolean fioEDaPessoa(String fioId, Long usuarioId) {
-		return !jdbc.sql("SELECT 1 AS v FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS ? LIMIT 1")
+		return !jdbc.sql("SELECT 1 AS v FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS NOT DISTINCT FROM ? LIMIT 1")
 				.params(parametros(fioId, usuarioId)).query().listOfRows().isEmpty();
 	}
 
@@ -86,7 +86,8 @@ public class HistoricoDaAssistente {
 
 	List<Map<String, Object>> listarFios(Long usuarioId) {
 		var linhas = jdbc.sql("SELECT fio_id, count(*) AS mensagens, max(criado_em) AS ultima_em, min(id) AS primeira FROM assistente_tecnica_mensagem "
-				+ "WHERE usuario_id IS ? GROUP BY fio_id ORDER BY max(id) DESC LIMIT ?").params(parametros(usuarioId, MAX_FIOS)).query().listOfRows();
+				+ "WHERE usuario_id IS NOT DISTINCT FROM ? GROUP BY fio_id ORDER BY max(id) DESC LIMIT ?").params(parametros(usuarioId, MAX_FIOS)).query()
+				.listOfRows();
 		var saida = new ArrayList<Map<String, Object>>();
 		for (var linha : linhas) {
 			String primeira = jdbc.sql("SELECT texto FROM assistente_tecnica_mensagem WHERE id = ?").params(parametros(linha.get("primeira")))
@@ -102,8 +103,10 @@ public class HistoricoDaAssistente {
 	}
 
 	List<Map<String, Object>> mensagensDoFio(String fioId, Long usuarioId) {
-		var linhas = jdbc.sql("SELECT id, papel, texto, fontes_json, criado_em FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS ? "
-				+ "ORDER BY id LIMIT ?").params(parametros(fioId, usuarioId, MAX_MENSAGENS_DO_FIO)).query().listOfRows();
+		var linhas = jdbc
+				.sql("SELECT id, papel, texto, fontes_json, criado_em FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS NOT DISTINCT FROM ? "
+						+ "ORDER BY id LIMIT ?")
+				.params(parametros(fioId, usuarioId, MAX_MENSAGENS_DO_FIO)).query().listOfRows();
 		var saida = new ArrayList<Map<String, Object>>();
 		for (var m : linhas) {
 			var item = new LinkedHashMap<String, Object>();
@@ -120,8 +123,9 @@ public class HistoricoDaAssistente {
 
 	/** As últimas {@code limite} mensagens do fio, em ordem; a conversa com o modelo começa com a pessoa. */
 	List<Map<String, Object>> historicoDoFio(String fioId, Long usuarioId, int limite) {
-		var linhas = new ArrayList<>(jdbc.sql("SELECT papel, texto FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS ? ORDER BY id DESC "
-				+ "LIMIT ?").params(parametros(fioId, usuarioId, limite)).query().listOfRows());
+		var linhas = new ArrayList<>(
+				jdbc.sql("SELECT papel, texto FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS NOT DISTINCT FROM ? ORDER BY id DESC "
+						+ "LIMIT ?").params(parametros(fioId, usuarioId, limite)).query().listOfRows());
 		Collections.reverse(linhas);
 		var historico = new ArrayList<Map<String, Object>>();
 		for (var m : linhas) {
@@ -138,7 +142,7 @@ public class HistoricoDaAssistente {
 
 	/** Quantas perguntas a pessoa fez desde {@code desde} (só {@code papel = 'user'}). */
 	long perguntasDaPessoaDesde(Long usuarioId, String desde) {
-		return jdbc.sql("SELECT count(*) AS n FROM assistente_tecnica_mensagem WHERE papel = 'user' AND usuario_id IS ? AND criado_em >= ?")
+		return jdbc.sql("SELECT count(*) AS n FROM assistente_tecnica_mensagem WHERE papel = 'user' AND usuario_id IS NOT DISTINCT FROM ? AND criado_em >= ?")
 				.params(parametros(usuarioId, desde)).query(Long.class).single();
 	}
 

@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.infra.RepositorioDePedidos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**

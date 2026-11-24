@@ -24,6 +24,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.sessao.infra.RepositorioDeUsuarios;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -110,7 +111,7 @@ class UsuariosController {
 			campos.put("nome", corpo.nome());
 		}
 		if (enviados.contains("ativo")) {
-			campos.put("ativo", corpo.ativo() ? 1 : 0);
+			campos.put("ativo", corpo.ativo());
 		}
 		if (campos.containsKey("login")) {
 			recusarLoginRepetido(corpo.login(), id);
@@ -118,7 +119,7 @@ class UsuariosController {
 		if (campos.containsKey("nome")) {
 			recusarSurrogate(corpo.nome());
 		}
-		boolean derrubar = usuario.ativo() && Integer.valueOf(0).equals(campos.get("ativo"));
+		boolean derrubar = usuario.ativo() && Boolean.FALSE.equals(campos.get("ativo"));
 		usuarios.atualizar(id, campos, derrubar, grade);
 		return saida(existente(id));
 	}

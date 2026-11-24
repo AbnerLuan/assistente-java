@@ -9,7 +9,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.TestPropertySource;
 
 import br.com.confirmia.assistente.atendimento.assistente.AssistenteTecnica;
-import br.com.confirmia.assistente.central.RepositorioDaCentral;
+import br.com.confirmia.assistente.central.infra.RepositorioDaCentral;
 import ch.qos.logback.classic.Level;
 
 /**

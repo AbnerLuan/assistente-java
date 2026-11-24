@@ -11,13 +11,13 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.admins.infra.RepositorioDeAdmins;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
@@ -33,18 +33,18 @@ class AdminsController {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
-	private final JdbcClient jdbc;
+	private final RepositorioDeAdmins admins;
 	private final Clock relogio;
 
-	AdminsController(JdbcClient jdbc, Clock relogio) {
-		this.jdbc = jdbc;
+	AdminsController(RepositorioDeAdmins admins, Clock relogio) {
+		this.admins = admins;
 		this.relogio = relogio;
 	}
 
 	@GetMapping("/api/admins")
 	@ExigePermissao(funcao = "admins_whatsapp", nivel = "ver")
 	List<Map<String, Object>> listar() {
-		return jdbc.sql("SELECT * FROM admin ORDER BY criado_em").query((rs, n) -> linha(rs.getString("jid"), rs.getString("criado_em"))).list();
+		return admins.listar().stream().map(a -> linha(a.jid(), a.criadoEm())).toList();
 	}
 
 	@PostMapping("/api/admins")
@@ -72,17 +72,15 @@ class AdminsController {
 		if (jid.endsWith("@g.us")) {
 			throw new ErroHttp(422, "Admin é uma pessoa, não um grupo");
 		}
-		jdbc.sql("INSERT OR IGNORE INTO admin (jid, criado_em) VALUES (?, ?)").params(jid,
-				LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS)).update();
-		var admin = jdbc.sql("SELECT * FROM admin WHERE jid = ?").param(jid)
-				.query((rs, n) -> linha(rs.getString("jid"), rs.getString("criado_em"))).single();
+		admins.adicionar(jid, LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS));
+		var admin = admins.achar(jid).map(a -> linha(a.jid(), a.criadoEm())).orElseThrow();
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(admin);
 	}
 
 	@DeleteMapping("/api/admins/{jid}")
 	@ExigePermissao(funcao = "admins_whatsapp", nivel = "editar")
 	ResponseEntity<Void> remover(@PathVariable("jid") String jid) {
-		if (jdbc.sql("DELETE FROM admin WHERE jid = ?").param(Jids.normalizar(jid)).update() == 0) {
+		if (!admins.remover(Jids.normalizar(jid))) {
 			throw new ErroHttp(404, "Admin não encontrado");
 		}
 		return ResponseEntity.noContent().build();

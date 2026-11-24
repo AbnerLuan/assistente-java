@@ -19,6 +19,7 @@ import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
+import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
 import tools.jackson.databind.JsonNode;
 
 /**
