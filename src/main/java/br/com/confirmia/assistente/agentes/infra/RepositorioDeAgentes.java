@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.agentes;
+package br.com.confirmia.assistente.agentes.infra;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -14,21 +14,21 @@ import org.springframework.stereotype.Component;
 
 /** A tabela agente (db.obter_agente e os INSERT/UPDATE/DELETE de rotas.py:1100-1180). */
 @Component
-class RepositorioDeAgentes {
+public class RepositorioDeAgentes {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	private static final RowMapper<Agente> MAPEADOR = (rs, i) -> new Agente(rs.getLong("id"), rs.getString("nome"),
 			rs.getString("system_prompt"), rs.getString("modelo"), rs.getString("ferramentas_json"), rs.getBoolean("ativo"),
 			rs.getString("criado_em"), rs.getString("atualizado_em"));
 
-	record Agente(long id, String nome, String systemPrompt, String modelo, String ferramentasJson, boolean ativo,
+	public record Agente(long id, String nome, String systemPrompt, String modelo, String ferramentasJson, boolean ativo,
 			String criadoEm, String atualizadoEm) {
 	}
 
 	/** O nome já existe (a UNIQUE do banco). */
-	static final class NomeRepetido extends RuntimeException {
+	public static final class NomeRepetido extends RuntimeException {
 
-		NomeRepetido(Throwable causa) {
+		public NomeRepetido(Throwable causa) {
 			super(causa);
 		}
 	}
@@ -36,30 +36,30 @@ class RepositorioDeAgentes {
 	private final JdbcClient jdbc;
 	private final Clock relogio;
 
-	RepositorioDeAgentes(JdbcClient jdbc, Clock relogio) {
+	public RepositorioDeAgentes(JdbcClient jdbc, Clock relogio) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 	}
 
 	/** db.agora(): hora local, sem fuso, em segundos. */
-	String agora() {
+	public String agora() {
 		return LocalDateTime.now(relogio).format(SEGUNDOS);
 	}
 
-	List<Agente> listar() {
+	public List<Agente> listar() {
 		return jdbc.sql("SELECT * FROM agente ORDER BY id").query(MAPEADOR).list();
 	}
 
-	Optional<Agente> achar(long id) {
+	public Optional<Agente> achar(long id) {
 		return jdbc.sql("SELECT * FROM agente WHERE id = ?").param(id).query(MAPEADOR).optional();
 	}
 
-	boolean nomeExiste(String nome) {
+	public boolean nomeExiste(String nome) {
 		return jdbc.sql("SELECT count(*) FROM agente WHERE nome = ?").param(nome).query(Long.class).single() > 0;
 	}
 
 	/** Devolve o id novo. */
-	long inserir(String nome, String prompt, String modelo, String ferramentasJson, boolean ativo) {
+	public long inserir(String nome, String prompt, String modelo, String ferramentasJson, boolean ativo) {
 		String momento = agora();
 		try {
 			jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ferramentas_json, ativo, criado_em, atualizado_em) "
@@ -73,7 +73,7 @@ class RepositorioDeAgentes {
 		return jdbc.sql("SELECT id FROM agente WHERE nome = ?").param(nome).query(Long.class).single();
 	}
 
-	void atualizar(long id, String nome, String prompt, String modelo, String ferramentasJson, boolean ativo) {
+	public void atualizar(long id, String nome, String prompt, String modelo, String ferramentasJson, boolean ativo) {
 		try {
 			jdbc.sql("UPDATE agente SET nome = ?, system_prompt = ?, modelo = ?, ferramentas_json = ?, ativo = ?, "
 					+ "atualizado_em = ? WHERE id = ?")
@@ -85,7 +85,7 @@ class RepositorioDeAgentes {
 		}
 	}
 
-	void excluir(long id) {
+	public void excluir(long id) {
 		jdbc.sql("DELETE FROM agente WHERE id = ?").param(id).update();
 	}
 

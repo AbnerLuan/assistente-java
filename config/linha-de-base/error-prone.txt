@@ -48,8 +48,8 @@ agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from me
 agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/RegistroDeFerramentas.java | NullAway | assigning @Nullable expression to @NonNull field
-agentes/RepositorioDeAgentes.java | ReferenceEquality | Comparison using reference equality instead of value equality
-agentes/RepositorioDeAgentes.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+agentes/infra/RepositorioDeAgentes.java | ReferenceEquality | Comparison using reference equality instead of value equality
+agentes/infra/RepositorioDeAgentes.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
 agentes/RespostaComLlm.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 agentes/RespostaComLlm.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 agentes/RespostaComLlm.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required

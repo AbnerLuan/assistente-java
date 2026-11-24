@@ -11,6 +11,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.agentes.infra.RepositorioDeAgentes;
 import br.com.confirmia.assistente.custos.ContagensDeUso;
 import br.com.confirmia.assistente.custos.RegistroDeUso;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
