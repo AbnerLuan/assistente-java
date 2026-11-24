@@ -226,10 +226,11 @@ de 8192m da VPS: sobram mais de 2,5 GB para a Central e o sistema.
 cd /opt/assistente-java && ./deploy/vps/postgres-assistente.sh
 ```
 
-Cria `assistente_pessoal` e `assistente_atendimento`, cada um com `_dono` e `_app`, e a extensão `unaccent` (busca sem acento) em cada banco, como
-superusuário, dentro do container `postgres` (o da Evolution, que não é tocado). Idempotente: o que já existe fica como está, e a segunda
-rodada não manda SQL nenhum. Sem uma das senhas (ausente, vazia ou curta), para com erro **antes** de criar qualquer coisa. Nenhuma senha vai
-para a saída.
+Cria `assistente_pessoal` e `assistente_atendimento` (UTF8 e `LC_COLLATE 'C'`, a ordenação do SQLite que o Java assume), cada um com `_dono` e
+`_app`, e a extensão `unaccent` (busca sem acento) em cada banco, como superusuário, dentro do container `postgres` (o da Evolution, que não é
+tocado). Idempotente: o que já existe fica como está, e a segunda rodada não manda SQL nenhum. Um banco que já existe com outro `LC_COLLATE` é
+**recusado** antes de criar qualquer coisa (renomeie-o e rode de novo). Sem uma das senhas (ausente, vazia, curta ou com algo além de letras e
+dígitos), para com erro **antes** de criar qualquer coisa. Nenhuma senha vai para a saída.
 
 ### A troca (feita pelo `atualizar-java.sh`, uma vez)
 
@@ -237,10 +238,15 @@ A imagem nova tem o label `br.com.confirmia.banco=pg1`. Quando o deploy a vê e 
 `/opt/assistente-java/.banco-pg`), ele, **depois** de puxar e conferir a imagem:
 
 1. guarda a imagem do SQLite como `assistente-java:pre-pg` (é a da volta; o `:anterior` é trocado a cada deploy);
+1b. confere o limite de memória do container `postgres` (tem de ser 1g). Se ainda for outro (era 512m), **recria só o postgres**
+   (`docker compose up -d --no-deps postgres`) e espera ficar saudável. **Isto reinicia o banco da Evolution por alguns segundos**: a Evolution perde
+   a conexão e a reabre sozinha; a janela é curta, mas é feita antes de qualquer migração. Se o postgres não voltar saudável, o deploy reprova sem
+   parar nada;
 2. cria os bancos, usuários e a extensão (`postgres-assistente.sh`), ainda com a aplicação no ar;
 3. **para** o PESSOAL (e o ATENDIMENTO, se ligado): a janela começa aqui, de um a dois minutos;
 4. faz o backup do SQLite com `sqlite3 .backup` para `/dados/pre-pg-<data>.db`, dentro do volume (o `memoria.db` original nunca é aberto para
-   escrita);
+   escrita). Feita a cópia, as `pre-pg-*.db` de tentativas anteriores que falharam são apagadas do volume: ficam só a desta tentativa e as que
+   o `.banco-pg` já guarda (a da troca que deu certo);
 5. roda o migrador pela imagem nova (`docker compose run --rm --no-deps`, sem subir a aplicação) sobre a cópia, com o Flyway como dono e a
    conferência de contagem e hash de todas as tabelas, **PESSOAL primeiro** (`--fuso UTC`), **depois o ATENDIMENTO** (`--fuso America/Sao_Paulo`).
    A senha do dono vai só pelo ambiente do processo (`-e PG_MIGRADOR_SENHA`), lida do `.env`; nunca em argumento nem na saída;
@@ -251,9 +257,17 @@ A conferência aparece inteira no log do deploy (só contagens e hashes). **Falh
 chegou a receber dados é **posto de lado** (renomeado para `assistente_<instalação>_descartado_<data>`, nunca apagado, para a próxima tentativa
 recomeçar num banco vazio), a imagem anterior sobe de novo no SQLite intacto e o deploy reprova (`Rollback ok`). Se a falha for antes de parar
 qualquer coisa (por exemplo, senha faltando no `.env`), nada é reiniciado. Exceção documentada: com uma instalação já no PostgreSQL e a outra
-falhando (o ATENDIMENTO ligado depois da troca do PESSOAL), a imagem do SQLite **não** volta (derrubaria a que já migrou): a que falhou fica
-parada com o SQLite intacto, e o deploy diz para seguir este runbook. Rodar o deploy de novo numa instalação já no PostgreSQL **não migra de
+falhando (o ATENDIMENTO ligado depois da troca do PESSOAL), a imagem do SQLite **não** volta (derrubaria a que já migrou). Se a falha foi antes de
+subir a imagem nova, a que roda segue rodando e a que falhou fica parada com o SQLite intacto. Se a imagem nova subiu e **não ficou saudável**,
+as tags voltam para a `:anterior` (também do PostgreSQL) e só o que já estava no PostgreSQL sobe de novo nela; a que ia migrar fica parada no SQLite
+intacto, e o deploy diz para seguir este runbook. Rodar o deploy de novo numa instalação já no PostgreSQL **não migra de
 novo** (o marcador manda).
+
+**Risco aceito: a janela "migrou, subiu e não ficou saudável".** Entre subir a imagem nova sobre o PostgreSQL e a saúde (até 3 minutos, o mesmo prazo
+do deploy) a aplicação já roda as tarefas de fundo (lembretes, envios). Se ela **não ficar saudável** e o deploy voltar a imagem anterior no
+SQLite, o que ela escreveu no PostgreSQL nessa janela (inclusive "lembrete enviado") **não volta**, e o SQLite, congelado na cópia da troca, pode
+repetir um lembrete que ela já mandou. Não há como subir a imagem sem as tarefas de fundo sem uma mudança no Java; por isso a janela fica como
+está e o risco é aceito (docs/pendencias.md). Se acontecer, confira os lembretes e envios do período no banco `_descartado_` antes de reenviar nada.
 
 **O que observar no log do deploy:** `==> troca do banco`, a conferência com todas as linhas `OK`, `ESTADO=trocado` e, depois, no painel de cada
 perfil (conversas, config do número, custos, logs), no `current_user` da aplicação (`assistente_*_app`, nunca o dono), em 0 ERROR/WARN no
@@ -266,7 +280,8 @@ cd /opt/assistente-java && ./deploy/vps/voltar-para-sqlite.sh --confirmo
 ```
 
 Sobe a imagem `assistente-java:pre-pg` (a anterior à troca) sobre o SQLite que ficou no volume no momento da troca, espera a saúde e só então
-tira o `.banco-pg`. Antes de parar qualquer coisa confere que a imagem e o `/dados/memoria.db` existem. **O que foi escrito no PostgreSQL depois da
+tira o `.banco-pg`. Se a anterior **não ficar saudável**, o script devolve as tags (a imagem do PostgreSQL volta a ser a `:atual`) e sobe a imagem do
+PostgreSQL de novo, com o marcador e os bancos como estavam, e sai com erro. Antes de parar qualquer coisa confere que a imagem e o `/dados/memoria.db` existem. **O que foi escrito no PostgreSQL depois da
 troca não volta para o SQLite**: o script renomeia os bancos (`assistente_<instalação>_voltou_<data>`) para a próxima troca recomeçar num banco
 vazio, e **nunca apaga nada** (para olhar ou aproveitar o que ficou: `docker compose exec postgres psql -U evolution -l`). Como o deploy
 seguinte, com imagem `pg1`, trocaria de novo, a volta só se sustenta com um commit `pg1` fora da `main` ou com o código revertido: **pare os
@@ -312,4 +327,5 @@ docker compose run --rm --no-deps -T -e PG_MIGRADOR_SENHA --entrypoint java assi
 ### Pendências que ficam fora desta troca
 
 `atendimento.sh` (ligar, conferir, abrir, desligar) ainda lê o SQLite (`schema_migracao`, `sqlite3` dentro do container) e `monitorar.sh` não
-conhece o banco novo: depois da troca, **não use `atendimento.sh ligar`** sem antes revisar essa parte (registrado em `docs/pendencias.md`).
+conhece o banco novo. Por isso `ligar`, `conferir` e `abrir` **recusam** (`RECUSADO: ... PostgreSQL`) quando a imagem `assistente-java:atual` é a do
+PostgreSQL (`banco=pg1`) ou o ATENDIMENTO está no `.banco-pg`; só o `desligar` segue valendo (registrado em `docs/pendencias.md`).
