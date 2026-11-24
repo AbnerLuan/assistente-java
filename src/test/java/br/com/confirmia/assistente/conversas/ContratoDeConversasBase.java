@@ -17,7 +17,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import tools.jackson.databind.JsonNode;
 
 /**

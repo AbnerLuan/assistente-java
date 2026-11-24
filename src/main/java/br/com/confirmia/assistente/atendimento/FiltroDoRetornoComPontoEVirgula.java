@@ -7,7 +7,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

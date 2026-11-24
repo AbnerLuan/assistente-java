@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.nucleo.ErroHttp;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 
 /**
  * GET /, GET /admin e GET /admin/** (py:main.py:253-295, spec 18b D3): o ping do healthcheck, o redirect e o build do Angular

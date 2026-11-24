@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
 
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import tools.jackson.databind.JsonNode;
 
 /** As escritas com {@code Idempotency-Key} (central.py:374-440): {@code Gravado}, {@code _gravar} e {@code _escrever}. */

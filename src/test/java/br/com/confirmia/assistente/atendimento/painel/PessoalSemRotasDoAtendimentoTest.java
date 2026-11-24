@@ -13,7 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /**
  * CA14.20 no PESSOAL (garantia 8): toda rota do recorte da 14 da 404 {@code {"detail": "Not Found"}} ANTES do token e da permissao,

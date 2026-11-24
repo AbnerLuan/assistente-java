@@ -14,7 +14,7 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 
 /**
  * A cifra do gateway (gateway.py:237-265, seção 3 do contrato): AES-256-GCM, IV novo de 12 bytes a cada cifra, payload = Base64 de

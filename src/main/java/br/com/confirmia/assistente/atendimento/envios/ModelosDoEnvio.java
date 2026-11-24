@@ -6,8 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.erro.Pydantic;
 import tools.jackson.databind.JsonNode;
 
 /**

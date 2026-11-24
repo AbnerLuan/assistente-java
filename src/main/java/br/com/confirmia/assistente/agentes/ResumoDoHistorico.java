@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
 import br.com.confirmia.assistente.custos.RegistroDeUso;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.webhook.Jids;
 import tools.jackson.databind.JsonNode;
 

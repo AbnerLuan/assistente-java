@@ -16,8 +16,8 @@ import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
 import br.com.confirmia.assistente.atendimento.Modos;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O resumo dos números (spec 38) e os custos de um número (rotas.py:521-586): só banco, nenhum pedido à Evolution, e nenhuma

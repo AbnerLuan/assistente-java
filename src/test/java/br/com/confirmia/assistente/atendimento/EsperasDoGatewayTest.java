@@ -21,7 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 
 /**
  * D9, CA13.17 e CA13.18 em unidade, com threads reais: o registro das esperas em memória sob um monitor, {@code resolver},

@@ -9,11 +9,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.AmbienteDoProcesso;
-import br.com.confirmia.assistente.nucleo.Monotonico;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.AmbienteDoProcesso;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.base.config.Segredos;
 
 /**
  * Quem decide a resposta ao cliente (provedor.py, só a escolha, spec 12a D12): {@code empresa} (o endpoint ou o gateway, spec 13) ou

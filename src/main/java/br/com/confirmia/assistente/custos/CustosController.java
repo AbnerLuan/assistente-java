@@ -5,9 +5,9 @@ import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
-import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.erro.Pydantic;
 import jakarta.servlet.http.HttpServletRequest;
 
 /** GET /api/custos (rotas.py:1861): totais em US$ e o período dos últimos {@code dias} (hoje incluído). */

@@ -10,8 +10,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import br.com.confirmia.assistente.agentes.PonteDaAssistente;
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes.Rota;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes.Rota;
 
 /**
  * CA17.1 (perfis e catálogo, ATENDIMENTO) e CA17.2 (autenticação, permissão e auditoria), portes de test_spec42_assistente.py

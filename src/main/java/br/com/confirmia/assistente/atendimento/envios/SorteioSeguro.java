@@ -4,7 +4,7 @@ import java.security.SecureRandom;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /** O {@code random.SystemRandom()} do Python. */
 @Component

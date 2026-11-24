@@ -15,10 +15,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.Monotonico;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.PrazoTotal;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 
 /**
  * O transporte síncrono (contrato v1, endpoint.py:132-395): {@code POST {ATENDIMENTO_LLM_URL}/v1/responder}. {@link #chamar} nunca lança

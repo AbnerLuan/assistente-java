@@ -17,13 +17,16 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 - Nulos: Error Prone + NullAway em modo aviso (perfil `avisos`, `scripts/ci_avisos.py`). Pacote refatorado ganha `@NullMarked`
   (JSpecify) e zera os avisos dele; não use `null` com significado novo.
 - Java 25, Spring Boot 4, Spring MVC, JDBC com `JdbcClient`. Sem JPA, sem WebFlux, sem Lombok.
+- Código comum fica em `base.<fatia>` (spec 23a): `seguranca`, `erro`, `json`, `tempo`, `config`, `concorrencia`, `rede`, `texto`,
+  `banco`, e `base.teste` em `src/test` (`TesteBase`, `RelogioDeTeste`, `ConfigDeTeste`...). `base` não depende de módulo de
+  negócio. `nucleo` só guarda `ExpurgoDiario` e `ArredondamentoDoPython` até a 23b/`compat`.
 - Pacote raiz `br.com.confirmia.assistente`, um pacote por módulo. Estrutura interna: a do módulo em que você
   está mexendo, até a spec de refatoração dele chegar (padrão alvo em `docs/reestruturacao/README.md`).
 - Código novo não nasce com `Python` no nome nem imitando o Python. Compatibilidade com o painel ou com dado
   antigo fica no pacote de compatibilidade, com o motivo no comentário.
 - Dado com forma fixa é `record`. `Map<String, Object>` e `JsonNode` só na borda (JSON de terceiros).
 - Dinheiro em `BigDecimal`, nunca `double`/`float`.
-- Erros da API: o formato atual (`{"detail": ...}`) pelo tratador central `nucleo/TratadorDeErros`. Não crie outro
+- Erros da API: o formato atual (`{"detail": ...}`) pelo tratador central `base/erro/TratadorDeErros`. Não crie outro
   formato sem ADR.
 - Rota nova ou removida muda `docs/contrato/openapi-<perfil>.json` junto (`ContratoDasRotas*Test` cobra).
 - Tempo por `Clock` injetado, nunca `Instant.now()` direto.
@@ -31,7 +34,7 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 - Toda query filtra por `conversa_id` ou `numero_id`; nunca só por `jid`.
 - Segredo nunca em log, resposta, prompt, mensagem ou banco.
 - Chamada externa sempre com timeout e erro tratado.
-- Teste de integração estende `nucleo/TesteBase` (profile `test`) ou `TesteDeIntegracao` (profile `test`): banco
+- Teste de integração estende `base/teste/TesteBase` (profile `test`) ou `TesteDeIntegracao` (profile `test`): banco
   temporário, sem rede, sem Docker. URL externa nova precisa de
   entrada em `application-test.yml` apontando para o loopback (`SemRedeTest` cobra).
 - Resposta de rota do painel: `golden/` (`assertJsonIgual`, sem ordem de chaves); gravar com `-Dgolden.gravar=true`

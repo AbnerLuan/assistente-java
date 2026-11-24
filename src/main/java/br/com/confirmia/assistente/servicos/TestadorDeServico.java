@@ -19,9 +19,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.PrazoTotal;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.RedeSegura;
+import br.com.confirmia.assistente.base.tempo.PrazoTotal;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.base.rede.RedeSegura;
 import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
 import jakarta.annotation.PreDestroy;
 

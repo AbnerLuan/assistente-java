@@ -5,7 +5,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 import tools.jackson.databind.JsonNode;
 

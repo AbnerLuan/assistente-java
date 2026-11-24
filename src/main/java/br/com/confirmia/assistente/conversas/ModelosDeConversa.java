@@ -2,8 +2,8 @@ package br.com.confirmia.assistente.conversas;
 
 import java.util.List;
 
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.numeros.banco.Campo;
 import br.com.confirmia.assistente.webhook.Jids;
 import tools.jackson.databind.JsonNode;

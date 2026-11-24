@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.test.web.servlet.MvcResult;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /** CA01.5 sob concorrência: auto=1 simultâneos do mesmo usuário gravam uma única linha (no Python não há await entre o par). */
 class ConcorrenciaDeAuditoriaTest extends TesteBase {

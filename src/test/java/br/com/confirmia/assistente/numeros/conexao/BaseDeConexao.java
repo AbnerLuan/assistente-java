@@ -82,7 +82,7 @@ public abstract class BaseDeConexao extends NumerosComEvolution {
 
 	/** O instante do relogio de teste mais os segundos dados, no formato do banco e da API (sem fuso, em segundos). */
 	protected String agoraMais(long segundos) {
-		return java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
+		return java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.base.teste.RelogioDeTeste.ZONA)
 				.plusSeconds(segundos).format(ISO_EM_SEGUNDOS);
 	}
 

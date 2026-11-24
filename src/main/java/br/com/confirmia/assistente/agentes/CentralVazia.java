@@ -6,7 +6,7 @@ import java.util.Map;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import tools.jackson.databind.JsonNode;
 
 /** A Central desta entrega: sem ferramentas nem executores, nunca permite e não faz nada no turno. A spec 11 troca o bean. */

@@ -14,7 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * As esperas pelo retorno do gateway em memória (D9, gateway.py:490-677): o mapa {@code idPedido -> Espera} sob um monitor único (o

@@ -26,11 +26,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.ResolvedorDeNomes;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
-import br.com.confirmia.assistente.nucleo.UrlDoPython;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.base.rede.ResolvedorDeNomes;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
+import br.com.confirmia.assistente.base.rede.UrlDoPython;
 import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
 import br.com.confirmia.assistente.servicos.NomesDeExcecaoHttpx;
 import jakarta.annotation.PreDestroy;

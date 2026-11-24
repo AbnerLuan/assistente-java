@@ -3,8 +3,8 @@ package br.com.confirmia.assistente.webhook;
 import java.text.Normalizer;
 import java.util.regex.Pattern;
 
-import br.com.confirmia.assistente.nucleo.ErroHttp;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import tools.jackson.databind.JsonNode;
 
 /**

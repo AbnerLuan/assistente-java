@@ -16,9 +16,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.Monotonico;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O token do gateway em memória (D10, gateway.py:305-425, seção 2 do contrato): o token em cache, o bloqueio de 10 s depois de um login com

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * CA05.7: o {@code nome_da_copia(base, numero)} do Python (rotas.py:1165-1168), unitário: {@code "base (cópia N)"},

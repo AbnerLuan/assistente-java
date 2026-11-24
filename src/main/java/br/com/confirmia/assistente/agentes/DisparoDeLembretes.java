@@ -26,9 +26,9 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.Perfil;
-import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
+import br.com.confirmia.assistente.base.config.Perfil;
+import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 
 /**
  * O disparo dos lembretes (agentes.disparar_lembrete, _disparar_em_tarefa, encerrar_lembretes e verificar_lembretes,

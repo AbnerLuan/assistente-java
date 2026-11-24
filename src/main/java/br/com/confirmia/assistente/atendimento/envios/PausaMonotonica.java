@@ -5,8 +5,8 @@ import java.util.concurrent.locks.LockSupport;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.Monotonico;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /** A pausa de produção: estaciona a thread contra o {@link Monotonico} e volta cedo (com a flag de interrupção) se interrompida. */
 @Component

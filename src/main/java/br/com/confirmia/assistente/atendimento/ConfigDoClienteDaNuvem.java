@@ -10,8 +10,8 @@ import org.springframework.core.env.Environment;
 
 import br.com.confirmia.assistente.agentes.ClienteAnthropic;
 import br.com.confirmia.assistente.agentes.Espera;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.Segredos;
 
 /**
  * A segunda instância do {@link ClienteAnthropic} (nuvem.py:577, spec 12b D4): timeout de 300 s por etapa (configurável só para os

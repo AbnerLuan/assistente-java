@@ -17,7 +17,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /**
  * CA16.2 no PESSOAL (garantia 8): as 7 rotas dao 404 {@code {"detail": "Not Found"}} ANTES do token, mesmo com a funcao gravada no banco;

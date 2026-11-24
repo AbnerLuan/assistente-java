@@ -11,9 +11,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * As consultas de leitura da conversa do atendimento para o painel (rotas.py:69-228): a linha da lista, o trecho da última

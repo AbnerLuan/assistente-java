@@ -13,8 +13,8 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agentes.TravaDeRede;
-import br.com.confirmia.assistente.nucleo.JsonLoads;
-import br.com.confirmia.assistente.nucleo.PrazoTotal;
+import br.com.confirmia.assistente.base.json.JsonLoads;
+import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
 import jakarta.annotation.PreDestroy;
 import tools.jackson.databind.JsonNode;

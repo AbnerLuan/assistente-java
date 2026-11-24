@@ -14,8 +14,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import br.com.confirmia.assistente.central.CentralFalsa;
-import br.com.confirmia.assistente.nucleo.ConfigDoResolvedor;
-import br.com.confirmia.assistente.nucleo.ResolvedorPorTabela;
+import br.com.confirmia.assistente.base.teste.ConfigDoResolvedor;
+import br.com.confirmia.assistente.base.teste.ResolvedorPorTabela;
 
 /**
  * CA11a.5 (D4): "nome que não resolve" sem consultar DNS nenhum: o resolvedor do cliente é o {@code ResolvedorDeNomes} do contexto,

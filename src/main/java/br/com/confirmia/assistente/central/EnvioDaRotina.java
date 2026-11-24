@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.central.DestinoDaRotina.Destino;
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
-import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
+import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 
 /**
  * Reserva e envia uma vez só (central.py:1171-1194 e :1358-1376, garantias 7 e 9): o lock da conversa, depois a trava de envio do

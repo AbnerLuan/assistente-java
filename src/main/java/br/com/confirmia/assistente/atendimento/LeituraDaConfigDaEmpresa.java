@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor.ErroConfiguracao;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.UrlDoPython;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.base.rede.UrlDoPython;
 
 /**
  * A leitura e a conferência das variáveis da empresa (D3): {@code endpoint.ler_url} (endpoint.py:48-91) e o {@code ler_config} do

@@ -20,10 +20,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.Monotonico;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.PrazoTotal;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 
 /**
  * O transporte gateway (contrato v2, gateway.py:685-903): o pedido cifrado em {@code POST {URL}/integracao} com o Bearer do {@code /auth},

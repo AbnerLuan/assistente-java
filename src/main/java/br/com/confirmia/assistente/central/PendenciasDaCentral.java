@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import br.com.confirmia.assistente.nucleo.FromIsoFormat;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import tools.jackson.databind.JsonNode;
 
 /**

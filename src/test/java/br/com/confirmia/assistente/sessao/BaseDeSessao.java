@@ -20,8 +20,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 import tools.jackson.databind.JsonNode;
 
 /**

@@ -17,6 +17,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 
+import br.com.confirmia.assistente.base.teste.TesteBase;
+
 /**
  * Spec 18b, D7 (CA18.10): com {@code assistente.expurgo.tarefas-de-fundo=true} o expurgo roda uma vez na subida e de novo 24 h depois
  * (pelo {@code MonotonicoDeTeste}). O appender e um bean (ligado depois de o logging subir e antes do start do expurgo), para ver a rodada da subida (que, com o banco ainda

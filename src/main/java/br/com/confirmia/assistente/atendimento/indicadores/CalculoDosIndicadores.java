@@ -25,7 +25,7 @@ import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores
 import br.com.confirmia.assistente.atendimento.indicadores.SaudeESombra.NumeroLinha;
 import br.com.confirmia.assistente.atendimento.indicadores.SaudeESombra.Pedido;
 import br.com.confirmia.assistente.nucleo.ArredondamentoDoPython;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O cálculo dos indicadores do período (indicadores.py:137-512 e :569-589), em memória sobre as linhas lidas. Datas do banco são

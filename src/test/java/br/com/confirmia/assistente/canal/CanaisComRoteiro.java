@@ -15,9 +15,9 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.Monotonico;
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.base.config.Perfil;
 
 /**
  * Spec 16, D17: o unico desvio de teste do "troca a Evolution, nunca o canal". Um {@code @Primary} so de teste que delega ao canal real

@@ -7,7 +7,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.nucleo.TokenNoLog;
+import br.com.confirmia.assistente.logs.TokenNoLog;
 
 /**
  * CA11c.19 (D15): o corpo do fio do cliente HTTP sai como {@code [corpo]} em TODAS as linhas de corpo, também nos pedaços

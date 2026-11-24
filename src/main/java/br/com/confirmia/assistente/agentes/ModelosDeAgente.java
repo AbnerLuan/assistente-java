@@ -3,8 +3,8 @@ package br.com.confirmia.assistente.agentes;
 import java.util.ArrayList;
 import java.util.List;
 
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.erro.Pydantic;
 import tools.jackson.databind.JsonNode;
 
 /** O corpo do agente (rotas.py:1088-1094, AgenteIn), validado como o pydantic v2. */

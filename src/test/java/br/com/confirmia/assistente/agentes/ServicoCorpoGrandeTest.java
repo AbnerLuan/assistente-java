@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.context.annotation.Import;
 
-import br.com.confirmia.assistente.nucleo.ConfigDoResolvedor;
+import br.com.confirmia.assistente.base.teste.ConfigDoResolvedor;
 
 /** CA10.15 (D11): a resposta do serviço acima do teto (o do TestadorDeServico) é falha e nada é enviado; abaixo dele, vale. */
 @Import(ConfigDoResolvedor.class)

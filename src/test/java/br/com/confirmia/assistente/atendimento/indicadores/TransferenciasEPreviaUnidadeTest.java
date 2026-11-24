@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import br.com.confirmia.assistente.nucleo.ErroInternoDoPython;
+import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 
 /**
  * CA15.7, CA15.12, CA15.1 e D10 (spec 15), unitario: ContagemDeTransferencias.grupoDaTransferencia, o _previa e o ordenar do sem

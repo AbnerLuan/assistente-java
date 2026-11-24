@@ -249,7 +249,7 @@ class RealertasTest extends BaseDoAtendimento {
 			int antes = aoGrupo().size();
 			realertas.realertar();
 			if (aoGrupo().size() > antes) {
-				momentos.add(java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
+				momentos.add(java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.base.teste.RelogioDeTeste.ZONA)
 						.withNano(0).toString());
 			}
 		}

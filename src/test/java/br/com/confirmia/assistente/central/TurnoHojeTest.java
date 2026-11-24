@@ -15,7 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 import tools.jackson.databind.JsonNode;
 
 /**

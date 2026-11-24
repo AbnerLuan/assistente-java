@@ -76,3 +76,11 @@ resultado deles, e teste não se altera para passar. Decisão do dono: mudar ess
 juntar os arquivos. Para as duas bases terem o mesmo `bot-url-interna-url`, o yml passou a usar o valor com barra final.
 `ReceptorDoWebhookAtendimentoTest.ca03_3` falhou uma vez na amostra (mensagem sobrando de outro teste) e passou 2 de 2
 isolado: a intermitência já registrada (auditoria #33), não da unificação.
+
+## 23a: nucleo fatiado (só mover)
+
+As 68 classes de D2 saíram do `nucleo` para `base.{seguranca,erro,json,tempo,config,concorrencia,rede,texto,banco}`, `sessao`,
+`auditoria`, `logs` e `agentes`; os testes acompanharam e as bases de teste foram para `base.teste`. Ficam no `nucleo`
+`ExpurgoDiario` (23b divide por módulo) e `ArredondamentoDoPython` (vira `compat`). Visibilidade subida a `public`: `CorpoDoPedido`
+(classe, `bytes`, `texto`, `decodificar`, `json`, `doAtributo`) e `Pydantic.corpoJson(String, Erros)`. Linha de base do ArchUnit
+1040 -> 571 (os ciclos entre módulos deixaram de contar `base`), avisos 1370 -> 1370.

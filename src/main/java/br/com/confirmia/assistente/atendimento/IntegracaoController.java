@@ -6,9 +6,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.SoNoAtendimento;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 
 /**
  * A integração técnica do painel (rotas.py:910-1031). Só existe no ATENDIMENTO; no PESSOAL as duas rotas dão o 404 {@code Not Found} antes

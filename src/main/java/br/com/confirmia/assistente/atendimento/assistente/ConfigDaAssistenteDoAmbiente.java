@@ -3,8 +3,8 @@ package br.com.confirmia.assistente.atendimento.assistente;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.Segredos;
 
 /** A configuração de produção: a chave pelo {@link Segredos} e o modelo de {@code ASSISTENTE_TECNICA_MODELO}. */
 @Component

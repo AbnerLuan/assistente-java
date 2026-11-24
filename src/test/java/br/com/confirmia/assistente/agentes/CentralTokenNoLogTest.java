@@ -14,8 +14,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
-import br.com.confirmia.assistente.nucleo.TokenNoLog;
+import br.com.confirmia.assistente.base.teste.TesteBase;
+import br.com.confirmia.assistente.logs.TokenNoLog;
 
 /**
  * CA11a.9 (D9) e o port de {@code painel/test_spec30_registro.py}: o {@code TokenNoLog} passa a trocar por {@code ***} o VALOR do

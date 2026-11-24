@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 
 /**
  * A {@code atend.esperas} do Python (D7 da 12b): o "digitando" não dorme; registra a duração pedida e quantos locks de conversa

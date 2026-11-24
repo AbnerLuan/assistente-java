@@ -14,14 +14,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.nucleo.ComCorpoJson;
-import br.com.confirmia.assistente.nucleo.ErroHttp;
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.Pydantic;
-import br.com.confirmia.assistente.nucleo.Sessao;
-import br.com.confirmia.assistente.nucleo.SoNoAtendimento;
+import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
+import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import jakarta.servlet.http.HttpServletRequest;
 

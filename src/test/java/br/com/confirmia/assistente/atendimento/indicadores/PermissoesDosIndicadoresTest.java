@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.config.Perfil;
 
 /**
  * CA15.21 (spec 15, D13), perfil ATENDIMENTO: permissoes das 7 rotas. Indicadores = atendimento_indicadores ver; sugestoes e resumo =

@@ -7,9 +7,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.base.erro.Pydantic;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -203,9 +203,9 @@ final class ModelosDeSessao {
 		var erros = new Erros();
 		Object lido;
 		try {
-			lido = br.com.confirmia.assistente.nucleo.JsonDoJiter.ler(corpo);
+			lido = br.com.confirmia.assistente.sessao.JsonDoJiter.ler(corpo);
 		}
-		catch (br.com.confirmia.assistente.nucleo.JsonDoJiter.JsonInvalido invalido) {
+		catch (br.com.confirmia.assistente.sessao.JsonDoJiter.JsonInvalido invalido) {
 			erros.adicionar("json_invalid", base, invalido.getMessage(), null);
 			erros.lancarSeHouver();
 			return null;

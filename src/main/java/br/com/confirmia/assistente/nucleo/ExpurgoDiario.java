@@ -10,6 +10,7 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.assistente.AssistenteTecnica;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.central.RepositorioDaCentral;
 import br.com.confirmia.assistente.logs.RepositorioDeLogs;
 import br.com.confirmia.assistente.webhook.BancoDoWebhook;

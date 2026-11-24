@@ -10,7 +10,7 @@ import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /** Os comandos no WhatsApp (agentes.comando e executar_comando, agentes.py:746-795): LIMPAR, ANOTAR, MEMORIA e ESQUECER. */
 @Component

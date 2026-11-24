@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
-import br.com.confirmia.assistente.nucleo.Monotonico;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
 import tools.jackson.databind.json.JsonMapper;
 
 /**

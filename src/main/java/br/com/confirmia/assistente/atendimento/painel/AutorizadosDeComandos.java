@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import br.com.confirmia.assistente.atendimento.ComandosDoAtendente;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /** Os telefones autorizados a mandar comandos (tarefas.py:120-133 e :386-387, spec 27): a lista normalizada e o JSON gravado. */
 public final class AutorizadosDeComandos {

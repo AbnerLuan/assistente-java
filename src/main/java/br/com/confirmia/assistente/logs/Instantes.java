@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import br.com.confirmia.assistente.nucleo.ErroHttp;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 
 /**
  * O instante() do rotas.py: data ou data e hora ISO (com fuso vira a hora local do processo) no formato gravado em

@@ -20,10 +20,10 @@ import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.webhook.Jids;
@@ -93,7 +93,7 @@ public class Agendador implements SmartLifecycle {
 	private final RepositorioDeNumeros numeros;
 	private final boolean ligado;
 	private final Duration esperaNoDesligamento;
-	private final br.com.confirmia.assistente.nucleo.Monotonico monotonico;
+	private final br.com.confirmia.assistente.base.tempo.Monotonico monotonico;
 	private volatile boolean rodando;
 	private volatile Thread laco;
 	private volatile Thread lacoDeRealertas;
@@ -104,7 +104,7 @@ public class Agendador implements SmartLifecycle {
 			EsperaDoDigitando espera, RecuperacaoDosComandos recuperacaoDosComandos, LocksDeConversa locks, TravasDeEnvio travas,
 			Canais canais, RepositorioDeNumeros numeros, @Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado,
 			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento,
-			br.com.confirmia.assistente.nucleo.Monotonico monotonico) {
+			br.com.confirmia.assistente.base.tempo.Monotonico monotonico) {
 		this.monotonico = monotonico;
 		this.jdbc = jdbc;
 		this.relogio = relogio;
@@ -650,7 +650,7 @@ public class Agendador implements SmartLifecycle {
 		CanalDoNumero canal = canalDo(numero);
 		if ("responder".equals(resultado.acao()) && !jaDescartada(pedidoDbId, conversaId, numeroId, resultado.mensagens().size())) {
 			String primeira = resultado.mensagens().get(0);
-			double segundos = Math.min(DIGITANDO_BASE_S + br.com.confirmia.assistente.nucleo.PythonTexto.tamanho(primeira)
+			double segundos = Math.min(DIGITANDO_BASE_S + br.com.confirmia.assistente.base.texto.PythonTexto.tamanho(primeira)
 					/ (double) DIGITANDO_CARACTERES_POR_S, DIGITANDO_MAX_S);
 			// A saída do bloco desliga o "digitando" (inclusive em erro), antes de tomar o lock
 			try (var digitando = canal.digitando(jid)) {

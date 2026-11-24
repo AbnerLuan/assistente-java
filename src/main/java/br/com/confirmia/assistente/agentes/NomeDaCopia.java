@@ -1,6 +1,6 @@
 package br.com.confirmia.assistente.agentes;
 
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /** O {@code nome_da_copia} do rotas.py: "base (cópia N)", com a base cortada para a cópia caber em 100 pontos de código. */
 public final class NomeDaCopia {

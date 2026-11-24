@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
-import br.com.confirmia.assistente.nucleo.ConfigDoResolvedor;
-import br.com.confirmia.assistente.nucleo.ResolvedorPorTabela;
+import br.com.confirmia.assistente.base.teste.ConfigDoResolvedor;
+import br.com.confirmia.assistente.base.teste.ResolvedorPorTabela;
 
 /**
  * CA08.26 (D11) com os ganchos PADRÃO (sem os doubles de teste). A spec 10 preencheu os ganchos: o padrão agora é o cérebro real

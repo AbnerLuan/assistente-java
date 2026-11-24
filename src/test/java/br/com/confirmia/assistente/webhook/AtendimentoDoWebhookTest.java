@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**

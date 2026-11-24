@@ -15,15 +15,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.nucleo.BloqueioDeLogin;
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
-import br.com.confirmia.assistente.nucleo.ErroDeCampo;
-import br.com.confirmia.assistente.nucleo.ErroDeValidacao;
-import br.com.confirmia.assistente.nucleo.ErroHttp;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
-import br.com.confirmia.assistente.nucleo.SemSessao;
-import br.com.confirmia.assistente.nucleo.ServicoDeToken;
-import br.com.confirmia.assistente.nucleo.Sessao;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.erro.ErroDeCampo;
+import br.com.confirmia.assistente.base.erro.ErroDeValidacao;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.SemSessao;
+import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**

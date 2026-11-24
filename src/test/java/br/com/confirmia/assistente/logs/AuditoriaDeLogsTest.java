@@ -8,9 +8,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import br.com.confirmia.assistente.nucleo.Auditoria;
-import br.com.confirmia.assistente.nucleo.Sessao;
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.auditoria.Auditoria;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /** CA01.5: a auditoria da leitura (D6). Porta os casos de ca30_8 sobre a auditoria. */
 class AuditoriaDeLogsTest extends TesteBase {

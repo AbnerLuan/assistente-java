@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.context.annotation.Import;
 
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
-import br.com.confirmia.assistente.nucleo.ConfigDoResolvedor;
+import br.com.confirmia.assistente.base.teste.ConfigDoResolvedor;
 
 /**
  * CA10.20, CA10.15, CA10.8 (revisor): os pools de conexão são grandes como o do SDK (max_connections=1000) e o cliente de um

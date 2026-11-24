@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Primary;
 
 import br.com.confirmia.assistente.agentes.EsperaDeTeste;
 import br.com.confirmia.assistente.agentes.PonteDasFalsas;
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 
 /**
  * Base dos testes da spec 12b com o provedor EMPRESA (a fixture {@code empresa} do Python vira a {@link EmpresaDeTeste}). A
@@ -57,7 +57,7 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 	@Autowired
 	protected EsperaDeTeste esperaDaNuvem;
 	@Autowired
-	protected br.com.confirmia.assistente.nucleo.Monotonico monotonico;
+	protected br.com.confirmia.assistente.base.tempo.Monotonico monotonico;
 
 	@BeforeEach
 	void prepararAgendador() {
@@ -150,7 +150,7 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 	}
 
 	protected String agora() {
-		return java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
+		return java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.base.teste.RelogioDeTeste.ZONA)
 				.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
 				.format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss"));
 	}

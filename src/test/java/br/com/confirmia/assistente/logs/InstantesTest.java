@@ -7,7 +7,7 @@ import java.time.ZoneId;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.nucleo.ErroHttp;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 
 /** Porta o test_instante_unitario do Python (o instante() de rotas.py), com a zona local fixa. */
 class InstantesTest {

@@ -6,7 +6,7 @@ import java.util.Map;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
 
-import br.com.confirmia.assistente.nucleo.AmbienteDoProcesso;
+import br.com.confirmia.assistente.base.config.AmbienteDoProcesso;
 
 /**
  * O {@link AmbienteDoProcesso} dos testes da 13a (D4): um mapa, no lugar do {@code System.getenv()}. Cada variável do "processo" é uma

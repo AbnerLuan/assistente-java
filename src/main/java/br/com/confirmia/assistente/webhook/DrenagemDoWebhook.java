@@ -13,7 +13,7 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.PrazosDoDesligamento;
+import br.com.confirmia.assistente.base.config.PrazosDoDesligamento;
 
 /**
  * O desligamento ordenado do webhook (spec 18b, D9): na fase do Tomcat gracioso, para de aceitar evento novo, espera as respostas em

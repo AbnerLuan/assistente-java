@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.env.Environment;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /** CA01.8: sem rede e sem banco real; o banco de cada teste nasce do schema do Python. */
 class BancoDeTesteTest extends TesteBase {

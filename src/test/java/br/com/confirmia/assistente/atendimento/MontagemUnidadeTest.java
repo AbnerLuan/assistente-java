@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 import tools.jackson.databind.JsonNode;
 
 /** CA12.22 (unidade): telefoneParaEmpresa, comOffset e tipoETexto contra o Python (oraculo-12b.json). */

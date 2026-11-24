@@ -14,7 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 
 /** CA09.3 (troca), CA09.4 (uso único em série) e CA09.7 (sessão não é passe, passe não é sessão). */
 class PasseTrocaTest extends PasseBase {

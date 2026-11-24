@@ -132,7 +132,7 @@ class CA18_22_Compose(Base):
     def test_CA18_22_10_stop_grace_cobre_o_pior_caso_da_18b_mais_10_s(self):
         # PIOR_CASO (18b) = soma das tres fases em PrazosDoDesligamento; le as parcelas e soma.
         fonte = (Path(__file__).resolve().parents[2] / "src" / "main" / "java" / "br" / "com" / "confirmia"
-                 / "assistente" / "nucleo" / "PrazosDoDesligamento.java").read_text(encoding="utf-8")
+                 / "assistente" / "base" / "config" / "PrazosDoDesligamento.java").read_text(encoding="utf-8")
         prazos = {n: int(v) for n, v in re.findall(r"Duration\s+(PRAZO_\w+)\s*=\s*Duration\.ofSeconds\((\d+)\)", fonte)}
         soma = re.search(r"PIOR_CASO\s*=\s*([\w.()]+);", fonte).group(1)
         parcelas = re.findall(r"PRAZO_\w+", soma)
@@ -253,7 +253,7 @@ class CA19_1_ComposeDoAtendimento(Base):
 
     def test_CA19_1_5_stop_grace_cobre_o_pior_caso_do_atendimento_mais_10_s(self):
         fonte = (Path(__file__).resolve().parents[2] / "src" / "main" / "java" / "br" / "com" / "confirmia"
-                 / "assistente" / "nucleo" / "PrazosDoDesligamento.java").read_text(encoding="utf-8")
+                 / "assistente" / "base" / "config" / "PrazosDoDesligamento.java").read_text(encoding="utf-8")
         prazos = {n: int(v) for n, v in re.findall(r"Duration\s+(PRAZO_\w+)\s*=\s*Duration\.ofSeconds\((\d+)\)", fonte)}
         soma = re.search(r"PIOR_CASO_ATENDIMENTO\s*=\s*([\w.()\s]+);", fonte).group(1)
         pior = sum(prazos[n] for n in re.findall(r"PRAZO_\w+", soma))

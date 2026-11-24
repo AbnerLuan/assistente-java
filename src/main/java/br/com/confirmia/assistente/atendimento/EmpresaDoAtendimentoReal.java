@@ -4,7 +4,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * A implementação real do encaixe {@link EmpresaDoAtendimento} (D2): o endpoint síncrono ou o gateway, conforme ATENDIMENTO_LLM_MODO

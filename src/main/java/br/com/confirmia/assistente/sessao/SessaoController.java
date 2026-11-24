@@ -14,20 +14,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.nucleo.BloqueioDeLogin;
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
-import br.com.confirmia.assistente.nucleo.ComCorpoJson;
-import br.com.confirmia.assistente.nucleo.ErroHttp;
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
-import br.com.confirmia.assistente.nucleo.Perfil;
-import br.com.confirmia.assistente.nucleo.Permissoes;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.Pydantic;
-import br.com.confirmia.assistente.nucleo.SemSessao;
-import br.com.confirmia.assistente.nucleo.SenhaScrypt;
-import br.com.confirmia.assistente.nucleo.ServicoDeToken;
-import br.com.confirmia.assistente.nucleo.Sessao;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.config.Perfil;
+import br.com.confirmia.assistente.base.seguranca.Permissoes;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.base.seguranca.SemSessao;
+import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 
@@ -58,7 +56,7 @@ class SessaoController {
 
 	SessaoController(ServicoDeToken token, BloqueioDeLogin bloqueio, RepositorioDeUsuarios usuarios,
 			Permissoes permissoes, Perfil perfil, Clock relogio,
-			br.com.confirmia.assistente.nucleo.Segredos segredos) {
+			br.com.confirmia.assistente.base.config.Segredos segredos) {
 		String senhaDoDono = segredos.adminPassword();
 		// Sem a senha do dono a API toda ficaria desligada (503 no Python): aqui a subida falha, sem o valor na mensagem (D3)
 		if (senhaDoDono == null || PythonTexto.strip(senhaDoDono).isEmpty()) {

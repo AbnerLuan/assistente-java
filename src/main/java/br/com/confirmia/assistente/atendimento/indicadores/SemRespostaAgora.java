@@ -15,8 +15,8 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.MontagemDoPedido;
 import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * Quem está sem resposta agora (indicadores.py:616-697): conversas (fora de {@code silenciada}, sem bloqueio, sem pedido em aberto

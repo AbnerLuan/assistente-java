@@ -20,7 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import br.com.confirmia.assistente.agentes.ServidorLoopback.Pedido;
 import br.com.confirmia.assistente.canal.BaseComEvolution;
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
 import tools.jackson.databind.JsonNode;
 

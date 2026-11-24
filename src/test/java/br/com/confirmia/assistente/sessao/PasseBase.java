@@ -26,7 +26,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.Segredos;
 import br.com.confirmia.assistente.painel.BaseDePainel;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;

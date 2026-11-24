@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
 /**
  * Implementações padrão: só registram em DEBUG. No PESSOAL o tratador é o {@link TratadorDoPessoal} (spec 08); o padrão da

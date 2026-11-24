@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.atendimento.Agendador;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
 import br.com.confirmia.assistente.nucleo.ArredondamentoDoPython;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * A saúde do sistema, os números e a taxa do modo sombra (indicadores.py:228-242, :515-566 e :592-596). Toda leitura junta

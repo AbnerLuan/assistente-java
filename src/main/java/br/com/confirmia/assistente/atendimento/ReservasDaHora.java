@@ -5,7 +5,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * As mensagens da IA reservadas para envio, por número (agendador.py:75-77 e {@code _Reserva}, :362-384): o POST em curso ainda não

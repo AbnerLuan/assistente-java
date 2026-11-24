@@ -3,9 +3,9 @@ package br.com.confirmia.assistente.atendimento.indicadores;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-import br.com.confirmia.assistente.nucleo.ErroInternoDoPython;
-import br.com.confirmia.assistente.nucleo.IsoDoPython;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
+import br.com.confirmia.assistente.base.tempo.IsoDoPython;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * O período dos indicadores (indicadores.py:57-96): o pedido, o anterior de mesmo tamanho e os limites do SQL. Onde o Python estoura

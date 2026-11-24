@@ -14,8 +14,8 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.central.DestinoDaRotina.Destino;
-import br.com.confirmia.assistente.nucleo.FromIsoFormat;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
 /**
  * A rotina dos lembretes das pendências (central.py:1081-1289, RN-103): a Central nunca envia mensagem, o assistente envia uma vez só,
@@ -133,7 +133,7 @@ public class LembretesDaCentral {
 			// O sqlite3 do Python estoura no 64 bits; o Java confere o limite e falha o item com o mesmo nome
 			throw new EnvioDaRotina.OverflowError("Python int too large to convert to SQLite INTEGER");
 		}
-		if (br.com.confirmia.assistente.nucleo.PythonTexto.temSurrogateSolto(lembrarEm)) {
+		if (br.com.confirmia.assistente.base.texto.PythonTexto.temSurrogateSolto(lembrarEm)) {
 			// O sqlite3 do Python não grava texto com surrogate solto: o item falha, como lá
 			throw new EnvioDaRotina.UnicodeEncodeError();
 		}
