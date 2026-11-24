@@ -353,7 +353,7 @@ public final class MigradorDoSqlite {
 		try (Statement s = origem.createStatement();
 				var existe = s.executeQuery("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'")) {
 			if (existe.next()) {
-				try (var rs = origem.createStatement().executeQuery("SELECT name, seq FROM sqlite_sequence")) {
+				try (Statement seq = origem.createStatement(); var rs = seq.executeQuery("SELECT name, seq FROM sqlite_sequence")) {
 					while (rs.next()) {
 						autoincremento.put(rs.getString(1), rs.getLong(2));
 					}

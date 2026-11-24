@@ -54,8 +54,9 @@ existe_banco() { [[ $(consultar "SELECT 1 FROM pg_database WHERE datname = '$1'"
 
 criar_usuario() {
     local nome=$1 senha=$2
-    # log_min_error_statement=panic: se o CREATE falhar, o servidor não grava o comando (com a senha) no log dele
-    printf "SET log_min_error_statement = 'panic';\nCREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %s;\n" \
+    # log_statement=none e log_min_error_statement=panic: o servidor não grava o comando (com a senha) no log dele,
+    # nem com log_statement=ddl/all configurado nem quando o CREATE falha
+    printf "SET log_statement = 'none';\nSET log_min_error_statement = 'panic';\nCREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %s;\n" \
         "$nome" "$(literal "$senha")" | executar "criar o usuário $nome" || return 1
     echo "criado: usuário $nome"
 }

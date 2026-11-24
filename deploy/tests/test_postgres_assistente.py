@@ -3,6 +3,7 @@
 docker e psql FALSOS: o docker falso guarda os usuarios e bancos "existentes" em arquivos (FAKE_DIR/pg_roles, pg_dbs), responde as
 consultas e le o SQL do stdin. Nada de rede, de servidor nem de .env real; as senhas dos testes sao sinteticas.
 """
+import os
 import re
 import shutil
 import unittest
@@ -120,6 +121,7 @@ class CAF1a_9_CriaOQueFalta(Base):
         a = self.preparar()
         self.assertEqual(self.rodar(a).returncode, 0)
         self.assertIn("SET log_min_error_statement = 'panic';", self.sql(a))
+        self.assertIn("SET log_statement = 'none';", self.sql(a))
 
     def test_a_senha_nunca_vai_para_a_saida_nem_para_os_argumentos_do_docker(self):
         a = self.preparar()
@@ -246,7 +248,7 @@ class CAF1a_10_OPostgresNaoEMexidoPeloDeploy(Base):
     """O script roda na F1c, com o ok do dono: o deploy, o cron e o workflow desta spec nao o chamam."""
 
     def test_nenhum_outro_script_nem_o_workflow_chama_o_postgres_assistente(self):
-        raiz = shutil.os.path.dirname(shutil.os.path.dirname(shutil.os.path.dirname(__file__)))
+        raiz = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
         from pathlib import Path
         base = Path(raiz)
         candidatos = list((base / "deploy" / "vps").glob("*.sh")) + list((base / ".github" / "workflows").glob("*.yml")) + [base / "Dockerfile"]

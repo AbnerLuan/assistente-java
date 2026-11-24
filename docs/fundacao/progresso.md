@@ -59,4 +59,59 @@ Spec `docs/specs/f1a-postgres-base.md`, branch `spec-f1a-postgres-base`. A aplic
 - Testes Java da F1a: schema 11, migrador 36, conversão 45, CLI 5, `MeuNumero` 11, fim do v1 3, sem Flyway na aplicação 3; os pacotes `arquitetura`, `base`, `contrato`, `golden`, `conversas`, `central`, `historico`, `agentes`, `nucleo`, `canal`, `atendimento.painel` e `atendimento.sugestoes` e os testes da raiz: 10624 testes, 0 falhas, 0 erros, 17 pulados (os que já eram). Python: `deploy/tests` 297 e `scripts/tests` 79 passam (a F1a acrescentou 21 em `test_postgres_assistente.py`).
 - Verificado à mão: a jar da imagem roda o migrador com `PropertiesLauncher` (Flyway acha as migrações dentro da jar) contra um PostgreSQL local descartável, com banco sintético.
 
-**Pendente (não é desta spec)**: o ensaio com cópia do backup de cada instalação (`C:\Temp\ensaio-f1`, fora do repo; só a conferência volta para cá) depende de baixar o backup da VPS e fica para o dono rodar; a esteira (`pronto`) só pode ser conferida depois do push, em especial os 4 shards com o Testcontainers nos runners do PC.
+**Ensaio:** feito em 2026-11-24 (seção abaixo). **Esteira:** os 4 shards com o Testcontainers nos runners do PC se conferem no `pronto` do PR #46.
+
+### Ensaio da migração (2026-11-24)
+
+Cópia consistente (`sqlite3 .backup`, só leitura) dos dois bancos de produção em `C:\Temp\ensaio-f1` (fora do repo),
+PostgreSQL 16 descartável no PC com os bancos e usuários da D6, jar desta branch com `--aplicar-schema`. As cópias e o
+container foram apagados depois; aqui só contagens e hashes.
+
+- **PESSOAL** (`--fuso UTC`): Migrado e conferido: 30 tabelas, 8522 linhas. Todas as tabelas com contagem e hash iguais; a `meta` foi com
+  0 linhas (a única era `migracao_v1`, D4). Conferência de instante: a última `mensagem` gravada `2026-11-24T11:08:49` no
+  SQLite chegou como `2026-11-24 11:08:49 UTC`.
+- **ATENDIMENTO** (`--fuso America/Sao_Paulo`): Migrado e conferido: 30 tabelas, 2772 linhas. Todas iguais. A última `mensagem`
+  `2026-11-24T13:36:02` chegou como `2026-11-24 16:36:02 UTC` (13:36:02 em São Paulo).
+
+Tabelas com linhas, PESSOAL:
+
+| Tabela | Linhas (origem = destino) | Hash (origem = destino) |
+|---|---|---|
+| `admin` | 1 | `cb5580e5d5c9ab9b` |
+| `agente` | 3 | `7e3b3583a0cd0f28` |
+| `log_servidor` | 7602 | `069d6caeb9973170` |
+| `numero` | 1 | `bba3d67e54477f58` |
+| `conversa` | 20 | `d7080c324536394b` |
+| `fato` | 148 | `d00ef76cc7deaba2` |
+| `lembrete` | 2 | `43571fe8c0ad0f4f` |
+| `mensagem` | 280 | `977dee805e77a376` |
+| `mensagem_enviada` | 93 | `a529988c473fc776` |
+| `painel_auditoria` | 57 | `b89abf49172ccba0` |
+| `painel_passe_usado` | 5 | `7eb3e06a35b59920` |
+| `painel_usuario` | 2 | `8634e9c7f9d76183` |
+| `painel_permissao` | 1 | `a0fdccc87758b7d2` |
+| `perfil` | 1 | `f54061a94f8e4d26` |
+| `uso` | 271 | `5b639bea96d21034` |
+| `webhook_evento` | 35 | `e0b449aba2c96fed` |
+
+Tabelas com linhas, ATENDIMENTO:
+
+| Tabela | Linhas (origem = destino) | Hash (origem = destino) |
+|---|---|---|
+| `assistente_tecnica_mensagem` | 8 | `0b436fd4191ebe2c` |
+| `log_servidor` | 1976 | `6acaffbd1406eed5` |
+| `meta` | 1 | `c13bb64a76463f10` |
+| `numero` | 2 | `2102eaac3cae5b7e` |
+| `atendimento_config` | 2 | `6891838996fa341a` |
+| `conversa` | 7 | `76de189a5acbc34a` |
+| `atendimento_conversa` | 7 | `94bab393b1dcce27` |
+| `atendimento_evento` | 10 | `4480ddf1c0b83940` |
+| `mensagem` | 104 | `7b2ec515348d0d90` |
+| `atendimento_pedido` | 38 | `a7370511273ecbb1` |
+| `mensagem_enviada` | 1 | `fa34e7df83f2c108` |
+| `painel_auditoria` | 168 | `424ac0ba2de052b0` |
+| `painel_passe_usado` | 3 | `6e2ad795862e2872` |
+| `painel_usuario` | 1 | `990df52cb15ecafc` |
+| `painel_permissao` | 11 | `3f68e290205882b4` |
+| `uso` | 35 | `6be6cb934f38fe10` |
+| `webhook_evento` | 398 | `f2b7366c6a474cac` |

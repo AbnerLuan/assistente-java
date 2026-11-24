@@ -217,9 +217,12 @@ para com erro **antes** de criar qualquer coisa. Nenhuma senha vai para a saída
 O migrador roda a partir da imagem do Java, sem subir a aplicação, e **só lê** o SQLite (versão 17 do schema):
 
 ```bash
-# a senha do DONO do schema vai só pelo ambiente, nunca por argumento
-PG_MIGRADOR_SENHA='...' java -cp /app/assistente.jar     -Dloader.main=br.com.confirmia.assistente.base.banco.migracao.MigradorCli     org.springframework.boot.loader.launch.PropertiesLauncher     --sqlite /caminho/da/copia.db --url jdbc:postgresql://host:5432/assistente_pessoal     --usuario assistente_pessoal_dono --fuso UTC --aplicar-schema --usuario-app assistente_pessoal_app
+# Na VPS, a partir da imagem (sem subir a aplicação). A senha do DONO do schema vai só pelo ambiente, lida do .env
+# (nunca digitada na linha de comando nem passada como argumento); o SQLite é a CÓPIA, vista de dentro do container.
+docker compose run --rm --no-deps --entrypoint java     -e PG_MIGRADOR_SENHA="$(grep '^PG_PESSOAL_DONO_SENHA=' .env | cut -d= -f2-)" assistente-java     -cp /app/assistente.jar -Dloader.main=br.com.confirmia.assistente.base.banco.migracao.MigradorCli     org.springframework.boot.loader.launch.PropertiesLauncher     --sqlite /dados/copia.db --url jdbc:postgresql://postgres:5432/assistente_pessoal     --usuario assistente_pessoal_dono --fuso UTC --aplicar-schema --usuario-app assistente_pessoal_app
 ```
+
+O comando exato da troca (serviço, rede, caminho da cópia) é da F1c e roda só com o ok do dono.
 
 - `--fuso`: o fuso em que a instalação gravou as datas sem deslocamento (**PESSOAL: `UTC`**, container sem `TZ`; **ATENDIMENTO:
   `America/Sao_Paulo`**). Datas com `+00:00` ou `Z` valem pelo próprio deslocamento.
