@@ -43,7 +43,7 @@ controller e os modelos do painel são `Map<String, String>`. Esta spec resolve 
 3. **Pacote `historico`:** `ExibicaoDeMensagem` (e os dois testes dela) para `br.com.confirmia.assistente.historico`; os imports de
    `agentes`, `atendimento` e `conversas` mudam. Só mover, em commit separado.
 4. **Leitor da auditoria:** `AuditoriaController` só lê os parâmetros e traduz; `RepositorioDeAuditoria`, `ItemDeAuditoria`,
-   `PaginaDeAuditoria`. `AuditoriaLeitorTest` passa para o pacote de teste de `auditoria` (só `package`).
+   `PaginaDeAuditoria`. `AuditoriaLeitorTest` fica em `sessao` (estende `BaseDeSessao`; a regra do ArchUnit proíbe teste estender base de outro módulo).
 5. **Painel:** `Modelo` e `OpcoesSaida`; `ClienteAnthropicModelos.MODELOS_RESERVA` e `modelos()` passam a `List<Modelo>`.
 6. Comentários dos arquivos tocados dizem a regra, sem citar linha do Python.
 7. ArchUnit e avisos (Error Prone/NullAway) regravados: **nenhuma linha de base cresce**. `.claude/rules/java.md` e
@@ -55,7 +55,7 @@ controller e os modelos do painel são `Map<String, String>`. Esta spec resolve 
 - Tirar campo interno da conversa (FI-4); `Map` de mensagens, fatos, perfil e resumo (#17: o `SELECT *` de `mensagem` ainda recebe
   `tipo`/`autor`/`texto` no controller; fica para a spec de estrutura de `conversas`); `HistoricoMigrado`/`meuJid` (#13, #14).
 - Unificar os três clientes HTTP, `@ConfigurationProperties` de preços, de modelos de reserva e do outro painel (D8).
-- Mover os testes de `conversas` além dos dois de `ExibicaoDeMensagem` e o `AuditoriaLeitorTest`.
+- Mover os testes além dos dois de `ExibicaoDeMensagem` (o `AuditoriaLeitorTest` fica em `sessao`).
 
 ## Arquivos e interfaces
 - Criar: `conversas/{ConversaSaida,DetalheDaConversa,RepositorioDoHistorico,RepositorioDeLembretes}`; `historico/` (movido);
@@ -87,7 +87,7 @@ controller e os modelos do painel são `Map<String, String>`. Esta spec resolve 
 - CA27.1 → `golden/*` (conversas, agentes), `AgentesConversasTest`, `ConversasDetalheTest` e os testes de `conversas`, sem mudar asserção.
 - CA27.2 → teste novo (QA): colunas de `conversa` (`PRAGMA table_info`) menos `resumo` = campos de `ConversaSaida`.
 - CA27.3 → `agentes/*` (janela, resumo, extração, lembretes, busca), `conversas/*`, `CadastroAtomicoTest`.
-- CA27.4 → `ExibicaoDeMensagemTest`, `EscaparDigitadoTest` (movidos). CA27.5 → `AuditoriaLeitorTest` (movido), `Auditoria*Test`.
+- CA27.4 → `ExibicaoDeMensagemTest`, `EscaparDigitadoTest` (movidos). CA27.5 → `AuditoriaLeitorTest`, `Auditoria*Test`.
 - CA27.6 → `painel/Opcoes*`, `ModelosComRetentativaTest`, `ConfigNaNuvemTest`.
 - CA27.7 → `ContratoDasRotas*Test`, `golden/*`. CA27.8 → `arquitetura/*` e `scripts/ci_avisos.py`.
 

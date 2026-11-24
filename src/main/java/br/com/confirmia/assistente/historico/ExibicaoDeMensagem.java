@@ -11,6 +11,8 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
+
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
@@ -23,7 +25,7 @@ import br.com.confirmia.assistente.base.whatsapp.Jids;
  */
 public final class ExibicaoDeMensagem {
 
-	public record Exibicao(String tipo, String autor, String texto) {
+	public record Exibicao(String tipo, @Nullable String autor, String texto) {
 	}
 
 	public record Blocos(String texto, boolean temImagem) {
@@ -95,7 +97,7 @@ public final class ExibicaoDeMensagem {
 	}
 
 	/** O marcador que a lista mostra para o tipo ({@code [imagem]}, {@code [áudio]}, {@code [mídia]}), ou null. */
-	public static String marcadorDe(String tipo) {
+	public static @Nullable String marcadorDe(String tipo) {
 		return MARCADORES.get(tipo);
 	}
 
@@ -110,6 +112,7 @@ public final class ExibicaoDeMensagem {
 
 	public static Exibicao paraExibicao(String conteudo, String papel, boolean grupo, boolean migrada) {
 		String tipo = "texto";
+		@Nullable
 		String autor = null;
 		String texto = conteudo;
 		Optional<Blocos> blocos = migrada || papel.equals("user") ? textoDosBlocos(conteudo) : Optional.empty();

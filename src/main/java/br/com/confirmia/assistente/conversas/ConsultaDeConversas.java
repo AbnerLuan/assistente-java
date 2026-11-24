@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.conversas;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -82,7 +83,7 @@ public class ConsultaDeConversas {
 	public Optional<DetalheDaConversa> detalhe(long id) {
 		return consultar("WHERE c.id = ?", id).stream().findFirst().map(conversa -> {
 			var gasto = custos.gastoDeHojeEDoMes(id);
-			return new DetalheDaConversa(conversa, gasto.get("custo_hoje"), gasto.get("custo_mes"));
+			return new DetalheDaConversa(conversa, Objects.requireNonNull(gasto.get("custo_hoje")), Objects.requireNonNull(gasto.get("custo_mes")));
 		});
 	}
 }

@@ -7,6 +7,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
@@ -88,7 +89,7 @@ public class BuscaNoHistorico {
 	}
 
 	/** {@code a or b or ""} do Python. */
-	private static String naoVazio(String a, String b) {
+	private static String naoVazio(@Nullable String a, @Nullable String b) {
 		return a != null && !a.isEmpty() ? a : b != null ? b : "";
 	}
 
