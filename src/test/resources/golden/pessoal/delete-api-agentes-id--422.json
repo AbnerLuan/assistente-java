@@ -1,0 +1,10 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "path", "id" ],
+      "msg" : "Input should be a valid integer, unable to parse string as an integer",
+      "type" : "int_parsing"
+    } ]
+  }
+}

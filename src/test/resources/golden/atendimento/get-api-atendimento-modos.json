@@ -1,0 +1,12 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "numero_id" : 1,
+    "modo" : "ia_primeiro",
+    "papel" : "atendimento"
+  }, {
+    "numero_id" : 2,
+    "modo" : "desligado",
+    "papel" : "atendimento"
+  } ]
+}

@@ -1,0 +1,14 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "id" : 1,
+    "nome" : "Serviço Sintético",
+    "webhook_url" : "http://127.0.0.1:1/hook",
+    "ativo" : true,
+    "criado_em" : "2026-10-12T09:00:00",
+    "permite_rede_interna" : false,
+    "headers" : {
+      "X-Teste" : "valor-sintetico"
+    }
+  }
+}

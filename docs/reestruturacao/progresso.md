@@ -13,7 +13,8 @@ mudança de contrato. Frentes independentes rodam em paralelo, cada uma no seu w
 | 20c — fim da máquina da troca | implementada, PR quando houver vaga | `spec-20c-fim-da-troca` (worktree `C:/Temp/wt20c`) | saem `trocar.sh`, `.trocado`, `referencia/` e `homologacao/`; `schema.sql`; `assistente.docs.dir` = `docs/guias`; esteira sem Maven para specs, auditoria, ADRs e reestruturação. Depois do merge: deploy com `ESTADO=trocado` e `/abner:pos-deploy` |
 | 21 — auditoria (só leitura) | consolidada, PR aberto; **aguardando o dono aprovar as ADRs 001-013** | `spec-21-auditoria` (worktree `C:\Temp\wt21`) | resumo em `docs/auditoria/00-resumo.md` |
 | 21b — expurgo de 90 dias da assistente técnica | implementada (CA21b.1-4 verdes), PR quando houver vaga | `spec-21b-expurgo-assistente` (worktree `C:\Temp\wt21b`) | defeito achado na auditoria |
-| 22 — padrões por ferramenta + golden por rota | aguarda ADRs | — | ADR-002, 003, 012 |
+| 22c — rede de testes: golden por rota e base de teste única | em andamento (branch `spec-22c-rede-de-testes`) | — | ADR-012; golden PESSOAL (28 GET) e ATENDIMENTO (48 GET) + erros de escrita; base única só em parte (ver pendências) |
+| 22 — padrões por ferramenta | aguarda ADRs | — | ADR-002, 003 |
 | 23 — base (`nucleo` fatiado, ciclos, `base.*`, `ia/`, `compat/`) | aguarda ADRs | — | |
 | FI-1 — fim das imitações: validação e erros | aguarda ADRs e lista aprovada | — | recomendado logo depois da 23 |
 | 24-29 — módulos | aguarda ADRs | — | ordem no resumo da auditoria |
@@ -38,3 +39,13 @@ mudança de contrato. Frentes independentes rodam em paralelo, cada uma no seu w
 ## Próximo passo
 
 Mergear 20b e 21 com a esteira verde; abrir a 21b; depois da aprovação das ADRs, a 22.
+
+## Pendência da 22c (base única, D4)
+
+`TesteBase` agora ativa o profile `test` (amostra de ~12 mil testes em vários módulos sem mudança de resultado). A junção
+de `src/test/resources/application.properties` em `application-test.yml` ficou de fora: `TravaDoCerebroTest` e
+`LembretesTarefasDeFundoDesligadasTest` leem o arquivo `application.properties` direto, então removê-lo mudaria o
+resultado deles, e teste não se altera para passar. Decisão do dono: mudar esses dois testes (spec própria) e então
+juntar os arquivos. Para as duas bases terem o mesmo `bot-url-interna-url`, o yml passou a usar o valor com barra final.
+`ReceptorDoWebhookAtendimentoTest.ca03_3` falhou uma vez na amostra (mensagem sobrando de outro teste) e passou 2 de 2
+isolado: a intermitência já registrada (auditoria #33), não da unificação.

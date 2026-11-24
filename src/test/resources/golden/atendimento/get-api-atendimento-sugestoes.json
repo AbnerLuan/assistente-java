@@ -1,0 +1,26 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "id" : 1,
+    "conversa_id" : 1,
+    "numero_id" : 1,
+    "numero_apelido" : "Principal",
+    "nome_cliente" : "Cliente Um",
+    "telefone" : "5500000000002",
+    "mensagens_cliente" : [ "Quero saber o horário." ],
+    "acao" : "responder",
+    "mensagens" : [ "Das 9h às 18h." ],
+    "motivo" : "pergunta de horário",
+    "mensagem_cliente" : "Quero saber o horário.",
+    "erro" : null,
+    "http_status" : 200,
+    "duracao_ms" : 850,
+    "provedor" : "empresa",
+    "iniciado_em" : "2026-10-12T09:45:00",
+    "concluido_em" : "2026-10-12T09:45:00",
+    "resposta_atendente" : null,
+    "respondida_em" : null,
+    "avaliacao" : "boa",
+    "avaliacao_nota" : "ótima"
+  } ]
+}

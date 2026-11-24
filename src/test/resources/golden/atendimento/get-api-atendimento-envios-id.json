@@ -1,0 +1,43 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "id" : 1,
+    "numero_id" : 1,
+    "numero_apelido" : "Principal",
+    "nome" : "Lote sintético",
+    "estado" : "pausado",
+    "pausa_motivo" : null,
+    "proximo_envio_em" : null,
+    "intervalo_min_s" : 30,
+    "intervalo_max_s" : 60,
+    "janela_inicio" : "09:00",
+    "janela_fim" : "18:00",
+    "falhas_seguidas" : 0,
+    "login" : "ana",
+    "criado_em" : "2026-10-12T09:30:00",
+    "encerrado_em" : null,
+    "total" : 2,
+    "contagens" : {
+      "pendente" : 2
+    },
+    "texto" : "Olá, mensagem sintética.",
+    "itens" : [ {
+      "ordem" : 1,
+      "telefone" : "5500000000007",
+      "estado" : "pendente",
+      "motivo" : null,
+      "tentativas" : 0,
+      "conversa_id" : null,
+      "enviado_em" : null
+    }, {
+      "ordem" : 2,
+      "telefone" : "5500000000008",
+      "estado" : "pendente",
+      "motivo" : null,
+      "tentativas" : 0,
+      "conversa_id" : null,
+      "enviado_em" : null
+    } ],
+    "proxima_pagina" : null
+  }
+}

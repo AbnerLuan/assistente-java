@@ -1,0 +1,10 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "webhook_url" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    } ]
+  }
+}

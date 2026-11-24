@@ -1,0 +1,14 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "nome" ],
+      "msg" : "Input should be a valid string",
+      "type" : "string_type"
+    }, {
+      "loc" : [ "body", "webhook_url" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    } ]
+  }
+}

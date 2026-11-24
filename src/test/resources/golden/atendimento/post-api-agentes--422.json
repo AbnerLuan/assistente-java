@@ -1,0 +1,14 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "nome" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "system_prompt" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    } ]
+  }
+}

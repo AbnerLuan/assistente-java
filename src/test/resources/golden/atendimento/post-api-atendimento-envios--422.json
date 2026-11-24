@@ -1,0 +1,42 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "chave" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "numero_id" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "texto" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "numeros" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "intervalo_min_s" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "intervalo_max_s" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "janela_inicio" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "janela_fim" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "aceite" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    } ]
+  }
+}

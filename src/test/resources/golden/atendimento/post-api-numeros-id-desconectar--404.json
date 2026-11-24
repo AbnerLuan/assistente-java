@@ -1,0 +1,6 @@
+{
+  "status" : 404,
+  "corpo" : {
+    "detail" : "Número não encontrado"
+  }
+}

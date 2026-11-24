@@ -1,0 +1,19 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "configurada" : false,
+    "modelo" : "claude-sonnet-5-5",
+    "tokens_do_mes" : {
+      "entrada" : 120,
+      "saida" : 40,
+      "total" : 160
+    },
+    "limites" : {
+      "por_hora" : 30,
+      "por_dia" : 300,
+      "pergunta_max" : 4000,
+      "rodadas" : 8,
+      "prazo_s" : 90
+    }
+  }
+}
