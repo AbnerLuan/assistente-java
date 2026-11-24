@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.base.banco.SemAcento;
+import br.com.confirmia.assistente.base.banco.SqlPortavel;
 
 /**
  * As mensagens que o cérebro dos agentes lê e grava: janela, busca, extração de fatos e o corte depois do resumo. Tudo preso ao
@@ -29,7 +30,8 @@ public class RepositorioDoHistorico {
 	/** Maior INTEGER do SQLite: "antes de" sem limite. */
 	public static final long MAIOR_ID = Long.MAX_VALUE;
 	/** A janela: depois do último LIMPAR e do último corte do resumo. */
-	private static final String DEPOIS_DO_CORTE = "id > (SELECT max(contexto_desde_id, janela_desde_id) FROM conversa WHERE id = ?)";
+	private static final String DEPOIS_DO_CORTE = "id > (SELECT CASE WHEN contexto_desde_id >= janela_desde_id THEN contexto_desde_id ELSE janela_desde_id END "
+			+ "FROM conversa WHERE id = ?)";
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
@@ -48,10 +50,11 @@ public class RepositorioDoHistorico {
 				.params(conversaId, conversaId, papel, autorJid, autorNome, conteudo, AgoraDoBanco.agora(relogio)).query(Long.class).single();
 	}
 
-	/** db.janela: mensagens da janela atual, em ordem e começando por user. {@code teto} negativo: sem teto (LIMIT -1). */
+	/** db.janela: mensagens da janela atual, em ordem e começando por user. {@code teto} negativo: sem teto (consulta sem LIMIT). */
 	public List<Mensagem> janela(long conversaId, int teto) {
-		var linhas = new ArrayList<>(jdbc.sql("SELECT * FROM mensagem WHERE conversa_id = ? AND " + DEPOIS_DO_CORTE
-				+ " ORDER BY id DESC LIMIT ?").params(conversaId, conversaId, teto).query(MENSAGEM).list());
+		String sql = "SELECT * FROM mensagem WHERE conversa_id = ? AND " + DEPOIS_DO_CORTE + " ORDER BY id DESC";
+		var consulta = teto < 0 ? jdbc.sql(sql).params(conversaId, conversaId) : jdbc.sql(sql + " LIMIT ?").params(conversaId, conversaId, teto);
+		var linhas = new ArrayList<>(consulta.query(MENSAGEM).list());
 		java.util.Collections.reverse(linhas);
 		while (!linhas.isEmpty() && !"user".equals(linhas.getFirst().papel())) {
 			linhas.removeFirst();

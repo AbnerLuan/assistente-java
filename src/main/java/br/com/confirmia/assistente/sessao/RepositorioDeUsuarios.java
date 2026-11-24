@@ -92,8 +92,8 @@ class RepositorioDeUsuarios {
 	}
 
 	boolean loginExiste(String login, Long exceto) {
-		// "IS ?" do SQLite: com exceto null, nenhum id é excluído da conferência
-		return jdbc.sql("SELECT 1 FROM painel_usuario WHERE login = ? AND id IS NOT ?")
+		// IS DISTINCT FROM: com exceto null, nenhum id é excluído da conferência
+		return jdbc.sql("SELECT 1 FROM painel_usuario WHERE login = ? AND id IS DISTINCT FROM ?")
 				.params(login, exceto)
 				.query((rs, i) -> 1)
 				.optional()
@@ -104,14 +104,15 @@ class RepositorioDeUsuarios {
 	long criar(String login, String nome, String senhaHash, boolean ativo, Map<String, String> grade) {
 		String momento = agora();
 		Long id = transacao.execute(status -> {
-			int linhas = jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, criado_em, atualizado_em) "
-					+ "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(login) DO NOTHING")
+			Long novo = jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, criado_em, atualizado_em) "
+					+ "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(login) DO NOTHING RETURNING id")
 					.params(login, nome, senhaHash, ativo ? 1 : 0, momento, momento)
-					.update();
-			if (linhas == 0) {
+					.query(Long.class)
+					.optional()
+					.orElse(null);
+			if (novo == null) {
 				return 0L;
 			}
-			long novo = jdbc.sql("SELECT last_insert_rowid()").query(Long.class).single();
 			gravarGrade(novo, grade);
 			return novo;
 		});

@@ -65,8 +65,8 @@ public class Auditoria {
 
 	/** Há alguma leitura (manual ou auto) auditada deste usuário (null = o dono) na janela até agora? */
 	public boolean leituraRecente(Sessao sessao, String metodo, String rota, Duration janela) {
-		// "IS ?" do SQLite: casa NULL com NULL (o dono) e valor com valor
-		return jdbc.sql("SELECT 1 FROM painel_auditoria WHERE usuario_id IS ? AND rota = ? AND metodo = ? "
+		// IS NOT DISTINCT FROM: casa NULL com NULL (o dono) e valor com valor
+		return jdbc.sql("SELECT 1 FROM painel_auditoria WHERE usuario_id IS NOT DISTINCT FROM ? AND rota = ? AND metodo = ? "
 				+ "AND criado_em >= ? ORDER BY id DESC LIMIT 1")
 				.params(sessao.usuarioId(), rota, metodo, agora(janela.negated()))
 				.query((rs, n) -> 1)

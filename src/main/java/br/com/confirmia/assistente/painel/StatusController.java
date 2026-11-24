@@ -44,7 +44,7 @@ class StatusController {
 	Map<String, Object> status() {
 		var conversas = new LinkedHashMap<String, Object>();
 		String[] ultima = new String[1];
-		jdbc.sql("SELECT count(*) AS total, coalesce(sum(autorizada), 0) AS autorizadas, "
+		jdbc.sql("SELECT count(*) AS total, coalesce(sum(CASE WHEN autorizada THEN 1 ELSE 0 END), 0) AS autorizadas, "
 				+ "max(ultima_mensagem_em) AS ultima FROM conversa").query((rs, i) -> {
 					long total = rs.getLong("total");
 					long autorizadas = rs.getLong("autorizadas");
@@ -55,7 +55,7 @@ class StatusController {
 					return total;
 				}).single();
 		var numeros = new LinkedHashMap<String, Object>();
-		jdbc.sql("SELECT count(*) AS ativos, coalesce(sum(status = 'conectado'), 0) AS conectados FROM numero WHERE ativo = 1")
+		jdbc.sql("SELECT count(*) AS ativos, coalesce(sum(CASE WHEN status = 'conectado' THEN 1 ELSE 0 END), 0) AS conectados FROM numero WHERE ativo = 1")
 				.query((rs, i) -> {
 					numeros.put("conectados", rs.getLong("conectados"));
 					numeros.put("ativos", rs.getLong("ativos"));

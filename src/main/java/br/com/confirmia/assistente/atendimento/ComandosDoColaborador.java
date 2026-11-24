@@ -313,7 +313,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 
 	NaUltimaHora naUltimaHora(long numeroId, String remetente, String momento) {
 		String desde = Tempo.formatar(LocalDateTime.parse(momento).minusHours(1));
-		var linha = jdbc.sql("SELECT count(*) AS n, coalesce(sum(desfecho = 'limite'), 0) AS avisados FROM atendimento_comando "
+		var linha = jdbc.sql("SELECT count(*) AS n, coalesce(sum(CASE WHEN desfecho = 'limite' THEN 1 ELSE 0 END), 0) AS avisados FROM atendimento_comando "
 				+ "WHERE numero_id = ? AND remetente = ? AND criado_em >= ?").params(numeroId, remetente, desde).query().singleRow();
 		return new NaUltimaHora(((Number) linha.get("n")).longValue(), ((Number) linha.get("avisados")).longValue() > 0);
 	}
