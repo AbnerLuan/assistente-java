@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.agentes;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
