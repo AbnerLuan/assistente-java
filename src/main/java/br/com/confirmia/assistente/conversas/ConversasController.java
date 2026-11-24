@@ -74,7 +74,7 @@ class ConversasController {
 
 	@GetMapping(ROTA)
 	@ExigePermissao(funcao = "conversas", nivel = "ver")
-	List<Map<String, Object>> listar(HttpServletRequest requisicao) {
+	List<ConversaSaida> listar(HttpServletRequest requisicao) {
 		var erros = new Erros();
 		Long numeroId = Pydantic.inteiroDaConsulta(requisicao, erros, "numero_id", 1, Long.MAX_VALUE);
 		Boolean autorizada = Pydantic.booleanoDaConsulta(requisicao, erros, "autorizada");
@@ -94,14 +94,14 @@ class ConversasController {
 
 	@GetMapping(ROTA_ID)
 	@ExigePermissao(funcao = "conversas", nivel = "ver")
-	Map<String, Object> obter(@PathVariable("id") String idBruto) {
+	DetalheDaConversa obter(@PathVariable("id") String idBruto) {
 		return detalhe(idDoCaminho(idBruto));
 	}
 
 	@PostMapping(ROTA)
 	@ExigePermissao(funcao = "conversas", nivel = "editar")
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> cadastrar(HttpServletRequest requisicao) {
+	ResponseEntity<DetalheDaConversa> cadastrar(HttpServletRequest requisicao) {
 		var erros = new Erros();
 		ConversaIn corpo = ModelosDeConversa.lerConversaIn(Pydantic.corpoJson(requisicao, erros), erros);
 		erros.lancarSeHouver();
@@ -130,7 +130,7 @@ class ConversasController {
 	@PutMapping(ROTA_ID)
 	@ExigePermissao(funcao = "conversas", nivel = "editar")
 	@ComCorpoJson
-	Map<String, Object> atualizar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	DetalheDaConversa atualizar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
 		ConversaUpdate corpo = ModelosDeConversa.lerConversaUpdate(Pydantic.corpoJson(requisicao, erros), erros);
@@ -181,7 +181,7 @@ class ConversasController {
 	@PutMapping(ROTA_ID + "/destino")
 	@ExigePermissao(funcao = "conversas", nivel = "editar")
 	@ComCorpoJson
-	Map<String, Object> mudarDestino(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	DetalheDaConversa mudarDestino(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
 		DestinoIn corpo = ModelosDeConversa.lerDestinoIn(Pydantic.corpoJson(requisicao, erros), erros);
@@ -196,7 +196,7 @@ class ConversasController {
 
 	@PostMapping(ROTA_ID + "/limpar")
 	@ExigePermissao(funcao = "conversas", nivel = "editar")
-	Map<String, Object> limpar(@PathVariable("id") String idBruto) {
+	DetalheDaConversa limpar(@PathVariable("id") String idBruto) {
 		long id = idDoCaminho(idBruto);
 		existente(id);
 		repositorio.limparContexto(id);
@@ -372,7 +372,7 @@ class ConversasController {
 		return repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADA));
 	}
 
-	private Map<String, Object> detalhe(long id) {
+	private DetalheDaConversa detalhe(long id) {
 		return consulta.detalhe(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADA));
 	}
 }

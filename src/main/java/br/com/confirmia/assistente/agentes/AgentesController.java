@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.agentes.ModelosDeAgente.AgenteIn;
 import br.com.confirmia.assistente.agentes.RepositorioDeAgentes.Agente;
 import br.com.confirmia.assistente.conversas.ConsultaDeConversas;
+import br.com.confirmia.assistente.conversas.ConversaSaida;
 import br.com.confirmia.assistente.conversas.DestinosEmUso;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
@@ -161,7 +162,7 @@ class AgentesController {
 
 	@GetMapping(ROTA + "/{id}/conversas")
 	@ExigePermissao(funcao = "conversas", nivel = "ver")
-	List<Map<String, Object>> conversasDoAgente(@PathVariable("id") String idBruto) {
+	List<ConversaSaida> conversasDoAgente(@PathVariable("id") String idBruto) {
 		long id = idDoCaminho(idBruto);
 		existente(id);
 		return conversas.consultar("WHERE c.destino_tipo = 'AGENTE' AND c.destino_id = ?", id);
