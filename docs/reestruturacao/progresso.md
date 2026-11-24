@@ -16,8 +16,8 @@ mudança de contrato. Frentes independentes rodam em paralelo, cada uma no seu w
 | 22a — formatação (Spotless, 160 colunas, LF) | **mergeada** 2026-11-23 | PR #31 | ADR-003 |
 | 22c — golden por rota e profile `test` em toda integração | **mergeada** 2026-11-24 | PR #32 | ADR-012; 28 GET do PESSOAL e 48 do ATENDIMENTO; união dos arquivos de teste fica para a spec do `agentes` |
 | 22b — ArchUnit e Error Prone/NullAway com linha de base | PR #33 | `spec-22b-arquitetura-e-analise` | ADR-002, 003; totais abaixo |
-| 23a — fatiar o `nucleo` (só mover) | próxima, depois da 22b | — | spec escrita |
-| 23b — quebrar os ciclos (expurgo por módulo, `Jids`, `ClienteHttp`, `ia/`) | fila | — | |
+| 23a — fatiar o `nucleo` (só mover) | implementada, base da 23b | — | totais abaixo |
+| 23b — quebrar os ciclos (expurgo por módulo, `Jids`, `ClienteHttp`, `ia/`) | implementada na branch `spec-23b-quebrar-ciclos`, empilhada na 23a | — | regra 1: 249 -> 0; totais abaixo |
 | FI-1 — fim das imitações: validação e erros | fila, depois da 23 | — | lista do resumo da auditoria aprovada pelo dono (2026-11-23) |
 | 24-29 — módulos | fila | — | ordem no resumo da auditoria |
 | FI-2 a FI-6 | aguarda o dono | — | cada lote com a lista de mudanças aprovada |
@@ -84,3 +84,24 @@ As 68 classes de D2 saíram do `nucleo` para `base.{seguranca,erro,json,tempo,co
 `ExpurgoDiario` (23b divide por módulo) e `ArredondamentoDoPython` (vira `compat`). Visibilidade subida a `public`: `CorpoDoPedido`
 (classe, `bytes`, `texto`, `decodificar`, `json`, `doAtributo`) e `Pydantic.corpoJson(String, Erros)`. Linha de base do ArchUnit
 1040 -> 571 (os ciclos entre módulos deixaram de contar `base`), avisos 1370 -> 1370.
+
+## 23b: ciclos entre módulos desfeitos (comportamento idêntico)
+
+Mover (commits só de `git mv` + package/import): `Jids`, `Entrada`, `ContextoDaMensagem` e os tipos que ele carrega
+(`ConversaDaMensagem`, `CanalDoNumero`, `NumeroDoCanal`, `Envio`) para `base.whatsapp`; `ClienteHttp` para `base.http`;
+`ClienteAnthropic`, `Espera`, `EsperaReal`, `OpcoesDoCliente`, `ErroDaAnthropic` e `TravaDeRede` para o módulo `ia`.
+Visibilidade subida: `ClienteAnthropic.TETO_DO_CORPO` (`public`, lido por `PoolsEHTTPTest`). Ligação (commits à parte):
+- D5: `base.seguranca.TokensDoWebhook`, implementada por `WebhookDosNumeros`; `RegistroDoServidor` depende só dela.
+- D3: `numeros.NumeroCriado` (evento síncrono); `GanchoNumeroCriado` publica no mesmo ponto (com o mesmo try/log de falha) e
+  `atendimento.AoCriarNumero` chama `ConfigDoAtendimento.garantirConfig` na mesma thread. Hoje não há transação no fluxo, e a
+  falha do gancho só vira log (não desfaz o número): igual a antes. `NumeroCriadoSincronoTest` prova a mesma thread e transação
+  (rollback do chamador leva a config junto).
+- D2: `base.expurgo.ParteDoExpurgo` (devolve a mensagem INFO ou vazio, e a mensagem de ERROR); partes `ExpurgoDoWebhook` (@Order 10),
+  `ExpurgoDosLembretesDaCentral` (20), `ExpurgoDasRevisoesDaCentral` (30), `ExpurgoDosLogs` (40), `ExpurgoDaAssistente` (50); as
+  duas da Central só no PESSOAL e a da assistente só no ATENDIMENTO (mesma condição de bean de antes). `nucleo.ExpurgoDiario` só
+  faz o laço, o try por parte e o log (mesmo logger, mesmas mensagens).
+
+Linha de base do ArchUnit (violações congeladas): regra 1 (ciclos) 249 -> 0; regra 2 (só a raiz do outro módulo) 262 -> 247
+(a mudança de texto das violações restantes é só o pacote novo de `Entrada`); regras 3 e 4 0 -> 0 (a regra 4 passou a listar `ia` entre
+os módulos de negócio); regra 5 23 -> 23; regra 6 12 -> 12; regra 7 25 -> 25. Total 571 -> 307. Ciclos que sobram: nenhum.
+Avisos (Error Prone/NullAway): 1370 -> 1370 (só caminhos e números de linha mudaram).
