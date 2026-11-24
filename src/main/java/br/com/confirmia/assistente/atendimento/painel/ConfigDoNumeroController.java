@@ -20,6 +20,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
+import br.com.confirmia.assistente.numeros.Falha502;
 import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
 import br.com.confirmia.assistente.numeros.evolution.ErroEvolution;
@@ -56,7 +57,7 @@ class ConfigDoNumeroController {
 	}
 
 	@ExceptionHandler(ErroEvolution.class)
-	ResponseEntity<Map<String, Object>> falhaDaEvolution(ErroEvolution erro) {
+	ResponseEntity<Falha502> falhaDaEvolution(ErroEvolution erro) {
 		return NumerosDoPerfil.resposta502(erro.codigo());
 	}
 

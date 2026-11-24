@@ -1,8 +1,5 @@
 package br.com.confirmia.assistente.numeros;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -50,10 +47,7 @@ public class NumerosDoPerfil {
 	}
 
 	/** O 502 {@code {"ok": false, "erro": <código>}} da falha da Evolution. */
-	public static ResponseEntity<Map<String, Object>> resposta502(String codigo) {
-		var corpo = new LinkedHashMap<String, Object>();
-		corpo.put("ok", false);
-		corpo.put("erro", codigo);
-		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_JSON).body(corpo);
+	public static ResponseEntity<Falha502> resposta502(String codigo) {
+		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_JSON).body(Falha502.de(codigo));
 	}
 }

@@ -120,3 +120,17 @@ exige (construtor de 9 argumentos de `Canais`, `enviarTextoSemLock`, `Envio.equa
 ArchUnit: regra 6 12 -> 11 (o `JsonPython` sumiu), regra 2 247 -> 247 (só mudaram os números de linha), demais iguais; total 307 -> 306.
 Avisos (Error Prone/NullAway): 1370 -> 1367 (`webhook` 40 -> 37, `canal` 13 -> 13: os 2 do canal só mudaram de classe).
 Pendente para o QA: `TelefonesTest` e um teste dos prazos padrão de `CanalProperties` (CA24.3, CA24.6).
+
+## 25: numeros (comportamento idêntico)
+
+Entrou: `NumerosController` 330 -> 175 linhas, só valida, confere permissão e traduz; casos de uso `CadastroDeNumero` (cadastrar, conectar-novo, atualizar),
+`StatusDoNumero`, `DesconexaoDoNumero`, `ExclusaoDoNumero` e `SaidaDosNumeros` no pacote do módulo (a divisão em `api/application/infra` fica para a spec de
+estrutura); records de saída (`NumeroSaida`, `NumeroCadastrado`, `QrCodigo`, `QrSaida`, `StatusSaida`, `ConexaoNova`, `Falha502`, `Confirmacao`) no lugar dos `Map`;
+`StatusDaConexao` no lugar de três mapas do status da Evolution; `Jids.telefoneDoJid/lidDoJid` no lugar das duas regex do controller; `NumerosProperties`
+(`@ConfigurationProperties`, mesmas chaves e padrões; recusa `${` não resolvido em `evolution-url`/`-key` para a subida sem `EVOLUTION_URL`/`KEY` continuar falhando);
+`EstadoDasConexoes.naCriacao/naCriacaoCom` no lugar do campo público `criacao` (mesmo monitor); fora `apagarQr`, `contarConversas` e `SaidaDoNumero`.
+Ficou de fora (e por quê): `EstadoDasConexoes` em record por instância e `monitoresDoStatus` (mudam a semântica de concorrência, ADR-009), `definirWebhook` no cliente
+(o webhook passaria a lançar `Licenca`), logs nas exceções engolidas (log novo), `@Scheduled`, `ClienteHttp`/`ObjectMapper` injetados, tipo 1, tipo 2 observável, BANCO.
+ArchUnit: 306 -> 306 (as violações de `numeros` são de outros módulos que leem os subpacotes dele; só mudaram números de linha). Avisos (Error Prone/NullAway):
+1367 -> 1353 (`numeros` 107 -> 97; `@Nullable` em `Jids.telefoneDoJid/lidDoJid/identidade` e `RepositorioDeNumeros.atualizarStatus`).
+Pendente para o QA: `StatusDaConexaoTest` e `NumerosPropertiesTest` (padrões, normalização da URL, recusa de `${...}`), teste de que a subida sem `EVOLUTION_URL` falha.
