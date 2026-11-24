@@ -27,7 +27,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import br.com.confirmia.assistente.AssistenteApplication;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 
 /**
  * Sobe a aplicação inteira (um contexto Spring) com um perfil, um JWT_SECRET e um SQLite em arquivo próprios, para os

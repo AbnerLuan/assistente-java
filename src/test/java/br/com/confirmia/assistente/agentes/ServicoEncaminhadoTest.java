@@ -14,8 +14,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 
-import br.com.confirmia.assistente.nucleo.ConfigDoResolvedor;
-import br.com.confirmia.assistente.nucleo.ResolvedorPorTabela;
+import br.com.confirmia.assistente.base.teste.ConfigDoResolvedor;
+import br.com.confirmia.assistente.base.teste.ResolvedorPorTabela;
 import tools.jackson.databind.JsonNode;
 
 /**

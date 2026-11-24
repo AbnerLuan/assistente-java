@@ -185,8 +185,9 @@ class GatewayTokenTest extends BaseDoGateway {
 		gwFalso.validade = 600;
 		tokenDoGateway.obterToken();
 		String ate = tokenDoGateway.tokenValidoAte();
-		assertThat(ate).isEqualTo(java.time.LocalDateTime.ofInstant(relogio.instant().plusSeconds(600), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
-				.format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")));
+		assertThat(ate)
+				.isEqualTo(java.time.LocalDateTime.ofInstant(relogio.instant().plusSeconds(600), br.com.confirmia.assistente.base.teste.RelogioDeTeste.ZONA)
+						.format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")));
 		assertThat(ate).doesNotContain(BEARER);
 	}
 

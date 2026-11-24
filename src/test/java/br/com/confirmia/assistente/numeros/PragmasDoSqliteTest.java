@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /**
  * CA02.15 (D4): toda conexão do Java liga as pragmas do Python (db.py:72-74): foreign_keys=ON, busy_timeout=5000 e

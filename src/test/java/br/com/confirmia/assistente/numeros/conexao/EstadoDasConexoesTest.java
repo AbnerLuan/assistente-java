@@ -103,7 +103,7 @@ class EstadoDasConexoesTest extends BaseDeConexao {
 		long antes = relogioMonotonico();
 		relogio.avancar(Duration.ofSeconds(30));
 		assertThat(relogioMonotonico() - antes).isEqualTo(30_000_000_000L);
-		relogio.definir(br.com.confirmia.assistente.nucleo.RelogioDeTeste.INICIO); // volta no calendario
+		relogio.definir(br.com.confirmia.assistente.base.teste.RelogioDeTeste.INICIO); // volta no calendario
 		assertThat(relogioMonotonico() - antes).isEqualTo(30_000_000_000L); // o monotonico fica
 	}
 

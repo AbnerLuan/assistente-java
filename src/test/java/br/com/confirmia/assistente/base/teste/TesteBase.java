@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.teste;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;

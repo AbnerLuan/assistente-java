@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 import br.com.confirmia.assistente.logs.TokenNoLog;
 
 /**

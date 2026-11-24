@@ -23,7 +23,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 import br.com.confirmia.assistente.sessao.PaineisDeTeste.Painel;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

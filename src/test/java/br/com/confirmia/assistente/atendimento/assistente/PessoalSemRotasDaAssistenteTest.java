@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /**
  * CA17.1 no PESSOAL (garantia 8), portes de test_ca42_1_pessoal_nao_tem_rota_nem_funcao e

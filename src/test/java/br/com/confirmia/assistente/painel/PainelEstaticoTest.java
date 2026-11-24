@@ -28,9 +28,9 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.web.util.UriUtils;
 
-import br.com.confirmia.assistente.nucleo.OraculoDa18b;
-import br.com.confirmia.assistente.nucleo.OraculoDa18b.CaminhoSeguro;
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.OraculoDa18b;
+import br.com.confirmia.assistente.base.teste.OraculoDa18b.CaminhoSeguro;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 
 /**

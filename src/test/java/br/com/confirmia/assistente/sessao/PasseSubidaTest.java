@@ -99,7 +99,7 @@ class PasseSubidaTest {
 	void ca09_10_configuracoes_validas_sobem_e_ficam_ligadas(String segredo, String url) throws Exception {
 		// port: test_spec09_passe.py::test_ca09_7_configuracoes_validas_sobem (6 casos, inclusive ç x16 = 32 bytes)
 		try (var painel = PaineisDeTeste.painel("PESSOAL", JWT, PaineisDeTeste.novoBanco(), segredo, url)) {
-			PaineisDeTeste.RELOGIO.definir(br.com.confirmia.assistente.nucleo.RelogioDeTeste.INICIO);
+			PaineisDeTeste.RELOGIO.definir(br.com.confirmia.assistente.base.teste.RelogioDeTeste.INICIO);
 			var r = painel.mvc().perform(MockMvcRequestBuilders.get("/api/status")
 					.header("Authorization", "Bearer " + PasseDoisPaineisTest.tokenDoDono(JWT))).andReturn();
 			assertThat(r.getResponse().getStatus()).isEqualTo(200);
@@ -113,7 +113,7 @@ class PasseSubidaTest {
 	@MethodSource("vazias")
 	void ca09_10_as_duas_vazias_sobem_desligadas(String segredo, String url) throws Exception {
 		try (var painel = PaineisDeTeste.painel("PESSOAL", JWT, PaineisDeTeste.novoBanco(), segredo, url)) {
-			PaineisDeTeste.RELOGIO.definir(br.com.confirmia.assistente.nucleo.RelogioDeTeste.INICIO);
+			PaineisDeTeste.RELOGIO.definir(br.com.confirmia.assistente.base.teste.RelogioDeTeste.INICIO);
 			var r = painel.mvc().perform(MockMvcRequestBuilders.get("/api/status")
 					.header("Authorization", "Bearer " + PasseDoisPaineisTest.tokenDoDono(JWT))).andReturn();
 			assertThat(new String(r.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8))

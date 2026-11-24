@@ -7,7 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.base.rede.RedeSegura.Motivo;
-import br.com.confirmia.assistente.nucleo.ResolvedorPorTabela;
+import br.com.confirmia.assistente.base.teste.ResolvedorPorTabela;
 
 /**
  * Revisão de segurança da spec 05: o endereço conferido e o que o cliente HTTP conecta têm de ser o mesmo. Userinfo com

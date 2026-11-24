@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.teste;
 
 import java.io.IOException;
 import java.io.InputStream;

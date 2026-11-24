@@ -150,7 +150,7 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 	}
 
 	protected String agora() {
-		return java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
+		return java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.base.teste.RelogioDeTeste.ZONA)
 				.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
 				.format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss"));
 	}

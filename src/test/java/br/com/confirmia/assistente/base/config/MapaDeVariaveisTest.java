@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.nucleo.PropriedadesDoMain;
+import br.com.confirmia.assistente.base.teste.PropriedadesDoMain;
 
 /**
  * Spec 18b, D15 (CA18.13): o mapa de variaveis de ambiente do PESSOAL. Varre o {@code src/main} (propriedades, constantes do

@@ -7,8 +7,8 @@ import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /** CA01.6: GET /api/logs/origens. */
 class OrigensDeLogsTest extends TesteBase {

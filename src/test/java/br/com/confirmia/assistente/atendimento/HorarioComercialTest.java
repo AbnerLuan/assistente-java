@@ -16,7 +16,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 import tools.jackson.databind.JsonNode;
 
 /**

@@ -31,7 +31,7 @@ import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 
 /**
  * Spec 18b, D6 (CA18.9): o appender do Logback que grava o {@code log_servidor}, porte de {@code py:tests/painel/test_spec30_registro.py}

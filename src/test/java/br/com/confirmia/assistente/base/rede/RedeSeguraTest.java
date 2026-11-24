@@ -1,9 +1,9 @@
 package br.com.confirmia.assistente.base.rede;
 
-import static br.com.confirmia.assistente.nucleo.FaixasInternas.MSG_INTERNO;
-import static br.com.confirmia.assistente.nucleo.FaixasInternas.MSG_NAO_RESOLVE;
-import static br.com.confirmia.assistente.nucleo.FaixasInternas.MSG_URL;
-import static br.com.confirmia.assistente.nucleo.ResolvedorPorTabela.PUBLICO;
+import static br.com.confirmia.assistente.base.teste.FaixasInternas.MSG_INTERNO;
+import static br.com.confirmia.assistente.base.teste.FaixasInternas.MSG_NAO_RESOLVE;
+import static br.com.confirmia.assistente.base.teste.FaixasInternas.MSG_URL;
+import static br.com.confirmia.assistente.base.teste.ResolvedorPorTabela.PUBLICO;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;

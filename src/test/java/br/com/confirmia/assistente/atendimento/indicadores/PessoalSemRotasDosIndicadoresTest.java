@@ -14,7 +14,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /**
  * CA15.21 no PESSOAL (garantia 8, D9 passo 1): as 7 rotas da 15 nao existem, 404 {"detail": "Not Found"} ANTES do token e da permissao

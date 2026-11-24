@@ -26,8 +26,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.RelogioDeTeste;
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
 import br.com.confirmia.assistente.numeros.conexao.EstadoDasConexoes;

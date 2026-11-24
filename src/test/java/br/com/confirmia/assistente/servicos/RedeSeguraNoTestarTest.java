@@ -1,8 +1,8 @@
 package br.com.confirmia.assistente.servicos;
 
-import static br.com.confirmia.assistente.nucleo.FaixasInternas.MSG_INTERNO;
-import static br.com.confirmia.assistente.nucleo.FaixasInternas.MSG_NAO_RESOLVE;
-import static br.com.confirmia.assistente.nucleo.FaixasInternas.MSG_URL;
+import static br.com.confirmia.assistente.base.teste.FaixasInternas.MSG_INTERNO;
+import static br.com.confirmia.assistente.base.teste.FaixasInternas.MSG_NAO_RESOLVE;
+import static br.com.confirmia.assistente.base.teste.FaixasInternas.MSG_URL;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -22,9 +22,9 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MvcResult;
 
-import br.com.confirmia.assistente.nucleo.ConfigDoResolvedor;
-import br.com.confirmia.assistente.nucleo.FaixasInternas;
-import br.com.confirmia.assistente.nucleo.ResolvedorPorTabela;
+import br.com.confirmia.assistente.base.teste.ConfigDoResolvedor;
+import br.com.confirmia.assistente.base.teste.FaixasInternas;
+import br.com.confirmia.assistente.base.teste.ResolvedorPorTabela;
 import br.com.confirmia.assistente.painel.BaseDePainel;
 import tools.jackson.databind.JsonNode;
 

@@ -10,7 +10,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /** CA13.43 no contexto PESSOAL: as duas rotas dão 404 com e sem token, até para o dono, e os beans da 13b não existem. */
 class IntegracaoNoPessoalTest extends TesteBase {

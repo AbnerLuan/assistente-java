@@ -13,7 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import br.com.confirmia.assistente.nucleo.TesteBase;
+import br.com.confirmia.assistente.base.teste.TesteBase;
 
 /** CA01.3: filtros e paginação de /api/logs. Porta os casos de ca30_7 que cabem no recorte (um por um). */
 class FiltrosDeLogsTest extends TesteBase {
