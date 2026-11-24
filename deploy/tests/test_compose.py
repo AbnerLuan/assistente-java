@@ -117,7 +117,9 @@ class CA18_22_Compose(Base):
         self.assertEqual(j["pull_policy"], "never")
         self.assertEqual(j["environment"]["WEBHOOK_SECRET"], "webhook-sintetico-nao-vaza-0000000000")  # veio do .env
         self.assertFalse(j.get("ports"))
-        self.assertEqual(set(j.get("depends_on") or {}), {"evolution", "transcritor"})
+        # Spec F1c: o banco da aplicacao e o postgres, que precisa estar healthy antes
+        self.assertEqual(set(j.get("depends_on") or {}), {"evolution", "transcritor", "postgres"})
+        self.assertEqual(j["depends_on"]["postgres"]["condition"], "service_healthy")
 
     def test_CA18_22_9_assistente_java_desligamento_memoria_e_log(self):
         j = self.s["assistente-java"]
@@ -230,7 +232,8 @@ class CA19_1_ComposeDoAtendimento(Base):
         self.assertEqual(int(a["mem_limit"]), 512 * MB)
         self.assertEqual(a["restart"], "unless-stopped")
         self.assertEqual(a["logging"]["options"], {"max-size": "10m", "max-file": "5"})
-        self.assertEqual(set(a.get("depends_on") or {}), {"evolution", "transcritor"})
+        self.assertEqual(set(a.get("depends_on") or {}), {"evolution", "transcritor", "postgres"})
+        self.assertEqual(a["depends_on"]["postgres"]["condition"], "service_healthy")
 
     def test_CA19_1_3_env_file_so_o_do_atendimento_e_o_do_pessoal_nao_vaza(self):
         a, j = self.a, self.com["services"]["assistente-java"]
@@ -271,8 +274,9 @@ class CA19_1_ComposeDoAtendimento(Base):
         # o container de antes do deploy da 19a nao tem montagem nova: o estado mora na pasta que ja esta montada
         self.assertEqual(set(montagens), {"/etc/caddy/deploy", "/etc/caddy/sites", "/data", "/config"})
 
-    def test_CA19_1_7_soma_dos_mem_limit_com_o_profile_e_4992m(self):
-        self.assertEqual(sum(int(s["mem_limit"]) for s in self.com["services"].values()), 4992 * MB)
+    def test_CA19_1_7_soma_dos_mem_limit_com_o_profile_e_5504m(self):
+        # 4992m da 19a + 512m do postgres que subiu de 512m para 1g (F1c, D10)
+        self.assertEqual(sum(int(s["mem_limit"]) for s in self.com["services"].values()), 5504 * MB)
 
     def test_CA19_1_8_o_profile_nao_se_chama_atendimento(self):
         # o .env do Java traz COMPOSE_PROFILES=vps,atendimento: um profile `atendimento` ligaria o servico no primeiro up
@@ -282,9 +286,11 @@ class CA19_1_ComposeDoAtendimento(Base):
 
 
 class CA18_24_SomaDosLimites(Base):
-    def test_CA18_24_3_soma_dos_mem_limit_e_4480m(self):
+    def test_CA18_24_3_soma_dos_mem_limit_e_4992m(self):
+        # 4480m da 18c + 512m do postgres que subiu de 512m para 1g (F1c, D10); com o atendimento sao 5504m, de 8192m da VPS
         soma = sum(int(s["mem_limit"]) for s in self.s.values())
-        self.assertEqual(soma, 4480 * MB)
+        self.assertEqual(soma, 4992 * MB)
+        self.assertEqual(int(self.s["postgres"]["mem_limit"]), 1024 * MB)
 
 
 

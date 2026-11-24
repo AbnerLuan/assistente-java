@@ -412,14 +412,29 @@ desligar() {
     echo "atendimento desligado: o domínio dá 503 e o volume $VOLUME ficou intacto"
 }
 
+# Spec F1c: este script ainda lê o banco do atendimento pelo SQLite (sqlite3, schema_migracao). Com a imagem do PostgreSQL (label banco=pg1) ou o
+# ATENDIMENTO já no PostgreSQL (.banco-pg), ligar, conferir e abrir recusam até serem adaptados; desligar segue valendo (não lê o banco)
+recusar_enquanto_no_postgres() {
+    local motivo=
+    if [[ $(rotulo_do_banco "$IMAGEM") == "$BANCO_ESPERADO" ]]; then
+        motivo="a imagem $IMAGEM é a do PostgreSQL (banco=$BANCO_ESPERADO)"
+    elif banco_pg_tem atendimento; then
+        motivo="o ATENDIMENTO já está no PostgreSQL ($ARQUIVO_DO_BANCO_PG)"
+    else
+        return 0
+    fi
+    echo "RECUSADO: $motivo e o atendimento.sh ainda lê o banco pelo SQLite: ligar, conferir e abrir ficam recusados até serem adaptados ao PostgreSQL (deploy/vps/README.md). O desligar segue valendo"
+    return 1
+}
+
 # Tudo dentro de uma função: o git reset troca este arquivo no meio da execução, e o bash lê scripts aos pedaços
 principal() {
     local sub=${1-}
     shift || true
     case $sub in
-        ligar) pegar_trava || return 1; ligar "$@" ;;
-        conferir) conferir ;;
-        abrir) pegar_trava || return 1; abrir ;;
+        ligar) pegar_trava || return 1; recusar_enquanto_no_postgres || return 1; ligar "$@" ;;
+        conferir) recusar_enquanto_no_postgres || return 1; conferir ;;
+        abrir) pegar_trava || return 1; recusar_enquanto_no_postgres || return 1; abrir ;;
         desligar) pegar_trava || return 1; desligar ;;
         *) echo "uso: atendimento.sh ligar [--confirmo-modos] | conferir | abrir | desligar" >&2; return 1 ;;
     esac

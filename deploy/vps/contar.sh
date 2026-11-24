@@ -4,6 +4,8 @@
 # Com um caminho (tem "/" ou termina em .db), conta esse banco, onde o script roda. Com um nome de serviço (padrão
 # assistente-java; assistente-java-atendimento para o atendimento, spec 19a), roda dentro dele pelo compose da VPS:
 #     docker compose exec -T assistente-java sh -s -- /dados/memoria.db < deploy/vps/contar.sh
+# Instalação já no PostgreSQL (spec F1c, linha dela em /opt/assistente-java/.banco-pg): o nome do serviço conta TODAS as tabelas do schema public
+# do assistente_<instalação> (pelo superusuário do container postgres) e os arquivos de memoria/ do volume. Com um caminho do SQLite, segue como antes.
 set -eu
 export LC_ALL=C
 case ${1:-assistente-java} in
@@ -12,8 +14,22 @@ case ${1:-assistente-java} in
         pasta=${ASSISTENTE_JAVA_PASTA:-/opt/assistente-java}
         # O profile só vale para o serviço do atendimento (sem o .env.atendimento o compose do resto não pode depender dele)
         servico=${1:-assistente-java}
+        inst=pessoal
+        [ "$servico" = assistente-java-atendimento ] && inst=atendimento
         perfil=
         [ "$servico" = assistente-java-atendimento ] && perfil=--profile
+        if grep -q "^$inst " "$pasta/.banco-pg" 2>/dev/null; then
+            comp() {
+                docker compose --project-directory "$pasta" --file "$pasta/deploy/vps/docker-compose.yml" ${perfil:+$perfil atendimento-java} "$@"
+            }
+            # query_to_xml conta cada tabela sem listar nome nenhum aqui: tabela nova entra sozinha
+            consulta_pg="SELECT table_name, (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name), false, true, '')))[1]::text FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1"
+            linhas=$(comp exec -T postgres psql -U "${PG_SUPERUSUARIO:-evolution}" -d "assistente_$inst" -v ON_ERROR_STOP=1 -tA -F ' ' -c "$consulta_pg" </dev/null)
+            arquivos=$(comp exec -T "$servico" sh -c 'if [ -d /dados/memoria ]; then find /dados/memoria -type f | wc -l; else echo 0; fi' </dev/null | tr -d ' ')
+            printf '%s\narquivos_em_memoria/ %s\n' "$linhas" "$arquivos" | sort \
+                | awk 'BEGIN { printf "{" } NF == 2 { printf "%s\"%s\": %s", (n++ ? ", " : ""), $1, $2 } END { print "}" }'
+            exit 0
+        fi
         exec docker compose --project-directory "$pasta" --file "$pasta/deploy/vps/docker-compose.yml" \
             ${perfil:+$perfil atendimento-java} exec -T "$servico" sh -s -- /dados/memoria.db < "$0"
         ;;
