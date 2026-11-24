@@ -1,0 +1,6 @@
+{
+  "status" : 409,
+  "corpo" : {
+    "detail" : "O endpoint da empresa ainda não está configurado no servidor"
+  }
+}

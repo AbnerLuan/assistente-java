@@ -65,9 +65,15 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
   com o `pronto` verde. Push na `main` é bloqueado pelo hook.
 - Spec de refatoração não muda comportamento: suíte e teste de contrato verdes do começo ao fim. Mover e
   renomear em commits separados de mudar lógica.
-- Testes de integração estendem `TesteDeIntegracao` (profile `test`) ou `nucleo/TesteBase` (sem profile: o loopback vem
-  de `src/test/resources/application.properties`); `SemRedeTest` garante que toda URL externa configurável aponta
-  para o loopback em `application-test.yml`.
+- Testes de integração estendem `nucleo/TesteBase` (profile `test`, banco recriado por teste) ou `TesteDeIntegracao`
+  (profile `test`, sem banco recriado); `SemRedeTest` garante que toda URL externa configurável aponta para o loopback
+  em `application-test.yml`.
+- **Golden por rota** (spec 22c): `src/test/java/.../golden/` e `src/test/resources/golden/{pessoal,atendimento}/`. O
+  cenário sintético fixo (`CenarioSintetico`) alimenta uma resposta gravada por `GET` JSON do contrato e por erro de
+  escrita (422/404), comparada como JSON sem ordem de chaves (`assertJsonIgual`). Conferir: roda com a suíte (ou
+  `-Dtest='br.com.confirmia.assistente.golden.*Test'`). Gravar/regravar: `-Dgolden.gravar=true` no mesmo comando; só com
+  o motivo no PR. **Refatoração não muda golden**: golden diferente numa spec de refatoração é defeito. Rota nova no
+  contrato reprova até ganhar caso em `gets()`/`erros()` ou exclusão com motivo em `excluidas()`.
 
 ## Garantias
 

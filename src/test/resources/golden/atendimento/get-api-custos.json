@@ -1,0 +1,128 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "hoje" : 0.024,
+    "ultimos_7_dias" : 0.024,
+    "mes_atual" : 0.024,
+    "periodo" : {
+      "de" : "2026-09-13",
+      "ate" : "2026-10-12",
+      "total" : 0.024
+    },
+    "por_dia" : [ {
+      "dia" : "2026-09-13",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-14",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-15",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-16",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-17",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-18",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-19",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-20",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-21",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-22",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-23",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-24",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-25",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-26",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-27",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-28",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-29",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-09-30",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-01",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-02",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-03",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-04",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-05",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-06",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-07",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-08",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-09",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-10",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-11",
+      "custo" : 0.0
+    }, {
+      "dia" : "2026-10-12",
+      "custo" : 0.024
+    } ],
+    "por_conversa" : [ {
+      "conversa_id" : 1,
+      "jid" : "5500000000002@s.whatsapp.net",
+      "apelido" : "Cliente Um",
+      "hoje" : 0.024,
+      "mes" : 0.024,
+      "periodo" : 0.024,
+      "limite_diario_usd" : 2.5,
+      "apagada" : false
+    } ],
+    "por_agente" : [ {
+      "agente_id" : 1,
+      "nome" : "Agente Sintético",
+      "periodo" : 0.024
+    } ],
+    "por_modelo" : [ {
+      "modelo" : "modelo-sintetico",
+      "periodo" : 0.024,
+      "tokens_entrada" : 2200,
+      "tokens_saida" : 530,
+      "tokens_cache_lido" : 200,
+      "tokens_cache_gravado" : 100,
+      "buscas_web" : 1
+    } ]
+  }
+}

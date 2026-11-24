@@ -20,6 +20,7 @@ br.com.confirmia.assistente.contrato.ContratoDasRotasBase estende br.com.confirm
 br.com.confirmia.assistente.conversas.BaseDeConversas estende br.com.confirmia.assistente.painel.BaseDePainel (módulo painel) e é do módulo conversas
 br.com.confirmia.assistente.custos.CustosDaConversaTest estende br.com.confirmia.assistente.conversas.BaseDeConversas (módulo conversas) e é do módulo custos
 br.com.confirmia.assistente.custos.CustosGeraisTest estende br.com.confirmia.assistente.conversas.BaseDeConversas (módulo conversas) e é do módulo custos
+br.com.confirmia.assistente.golden.GoldenBase estende br.com.confirmia.assistente.nucleo.TesteBase (módulo nucleo) e é do módulo golden
 br.com.confirmia.assistente.logs.AuditoriaDeLogsTest estende br.com.confirmia.assistente.nucleo.TesteBase (módulo nucleo) e é do módulo logs
 br.com.confirmia.assistente.logs.BancoDeTesteTest estende br.com.confirmia.assistente.nucleo.TesteBase (módulo nucleo) e é do módulo logs
 br.com.confirmia.assistente.logs.ConcorrenciaDeAuditoriaTest estende br.com.confirmia.assistente.nucleo.TesteBase (módulo nucleo) e é do módulo logs

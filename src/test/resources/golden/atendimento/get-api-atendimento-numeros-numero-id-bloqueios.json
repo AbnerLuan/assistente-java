@@ -1,0 +1,9 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "numero_id" : 1,
+    "jid" : "5500000000006@s.whatsapp.net",
+    "motivo" : "spam sintético",
+    "criado_em" : "2026-10-12T09:30:00"
+  } ]
+}

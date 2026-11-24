@@ -1,0 +1,60 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "conversa_id" : 1,
+    "numero_id" : 1,
+    "numero_apelido" : "Principal",
+    "jid" : "5500000000002@s.whatsapp.net",
+    "nome" : "Cliente Um",
+    "estado" : "humano",
+    "ultimo_cliente_em" : "2026-10-12T09:45:00",
+    "ultimo_humano_em" : null,
+    "aguardando_humano_desde" : "2026-10-12T09:45:00",
+    "ultima_mensagem_em" : "2026-10-12T09:45:00",
+    "bloqueado" : false,
+    "ultima_mensagem" : "Quero saber o horário.",
+    "motivo_transferencia" : "pediu atendente",
+    "pedidos" : [ ],
+    "mensagens" : [ {
+      "id" : 1,
+      "papel" : "user",
+      "tipo" : "texto",
+      "texto" : "Olá, preciso de ajuda.",
+      "autor_nome" : "Cliente Um",
+      "criado_em" : "2026-10-12T09:00:00",
+      "imagem" : false,
+      "origem_envio" : null,
+      "pedido_id" : null
+    }, {
+      "id" : 2,
+      "papel" : "assistant",
+      "tipo" : "texto",
+      "texto" : "Claro, como posso ajudar?",
+      "autor_nome" : null,
+      "criado_em" : "2026-10-12T09:30:00",
+      "imagem" : false,
+      "origem_envio" : null,
+      "pedido_id" : null
+    }, {
+      "id" : 3,
+      "papel" : "user",
+      "tipo" : "texto",
+      "texto" : "Quero saber o horário.",
+      "autor_nome" : "Cliente Um",
+      "criado_em" : "2026-10-12T09:45:00",
+      "imagem" : false,
+      "origem_envio" : null,
+      "pedido_id" : null
+    } ],
+    "mensagens_anteriores" : false,
+    "eventos" : [ {
+      "id" : 1,
+      "tipo" : "estado",
+      "de" : "ia",
+      "para" : "humano",
+      "origem" : "ia",
+      "criado_em" : "2026-10-12T09:45:00",
+      "dados" : { }
+    } ]
+  }
+}

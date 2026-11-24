@@ -1,0 +1,10 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "modo" ],
+      "msg" : "Input should be 'desligado', 'sombra', 'ia_primeiro', 'humano_primeiro' or 'so_fora_do_horario'",
+      "type" : "literal_error"
+    } ]
+  }
+}

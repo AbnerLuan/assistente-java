@@ -1,0 +1,28 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "id" : 1,
+    "login" : "ana",
+    "nome" : "Ana Sintética",
+    "ativo" : true,
+    "trocar_senha" : false,
+    "criado_em" : "2026-10-12T09:00:00",
+    "atualizado_em" : "2026-10-12T09:30:00",
+    "ultimo_login_em" : "2026-10-12T09:45:00",
+    "permissoes" : {
+      "logs" : "ver"
+    }
+  }, {
+    "id" : 2,
+    "login" : "beto",
+    "nome" : "Beto Sintético",
+    "ativo" : false,
+    "trocar_senha" : true,
+    "criado_em" : "2026-10-12T09:00:00",
+    "atualizado_em" : "2026-10-12T09:00:00",
+    "ultimo_login_em" : null,
+    "permissoes" : {
+      "conversas" : "ver"
+    }
+  } ]
+}

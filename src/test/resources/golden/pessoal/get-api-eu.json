@@ -1,0 +1,49 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "tipo" : "master",
+    "id" : null,
+    "login" : null,
+    "nome" : "Administrador",
+    "trocar_senha" : false,
+    "perfil" : "PESSOAL",
+    "permissoes" : {
+      "numeros" : "editar",
+      "conversas" : "editar",
+      "agentes" : "editar",
+      "servicos" : "editar",
+      "custos" : "ver",
+      "admins_whatsapp" : "editar",
+      "logs" : "ver"
+    },
+    "funcoes" : [ {
+      "funcao" : "numeros",
+      "rotulo" : "Números",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "conversas",
+      "rotulo" : "Conversas",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "agentes",
+      "rotulo" : "Agentes",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "servicos",
+      "rotulo" : "Serviços",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "custos",
+      "rotulo" : "Custos",
+      "niveis" : [ "ver" ]
+    }, {
+      "funcao" : "admins_whatsapp",
+      "rotulo" : "Admins do WhatsApp",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "logs",
+      "rotulo" : "Logs",
+      "niveis" : [ "ver" ]
+    } ]
+  }
+}

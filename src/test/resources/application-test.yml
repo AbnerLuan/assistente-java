@@ -4,7 +4,7 @@
 assistente:
   sem-rede: true
   evolution-url: http://127.0.0.1:1
-  bot-url-interna-url: http://127.0.0.1:1
+  bot-url-interna-url: http://127.0.0.1:1/
   anthropic:
     url: http://127.0.0.1:1
     timeout: 1s

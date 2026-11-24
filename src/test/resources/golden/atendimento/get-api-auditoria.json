@@ -1,0 +1,25 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "itens" : [ {
+      "id" : 2,
+      "usuario_id" : 1,
+      "login" : "ana",
+      "metodo" : "PUT",
+      "rota" : "/api/agentes/{id}",
+      "alvo" : 1,
+      "status" : 200,
+      "criado_em" : "2026-10-12T09:45:00"
+    }, {
+      "id" : 1,
+      "usuario_id" : 1,
+      "login" : "ana",
+      "metodo" : "GET",
+      "rota" : "/api/logs",
+      "alvo" : null,
+      "status" : 200,
+      "criado_em" : "2026-10-12T09:30:00"
+    } ],
+    "proximo" : null
+  }
+}

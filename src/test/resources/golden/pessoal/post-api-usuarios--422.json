@@ -1,0 +1,14 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "login" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "nome" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    } ]
+  }
+}

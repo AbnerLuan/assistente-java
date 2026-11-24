@@ -1,0 +1,24 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "numero_id" : 1,
+    "modo" : "ia_primeiro",
+    "papel" : "atendimento",
+    "horario" : "sem_horario",
+    "grupo_configurado" : false,
+    "aguardando" : 1,
+    "sugestoes_sem_avaliacao" : 0,
+    "ia_responde" : false,
+    "motivo" : "sem_provedor"
+  }, {
+    "numero_id" : 2,
+    "modo" : "desligado",
+    "papel" : "atendimento",
+    "horario" : "sem_horario",
+    "grupo_configurado" : false,
+    "aguardando" : 0,
+    "sugestoes_sem_avaliacao" : 0,
+    "ia_responde" : false,
+    "motivo" : "desligado"
+  } ]
+}

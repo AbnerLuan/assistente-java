@@ -1,0 +1,9 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "fio_id" : "fio-sintetico-1",
+    "titulo" : "Pergunta sintética?",
+    "mensagens" : 2,
+    "ultima_em" : "2026-10-12T09:45:00"
+  } ]
+}

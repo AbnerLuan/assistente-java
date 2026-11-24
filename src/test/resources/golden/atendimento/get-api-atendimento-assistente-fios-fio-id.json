@@ -1,0 +1,19 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "fio_id" : "fio-sintetico-1",
+    "mensagens" : [ {
+      "id" : 1,
+      "papel" : "user",
+      "texto" : "Pergunta sintética?",
+      "criado_em" : "2026-10-12T09:30:00",
+      "fontes" : [ ]
+    }, {
+      "id" : 2,
+      "papel" : "assistant",
+      "texto" : "Resposta sintética.",
+      "criado_em" : "2026-10-12T09:45:00",
+      "fontes" : [ "guia.md" ]
+    } ]
+  }
+}

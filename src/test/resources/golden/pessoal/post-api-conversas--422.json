@@ -1,0 +1,14 @@
+{
+  "status" : 422,
+  "corpo" : {
+    "detail" : [ {
+      "loc" : [ "body", "jid" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    }, {
+      "loc" : [ "body", "destino_tipo" ],
+      "msg" : "Field required",
+      "type" : "missing"
+    } ]
+  }
+}

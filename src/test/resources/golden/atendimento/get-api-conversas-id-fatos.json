@@ -1,0 +1,18 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "id" : 1,
+    "conversa_id" : 1,
+    "jid" : "5500000000002@s.whatsapp.net",
+    "texto" : "Prefere atendimento pela manhã.",
+    "origem" : "manual",
+    "criado_em" : "2026-10-12T09:30:00"
+  }, {
+    "id" : 2,
+    "conversa_id" : 1,
+    "jid" : "5500000000002@s.whatsapp.net",
+    "texto" : "Mora em cidade sintética.",
+    "origem" : "auto",
+    "criado_em" : "2026-10-12T09:45:00"
+  } ]
+}

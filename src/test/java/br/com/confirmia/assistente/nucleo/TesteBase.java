@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -31,9 +32,11 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Base dos testes: SQLite em memória, recriado a cada teste a partir do schema do Python (nada de banco real),
- * relógio parado e tokens assinados aqui. Nenhuma rede.
+ * relógio parado e tokens assinados aqui. Nenhuma rede. Profile {@code test} (spec 22c, D4 e D7): sobe o
+ * {@code application-test.yml} por cima do {@code src/test/resources/application.properties}.
  */
 @SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(ConfigDeTeste.class)
 public abstract class TesteBase {

@@ -1,0 +1,84 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "tipo" : "master",
+    "id" : null,
+    "login" : null,
+    "nome" : "Administrador",
+    "trocar_senha" : false,
+    "perfil" : "ATENDIMENTO",
+    "permissoes" : {
+      "numeros" : "editar",
+      "conversas" : "editar",
+      "atendimento_indicadores" : "ver",
+      "atendimento_conversas" : "editar",
+      "atendimento_envio" : "editar",
+      "atendimento_envio_massa" : "editar",
+      "atendimento_fila" : "ver",
+      "atendimento_sombra" : "editar",
+      "atendimento_config" : "editar",
+      "atendimento_bloqueios" : "editar",
+      "atendimento_exclusao" : "editar",
+      "atendimento_integracao" : "editar",
+      "atendimento_assistente" : "ver",
+      "logs" : "ver"
+    },
+    "funcoes" : [ {
+      "funcao" : "numeros",
+      "rotulo" : "Números",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "conversas",
+      "rotulo" : "Conversas (técnico)",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "atendimento_indicadores",
+      "rotulo" : "Visão geral do atendimento",
+      "niveis" : [ "ver" ]
+    }, {
+      "funcao" : "atendimento_conversas",
+      "rotulo" : "Conversas do atendimento",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "atendimento_envio",
+      "rotulo" : "Enviar mensagem ao cliente",
+      "niveis" : [ "editar" ]
+    }, {
+      "funcao" : "atendimento_envio_massa",
+      "rotulo" : "Envio em massa",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "atendimento_fila",
+      "rotulo" : "Aguardando atendente",
+      "niveis" : [ "ver" ]
+    }, {
+      "funcao" : "atendimento_sombra",
+      "rotulo" : "Sugestões da IA",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "atendimento_config",
+      "rotulo" : "Configuração do número",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "atendimento_bloqueios",
+      "rotulo" : "Bloqueios",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "atendimento_exclusao",
+      "rotulo" : "Exclusão de dados (LGPD)",
+      "niveis" : [ "editar" ]
+    }, {
+      "funcao" : "atendimento_integracao",
+      "rotulo" : "Integração técnica",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "atendimento_assistente",
+      "rotulo" : "Assistente técnica",
+      "niveis" : [ "ver" ]
+    }, {
+      "funcao" : "logs",
+      "rotulo" : "Logs",
+      "niveis" : [ "ver" ]
+    } ]
+  }
+}
