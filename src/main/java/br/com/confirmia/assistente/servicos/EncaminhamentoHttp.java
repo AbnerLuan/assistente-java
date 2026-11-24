@@ -20,7 +20,7 @@ import br.com.confirmia.assistente.agentes.SystemPromptDoAgente;
 import br.com.confirmia.assistente.agentes.TarefasDepoisDaMensagem;
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
 import br.com.confirmia.assistente.base.json.JsonLoads;
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.nucleo.RedeSegura;

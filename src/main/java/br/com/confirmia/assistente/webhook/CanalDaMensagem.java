@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 
 import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Envio;
-import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import tools.jackson.databind.JsonNode;
 
 /**

@@ -14,7 +14,7 @@ import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
-import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import tools.jackson.databind.JsonNode;
 
 /**

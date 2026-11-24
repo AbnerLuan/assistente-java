@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Timeout;
 import org.mockito.Mockito;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 
 /**
  * Achados do revisor no envio da 12b (testes vermelhos, sem correção de produção). No Python não há {@code await} entre o sendText

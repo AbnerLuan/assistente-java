@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Primary;
 
 import br.com.confirmia.assistente.agentes.EsperaDeTeste;
 import br.com.confirmia.assistente.agentes.PonteDasFalsas;
-import br.com.confirmia.assistente.nucleo.LocksDeConversa;
+import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 
 /**
  * Base dos testes da spec 12b com o provedor EMPRESA (a fixture {@code empresa} do Python vira a {@link EmpresaDeTeste}). A

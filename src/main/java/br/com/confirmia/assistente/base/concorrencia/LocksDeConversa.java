@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.concorrencia;
 
 import java.time.Duration;
 import java.util.ArrayDeque;

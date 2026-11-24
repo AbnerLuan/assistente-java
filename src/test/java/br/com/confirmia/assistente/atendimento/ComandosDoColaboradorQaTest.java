@@ -26,7 +26,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import br.com.confirmia.assistente.canal.BaseDeEnvio.Msg;
-import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
+import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 
 /**
  * QA da 13b: o que sobrou do {@code test_qa_spec27_ataques.py} e do {@code test_spec27_comandos.py} mais os ataques de vazio, limite,
