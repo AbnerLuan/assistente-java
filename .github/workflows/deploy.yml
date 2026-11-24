@@ -177,6 +177,11 @@ jobs:
       # A união dos 4 shards tem de ser todas as classes de teste: disjuntos e completos, senão o job falha
       - name: Partição dos shards
         run: python3 scripts/ci_shards.py particao 4
+      # Spec 22a: formato do Java (Spotless/Eclipse, config/eclipse-formatter.xml). Só o shard 1 confere (os 4 veriam o
+      # mesmo código); sem compilar nem subir runner a mais. Para corrigir: ./mvnw spotless:apply
+      - name: Formato do Java (spotless:check)
+        if: matrix.shard == 1
+        run: ./mvnw -q -B spotless:check
       - name: Testes do shard
         run: ./mvnw -q -B test -Dtest="$(python3 scripts/ci_shards.py classes 4 ${{ matrix.shard }})"
       - name: Resumo dos testes

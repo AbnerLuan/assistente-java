@@ -219,6 +219,12 @@ class CA18_72_Workflow(unittest.TestCase):
         self.assertIn("scripts/ci_shards.py conferir 4 ${{ matrix.shard }}", b)
         self.assertNotRegex(b, r"(?m)run: \./mvnw -q -B test\s*$")
 
+    def test_CA22a_4_spotless_check_roda_no_backend_antes_dos_testes(self):
+        b = JOBS["backend"]
+        self.assertIn("./mvnw -q -B spotless:check", b)
+        self.assertLess(b.index("spotless:check"), b.index("name: Testes do shard"))
+        self.assertNotRegex(b, r"spotless:check.*(continue-on-error|[|][|] true)")
+
     def test_CA18_72_2_nenhum_passo_pula_ou_silencia_testes(self):
         b = JOBS["backend"]
         for proibido in ("-DskipTests", "-Dmaven.test.skip", "continue-on-error", "-T ", "forkCount", "|| true"):
