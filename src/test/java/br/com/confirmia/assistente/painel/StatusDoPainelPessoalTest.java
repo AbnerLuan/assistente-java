@@ -132,7 +132,7 @@ class StatusDoPainelPessoalTest extends BaseDePainel {
 	// --- estado da Evolution (D4) ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "open", "connecting", "close" })
+	@ValueSource(strings = {"open", "connecting", "close"})
 	void ca05_1_estado_reflete_a_evolution_falsa(String estado) {
 		principal(PRINCIPAL);
 		evo.instancia(PRINCIPAL, estado, null);
@@ -164,8 +164,8 @@ class StatusDoPainelPessoalTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "nao_json", "vazio", "404", "403", "licenca", "licenca200", "licenca500", "inesperado",
-			"derrubar" })
+	@ValueSource(strings = {"500", "nao_json", "vazio", "404", "403", "licenca", "licenca200", "licenca500", "inesperado",
+			"derrubar"})
 	void ca05_1_falha_da_evolution_vira_indisponivel_sem_500(String modo) {
 		principal(PRINCIPAL);
 		evo.instancia(PRINCIPAL, "open", null);
@@ -178,7 +178,7 @@ class StatusDoPainelPessoalTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "banana", "OPEN", "Open", " open", "open ", "", "opening", "unknown", "null" })
+	@ValueSource(strings = {"banana", "OPEN", "Open", " open", "open ", "", "opening", "unknown", "null"})
 	void ca05_1_estado_fora_de_open_connecting_close_vira_indisponivel(String estado) {
 		principal(PRINCIPAL);
 		evo.instancia(PRINCIPAL, estado, null);

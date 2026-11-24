@@ -45,7 +45,7 @@ class Alertas07Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec07_alertas.py::test_qa_realerta_depois_de_queda_nao_dispara_os_dois_de_uma_vez
 	@ParameterizedTest
-	@ValueSource(ints = { 25, 180 })
+	@ValueSource(ints = {25, 180})
 	void ca12_18_depois_de_uma_queda_os_realertas_nunca_saem_colados(int quedaMin) {
 		comGrupo(10);
 		long c = transferirPelaEmpresa();
@@ -68,7 +68,7 @@ class Alertas07Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec07_alertas.py::test_qa_silenciar_e_voltar_para_humano_nao_dispara_dois_realertas_seguidos
 	@ParameterizedTest
-	@ValueSource(strings = { "bloqueio", "silenciar_e_painel_humano" })
+	@ValueSource(strings = {"bloqueio", "silenciar_e_painel_humano"})
 	void ca12_18_silenciar_e_voltar_para_humano_nao_dispara_dois_realertas_seguidos(String como) {
 		comGrupo(10);
 		long c = transferirPelaEmpresa();
@@ -210,7 +210,7 @@ class Alertas07Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec07_alertas.py::test_qa_evolution_fora_ao_avisar_no_erro_ia
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "recusada", "nao_json", "404" })
+	@ValueSource(strings = {"500", "recusada", "nao_json", "404"})
 	void ca12_32_evolution_fora_ao_avisar_no_erro_ia_o_agendador_nao_morre_e_o_cliente_recebe_uma_vez(String modo) {
 		comGrupo(10);
 		falharOGrupo(modo);
@@ -296,7 +296,7 @@ class Alertas07Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec07_alertas.py::test_qa_muitos_turnos_logo_apos_devolver_a_ia_nao_transfere_de_novo
 	@ParameterizedTest
-	@ValueSource(strings = { "painel", "comando", "timeout" })
+	@ValueSource(strings = {"painel", "comando", "timeout"})
 	void ca12_32_muitos_turnos_logo_apos_devolver_a_ia_nao_transfere_de_novo(String como) {
 		comGrupo(30);
 		ligar("ia_primeiro", "max_turnos_ia", 2, "retorno_ia_min", 5);
@@ -354,13 +354,13 @@ class Alertas07Test extends BaseDosPortesFinais {
 		var avisos = envios().stream().filter(e -> GRUPO_B.equals(e.number())).toList();
 		assertThat(avisos).hasSize(1);
 		assertThat(envios().stream().filter(e -> e.number().endsWith("@g.us")).map(e -> e.instancia() + "|" + e.number()).toList())
-			.containsExactly("atend-b|" + GRUPO_B);
+				.containsExactly("atend-b|" + GRUPO_B);
 		String aviso = avisos.getFirst().text();
 		assertThat(aviso).contains("Número: Maria - Suporte").contains("Última mensagem: \"preciso do suporte\"");
 		assertThat(aviso).doesNotContain("segredo").doesNotContain("Maria A").doesNotContain("João");
 		passarMinutos(25);
 		assertThat(envios().stream().filter(e -> e.number().endsWith("@g.us")).map(e -> e.instancia() + "|" + e.number()).distinct().toList())
-			.containsExactly("atend-b|" + GRUPO_B);
+				.containsExactly("atend-b|" + GRUPO_B);
 		assertThat(envios().stream().filter(e -> CLI.equals(e.number())).map(e -> e.instancia()).toList()).contains("atend-b");
 	}
 
@@ -477,7 +477,6 @@ class Alertas07Test extends BaseDosPortesFinais {
 		assertThat(eventos(c)).hasSize(eventosAntes);
 		assertThat(conversaId(numA, GRUPO_INTERNO)).isNull();
 	}
-
 
 	// port: test_spec07_transferencia_alertas.py::test_mensagens_do_grupo_interno_continuam_ignoradas
 	@Test

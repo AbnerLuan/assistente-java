@@ -111,7 +111,7 @@ class RedeSeguraNoTestarTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "gaierror", "vazio", "lixo", "timeout" })
+	@ValueSource(strings = {"gaierror", "vazio", "lixo", "timeout"})
 	void ca05_11_nome_nao_resolvido_da_mensagem_de_nao_encontrado(String como) {
 		switch (como) {
 			case "gaierror" -> dns.naoResolve("sumiu.exemplo.test");
@@ -134,7 +134,7 @@ class RedeSeguraNoTestarTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://127.0.0.1:99999/x", "http://[::1/x", "http:///x", "http://:80/x" })
+	@ValueSource(strings = {"http://127.0.0.1:99999/x", "http://[::1/x", "http:///x", "http://:80/x"})
 	void ca05_11_url_invalida_da_endereco_do_servico_invalido_sem_resolver_nem_chamar(String url) {
 		recusado(semId(url, tokenDoDono()), MSG_URL);
 		recusado(comId(url, tokenDoDono()), MSG_URL);

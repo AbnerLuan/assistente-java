@@ -96,10 +96,10 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 
 	@Test
 	void ca02_4_o_item_do_422_nao_traz_input_ctx_nem_url_so_loc_msg_type() {
-		var corpos = new String[] { corpoJson("instancia", "Teste", "apelido", "A"),
+		var corpos = new String[]{corpoJson("instancia", "Teste", "apelido", "A"),
 				corpoJson("instancia", "b", "apelido", 5), corpoJson("instancia", "b", "apelido", null),
 				// (campo extra no POST não serve aqui: NumeroIn ignora extras e cadastra; só o PATCH tem extra=forbid)
-				corpoJson("apelido", "A"), corpoJson("instancia", "b", "apelido", "   ") };
+				corpoJson("apelido", "A"), corpoJson("instancia", "b", "apelido", "   ")};
 		for (String c : corpos) {
 			var r = post("/api/numeros", c);
 			assertThat(status(r)).as(c).isEqualTo(422);
@@ -123,7 +123,7 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 
 	/** Posição = e.pos do json.loads do Python (fastapi/routing.py:456, loc = ("body", e.pos)). */
 	@ParameterizedTest(name = "{0} -> pos {1}")
-	@CsvSource(delimiter = '|', value = { "{|1", "{\"a\":|5", "x|0", "nao e json|0", "{\"instancia\": \"a\",}|17" })
+	@CsvSource(delimiter = '|', value = {"{|1", "{\"a\":|5", "x|0", "nao e json|0", "{\"instancia\": \"a\",}|17"})
 	void ca02_4_corpo_que_nao_e_json_da_422_json_invalid_com_a_posicao_do_python_e_nao_grava(String corpo, int pos) {
 		var r = post("/api/numeros", corpo);
 		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body", pos);
@@ -146,7 +146,7 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "_", "-", "a-b_c9" })
+	@ValueSource(strings = {"0", "_", "-", "a-b_c9"})
 	void ca02_4_instancia_no_limite_do_regex_e_aceita(String instancia) {
 		assertThat(status(cadastrar(instancia, "ok"))).isEqualTo(201);
 		// port: test_post_numero_instancia_no_limite_aceita
@@ -285,9 +285,9 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 	@MethodSource("idsInvalidos")
 	void ca02_4_id_do_caminho_fora_de_1_a_2_elevado_a_63_menos_1_da_422_nas_6_rotas_com_id(String nome, String id,
 			String tipo, String msg, String ctx, String loc) {
-		var rotas = List.of(new String[] { "PATCH", "{}" }, new String[] { "DELETE", null },
-				new String[] { "POST", null, "/sincronizar-webhook" }, new String[] { "GET", null, "/status" },
-				new String[] { "POST", null, "/desconectar" });
+		var rotas = List.of(new String[]{"PATCH", "{}"}, new String[]{"DELETE", null},
+				new String[]{"POST", null, "/sincronizar-webhook"}, new String[]{"GET", null, "/status"},
+				new String[]{"POST", null, "/desconectar"});
 		for (var rota : rotas) {
 			String sufixo = rota.length > 2 ? rota[2] : "";
 			var r = enviar(rota[0], "/api/numeros/" + id + sufixo, tokenDoDono(), rota[1]);
@@ -319,10 +319,10 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 	void ca02_4_ativo_aceita_as_formas_do_pydantic_lax_true_false_yes_no_on_off_1_0() {
 		long id = semearNumero("b");
 		var esperado = new java.util.LinkedHashMap<Object, Boolean>();
-		for (Object v : new Object[] { "true", "TRUE", "yes", "on", "1", 1 }) {
+		for (Object v : new Object[]{"true", "TRUE", "yes", "on", "1", 1}) {
 			esperado.put(v, true);
 		}
-		for (Object v : new Object[] { "false", "no", "off", "0", 0 }) {
+		for (Object v : new Object[]{"false", "no", "off", "0", 0}) {
 			esperado.put(v, false);
 		}
 		esperado.forEach((valor, ativo) -> {
@@ -331,7 +331,7 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 			assertThat(corpo(r).get("ativo").asBoolean()).as(String.valueOf(valor)).isEqualTo(ativo);
 			assertThat(linha(id).get("ativo")).isEqualTo(ativo ? 1 : 0);
 		});
-		for (Object invalido : new Object[] { "sim", " true", 2, "" }) {
+		for (Object invalido : new Object[]{"sim", " true", 2, ""}) {
 			assertThat(status(patch(id, corpoJson("ativo", invalido)))).as(String.valueOf(invalido)).isEqualTo(422);
 		}
 	}

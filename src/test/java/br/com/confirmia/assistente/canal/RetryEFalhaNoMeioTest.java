@@ -232,7 +232,7 @@ class RetryEFalhaNoMeioTest extends BaseDoTratador {
 		evo.curar("sendtext");
 		lembretes.verificarUmaVez();
 		assertThat(jdbc.sql("SELECT disparado_em FROM lembrete WHERE id = ?").param(l).query().listOfRows().getFirst().get("disparado_em"))
-			.isEqualTo(agoraMais(0));
+				.isEqualTo(agoraMais(0));
 		assertThat(textosEnviados()).containsExactly("⏰ Lembrete: remédio", "⏰ Lembrete: remédio");
 	}
 }

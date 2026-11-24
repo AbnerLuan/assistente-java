@@ -75,7 +75,7 @@ class AdminsController {
 		jdbc.sql("INSERT OR IGNORE INTO admin (jid, criado_em) VALUES (?, ?)").params(jid,
 				LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS)).update();
 		var admin = jdbc.sql("SELECT * FROM admin WHERE jid = ?").param(jid)
-			.query((rs, n) -> linha(rs.getString("jid"), rs.getString("criado_em"))).single();
+				.query((rs, n) -> linha(rs.getString("jid"), rs.getString("criado_em"))).single();
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(admin);
 	}
 

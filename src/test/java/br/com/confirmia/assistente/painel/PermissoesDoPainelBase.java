@@ -83,7 +83,7 @@ abstract class PermissoesDoPainelBase extends BaseDePainel {
 
 	private MvcResult chamar(Rota rota, String token) {
 		String url = rota.url().replace("{a}", "" + agenteAlvo).replace("{ad}", "" + agenteDescartavel)
-			.replace("{s}", "" + servicoAlvo).replace("{sd}", "" + servicoDescartavel);
+				.replace("{s}", "" + servicoAlvo).replace("{sd}", "" + servicoDescartavel);
 		return enviar(rota.metodo(), url, token, rota.corpo() == null ? null : rota.corpo().getBytes(java.nio.charset.StandardCharsets.UTF_8),
 				rota.corpo() == null ? null : "application/json", null);
 	}
@@ -116,7 +116,7 @@ abstract class PermissoesDoPainelBase extends BaseDePainel {
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-10))), SEGREDO);
 		String outroSegredo = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofHours(1))),
 				"outro-segredo-qualquer-com-mais-de-32-bytes");
-		for (String token : new String[] { "lixo", "a.b.c", expirado, outroSegredo }) {
+		for (String token : new String[]{"lixo", "a.b.c", expirado, outroSegredo}) {
 			espera(chamar(rota, token), 401, INVALIDO);
 		}
 		assertThat(auditoriaTodas()).isEmpty();
@@ -137,7 +137,7 @@ abstract class PermissoesDoPainelBase extends BaseDePainel {
 		String semNada = usuario("sem-nada");
 		String outra = usuario("so-logs", Map.of("logs", "ver"));
 		String antes = contarAgentes() + "/" + contarServicos();
-		for (String token : new String[] { semNada, outra }) {
+		for (String token : new String[]{semNada, outra}) {
 			espera(chamar(rota, token), 403, rota.funcao());
 		}
 		assertThat(contarAgentes() + "/" + contarServicos()).isEqualTo(antes);

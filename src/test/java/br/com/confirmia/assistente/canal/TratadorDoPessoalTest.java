@@ -11,7 +11,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-
 /**
  * CA08.17, CA08.20, CA08.21 e CA08.26 (D10, D11, D12): o tratador do PESSOAL chamado dentro do lock com a conversa relida:
  * autorização, destino, tipos sem texto, agente inexistente ou inativo e os ganchos de teste. Entra pelo receptor do webhook.
@@ -53,7 +52,7 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 
 	// port: test_nao_autorizada_nao_executa_comando
 	@ParameterizedTest
-	@ValueSource(strings = { "ANOTAR segredo", "LIMPAR", "MEMORIA", "ESQUECER 1" })
+	@ValueSource(strings = {"ANOTAR segredo", "LIMPAR", "MEMORIA", "ESQUECER 1"})
 	void ca08_17_nao_autorizada_nao_executa_comando(String texto) {
 		long c = conversa(idPrincipal, CLIENTE, "individual", 0, "AGENTE", agenteAtivo(), 0, null);
 		semearFato(c, "fato existente");
@@ -110,7 +109,7 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 		postar(msg(CLIENTE).texto("oi"));
 		esperarAte(() -> log.tem("WARNING", "autorizada, mas sem destino válido"), 10);
 		assertThat(log.tem("WARNING", "Conversa " + CLIENTE + " autorizada, mas sem destino válido ('INVENTADO')"))
-			.as(log.tudo()).isTrue();
+				.as(log.tudo()).isTrue();
 		aquietar();
 		assertThat(envios()).isEmpty();
 		assertThat(cerebro.chamadas()).isEmpty();
@@ -178,18 +177,18 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 	static List<Object[]> semTexto() {
 		var oi = Map.of("conversation", "oi");
 		return List.of(
-				new Object[] { Map.of("stickerMessage", Map.of()), "stickerMessage" },
-				new Object[] { Map.of("videoMessage", Map.of()), "videoMessage" },
-				new Object[] { Map.of("documentMessage", Map.of("fileName", "a.pdf")), "documentMessage" },
-				new Object[] { oi, null },
-				new Object[] { oi, 5 },
-				new Object[] { oi, "tipoInventado" },
-				new Object[] { Map.of("conversation", "   \n\t  "), "conversation" },
-				new Object[] { Map.of("conversation", 123), "conversation" },
-				new Object[] { Map.of("extendedTextMessage", Map.of("text", List.of("x"))), "extendedTextMessage" },
-				new Object[] { List.of("nao", "objeto"), "conversation" },
-				new Object[] { "texto solto", "conversation" },
-				new Object[] { Map.of(), "conversation" });
+				new Object[]{Map.of("stickerMessage", Map.of()), "stickerMessage"},
+				new Object[]{Map.of("videoMessage", Map.of()), "videoMessage"},
+				new Object[]{Map.of("documentMessage", Map.of("fileName", "a.pdf")), "documentMessage"},
+				new Object[]{oi, null},
+				new Object[]{oi, 5},
+				new Object[]{oi, "tipoInventado"},
+				new Object[]{Map.of("conversation", "   \n\t  "), "conversation"},
+				new Object[]{Map.of("conversation", 123), "conversation"},
+				new Object[]{Map.of("extendedTextMessage", Map.of("text", List.of("x"))), "extendedTextMessage"},
+				new Object[]{List.of("nao", "objeto"), "conversation"},
+				new Object[]{"texto solto", "conversation"},
+				new Object[]{Map.of(), "conversation"});
 	}
 
 	// port: test_mensagem_sem_texto_ou_tipo_estranho_nao_quebra
@@ -278,16 +277,16 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 
 	static List<Object[]> nomes() {
 		return List.of(
-				new Object[] { "Maria", "Maria" },
-				new Object[] { "Ma\nria", "Ma ria" },
-				new Object[] { "  Maria   Silva  ", "Maria Silva" },
-				new Object[] { "", "5500000000010" },
-				new Object[] { "   ", "5500000000010" },
-				new Object[] { "​ㅤ", "5500000000010" },
-				new Object[] { Map.of("x", 1), "5500000000010" },
-				new Object[] { 42, "5500000000010" },
-				new Object[] { "A‮B", "A B" },
-				new Object[] { "Marçal 😀", "Marçal 😀" });
+				new Object[]{"Maria", "Maria"},
+				new Object[]{"Ma\nria", "Ma ria"},
+				new Object[]{"  Maria   Silva  ", "Maria Silva"},
+				new Object[]{"", "5500000000010"},
+				new Object[]{"   ", "5500000000010"},
+				new Object[]{"​ㅤ", "5500000000010"},
+				new Object[]{Map.of("x", 1), "5500000000010"},
+				new Object[]{42, "5500000000010"},
+				new Object[]{"A‮B", "A B"},
+				new Object[]{"Marçal 😀", "Marçal 😀"});
 	}
 
 	// port: test_push_tipo_estranho_cai_na_parte_local, test_push_so_espacos_nao_vira_nome, test_push_com_quebra_de_linha_nao_forja_outra_fala
@@ -347,14 +346,14 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 
 	static List<Object[]> timestamps() {
 		return List.of(
-				new Object[] { 1_700_000_000, 1_700_000_000L },
-				new Object[] { 0, 0L },
-				new Object[] { "1700000000", null },
-				new Object[] { 1.5, null },
-				new Object[] { 1.0, null },
-				new Object[] { List.of(1), null },
-				new Object[] { null, null },
-				new Object[] { true, true });
+				new Object[]{1_700_000_000, 1_700_000_000L},
+				new Object[]{0, 0L},
+				new Object[]{"1700000000", null},
+				new Object[]{1.5, null},
+				new Object[]{1.0, null},
+				new Object[]{List.of(1), null},
+				new Object[]{null, null},
+				new Object[]{true, true});
 	}
 
 	// port: test_push_name_e_timestamp_com_tipo_errado (isinstance(..., int) do Python, bool incluso)
@@ -403,7 +402,7 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 
 	// port: test_unicode_no_texto
 	@ParameterizedTest
-	@ValueSource(strings = { "ação çãõ é", "🎉🔥👨‍👩‍👧", "مرحبا بالعالم", "‮RTL override" })
+	@ValueSource(strings = {"ação çãõ é", "🎉🔥👨‍👩‍👧", "مرحبا بالعالم", "‮RTL override"})
 	void ca08_26_unicode_chega_intacto_ao_cerebro(String texto) {
 		autorizada(CLIENTE);
 		postar(msg(CLIENTE).texto(texto));

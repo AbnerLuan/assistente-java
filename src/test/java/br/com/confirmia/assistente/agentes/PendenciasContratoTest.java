@@ -121,7 +121,7 @@ class PendenciasContratoTest extends BaseDaRotina {
 		falsa.pendentes.add(rev());
 		assertThat(voltaRev()).isEqualTo(1);
 		assertThat(central.pedidos().stream().map(p -> p.metodo() + " " + p.caminho()).toList())
-			.containsExactly("GET " + REVISOES + "/pendentes", "POST " + REVISOES + "/2026-09/enviada");
+				.containsExactly("GET " + REVISOES + "/pendentes", "POST " + REVISOES + "/2026-09/enviada");
 		for (Pedido p : central.pedidos()) {
 			assertThat(CentralContratoTest.problemasDaRequisicao(doc, p)).as(p.alvo()).isEmpty();
 			assertThat(p.temHeader("idempotency-key")).isFalse();
@@ -173,7 +173,7 @@ class PendenciasContratoTest extends BaseDaRotina {
 				"lembrar_em", "2036-10-22T08:00"));
 		JsonNode corpo = primeiroPedido().json();
 		JsonNode sch = ref(doc, doc.get("paths").get(PREFIXO + "/pendencias").get("post").get("requestBody").get("content")
-			.get("application/json").get("schema"));
+				.get("application/json").get("schema"));
 		assertThat(chaves(sch.get("properties"))).containsAll(chaves(corpo));
 		assertThat(chaves(corpo)).containsExactlyInAnyOrder("titulo", "observacao", "prazo", "prioridade", "lembrarEm");
 		var obrigatorios = new ArrayList<String>();

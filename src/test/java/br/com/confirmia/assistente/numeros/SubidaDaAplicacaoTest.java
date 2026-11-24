@@ -53,8 +53,8 @@ class SubidaDaAplicacaoTest {
 			}
 		};
 		return new SpringApplicationBuilder(AssistenteApplication.class).web(WebApplicationType.SERVLET)
-			.environment(env)
-			.run(args.toArray(String[]::new));
+				.environment(env)
+				.run(args.toArray(String[]::new));
 	}
 
 	static ConfigurableApplicationContext subir(Map<String, String> propriedades) {
@@ -119,7 +119,7 @@ class SubidaDaAplicacaoTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", " ", "  ", "\t" })
+	@ValueSource(strings = {"", " ", "  ", "\t"})
 	void ca02_5_variavel_perfil_vazia_ou_em_branco_derruba_a_subida_pela_producao_como_o_python(String valor) {
 		// Python: PERFIL="" ou "  " (existe) vira "" no strip, fora de PERFIS: ErroPerfil "PERFIL='...' desconhecido"
 		assertThatThrownBy(() -> subir(perfilDeProducao(), Map.of("PERFIL", valor))).satisfies(e -> {
@@ -141,22 +141,22 @@ class SubidaDaAplicacaoTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "XPTO", "pessoal", "atendimento", "Pessoal", "PESSOAL;ATENDIMENTO" })
+	@ValueSource(strings = {"XPTO", "pessoal", "atendimento", "Pessoal", "PESSOAL;ATENDIMENTO"})
 	void ca02_5_perfil_desconhecido_derruba_a_subida(String perfil) {
 		assertThatThrownBy(() -> subir(props("assistente.perfil", perfil)))
-			.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("perfil"));
+				.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("perfil"));
 	}
 
 	@Test
 	void ca02_5_atendimento_com_a_evolution_instance_do_pessoal_derruba_a_subida() {
 		assertThatThrownBy(() -> subir(props("assistente.perfil", "ATENDIMENTO", "assistente.evolution-instance", "teste")))
-			.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("instance").contains("teste"));
+				.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("instance").contains("teste"));
 	}
 
 	@Test
 	void ca02_5_pessoal_com_a_evolution_instance_do_atendimento_derruba_a_subida() {
 		assertThatThrownBy(() -> subir(props("assistente.perfil", "PESSOAL", "assistente.evolution-instance", "atend-x")))
-			.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("instance").contains("atend-x"));
+				.satisfies(e -> assertThat(mensagens(e)).containsIgnoringCase("instance").contains("atend-x"));
 	}
 
 	@Test
@@ -166,15 +166,15 @@ class SubidaDaAplicacaoTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "CENTRAL_TOKEN", "CENTRAL_URL", "central_numero", "CENTRAL_" })
+	@ValueSource(strings = {"CENTRAL_TOKEN", "CENTRAL_URL", "central_numero", "CENTRAL_"})
 	void ca02_5_variavel_central_no_ambiente_do_atendimento_derruba_a_subida_e_so_o_nome_vai_na_mensagem(String nome) {
 		String valor = "valor-secreto-da-central-0001";
 		assertThatThrownBy(() -> subir(props("assistente.perfil", "ATENDIMENTO", "assistente.evolution-instance",
 				"atend-teste"), Map.of(nome, valor)))
-			.satisfies(e -> {
-				assertThat(mensagens(e)).containsIgnoringCase(nome);
-				assertThat(mensagens(e)).doesNotContain(valor);
-			});
+				.satisfies(e -> {
+					assertThat(mensagens(e)).containsIgnoringCase(nome);
+					assertThat(mensagens(e)).doesNotContain(valor);
+				});
 	}
 
 	@Test
@@ -193,7 +193,7 @@ class SubidaDaAplicacaoTest {
 	// --- CA02.14: WEBHOOK_SECRET ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "Qz9#kW", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "ééééééééééééééx" })
+	@ValueSource(strings = {"", "Qz9#kW", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "ééééééééééééééx"})
 	void ca02_14_webhook_secret_ausente_ou_curto_derruba_a_subida_sem_vazar_o_valor(String segredo, CapturedOutput saida) {
 		// "" = ausente; segredo curto com valor que não aparece por acaso em nome de classe ou log (um "x" sozinho
 		// aparece em "Exception"); 31 bytes de ASCII; 15 'é' + 'x' = 31 bytes em UTF-8 (o mínimo é de 32 bytes)
@@ -210,7 +210,7 @@ class SubidaDaAplicacaoTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "éééééééééééééééé" })
+	@ValueSource(strings = {"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "éééééééééééééééé"})
 	void ca02_14_webhook_secret_de_32_bytes_sobe(String segredo) {
 		sobe(props("assistente.webhook-secret", segredo), Map.of());
 		// port: test_ca02_10_segredo_de_32_bytes_sobe

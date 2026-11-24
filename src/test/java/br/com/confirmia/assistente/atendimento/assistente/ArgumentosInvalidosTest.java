@@ -121,7 +121,7 @@ class ArgumentosInvalidosTest extends BaseDaAssistente {
 
 	static Stream<Arguments> naoObjetos() {
 		return Stream.of(Arguments.of((Object) null), Arguments.of(List.of()), Arguments.of("texto"), Arguments.of(5), Arguments.of(List.of(1, 2)),
-				Arguments.of((Object) new String[] { "a" }));
+				Arguments.of((Object) new String[]{"a"}));
 	}
 
 	// port: test_spec42_assistente.py::test_ca42_4_argumentos_que_nao_sao_objeto_viram_erro
@@ -151,11 +151,11 @@ class ArgumentosInvalidosTest extends BaseDaAssistente {
 		var nulo = new LinkedHashMap<String, Object>();
 		nulo.put("limite", null);
 		List<Object[]> casos = new ArrayList<>();
-		casos.add(new Object[] { "buscar_logs", nulo });
-		casos.add(new Object[] { "buscar_logs", m("ate", "9999-12-31") });
-		casos.add(new Object[] { "buscar_logs", m("ate", "0001-01-01T00:00") });
-		casos.add(new Object[] { "pedidos_recentes", m("ate", "9999-12-31") });
-		casos.add(new Object[] { "pedidos_recentes", m("ate", "0001-01-01T00:00") });
+		casos.add(new Object[]{"buscar_logs", nulo});
+		casos.add(new Object[]{"buscar_logs", m("ate", "9999-12-31")});
+		casos.add(new Object[]{"buscar_logs", m("ate", "0001-01-01T00:00")});
+		casos.add(new Object[]{"pedidos_recentes", m("ate", "9999-12-31")});
+		casos.add(new Object[]{"pedidos_recentes", m("ate", "0001-01-01T00:00")});
 		for (Object[] c : casos) {
 			var r = ferramentas.executar((String) c[0], c[1]);
 			assertThat(r.erro()).as(c[0] + " " + c[1]).isTrue();

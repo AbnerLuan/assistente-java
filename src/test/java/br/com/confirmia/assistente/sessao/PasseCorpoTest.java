@@ -35,7 +35,7 @@ class PasseCorpoTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 4097, 64 * 1024, 10 * 1024 * 1024 })
+	@ValueSource(ints = {4097, 64 * 1024, 10 * 1024 * 1024})
 	void ca09_8_corpo_enorme_422_too_long(int tamanho) {
 		// port: test_spec09_passe.py::test_ca09_5_corpo_enorme_422
 		byte[] corpo = bytes("{\"passe\": \"" + "a".repeat(tamanho) + "\"}");
@@ -76,7 +76,7 @@ class PasseCorpoTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "²", "¹²³", "-1", "1e3", " 10", "0x10", "", "10 ", "1_0", "+10", "١٢٣", "００１０", "99999999999" })
+	@ValueSource(strings = {"²", "¹²³", "-1", "1e3", " 10", "0x10", "", "10 ", "1_0", "+10", "١٢٣", "００１０", "99999999999"})
 	void ca09_8_content_length_estranho_da_422_com_o_texto_exato_nunca_500(String valor) {
 		// port: test_qa_spec09_passe.py::test_ca09_5_content_length_estranho_nunca_500
 		var r = trocarCru(bytes("{\"passe\": \"lixo\"}"), "application/json", valor, null);
@@ -113,7 +113,7 @@ class PasseCorpoTest extends PasseBase {
 
 	@Test
 	void ca09_8_corpo_malformado_com_bytes_invalidos_401_ou_422() {
-		var r = trocarCru(new byte[] { (byte) 0xFF, (byte) 0xFE, 0x00, '{' });
+		var r = trocarCru(new byte[]{(byte) 0xFF, (byte) 0xFE, 0x00, '{'});
 		assertThat(status(r)).isEqualTo(422);
 		assertThat(jtiUsados()).isEmpty();
 	}
@@ -146,7 +146,7 @@ class PasseCorpoTest extends PasseBase {
 	void ca09_8_passes_de_4000_a_4097_caracteres_dao_401_ou_422_e_a_fronteira_e_o_corpo_de_4096_bytes() {
 		// port: test_spec09_passe.py::test_ca09_5_passe_de_4096_caracteres_e_401_e_de_4097_e_422
 		int n = 0;
-		for (int tamanho : new int[] { 4000, 4084, 4085, 4096, 4097 }) {
+		for (int tamanho : new int[]{4000, 4084, 4085, 4096, 4097}) {
 			var r = trocar("a".repeat(tamanho), ip(++n));
 			assertThat(status(r)).as("tamanho " + tamanho).isIn(401, 422);
 		}

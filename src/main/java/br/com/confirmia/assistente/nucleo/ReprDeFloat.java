@@ -20,7 +20,7 @@ public final class ReprDeFloat {
 		BigDecimal exato = new BigDecimal(absoluto);
 		BigDecimal melhor = dois;
 		BigDecimal distancia = null;
-		for (var modo : new java.math.RoundingMode[] { java.math.RoundingMode.DOWN, java.math.RoundingMode.UP }) {
+		for (var modo : new java.math.RoundingMode[]{java.math.RoundingMode.DOWN, java.math.RoundingMode.UP}) {
 			BigDecimal candidato = dois.round(new java.math.MathContext(1, modo));
 			if (candidato.doubleValue() == absoluto) {
 				BigDecimal d = candidato.subtract(exato).abs();

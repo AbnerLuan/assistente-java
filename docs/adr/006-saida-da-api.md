@@ -1,6 +1,6 @@
 # ADR-006 — Saída da API: records com campos explícitos
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** o tipo das respostas das rotas e se a ordem das chaves do JSON é contrato.
 
 ## Contexto

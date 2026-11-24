@@ -116,9 +116,9 @@ public class ResumoDosNumeros {
 				+ "coalesce(c.papel, 'atendimento') AS papel, coalesce(c.horario_json, '{}') AS horario_json, "
 				+ "coalesce(c.fuso, 'America/Sao_Paulo') AS fuso, c.grupo_interno_jid FROM numero n "
 				+ "LEFT JOIN atendimento_config c ON c.numero_id = n.id ORDER BY n.id")
-			.query((rs, i) -> new Linha(rs.getLong("numero_id"), rs.getInt("ativo") != 0, rs.getString("modo"),
-					rs.getString("papel"), rs.getString("horario_json"), rs.getString("fuso"), rs.getString("grupo_interno_jid")))
-			.list();
+				.query((rs, i) -> new Linha(rs.getLong("numero_id"), rs.getInt("ativo") != 0, rs.getString("modo"),
+						rs.getString("papel"), rs.getString("horario_json"), rs.getString("fuso"), rs.getString("grupo_interno_jid")))
+				.list();
 		var saida = new ArrayList<Map<String, Object>>();
 		for (Linha l : linhas) {
 			boolean sem = semHorario(l.horarioJson());
@@ -149,8 +149,8 @@ public class ResumoDosNumeros {
 		double[] soma = jdbc.sql("SELECT total(CASE WHEN u.criado_em >= :hoje THEN u.custo_usd END) AS hoje, "
 				+ "total(u.custo_usd) AS periodo FROM uso u JOIN conversa c ON c.id = u.conversa_id "
 				+ "WHERE c.numero_id = :numero AND u.criado_em >= :desde")
-			.param("hoje", hoje.toString()).param("numero", numeroId).param("desde", desde)
-			.query((rs, i) -> new double[] { rs.getDouble("hoje"), rs.getDouble("periodo") }).single();
+				.param("hoje", hoje.toString()).param("numero", numeroId).param("desde", desde)
+				.query((rs, i) -> new double[]{rs.getDouble("hoje"), rs.getDouble("periodo")}).single();
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("provedor", provedor.nuvemAtiva() ? EscolhaDoProvedor.NUVEM : EscolhaDoProvedor.EMPRESA);
 		saida.put("hoje", soma[0]);

@@ -1,6 +1,6 @@
 # ADR-013 — Texto de log não é contrato
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** se o texto das mensagens de log é borda observada (tipo 1) ou imitação interna (tipo 2).
 
 ## Contexto

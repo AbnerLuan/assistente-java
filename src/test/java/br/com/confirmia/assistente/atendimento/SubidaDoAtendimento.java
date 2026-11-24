@@ -31,7 +31,7 @@ final class SubidaDoAtendimento {
 			args.add(p);
 		}
 		return new SpringApplicationBuilder(AssistenteApplication.class).profiles("test").web(WebApplicationType.SERVLET)
-			.run(args.toArray(new String[0]));
+				.run(args.toArray(new String[0]));
 	}
 
 	/** Todas as mensagens da pilha de causas, numa string só. */

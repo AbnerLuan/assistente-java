@@ -36,7 +36,7 @@ class ConexaoRecusadaTest extends BaseDeEnvio {
 		assertThat(ref[0].incerto()).isFalse();
 		assertThat(ref[0].recusado()).isFalse();
 		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + DESTINO))
-			.isTrue();
+				.isTrue();
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
 		assertThat(emDuvida.quantos()).isZero();
 		assertThat(emDuvida.ecoEmDuvida(idPrincipal, DESTINO, "sem Evolution")).isFalse();
@@ -48,7 +48,7 @@ class ConexaoRecusadaTest extends BaseDeEnvio {
 	void ca08_3_conexao_recusada_em_baixar_midia_lanca_e_em_ids_do_bot_devolve_o_que_tem() {
 		var canal = canal(idPrincipal);
 		org.assertj.core.api.Assertions.assertThatThrownBy(() -> canal.baixarMidia(chaveDaMensagem("X")))
-			.isInstanceOf(Exception.class);
+				.isInstanceOf(Exception.class);
 		// com o telefone gravado nem consulta a Evolution
 		assertThat(canal.idsDoBot()).containsExactly(JID1);
 	}

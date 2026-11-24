@@ -56,7 +56,7 @@ class ServicosRedeInternaTest extends BaseDePainel {
 	// --- criar ---
 
 	@ParameterizedTest
-	@ValueSource(booleans = { true, false })
+	@ValueSource(booleans = {true, false})
 	@NullSource
 	void ca05_10_usuario_cria_e_o_valor_enviado_e_ignorado(Boolean valor) {
 		var r = criar(editor(), corpo("Novo", URL, "permite_rede_interna", valor));
@@ -85,7 +85,7 @@ class ServicosRedeInternaTest extends BaseDePainel {
 
 	@Test
 	void ca05_10_dono_cria_sem_o_campo_ou_com_nulo_ou_falso_e_fica_desligado() {
-		for (Object valor : new Object[] { "omitido", null, false }) {
+		for (Object valor : new Object[]{"omitido", null, false}) {
 			var corpo = "omitido".equals(valor) ? corpo("N-" + System.nanoTime(), URL)
 					: corpo("N-" + System.nanoTime(), URL, "permite_rede_interna", valor);
 			var r = criar(tokenDoDono(), corpo);
@@ -107,7 +107,7 @@ class ServicosRedeInternaTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "falso", "nulo", "omitido" })
+	@ValueSource(strings = {"falso", "nulo", "omitido"})
 	void ca05_10_usuario_edita_sem_mudar_a_url_e_nao_desliga_o_que_o_dono_ligou(String enviado) {
 		long id = servico("s2", URL, "{}", 1, 1);
 		var corpo = switch (enviado) {
@@ -192,7 +192,7 @@ class ServicosRedeInternaTest extends BaseDePainel {
 	// --- tipo errado e leitura ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "\"talvez\"", "[1]", "{\"a\": 1}", "7" })
+	@ValueSource(strings = {"\"talvez\"", "[1]", "{\"a\": 1}", "7"})
 	void ca05_10_valor_de_tipo_errado_da_422_bool_parsing_e_nao_grava(String bruto) {
 		var r = json("POST", "/api/servicos", tokenDoDono(),
 				"{\"nome\": \"N\", \"webhook_url\": \"" + URL + "\", \"permite_rede_interna\": " + bruto + "}");

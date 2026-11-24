@@ -76,7 +76,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 		jdbc.sql("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, 'a', '2026-10-01T00:00:00'), "
 				+ "(?, ?, NULL, '2026-10-02T00:00:00'), (?, ?, 'c', '2026-10-02T00:00:00')").params(numA, CLI, numA, CLI3, numA, CLI2).update();
 		jdbc.sql("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, 'outro numero', '2026-10-03T00:00:00')")
-			.params(numB, CLI).update();
+				.params(numB, CLI).update();
 		var r = get("/numeros/" + numA + "/bloqueios");
 		assertThat(r.status()).isEqualTo(200);
 		var jids = new ArrayList<String>();
@@ -118,7 +118,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "120363000000000001@g.us", "1203630000000001-1600000000@g.us" })
+	@ValueSource(strings = {"120363000000000001@g.us", "1203630000000001-1600000000@g.us"})
 	void ca14_17_grupo_422_bloqueio_e_de_um_contato(String jid) {
 		var r = bloquear(numA, "{\"jid\":\"" + jid + "\"}");
 		assertThat(r.status()).isEqualTo(422);
@@ -127,7 +127,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "100000000000001@lid", "status@broadcast" })
+	@ValueSource(strings = {"100000000000001@lid", "status@broadcast"})
 	void ca14_17_lid_e_broadcast_nao_sao_jid_valido_422_do_normalizar_jid(String jid) {
 		// whatsapp.jid_valido so aceita [0-9]+@s.whatsapp.net e grupo: @lid e status@broadcast caem no normalizar_jid
 		var r = bloquear(numA, "{\"jid\":\"" + jid + "\"}");
@@ -137,7 +137,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "abc", " ", "55 42", "@s.whatsapp.net" })
+	@ValueSource(strings = {"abc", " ", "55 42", "@s.whatsapp.net"})
 	void ca14_17_jid_invalido_422_com_a_mensagem_do_normalizar_jid(String jid) {
 		var r = bloquear(numA, "{\"jid\":\"" + jid + "\"}");
 		assertThat(r.status()).isEqualTo(422);
@@ -145,7 +145,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "abc", "%20", "x@y" })
+	@ValueSource(strings = {"abc", "%20", "x@y"})
 	void ca14_17_desbloqueio_com_jid_malformado_na_url_422(String jid) {
 		bloquearNoBanco(numA, CLI);
 		var r = delete("/numeros/" + numA + "/bloqueios/" + jid);
@@ -157,7 +157,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "..%2F..%2Fx", "%2e%2e", "..", "%E2%80%AE5542999990001", "5542999990001%00", "a;b" })
+	@ValueSource(strings = {"..%2F..%2Fx", "%2e%2e", "..", "%E2%80%AE5542999990001", "5542999990001%00", "a;b"})
 	void ca14_17_path_traversal_no_desbloqueio_nao_muda_nada_no_banco(String jid) {
 		bloquearNoBanco(numA, CLI);
 		var antes = tabela("bloqueio_contato");
@@ -222,7 +222,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 		usoDe(c, CLI, 0.5, "2026-10-12T09:00:00");
 		bloquearNoBanco(numA, CLI);
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (?, 'BOT1', ?, '2026-10-12T09:00:00')")
-			.params(numA, c).update();
+				.params(numA, c).update();
 		delete("/contatos/" + numA + "/" + CLI_TEL);
 		assertThat(jdbc.sql("SELECT jid FROM uso").query(String.class).list()).containsExactly("(apagado)");
 		assertThat(contar("bloqueio_contato", "numero_id = ?", numA)).isEqualTo(1);
@@ -252,7 +252,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "..%2F..%2Fx", "%2e%2e", "%E2%80%AE5542999990001", "5542999990001%00" })
+	@ValueSource(strings = {"..%2F..%2Fx", "%2e%2e", "%E2%80%AE5542999990001", "5542999990001%00"})
 	void ca14_18_caminho_do_ataque_400_firewall_e_nada_apagado(String jid) {
 		conversaDoAtendimento(numA, CLI, "ia", "A");
 		var r = delete("/contatos/" + numA + "/" + jid);

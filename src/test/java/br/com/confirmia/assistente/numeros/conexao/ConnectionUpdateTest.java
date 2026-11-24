@@ -16,10 +16,10 @@ class ConnectionUpdateTest extends BaseDeConexao {
 
 	/** _motivo_da_queda: o statusReason como o Python le (inteiro, texto de digitos, texto minusculo). */
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', nullValues = "NULO", value = { "401|401", "408|408", "440|440", "\"401\"|401", "\" 408 \"|408",
+	@CsvSource(delimiter = '|', nullValues = "NULO", value = {"401|401", "408|408", "440|440", "\"401\"|401", "\" 408 \"|408",
 			"\"440\"|440", "\"loggedOut\"|loggedout", "\"LOGGEDOUT\"|loggedout", "\"  LoggedOut \"|loggedout",
 			"\"conflict\"|conflict", "true|NULO", "false|NULO", "\"\"|NULO", "\"   \"|NULO", "null|NULO", "1.5|NULO",
-			"[401]|NULO", "{\"a\":1}|NULO" })
+			"[401]|NULO", "{\"a\":1}|NULO"})
 	void ca07_12_o_motivo_vem_de_status_reason_inteiro_texto_de_digitos_ou_texto_minusculo(String literal, String esperado) {
 		long id = numero("b", "close");
 		aplicar(id, "{\"state\":\"close\",\"statusReason\":" + literal + "}");
@@ -36,7 +36,7 @@ class ConnectionUpdateTest extends BaseDeConexao {
 
 	// port: test_ca35_4_logout_nunca_reconecta_e_vira_sessao_encerrada (parte do motivo)
 	@ParameterizedTest
-	@ValueSource(strings = { "401", "\"401\"", "\"loggedOut\"", "\"loggedout\"", "\" 401 \"" })
+	@ValueSource(strings = {"401", "\"401\"", "\"loggedOut\"", "\"loggedout\"", "\" 401 \""})
 	void ca07_12_close_com_401_ou_loggedout_deixa_motivo_sessao_encerrada_em_get_api_numeros(String literal) {
 		long id = numero("b", "close");
 		aplicar(id, "{\"state\":\"close\",\"statusReason\":" + literal + "}");
@@ -116,7 +116,7 @@ class ConnectionUpdateTest extends BaseDeConexao {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "open,conectado", "connecting,conectando", "close,desconectado", "lixo,desconhecido", "'',desconhecido" })
+	@CsvSource({"open,conectado", "connecting,conectando", "close,desconectado", "lixo,desconhecido", "'',desconhecido"})
 	void ca07_12_o_status_gravado_segue_a_spec_03(String state, String esperado) {
 		long id = numero("b", "close");
 		aplicar(id, "{\"state\":\"" + state + "\"}");
@@ -126,7 +126,7 @@ class ConnectionUpdateTest extends BaseDeConexao {
 	@Test
 	void ca07_12_state_de_tipo_errado_ou_ausente_vira_desconhecido() {
 		long id = semearNumero("b", "conectado", "2026-10-12T09:00:00");
-		for (String data : new String[] { "{\"state\":1}", "{\"state\":null}", "{\"state\":[\"open\"]}", "{}" }) {
+		for (String data : new String[]{"{\"state\":1}", "{\"state\":null}", "{\"state\":[\"open\"]}", "{}"}) {
 			aplicar(id, data);
 			assertThat(statusDe(id)).as(data).isEqualTo("desconhecido");
 		}
@@ -143,8 +143,8 @@ class ConnectionUpdateTest extends BaseDeConexao {
 
 	// port: test_ca35_5_payload_sem_nada_nao_quebra
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "{\"state\":null,\"statusReason\":null,\"wuid\":null}", "{\"state\":{},\"wuid\":5}",
-			"{\"statusReason\":[1],\"wuid\":[]}" })
+	@ValueSource(strings = {"{}", "{\"state\":null,\"statusReason\":null,\"wuid\":null}", "{\"state\":{},\"wuid\":5}",
+			"{\"statusReason\":[1],\"wuid\":[]}"})
 	void ca07_12_payload_sem_nada_ou_de_tipo_errado_nao_quebra(String data) {
 		long id = numero("b", "close");
 		maquina.atualizarStatus(num(id), JSON.readTree(data));
@@ -152,7 +152,7 @@ class ConnectionUpdateTest extends BaseDeConexao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "null", "[]", "\"x\"", "7", "{\"state\":\"open\",\"statusReason\":{\"a\":1}}" })
+	@ValueSource(strings = {"{}", "null", "[]", "\"x\"", "7", "{\"state\":\"open\",\"statusReason\":{\"a\":1}}"})
 	void ca07_12_pelo_receptor_qualquer_payload_autenticado_responde_200(String data) {
 		numero("b", "close");
 		esperar200(postarEventoCru("b", tokenDoWebhook("b"), "{\"event\":\"connection.update\",\"instance\":\"b\",\"data\":" + data + "}"));
@@ -195,8 +195,8 @@ class ConnectionUpdateTest extends BaseDeConexao {
 		assertThat(linha(id).get("status_em")).isNotEqualTo(antigo);
 		String recuado = ha(10);
 		marcar(id, "conectando", recuado);
-		for (String[] par : new String[][] { { "close", "desconectado" }, { "connecting", "conectando" },
-				{ "lixo", "desconhecido" }, { "close", "desconectado" } }) {
+		for (String[] par : new String[][]{{"close", "desconectado"}, {"connecting", "conectando"},
+				{"lixo", "desconhecido"}, {"close", "desconectado"}}) {
 			aplicar(id, "{\"state\":\"" + par[0] + "\"}");
 			assertThat(statusDe(id)).isEqualTo(par[1]);
 			assertThat(linha(id).get("status_em")).as(par[0]).isEqualTo(recuado);

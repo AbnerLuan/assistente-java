@@ -35,7 +35,7 @@ class BancoDeTesteTest extends TesteBase {
 			esperadas.add(m.group(1));
 		}
 		var existentes = jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
-			.query(String.class).list();
+				.query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);
 		assertThat(existentes).contains("log_servidor", "painel_usuario", "painel_permissao", "painel_auditoria");
 	}
@@ -44,7 +44,7 @@ class BancoDeTesteTest extends TesteBase {
 	void ca01_8_cada_teste_comeca_com_o_banco_vazio_a_partir_do_schema_1() {
 		semear(momento(0), "INFO", "o", "deixa lixo");
 		jdbc.sql("INSERT INTO painel_auditoria (login, metodo, rota, status, criado_em) VALUES ('x','GET','/y',200,'z')")
-			.update();
+				.update();
 		assertThat(jdbc.sql("SELECT count(*) FROM log_servidor").query(Long.class).single()).isEqualTo(1L);
 	}
 

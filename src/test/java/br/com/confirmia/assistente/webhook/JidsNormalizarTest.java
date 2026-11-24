@@ -43,9 +43,9 @@ class JidsNormalizarTest {
 	}
 
 	@ParameterizedTest(name = "[{0}]")
-	@ValueSource(strings = { "", "   ", "abc", "@s.whatsapp.net", "@g.us", "status@broadcast", "123@lid", "abc@s.whatsapp.net",
+	@ValueSource(strings = {"", "   ", "abc", "@s.whatsapp.net", "@g.us", "status@broadcast", "123@lid", "abc@s.whatsapp.net",
 			"123@s.whatsapp.net@g.us x", "５５２１", "٥٥٢١", "1203630000000000011@G.US", "+5511900000001", "5511 900000001",
-			"5521977770000@s.whatsapp.net@s.whatsapp.net", "5511-123@s.whatsapp.net", "-5511@g.us", "5511-@g.us" })
+			"5521977770000@s.whatsapp.net@s.whatsapp.net", "5511-123@s.whatsapp.net", "-5511@g.us", "5511-@g.us"})
 	void d3_invalido_da_422_com_a_mensagem_do_python(String bruto) {
 		assertThatThrownBy(() -> Jids.normalizar(bruto)).isInstanceOfSatisfying(ErroHttp.class, e -> {
 			assertThat(e.status()).isEqualTo(422);
@@ -54,13 +54,13 @@ class JidsNormalizarTest {
 	}
 
 	@ParameterizedTest(name = "[{0}]")
-	@ValueSource(strings = { "5521977770000", "5511-123@g.us", "5521977770000@s.whatsapp.net" })
+	@ValueSource(strings = {"5521977770000", "5511-123@g.us", "5521977770000@s.whatsapp.net"})
 	void d3_o_resultado_sempre_passa_no_valido(String bruto) {
 		assertThat(Jids.valido(Jids.normalizar(bruto))).isTrue();
 	}
 
 	@ParameterizedTest(name = "[{0}]")
-	@ValueSource(strings = { "5521977770000", " 5521977770000@s.whatsapp.net ", "5511-123@g.us" })
+	@ValueSource(strings = {"5521977770000", " 5521977770000@s.whatsapp.net ", "5511-123@g.us"})
 	void d3_e_idempotente(String bruto) {
 		String uma = Jids.normalizar(bruto);
 		assertThat(Jids.normalizar(uma)).isEqualTo(uma);

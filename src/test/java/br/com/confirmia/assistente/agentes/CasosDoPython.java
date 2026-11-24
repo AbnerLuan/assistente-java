@@ -59,11 +59,11 @@ final class CasosDoPython {
 	static Object valor(JsonNode tipado) {
 		String tipo = tipado.get("t").asString();
 		switch (tipo) {
-			case "null":
+			case "null" :
 				return null;
-			case "bool":
+			case "bool" :
 				return tipado.get("v").asBoolean();
-			case "int": {
+			case "int" : {
 				var n = new BigInteger(tipado.get("v").asString());
 				if (n.bitLength() < 32) {
 					return n.intValue();
@@ -73,7 +73,7 @@ final class CasosDoPython {
 				}
 				return n;
 			}
-			case "float": {
+			case "float" : {
 				String v = tipado.get("v").asString();
 				return switch (v) {
 					case "nan" -> Double.NaN;
@@ -82,11 +82,11 @@ final class CasosDoPython {
 					default -> Double.parseDouble(v);
 				};
 			}
-			case "str":
+			case "str" :
 				return tipado.get("v").asString();
-			case "json":
+			case "json" :
 				return ServidorLoopback.JSON.convertValue(tipado.get("v"), Object.class);
-			default:
+			default :
 				throw new IllegalArgumentException(tipo);
 		}
 	}

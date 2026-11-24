@@ -119,7 +119,7 @@ class CentralFalhasTest extends BaseDaCentral {
 		falha("central_resumo", entrada());
 		String tudo = log.tudo();
 		assertThat(tudo).doesNotContain(String.valueOf(central.porta())).doesNotContain("127.0.0.1").doesNotContain("Bearer")
-			.doesNotContain("Authorization").doesNotContain("Idempotency");
+				.doesNotContain("Authorization").doesNotContain("Idempotency");
 	}
 
 	// port: test_falha_vira_is_error_sem_derrubar, test_ca16_5_falhas_viram_is_error_sem_vazar_token (FALHAS sem as de conexao recusada e dns, que tem classe propria)
@@ -157,7 +157,7 @@ class CentralFalhasTest extends BaseDaCentral {
 		assertThat(central.pedidos()).as("a chamada chegou a Central: um pedido, sem retry").hasSize(1);
 		assertThat(ehErro(res.getFirst())).as(falha + ": " + conteudo(res.getFirst())).isTrue();
 		assertThat(conteudo(res.getFirst())).isNotBlank().doesNotContain(TOKEN).doesNotContain(TOKEN.substring(0, 8))
-			.doesNotContain("não está habilitada").startsWith("Erro: ");
+				.doesNotContain("não está habilitada").startsWith("Erro: ");
 	}
 
 	// ataque: corpo gigante

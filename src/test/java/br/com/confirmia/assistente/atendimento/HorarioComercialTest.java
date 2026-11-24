@@ -129,7 +129,7 @@ class HorarioComercialTest extends BaseDoAtendimento {
 	// port: test_qa_spec05_horario.py::test_qa_dia_da_semana_certo_em_todos_os_dias
 	@Test
 	void ca12_12_cada_dia_da_semana_so_vale_no_seu_dia() {
-		String[] dias = { "seg", "ter", "qua", "qui", "sex", "sab", "dom" };
+		String[] dias = {"seg", "ter", "qua", "qui", "sex", "sab", "dom"};
 		for (int i = 0; i < 7; i++) {
 			gravar("{\"" + dias[i] + "\":[[\"09:00\",\"11:00\"]]}", "America/Sao_Paulo");
 			for (int j = 0; j < 7; j++) {
@@ -161,7 +161,7 @@ class HorarioComercialTest extends BaseDoAtendimento {
 		config(numA, "horario_json", "nao e json", "fuso", "America/Sao_Paulo");
 		assertThat(dentroEm(LocalDateTime.of(2026, 10, 19, 9, 0, 0))).isFalse();
 		assertThat(log.tem("WARNING", "Atendimento: horário ou fuso inválido na config do número " + numA + ": fora do horário"))
-			.as(log.tudo()).isTrue();
+				.as(log.tudo()).isTrue();
 	}
 
 	// port: test_qa_spec05_horario.py::test_qa_fuso_gravado_invalido_e_fora_sem_excecao
@@ -172,12 +172,12 @@ class HorarioComercialTest extends BaseDoAtendimento {
 			relogio.definir(LocalDateTime.of(2026, 10, 16, 9, 0, 0));
 			assertThat(horario.dentroAgora(configs.config(numA))).as("fuso " + fuso).isFalse();
 			assertThat(horario.dentroDoHorario(configs.config(numA), ZonedDateTime.of(2026, 10, 16, 9, 0, 0, 0, ZoneOffset.UTC)))
-				.as("com fuso no instante, fuso " + fuso).isFalse();
+					.as("com fuso no instante, fuso " + fuso).isFalse();
 		}
 		config(numA, "horario_json", SEXTA, "fuso", "Nao/Existe");
 		assertThat(horario.dentroAgora(configs.config(numA))).isFalse();
 		assertThat(log.tem("WARNING", "Atendimento: fuso inválido na config do número " + numA + ": fora do horário"))
-			.as(log.tudo()).isTrue();
+				.as(log.tudo()).isTrue();
 	}
 
 	@Test
@@ -224,13 +224,13 @@ class HorarioComercialTest extends BaseDoAtendimento {
 		Object r = horario.validarHorario(Map.of("seg", List.of(List.of("13:30", "18:00"), List.of("08:00", "12:00")),
 				"feriados", List.of("2026-12-25", "2026-01-01", "2026-12-25")));
 		assertThat(OraculoDoPython.JSON.valueToTree(r).toString())
-			.isEqualTo("{\"seg\":[[\"08:00\",\"12:00\"],[\"13:30\",\"18:00\"]],\"feriados\":[\"2026-01-01\",\"2026-12-25\"]}");
+				.isEqualTo("{\"seg\":[[\"08:00\",\"12:00\"],[\"13:30\",\"18:00\"]],\"feriados\":[\"2026-01-01\",\"2026-12-25\"]}");
 	}
 
 	@Test
 	void ca12_12_chaves_desconhecidas_cortam_a_mensagem_em_100_caracteres() {
 		assertThatThrownBy(() -> horario.validarHorario(Map.of("a".repeat(300), List.of())))
-			.hasMessage("chave desconhecida no horário: " + "a".repeat(100) + " (use seg, ter, qua, qui, sex, sab, dom, feriados)");
+				.hasMessage("chave desconhecida no horário: " + "a".repeat(100) + " (use seg, ter, qua, qui, sex, sab, dom, feriados)");
 	}
 
 	// port: test_qa_spec05_horario.py::test_qa_fuso_invalido_422 / test_qa_fuso_valido (validar_fuso direto)

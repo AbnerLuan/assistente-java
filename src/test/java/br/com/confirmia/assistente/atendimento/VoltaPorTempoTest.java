@@ -184,7 +184,7 @@ class VoltaPorTempoTest extends BaseDoAtendimento {
 		var paraIa = eventos(c).stream().filter(e -> "ia".equals(e.get("para"))).toList();
 		assertThat(paraIa).as("uma só transição humano -> ia").hasSize(1);
 		assertThat(estadoDe(numA, (String) jdbc.sql("SELECT jid FROM conversa WHERE id = ?").param(c).query(String.class).single()))
-			.isEqualTo("ia");
+				.isEqualTo("ia");
 		assertThat(eventos(c)).hasSize(1);
 	}
 }

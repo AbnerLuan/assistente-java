@@ -49,7 +49,7 @@ import tools.jackson.databind.JsonNode;
  * {@code sendText} na EvolutionFalsa e zero pedidos à EmpresaFalsa (CA17, preâmbulo). Dado sintético: example.com, jids 5542999990NNN,
  * segredos inventados.
  */
-@Import({ BaseDoAtendimento.Duplos.class, BaseDaAssistente.DuplosDaAssistente.class })
+@Import({BaseDoAtendimento.Duplos.class, BaseDaAssistente.DuplosDaAssistente.class})
 public abstract class BaseDaAssistente extends BaseDoPainelDoAtendimento {
 
 	public static final String R_SITUACAO = "/assistente";
@@ -292,7 +292,7 @@ public abstract class BaseDaAssistente extends BaseDoPainelDoAtendimento {
 	protected Map<String, Long> contagens(Set<String> excluir) {
 		var r = new TreeMap<String, Long>();
 		for (String nome : jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
-			.query(String.class).list()) {
+				.query(String.class).list()) {
 			if (!excluir.contains(nome)) {
 				r.put(nome, jdbc.sql("SELECT count(*) FROM \"" + nome + "\"").query(Long.class).single());
 			}
@@ -311,7 +311,7 @@ public abstract class BaseDaAssistente extends BaseDoPainelDoAtendimento {
 
 	protected long logServidor(long minutosAtras, String nivel, String origem, String mensagem, String traceback) {
 		jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem, traceback) VALUES (?, ?, ?, ?, ?)")
-			.params(agoraMenos(minutosAtras, true), nivel, origem, mensagem, traceback).update();
+				.params(agoraMenos(minutosAtras, true), nivel, origem, mensagem, traceback).update();
 		return jdbc.sql("SELECT max(id) FROM log_servidor").query(Long.class).single();
 	}
 
@@ -364,14 +364,14 @@ public abstract class BaseDaAssistente extends BaseDoPainelDoAtendimento {
 	protected void semearPerguntas(int n, long minutosAtras, Long usuarioId, String login) {
 		for (int i = 0; i < n; i++) {
 			jdbc.sql("INSERT INTO " + TABELA + " (fio_id, usuario_id, login, papel, texto, criado_em) VALUES (?, ?, ?, 'user', 'q', ?)")
-				.params("f" + usuarioId + "-" + i, usuarioId, login, agoraMenos(minutosAtras, false)).update();
+					.params("f" + usuarioId + "-" + i, usuarioId, login, agoraMenos(minutosAtras, false)).update();
 		}
 	}
 
 	protected void semearFio(String fio, int n, String prefixo) {
 		for (int i = 0; i < n; i++) {
 			jdbc.sql("INSERT INTO " + TABELA + " (fio_id, usuario_id, login, papel, texto, criado_em) VALUES (?, NULL, 'master', ?, ?, ?)")
-				.params(fio, i % 2 == 0 ? "user" : "assistant", prefixo + " " + i, agoraMenos(300 - i, false)).update();
+					.params(fio, i % 2 == 0 ? "user" : "assistant", prefixo + " " + i, agoraMenos(300 - i, false)).update();
 		}
 	}
 

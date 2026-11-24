@@ -133,8 +133,8 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 		long c = conversaId(numA, jid);
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, iniciado_em, concluido_em, acao, "
 				+ "mensagens_json, motivo) VALUES (?, ?, 'real', ?, ?, ?, ?, ?, ?)")
-			.params(pedidoId, c, ultimaMensagem(c), agora(), agora(), acao, mensagensJson, "transferir".equals(acao) ? "cancelamento" : null)
-			.update();
+				.params(pedidoId, c, ultimaMensagem(c), agora(), agora(), acao, mensagensJson, "transferir".equals(acao) ? "cancelamento" : null)
+				.update();
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL WHERE conversa_id = ?").param(c).update();
 		return c;
 	}
@@ -158,7 +158,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 		long outra = conversaId(numeroId, jid);
 		for (int i = 0; i < n; i++) {
 			jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em, wa_msg_id) VALUES (?, ?, 'assistant', ?, ?, ?)")
-				.params(outra, jid, "antiga " + i, agora(), "OLD" + i).update();
+					.params(outra, jid, "antiga " + i, agora(), "OLD" + i).update();
 		}
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL WHERE conversa_id = ?").param(outra).update();
 	}
@@ -173,7 +173,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 		long ultima = ultimaMensagem(c);
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, novas_a_partir_de_id, iniciado_em, "
 				+ "provedor, transporte) VALUES (?, ?, 'real', ?, ?, ?, 'empresa', 'sincrono')").params(pedidoId, c, ultima, ultima, agora())
-			.update();
+				.update();
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL WHERE conversa_id = ?").param(c).update();
 		return c;
 	}
@@ -250,7 +250,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 			realertas.realertar();
 			var depois = aoGrupo();
 			for (String texto : depois.subList(antes, depois.size())) {
-				vistos.add(new String[] { agora(), texto });
+				vistos.add(new String[]{agora(), texto});
 			}
 		}
 		return vistos;
@@ -274,7 +274,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 	protected List<Long> fila() {
 		return jdbc.sql("SELECT a.conversa_id FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id WHERE "
 				+ "a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL AND c.numero_id = ? ORDER BY a.aguardando_humano_desde")
-			.param(numA).query(Long.class).list();
+				.param(numA).query(Long.class).list();
 	}
 
 	/** Uma subida do agendador: recuperação e avisos das transferências recuperadas. */

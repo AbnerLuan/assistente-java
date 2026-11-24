@@ -70,7 +70,7 @@ class NomesDeExcecaoHttpxTest {
 	void d6_servidor_que_fecha_sem_responder_ou_corta_a_resposta_e_remote_protocol_error() {
 		assertThat(nome(new NoHttpResponseException("The target server failed to respond"))).isEqualTo("RemoteProtocolError");
 		assertThat(nome(new ConnectionClosedException("Premature end of Content-Length delimited message body")))
-			.isEqualTo("RemoteProtocolError");
+				.isEqualTo("RemoteProtocolError");
 		assertThat(nome(new EOFException("eof"))).isEqualTo("RemoteProtocolError");
 	}
 
@@ -112,8 +112,8 @@ class NomesDeExcecaoHttpxTest {
 
 	@Test
 	void d6_nenhum_nome_traz_a_mensagem_da_excecao() {
-		Throwable[] todas = { new ConnectException("Bearer abc"), new SocketTimeoutException("Bearer abc"),
-				new RuntimeException("Bearer abc"), new TimeoutException("Bearer abc"), new IOException("Bearer abc") };
+		Throwable[] todas = {new ConnectException("Bearer abc"), new SocketTimeoutException("Bearer abc"),
+				new RuntimeException("Bearer abc"), new TimeoutException("Bearer abc"), new IOException("Bearer abc")};
 		for (Throwable t : todas) {
 			assertThat(nome(t)).doesNotContain("Bearer").doesNotContain(" ").isNotBlank();
 		}

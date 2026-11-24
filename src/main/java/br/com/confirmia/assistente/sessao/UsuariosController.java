@@ -81,9 +81,9 @@ class UsuariosController {
 		var saida = saida(existente(id));
 		saida.put("senha_provisoria", provisoria);
 		return ResponseEntity.status(HttpStatus.CREATED)
-			.header("Cache-Control", "no-store")
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(saida);
+				.header("Cache-Control", "no-store")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(saida);
 	}
 
 	/**
@@ -143,9 +143,9 @@ class UsuariosController {
 			throw new ErroHttp(404, NAO_ENCONTRADO);
 		}
 		return ResponseEntity.ok()
-			.header("Cache-Control", "no-store")
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(Map.of("senha_provisoria", provisoria));
+				.header("Cache-Control", "no-store")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("senha_provisoria", provisoria));
 	}
 
 	// --- apoio ---

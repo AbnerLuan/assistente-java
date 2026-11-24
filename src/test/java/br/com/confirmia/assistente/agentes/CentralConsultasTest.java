@@ -252,7 +252,7 @@ class CentralConsultasTest extends BaseDaCentral {
 
 	// port: test_ca16_6_corte_na_fronteira (6000 inteiro, 6001 corta)
 	@ParameterizedTest
-	@ValueSource(ints = { 5999, 6000, 6001 })
+	@ValueSource(ints = {5999, 6000, 6001})
 	void ca11a_14_corte_na_fronteira_de_6000(int tamanho) throws Exception {
 		// {"x":"aaa"} tem 8 caracteres alem do valor
 		central.roteiro(Resp.json(200, Map.of("texto", "T", "x", "a".repeat(tamanho - 8))));
@@ -264,7 +264,8 @@ class CentralConsultasTest extends BaseDaCentral {
 	// port: test_sete_consultas_simultaneas_nao_misturam
 	@Test
 	void ca11a_14_sete_consultas_simultaneas_com_threads_reais_nao_misturam_respostas() throws Exception {
-		central.regra(p -> p.caminho().endsWith("/compras") ? Resp.json(200, Map.of("texto", "x", "caminho", p.caminho(), "query", p.params())).aposDormir(60) : null);
+		central.regra(p -> p.caminho().endsWith("/compras") ? Resp.json(200, Map.of("texto", "x", "caminho", p.caminho(), "query", p.params())).aposDormir(60)
+				: null);
 		convDoDono();
 		ExecutorService pool = Executors.newFixedThreadPool(7);
 		var largada = new CountDownLatch(1);
@@ -280,7 +281,8 @@ class CentralConsultasTest extends BaseDaCentral {
 			largada.countDown();
 			for (var e : futuros.entrySet()) {
 				String saida = e.getValue().get(30, TimeUnit.SECONDS);
-				assertThat(saida).as(e.getKey()).contains("\"caminho\":\"" + PREFIXO + rel(e.getKey()) + "\"").contains("\"query\":" + queryEsperada(e.getKey()));
+				assertThat(saida).as(e.getKey()).contains("\"caminho\":\"" + PREFIXO + rel(e.getKey()) + "\"")
+						.contains("\"query\":" + queryEsperada(e.getKey()));
 			}
 		}
 		finally {

@@ -17,7 +17,7 @@ import org.springframework.test.context.TestPropertySource;
  * {@code A volta dos lembretes da Central não terminou em 1 s e foi cancelada} sai, nada e marcado, a reserva fica (a interrupcao
  * NAO e FALHOU, D5) e a volta seguinte nao reenvia: ate 300 s e OCUPADO, depois so marca.
  */
-@TestPropertySource(properties = { "assistente.central.intervalo-das-voltas=200ms", "assistente.central.prazo-no-desligamento=1s" })
+@TestPropertySource(properties = {"assistente.central.intervalo-das-voltas=200ms", "assistente.central.prazo-no-desligamento=1s"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(120)
 class RotinaDesligamentoCanceladoTest extends BaseDaRotinaViva {
@@ -39,7 +39,7 @@ class RotinaDesligamentoCanceladoTest extends BaseDaRotinaViva {
 		assertThat(segundos).as("espera o prazo de 1 s e interrompe, sem esperar os 5 s").isBetween(0.8, 4.5);
 		assertThat(log.linhas().stream().anyMatch(l -> l.matches(
 				"(?s)WARNING A volta dos lembretes da Central não terminou em \\d+(\\.\\d+)? s e foi cancelada.*"))).as(String.join("\n", log.linhas()))
-			.isTrue();
+				.isTrue();
 		assertThat(falsa.marcados).isEmpty();
 		assertThat(marcacoesDeLembrete()).isZero();
 		var r = reserva();

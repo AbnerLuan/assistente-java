@@ -109,8 +109,8 @@ class IndicadoresController {
 		byte[] corpo = csv.csv(periodo, p.numeroId());
 		String nome = "indicadores-" + periodo.desde() + "-a-" + periodo.ate() + ".csv";
 		return ResponseEntity.ok()
-			.contentType(MediaType.parseMediaType("text/csv; charset=utf-8"))
-			.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nome + "\"")
-			.body(corpo);
+				.contentType(MediaType.parseMediaType("text/csv; charset=utf-8"))
+				.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nome + "\"")
+				.body(corpo);
 	}
 }

@@ -62,7 +62,7 @@ abstract class ContratoDasRotasBase extends TesteBase {
 	@Test
 	void ca20_3_as_rotas_do_java_sao_as_do_contrato() throws Exception {
 		assertThat(ComparadorDeRotas.diferencas(doJava(), doContrato()))
-			.as("rotas do perfil %s diferentes de docs/contrato/openapi-%s.json", perfil(), perfil())
-			.isEmpty();
+				.as("rotas do perfil %s diferentes de docs/contrato/openapi-%s.json", perfil(), perfil())
+				.isEmpty();
 	}
 }

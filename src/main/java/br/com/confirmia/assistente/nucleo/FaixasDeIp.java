@@ -62,7 +62,8 @@ final class FaixasDeIp {
 		if (v6(ip, 16, 0x2002) || v6(ip, 96, 0x64, 0xff9b) || v6(ip, 48, 0x64, 0xff9b, 1) || v6(ip, 10, 0xfec0)) {
 			return true;
 		}
-		boolean privado = v6(ip, 128) || v6(ip, 128, 0, 0, 0, 0, 0, 0, 0, 1) || v6(ip, 96, 0, 0, 0, 0, 0, 0xffff) || v6(ip, 64, 0x100) || v6(ip, 7, 0xfc00) || v6(ip, 10, 0xfe80)
+		boolean privado = v6(ip, 128) || v6(ip, 128, 0, 0, 0, 0, 0, 0, 0, 1) || v6(ip, 96, 0, 0, 0, 0, 0, 0xffff) || v6(ip, 64, 0x100) || v6(ip, 7, 0xfc00)
+				|| v6(ip, 10, 0xfe80)
 				|| v6(ip, 20, 0x3fff) || v6(ip, 32, 0x2001, 0xdb8)
 				|| (v6(ip, 23, 0x2001) && !excecaoDoPrivado(ip));
 		return privado || v6(ip, 8, 0xff00) || reservado(ip);

@@ -29,15 +29,15 @@ import tools.jackson.databind.JsonNode;
 abstract class ContratoDeConversasBase extends BaseDeConversas {
 
 	/** As 21 rotas do recorte (D1), como método e caminho do OpenAPI. */
-	static final String[][] ROTAS = { { "get", "/api/conversas" }, { "post", "/api/conversas" },
-			{ "get", "/api/conversas/{id}" }, { "put", "/api/conversas/{id}" }, { "delete", "/api/conversas/{id}" },
-			{ "put", "/api/conversas/{id}/destino" }, { "post", "/api/conversas/{id}/limpar" },
-			{ "get", "/api/conversas/{id}/mensagens" }, { "get", "/api/conversas/{id}/fatos" },
-			{ "post", "/api/conversas/{id}/fatos" }, { "delete", "/api/conversas/{id}/fatos/{fato_id}" },
-			{ "get", "/api/conversas/{id}/perfil" }, { "put", "/api/conversas/{id}/perfil" },
-			{ "get", "/api/conversas/{id}/resumo" }, { "put", "/api/conversas/{id}/resumo" },
-			{ "delete", "/api/conversas/{id}/resumo" }, { "get", "/api/conversas/{id}/custos" }, { "get", "/api/custos" },
-			{ "get", "/api/admins" }, { "post", "/api/admins" }, { "delete", "/api/admins/{jid}" } };
+	static final String[][] ROTAS = {{"get", "/api/conversas"}, {"post", "/api/conversas"},
+			{"get", "/api/conversas/{id}"}, {"put", "/api/conversas/{id}"}, {"delete", "/api/conversas/{id}"},
+			{"put", "/api/conversas/{id}/destino"}, {"post", "/api/conversas/{id}/limpar"},
+			{"get", "/api/conversas/{id}/mensagens"}, {"get", "/api/conversas/{id}/fatos"},
+			{"post", "/api/conversas/{id}/fatos"}, {"delete", "/api/conversas/{id}/fatos/{fato_id}"},
+			{"get", "/api/conversas/{id}/perfil"}, {"put", "/api/conversas/{id}/perfil"},
+			{"get", "/api/conversas/{id}/resumo"}, {"put", "/api/conversas/{id}/resumo"},
+			{"delete", "/api/conversas/{id}/resumo"}, {"get", "/api/conversas/{id}/custos"}, {"get", "/api/custos"},
+			{"get", "/api/admins"}, {"post", "/api/admins"}, {"delete", "/api/admins/{jid}"}};
 
 	@Autowired
 	@Qualifier("requestMappingHandlerMapping")
@@ -66,7 +66,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 			Set<String> caminhos = info.getPathPatternsCondition() == null ? Set.<String>of()
 					: info.getPathPatternsCondition().getPatternValues();
 			info.getMethodsCondition().getMethods()
-				.forEach(m -> caminhos.forEach(c -> rotas.add(m.name().toLowerCase() + " " + c)));
+					.forEach(m -> caminhos.forEach(c -> rotas.add(m.name().toLowerCase() + " " + c)));
 		});
 		return rotas;
 	}
@@ -192,7 +192,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 			var res = r.get(rota[0] + " " + rota[1]);
 			assertThat(res).as(rota[0] + " " + rota[1]).isNotNull();
 			assertThat(String.valueOf(status(res))).as(rota[0] + " " + rota[1] + ": " + texto(res))
-				.isEqualTo(sucessoDoOpenapi(rota[0], rota[1]));
+					.isEqualTo(sucessoDoOpenapi(rota[0], rota[1]));
 		}
 	}
 
@@ -211,7 +211,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 	@Test
 	void ca06_19_id_e_fato_id_do_caminho_respeitam_minimo_e_maximo_do_openapi() {
 		for (String[] rota : ROTAS) {
-			for (String nome : new String[] { "id", "fato_id" }) {
+			for (String nome : new String[]{"id", "fato_id"}) {
 				if (!rota[1].contains("{" + nome + "}")) {
 					continue;
 				}
@@ -220,7 +220,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 				var schema = p.get("schema");
 				assertThat(schema.get("minimum").asLong()).isEqualTo(1);
 				assertThat(schema.get("maximum").asLong()).isEqualTo(Long.MAX_VALUE);
-				for (String ruim : new String[] { "0", "9223372036854775808" }) {
+				for (String ruim : new String[]{"0", "9223372036854775808"}) {
 					String url = rota[1].replace("{id}", nome.equals("id") ? ruim : "1").replace("{fato_id}", ruim);
 					var r = rota[0].equals("get") || rota[0].equals("delete") || rota[0].equals("post") && url.endsWith("/limpar")
 							? semCorpo(rota[0].toUpperCase(), url, tokenDoDono())
@@ -249,7 +249,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 		assertThat(status(obter("/api/custos?dias=0", dono))).isEqualTo(422);
 		assertThat(status(obter("/api/custos?dias=366", dono))).isEqualTo(200);
 		assertThat(status(obter("/api/custos?dias=367", dono))).isEqualTo(422);
-		for (String q : new String[] { "numero_id", "antes_de" }) {
+		for (String q : new String[]{"numero_id", "antes_de"}) {
 			String rota = q.equals("numero_id") ? "/api/conversas" : "/api/conversas/{id}/mensagens";
 			var anyOf = parametro("get", rota, q).get("schema").get("anyOf").get(0);
 			assertThat(anyOf.get("minimum").asLong()).as(q).isEqualTo(1);
@@ -257,7 +257,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 			assertThat(parametro("get", rota, q).get("required").asBoolean()).isFalse();
 		}
 		assertThat(parametro("get", "/api/conversas", "autorizada").get("schema").get("anyOf").get(0).get("type").asString())
-			.isEqualTo("boolean");
+				.isEqualTo("boolean");
 	}
 
 	// --- esquemas de corpo ---
@@ -295,7 +295,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 		}
 		assertThat(Map.of("post", sucessoDoOpenapi("post", "/api/conversas"), "fatos", sucessoDoOpenapi("post", "/api/conversas/{id}/fatos"),
 				"admin", sucessoDoOpenapi("post", "/api/admins"), "del", sucessoDoOpenapi("delete", "/api/conversas/{id}")))
-			.containsEntry("post", "201").containsEntry("fatos", "201").containsEntry("admin", "201").containsEntry("del", "204");
+				.containsEntry("post", "201").containsEntry("fatos", "201").containsEntry("admin", "201").containsEntry("del", "204");
 	}
 
 	@Test
@@ -347,7 +347,7 @@ abstract class ContratoDeConversasBase extends BaseDeConversas {
 		assertThat(status(put("/api/conversas/" + a + "/resumo", dono, mapa("resumo", "x".repeat(max + 1))))).isEqualTo(422);
 		assertThat(status(put("/api/conversas/" + a + "/perfil", dono, mapa("conteudo_md", "")))).isEqualTo(200);
 		assertThat(status(post("/api/conversas/" + a + "/fatos", dono, mapa("texto", "x".repeat(100_000))))).isEqualTo(201);
-		for (String falta : new String[] { "DestinoIn", "FatoIn", "PerfilIn", "ResumoIn", "AdminIn" }) {
+		for (String falta : new String[]{"DestinoIn", "FatoIn", "PerfilIn", "ResumoIn", "AdminIn"}) {
 			assertThat(schema(falta)).as(falta).isNotNull();
 		}
 	}

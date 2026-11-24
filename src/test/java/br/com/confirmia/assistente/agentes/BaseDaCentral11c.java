@@ -221,7 +221,7 @@ abstract class BaseDaCentral11c extends BaseDaCentral {
 	/** A ferramenta do recurso do bean pelo nome. */
 	protected JsonNode ferramenta(String nome) {
 		return centralDoCerebro.ferramentas().stream().filter(f -> nome.equals(f.path("name").asString())).findFirst()
-			.orElseThrow(() -> new AssertionError("ferramenta ausente do recurso: " + nome));
+				.orElseThrow(() -> new AssertionError("ferramenta ausente do recurso: " + nome));
 	}
 
 	protected JsonNode propriedade(String nome, String campo) {

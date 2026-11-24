@@ -198,7 +198,7 @@ class ServicoEncaminhadoTest extends BaseDoCerebro {
 		postarEAssentar(msg(CLIENTE).texto("oi"));
 		assertThat(envios()).isEmpty();
 		assertThat(log.linhas().stream().anyMatch(l -> l.startsWith("WARNING Serviço '" + nome(servicoId) + "' falhou para " + CLIENTE + ": ")))
-			.isTrue();
+				.isTrue();
 		assertThat(log.tem("WARNING", falhou(CLIENTE, "RemoteProtocolError"))).isTrue();
 	}
 
@@ -244,7 +244,7 @@ class ServicoEncaminhadoTest extends BaseDoCerebro {
 
 	// port: test_headers_json_corrompido_no_banco
 	@ParameterizedTest
-	@ValueSource(strings = { "nao json", "{\"a\":", "[1,2]", "42", "\"texto\"" })
+	@ValueSource(strings = {"nao json", "{\"a\":", "[1,2]", "42", "\"texto\""})
 	void ca10_15_headers_json_corrompido_da_falha_sem_pedido_e_sem_quebrar(String headers) {
 		jdbc.sql("UPDATE servico SET headers_json = ? WHERE id = ?").params(headers, servicoId).update();
 		servico.responder(200, "{\"reply\":\"nao deve sair\"}");
@@ -252,7 +252,7 @@ class ServicoEncaminhadoTest extends BaseDoCerebro {
 		assertThat(servico.pedidos()).isEmpty();
 		assertThat(envios()).isEmpty();
 		assertThat(log.linhas().stream().anyMatch(l -> l.startsWith("WARNING Serviço '" + nome(servicoId) + "' falhou para " + CLIENTE + ": ")))
-			.isTrue();
+				.isTrue();
 		assertThat(papeis(conversa)).containsExactly("user");
 	}
 
@@ -352,9 +352,9 @@ class ServicoEncaminhadoTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://servico.exemplo.test/hook:host_nao_resolve", "ftp://servico.exemplo.test/hook:host_nao_resolve",
+	@ValueSource(strings = {"http://servico.exemplo.test/hook:host_nao_resolve", "ftp://servico.exemplo.test/hook:host_nao_resolve",
 			"nao e uma url:url_invalida", "http://127.0.0.1:1/hook:rede_interna", "http://[::1]:1/hook:rede_interna",
-			"http://169.254.169.254/latest:rede_interna", "http://localhost:1/hook:rede_interna", "http://0x7f.1:1/hook:rede_interna" })
+			"http://169.254.169.254/latest:rede_interna", "http://localhost:1/hook:rede_interna", "http://0x7f.1:1/hook:rede_interna"})
 	void ca10_15_a_rede_segura_recusa_com_o_codigo_do_motivo_e_nenhum_pedido_sai(String urlEMotivo) {
 		int i = urlEMotivo.lastIndexOf(':');
 		String url = urlEMotivo.substring(0, i);

@@ -1,6 +1,6 @@
 # ADR-009 — Agendamento e concorrência
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** o que passa a usar o agendador do Spring, o que fica feito à mão e a premissa de instância única.
 
 ## Contexto

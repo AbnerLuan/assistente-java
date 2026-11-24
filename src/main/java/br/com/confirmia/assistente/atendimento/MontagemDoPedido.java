@@ -79,7 +79,7 @@ public class MontagemDoPedido {
 
 	public Long ultimaDoCliente(long conversaId) {
 		return jdbc.sql("SELECT id FROM mensagem WHERE conversa_id = ? AND papel = 'user' ORDER BY id DESC LIMIT 1")
-			.param(conversaId).query(Long.class).optional().orElse(null);
+				.param(conversaId).query(Long.class).optional().orElse(null);
 	}
 
 	/** Do cliente e do atendente, o marcador vira o tipo; da IA, texto. Áudio não transcrito vai com o texto vazio. */
@@ -117,8 +117,8 @@ public class MontagemDoPedido {
 		record Conversa(String jid, String apelido, long numeroId) {
 		}
 		Conversa conversa = jdbc.sql("SELECT jid, apelido, numero_id FROM conversa WHERE id = ?").param(conversaId)
-			.query((rs, i) -> new Conversa(rs.getString("jid"), rs.getString("apelido"), rs.getLong("numero_id"))).optional()
-			.orElseThrow(() -> new IllegalArgumentException("conversa " + conversaId + " inexistente"));
+				.query((rs, i) -> new Conversa(rs.getString("jid"), rs.getString("apelido"), rs.getLong("numero_id"))).optional()
+				.orElseThrow(() -> new IllegalArgumentException("conversa " + conversaId + " inexistente"));
 		String telefone = Jids.telefoneDoJid(conversa.jid());
 		if (telefone == null) {
 			throw new IllegalArgumentException("conversa " + conversaId + " sem telefone no jid");
@@ -126,9 +126,9 @@ public class MontagemDoPedido {
 		String agora = Tempo.agora(relogio);
 		List<Linha> linhas = new ArrayList<>(jdbc.sql("SELECT id, papel, conteudo, autor_nome, criado_em FROM mensagem "
 				+ "WHERE conversa_id = ? AND id <= ? ORDER BY id DESC LIMIT ?").params(conversaId, ultimaMsgClienteId, JANELA_MENSAGENS)
-			.query((rs, i) -> new Linha(rs.getLong("id"), rs.getString("papel"), rs.getString("conteudo"), rs.getString("autor_nome"),
-					rs.getString("criado_em")))
-			.list());
+				.query((rs, i) -> new Linha(rs.getLong("id"), rs.getString("papel"), rs.getString("conteudo"), rs.getString("autor_nome"),
+						rs.getString("criado_em")))
+				.list());
 		Collections.reverse(linhas);
 		if (linhas.isEmpty() || linhas.getLast().id() != ultimaMsgClienteId) {
 			throw new IllegalArgumentException("mensagem " + ultimaMsgClienteId + " fora da conversa " + conversaId);
@@ -159,7 +159,7 @@ public class MontagemDoPedido {
 		record DoNumero(String apelido, String telefone) {
 		}
 		DoNumero numero = jdbc.sql("SELECT apelido, telefone FROM numero WHERE id = ?").param(conversa.numeroId())
-			.query((rs, i) -> new DoNumero(rs.getString("apelido"), rs.getString("telefone"))).optional().orElse(null);
+				.query((rs, i) -> new DoNumero(rs.getString("apelido"), rs.getString("telefone"))).optional().orElse(null);
 		var atendente = new LinkedHashMap<String, Object>();
 		atendente.put("numero_id", "n-" + conversa.numeroId());
 		if (numero != null && numero.apelido() != null && !numero.apelido().isEmpty()) {
@@ -173,7 +173,7 @@ public class MontagemDoPedido {
 		cliente.put("telefone", telefoneParaEmpresa(telefone));
 		String comNome = jdbc.sql("SELECT autor_nome FROM mensagem WHERE conversa_id = ? AND papel = 'user' "
 				+ "AND coalesce(autor_nome, '') != '' ORDER BY id DESC LIMIT 1").param(conversaId).query(String.class).optional()
-			.orElse(null);
+				.orElse(null);
 		String nome = comNome != null ? comNome : conversa.apelido();
 		if (nome != null && !nome.isEmpty()) {
 			cliente.put("nome_whatsapp", nome);

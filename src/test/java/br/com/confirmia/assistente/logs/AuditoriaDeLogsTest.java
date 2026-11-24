@@ -30,7 +30,7 @@ class AuditoriaDeLogsTest extends TesteBase {
 		var a = linhas.getFirst();
 		assertThat(a.get("usuario_id")).isNull();
 		assertThat(a).containsEntry("login", "master").containsEntry("metodo", "GET")
-			.containsEntry("rota", "/api/logs").containsEntry("status", 200L);
+				.containsEntry("rota", "/api/logs").containsEntry("status", 200L);
 		assertThat(a.get("alvo")).isEqualTo(MANUAL);
 		assertThat(a.get("criado_em")).isEqualTo("2026-10-12T10:00:00");
 		assertThat(a.toString()).doesNotContain("CONTEUDO");
@@ -67,8 +67,8 @@ class AuditoriaDeLogsTest extends TesteBase {
 	@Test
 	void ca01_5_leitura_com_periodo_sem_registros_tambem_e_auditada() {
 		semear(momento(0), "INFO", "o", "m");
-		for (String[] params : new String[][] { { "desde", "2030-01-01" }, { "ate", "2000-01-01" },
-				{ "desde", "2030-01-01", "nivel", "ERROR" } }) {
+		for (String[] params : new String[][]{{"desde", "2030-01-01"}, {"ate", "2000-01-01"},
+				{"desde", "2030-01-01", "nivel", "ERROR"}}) {
 			var r = pegarComoDono(params);
 			assertThat(status(r)).isEqualTo(200);
 			assertThat(ids(r)).isEmpty();
@@ -168,8 +168,8 @@ class AuditoriaDeLogsTest extends TesteBase {
 		pegar(tb, "auto", "1"); // beto e o dono nunca leram: o auto deles grava
 		pegarComoDono("auto", "1");
 		var linhas = auditorias().stream()
-			.map(l -> (l.get("usuario_id") == null ? "dono" : l.get("usuario_id").toString()) + ":" + l.get("alvo"))
-			.toList();
+				.map(l -> (l.get("usuario_id") == null ? "dono" : l.get("usuario_id").toString()) + ":" + l.get("alvo"))
+				.toList();
 		assertThat(linhas).contains(b + ":" + AUTO, "dono:" + AUTO);
 		int n = auditorias().size();
 		pegar(ta, "auto", "1"); // ana segue coberta pela leitura dela

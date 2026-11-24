@@ -31,7 +31,8 @@ public class GanchoNumeroCriado {
 			if (config != null) {
 				config.garantirConfig(numeroId);
 			}
-		} catch (RuntimeException e) {
+		}
+		catch (RuntimeException e) {
 			log.error("Módulo atendimento: falha no gancho de número criado ({})", numeroId, e);
 		}
 	}

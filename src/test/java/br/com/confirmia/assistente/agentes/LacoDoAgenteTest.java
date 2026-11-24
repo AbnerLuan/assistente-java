@@ -187,7 +187,7 @@ class LacoDoAgenteTest extends BaseDoCerebro {
 
 	// port: test_claude_resposta_vazia
 	@ParameterizedTest
-	@ValueSource(strings = { "   ", "", "\n\t ", "  " })
+	@ValueSource(strings = {"   ", "", "\n\t ", "  "})
 	void ca10_4_texto_vazio_ou_so_espacos_da_a_resposta_de_erro_e_nada_gravado(String vazio) {
 		claude.roteiro(SONNET, Resposta.texto(vazio));
 		falar(CLIENTE, "x");

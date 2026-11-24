@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /** CA02.6 no ATENDIMENTO: o único tipo é MODULO, com os nomes de modulos.REGISTRADOS do perfil (só "atendimento"). */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class DestinoDoNumeroAtendimentoTest extends NumerosComEvolution {
 
 	private MvcResultHolder cadastrarComDestino(String destinoJson) {
@@ -34,7 +34,7 @@ class DestinoDoNumeroAtendimentoTest extends NumerosComEvolution {
 
 	@Test
 	void ca02_6_tipos_do_pessoal_sao_desconhecidos_no_atendimento() {
-		for (String tipo : new String[] { "AGENTE", "SERVICO", "modulo" }) {
+		for (String tipo : new String[]{"AGENTE", "SERVICO", "modulo"}) {
 			var r = cadastrarComDestino("{\"tipo\":\"" + tipo + "\",\"id\":1}").r();
 			espera(r, 422, "Tipo de destino desconhecido: " + tipo + ". Existem: ['MODULO']");
 		}

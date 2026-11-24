@@ -1,6 +1,6 @@
 # ADR-010 — Configuração tipada por módulo
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** como o código lê configuração.
 
 ## Contexto

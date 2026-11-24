@@ -25,7 +25,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 
 	private void definir(long id, String status, String statusEm, String telefone, String botLid) {
 		jdbc.sql("UPDATE numero SET status = ?, status_em = ?, telefone = ?, bot_lid = ? WHERE id = ?")
-			.params(status, statusEm, telefone, botLid, id).update();
+				.params(status, statusEm, telefone, botLid, id).update();
 	}
 
 	private void esperarStatus(long id, String status) {
@@ -41,7 +41,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "open,conectado", "connecting,conectando", "close,desconectado" })
+	@CsvSource({"open,conectado", "connecting,conectando", "close,desconectado"})
 	void ca03_5_estado_vira_status_e_status_em(String estado, String esperado) {
 		postar(connectionUpdate(principal(), dados("state", estado)));
 		esperarStatus(idDoPrincipal, esperado);
@@ -72,7 +72,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "null", "[]", "\"close\"", "1" })
+	@ValueSource(strings = {"null", "[]", "\"close\"", "1"})
 	void ca03_5_data_que_nao_e_objeto_conta_como_sem_estado(String data) {
 		// Python: _dict(data) vira {}, o estado some e o status vai para "desconhecido" (o update acontece mesmo assim)
 		definir(idDoPrincipal, "conectado", ANTES, TEL, null);
@@ -106,7 +106,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 			"desconectado, 2026-10-12T08:00:00, open, AGORA",
 			"conectando, 2026-10-12T08:00:00, close, MANTEM",
 			"conectando, 2026-10-12T08:00:00, connecting, MANTEM",
-			"conectando, 2026-10-12T08:00:00, open, AGORA" })
+			"conectando, 2026-10-12T08:00:00, open, AGORA"})
 	void ca03_5_status_em_so_muda_ao_cruzar_conectado_ou_se_era_nulo(String antes, String statusEmAntes, String estado,
 			String regra) {
 		definir(idDoPrincipal, antes, statusEmAntes, null, null);
@@ -129,7 +129,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "null", "\"lixo\"", "123", "\"\"", "\"@s.whatsapp.net\"", "[\"x\"]", "{\"a\":1}" })
+	@ValueSource(strings = {"null", "\"lixo\"", "123", "\"\"", "\"@s.whatsapp.net\"", "[\"x\"]", "{\"a\":1}"})
 	void ca03_5_wuid_ausente_ou_lixo_nao_apaga_o_telefone(String wuid) {
 		definir(idDoPrincipal, "desconectado", ANTES, TEL, null);
 		postar(principal(), "{\"event\":\"connection.update\",\"data\":{\"state\":\"open\",\"wuid\":" + wuid + "}}");
@@ -139,8 +139,8 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "123456789012345@lid,123456789012345@lid", "123456789012345:7@lid,123456789012345@lid",
-			"5500000000002@lid,5500000000002@lid" })
+	@CsvSource({"123456789012345@lid,123456789012345@lid", "123456789012345:7@lid,123456789012345@lid",
+			"5500000000002@lid,5500000000002@lid"})
 	void ca03_5_wuid_lid_grava_bot_lid_sem_sobrescrever_o_telefone(String wuid, String lid) {
 		definir(idDoPrincipal, "desconectado", ANTES, TEL, null);
 		postar(principal(), "{\"event\":\"connection.update\",\"data\":{\"state\":\"open\",\"wuid\":\"" + wuid + "\"}}");
@@ -167,9 +167,9 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "\"@lid\"", "\" @lid\"", "\":1@lid\"", "\"lixo@lid\"", "\"a@b@lid\"", "123", "null",
+	@ValueSource(strings = {"\"@lid\"", "\" @lid\"", "\":1@lid\"", "\"lixo@lid\"", "\"a@b@lid\"", "123", "null",
 			"[\"1@lid\"]", "{\"id\":\"1@lid\"}", "\"1\\u0000@lid\"", "\"\\ud83d\\ude00@lid\"",
-			"\"111111111111111111111111111111111@lid\"" })
+			"\"111111111111111111111111111111111@lid\""})
 	void ca03_5_wuid_lid_estranho_nao_vira_bot_lid(String wuid) {
 		definir(idDoPrincipal, "desconectado", ANTES, TEL2, "100000000000002@lid");
 		postar(principal(), "{\"event\":\"connection.update\",\"data\":{\"state\":\"open\",\"wuid\":" + wuid + "}}");
@@ -256,7 +256,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "401", "\"401\"", "\" 401 \"", "\"loggedOut\"", "\"LOGGEDOUT\"", "\"loggedout\"" })
+	@ValueSource(strings = {"401", "\"401\"", "\" 401 \"", "\"loggedOut\"", "\"LOGGEDOUT\"", "\"loggedout\""})
 	void ca03_5_close_com_401_ou_loggedout_marca_sessao_encerrada(String motivo) {
 		semearConectado();
 		postar(principal(), "{\"event\":\"connection.update\",\"data\":{\"state\":\"close\",\"statusReason\":" + motivo + "}}");
@@ -266,7 +266,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "408", "440", "500", "\"timedOut\"", "\"\"", "true", "null", "401.5", "\"abc\"" })
+	@ValueSource(strings = {"408", "440", "500", "\"timedOut\"", "\"\"", "true", "null", "401.5", "\"abc\""})
 	void ca03_5_close_com_outro_motivo_nao_marca(String motivo) {
 		semearConectado();
 		postar(principal(), "{\"event\":\"connection.update\",\"data\":{\"state\":\"close\",\"statusReason\":" + motivo + "}}");

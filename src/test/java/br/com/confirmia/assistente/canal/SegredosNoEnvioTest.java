@@ -41,7 +41,7 @@ class SegredosNoEnvioTest extends BaseDoTratador {
 	@Test
 	void ca08_32_envios_que_falham_nao_vazam_apikey_nem_texto_nas_excecoes() {
 		autorizada(CLIENTE);
-		for (String modo : new String[] { "500", "400", "404", "302", "recusada", "nao_json", "sem_key_id", "key_numerico" }) {
+		for (String modo : new String[]{"500", "400", "404", "302", "recusada", "nao_json", "sem_key_id", "key_numerico"}) {
 			evo.falhar("sendtext", modo);
 			enviar(canal(idPrincipal), idPrincipal, CLIENTE, TEXTO_ENVIADO + modo, null);
 		}

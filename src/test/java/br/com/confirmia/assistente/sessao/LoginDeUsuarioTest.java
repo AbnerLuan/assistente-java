@@ -32,8 +32,8 @@ class LoginDeUsuarioTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "\u00a0ana.teste\u00a0", "\u0085ana.teste", "\u2003ana.teste\u3000", "\u001fana.teste",
-			"\t\nana.teste\r " })
+	@ValueSource(strings = {"\u00a0ana.teste\u00a0", "\u0085ana.teste", "\u2003ana.teste\u3000", "\u001fana.teste",
+			"\t\nana.teste\r "})
 	void ca04_2_espacos_unicode_das_pontas_sao_aparados_como_o_strip_do_python(String usuario) {
 		// Python: str.strip() tira NBSP, NEL e os de largura Unicode antes do isascii
 		usuarioDoPython(LOGIN);
@@ -115,8 +115,8 @@ class LoginDeUsuarioTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "fulânõ", "\u212aelvin", "\\ud800", "ful\\ud800ano", "fulano\\u0000", "😀", "\u202eana.teste",
-			"\u200bana.teste", "a/b" })
+	@ValueSource(strings = {"fulânõ", "\u212aelvin", "\\ud800", "ful\\ud800ano", "fulano\\u0000", "😀", "\u202eana.teste",
+			"\u200bana.teste", "a/b"})
 	void ca04_2_usuario_esquisito_da_401_e_nunca_500(String usuario) {
 		// port: test_login_com_usuario_esquisito_da_401_e_nunca_500 (o escape \\u já vai cru no JSON)
 		usuarioDoPython(LOGIN);
@@ -137,7 +137,7 @@ class LoginDeUsuarioTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "129", "5000", "\\ud800" })
+	@ValueSource(strings = {"", "129", "5000", "\\ud800"})
 	void ca04_2_senha_vazia_ou_enorme_da_401(String caso) {
 		// port: test_login_de_usuario_com_senha_vazia_ou_enorme_da_401
 		usuarioDoPython(LOGIN);
@@ -152,8 +152,8 @@ class LoginDeUsuarioTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "[]", "\"x\"", "1", "null", "{\"usuario\": 123, \"senha\": \"x\"}",
-			"{\"usuario\": [\"a\"], \"senha\": \"x\"}", "{\"usuario\": \"fulano\"}" })
+	@ValueSource(strings = {"[]", "\"x\"", "1", "null", "{\"usuario\": 123, \"senha\": \"x\"}",
+			"{\"usuario\": [\"a\"], \"senha\": \"x\"}", "{\"usuario\": \"fulano\"}"})
 	void ca04_2_corpo_malformado_da_422(String corpo) {
 		// port: test_login_com_corpo_malformado_da_422
 		assertThat(status(json("POST", "/api/auth/login", null, corpo))).isEqualTo(422);
@@ -161,11 +161,11 @@ class LoginDeUsuarioTest extends BaseDeSessao {
 
 	@Test
 	void ca04_2_hash_do_banco_estragado_nunca_confere_e_nunca_500() {
-		for (String ruim : new String[] { "", "x", "scrypt$1", SEM_DADOS.replace("scrypt$16384", "scrypt$3"),
+		for (String ruim : new String[]{"", "x", "scrypt$1", SEM_DADOS.replace("scrypt$16384", "scrypt$3"),
 				SEM_DADOS.replace("$8$1$", "$0$1$"), SEM_DADOS.replace("$8$1$", "$17$1$"),
 				SEM_DADOS.replace("$8$1$", "$8$5$"), SEM_DADOS.replace("scrypt$16384", "scrypt$131072"),
 				HASH_PY.replace("scrypt$", "bcrypt$"), HASH_PY.replace("AQIDBAUGBwgJCgsMDQ4PEA==", "!!!"),
-				HASH_PY + "$extra" }) {
+				HASH_PY + "$extra"}) {
 			String login = "u" + Math.abs(ruim.hashCode());
 			criarComHash(login, ruim, 1, 1, 0, Map.of());
 			var r = entrar(login, SENHA, ip(Math.abs(ruim.hashCode()) % 250 + 1));
@@ -187,7 +187,7 @@ class LoginDeUsuarioTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "a/b", "fulânõ", "😀", "‮ana.teste", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" })
+	@ValueSource(strings = {"a/b", "fulânõ", "😀", "‮ana.teste", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
 	void ca04_5_login_em_formato_invalido_tambem_confere_contra_o_hash_falso(String usuario) {
 		usuarioDoPython(LOGIN);
 		String senha = "senha-enviada-do-teste-ca04-5-b";

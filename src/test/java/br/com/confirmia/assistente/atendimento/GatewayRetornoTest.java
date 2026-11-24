@@ -57,13 +57,13 @@ class GatewayRetornoTest extends BaseDoGateway {
 
 	// port: test_spec28_gateway.py::test_status_do_retorno_enviada_conclui_e_falha_envio_falha
 	@ParameterizedTest(name = "ca13_13_status {0}")
-	@ValueSource(strings = { "CONCLUIDO", "ENVIADA" })
+	@ValueSource(strings = {"CONCLUIDO", "ENVIADA"})
 	void ca13_13_concluido_ou_enviada_concluem(String status) throws Exception {
 		assertThat(chamarComRetorno(PedidosDaEmpresa.pedidoV1(), Map.of("status", status)).acao()).isEqualTo("responder");
 	}
 
 	@ParameterizedTest(name = "ca13_13_acao {0}")
-	@ValueSource(strings = { "nao_responder", "transferir" })
+	@ValueSource(strings = {"nao_responder", "transferir"})
 	void ca13_13_nao_responder_e_transferir_com_motivo_e_mensagem_cliente(String acao) throws Exception {
 		var c = campos("acao", acao, "motivo", "cliente quer cancelar", "mensagemCliente", "Vou chamar alguém.", "mensagens", GatewayFalso.APAGAR);
 		var r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(), c);
@@ -74,9 +74,10 @@ class GatewayRetornoTest extends BaseDoGateway {
 
 	// port: test_spec28_gateway.py::test_ca28_13_falha_ia_no_retorno, test_status_do_retorno_enviada_conclui_e_falha_envio_falha
 	@ParameterizedTest(name = "ca13_13_falha {0}")
-	@ValueSource(strings = { "FALHA_IA", "FALHA_ENVIO" })
+	@ValueSource(strings = {"FALHA_IA", "FALHA_ENVIO"})
 	void ca13_13_falha_ia_e_falha_envio_viram_falha_ia_com_o_motivo(String status) throws Exception {
-		var r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(), campos("status", status, "acao", GatewayFalso.APAGAR, "mensagens", GatewayFalso.APAGAR, "motivo", "modelo fora"));
+		var r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(),
+				campos("status", status, "acao", GatewayFalso.APAGAR, "mensagens", GatewayFalso.APAGAR, "motivo", "modelo fora"));
 		assertThat(r.erro()).isEqualTo("falha_ia");
 		assertThat(r.motivo()).isEqualTo("modelo fora");
 		assertThat(r.acao()).isNull();
@@ -106,7 +107,8 @@ class GatewayRetornoTest extends BaseDoGateway {
 		if (detalhe != null) {
 			assertThat(r.detalhe()).isEqualTo(detalhe);
 		}
-		String linha = log.linhas().stream().filter(l -> l.contains("Gateway da empresa (127.0.0.1)") && l.contains("fora_do_contrato")).findFirst().orElseThrow();
+		String linha = log.linhas().stream().filter(l -> l.contains("Gateway da empresa (127.0.0.1)") && l.contains("fora_do_contrato")).findFirst()
+				.orElseThrow();
 		assertThat(linha).contains("fora_do_contrato (");
 		assertThat(log.tudo()).doesNotContain("segredo-x").doesNotContain("texto solto");
 	}
@@ -201,7 +203,8 @@ class GatewayRetornoTest extends BaseDoGateway {
 		enviarRetorno(id, Map.of("mensagens", List.of("a certa")));
 		var r = esperarResultado(f);
 		assertThat(r.mensagens()).containsExactly("a certa");
-		assertThat(esperas.descartes().stream().filter(d -> "mensagem_id_diferente".equals(d.get("codigo"))).count()).isEqualTo(EsperasDoGateway.MAX_ANTECIPADOS);
+		assertThat(esperas.descartes().stream().filter(d -> "mensagem_id_diferente".equals(d.get("codigo"))).count())
+				.isEqualTo(EsperasDoGateway.MAX_ANTECIPADOS);
 	}
 
 	// port: test_spec28_gateway.py::test_ca28_8_9_repetidos_resolvem_uma_vez, test_ca28_9_callback_repetido_em_paralelo_no_fluxo_nao_envia_de_novo
@@ -226,7 +229,8 @@ class GatewayRetornoTest extends BaseDoGateway {
 		var f = chamarEmSegundoPlano(pedido, 77L);
 		esperarRecibo(id);
 		String corpo = GatewayFalso.corpoDoRetorno(id);
-		var respostas = emParalelo(java.util.stream.IntStream.range(0, 5).<java.util.concurrent.Callable<String>>mapToObj(i -> () -> texto(retorno(corpo))).toList());
+		var respostas = emParalelo(
+				java.util.stream.IntStream.range(0, 5).<java.util.concurrent.Callable<String>>mapToObj(i -> () -> texto(retorno(corpo))).toList());
 		assertThat(respostas).containsOnly("{\"ok\":true}");
 		assertThat(esperarResultado(f).acao()).isEqualTo("responder");
 		assertThat(esperas.descartes().stream().filter(d -> "repetido".equals(d.get("codigo"))).count()).isLessThanOrEqualTo(4);
@@ -302,14 +306,14 @@ class GatewayRetornoTest extends BaseDoGateway {
 
 	// port: test_spec28_gateway.py::test_ca28_25_retorno_de_a_com_dado_de_b_e_recusado, test_ca28_25_valor_qualquer_que_nao_bate_e_recusado
 	@ParameterizedTest(name = "ca13_18_divergente {0}")
-	@ValueSource(strings = { "conversaId", "numeroRemetente", "numeroColaborador", "numeroComandos", "jid" })
+	@ValueSource(strings = {"conversaId", "numeroRemetente", "numeroColaborador", "numeroComandos", "jid"})
 	void ca13_18_identificador_diferente_do_pedido_da_destino_divergente_e_nada_e_enviado(String campo) throws Exception {
 		long conversa = conversaDoPedido();
 		var pedido = PedidosDaEmpresa.pedidoV1();
 		String id = (String) pedido.get("pedido_id");
 		var f = chamarEmSegundoPlano(pedido, conversa);
 		esperarRecibo(id);
-		for (Object ruim : new Object[] { true, "5500000000000", 999, "outra-coisa", List.of("x") }) {
+		for (Object ruim : new Object[]{true, "5500000000000", 999, "outra-coisa", List.of("x")}) {
 			enviarRetorno(id, campos(campo, ruim));
 		}
 		assertThat(esperas.descartes()).extracting(d -> d.get("codigo")).hasSize(5).containsOnly("destino_divergente");
@@ -365,7 +369,8 @@ class GatewayRetornoTest extends BaseDoGateway {
 
 	@Test
 	void ca13_18_o_destino_do_envio_nunca_e_um_campo_do_retorno() throws Exception {
-		var r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(), campos("destino", "5500000000099@s.whatsapp.net", "numero", "5500000000099", "instancia", "atend-b"));
+		var r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(),
+				campos("destino", "5500000000099@s.whatsapp.net", "numero", "5500000000099", "instancia", "atend-b"));
 		assertThat(r.acao()).isEqualTo("responder");
 		assertThat(r.toString()).doesNotContain("5500000000099");
 	}

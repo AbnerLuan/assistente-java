@@ -29,9 +29,9 @@ class RepositorioDePasses {
 	/** Verdadeiro se o jti nunca foi usado. Um INSERT só: dois pedidos com o mesmo passe não passam os dois. */
 	boolean registrarUsado(String jti) {
 		return jdbc.sql("INSERT INTO painel_passe_usado (jti, usado_em) VALUES (?, ?) ON CONFLICT(jti) DO NOTHING")
-			.param(jti)
-			.param(LocalDateTime.now(relogio).format(SEGUNDOS))
-			.update() > 0;
+				.param(jti)
+				.param(LocalDateTime.now(relogio).format(SEGUNDOS))
+				.update() > 0;
 	}
 
 	/** Apaga o que foi usado há mais de um dia; devolve as linhas apagadas. */

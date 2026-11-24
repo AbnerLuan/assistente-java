@@ -32,9 +32,9 @@ abstract class ContratoDaConexaoBase extends BaseDeConexao {
 		assertThat(status(enviar("POST", "/api/numeros/conectar-novo", tokenDoDono(),
 				corpoJson("instancia", inst("c2"), "apelido", "C2")))).isEqualTo(201);
 		// metodos fora do contrato dao 405 com o detail do FastAPI
-		for (String[] fora : new String[][] { { "POST", "/api/numeros/" + id + "/qr" }, { "GET", "/api/numeros/" + id + "/reconectar" },
-				{ "PUT", "/api/numeros/" + id + "/qr" }, { "DELETE", "/api/numeros/" + id + "/reconectar" },
-				{ "GET", "/api/numeros/conectar-novo" } }) {
+		for (String[] fora : new String[][]{{"POST", "/api/numeros/" + id + "/qr"}, {"GET", "/api/numeros/" + id + "/reconectar"},
+				{"PUT", "/api/numeros/" + id + "/qr"}, {"DELETE", "/api/numeros/" + id + "/reconectar"},
+				{"GET", "/api/numeros/conectar-novo"}}) {
 			var r = enviar(fora[0], fora[1], tokenDoDono(), null);
 			assertThat(status(r)).as(fora[0] + " " + fora[1]).isEqualTo(405);
 			assertThat(corpo(r).get("detail").asString()).isEqualTo("Method Not Allowed");
@@ -44,7 +44,7 @@ abstract class ContratoDaConexaoBase extends BaseDeConexao {
 	@Test
 	void ca07_23_o_parametro_id_e_o_header_authorization_sao_os_do_contrato() throws Exception {
 		var raiz = contrato();
-		for (String[] rota : new String[][] { { "/api/numeros/{id}/qr", "get" }, { "/api/numeros/{id}/reconectar", "post" } }) {
+		for (String[] rota : new String[][]{{"/api/numeros/{id}/qr", "get"}, {"/api/numeros/{id}/reconectar", "post"}}) {
 			var parametros = raiz.get("paths").get(rota[0]).get(rota[1]).get("parameters");
 			boolean id = false;
 			boolean header = false;
@@ -77,7 +77,7 @@ abstract class ContratoDaConexaoBase extends BaseDeConexao {
 		assertThat(esquema.get("properties").get("apelido").get("maxLength").asInt()).isEqualTo(100);
 		assertThat(esquema.get("properties").get("apelido").get("minLength").asInt()).isEqualTo(1);
 		// campo obrigatorio ausente: 422 missing com o loc certo
-		for (String falta : new String[] { "instancia", "apelido" }) {
+		for (String falta : new String[]{"instancia", "apelido"}) {
 			var campos = new java.util.LinkedHashMap<String, Object>();
 			campos.put("instancia", inst("c1"));
 			campos.put("apelido", "A");

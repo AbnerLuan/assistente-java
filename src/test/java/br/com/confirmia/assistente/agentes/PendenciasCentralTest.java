@@ -134,7 +134,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 
 	// port: test_ca19_1_fora_do_dono_nem_oferece_nem_executa, test_ca34_7_fora_do_dono_nem_oferece_nem_executa
 	@ParameterizedTest
-	@ValueSource(strings = { OUTRO, GRUPO_CENTRAL })
+	@ValueSource(strings = {OUTRO, GRUPO_CENTRAL})
 	void ca11b_2_fora_da_conversa_do_dono_nao_oferece_e_o_tool_use_nao_executa(String jid) {
 		// o laco aceita no maximo 4 rodadas de ferramenta por mensagem: as quatro de pendencia numa, a revisao noutra
 		var chamadas = NOVAS_PENDENCIA.stream().map(n -> chamada(n, argsDe(n))).toArray(Chamada[]::new);
@@ -329,7 +329,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 
 	// port: test_concluir_reabrir_sem_corpo_com_chave
 	@ParameterizedTest
-	@ValueSource(strings = { "concluir", "reabrir" })
+	@ValueSource(strings = {"concluir", "reabrir"})
 	void ca11b_5_concluir_e_reabrir_sem_corpo_com_chave_e_a_saida_feito_na_central(String acao) {
 		central.simularRegistros(true);
 		String m = mid("ACAO");
@@ -365,8 +365,8 @@ class PendenciasCentralTest extends BaseDaRotina {
 	static Stream<Arguments> operacoes() {
 		var l = new ArrayList<Arguments>();
 		for (String nome : ESCRITAS_PENDENCIA) {
-			for (Object op : new Object[] { "PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR", "ALGO_QUE_AINDA_NAO_EXISTE", 42,
-					"" }) {
+			for (Object op : new Object[]{"PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR", "ALGO_QUE_AINDA_NAO_EXISTE", 42,
+					""}) {
 				l.add(Arguments.of(nome, op));
 			}
 			l.add(Arguments.of(nome, null));
@@ -385,7 +385,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 		corpo.put("chave", "K:1");
 		central.roteiro(Resp.json(200, corpo));
 		assertThat(exec(nome, argsDe(nome)))
-			.matches("(Feito|Criada) na Central: Algo\\. Id da pendência: 41\\. Chave \\(para central_desfazer\\): K:1");
+				.matches("(Feito|Criada) na Central: Algo\\. Id da pendência: 41\\. Chave \\(para central_desfazer\\): K:1");
 	}
 
 	// ----------------------------------------------------------------------------------------------- CA11b.5: listar
@@ -402,9 +402,10 @@ class PendenciasCentralTest extends BaseDaRotina {
 		itens.add(null);
 		itens.add(3);
 		central.roteiro(Resp.json(200, Map.of("texto", "2 pendências: IPVA atrasado.", "itens", itens)));
-		assertThat(exec("central_pendencias")).isEqualTo("2 pendências: IPVA atrasado.\n\nItens (o id serve para concluir, reabrir ou editar: central_pendencia_editar):\n"
-				+ "- id 5: Pagar IPVA (atrasada, alta); observação: cota única; lembrete: 25/05/2036 08:00\n"
-				+ "- id 6: Renovar CNH; feita\n- id ?: Sem id");
+		assertThat(exec("central_pendencias"))
+				.isEqualTo("2 pendências: IPVA atrasado.\n\nItens (o id serve para concluir, reabrir ou editar: central_pendencia_editar):\n"
+						+ "- id 5: Pagar IPVA (atrasada, alta); observação: cota única; lembrete: 25/05/2036 08:00\n"
+						+ "- id 6: Renovar CNH; feita\n- id ?: Sem id");
 		var p = primeiroPedido();
 		assertThat(p.metodo()).isEqualTo("GET");
 		assertThat(p.query()).isEmpty();
@@ -459,17 +460,17 @@ class PendenciasCentralTest extends BaseDaRotina {
 
 	static Stream<Arguments> combinacoesDeErro() {
 		var erros = List.<Object[]>of(
-				new Object[] { 422, Map.of("erro", "regra_negocio", "codigo", "RN-101", "mensagem", "Título obrigatório, até 200 caracteres."),
-						"Título obrigatório, até 200 caracteres. (código: RN-101)" },
-				new Object[] { 422, Map.of("erro", "regra_negocio", "codigo", "RN-103", "mensagem", "O lembrete não pode estar no passado."),
-						"O lembrete não pode estar no passado. (código: RN-103)" },
-				new Object[] { 404, Map.of("erro", "nao_encontrado", "mensagem", "Pendência 7 não encontrada."),
-						"Pendência 7 não encontrada." },
-				new Object[] { 400, Map.of("erro", "dados_invalidos", "mensagem", "Status inválido.", "campo", "status"),
-						"Status inválido. (campo: status)" },
-				new Object[] { 404, Map.of("erro", "nao_encontrado"), "A Central recusou o pedido (HTTP 404)." },
-				new Object[] { 401, Map.of("erro", "token_invalido", "mensagem", "x"),
-						"A Central recusou o token do assistente (confira CENTRAL_TOKEN). Nada foi gravado." });
+				new Object[]{422, Map.of("erro", "regra_negocio", "codigo", "RN-101", "mensagem", "Título obrigatório, até 200 caracteres."),
+						"Título obrigatório, até 200 caracteres. (código: RN-101)"},
+				new Object[]{422, Map.of("erro", "regra_negocio", "codigo", "RN-103", "mensagem", "O lembrete não pode estar no passado."),
+						"O lembrete não pode estar no passado. (código: RN-103)"},
+				new Object[]{404, Map.of("erro", "nao_encontrado", "mensagem", "Pendência 7 não encontrada."),
+						"Pendência 7 não encontrada."},
+				new Object[]{400, Map.of("erro", "dados_invalidos", "mensagem", "Status inválido.", "campo", "status"),
+						"Status inválido. (campo: status)"},
+				new Object[]{404, Map.of("erro", "nao_encontrado"), "A Central recusou o pedido (HTTP 404)."},
+				new Object[]{401, Map.of("erro", "token_invalido", "mensagem", "x"),
+						"A Central recusou o token do assistente (confira CENTRAL_TOKEN). Nada foi gravado."});
 		var l = new ArrayList<Arguments>();
 		for (Object[] e : erros) {
 			for (String nome : NOVAS_PENDENCIA) {
@@ -585,7 +586,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 
 	// port: test_ca19_9_desfazer_aceita_operacao_nova
 	@ParameterizedTest
-	@ValueSource(strings = { "PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR", "NOVA_OPERACAO" })
+	@ValueSource(strings = {"PENDENCIA", "PENDENCIA_CONCLUIR", "PENDENCIA_REABRIR", "NOVA_OPERACAO"})
 	void ca11b_5_desfazer_aceita_operacao_nova(String operacao) throws Exception {
 		var corpo = Map.of("operacao", operacao, "descricao", "Pendência Pagar IPVA", "jaDesfeito", false, "chave", "K:1");
 		central.roteiro(Resp.json(200, corpo), Resp.json(200, corpo));

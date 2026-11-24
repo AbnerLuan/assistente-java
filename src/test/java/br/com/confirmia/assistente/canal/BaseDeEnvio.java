@@ -84,7 +84,7 @@ public abstract class BaseDeEnvio extends TesteBase {
 	void prepararEnvio() {
 		assertThat(evo.url()).as("TRAVA ABSOLUTA: a Evolution dos testes é só o loopback").startsWith("http://127.0.0.1:");
 		assertThat(java.net.URI.create(env.getProperty("assistente.evolution-url")).getHost())
-			.as("TRAVA ABSOLUTA: assistente.evolution-url é só o loopback").isIn("127.0.0.1", "localhost");
+				.as("TRAVA ABSOLUTA: assistente.evolution-url é só o loopback").isIn("127.0.0.1", "localhost");
 		evo.zerar();
 		estadoDasConexoes.reiniciarTudo();
 		// Envios em dúvida são memória do processo: o que sobrou de outro teste vence (601 s no monotônico, sem mexer no calendário)
@@ -112,7 +112,7 @@ public abstract class BaseDeEnvio extends TesteBase {
 			if (p.caminho().startsWith("/message/") || p.caminho().startsWith("/chat/")) {
 				String instancia = p.caminho().substring(p.caminho().lastIndexOf('/') + 1);
 				assertThat(instancia.startsWith("atend-")).as("instância do outro perfil chamada: " + p.caminho())
-					.isEqualTo(atendimento());
+						.isEqualTo(atendimento());
 			}
 		}
 	}
@@ -137,9 +137,9 @@ public abstract class BaseDeEnvio extends TesteBase {
 	/** O canal do número, como o produz Canais.doNumero (a única forma de obter um canal), a partir da linha do banco. */
 	protected CanalDoNumero canal(long numeroId) {
 		var n = jdbc.sql("SELECT instancia, telefone, bot_lid, ativo, status FROM numero WHERE id = ?").param(numeroId)
-			.query((rs, i) -> new NumeroDoCanal(numeroId, rs.getString("instancia"), rs.getString("telefone"),
-					rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
-			.single();
+				.query((rs, i) -> new NumeroDoCanal(numeroId, rs.getString("instancia"), rs.getString("telefone"),
+						rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
+				.single();
 		return canais.doNumero(n);
 	}
 
@@ -182,7 +182,7 @@ public abstract class BaseDeEnvio extends TesteBase {
 			String botLid) {
 		jdbc.sql("INSERT INTO numero (instancia, apelido, principal, ativo, status, telefone, bot_lid, criado_em) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?, '2026-10-01T00:00:00')")
-			.params(instancia, apelido, principal, ativo, status, telefone, botLid).update();
+				.params(instancia, apelido, principal, ativo, status, telefone, botLid).update();
 		return jdbc.sql("SELECT id FROM numero WHERE instancia = ?").param(instancia).query(Long.class).single();
 	}
 
@@ -202,14 +202,14 @@ public abstract class BaseDeEnvio extends TesteBase {
 	protected long semearAgente(int ativo) {
 		jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ativo, criado_em, atualizado_em) "
 				+ "VALUES (?, 'prompt sintetico', 'modelo-falso', ?, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
-			.params("agente-" + System.nanoTime(), ativo).update();
+				.params("agente-" + System.nanoTime(), ativo).update();
 		return jdbc.sql("SELECT max(id) FROM agente").query(Long.class).single();
 	}
 
 	protected long semearServico(int ativo) {
 		jdbc.sql("INSERT INTO servico (nome, webhook_url, ativo, criado_em) "
 				+ "VALUES (?, 'https://servico.example.com/hook', ?, '2026-10-01T00:00:00')")
-			.params("servico-" + System.nanoTime(), ativo).update();
+				.params("servico-" + System.nanoTime(), ativo).update();
 		return jdbc.sql("SELECT max(id) FROM servico").query(Long.class).single();
 	}
 
@@ -218,9 +218,9 @@ public abstract class BaseDeEnvio extends TesteBase {
 			int responderSempre, Double limite) {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, destino_tipo, destino_id, autorizada, responder_sempre, "
 				+ "limite_diario_usd, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '2026-10-01T00:00:00')")
-			.params(numeroId, jid, tipo, destinoTipo, destinoId, autorizada, responderSempre, limite).update();
+				.params(numeroId, jid, tipo, destinoTipo, destinoId, autorizada, responderSempre, limite).update();
 		return jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid).query(Long.class)
-			.single();
+				.single();
 	}
 
 	/** Individual autorizada no principal, com o agente ativo. */
@@ -239,7 +239,7 @@ public abstract class BaseDeEnvio extends TesteBase {
 	protected long semearFato(long conversaId, String texto) {
 		jdbc.sql("INSERT INTO fato (conversa_id, jid, texto, origem, criado_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, 'manual', '2026-10-01T00:00:00')")
-			.params(conversaId, conversaId, texto).update();
+				.params(conversaId, conversaId, texto).update();
 		return jdbc.sql("SELECT max(id) FROM fato").query(Long.class).single();
 	}
 
@@ -250,7 +250,7 @@ public abstract class BaseDeEnvio extends TesteBase {
 	protected long semearLembrete(long conversaId, String texto, String dispararEm) {
 		jdbc.sql("INSERT INTO lembrete (conversa_id, jid, texto, disparar_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?)")
-			.params(conversaId, conversaId, texto, dispararEm).update();
+				.params(conversaId, conversaId, texto, dispararEm).update();
 		return jdbc.sql("SELECT max(id) FROM lembrete").query(Long.class).single();
 	}
 
@@ -260,14 +260,14 @@ public abstract class BaseDeEnvio extends TesteBase {
 
 	protected int contar(String tabela, String onde, Object... params) {
 		return jdbc.sql("SELECT count(*) FROM " + tabela + (onde.isEmpty() ? "" : " WHERE " + onde)).params(params)
-			.query(Integer.class).single();
+				.query(Integer.class).single();
 	}
 
 	protected List<String> enviadasRegistradas(long numeroId) {
 		// Sem os envios da conversa sentinela do aquietar() (como o envios() também os tira)
 		return jdbc.sql("SELECT wa_msg_id FROM mensagem_enviada WHERE numero_id = ? AND (conversa_id IS NULL OR conversa_id NOT IN "
 				+ "(SELECT id FROM conversa WHERE jid = ?)) ORDER BY wa_msg_id").param(numeroId).param(SENTINELA)
-			.query(String.class).list();
+				.query(String.class).list();
 	}
 
 	protected int eventosRegistrados(long numeroId, String waMsgId) {
@@ -309,7 +309,7 @@ public abstract class BaseDeEnvio extends TesteBase {
 	/** A mensagem do webhook (messages.upsert) em construção. */
 	public static final class Msg {
 
-			private final Map<String, Object> key = new LinkedHashMap<>();
+		private final Map<String, Object> key = new LinkedHashMap<>();
 		private final Map<String, Object> data = new LinkedHashMap<>();
 		private final Map<String, Object> raiz = new LinkedHashMap<>();
 
@@ -493,7 +493,7 @@ public abstract class BaseDeEnvio extends TesteBase {
 
 	protected MvcResult postarJson(String instancia, String json) {
 		return chamar(MockMvcRequestBuilders.post(urlDoWebhook(instancia)).contentType(MediaType.APPLICATION_JSON)
-			.content(json.getBytes(StandardCharsets.UTF_8)));
+				.content(json.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	/** POST no webhook da instância; autenticado, sempre 200 {"ok": true} (garantia 4). */
@@ -541,7 +541,7 @@ public abstract class BaseDeEnvio extends TesteBase {
 	 */
 	protected void aquietar() {
 		Long conversa = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(idPrincipal, SENTINELA)
-			.query(Long.class).optional().orElse(null);
+				.query(Long.class).optional().orElse(null);
 		if (conversa == null) {
 			conversa = autorizada(SENTINELA);
 		}

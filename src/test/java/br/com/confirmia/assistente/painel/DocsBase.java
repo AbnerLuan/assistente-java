@@ -126,8 +126,8 @@ abstract class DocsBase extends BaseDePainel {
 
 	@Test
 	void ca05_4_o_bom_e_tirado_e_o_titulo_continua_titulo() {
-		escreverDoc(nomeDoGuia(), new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF, '#', ' ', 'T', (byte) 0xC3, (byte) 0xAD,
-				't', 'u', 'l', 'o', '\n', '\n', 'T', 'e', 'x', 't', 'o', '.', '\n' });
+		escreverDoc(nomeDoGuia(), new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, '#', ' ', 'T', (byte) 0xC3, (byte) 0xAD,
+				't', 'u', 'l', 'o', '\n', '\n', 'T', 'e', 'x', 't', 'o', '.', '\n'});
 		var r = docs();
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(r.getResponse().getContentAsByteArray()[0]).isNotEqualTo((byte) 0xEF);
@@ -136,7 +136,7 @@ abstract class DocsBase extends BaseDePainel {
 
 	@Test
 	void ca05_4_so_o_bom_vira_vazio() {
-		escreverDoc(nomeDoGuia(), new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF });
+		escreverDoc(nomeDoGuia(), new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
 		var r = docs();
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(r.getResponse().getContentAsByteArray()).isEmpty();
@@ -192,11 +192,11 @@ abstract class DocsBase extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "latin1", "byte_solto" })
+	@ValueSource(strings = {"latin1", "byte_solto"})
 	void ca05_4_arquivo_que_nao_e_utf8_da_422_com_o_nome_do_arquivo_do_perfil(String como) {
 		byte[] bytes = switch (como) {
 			case "latin1" -> "# Guia\n\nAção e coração\n".getBytes(StandardCharsets.ISO_8859_1);
-			default -> new byte[] { (byte) 0x23, (byte) 0x20, (byte) 0xFF, (byte) 0x0A };
+			default -> new byte[]{(byte) 0x23, (byte) 0x20, (byte) 0xFF, (byte) 0x0A};
 		};
 		escreverDoc(nomeDoGuia(), bytes);
 		var r = docs();
@@ -258,7 +258,7 @@ abstract class DocsBase extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "POST", "PUT", "PATCH", "DELETE" })
+	@ValueSource(strings = {"POST", "PUT", "PATCH", "DELETE"})
 	void ca05_4_metodo_de_escrita_da_405_e_nao_altera_o_arquivo(String metodo) {
 		escreverOsDois();
 		byte[] antes = lerDoc(nomeDoGuia());
@@ -280,17 +280,17 @@ abstract class DocsBase extends BaseDePainel {
 	@Test
 	void ca05_4_query_e_cabecalho_nao_trocam_o_guia() {
 		escreverOsDois();
-		for (String[] q : new String[][] { { "perfil", "PESSOAL" }, { "perfil", "ATENDIMENTO" }, { "arquivo", "guia.md" },
-				{ "guia", "../guia-atendimento.md" }, { "path", "../../.env" }, { "file", "/etc/passwd" },
-				{ "arquivo", "C:\\Windows\\win.ini" } }) {
+		for (String[] q : new String[][]{{"perfil", "PESSOAL"}, {"perfil", "ATENDIMENTO"}, {"arquivo", "guia.md"},
+				{"guia", "../guia-atendimento.md"}, {"path", "../../.env"}, {"file", "/etc/passwd"},
+				{"arquivo", "C:\\Windows\\win.ini"}}) {
 			var r = chamar(pedido("/api/docs", tokenDoDono(), q[0], q[1]));
 			assertThat(status(r)).as(q[0] + "=" + q[1]).isEqualTo(200);
 			assertThat(texto(r)).isEqualTo(conteudoDoPerfil());
 		}
 		for (String perfil : List.of("PESSOAL", "ATENDIMENTO")) {
 			var b = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/docs")
-				.header("Authorization", "Bearer " + tokenDoDono())
-				.header("X-Perfil", perfil);
+					.header("Authorization", "Bearer " + tokenDoDono())
+					.header("X-Perfil", perfil);
 			assertThat(texto(chamar(b))).isEqualTo(conteudoDoPerfil());
 		}
 	}
@@ -303,8 +303,8 @@ abstract class DocsBase extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "/api/docs/../main.py", "/api/docs/..%2f..%2fmain.py", "/api/docs/%2e%2e/%2e%2e/.env",
-			"/api/docs/guia.md", "/api/docs/..%5c..%5cmain.py", "/api/docs/%5c..%5cmain.py", "/api/docs/guia-atendimento.md" })
+	@ValueSource(strings = {"/api/docs/../main.py", "/api/docs/..%2f..%2fmain.py", "/api/docs/%2e%2e/%2e%2e/.env",
+			"/api/docs/guia.md", "/api/docs/..%5c..%5cmain.py", "/api/docs/%5c..%5cmain.py", "/api/docs/guia-atendimento.md"})
 	void ca05_4_path_traversal_sob_docs_nao_le_outro_arquivo(String caminho) {
 		escreverOsDois();
 		assertThat(status(docs())).as("controle: a rota de verdade responde").isEqualTo(200);

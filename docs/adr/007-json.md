@@ -1,6 +1,6 @@
 # ADR-007 — JSON: um `JsonMapper` do Spring
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** como o código lê e escreve JSON e o destino dos leitores que imitam o Python.
 
 ## Contexto

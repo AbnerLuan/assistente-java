@@ -36,9 +36,9 @@ class PythonIntTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "5|5", "0|0", "-7|-7", "1.9|1", "-1.9|-1", "0.5|0", "-0.5|0", "1e3|1000", "true|1", "false|0",
+	@CsvSource(delimiter = '|', value = {"5|5", "0|0", "-7|-7", "1.9|1", "-1.9|-1", "0.5|0", "-0.5|0", "1e3|1000", "true|1", "false|0",
 			"\"42\"|42", "\"  42  \"|42", "\"4_2\"|42", "\"+5\"|5", "\"-5\"|-5", "\"٤٢\"|42", "\" 42　\"|42", "\"007\"|7",
-			"\"1_000_000\"|1000000", "99999999999999999999|99999999999999999999" })
+			"\"1_000_000\"|1000000", "99999999999999999999|99999999999999999999"})
 	void ca10_6_converte_como_o_int_do_python(String json, String esperado) {
 		assertThat(PythonInt.de(j(json))).isEqualTo(new BigInteger(esperado));
 	}
@@ -50,8 +50,8 @@ class PythonIntTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "\"abc\"|abc", "\"3.0\"|3.0", "\"\"|", "\"0x10\"|0x10", "\"1__0\"|1__0", "\"_1\"|_1",
-			"\"1_\"|1_", "\"1e3\"|1e3", "\"- 5\"|- 5", "\"５.\"|５." })
+	@CsvSource(delimiter = '|', value = {"\"abc\"|abc", "\"3.0\"|3.0", "\"\"|", "\"0x10\"|0x10", "\"1__0\"|1__0", "\"_1\"|_1",
+			"\"1_\"|1_", "\"1e3\"|1e3", "\"- 5\"|- 5", "\"５.\"|５."})
 	void ca10_7_texto_que_nao_converte_da_o_invalid_literal_com_o_repr(String json, String conteudo) {
 		String esperado = "invalid literal for int() with base 10: '" + (conteudo == null ? "" : conteudo) + "'";
 		assertThat(erroDe(j(json))).isEqualTo(esperado);

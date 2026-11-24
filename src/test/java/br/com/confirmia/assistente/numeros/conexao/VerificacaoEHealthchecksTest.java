@@ -98,7 +98,7 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 
 	// port: test_borda4_evolution_fora_por_modo_nao_explode_nem_muda_status
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "derrubar", "timeout", "recusada", "nao_json", "inesperado", "licenca", "404" })
+	@ValueSource(strings = {"500", "derrubar", "timeout", "recusada", "nao_json", "inesperado", "licenca", "404"})
 	void ca07_16_evolution_fora_nao_explode_nem_muda_o_status(String modo) {
 		evo.falhar("state", modo);
 		assertThat(verificacao.verificarNumeros()).isEmpty();
@@ -166,7 +166,7 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 		jdbc.sql("UPDATE numero SET status = 'desconectado', status_em = ? WHERE id = ?").params(ha(10), idDoPrincipal).update();
 		assertThat(verificacao.verificarNumeros()).hasSize(1);
 		assertThat(evo.chamadas("state").stream().map(p -> p.caminho()).toList())
-			.containsExactly("/instance/connectionState/" + principal());
+				.containsExactly("/instance/connectionState/" + principal());
 		pingsSao("POST " + FAIL);
 	}
 
@@ -188,9 +188,9 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 		for (int i = 0; i < 9; i++) {
 			numero("n" + i, "open", "desconhecido", null);
 			jdbc.sql("UPDATE numero SET apelido = ?, telefone = ? WHERE instancia = ?")
-				.params("Apelido " + i + " 😀", "55429999900" + i, "n" + i).update();
+					.params("Apelido " + i + " 😀", "55429999900" + i, "n" + i).update();
 		}
-		for (int i : new int[] { 1, 4, 7 }) {
+		for (int i : new int[]{1, 4, 7}) {
 			evo.instancias().get("n" + i).estado = "close";
 			jdbc.sql("UPDATE numero SET status = 'desconectado', status_em = ? WHERE instancia = ?").params(ha(20), "n" + i).update();
 		}
@@ -199,7 +199,7 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 		assertThat(problemas).hasSize(3);
 		pingsSao("POST " + FAIL);
 		String corpo = hc.pings().getFirst().corpo();
-		for (int i : new int[] { 1, 4, 7 }) {
+		for (int i : new int[]{1, 4, 7}) {
 			assertThat(corpo).contains("Apelido " + i + " 😀");
 		}
 		assertThat(corpo).doesNotContain("Inativo").doesNotContain("5542");
@@ -208,7 +208,7 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 
 	// port: test_verificacao_hc_fora_do_ar_nao_explode
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "derrubar" })
+	@ValueSource(strings = {"500", "derrubar"})
 	void ca07_16_healthchecks_fora_do_ar_so_da_warning_e_o_ciclo_termina(String falha, CapturedOutput saida) {
 		if (falha.equals("500")) {
 			hc.status(500);

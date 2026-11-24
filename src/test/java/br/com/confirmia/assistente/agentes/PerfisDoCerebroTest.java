@@ -17,7 +17,7 @@ import br.com.confirmia.assistente.webhook.TratadorDeMensagem;
  * nenhum pedido sai para a Anthropic falsa pelo caminho do PESSOAL. (O PESSOAL com agente "central" está em
  * FerramentasHabilitadasTest.)
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(120)
 class PerfisDoCerebroTest extends BaseDoCerebro {

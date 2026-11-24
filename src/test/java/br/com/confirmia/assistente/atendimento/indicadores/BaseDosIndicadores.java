@@ -241,10 +241,10 @@ public abstract class BaseDosIndicadores extends BaseDoPainelDoAtendimento {
 			jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, novas_a_partir_de_id, iniciado_em, "
 					+ "concluido_em, duracao_ms, http_status, acao, mensagens_json, motivo, mensagem_cliente, erro, descartada_motivo, "
 					+ "resposta_atendente, respondida_em, avaliacao, provedor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-				.params("p-" + SEQ.incrementAndGet() + "-" + System.nanoTime(), conversaId, modo, ultima, novasAPartirDe, em,
-						concluido ? em : null, duracao, httpStatus, acao, mensagensJson, motivo, mensagemCliente, erro, descartada,
-						respostaAtendente, respondidaEm, avaliacao, provedor)
-				.update();
+					.params("p-" + SEQ.incrementAndGet() + "-" + System.nanoTime(), conversaId, modo, ultima, novasAPartirDe, em,
+							concluido ? em : null, duracao, httpStatus, acao, mensagensJson, motivo, mensagemCliente, erro, descartada,
+							respostaAtendente, respondidaEm, avaliacao, provedor)
+					.update();
 			return jdbc.sql("SELECT max(id) FROM atendimento_pedido").query(Long.class).single();
 		}
 	}
@@ -273,7 +273,7 @@ public abstract class BaseDosIndicadores extends BaseDoPainelDoAtendimento {
 	/** UPDATE em atendimento_config, criando a linha se nao houver (o config(...) do Python). */
 	protected void cfg(long numeroId, Object... colunas) {
 		jdbc.sql("INSERT OR IGNORE INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00')").param(numeroId)
-			.update();
+				.update();
 		for (int i = 0; i < colunas.length; i += 2) {
 			jdbc.sql("UPDATE atendimento_config SET " + colunas[i] + " = ? WHERE numero_id = ?").params(colunas[i + 1], numeroId).update();
 		}

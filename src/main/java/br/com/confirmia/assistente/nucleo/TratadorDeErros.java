@@ -27,8 +27,8 @@ class TratadorDeErros {
 	@ExceptionHandler(ErroInternoDoPython.class)
 	ResponseEntity<String> erroInterno(ErroInternoDoPython erro) {
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-			.contentType(MediaType.parseMediaType("text/plain; charset=utf-8"))
-			.body("Internal Server Error");
+				.contentType(MediaType.parseMediaType("text/plain; charset=utf-8"))
+				.body("Internal Server Error");
 	}
 
 	/** Rota que não existe: o FastAPI responde 404 {"detail": "Not Found"} (e o Spring não ecoa o caminho, que pode ter um token). */
@@ -64,8 +64,8 @@ class TratadorDeErros {
 			itens.add(item);
 		}
 		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
-			.contentType(MediaType.APPLICATION_JSON)
-			.body(Map.of("detail", itens));
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("detail", itens));
 	}
 
 	/** O sem_surrogate do Python: surrogate solto vira barra-u-hex (backslashreplace). */

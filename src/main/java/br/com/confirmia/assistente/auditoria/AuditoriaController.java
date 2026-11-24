@@ -76,24 +76,24 @@ class AuditoriaController {
 		parametros.add(limite);
 		String onde = filtros.isEmpty() ? "" : " WHERE " + String.join(" AND ", filtros);
 		List<Map<String, Object>> linhas = jdbc
-			.sql("SELECT id, usuario_id, login, metodo, rota, alvo, status, criado_em FROM painel_auditoria" + onde
-					+ " ORDER BY id DESC LIMIT ?")
-			.params(parametros)
-			.query((rs, i) -> {
-				var linha = new LinkedHashMap<String, Object>();
-				linha.put("id", rs.getLong("id"));
-				long usuarioId = rs.getLong("usuario_id");
-				linha.put("usuario_id", rs.wasNull() ? null : usuarioId);
-				linha.put("login", rs.getString("login"));
-				linha.put("metodo", rs.getString("metodo"));
-				linha.put("rota", rs.getString("rota"));
-				String alvo = rs.getString("alvo");
-				linha.put("alvo", alvo == null || alvo.isEmpty() ? null : (JsonNode) JSON.readTree(alvo));
-				linha.put("status", rs.getInt("status"));
-				linha.put("criado_em", rs.getString("criado_em"));
-				return (Map<String, Object>) linha;
-			})
-			.list();
+				.sql("SELECT id, usuario_id, login, metodo, rota, alvo, status, criado_em FROM painel_auditoria" + onde
+						+ " ORDER BY id DESC LIMIT ?")
+				.params(parametros)
+				.query((rs, i) -> {
+					var linha = new LinkedHashMap<String, Object>();
+					linha.put("id", rs.getLong("id"));
+					long usuarioId = rs.getLong("usuario_id");
+					linha.put("usuario_id", rs.wasNull() ? null : usuarioId);
+					linha.put("login", rs.getString("login"));
+					linha.put("metodo", rs.getString("metodo"));
+					linha.put("rota", rs.getString("rota"));
+					String alvo = rs.getString("alvo");
+					linha.put("alvo", alvo == null || alvo.isEmpty() ? null : (JsonNode) JSON.readTree(alvo));
+					linha.put("status", rs.getInt("status"));
+					linha.put("criado_em", rs.getString("criado_em"));
+					return (Map<String, Object>) linha;
+				})
+				.list();
 		var corpo = new LinkedHashMap<String, Object>();
 		corpo.put("itens", linhas);
 		corpo.put("proximo", linhas.size() == limite ? linhas.getLast().get("id") : null);

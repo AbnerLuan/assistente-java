@@ -44,7 +44,7 @@ class AtendenteTest extends BaseDoAtendimento {
 		assertThat(ev.get("dados_json")).as("formato do json.dumps").isEqualTo("{\"wa_msg_id\": \"WA-AT1\"}");
 		assertThat(ev.get("criado_em")).isEqualTo("2026-10-12T10:00:00");
 		assertThat(jdbc.sql("SELECT apelido FROM conversa WHERE id = ?").param(c).query(String.class).single())
-			.as("o pushName do fromMe não vira apelido").isEqualTo("Fulano");
+				.as("o pushName do fromMe não vira apelido").isEqualTo("Fulano");
 		assertThat(log.tem("INFO", "Atendimento: mensagem do atendente na conversa " + c + " (número atend-a)")).as(log.tudo()).isTrue();
 		assertThat(envios()).isEmpty();
 	}
@@ -136,7 +136,7 @@ class AtendenteTest extends BaseDoAtendimento {
 		postar("atend-a", msg(CLI, "R1").texto("pergunta").push("Ana"));
 		esperarMensagens(numA, CLI, 2);
 		assertThat(mensagensDe(numA, CLI).stream().map(m -> m.get("papel") + ":" + m.get("wa_msg_id")).toList())
-			.containsExactly("atendente:R2", "user:R1");
+				.containsExactly("atendente:R2", "user:R1");
 		assertThat(estadoDe(numA, CLI)).isEqualTo("humano");
 		assertThat(jdbc.sql("SELECT apelido FROM conversa WHERE jid = ?").param(CLI).query(String.class).single()).isEqualTo("Ana");
 	}
@@ -145,7 +145,7 @@ class AtendenteTest extends BaseDoAtendimento {
 
 	private String respostaDoPedido(String pedidoId) {
 		Object v = jdbc.sql("SELECT resposta_atendente FROM atendimento_pedido WHERE pedido_id = ?").param(pedidoId).query()
-			.singleRow().get("resposta_atendente");
+				.singleRow().get("resposta_atendente");
 		return v == null ? null : v.toString();
 	}
 
@@ -158,7 +158,7 @@ class AtendenteTest extends BaseDoAtendimento {
 		esperarMensagens(numA, CLI, 2);
 		assertThat(respostaDoPedido("ped-1")).isEqualTo("primeira resposta");
 		assertThat(jdbc.sql("SELECT respondida_em FROM atendimento_pedido WHERE pedido_id = 'ped-1'").query(String.class).single())
-			.isEqualTo("2026-10-12T10:00:00");
+				.isEqualTo("2026-10-12T10:00:00");
 		relogio.avancar(java.time.Duration.ofMinutes(1));
 		atendenteDiz("segunda resposta");
 		esperarMensagens(numA, CLI, 3);

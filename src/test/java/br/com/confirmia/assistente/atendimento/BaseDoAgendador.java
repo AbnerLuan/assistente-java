@@ -134,7 +134,7 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 
 	protected List<Map<String, Object>> pedidos() {
 		return jdbc.sql("SELECT * FROM atendimento_pedido WHERE conversa_id IN (SELECT id FROM conversa WHERE jid <> ?) ORDER BY id")
-			.param("5500000000098" + SUFIXO).query().listOfRows();
+				.param("5500000000098" + SUFIXO).query().listOfRows();
 	}
 
 	protected List<Map<String, Object>> pedidosDe(long conversaId) {
@@ -151,20 +151,20 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 
 	protected String agora() {
 		return java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
-			.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
-			.format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss"));
+				.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+				.format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss"));
 	}
 
 	/** Os textos enviados ao jid pela Evolution falsa (sendText). */
 	protected List<String> enviadasAo(String jid) {
 		return envios().stream().filter(e -> jid.replace(SUFIXO, "").equals(e.number()) || jid.equals(e.number())).map(Enviado::text)
-			.toList();
+				.toList();
 	}
 
 	/** Os pedidos de presença (sendPresence) da Evolution falsa: "instância|número". */
 	protected List<String> presencas() {
 		return evo.chamadas("presence").stream()
-			.map(p -> p.caminho().substring(p.caminho().lastIndexOf('/') + 1) + "|" + p.json().path("number").asString()).toList();
+				.map(p -> p.caminho().substring(p.caminho().lastIndexOf('/') + 1) + "|" + p.json().path("number").asString()).toList();
 	}
 
 	protected void esperarLatch(CountDownLatch latch) {
@@ -243,7 +243,7 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 
 	protected void semearUso(long conversaId, String jid, double custo, String tipo, String criadoEm) {
 		jdbc.sql("INSERT INTO uso (conversa_id, jid, modelo, tipo, custo_usd, criado_em) VALUES (?, ?, 'modelo-falso', ?, ?, ?)")
-			.params(conversaId, jid, tipo, custo, criadoEm).update();
+				.params(conversaId, jid, tipo, custo, criadoEm).update();
 	}
 
 	/** O limite diário da conversa (coluna de conversa). */

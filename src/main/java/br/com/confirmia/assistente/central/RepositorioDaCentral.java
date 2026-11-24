@@ -55,32 +55,32 @@ public class RepositorioDaCentral {
 
 	Reserva lembrete(Object pendenciaId, String lembrarEm) {
 		return jdbc.sql("SELECT reservado_em, enviado_em, marcado_em FROM central_lembrete WHERE pendencia_id = ? AND lembrar_em = ?")
-			.params(pendenciaId, lembrarEm).query((rs, i) -> new Reserva(rs.getString("reservado_em"), rs.getString("enviado_em"),
-					rs.getString("marcado_em")))
-			.optional().orElse(null);
+				.params(pendenciaId, lembrarEm).query((rs, i) -> new Reserva(rs.getString("reservado_em"), rs.getString("enviado_em"),
+						rs.getString("marcado_em")))
+				.optional().orElse(null);
 	}
 
 	/** True se a reserva é nova. Um único INSERT: o mesmo lembrete nunca é reservado duas vezes. */
 	public boolean reservarLembrete(long pendenciaId, String lembrarEm, long conversaId) {
 		return jdbc.sql("INSERT INTO central_lembrete (pendencia_id, lembrar_em, conversa_id, reservado_em) VALUES (?, ?, ?, ?) "
 				+ "ON CONFLICT(pendencia_id, lembrar_em) DO NOTHING")
-			.params(pendenciaId, lembrarEm, conversaId, agora()).update() > 0;
+				.params(pendenciaId, lembrarEm, conversaId, agora()).update() > 0;
 	}
 
 	/** Desfaz a reserva de um envio que não saiu, para a próxima volta tentar de novo. */
 	public void liberarLembrete(long pendenciaId, String lembrarEm) {
 		jdbc.sql("DELETE FROM central_lembrete WHERE pendencia_id = ? AND lembrar_em = ? AND enviado_em IS NULL")
-			.params(pendenciaId, lembrarEm).update();
+				.params(pendenciaId, lembrarEm).update();
 	}
 
 	public void marcarLembreteEnviado(long pendenciaId, String lembrarEm) {
 		jdbc.sql("UPDATE central_lembrete SET enviado_em = ? WHERE pendencia_id = ? AND lembrar_em = ?")
-			.params(agora(), pendenciaId, lembrarEm).update();
+				.params(agora(), pendenciaId, lembrarEm).update();
 	}
 
 	public void marcarLembreteNaCentral(long pendenciaId, String lembrarEm) {
 		jdbc.sql("UPDATE central_lembrete SET marcado_em = coalesce(marcado_em, ?) WHERE pendencia_id = ? AND lembrar_em = ?")
-			.params(agora(), pendenciaId, lembrarEm).update();
+				.params(agora(), pendenciaId, lembrarEm).update();
 	}
 
 	public int lembretesReservadosDesde(String desde) {
@@ -90,43 +90,43 @@ public class RepositorioDaCentral {
 	/** Apaga as reservas marcadas na Central há mais de 90 dias. Devolve quantas. */
 	public int expurgarLembretes() {
 		return jdbc.sql("DELETE FROM central_lembrete WHERE marcado_em < ?")
-			.param(formatar(LocalDateTime.now(relogio).minusDays(DIAS_CENTRAL_LEMBRETE))).update();
+				.param(formatar(LocalDateTime.now(relogio).minusDays(DIAS_CENTRAL_LEMBRETE))).update();
 	}
 
 	// --- revisões do mês (spec 34) ---
 
 	Reserva revisao(String competencia, String geradaEm) {
 		return jdbc.sql("SELECT reservado_em, enviado_em, marcado_em FROM central_revisao WHERE competencia = ? AND gerada_em = ?")
-			.params(competencia, geradaEm).query((rs, i) -> new Reserva(rs.getString("reservado_em"), rs.getString("enviado_em"),
-					rs.getString("marcado_em")))
-			.optional().orElse(null);
+				.params(competencia, geradaEm).query((rs, i) -> new Reserva(rs.getString("reservado_em"), rs.getString("enviado_em"),
+						rs.getString("marcado_em")))
+				.optional().orElse(null);
 	}
 
 	/** True se a reserva é nova. Um único INSERT: a mesma geração nunca é reservada duas vezes. */
 	public boolean reservarRevisao(String competencia, String geradaEm, long conversaId) {
 		return jdbc.sql("INSERT INTO central_revisao (competencia, gerada_em, conversa_id, reservado_em) VALUES (?, ?, ?, ?) "
 				+ "ON CONFLICT(competencia, gerada_em) DO NOTHING")
-			.params(competencia, geradaEm, conversaId, agora()).update() > 0;
+				.params(competencia, geradaEm, conversaId, agora()).update() > 0;
 	}
 
 	public void liberarRevisao(String competencia, String geradaEm) {
 		jdbc.sql("DELETE FROM central_revisao WHERE competencia = ? AND gerada_em = ? AND enviado_em IS NULL")
-			.params(competencia, geradaEm).update();
+				.params(competencia, geradaEm).update();
 	}
 
 	public void marcarRevisaoEnviada(String competencia, String geradaEm) {
 		jdbc.sql("UPDATE central_revisao SET enviado_em = ? WHERE competencia = ? AND gerada_em = ?")
-			.params(agora(), competencia, geradaEm).update();
+				.params(agora(), competencia, geradaEm).update();
 	}
 
 	public void marcarRevisaoNaCentral(String competencia, String geradaEm) {
 		jdbc.sql("UPDATE central_revisao SET marcado_em = coalesce(marcado_em, ?) WHERE competencia = ? AND gerada_em = ?")
-			.params(agora(), competencia, geradaEm).update();
+				.params(agora(), competencia, geradaEm).update();
 	}
 
 	/** Apaga as reservas marcadas na Central há mais de 400 dias. Devolve quantas. */
 	public int expurgarRevisoes() {
 		return jdbc.sql("DELETE FROM central_revisao WHERE marcado_em < ?")
-			.param(formatar(LocalDateTime.now(relogio).minusDays(DIAS_CENTRAL_REVISAO))).update();
+				.param(formatar(LocalDateTime.now(relogio).minusDays(DIAS_CENTRAL_REVISAO))).update();
 	}
 }

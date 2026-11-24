@@ -19,8 +19,8 @@ class TravaDaRotinaTest extends BaseDaRotina {
 
 	@Test
 	void ca11b_1_evolution_central_e_anthropic_do_contexto_sao_so_o_loopback() {
-		for (String url : new String[] { env.getProperty("assistente.evolution-url"), env.getProperty("assistente.central.url"),
-				env.getProperty("assistente.anthropic.url") }) {
+		for (String url : new String[]{env.getProperty("assistente.evolution-url"), env.getProperty("assistente.central.url"),
+				env.getProperty("assistente.anthropic.url")}) {
 			assertThat(URI.create(url).getHost()).isEqualTo("127.0.0.1");
 		}
 		assertThat(config.url()).isEqualTo(central.url());

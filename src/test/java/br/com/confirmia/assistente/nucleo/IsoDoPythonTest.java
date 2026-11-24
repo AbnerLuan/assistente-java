@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class IsoDoPythonTest {
 
 	@ParameterizedTest
-	@ValueSource(strings = { "2026-10-12", "20261012", "2026-W42-1", "2026W421", "2026-W42" })
+	@ValueSource(strings = {"2026-10-12", "20261012", "2026-W42-1", "2026W421", "2026-W42"})
 	void ca15_1_data_aceita_as_formas_do_python(String texto) {
 		assertThat(IsoDoPython.data(texto)).isEqualTo(LocalDate.of(2026, 10, 12));
 	}
@@ -34,9 +34,9 @@ class IsoDoPythonTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "2026-285", "2026-10", "+2026-10-12", " 2026-10-12", "2026-10-12 ", "0000-01-01", "2026-02-30", "2023-02-29",
+	@ValueSource(strings = {"2026-285", "2026-10", "+2026-10-12", " 2026-10-12", "2026-10-12 ", "0000-01-01", "2026-02-30", "2023-02-29",
 			"2026-W00-1", "2026-W01-8", "\u0662\u0660\u0662\u0666-\u0661\u0660-\u0661\u0662", "2026-10-12T00:00", "2026-1012", "202610-12",
-			"", "x", "2026-13-01", "16/10/2026" })
+			"", "x", "2026-13-01", "16/10/2026"})
 	void ca15_1_data_recusa(String texto) {
 		assertThatThrownBy(() -> IsoDoPython.data(texto)).isInstanceOf(IllegalArgumentException.class);
 	}
@@ -47,7 +47,7 @@ class IsoDoPythonTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "2026-10-12", "2026-10-12T00:00:00" })
+	@ValueSource(strings = {"2026-10-12", "2026-10-12T00:00:00"})
 	void ca15_1_data_e_hora_so_a_data_vale_meia_noite(String texto) {
 		var r = IsoDoPython.dataHora(texto);
 		assertThat(r.local()).isEqualTo(LocalDateTime.of(2026, 10, 12, 0, 0));
@@ -70,9 +70,9 @@ class IsoDoPythonTest {
 	void ca15_1_fracao_por_ponto_ou_virgula_e_mais_de_6_digitos_cortados() {
 		assertThat(IsoDoPython.dataHora("2026-10-12T09:30:00,5").local()).isEqualTo(LocalDateTime.of(2026, 10, 12, 9, 30, 0, 500_000_000));
 		assertThat(IsoDoPython.dataHora("2026-10-12T09:30:00.1234567").local())
-			.isEqualTo(LocalDateTime.of(2026, 10, 12, 9, 30, 0, 123_456_000));
+				.isEqualTo(LocalDateTime.of(2026, 10, 12, 9, 30, 0, 123_456_000));
 		assertThat(IsoDoPython.dataHora("2026-10-12T23:59:59.9999999").local())
-			.isEqualTo(LocalDateTime.of(2026, 10, 12, 23, 59, 59, 999_999_000));
+				.isEqualTo(LocalDateTime.of(2026, 10, 12, 23, 59, 59, 999_999_000));
 	}
 
 	@Test
@@ -89,9 +89,9 @@ class IsoDoPythonTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "2026-10-12T24:00:00", "2026-10-12T9:30", "2026-10-12T09:60", "2026-10-12T09:30:60", "2026-10-12T25:00",
+	@ValueSource(strings = {"2026-10-12T24:00:00", "2026-10-12T9:30", "2026-10-12T09:60", "2026-10-12T09:30:60", "2026-10-12T25:00",
 			"2026-10-12T09:30:00+24:00", "2026-10-12T09:30:00 ", "2026-10-12T09:30:00+3", "2026-10-12T09:30:00,", "2026-10-12T",
-			" 2026-10-12T09:00", "2026-10-12T09:00:00.", "lixo", "", "2026-10-1", "2026-10-12Tquebrado", "2026-10-12 25:00:00" })
+			" 2026-10-12T09:00", "2026-10-12T09:00:00.", "lixo", "", "2026-10-1", "2026-10-12Tquebrado", "2026-10-12 25:00:00"})
 	void ca15_1_data_e_hora_recusa(String texto) {
 		assertThatThrownBy(() -> IsoDoPython.dataHora(texto)).isInstanceOf(IllegalArgumentException.class);
 	}

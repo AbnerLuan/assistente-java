@@ -48,8 +48,8 @@ class EntradaDoModuloTest extends BaseDoAtendimento {
 
 	// port: test_spec04_atendimento.py::test_midia_gravada_com_marcador
 	@ParameterizedTest
-	@ValueSource(strings = { "videoMessage|vídeo 🎬", "documentMessage|", "documentWithCaptionMessage|segue o PDF", "stickerMessage|",
-			"locationMessage|", "contactMessage|" })
+	@ValueSource(strings = {"videoMessage|vídeo 🎬", "documentMessage|", "documentWithCaptionMessage|segue o PDF", "stickerMessage|",
+			"locationMessage|", "contactMessage|"})
 	void ca12_5_midia_e_gravada_com_o_marcador_e_a_legenda_do_cliente_e_do_atendente(String caso) {
 		String tipo = caso.split("\\|", -1)[0];
 		String legenda = caso.split("\\|", -1)[1];
@@ -105,8 +105,8 @@ class EntradaDoModuloTest extends BaseDoAtendimento {
 	// port: test_spec04_atendimento.py::test_audio_sem_duracao_valida_nao_transcreve_nem_envia / test_audio_duracao_nan_infinito
 	@Test
 	void ca12_5_audio_sem_duracao_valida_nao_transcreve_nem_baixa() {
-		Object[] ruins = { null, -1, "30", true, List.of(), 121, 1_000_000_000, Msg.cru("NaN"), Msg.cru("Infinity"),
-				Msg.cru("-Infinity"), -0.5, 120.5, 1e30 };
+		Object[] ruins = {null, -1, "30", true, List.of(), 121, 1_000_000_000, Msg.cru("NaN"), Msg.cru("Infinity"),
+				Msg.cru("-Infinity"), -0.5, 120.5, 1e30};
 		int n = 0;
 		for (Object segundos : ruins) {
 			var m = segundos == null ? msg(CLI).audioSemDuracao() : msg(CLI).audio(segundos);
@@ -154,7 +154,7 @@ class EntradaDoModuloTest extends BaseDoAtendimento {
 
 	// port: test_spec04_atendimento.py::test_audio_falha_ao_transcrever_nao_envia_aviso
 	@ParameterizedTest
-	@ValueSource(strings = { "download", "transcricao", "vazia", "tipo", "silencio" })
+	@ValueSource(strings = {"download", "transcricao", "vazia", "tipo", "silencio"})
 	void ca12_5_falha_ao_baixar_ou_transcrever_grava_nao_transcrito_sem_aviso_ao_cliente(String falha) {
 		evo.midia("bytes".getBytes());
 		switch (falha) {

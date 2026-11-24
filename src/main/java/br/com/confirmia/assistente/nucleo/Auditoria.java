@@ -57,8 +57,8 @@ public class Auditoria {
 	private void inserir(Sessao sessao, String metodo, String rota, String alvo, int status) {
 		jdbc.sql("INSERT INTO painel_auditoria (usuario_id, login, metodo, rota, alvo, status, criado_em) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?)")
-			.params(sessao.usuarioId(), sessao.login(), metodo, rota, alvo, status, agora(Duration.ZERO))
-			.update();
+				.params(sessao.usuarioId(), sessao.login(), metodo, rota, alvo, status, agora(Duration.ZERO))
+				.update();
 	}
 
 	/** Há alguma leitura (manual ou auto) auditada deste usuário (null = o dono) na janela até agora? */
@@ -66,10 +66,10 @@ public class Auditoria {
 		// "IS ?" do SQLite: casa NULL com NULL (o dono) e valor com valor
 		return jdbc.sql("SELECT 1 FROM painel_auditoria WHERE usuario_id IS ? AND rota = ? AND metodo = ? "
 				+ "AND criado_em >= ? ORDER BY id DESC LIMIT 1")
-			.params(sessao.usuarioId(), rota, metodo, agora(janela.negated()))
-			.query((rs, n) -> 1)
-			.optional()
-			.isPresent();
+				.params(sessao.usuarioId(), rota, metodo, agora(janela.negated()))
+				.query((rs, n) -> 1)
+				.optional()
+				.isPresent();
 	}
 
 	private String agora(Duration deslocamento) {

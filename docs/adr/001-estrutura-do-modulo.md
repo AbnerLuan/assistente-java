@@ -1,6 +1,6 @@
 # ADR-001 — Estrutura do módulo, módulos de base e `compat/`
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** como cada módulo se organiza por dentro, onde mora o código comum e onde fica a compatibilidade com o
   que o painel e o banco observam.
 

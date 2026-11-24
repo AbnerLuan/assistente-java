@@ -1,6 +1,6 @@
 # ADR-008 — Cliente HTTP
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** como o código chama serviços externos (Evolution, Anthropic, Central, gateway e endpoint da empresa,
   serviço do cliente, transcritor, healthchecks).
 

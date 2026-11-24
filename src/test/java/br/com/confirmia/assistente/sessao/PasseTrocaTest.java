@@ -36,7 +36,7 @@ class PasseTrocaTest extends PasseBase {
 		assertThat(claims.has("aud")).isFalse();
 		assertThat(claims.has("iss")).isFalse();
 		assertThat(Instant.parse(corpo(r).get("expira_em").asString()).getEpochSecond())
-			.isEqualTo(claims.get("exp").asLong());
+				.isEqualTo(claims.get("exp").asLong());
 		var s = obter("/api/status", token);
 		assertThat(status(s)).isEqualTo(200);
 		assertThat(corpo(s).get("perfil").asString()).isEqualTo("PESSOAL");
@@ -44,7 +44,7 @@ class PasseTrocaTest extends PasseBase {
 		String jti = claimsDoPasse(p).get("jti").asString();
 		assertThat(jtiUsados()).containsExactly(jti);
 		var usadoEm = jdbc.sql("SELECT usado_em FROM painel_passe_usado WHERE jti = ?").param(jti).query(String.class)
-			.single();
+				.single();
 		assertThat(usadoEm).isEqualTo(LocalDateTime.now(relogio).format(DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")));
 		assertThat(RelogioDeTeste.ZONA).isEqualTo(relogio.getZone());
 	}
@@ -53,8 +53,8 @@ class PasseTrocaTest extends PasseBase {
 	void ca09_3_trocar_nao_exige_bearer_e_ignora_bearer_invalido() {
 		// port: test_spec09_passe.py::test_ca09_3_trocar_nao_exige_bearer_e_ignora_bearer_invalido
 		var r = chamar(MockMvcRequestBuilders.post(URL_TROCAR).header("Authorization", "Bearer lixo")
-			.contentType("application/json")
-			.content(paraJson(mapa("passe", passe()))));
+				.contentType("application/json")
+				.content(paraJson(mapa("passe", passe()))));
 		aceito(r);
 	}
 
@@ -62,11 +62,11 @@ class PasseTrocaTest extends PasseBase {
 	void ca09_3_campo_extra_no_corpo_e_ignorado() {
 		// port: test_spec09_passe.py::test_ca09_5_campo_extra_no_corpo_nao_atrapalha
 		aceito(chamar(MockMvcRequestBuilders.post(URL_TROCAR).contentType("application/json")
-			.content(paraJson(mapa("passe", passe(), "senha", "x", "admin", true)))));
+				.content(paraJson(mapa("passe", passe(), "senha", "x", "admin", true)))));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "application/json", "text/plain", "application/x-www-form-urlencoded", "NENHUM" })
+	@ValueSource(strings = {"application/json", "text/plain", "application/x-www-form-urlencoded", "NENHUM"})
 	void ca09_3_content_type_e_ignorado_o_corpo_e_sempre_json(String tipo) {
 		byte[] corpo = paraJson(mapa("passe", passe())).getBytes(StandardCharsets.UTF_8);
 		var r = trocarCru(corpo, tipo.equals("NENHUM") ? null : tipo, null, null);
@@ -140,8 +140,8 @@ class PasseTrocaTest extends PasseBase {
 		// o mesmo banco: um jti já gravado (por outro processo) é "já usado"
 		String jti = "JtiGastoPeloPython001";
 		jdbc.sql("INSERT INTO painel_passe_usado (jti, usado_em) VALUES (?, ?)")
-			.params(jti, LocalDateTime.now(relogio).format(DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")))
-			.update();
+				.params(jti, LocalDateTime.now(relogio).format(DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")))
+				.update();
 		recusado(trocar(passe(Map.of("jti", jti))));
 		assertThat(jtiUsados()).containsExactly(jti);
 	}
@@ -173,8 +173,8 @@ class PasseTrocaTest extends PasseBase {
 	void ca09_7_passe_valido_como_bearer_da_401_e_nao_gasta_o_jti() {
 		// port: test_spec09_passe.py::test_ca09_5_passe_como_bearer_401
 		String p = passe();
-		for (String[] rota : new String[][] { { "GET", "/api/status" }, { "POST", URL_PASSE }, { "GET", "/api/agentes" },
-				{ "GET", "/api/conversas" } }) {
+		for (String[] rota : new String[][]{{"GET", "/api/status"}, {"POST", URL_PASSE}, {"GET", "/api/agentes"},
+				{"GET", "/api/conversas"}}) {
 			assertThat(status(enviar(rota[0], rota[1], p, null, null, null))).as(rota[1]).isEqualTo(401);
 		}
 		String q = pedirPasse();

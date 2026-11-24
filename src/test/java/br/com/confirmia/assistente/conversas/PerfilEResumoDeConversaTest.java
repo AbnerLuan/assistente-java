@@ -134,7 +134,7 @@ class PerfilEResumoDeConversaTest extends BaseDeConversas {
 		assertThat(r.get("resumo").asString()).isEqualTo("Falou do pedido");
 		assertThat(r.get("atualizado_em").asString()).isEqualTo(agoraLocal());
 		assertThat(conversaNoBanco(a)).containsEntry("resumo", "Falou do pedido")
-			.containsEntry("resumo_atualizado_em", agoraLocal()).containsEntry("resumo_versao", 3L);
+				.containsEntry("resumo_atualizado_em", agoraLocal()).containsEntry("resumo_versao", 3L);
 	}
 
 	@Test
@@ -148,7 +148,7 @@ class PerfilEResumoDeConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "resumo [{0}]")
-	@ValueSource(strings = { "", "   ", "\\n\\t", "\\u3000" })
+	@ValueSource(strings = {"", "   ", "\\n\\t", "\\u3000"})
 	void ca06_13_put_resumo_vazio_ou_so_espacos_da_422_string_too_short(String resumo) {
 		sql("UPDATE conversa SET resumo = 'antigo', resumo_versao = 1 WHERE id = ?", a);
 		espera422(gravarResumo(a, "{\"resumo\": \"" + resumo + "\"}"), "string_too_short",
@@ -191,7 +191,7 @@ class PerfilEResumoDeConversaTest extends BaseDeConversas {
 		assertThat(status(r)).isEqualTo(204);
 		assertThat(texto(r)).isEmpty();
 		assertThat(conversaNoBanco(a)).containsEntry("resumo", null).containsEntry("resumo_atualizado_em", null)
-			.containsEntry("resumo_versao", 3L);
+				.containsEntry("resumo_versao", 3L);
 		var get = ok(leitura(url(a, "/resumo")));
 		assertThat(get.get("resumo").asString()).isEmpty();
 		assertThat(get.get("atualizado_em").isNull()).isTrue();

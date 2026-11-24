@@ -24,7 +24,8 @@ public final class SaidaDoNumero {
 		m.put("ativo", n.ativo());
 		if (n.destinoTipo() == null) {
 			m.put("destino_padrao", null);
-		} else {
+		}
+		else {
 			Map<String, Object> d = new LinkedHashMap<>();
 			d.put("tipo", n.destinoTipo());
 			d.put("id", n.destinoId());

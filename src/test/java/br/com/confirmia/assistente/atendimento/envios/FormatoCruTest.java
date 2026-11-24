@@ -46,21 +46,22 @@ class FormatoCruTest extends BaseDoEnvioEmMassa {
 	@Test
 	void ca16_22_detalhe_com_itens_em_todos_os_estados_e_lista_com_contagens_de_varios_estados() {
 		long id = novoLote("nome", "Zé Ñandu", "numeros", tels(1, 7));
-		String[] estados = { "enviado", "falhou", "incerto", "pulado", "cancelado", "enviando", "pendente" };
-		String[] motivos = { null, "recusado", null, "sem_whatsapp", "cancelado", null, null };
+		String[] estados = {"enviado", "falhou", "incerto", "pulado", "cancelado", "enviando", "pendente"};
+		String[] motivos = {null, "recusado", null, "sem_whatsapp", "cancelado", null, null};
 		for (int i = 0; i < estados.length; i++) {
 			jdbc.sql("UPDATE atendimento_envio_item SET estado = ?, motivo = ?, tentativas = ?, enviado_em = ? WHERE lote_id = ? AND ordem = ?")
-				.params(estados[i], motivos[i], i == 0 ? 1 : 0, i == 0 || i == 2 ? "2026-10-12T10:00:00" : null, id, i).update();
+					.params(estados[i], motivos[i], i == 0 ? 1 : 0, i == 0 || i == 2 ? "2026-10-12T10:00:00" : null, id, i).update();
 		}
 		Resp d = get(URL + "/" + id + "?limite=50");
 		assertThat(d.corpo()).contains("\"contagens\":{\"cancelado\":1,\"enviado\":1,\"enviando\":1,\"falhou\":1,\"incerto\":1,\"pendente\":1,\"pulado\":1}")
-			.contains("\"itens\":[{\"ordem\":0,\"telefone\":\"" + tel(1) + "\",\"estado\":\"enviado\",\"motivo\":null,\"tentativas\":1,"
-					+ "\"conversa_id\":null,\"enviado_em\":\"2026-10-12T10:00:00\"},{\"ordem\":1,\"telefone\":\"" + tel(2)
-					+ "\",\"estado\":\"falhou\",\"motivo\":\"recusado\",\"tentativas\":0,\"conversa_id\":null,\"enviado_em\":null}")
-			.endsWith("\"proxima_pagina\":null}");
+				.contains("\"itens\":[{\"ordem\":0,\"telefone\":\"" + tel(1) + "\",\"estado\":\"enviado\",\"motivo\":null,\"tentativas\":1,"
+						+ "\"conversa_id\":null,\"enviado_em\":\"2026-10-12T10:00:00\"},{\"ordem\":1,\"telefone\":\"" + tel(2)
+						+ "\",\"estado\":\"falhou\",\"motivo\":\"recusado\",\"tentativas\":0,\"conversa_id\":null,\"enviado_em\":null}")
+				.endsWith("\"proxima_pagina\":null}");
 		Resp lista = get(URL);
 		assertThat(lista.corpo()).startsWith("[{\"id\":" + id + ",\"numero_id\":" + numA).doesNotContain("\"texto\"").endsWith("}}]");
-		assertThat(lista.corpo()).contains("\"total\":7,\"contagens\":{\"cancelado\":1,\"enviado\":1,\"enviando\":1,\"falhou\":1,\"incerto\":1,\"pendente\":1,\"pulado\":1}}");
+		assertThat(lista.corpo())
+				.contains("\"total\":7,\"contagens\":{\"cancelado\":1,\"enviado\":1,\"enviando\":1,\"falhou\":1,\"incerto\":1,\"pendente\":1,\"pulado\":1}}");
 	}
 
 	@Test

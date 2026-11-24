@@ -79,7 +79,7 @@ final class ServidorLoopback {
 
 	/** URL (sem caminho) de uma porta em que ninguém escuta: conexão recusada. */
 	static String urlFechada() {
-		try (var s = new ServerSocket(0, 1, InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }))) {
+		try (var s = new ServerSocket(0, 1, InetAddress.getByAddress(new byte[]{127, 0, 0, 1}))) {
 			return "http://127.0.0.1:" + s.getLocalPort();
 		}
 		catch (IOException erro) {
@@ -98,7 +98,7 @@ final class ServidorLoopback {
 	ServidorLoopback(String nome, Tratador tratador) {
 		this.tratador = tratador;
 		try {
-			servidor = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }), 0), 0);
+			servidor = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), 0), 0);
 		}
 		catch (IOException erro) {
 			throw new IllegalStateException(erro);

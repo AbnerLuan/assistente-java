@@ -103,7 +103,7 @@ public final class CifraDoGateway {
 		String texto;
 		try {
 			texto = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-				.onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(claro)).toString();
+					.onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(claro)).toString();
 		}
 		catch (CharacterCodingException naoUtf8) {
 			throw new ErroCifra("o texto decifrado não é UTF-8");

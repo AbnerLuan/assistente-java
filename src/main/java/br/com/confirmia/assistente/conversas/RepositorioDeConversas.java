@@ -116,15 +116,15 @@ public class RepositorioDeConversas {
 				ganchoDoCadastro.ifAvailable(gancho -> gancho.aposALeitura(numeroId, jid));
 				int nova = jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, "
 						+ "autorizada, responder_sempre, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(numero_id, jid) DO NOTHING")
-					.params(numeroId, jid, apelido, jid.endsWith("@g.us") ? "grupo" : "individual", destino.tipo(), destino.id(),
-							destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, agora())
-					.update();
+						.params(numeroId, jid, apelido, jid.endsWith("@g.us") ? "grupo" : "individual", destino.tipo(), destino.id(),
+								destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, agora())
+						.update();
 				if (nova == 0) {
 					jdbc.sql("UPDATE conversa SET apelido = coalesce(?, apelido), destino_tipo = ?, destino_id = ?, destino_modulo = ?, "
 							+ "autorizada = ?, responder_sempre = ? WHERE numero_id = ? AND jid = ?")
-						.params(apelido, destino.tipo(), destino.id(), destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, numeroId,
-								jid)
-						.update();
+							.params(apelido, destino.tipo(), destino.id(), destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, numeroId,
+									jid)
+							.update();
 				}
 				return new Cadastro(idPorJid(numeroId, jid).orElseThrow(), nova == 0);
 			});
@@ -136,7 +136,7 @@ public class RepositorioDeConversas {
 
 	private Optional<Long> idPorJid(long numeroId, String jid) {
 		return jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid).query(Long.class)
-			.optional();
+				.optional();
 	}
 
 	/** Muda só as colunas dadas; os nomes vêm do código, nunca do usuário. */
@@ -155,7 +155,7 @@ public class RepositorioDeConversas {
 
 	void mudarDestino(long id, Destino destino) {
 		jdbc.sql("UPDATE conversa SET destino_tipo = ?, destino_id = ?, destino_modulo = ? WHERE id = ?")
-			.params(destino.tipo(), destino.id(), destino.modulo(), id).update();
+				.params(destino.tipo(), destino.id(), destino.modulo(), id).update();
 	}
 
 	/** O que a cascata do schema leva (mensagens, fatos, perfil, lembretes, atendimento_*) sai junto; o uso fica. */
@@ -172,21 +172,21 @@ public class RepositorioDeConversas {
 
 	public void gravarResumo(long id, String resumo) {
 		jdbc.sql("UPDATE conversa SET resumo = ?, resumo_atualizado_em = ?, resumo_versao = resumo_versao + 1 WHERE id = ?")
-			.params(resumo, resumo != null ? agora() : null, id).update();
+				.params(resumo, resumo != null ? agora() : null, id).update();
 	}
 
 	// --- mensagens ---
 
 	List<Map<String, Object>> mensagens(long conversaId, long antesDe, int limite) {
 		return jdbc.sql("SELECT * FROM mensagem WHERE conversa_id = ? AND id < ? ORDER BY id DESC LIMIT ?")
-			.params(conversaId, antesDe, limite).query(RepositorioDeConversas::linha).list();
+				.params(conversaId, antesDe, limite).query(RepositorioDeConversas::linha).list();
 	}
 
 	// --- fatos e perfil ---
 
 	public List<Map<String, Object>> fatos(long conversaId) {
 		return jdbc.sql("SELECT * FROM fato WHERE conversa_id = ? ORDER BY id").param(conversaId)
-			.query(RepositorioDeConversas::linha).list();
+				.query(RepositorioDeConversas::linha).list();
 	}
 
 	public Map<String, Object> adicionarFato(long conversaId, String texto) {
@@ -197,7 +197,7 @@ public class RepositorioDeConversas {
 	public Map<String, Object> adicionarFato(long conversaId, String texto, String origem) {
 		long id = jdbc.sql("INSERT INTO fato (conversa_id, jid, texto, origem, criado_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?, ?) RETURNING id")
-			.params(conversaId, conversaId, texto, origem, agora()).query(Long.class).single();
+				.params(conversaId, conversaId, texto, origem, agora()).query(Long.class).single();
 		return jdbc.sql("SELECT * FROM fato WHERE id = ?").param(id).query(RepositorioDeConversas::linha).single();
 	}
 
@@ -208,14 +208,14 @@ public class RepositorioDeConversas {
 
 	public Optional<Map<String, Object>> perfil(long conversaId) {
 		return jdbc.sql("SELECT * FROM perfil WHERE conversa_id = ?").param(conversaId).query(RepositorioDeConversas::linha)
-			.optional();
+				.optional();
 	}
 
 	Map<String, Object> gravarPerfil(long conversaId, String conteudoMd) {
 		jdbc.sql("INSERT INTO perfil (conversa_id, jid, conteudo_md, atualizado_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?) ON CONFLICT(conversa_id) DO UPDATE SET "
 				+ "conteudo_md = excluded.conteudo_md, atualizado_em = excluded.atualizado_em")
-			.params(conversaId, conversaId, conteudoMd, agora()).update();
+				.params(conversaId, conversaId, conteudoMd, agora()).update();
 		return perfil(conversaId).orElseThrow();
 	}
 
@@ -225,7 +225,7 @@ public class RepositorioDeConversas {
 	public long gravarMensagem(long conversaId, String papel, String conteudo, String autorJid, String autorNome) {
 		return jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?, ?, ?, ?) RETURNING id")
-			.params(conversaId, conversaId, papel, autorJid, autorNome, conteudo, agora()).query(Long.class).single();
+				.params(conversaId, conversaId, papel, autorJid, autorNome, conteudo, agora()).query(Long.class).single();
 	}
 
 	/** db.janela: mensagens da janela atual, em ordem e começando por user. {@code teto} negativo: sem teto (LIMIT -1). */
@@ -241,13 +241,13 @@ public class RepositorioDeConversas {
 
 	public long tamanhoDaJanela(long conversaId) {
 		return jdbc.sql("SELECT count(*) FROM mensagem WHERE conversa_id = ? AND " + DEPOIS_DO_CORTE)
-			.params(conversaId, conversaId).query(Long.class).single();
+				.params(conversaId, conversaId).query(Long.class).single();
 	}
 
 	/** db.mensagem_continua: a mensagem lida antes de uma chamada demorada ainda está no banco, igual. */
 	public boolean mensagemContinua(long conversaId, long mensagemId, String conteudo) {
 		return jdbc.sql("SELECT 1 FROM mensagem WHERE id = ? AND conversa_id = ? AND conteudo = ?")
-			.params(mensagemId, conversaId, conteudo).query(Integer.class).optional().isPresent();
+				.params(mensagemId, conversaId, conteudo).query(Integer.class).optional().isPresent();
 	}
 
 	private static String escaparLike(String termo) {
@@ -275,7 +275,7 @@ public class RepositorioDeConversas {
 		return emTransacao(() -> {
 			var linhas = jdbc.sql("SELECT * FROM mensagem WHERE conversa_id = ? "
 					+ "AND id > (SELECT extraido_ate_id FROM conversa WHERE id = ?) ORDER BY id")
-				.params(conversaId, conversaId).query(MENSAGEM).list();
+					.params(conversaId, conversaId).query(MENSAGEM).list();
 			if (linhas.size() < minimo) {
 				return List.<Mensagem>of();
 			}
@@ -292,7 +292,7 @@ public class RepositorioDeConversas {
 	public long criarLembrete(long conversaId, String texto, String dispararEm) {
 		return jdbc.sql("INSERT INTO lembrete (conversa_id, jid, texto, disparar_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?) RETURNING id")
-			.params(conversaId, conversaId, texto, dispararEm).query(Long.class).single();
+				.params(conversaId, conversaId, texto, dispararEm).query(Long.class).single();
 	}
 
 	public record LembretePendente(long id, String texto, String dispararEm) {
@@ -301,7 +301,7 @@ public class RepositorioDeConversas {
 	public List<LembretePendente> lembretesPendentes(long conversaId) {
 		return jdbc.sql("SELECT id, texto, disparar_em FROM lembrete WHERE conversa_id = ? AND disparado_em IS NULL "
 				+ "AND cancelado = 0 ORDER BY disparar_em").param(conversaId)
-			.query((rs, i) -> new LembretePendente(rs.getLong("id"), rs.getString("texto"), rs.getString("disparar_em"))).list();
+				.query((rs, i) -> new LembretePendente(rs.getLong("id"), rs.getString("texto"), rs.getString("disparar_em"))).list();
 	}
 
 	public boolean cancelarLembrete(long conversaId, long id) {

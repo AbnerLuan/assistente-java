@@ -1,6 +1,6 @@
 # ADR-005 — Validação de entrada
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** como as rotas leem e validam corpo, query e caminho.
 
 ## Contexto

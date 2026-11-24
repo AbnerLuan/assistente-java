@@ -22,7 +22,7 @@ public final class FromIsoFormat {
 		}
 	}
 
-	private static final int[] CORRECAO = { 100000, 10000, 1000, 100, 10 };
+	private static final int[] CORRECAO = {100000, 10000, 1000, 100, 10};
 
 	private FromIsoFormat() {
 	}
@@ -40,7 +40,7 @@ public final class FromIsoFormat {
 		catch (IllegalArgumentException | StringIndexOutOfBoundsException erro) {
 			throw invalido(texto);
 		}
-		long[] hora = { 0, 0, 0, 0 };
+		long[] hora = {0, 0, 0, 0};
 		Long deslocamento = null;
 		// Com o separador na string a hora é lida, mesmo vazia ("2026-10-12T" não vale): como o módulo em C
 		if (texto.length() > separador) {
@@ -176,7 +176,7 @@ public final class FromIsoFormat {
 			throw new IllegalArgumentException("Inconsistent use of dash separator");
 		}
 		pos += comSeparador ? 1 : 0;
-		return new int[] { ano, mes, inteiro(fatia(s, pos, pos + 2)) };
+		return new int[]{ano, mes, inteiro(fatia(s, pos, pos + 2))};
 	}
 
 	private static int[] semanaIso(int ano, int semana, int dia) {
@@ -199,7 +199,7 @@ public final class FromIsoFormat {
 			throw new IllegalArgumentException("Invalid weekday");
 		}
 		LocalDate segunda = LocalDate.of(ano, 1, 4).with(DayOfWeek.MONDAY).plusDays((semana - 1) * 7L + (dia - 1));
-		return new int[] { segunda.getYear(), segunda.getMonthValue(), segunda.getDayOfMonth() };
+		return new int[]{segunda.getYear(), segunda.getMonthValue(), segunda.getDayOfMonth()};
 	}
 
 	/** HH[:?MM[:?SS[{.,}fff[fff]]]] em {@code saida} (h, m, s, micro). */
@@ -268,7 +268,7 @@ public final class FromIsoFormat {
 			if (tz.length() == 0 || tz.length() == 1 || tz.length() == 3) {
 				throw new IllegalArgumentException("Malformed time zone string");
 			}
-			long[] c = { 0, 0, 0, 0 };
+			long[] c = {0, 0, 0, 0};
 			analisarHoraMinutoSegundo(tz, c);
 			if (c[0] == 0 && c[1] == 0 && c[2] == 0 && c[3] == 0) {
 				return 0L;

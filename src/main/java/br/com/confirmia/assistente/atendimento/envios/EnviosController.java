@@ -126,7 +126,7 @@ class EnviosController {
 			throw recusa(erro);
 		}
 		return ResponseEntity.status(criado.novo() ? HttpStatus.CREATED : HttpStatus.OK).contentType(MediaType.APPLICATION_JSON)
-			.body(regra.detalhe(criado.id(), 1, -1));
+				.body(regra.detalhe(criado.id(), 1, -1));
 	}
 
 	@GetMapping(ROTA + "/{id}")

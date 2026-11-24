@@ -71,7 +71,7 @@ class DecodificadorDoPasseTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", ".", "..", "...", "a", "a.b", "a.b.c.d", "   ", "nao-sou-um-jwt", "@@@.@@@.@@@" })
+	@ValueSource(strings = {"", ".", "..", "...", "a", "a.b", "a.b.c.d", "   ", "nao-sou-um-jwt", "@@@.@@@.@@@"})
 	void ca09_5_d3_formatos_que_nao_sao_tres_segmentos_validos_recusam(String passe) {
 		assertThat(aceita(passe)).isFalse();
 	}
@@ -142,21 +142,21 @@ class DecodificadorDoPasseTest {
 	// --- cabeçalho ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"alg\":\"HS256\",\"crit\":[\"b64\"],\"b64\":true}", "{\"alg\":\"HS256\",\"kid\":\"k\"}",
+	@ValueSource(strings = {"{\"alg\":\"HS256\",\"crit\":[\"b64\"],\"b64\":true}", "{\"alg\":\"HS256\",\"kid\":\"k\"}",
 			"{\"alg\":\"HS256\",\"b64\":true}", "{\"alg\":\"none\",\"alg\":\"HS256\"}", "{\"alg\":\"HS256\",\"x\":NaN}",
-			"{ \"alg\" : \"HS256\" }", "{\"typ\":\"qualquer\",\"alg\":\"HS256\"}" })
+			"{ \"alg\" : \"HS256\" }", "{\"typ\":\"qualquer\",\"alg\":\"HS256\"}"})
 	void ca09_5_d3_cabecalho_que_passa(String cabecalho) {
 		assertThat(aceita(comCabecalho(cabecalho))).isTrue();
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"alg\":\"HS256\",\"crit\":[\"b64\"],\"b64\":false}", "{\"alg\":\"HS256\",\"crit\":[\"b64\"]}",
+	@ValueSource(strings = {"{\"alg\":\"HS256\",\"crit\":[\"b64\"],\"b64\":false}", "{\"alg\":\"HS256\",\"crit\":[\"b64\"]}",
 			"{\"alg\":\"HS256\",\"crit\":[]}", "{\"alg\":\"HS256\",\"crit\":\"b64\",\"b64\":true}",
 			"{\"alg\":\"HS256\",\"crit\":[1],\"b64\":true}", "{\"alg\":\"HS256\",\"crit\":[\"exp\"],\"exp\":1}",
 			"{\"alg\":\"HS256\",\"b64\":false}", "{\"alg\":\"HS256\",\"kid\":1}", "{\"alg\":\"HS256\",\"kid\":null}",
 			"{\"alg\":\"HS256\",\"alg\":\"none\"}", "{\"alg\":[\"HS256\"]}", "{\"alg\":null}", "{\"alg\":\"HS256 \"}",
 			"{\"alg\":\"hs256\"}", "{\"alg\":\"HS512\"}", "{\"alg\":\"RS256\"}", "{\"alg\":\"none\"}", "{}", "[]", "null",
-			"\"HS256\"", "1", "{", "" })
+			"\"HS256\"", "1", "{", ""})
 	void ca09_5_d3_cabecalho_que_recusa(String cabecalho) {
 		assertThat(aceita(comCabecalho(cabecalho))).isFalse();
 	}
@@ -174,7 +174,7 @@ class DecodificadorDoPasseTest {
 
 	@Test
 	void ca09_5_d3_payload_que_nao_e_objeto_recusa() {
-		for (String p : new String[] { "[1]", "\"admin\"", "1", "null", "true", "[]" }) {
+		for (String p : new String[]{"[1]", "\"admin\"", "1", "null", "true", "[]"}) {
 			assertThat(aceita(comPayload(p.getBytes(StandardCharsets.UTF_8)))).as(p).isFalse();
 		}
 	}
@@ -182,9 +182,9 @@ class DecodificadorDoPasseTest {
 	@Test
 	void ca09_5_d3_nan_e_infinity_sao_aceitos_e_chave_repetida_fica_com_a_ultima() {
 		var claims = ServicoDePasse
-			.decodificar(comPayload("{\"sub\":\"root\",\"sub\":\"admin\",\"x\":NaN,\"y\":-Infinity}".getBytes(StandardCharsets.UTF_8)),
-					SEGREDO)
-			.orElseThrow();
+				.decodificar(comPayload("{\"sub\":\"root\",\"sub\":\"admin\",\"x\":NaN,\"y\":-Infinity}".getBytes(StandardCharsets.UTF_8)),
+						SEGREDO)
+				.orElseThrow();
 		assertThat(claims.get("sub")).isEqualTo("admin");
 		assertThat(((Number) claims.get("x")).doubleValue()).isNaN();
 		assertThat(ServicoDePasse.decodificar(comPayload("{\"sub\":\"admin\",\"sub\":\"root\"}".getBytes(StandardCharsets.UTF_8)),
@@ -200,9 +200,9 @@ class DecodificadorDoPasseTest {
 	@Test
 	void ca09_5_d3_aninhamento_fundo_e_erro_e_o_raso_passa() {
 		assertThat(aceita(comPayload(("{\"x\":" + "[".repeat(100) + "]".repeat(100) + "}").getBytes(StandardCharsets.UTF_8))))
-			.isTrue();
+				.isTrue();
 		assertThat(aceita(comPayload(("{\"x\":" + "[".repeat(5000) + "]".repeat(5000) + "}").getBytes(StandardCharsets.UTF_8))))
-			.isFalse();
+				.isFalse();
 		assertThat(aceita(comPayload(("{\"x\":" + "[".repeat(200_000)).getBytes(StandardCharsets.UTF_8)))).isFalse();
 	}
 
@@ -224,7 +224,7 @@ class DecodificadorDoPasseTest {
 		surrogate[antes.length + 3] = '"';
 		surrogate[antes.length + 4] = '}';
 		assertThat(aceita(comPayload(surrogate))).isTrue();
-		assertThat(aceita(comPayload(new byte[] { '{', (byte) 0xFF, '}' }))).isFalse();
+		assertThat(aceita(comPayload(new byte[]{'{', (byte) 0xFF, '}'}))).isFalse();
 		assertThat(aceita(comPayload(PAYLOAD.getBytes(StandardCharsets.UTF_16LE)))).isFalse();
 		assertThat(aceita(comPayload(PAYLOAD.getBytes(StandardCharsets.UTF_16BE)))).isFalse();
 		assertThat(aceita(comPayload(PAYLOAD.getBytes(StandardCharsets.UTF_16)))).isFalse();
@@ -234,8 +234,8 @@ class DecodificadorDoPasseTest {
 	@Test
 	void ca09_5_d3_unicode_nas_claims_e_lido() {
 		Map<String, Object> claims = ServicoDePasse
-			.decodificar(comPayload("{\"sub\":\"çã😀\"}".getBytes(StandardCharsets.UTF_8)), SEGREDO)
-			.orElseThrow();
+				.decodificar(comPayload("{\"sub\":\"çã😀\"}".getBytes(StandardCharsets.UTF_8)), SEGREDO)
+				.orElseThrow();
 		assertThat(claims.get("sub")).isEqualTo("çã😀");
 	}
 

@@ -73,7 +73,7 @@ class CustosDoNumeroTest extends BaseDosIndicadores {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "2026-10-16T00:00:00", "2026-10-16T23:59:59" })
+	@ValueSource(strings = {"2026-10-16T00:00:00", "2026-10-16T23:59:59"})
 	void ca15_19_o_hoje_e_o_dia_do_clock_inclusive_nas_duas_pontas(String momento) {
 		long c = conv(numA, J1);
 		inserirUso(c, J1, 1.5, momento);
@@ -92,7 +92,7 @@ class CustosDoNumeroTest extends BaseDosIndicadores {
 		var j = get(String.format(CUSTOS, numA)).json();
 		assertThat(j.path("desde").asString()).isEqualTo("2026-10-02");
 		assertThat(j.path("hoje").asDouble()).as("hoje = 31/10 no fuso do Clock: o uso de 01/11 e do futuro e entra no periodo, nao no hoje")
-			.isEqualTo(4.5);
+				.isEqualTo(4.5);
 	}
 
 	@Test

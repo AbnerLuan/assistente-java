@@ -24,7 +24,8 @@ class SegredosDaEmpresaTest extends BaseDoGateway {
 	}
 
 	private List<String> segredos() {
-		return List.of(GatewayFalso.CLIENT_ID, GatewayFalso.CLIENT_SECRET, GatewayFalso.CHAVE_B64, GatewayFalso.RETORNO_TOKEN, GatewayFalso.PREFIXO_BEARER + "1");
+		return List.of(GatewayFalso.CLIENT_ID, GatewayFalso.CLIENT_SECRET, GatewayFalso.CHAVE_B64, GatewayFalso.RETORNO_TOKEN,
+				GatewayFalso.PREFIXO_BEARER + "1");
 	}
 
 	private void semSegredo(String texto, String onde) {
@@ -45,7 +46,8 @@ class SegredosDaEmpresaTest extends BaseDoGateway {
 		var tarefas = agendador.ciclo();
 		String id = esperarIntegracoes(1);
 		esperarRecibo(id);
-		enviarRetorno(id, Map.of("mensagemId", "emp-" + GatewayFalso.CLIENT_SECRET, "acao", "transferir", "mensagens", GatewayFalso.APAGAR, "motivo", eco, "mensagemCliente", "Chamando alguém (" + GatewayFalso.CLIENT_SECRET + ")"));
+		enviarRetorno(id, Map.of("mensagemId", "emp-" + GatewayFalso.CLIENT_SECRET, "acao", "transferir", "mensagens", GatewayFalso.APAGAR, "motivo", eco,
+				"mensagemCliente", "Chamando alguém (" + GatewayFalso.CLIENT_SECRET + ")"));
 		esperar(tarefas);
 		var resp = retorno("{\"payload\":\"x\"}");
 		semSegredo(texto(resp), "resposta");
@@ -94,7 +96,8 @@ class SegredosDaEmpresaTest extends BaseDoGateway {
 		String id = (String) pedido.get("pedido_id");
 		var r = chamarComRetorno(pedido, Map.of("acao", "voar"));
 		assertThat(r.erro()).isEqualTo("fora_do_contrato");
-		assertThat(log.linhas()).anyMatch(l -> l.matches("INFO Gateway da empresa \\(127\\.0\\.0\\.1\\): pedido " + id + ", conversa 77, modo real, HTTP 200, \\d+ ms, recibo ENVIADA_IA, fora_do_contrato \\(.+\\)"));
+		assertThat(log.linhas()).anyMatch(l -> l.matches("INFO Gateway da empresa \\(127\\.0\\.0\\.1\\): pedido " + id
+				+ ", conversa 77, modo real, HTTP 200, \\d+ ms, recibo ENVIADA_IA, fora_do_contrato \\(.+\\)"));
 	}
 
 	@Test
@@ -104,7 +107,9 @@ class SegredosDaEmpresaTest extends BaseDoGateway {
 		pedido.put("conversa", Map.of("id", new EndpointSincronoTest.BombaComSegredo()));
 		var r = chamar(pedido);
 		assertThat(r.erro()).isEqualTo("interno");
-		assertThat(log.linhas()).anyMatch(l -> l.matches("(?s)ERROR Gateway da empresa: falha inesperada no pedido " + pedido.get("pedido_id") + " \\(\\w+\\).*") && !l.contains("SEGREDO-DA-BOMBA"));
+		assertThat(log.linhas())
+				.anyMatch(l -> l.matches("(?s)ERROR Gateway da empresa: falha inesperada no pedido " + pedido.get("pedido_id") + " \\(\\w+\\).*")
+						&& !l.contains("SEGREDO-DA-BOMBA"));
 		assertThat(log.tudo()).doesNotContain("SEGREDO-DA-BOMBA");
 	}
 }

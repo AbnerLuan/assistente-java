@@ -224,7 +224,7 @@ public class ClienteDoGateway {
 
 	private static String campos(Map<String, Object> dados) {
 		return dados.keySet().stream().filter(c -> NOME_DE_CAMPO.matcher(c).matches()).sorted().limit(10).reduce((a, b) -> a + "," + b)
-			.orElse("-");
+				.orElse("-");
 	}
 
 	private Falha reciboInvalido(String idPedido, String motivo, Object dados) {

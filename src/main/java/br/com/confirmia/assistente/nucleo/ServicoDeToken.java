@@ -114,10 +114,10 @@ public class ServicoDeToken {
 		}
 		long id = Long.parseLong(casou.group(1));
 		var usuario = jdbc.sql("SELECT login, nome, ativo, versao_sessao, trocar_senha FROM painel_usuario WHERE id = ?")
-			.param(id)
-			.query((rs, n) -> new Object[] { rs.getString("login"), rs.getLong("ativo"), rs.getLong("versao_sessao"),
-					rs.getLong("trocar_senha"), rs.getString("nome") })
-			.optional();
+				.param(id)
+				.query((rs, n) -> new Object[]{rs.getString("login"), rs.getLong("ativo"), rs.getLong("versao_sessao"),
+						rs.getLong("trocar_senha"), rs.getString("nome")})
+				.optional();
 		if (usuario.isEmpty() || (long) usuario.get()[1] == 0 || (long) usuario.get()[2] != v.asLong()) {
 			throw ErroHttp.tokenInvalido();
 		}
@@ -169,7 +169,7 @@ public class ServicoDeToken {
 		if ((long) exp.asDouble() <= agora) {
 			throw ErroHttp.tokenInvalido();
 		}
-		for (String nome : new String[] { "nbf", "iat" }) {
+		for (String nome : new String[]{"nbf", "iat"}) {
 			JsonNode valor = claims.get(nome);
 			if (valor != null && (!valor.isNumber() || (long) valor.asDouble() > agora)) {
 				throw ErroHttp.tokenInvalido();

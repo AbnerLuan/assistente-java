@@ -61,7 +61,8 @@ public class ExplicacaoDoErro {
 	}
 
 	private static final Map<String, String> FIXOS = Map.of(
-			"auth_conexao", "não foi possível conectar ao gateway para o login (conexão recusada, endereço que não responde, IP não liberado ou certificado inválido)",
+			"auth_conexao",
+			"não foi possível conectar ao gateway para o login (conexão recusada, endereço que não responde, IP não liberado ou certificado inválido)",
 			"auth_fora_do_contrato", "a resposta do login está fora do contrato (token ou segundosParaExpiracao)",
 			"conexao", "não foi possível conectar ao gateway (conexão recusada, endereço que não responde, IP não liberado ou certificado inválido)",
 			"cifra_invalida", "o recibo não decifra com a chave AES configurada",

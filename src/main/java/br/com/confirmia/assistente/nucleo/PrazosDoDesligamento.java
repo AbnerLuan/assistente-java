@@ -32,7 +32,7 @@ public final class PrazosDoDesligamento {
 	public static final Duration PRAZO_AGENDADOR = Duration.ofSeconds(20);
 	public static final Duration PRAZO_COMANDOS = Duration.ofSeconds(5);
 	public static final Duration PIOR_CASO_ATENDIMENTO = PRAZO_HTTP_E_WEBHOOK.plus(PRAZO_LEMBRETES).plus(PRAZO_AGENDADOR)
-		.plus(PRAZO_COMANDOS).plus(PRAZO_LOGS);
+			.plus(PRAZO_COMANDOS).plus(PRAZO_LOGS);
 
 	static final String PROPRIEDADE_DA_ESPERA = "assistente.atendimento.espera-envio-no-desligamento";
 	/** Sobra do prazo do agendador depois da espera dos envios: cancelar o que passou do prazo e gravar o batimento. */
@@ -55,7 +55,7 @@ public final class PrazosDoDesligamento {
 		static DefaultLifecycleProcessor processadorDeCicloDeVida(Environment ambiente) {
 			// A propriedade (40 s em produção) vale para as fases sem prazo próprio; as abaixo, não
 			Duration prazoDasOutrasFases = Binder.get(ambiente).bind("spring.lifecycle.timeout-per-shutdown-phase", Duration.class)
-				.orElse(Duration.ofSeconds(30));
+					.orElse(Duration.ofSeconds(30));
 			var processador = new DefaultLifecycleProcessor();
 			processador.setTimeoutPerShutdownPhase(prazoDasOutrasFases.toMillis());
 			var prazos = new HashMap<Integer, Long>();

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /** CA07.1 e CA07.4 no ATENDIMENTO: so atend-*, e o gancho numero_criado cria a linha de atendimento_config. */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class ConectarNovoAtendimentoTest extends BaseDeConexao {
 
 	@Test
@@ -15,10 +15,10 @@ class ConectarNovoAtendimentoTest extends BaseDeConexao {
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		long id = corpo(r).get("numero").get("id").asLong();
 		assertThat(jdbc.sql("SELECT count(*) FROM atendimento_config WHERE numero_id = ?").param(id)
-			.query(Integer.class).single()).isEqualTo(1);
+				.query(Integer.class).single()).isEqualTo(1);
 		assertThat(ordem()).containsExactly("fetch", "create", "webhook", "state");
 		assertThat(evo.webhook("atend-joao").get("webhook").get("url").asString())
-			.endsWith("/webhook/evolution/atend-joao/" + tokenDoWebhook("atend-joao"));
+				.endsWith("/webhook/evolution/atend-joao/" + tokenDoWebhook("atend-joao"));
 		assertThat(evo.chamadas("create").getFirst().json().get("instanceName").asString()).isEqualTo("atend-joao");
 	}
 
@@ -27,7 +27,7 @@ class ConectarNovoAtendimentoTest extends BaseDeConexao {
 		evo.falhar("webhook", "500");
 		espera502(conectarNovo("atend-joao", "João"), "evolution_indisponivel");
 		assertThat(jdbc.sql("SELECT count(*) FROM atendimento_config WHERE numero_id NOT IN (SELECT id FROM numero)")
-			.query(Integer.class).single()).isZero();
+				.query(Integer.class).single()).isZero();
 		assertThat(linha("atend-joao")).isNull();
 	}
 

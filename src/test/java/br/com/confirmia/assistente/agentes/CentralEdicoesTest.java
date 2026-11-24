@@ -340,7 +340,7 @@ class CentralEdicoesTest extends BaseDaCentral11c {
 		assertThat(recusa("central_compra_comprar", "id", 3, "valorPago", "1", "loja", "😀".repeat(41)).getMessage()).contains("no máximo 80");
 		rodar("central_compra_comprar", "id", 3, "valorPago", "1", "loja", "😀".repeat(40));
 		assertThat(recusa("central_conta_criar", "nome", "😀".repeat(51), "valor", "1", "categoria", "M").getMessage())
-			.contains("no máximo 100");
+				.contains("no máximo 100");
 		rodar("central_conta_criar", "nome", "😀".repeat(50), "valor", "1", "categoria", "M");
 		assertThat(central.pedidos()).hasSize(3);
 	}
@@ -396,7 +396,8 @@ class CentralEdicoesTest extends BaseDaCentral11c {
 		});
 		String m = mid("MEQ47");
 		var saidas = emTurno(m, () -> exec("central_conta_criar", entrada("nome", "Internet", "valor", "119,90", "categoria", "Moradia")),
-				() -> exec("central_conta_criar", entrada("nome", "Internet", "valor", "119.9", "categoria", "Moradia", "aPartirDe", MES_ATUAL, "recorrente", true)),
+				() -> exec("central_conta_criar",
+						entrada("nome", "Internet", "valor", "119.9", "categoria", "Moradia", "aPartirDe", MES_ATUAL, "recorrente", true)),
 				() -> exec("central_compra_comprar", entrada("id", 3, "valorPago", "3200")),
 				() -> exec("central_compra_comprar", entrada("id", 3, "valorPago", "3.200", "dataCompra", HOJE)));
 		assertThat(ehIncerto((Exception) saidas.get(0))).isTrue();
@@ -553,7 +554,7 @@ class CentralEdicoesTest extends BaseDaCentral11c {
 
 	// port: test_spec47_edicoes_central.py::test_ca47_8_outras_conversas_nao_recebem_e_o_loop_recusa
 	@ParameterizedTest
-	@ValueSource(strings = { OUTRO, GRUPO_CENTRAL })
+	@ValueSource(strings = {OUTRO, GRUPO_CENTRAL})
 	void ca11c_11_outras_conversas_nao_recebem_e_o_laco_recusa(String jid) {
 		var res = rodarPelaConversa(jid, mid("R47"), chamada("central_lancamento_excluir", args("central_lancamento_excluir")));
 		assertThat(oferecidas()).doesNotContainAnyElementsOf(NOVAS_47);
@@ -617,7 +618,7 @@ class CentralEdicoesTest extends BaseDaCentral11c {
 	void ca11c_11_limpar_tem_enum_por_ferramenta() {
 		assertThat(propriedade("central_lancamento_editar", "limpar").get("items").get("enum").toString()).isEqualTo("[\"obs\",\"formaPagamento\"]");
 		assertThat(propriedade("central_pendencia_editar", "limpar").get("items").get("enum").toString())
-			.isEqualTo("[\"observacao\",\"prazo\",\"lembrarEm\"]");
+				.isEqualTo("[\"observacao\",\"prazo\",\"lembrarEm\"]");
 	}
 
 	// port: test_spec47_edicoes_central.py::test_d8_desfazer_cita_as_novas_operacoes
@@ -674,7 +675,7 @@ class CentralEdicoesTest extends BaseDaCentral11c {
 	void ca11c_8_resultado_da_conta_usa_o_texto_unico_de_ja_estava_feito() throws Exception {
 		responderSempre(Resp.json(200, mapa("descricao", "Luz ajustada", "chave", "K:1")).com("Idempotent-Replay", "true"));
 		assertThat(rodar("central_conta_ajustar", "conta", "luz", "valor", "280"))
-			.isEqualTo("Já estava feito na Central (repetição desta mesma mensagem): Luz ajustada. Chave: K:1. Não repita.");
+				.isEqualTo("Já estava feito na Central (repetição desta mesma mensagem): Luz ajustada. Chave: K:1. Não repita.");
 	}
 
 	static List<Map<String, Object>> lista(int n, int id0) {
@@ -687,7 +688,7 @@ class CentralEdicoesTest extends BaseDaCentral11c {
 
 	// port: test_spec47_edicoes_central.py::test_v1_lista_longa_corta_por_item_sem_truncar_id
 	@ParameterizedTest
-	@ValueSource(strings = { "itens", "pendentes" })
+	@ValueSource(strings = {"itens", "pendentes"})
 	void ca11c_15_lista_longa_corta_por_item_sem_truncar_id(String chave) throws Exception {
 		var itens = lista(500, 1000);
 		responderJson(200, mapa("texto", "T", chave, itens, "total", 500));

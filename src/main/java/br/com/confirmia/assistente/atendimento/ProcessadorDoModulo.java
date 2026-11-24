@@ -199,7 +199,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 
 	private boolean foiEnviadaPeloBot(long numeroId, String waMsgId) {
 		return jdbc.sql("SELECT 1 FROM mensagem_enviada WHERE numero_id = ? AND wa_msg_id = ?").params(numeroId, waMsgId)
-			.query(Integer.class).optional().isPresent();
+				.query(Integer.class).optional().isPresent();
 	}
 
 	private CanalDoNumero canalDo(Numero numero) {

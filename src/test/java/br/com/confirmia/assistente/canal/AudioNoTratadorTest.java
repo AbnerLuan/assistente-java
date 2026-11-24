@@ -51,7 +51,7 @@ class AudioNoTratadorTest extends BaseDoTratador {
 		autorizada(CLIENTE);
 		assertThat(respostaA(msg(CLIENTE).audioSemDuracao())).isEqualTo(NAO_ENTENDI);
 		assertThat(respostaA(msg(CLIENTE).cru(java.util.Map.of("audioMessage", java.util.Collections.singletonMap("x", null)), "audioMessage")))
-			.isEqualTo(NAO_ENTENDI);
+				.isEqualTo(NAO_ENTENDI);
 		assertThat(respostaA(msg(CLIENTE).cru(java.util.Map.of(), "audioMessage"))).isEqualTo(NAO_ENTENDI);
 		semDownloadNemCerebro();
 	}

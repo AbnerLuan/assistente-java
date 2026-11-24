@@ -48,7 +48,7 @@ public class ImagemDaMensagem {
 		if (dados.length >= 3 && (dados[0] & 0xff) == 0xff && (dados[1] & 0xff) == 0xd8 && (dados[2] & 0xff) == 0xff) {
 			return "image/jpeg";
 		}
-		if (comecaCom(dados, new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' })) {
+		if (comecaCom(dados, new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'})) {
 			return "image/png";
 		}
 		if (comecaCom(dados, "GIF87a".getBytes(java.nio.charset.StandardCharsets.US_ASCII))
@@ -81,9 +81,9 @@ public class ImagemDaMensagem {
 		Linha linha = jdbc.sql("SELECT m.papel, m.conteudo, m.wa_msg_id, c.jid, c.numero_id FROM mensagem m "
 				+ "JOIN conversa c ON c.id = m.conversa_id JOIN atendimento_conversa a ON a.conversa_id = c.id "
 				+ "WHERE m.id = ? AND m.conversa_id = ?").params(mensagemId, conversaId)
-			.query((rs, i) -> new Linha(rs.getString("papel"), rs.getString("conteudo"), rs.getString("wa_msg_id"),
-					rs.getString("jid"), rs.getLong("numero_id")))
-			.optional().orElse(null);
+				.query((rs, i) -> new Linha(rs.getString("papel"), rs.getString("conteudo"), rs.getString("wa_msg_id"),
+						rs.getString("jid"), rs.getLong("numero_id")))
+				.optional().orElse(null);
 		if (linha == null || linha.waMsgId() == null || linha.waMsgId().isEmpty()
 				|| !"imagem".equals(ExibicaoDeMensagem.paraExibicao(linha.conteudo(), linha.papel(), false, false).tipo())) {
 			throw new ErroHttp(404, "Imagem não encontrada");
@@ -126,6 +126,6 @@ public class ImagemDaMensagem {
 			throw new ErroHttp(415, "formato_nao_suportado");
 		}
 		return ResponseEntity.ok().contentType(MediaType.parseMediaType(tipo)).header("Cache-Control", "no-store")
-			.header("X-Content-Type-Options", "nosniff").header("Content-Disposition", "inline").body(dados);
+				.header("X-Content-Type-Options", "nosniff").header("Content-Disposition", "inline").body(dados);
 	}
 }

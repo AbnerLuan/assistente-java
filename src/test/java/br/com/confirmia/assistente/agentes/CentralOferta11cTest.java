@@ -137,7 +137,8 @@ class CentralOferta11cTest extends BaseDaCentral11c {
 	@Test
 	void ca11c_16_as_descricoes_alteradas_citam_o_que_o_python_cita() {
 		String desfazer = ferramenta("central_desfazer").get("description").asString();
-		for (String trecho : List.of("conta fixa", "edição de uma pendência", "criação de uma conta fixa", "edição de um lançamento", "exclusão de um lançamento",
+		for (String trecho : List.of("conta fixa", "edição de uma pendência", "criação de uma conta fixa", "edição de um lançamento",
+				"exclusão de um lançamento",
 				"id novo", "compra marcada", "movimentação de investimento", "saldo manual", "snapshot")) {
 			assertThat(desfazer).as(trecho).contains(trecho);
 		}

@@ -54,23 +54,23 @@ public class Permissoes {
 		Set<String> doPerfil = Set.copyOf(CatalogoDePermissoes.funcoesDoPerfil(perfil.nome()));
 		var efetivas = new LinkedHashMap<String, String>();
 		jdbc.sql("SELECT funcao, nivel FROM painel_permissao WHERE usuario_id = ? ORDER BY funcao")
-			.param(usuarioId)
-			.query((rs, n) -> new String[] { rs.getString("funcao"), rs.getString("nivel") })
-			.list()
-			.forEach(linha -> {
-				if (doPerfil.contains(linha[0])
-						&& CatalogoDePermissoes.FUNCOES.get(linha[0]).niveis().contains(linha[1])) {
-					efetivas.put(linha[0], linha[1]);
-				}
-			});
+				.param(usuarioId)
+				.query((rs, n) -> new String[]{rs.getString("funcao"), rs.getString("nivel")})
+				.list()
+				.forEach(linha -> {
+					if (doPerfil.contains(linha[0])
+							&& CatalogoDePermissoes.FUNCOES.get(linha[0]).niveis().contains(linha[1])) {
+						efetivas.put(linha[0], linha[1]);
+					}
+				});
 		return efetivas;
 	}
 
 	/** O dono tem o nível mais alto de toda função do perfil. */
 	public Map<String, String> doMaster() {
 		return CatalogoDePermissoes.funcoesDoPerfil(perfil.nome())
-			.stream()
-			.collect(Collectors.toMap(f -> f, CatalogoDePermissoes::nivelMaximo, (a, b) -> a, LinkedHashMap::new));
+				.stream()
+				.collect(Collectors.toMap(f -> f, CatalogoDePermissoes::nivelMaximo, (a, b) -> a, LinkedHashMap::new));
 	}
 
 	public java.util.List<Map<String, Object>> catalogoDoPerfil() {

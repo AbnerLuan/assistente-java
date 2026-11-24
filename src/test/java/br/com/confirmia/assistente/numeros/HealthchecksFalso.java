@@ -41,7 +41,7 @@ public final class HealthchecksFalso {
 
 	private HealthchecksFalso() {
 		try {
-			servidor = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }), 0), 0);
+			servidor = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), 0), 0);
 		}
 		catch (IOException erro) {
 			throw new IllegalStateException(erro);

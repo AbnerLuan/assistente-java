@@ -123,7 +123,7 @@ class RevisoesRotinaTest extends BaseDaRotina {
 
 	// port: test_ca34_1_texto_enorme_com_emoji_vai_inteiro, test_ca34_1_acima_de_1500_envia_mesmo_assim
 	@ParameterizedTest
-	@ValueSource(strings = { "Revisão 😀 ação ‮👨‍👩‍👧 مرحبا\nlinha\n", "R", "x" })
+	@ValueSource(strings = {"Revisão 😀 ação ‮👨‍👩‍👧 مرحبا\nlinha\n", "R", "x"})
 	void ca11b_11_texto_com_emoji_e_acima_de_1500_vai_inteiro(String base) {
 		String texto = (base.repeat(400)).strip();
 		falsa.pendentes.add(rev("2026-09", texto));
@@ -241,7 +241,7 @@ class RevisoesRotinaTest extends BaseDaRotina {
 
 	// port: test_ca34_2_reserva_recente_sem_desfecho_e_pulada, test_ca34_2_borda_do_prazo_de_um_envio, test_ca34_2_reinicio_no_meio_do_envio_nao_reenvia
 	@ParameterizedTest
-	@ValueSource(longs = { 0, 10, 299, 300 })
+	@ValueSource(longs = {0, 10, 299, 300})
 	void ca11b_8_reserva_de_revisao_sem_desfecho_ate_300_s_e_ocupado(long idade) {
 		semearReservaRev("2026-09", GERADA, em(-idade), null, null);
 		falsa.pendentes.add(rev());
@@ -252,7 +252,7 @@ class RevisoesRotinaTest extends BaseDaRotina {
 	}
 
 	@ParameterizedTest
-	@ValueSource(longs = { 301, 305, 7200 })
+	@ValueSource(longs = {301, 305, 7200})
 	void ca11b_8_reserva_de_revisao_sem_desfecho_ha_mais_de_300_s_so_marca_com_o_warning(long idade) {
 		semearReservaRev("2026-09", GERADA, em(-idade), null, null);
 		falsa.pendentes.add(rev());
@@ -486,7 +486,7 @@ class RevisoesRotinaTest extends BaseDaRotina {
 	@Test
 	void ca11b_11_cinco_revisoes_fora_de_ordem_saem_em_ordem_tres_na_primeira_consulta_e_duas_na_seguinte() {
 		var meses = List.of("2026-05", "2026-06", "2026-07", "2026-08", "2026-09");
-		for (int i : new int[] { 3, 0, 4, 2, 1 }) {
+		for (int i : new int[]{3, 0, 4, 2, 1}) {
 			falsa.pendentes.add(rev(meses.get(i), "R " + meses.get(i)));
 		}
 		assertThat(voltaRev()).isEqualTo(3);
@@ -737,7 +737,7 @@ class RevisoesRotinaTest extends BaseDaRotina {
 		assertThat(voltaRev()).isEqualTo(1);
 		assertThat(textos()).containsExactly("valida");
 		assertThat(central.pedidos().stream().map(p -> p.caminho()).toList())
-			.containsExactly(PREFIXO + "/revisoes/pendentes", PREFIXO + "/revisoes/2026-10/enviada");
+				.containsExactly(PREFIXO + "/revisoes/pendentes", PREFIXO + "/revisoes/2026-10/enviada");
 		assertThat(jdbc.sql("SELECT competencia FROM central_revisao").query(String.class).list()).containsExactly("2026-10");
 		assertThat(avisos(ITEM_REV_IGNORADO)).isEqualTo(1);
 	}

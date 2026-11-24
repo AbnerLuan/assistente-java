@@ -106,7 +106,7 @@ class IdempotenciaESoDecidirTest extends BaseDaNuvem {
 
 	// port: test_spec12_nuvem.py::test_ca12_3_fora_do_contrato_ponta_a_ponta_grava_erro_e_custo / test_ca12_6_so_decidir_com_tool_choice_forcado
 	@ParameterizedTest
-	@ValueSource(strings = { "web_search", "central_lancar", "central_resumo", "executar_sql", "Decidir" })
+	@ValueSource(strings = {"web_search", "central_lancar", "central_resumo", "executar_sql", "Decidir"})
 	void ca12_38_tool_use_de_outro_nome_fica_fora_do_contrato_e_nenhuma_tabela_alem_de_pedido_e_uso_muda(String nome) {
 		ligarSombra();
 		cliente("oi");

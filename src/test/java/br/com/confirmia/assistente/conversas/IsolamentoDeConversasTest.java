@@ -47,7 +47,7 @@ class IsolamentoDeConversasTest extends BaseDeConversas {
 	void ca06_16_nenhuma_rota_de_leitura_de_a_devolve_dado_de_b_ou_da_linha_do_mesmo_jid_em_outro_numero() {
 		String base = url(a);
 		var corpo = new StringBuilder();
-		for (String sufixo : new String[] { "", "/fatos", "/perfil", "/resumo", "/mensagens", "/custos" }) {
+		for (String sufixo : new String[]{"", "/fatos", "/perfil", "/resumo", "/mensagens", "/custos"}) {
 			corpo.append(texto(leitura(base + sufixo)));
 		}
 		String tudo = corpo.toString();
@@ -61,13 +61,13 @@ class IsolamentoDeConversasTest extends BaseDeConversas {
 	void ca06_16_as_mesmas_rotas_de_a_linha_so_trazem_o_que_e_dela() {
 		String base = url(a2);
 		var corpo = new StringBuilder();
-		for (String sufixo : new String[] { "", "/fatos", "/perfil", "/resumo", "/mensagens", "/custos" }) {
+		for (String sufixo : new String[]{"", "/fatos", "/perfil", "/resumo", "/mensagens", "/custos"}) {
 			corpo.append(texto(leitura(base + sufixo)));
 		}
 		assertThat(corpo.toString()).contains("fato de A linha").contains("perfil de A linha").contains("resumo de A linha")
-			.contains("mensagem de A linha").contains("7.25");
+				.contains("mensagem de A linha").contains("7.25");
 		assertThat(corpo.toString()).doesNotContain("fato de A\"").doesNotContain("mensagem de A\"")
-			.doesNotContain("0.125").doesNotContain("de B");
+				.doesNotContain("0.125").doesNotContain("de B");
 	}
 
 	@Test

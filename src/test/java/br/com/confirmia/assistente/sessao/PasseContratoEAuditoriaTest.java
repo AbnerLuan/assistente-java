@@ -28,7 +28,7 @@ class PasseContratoEAuditoriaTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "pessoal", "atendimento" })
+	@ValueSource(strings = {"pessoal", "atendimento"})
 	void ca09_15_as_duas_rotas_estao_no_openapi_so_com_post_e_no_java_com_o_mesmo_metodo(String perfil) {
 		for (String caminho : List.of("/api/auth/passe", "/api/auth/passe/trocar")) {
 			var metodos = new ArrayList<String>();
@@ -47,7 +47,7 @@ class PasseContratoEAuditoriaTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "pessoal", "atendimento" })
+	@ValueSource(strings = {"pessoal", "atendimento"})
 	void ca09_15_parametros_corpo_e_respostas_batem_com_o_openapi(String perfil) {
 		JsonNode emitir = operacao(perfil, "/api/auth/passe");
 		var params = new ArrayList<String>();
@@ -69,7 +69,7 @@ class PasseContratoEAuditoriaTest extends PasseBase {
 	@Test
 	void ca09_15_min_e_max_length_do_openapi_valem_no_java() {
 		JsonNode passe = operacao("pessoal", "/api/auth/passe/trocar").get("requestBody").get("content")
-			.get("application/json").get("schema").get("properties").get("passe");
+				.get("application/json").get("schema").get("properties").get("passe");
 		int min = passe.get("minLength").asInt();
 		int max = passe.get("maxLength").asInt();
 		espera422(trocar("a".repeat(min - 1)), "string_too_short", "String should have at least 1 character", "body",
@@ -129,7 +129,7 @@ class PasseContratoEAuditoriaTest extends PasseBase {
 		desligar();
 		assertThat(status(emitirComo(tokenDoDono()))).isEqualTo(404);
 		assertThat(auditoriaTodas().stream().map(this::resumo).toList())
-			.containsExactly(List.of("null", "master", "POST", "/api/auth/passe", "null", 404L));
+				.containsExactly(List.of("null", "master", "POST", "/api/auth/passe", "null", 404L));
 	}
 
 	@Test
@@ -147,7 +147,7 @@ class PasseContratoEAuditoriaTest extends PasseBase {
 		assertThat(status(emitirComo(null))).isEqualTo(401);
 		assertThat(status(emitirComo("lixo"))).isEqualTo(401);
 		assertThat(status(emitirComo(hs256(mapa("sub", "admin", "iat", agoraEpoch(), "exp", agoraEpoch() + 60), MASTER))))
-			.isEqualTo(401);
+				.isEqualTo(401);
 		assertThat(auditoriaTodas()).isEmpty();
 	}
 
@@ -167,9 +167,9 @@ class PasseContratoEAuditoriaTest extends PasseBase {
 		assertThat(status(trocar("lixo", ip(7)))).isEqualTo(404);
 		// com sessão de dono junto, ainda assim nada
 		chamar(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(URL_TROCAR)
-			.header("Authorization", bearer(tokenDoDono()))
-			.contentType("application/json")
-			.content("{x"));
+				.header("Authorization", bearer(tokenDoDono()))
+				.contentType("application/json")
+				.content("{x"));
 		assertThat(auditoriaTodas()).isEmpty();
 	}
 }

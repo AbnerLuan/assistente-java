@@ -7,6 +7,8 @@ paths:
 
 Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 
+- Formatação só por `./mvnw spotless:apply` (Eclipse JDT, `config/eclipse-formatter.xml`; tab, quebra em 160 colunas);
+  `./mvnw -q -B spotless:check` na esteira. Nunca formate à mão nem junto com mudança de lógica.
 - Java 25, Spring Boot 4, Spring MVC, JDBC com `JdbcClient`. Sem JPA, sem WebFlux, sem Lombok.
 - Pacote raiz `br.com.confirmia.assistente`, um pacote por módulo. Estrutura interna: a do módulo em que você
   está mexendo, até a spec de refatoração dele chegar (padrão alvo em `docs/reestruturacao/README.md`).

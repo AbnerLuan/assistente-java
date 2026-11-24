@@ -81,7 +81,7 @@ class TrocaDaPropriaSenhaTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "curta-123", "fulanofulano" })
+	@CsvSource({"curta-123", "fulanofulano"})
 	void ca04_7_regras_da_senha_nova_422_com_a_regra_e_nunca_com_a_senha(String nova) {
 		// port: test_regras_da_senha_nova
 		var criado = criarPelaApi("fulanofulano", Map.of());
@@ -97,11 +97,11 @@ class TrocaDaPropriaSenhaTest extends BaseDeSessao {
 		var criado = criarPelaApi("fulanofulano", Map.of());
 		String tok = tokenDe(entrar("fulanofulano", criado.provisoria()));
 		assertThat(detalhe(trocar(tok, criado.provisoria(), "curta-123")))
-			.isEqualTo("A senha precisa ter de 10 a 128 caracteres");
+				.isEqualTo("A senha precisa ter de 10 a 128 caracteres");
 		assertThat(detalhe(trocar(tok, criado.provisoria(), "x".repeat(129))))
-			.isEqualTo("A senha precisa ter de 10 a 128 caracteres");
+				.isEqualTo("A senha precisa ter de 10 a 128 caracteres");
 		assertThat(detalhe(trocar(tok, criado.provisoria(), "  FULANOFULANO  ")))
-			.isEqualTo("A senha não pode ser igual ao login");
+				.isEqualTo("A senha não pode ser igual ao login");
 	}
 
 	@Test

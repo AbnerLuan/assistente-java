@@ -183,7 +183,8 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 				"concluido_em", "http_status", "duracao_ms", "acao", "erro", "gateway_status", "motivo", "mensagem_cliente");
 		assertThat(campo(ferramenta("pedidos_recentes", "so_erros", true).path("pedidos"), "pedido_id")).containsExactly("ped-0003", "ped-0001");
 		assertThat(campo(ferramenta("pedidos_recentes", "numero_id", numB).path("pedidos"), "pedido_id")).containsExactly("ped-0003");
-		assertThat(campo(ferramenta("pedidos_recentes", "conversa_id", c.conversa()).path("pedidos"), "pedido_id")).containsExactlyInAnyOrder("ped-0002", "ped-0001");
+		assertThat(campo(ferramenta("pedidos_recentes", "conversa_id", c.conversa()).path("pedidos"), "pedido_id")).containsExactlyInAnyOrder("ped-0002",
+				"ped-0001");
 		assertThat(ferramenta("pedidos_recentes", "limite", 1).path("pedidos")).hasSize(1);
 		var tresDias = ferramenta("pedidos_recentes", "desde", agoraMenos(60 * 24 * 4, true), "ate", agoraMenos(60 * 24 * 2, true));
 		assertThat(campo(tresDias.path("pedidos"), "pedido_id")).containsExactly("ped-0004");
@@ -327,7 +328,7 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 			assertThat(r.saida().propertyNames()).containsExactly("erro");
 			assertThat(r.saida().path("erro").asString()).as(ruim).isEqualTo(msg);
 		}
-		for (Object ruim : new Object[] { 7, List.of("manual-tecnico"), Map.of("a", 1) }) {
+		for (Object ruim : new Object[]{7, List.of("manual-tecnico"), Map.of("a", 1)}) {
 			var r = ferramentaCom("ler_documento", mapa("nome", ruim));
 			assertThat(r.erro()).as(String.valueOf(ruim)).isTrue();
 			assertThat(r.saida().has("erro")).isTrue();

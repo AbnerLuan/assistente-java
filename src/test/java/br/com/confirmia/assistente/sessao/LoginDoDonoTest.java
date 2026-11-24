@@ -50,9 +50,9 @@ class LoginDoDonoTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "nao e json", "[]", "null", "123", "\"senha\"", "{}", "{\"senha\": null}",
+	@ValueSource(strings = {"", "nao e json", "[]", "null", "123", "\"senha\"", "{}", "{\"senha\": null}",
 			"{\"senha\": 123}", "{\"senha\": [\"x\"]}", "{\"senha\": {\"a\": 1}}", "{\"senha\": true}",
-			"{\"senh\": \"x\"}", "{", "{\"senha\": \"abc\"" })
+			"{\"senh\": \"x\"}", "{", "{\"senha\": \"abc\""})
 	void ca04_1_corpo_malformado_422_nunca_500(String corpo) {
 		// port: test_login_corpo_malformado_422_nunca_500
 		var r = enviar("POST", "/api/auth/login", null, corpo.getBytes(StandardCharsets.UTF_8), "application/json", null);
@@ -84,7 +84,7 @@ class LoginDoDonoTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "   ", "\t" })
+	@ValueSource(strings = {"", "   ", "\t"})
 	void ca04_1_usuario_em_branco_ou_ausente_e_o_dono(String usuario) {
 		// port: test_ca13_7_errar_a_senha_de_um_usuario_nao_bloqueia_o_master_por_outro_ip (parte do dono)
 		var r = entrar(usuario, adminPassword);
@@ -102,7 +102,7 @@ class LoginDoDonoTest extends BaseDeSessao {
 	void ca04_1_senha_do_dono_com_usuario_informado_nunca_entra() {
 		// com `usuario` o login é de usuário: a ADMIN_PASSWORD não vale, exista ou não o usuário
 		usuarioDoPython(LOGIN);
-		for (String usuario : new String[] { LOGIN, "naoexiste" }) {
+		for (String usuario : new String[]{LOGIN, "naoexiste"}) {
 			var r = entrar(usuario, adminPassword);
 			assertThat(status(r)).isEqualTo(401);
 			assertThat(detalhe(r)).isEqualTo(ERRO_LOGIN);
@@ -127,9 +127,9 @@ class LoginDoDonoTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"senha\": \"\\ud800\"}", "{\"senha\": \"\\udfff\"}", "{\"senha\": \"\\udc00\\ud800\"}",
+	@ValueSource(strings = {"{\"senha\": \"\\ud800\"}", "{\"senha\": \"\\udfff\"}", "{\"senha\": \"\\udc00\\ud800\"}",
 			"{\"senha\": \"senha-admin-sintetica-dos-testes\\ud800\"}",
-			"{\"senha\": \"\\ud800senha-admin-sintetica-dos-testes\"}", "{\"senha\": \"\\ud83d\"}" })
+			"{\"senha\": \"\\ud800senha-admin-sintetica-dos-testes\"}", "{\"senha\": \"\\ud83d\"}"})
 	void ca04_1_surrogate_solto_e_401_e_conta_como_falha(String corpo) {
 		// port: test_login_surrogate_e_401_e_conta_como_falha; test_login_surrogate_solto_nao_da_500
 		for (int i = 0; i < LIMITE; i++) {

@@ -29,8 +29,8 @@ class QrcodeUpdatedTest extends BaseDeConexao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"qrcode\":{\"base64\":\"data:image/png;base64,QUJD\"}}",
-			"{\"base64\":\"data:image/png;base64,QUJD\"}", "{\"qrcode\":\"QUJD\"}" })
+	@ValueSource(strings = {"{\"qrcode\":{\"base64\":\"data:image/png;base64,QUJD\"}}",
+			"{\"base64\":\"data:image/png;base64,QUJD\"}", "{\"qrcode\":\"QUJD\"}"})
 	void ca07_11_os_tres_formatos_do_payload_guardam_o_qr(String payload) {
 		long id = conectando();
 		maquina.guardarQr(num(id), JSON.readTree(payload));
@@ -40,8 +40,8 @@ class QrcodeUpdatedTest extends BaseDeConexao {
 
 	// port: test_ca35_8_payload_invalido_do_qrcode_updated_e_ignorado
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "null", "[]", "\"AAAA\"", "7", "{\"qrcode\":{\"base64\":123}}",
-			"{\"base64\":\"data:text/html;base64,AAAA\"}", "{\"qrcode\":7}", "{\"qrcode\":{}}", "{\"base64\":\"\"}" })
+	@ValueSource(strings = {"{}", "null", "[]", "\"AAAA\"", "7", "{\"qrcode\":{\"base64\":123}}",
+			"{\"base64\":\"data:text/html;base64,AAAA\"}", "{\"qrcode\":7}", "{\"qrcode\":{}}", "{\"base64\":\"\"}"})
 	void ca07_11_qualquer_outro_payload_da_o_warning_sem_o_conteudo_e_nao_guarda(String payload, CapturedOutput saida) {
 		long id = conectando();
 		maquina.guardarQr(num(id), JSON.readTree(payload));
@@ -249,7 +249,7 @@ class QrcodeUpdatedTest extends BaseDeConexao {
 
 	// port: test_ca35_8_webhook_qrcode_updated_invalido_sempre_200
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "null", "[]", "\"x\"", "123", "{\"qrcode\":{\"base64\":[1]}}" })
+	@ValueSource(strings = {"{}", "null", "[]", "\"x\"", "123", "{\"qrcode\":{\"base64\":[1]}}"})
 	void ca07_11_pelo_receptor_payload_invalido_responde_200_e_nao_guarda(String data) {
 		numero("b", "connecting");
 		esperar200(postarEventoCru("b", tokenDoWebhook("b"), "{\"event\":\"qrcode.updated\",\"instance\":\"b\",\"data\":" + data + "}"));

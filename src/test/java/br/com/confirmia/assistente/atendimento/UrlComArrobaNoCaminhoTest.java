@@ -68,9 +68,10 @@ class UrlComArrobaNoCaminhoTest {
 
 	// port: test_spec17_integracao.py::test_v1_arroba_codificada_no_caminho_aceita / test_ca17_2_credencial_bem_formada_continua_aceita / test_ca17_2_interrogacao_e_cerquilha_codificadas_na_credencial_continuam_aceitas
 	@ParameterizedTest
-	@ValueSource(strings = { "https://ia.empresa.invalid/base/%40foo", "https://ia.empresa.invalid/users/joao%40corp", "https://ia.empresa.invalid/api/%40empresa/v2",
+	@ValueSource(strings = {"https://ia.empresa.invalid/base/%40foo", "https://ia.empresa.invalid/users/joao%40corp",
+			"https://ia.empresa.invalid/api/%40empresa/v2",
 			"https://ia.empresa.invalid:8443/%40", "https://ia.empresa.invalid/v1/a%40b.com", "https://joao:@ia.empresa.invalid",
-			"https://:senha-so@ia.empresa.invalid", "https://joao:se%2Fnha@ia.empresa.invalid:8443", "https://usuario:s%3Fnh%23a@ia.empresa.invalid/b" })
+			"https://:senha-so@ia.empresa.invalid", "https://joao:se%2Fnha@ia.empresa.invalid:8443", "https://usuario:s%3Fnh%23a@ia.empresa.invalid/b"})
 	void ca13_27_qa_a_versao_codificada_e_a_credencial_bem_formada_sao_aceitas(String url) {
 		assertThat(LeituraDaConfigDaEmpresa.lerUrl(url)).isEqualTo(url);
 	}

@@ -20,8 +20,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class UnidadesDoEnvioTest {
 
 	@ParameterizedTest
-	@ValueSource(strings = { "(11) 98765-4321", "11987654321", "5511987654321", "+55 11 98765-4321", " 55-11-98765.4321 ",
-			"1198765-4321", "+55 (11) 98765 4321" })
+	@ValueSource(strings = {"(11) 98765-4321", "11987654321", "5511987654321", "+55 11 98765-4321", " 55-11-98765.4321 ",
+			"1198765-4321", "+55 (11) 98765 4321"})
 	void ca16_3_celular_aceito_em_varios_formatos(String entrada) { // port: test_ca26_3_celular_aceito_em_varios_formatos
 		var r = TelefonesDoEnvio.umTelefone(entrada);
 		assertThat(r.telefone()).isEqualTo("5511987654321");
@@ -62,7 +62,7 @@ class UnidadesDoEnvioTest {
 
 	@Test
 	void ca16_3_tipos_que_nao_sao_texto_dao_sem_digitos() { // port: test_ca26_3_valores_estranhos_nao_quebram_e_o_valor_e_cortado
-		for (Object valor : new Object[] { null, 5, List.of("x"), java.util.Map.of("a", 1), true, 5.5 }) {
+		for (Object valor : new Object[]{null, 5, List.of("x"), java.util.Map.of("a", 1), true, 5.5}) {
 			var r = TelefonesDoEnvio.umTelefone(valor);
 			assertThat(r.telefone()).as(String.valueOf(valor)).isNull();
 			assertThat(r.motivo()).isEqualTo("sem_digitos");
@@ -71,7 +71,7 @@ class UnidadesDoEnvioTest {
 
 	@Test
 	void ca16_3_digitos_unicode_nao_viram_telefone() { // port: test_ca26_3_digitos_nao_ascii_nao_viram_telefone (D11: so 0-9 ASCII)
-		for (String valor : new String[] { "55١١9٨٧٦٥٤٣٢١", "５５１１９８７６５４３２１", "55119٨٧٦٥٤٣٢١" }) {
+		for (String valor : new String[]{"55١١9٨٧٦٥٤٣٢١", "５５１１９８７６５４３２１", "55119٨٧٦٥٤٣٢١"}) {
 			var r = TelefonesDoEnvio.umTelefone(valor);
 			assertThat(r.telefone()).as(valor).isNull();
 		}
@@ -148,7 +148,7 @@ class UnidadesDoEnvioTest {
 
 	@Test
 	void ca16_4_intervalo_que_nao_e_inteiro_e_invalido() { // port: test_ca26_4_intervalo_com_tipo_errado_422 (a unidade; a rota da 422 int_type)
-		for (Object ruim : new Object[] { "30", 30.5, null, true, List.of(30) }) {
+		for (Object ruim : new Object[]{"30", 30.5, null, true, List.of(30)}) {
 			assertThatThrownBy(() -> EnvioEmMassa.validarIntervalo(ruim, 200)).as(String.valueOf(ruim)).isInstanceOf(ErroEnvio.class);
 			assertThatThrownBy(() -> EnvioEmMassa.validarIntervalo(30, ruim)).as(String.valueOf(ruim)).isInstanceOf(ErroEnvio.class);
 		}

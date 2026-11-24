@@ -159,7 +159,7 @@ abstract class OpcoesBase extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "403", "nao_json", "vazio", "invalida", "derrubar" })
+	@ValueSource(strings = {"500", "403", "nao_json", "vazio", "invalida", "derrubar"})
 	void ca05_3_falha_da_anthropic_devolve_a_reserva_e_nao_fica_em_cache(String modo) {
 		anthropic.falhar(modo);
 		confereReserva(opcoes().get("modelos"));

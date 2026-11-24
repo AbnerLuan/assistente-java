@@ -51,9 +51,9 @@ class ConfiguracaoDaSubidaTest {
 			}
 		};
 		return new SpringApplicationBuilder(AssistenteApplication.class).sources(extras)
-			.web(WebApplicationType.SERVLET)
-			.environment(env)
-			.run(args.toArray(String[]::new));
+				.web(WebApplicationType.SERVLET)
+				.environment(env)
+				.run(args.toArray(String[]::new));
 	}
 
 	private static Map<String, String> props(String... pares) {
@@ -80,7 +80,7 @@ class ConfiguracaoDaSubidaTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", " ", "   ", "\t" })
+	@ValueSource(strings = {"", " ", "   ", "\t"})
 	void ca04_12_admin_password_vazia_ou_em_branco_derruba_a_subida_sem_valor_algum(String valor, CapturedOutput saida) {
 		assertThatThrownBy(() -> subir(props("assistente.admin-password", valor), Map.of())).satisfies(e -> {
 			assertThat(mensagens(e)).contains("ADMIN_PASSWORD");
@@ -93,7 +93,7 @@ class ConfiguracaoDaSubidaTest {
 	void ca04_12_ausente_pelo_caminho_de_producao_derruba_a_subida() {
 		// o placeholder do application.properties de produção, sem a variável no ambiente (nem padrão)
 		assertThatThrownBy(() -> subir(props("assistente.admin-password", "${ADMIN_PASSWORD}"), Map.of()))
-			.satisfies(e -> assertThat(mensagens(e)).contains("ADMIN_PASSWORD").doesNotContain(JWT_FORTE));
+				.satisfies(e -> assertThat(mensagens(e)).contains("ADMIN_PASSWORD").doesNotContain(JWT_FORTE));
 	}
 
 	@Test
@@ -115,7 +115,7 @@ class ConfiguracaoDaSubidaTest {
 		// port: test_configuracao_incompleta_503 (segredo com 31 caracteres) e test_segredo_com_32_chars_liga_a_api
 		String curto = "Qz9#kWxxxxxxxxxxxxxxxxxxxxxxxxx".substring(0, 31);
 		assertThatThrownBy(() -> subir(props("assistente.jwt-secret", curto), Map.of()))
-			.satisfies(e -> assertThat(mensagens(e)).contains("JWT_SECRET").doesNotContain(curto));
+				.satisfies(e -> assertThat(mensagens(e)).contains("JWT_SECRET").doesNotContain(curto));
 		try (var ctx = subir(props("assistente.jwt-secret", "s".repeat(32)), Map.of())) {
 			assertThat(ctx.isRunning()).isTrue();
 		}
@@ -155,9 +155,9 @@ class ConfiguracaoDaSubidaTest {
 	void ca04_11_rota_nova_de_api_fora_do_catalogo_derruba_a_subida_e_cita_a_rota() {
 		// port: test_ca13_1_rota_nova_sem_mapeamento_derruba_a_subida
 		assertThatThrownBy(() -> subir(props(), Map.of(), RotaFalsaForaDoCatalogo.class))
-			.satisfies(e -> assertThat(mensagens(e)).contains("GET /api/rota-nova-sem-catalogo"));
+				.satisfies(e -> assertThat(mensagens(e)).contains("GET /api/rota-nova-sem-catalogo"));
 		assertThatThrownBy(() -> subir(props(), Map.of(), RotaFalsaDeEscritaForaDoCatalogo.class))
-			.satisfies(e -> assertThat(mensagens(e)).contains("POST /api/usuarios/{id}/promover"));
+				.satisfies(e -> assertThat(mensagens(e)).contains("POST /api/usuarios/{id}/promover"));
 	}
 
 	@Test
@@ -205,8 +205,8 @@ class ConfiguracaoDaSubidaTest {
 			var mac = javax.crypto.Mac.getInstance("HmacSHA256");
 			mac.init(new javax.crypto.spec.SecretKeySpec(segredo.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
 			return java.util.Base64.getUrlEncoder()
-				.withoutPadding()
-				.encodeToString(mac.doFinal(texto.getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
+					.withoutPadding()
+					.encodeToString(mac.doFinal(texto.getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
 		}
 		catch (java.security.GeneralSecurityException erro) {
 			throw new IllegalStateException(erro);
@@ -215,19 +215,19 @@ class ConfiguracaoDaSubidaTest {
 
 	private static org.springframework.test.web.servlet.MockMvc mvcDe(ConfigurableApplicationContext ctx) {
 		return org.springframework.test.web.servlet.setup.MockMvcBuilders
-			.webAppContextSetup((org.springframework.web.context.WebApplicationContext) ctx)
-			.build();
+				.webAppContextSetup((org.springframework.web.context.WebApplicationContext) ctx)
+				.build();
 	}
 
 	private static int loginDoDono(ConfigurableApplicationContext ctx, String senha) throws Exception {
 		var corpo = "{\"senha\": " + new tools.jackson.databind.ObjectMapper().writeValueAsString(senha) + "}";
 		return mvcDe(ctx)
-			.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
-				.contentType("application/json")
-				.content(corpo))
-			.andReturn()
-			.getResponse()
-			.getStatus();
+				.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
+						.contentType("application/json")
+						.content(corpo))
+				.andReturn()
+				.getResponse()
+				.getStatus();
 	}
 
 	private static int statusComToken(ConfigurableApplicationContext ctx, String segredo) throws Exception {
@@ -235,14 +235,14 @@ class ConfiguracaoDaSubidaTest {
 		var base64 = java.util.Base64.getUrlEncoder().withoutPadding();
 		String corpo = base64.encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8))
 				+ "." + base64.encodeToString(("{\"sub\":\"admin\",\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}")
-					.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+						.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 		String token = corpo + "." + hmacBase64Url(segredo, corpo);
 		return mvcDe(ctx)
-			.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/eu")
-				.header("Authorization", "Bearer " + token))
-			.andReturn()
-			.getResponse()
-			.getStatus();
+				.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/eu")
+						.header("Authorization", "Bearer " + token))
+				.andReturn()
+				.getResponse()
+				.getStatus();
 	}
 
 	@Test
@@ -305,7 +305,7 @@ class ConfiguracaoDaSubidaTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "ADMIN_PASSWORD", "JWT_SECRET", "WEBHOOK_SECRET" })
+	@ValueSource(strings = {"ADMIN_PASSWORD", "JWT_SECRET", "WEBHOOK_SECRET"})
 	void ca04_12_o_valor_do_segredo_com_placeholder_nunca_aparece_na_saida_nem_na_falha(String variavel,
 			CapturedOutput saida) {
 		// com ou sem sucesso da subida: o valor (marcador único) não vai para o log nem para a mensagem da exceção
@@ -357,9 +357,9 @@ class ConfiguracaoDaSubidaTest {
 	@Test
 	void ca04_11_sem_sessao_com_barra_final_que_nao_e_o_redirect_conhecido_derruba_a_subida() {
 		assertThatThrownBy(() -> subir(props(), Map.of(), RotaFalsaSemSessaoComBarraDeEscrita.class))
-			.satisfies(e -> assertThat(mensagens(e)).contains("POST /api/usuarios/"));
+				.satisfies(e -> assertThat(mensagens(e)).contains("POST /api/usuarios/"));
 		assertThatThrownBy(() -> subir(props(), Map.of(), RotaFalsaSemSessaoComBarraDeLeitura.class))
-			.satisfies(e -> assertThat(mensagens(e)).contains("GET /api/rota-falsa-com-barra/"));
+				.satisfies(e -> assertThat(mensagens(e)).contains("GET /api/rota-falsa-com-barra/"));
 	}
 
 	@Test
@@ -372,6 +372,6 @@ class ConfiguracaoDaSubidaTest {
 	@Test
 	void ca04_11_rota_herdada_de_superclasse_fora_do_catalogo_derruba_a_subida() {
 		assertThatThrownBy(() -> subir(props(), Map.of(), ControllerQueHerdaRota.class))
-			.satisfies(e -> assertThat(mensagens(e)).contains("POST /api/rota-herdada"));
+				.satisfies(e -> assertThat(mensagens(e)).contains("POST /api/rota-herdada"));
 	}
 }

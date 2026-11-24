@@ -149,7 +149,7 @@ class TestarServicoTest extends BaseDePainel {
 	@ParameterizedTest
 	@EnumSource(Modo.class)
 	void ca05_12_status_de_erro_vira_ok_false_com_o_status_e_o_corpo_e_sem_erro(Modo modo) {
-		for (int status : new int[] { 400, 401, 404, 500, 502, 503 }) {
+		for (int status : new int[]{400, 401, 404, 500, 502, 503}) {
 			var c = resposta(testar(modo, "/status/" + status));
 			assertThat(c.get("ok").asBoolean()).as("" + status).isFalse();
 			assertThat(c.get("status").asInt()).isEqualTo(status);
@@ -162,7 +162,7 @@ class TestarServicoTest extends BaseDePainel {
 	@ParameterizedTest
 	@EnumSource(Modo.class)
 	void ca05_12_redirecionamento_3xx_nao_e_seguido_e_volta_como_ok_false_com_o_status(Modo modo) {
-		for (int status : new int[] { 301, 302, 307, 308 }) {
+		for (int status : new int[]{301, 302, 307, 308}) {
 			falso.zerar();
 			var c = resposta(testar(modo, "/redirect/" + status));
 			assertThat(c.get("ok").asBoolean()).as("" + status).isFalse();
@@ -338,7 +338,7 @@ class TestarServicoTest extends BaseDePainel {
 
 	@Test
 	void ca05_12_sem_salvar_o_nome_vai_ate_120_e_o_padrao_e_aceito() {
-		for (String nome : new String[] { "n".repeat(120), EMOJI.repeat(120), "Serviço مرحبا " + EMOJI, "" }) {
+		for (String nome : new String[]{"n".repeat(120), EMOJI.repeat(120), "Serviço مرحبا " + EMOJI, ""}) {
 			var r = json("POST", "/api/servicos/testar", tokenDoDono(),
 					mapa("nome", nome, "webhook_url", falso.url("/ok"), "permite_rede_interna", true));
 			assertThat(status(r)).as(nome.length() + "").isEqualTo(200);
@@ -347,7 +347,7 @@ class TestarServicoTest extends BaseDePainel {
 				mapa("webhook_url", falso.url("/ok"), "permite_rede_interna", true));
 		assertThat(status(semNome)).isEqualTo(200);
 		assertThat(corpo(semNome).get("ok").asBoolean()).isTrue();
-		for (String nome : new String[] { "x".repeat(121), EMOJI.repeat(121) }) {
+		for (String nome : new String[]{"x".repeat(121), EMOJI.repeat(121)}) {
 			var r = json("POST", "/api/servicos/testar", tokenDoDono(),
 					mapa("nome", nome, "webhook_url", falso.url("/ok"), "permite_rede_interna", true));
 			espera422(r, "string_too_long", "String should have at most 120 characters", "body", "nome");
@@ -358,10 +358,10 @@ class TestarServicoTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "{\"nome\": \"x\"}", "[]", "\"texto\"", "{\"webhook_url\": 5}",
+	@ValueSource(strings = {"{}", "{\"nome\": \"x\"}", "[]", "\"texto\"", "{\"webhook_url\": 5}",
 			"{\"webhook_url\": \"http://a.exemplo.test\", \"headers\": \"x\"}",
 			"{\"webhook_url\": \"http://a.exemplo.test\", \"headers\": {\"A\": 1}}",
-			"{\"webhook_url\": \"http://a.exemplo.test\", \"headers\": [1]}" })
+			"{\"webhook_url\": \"http://a.exemplo.test\", \"headers\": [1]}"})
 	void ca05_12_sem_salvar_corpo_malformado_da_422_e_nada_sai(String corpo) {
 		var r = json("POST", "/api/servicos/testar", tokenDoDono(), corpo);
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);
@@ -370,8 +370,8 @@ class TestarServicoTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "ftp://x", "javascript:alert(1)", "servico.invalid/hook", "//x.exemplo.test", " http://x.exemplo.test",
-			"file:///etc/passwd", "" })
+	@ValueSource(strings = {"ftp://x", "javascript:alert(1)", "servico.invalid/hook", "//x.exemplo.test", " http://x.exemplo.test",
+			"file:///etc/passwd", ""})
 	void ca05_12_sem_salvar_url_fora_do_padrao_da_422_sem_chamar(String url) {
 		espera422(json("POST", "/api/servicos/testar", tokenDoDono(), mapa("nome", "x", "webhook_url", url)),
 				"string_pattern_mismatch", "String should match pattern '^https?://'", "body", "webhook_url");
@@ -426,7 +426,7 @@ class TestarServicoTest extends BaseDePainel {
 	@Test
 	void ca05_12_com_id_inexistente_da_404_e_id_fora_da_faixa_da_422_sem_pedido() {
 		espera(semCorpo("POST", "/api/servicos/9999/testar", tokenDoDono()), 404, "Serviço não encontrado");
-		for (String id : new String[] { "0", "-1", "9223372036854775808", "abc" }) {
+		for (String id : new String[]{"0", "-1", "9223372036854775808", "abc"}) {
 			assertThat(status(semCorpo("POST", "/api/servicos/" + id + "/testar", tokenDoDono()))).as(id).isEqualTo(422);
 		}
 		assertThat(falso.pedidos()).isEmpty();
@@ -446,7 +446,7 @@ class TestarServicoTest extends BaseDePainel {
 		long id = servico("S", falso.url("/ok"), "{}", 1, 1);
 		espera(json("POST", "/api/servicos/testar", null, mapa("webhook_url", falso.url("/ok"))), 401, AUSENTE);
 		espera(semCorpo("POST", "/api/servicos/" + id + "/testar", null), 401, AUSENTE);
-		for (String ruim : new String[] { "lixo", "Basic abc", "" }) {
+		for (String ruim : new String[]{"lixo", "Basic abc", ""}) {
 			assertThat(status(semCorpo("POST", "/api/servicos/" + id + "/testar", ruim))).as(ruim).isEqualTo(401);
 		}
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-10))), SEGREDO);

@@ -28,7 +28,7 @@ import br.com.confirmia.assistente.nucleo.SoNoPerfil;
  * (20 s); passado o prazo, interrompe a volta e grava o WARNING. A reserva interrompida fica e não sai de novo na próxima subida.
  */
 @Component
-@Conditional({ SoNoPerfil.Pessoal.class, RotinaDaCentral.Configurada.class })
+@Conditional({SoNoPerfil.Pessoal.class, RotinaDaCentral.Configurada.class})
 public class RotinaDaCentral implements SmartLifecycle {
 
 	private static final Logger log = LoggerFactory.getLogger(RotinaDaCentral.class);

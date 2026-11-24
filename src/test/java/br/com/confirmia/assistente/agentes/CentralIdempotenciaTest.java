@@ -82,7 +82,7 @@ class CentralIdempotenciaTest extends BaseDaCentral {
 
 	// port: test_sem_id_chave_aleatoria_uuid, test_chave_fora_de_turno_nao_quebra
 	@ParameterizedTest
-	@ValueSource(strings = { "<nulo>", "" })
+	@ValueSource(strings = {"<nulo>", ""})
 	void ca11a_8_sem_id_a_chave_e_32_hex_minusculos_e_cada_turno_e_novo(String id) {
 		String mensagem = "<nulo>".equals(id) ? null : id;
 		emTurno(mensagem, lancar());
@@ -378,7 +378,8 @@ class CentralIdempotenciaTest extends BaseDaCentral {
 				Arguments.of("302", Resp.vazio(302).com("Location", "/"), true),
 				Arguments.of("422", Resp.json(422, "{\"erro\":\"dados_invalidos\",\"mensagem\":\"x\"}"), false),
 				Arguments.of("401", Resp.vazio(401), false), Arguments.of("400", Resp.json(400, "{}"), false),
-				Arguments.of("404", Resp.texto(404, "nf"), false), Arguments.of("409 outro", Resp.json(409, "{\"erro\":\"conflito\",\"mensagem\":\"x\"}"), false),
+				Arguments.of("404", Resp.texto(404, "nf"), false),
+				Arguments.of("409 outro", Resp.json(409, "{\"erro\":\"conflito\",\"mensagem\":\"x\"}"), false),
 				Arguments.of("200 ok", Resp.json(200, "{\"descricao\":\"d\",\"chave\":\"k\"}"), false));
 	}
 
@@ -462,7 +463,8 @@ class CentralIdempotenciaTest extends BaseDaCentral {
 	// port: test_409_chave_reutilizada_vira_ja_estava_lancado
 	@Test
 	void ca11a_8_409_chave_reutilizada_vale_o_original_com_o_texto_do_python() {
-		central.roteiro(Resp.json(409, "{\"erro\":\"chave_reutilizada\",\"mensagem\":\"x\",\"original\":{\"descricao\":\"Despesa R$ 10,00 em Mercado\",\"chave\":\"ORIG:1\",\"id\":7}}"));
+		central.roteiro(Resp.json(409,
+				"{\"erro\":\"chave_reutilizada\",\"mensagem\":\"x\",\"original\":{\"descricao\":\"Despesa R$ 10,00 em Mercado\",\"chave\":\"ORIG:1\",\"id\":7}}"));
 		var res = rodarPelaConversa(DONO, mid("M409"), chamada("central_lancar", args("central_lancar")));
 		assertThat(ehErro(res.getFirst())).isFalse();
 		assertThat(conteudo(res.getFirst())).isEqualTo(
@@ -482,8 +484,9 @@ class CentralIdempotenciaTest extends BaseDaCentral {
 		central.roteiro(Resp.json(409, "{\"erro\":\"chave_reutilizada\",\"original\":" + original + "}"));
 		String m = mid("M409B");
 		var s = emTurno(m, lancar());
-		assertThat(s.getFirst()).isEqualTo("Já estava lançado na Central (esta mensagem já tinha sido processada): registro anterior desta mesma mensagem. Chave: "
-				+ m + ":1. Não lance de novo.");
+		assertThat(s.getFirst())
+				.isEqualTo("Já estava lançado na Central (esta mensagem já tinha sido processada): registro anterior desta mesma mensagem. Chave: "
+						+ m + ":1. Não lance de novo.");
 	}
 
 	// port: test_409_de_outro_tipo_e_erro
@@ -497,14 +500,14 @@ class CentralIdempotenciaTest extends BaseDaCentral {
 
 	// port: test_replay_idempotente_diz_ja_estava_lancado
 	@ParameterizedTest
-	@ValueSource(strings = { "TRUE", "true", "True", "tRuE" })
+	@ValueSource(strings = {"TRUE", "true", "True", "tRuE"})
 	void ca11a_8_idempotent_replay_true_sem_diferenciar_maiusculas_diz_ja_estava_lancado(String valor) throws Exception {
 		central.roteiro(Resp.json(200, "{\"descricao\":\"Despesa\",\"chave\":\"K:1\"}").com("Idempotent-Replay", valor));
 		assertThat(exec("central_lancar", args("central_lancar"))).isEqualTo("Já estava lançado na Central: Despesa. Chave (para central_desfazer): K:1");
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "false", "yes", "1", "", "verdadeiro" })
+	@ValueSource(strings = {"false", "yes", "1", "", "verdadeiro"})
 	void ca11a_8_outro_valor_de_replay_e_lancamento_novo(String valor) throws Exception {
 		central.roteiro(Resp.json(200, "{\"descricao\":\"Despesa\",\"chave\":\"K:1\"}").com("Idempotent-Replay", valor));
 		assertThat(exec("central_lancar", args("central_lancar"))).isEqualTo("Lançado na Central: Despesa. Chave (para central_desfazer): K:1");

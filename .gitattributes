@@ -11,3 +11,6 @@ Dockerfile text eol=lf
 # 20b: painel e guias copiados byte a byte do Python (2615734): nunca converter finais de linha
 frontend/** -text
 docs/guias/* -text
+
+# 22a: fonte Java sempre LF (Spotless)
+*.java text eol=lf

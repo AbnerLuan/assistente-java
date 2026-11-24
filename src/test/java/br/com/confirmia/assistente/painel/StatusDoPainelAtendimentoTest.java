@@ -11,7 +11,7 @@ import org.springframework.test.context.TestPropertySource;
  * CA05.1 (D4) no perfil ATENDIMENTO: o {@code evolution.estado} vem {@code null} e a Evolution não é chamada, mesmo com
  * principal conectado; os outros campos seguem. Portado de test_spec33_status.py (ATENDIMENTO não consulta a Evolution).
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class StatusDoPainelAtendimentoTest extends BaseDePainel {
 
 	@Test

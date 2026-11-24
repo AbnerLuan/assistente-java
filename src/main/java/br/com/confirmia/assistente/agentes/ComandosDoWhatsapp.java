@@ -28,7 +28,7 @@ public class ComandosDoWhatsapp {
 	static String[] comando(String texto) {
 		String limpo = PythonTexto.strip(texto);
 		if (limpo.isEmpty()) {
-			return new String[] { "", "" };
+			return new String[]{"", ""};
 		}
 		int fim = 0;
 		while (fim < limpo.length() && !PythonTexto.espaco(limpo.charAt(fim))) {
@@ -36,7 +36,7 @@ public class ComandosDoWhatsapp {
 		}
 		String primeira = limpo.substring(0, fim);
 		String resto = PythonTexto.strip(limpo.substring(fim));
-		return new String[] { aparar(primeira, ".,:;!?").toUpperCase(Locale.ROOT), resto };
+		return new String[]{aparar(primeira, ".,:;!?").toUpperCase(Locale.ROOT), resto};
 	}
 
 	private static String aparar(String texto, String caracteres) {
@@ -76,8 +76,8 @@ public class ComandosDoWhatsapp {
 				return "Ainda não guardei nenhum fato.";
 			}
 			return "Fatos guardados:\n" + IntStream.range(0, fatos.size())
-				.mapToObj(i -> (i + 1) + ". " + fatos.get(i).get("texto"))
-				.collect(Collectors.joining("\n"));
+					.mapToObj(i -> (i + 1) + ". " + fatos.get(i).get("texto"))
+					.collect(Collectors.joining("\n"));
 		}
 
 		if (nome.equals("ESQUECER")) {

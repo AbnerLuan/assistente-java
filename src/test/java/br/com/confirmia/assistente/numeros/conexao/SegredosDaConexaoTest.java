@@ -63,7 +63,7 @@ class SegredosDaConexaoTest extends BaseDeConexao {
 		semQr.add(consultarStatus(b));
 		semQr.add(sincronizar(b));
 		// agora tudo falhando, com o corpo do erro ecoando QR, hash, apikey e a URL do webhook
-		for (String rota : new String[] { "create", "connect", "state", "fetch", "webhook", "delete", "logout" }) {
+		for (String rota : new String[]{"create", "connect", "state", "fetch", "webhook", "delete", "logout"}) {
 			evo.falhar(rota, "500");
 		}
 		comQr.add(conectarNovo("c", "C"));

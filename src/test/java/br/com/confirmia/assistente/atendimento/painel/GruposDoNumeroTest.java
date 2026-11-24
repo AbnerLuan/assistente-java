@@ -41,7 +41,7 @@ class GruposDoNumeroTest extends BaseDoPainelDoAtendimento {
 			"{\"response\":[{\"id\":\"120363000000000021@g.us\",\"subject\":\"A\"}]}",
 			"[{\"remoteJid\":\" 120363000000000021@g.us \",\"subject\":\"A\"}]",
 			"[{\"id\":\"120363000000000021@g.us\",\"name\":\"A\"}]",
-			"[{\"id\":\"120363000000000021@g.us\",\"subject\":\"  A  \"}]" })
+			"[{\"id\":\"120363000000000021@g.us\",\"subject\":\"  A  \"}]"})
 	void ca14_15_formatos_aceitos_a_lista_dentro_de_groups_data_response_jid_de_remotejid_e_nome_de_name(String corpo) {
 		evo.corpoDosGrupos(corpo);
 		assertThat(grupos(numA).corpo()).isEqualTo("[{\"jid\":\"" + G1 + "\",\"nome\":\"A\"}]");
@@ -78,9 +78,9 @@ class GruposDoNumeroTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "404,instancia_inexistente_na_evolution", "licenca,evolution_licenca", "500,evolution_indisponivel",
+	@CsvSource({"404,instancia_inexistente_na_evolution", "licenca,evolution_licenca", "500,evolution_indisponivel",
 			"403,evolution_indisponivel", "nao_json,evolution_indisponivel", "vazio,evolution_indisponivel",
-			"derrubar,evolution_indisponivel", "recusada,evolution_indisponivel" })
+			"derrubar,evolution_indisponivel", "recusada,evolution_indisponivel"})
 	void ca14_15_falhas_da_evolution_viram_502_com_o_codigo(String modo, String codigo) {
 		evo.falhar("grupos", modo.equals("recusada") ? "derrubar" : modo);
 		var r = grupos(numA);
@@ -90,7 +90,7 @@ class GruposDoNumeroTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "{\"x\":1}", "{\"groups\":\"x\"}", "5", "\"texto\"", "null" })
+	@CsvSource(delimiter = '|', value = {"{\"x\":1}", "{\"groups\":\"x\"}", "5", "\"texto\"", "null"})
 	void ca14_15_formato_inesperado_502_evolution_indisponivel_com_o_log_de_erro(String corpo) {
 		evo.corpoDosGrupos(corpo);
 		var r = grupos(numA);

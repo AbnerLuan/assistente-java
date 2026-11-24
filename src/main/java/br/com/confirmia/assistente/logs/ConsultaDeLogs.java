@@ -120,11 +120,11 @@ class ConsultaDeLogs {
 	/** As origens distintas dos últimos 7 dias, em ordem, até 500. */
 	List<String> origens() {
 		String desde = LocalDateTime.now(relogio).minusDays(DIAS_RETENCAO).truncatedTo(ChronoUnit.MILLIS)
-			.format(MILISSEGUNDOS);
+				.format(MILISSEGUNDOS);
 		return jdbc.sql("SELECT DISTINCT origem FROM log_servidor WHERE criado_em >= ? ORDER BY origem LIMIT 500")
-			.param(desde)
-			.query(String.class)
-			.list();
+				.param(desde)
+				.query(String.class)
+				.list();
 	}
 
 	record Pagina(List<ItemDeLog> itens, boolean mais) {
@@ -134,10 +134,10 @@ class ConsultaDeLogs {
 		var todos = new ArrayList<>(params);
 		todos.add(limite);
 		return new ArrayList<>(jdbc.sql(sql)
-			.params(todos)
-			.query((rs, n) -> new ItemDeLog(rs.getLong("id"), rs.getString("criado_em"), rs.getString("nivel"),
-					rs.getString("origem"), rs.getString("mensagem"), rs.getString("traceback")))
-			.list());
+				.params(todos)
+				.query((rs, n) -> new ItemDeLog(rs.getLong("id"), rs.getString("criado_em"), rs.getString("nivel"),
+						rs.getString("origem"), rs.getString("mensagem"), rs.getString("traceback")))
+				.list());
 	}
 
 	private Long escalar(String sql, Object param) {

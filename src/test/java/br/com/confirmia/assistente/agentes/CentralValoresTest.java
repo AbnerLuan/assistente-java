@@ -86,10 +86,10 @@ class CentralValoresTest extends BaseDaCentral {
 			exec("central_lancar", entrada("tipo", "DESPESA", "valor", e.getKey()));
 			assertThat(primeiroPedido().json().get("valor").asString()).as(String.valueOf(e.getKey())).isEqualTo(e.getValue());
 		}
-		for (String ambiguo : new String[] { "1.500", "1,500" }) {
+		for (String ambiguo : new String[]{"1.500", "1,500"}) {
 			assertThat(falha("central_lancar", entrada("valor", ambiguo)).getMessage()).startsWith("Valor ambíguo: '" + ambiguo + "' pode ter");
 		}
-		for (Object recusado : new Object[] { "1e3", true, Double.NaN, "-5", "0,00", "abc", "45." }) {
+		for (Object recusado : new Object[]{"1e3", true, Double.NaN, "-5", "0,00", "abc", "45."}) {
 			falha("central_lancar", entrada("valor", recusado));
 		}
 		semPedidosDepoisDeRecusas();
@@ -135,10 +135,11 @@ class CentralValoresTest extends BaseDaCentral {
 	@Test
 	void ca11a_10_os_quatro_campos_decimais_passam_pelo_mesmo_decimal() {
 		assertThat(falha("central_peso", entrada("pesoKg", "-1")).getMessage())
-			.isEqualTo("Valor '-1' inválido: o valor deve ser positivo; use tipo DESPESA/RECEITA.");
+				.isEqualTo("Valor '-1' inválido: o valor deve ser positivo; use tipo DESPESA/RECEITA.");
 		assertThat(falha("central_peso", entrada("cinturaCm", "abc")).getMessage()).startsWith("Valor 'abc' não é um número.");
 		assertThat(falha("central_treino", entrada("distanciaKm", "1.500")).getMessage()).startsWith("Valor ambíguo: '1.500'");
-		assertThat(falha("central_lancar", entrada("valor", "1e3")).getMessage()).isEqualTo("Valor '1e3' em notação científica: mande o valor por extenso, ex.: 1500.00.");
+		assertThat(falha("central_lancar", entrada("valor", "1e3")).getMessage())
+				.isEqualTo("Valor '1e3' em notação científica: mande o valor por extenso, ex.: 1500.00.");
 		semPedidos();
 	}
 

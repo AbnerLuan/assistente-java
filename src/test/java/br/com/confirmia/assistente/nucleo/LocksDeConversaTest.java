@@ -256,7 +256,7 @@ class LocksDeConversaTest {
 		var f = segurar(1, "a", soltar);
 		long ini = System.nanoTime();
 		assertThatThrownBy(() -> locks.comLock(1, "a", Duration.ofMillis(300), () -> "nunca"))
-			.isInstanceOf(ConversaOcupada.class);
+				.isInstanceOf(ConversaOcupada.class);
 		long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - ini);
 		assertThat(ms).as("desistiu no prazo, nem antes nem muito depois").isBetween(250L, 2000L);
 		// o dono continua dono e a desistência não deixou rastro
@@ -331,7 +331,7 @@ class LocksDeConversaTest {
 		var f = segurar(1, "a", soltar);
 		for (int i = 0; i < 100; i++) {
 			assertThatThrownBy(() -> locks.comLock(1, "a", Duration.ofMillis(5), () -> "nunca"))
-				.isInstanceOf(ConversaOcupada.class);
+					.isInstanceOf(ConversaOcupada.class);
 		}
 		assertThat(locks.quantos()).isEqualTo(1);
 		soltar.countDown();

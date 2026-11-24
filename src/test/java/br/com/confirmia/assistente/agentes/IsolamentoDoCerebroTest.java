@@ -74,9 +74,9 @@ class IsolamentoDoCerebroTest extends BaseDoCerebro {
 		falar(CLIENTE, "oi");
 		String corpos = corposDosPedidos();
 		assertThat(corpos).contains("fato-A1").contains("perfil-A1").contains("resumo-A1").contains("janela-A1").contains("lembrete-A1")
-			.contains("antigo-A1");
+				.contains("antigo-A1");
 		assertThat(corpos).doesNotContain("-A2").doesNotContain("-B\"").doesNotContain("fato-B").doesNotContain("perfil-B")
-			.doesNotContain("resumo-B").doesNotContain("janela-B").doesNotContain("lembrete-B").doesNotContain("antigo-B");
+				.doesNotContain("resumo-B").doesNotContain("janela-B").doesNotContain("lembrete-B").doesNotContain("antigo-B");
 	}
 
 	@Test
@@ -85,7 +85,7 @@ class IsolamentoDoCerebroTest extends BaseDoCerebro {
 		falarMsg2(inst("beta"), msg(CLIENTE).texto("oi"));
 		String corpos = corposDosPedidos();
 		assertThat(corpos).contains("fato-A2").contains("perfil-A2").contains("resumo-A2").contains("janela-A2").contains("lembrete-A2")
-			.contains("antigo-A2");
+				.contains("antigo-A2");
 		assertThat(corpos).doesNotContain("-A1").doesNotContain("-B\"").doesNotContain("fato-B").doesNotContain("antigo-B");
 		assertThat(mensagens(a1).stream().filter(m -> ((String) m.get("conteudo")).contains("oi")).count()).isZero();
 		assertThat(usos(a1)).isEmpty();
@@ -138,9 +138,9 @@ class IsolamentoDoCerebroTest extends BaseDoCerebro {
 
 	@Test
 	void ca10_18_extracao_so_com_o_trecho_e_os_fatos_da_conversa_e_grava_so_nela() {
-		for (long c : new long[] { a1, a2, b }) {
+		for (long c : new long[]{a1, a2, b}) {
 			jdbc.sql("UPDATE conversa SET extraido_ate_id = (SELECT max(id) FROM mensagem WHERE conversa_id = ?) WHERE id = ?").params(c, c)
-				.update();
+					.update();
 		}
 		for (int i = 0; i < 4; i++) {
 			mensagem(a1, "user", "extra-A1-" + i);
@@ -154,7 +154,7 @@ class IsolamentoDoCerebroTest extends BaseDoCerebro {
 			assertThat(corpo).contains("fato-A1").doesNotContain("-A2").doesNotContain("fato-B").doesNotContain("janela-B");
 		}
 		assertThat(jdbc.sql("SELECT texto FROM fato WHERE conversa_id = ? AND origem = 'auto'").param(a1).query(String.class).list())
-			.containsExactly("fato extraído do A1");
+				.containsExactly("fato extraído do A1");
 		assertThat(contar("fato", "conversa_id = ? AND origem = 'auto'", a2)).isZero();
 		assertThat(contar("fato", "conversa_id = ? AND origem = 'auto'", b)).isZero();
 	}

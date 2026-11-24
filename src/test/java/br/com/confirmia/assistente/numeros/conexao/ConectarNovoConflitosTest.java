@@ -63,7 +63,7 @@ class ConectarNovoConflitosTest extends BaseDeConexao {
 
 	// port: test_volta1_create_already_in_use_variantes_nenhum_delete
 	@ParameterizedTest
-	@ValueSource(strings = { "emuso-400", "emuso-403", "emuso-409", "emuso-caixa" })
+	@ValueSource(strings = {"emuso-400", "emuso-403", "emuso-409", "emuso-caixa"})
 	void ca07_3_create_400_403_409_com_already_in_use_em_qualquer_caixa_da_409_sem_delete(String modo) {
 		evo.falhar("create", modo);
 		espera(conectarNovo("joao-vendas", "J"), 409, DETAIL_409);

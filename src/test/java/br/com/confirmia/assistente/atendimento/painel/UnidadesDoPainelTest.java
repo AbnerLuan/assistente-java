@@ -20,7 +20,7 @@ class UnidadesDoPainelTest {
 	@Test
 	void ca14_11_autorizados_cada_telefone_normalizado_sem_repetidos_na_ordem() {
 		assertThat(AutorizadosDeComandos.normalizar(List.of("5542999990001", "5542999990002", "5542999990001")))
-			.containsExactly("5542999990001", "5542999990002");
+				.containsExactly("5542999990001", "5542999990002");
 		assertThat(AutorizadosDeComandos.normalizar(List.of(" 5542999990001 "))).hasSize(1);
 		assertThat(AutorizadosDeComandos.normalizar(List.of())).isEmpty();
 	}
@@ -28,10 +28,10 @@ class UnidadesDoPainelTest {
 	@Test
 	void ca14_11_autorizados_posicao_do_primeiro_invalido_a_partir_de_1_e_tipo_errado_conta_como_invalido() {
 		assertThatThrownBy(() -> AutorizadosDeComandos.normalizar(List.of("5542999990001", "abc"))).isInstanceOf(IllegalArgumentException.class)
-			.hasMessage("o telefone autorizado 2 é inválido");
+				.hasMessage("o telefone autorizado 2 é inválido");
 		assertThatThrownBy(() -> AutorizadosDeComandos.normalizar(List.of("x", "y"))).hasMessage("o telefone autorizado 1 é inválido");
 		assertThatThrownBy(() -> AutorizadosDeComandos.normalizar(java.util.Arrays.asList("5542999990001", null)))
-			.hasMessage("o telefone autorizado 2 é inválido");
+				.hasMessage("o telefone autorizado 2 é inválido");
 		assertThatThrownBy(() -> AutorizadosDeComandos.normalizar(List.of("5542999990001", 5))).hasMessage("o telefone autorizado 2 é inválido");
 	}
 

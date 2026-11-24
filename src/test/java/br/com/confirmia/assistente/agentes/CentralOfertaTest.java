@@ -79,7 +79,7 @@ class CentralOfertaTest extends BaseDaCentral {
 		var esperadas = doPython();
 		assertThat(doBean).hasSize(37);
 		assertThat(doBean.stream().map(JsonNode::toString).toList())
-			.containsExactlyElementsOf(esperadas.stream().map(JsonNode::toString).toList());
+				.containsExactlyElementsOf(esperadas.stream().map(JsonNode::toString).toList());
 		assertThat(doBean.stream().map(f -> f.get("name").asString()).toList()).containsExactlyElementsOf(NOMES);
 	}
 
@@ -117,8 +117,8 @@ class CentralOfertaTest extends BaseDaCentral {
 		var doBean = new java.util.HashMap<String, JsonNode>();
 		centralDoCerebro.ferramentas().forEach(f -> doBean.put(f.get("name").asString(), f.get("input_schema").get("properties")));
 		assertThat(doBean.keySet()).containsAll(NOMES);
-		for (String[] par : new String[][] { { "central_lancar", "valor" }, { "central_peso", "pesoKg" },
-				{ "central_peso", "cinturaCm" }, { "central_treino", "distanciaKm" } }) {
+		for (String[] par : new String[][]{{"central_lancar", "valor"}, {"central_peso", "pesoKg"},
+				{"central_peso", "cinturaCm"}, {"central_treino", "distanciaKm"}}) {
 			JsonNode tipo = doBean.get(par[0]).get(par[1]).get("type");
 			var tipos = new java.util.TreeSet<String>();
 			tipo.forEach(t -> tipos.add(t.asString()));
@@ -151,7 +151,7 @@ class CentralOfertaTest extends BaseDaCentral {
 		assertThat(lanc.get("ano").get("minimum").asInt()).isEqualTo(2000);
 		assertThat(lanc.get("ano").get("maximum").asInt()).isEqualTo(2100);
 		assertThat(porNome.get("central_proventos").get("input_schema").get("properties").get("mes").get("maximum").asInt())
-			.isEqualTo(12);
+				.isEqualTo(12);
 		assertThat(porNome.get("central_lancamentos").get("description").asString()).contains("nunca escolha sozinho");
 		assertThat(porNome.get("central_resumo").get("description").asString()).contains("central_fluxo_mes");
 	}

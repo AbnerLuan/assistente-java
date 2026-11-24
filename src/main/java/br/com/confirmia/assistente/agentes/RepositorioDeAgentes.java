@@ -64,8 +64,8 @@ class RepositorioDeAgentes {
 		try {
 			jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ferramentas_json, ativo, criado_em, atualizado_em) "
 					+ "VALUES (?, ?, ?, ?, ?, ?, ?)")
-				.params(nome, prompt, modelo, ferramentasJson, ativo ? 1 : 0, momento, momento)
-				.update();
+					.params(nome, prompt, modelo, ferramentasJson, ativo ? 1 : 0, momento, momento)
+					.update();
 		}
 		catch (DataAccessException e) {
 			throw repetido(e);
@@ -77,8 +77,8 @@ class RepositorioDeAgentes {
 		try {
 			jdbc.sql("UPDATE agente SET nome = ?, system_prompt = ?, modelo = ?, ferramentas_json = ?, ativo = ?, "
 					+ "atualizado_em = ? WHERE id = ?")
-				.params(nome, prompt, modelo, ferramentasJson, ativo ? 1 : 0, agora(), id)
-				.update();
+					.params(nome, prompt, modelo, ferramentasJson, ativo ? 1 : 0, agora(), id)
+					.update();
 		}
 		catch (DataAccessException e) {
 			throw repetido(e);

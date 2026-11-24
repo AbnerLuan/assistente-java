@@ -46,21 +46,21 @@ class SincronizarWebhookTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "403", "404", "licenca", "licenca500", "inesperado" })
+	@ValueSource(strings = {"500", "403", "404", "licenca", "licenca500", "inesperado"})
 	void ca02_8_evolution_com_erro_da_502_evolution_indisponivel_sem_vazar_o_corpo_do_erro(String modo) {
 		long id = semearNumero("b");
 		evo.falhar("webhook", modo);
 		var r = sincronizar(id);
 		espera502(r, "evolution_indisponivel");
 		assertThat(texto(r)).doesNotContain(EvolutionFalsa.HASH).doesNotContain(EvolutionFalsa.qr(999999))
-			.doesNotContain(TOKEN_DO_WEBHOOK.get("b")).doesNotContain(EvolutionFalsa.CHAVE);
+				.doesNotContain(TOKEN_DO_WEBHOOK.get("b")).doesNotContain(EvolutionFalsa.CHAVE);
 		assertThat(evo.pedidos()).extracting(p -> p.caminho()).containsExactly("/webhook/set/b");
 		assertThat(linha(id)).containsEntry("status", "desconhecido");
 		// port: test_sincronizar_webhook_por_numero (500, 400 ecoando a URL)
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "nao_json", "vazio" })
+	@ValueSource(strings = {"nao_json", "vazio"})
 	void ca02_8_2xx_sem_corpo_util_conta_como_sucesso_o_webhook_set_nao_le_o_corpo(String modo) {
 		long id = semearNumero("b");
 		evo.falhar("webhook", modo);

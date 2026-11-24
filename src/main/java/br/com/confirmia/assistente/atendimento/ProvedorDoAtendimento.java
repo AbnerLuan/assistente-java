@@ -90,7 +90,7 @@ public class ProvedorDoAtendimento {
 			return false;
 		}
 		Double limite = jdbc.sql("SELECT limite_diario_usd FROM conversa WHERE id = ?").param(conversaId).query(Double.class)
-			.optional().orElse(null);
+				.optional().orElse(null);
 		if (limite == null) {
 			return false;
 		}

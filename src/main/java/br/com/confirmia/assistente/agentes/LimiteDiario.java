@@ -38,13 +38,13 @@ class LimiteDiario {
 		}
 		String hoje = LocalDate.now(relogio).toString();
 		double gasto = jdbc.sql("SELECT total(custo_usd) FROM uso WHERE conversa_id = ? AND criado_em >= ?")
-			.param(id).param(hoje).query(Double.class).single();
+				.param(id).param(hoje).query(Double.class).single();
 		if (gasto < limite) {
 			return false;
 		}
 		// Grava o dia do aviso se ainda não foi dado nesse dia: só o primeiro avisa, mesmo com mensagens simultâneas
 		boolean primeiro = jdbc.sql("UPDATE conversa SET limite_avisado_em = ? WHERE id = ? AND limite_avisado_em IS NOT ?")
-			.param(hoje).param(id).param(hoje).update() > 0;
+				.param(hoje).param(id).param(hoje).update() > 0;
 		if (!primeiro) {
 			log.info("Limite diário de {} atingido (US$ {} de {}): mensagem ignorada", jid, quatroCasas(gasto), quatroCasas(limite));
 			return true;

@@ -52,17 +52,17 @@ class UsuariosCrudTest extends BaseDeSessao {
 		assertThat(c.get("atualizado_em").asString()).isEqualTo(agoraLocal());
 		assertThat(c.size()).isEqualTo(10);
 		long id = c.get("id").asLong();
-		for (var g : new MvcResult[] { obter("/api/usuarios", tokenDoDono()), obter("/api/usuarios/" + id, tokenDoDono()) }) {
+		for (var g : new MvcResult[]{obter("/api/usuarios", tokenDoDono()), obter("/api/usuarios/" + id, tokenDoDono())}) {
 			assertThat(texto(g)).doesNotContain("senha_hash").doesNotContain("scrypt").doesNotContain(provisoria)
-				.doesNotContain("versao_sessao");
+					.doesNotContain("versao_sessao");
 		}
 		assertThat(linhaDoUsuario(id).get("senha_hash").toString()).startsWith("scrypt$");
 		assertThat(linhaDoUsuario(id).get("trocar_senha")).isEqualTo(1L);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "ab", "master", "MASTER", "fulânõ", "\\u212aelvin", "com espaço", "", "   ", "a/b", "a\\u0000b",
-			"😀😀😀", "\\ud800abc" })
+	@ValueSource(strings = {"ab", "master", "MASTER", "fulânõ", "\\u212aelvin", "com espaço", "", "   ", "a/b", "a\\u0000b",
+			"😀😀😀", "\\ud800abc"})
 	void ca04_9_login_invalido_no_cadastro_da_422(String login) {
 		// port: test_login_invalido_no_cadastro_da_422
 		var r = criar("{\"login\": \"" + login + "\", \"nome\": \"X\", \"permissoes\": {}}");
@@ -82,7 +82,7 @@ class UsuariosCrudTest extends BaseDeSessao {
 		var curto = criar(mapa("login", "ab", "nome", "X"));
 		assertThat(corpo(curto).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"login\"]");
 		assertThat(corpo(curto).get("detail").get(0).get("msg").asString())
-			.contains("o login tem de 3 a 60 caracteres: letras sem acento, dígitos e . _ @ -");
+				.contains("o login tem de 3 a 60 caracteres: letras sem acento, dígitos e . _ @ -");
 		var master = criar(mapa("login", "master", "nome", "X"));
 		assertThat(corpo(master).get("detail").get(0).get("msg").asString()).contains("reservado ao administrador");
 	}
@@ -101,7 +101,7 @@ class UsuariosCrudTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "senha,\"xxxxxxxxxxxx\"", "senha_hash,\"scrypt$1\"", "trocar_senha,false", "versao_sessao,9", "id,5" })
+	@CsvSource({"senha,\"xxxxxxxxxxxx\"", "senha_hash,\"scrypt$1\"", "trocar_senha,false", "versao_sessao,9", "id,5"})
 	void ca04_9_campos_internos_nao_entram_pelo_cadastro_nem_pela_edicao(String campo, String valor) {
 		// port: test_campos_internos_nao_entram_pelo_cadastro_nem_pela_edicao
 		var r = criar("{\"login\": \"fulano\", \"nome\": \"F\", \"" + campo + "\": " + valor + "}");
@@ -114,7 +114,7 @@ class UsuariosCrudTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "\"\"", "\"   \"", "null" })
+	@ValueSource(strings = {"\"\"", "\"   \"", "null"})
 	void ca04_9_nome_vazio_ou_nulo_da_422(String nome) {
 		// port: test_nome_vazio_ou_grande_da_422
 		assertThat(status(criar("{\"login\": \"fulano\", \"nome\": " + nome + "}"))).isEqualTo(422);
@@ -157,13 +157,13 @@ class UsuariosCrudTest extends BaseDeSessao {
 		assertThat(c.get("ativo").asBoolean()).isFalse();
 		assertThat(c.get("permissoes")).isEqualTo(JSON.readTree("{\"custos\":\"ver\",\"numeros\":\"ver\"}"));
 		assertThat(contar("SELECT count(*) FROM painel_permissao WHERE usuario_id = " + c.get("id").asLong()))
-			.isEqualTo(2);
+				.isEqualTo(2);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"custos\": \"editar\"}", "{\"funcao_inventada\": \"ver\"}", "{\"numeros\": \"tudo\"}",
+	@ValueSource(strings = {"{\"custos\": \"editar\"}", "{\"funcao_inventada\": \"ver\"}", "{\"numeros\": \"tudo\"}",
 			"{\"numeros\": null}", "{\"numeros\": 1}", "{\"\": \"ver\"}", "{\"numeros\\u0000\": \"ver\"}",
-			"{\"atendimento_config\": \"editar\"}", "{\"atendimento_conversas\": \"ver\"}" })
+			"{\"atendimento_config\": \"editar\"}", "{\"atendimento_conversas\": \"ver\"}"})
 	void ca04_9_grade_invalida_da_422_e_nao_cria_nada(String grade) {
 		// port: test_grade_invalida_da_422; test_ca13_3_no_pessoal_funcao_do_atendimento_da_422
 		assertThat(status(criar("{\"login\": \"fulano\", \"nome\": \"F\", \"permissoes\": " + grade + "}"))).isEqualTo(422);
@@ -175,7 +175,7 @@ class UsuariosCrudTest extends BaseDeSessao {
 		var fora = criar(mapa("login", "fulano", "nome", "F", "permissoes", mapa("atendimento_config", "ver")));
 		assertThat(detalhe(fora)).startsWith("Funções que não existem neste painel: ['atendimento_config']. Existem: [");
 		assertThat(detalhe(fora)).contains("'numeros'").contains("'agentes'").contains("'logs'")
-			.doesNotContain("'atendimento_fila'");
+				.doesNotContain("'atendimento_fila'");
 		var nivel = criar(mapa("login", "fulano", "nome", "F", "permissoes", mapa("custos", "editar")));
 		assertThat(detalhe(nivel)).isEqualTo("A função custos não tem o nível editar: use nenhum ou ver");
 		var duplo = criar(mapa("login", "fulano", "nome", "F", "permissoes", mapa("numeros", "tudo")));
@@ -248,19 +248,19 @@ class UsuariosCrudTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "GET,", "PUT,", "DELETE,", "POST,/senha" })
+	@CsvSource({"GET,", "PUT,", "DELETE,", "POST,/senha"})
 	void ca04_9_usuario_inexistente_da_404_e_id_invalido_da_422(String metodo, String sufixo) {
 		// port: test_usuario_inexistente_da_404_e_id_invalido_da_422
 		String s = sufixo == null ? "" : sufixo;
 		String corpo = metodo.equals("PUT") ? "{\"nome\": \"X\"}" : null;
-		for (String id : new String[] { "999999" }) {
+		for (String id : new String[]{"999999"}) {
 			var r = corpo == null ? semCorpo(metodo, "/api/usuarios/" + id + s, tokenDoDono())
 					: json(metodo, "/api/usuarios/" + id + s, tokenDoDono(), corpo);
 			assertThat(status(r)).isEqualTo(404);
 			assertThat(detalhe(r)).isEqualTo("Usuário não encontrado");
 		}
-		for (String id : new String[] { "0", "-1", "abc", String.valueOf(Long.MAX_VALUE).replace("7", "8"),
-				"18446744073709551616" }) {
+		for (String id : new String[]{"0", "-1", "abc", String.valueOf(Long.MAX_VALUE).replace("7", "8"),
+				"18446744073709551616"}) {
 			var r = corpo == null ? semCorpo(metodo, "/api/usuarios/" + id + s, tokenDoDono())
 					: json(metodo, "/api/usuarios/" + id + s, tokenDoDono(), corpo);
 			assertThat(status(r)).as(id).isEqualTo(422);
@@ -308,8 +308,8 @@ class UsuariosCrudTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"login\": null}", "{\"nome\": null}", "{\"ativo\": null}", "{\"permissoes\": null}",
-			"{\"nome\": \"\"}", "{\"login\": \"master\"}", "{\"permissoes\": {\"custos\": \"editar\"}}" })
+	@ValueSource(strings = {"{\"login\": null}", "{\"nome\": null}", "{\"ativo\": null}", "{\"permissoes\": null}",
+			"{\"nome\": \"\"}", "{\"login\": \"master\"}", "{\"permissoes\": {\"custos\": \"editar\"}}"})
 	void ca04_9_put_com_null_ou_invalido_da_422_e_nao_altera(String corpoPut) {
 		var c = criarPelaApi("fulano", Map.of("numeros", "ver"));
 		var antes = linhaDoUsuario(c.id());
@@ -422,12 +422,12 @@ class UsuariosCrudTest extends BaseDeSessao {
 		long id = criarUsuario("gestor", Map.of("numeros", "editar", "logs", "ver", "custos", "ver"));
 		String tok = tokenDoUsuarioComIat(id, 1);
 		long outro = criarUsuario("outro", Map.of());
-		String[][] tentativas = { { "PUT", "/api/usuarios/" + id, "{\"permissoes\": {\"numeros\": \"editar\"}}" },
-				{ "PUT", "/api/usuarios/" + id, "{\"ativo\": false}" }, { "PUT", "/api/usuarios/" + id, "{\"ativo\": true}" },
-				{ "POST", "/api/usuarios/" + id + "/senha", null }, { "DELETE", "/api/usuarios/" + id, null },
-				{ "DELETE", "/api/usuarios/" + outro, null },
-				{ "POST", "/api/usuarios", "{\"login\": \"comparsa\", \"nome\": \"C\"}" },
-				{ "GET", "/api/usuarios", null }, { "GET", "/api/usuarios/" + id, null }, { "GET", "/api/auditoria", null } };
+		String[][] tentativas = {{"PUT", "/api/usuarios/" + id, "{\"permissoes\": {\"numeros\": \"editar\"}}"},
+				{"PUT", "/api/usuarios/" + id, "{\"ativo\": false}"}, {"PUT", "/api/usuarios/" + id, "{\"ativo\": true}"},
+				{"POST", "/api/usuarios/" + id + "/senha", null}, {"DELETE", "/api/usuarios/" + id, null},
+				{"DELETE", "/api/usuarios/" + outro, null},
+				{"POST", "/api/usuarios", "{\"login\": \"comparsa\", \"nome\": \"C\"}"},
+				{"GET", "/api/usuarios", null}, {"GET", "/api/usuarios/" + id, null}, {"GET", "/api/auditoria", null}};
 		var antes = linhaDoUsuario(id);
 		for (String[] t : tentativas) {
 			var r = t[2] == null ? semCorpo(t[0], t[1], tok) : json(t[0], t[1], tok, t[2]);
@@ -451,9 +451,9 @@ class UsuariosCrudTest extends BaseDeSessao {
 
 	@Test
 	void ca04_9_sem_token_401_em_todas() {
-		for (String[] t : new String[][] { { "GET", "/api/usuarios" }, { "POST", "/api/usuarios" },
-				{ "GET", "/api/usuarios/1" }, { "PUT", "/api/usuarios/1" }, { "DELETE", "/api/usuarios/1" },
-				{ "POST", "/api/usuarios/1/senha" }, { "GET", "/api/auditoria" } }) {
+		for (String[] t : new String[][]{{"GET", "/api/usuarios"}, {"POST", "/api/usuarios"},
+				{"GET", "/api/usuarios/1"}, {"PUT", "/api/usuarios/1"}, {"DELETE", "/api/usuarios/1"},
+				{"POST", "/api/usuarios/1/senha"}, {"GET", "/api/auditoria"}}) {
 			var r = t[0].equals("GET") || t[0].equals("DELETE") ? semCorpo(t[0], t[1], null)
 					: json(t[0], t[1], null, "{}");
 			assertThat(status(r)).as(t[0] + " " + t[1]).isEqualTo(401);
@@ -470,16 +470,16 @@ class UsuariosCrudTest extends BaseDeSessao {
 		var troca = json("POST", "/api/auth/senha", tok, mapa("senha_atual", c.provisoria(), "senha_nova", SENHA_NOVA));
 		textos.append(texto(troca));
 		String redef = corpo(semCorpo("POST", "/api/usuarios/" + c.id() + "/senha", tokenDoDono())).get("senha_provisoria")
-			.asString();
+				.asString();
 		entrar("fulano", "senha-errada-qualquer");
-		for (String url : new String[] { "/api/usuarios", "/api/usuarios/" + c.id(), "/api/auditoria", "/api/eu" }) {
+		for (String url : new String[]{"/api/usuarios", "/api/usuarios/" + c.id(), "/api/auditoria", "/api/eu"}) {
 			textos.append(texto(obter(url, tokenDoDono())));
 		}
 		String hash = linhaDoUsuario(c.id()).get("senha_hash").toString();
 		String[] partes = hash.split("\\$");
 		textos.append(auditoriaTodas());
-		for (String segredo : new String[] { c.provisoria(), SENHA_NOVA, redef, "senha-errada-qualquer", hash, partes[4],
-				partes[5], "senha_hash" }) {
+		for (String segredo : new String[]{c.provisoria(), SENHA_NOVA, redef, "senha-errada-qualquer", hash, partes[4],
+				partes[5], "senha_hash"}) {
 			assertThat(textos.toString()).as(segredo).doesNotContain(segredo);
 		}
 	}

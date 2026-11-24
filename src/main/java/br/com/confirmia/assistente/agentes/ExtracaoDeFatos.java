@@ -154,7 +154,7 @@ public class ExtracaoDeFatos {
 					novos++;
 				}
 			}
-			return new int[] { novos, conhecidos.size() };
+			return new int[]{novos, conhecidos.size()};
 		});
 		if (resultado[0] > 0) {
 			log.info("Memória de {}: {} fato(s) novo(s) extraído(s)", jid, resultado[0]);

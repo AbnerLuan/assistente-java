@@ -13,7 +13,7 @@ import br.com.confirmia.assistente.agentes.PonteDasFalsas.Nuvem;
  * CA12.25 (prazo total, D4): assistente.atendimento.prazo-total=1s (300 s em produção, pela nucleo/PrazoTotal) com 30 s por etapa: o
  * prazo da chamada inteira estoura antes do timeout de leitura e vira {@code timeout}, sem travar outras conversas.
  */
-@TestPropertySource(properties = { "assistente.atendimento.prazo-total=1s", "assistente.atendimento.nuvem.timeout=30s" })
+@TestPropertySource(properties = {"assistente.atendimento.prazo-total=1s", "assistente.atendimento.nuvem.timeout=30s"})
 @Timeout(120)
 class PrazoDaNuvemTest extends BaseDaNuvem {
 

@@ -66,6 +66,6 @@ class ReprDePythonTest {
 	@Test
 	void d9_jid_de_grupo_e_de_individual_ficam_limpos() {
 		assertThat(repr("5500000000001@s.whatsapp.net", "120363000000000001@g.us"))
-			.isEqualTo("['5500000000001@s.whatsapp.net', '120363000000000001@g.us']");
+				.isEqualTo("['5500000000001@s.whatsapp.net', '120363000000000001@g.us']");
 	}
 }

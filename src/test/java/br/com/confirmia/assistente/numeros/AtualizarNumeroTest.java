@@ -45,8 +45,8 @@ class AtualizarNumeroTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', ignoreLeadingAndTrailingWhitespace = false, value = { "123|123@lid", "123@lid|123@lid", "  123@lid  |123@lid", "123\\n|123@lid",
-			"\\u00a0123|123@lid", "1|1@lid" })
+	@CsvSource(delimiter = '|', ignoreLeadingAndTrailingWhitespace = false, value = {"123|123@lid", "123@lid|123@lid", "  123@lid  |123@lid", "123\\n|123@lid",
+			"\\u00a0123|123@lid", "1|1@lid"})
 	void ca02_7_bot_lid_e_normalizado_com_o_lid_depois_do_strip(String enviado, String gravado) {
 		long id = semearNumero("b");
 		String valor = enviado.replace("\\n", "\n").replace("\\u00a0", " ");
@@ -94,7 +94,7 @@ class AtualizarNumeroTest extends NumerosComEvolution {
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		var linha = linha(id);
 		assertThat(linha).containsEntry("apelido", "Tudo").containsEntry("ativo", 0).containsEntry("bot_lid", "42@lid")
-			.containsEntry("destino_padrao_tipo", "AGENTE");
+				.containsEntry("destino_padrao_tipo", "AGENTE");
 	}
 
 	@Test
@@ -108,7 +108,7 @@ class AtualizarNumeroTest extends NumerosComEvolution {
 	@Test
 	void ca02_7_id_no_maior_integer_do_sqlite_funciona() {
 		jdbc.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (?, 'grande', 'G', '2026-10-01T00:00:00')")
-			.param(MAIOR_INTEGER).update();
+				.param(MAIOR_INTEGER).update();
 		var r = patch(MAIOR_INTEGER, corpoJson("apelido", "Grande"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(corpo(r).get("id").asLong()).isEqualTo(MAIOR_INTEGER);

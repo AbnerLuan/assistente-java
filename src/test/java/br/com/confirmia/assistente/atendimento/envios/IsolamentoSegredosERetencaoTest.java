@@ -22,7 +22,7 @@ class IsolamentoSegredosERetencaoTest extends BaseDoEnvioEmMassa {
 
 	private List<Map<String, Object>> doLote(String tabela, long loteId) {
 		return jdbc.sql("SELECT * FROM " + tabela + " WHERE " + (tabela.endsWith("lote") ? "id" : "lote_id") + " = ? ORDER BY 1")
-			.param(loteId).query().listOfRows();
+				.param(loteId).query().listOfRows();
 	}
 
 	// --- CA16.17 ---
@@ -88,7 +88,7 @@ class IsolamentoSegredosERetencaoTest extends BaseDoEnvioEmMassa {
 		}
 		inserirLote(numA, "concluido", agoraMais(0), enviados, "enviado", agoraMais(0), null, null);
 		jdbc.sql("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, NULL, '2026-10-01T00:00:00')")
-			.params(numB, jidDe(tel(1))).update();
+				.params(numB, jidDe(tel(1))).update();
 		long la = novoLote("numeros", List.of(tel(1)));
 		long lb = novoLote("numero_id", numB, "numeros", List.of(tel(1), tel(2)));
 		em(0);
@@ -122,7 +122,7 @@ class IsolamentoSegredosERetencaoTest extends BaseDoEnvioEmMassa {
 			for (var arquivo : arquivos.filter(a -> a.toString().endsWith(".java")).toList()) {
 				String fonte = java.nio.file.Files.readString(arquivo);
 				assertThat(fonte).as(arquivo.getFileName().toString()).doesNotContain("ClienteAnthropic").doesNotContain("EmpresaDoAtendimento")
-					.doesNotContain("Agendador").doesNotContain("agentes.ClienteAnthropic");
+						.doesNotContain("Agendador").doesNotContain("agentes.ClienteAnthropic");
 			}
 		}
 	}

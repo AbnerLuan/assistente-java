@@ -75,7 +75,7 @@ public class ConfigDoAtendimento {
 	public void garantirConfigs() {
 		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em, mensagem_transferencia) "
 				+ "SELECT id, ?, ? FROM numero WHERE true ON CONFLICT(numero_id) DO NOTHING")
-			.params(Tempo.agora(relogio), MENSAGEM_TRANSFERENCIA_PADRAO).update();
+				.params(Tempo.agora(relogio), MENSAGEM_TRANSFERENCIA_PADRAO).update();
 	}
 
 	/** Lida a cada mensagem e a cada pedido: só escreve se a linha ainda não existe. */
@@ -90,7 +90,7 @@ public class ConfigDoAtendimento {
 
 	private Config ler(long numeroId) {
 		return jdbc.sql("SELECT * FROM atendimento_config WHERE numero_id = ?").param(numeroId).query(MAPEADOR).optional()
-			.orElse(null);
+				.orElse(null);
 	}
 
 	/** As linhas de {@code atendimento_config} (as de um número, ou todas), por número, sem criar nenhuma (os indicadores, spec 15). */
@@ -107,7 +107,7 @@ public class ConfigDoAtendimento {
 	/** O número com papel 'comandos' (spec 27): no máximo um, pelo índice único da migração 0011. */
 	public Long numeroDeComandosId() {
 		return jdbc.sql("SELECT numero_id FROM atendimento_config WHERE papel = ?").param(COMANDOS).query(Long.class).optional()
-			.orElse(null);
+				.orElse(null);
 	}
 
 	/** A lista de telefones autorizados da config, nunca o JSON cru (gravado só pela rota, já normalizado). */
@@ -134,7 +134,7 @@ public class ConfigDoAtendimento {
 	public boolean temConversaAguardando(long numeroId) {
 		return jdbc.sql("SELECT 1 FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id WHERE c.numero_id = ? "
 				+ "AND a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL LIMIT 1").param(numeroId)
-			.query(Integer.class).optional().isPresent();
+				.query(Integer.class).optional().isPresent();
 	}
 
 	/** Os nomes das colunas vêm do código (a rota da spec 14), nunca do usuário: aqui só os conhecidos passam. */

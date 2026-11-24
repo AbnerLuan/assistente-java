@@ -24,7 +24,7 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 	// port: test_spec12_nuvem.py::test_ca12_1_ausente_ou_empresa_e_empresa
 	@ParameterizedTest
 	@NullAndEmptySource
-	@ValueSource(strings = { "   ", "empresa", " empresa ", "\t" })
+	@ValueSource(strings = {"   ", "empresa", " empresa ", "\t"})
 	void ca12_2_ausente_vazio_ou_empresa_e_empresa_com_ou_sem_chave(String valor) {
 		assertThat(provedor.lerProvedor(valor, null)).isEqualTo("empresa");
 		assertThat(provedor.lerProvedor(valor, "sk-ant-qualquer")).isEqualTo("empresa");
@@ -37,16 +37,16 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 
 	// port: test_spec12_nuvem.py::test_ca12_2_provedor_desconhecido_derruba_sem_citar_o_valor
 	@ParameterizedTest
-	@ValueSource(strings = { "xyz", "NUVEM", "Empresa", "empresa,nuvem", "nuvem2", "valor-secreto-123", "nuvem\u0000", "nüvem" })
+	@ValueSource(strings = {"xyz", "NUVEM", "Empresa", "empresa,nuvem", "nuvem2", "valor-secreto-123", "nuvem\u0000", "nüvem"})
 	void ca12_2_provedor_desconhecido_derruba_com_o_texto_do_python_sem_o_valor_nem_a_chave(String valor) {
 		assertThatThrownBy(() -> provedor.lerProvedor(valor, "sk-ant-chave-secreta-000")).hasMessage(MSG_PROVEDOR)
-			.satisfies(e -> assertThat(e.getMessage()).doesNotContain(valor).doesNotContain("sk-ant-chave-secreta-000"));
+				.satisfies(e -> assertThat(e.getMessage()).doesNotContain(valor).doesNotContain("sk-ant-chave-secreta-000"));
 	}
 
 	// port: test_spec12_nuvem.py::test_ca12_2_nuvem_sem_chave_derruba
 	@ParameterizedTest
 	@NullAndEmptySource
-	@ValueSource(strings = { "   ", "\t\n" })
+	@ValueSource(strings = {"   ", "\t\n"})
 	void ca12_2_nuvem_sem_chave_ou_chave_em_branco_derruba(String chave) {
 		assertThatThrownBy(() -> provedor.lerProvedor("nuvem", chave)).hasMessage(MSG_NUVEM);
 	}
@@ -78,13 +78,13 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 				"--assistente.anthropic-api-key=sk-ant-chave-secreta-da-subida")).satisfies(e -> {
 					String pilha = SubidaDoAtendimento.pilha(e);
 					assertThat(pilha).contains(MSG_PROVEDOR).doesNotContain("valor-secreto-do-provedor")
-						.doesNotContain("sk-ant-chave-secreta-da-subida");
+							.doesNotContain("sk-ant-chave-secreta-da-subida");
 				});
 	}
 
 	// port: test_spec12_nuvem.py::test_ca12_2_subida_nuvem_sem_chave_falha
 	@ParameterizedTest
-	@ValueSource(strings = { "", "   " })
+	@ValueSource(strings = {"", "   "})
 	void ca12_2_subida_nuvem_sem_chave_falha_com_o_texto(String chave) {
 		assertThatThrownBy(() -> SubidaDoAtendimento.subir("ATENDIMENTO", "--assistente.atendimento.provedor=nuvem",
 				"--assistente.anthropic-api-key=" + chave)).satisfies(e -> assertThat(SubidaDoAtendimento.pilha(e)).contains(MSG_NUVEM));
@@ -103,7 +103,7 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 
 	@Test
 	void ca12_2_subida_com_provedor_vazio_ou_empresa_sobe_como_empresa() {
-		for (String v : new String[] { "", "empresa" }) {
+		for (String v : new String[]{"", "empresa"}) {
 			try (var ctx = SubidaDoAtendimento.subir("ATENDIMENTO", "--assistente.atendimento.provedor=" + v)) {
 				assertThat(ctx.getBean(EscolhaDoProvedor.class).nuvemAtiva()).isFalse();
 			}
@@ -112,25 +112,25 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 
 	// port: test_spec08_deploy.py (RETENCAO_*_DIAS na subida)
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "3651", "-1", "1e3", "٣", "10000", "+5", "1.5", "abc", "18 0", "0000" })
+	@ValueSource(strings = {"0", "3651", "-1", "1e3", "٣", "10000", "+5", "1.5", "abc", "18 0", "0000"})
 	void ca12_2_retencao_de_mensagens_invalida_derruba_a_subida_sem_o_valor(String valor) {
 		assertThatThrownBy(() -> SubidaDoAtendimento.subir("ATENDIMENTO", "--assistente.atendimento.retencao-mensagens-dias=" + valor))
-			.satisfies(e -> {
-				String pilha = SubidaDoAtendimento.pilha(e);
-				assertThat(pilha).contains("RETENCAO_MENSAGENS_DIAS precisa ser um número de dias de 1 a 3650");
-			});
+				.satisfies(e -> {
+					String pilha = SubidaDoAtendimento.pilha(e);
+					assertThat(pilha).contains("RETENCAO_MENSAGENS_DIAS precisa ser um número de dias de 1 a 3650");
+				});
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "3651", "٣" })
+	@ValueSource(strings = {"0", "3651", "٣"})
 	void ca12_2_retencao_de_pedidos_invalida_derruba_a_subida_com_o_nome_certo(String valor) {
 		assertThatThrownBy(() -> SubidaDoAtendimento.subir("ATENDIMENTO", "--assistente.atendimento.retencao-pedidos-dias=" + valor))
-			.satisfies(e -> assertThat(SubidaDoAtendimento.pilha(e))
-				.contains("RETENCAO_PEDIDOS_DIAS precisa ser um número de dias de 1 a 3650"));
+				.satisfies(e -> assertThat(SubidaDoAtendimento.pilha(e))
+						.contains("RETENCAO_PEDIDOS_DIAS precisa ser um número de dias de 1 a 3650"));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "1", "3650", " 30 ", "0007" })
+	@ValueSource(strings = {"", "1", "3650", " 30 ", "0007"})
 	void ca12_2_retencao_valida_ou_vazia_sobe(String valor) {
 		try (var ctx = SubidaDoAtendimento.subir("ATENDIMENTO", "--assistente.atendimento.retencao-mensagens-dias=" + valor)) {
 			assertThat(ctx.isActive()).isTrue();
@@ -165,7 +165,7 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 	@Test
 	void ca12_2_config_de_numero_sem_linha_cria_a_linha_na_primeira_leitura() {
 		assertThat(jdbc.sql("SELECT count(*) FROM atendimento_config WHERE numero_id = ?").param(numA).query(Long.class).single())
-			.isZero();
+				.isZero();
 		var cfg = configs.config(numA);
 		assertThat(cfg).isNotNull();
 		var linha = jdbc.sql("SELECT * FROM atendimento_config WHERE numero_id = ?").param(numA).query().singleRow();
@@ -182,7 +182,7 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 		jdbc.sql("UPDATE atendimento_config SET atualizado_em = 'marca' WHERE numero_id = ?").param(numA).update();
 		configs.config(numA);
 		assertThat(jdbc.sql("SELECT atualizado_em FROM atendimento_config WHERE numero_id = ?").param(numA).query(String.class)
-			.single()).isEqualTo("marca");
+				.single()).isEqualTo("marca");
 	}
 
 	// port: test_spec04_atendimento.py::test_ca04_3_gancho (GanchoNumeroCriado passa por garantirConfig)
@@ -192,7 +192,7 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 		config(numA, "modo", "ia_primeiro");
 		configs.garantirConfig(numA);
 		assertThat(jdbc.sql("SELECT modo FROM atendimento_config WHERE numero_id = ?").param(numA).query(String.class).single())
-			.isEqualTo("ia_primeiro");
+				.isEqualTo("ia_primeiro");
 	}
 
 	@Test
@@ -207,7 +207,7 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 		// config de outro número intacta
 		assertThat(configs.config(numB)).isNotNull();
 		assertThat(jdbc.sql("SELECT modo FROM atendimento_config WHERE numero_id = ?").param(numB).query(String.class).single())
-			.isEqualTo("desligado");
+				.isEqualTo("desligado");
 	}
 
 	@Test

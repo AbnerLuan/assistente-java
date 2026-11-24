@@ -132,14 +132,14 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 
 	// port: test_ca19_2_titulo_com_quebra_de_linha
 	@ParameterizedTest
-	@ValueSource(strings = { "\n", "\r", "\r\n", " ", " ", "\u0085", "\u000b", "\u000c", "\u001c", "\u001d", "\u001e" })
+	@ValueSource(strings = {"\n", "\r", "\r\n", " ", " ", "\u0085", "\u000b", "\u000c", "\u001c", "\u001d", "\u001e"})
 	void ca11b_3_titulo_com_quebra_de_linha_do_splitlines_do_python(String separador) {
 		assertThat(recusa("central_pendencia_criar", entrada("titulo", "Pagar" + separador + "IPVA"))).isEqualTo(UMA_LINHA);
 	}
 
 	// port: test_ca19_2_titulo_com_caractere_de_controle
 	@ParameterizedTest
-	@ValueSource(strings = { "\u0000", "\t", "\u0007", "\u001b", "\u007f", "\u009f", "\u0001", "\u0008" })
+	@ValueSource(strings = {"\u0000", "\t", "\u0007", "\u001b", "\u007f", "\u009f", "\u0001", "\u0008"})
 	void ca11b_3_titulo_com_caractere_de_controle(String controle) {
 		assertThat(recusa("central_pendencia_criar", entrada("titulo", "Pagar" + controle + "IPVA"))).isEqualTo(CONTROLE);
 	}
@@ -155,14 +155,14 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 
 	// port: test_ca19_2_titulo_com_surrogate_solto_vira_erro_em_portugues
 	@ParameterizedTest
-	@ValueSource(strings = { "Pagar \uD800 IPVA", "Pagar \uDFFF IPVA", "\uDC00", "Pagar \uD83D", "\uDE00\uD83D" })
+	@ValueSource(strings = {"Pagar \uD800 IPVA", "Pagar \uDFFF IPVA", "\uDC00", "Pagar \uD83D", "\uDE00\uD83D"})
 	void ca11b_3_titulo_com_surrogate_solto(String titulo) {
 		assertThat(recusa("central_pendencia_criar", entrada("titulo", titulo))).isEqualTo(TITULO_SURROGATE);
 	}
 
 	// port: test_ca19_2_observacao_com_surrogate_solto_vira_erro_em_portugues
 	@ParameterizedTest
-	@ValueSource(strings = { "obs \uDFFF", "\uD800", "ok \uD83D" })
+	@ValueSource(strings = {"obs \uDFFF", "\uD800", "ok \uD83D"})
 	void ca11b_3_observacao_com_surrogate_solto(String obs) {
 		assertThat(recusa("central_pendencia_criar", entrada("titulo", "X", "observacao", obs))).isEqualTo(OBS_SURROGATE);
 	}
@@ -270,7 +270,7 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 	@MethodSource("prioridadesInvalidas")
 	void ca11b_3_prioridade_invalida_com_o_repr_do_python(Object prioridade) {
 		assertThat(recusa("central_pendencia_criar", entrada("titulo", "X", "prioridade", prioridade)))
-			.isEqualTo("Prioridade inválida (" + repr(prioridade) + "): use NORMAL ou ALTA.");
+				.isEqualTo("Prioridade inválida (" + repr(prioridade) + "): use NORMAL ou ALTA.");
 	}
 
 	static Stream<Object> prioridadesInvalidas() {
@@ -279,7 +279,7 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 
 	// port: test_ca19_2_prioridade_aceita_minusculas
 	@ParameterizedTest
-	@ValueSource(strings = { "alta", " Normal ", "ALTA", "normal" })
+	@ValueSource(strings = {"alta", " Normal ", "ALTA", "normal"})
 	void ca11b_3_prioridade_aceita_minusculas_e_espacos(String valor) throws Exception {
 		criar("titulo", "X", "prioridade", valor);
 		assertThat(corpoEnviado().get("prioridade").asString()).isEqualTo(valor.strip().toUpperCase());
@@ -292,7 +292,7 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 	@MethodSource("statusInvalidos")
 	void ca11b_3_status_invalido_com_o_repr_do_python(Object status) {
 		assertThat(recusa("central_pendencias", entrada("status", status)))
-			.isEqualTo("Status inválido (" + repr(status) + "): use A_FAZER, FEITO ou todas.");
+				.isEqualTo("Status inválido (" + repr(status) + "): use A_FAZER, FEITO ou todas.");
 	}
 
 	static Stream<Object> statusInvalidos() {
@@ -304,8 +304,8 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 	static Stream<Arguments> idsInvalidos() {
 		var l = new ArrayList<Arguments>();
 		for (String nome : List.of("central_pendencia_concluir", "central_pendencia_reabrir")) {
-			for (Object id : new Object[] { 0, -1, "abc", "", "7.0", 1.5, true, false, new BigInteger("9223372036854775808"), "٧",
-					List.of(7), Map.of("id", 7), "-1", "0", "+7", "7 8", "0x7", "1e3", 1e300, "९" }) {
+			for (Object id : new Object[]{0, -1, "abc", "", "7.0", 1.5, true, false, new BigInteger("9223372036854775808"), "٧",
+					List.of(7), Map.of("id", 7), "-1", "0", "+7", "7 8", "0x7", "1e3", 1e300, "९"}) {
 				l.add(Arguments.of(nome, id));
 			}
 			l.add(Arguments.of(nome, null));
@@ -324,7 +324,7 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "central_pendencia_concluir", "central_pendencia_reabrir" })
+	@ValueSource(strings = {"central_pendencia_concluir", "central_pendencia_reabrir"})
 	void ca11b_3_id_ausente_e_invalido_com_none(String nome) {
 		assertThat(recusa(nome, Map.of())).isEqualTo("Id da pendência inválido (None): use o número inteiro positivo que aparece na "
 				+ "listagem (central_pendencias).");
@@ -410,9 +410,9 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 
 	// port: test_ca19_2_lembrete_no_passado_e_rn103_sem_rede, test_ca19_2_lembrete_a_menos_de_60s_e_rn103
 	@ParameterizedTest
-	@ValueSource(strings = { "2020-01-01T08:00", "2020-01-01T08:00:00Z", "2026-01-01T00:00:00-03:00", "2026-10-22T10:00:30",
+	@ValueSource(strings = {"2020-01-01T08:00", "2020-01-01T08:00:00Z", "2026-01-01T00:00:00-03:00", "2026-10-22T10:00:30",
 			"2026-10-22T10:00:00", "2026-10-22T10:00:59", "2026-10-22T09:59:00", "2026-10-22T13:00:59Z", "2026-10-22T13:00:00Z",
-			"2026-10-22T09:00:00-03:00", "2026-10-22T16:00:00+09:00" })
+			"2026-10-22T09:00:00-03:00", "2026-10-22T16:00:00+09:00"})
 	void ca11b_4_lembrete_no_passado_ou_a_menos_de_60_s_e_rn103_sem_rede(String valor) {
 		assertThat(recusa("central_pendencia_criar", entrada("titulo", "X", "lembrar_em", valor))).isEqualTo(RN103);
 	}
@@ -437,7 +437,7 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 				"2026-13-01T08:00", "amanhã 8h", "amanhã às 8h", "2036-05-25", "2036-05-25T8:00", "2036-05-25T08:00:00+0300",
 				"2036-05-25T24:00", "2036-02-30T08:00", "2036-05-25t08:00", "2036-05-25T08:00:00-03:00[America/Sao_Paulo]",
 				"2036-06-30T23:59:60Z", "2036-05-25T08:00:00.1234567Z", 20360525, List.of("2036-05-25T08:00"), true,
-				"２０３６-05-25T08:00","2036-05-25T08:00:00Z\u0000", "2036-05-25T08:00 -03:00",
+				"２０３６-05-25T08:00", "2036-05-25T08:00:00Z\u0000", "2036-05-25T08:00 -03:00",
 				"2036-05-25T08:00:00-03");
 	}
 
@@ -447,8 +447,8 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 	void ca11b_4_lembrar_em_ilegivel_ou_com_fuso_acima_de_18_h(Object valor) {
 		// repr com o valor ORIGINAL (nao o aparado), como o Python
 		assertThat(recusa("central_pendencia_criar", entrada("titulo", "X", "lembrar_em", valor)))
-			.isEqualTo("Horário do lembrete inválido (" + repr(valor) + "): use AAAA-MM-DDTHH:MM, no horário de Brasília "
-					+ "(ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).");
+				.isEqualTo("Horário do lembrete inválido (" + repr(valor) + "): use AAAA-MM-DDTHH:MM, no horário de Brasília "
+						+ "(ex.: 2026-10-22T08:00), ou com o fuso (2026-10-22T08:00:00-03:00).");
 	}
 
 	// ----------------------------------------------------------------------------------------- status valido
@@ -467,6 +467,6 @@ class PendenciasValidacaoTest extends BaseDaRotina {
 		var p = primeiroPedido();
 		assertThat(p.metodo()).isEqualTo("GET");
 		assertThat(p.params().entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList())
-			.containsExactly("status=" + esperado, "ate=2036-10-22");
+				.containsExactly("status=" + esperado, "ate=2036-10-22");
 	}
 }

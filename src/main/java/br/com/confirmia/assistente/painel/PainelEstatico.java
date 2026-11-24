@@ -78,7 +78,7 @@ final class PainelEstatico {
 	}
 
 	/** O Python só registra GET: o HEAD (que o Spring daria sozinho) é 405, como o Starlette (paridade, CA18.7). */
-	@RequestMapping(path = { "/", "/admin", "/admin/{*caminho}" }, method = RequestMethod.HEAD)
+	@RequestMapping(path = {"/", "/admin", "/admin/{*caminho}"}, method = RequestMethod.HEAD)
 	void semHead() throws HttpRequestMethodNotSupportedException {
 		throw new HttpRequestMethodNotSupportedException("HEAD", List.of("GET"));
 	}

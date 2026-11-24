@@ -53,7 +53,7 @@ public final class LeituraDaConfigDaEmpresa {
 		String netloc = "";
 		if (url.startsWith("//")) {
 			int fim = url.length();
-			for (char delimitador : new char[] { '/', '?', '#' }) {
+			for (char delimitador : new char[]{'/', '?', '#'}) {
 				int pos = url.indexOf(delimitador, 2);
 				if (pos >= 0 && pos < fim) {
 					fim = pos;
