@@ -18,7 +18,7 @@ import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * A montagem do request ao provedor a partir do banco (pedido.py, menos de_teste, que é da spec 13). Só leituras rápidas: roda sob

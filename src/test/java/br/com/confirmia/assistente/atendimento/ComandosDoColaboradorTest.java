@@ -406,7 +406,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 	@Test
 	void ca13_38_o_on_conflict_segura_mesmo_sem_a_dedupe_do_webhook_e_a_resposta_reservada_nao_sai_duas_vezes() {
 		var numero = repositorioDeNumeros.achar(numA).orElseThrow();
-		var entrada = new br.com.confirmia.assistente.webhook.Entrada(B_JID, "individual", B_JID, "Colaborador Teste", "texto", "adiciona na lista: dup",
+		var entrada = new br.com.confirmia.assistente.base.whatsapp.Entrada(B_JID, "individual", B_JID, "Colaborador Teste", "texto", "adiciona na lista: dup",
 				"DUP-1", null, null, null, false);
 		gwFalso.statusRecibo = "NAO_ASSOCIADO";
 		comandosDoColaborador.comandoDoColaborador(numero, B_JID, entrada, "conversation");

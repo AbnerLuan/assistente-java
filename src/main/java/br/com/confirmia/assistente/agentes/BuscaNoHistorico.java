@@ -13,7 +13,7 @@ import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.conversas.HistoricoMigrado;
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import tools.jackson.databind.JsonNode;
 
 /**

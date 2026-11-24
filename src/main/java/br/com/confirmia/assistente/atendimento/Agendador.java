@@ -26,7 +26,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * O agendador dos pedidos ao provedor da instalação (agendador.py, spec 12b): a cada 2 s, as conversas com {@code responder_em}

@@ -8,8 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import br.com.confirmia.assistente.agentes.CerebroDoAgente;
-import br.com.confirmia.assistente.webhook.ContextoDaMensagem;
-import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
 
 /**
  * O CerebroDoAgente de teste (@Primary, D11): grava o que recebeu e pode segurar (dentro do lock da conversa), lançar ou

@@ -27,7 +27,7 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
-import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
 
 /**
  * O envio de texto pelo painel (envio.py, spec 25), pelo número da conversa, como se o colaborador o digitasse no celular.

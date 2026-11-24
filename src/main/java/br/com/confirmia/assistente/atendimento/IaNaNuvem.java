@@ -16,8 +16,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.agentes.ClienteAnthropic;
-import br.com.confirmia.assistente.agentes.ErroDaAnthropic;
+import br.com.confirmia.assistente.ia.ClienteAnthropic;
+import br.com.confirmia.assistente.ia.ErroDaAnthropic;
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.custos.ContagensDeUso;
 import br.com.confirmia.assistente.custos.RegistroDeUso;

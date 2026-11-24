@@ -9,8 +9,8 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
-import br.com.confirmia.assistente.webhook.Entrada;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * O módulo de atendimento (modulos/atendimento/__init__.py e os ganchos de tarefas.py:75-98), perfil ATENDIMENTO. Registra tudo o

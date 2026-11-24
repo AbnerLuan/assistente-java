@@ -13,7 +13,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.agentes.OpcoesDoCliente;
+import br.com.confirmia.assistente.ia.OpcoesDoCliente;
 import br.com.confirmia.assistente.agentes.PonteDaAssistente;
 import tools.jackson.databind.JsonNode;
 

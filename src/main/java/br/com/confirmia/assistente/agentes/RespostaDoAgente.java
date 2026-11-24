@@ -7,8 +7,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
-import br.com.confirmia.assistente.webhook.ContextoDaMensagem;
-import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.canal.ContextoDaMensagem;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import java.util.Set;
 
 /**

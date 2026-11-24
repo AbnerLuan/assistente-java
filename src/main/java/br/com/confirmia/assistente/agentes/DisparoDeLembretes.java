@@ -29,6 +29,7 @@ import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
+import br.com.confirmia.assistente.ia.Espera;
 
 /**
  * O disparo dos lembretes (agentes.disparar_lembrete, _disparar_em_tarefa, encerrar_lembretes e verificar_lembretes,

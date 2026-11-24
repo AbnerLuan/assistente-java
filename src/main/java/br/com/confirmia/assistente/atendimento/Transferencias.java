@@ -20,7 +20,7 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * Transferência para o atendente (transferencia.py, spec 07): os gatilhos automáticos, o aviso à equipe no grupo interno do número

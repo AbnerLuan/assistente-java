@@ -9,6 +9,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import tools.jackson.databind.JsonNode;
 
+import br.com.confirmia.assistente.ia.Espera;
+
 /**
  * Ponte pública (spec 12a) para as falsas da spec 10, que são de pacote: o {@code atendimento/BaseDoAtendimento} usa a
  * AnthropicFalsa só como SENTINELA (todo teste da 12a termina com zero pedidos a ela, CA12.1) e o TranscritorFalso como o

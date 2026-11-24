@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.numeros.evolution;
+package br.com.confirmia.assistente.base.http;
 
 import java.time.Duration;
 

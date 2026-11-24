@@ -10,6 +10,8 @@ import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.canal.ConversaDaMensagem;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 

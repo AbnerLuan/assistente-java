@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.conexao.MaquinaDeConexao;
 import br.com.confirmia.assistente.base.config.Perfil;

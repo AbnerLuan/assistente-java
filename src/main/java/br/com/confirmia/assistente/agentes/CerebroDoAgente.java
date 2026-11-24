@@ -1,7 +1,7 @@
 package br.com.confirmia.assistente.agentes;
 
-import br.com.confirmia.assistente.webhook.ContextoDaMensagem;
-import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.canal.ContextoDaMensagem;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
 
 /**
  * Onde o Python chamaria o {@code conversar} (agentes.responder do carimbo em diante): a spec 10 preenche. O padrão só

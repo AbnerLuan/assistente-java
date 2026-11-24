@@ -30,7 +30,7 @@ import br.com.confirmia.assistente.base.banco.TextoParaBanco;
 import br.com.confirmia.assistente.numeros.banco.DestinosDeNumero;
 import br.com.confirmia.assistente.numeros.banco.Destino;
 import br.com.confirmia.assistente.numeros.banco.ErroDeRegra;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 

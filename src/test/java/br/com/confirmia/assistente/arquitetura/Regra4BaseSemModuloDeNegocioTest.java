@@ -15,7 +15,7 @@ class Regra4BaseSemModuloDeNegocioTest {
 	/** Tudo abaixo da raiz que não é {@code compat} nem {@code base}, nem a própria raiz. */
 	private static final String[] NEGOCIO = {Modulos.RAIZ + ".admins..", Modulos.RAIZ + ".agentes..", Modulos.RAIZ + ".atendimento..",
 			Modulos.RAIZ + ".auditoria..", Modulos.RAIZ + ".canal..", Modulos.RAIZ + ".central..", Modulos.RAIZ + ".conversas..",
-			Modulos.RAIZ + ".custos..", Modulos.RAIZ + ".logs..", Modulos.RAIZ + ".nucleo..", Modulos.RAIZ + ".numeros..",
+			Modulos.RAIZ + ".custos..", Modulos.RAIZ + ".ia..", Modulos.RAIZ + ".logs..", Modulos.RAIZ + ".nucleo..", Modulos.RAIZ + ".numeros..",
 			Modulos.RAIZ + ".painel..", Modulos.RAIZ + ".servicos..", Modulos.RAIZ + ".sessao..", Modulos.RAIZ + ".webhook.."};
 
 	@ArchTest

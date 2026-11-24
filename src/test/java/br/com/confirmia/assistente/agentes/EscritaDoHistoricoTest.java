@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
 
 /**
  * CA10.9 (D10, agentes.py:822-838, :918-934): quem_fala, conteudo_do_usuario e conteudo_do_assistente, portados literalmente.

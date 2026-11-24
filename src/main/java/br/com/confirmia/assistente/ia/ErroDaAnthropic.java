@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.agentes;
+package br.com.confirmia.assistente.ia;
 
 /**
  * O erro final de uma chamada à Anthropic (4xx sem retentativa ou as retentativas esgotadas). Leva só o status e o tipo do erro:

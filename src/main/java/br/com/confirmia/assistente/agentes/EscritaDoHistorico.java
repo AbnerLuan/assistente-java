@@ -4,8 +4,8 @@ import java.util.Map;
 
 import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
-import br.com.confirmia.assistente.webhook.Entrada;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * Como a fala do usuário e a resposta ficam no histórico (agentes.py:824-838 e :918-934, :1018-1024): a mesma para todo destino.
