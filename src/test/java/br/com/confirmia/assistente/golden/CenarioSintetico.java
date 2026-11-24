@@ -55,17 +55,20 @@ final class CenarioSintetico {
 				+ "(1, '" + t0 + "', 'INFO', 'br.sintetico.Um', 'Subiu o serviço sintético.', NULL), "
 				+ "(2, '" + t1 + "', 'WARNING', 'br.sintetico.Dois', 'Aviso sintético.', NULL), "
 				+ "(3, '" + t2 + "', 'ERROR', 'br.sintetico.Um', 'Erro sintético.', 'trace sintético linha 1\ntrace sintético linha 2')");
-		sql(jdbc, "INSERT INTO painel_usuario (id, login, nome, senha_hash, ativo, versao_sessao, trocar_senha, criado_em, atualizado_em, ultimo_login_em) VALUES "
-				+ "(1, 'ana', 'Ana Sintética', 'x', 1, 1, 0, '" + t0 + "', '" + t1 + "', '" + t2 + "'), "
-				+ "(2, 'beto', 'Beto Sintético', 'x', 0, 3, 1, '" + t0 + "', '" + t0 + "', NULL)");
+		sql(jdbc,
+				"INSERT INTO painel_usuario (id, login, nome, senha_hash, ativo, versao_sessao, trocar_senha, criado_em, atualizado_em, ultimo_login_em) VALUES "
+						+ "(1, 'ana', 'Ana Sintética', 'x', 1, 1, 0, '" + t0 + "', '" + t1 + "', '" + t2 + "'), "
+						+ "(2, 'beto', 'Beto Sintético', 'x', 0, 3, 1, '" + t0 + "', '" + t0 + "', NULL)");
 		sql(jdbc, "INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (1, 'logs', 'ver'), (1, 'agentes', 'editar'), (2, 'conversas', 'ver')");
 		sql(jdbc, "INSERT INTO painel_auditoria (id, usuario_id, login, metodo, rota, alvo, status, criado_em) VALUES "
 				+ "(1, 1, 'ana', 'GET', '/api/logs', NULL, 200, '" + t1 + "'), "
 				+ "(2, 1, 'ana', 'PUT', '/api/agentes/{id}', '1', 200, '" + t2 + "')");
-		sql(jdbc, "INSERT INTO assistente_tecnica_mensagem (id, fio_id, usuario_id, login, papel, texto, fontes_json, tokens_entrada, tokens_saida, modelo, criado_em) VALUES "
-				+ "(1, 'fio-sintetico-1', NULL, 'master', 'user', 'Pergunta sintética?', NULL, 0, 0, NULL, '" + t1 + "'), "
-				+ "(2, 'fio-sintetico-1', NULL, 'master', 'assistant', 'Resposta sintética.', '[\"guia.md\"]', 120, 40, 'modelo-sintetico', '" + t2 + "'), "
-				+ "(3, 'fio-sintetico-2', 1, 'ana', 'user', 'Pergunta da Ana?', NULL, 0, 0, NULL, '" + t2 + "')");
+		sql(jdbc,
+				"INSERT INTO assistente_tecnica_mensagem (id, fio_id, usuario_id, login, papel, texto, fontes_json, tokens_entrada, tokens_saida, modelo, criado_em) VALUES "
+						+ "(1, 'fio-sintetico-1', NULL, 'master', 'user', 'Pergunta sintética?', NULL, 0, 0, NULL, '" + t1 + "'), "
+						+ "(2, 'fio-sintetico-1', NULL, 'master', 'assistant', 'Resposta sintética.', '[\"guia.md\"]', 120, 40, 'modelo-sintetico', '" + t2
+						+ "'), "
+						+ "(3, 'fio-sintetico-2', 1, 'ana', 'user', 'Pergunta da Ana?', NULL, 0, 0, NULL, '" + t2 + "')");
 		// ATENDIMENTO
 		sql(jdbc, "INSERT INTO atendimento_config (numero_id, modo, agente_id, limite_diario_usd, horario_json, atualizado_em) VALUES "
 				+ "(1, 'ia_primeiro', 1, 1.5, '{}', '" + t1 + "')");
@@ -80,7 +83,8 @@ final class CenarioSintetico {
 				+ "(1, 1, 'estado', 'ia', 'humano', 'ia', '{}', '" + t2 + "')");
 		sql(jdbc, "INSERT INTO atendimento_comando (id, numero_id, wa_msg_id, jid, remetente, origem, tipo, id_pedido, desfecho, criado_em) VALUES "
 				+ "(1, 1, 'WA-SINT-CMD-1', '" + CLIENTE + "', '" + CLIENTE + "', 'autorizado', 'texto', NULL, 'aceito', '" + t1 + "')");
-		sql(jdbc, "INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (1, '5500000000006@s.whatsapp.net', 'spam sintético', '" + t1 + "')");
+		sql(jdbc,
+				"INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (1, '5500000000006@s.whatsapp.net', 'spam sintético', '" + t1 + "')");
 		sql(jdbc, "INSERT INTO atendimento_envio_lote (id, chave, numero_id, nome, texto, intervalo_min_s, intervalo_max_s, janela_inicio, janela_fim, "
 				+ "estado, proximo_envio_em, usuario_id, login, aceite_em, criado_em, atualizado_em) VALUES "
 				+ "(1, 'lote-sintetico-0001', 1, 'Lote sintético', 'Olá, mensagem sintética.', 30, 60, '09:00', '18:00', 'pausado', NULL, 1, 'ana', "

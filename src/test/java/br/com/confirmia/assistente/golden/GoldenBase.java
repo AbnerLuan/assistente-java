@@ -116,7 +116,7 @@ abstract class GoldenBase extends TesteBase {
 	private void conferir(String operacao, String rotulo, String url, String metodo, String corpo, List<String> problemas) {
 		try {
 			var b = MockMvcRequestBuilders.request(HttpMethod.valueOf(metodo), url)
-				.header("Authorization", "Bearer " + tokenDoDono());
+					.header("Authorization", "Bearer " + tokenDoDono());
 			if (corpo != null) {
 				b.contentType(MediaType.APPLICATION_JSON).content(corpo);
 			}
@@ -174,7 +174,7 @@ abstract class GoldenBase extends TesteBase {
 
 	static String nomeDoArquivo(String operacao, String rotulo) {
 		String slug = operacao.toLowerCase(Locale.ROOT).replaceAll("/$", "-barra").replaceAll("[^a-z0-9]+", "-")
-			.replaceAll("^-|-$", "");
+				.replaceAll("^-|-$", "");
 		boolean csv = operacao.endsWith(".csv");
 		return slug + (rotulo.equals("get") ? "" : "--" + rotulo) + (csv ? ".csv" : ".json");
 	}
