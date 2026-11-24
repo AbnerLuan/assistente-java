@@ -9,15 +9,6 @@ agentes/ArgumentosDoPython.java | NullAway | returning @Nullable expression from
 agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'args.get("termos")' where @NonNull is required
 agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'limites' where @NonNull is required
 agentes/CentralVazia.java | NullAway | returning @Nullable expression from method with @NonNull return type
-agentes/ClienteAnthropic.java | ArrayRecordComponent | Record components should not be arrays.
-agentes/ClienteAnthropic.java | NullAway | @NonNull field 'ClienteAnthropic$Cancelavel.atual' not initialized
-agentes/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'cabecalhos.get("retry-after-ms")' where @NonNull is required
-agentes/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'retry' where @NonNull is required
-agentes/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-agentes/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-agentes/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-agentes/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/ComandosDoWhatsapp.java | NullAway | dereferenced expression '((Number) fato.get("id"))' is @Nullable
 agentes/ComandosDoWhatsapp.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/DadosDaConversa.java | NullAway | dereferenced expression '((Number) linha.get("id"))' is @Nullable
@@ -29,7 +20,7 @@ agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) 
 agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) linha.get("tipo_jid")' where @NonNull is required
 agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter 'destino instanceof Number n ? n.longValue() : null' where @NonNull is required
 agentes/DisparoDeLembretes.java | NullAway | assigning @Nullable expression to @NonNull field
-agentes/DisparoDeLembretes.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 72) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+agentes/DisparoDeLembretes.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 73) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -58,8 +49,6 @@ agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'prompt' w
 agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
-agentes/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
-agentes/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
 agentes/RegistroDeFerramentas.java | NullAway | assigning @Nullable expression to @NonNull field
 agentes/RepositorioDeAgentes.java | ReferenceEquality | Comparison using reference equality instead of value equality
 agentes/RepositorioDeAgentes.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
@@ -674,6 +663,7 @@ base/erro/Pydantic.java | NullAway | returning @Nullable expression from method 
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/http/ClienteHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 base/json/DecodificadorJson.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/json/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
 base/json/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
@@ -712,6 +702,12 @@ base/tempo/FromIsoFormat.java | NullAway | passing @Nullable parameter 'deslocam
 base/tempo/FromIsoFormat.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/tempo/IsoDoPython.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
 base/tempo/RelogioConfig.java | JavaTimeDefaultTimeZone | Clock.systemDefaultZone() is not allowed because it silently uses the system default time-zone. You must pass an explicit time-zone (e.g., ZoneId.of("America/Los_Angeles")) to this method.
+base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
 canal/CanalEvolution.java | ArrayRecordComponent | Record components should not be arrays.
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
@@ -1085,6 +1081,17 @@ conversas/RepositorioDeConversas.java | NullAway | passing @Nullable parameter '
 custos/ContagensDeUso.java | NullAway | returning @Nullable expression from method with @NonNull return type
 custos/RelatorioDeCustos.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 custos/TabelaDePrecos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+ia/ClienteAnthropic.java | ArrayRecordComponent | Record components should not be arrays.
+ia/ClienteAnthropic.java | NullAway | @NonNull field 'ClienteAnthropic$Cancelavel.atual' not initialized
+ia/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'cabecalhos.get("retry-after-ms")' where @NonNull is required
+ia/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+ia/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'retry' where @NonNull is required
+ia/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+ia/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+ia/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+ia/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+ia/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
+ia/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
 logs/ConsultaDeLogs.java | NullAway | enhanced-for expression 'NIVEIS_A_PARTIR_DE.get(p.nivel())' is @Nullable
 logs/ConsultaDeLogs.java | NullAway | returning @Nullable expression from method with @NonNull return type
 logs/GravadorDeLogs.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 78) is initialized along all control-flow paths (remember to check for exceptions or early returns).
@@ -1100,7 +1107,7 @@ logs/ParametrosDeLogs.java | NullAway | returning @Nullable expression from meth
 logs/ParametrosDeLogs.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
 logs/TokenNoLog.java | NullAway | returning @Nullable expression from method with @NonNull return type
 nucleo/ExpurgoDiario.java | NullAway | assigning @Nullable expression to @NonNull field
-nucleo/ExpurgoDiario.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 35) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+nucleo/ExpurgoDiario.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 29) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'apelido' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'id' where @NonNull is required
@@ -1208,7 +1215,6 @@ numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable express
 numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/evolution/ClienteEvolution.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
-numeros/evolution/ClienteHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 painel/ClienteAnthropicModelos.java | NullAway | initializer method does not guarantee @NonNull field 'cache' (line 60) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 painel/ClienteAnthropicModelos.java | NullAway | passing @Nullable parameter 'depois' where @NonNull is required
 painel/ClienteAnthropicModelos.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -1330,12 +1336,6 @@ webhook/CanalDaMensagem.java | NullAway | returning @Nullable expression from me
 webhook/DrenagemDoWebhook.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
 webhook/FilaDaConversa.java | NullAway | dereferenced expression 'fila' is @Nullable
 webhook/FilaDaConversa.java | NullAway | dereferenced expression 'fila' is @Nullable
-webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/JsonPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'grupo || pushName.isEmpty() ? null : pushName' where @NonNull is required
 webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
