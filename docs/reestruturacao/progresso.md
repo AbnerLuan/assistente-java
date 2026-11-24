@@ -6,22 +6,26 @@ mudança de contrato. Frentes independentes rodam em paralelo, cada uma no seu w
 
 ## Estado
 
+**Reestruturação encerrada em 2026-11-24** (20 a 30 em produção e conferidas). Próxima fase: fundação multi-cliente
+(`docs/fundacao/`).
+
 | Spec | Situação | Branch / PR | Observação |
 |---|---|---|---|
 | 20 — base pós-migração | **mergeada** 2026-11-23 | PR #26 | instruções, contrato do Java (`ContratoDasRotas*Test`), fim da paridade, inventário |
-| 20b — painel e guias no repo Java | **mergeada** 2026-11-23 | PR #27 | em produção; falta o dono apagar o secret `PYTHON_REPO_KEY` |
+| 20b — painel e guias no repo Java | **mergeada** 2026-11-23 | PR #27 | em produção; secret `PYTHON_REPO_KEY` apagado pelo dono (2026-11-24) |
 | 20c — fim da máquina da troca | **mergeada** 2026-11-23 | PR #30 | em produção (`ESTADO=trocado`) |
 | 21 — auditoria (só leitura) | **mergeada** 2026-11-23; ADRs 001-013 **aceitas** pelo dono | PR #28 | resumo em `docs/auditoria/00-resumo.md` |
 | 21b — expurgo de 90 dias da assistente técnica | **mergeada** 2026-11-23 | PR #29 | em produção |
 | 22a — formatação (Spotless, 160 colunas, LF) | **mergeada** 2026-11-23 | PR #31 | ADR-003 |
 | 22c — golden por rota e profile `test` em toda integração | **mergeada** 2026-11-24 | PR #32 | ADR-012; 28 GET do PESSOAL e 48 do ATENDIMENTO; união dos arquivos de teste fica para a spec do `agentes` |
-| 22b — ArchUnit e Error Prone/NullAway com linha de base | PR #33 | `spec-22b-arquitetura-e-analise` | ADR-002, 003; totais abaixo |
-| 23a — fatiar o `nucleo` (só mover) | implementada, base da 23b | — | totais abaixo |
-| 23b — quebrar os ciclos (expurgo por módulo, `Jids`, `ClienteHttp`, `ia/`) | implementada na branch `spec-23b-quebrar-ciclos`, empilhada na 23a | — | regra 1: 249 -> 0; totais abaixo |
-| FI-1 — fim das imitações: validação e erros | fila, depois da 23 | — | lista do resumo da auditoria aprovada pelo dono (2026-11-23) |
-| 24-28 — módulos | ver as seções 24 a 28 abaixo | — | ordem no resumo da auditoria |
-| 29 — subpacotes do `atendimento` | implementada na branch `spec-29-atendimento-subpacotes` (sem PR ainda) | — | seção 29 abaixo; comportamento idêntico |
-| FI-2 a FI-6 | aguarda o dono | — | cada lote com a lista de mudanças aprovada |
+| 22b — ArchUnit e Error Prone/NullAway com linha de base | **mergeada** 2026-11-24 | PR #33 | ADR-002, 003; totais abaixo |
+| 23a — fatiar o `nucleo` (só mover) | **mergeada** 2026-11-24 | PR #34 | totais abaixo |
+| 23b — quebrar os ciclos (expurgo por módulo, `Jids`, `ClienteHttp`, `ia/`) | **mergeada** 2026-11-24 | PR #35 | regra 1: 249 -> 0 |
+| FI-1 — fim das imitações: validação e erros | **mergeada** 2026-11-24 | PR #38 | lista do resumo da auditoria aprovada pelo dono (2026-11-23) |
+| 24 a 28 — módulos | **mergeadas** 2026-11-24 | PRs #36, #37, #39, #40, #42 | detalhes nas seções 24 a 28 abaixo |
+| 29 — subpacotes do `atendimento` | **mergeada** 2026-11-24 | PR #44 | em produção; ArchUnit 307 -> 298, avisos 1265 -> 1227 |
+| 30 — fuso do log | **mergeada** 2026-11-24 | PR #41 | em produção (`-03:00` nos dois perfis) |
+| FI-2 a FI-6 | aguarda o dono | — | cada lote com a lista de mudanças aprovada; não bloqueiam a fundação |
 
 ## Ponto de partida das 23+ (spec 22b, 2026-11-24)
 
