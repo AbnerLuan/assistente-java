@@ -376,7 +376,7 @@ jobs:
           for v in "$JWT" "$WEBHOOK" "$ADMIN" "$EVO" "$PG_SUPER" "$PG_DONO" "$PG_APP"; do echo "::add-mask::$v"; done
           docker network create --internal "$REDE" >/dev/null
           # O PostgreSQL da prova: a mesma imagem e o mesmo limite da produção. O dono (Flyway) e a aplicação são usuários separados, como o
-          # postgres-assistente.sh cria na VPS; a extensão unaccent (busca sem acento) é criada pelo superusuário. As senhas só vão por stdin
+          # script do servidor cria na VPS (deploy/vps); a extensão unaccent (busca sem acento) é criada pelo superusuário. As senhas só vão por stdin
           docker run -d --name "$P" --network "$REDE" --memory 1g -e POSTGRES_PASSWORD="$PG_SUPER" postgres:16-alpine >/dev/null
           for _ in $(seq 1 30); do docker exec "$P" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 2; done
           docker exec "$P" pg_isready -U postgres -h 127.0.0.1 >/dev/null || falhou "o PostgreSQL da prova não respondeu"

@@ -34,6 +34,95 @@ sha_pedido() {
     printf '%s' "$sha"
 }
 
+# Tudo dentro de uma função: o git reset troca este arquivo no meio da execução, e o bash lê scripts aos pedaços
+principal() {
+    local sha
+    sha=$(sha_pedido "$@") || return 1
+    cd "$PASTA"
+    pegar_trava || return 1
+
+    echo "==> git ($sha)"
+    git fetch --quiet origin main
+    git merge-base --is-ancestor "$sha" origin/main || { recusar "o commit $sha não está na origin/main"; return 1; }
+    git reset --hard "$sha"
+
+    echo "==> imagens"
+    # Um pull que falha não muda nenhuma tag: as duas são baixadas antes de qualquer retag
+    docker pull "$IMG_JAVA_GHCR:$sha" || { recusar "pull de $IMG_JAVA_GHCR:$sha falhou"; return 1; }
+    docker pull "$IMG_TRANSCRITOR_GHCR:$sha" || { recusar "pull de $IMG_TRANSCRITOR_GHCR:$sha falhou"; return 1; }
+
+    # A imagem é do PostgreSQL (label banco=pg1, spec F1c) ou, até a troca, do SQLite (label schema=17). Com alguma instalação já no PostgreSQL,
+    # uma imagem do SQLite nunca sobe: ela abriria um banco parado
+    local schema banco pg1=0
+    schema=$(docker image inspect -f '{{index .Config.Labels "br.com.confirmia.schema"}}' "$IMG_JAVA_GHCR:$sha") || schema=
+    banco=$(rotulo_do_banco "$IMG_JAVA_GHCR:$sha")
+    if [[ $banco == "$BANCO_ESPERADO" ]]; then
+        pg1=1
+    elif [[ $schema == "$SCHEMA_ESPERADO" ]]; then
+        [[ ! -s $ARQUIVO_DO_BANCO_PG ]] \
+            || { recusar "a imagem é do SQLite (schema $schema) e há instalação no PostgreSQL ($ARQUIVO_DO_BANCO_PG): nada foi trocado"; return 1; }
+    else
+        recusar "a imagem tem schema '${schema:-ausente}' e banco '${banco:-ausente}', esperado schema $SCHEMA_ESPERADO ou banco $BANCO_ESPERADO: nada foi trocado"
+        return 1
+    fi
+
+    compose config -q || { recusar "o docker compose config do Java falhou"; return 1; }
+
+    # Quem ainda está no SQLite (PESSOAL sempre; ATENDIMENTO só ligado). Só com imagem pg1
+    A_MIGRAR=()
+    MIGRADAS=()
+    PARADAS=0
+    JA_NO_PG=0
+    if ((pg1)); then
+        [[ ! -s $ARQUIVO_DO_BANCO_PG ]] || JA_NO_PG=1
+        banco_pg_tem pessoal || A_MIGRAR+=(pessoal)
+        [[ $(atendimento_estado) == desligado ]] || banco_pg_tem atendimento || A_MIGRAR+=(atendimento)
+    fi
+
+    # A imagem do SQLite é guardada fora do :anterior (que o próximo deploy troca): é a da volta (voltar-para-sqlite.sh, D9)
+    if ((${#A_MIGRAR[@]} > 0)) && [[ $(rotulo_do_banco "$IMG_JAVA_LOCAL:atual") != "$BANCO_ESPERADO" ]]; then
+        docker image tag "$IMG_JAVA_LOCAL:atual" "$IMG_JAVA_LOCAL:pre-pg" 2>/dev/null || true
+    fi
+
+    # A imagem de agora vira a de rollback; só então o <sha> vira a atual
+    local nome
+    for nome in "$IMG_JAVA_LOCAL" "$IMG_TRANSCRITOR_LOCAL"; do
+        if docker image inspect "$nome:atual" >/dev/null 2>&1; then
+            docker image tag "$nome:atual" "$nome:anterior"
+        fi
+    done
+    docker image tag "$IMG_JAVA_GHCR:$sha" "$IMG_JAVA_LOCAL:atual"
+    docker image tag "$IMG_TRANSCRITOR_GHCR:$sha" "$IMG_TRANSCRITOR_LOCAL:atual"
+
+    echo "==> up"
+    # Com o atendimento ligado (marcador .atendimento) ele sobe, espera e volta junto: a imagem é uma só (spec 19a, D9)
+    local servicos inst
+    read -ra servicos <<<"$(servicos_java)"
+    garantir_estado_do_caddy || { recusar "não consegui garantir o estado do Caddy (deploy/vps/caddy/estado/)"; return 1; }
+
+    if ((${#A_MIGRAR[@]} > 0)); then
+        trocar_banco || { reverter_troca; return 1; }
+    fi
+    if compose up -d --no-deps "${servicos[@]}" && esperar_saude "${servicos[@]}"; then
+        for inst in ${A_MIGRAR[@]+"${A_MIGRAR[@]}"}; do
+            banco_pg_marcar "$inst" "$sha" "$COPIA"
+        done
+        docker image prune -f >/dev/null
+        echo "ESTADO=trocado"
+        return 0
+    fi
+
+    echo "Últimos logs:"
+    compose logs --tail 80 "${servicos[@]}" || true
+    if ((${#A_MIGRAR[@]} > 0)); then
+        reverter_troca
+        return 1
+    fi
+    rollback_para_anterior 1 || true
+    return 1
+}
+
+# As funções da troca do banco vêm depois da principal (que só roda na última linha): quem lê o script de cima para baixo vê primeiro o fluxo do deploy
 # --- A troca do banco (spec F1c, D8) ----------------------------------------------------------------------------------------------
 # Estado da rodada (globais, lidos pelas funções abaixo): as instalações a migrar, as que já tiveram os dados copiados (as que o reverter
 # põe de lado), se a aplicação chegou a ser parada e se alguma instalação já estava no PostgreSQL antes desta rodada
@@ -178,94 +267,6 @@ rollback_para_anterior() {
         echo "A versão anterior também não subiu: siga o runbook (deploy/vps/README.md)"
         compose logs --tail 40 "${servicos[@]}" || true
     fi
-}
-
-# Tudo dentro de uma função: o git reset troca este arquivo no meio da execução, e o bash lê scripts aos pedaços
-principal() {
-    local sha
-    sha=$(sha_pedido "$@") || return 1
-    cd "$PASTA"
-    pegar_trava || return 1
-
-    echo "==> git ($sha)"
-    git fetch --quiet origin main
-    git merge-base --is-ancestor "$sha" origin/main || { recusar "o commit $sha não está na origin/main"; return 1; }
-    git reset --hard "$sha"
-
-    echo "==> imagens"
-    # Um pull que falha não muda nenhuma tag: as duas são baixadas antes de qualquer retag
-    docker pull "$IMG_JAVA_GHCR:$sha" || { recusar "pull de $IMG_JAVA_GHCR:$sha falhou"; return 1; }
-    docker pull "$IMG_TRANSCRITOR_GHCR:$sha" || { recusar "pull de $IMG_TRANSCRITOR_GHCR:$sha falhou"; return 1; }
-
-    # A imagem é do PostgreSQL (label banco=pg1, spec F1c) ou, até a troca, do SQLite (label schema=17). Com alguma instalação já no PostgreSQL,
-    # uma imagem do SQLite nunca sobe: ela abriria um banco parado
-    local schema banco pg1=0
-    schema=$(docker image inspect -f '{{index .Config.Labels "br.com.confirmia.schema"}}' "$IMG_JAVA_GHCR:$sha") || schema=
-    banco=$(rotulo_do_banco "$IMG_JAVA_GHCR:$sha")
-    if [[ $banco == "$BANCO_ESPERADO" ]]; then
-        pg1=1
-    elif [[ $schema == "$SCHEMA_ESPERADO" ]]; then
-        [[ ! -s $ARQUIVO_DO_BANCO_PG ]] \
-            || { recusar "a imagem é do SQLite (schema $schema) e há instalação no PostgreSQL ($ARQUIVO_DO_BANCO_PG): nada foi trocado"; return 1; }
-    else
-        recusar "a imagem tem schema '${schema:-ausente}' e banco '${banco:-ausente}', esperado schema $SCHEMA_ESPERADO ou banco $BANCO_ESPERADO: nada foi trocado"
-        return 1
-    fi
-
-    compose config -q || { recusar "o docker compose config do Java falhou"; return 1; }
-
-    # Quem ainda está no SQLite (PESSOAL sempre; ATENDIMENTO só ligado). Só com imagem pg1
-    A_MIGRAR=()
-    MIGRADAS=()
-    PARADAS=0
-    JA_NO_PG=0
-    if ((pg1)); then
-        [[ ! -s $ARQUIVO_DO_BANCO_PG ]] || JA_NO_PG=1
-        banco_pg_tem pessoal || A_MIGRAR+=(pessoal)
-        [[ $(atendimento_estado) == desligado ]] || banco_pg_tem atendimento || A_MIGRAR+=(atendimento)
-    fi
-
-    # A imagem do SQLite é guardada fora do :anterior (que o próximo deploy troca): é a da volta (voltar-para-sqlite.sh, D9)
-    if ((${#A_MIGRAR[@]} > 0)) && [[ $(rotulo_do_banco "$IMG_JAVA_LOCAL:atual") != "$BANCO_ESPERADO" ]]; then
-        docker image tag "$IMG_JAVA_LOCAL:atual" "$IMG_JAVA_LOCAL:pre-pg" 2>/dev/null || true
-    fi
-
-    # A imagem de agora vira a de rollback; só então o <sha> vira a atual
-    local nome
-    for nome in "$IMG_JAVA_LOCAL" "$IMG_TRANSCRITOR_LOCAL"; do
-        if docker image inspect "$nome:atual" >/dev/null 2>&1; then
-            docker image tag "$nome:atual" "$nome:anterior"
-        fi
-    done
-    docker image tag "$IMG_JAVA_GHCR:$sha" "$IMG_JAVA_LOCAL:atual"
-    docker image tag "$IMG_TRANSCRITOR_GHCR:$sha" "$IMG_TRANSCRITOR_LOCAL:atual"
-
-    echo "==> up"
-    # Com o atendimento ligado (marcador .atendimento) ele sobe, espera e volta junto: a imagem é uma só (spec 19a, D9)
-    local servicos inst
-    read -ra servicos <<<"$(servicos_java)"
-    garantir_estado_do_caddy || { recusar "não consegui garantir o estado do Caddy (deploy/vps/caddy/estado/)"; return 1; }
-
-    if ((${#A_MIGRAR[@]} > 0)); then
-        trocar_banco || { reverter_troca; return 1; }
-    fi
-    if compose up -d --no-deps "${servicos[@]}" && esperar_saude "${servicos[@]}"; then
-        for inst in ${A_MIGRAR[@]+"${A_MIGRAR[@]}"}; do
-            banco_pg_marcar "$inst" "$sha" "$COPIA"
-        done
-        docker image prune -f >/dev/null
-        echo "ESTADO=trocado"
-        return 0
-    fi
-
-    echo "Últimos logs:"
-    compose logs --tail 80 "${servicos[@]}" || true
-    if ((${#A_MIGRAR[@]} > 0)); then
-        reverter_troca
-        return 1
-    fi
-    rollback_para_anterior 1 || true
-    return 1
 }
 
 # "exit" na mesma linha: depois da função o bash não volta a ler o arquivo, que o git reset trocou
