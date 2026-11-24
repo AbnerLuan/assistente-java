@@ -85,7 +85,7 @@ public class ImagemDaMensagem {
 						rs.getString("jid"), rs.getLong("numero_id")))
 				.optional().orElse(null);
 		if (linha == null || linha.waMsgId() == null || linha.waMsgId().isEmpty()
-				|| !"imagem".equals(ExibicaoDeMensagem.paraExibicao(linha.conteudo(), linha.papel(), false, false).tipo())) {
+				|| !"imagem".equals(ExibicaoDeMensagem.paraExibicao(linha.conteudo(), linha.papel(), false).tipo())) {
 			throw new ErroHttp(404, "Imagem não encontrada");
 		}
 		Numero numero = numeros.achar(linha.numeroId()).orElse(null);

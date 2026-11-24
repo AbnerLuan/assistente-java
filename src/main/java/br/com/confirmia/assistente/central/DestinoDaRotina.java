@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agentes.DadosDaConversa;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
-import br.com.confirmia.assistente.conversas.HistoricoMigrado;
+import br.com.confirmia.assistente.conversas.MeuNumero;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
@@ -32,17 +32,17 @@ class DestinoDaRotina {
 
 	private final ConfigDaCentral config;
 	private final JdbcClient jdbc;
-	private final HistoricoMigrado historico;
+	private final MeuNumero meuNumero;
 	private final FerramentasDaCentral ferramentas;
 	private final Monotonico monotonico;
 	/** Memória do processo: o último aviso de cada motivo. */
 	private final Map<String, Long> ultimoAviso = new HashMap<>();
 
-	DestinoDaRotina(ConfigDaCentral config, JdbcClient jdbc, HistoricoMigrado historico, FerramentasDaCentral ferramentas,
+	DestinoDaRotina(ConfigDaCentral config, JdbcClient jdbc, MeuNumero meuNumero, FerramentasDaCentral ferramentas,
 			Monotonico monotonico) {
 		this.config = config;
 		this.jdbc = jdbc;
-		this.historico = historico;
+		this.meuNumero = meuNumero;
 		this.ferramentas = ferramentas;
 		this.monotonico = monotonico;
 	}
@@ -74,7 +74,7 @@ class DestinoDaRotina {
 					"Lembretes da Central desligados: faltam CENTRAL_URL, CENTRAL_TOKEN ou CENTRAL_NUMERO");
 			return null;
 		}
-		String dono = ConfigDaCentral.jidDoDono(config.numero(), historico.meuJid());
+		String dono = ConfigDaCentral.jidDoDono(config.numero(), meuNumero.meuJid());
 		if (dono == null) {
 			avisarDeHoraEmHora("numero", "Lembretes da Central não enviados: CENTRAL_NUMERO inválido");
 			return null;

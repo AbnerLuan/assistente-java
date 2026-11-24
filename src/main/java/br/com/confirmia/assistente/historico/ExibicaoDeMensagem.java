@@ -53,7 +53,7 @@ public final class ExibicaoDeMensagem {
 	private ExibicaoDeMensagem() {
 	}
 
-	/** Conteúdo migrado do histórico antigo pode ser a lista de blocos da API, gravada por json.dumps; só vale o que volta byte a byte. */
+	/** A fala do usuário gravada como a lista de blocos da API (json.dumps) vira o texto dos blocos; só vale o que volta byte a byte. */
 	public static Optional<Blocos> textoDosBlocos(String conteudo) {
 		if (!conteudo.startsWith("[{")) {
 			return Optional.empty();
@@ -110,12 +110,12 @@ public final class ExibicaoDeMensagem {
 				&& (texto.length() == marcador.length() || texto.charAt(marcador.length()) == ' ' || texto.charAt(marcador.length()) == '\n');
 	}
 
-	public static Exibicao paraExibicao(String conteudo, String papel, boolean grupo, boolean migrada) {
+	public static Exibicao paraExibicao(String conteudo, String papel, boolean grupo) {
 		String tipo = "texto";
 		@Nullable
 		String autor = null;
 		String texto = conteudo;
-		Optional<Blocos> blocos = migrada || papel.equals("user") ? textoDosBlocos(conteudo) : Optional.empty();
+		Optional<Blocos> blocos = papel.equals("user") ? textoDosBlocos(conteudo) : Optional.empty();
 		if (blocos.isPresent()) {
 			texto = blocos.get().texto();
 			tipo = blocos.get().temImagem() ? "imagem" : tipo;

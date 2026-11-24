@@ -10,7 +10,7 @@ import org.springframework.test.context.TestPropertySource;
 /**
  * O que é próprio do ATENDIMENTO nas rotas da spec 06: o único destino é {@code MODULO} (CA06.4 e CA06.7, com as mensagens
  * de MODULO), {@code destino_nome} é o {@code destino_modulo} (CA06.1), a cascata do apagar leva as tabelas
- * {@code atendimento_*} (CA06.6), nada é migrado mesmo com {@code MEU_NUMERO} configurado e a meta gravada (CA06.11 e D5),
+ * {@code atendimento_*} (CA06.6), a resposta gravada como blocos é texto cru (CAF1a.8),
  * o usuário com conversas editar não cadastra nem troca destino (403 {@code master}, CA06.4/CA06.7) e o isolamento por
  * conversa vale com o destino de módulo. Portado de test_spec29_conversas_atendimento.py (CA29.4 a CA29.6).
  */
@@ -207,15 +207,12 @@ class ConversasNoAtendimentoTest extends BaseDeConversas {
 		assertThat(status(apagar(url(c), u))).isEqualTo(204);
 	}
 
-	// --- CA06.11: nada é migrado ---
+	// --- CAF1a.8: sem histórico do v1, a resposta com cara de blocos é texto cru ---
 
 	@Test
-	void ca06_11_no_atendimento_nada_e_migrado_mesmo_com_meu_numero_e_a_meta_gravada() {
+	void caf1a_8_no_atendimento_a_resposta_gravada_como_blocos_aparece_como_texto_cru() {
 		long c = modulo(n1, MEU_JID);
-		long m = mensagem(c, "assistant", BLOCOS_IMAGEM, null);
-		meta("migracao_v1", "2026-09-01T10:00:00");
-		meta("migracao_v1_ultimo_id", String.valueOf(m));
-		historicoMigrado(MEU_NUMERO, "[{\"role\": \"assistant\", \"content\": \"a\"}]");
+		mensagem(c, "assistant", BLOCOS_IMAGEM, null);
 		var item = ok(leitura(url(c, "/mensagens"))).get("mensagens").get(0);
 		assertThat(item.get("tipo").asString()).isEqualTo("texto");
 		assertThat(item.get("texto").asString()).isEqualTo(BLOCOS_IMAGEM);

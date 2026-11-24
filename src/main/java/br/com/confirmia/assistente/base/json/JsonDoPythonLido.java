@@ -10,11 +10,11 @@ import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.seguranca.CorpoDoPedido;
 
 /**
- * O {@code json.loads} e o {@code json.dumps} do Python (scanner em C, 3.13), no que o {@code para_exibicao} e o
- * {@code foi_migrada} precisam: o valor lido (Map, List, String, BigInteger, Double, Boolean ou null) e a reescrita byte a
+ * O {@code json.loads} e o {@code json.dumps} do Python (scanner em C, 3.13), no que o {@code para_exibicao} e o resto do código
+ * que lê JSON gravado pelo Python precisam: o valor lido (Map, List, String, BigInteger, Double, Boolean ou null) e a reescrita byte a
  * byte, com e sem {@code ensure_ascii}. NaN e Infinity valem; chave repetida fica com a última, como o dict; aninhamento
  * fundo demais e inteiro acima de 4300 dígitos são erro (RecursionError e ValueError do Python). Compartilhado entre a spec 06
- * (histórico migrado) e a 09 (cabeçalho e payload do passe, D16).
+ * (exibição das mensagens) e a 09 (cabeçalho e payload do passe, D16).
  */
 public final class JsonDoPythonLido {
 

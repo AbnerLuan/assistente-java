@@ -254,12 +254,12 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 
 	/** O texto como o painel mostra (agentes.para_exibicao do Python). */
 	protected static String exibido(Map<String, Object> mensagem) {
-		return ExibicaoDeMensagem.paraExibicao((String) mensagem.get("conteudo"), (String) mensagem.get("papel"), false, false)
+		return ExibicaoDeMensagem.paraExibicao((String) mensagem.get("conteudo"), (String) mensagem.get("papel"), false)
 				.texto();
 	}
 
 	protected static String tipoExibido(Map<String, Object> mensagem) {
-		return ExibicaoDeMensagem.paraExibicao((String) mensagem.get("conteudo"), (String) mensagem.get("papel"), false, false)
+		return ExibicaoDeMensagem.paraExibicao((String) mensagem.get("conteudo"), (String) mensagem.get("papel"), false)
 				.tipo();
 	}
 

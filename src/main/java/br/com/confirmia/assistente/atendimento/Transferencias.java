@@ -220,7 +220,7 @@ public class Transferencias {
 		if (conteudo == null) {
 			return null;
 		}
-		var exibicao = ExibicaoDeMensagem.paraExibicao(conteudo, "user", false, false);
+		var exibicao = ExibicaoDeMensagem.paraExibicao(conteudo, "user", false);
 		String marcador = MARCADORES.get(exibicao.tipo());
 		String texto = umaLinha(exibicao.texto());
 		texto = marcador != null ? PythonTexto.strip(marcador + " " + texto) : texto;

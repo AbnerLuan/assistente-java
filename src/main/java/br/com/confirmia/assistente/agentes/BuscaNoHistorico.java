@@ -11,7 +11,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
-import br.com.confirmia.assistente.conversas.HistoricoMigrado;
 import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
@@ -33,11 +32,9 @@ public class BuscaNoHistorico {
 	private static final DateTimeFormatter EXIBICAO = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm");
 
 	private final RepositorioDoHistorico conversas;
-	private final HistoricoMigrado historico;
 
-	BuscaNoHistorico(RepositorioDoHistorico conversas, HistoricoMigrado historico) {
+	BuscaNoHistorico(RepositorioDoHistorico conversas) {
 		this.conversas = conversas;
-		this.historico = historico;
 	}
 
 	public String buscar(DadosDaConversa conversa, JsonNode entrada) {
@@ -60,12 +57,9 @@ public class BuscaNoHistorico {
 			return "Nenhuma mensagem antiga desta conversa tem todos estes termos: " + String.join(" ", palavras) + ".";
 		}
 		boolean grupo = conversa.grupo();
-		// Só o histórico importado de MEU_JID pode ter blocos JSON; foi_migrada confere a conversa
-		var limites = conversa.jid().equals(historico.meuJid()) ? historico.limitesDaMigracao() : null;
 		var linhas = new ArrayList<String>();
 		for (var m : achadas) {
-			boolean migrada = historico.foiMigrada(m.id(), m.conversaId(), m.criadoEm(), limites);
-			var exibicao = ExibicaoDeMensagem.paraExibicao(m.conteudo(), m.papel(), grupo, migrada);
+			var exibicao = ExibicaoDeMensagem.paraExibicao(m.conteudo(), m.papel(), grupo);
 			String quem;
 			if (m.papel().equals("assistant")) {
 				quem = "assistente";

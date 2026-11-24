@@ -42,7 +42,7 @@ class SaidaDaSugestao {
 
 	/** {@code _texto_do_cliente}. */
 	private static String textoDoCliente(String conteudo, String papel) {
-		var exibicao = ExibicaoDeMensagem.paraExibicao(conteudo, papel, false, false);
+		var exibicao = ExibicaoDeMensagem.paraExibicao(conteudo, papel, false);
 		String marcador = ExibicaoDeMensagem.marcadorDe(exibicao.tipo());
 		return marcador != null ? PythonTexto.strip(marcador + " " + exibicao.texto()) : exibicao.texto();
 	}
