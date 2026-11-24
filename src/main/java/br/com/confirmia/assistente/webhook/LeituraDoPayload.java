@@ -1,5 +1,7 @@
 package br.com.confirmia.assistente.webhook;
 
+import org.jspecify.annotations.Nullable;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -50,7 +52,7 @@ public final class LeituraDoPayload {
 	}
 
 	/** O {@code key.id}, só se for texto não vazio; senão null. */
-	public static String idDaMensagem(JsonNode key) {
+	public static @Nullable String idDaMensagem(JsonNode key) {
 		String id = texto(key.get("id"));
 		return id != null && !id.isEmpty() ? id : null;
 	}

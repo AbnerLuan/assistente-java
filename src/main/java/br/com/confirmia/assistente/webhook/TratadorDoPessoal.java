@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.webhook;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -89,10 +90,11 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			if (idsDoBot == null) {
 				idsDoBot = canal.idsDoBot();
 			}
-			texto = textoSeChamouOBot(m, message, tipo, texto, idsDoBot);
-			if (texto == null) {
+			var semAMencao = textoSeChamouOBot(m, message, tipo, texto, idsDoBot);
+			if (semAMencao.isEmpty()) {
 				return;
 			}
+			texto = semAMencao.get();
 		}
 		if (grupo) {
 			texto = PythonTexto.recuarLinhas(texto);
@@ -106,10 +108,11 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			entrada = entradaDeImagem(entrada, message);
 		}
 		else if (tipo.equals("audioMessage")) {
-			entrada = entradaDeAudio(entrada, message, canal, conversa.id(), grupo);
-			if (entrada == null) {
+			var comAudio = entradaDeAudio(entrada, message, canal, conversa.id(), grupo);
+			if (comAudio.isEmpty()) {
 				return;
 			}
+			entrada = comAudio.get();
 		}
 		else if (entrada.texto().isEmpty()) {
 			return; // figurinha, vídeo, documento, só uma menção sem texto...
@@ -138,10 +141,10 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 	}
 
 	/**
-	 * Em grupo sem "responder sempre": o texto sem a menção ao bot, ou null se a mensagem não chamou o bot (nem foi resposta
+	 * Em grupo sem "responder sempre": o texto sem a menção ao bot, ou vazio se a mensagem não chamou o bot (nem foi resposta
 	 * a ele) e deve ser ignorada.
 	 */
-	private static String textoSeChamouOBot(MensagemRecebida m, JsonNode message, String tipo, String texto,
+	private static Optional<String> textoSeChamouOBot(MensagemRecebida m, JsonNode message, String tipo, String texto,
 			Set<String> idsDoBot) {
 		JsonNode info = contextoDaMensagem(m.data(), message, tipo);
 		Set<String> mencoes = new HashSet<>();
@@ -160,16 +163,16 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			if (!mencoes.isEmpty()) {
 				log.debug("Grupo {}: menções {} não incluem o bot {}", m.jid(), mencoes, idsDoBot);
 			}
-			return null;
+			return Optional.empty();
 		}
 		// A menção vira "@<número>" no texto: tira a do bot para não confundir comando nem o agente
 		for (String idBot : idsDoBot) {
 			texto = texto.replace("@" + idBot.split("@", -1)[0], "");
 		}
 		// O buraco deixado pela menção vira espaço duplo; as quebras ficam para recuarLinhas
-		return String.join("\n", PythonTexto.linhas(texto).stream()
+		return Optional.of(String.join("\n", PythonTexto.linhas(texto).stream()
 				.map(linha -> PythonTexto.strip(ESPACOS.matcher(linha).replaceAll(" ")))
-				.toList());
+				.toList()));
 	}
 
 	/** A entrada de imagem: o texto é a legenda e o tipo de mídia é o mimetype sem parâmetros (padrão image/jpeg). */
@@ -182,19 +185,19 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 	}
 
 	/**
-	 * A entrada de áudio com a transcrição, ou null depois de avisar o usuário (áudio longo, sem duração ou sem transcrição).
+	 * A entrada de áudio com a transcrição, ou vazio depois de avisar o usuário (áudio longo, sem duração ou sem transcrição).
 	 * A duração vem no payload: recusa sem baixar nada.
 	 */
-	private Entrada entradaDeAudio(Entrada base, JsonNode message, CanalDaMensagem canal, long conversaId, boolean grupo) {
+	private Optional<Entrada> entradaDeAudio(Entrada base, JsonNode message, CanalDaMensagem canal, long conversaId, boolean grupo) {
 		String jid = base.jid();
 		JsonNode segundos = LeituraDoPayload.objeto(message.get("audioMessage")).get("seconds");
 		if (segundos == null || !segundos.isNumber() || !(0 <= segundos.doubleValue())) {
 			canal.enviarTexto(jid, NAO_ENTENDI, conversaId);
-			return null;
+			return Optional.empty();
 		}
 		if (segundos.doubleValue() > LIMITE_AUDIO_SEGUNDOS) {
 			canal.enviarTexto(jid, "Áudio longo demais: o máximo é 2 minutos. Manda um mais curto ou escreve.", conversaId);
-			return null;
+			return Optional.empty();
 		}
 		String transcricao = base.texto();
 		try {
@@ -210,9 +213,9 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		}
 		if (transcricao.isEmpty()) {
 			canal.enviarTexto(jid, NAO_ENTENDI, conversaId);
-			return null;
+			return Optional.empty();
 		}
-		return base.comTexto(transcricao, "audio");
+		return Optional.of(base.comTexto(transcricao, "audio"));
 	}
 
 	/** Entrega ao destino da conversa: o agente, o serviço externo, ou só o aviso se o destino não é válido. */

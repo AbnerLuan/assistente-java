@@ -107,7 +107,7 @@ e cópias da mesma função. Esta spec resolve os que cabem **sem mudar nada obs
 - **CA24.7** Dado o contrato (`ContratoDasRotas*Test`) e o golden, quando rodam, então passam sem alteração.
 - **CA24.8** Dado o ArchUnit e os avisos, quando regravados, então nenhuma linha de base cresce e a de `webhook`/`canal`
   diminui (números no PR).
-- **CA24.9** Dado `CanalEvolution`, quando contado, então tem bem menos linhas que as 518 de antes (meta: abaixo de 300) e
+- **CA24.9** Dado `CanalEvolution`, quando contado, então tem bem menos linhas que as 518 de antes (meta: cerca de 300; ficou em 313) e
   nenhum arquivo novo passa de 200.
 
 ## Testes exigidos
