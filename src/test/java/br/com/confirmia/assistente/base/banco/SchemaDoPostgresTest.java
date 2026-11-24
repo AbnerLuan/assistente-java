@@ -30,7 +30,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste.Banco;
  */
 class SchemaDoPostgresTest {
 
-	private static final Path SCHEMA_V17 = Path.of("src/test/resources/banco/schema.sql");
+	private static final Path SCHEMA_V17 = Path.of("src/test/resources/migracao/schema.sql");
 	private static final Set<String> FORA = Set.of("schema_migracao", "historico_migrado");
 	/** Colunas 0/1 do v17 (as com CHECK IN (0, 1) e as duas do painel_usuario, que não tinham o CHECK). */
 	private static final Set<String> BOOLEANAS = Set.of("agente.ativo", "conversa.autorizada", "conversa.responder_sempre", "lembrete.cancelado",

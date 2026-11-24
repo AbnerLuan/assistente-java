@@ -31,7 +31,7 @@ final class SqliteSintetico implements AutoCloseable {
 		Path arquivo = Files.createTempFile("migracao-sintetica-", ".db");
 		Connection conexao = DriverManager.getConnection("jdbc:sqlite:" + arquivo);
 		try (Statement s = conexao.createStatement()) {
-			s.executeUpdate(Files.readString(Path.of("src/test/resources/banco/schema.sql")));
+			s.executeUpdate(Files.readString(Path.of("src/test/resources/migracao/schema.sql")));
 			s.executeUpdate("INSERT INTO schema_migracao (versao, nome, aplicada_em) VALUES (17, 'sintetica', '2026-01-01T00:00:00')");
 			// A tabela que o Python v1 deixou e que a migração pula
 			s.executeUpdate("CREATE TABLE historico_migrado (remetente TEXT PRIMARY KEY, mensagens TEXT NOT NULL, novas INTEGER NOT NULL DEFAULT 0)");
