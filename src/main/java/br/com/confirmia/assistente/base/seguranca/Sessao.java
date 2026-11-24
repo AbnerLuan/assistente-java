@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.seguranca;
 
 import tools.jackson.databind.JsonNode;
 

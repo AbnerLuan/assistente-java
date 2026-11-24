@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.seguranca;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.MvcResult;
+
+import br.com.confirmia.assistente.nucleo.TesteBase;
 
 /** CA01.1: o checar_token do Python. Porta o ca30_8_sem_token_token_ruim_ou_expirado_401 e o do usuário inativo. */
 class TokenTest extends TesteBase {

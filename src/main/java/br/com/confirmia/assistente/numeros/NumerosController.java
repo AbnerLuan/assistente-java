@@ -18,10 +18,10 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.nucleo.ComCorpoJson;
+import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.nucleo.ErroHttp;
 import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.nucleo.Perfil;
 import br.com.confirmia.assistente.nucleo.Pydantic;
 import br.com.confirmia.assistente.numeros.banco.DestinosDeNumero;

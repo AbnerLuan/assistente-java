@@ -15,11 +15,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import br.com.confirmia.assistente.nucleo.ErroHttp;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.nucleo.Perfil;
-import br.com.confirmia.assistente.nucleo.SoNoAtendimento;
+import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 
 /**
  * GET /api/docs e /api/docs/integracao (rotas.py:1909-1947): os guias {@code .md} lidos a cada pedido de

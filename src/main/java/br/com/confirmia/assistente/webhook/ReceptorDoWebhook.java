@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.nucleo.Perfil;
-import br.com.confirmia.assistente.nucleo.SemSessao;
+import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 
 import jakarta.servlet.http.HttpServletRequest;

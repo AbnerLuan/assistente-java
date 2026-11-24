@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.seguranca;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import br.com.confirmia.assistente.nucleo.Perfil;
 
 /**
  * O catálogo de permissões do permissoes.py, inteiro: todas as funções (com rótulos por perfil, níveis, perfis e rotas),

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.seguranca;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -12,7 +12,7 @@ import org.springframework.util.ClassUtils;
 import org.springframework.util.ReflectionUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes.Rota;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes.Rota;
 
 /**
  * O validar(app) do permissoes.py, na subida e em um sentido só (D2 da spec 04): toda rota {@code /api/**} do Java tem de

@@ -8,7 +8,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import tools.jackson.databind.JsonNode;
 
 /**

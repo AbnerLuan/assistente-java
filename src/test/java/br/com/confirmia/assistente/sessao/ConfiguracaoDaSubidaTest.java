@@ -21,7 +21,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.StandardEnvironment;
 
 import br.com.confirmia.assistente.AssistenteApplication;
-import br.com.confirmia.assistente.nucleo.SemSessao;
+import br.com.confirmia.assistente.base.seguranca.SemSessao;
 
 /**
  * CA04.12 (D3): sem ADMIN_PASSWORD a aplicação não sobe e a mensagem não leva valor algum (mesmo estilo de subida de

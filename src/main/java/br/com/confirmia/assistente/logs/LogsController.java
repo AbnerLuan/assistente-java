@@ -14,9 +14,9 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.nucleo.Auditoria;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
-import br.com.confirmia.assistente.nucleo.Sessao;
-import br.com.confirmia.assistente.nucleo.SemSessao;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
+import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import jakarta.servlet.http.HttpServletRequest;
 
 /** Leitura dos logs do servidor (spec 30 do Python): GET /api/logs e GET /api/logs/origens. */
@@ -60,7 +60,7 @@ class LogsController {
 	/** redirect_slashes do FastAPI: 307 para a rota sem barra, com a query, antes de qualquer autenticação. */
 	@GetMapping({ROTA + "/", ROTA + "/origens/"})
 	@SemSessao
-	@br.com.confirmia.assistente.nucleo.RedirectDeBarra
+	@br.com.confirmia.assistente.base.seguranca.RedirectDeBarra
 	ResponseEntity<Void> semBarra(HttpServletRequest request) {
 		var destino = new StringBuilder(request.getRequestURL());
 		destino.setLength(destino.length() - 1);

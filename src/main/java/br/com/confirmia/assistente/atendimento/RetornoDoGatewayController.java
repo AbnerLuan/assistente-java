@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.SemSessao;
+import br.com.confirmia.assistente.base.seguranca.SemSessao;
 
 import jakarta.servlet.http.HttpServletRequest;
 

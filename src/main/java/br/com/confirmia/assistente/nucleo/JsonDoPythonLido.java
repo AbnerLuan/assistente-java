@@ -6,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import br.com.confirmia.assistente.base.seguranca.CorpoDoPedido;
+
 /**
  * O {@code json.loads} e o {@code json.dumps} do Python (scanner em C, 3.13), no que o {@code para_exibicao} e o
  * {@code foi_migrada} precisam: o valor lido (Map, List, String, BigInteger, Double, Boolean ou null) e a reescrita byte a

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.seguranca;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;

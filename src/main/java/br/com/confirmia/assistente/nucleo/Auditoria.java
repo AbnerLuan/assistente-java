@@ -10,6 +10,8 @@ import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.seguranca.Sessao;
+
 /** painel_auditoria: o criado_em é a hora local do processo, em segundos, como o db.agora() do Python. */
 @Component
 public class Auditoria {

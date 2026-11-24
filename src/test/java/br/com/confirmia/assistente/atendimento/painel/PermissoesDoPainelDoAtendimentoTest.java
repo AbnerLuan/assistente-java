@@ -15,7 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 
 /**
  * CA14.20 (spec 14, D11), perfil ATENDIMENTO: percorre o catalogo, como test_ca13_2/3/4/6 do Python (painel/test_spec13_permissoes.py)

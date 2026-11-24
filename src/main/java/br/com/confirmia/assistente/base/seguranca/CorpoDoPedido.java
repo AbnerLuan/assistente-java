@@ -1,7 +1,8 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.seguranca;
 
 import java.util.Locale;
 
+import br.com.confirmia.assistente.nucleo.ErroHttp;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**

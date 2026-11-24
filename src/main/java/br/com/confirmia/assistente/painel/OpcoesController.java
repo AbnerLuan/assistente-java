@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.agentes.FerramentasDoPerfil;
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.nucleo.Perfil;
 
 /** GET /api/opcoes (rotas.py:1057): modelos, ferramentas do perfil e tipos de destino do perfil. Livre. */

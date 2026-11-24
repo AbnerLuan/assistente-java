@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.seguranca;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -8,7 +8,9 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.CatalogoDePermissoes.Rota;
+import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes.Rota;
+import br.com.confirmia.assistente.nucleo.ErroHttp;
+import br.com.confirmia.assistente.nucleo.Perfil;
 
 /**
  * Permissões dos usuários por função (permissoes.py + conferir_permissao): lidas do banco a cada pedido. Só vale linha

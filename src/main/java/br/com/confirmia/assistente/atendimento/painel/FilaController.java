@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.atendimento.Transferencias;
 import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.Pydantic;
-import br.com.confirmia.assistente.nucleo.SoNoAtendimento;
+import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 import br.com.confirmia.assistente.webhook.Jids;
 import jakarta.servlet.http.HttpServletRequest;
 
