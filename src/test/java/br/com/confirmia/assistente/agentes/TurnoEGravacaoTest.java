@@ -13,7 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
-import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
+import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 
 /**
  * CA10.9 (D10, agentes.py:824-934, :1018-1113): o turno (carimbo, grupo, janela), a gravação do par depois do envio, o

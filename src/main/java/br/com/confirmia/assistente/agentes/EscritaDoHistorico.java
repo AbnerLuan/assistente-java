@@ -2,7 +2,7 @@ package br.com.confirmia.assistente.agentes;
 
 import java.util.Map;
 
-import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
+import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import br.com.confirmia.assistente.base.whatsapp.Jids;

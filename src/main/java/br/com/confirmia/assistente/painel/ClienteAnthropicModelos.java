@@ -43,11 +43,11 @@ public class ClienteAnthropicModelos {
 	private static final int MAXIMO_DO_CORPO = 8 * 1024 * 1024;
 
 	/** Usada quando a Models API não responde: o painel continua oferecendo os modelos conhecidos. */
-	public static final List<Map<String, String>> MODELOS_RESERVA = List.of(modelo("claude-sonnet-5", "Claude Sonnet 5"),
-			modelo("claude-opus-5-5", "Claude Opus 5.5"), modelo("claude-opus-5", "Claude Opus 5"),
-			modelo("claude-haiku-4-5", "Claude Haiku 4.5"), modelo("claude-fable-5-1", "Claude Fable 5.1"));
+	public static final List<Modelo> MODELOS_RESERVA = List.of(new Modelo("claude-sonnet-5", "Claude Sonnet 5"),
+			new Modelo("claude-opus-5-5", "Claude Opus 5.5"), new Modelo("claude-opus-5", "Claude Opus 5"),
+			new Modelo("claude-haiku-4-5", "Claude Haiku 4.5"), new Modelo("claude-fable-5-1", "Claude Fable 5.1"));
 
-	private record Cache(Instant em, List<Map<String, String>> modelos) {
+	private record Cache(Instant em, List<Modelo> modelos) {
 	}
 
 	private final String url;
@@ -72,14 +72,7 @@ public class ClienteAnthropicModelos {
 		http.close();
 	}
 
-	private static Map<String, String> modelo(String id, String nome) {
-		var m = new LinkedHashMap<String, String>();
-		m.put("id", id);
-		m.put("nome", nome);
-		return m;
-	}
-
-	public List<Map<String, String>> modelos() {
+	public List<Modelo> modelos() {
 		Cache guardado = cache;
 		Instant agora = Instant.now(relogio);
 		if (guardado != null && Duration.between(guardado.em(), agora).compareTo(VALIDADE_DO_CACHE) < 0) {
@@ -91,7 +84,7 @@ public class ClienteAnthropicModelos {
 			return reserva();
 		}
 		var pedidoAtual = new java.util.concurrent.atomic.AtomicReference<HttpGet>();
-		List<Map<String, String>> lista;
+		List<Modelo> lista;
 		try {
 			lista = PrazoTotal.executar(PRAZO, () -> listar(chave, pedidoAtual), () -> {
 				HttpGet corrente = pedidoAtual.get();
@@ -111,7 +104,7 @@ public class ClienteAnthropicModelos {
 		return lista;
 	}
 
-	private static List<Map<String, String>> reserva() {
+	private static List<Modelo> reserva() {
 		return new ArrayList<>(MODELOS_RESERVA);
 	}
 
@@ -167,9 +160,9 @@ public class ClienteAnthropicModelos {
 		}
 	}
 
-	private List<Map<String, String>> listar(String chave, java.util.concurrent.atomic.AtomicReference<HttpGet> pedidoAtual)
+	private List<Modelo> listar(String chave, java.util.concurrent.atomic.AtomicReference<HttpGet> pedidoAtual)
 			throws Exception {
-		var modelos = new ArrayList<Map<String, String>>();
+		var modelos = new ArrayList<Modelo>();
 		String depois = null;
 		for (int pagina = 0; pagina < MAXIMO_DE_PAGINAS; pagina++) {
 			JsonNode corpo = buscarPagina(chave, depois, pedidoAtual);
@@ -185,7 +178,7 @@ public class ClienteAnthropicModelos {
 				JsonNode exibicao = item.get("display_name");
 				String nome = exibicao != null && exibicao.isString() && !exibicao.asString().isEmpty()
 						? exibicao.asString() : id.asString();
-				modelos.add(modelo(id.asString(), nome));
+				modelos.add(new Modelo(id.asString(), nome));
 			}
 			JsonNode temMais = corpo.get("has_more");
 			JsonNode ultimo = corpo.get("last_id");

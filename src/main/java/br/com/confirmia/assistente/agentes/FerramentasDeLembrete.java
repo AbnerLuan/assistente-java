@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
+import br.com.confirmia.assistente.conversas.RepositorioDeLembretes;
 import br.com.confirmia.assistente.agentes.ArgumentosDoPython.Parametro;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import tools.jackson.databind.JsonNode;
@@ -28,10 +28,10 @@ public class FerramentasDeLembrete {
 	private static final BigInteger MAIOR_INTEIRO_DO_SQLITE = BigInteger.valueOf(Long.MAX_VALUE);
 	private static final BigInteger MENOR_INTEIRO_DO_SQLITE = BigInteger.valueOf(Long.MIN_VALUE);
 
-	private final RepositorioDeConversas conversas;
+	private final RepositorioDeLembretes conversas;
 	private final Clock relogio;
 
-	FerramentasDeLembrete(RepositorioDeConversas conversas, Clock relogio) {
+	FerramentasDeLembrete(RepositorioDeLembretes conversas, Clock relogio) {
 		this.conversas = conversas;
 		this.relogio = relogio;
 	}

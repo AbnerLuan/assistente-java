@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.agentes.EscritaDoHistorico;
 import br.com.confirmia.assistente.agentes.SystemPromptDoAgente;
 import br.com.confirmia.assistente.agentes.TarefasDepoisDaMensagem;
-import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
+import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
 import br.com.confirmia.assistente.base.json.JsonLoads;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
@@ -70,7 +70,7 @@ class EncaminhamentoHttp implements EncaminhamentoAoServico {
 	}
 
 	private final RepositorioDeServicos servicos;
-	private final RepositorioDeConversas conversas;
+	private final RepositorioDoHistorico conversas;
 	private final TarefasDepoisDaMensagem tarefas;
 	private final SystemPromptDoAgente prompt;
 	private final RedeSegura redeSegura;
@@ -78,7 +78,7 @@ class EncaminhamentoHttp implements EncaminhamentoAoServico {
 	// Os tempos por etapa ficam acima dos 10 s: quem vence é sempre o prazo total
 	private final CloseableHttpClient http = ClienteHttp.criar(PRAZO.plusSeconds(2), 1000);
 
-	EncaminhamentoHttp(RepositorioDeServicos servicos, RepositorioDeConversas conversas, TarefasDepoisDaMensagem tarefas,
+	EncaminhamentoHttp(RepositorioDeServicos servicos, RepositorioDoHistorico conversas, TarefasDepoisDaMensagem tarefas,
 			SystemPromptDoAgente prompt, RedeSegura redeSegura, LocksDeConversa locks) {
 		this.servicos = servicos;
 		this.conversas = conversas;

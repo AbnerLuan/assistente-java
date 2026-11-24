@@ -160,3 +160,16 @@ tipo Java no lugar da tabela de nomes (o nome da exceção vai ao log), mover os
 ArchUnit: 306 -> 306 (sem violação nova nem removida). Avisos (Error Prone/NullAway): 1353 -> 1311 (`central` 289 -> 250; `CentralVazia` fora; os `args.get(...)` @Nullable de
 `FerramentasDaCentral` mudaram para `ExecutoresDaCentral`).
 Pendente para o QA: `CentralPropertiesTest` (padrões), teste que compara os nomes dos executores com os de `ferramentas.json`, na ordem (CA26.2).
+
+## 27: módulos menores (comportamento idêntico)
+
+Entrou: `ConversaSaida` e `DetalheDaConversa` (`@JsonUnwrapped` + `custo_hoje`/`custo_mes`) no lugar do `SELECT c.*` dinâmico de `ConsultaDeConversas` (mesmos campos de hoje, inclusive
+os internos; tirar é do FI-4); `RepositorioDeConversas` fatiado em `RepositorioDoHistorico` (mensagem do cérebro, janela, busca, extração) e `RepositorioDeLembretes`, com `AgoraDoBanco`;
+pacote `historico` com `ExibicaoDeMensagem` (e os dois testes, só `package`); leitor da auditoria em `RepositorioDeAuditoria` + `ItemDeAuditoria`/`PaginaDeAuditoria` (o controller deixa de usar
+`JdbcClient`); `Modelo` e `OpcoesSaida` no painel. `.claude/rules/java.md` estava com o conteúdo duplicado (merge da 26 com a main): voltou a uma cópia só, com a regra do FI-1 e a desta spec.
+Ficou de fora (e por quê): os três clientes HTTP (já usam `ClienteHttp`/`PrazoTotal`; o resto é a leitura do corpo e os textos de erro, observáveis), `@ConfigurationProperties` de preços e do outro painel
+(`TabelaDePrecos.PRECOS` e `OutroPainel.ligado/validar` são estáticos que `TabelaDePrecosTest`/`OutroPainelTest` exercitam), `GanchoDoCadastro` (`CadastroAtomicoTest`), `AuditoriaLeitorTest` em `auditoria`
+(estende `BaseDeSessao`), `alvo` ilegível (tipo 2), `Map` de mensagens/fatos/perfil (#17), `HistoricoMigrado`/`meuJid`, tipo 1, tipo 2 observável, BANCO, JWT/Nimbus.
+ArchUnit: 314 -> 311 linhas no store (`AuditoriaController` deixou de usar `JdbcClient`; as demais só mudaram números de linha). Avisos (Error Prone/NullAway): 1288 -> 1286
+(`@Nullable` em `Exibicao.autor`, `ExibicaoDeMensagem.marcadorDe` e `BuscaNoHistorico.naoVazio`).
+Pendente para o QA: teste de que as colunas de `conversa` (menos `resumo`) são os campos de `ConversaSaida` (CA27.2).

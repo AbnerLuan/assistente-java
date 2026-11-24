@@ -975,8 +975,6 @@ conversas/ConversasController.java | NullAway | passing @Nullable parameter 'nul
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ExibicaoDeMensagem.java | NullAway | passing @Nullable parameter 'autor' where @NonNull is required
-conversas/ExibicaoDeMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
 conversas/HistoricoMigrado.java | NullAway | assigning @Nullable expression to @NonNull field
 conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
 conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type

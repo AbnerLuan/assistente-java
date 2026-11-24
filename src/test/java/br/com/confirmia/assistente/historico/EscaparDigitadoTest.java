@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.conversas;
+package br.com.confirmia.assistente.historico;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
