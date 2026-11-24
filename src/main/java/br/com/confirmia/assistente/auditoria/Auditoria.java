@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.auditoria;
 
 import java.time.Clock;
 import java.time.Duration;

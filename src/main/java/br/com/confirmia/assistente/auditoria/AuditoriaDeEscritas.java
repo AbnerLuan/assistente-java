@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.auditoria;
 
 import java.io.IOException;
 import java.util.Map;

@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import br.com.confirmia.assistente.nucleo.Auditoria;
+import br.com.confirmia.assistente.auditoria.Auditoria;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.nucleo.TesteBase;
 
