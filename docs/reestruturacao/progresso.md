@@ -174,6 +174,27 @@ ArchUnit: 314 -> 311 linhas no store (`AuditoriaController` deixou de usar `Jdbc
 (`@Nullable` em `Exibicao.autor`, `ExibicaoDeMensagem.marcadorDe` e `BuscaNoHistorico.naoVazio`).
 Pendente para o QA: teste de que as colunas de `conversa` (menos `resumo`) são os campos de `ConversaSaida` (CA27.2).
 
+## 28: atendimento, pacote raiz (comportamento idêntico)
+
+Entrou: `Agendador` (1.175 linhas, 22 dependências, 33 `jdbc.sql`) cortado só por extração de método para classe, com o mesmo corpo, a mesma thread, os mesmos locks, as mesmas transações
+(`estado.emTransacao` no chamador) e o mesmo logger (o do `Agendador`, para o nome sair igual nas linhas de log): `RepositorioDePedidos` (todo o SQL do agendador, texto idêntico),
+`RecuperacaoNaSubida` (recuperação, batimento, avisos), `PreparacaoDoPedido`, `ConferenciaDoEnvio`, `EntregaDaResposta`, `TransferenciaAutomatica`, `ProcessamentoDaConversa` (o `processar`)
+e `NumerosDoAgendador` (único ponto que lê o número do bot). O `Agendador` ficou com 350 linhas: laço, ciclo de vida (`SmartLifecycle`, fase `MAX-2100`) e a mesma API pública e constantes (os testes
+e os subpacotes usam). `PedidoAoProvedor` (record com `Atendente`, `Cliente`, `Contexto`, `Mensagem`) no lugar do `Map` que `MontagemDoPedido` devolvia; `paraMapa()` produz o mapa do contrato
+(mesma ordem, mesmos tipos) só na borda (`ProvedorDoAtendimento.chamar(PedidoAoProvedor, ...)`). `Preparacao` selada (`Preparado | Automatica`) no lugar do `Object`; `UltimaDoPedido` no lugar do `Long[]`.
+Prova dos bytes: script descartável com 720 pedidos (6 telefones de cliente com e sem o nono dígito, 4 apelidos, 5 telefones e 3 apelidos do número, mensagens de atendente, IA, mídia e fora
+da janela, real e sombra) gravou o corpo v1 (com e sem `ensure_ascii`) e o envelope v2 antes (`b5309ea`) e depois; `cmp` sem diferença, no corte e na tipagem.
+Ficou de fora (e por quê): `LacoDoAgendador` (o nome `Agendador` é lido por `PrazosDoAtendimentoTest`/`AchadosDaSubidaDoRevisorTest` e pelos subpacotes: o `Agendador` é o laço);
+`Map` nos clientes `ClienteDoEndpoint`/`ClienteDoGateway`/`EnvelopeDoGateway`/`IaNaNuvem` e em `ProvedorDoAtendimento.chamar(Map, ...)` (são a borda e os testes, que a spec não deixa alterar, os alimentam
+com pedidos arbitrários: oráculo 13a, `EnvelopeDoGatewayTest`, `EndpointSincronoTest`, `BaseDaEmpresa`, `Passo1ECicloTest`); `chamar`/`chamarComando` do `ClienteDoGateway` num esqueleto (diferem no que
+registra na espera, no prazo, nos silenciosos e no texto do log: o ganho não paga o risco do gateway); `ATENDIMENTO_LLM_CONCORRENCIA` num lugar só (a propriedade tem precedência sobre a variável e
+`ProvedorDoAtendimento` relê quando `modo-llm` está setado: os testes da 12b exercitam as duas leituras); `EmpresaNaoConfigurada` (`SeparacaoNoAtendimentoTest` e `TravaESegredosTest` a usam);
+`ComandosDoColaborador`/`EstadoDaConversa` (spec própria: reserva `resposta = 'enviando'`, `ON CONFLICT`, cada função uma transação); tipo 1, tipo 2 observável e BANCO.
+ArchUnit: 311 -> 307 linhas no store (as violações "só a raiz do outro módulo" de `numeros` ficaram todas em `NumerosDoAgendador`; espalhadas pelas classes novas dariam 317). Avisos (Error Prone/NullAway):
+1286 -> 1265 (`@Nullable` nas classes novas; as `null` passadas a `Transferencias.avisar`, `ReservasDaHora.Reserva.soltar` e `JdbcClient.params` seguem avisando, agora no arquivo novo).
+QA: `PedidoAoProvedorTest` (CA28.5), `CorpoDoPedidoGoldenTest` (CA28.4, referência gravada com o código de `b5309ea`) e
+`Spec28CorteDoAgendadorTest` (CA28.3). Revisão reforçada sem achado de correção. PR #42.
+
 ## 30: fuso do log (só o carimbo)
 
 `LOG_DATEFORMAT_PATTERN` com America/Sao_Paulo no `logback-spring.xml`: o log do PESSOAL (container em UTC) passa a sair

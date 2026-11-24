@@ -38,6 +38,12 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
   `DetalheDaConversa` com `@JsonUnwrapped`, `auditoria/PaginaDeAuditoria`): coluna nova no schema não vira campo da API sem decisão. Repositório por assunto
   (modelo: `conversas/RepositorioDoHistorico`, `RepositorioDeLembretes`) e SQL fora do controller (`auditoria/RepositorioDeAuditoria`). O formato da mensagem
   gravada mora em `historico` (domínio puro: `ExibicaoDeMensagem`).
+- Agendador do ATENDIMENTO (spec 28): `Agendador` é o laço e o `SmartLifecycle` (nome, fase e API pública que os testes e os subpacotes usam); o que ele
+  chama é uma classe por responsabilidade (`ProcessamentoDaConversa`, `PreparacaoDoPedido`, `ConferenciaDoEnvio`, `EntregaDaResposta`,
+  `TransferenciaAutomatica`, `RecuperacaoNaSubida`) e todo SQL dele está em `RepositorioDePedidos`. Cada trecho continua sua transação (`estado.emTransacao`
+  no chamador), o lock da conversa é tomado só para preparar e para conferir e enviar (nunca durante o provedor nem o "digitando") e o logger das classes é o
+  do `Agendador` (o nome sai nas linhas de log). O pedido ao provedor é `PedidoAoProvedor`; o mapa do contrato sai só em `paraMapa()` (borda, em
+  `ProvedorDoAtendimento`): os clientes da empresa e da nuvem seguem recebendo `Map` porque são a borda e os testes os alimentam com pedidos arbitrários.
 - Dado com forma fixa é `record`. `Map<String, Object>` e `JsonNode` só na borda (JSON de terceiros).
 - Dinheiro em `BigDecimal`, nunca `double`/`float`.
 - Erros da API: o formato atual (`{"detail": ...}`) pelo tratador central `base/erro/TratadorDeErros`. Não crie outro

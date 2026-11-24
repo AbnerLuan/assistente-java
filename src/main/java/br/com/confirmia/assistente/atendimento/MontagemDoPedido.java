@@ -7,7 +7,6 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,8 +33,13 @@ public class MontagemDoPedido {
 	public static final int JANELA_HORAS = 24;
 	private static final Map<String, String> AUTORES = Map.of("user", "cliente", "atendente", "atendente", "assistant", "ia");
 
-	/** A mensagem montada: o request do contrato (na ordem do Python) e o id de novas_a_partir_de. */
-	public record Montado(Map<String, Object> pedido, long novasId) {
+	/** O pedido montado (tipado) e o id de novas_a_partir_de. */
+	public record Montado(PedidoAoProvedor tipado, long novasId) {
+
+		/** O pedido na forma do contrato (o mapa que vai ao endpoint, ao gateway e à IA na nuvem). */
+		public Map<String, Object> pedido() {
+			return tipado.paraMapa();
+		}
 	}
 
 	/** O tipo e o texto de uma mensagem do banco. */
@@ -142,59 +146,31 @@ public class MontagemDoPedido {
 		long novasId = linhas.get(ultimaOutra + 1).id();
 		LocalDateTime corte = LocalDateTime.parse(agora).minus(Duration.ofHours(JANELA_HORAS));
 		ZoneId zona = relogio.getZone();
-		var mensagens = new ArrayList<Map<String, Object>>();
+		var mensagens = new ArrayList<PedidoAoProvedor.Mensagem>();
 		for (Linha m : linhas) {
 			if (m.id() < novasId && !recente(m, corte)) {
 				continue;
 			}
 			TipoETexto tt = tipoETexto(Map.of("papel", m.papel(), "conteudo", m.conteudo() == null ? "" : m.conteudo()));
-			var item = new LinkedHashMap<String, Object>();
-			item.put("id", "m-" + m.id());
-			item.put("autor", AUTORES.get(m.papel()));
-			item.put("tipo", tt.tipo());
-			item.put("texto", tt.texto());
-			item.put("enviada_em", comOffset(m.criadoEm() == null || m.criadoEm().isEmpty() ? agora : m.criadoEm(), zona));
-			mensagens.add(item);
+			mensagens.add(new PedidoAoProvedor.Mensagem("m-" + m.id(), AUTORES.get(m.papel()), tt.tipo(), tt.texto(),
+					comOffset(m.criadoEm() == null || m.criadoEm().isEmpty() ? agora : m.criadoEm(), zona)));
 		}
 		record DoNumero(String apelido, String telefone) {
 		}
 		DoNumero numero = jdbc.sql("SELECT apelido, telefone FROM numero WHERE id = ?").param(conversa.numeroId())
 				.query((rs, i) -> new DoNumero(rs.getString("apelido"), rs.getString("telefone"))).optional().orElse(null);
-		var atendente = new LinkedHashMap<String, Object>();
-		atendente.put("numero_id", "n-" + conversa.numeroId());
-		if (numero != null && numero.apelido() != null && !numero.apelido().isEmpty()) {
-			atendente.put("nome", numero.apelido());
-		}
+		String nomeDoNumero = numero != null && numero.apelido() != null && !numero.apelido().isEmpty() ? numero.apelido() : null;
 		String telefoneNumero = numero == null || numero.telefone() == null ? "" : numero.telefone().replaceAll("[^0-9]", "");
-		if (!telefoneNumero.isEmpty()) {
-			atendente.put("telefone", telefoneParaEmpresa(telefoneNumero));
-		}
-		var cliente = new LinkedHashMap<String, Object>();
-		cliente.put("telefone", telefoneParaEmpresa(telefone));
+		String telefoneDoNumero = !telefoneNumero.isEmpty() ? telefoneParaEmpresa(telefoneNumero) : null;
+		var atendente = new PedidoAoProvedor.Atendente("n-" + conversa.numeroId(), nomeDoNumero, telefoneDoNumero);
 		String comNome = jdbc.sql("SELECT autor_nome FROM mensagem WHERE conversa_id = ? AND papel = 'user' "
 				+ "AND coalesce(autor_nome, '') != '' ORDER BY id DESC LIMIT 1").param(conversaId).query(String.class).optional()
 				.orElse(null);
 		String nome = comNome != null ? comNome : conversa.apelido();
-		if (nome != null && !nome.isEmpty()) {
-			cliente.put("nome_whatsapp", nome);
-		}
-		var contexto = new LinkedHashMap<String, Object>();
-		contexto.put("dentro_do_horario", horario.dentroAgora(config));
-		contexto.put("fuso", config.fuso());
-		var pedido = new LinkedHashMap<String, Object>();
-		pedido.put("versao", VERSAO_CONTRATO);
-		pedido.put("pedido_id", pedidoId);
-		pedido.put("modo", modo);
-		pedido.put("enviado_em", comOffset(agora, zona));
-		var conv = new LinkedHashMap<String, Object>();
-		conv.put("id", "c-" + conversaId);
-		conv.put("canal", "whatsapp");
-		pedido.put("conversa", conv);
-		pedido.put("atendente", atendente);
-		pedido.put("cliente", cliente);
-		pedido.put("contexto", contexto);
-		pedido.put("mensagens", mensagens);
-		pedido.put("novas_a_partir_de", "m-" + novasId);
+		var cliente = new PedidoAoProvedor.Cliente(telefoneParaEmpresa(telefone), nome != null && !nome.isEmpty() ? nome : null);
+		var contexto = new PedidoAoProvedor.Contexto(horario.dentroAgora(config), config.fuso());
+		var pedido = new PedidoAoProvedor(VERSAO_CONTRATO, pedidoId, modo, comOffset(agora, zona), "c-" + conversaId, atendente, cliente,
+				contexto, mensagens, "m-" + novasId);
 		return new Montado(pedido, novasId);
 	}
 }
