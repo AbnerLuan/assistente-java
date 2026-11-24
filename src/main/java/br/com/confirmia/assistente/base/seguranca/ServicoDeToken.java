@@ -117,13 +117,13 @@ public class ServicoDeToken {
 		long id = Long.parseLong(casou.group(1));
 		var usuario = jdbc.sql("SELECT login, nome, ativo, versao_sessao, trocar_senha FROM painel_usuario WHERE id = ?")
 				.param(id)
-				.query((rs, n) -> new Object[]{rs.getString("login"), rs.getLong("ativo"), rs.getLong("versao_sessao"),
-						rs.getLong("trocar_senha"), rs.getString("nome")})
+				.query((rs, n) -> new Object[]{rs.getString("login"), rs.getBoolean("ativo"), rs.getLong("versao_sessao"),
+						rs.getBoolean("trocar_senha"), rs.getString("nome")})
 				.optional();
-		if (usuario.isEmpty() || (long) usuario.get()[1] == 0 || (long) usuario.get()[2] != v.asLong()) {
+		if (usuario.isEmpty() || !(boolean) usuario.get()[1] || (long) usuario.get()[2] != v.asLong()) {
 			throw ErroHttp.tokenInvalido();
 		}
-		return new Sessao(id, (String) usuario.get()[0], (long) usuario.get()[3] != 0, (String) usuario.get()[4],
+		return new Sessao(id, (String) usuario.get()[0], (boolean) usuario.get()[3], (String) usuario.get()[4],
 				(long) usuario.get()[2], claims);
 	}
 

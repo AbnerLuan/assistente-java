@@ -23,7 +23,7 @@ class RepositorioDeUsuarios {
 	private static final String COLUNAS = "id, login, nome, ativo, versao_sessao, trocar_senha, criado_em, atualizado_em, "
 			+ "ultimo_login_em";
 	private static final RowMapper<Usuario> MAPEADOR = (rs, i) -> new Usuario(rs.getLong("id"), rs.getString("login"),
-			rs.getString("nome"), rs.getInt("ativo") != 0, rs.getInt("trocar_senha") != 0, rs.getLong("versao_sessao"),
+			rs.getString("nome"), rs.getBoolean("ativo"), rs.getBoolean("trocar_senha"), rs.getLong("versao_sessao"),
 			rs.getString("criado_em"), rs.getString("atualizado_em"), rs.getString("ultimo_login_em"), null);
 
 	/** {@code senhaHash} só vem preenchido na leitura do login. */
@@ -106,7 +106,7 @@ class RepositorioDeUsuarios {
 		Long id = transacao.execute(status -> {
 			Long novo = jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, criado_em, atualizado_em) "
 					+ "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(login) DO NOTHING RETURNING id")
-					.params(login, nome, senhaHash, ativo ? 1 : 0, momento, momento)
+					.params(login, nome, senhaHash, ativo, momento, momento)
 					.query(Long.class)
 					.optional()
 					.orElse(null);
@@ -157,7 +157,7 @@ class RepositorioDeUsuarios {
 
 	/** Senha provisória: troca no próximo login e derruba as sessões abertas. Falso se o usuário sumiu. */
 	boolean redefinirSenha(long id, String senhaHash) {
-		return jdbc.sql("UPDATE painel_usuario SET senha_hash = ?, trocar_senha = 1, versao_sessao = versao_sessao + 1, "
+		return jdbc.sql("UPDATE painel_usuario SET senha_hash = ?, trocar_senha = TRUE, versao_sessao = versao_sessao + 1, "
 				+ "atualizado_em = ? WHERE id = ?")
 				.params(senhaHash, agora(), id)
 				.update() > 0;
@@ -165,8 +165,8 @@ class RepositorioDeUsuarios {
 
 	/** A troca da própria senha, só se a sessão ainda é a atual (uma redefinição no meio ganha). */
 	boolean trocarSenha(long id, long versaoDaSessao, String senhaHash) {
-		return jdbc.sql("UPDATE painel_usuario SET senha_hash = ?, trocar_senha = 0, versao_sessao = versao_sessao + 1, "
-				+ "atualizado_em = ? WHERE id = ? AND ativo = 1 AND versao_sessao = ?")
+		return jdbc.sql("UPDATE painel_usuario SET senha_hash = ?, trocar_senha = FALSE, versao_sessao = versao_sessao + 1, "
+				+ "atualizado_em = ? WHERE id = ? AND ativo AND versao_sessao = ?")
 				.params(senhaHash, agora(), id, versaoDaSessao)
 				.update() > 0;
 	}

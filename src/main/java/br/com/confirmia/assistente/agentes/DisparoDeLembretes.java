@@ -128,7 +128,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		// Conversa desautorizada não recebe nada: o lembrete fica pendente até voltar a ser autorizada
 		return jdbc.sql("SELECT l.id, l.conversa_id, l.texto, l.disparar_em, c.jid, c.numero_id "
 				+ "FROM lembrete l JOIN conversa c ON c.id = l.conversa_id "
-				+ "WHERE l.disparado_em IS NULL AND l.cancelado = 0 AND l.disparar_em <= ? AND c.autorizada = 1 "
+				+ "WHERE l.disparado_em IS NULL AND NOT l.cancelado AND l.disparar_em <= ? AND c.autorizada "
 				+ "ORDER BY l.disparar_em, l.id")
 				.param(agora.truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS))
 				.query((rs, i) -> new Vencido(rs.getLong("id"), rs.getLong("conversa_id"), rs.getString("texto"),
@@ -143,7 +143,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 			NumeroDoCanal numero = jdbc.sql("SELECT id, instancia, telefone, bot_lid, ativo, status FROM numero WHERE id = ?")
 					.param(lembrete.numeroId())
 					.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
-							rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
+							rs.getString("bot_lid"), rs.getBoolean("ativo"), rs.getString("status")))
 					.optional()
 					.orElse(null);
 			if (numero != null && !perfil.daInstancia(numero.instancia())) {
@@ -157,7 +157,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 			double atraso = Duration.between(momento, agora).toMillis() / 1000.0;
 			if (numero == null || !numero.ativo() || "desconectado".equals(numero.status())) {
 				if (atraso > DESISTIR_SEGUNDOS) {
-					jdbc.sql("UPDATE lembrete SET cancelado = 1 WHERE id = ? AND disparado_em IS NULL").param(lembrete.id())
+					jdbc.sql("UPDATE lembrete SET cancelado = TRUE WHERE id = ? AND disparado_em IS NULL").param(lembrete.id())
 							.update();
 					log.warn("Lembrete {} cancelado: o número da conversa ficou mais de 24 h sem poder enviar", lembrete.id());
 				}
@@ -206,7 +206,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		try {
 			reserva.executar(() -> {
 				// Enquanto esperava o lock (uma resposta em andamento), o lembrete pode ter sido cancelado
-				boolean pendente = jdbc.sql("SELECT 1 FROM lembrete WHERE id = ? AND disparado_em IS NULL AND cancelado = 0")
+				boolean pendente = jdbc.sql("SELECT 1 FROM lembrete WHERE id = ? AND disparado_em IS NULL AND NOT cancelado")
 						.param(lembrete.id()).query(Integer.class).optional().isPresent();
 				if (!pendente) {
 					return null;

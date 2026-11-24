@@ -75,7 +75,7 @@ public class RepositorioDeConversas {
 
 	/** db.numero_principal: o id do número principal, se houver. */
 	Optional<Long> numeroPrincipal() {
-		return jdbc.sql("SELECT id FROM numero WHERE principal = 1").query(Long.class).optional();
+		return jdbc.sql("SELECT id FROM numero WHERE principal").query(Long.class).optional();
 	}
 
 	boolean numeroExiste(long id) {
@@ -100,12 +100,12 @@ public class RepositorioDeConversas {
 				int nova = jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, "
 						+ "autorizada, responder_sempre, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(numero_id, jid) DO NOTHING")
 						.params(numeroId, jid, apelido, jid.endsWith("@g.us") ? "grupo" : "individual", destino.tipo(), destino.id(),
-								destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, agora())
+								destino.modulo(), autorizada, responderSempre, agora())
 						.update();
 				if (nova == 0) {
 					jdbc.sql("UPDATE conversa SET apelido = coalesce(?, apelido), destino_tipo = ?, destino_id = ?, destino_modulo = ?, "
 							+ "autorizada = ?, responder_sempre = ? WHERE numero_id = ? AND jid = ?")
-							.params(apelido, destino.tipo(), destino.id(), destino.modulo(), autorizada ? 1 : 0, responderSempre ? 1 : 0, numeroId,
+							.params(apelido, destino.tipo(), destino.id(), destino.modulo(), autorizada, responderSempre, numeroId,
 									jid)
 							.update();
 				}

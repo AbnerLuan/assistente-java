@@ -135,7 +135,7 @@ public class RelatorioDeCustos {
 					linha.put("periodo", rs.getDouble("periodo"));
 					double limite = rs.getDouble("limite_diario_usd");
 					linha.put("limite_diario_usd", rs.wasNull() ? null : limite);
-					linha.put("apagada", rs.getInt("apagada") != 0);
+					linha.put("apagada", rs.getBoolean("apagada"));
 					return (Map<String, Object>) linha;
 				}).list();
 		List<Map<String, Object>> porAgente = jdbc.sql("SELECT u.agente_id, a.nome, " + SqlPortavel.somaReal("u.custo_usd") + " AS periodo "

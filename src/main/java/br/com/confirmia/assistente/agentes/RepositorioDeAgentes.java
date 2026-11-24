@@ -18,7 +18,7 @@ class RepositorioDeAgentes {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	private static final RowMapper<Agente> MAPEADOR = (rs, i) -> new Agente(rs.getLong("id"), rs.getString("nome"),
-			rs.getString("system_prompt"), rs.getString("modelo"), rs.getString("ferramentas_json"), rs.getInt("ativo") != 0,
+			rs.getString("system_prompt"), rs.getString("modelo"), rs.getString("ferramentas_json"), rs.getBoolean("ativo"),
 			rs.getString("criado_em"), rs.getString("atualizado_em"));
 
 	record Agente(long id, String nome, String systemPrompt, String modelo, String ferramentasJson, boolean ativo,
@@ -64,7 +64,7 @@ class RepositorioDeAgentes {
 		try {
 			jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ferramentas_json, ativo, criado_em, atualizado_em) "
 					+ "VALUES (?, ?, ?, ?, ?, ?, ?)")
-					.params(nome, prompt, modelo, ferramentasJson, ativo ? 1 : 0, momento, momento)
+					.params(nome, prompt, modelo, ferramentasJson, ativo, momento, momento)
 					.update();
 		}
 		catch (DataAccessException e) {
@@ -77,7 +77,7 @@ class RepositorioDeAgentes {
 		try {
 			jdbc.sql("UPDATE agente SET nome = ?, system_prompt = ?, modelo = ?, ferramentas_json = ?, ativo = ?, "
 					+ "atualizado_em = ? WHERE id = ?")
-					.params(nome, prompt, modelo, ferramentasJson, ativo ? 1 : 0, agora(), id)
+					.params(nome, prompt, modelo, ferramentasJson, ativo, agora(), id)
 					.update();
 		}
 		catch (DataAccessException e) {

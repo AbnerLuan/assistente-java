@@ -53,9 +53,9 @@ class PermissaoDaCentral {
 		return ConfigDaCentral.jidDoDono(config.numero(), meuNumero.meuJid());
 	}
 
-	/** O número da conversa é o principal ({@code numero WHERE principal = 1}), lido a cada chamada. */
+	/** O número da conversa é o principal ({@code numero WHERE principal}), lido a cada chamada. */
 	private boolean noNumeroPrincipal(DadosDaConversa conversa) {
-		Long principal = jdbc.sql("SELECT id FROM numero WHERE principal = 1").query(Long.class).optional().orElse(null);
+		Long principal = jdbc.sql("SELECT id FROM numero WHERE principal").query(Long.class).optional().orElse(null);
 		if (principal == null) {
 			return false;
 		}

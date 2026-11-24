@@ -26,12 +26,12 @@ public class RepositorioDeLembretes {
 
 	public List<LembretePendente> lembretesPendentes(long conversaId) {
 		return jdbc.sql("SELECT id, texto, disparar_em FROM lembrete WHERE conversa_id = ? AND disparado_em IS NULL "
-				+ "AND cancelado = 0 ORDER BY disparar_em").param(conversaId)
+				+ "AND NOT cancelado ORDER BY disparar_em").param(conversaId)
 				.query((rs, i) -> new LembretePendente(rs.getLong("id"), rs.getString("texto"), rs.getString("disparar_em"))).list();
 	}
 
 	public boolean cancelarLembrete(long conversaId, long id) {
-		return jdbc.sql("UPDATE lembrete SET cancelado = 1 WHERE conversa_id = ? AND id = ? AND disparado_em IS NULL "
-				+ "AND cancelado = 0").params(conversaId, id).update() > 0;
+		return jdbc.sql("UPDATE lembrete SET cancelado = TRUE WHERE conversa_id = ? AND id = ? AND disparado_em IS NULL "
+				+ "AND NOT cancelado").params(conversaId, id).update() > 0;
 	}
 }

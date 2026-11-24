@@ -85,7 +85,7 @@ class ConversasController {
 		}
 		if (autorizada != null) {
 			filtros.add("c.autorizada = ?");
-			parametros.add(autorizada ? 1 : 0);
+			parametros.add(autorizada);
 		}
 		return consulta.consultar(filtros.isEmpty() ? "" : "WHERE " + String.join(" AND ", filtros), parametros.toArray());
 	}
@@ -143,10 +143,10 @@ class ConversasController {
 			campos.put("apelido", corpo.apelido().valor());
 		}
 		if (corpo.autorizada() != null) {
-			campos.put("autorizada", corpo.autorizada() ? 1 : 0);
+			campos.put("autorizada", corpo.autorizada());
 		}
 		if (corpo.responderSempre() != null) {
-			campos.put("responder_sempre", corpo.responderSempre() ? 1 : 0);
+			campos.put("responder_sempre", corpo.responderSempre());
 		}
 		if (corpo.limiteDiarioUsd().enviado()) {
 			Double novo = corpo.limiteDiarioUsd().valor();

@@ -117,7 +117,7 @@ public class ResumoDosNumeros {
 				+ "coalesce(c.papel, 'atendimento') AS papel, coalesce(c.horario_json, '{}') AS horario_json, "
 				+ "coalesce(c.fuso, 'America/Sao_Paulo') AS fuso, c.grupo_interno_jid FROM numero n "
 				+ "LEFT JOIN atendimento_config c ON c.numero_id = n.id ORDER BY n.id")
-				.query((rs, i) -> new Linha(rs.getLong("numero_id"), rs.getInt("ativo") != 0, rs.getString("modo"),
+				.query((rs, i) -> new Linha(rs.getLong("numero_id"), rs.getBoolean("ativo"), rs.getString("modo"),
 						rs.getString("papel"), rs.getString("horario_json"), rs.getString("fuso"), rs.getString("grupo_interno_jid")))
 				.list();
 		var saida = new ArrayList<Map<String, Object>>();

@@ -81,7 +81,7 @@ class RepositorioDoEnvioEmMassa {
 	void pausarDesconectados() {
 		jdbc.sql("UPDATE atendimento_envio_lote SET estado = 'pausado', pausa_motivo = 'numero_desconectado', "
 				+ "atualizado_em = ? WHERE estado = 'em_andamento' AND numero_id IN "
-				+ "(SELECT id FROM numero WHERE ativo = 0 OR status = 'desconectado')").param(agora()).update();
+				+ "(SELECT id FROM numero WHERE NOT ativo OR status = 'desconectado')").param(agora()).update();
 	}
 
 	/** Compare-and-set em {@code proximo_envio_em}: de dois trabalhadores, só um fica com o lote. */
@@ -112,7 +112,7 @@ class RepositorioDoEnvioEmMassa {
 		String momento = agora();
 		return jdbc.sql("UPDATE atendimento_envio_item SET estado = ?, motivo = ?, atualizado_em = ?, "
 				+ "enviado_em = CASE WHEN ? THEN ? ELSE enviado_em END WHERE id = ? AND estado = ?")
-				.params(novo, motivo, momento, enviado ? 1 : 0, momento, itemId, de).update();
+				.params(novo, motivo, momento, enviado, momento, itemId, de).update();
 	}
 
 	List<Vencido> vencidos(String limite) {
@@ -172,7 +172,7 @@ class RepositorioDoEnvioEmMassa {
 		return jdbc.sql("SELECT id, numero_id, jid, apelido, autorizada, destino_tipo, destino_modulo FROM conversa "
 				+ "WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 				.query((rs, i) -> new ConversaDoModulo(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"),
-						rs.getString("apelido"), rs.getLong("autorizada") != 0, rs.getString("destino_tipo"),
+						rs.getString("apelido"), rs.getBoolean("autorizada"), rs.getString("destino_tipo"),
 						rs.getString("destino_modulo")))
 				.optional().orElse(null);
 	}

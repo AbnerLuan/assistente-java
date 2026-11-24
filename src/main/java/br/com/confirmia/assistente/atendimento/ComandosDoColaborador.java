@@ -143,7 +143,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 			return null;
 		}
 		List<String> corporativos = jdbc.sql("SELECT n.telefone FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id "
-				+ "WHERE n.ativo = 1 AND n.telefone IS NOT NULL AND coalesce(c.papel, 'atendimento') = 'atendimento'")
+				+ "WHERE n.ativo AND n.telefone IS NOT NULL AND coalesce(c.papel, 'atendimento') = 'atendimento'")
 				.query(String.class).list();
 		for (String corporativo : corporativos) {
 			if (cruzam(formas, formas(digitos(corporativo)))) {

@@ -43,7 +43,7 @@ public class DestinosDeNumero {
 		}
 		String tabela = d.tipo().equals("AGENTE") ? "agente" : "servico";
 		var ativo = jdbc.sql("SELECT ativo FROM " + tabela + " WHERE id = ?").param(d.id())
-				.query((rs, i) -> rs.getInt(1) != 0).optional();
+				.query((rs, i) -> rs.getBoolean(1)).optional();
 		if (ativo.isEmpty()) {
 			throw new ErroDeRegra(422, d.tipo() + " " + d.id() + " não existe");
 		}

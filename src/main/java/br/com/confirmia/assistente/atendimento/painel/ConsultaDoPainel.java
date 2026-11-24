@@ -211,7 +211,7 @@ public class ConsultaDoPainel {
 				+ "c.destino_modulo FROM conversa c JOIN atendimento_conversa a ON a.conversa_id = c.id WHERE c.id = ?")
 				.param(conversaId)
 				.query((rs, i) -> new ConversaDoModulo(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"),
-						rs.getString("apelido"), rs.getInt("autorizada") != 0, rs.getString("destino_tipo"),
+						rs.getString("apelido"), rs.getBoolean("autorizada"), rs.getString("destino_tipo"),
 						rs.getString("destino_modulo")))
 				.optional().orElse(null);
 	}

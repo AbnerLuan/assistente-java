@@ -55,7 +55,7 @@ class StatusController {
 					return total;
 				}).single();
 		var numeros = new LinkedHashMap<String, Object>();
-		jdbc.sql("SELECT count(*) AS ativos, coalesce(sum(CASE WHEN status = 'conectado' THEN 1 ELSE 0 END), 0) AS conectados FROM numero WHERE ativo = 1")
+		jdbc.sql("SELECT count(*) AS ativos, coalesce(sum(CASE WHEN status = 'conectado' THEN 1 ELSE 0 END), 0) AS conectados FROM numero WHERE ativo")
 				.query((rs, i) -> {
 					numeros.put("conectados", rs.getLong("conectados"));
 					numeros.put("ativos", rs.getLong("ativos"));
@@ -80,7 +80,7 @@ class StatusController {
 		if (perfil.atendimento()) {
 			return null;
 		}
-		var principal = jdbc.sql("SELECT instancia FROM numero WHERE principal = 1").query(String.class).optional();
+		var principal = jdbc.sql("SELECT instancia FROM numero WHERE principal").query(String.class).optional();
 		if (principal.isEmpty() || !perfil.daInstancia(principal.get())) {
 			return INDISPONIVEL;
 		}

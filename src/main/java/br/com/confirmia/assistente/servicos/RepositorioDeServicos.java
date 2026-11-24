@@ -18,8 +18,8 @@ class RepositorioDeServicos {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	private static final RowMapper<Servico> MAPEADOR = (rs, i) -> new Servico(rs.getLong("id"), rs.getString("nome"),
-			rs.getString("webhook_url"), rs.getString("headers_json"), rs.getInt("ativo") != 0, rs.getString("criado_em"),
-			rs.getInt("permite_rede_interna") != 0);
+			rs.getString("webhook_url"), rs.getString("headers_json"), rs.getBoolean("ativo"), rs.getString("criado_em"),
+			rs.getBoolean("permite_rede_interna"));
 
 	record Servico(long id, String nome, String webhookUrl, String headersJson, boolean ativo, String criadoEm,
 			boolean permiteRedeInterna) {
@@ -53,7 +53,7 @@ class RepositorioDeServicos {
 		try {
 			jdbc.sql("INSERT INTO servico (nome, webhook_url, headers_json, ativo, criado_em, permite_rede_interna) "
 					+ "VALUES (?, ?, ?, ?, ?, ?)")
-					.params(nome, url, headersJson, ativo ? 1 : 0, LocalDateTime.now(relogio).format(SEGUNDOS), permite ? 1 : 0)
+					.params(nome, url, headersJson, ativo, LocalDateTime.now(relogio).format(SEGUNDOS), permite)
 					.update();
 		}
 		catch (DataAccessException e) {
@@ -66,7 +66,7 @@ class RepositorioDeServicos {
 		try {
 			jdbc.sql("UPDATE servico SET nome = ?, webhook_url = ?, headers_json = ?, ativo = ?, permite_rede_interna = ? "
 					+ "WHERE id = ?")
-					.params(nome, url, headersJson, ativo ? 1 : 0, permite ? 1 : 0, id)
+					.params(nome, url, headersJson, ativo, permite, id)
 					.update();
 		}
 		catch (DataAccessException e) {

@@ -59,7 +59,7 @@ public class BancoDoWebhook {
 	Optional<NumeroDoWebhook> numeroPorInstancia(String instancia) {
 		return jdbc.sql("SELECT id, instancia, ativo, telefone, bot_lid FROM numero WHERE instancia = ?")
 				.param(instancia)
-				.query((rs, i) -> new NumeroDoWebhook(rs.getLong("id"), rs.getString("instancia"), rs.getInt("ativo") != 0,
+				.query((rs, i) -> new NumeroDoWebhook(rs.getLong("id"), rs.getString("instancia"), rs.getBoolean("ativo"),
 						rs.getString("telefone"), rs.getString("bot_lid")))
 				.optional();
 	}
@@ -68,7 +68,7 @@ public class BancoDoWebhook {
 	Optional<NumeroDoCanal> numeroDoCanal(long id) {
 		return jdbc.sql("SELECT id, instancia, telefone, bot_lid, ativo, status FROM numero WHERE id = ?").param(id)
 				.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
-						rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
+						rs.getString("bot_lid"), rs.getBoolean("ativo"), rs.getString("status")))
 				.optional();
 	}
 
@@ -82,7 +82,7 @@ public class BancoDoWebhook {
 					double limite = rs.getDouble("limite_diario_usd");
 					Double limiteUsd = rs.wasNull() ? null : limite;
 					return new ConversaDaMensagem(rs.getLong("id"), rs.getString("jid"), rs.getString("tipo_jid"),
-							rs.getInt("autorizada") != 0, rs.getInt("responder_sempre") != 0, rs.getString("destino_tipo"),
+							rs.getBoolean("autorizada"), rs.getBoolean("responder_sempre"), rs.getString("destino_tipo"),
 							destino, limiteUsd, rs.getString("limite_avisado_em"));
 				})
 				.optional();
@@ -121,7 +121,7 @@ public class BancoDoWebhook {
 		String momento = agora();
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, "
 				+ "autorizada, criada_em, ultima_mensagem_em) "
-				+ "SELECT ?, ?, ?, ?, n.destino_padrao_tipo, n.destino_padrao_id, n.destino_padrao_modulo, 0, ?, ? "
+				+ "SELECT ?, ?, ?, ?, n.destino_padrao_tipo, n.destino_padrao_id, n.destino_padrao_modulo, FALSE, ?, ? "
 				+ "FROM numero n WHERE n.id = ? ON CONFLICT(numero_id, jid) DO NOTHING")
 				.param(numeroId).param(jid).param(apelido).param(tipoJid).param(momento).param(momento).param(numeroId)
 				.update();

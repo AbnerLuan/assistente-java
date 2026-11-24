@@ -30,7 +30,7 @@ public class RepositorioDeNumeros {
 		Long destinoIdOuNulo = rs.wasNull() ? null : destinoId;
 		return new Numero(rs.getLong("id"), rs.getString("instancia"), rs.getString("apelido"),
 				rs.getString("telefone"), rs.getString("bot_lid"), rs.getString("status"), rs.getString("status_em"),
-				rs.getInt("principal") != 0, rs.getInt("ativo") != 0, rs.getString("destino_padrao_tipo"),
+				rs.getBoolean("principal"), rs.getBoolean("ativo"), rs.getString("destino_padrao_tipo"),
 				destinoIdOuNulo, rs.getString("destino_padrao_modulo"), rs.getLong("conversas"));
 	};
 
@@ -111,7 +111,7 @@ public class RepositorioDeNumeros {
 		}
 		if (a.ativo().enviado()) {
 			atribuicoes.add("ativo = ?");
-			valores.add(Boolean.TRUE.equals(a.ativo().valor()) ? 1 : 0);
+			valores.add(Boolean.TRUE.equals(a.ativo().valor()));
 		}
 		if (a.botLid().enviado()) {
 			atribuicoes.add("bot_lid = ?");

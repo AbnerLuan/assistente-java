@@ -79,7 +79,7 @@ public class SaudeESombra {
 			consulta = consulta.param(numeroId);
 		}
 		return consulta.query((rs, i) -> new NumeroLinha(rs.getLong("id"), rs.getString("apelido"), rs.getString("status"),
-				rs.getString("status_em"), rs.getInt("ativo") != 0, rs.getString("modo"), rs.getString("papel"))).list();
+				rs.getString("status_em"), rs.getBoolean("ativo"), rs.getString("modo"), rs.getString("papel"))).list();
 	}
 
 	/** Os números do filtro (ou todos). */
