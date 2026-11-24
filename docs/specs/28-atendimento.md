@@ -39,7 +39,10 @@ observável**. Os subpacotes (`assistente`, `envios`, `indicadores`, `painel`, `
   aceitando `Map`**: eles são a borda e os testes (oráculo 13a, `EnvelopeDoGatewayTest`, `EndpointSincronoTest`, `BaseDaEmpresa`,
   `Passo1ECicloTest`) alimentam-nos com pedidos incompletos ou arbitrários, que o record não representa e que a spec não deixa
   alterar. `Montado.pedido()` continua devolvendo o `Map` (`PortesDiversosTest`); o tipado é `Montado.tipado()`.
-- **D8 (por que ficam de fora):** ver "Fora do escopo".
+- **D8 (número do bot):** `canal(numeroId)` monta o `CanalDoNumero` antes do ramo `silenciosa` de `entregar` e antes da
+  conferência de `transferirAutomatica` (antes, depois delas). Montar é `new CanalEvolution(...)`, sem rede nem efeito; a leitura
+  do número (`achar`) continua uma por pergunta, na mesma posição.
+- **D9 (por que ficam de fora):** ver "Fora do escopo".
 
 ## Escopo
 1. **Cortar o `Agendador`** (`atendimento/`, só movendo; commit separado de qualquer mudança de lógica):
@@ -47,8 +50,11 @@ observável**. Os subpacotes (`assistente`, `envios`, `indicadores`, `painel`, `
    - `RecuperacaoNaSubida`: `recuperarInterrompidos`, `recuperarNaoEnviados`, `recuperarTransferencias`,
      `descartarAgendadosAntigos`, `interromper`, batimento (`bater`, `baterSePreciso`, `vivoEm`), `avisarRecuperadas`.
    - `PreparacaoDoPedido`: `preparar`, `prepararReal`, `prepararSombra`, `abrirPedido`, `semTelefone`, `Preparado`.
-   - `ConferenciaDoEnvio`: `motivoDoDescarte`, `motivoDoEstado`, `jaDescartada`, `respostasNaHora`, `numeroParado`,
-     `ultimaEDoCliente`.
+   - `ConferenciaDoEnvio`: `motivoDoDescarte`, `motivoDoEstado`, `jaDescartada`, `respostasNaHora` (a leitura
+     `ultimaEDoCliente` é do `RepositorioDePedidos`).
+   - `NumerosDoAgendador`: o único ponto em que o agendador lê o número do bot (`parado`, `canal`; no lugar de `numeroParado` e
+     `canalDo`). Existe para o ArchUnit: com `RepositorioDeNumeros` e `Numero` espalhados pelas classes novas, a linha de base
+     (violações de "só a raiz do outro módulo") cresceria de 311 para 317; concentrada num lugar, encolhe.
    - `EntregaDaResposta`: `entregar`, `enviarUma`, `enviarRespostas`, `enviarTransferencia`, `transferirSilenciosa`,
      `mensagemETransferencia`, `canalDo`.
    - `TransferenciaAutomatica`: `transferirAutomatica`, `aplicarAutomatica`, `depoisDaFalha`, `desmarcarAutomatica`.
@@ -81,8 +87,10 @@ observável**. Os subpacotes (`assistente`, `envios`, `indicadores`, `painel`, `
 
 ## Arquivos e interfaces
 - Criar em `atendimento/`: `RepositorioDePedidos`, `RecuperacaoNaSubida`, `PreparacaoDoPedido`, `ConferenciaDoEnvio`,
-  `EntregaDaResposta`, `TransferenciaAutomatica`, `ProcessamentoDaConversa`, `Preparacao`, `Preparado`, `PedidoAoProvedor`.
-- Alterar: `Agendador`, `Automatica` (implementa `Preparacao`), `MontagemDoPedido`, `ProvedorDoAtendimento`.
+  `EntregaDaResposta`, `TransferenciaAutomatica`, `ProcessamentoDaConversa`, `NumerosDoAgendador`, `Preparacao`, `Preparado`,
+  `PedidoAoProvedor`.
+- Alterar: `Agendador`, `Automatica` (implementa `Preparacao`), `MontagemDoPedido`, `ProvedorDoAtendimento`. `@Nullable`
+  (JSpecify) nas classes novas onde há `null` de verdade.
 - Sem rota, tabela, migração, propriedade nem dependência nova. Beans novos no mesmo perfil (`@NoPerfilAtendimento`): no PESSOAL
   continuam inexistentes (`SeparacaoDaNuvemNoPessoalTest`).
 
