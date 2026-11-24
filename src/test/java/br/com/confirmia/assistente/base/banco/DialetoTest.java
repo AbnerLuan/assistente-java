@@ -102,7 +102,8 @@ class DialetoTest {
 
 	/** Roda nos dois e exige o mesmo resultado, com os mesmos tipos Java. */
 	private static List<List<Object>> igualNosDois(String sql, Object... parametros) throws SQLException {
-		var noSqlite = linhas(sqlite, sql, parametros);
+		// o SQLite é a referência: o total() dele é a conta que a agregação soma_real da V3 repete no PostgreSQL
+		var noSqlite = linhas(sqlite, sql.replace("soma_real(", "total("), parametros);
 		var noPostgres = linhas(postgres, sql, parametros);
 		assertThat(noPostgres).as(sql).isEqualTo(noSqlite);
 		for (int i = 0; i < noSqlite.size(); i++) {

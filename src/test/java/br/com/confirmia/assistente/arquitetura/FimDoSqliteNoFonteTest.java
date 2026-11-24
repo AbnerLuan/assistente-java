@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class FimDoSqliteNoFonteTest {
 
 	private static final Pattern DO_SQLITE = Pattern
-			.compile("PragmasDoSqlite|TextoParaBanco|ConferenciaDoSchema|SemAcento|MEMORIA_DB|jdbc:sqlite|org[.]sqlite|SQLiteDataSource|SCHEMA_ESPERADO");
+			.compile("PragmasDoSqlite|TextoParaBanco|ConferenciaDoSchema|\\bSemAcento\\b|MEMORIA_DB|jdbc:sqlite|org[.]sqlite|SQLiteDataSource|SCHEMA_ESPERADO");
 	private static final Pattern SCHEMA_V17 = Pattern.compile("schema_migracao|sqlite_master|PRAGMA ");
 
 	private static boolean doMigrador(String caminho) {

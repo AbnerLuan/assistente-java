@@ -52,8 +52,9 @@ public class ExpurgoDiario implements SmartLifecycle {
 	private void rodar() {
 		try {
 			while (!Thread.currentThread().isInterrupted()) {
-				ciclo();
+				// O prazo conta do começo do ciclo: no PostgreSQL as partes levam milissegundos e o relógio podia andar no meio delas
 				long proximo = monotonico.nanos() + INTERVALO.toNanos();
+				ciclo();
 				while (monotonico.nanos() < proximo) {
 					Thread.sleep(100);
 				}
