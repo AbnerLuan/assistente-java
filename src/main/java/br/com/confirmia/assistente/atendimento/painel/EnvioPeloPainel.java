@@ -48,7 +48,7 @@ public class EnvioPeloPainel {
 	static final int RESERVA_VENCE_S = 300;
 	static final String ORIGEM = "painel_mensagem";
 	private static final Pattern UUID_V4 = Pattern
-		.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}");
+			.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}");
 
 	/** Código da recusa -> status HTTP (a rota traduz; o corpo nunca leva o texto). */
 	public static final Map<String, Integer> STATUS = Map.of("conversa_ocupada", 409, "em_andamento", 409, "chave_reutilizada", 409,
@@ -169,9 +169,9 @@ public class EnvioPeloPainel {
 		}
 		Linha c = jdbc.sql("SELECT id, numero_id, jid, apelido, autorizada, tipo_jid, destino_tipo, destino_modulo FROM conversa "
 				+ "WHERE id = ?").param(conversaId)
-			.query((rs, i) -> new Linha(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("apelido"),
-					rs.getInt("autorizada"), rs.getString("tipo_jid"), rs.getString("destino_tipo"), rs.getString("destino_modulo")))
-			.optional().orElse(null);
+				.query((rs, i) -> new Linha(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("apelido"),
+						rs.getInt("autorizada"), rs.getString("tipo_jid"), rs.getString("destino_tipo"), rs.getString("destino_modulo")))
+				.optional().orElse(null);
 		if (c == null || !"individual".equals(c.tipoJid()) || c.autorizada() == 0 || !"MODULO".equals(c.destinoTipo())
 				|| !EstadoDaConversa.NOME.equals(c.destinoModulo())) {
 			throw new Recusa("conversa_nao_autorizada");
@@ -201,7 +201,7 @@ public class EnvioPeloPainel {
 				}
 				return travas.comTrava(atual.conversa().jid(), atual.numero().id(), texto, () -> {
 					Envio envio = canais.doNumero(doCanal(atual.numero()))
-						.enviarTexto(atual.conversa().jid(), texto, atual.conversa().id());
+							.enviarTexto(atual.conversa().jid(), texto, atual.conversa().id());
 					if (envio.ok()) {
 						try {
 							registrar.apply(envio.waMsgId());
@@ -232,17 +232,17 @@ public class EnvioPeloPainel {
 
 	private boolean vencida(String criadoEm) {
 		return Duration.between(LocalDateTime.parse(criadoEm), LocalDateTime.now(relogio))
-			.compareTo(Duration.ofSeconds(RESERVA_VENCE_S)) > 0;
+				.compareTo(Duration.ofSeconds(RESERVA_VENCE_S)) > 0;
 	}
 
 	/** O desfecho da chave se ela já existe; Recusa se foi reaproveitada ou ainda está em andamento. */
 	private ResultadoPainel daChave(String chave, long conversaId, String sha) {
 		Reserva linha = jdbc.sql("SELECT chave, conversa_id, texto_sha256, estado, mensagem_id, criado_em "
 				+ "FROM atendimento_envio_painel WHERE chave = ?").param(chave)
-			.query((rs, i) -> new Reserva(rs.getString("chave"), rs.getLong("conversa_id"), rs.getString("texto_sha256"),
-					rs.getString("estado"), rs.getObject("mensagem_id") == null ? null : rs.getLong("mensagem_id"),
-					rs.getString("criado_em")))
-			.optional().orElse(null);
+				.query((rs, i) -> new Reserva(rs.getString("chave"), rs.getLong("conversa_id"), rs.getString("texto_sha256"),
+						rs.getString("estado"), rs.getObject("mensagem_id") == null ? null : rs.getLong("mensagem_id"),
+						rs.getString("criado_em")))
+				.optional().orElse(null);
 		if (linha == null) {
 			return null;
 		}
@@ -263,7 +263,7 @@ public class EnvioPeloPainel {
 	private void limiteDoMinuto(long numeroId) {
 		String desde = RelogioDoPainel.formatar(LocalDateTime.now(relogio).minusSeconds(60));
 		long n = jdbc.sql("SELECT count(*) FROM atendimento_envio_painel WHERE numero_id = ? AND criado_em >= ?")
-			.params(numeroId, desde).query(Long.class).single();
+				.params(numeroId, desde).query(Long.class).single();
 		if (n >= POR_MINUTO) {
 			throw new Recusa("limite");
 		}
@@ -281,7 +281,7 @@ public class EnvioPeloPainel {
 		if (anterior != null) {
 			return anterior;
 		}
-		long[] gravado = new long[] { -1 };
+		long[] gravado = new long[]{-1};
 
 		Runnable reservar = () -> transacao.executeWithoutResult(status -> {
 			// Sob o lock: um pedido com a mesma chave que esperou o lock vê o desfecho do primeiro
@@ -292,7 +292,7 @@ public class EnvioPeloPainel {
 			limiteDoMinuto(numero.id());
 			jdbc.sql("INSERT INTO atendimento_envio_painel (chave, conversa_id, numero_id, texto_sha256, usuario_id, login, "
 					+ "estado, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'enviando', ?) ON CONFLICT(chave) DO NOTHING")
-				.params(chave, conversa.id(), numero.id(), sha, usuarioId, login, agora()).update();
+					.params(chave, conversa.id(), numero.id(), sha, usuarioId, login, agora()).update();
 		});
 
 		Function<String, Long> registrar = waMsgId -> {
@@ -302,12 +302,12 @@ public class EnvioPeloPainel {
 				gravado[0] = estado.registrarAtendente(conversa, numero.instancia(), entrada, ORIGEM,
 						mensagemId -> jdbc.sql("UPDATE atendimento_envio_painel SET estado = 'enviado', wa_msg_id = ?, "
 								+ "mensagem_id = ?, concluido_em = ? WHERE chave = ?").params(waMsgId, mensagemId, agora(), chave)
-							.update());
+								.update());
 			}
 			catch (RuntimeException falha) {
 				// Saiu, mas o histórico não foi gravado: a reserva fica 'enviado', sem mensagem
 				jdbc.sql("UPDATE atendimento_envio_painel SET estado = 'enviado', wa_msg_id = ?, concluido_em = ? WHERE chave = ?")
-					.params(waMsgId, agora(), chave).update();
+						.params(waMsgId, agora(), chave).update();
 				throw falha;
 			}
 			return gravado[0];
@@ -325,7 +325,7 @@ public class EnvioPeloPainel {
 		}
 		if (envio.incerto()) {
 			jdbc.sql("UPDATE atendimento_envio_painel SET estado = 'incerto', concluido_em = ? WHERE chave = ?")
-				.params(agora(), chave).update();
+					.params(agora(), chave).update();
 			return new ResultadoPainel("incerto", false, null);
 		}
 		// Falha certa: a mensagem não saiu, a mesma chave pode tentar de novo

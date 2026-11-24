@@ -53,7 +53,7 @@ class DestinoDoNumeroPessoalTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "XPTO", "agente", "Agente", "", "MODULO", "servico" })
+	@ValueSource(strings = {"XPTO", "agente", "Agente", "", "MODULO", "servico"})
 	void ca02_6_tipo_desconhecido_da_422_com_a_lista_de_tipos_do_perfil(String tipo) {
 		cadastrarComDestino(destino("tipo", tipo, "id", 1), 422,
 				"Tipo de destino desconhecido: " + tipo + ". Existem: ['AGENTE', 'SERVICO']");
@@ -97,8 +97,8 @@ class DestinoDoNumeroPessoalTest extends NumerosComEvolution {
 
 	@Test
 	void ca02_6_destino_malformado_da_422_e_nao_grava() {
-		for (String d : new String[] { "[]", "\"AGENTE\"", "{\"tipo\":null}", "{\"id\":1}", "{\"tipo\":\"AGENTE\",\"id\":1.5}",
-				"{\"tipo\":\"AGENTE\",\"id\":0}", "{\"tipo\":\"AGENTE\",\"id\":-3}" }) {
+		for (String d : new String[]{"[]", "\"AGENTE\"", "{\"tipo\":null}", "{\"id\":1}", "{\"tipo\":\"AGENTE\",\"id\":1.5}",
+				"{\"tipo\":\"AGENTE\",\"id\":0}", "{\"tipo\":\"AGENTE\",\"id\":-3}"}) {
 			cadastrarComDestino(d, 422, null);
 			assertThat(linha("b")).as(d).isNull();
 		}

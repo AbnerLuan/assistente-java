@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /** CA07.20 no ATENDIMENTO: so opera atend-*; o aviso de duplicado cita so o nome da outra instancia, nunca o telefone. */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class PerfisDaConexaoAtendimentoTest extends BaseDeConexao {
 
 	// port: test_ca35_10_atendimento_nao_reconecta_nem_avisa_numero_pessoal
@@ -46,7 +46,7 @@ class PerfisDaConexaoAtendimentoTest extends BaseDeConexao {
 	void ca07_20_iniciar_conexao_de_instancia_do_pessoal_lanca_sem_pedido() {
 		long id = semearNumero("b");
 		assertThatThrownBy(() -> maquina.iniciarConexao(num(id), "manual", "close", null))
-			.isInstanceOf(InstanciaDeOutroPerfil.class);
+				.isInstanceOf(InstanciaDeOutroPerfil.class);
 		assertThat(evo.pedidos()).isEmpty();
 	}
 

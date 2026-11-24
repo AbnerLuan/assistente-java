@@ -52,15 +52,15 @@ public class SaudeESombra {
 		var linhas = jdbc.sql("SELECT p.id, p.conversa_id, c.numero_id, p.iniciado_em, p.acao, p.erro, p.duracao_ms, "
 				+ "p.descartada_motivo, p.ultima_msg_cliente_id FROM atendimento_pedido p JOIN conversa c ON c.id = p.conversa_id "
 				+ "WHERE p.modo = 'real' AND p.iniciado_em >= ? AND p.iniciado_em < ?" + filtro + " ORDER BY p.id")
-			.params(params).query((rs, i) -> {
-				long duracao = rs.getLong("duracao_ms");
-				Long duracaoMs = rs.wasNull() ? null : duracao;
-				long ultima = rs.getLong("ultima_msg_cliente_id");
-				Long ultimaId = rs.wasNull() ? null : ultima;
-				return new Pedido(rs.getLong("id"), rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("acao"),
-						rs.getString("erro"), duracaoMs, rs.getString("descartada_motivo"), ultimaId,
-						MomentoDoBanco.ler(rs.getString("iniciado_em")));
-			}).list();
+				.params(params).query((rs, i) -> {
+					long duracao = rs.getLong("duracao_ms");
+					Long duracaoMs = rs.wasNull() ? null : duracao;
+					long ultima = rs.getLong("ultima_msg_cliente_id");
+					Long ultimaId = rs.wasNull() ? null : ultima;
+					return new Pedido(rs.getLong("id"), rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("acao"),
+							rs.getString("erro"), duracaoMs, rs.getString("descartada_motivo"), ultimaId,
+							MomentoDoBanco.ler(rs.getString("iniciado_em")));
+				}).list();
 		for (Pedido p : linhas) {
 			if (p.em() != null) {
 				saida.add(p);
@@ -107,7 +107,7 @@ public class SaudeESombra {
 	static Map<String, Object> saude(List<Pedido> pedidos, List<NumeroLinha> numeros) {
 		var erros = maisComuns(pedidos.stream().filter(p -> verdadeiro(p.erro())).map(Pedido::erro).toList());
 		var descartes = maisComuns(pedidos.stream().filter(p -> verdadeiro(p.descartada()) && !Agendador.ENVIANDO.equals(p.descartada()))
-			.map(Pedido::descartada).toList());
+				.map(Pedido::descartada).toList());
 		var ativos = numeros.stream().filter(NumeroLinha::ativo).toList();
 		var lista = new ArrayList<Map<String, Object>>();
 		for (NumeroLinha n : ativos) {
@@ -152,7 +152,7 @@ public class SaudeESombra {
 		long[] linha = jdbc.sql("SELECT count(p.avaliacao) AS avaliadas, count(*) FILTER (WHERE p.avaliacao = 'boa') AS boa "
 				+ "FROM atendimento_pedido p JOIN conversa c ON c.id = p.conversa_id "
 				+ "WHERE p.modo = 'sombra' AND p.concluido_em IS NOT NULL AND p.iniciado_em >= ? AND p.iniciado_em < ?" + filtro)
-			.params(params).query((rs, i) -> new long[] { rs.getLong("avaliadas"), rs.getLong("boa") }).single();
+				.params(params).query((rs, i) -> new long[]{rs.getLong("avaliadas"), rs.getLong("boa")}).single();
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("avaliadas", linha[0]);
 		saida.put("boa", linha[1]);

@@ -24,7 +24,7 @@ class IsolamentoDosIndicadoresTest extends BaseDosIndicadores {
 		msg(ca, "assistant", "2026-10-12T09:00:30");
 		long cb = conv(numB, J1, "2026-10-12T08:00:00");
 		long cb2 = conv(numB, J2, "2026-10-12T08:00:00");
-		for (long c : new long[] { cb, cb2 }) {
+		for (long c : new long[]{cb, cb2}) {
 			long ub = msg(c, "user", "2026-10-12T15:00:00", "pergunta no B");
 			msg(c, "user", "2026-10-12T15:00:05");
 			ped(c, "2026-10-12T15:00:10").ultima(ub).acao("transferir").duracao(900).salvar();
@@ -34,7 +34,7 @@ class IsolamentoDosIndicadoresTest extends BaseDosIndicadores {
 		long cb3 = conv(numB, J3, "2026-10-12T08:00:00");
 		msg(cb3, "user", "2026-10-16T13:00:00", "sem resposta no B");
 		ped(cb, "2026-10-12T16:00:00").sombra().avaliacao("boa").salvar();
-		return new long[] { ca, cb, cb2, cb3 };
+		return new long[]{ca, cb, cb2, cb3};
 	}
 
 	// port: test_spec14_indicadores.py::test_ca14_4_filtro_por_numero_nao_mistura

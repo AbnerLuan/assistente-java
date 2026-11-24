@@ -115,7 +115,7 @@ class QrDoNumeroTest extends BaseDeConexao {
 
 	// port: test_ca35_1_qr_com_estado_desconhecido_nao_chama_connect, test_qr_estado_desconhecido_da_evolution_segue_pedindo_qr
 	@ParameterizedTest
-	@ValueSource(strings = { "refused", "unknown", "", "OPEN", "Close", "paused" })
+	@ValueSource(strings = {"refused", "unknown", "", "OPEN", "Close", "paused"})
 	void ca07_8_estado_fora_do_mapa_segue_o_caminho_do_connecting_sem_connect(String estadoDaEvolution) {
 		long id = numero("b", estadoDaEvolution);
 		estado.marcarPareamento(id);
@@ -203,8 +203,8 @@ class QrDoNumeroTest extends BaseDeConexao {
 
 	// port: test_qr_com_base64_malicioso_ou_tipo_errado_nao_passa
 	@ParameterizedTest
-	@ValueSource(strings = { "\"data:text/html;base64,PGh0bWw+\"", "\"javascript:alert(1)\"", "{\"a\":1}", "12345", "true",
-			"[\"AAAA\"]", "\"<script>alert(1)</script>\"", "\"data:image/svg+xml;base64,PHN2Zz4=\"" })
+	@ValueSource(strings = {"\"data:text/html;base64,PGh0bWw+\"", "\"javascript:alert(1)\"", "{\"a\":1}", "12345", "true",
+			"[\"AAAA\"]", "\"<script>alert(1)</script>\"", "\"data:image/svg+xml;base64,PHN2Zz4=\""})
 	void ca07_8_base64_malicioso_ou_de_tipo_errado_no_connect_da_qr_nulo(String valor) {
 		long id = numero("b", "close");
 		evo.corpoDoConnect("{\"base64\":" + valor + "}");

@@ -66,7 +66,7 @@ public abstract class BaseDeConexao extends NumerosComEvolution {
 		hc.zerar();
 		evo.instancia(principal(), "open", JID_PRINCIPAL);
 		jdbc.sql("UPDATE numero SET status = 'conectado', status_em = '2026-10-12T10:00:00' WHERE id = ?")
-			.param(idDoPrincipal).update();
+				.param(idDoPrincipal).update();
 	}
 
 	/** Tira o principal do banco e da Evolution falsa (cenarios com zero numeros ou so os do teste). */
@@ -77,14 +77,13 @@ public abstract class BaseDeConexao extends NumerosComEvolution {
 
 	// --- tempo (calendario e monotonico andam juntos) ---
 
-
 	private static final java.time.format.DateTimeFormatter ISO_EM_SEGUNDOS = java.time.format.DateTimeFormatter
-		.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
+			.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
 	/** O instante do relogio de teste mais os segundos dados, no formato do banco e da API (sem fuso, em segundos). */
 	protected String agoraMais(long segundos) {
 		return java.time.LocalDateTime.ofInstant(relogio.instant(), br.com.confirmia.assistente.nucleo.RelogioDeTeste.ZONA)
-			.plusSeconds(segundos).format(ISO_EM_SEGUNDOS);
+				.plusSeconds(segundos).format(ISO_EM_SEGUNDOS);
 	}
 
 	protected String ha(int minutos) {
@@ -223,7 +222,7 @@ public abstract class BaseDeConexao extends NumerosComEvolution {
 			Mac mac = Mac.getInstance("HmacSHA256");
 			mac.init(new SecretKeySpec(SEGREDO_DO_WEBHOOK.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
 			return Base64.getUrlEncoder().withoutPadding()
-				.encodeToString(mac.doFinal(instancia.getBytes(StandardCharsets.UTF_8)));
+					.encodeToString(mac.doFinal(instancia.getBytes(StandardCharsets.UTF_8)));
 		}
 		catch (Exception erro) {
 			throw new IllegalStateException(erro);
@@ -234,7 +233,7 @@ public abstract class BaseDeConexao extends NumerosComEvolution {
 	protected MvcResult postarEventoCru(String instancia, String token, Object corpo) {
 		String json = corpo instanceof String s ? s : JSON.writeValueAsString(corpo);
 		return chamar(MockMvcRequestBuilders.post("/webhook/evolution/" + instancia + "/" + token)
-			.contentType(MediaType.APPLICATION_JSON).content(json.getBytes(StandardCharsets.UTF_8)));
+				.contentType(MediaType.APPLICATION_JSON).content(json.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	protected MvcResult postarEvento(String instancia, String evento, Object data) {

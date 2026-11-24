@@ -57,7 +57,7 @@ class RetencaoUnidadeTest extends BaseDoAtendimento {
 		}
 		assertThat(falhas).isEmpty();
 		assertThat(((Number) retencao.segundosAteOExpurgo(LocalDateTime.of(2026, 11, 20, 4, 0, 0))).doubleValue())
-			.as("às 04:00:00 em ponto, o de amanhã").isEqualTo(86400.0);
+				.as("às 04:00:00 em ponto, o de amanhã").isEqualTo(86400.0);
 	}
 
 	// port: test_spec42_retencao_fios.py::test_ca42_17_apaga_o_fio_cujo_texto_tem_o_telefone_em_varios_formatos / _telefone_parecido_fica

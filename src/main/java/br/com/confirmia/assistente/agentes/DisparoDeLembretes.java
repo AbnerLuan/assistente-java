@@ -129,10 +129,10 @@ public class DisparoDeLembretes implements SmartLifecycle {
 				+ "FROM lembrete l JOIN conversa c ON c.id = l.conversa_id "
 				+ "WHERE l.disparado_em IS NULL AND l.cancelado = 0 AND l.disparar_em <= ? AND c.autorizada = 1 "
 				+ "ORDER BY l.disparar_em, l.id")
-			.param(agora.truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS))
-			.query((rs, i) -> new Vencido(rs.getLong("id"), rs.getLong("conversa_id"), rs.getString("texto"),
-					rs.getString("disparar_em"), rs.getString("jid"), rs.getLong("numero_id")))
-			.list();
+				.param(agora.truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS))
+				.query((rs, i) -> new Vencido(rs.getLong("id"), rs.getLong("conversa_id"), rs.getString("texto"),
+						rs.getString("disparar_em"), rs.getString("jid"), rs.getLong("numero_id")))
+				.list();
 	}
 
 	/** A parte do disparo antes do lock, na ordem dos vencidos; devolve o futuro da thread que espera a vez, ou null. */
@@ -140,11 +140,11 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		try {
 			LocalDateTime momento = lerMomento(lembrete.dispararEm());
 			NumeroDoCanal numero = jdbc.sql("SELECT id, instancia, telefone, bot_lid, ativo, status FROM numero WHERE id = ?")
-				.param(lembrete.numeroId())
-				.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
-						rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
-				.optional()
-				.orElse(null);
+					.param(lembrete.numeroId())
+					.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
+							rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
+					.optional()
+					.orElse(null);
 			if (numero != null && !perfil.daInstancia(numero.instancia())) {
 				// Número do outro perfil que sobrou na tabela: nada sai pela instância dele. O lembrete fica como está
 				if (deOutroPerfil.add(lembrete.id())) {
@@ -157,7 +157,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 			if (numero == null || !numero.ativo() || "desconectado".equals(numero.status())) {
 				if (atraso > DESISTIR_SEGUNDOS) {
 					jdbc.sql("UPDATE lembrete SET cancelado = 1 WHERE id = ? AND disparado_em IS NULL").param(lembrete.id())
-						.update();
+							.update();
 					log.warn("Lembrete {} cancelado: o número da conversa ficou mais de 24 h sem poder enviar", lembrete.id());
 				}
 				return null;
@@ -206,7 +206,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 			reserva.executar(() -> {
 				// Enquanto esperava o lock (uma resposta em andamento), o lembrete pode ter sido cancelado
 				boolean pendente = jdbc.sql("SELECT 1 FROM lembrete WHERE id = ? AND disparado_em IS NULL AND cancelado = 0")
-					.param(lembrete.id()).query(Integer.class).optional().isPresent();
+						.param(lembrete.id()).query(Integer.class).optional().isPresent();
 				if (!pendente) {
 					return null;
 				}
@@ -216,7 +216,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 						() -> canais.doNumero(numero).enviarTexto(lembrete.jid(), aviso, lembrete.conversaId()));
 				if (enviado.ok()) {
 					jdbc.sql("UPDATE lembrete SET disparado_em = ? WHERE id = ?")
-						.param(LocalDateTime.now(relogio).format(SEGUNDOS)).param(lembrete.id()).update();
+							.param(LocalDateTime.now(relogio).format(SEGUNDOS)).param(lembrete.id()).update();
 				}
 				return null;
 			});
@@ -293,7 +293,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		}
 		try {
 			CompletableFuture.allOf(disparos.stream().map(Disparo::terminou).toArray(CompletableFuture[]::new))
-				.get(PRAZO_NO_DESLIGAMENTO_S, TimeUnit.SECONDS);
+					.get(PRAZO_NO_DESLIGAMENTO_S, TimeUnit.SECONDS);
 		}
 		catch (TimeoutException estourou) {
 			var restantes = disparos.stream().filter(d -> !d.terminou().isDone()).toList();

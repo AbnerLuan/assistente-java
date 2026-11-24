@@ -91,7 +91,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 		evo.antesDeResponderSendText((pedido, id) -> {
 			vistos.add("lock=" + locks.ocupado(idPrincipal, DONO));
 			vistos.add("trava=" + travas.emCurso().stream()
-				.anyMatch(e -> e.jid().equals(DONO) && e.numeroId() == idPrincipal && e.texto().equals("Lembrete: Pagar IPVA (vence hoje, alta)")));
+					.anyMatch(e -> e.jid().equals(DONO) && e.numeroId() == idPrincipal && e.texto().equals("Lembrete: Pagar IPVA (vence hoje, alta)")));
 			var reservado = jdbc.sql("SELECT enviado_em FROM central_lembrete WHERE pendencia_id = 7").query().listOfRows();
 			vistos.add("reservado=" + reservado.size() + "/" + (reservado.isEmpty() ? "-" : reservado.getFirst().get("enviado_em")));
 		});
@@ -303,8 +303,8 @@ class LembretesEnvioTest extends BaseDaRotina {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "{\"itens\":null}", "{\"itens\":{\"id\":1}}", "{\"itens\":\"x\"}", "{\"itens\":[]}", "[]", "{\"texto\":5}",
-			"{\"itens\":5}" })
+	@ValueSource(strings = {"{}", "{\"itens\":null}", "{\"itens\":{\"id\":1}}", "{\"itens\":\"x\"}", "{\"itens\":[]}", "[]", "{\"texto\":5}",
+			"{\"itens\":5}"})
 	void ca11b_10_itens_que_nao_e_lista_ou_vazia_nao_envia_nem_avisa_de_item(String corpo) {
 		falsa.falhasGetLembretes.add(Resp.jsonCru(200, corpo.getBytes()));
 		assertThat(volta()).isZero();
@@ -528,7 +528,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 
 	// port: test_reserva_sem_desfecho_conforme_a_idade
 	@ParameterizedTest
-	@ValueSource(longs = { 0, 10, 299, 300 })
+	@ValueSource(longs = {0, 10, 299, 300})
 	void ca11b_8_reserva_sem_desfecho_ate_300_s_e_ocupado_nao_envia_nem_marca(long idade) {
 		semearReserva(7, LEMB_RESERVA, em(-idade), null, null);
 		falsa.lembretes.add(item());
@@ -540,7 +540,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 	}
 
 	@ParameterizedTest
-	@ValueSource(longs = { 301, 305, 3600 })
+	@ValueSource(longs = {301, 305, 3600})
 	void ca11b_8_reserva_sem_desfecho_ha_mais_de_300_s_so_marca_com_o_warning(long idade) {
 		semearReserva(7, LEMB_RESERVA, em(-idade), null, null);
 		falsa.lembretes.add(item());
@@ -780,7 +780,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 	// D8: id acima de 2^63-1 falha o item com o mesmo nome no WARNING (OverflowError) e os outros seguem
 	// port: test_id_gigante_da_central_nao_segura_os_outros
 	@ParameterizedTest
-	@ValueSource(strings = { "1180591620717411303424", "9223372036854775808", "99999999999999999999999999" })
+	@ValueSource(strings = {"1180591620717411303424", "9223372036854775808", "99999999999999999999999999"})
 	void ca11b_10_id_acima_de_2_63_menos_1_falha_o_item_com_overflowerror_e_nao_segura_os_outros(String id) {
 		var gigante = item();
 		gigante.put("id", new BigInteger(id));
@@ -789,7 +789,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 		assertThat(volta()).isEqualTo(1);
 		assertThat(textos()).containsExactly("Lembrete: Renovar CNH");
 		assertThat(log.linhas().stream().filter(l -> l.startsWith("WARNING Lembrete da pendência " + id + ": falha (OverflowError)")).count())
-			.as(String.join("\n", log.linhas())).isEqualTo(1);
+				.as(String.join("\n", log.linhas())).isEqualTo(1);
 		assertThat(reservas()).isEqualTo(1);
 	}
 
@@ -799,13 +799,13 @@ class LembretesEnvioTest extends BaseDaRotina {
 		assertThat(volta()).isEqualTo(1);
 		assertThat(falsa.marcados).containsExactly(Long.MAX_VALUE);
 		assertThat(central.pedidos("POST", "/lembrete-enviado").getFirst().caminho())
-			.isEqualTo(PREFIXO + "/pendencias/9223372036854775807/lembrete-enviado");
+				.isEqualTo(PREFIXO + "/pendencias/9223372036854775807/lembrete-enviado");
 	}
 
 	// port: test_ca34_5_excecao_inesperada_nos_lembretes_nao_impede_a_revisao
 	// D8: a data que estoura o datetime na conversao para UTC derruba a volta dos lembretes (fora do try por item)
 	@ParameterizedTest
-	@ValueSource(strings = { "9999-12-31T23:59:59-03:00", "0001-01-01T00:00:00+03:00" })
+	@ValueSource(strings = {"9999-12-31T23:59:59-03:00", "0001-01-01T00:00:00+03:00"})
 	void ca11b_10_lembrarEm_que_estoura_o_datetime_derruba_a_volta_dos_lembretes_mas_as_revisoes_rodam(String estoura) {
 		falsa.lembretes.add(item(1, "Antes", LEMB));
 		var ruim = item(2, "Estoura", estoura);
@@ -860,7 +860,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 
 	// 2xx sem key.id valido e ok sem id (spec 08, CA08.4): ENVIADO, e o lembrete nao sai de novo
 	@ParameterizedTest
-	@ValueSource(strings = { "sem_key_id", "key_vazio", "key_numerico", "nao_json" })
+	@ValueSource(strings = {"sem_key_id", "key_vazio", "key_numerico", "nao_json"})
 	void ca11b_8_resposta_2xx_sem_key_id_e_ok_enviado_e_nao_reenvia(String modo) {
 		falsa.lembretes.add(item());
 		resultadosDeEnvio(modo);

@@ -274,7 +274,7 @@ class PendenciasOraculoTest extends BaseDaRotina {
 				esc.append(c < 0x80 ? String.valueOf(c) : String.format("\\u%04x", (int) c));
 			}
 			falsa.corpoLembretes = ("{\"itens\":[{\"id\":" + chave.get(0).asLong() + ",\"lembrarEm\":\"" + esc + "\"}],\"texto\":\"Lembretes\"}")
-				.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+					.getBytes(java.nio.charset.StandardCharsets.UTF_8);
 			assertThat(volta()).isZero();
 			assertThat(reservas()).isZero();
 			assertThat(tentativas()).isZero();

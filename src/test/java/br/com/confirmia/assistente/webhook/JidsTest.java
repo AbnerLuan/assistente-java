@@ -33,7 +33,7 @@ class JidsTest {
 	// --- jid_valido ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { PESSOA, "0@s.whatsapp.net", GRUPO, "5500000000001-1600000000@g.us", "1-2@g.us" })
+	@ValueSource(strings = {PESSOA, "0@s.whatsapp.net", GRUPO, "5500000000001-1600000000@g.us", "1-2@g.us"})
 	void ca03_7_jid_valido_aceita(String jid) {
 		assertThat(Jids.valido(jid)).isTrue();
 		// port: test_jid_valido_aceita

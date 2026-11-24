@@ -94,7 +94,7 @@ public class ContagemDeTransferencias {
 		}
 		var contagem = new LinkedHashMap<String, Integer>();
 		for (String[] ev : jdbc.sql(sql.toString()).params(params)
-			.query((rs, i) -> new String[] { rs.getString("origem"), rs.getString("dados_json") }).list()) {
+				.query((rs, i) -> new String[]{rs.getString("origem"), rs.getString("dados_json")}).list()) {
 			contagem.merge(grupoDaTransferencia(ev[0], ev[1]), 1, Integer::sum);
 		}
 		return contagem;

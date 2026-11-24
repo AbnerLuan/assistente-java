@@ -42,7 +42,7 @@ class CentralTokenNoLogTest extends TesteBase {
 
 	// port: test_ca30_2_valor_com_espaco_ou_cr_no_env_vale_pela_forma_com_strip
 	@ParameterizedTest
-	@ValueSource(strings = { "  abcdefgh12345  ", "abcdefgh12345\r", "abcdefgh12345\r\n", "\tabcdefgh12345 " })
+	@ValueSource(strings = {"  abcdefgh12345  ", "abcdefgh12345\r", "abcdefgh12345\r\n", "\tabcdefgh12345 "})
 	@Order(2)
 	void ca11a_9_valor_com_espaco_ou_cr_no_env_vale_pela_forma_com_strip(String valor) {
 		TokenNoLog.definirTokenDaCentral(valor);
@@ -64,7 +64,7 @@ class CentralTokenNoLogTest extends TesteBase {
 	@Test
 	@Order(4)
 	void ca11a_9_token_vazio_ou_so_de_espacos_nao_apaga_o_texto() {
-		for (String vazio : new String[] { "", "        ", null, " \t\r\n   " }) {
+		for (String vazio : new String[]{"", "        ", null, " \t\r\n   "}) {
 			TokenNoLog.definirTokenDaCentral(vazio);
 			assertThat(TokenNoLog.mascarar("texto  com   espacos")).isEqualTo("texto  com   espacos");
 		}
@@ -75,7 +75,7 @@ class CentralTokenNoLogTest extends TesteBase {
 	void ca11a_9_o_token_e_literal_nao_regex_e_todas_as_ocorrencias_saem() {
 		TokenNoLog.definirTokenDaCentral("a.b*c+d(e)f[g]");
 		assertThat(TokenNoLog.mascarar("1 a.b*c+d(e)f[g] 2 a.b*c+d(e)f[g]a.b*c+d(e)f[g] 3 axb*c+d(e)f[g]"))
-			.isEqualTo("1 *** 2 ****** 3 axb*c+d(e)f[g]");
+				.isEqualTo("1 *** 2 ****** 3 axb*c+d(e)f[g]");
 	}
 
 	@Test
@@ -84,7 +84,7 @@ class CentralTokenNoLogTest extends TesteBase {
 		TokenNoLog.definirTokenDaCentral("tok-sintetico-central-0001");
 		assertThat(TokenNoLog.mascarar("Authorization: Bearer abc.DEF-123")).contains("Bearer [token]").doesNotContain("abc.DEF");
 		assertThat(TokenNoLog.mascarar("/webhook/evolution/teste/SEGREDO123 e tok-sintetico-central-0001"))
-			.isEqualTo("/webhook/evolution/teste/[token] e ***");
+				.isEqualTo("/webhook/evolution/teste/[token] e ***");
 		assertThat(TokenNoLog.mascarar(null)).isNull();
 		assertThat(TokenNoLog.mascarar("")).isEmpty();
 	}
@@ -136,9 +136,9 @@ class CentralTokenNoLogTest extends TesteBase {
 		TokenNoLog.definirTokenDaCentral("tok-sintetico-central-0001");
 		try (var saida = new LogCompleto()) {
 			LoggerFactory.getLogger("org.apache.hc.client5.http.headers")
-				.debug("http-outgoing-1 >> Authorization: Bearer tok-sintetico-central-0001");
+					.debug("http-outgoing-1 >> Authorization: Bearer tok-sintetico-central-0001");
 			LoggerFactory.getLogger("org.apache.hc.client5.http.wire")
-				.debug("http-outgoing-1 >> \"Idempotency-Key: x[\\r][\\n]\" tok-sintetico-central-0001");
+					.debug("http-outgoing-1 >> \"Idempotency-Key: x[\\r][\\n]\" tok-sintetico-central-0001");
 			assertThat(saida.tudo()).doesNotContain("tok-sintetico-central-0001");
 		}
 	}

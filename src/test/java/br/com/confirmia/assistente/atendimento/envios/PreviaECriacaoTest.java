@@ -220,7 +220,7 @@ class PreviaECriacaoTest extends BaseDoEnvioEmMassa {
 		assertThat(lote.get("encerrado_em")).isNull();
 		assertThat(lote.get("proximo_envio_em")).as("agora + randint(0, min) com o sorteio zero").isEqualTo(agoraMais(0));
 		assertThat(sorteio.chamadas).extracting(SorteioDeTeste.Chamada::a, SorteioDeTeste.Chamada::b)
-			.containsExactly(org.assertj.core.groups.Tuple.tuple(0, 30));
+				.containsExactly(org.assertj.core.groups.Tuple.tuple(0, 30));
 		assertThat(log.tem("INFO", "Envio em massa: lote " + id + " criado com 3 destinatário(s) no número " + numA)).isTrue();
 		semEfeitosNoWhatsapp();
 	}
@@ -329,10 +329,10 @@ class PreviaECriacaoTest extends BaseDoEnvioEmMassa {
 	}
 
 	static List<Object[]> intervalosPelaRota() {
-		return List.of(new Object[] { 30, 200, true }, new Object[] { 30, 40, true }, new Object[] { 30, 39, false },
-				new Object[] { 29, 200, false }, new Object[] { 30, 3600, true }, new Object[] { 30, 3601, false },
-				new Object[] { 3590, 3600, true }, new Object[] { 3591, 3600, false }, new Object[] { 100, 100, false },
-				new Object[] { 200, 30, false }, new Object[] { 0, 100, false }, new Object[] { -30, 100, false });
+		return List.of(new Object[]{30, 200, true}, new Object[]{30, 40, true}, new Object[]{30, 39, false},
+				new Object[]{29, 200, false}, new Object[]{30, 3600, true}, new Object[]{30, 3601, false},
+				new Object[]{3590, 3600, true}, new Object[]{3591, 3600, false}, new Object[]{100, 100, false},
+				new Object[]{200, 30, false}, new Object[]{0, 100, false}, new Object[]{-30, 100, false});
 	}
 
 	@Test
@@ -351,7 +351,7 @@ class PreviaECriacaoTest extends BaseDoEnvioEmMassa {
 
 	@Test
 	void ca16_4_intervalo_com_tipo_errado_422_int_type() { // port: test_ca26_4_intervalo_com_tipo_errado_422
-		for (Object ruim : new Object[] { "30", 30.0, 30.5, true, List.of(30), Map.of("a", 1) }) {
+		for (Object ruim : new Object[]{"30", 30.0, 30.5, true, List.of(30), Map.of("a", 1)}) {
 			for (String campo : List.of("intervalo_min_s", "intervalo_max_s")) {
 				Resp r = criar(campo, ruim);
 				assertThat(r.status()).as(campo + "=" + ruim).isEqualTo(422);
@@ -378,7 +378,7 @@ class PreviaECriacaoTest extends BaseDoEnvioEmMassa {
 	@Test
 	void ca16_4_aceite_obrigatorio_e_estrito() { // port: test_ca26_4_aceite_obrigatorio_e_estrito
 		assertThat(criar("aceite", false).detail()).isEqualTo("aceite_obrigatorio");
-		for (Object ruim : new Object[] { "true", 1, "sim", List.of(), 0 }) {
+		for (Object ruim : new Object[]{"true", 1, "sim", List.of(), 0}) {
 			Resp r = criar("aceite", ruim);
 			assertThat(r.status()).as(String.valueOf(ruim)).isEqualTo(422);
 			assertThat(r.tipos422()).containsExactly("bool_type");

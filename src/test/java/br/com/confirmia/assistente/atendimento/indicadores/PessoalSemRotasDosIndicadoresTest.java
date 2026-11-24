@@ -34,7 +34,7 @@ class PessoalSemRotasDosIndicadoresTest extends TesteBase {
 	@MethodSource("rotas")
 	void ca15_21_pessoal_404_not_found_sem_token_com_dono_com_funcao_gravada_e_com_token_ruim(String metodo, String rota) {
 		long gravada = criarUsuario("gravada-15", Map.of("atendimento_indicadores", "ver", "atendimento_sombra", "editar", "atendimento_config", "ver"));
-		for (String token : new String[] { null, tokenDoDono(), tokenDoUsuario(gravada), "lixo" }) {
+		for (String token : new String[]{null, tokenDoDono(), tokenDoUsuario(gravada), "lixo"}) {
 			var b = MockMvcRequestBuilders.request(HttpMethod.valueOf(metodo), java.net.URI.create("/api/atendimento" + rota));
 			if (token != null) {
 				b.header("Authorization", "Bearer " + token);

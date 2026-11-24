@@ -26,8 +26,8 @@ import org.springframework.test.context.TestPropertySource;
  * asyncio.gather do Python). Com a Central presa (prazo de 12 s, envio de 40 s) e um disparo de lembrete preso no lock (prazo fixo de
  * 20 s), o DefaultLifecycleProcessor do proprio contexto leva ~20 s (o maior), nao ~32 s (a soma). Leva ~20 s de relogio real.
  */
-@TestPropertySource(properties = { "assistente.central.intervalo-das-voltas=200ms", "assistente.central.prazo-no-desligamento=12s",
-		"assistente.lembretes.tarefas-de-fundo=true", "spring.lifecycle.timeout-per-shutdown-phase=40s" })
+@TestPropertySource(properties = {"assistente.central.intervalo-das-voltas=200ms", "assistente.central.prazo-no-desligamento=12s",
+		"assistente.lembretes.tarefas-de-fundo=true", "spring.lifecycle.timeout-per-shutdown-phase=40s"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(180)
 class DesligamentoDaFaseTest extends BaseDaRotinaViva {
@@ -86,7 +86,7 @@ class DesligamentoDaFaseTest extends BaseDaRotinaViva {
 
 	private boolean disparado(long id) {
 		return jdbc.sql("SELECT disparado_em FROM lembrete WHERE id = ?").param(id).query().listOfRows().getFirst()
-			.get("disparado_em") != null;
+				.get("disparado_em") != null;
 	}
 
 	/** Duas pecas da mesma fase que so implementam stop(): o Spring as espera em serie (o defeito que o stop(Runnable) corrige). */

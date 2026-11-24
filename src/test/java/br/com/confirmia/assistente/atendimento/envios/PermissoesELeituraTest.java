@@ -45,7 +45,7 @@ class PermissoesELeituraTest extends BaseDoEnvioEmMassa {
 	void ca16_2_toda_rota_de_envios_do_aplicativo_tem_par_no_catalogo() { // port: test_ca26_1_toda_rota_de_envios_do_app_esta_no_catalogo
 		var mapeamentos = new java.util.ArrayList<String>();
 		for (var entrada : contexto.getBean(org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping.class)
-			.getHandlerMethods().entrySet()) {
+				.getHandlerMethods().entrySet()) {
 			var info = entrada.getKey();
 			for (String padrao : info.getPathPatternsCondition().getPatternValues()) {
 				if (padrao.startsWith("/api/atendimento/envios")) {
@@ -66,7 +66,7 @@ class PermissoesELeituraTest extends BaseDoEnvioEmMassa {
 	void ca16_2_sem_token_e_token_expirado_401_e_nenhum_lote_e_criado() { // port: test_ca26_1_sem_token_401_e_token_expirado_401
 		long u = criarUsuario("expirado", Map.of("atendimento_envio_massa", "editar"));
 		String expirado = tokenExpirado(u);
-		for (String token : new String[] { null, expirado, "lixo" }) {
+		for (String token : new String[]{null, expirado, "lixo"}) {
 			assertThat(http("GET", API + URL, token, (String) null).status()).as(String.valueOf(token)).isEqualTo(401);
 			assertThat(http("GET", API + URL + "/1", token, (String) null).status()).isEqualTo(401);
 			assertThat(http("POST", API + URL, token, json(corpo())).status()).isEqualTo(401);
@@ -231,7 +231,7 @@ class PermissoesELeituraTest extends BaseDoEnvioEmMassa {
 		long id = novoLote();
 		for (String corpo : List.of(get(URL + "/" + id).corpo(), get(URL).corpo(), acao(id, "pausar").corpo())) {
 			assertThat(corpo).doesNotContain("\"chave\"").doesNotContain("apikey").doesNotContain("senha_hash").doesNotContain("usuario_id")
-				.doesNotContain(EvolutionFalsaChave());
+					.doesNotContain(EvolutionFalsaChave());
 		}
 	}
 
@@ -245,7 +245,7 @@ class PermissoesELeituraTest extends BaseDoEnvioEmMassa {
 	void ca16_21_413_acima_de_1_mib_400_para_utf8_invalido_antes_do_token_nas_5_rotas_post() { // D16 da 14
 		byte[] gigante = new byte[1024 * 1024 + 1];
 		java.util.Arrays.fill(gigante, (byte) 'a');
-		byte[] utf8Invalido = new byte[] { '{', '"', 'a', '"', ':', '"', (byte) 0xff, (byte) 0xfe, '"', '}' };
+		byte[] utf8Invalido = new byte[]{'{', '"', 'a', '"', ':', '"', (byte) 0xff, (byte) 0xfe, '"', '}'};
 		for (String rota : ROTAS_POST) {
 			assertThat(http("POST", API + URL + rota, tokenDoDono, gigante).status()).as("413 " + rota).isEqualTo(413);
 			assertThat(http("POST", API + URL + rota, null, utf8Invalido).status()).as("400 antes do token " + rota).isEqualTo(400);
@@ -261,7 +261,7 @@ class PermissoesELeituraTest extends BaseDoEnvioEmMassa {
 			assertThat(post(URL + rota.replace("/1/", "/9223372036854775808/"), null).status()).isEqualTo(422);
 			assertThat(post(URL + rota.replace("/1/", "/-1/"), null).status()).isEqualTo(422);
 		}
-		for (Object ruim : new Object[] { 0, -1, "9223372036854775808", 9223372036854775807L + 1.0 }) {
+		for (Object ruim : new Object[]{0, -1, "9223372036854775808", 9223372036854775807L + 1.0}) {
 			assertThat(previa("numero_id", ruim).status()).as(String.valueOf(ruim)).isEqualTo(422);
 			assertThat(criar("numero_id", ruim).status()).isEqualTo(422);
 		}

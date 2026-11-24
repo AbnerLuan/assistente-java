@@ -168,6 +168,6 @@ class LockDoWebhookTest extends BaseDaConversa {
 		var recebidas = registro.ids();
 		assertThat(recebidas.stream().filter(i -> i.startsWith("WAB")).toList()).containsExactlyElementsOf(idsB);
 		assertThat(recebidas.stream().filter(i -> i.startsWith("WAP")).toList())
-			.containsExactly("WAP0", "WAP1", "WAP2", "WAP3");
+				.containsExactly("WAP0", "WAP1", "WAP2", "WAP3");
 	}
 }

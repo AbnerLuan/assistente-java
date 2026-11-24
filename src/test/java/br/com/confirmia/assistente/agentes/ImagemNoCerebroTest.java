@@ -19,7 +19,7 @@ import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
 @Timeout(120)
 class ImagemNoCerebroTest extends BaseDoCerebro {
 
-	private static final byte[] BYTES = { (byte) 0xfb, (byte) 0xff, (byte) 0xbe, 1 };
+	private static final byte[] BYTES = {(byte) 0xfb, (byte) 0xff, (byte) 0xbe, 1};
 	private static final String BASE64 = Base64.getEncoder().encodeToString(BYTES);
 
 	private long conversa;
@@ -53,7 +53,7 @@ class ImagemNoCerebroTest extends BaseDoCerebro {
 
 	// port: test_turno_com_imagem_* (legenda)
 	@ParameterizedTest
-	@CsvSource({ "image/jpeg", "image/png", "image/gif", "image/webp" })
+	@CsvSource({"image/jpeg", "image/png", "image/gif", "image/webp"})
 	void ca10_10_imagem_com_legenda_leva_o_mimetype_e_a_legenda(String mimetype) {
 		falarMsg(msg(CLIENTE).imagem("olha isso", mimetype));
 		var conteudo = ultimaMensagem(claude.pedidos().getFirst()).get("content");

@@ -70,7 +70,7 @@ class ContextoEGravacaoTest extends BaseDaAssistente {
 		var msgs = chamada(1).path("messages");
 		assertThat(msgs).hasSize(3);
 		assertThat(List.of(msgs.get(0).path("role").asString(), msgs.get(1).path("role").asString(), msgs.get(2).path("role").asString()))
-			.containsExactly("user", "assistant", "user");
+				.containsExactly("user", "assistant", "user");
 		assertThat(msgs.get(1).path("content").asString()).isEqualTo("Resposta um.\nFontes: x");
 	}
 
@@ -79,7 +79,7 @@ class ContextoEGravacaoTest extends BaseDaAssistente {
 		var t = usuario("tecnica", SO_ASSISTENTE);
 		jdbc.sql("INSERT INTO assistente_tecnica_mensagem (fio_id, usuario_id, login, papel, texto, criado_em) VALUES ('comum', NULL, 'master', "
 				+ "'user', 'do-dono', ?), ('comum', ?, 'tecnica', 'user', 'da-tecnica', ?)").params(agoraMenos(9, false), t.id(), agoraMenos(8, false))
-			.update();
+				.update();
 		ok(perguntar("nova", "comum", t.token()));
 		var msgs = chamada(0).path("messages");
 		assertThat(msgs).hasSize(2);
@@ -164,7 +164,7 @@ class ContextoEGravacaoTest extends BaseDaAssistente {
 				pede("estado_numeros", Map.of())), resposta("Feito."));
 		var r = perguntarOk("oi");
 		assertThat(r.path("resposta").asString())
-			.isEqualTo("Feito.\n\nFontes: buscar_logs(nivel=ERROR, limite=1); pedidos_recentes(so_erros=True); estado_numeros");
+				.isEqualTo("Feito.\n\nFontes: buscar_logs(nivel=ERROR, limite=1); pedidos_recentes(so_erros=True); estado_numeros");
 	}
 
 	// port: test_spec42_assistente.py::test_resposta_do_modelo_com_surrogate_solto_nao_vira_500

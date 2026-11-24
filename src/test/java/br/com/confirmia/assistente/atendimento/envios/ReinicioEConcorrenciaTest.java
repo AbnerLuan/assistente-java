@@ -35,7 +35,7 @@ class ReinicioEConcorrenciaTest extends BaseDoEnvioEmMassa {
 
 	private void enviandoDesde(long loteId, int ordem, long segundosAtras) {
 		jdbc.sql("UPDATE atendimento_envio_item SET estado = 'enviando', reservado_em = ?, tentativas = 1 WHERE lote_id = ? AND ordem = ?")
-			.params(agoraMais(-segundosAtras), loteId, ordem).update();
+				.params(agoraMais(-segundosAtras), loteId, ordem).update();
 	}
 
 	// --- CA16.15 ---
@@ -98,7 +98,7 @@ class ReinicioEConcorrenciaTest extends BaseDoEnvioEmMassa {
 			// o ciclo cancelado pode terminar com excecao: o que vale e o banco
 		}
 		assertThat(estados(id)).as("depois do cancelamento nada e gravado: o item fica enviando, nunca volta a pendente")
-			.containsExactly("enviando", "pendente");
+				.containsExactly("enviando", "pendente");
 		assertThat(totalDeEnvios()).isEqualTo(1);
 		esperarAte(() -> locks.quantos() == 0 && travas.quantas() == 0, 15);
 		// a nova subida: o mesmo banco, o relogio + 301 s

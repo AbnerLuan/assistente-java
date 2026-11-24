@@ -118,9 +118,9 @@ final class PaineisDeTeste {
 			}
 		};
 		return new SpringApplicationBuilder(AssistenteApplication.class).sources(RelogioUnico.class)
-			.web(WebApplicationType.SERVLET)
-			.environment(env)
-			.run(args.toArray(String[]::new));
+				.web(WebApplicationType.SERVLET)
+				.environment(env)
+				.run(args.toArray(String[]::new));
 	}
 
 	static Painel painel(String perfil, String jwtSecret, Path banco, String master, String url) {
@@ -135,7 +135,7 @@ final class PaineisDeTeste {
 		try (var conexao = DriverManager.getConnection("jdbc:sqlite:" + url(banco))) {
 			var tabelas = new ArrayList<String>();
 			try (var rs = conexao.createStatement()
-				.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")) {
+					.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}

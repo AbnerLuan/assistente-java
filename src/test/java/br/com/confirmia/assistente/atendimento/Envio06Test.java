@@ -87,7 +87,7 @@ class Envio06Test extends BaseDosPortesFinais {
 		aquietarAtendimento();
 		var ms = mensagensDaConversa();
 		assertThat(ms.stream().filter(m -> "atendente".equals(m.get("papel"))).map(m -> m.get("conteudo")).toList())
-			.containsExactly("deixa que eu falo");
+				.containsExactly("deixa que eu falo");
 		assertThat(linhaDe(c).get("estado")).isEqualTo("humano");
 		vencer(600);
 		pedidosNovos();
@@ -212,7 +212,7 @@ class Envio06Test extends BaseDosPortesFinais {
 		assertThat(empresa.quantos()).isEqualTo(1);
 		assertThat(enviadasAo(CLI)).hasSize(1);
 		assertThat(lista(empresa.pedidos().getFirst().get("mensagens")).stream().map(m -> m.get("texto")).collect(java.util.stream.Collectors.toSet()))
-			.containsExactlyInAnyOrder("msg 0", "msg 1", "msg 2", "msg 3", "msg 4", "msg 5");
+				.containsExactlyInAnyOrder("msg 0", "msg 1", "msg 2", "msg 3", "msg 4", "msg 5");
 	}
 
 	// port: test_qa_spec06_envio.py::test_qa_varios_clientes_simultaneos_cada_um_recebe_a_sua
@@ -259,7 +259,7 @@ class Envio06Test extends BaseDosPortesFinais {
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, iniciado_em, concluido_em, acao, "
 				+ "mensagens_json) VALUES ('caiu', ?, 'real', ?, ?, ?, 'responder', ?)").params(c, ultima, agora(), agora(), json(DUAS)).update();
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em, wa_msg_id) VALUES (?, ?, 'assistant', ?, ?, 'BOT-ANTES')")
-			.params(c, CLI, DUAS.get(0), agora()).update();
+				.params(c, CLI, DUAS.get(0), agora()).update();
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL WHERE conversa_id = ?").param(c).update();
 		reiniciar();
 		vencer(600);
@@ -276,7 +276,7 @@ class Envio06Test extends BaseDosPortesFinais {
 		long c = convA();
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, iniciado_em, concluido_em, acao, "
 				+ "mensagens_json) VALUES ('caiu', ?, 'real', ?, ?, ?, 'responder', ?)")
-			.params(c, ultimaMensagem(c), agora(), agora(), "[\"perdida\"]").update();
+				.params(c, ultimaMensagem(c), agora(), agora(), "[\"perdida\"]").update();
 		reiniciar();
 		reiniciar();
 		rodarAgendador();
@@ -290,7 +290,7 @@ class Envio06Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_envio.py::test_qa_evolution_real_falha_na_primeira_ou_segunda
 	@ParameterizedTest
-	@CsvSource({ "1,500", "1,timeout", "1,recusada", "2,500", "2,timeout", "2,recusada" })
+	@CsvSource({"1,500", "1,timeout", "1,recusada", "2,500", "2,timeout", "2,recusada"})
 	void ca12_34_a_evolution_falha_na_primeira_ou_na_segunda_nada_depois_da_falha_e_sem_nova_tentativa(int falhaEm, String tipo) {
 		responderCom("um", "dois", "três");
 		ligar("ia_primeiro");
@@ -364,7 +364,7 @@ class Envio06Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_envio.py::test_qa_ca06_14_motivo_nunca_vai_ao_cliente
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "nao_responder|1", "responder|2", "transferir|3", "transferir|4", "transferir|5" })
+	@CsvSource(delimiter = '|', value = {"nao_responder|1", "responder|2", "transferir|3", "transferir|4", "transferir|5"})
 	void ca12_30_o_motivo_nunca_vai_ao_cliente(String acao, int variante) {
 		String motivo = "MOTIVO-INTERNO-XYZ cliente irritado";
 		var extra = new java.util.LinkedHashMap<String, Object>();
@@ -602,7 +602,7 @@ class Envio06Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_envio.py::test_qa_ca06_10_bloqueado_antes_da_primeira_mensagem
 	@ParameterizedTest
-	@ValueSource(strings = { "ia_primeiro", "humano_primeiro", "so_fora_do_horario", "sombra", "desligado" })
+	@ValueSource(strings = {"ia_primeiro", "humano_primeiro", "so_fora_do_horario", "sombra", "desligado"})
 	void ca12_28_bloqueado_antes_da_primeira_mensagem_nada_sai_em_nenhum_modo(String modo) {
 		ligar(modo);
 		bloqueios.bloquear(numA, CLI, null);
@@ -619,7 +619,7 @@ class Envio06Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_envio.py::test_qa_ca06_10_silenciada_com_responder_em_ja_agendado
 	@ParameterizedTest
-	@ValueSource(strings = { "ia_primeiro", "humano_primeiro", "so_fora_do_horario" })
+	@ValueSource(strings = {"ia_primeiro", "humano_primeiro", "so_fora_do_horario"})
 	void ca12_28_silenciada_com_responder_em_ja_agendado_nada_sai(String modo) {
 		ligar(modo);
 		cliente("oi");

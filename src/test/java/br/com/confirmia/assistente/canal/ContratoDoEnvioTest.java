@@ -38,7 +38,7 @@ class ContratoDoEnvioTest extends BaseDeEnvio {
 	void ca08_33_nenhuma_rota_nova_de_envio_ou_de_canal() {
 		for (String rota : rotasDoJava()) {
 			assertThat(rota).doesNotStartWith("/message").doesNotStartWith("/chat").doesNotStartWith("/api/envio")
-				.doesNotStartWith("/api/canal").doesNotStartWith("/api/lembretes").doesNotContain("sendText");
+					.doesNotStartWith("/api/canal").doesNotStartWith("/api/lembretes").doesNotContain("sendText");
 		}
 	}
 

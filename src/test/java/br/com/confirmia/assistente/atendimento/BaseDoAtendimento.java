@@ -42,7 +42,7 @@ import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
  * literal.
  */
 @ActiveProfiles("test")
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 @Import(BaseDoAtendimento.Duplos.class)
 public abstract class BaseDoAtendimento extends BaseComEvolution {
 
@@ -224,18 +224,18 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 
 	protected Long conversaId(long numeroId, String jid) {
 		return jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid).query(Long.class)
-			.optional().orElse(null);
+				.optional().orElse(null);
 	}
 
 	protected String estadoDe(long numeroId, String jid) {
 		Long c = conversaId(numeroId, jid);
 		return c == null ? null : jdbc.sql("SELECT estado FROM atendimento_conversa WHERE conversa_id = ?").param(c)
-			.query(String.class).optional().orElse(null);
+				.query(String.class).optional().orElse(null);
 	}
 
 	protected Map<String, Object> linhaDe(long conversaId) {
 		return jdbc.sql("SELECT * FROM atendimento_conversa WHERE conversa_id = ?").param(conversaId).query().listOfRows()
-			.stream().findFirst().orElse(null);
+				.stream().findFirst().orElse(null);
 	}
 
 	protected List<Map<String, Object>> eventos(long conversaId) {
@@ -245,7 +245,7 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 	protected List<Map<String, Object>> mensagensDe(long numeroId, String jid) {
 		Long c = conversaId(numeroId, jid);
 		return c == null ? List.of() : jdbc.sql("SELECT * FROM mensagem WHERE conversa_id = ? ORDER BY id").param(c).query()
-			.listOfRows();
+				.listOfRows();
 	}
 
 	protected List<String> papeis(long numeroId, String jid) {
@@ -255,12 +255,12 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 	/** O texto como o painel mostra (agentes.para_exibicao do Python). */
 	protected static String exibido(Map<String, Object> mensagem) {
 		return ExibicaoDeMensagem.paraExibicao((String) mensagem.get("conteudo"), (String) mensagem.get("papel"), false, false)
-			.texto();
+				.texto();
 	}
 
 	protected static String tipoExibido(Map<String, Object> mensagem) {
 		return ExibicaoDeMensagem.paraExibicao((String) mensagem.get("conteudo"), (String) mensagem.get("papel"), false, false)
-			.tipo();
+				.tipo();
 	}
 
 	protected static long num(Object valor) {
@@ -271,10 +271,10 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 	protected long semearConversa(long numeroId, String jid, String apelido, String estadoInicial) {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, autorizada, "
 				+ "criada_em) VALUES (?, ?, ?, 'individual', 'MODULO', NULL, 'atendimento', 1, '2026-10-01T00:00:00')")
-			.params(numeroId, jid, apelido).update();
+				.params(numeroId, jid, apelido).update();
 		long id = conversaId(numeroId, jid);
 		jdbc.sql("INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) VALUES (?, ?, '2026-10-01T00:00:00')")
-			.params(id, estadoInicial).update();
+				.params(id, estadoInicial).update();
 		return id;
 	}
 
@@ -287,7 +287,8 @@ public abstract class BaseDoAtendimento extends BaseComEvolution {
 			String respostaAtendente, String erro) {
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em, concluido_em, resposta_atendente, "
 				+ "erro) VALUES (?, ?, ?, ?, ?, ?, ?)").params(pedidoId, conversaId, modo, iniciadoEm, concluidoEm,
-						respostaAtendente, erro).update();
+						respostaAtendente, erro)
+				.update();
 	}
 
 	protected void semearEvento(long conversaId, String tipo, String de, String para, String origem, String dados, String em) {

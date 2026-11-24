@@ -22,9 +22,9 @@ class AuditoriaDoPainelTest extends BaseDePainel {
 
 	private List<Linha> linhas() {
 		return auditoriaTodas().stream()
-			.map(m -> new Linha(m.get("usuario_id"), (String) m.get("login"), (String) m.get("metodo"), (String) m.get("rota"),
-					(String) m.get("alvo"), (Long) m.get("status")))
-			.toList();
+				.map(m -> new Linha(m.get("usuario_id"), (String) m.get("login"), (String) m.get("metodo"), (String) m.get("rota"),
+						(String) m.get("alvo"), (Long) m.get("status")))
+				.toList();
 	}
 
 	private static String alvo(long id) {
@@ -151,7 +151,7 @@ class AuditoriaDoPainelTest extends BaseDePainel {
 		assertThat(linhas()).hasSize(1);
 		jdbc.sql("DELETE FROM painel_auditoria").update();
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(java.time.Duration.ofSeconds(-10))), SEGREDO);
-		for (String token : new String[] { null, "lixo", "a.b.c", expirado }) {
+		for (String token : new String[]{null, "lixo", "a.b.c", expirado}) {
 			post("/api/agentes", token, corpoDoAgente("x", "p"));
 			json("POST", "/api/agentes", token, "{");
 			put("/api/agentes/" + a, token, corpoDoAgente("x", "p"));

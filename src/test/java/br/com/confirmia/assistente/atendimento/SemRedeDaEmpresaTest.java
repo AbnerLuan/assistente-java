@@ -18,13 +18,13 @@ class SemRedeDaEmpresaTest extends TesteDeIntegracao {
 
 	@Test
 	void ca13_20_as_urls_da_empresa_estao_vazias_ou_no_loopback_nos_testes() {
-		for (String var : new String[] { "ATENDIMENTO_LLM_URL", "ATENDIMENTO_GATEWAY_URL" }) {
+		for (String var : new String[]{"ATENDIMENTO_LLM_URL", "ATENDIMENTO_GATEWAY_URL"}) {
 			String v = System.getenv(var);
 			if (v != null && !v.isBlank()) {
 				assertThat(URI.create(v).getHost()).as(var).isIn("127.0.0.1", "localhost");
 			}
 		}
-		for (String chave : new String[] { "assistente.atendimento.gateway-url", "assistente.atendimento.llm-url" }) {
+		for (String chave : new String[]{"assistente.atendimento.gateway-url", "assistente.atendimento.llm-url"}) {
 			String v = env.getProperty(chave, "");
 			if (!v.isBlank()) {
 				assertThat(URI.create(v).getHost()).as(chave).isIn("127.0.0.1", "localhost");

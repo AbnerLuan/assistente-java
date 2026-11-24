@@ -29,8 +29,8 @@ class ContentTypeEPontoEVirgulaTest extends BaseDoReceptor {
 
 	private HttpResponse<String> enviar(String caminho, String contentType, String corpo) throws Exception {
 		var b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + porta + caminho))
-			.timeout(Duration.ofSeconds(20))
-			.POST(HttpRequest.BodyPublishers.ofString(corpo, StandardCharsets.UTF_8));
+				.timeout(Duration.ofSeconds(20))
+				.POST(HttpRequest.BodyPublishers.ofString(corpo, StandardCharsets.UTF_8));
 		if (contentType != null) {
 			b.header("Content-Type", contentType);
 		}

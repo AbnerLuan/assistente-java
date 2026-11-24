@@ -46,9 +46,9 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 		long ultima = jdbc.sql("SELECT max(id) FROM mensagem WHERE conversa_id = ?").param(c).query(Long.class).single();
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, iniciado_em, concluido_em, acao, "
 				+ "mensagens_json, motivo) VALUES (?, ?, 'real', ?, ?, ?, ?, ?, ?)")
-			.params(pedidoId, c, ultima, agora(), agora(), acao, "responder".equals(acao) ? "[\"resposta perdida\"]" : null,
-					"transferir".equals(acao) ? "cancelamento" : null)
-			.update();
+				.params(pedidoId, c, ultima, agora(), agora(), acao, "responder".equals(acao) ? "[\"resposta perdida\"]" : null,
+						"transferir".equals(acao) ? "cancelamento" : null)
+				.update();
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL WHERE conversa_id = ?").param(c).update();
 		return c;
 	}
@@ -58,7 +58,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 		long ultima = jdbc.sql("SELECT max(id) FROM mensagem WHERE conversa_id = ?").param(c).query(Long.class).single();
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, novas_a_partir_de_id, iniciado_em, "
 				+ "provedor, transporte) VALUES (?, ?, 'real', ?, ?, ?, 'empresa', 'sincrono')").params(pedidoId, c, ultima, ultima, agora())
-			.update();
+				.update();
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL WHERE conversa_id = ?").param(c).update();
 		return c;
 	}
@@ -69,7 +69,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_ca06_16_reinicio_com_a_ultima_do_cliente_sai_um_pedido_novo
 	@ParameterizedTest
-	@ValueSource(strings = { "responder", "transferir" })
+	@ValueSource(strings = {"responder", "transferir"})
 	void ca12_35_resposta_sem_envio_concluida_ha_pouco_com_a_ultima_do_cliente_vira_interrompido_e_sai_um_pedido_novo(String acao) {
 		ligar("ia_primeiro");
 		cliente("oi");
@@ -133,7 +133,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_recuperacao_nao_refaz_resposta_antiga, test_subida_respondido_nao_enviado_pela_conclusao
 	@ParameterizedTest
-	@CsvSource({ "9,true", "11,false" })
+	@CsvSource({"9,true", "11,false"})
 	void ca12_35_resposta_sem_envio_so_e_refeita_se_concluiu_ha_ate_10_min(int concluidoMin, boolean refaz) {
 		ligar("ia_primeiro");
 		cliente("oi");
@@ -173,7 +173,8 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 		assertThat(responderEm(c)).isNotNull();
 		reiniciar();
 		assertThat(responderEm(c)).isNull();
-		assertThat(log.tem("INFO", "Atendimento: conversa " + c + " com pedido agendado vencido há mais de 10 min (bot fora do ar): não pede (a próxima mensagem do cliente agenda)")).isTrue();
+		assertThat(log.tem("INFO", "Atendimento: conversa " + c
+				+ " com pedido agendado vencido há mais de 10 min (bot fora do ar): não pede (a próxima mensagem do cliente agenda)")).isTrue();
 		assertThat(pedidosNovos()).isZero();
 		assertThat(envios()).isEmpty();
 		cicloCom("e aí?");
@@ -182,7 +183,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_subida_com_agendado_e_cliente_recente_pede, test_subida_responder_em_vencido
 	@ParameterizedTest
-	@CsvSource({ "9,true", "10,true", "11,false" })
+	@CsvSource({"9,true", "10,true", "11,false"})
 	void ca12_35_responder_em_real_vencido_ha_ate_10_min_fica_e_depois_cai(int vencidoMin, boolean mantem) {
 		ligar("ia_primeiro");
 		cliente("oi");
@@ -196,7 +197,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_subida_com_pedido_em_aberto_e_cliente_antigo_nao_refaz, test_subida_pedido_aberto_pelo_inicio
 	@ParameterizedTest
-	@CsvSource({ "11,true", "15,true", "16,false", "180,false" })
+	@CsvSource({"11,true", "15,true", "16,false", "180,false"})
 	void ca12_35_pedido_real_aberto_so_e_refeito_se_comecou_ha_ate_15_min(int iniciadoMin, boolean refaz) {
 		ligar("ia_primeiro");
 		cliente("oi");
@@ -282,7 +283,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_borda_de_10_min_fora
 	@ParameterizedTest
-	@CsvSource({ "600,true", "601,false" })
+	@CsvSource({"600,true", "601,false"})
 	void ca12_35_a_borda_de_10_min_fora_do_ar(int foraSegundos, boolean mantem) {
 		ligar("humano_primeiro", "carencia_s", 1800);
 		cliente("oi");
@@ -309,7 +310,8 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 		assertThat(pedidosDe(c).getFirst().get("erro")).isEqualTo("interrompido");
 		assertThat(pedidosDe(c2).getFirst().get("descartada_motivo")).isEqualTo("interrompido");
 		assertThat(log.tem("INFO", "Atendimento: bot fora do ar desde ")).isTrue();
-		assertThat(log.tem("INFO", "(mais de 10 min): 0 agendado(s) descartado(s), 1 pedido(s) em aberto e 1 respondido(s) sem envio não refeitos nos modos com IA")).isTrue();
+		assertThat(log.tem("INFO",
+				"(mais de 10 min): 0 agendado(s) descartado(s), 1 pedido(s) em aberto e 1 respondido(s) sem envio não refeitos nos modos com IA")).isTrue();
 		assertThat(log.tem("INFO", "Atendimento: pedido " + pedidosDe(c).getFirst().get("id") + " em aberto desde ")).isTrue();
 		vencer(60);
 		assertThat(pedidosNovos()).isZero();
@@ -399,7 +401,8 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 		assertThat(l.get("estado")).isEqualTo("humano");
 		assertThat(pedidos().getFirst().get("descartada_motivo")).isEqualTo("interrompido_no_envio");
 		assertThat(envios()).isEmpty();
-		assertThat(log.tem("WARNING", "Atendimento: 1 transferência(s) interrompida(s) no envio da mensagem ao cliente: aplicadas na subida, sem reenviar")).isTrue();
+		assertThat(log.tem("WARNING", "Atendimento: 1 transferência(s) interrompida(s) no envio da mensagem ao cliente: aplicadas na subida, sem reenviar"))
+				.isTrue();
 	}
 
 	@Test
@@ -428,7 +431,9 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 		long c = convA();
 		semearPedidoAbertoSombra(c);
 		reiniciar();
-		assertThat(log.tem("WARNING", "Atendimento: 1 pedido(s) ao endpoint interrompido(s) na última execução (0 já respondido(s), sem envio); serão refeitos se o cliente ainda espera")).isTrue();
+		assertThat(log.tem("WARNING",
+				"Atendimento: 1 pedido(s) ao endpoint interrompido(s) na última execução (0 já respondido(s), sem envio); serão refeitos se o cliente ainda espera"))
+				.isTrue();
 	}
 
 	// ---------------- test_qa_spec06_volta3.py: bordas e reinícios repetidos ----------------
@@ -475,7 +480,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_qa_spec06_volta3.py::test_qa_v3_fora_do_ar_atravessando_o_vencimento_da_carencia
 	@ParameterizedTest
-	@CsvSource({ "9,true", "10,true", "11,false" })
+	@CsvSource({"9,true", "10,true", "11,false"})
 	void ca12_35_fora_do_ar_atravessando_o_vencimento_da_carencia(int foraMin, boolean sai) {
 		ligar("humano_primeiro", "carencia_s", 1200);
 		cliente("oi");
@@ -488,7 +493,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_qa_spec06_volta3.py::test_qa_v3_borda_do_agendado_vencido
 	@ParameterizedTest
-	@CsvSource({ "600,true", "601,false" })
+	@CsvSource({"600,true", "601,false"})
 	void ca12_35_borda_do_agendado_vencido_em_segundos(int vencidoS, boolean fica) {
 		ligar("ia_primeiro");
 		cliente("oi");
@@ -503,7 +508,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_qa_spec06_volta3.py::test_qa_v3_borda_do_pedido_em_aberto
 	@ParameterizedTest
-	@CsvSource({ "900,true", "901,false" })
+	@CsvSource({"900,true", "901,false"})
 	void ca12_35_borda_do_pedido_em_aberto_em_segundos(int haS, boolean refeito) {
 		ligar("ia_primeiro");
 		cliente("oi");
@@ -518,7 +523,7 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 
 	// port: test_qa_spec06_volta3.py::test_qa_v3_borda_do_respondido_nao_enviado
 	@ParameterizedTest
-	@CsvSource({ "600,true", "601,false" })
+	@CsvSource({"600,true", "601,false"})
 	void ca12_35_borda_do_respondido_nao_enviado_em_segundos(int haS, boolean refeito) {
 		ligar("ia_primeiro");
 		cliente("oi");

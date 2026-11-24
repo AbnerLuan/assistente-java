@@ -97,13 +97,13 @@ class CustoGravadoTest extends BaseDoCerebro {
 			assertThat(mesmoDouble(l.get("custo_usd"), "0.0945")).as("" + l.get("custo_usd")).isTrue();
 		}
 		assertThat(log.quantos("WARNING", "Modelo '" + modelo + "' sem preço na tabela: custo calculado pelo preço mais caro"))
-			.isEqualTo(1);
+				.isEqualTo(1);
 	}
 
 	// port: test_campos_ruins_no_usage_viram_zero
 	// port: test_usage_com_none_no_cache_nao_quebra
 	@ParameterizedTest
-	@ValueSource(strings = { "null", "true", "1.5", "\"9\"", "-4" })
+	@ValueSource(strings = {"null", "true", "1.5", "\"9\"", "-4"})
 	void ca10_12_usage_com_valor_ruim_conta_zero_e_a_resposta_segue(String ruim) {
 		String corpo = "{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"" + SONNET
 				+ "\",\"content\":[{\"type\":\"text\",\"text\":\"segue\"}],\"stop_reason\":\"end_turn\",\"usage\":{\"input_tokens\":"
@@ -259,14 +259,14 @@ class CustoGravadoTest extends BaseDoCerebro {
 		}
 		claude.roteiro(AnthropicFalsa.HAIKU, Resposta.texto("NADA").comUso(100, 0, 0, 10, 0), Resposta.texto("resumo novo").comUso(200, 0, 0, 20, 0));
 		jdbc.sql("UPDATE conversa SET extraido_ate_id = (SELECT max(id) FROM mensagem WHERE conversa_id = ?) - 8 WHERE id = ?")
-			.params(conversa, conversa).update();
+				.params(conversa, conversa).update();
 		falar(CLIENTE, "oi");
 		assertThat(usos(conversa, "resposta")).hasSize(1);
 		assertThat(usos(conversa, "extracao")).hasSize(1);
 		assertThat(usos(conversa, "resumo")).hasSize(1);
 		double soma = jdbc.sql("SELECT total(custo_usd) FROM uso").query(Double.class).single();
 		var r = mvc.perform(MockMvcRequestBuilders.get("/api/custos?dias=1").header("Authorization", "Bearer " + tokenDoDono())
-			.accept(MediaType.APPLICATION_JSON)).andReturn();
+				.accept(MediaType.APPLICATION_JSON)).andReturn();
 		assertThat(r.getResponse().getStatus()).isEqualTo(200);
 		var j = JSON.readTree(r.getResponse().getContentAsString());
 		assertThat(j.get("periodo").get("total").asDouble()).isCloseTo(soma, within(1e-12));

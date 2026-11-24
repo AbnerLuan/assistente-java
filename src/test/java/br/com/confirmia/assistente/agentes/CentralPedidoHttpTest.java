@@ -37,7 +37,7 @@ class CentralPedidoHttpTest extends BaseDaCentral {
 		assertThat(p.header("Idempotency-Key")).isEqualTo(mensagem + ":1");
 		assertThat(p.header("Content-Type")).isEqualTo("application/json");
 		byte[] esperado = "{\"tipo\":\"DESPESA\",\"valor\":\"45.9\",\"categoria\":\"Mercado\",\"descricao\":\"Pão ☕\"}"
-			.getBytes(StandardCharsets.UTF_8);
+				.getBytes(StandardCharsets.UTF_8);
 		assertThat(p.corpo()).isEqualTo(esperado);
 		assertThat(p.header("Content-Length")).isEqualTo(String.valueOf(esperado.length));
 		assertThat(p.temHeader("expect")).isFalse();
@@ -69,7 +69,7 @@ class CentralPedidoHttpTest extends BaseDaCentral {
 		exec("central_lancar", entrada("tipo", "DESPESA", "valor", "10", "descricao",
 				"a\"b\\c\nd\te\r\b\f\u001f\u007f 😀"));
 		assertThat(primeiroPedido().texto())
-			.isEqualTo("{\"tipo\":\"DESPESA\",\"valor\":\"10\",\"descricao\":\"a\\\"b\\\\c\\nd\\te\\r\\b\\f\\u001f\u007f 😀\"}");
+				.isEqualTo("{\"tipo\":\"DESPESA\",\"valor\":\"10\",\"descricao\":\"a\\\"b\\\\c\\nd\\te\\r\\b\\f\\u001f\u007f 😀\"}");
 	}
 
 	// port: CA11a.4 (busca no quote_plus do Python)
@@ -115,7 +115,7 @@ class CentralPedidoHttpTest extends BaseDaCentral {
 	// port: test_desfazer_sem_chave_vai_no_ultimo, CA11a.4 (Content-Length 0 e sem Content-Type)
 	@Test
 	void ca11a_4_desfazer_ultimo_e_post_sem_corpo_com_content_length_zero_e_sem_content_type() throws Exception {
-		for (Object chave : new Object[] { null, "", "   " }) {
+		for (Object chave : new Object[]{null, "", "   "}) {
 			central.zerar();
 			var a = entrada();
 			if (chave != null) {

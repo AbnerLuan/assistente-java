@@ -93,7 +93,7 @@ class ServicosController {
 		}
 		// O Python devolve a linha sem mascarar (quem criou acabou de mandar os valores)
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
-			.body(saida(existente(id), false));
+				.body(saida(existente(id), false));
 	}
 
 	@PutMapping(ROTA + "/{id}")

@@ -32,10 +32,10 @@ class PermissoesDosIndicadoresTest extends BaseDosIndicadores {
 	private List<String[]> rotas() {
 		long c = conv(numA, J1);
 		long p = ped(c, "2026-10-16T13:00:00").sombra().salvar();
-		return List.of(new String[] { "GET", "/indicadores" }, new String[] { "GET", "/indicadores?so_saude=true" },
-				new String[] { "GET", "/indicadores/sem-resposta" }, new String[] { "GET", "/indicadores.csv" },
-				new String[] { "GET", "/sugestoes" }, new String[] { "GET", "/sugestoes/resumo" },
-				new String[] { "POST", "/sugestoes/" + p + "/avaliacao" }, new String[] { "GET", "/numeros/" + numA + "/custos" });
+		return List.of(new String[]{"GET", "/indicadores"}, new String[]{"GET", "/indicadores?so_saude=true"},
+				new String[]{"GET", "/indicadores/sem-resposta"}, new String[]{"GET", "/indicadores.csv"},
+				new String[]{"GET", "/sugestoes"}, new String[]{"GET", "/sugestoes/resumo"},
+				new String[]{"POST", "/sugestoes/" + p + "/avaliacao"}, new String[]{"GET", "/numeros/" + numA + "/custos"});
 	}
 
 	// port: test_spec14_indicadores.py::test_ca14_8_catalogo_so_ver_e_so_atendimento
@@ -55,9 +55,9 @@ class PermissoesDosIndicadoresTest extends BaseDosIndicadores {
 		assertThat(CatalogoDePermissoes.exigencia("GET", "/api/atendimento/sugestoes")).containsExactly("atendimento_sombra", "ver");
 		assertThat(CatalogoDePermissoes.exigencia("GET", "/api/atendimento/sugestoes/resumo")).containsExactly("atendimento_sombra", "ver");
 		assertThat(CatalogoDePermissoes.exigencia("POST", "/api/atendimento/sugestoes/{pedido_id}/avaliacao"))
-			.containsExactly("atendimento_sombra", "editar");
+				.containsExactly("atendimento_sombra", "editar");
 		assertThat(CatalogoDePermissoes.exigencia("GET", "/api/atendimento/numeros/{numero_id}/custos"))
-			.containsExactly("atendimento_config", "ver");
+				.containsExactly("atendimento_config", "ver");
 		assertThat(CatalogoDePermissoes.exigencia("GET", "/api/atendimento/indicadores")).containsExactly("atendimento_indicadores", "ver");
 	}
 
@@ -159,7 +159,7 @@ class PermissoesDosIndicadoresTest extends BaseDosIndicadores {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "lixo", "a.b.c", "outro-segredo", "expirado" })
+	@ValueSource(strings = {"lixo", "a.b.c", "outro-segredo", "expirado"})
 	void ca15_21_token_ruim_de_outro_segredo_ou_expirado_da_401_invalido_nas_7_rotas(String tipo) {
 		String token = switch (tipo) {
 			case "outro-segredo" -> assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofHours(1))),

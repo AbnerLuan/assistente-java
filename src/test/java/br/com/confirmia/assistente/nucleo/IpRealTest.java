@@ -46,8 +46,8 @@ class IpRealTest extends BaseDeSessao {
 
 	private int login(String senha, String xff) throws Exception {
 		var pedido = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + ambiente2.getProperty("local.server.port") + "/api/auth/login"))
-			.header("Content-Type", "application/json")
-			.POST(HttpRequest.BodyPublishers.ofString("{\"senha\":\"" + senha + "\"}"));
+				.header("Content-Type", "application/json")
+				.POST(HttpRequest.BodyPublishers.ofString("{\"senha\":\"" + senha + "\"}"));
 		if (xff != null) {
 			pedido.header("X-Forwarded-For", xff);
 		}
@@ -109,10 +109,10 @@ class IpRealTest extends BaseDeSessao {
 		// No Boot 4.1 o internalProxies e uma lista de CIDR separada por virgula ("10.0.0.0/8, 127.0.0.0/8, ..."), e nao uma regex
 		String lista = valve.getInternalProxies();
 		assertThat(lista).as("internalProxies").isNotBlank();
-		for (String interno : new String[] { "127.0.0.1", "10.1.2.3", "172.18.0.2", "192.168.1.5", "0:0:0:0:0:0:0:1" }) {
+		for (String interno : new String[]{"127.0.0.1", "10.1.2.3", "172.18.0.2", "192.168.1.5", "0:0:0:0:0:0:0:1"}) {
 			assertThat(confia(lista, interno)).as(interno + " em " + lista).isTrue();
 		}
-		for (String publico : new String[] { "93.184.216.34", "198.51.100.7", "8.8.8.8", "172.32.0.1" }) {
+		for (String publico : new String[]{"93.184.216.34", "198.51.100.7", "8.8.8.8", "172.32.0.1"}) {
 			assertThat(confia(lista, publico)).as(publico + " em " + lista).isFalse();
 		}
 	}

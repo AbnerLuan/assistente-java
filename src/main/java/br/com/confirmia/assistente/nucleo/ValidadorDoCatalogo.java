@@ -66,7 +66,7 @@ class ValidadorDoCatalogo implements SmartInitializingSingleton {
 		List<String> verbos = mapeamento.method().length == 0 ? List.of("QUALQUER")
 				: java.util.Arrays.stream(mapeamento.method()).map(Enum::name).toList();
 		for (String prefixo : prefixos) {
-			for (String caminho : mapeamento.path().length == 0 ? new String[] { "" } : mapeamento.path()) {
+			for (String caminho : mapeamento.path().length == 0 ? new String[]{""} : mapeamento.path()) {
 				String padrao = prefixo + (caminho.isEmpty() || caminho.startsWith("/") ? "" : "/") + caminho;
 				if (!padrao.startsWith("/api/") && !padrao.equals("/api")) {
 					continue;

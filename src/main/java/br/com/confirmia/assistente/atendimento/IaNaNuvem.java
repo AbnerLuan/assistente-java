@@ -95,7 +95,8 @@ public class IaNaNuvem {
 		var mensagemCliente = new LinkedHashMap<String, Object>();
 		mensagemCliente.put("type", "string");
 		mensagemCliente.put("maxLength", ContratoDaResposta.LIMITE_TEXTO);
-		mensagemCliente.put("description", "Opcional, só em transferir: uma frase curta enviada ao cliente dizendo que você vai verificar e retornar. Sem mencionar atendente, transferência, outra pessoa nem IA.");
+		mensagemCliente.put("description",
+				"Opcional, só em transferir: uma frase curta enviada ao cliente dizendo que você vai verificar e retornar. Sem mencionar atendente, transferência, outra pessoa nem IA.");
 		var propriedades = new LinkedHashMap<String, Object>();
 		propriedades.put("acao", acao);
 		propriedades.put("mensagens", mensagens);
@@ -309,7 +310,7 @@ public class IaNaNuvem {
 			usage = resposta.get("usage");
 			// uso não tem FK: o jid é lido depois da chamada. Conversa apagada no meio: o custo fica com o jid anonimizado
 			String jid = jdbc.sql("SELECT jid FROM conversa WHERE id = ?").param(conversaId).query(String.class).optional()
-				.orElse(Retencao.JID_APAGADO);
+					.orElse(Retencao.JID_APAGADO);
 			// O custo já aconteceu, mesmo se a decisão vier fora do contrato
 			uso.registrar(conversaId, jid, null, modelo, tipo, usage);
 			resultado = interpretar(resposta, pedidoId);

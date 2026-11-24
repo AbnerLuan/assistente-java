@@ -46,8 +46,8 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 		}
 	}
 
-	protected static final String[] DIAS = { "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira",
-			"sábado", "domingo" };
+	protected static final String[] DIAS = {"segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira",
+			"sábado", "domingo"};
 	protected static final String TRES = "[\"web_search\",\"lembretes\",\"historico\"]";
 	protected static final String SONNET = "claude-sonnet-5";
 
@@ -97,13 +97,13 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 		assertThat(System.getenv("ANTHROPIC_API_KEY")).as("ANTHROPIC_API_KEY no ambiente venceria a chave sintética do teste (o Segredos lê a "
 				+ "variável antes da propriedade): rode sem ela").isNull();
 		assertThat(java.net.URI.create(claude.url()).getHost()).as("TRAVA ABSOLUTA: Anthropic só no loopback")
-			.isEqualTo("127.0.0.1");
+				.isEqualTo("127.0.0.1");
 		assertThat(java.net.URI.create(env.getProperty("assistente.anthropic.url")).getHost())
-			.as("TRAVA ABSOLUTA: assistente.anthropic.url é só o loopback").isIn("127.0.0.1", "localhost");
+				.as("TRAVA ABSOLUTA: assistente.anthropic.url é só o loopback").isIn("127.0.0.1", "localhost");
 		String urlDoTranscritor = env.getProperty("assistente.transcritor.url", "");
 		if (!urlDoTranscritor.isBlank()) {
 			assertThat(java.net.URI.create(urlDoTranscritor).getHost())
-				.as("TRAVA ABSOLUTA: assistente.transcritor.url é só o loopback (ou vazia)").isIn("127.0.0.1", "localhost");
+					.as("TRAVA ABSOLUTA: assistente.transcritor.url é só o loopback (ou vazia)").isIn("127.0.0.1", "localhost");
 		}
 		claude.zerar();
 		servico.zerar();
@@ -151,7 +151,7 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 	protected long agenteCom(String modelo, String ferramentasJson) {
 		jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ferramentas_json, ativo, criado_em, atualizado_em) "
 				+ "VALUES (?, 'PROMPT-DO-AGENTE', ?, ?, 1, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
-			.params("Agente Teste " + System.nanoTime(), modelo, ferramentasJson).update();
+				.params("Agente Teste " + System.nanoTime(), modelo, ferramentasJson).update();
 		return jdbc.sql("SELECT max(id) FROM agente").query(Long.class).single();
 	}
 
@@ -171,7 +171,7 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 	protected long servicoEm(String url, String headersJson, int permiteRedeInterna) {
 		jdbc.sql("INSERT INTO servico (nome, webhook_url, headers_json, ativo, criado_em, permite_rede_interna) "
 				+ "VALUES (?, ?, ?, 1, '2026-10-01T00:00:00', ?)")
-			.params("Serviço Teste " + System.nanoTime(), url, headersJson, permiteRedeInterna).update();
+				.params("Serviço Teste " + System.nanoTime(), url, headersJson, permiteRedeInterna).update();
 		return jdbc.sql("SELECT max(id) FROM servico").query(Long.class).single();
 	}
 
@@ -188,7 +188,7 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 	protected long mensagem(long conversaId, String papel, String conteudo) {
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, NULL, NULL, ?, '2026-10-01T09:00:00')")
-			.params(conversaId, conversaId, papel, conteudo).update();
+				.params(conversaId, conversaId, papel, conteudo).update();
 		return jdbc.sql("SELECT max(id) FROM mensagem").query(Long.class).single();
 	}
 
@@ -206,7 +206,7 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 
 	protected List<String> papeis(long conversaId) {
 		return jdbc.sql("SELECT papel FROM mensagem WHERE conversa_id = ? ORDER BY id").param(conversaId).query(String.class)
-			.list();
+				.list();
 	}
 
 	protected List<Map<String, Object>> usos(long conversaId) {
@@ -215,7 +215,7 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 
 	protected List<Map<String, Object>> usos(long conversaId, String tipo) {
 		return jdbc.sql("SELECT * FROM uso WHERE conversa_id = ? AND tipo = ? ORDER BY id").params(conversaId, tipo).query()
-			.listOfRows();
+				.listOfRows();
 	}
 
 	protected List<String> lembretesPendentes(long conversaId) {

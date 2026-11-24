@@ -49,7 +49,7 @@ public abstract class BaseDaIntegracao extends BaseDoGateway {
 		long conversaId = semearConversa(numA, "55001" + String.format("%08d", Math.abs(pedidoId.hashCode()) % 100000000) + SUFIXO, "Cliente", "ia");
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em, concluido_em, duracao_ms, http_status, erro, provedor, "
 				+ "transporte, gateway_status) VALUES (?, ?, 'real', ?, ?, ?, ?, ?, ?, ?, ?)")
-			.params(pedidoId, conversaId, iniciadoEm, concluidoEm, duracao, http, erro, provedor, transporte, gatewayStatus).update();
+				.params(pedidoId, conversaId, iniciadoEm, concluidoEm, duracao, http, erro, provedor, transporte, gatewayStatus).update();
 	}
 
 	protected int pedidosGravados() {

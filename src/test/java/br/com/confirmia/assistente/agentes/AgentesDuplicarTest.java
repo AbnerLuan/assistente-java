@@ -95,7 +95,7 @@ class AgentesDuplicarTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "مرحبا (cópia)", "a\u0000b", "(cópia)", "D (cópia 2)" })
+	@ValueSource(strings = {"مرحبا (cópia)", "a\u0000b", "(cópia)", "D (cópia 2)"})
 	void ca05_7_nomes_estranhos_ganham_o_sufixo(String nome) {
 		long id = agente(nome);
 		assertThat(nomeDaCopia(id)).isEqualTo(nome + " (cópia)");
@@ -104,7 +104,7 @@ class AgentesDuplicarTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "x10000", "emoji500", "espacos_no_corte", "x100" })
+	@ValueSource(strings = {"x10000", "emoji500", "espacos_no_corte", "x100"})
 	void ca05_7_nome_enorme_inserido_no_banco_cabe_em_100_e_as_copias_nao_colidem(String caso) {
 		String nome = switch (caso) {
 			case "x10000" -> "x".repeat(10_000);
@@ -158,7 +158,7 @@ class AgentesDuplicarTest extends BaseDePainel {
 	void ca05_7_id_inexistente_da_404_e_id_fora_da_faixa_da_422_sem_criar_nada() {
 		long antes = contarAgentes();
 		espera(duplicar(9999), 404, "Agente não encontrado");
-		for (String id : new String[] { "0", "-1", "9223372036854775808", "abc" }) {
+		for (String id : new String[]{"0", "-1", "9223372036854775808", "abc"}) {
 			var r = semCorpo("POST", "/api/agentes/" + id + "/duplicar", tokenDoDono());
 			assertThat(status(r)).as(id).isEqualTo(422);
 		}

@@ -86,7 +86,7 @@ class ModelosComRetentativaTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 400, 403, 404, 422 })
+	@ValueSource(ints = {400, 403, 404, 422})
 	void ca18_14_outros_4xx_nao_retentam(int status) {
 		falsaComModelos();
 		anthropic.roteiro(Passo.status(status), Passo.ok());
@@ -95,7 +95,7 @@ class ModelosComRetentativaTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 408, 409, 429, 500, 502, 503, 529 })
+	@ValueSource(ints = {408, 409, 429, 500, 502, 503, 529})
 	void ca18_14_estes_status_retentam_e_a_segunda_tentativa_vale(int status) {
 		falsaComModelos();
 		anthropic.roteiro(Passo.status(status), Passo.ok());

@@ -30,9 +30,9 @@ public class BancoDoWebhook {
 	public Expurgados expurgarDedupe() {
 		LocalDateTime momento = LocalDateTime.now(relogio);
 		int eventos = jdbc.sql("DELETE FROM webhook_evento WHERE recebido_em < ?")
-			.param(momento.minusDays(7).format(SEGUNDOS)).update();
+				.param(momento.minusDays(7).format(SEGUNDOS)).update();
 		int envios = jdbc.sql("DELETE FROM mensagem_enviada WHERE enviada_em < ?")
-			.param(momento.minusDays(30).format(SEGUNDOS)).update();
+				.param(momento.minusDays(30).format(SEGUNDOS)).update();
 		return new Expurgados(eventos, envios);
 	}
 
@@ -55,34 +55,34 @@ public class BancoDoWebhook {
 
 	Optional<NumeroDoWebhook> numeroPorInstancia(String instancia) {
 		return jdbc.sql("SELECT id, instancia, ativo, status, telefone, bot_lid FROM numero WHERE instancia = ?")
-			.param(instancia)
-			.query((rs, i) -> new NumeroDoWebhook(rs.getLong("id"), rs.getString("instancia"), rs.getInt("ativo") != 0,
-					rs.getString("status"), rs.getString("telefone"), rs.getString("bot_lid")))
-			.optional();
+				.param(instancia)
+				.query((rs, i) -> new NumeroDoWebhook(rs.getLong("id"), rs.getString("instancia"), rs.getInt("ativo") != 0,
+						rs.getString("status"), rs.getString("telefone"), rs.getString("bot_lid")))
+				.optional();
 	}
 
 	/** O número como o canal o usa, lido agora (o telefone e o LID podem ter sido descobertos há pouco). */
 	Optional<NumeroDoCanal> numeroDoCanal(long id) {
 		return jdbc.sql("SELECT id, instancia, telefone, bot_lid, ativo, status FROM numero WHERE id = ?").param(id)
-			.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
-					rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
-			.optional();
+				.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
+						rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
+				.optional();
 	}
 
 	/** db.conversa_por_jid já com o id: relida sob o lock. */
 	Optional<ConversaDaMensagem> conversaPorId(long id) {
 		return jdbc.sql("SELECT id, jid, tipo_jid, autorizada, responder_sempre, destino_tipo, destino_id, "
 				+ "limite_diario_usd, limite_avisado_em FROM conversa WHERE id = ?").param(id)
-			.query((rs, i) -> {
-				long destinoId = rs.getLong("destino_id");
-				Long destino = rs.wasNull() ? null : destinoId;
-				double limite = rs.getDouble("limite_diario_usd");
-				Double limiteUsd = rs.wasNull() ? null : limite;
-				return new ConversaDaMensagem(rs.getLong("id"), rs.getString("jid"), rs.getString("tipo_jid"),
-						rs.getInt("autorizada") != 0, rs.getInt("responder_sempre") != 0, rs.getString("destino_tipo"),
-						destino, limiteUsd, rs.getString("limite_avisado_em"));
-			})
-			.optional();
+				.query((rs, i) -> {
+					long destinoId = rs.getLong("destino_id");
+					Long destino = rs.wasNull() ? null : destinoId;
+					double limite = rs.getDouble("limite_diario_usd");
+					Double limiteUsd = rs.wasNull() ? null : limite;
+					return new ConversaDaMensagem(rs.getLong("id"), rs.getString("jid"), rs.getString("tipo_jid"),
+							rs.getInt("autorizada") != 0, rs.getInt("responder_sempre") != 0, rs.getString("destino_tipo"),
+							destino, limiteUsd, rs.getString("limite_avisado_em"));
+				})
+				.optional();
 	}
 
 	void tocarConversa(long id) {
@@ -93,24 +93,24 @@ public class BancoDoWebhook {
 	boolean registrarEvento(long numeroId, String waMsgId) {
 		return jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (?, ?, ?) "
 				+ "ON CONFLICT(numero_id, wa_msg_id) DO NOTHING")
-			.param(numeroId).param(waMsgId).param(agora()).update() > 0;
+				.param(numeroId).param(waMsgId).param(agora()).update() > 0;
 	}
 
 	boolean foiEnviadaPeloBot(long numeroId, String waMsgId) {
 		return jdbc.sql("SELECT count(*) FROM mensagem_enviada WHERE numero_id = ? AND wa_msg_id = ?")
-			.param(numeroId).param(waMsgId).query(Long.class).single() > 0;
+				.param(numeroId).param(waMsgId).query(Long.class).single() > 0;
 	}
 
 	/** O key.id é o mesmo em todos os aparelhos: se algum número do bot enviou, é o bot falando consigo mesmo. */
 	boolean enviadaPorAlgumNumero(String waMsgId) {
 		return jdbc.sql("SELECT count(*) FROM mensagem_enviada WHERE wa_msg_id = ? LIMIT 1").param(waMsgId)
-			.query(Long.class).single() > 0;
+				.query(Long.class).single() > 0;
 	}
 
 	/** O id da conversa do número com o jid (garantia 3: nunca só pelo jid). */
 	Optional<Long> conversaPorJid(long numeroId, String jid) {
 		return jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").param(numeroId).param(jid)
-			.query(Long.class).optional();
+				.query(Long.class).optional();
 	}
 
 	/** Se o número tem destino padrão, a pendente já nasce com ele (autorizar basta). */
@@ -120,26 +120,26 @@ public class BancoDoWebhook {
 				+ "autorizada, criada_em, ultima_mensagem_em) "
 				+ "SELECT ?, ?, ?, ?, n.destino_padrao_tipo, n.destino_padrao_id, n.destino_padrao_modulo, 0, ?, ? "
 				+ "FROM numero n WHERE n.id = ? ON CONFLICT(numero_id, jid) DO NOTHING")
-			.param(numeroId).param(jid).param(apelido).param(tipoJid).param(momento).param(momento).param(numeroId)
-			.update();
+				.param(numeroId).param(jid).param(apelido).param(tipoJid).param(momento).param(momento).param(numeroId)
+				.update();
 	}
 
 	/** Telefone e LID de todos os números cadastrados, ativos ou não, na forma de Jids.identidade. */
 	Set<String> idsDeTodosOsNumeros() {
 		Set<String> ids = new HashSet<>();
-		jdbc.sql("SELECT telefone, bot_lid FROM numero").query((rs, i) -> new String[] { rs.getString(1), rs.getString(2) })
-			.list()
-			.forEach(n -> {
-				String telefone = n[0] == null ? "" : n[0].replaceAll("[^0-9]", "");
-				String doTelefone = telefone.isEmpty() ? null : Jids.identidade(telefone + "@s.whatsapp.net");
-				String doLid = Jids.identidade(Lids.normalizarLid(n[1]));
-				if (doTelefone != null) {
-					ids.add(doTelefone);
-				}
-				if (doLid != null) {
-					ids.add(doLid);
-				}
-			});
+		jdbc.sql("SELECT telefone, bot_lid FROM numero").query((rs, i) -> new String[]{rs.getString(1), rs.getString(2)})
+				.list()
+				.forEach(n -> {
+					String telefone = n[0] == null ? "" : n[0].replaceAll("[^0-9]", "");
+					String doTelefone = telefone.isEmpty() ? null : Jids.identidade(telefone + "@s.whatsapp.net");
+					String doLid = Jids.identidade(Lids.normalizarLid(n[1]));
+					if (doTelefone != null) {
+						ids.add(doTelefone);
+					}
+					if (doLid != null) {
+						ids.add(doLid);
+					}
+				});
 		return ids;
 	}
 }

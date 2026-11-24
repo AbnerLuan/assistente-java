@@ -31,7 +31,7 @@ public class OrigemDaMensagem {
 	 */
 	boolean autorEDoBot(JsonNode key) {
 		Set<String> doBot = null;
-		for (String campo : new String[] { "participant", "participantAlt", "remoteJid", "remoteJidAlt" }) {
+		for (String campo : new String[]{"participant", "participantAlt", "remoteJid", "remoteJidAlt"}) {
 			String id = Jids.identidade(JsonPython.texto(key.get(campo)));
 			if (id != null) {
 				if (doBot == null) {

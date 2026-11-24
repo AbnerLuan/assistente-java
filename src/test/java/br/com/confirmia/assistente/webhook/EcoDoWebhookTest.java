@@ -132,7 +132,7 @@ class EcoDoWebhookTest extends BaseDaConversa {
 				+ "'2026-10-01T00:00:00')").params(idDoPrincipal, c).update();
 		jdbc.sql("DELETE FROM conversa WHERE id = ?").param(c).update();
 		assertThat(jdbc.sql("SELECT conversa_id FROM mensagem_enviada WHERE wa_msg_id = 'W1'").query().listOfRows().get(0)
-			.get("conversa_id")).isNull();
+				.get("conversa_id")).isNull();
 		// sem conversa, o eco (fromMe) não vira pendente e não é tratado
 		postar(msg(CLIENTE, "W1").deMim());
 		aquietar();

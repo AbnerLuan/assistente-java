@@ -112,7 +112,7 @@ class RetencaoDosFiosTest extends BaseDaAssistente {
 		long alvo = semearConversa(numA, CLI, "Cliente", "ia");
 		long outroNumero = semearConversa(numB, CLI, "Cliente", "ia");
 		long vizinho = semearConversa(numA, CLI2, "Vizinho", "ia");
-		for (long c : new long[] { alvo, outroNumero, vizinho }) {
+		for (long c : new long[]{alvo, outroNumero, vizinho}) {
 			mensagem(c, "user", "dado " + c, agoraMenos(5, false), null);
 		}
 		fio("meu", "x", fonte(alvo));

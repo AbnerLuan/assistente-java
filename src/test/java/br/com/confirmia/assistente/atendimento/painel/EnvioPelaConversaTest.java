@@ -88,7 +88,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "   ", "\n\t " })
+	@ValueSource(strings = {"", "   ", "\n\t "})
 	void ca14_6_texto_vazio_ou_so_espacos_422_escreva_a_mensagem_sem_efeito(String texto) {
 		var r = enviarMensagem(conv, CH1, texto);
 		assertThat(r.status()).isEqualTo(422);
@@ -106,7 +106,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.detail()).isEqualTo("a mensagem passa de 10000 caracteres");
 		assertThat(enviarMensagem(conv, CH3, FAMILIA.repeat(2001)).detail()).isEqualTo("a mensagem passa de 10000 caracteres");
 		assertThat(enviarMensagem(conv, "44444444-4444-4444-8444-444444444444", "  " + "a".repeat(10000) + "  ").status())
-			.isEqualTo(201);
+				.isEqualTo(201);
 	}
 
 	@Test
@@ -127,8 +127,8 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "nao-e-uuid", "11111111-1111-1111-8111-111111111111", "11111111111141118111111111111111",
-			"{11111111-1111-4111-8111-111111111111}", "urn:uuid:11111111-1111-4111-8111-111111111111" })
+	@ValueSource(strings = {"nao-e-uuid", "11111111-1111-1111-8111-111111111111", "11111111111141118111111111111111",
+			"{11111111-1111-4111-8111-111111111111}", "urn:uuid:11111111-1111-4111-8111-111111111111"})
 	void ca14_6_chave_que_nao_e_uuid_v4_canonico_422(String chave) {
 		var r = enviarMensagem(conv, chave, "oi");
 		assertThat(r.status()).isEqualTo(422);
@@ -158,9 +158,9 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		assertThat(textoLongo.corpo()).doesNotContain("tttttttt");
 		assertThat(post("/conversas/" + conv + "/mensagens", "{\"texto\":\"oi\"}").tipos422()).containsExactly("missing");
 		assertThat(post("/conversas/" + conv + "/mensagens", "{\"chave\":1,\"texto\":\"oi\"}").tipos422())
-			.containsExactly("string_type");
+				.containsExactly("string_type");
 		assertThat(post("/conversas/" + conv + "/mensagens", "{\"chave\":\"" + CH1 + "\",\"texto\":123}").tipos422())
-			.containsExactly("string_type");
+				.containsExactly("string_type");
 	}
 
 	@Test
@@ -302,7 +302,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.detail()).isEqualTo("limite");
 		assertThat(envios()).isEmpty();
 		jdbc.sql("UPDATE atendimento_envio_painel SET criado_em = ? WHERE chave LIKE '00000000-%' AND rowid <= 1").param(agoraMais(-61))
-			.update();
+				.update();
 		assertThat(enviarMensagem(conv, CH1, "oi").status()).as("19 no minuto: passa").isEqualTo(201);
 	}
 
@@ -341,7 +341,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "timeout", "500", "recusada" })
+	@ValueSource(strings = {"timeout", "500", "recusada"})
 	void ca14_7_falha_incerta_202_mantem_a_reserva_e_a_nova_tentativa_nao_envia(String modo) {
 		// CA25.7 / port: test_ca25_7_falha_incerta_202_mantem_reserva_e_nova_tentativa_nao_envia
 		evo.falhar("sendtext", modo);

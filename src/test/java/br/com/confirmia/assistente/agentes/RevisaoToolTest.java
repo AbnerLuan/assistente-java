@@ -84,7 +84,7 @@ class RevisaoToolTest extends BaseDaRotina {
 
 	// port: test_ca34_6_competencia_vazia_vale_o_mes_padrao
 	@ParameterizedTest
-	@ValueSource(strings = { "", "   ", "\n", "\t  " })
+	@ValueSource(strings = {"", "   ", "\n", "\t  "})
 	void ca11b_6_competencia_vazia_ou_so_espaco_vale_o_mes_padrao(String vazio) throws Exception {
 		relogio.definir(LocalDateTime.of(2027, 1, 10, 12, 0));
 		falsa.porCompetencia.put("2026-12", rev("2026-12", GERADA, "dezembro", false));
@@ -115,7 +115,7 @@ class RevisaoToolTest extends BaseDaRotina {
 
 	// port: test_ca34_6_404_de_outro_tipo_nao_vira_a_mensagem_de_revisao
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"erro\":\"nao_encontrado\",\"mensagem\":\"Rota desconhecida\"}", "{}", "{\"erro\":5}", "[]" })
+	@ValueSource(strings = {"{\"erro\":\"nao_encontrado\",\"mensagem\":\"Rota desconhecida\"}", "{}", "{\"erro\":5}", "[]"})
 	void ca11b_6_404_de_outro_tipo_da_o_texto_de_ainda_nao_disponivel(String corpo) throws Exception {
 		central.roteiro(Resp.jsonCru(404, corpo.getBytes()));
 		assertThat(revisao("2026-09")).isEqualTo("Essa consulta ainda não está disponível na Central.");
@@ -179,7 +179,7 @@ class RevisaoToolTest extends BaseDaRotina {
 		central.roteiro(Resp.silencio());
 		falha("central_revisao", entrada("competencia", "2026-09"));
 		assertThat(log.linhas().stream().filter(l -> l.startsWith("WARNING Central ")).toList())
-			.containsExactly("WARNING Central GET /revisoes/{competencia}: sem resposta em 1 s");
+				.containsExactly("WARNING Central GET /revisoes/{competencia}: sem resposta em 1 s");
 	}
 
 	// port: test_ca34_6_token_ecoado_no_texto_nao_volta
@@ -247,7 +247,7 @@ class RevisaoToolTest extends BaseDaRotina {
 
 	// dono por outro numero e fora da conversa: ja coberto em PendenciasCentralTest; aqui a lista de todos os nomes da 11b
 	@ParameterizedTest
-	@ValueSource(strings = { "central_revisao" })
+	@ValueSource(strings = {"central_revisao"})
 	void ca11b_6_o_cabecalho_de_autorizacao_e_o_bearer_do_token(String nome) throws Exception {
 		falsa.porCompetencia.put("2026-09", rev());
 		exec(nome, entrada("competencia", "2026-09"));

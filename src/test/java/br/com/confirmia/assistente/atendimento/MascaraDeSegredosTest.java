@@ -80,7 +80,7 @@ class MascaraDeSegredosTest {
 			var obtidos = MascaraDeSegredos.segredosDoEndpoint(url, auth);
 			assertThat(obtidos).as(url + " / " + auth).containsExactlyInAnyOrderElementsOf(esperados);
 			assertThat(obtidos.stream().map(MascaraDeSegredosTest::pontos).toList()).as("do mais longo para o mais curto")
-				.isSortedAccordingTo(Comparator.reverseOrder());
+					.isSortedAccordingTo(Comparator.reverseOrder());
 		}
 	}
 

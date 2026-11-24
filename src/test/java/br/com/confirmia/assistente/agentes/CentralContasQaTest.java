@@ -62,7 +62,7 @@ class CentralContasQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec46.py::test_ca46_2_zero_ponto_tres_casas_e_decimal_nao_milhar
 	@ParameterizedTest
-	@ValueSource(strings = { "0.300:0.3", "0.500:0.5", "0.250:0.25" })
+	@ValueSource(strings = {"0.300:0.3", "0.500:0.5", "0.250:0.25"})
 	void ca11c_10_zero_ponto_tres_casas_e_decimal_nao_milhar(String par) throws Exception {
 		rodar("central_conta_ajustar", "conta", "luz", "valor", par.split(":")[0]);
 		assertThat(corpo(unicoPedido()).get("valor").asString()).isEqualTo(par.split(":")[1]);
@@ -419,7 +419,7 @@ class CentralContasQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec46.py::test_ca46_6_replay_case_insensitive
 	@ParameterizedTest
-	@ValueSource(strings = { "true", "TRUE", "True" })
+	@ValueSource(strings = {"true", "TRUE", "True"})
 	void ca11c_10_replay_case_insensitive(String cabecalho) throws Exception {
 		responderSempre(Resp.json(200, mapa("descricao", "d", "chave", "K")).com("Idempotent-Replay", cabecalho));
 		assertThat(rodar("central_conta_ajustar", "conta", "luz", "valor", "1")).startsWith("Já estava feito");

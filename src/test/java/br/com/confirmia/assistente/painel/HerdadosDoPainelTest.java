@@ -125,7 +125,7 @@ class HerdadosDoPainelTest extends BaseDePainel {
 		out.write(0xFF);
 		out.writeBytes("b\", \"system_prompt\": \"p\", \"webhook_url\": \"http://x\"}".getBytes(StandardCharsets.UTF_8));
 		byte[] bytes = out.toByteArray();
-		for (String token : new String[] { null, "lixo", tokenDoDono() }) {
+		for (String token : new String[]{null, "lixo", tokenDoDono()}) {
 			var r = enviarBytes(a, token, bytes, "application/json");
 			assertThat(status(r)).as("token=" + token).isEqualTo(400);
 			assertThat(texto(r)).isEqualTo("{\"detail\":\"There was an error parsing the body\"}");
@@ -153,7 +153,7 @@ class HerdadosDoPainelTest extends BaseDePainel {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("rotasComCorpo")
 	void ca05_14_json_invalido_sem_token_ou_com_token_ruim_da_422_nao_401_e_nao_grava_auditoria(Alvo a) {
-		for (String token : new String[] { null, "lixo" }) {
+		for (String token : new String[]{null, "lixo"}) {
 			espera422(enviarJson(a, token, "{"), "json_invalid", "JSON decode error", "body", 1);
 		}
 		assertThat(auditoriaTodas()).isEmpty();

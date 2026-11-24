@@ -53,7 +53,7 @@ class MontagemUnidadeTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "ontem", "2026-13-01T00:00:00", "2026-10-12T25:00:00", "10:00:00" })
+	@ValueSource(strings = {"", "ontem", "2026-13-01T00:00:00", "2026-10-12T25:00:00", "10:00:00"})
 	void ca12_22_com_offset_recusa_o_que_o_fromisoformat_recusa(String momento) {
 		assertThatThrownBy(() -> MontagemDoPedido.comOffset(momento, RelogioDeTeste.ZONA)).isInstanceOf(RuntimeException.class);
 	}

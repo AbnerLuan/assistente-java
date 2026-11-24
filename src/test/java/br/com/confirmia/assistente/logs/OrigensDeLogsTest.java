@@ -36,7 +36,7 @@ class OrigensDeLogsTest extends TesteBase {
 		semear(dias(7), "INFO", "na.borda", "m");
 		semear(RelogioDeTeste.INICIO.minusDays(7).minusNanos(1_000_000).format(MS), "INFO", "fora", "m");
 		assertThat(corpo(chamar(pedido("/api/logs/origens", tokenDoDono()))).get("itens").toString())
-			.isEqualTo("[\"na.borda\"]");
+				.isEqualTo("[\"na.borda\"]");
 	}
 
 	@Test
@@ -45,11 +45,11 @@ class OrigensDeLogsTest extends TesteBase {
 		assertThat(corpo(vazio).toString()).isEqualTo("{\"itens\":[]}");
 		var linhas = new ArrayList<Object[]>();
 		for (int i = 0; i < 700; i++) {
-			linhas.add(new Object[] { dias(0), String.format("o%04d", i) });
+			linhas.add(new Object[]{dias(0), String.format("o%04d", i)});
 		}
 		for (var l : linhas) {
 			jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem) VALUES (?, 'INFO', ?, 'm')").params(l)
-				.update();
+					.update();
 		}
 		assertThat(corpo(chamar(pedido("/api/logs/origens", tokenDoDono()))).get("itens")).hasSize(500);
 	}

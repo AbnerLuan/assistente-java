@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /** CA04.8 e CA04.9/CA04.11 no perfil ATENDIMENTO (outro contexto); portado de test_spec13_usuarios.py. */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class EuAtendimentoTest extends BaseDeSessao {
 
 	@Test
@@ -39,7 +39,7 @@ class EuAtendimentoTest extends BaseDeSessao {
 	void ca04_9_no_atendimento_funcao_do_pessoal_da_422_no_put_e_no_post() {
 		// port: test_ca13_3_no_atendimento_funcao_do_pessoal_da_422 (agentes, servicos, custos, admins_whatsapp)
 		long id = criarUsuario("beltrano", Map.of());
-		for (String funcao : new String[] { "agentes", "servicos", "custos", "admins_whatsapp" }) {
+		for (String funcao : new String[]{"agentes", "servicos", "custos", "admins_whatsapp"}) {
 			assertThat(status(json("PUT", "/api/usuarios/" + id, tokenDoDono(),
 					mapa("permissoes", mapa(funcao, "ver"))))).as(funcao).isEqualTo(422);
 			assertThat(status(json("POST", "/api/usuarios", tokenDoDono(),

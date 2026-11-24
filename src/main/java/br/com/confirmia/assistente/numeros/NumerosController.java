@@ -92,7 +92,7 @@ class NumerosController {
 	@ExceptionHandler(ErroDeRegra.class)
 	ResponseEntity<Map<String, String>> regra(ErroDeRegra erro) {
 		return ResponseEntity.status(erro.status()).contentType(MediaType.APPLICATION_JSON)
-			.body(Map.of("detail", erro.detail()));
+				.body(Map.of("detail", erro.detail()));
 	}
 
 	private static ResponseEntity<Map<String, Object>> resposta502(String codigo) {

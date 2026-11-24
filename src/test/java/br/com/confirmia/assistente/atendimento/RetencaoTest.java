@@ -40,7 +40,8 @@ class RetencaoTest extends BaseDoAtendimento {
 
 	private long pedido(long conversaId, String pedidoId, String concluidoEm, Long ultimaMsg) {
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, novas_a_partir_de_id, iniciado_em, "
-				+ "concluido_em) VALUES (?, ?, 'sombra', ?, ?, '2020-01-01T00:00:00', ?)").params(pedidoId, conversaId, ultimaMsg, ultimaMsg, concluidoEm).update();
+				+ "concluido_em) VALUES (?, ?, 'sombra', ?, ?, '2020-01-01T00:00:00', ?)").params(pedidoId, conversaId, ultimaMsg, ultimaMsg, concluidoEm)
+				.update();
 		return jdbc.sql("SELECT max(id) FROM atendimento_pedido").query(Long.class).single();
 	}
 
@@ -114,7 +115,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		relogio.definir(AGORA);
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, ?, 'user', 'sem data', NULL)")
-			.params(c, CLI).update();
+				.params(c, CLI).update();
 		assertThat(n(retencao.expurgar(AGORA), "mensagens")).isZero();
 	}
 
@@ -160,7 +161,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		assertThat(l.get("ultima_msg_cliente_id")).isNull();
 		assertThat(l.get("novas_a_partir_de_id")).isNull();
 		assertThat(num(jdbc.sql("SELECT ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?").param(p2).query().singleRow()
-			.get("ultima_msg_cliente_id"))).isEqualTo(nova);
+				.get("ultima_msg_cliente_id"))).isEqualTo(nova);
 		assertThat(jdbc.sql("PRAGMA foreign_key_check").query().listOfRows()).isEmpty();
 	}
 
@@ -174,7 +175,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		Map<String, ?> r = retencao.expurgar(AGORA);
 		assertThat(n(r, "comandos")).isEqualTo(1);
 		assertThat(jdbc.sql("SELECT wa_msg_id FROM atendimento_comando ORDER BY wa_msg_id").query(String.class).list())
-			.containsExactly("c-aberto", "c-fronteira");
+				.containsExactly("c-aberto", "c-fronteira");
 	}
 
 	@Test
@@ -191,7 +192,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		Map<String, ?> r = retencao.expurgar(AGORA);
 		assertThat(n(r, "envios_painel")).isEqualTo(2);
 		assertThat(jdbc.sql("SELECT chave FROM atendimento_envio_painel ORDER BY chave").query(String.class).list())
-			.containsExactly("enviado-velho-com-mensagem", "enviando-velho-com-mensagem", "incerto-fronteira");
+				.containsExactly("enviado-velho-com-mensagem", "enviando-velho-com-mensagem", "incerto-fronteira");
 	}
 
 	@Test
@@ -203,13 +204,13 @@ class RetencaoTest extends BaseDoAtendimento {
 		long fronteira = lote("l-fronteira", "concluido", iso(limite), numA);
 		long andamento = lote("l-andamento", "em_andamento", null, numA);
 		long pausado = lote("l-pausado", "pausado", "2001-01-01T00:00:00", numA);
-		for (long l : new long[] { velho, cancelado, fronteira, andamento, pausado }) {
+		for (long l : new long[]{velho, cancelado, fronteira, andamento, pausado}) {
 			item(l, CLI_TEL, CLI);
 		}
 		Map<String, ?> r = retencao.expurgar(AGORA);
 		assertThat(n(r, "envios_em_massa")).isEqualTo(2);
 		assertThat(jdbc.sql("SELECT chave FROM atendimento_envio_lote ORDER BY chave").query(String.class).list())
-			.containsExactly("l-andamento", "l-fronteira", "l-pausado");
+				.containsExactly("l-andamento", "l-fronteira", "l-pausado");
 		assertThat(contar("atendimento_envio_item", "")).as("itens saem em cascata").isEqualTo(3);
 	}
 
@@ -260,7 +261,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		long alvo = semearConversa(numA, CLI, "Maria", "ia");
 		long outroNumero = semearConversa(numB, CLI, "Maria", "ia");
 		long vizinho = semearConversa(numA, CLI2, "Pedro", "ia");
-		for (long c : new long[] { alvo, outroNumero, vizinho }) {
+		for (long c : new long[]{alvo, outroNumero, vizinho}) {
 			long m1 = mensagem(c, iso(AGORA));
 			jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, (SELECT jid FROM conversa WHERE id = ?), "
 					+ "'atendente', 'resposta', ?)").params(c, c, iso(AGORA)).update();
@@ -273,8 +274,8 @@ class RetencaoTest extends BaseDoAtendimento {
 		pedido(alvo, "ped-aberto", null, null);
 		semearEvento(alvo, "estado", null, null, "ia", "{}", "2020-01-01T00:00:00");
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (?, 'BOT-QA08-1', ?, '2020-01-01T00:00:00')")
-			.params(numA, alvo).update();
-		return new long[] { alvo, outroNumero, vizinho };
+				.params(numA, alvo).update();
+		return new long[]{alvo, outroNumero, vizinho};
 	}
 
 	private long contarDe(String tabela, long conversaId) {
@@ -285,7 +286,7 @@ class RetencaoTest extends BaseDoAtendimento {
 	@Test
 	void ca12_19_apagar_titular_devolve_as_contagens_e_so_apaga_aquele_numero_e_jid() {
 		long[] c = cenario();
-		var antesB = new long[] { contarDe("mensagem", c[1]), contarDe("atendimento_pedido", c[1]), contarDe("atendimento_evento", c[1]) };
+		var antesB = new long[]{contarDe("mensagem", c[1]), contarDe("atendimento_pedido", c[1]), contarDe("atendimento_evento", c[1])};
 		Map<String, ?> r = retencao.apagarTitular(numA, CLI);
 		assertThat(n(r, "conversas")).isEqualTo(1);
 		assertThat(n(r, "mensagens")).isEqualTo(3);
@@ -297,7 +298,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		assertThat(conversaId(numA, CLI)).isNull();
 		assertThat(contarDe("mensagem", c[0]) + contarDe("atendimento_pedido", c[0]) + contarDe("atendimento_evento", c[0])
 				+ contarDe("atendimento_conversa", c[0])).isZero();
-		assertThat(new long[] { contarDe("mensagem", c[1]), contarDe("atendimento_pedido", c[1]), contarDe("atendimento_evento", c[1]) }).isEqualTo(antesB);
+		assertThat(new long[]{contarDe("mensagem", c[1]), contarDe("atendimento_pedido", c[1]), contarDe("atendimento_evento", c[1])}).isEqualTo(antesB);
 		assertThat(conversaId(numB, CLI)).isEqualTo(c[1]);
 		assertThat(conversaId(numA, CLI2)).isEqualTo(c[2]);
 		assertThat(contar("mensagem", "conteudo = 'oi' AND conversa_id = ?", c[0])).isZero();
@@ -309,7 +310,7 @@ class RetencaoTest extends BaseDoAtendimento {
 	void ca12_19_uso_vira_apagado_e_os_outros_usos_ficam_com_o_jid() {
 		long[] c = cenario();
 		jdbc.sql("INSERT INTO uso (jid, modelo, tipo, custo_usd, criado_em, conversa_id) VALUES (?, 'm', 'resposta', 0.1, '2020-01-01T00:00:00', ?)")
-			.params(CLI, c[0]).update();
+				.params(CLI, c[0]).update();
 		assertThat(n(retencao.apagarTitular(numA, CLI), "uso_anonimizado")).isEqualTo(2);
 		assertThat(jdbc.sql("SELECT jid FROM uso WHERE conversa_id = ?").param(c[0]).query(String.class).list()).containsExactly("(apagado)", "(apagado)");
 		assertThat(jdbc.sql("SELECT jid FROM uso WHERE conversa_id = ?").param(c[1]).query(String.class).list()).containsExactly(CLI);
@@ -383,7 +384,7 @@ class RetencaoTest extends BaseDoAtendimento {
 				+ "(?, 4, '5542999990001', NULL, 'pendente', 'x')").params(loteA, loteA, loteA, loteB).update();
 		retencao.apagarTitular(numA, CLI);
 		assertThat(jdbc.sql("SELECT telefone FROM atendimento_envio_item WHERE lote_id = ?").param(loteA).query(String.class).list())
-			.containsExactly("5542999990002");
+				.containsExactly("5542999990002");
 		assertThat(contar("atendimento_envio_item", "lote_id = ?", loteB)).as("o lote de outro número fica").isEqualTo(1);
 	}
 
@@ -392,7 +393,7 @@ class RetencaoTest extends BaseDoAtendimento {
 	private void fio(String fioId, String texto, String fontes) {
 		jdbc.sql("INSERT INTO assistente_tecnica_mensagem (fio_id, usuario_id, login, papel, texto, fontes_json, criado_em) VALUES (?, NULL, "
 				+ "'tec', 'user', ?, NULL, '2026-11-20T04:00:00'), (?, NULL, 'tec', 'assistant', 'resposta', ?, '2026-11-20T04:00:00')")
-			.params(fioId, texto, fioId, fontes).update();
+				.params(fioId, texto, fioId, fontes).update();
 	}
 
 	private static String fonte(long conversaId) {
@@ -486,11 +487,11 @@ class RetencaoTest extends BaseDoAtendimento {
 	@Test
 	void ca12_19_fontes_json_malformado_ou_estranho_nao_derruba_e_nao_conta() {
 		long alvo = semearConversa(numA, CLI, "Maria", "ia");
-		String[] estranhos = { "{nao e json", "", "null", "5", "\"texto\"", "{\"argumentos\": {\"conversa_id\": 1}}", "[[1,2],[3]]",
+		String[] estranhos = {"{nao e json", "", "null", "5", "\"texto\"", "{\"argumentos\": {\"conversa_id\": 1}}", "[[1,2],[3]]",
 				"[1, 2, null, \"x\"]", "[{\"argumentos\": [1]}]", "[{\"argumentos\": null}]", "[{}]",
 				"[{\"ferramenta\": \"ação ✓\", \"argumentos\": {\"conversa_id\": null}}]",
 				"[{\"argumentos\": {\"conversa_id\": " + "9".repeat(40) + "}}]", "[{\"argumentos\": {\"conversa_id\": NaN}}]",
-				"[".repeat(5000) + "]".repeat(5000) };
+				"[".repeat(5000) + "]".repeat(5000)};
 		for (int i = 0; i < estranhos.length; i++) {
 			fio("estranho" + i, "sem telefone", estranhos[i]);
 		}

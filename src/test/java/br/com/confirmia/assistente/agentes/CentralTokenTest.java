@@ -90,8 +90,8 @@ class CentralTokenTest extends BaseDaCentral {
 	@Test
 	void ca11a_9_cem_ecos_aleatorios_de_fragmentos_batem_com_o_oraculo() throws Exception {
 		var r = new Random(1105);
-		String[] pecas = { TOKEN, TOKEN.substring(0, 8), TOKEN.substring(0, 12), TOKEN.substring(0, 25), TOKEN.substring(3, 20), "tok-", "-0001",
-				"abc", " ", "ç", "😀", "Bearer ", "\"", "\\", "[token]", "tok-sint", "tok-sintetico-central-000" };
+		String[] pecas = {TOKEN, TOKEN.substring(0, 8), TOKEN.substring(0, 12), TOKEN.substring(0, 25), TOKEN.substring(3, 20), "tok-", "-0001",
+				"abc", " ", "ç", "😀", "Bearer ", "\"", "\\", "[token]", "tok-sint", "tok-sintetico-central-000"};
 		for (int n = 0; n < 100; n++) {
 			var b = new StringBuilder("<");
 			int partes = 1 + r.nextInt(6);
@@ -107,7 +107,7 @@ class CentralTokenTest extends BaseDaCentral {
 
 	// port: test_v3_sem_token_menos_de_8_nao_corta (com o token de 26 caracteres do contexto)
 	@ParameterizedTest
-	@ValueSource(strings = { "Despesa tok-sin", "tok-sinXetico-central-0001", "tok-s", "ok", "Despesa tok-sint" })
+	@ValueSource(strings = {"Despesa tok-sin", "tok-sinXetico-central-0001", "tok-s", "ok", "Despesa tok-sint"})
 	void ca11a_9_so_os_8_primeiros_caracteres_contam_como_pedaco_do_token(String eco) throws Exception {
 		String saida = ecoNoResumo(eco);
 		boolean troca = eco.contains("tok-sint");
@@ -121,7 +121,7 @@ class CentralTokenTest extends BaseDaCentral {
 	@Test
 	void ca11a_9_a_troca_preserva_o_resto_do_texto() throws Exception {
 		assertThat(ecoNoResumo("antes " + TOKEN + "depois tok-sintetico-cenxyz fim tok-sin"))
-			.isEqualTo("antes [token]depois [token]xyz fim tok-sin");
+				.isEqualTo("antes [token]depois [token]xyz fim tok-sin");
 	}
 
 	// port: test_v3_sem_token_unicode_e_enorme

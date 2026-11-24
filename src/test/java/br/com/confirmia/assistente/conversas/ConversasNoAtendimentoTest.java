@@ -14,7 +14,7 @@ import org.springframework.test.context.TestPropertySource;
  * o usuário com conversas editar não cadastra nem troca destino (403 {@code master}, CA06.4/CA06.7) e o isolamento por
  * conversa vale com o destino de módulo. Portado de test_spec29_conversas_atendimento.py (CA29.4 a CA29.6).
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class ConversasNoAtendimentoTest extends BaseDeConversas {
 
 	private static final String TIPOS = "['MODULO']";
@@ -68,7 +68,7 @@ class ConversasNoAtendimentoTest extends BaseDeConversas {
 		assertThat(c.get("destino_id").isNull()).isTrue();
 		assertThat(c.get("destino_nome").asString()).isEqualTo("atendimento");
 		assertThat(conversaNoBanco(c.get("id").asLong())).containsEntry("destino_tipo", "MODULO")
-			.containsEntry("destino_id", null);
+				.containsEntry("destino_id", null);
 	}
 
 	@Test
@@ -107,7 +107,7 @@ class ConversasNoAtendimentoTest extends BaseDeConversas {
 				"apelido", "Outro"));
 		assertThat(status(r)).isEqualTo(422);
 		assertThat(conversaNoBanco(id)).containsEntry("autorizada", 0L).containsEntry("apelido", "Zé")
-			.containsEntry("destino_tipo", null);
+				.containsEntry("destino_tipo", null);
 	}
 
 	@Test
@@ -164,7 +164,7 @@ class ConversasNoAtendimentoTest extends BaseDeConversas {
 		assertThat(status(put(base, u, mapa("apelido", "Cliente A", "autorizada", false, "responder_sempre", true,
 				"limite_diario_usd", 1.5)))).isEqualTo(200);
 		assertThat(conversaNoBanco(c)).containsEntry("apelido", "Cliente A").containsEntry("autorizada", 0L)
-			.containsEntry("responder_sempre", 1L).containsEntry("limite_diario_usd", 1.5);
+				.containsEntry("responder_sempre", 1L).containsEntry("limite_diario_usd", 1.5);
 		assertThat(status(semCorpo("POST", base + "/limpar", u))).isEqualTo(200);
 		var fato = post(base + "/fatos", u, mapa("texto", "Prefere e-mail"));
 		assertThat(status(fato)).isEqualTo(201);
@@ -191,7 +191,7 @@ class ConversasNoAtendimentoTest extends BaseDeConversas {
 		sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em) VALUES ('P2', ?, 'real', '2026-10-01T09:00:00')", outra);
 		uso(JID_A, c, null, "m", 1.0, "2026-10-01T09:00:00");
 		assertThat(status(apagar(url(c), tokenDoDono()))).isEqualTo(204);
-		for (String tabela : new String[] { "atendimento_conversa", "atendimento_evento", "atendimento_pedido", "mensagem" }) {
+		for (String tabela : new String[]{"atendimento_conversa", "atendimento_evento", "atendimento_pedido", "mensagem"}) {
 			assertThat(contar("SELECT count(*) FROM " + tabela + " WHERE conversa_id = " + c)).as(tabela).isZero();
 		}
 		assertThat(contar("SELECT count(*) FROM atendimento_conversa WHERE conversa_id = " + outra)).isEqualTo(1);
@@ -246,7 +246,7 @@ class ConversasNoAtendimentoTest extends BaseDeConversas {
 		uso(JID_B, b, null, "m", 9.0, hoje() + "T09:00:00");
 		String u = usuario("editor", Map.of("conversas", "editar"));
 		var corpo = new StringBuilder();
-		for (String sufixo : new String[] { "", "/fatos", "/perfil", "/resumo", "/mensagens", "/custos" }) {
+		for (String sufixo : new String[]{"", "/fatos", "/perfil", "/resumo", "/mensagens", "/custos"}) {
 			corpo.append(texto(obter(url(a, sufixo), u)));
 		}
 		assertThat(corpo.toString()).doesNotContain("de B").doesNotContain("9.0");

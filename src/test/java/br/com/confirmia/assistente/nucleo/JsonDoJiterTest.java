@@ -61,8 +61,8 @@ class JsonDoJiterTest {
 		JsonNode erro = caso.get("modelo").get("resposta").get("detail").get(0);
 		if (caso.get("modelo").get("status").asInt() == 422 && erro.get("type").asString().equals("json_invalid")) {
 			assertThatThrownBy(() -> JsonDoJiter.ler(corpo)).as(nome)
-				.isInstanceOf(JsonDoJiter.JsonInvalido.class)
-				.hasMessage(erro.get("msg").asString());
+					.isInstanceOf(JsonDoJiter.JsonInvalido.class)
+					.hasMessage(erro.get("msg").asString());
 		}
 		else {
 			org.assertj.core.api.Assertions.assertThatCode(() -> JsonDoJiter.ler(corpo)).as(nome).doesNotThrowAnyException();
@@ -120,14 +120,14 @@ class JsonDoJiterTest {
 		assertThat(ler("[" + "9".repeat(4300) + "]")).isInstanceOf(List.class);
 		assertThat(((List<?>) ler("[" + "9".repeat(4300) + "]")).get(0)).isEqualTo(new BigInteger("9".repeat(4300)));
 		assertThatThrownBy(() -> ler("[" + "9".repeat(4301) + "]")).isInstanceOf(JsonDoJiter.JsonInvalido.class)
-			.hasMessageStartingWith("Invalid JSON: number out of range at line 1 column");
+				.hasMessageStartingWith("Invalid JSON: number out of range at line 1 column");
 	}
 
 	@Test
 	void ca09_8_a_coluna_conta_bytes_e_nao_caracteres() {
 		// "ç" tem 2 bytes em UTF-8: o erro depois dele cai 1 coluna adiante do que a contagem em caracteres daria
 		assertThatThrownBy(() -> ler("{\"ç\":x}")).isInstanceOf(JsonDoJiter.JsonInvalido.class)
-			.hasMessage("Invalid JSON: expected value at line 1 column 7");
+				.hasMessage("Invalid JSON: expected value at line 1 column 7");
 		assertThatThrownBy(() -> ler("\n\n{\"a\":x}")).hasMessage("Invalid JSON: expected value at line 3 column 6");
 	}
 
@@ -140,7 +140,7 @@ class JsonDoJiterTest {
 	@Test
 	void ca09_8_corpo_nulo_ou_vazio_nunca_estoura_fora_do_erro_esperado() {
 		assertThatThrownBy(() -> JsonDoJiter.ler(new byte[0])).isInstanceOf(JsonDoJiter.JsonInvalido.class)
-			.hasMessage("Invalid JSON: EOF while parsing a value at line 1 column 0");
+				.hasMessage("Invalid JSON: EOF while parsing a value at line 1 column 0");
 	}
 
 	// --- fuzz ---
@@ -234,6 +234,6 @@ class JsonDoJiterTest {
 	void ca09_8_aninhamento_enorme_nao_estoura_a_pilha() {
 		byte[] fundo = ("[".repeat(100_000)).getBytes(StandardCharsets.US_ASCII);
 		assertThatThrownBy(() -> JsonDoJiter.ler(fundo)).isInstanceOf(JsonDoJiter.JsonInvalido.class)
-			.hasMessageStartingWith("Invalid JSON: recursion limit exceeded");
+				.hasMessageStartingWith("Invalid JSON: recursion limit exceeded");
 	}
 }

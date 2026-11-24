@@ -94,10 +94,10 @@ class SubidaDaEmpresaTest {
 
 	static Stream<Arguments> gatewayRuim() {
 		var l = new java.util.ArrayList<Arguments>();
-		for (String nome : new String[] { "modo_invalido", "gateway_com_nuvem", "gateway_com_url_v1", "gateway_com_auth_v1", "falta_ATENDIMENTO_GATEWAY_URL",
+		for (String nome : new String[]{"modo_invalido", "gateway_com_nuvem", "gateway_com_url_v1", "gateway_com_auth_v1", "falta_ATENDIMENTO_GATEWAY_URL",
 				"vazia_ATENDIMENTO_GATEWAY_CLIENT_SECRET", "falta_ATENDIMENTO_URL_PUBLICA", "sincrono_com_gateway_url", "sincrono_com_client_secret",
 				"sincrono_modo_vazio_com_gateway", "url_http", "url_com_credencial", "url_com_query", "url_porta_invalida", "chave_urlsafe", "chave_31_bytes",
-				"token_curto", "token_caractere", "publica_com_caminho", "publica_http" }) {
+				"token_curto", "token_caractere", "publica_com_caminho", "publica_http"}) {
 			l.add(Arguments.of(nome, Oraculo13a.secao("ler_config_invalidas").get(nome)));
 		}
 		return l.stream();
@@ -148,7 +148,8 @@ class SubidaDaEmpresaTest {
 		amb.put("ATENDIMENTO_PROVEDOR", "lixo");
 		assertThat(falhar("ATENDIMENTO", amb)).contains(MSG_URL).doesNotContain("ATENDIMENTO_LLM_CONCORRENCIA precisa");
 		amb.remove("ATENDIMENTO_LLM_URL");
-		assertThat(falhar("ATENDIMENTO", amb)).contains("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 50").doesNotContain("ATENDIMENTO_LLM_MODO precisa");
+		assertThat(falhar("ATENDIMENTO", amb)).contains("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 50")
+				.doesNotContain("ATENDIMENTO_LLM_MODO precisa");
 		amb.remove("ATENDIMENTO_LLM_CONCORRENCIA");
 		assertThat(falhar("ATENDIMENTO", amb)).contains("ATENDIMENTO_LLM_MODO precisa ser sincrono ou gateway").doesNotContain("ATENDIMENTO_PROVEDOR precisa");
 		amb.remove("ATENDIMENTO_LLM_MODO");
@@ -191,8 +192,8 @@ class SubidaDaEmpresaTest {
 
 	// port: test_spec17_integracao.py::test_ler_url_aceita_loopback_e_ip_privado (CA13.20, D8: sem rede segura nas URLs da empresa)
 	@ParameterizedTest(name = "ca13_20_url {0}")
-	@ValueSource(strings = { "http://127.0.0.1:19302/base", "http://10.0.0.5:8080/base", "http://192.168.1.10/base", "https://empresa-qualquer.test/base",
-			"http://localhost:9/x", "https://ia.empresa.invalid", "http://169.254.169.254/latest" })
+	@ValueSource(strings = {"http://127.0.0.1:19302/base", "http://10.0.0.5:8080/base", "http://192.168.1.10/base", "https://empresa-qualquer.test/base",
+			"http://localhost:9/x", "https://ia.empresa.invalid", "http://169.254.169.254/latest"})
 	void ca13_20_url_no_loopback_em_ip_privado_ou_de_nome_qualquer_sobe_sem_resolver_dns(String url) {
 		long inicio = System.nanoTime();
 		try (var ctx = SubidaDaEmpresa.subir("ATENDIMENTO", Map.of("ATENDIMENTO_LLM_URL", url))) {
@@ -203,7 +204,7 @@ class SubidaDaEmpresaTest {
 
 	@Test
 	void ca13_20_o_gateway_em_ip_privado_ou_loopback_https_tambem_sobe() {
-		for (String url : new String[] { "https://127.0.0.1:19303", "https://10.1.2.3:8443/api", "https://gw.empresa.invalid/base" }) {
+		for (String url : new String[]{"https://127.0.0.1:19303", "https://10.1.2.3:8443/api", "https://gw.empresa.invalid/base"}) {
 			var amb = gatewayValido();
 			amb.put("ATENDIMENTO_GATEWAY_URL", url);
 			try (var ctx = SubidaDaEmpresa.subir("ATENDIMENTO", amb)) {
@@ -226,8 +227,8 @@ class SubidaDaEmpresaTest {
 		amb.put("ATENDIMENTO_PROVEDOR", "lixo");
 		try (var ctx = SubidaDaEmpresa.subir("PESSOAL", amb)) {
 			assertThat(ctx.isActive()).isTrue();
-			for (Class<?> c : new Class<?>[] { EmpresaDoAtendimentoReal.class, ClienteDoGateway.class, TokenDoGateway.class, ClienteDoEndpoint.class,
-					EsperasDoGateway.class, RetornoDoGatewayController.class, ConfigDaEmpresa.class, EsperaDaNovaTentativa.class }) {
+			for (Class<?> c : new Class<?>[]{EmpresaDoAtendimentoReal.class, ClienteDoGateway.class, TokenDoGateway.class, ClienteDoEndpoint.class,
+					EsperasDoGateway.class, RetornoDoGatewayController.class, ConfigDaEmpresa.class, EsperaDaNovaTentativa.class}) {
 				if (c == EsperaDaNovaTentativa.class) {
 					continue; // o double de teste é um bean de teste: só os de produção contam
 				}

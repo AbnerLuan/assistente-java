@@ -48,7 +48,7 @@ public final class ServicoFalso {
 
 	/** URL (sem caminho) de uma porta em que ninguém escuta: conexão recusada. */
 	public static String urlFechada() {
-		try (var s = new java.net.ServerSocket(0, 1, InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }))) {
+		try (var s = new java.net.ServerSocket(0, 1, InetAddress.getByAddress(new byte[]{127, 0, 0, 1}))) {
 			return "http://127.0.0.1:" + s.getLocalPort();
 		}
 		catch (IOException erro) {
@@ -74,7 +74,7 @@ public final class ServicoFalso {
 
 	private ServicoFalso() {
 		try {
-			servidor = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }), 0), 0);
+			servidor = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), 0), 0);
 		}
 		catch (IOException erro) {
 			throw new IllegalStateException(erro);
@@ -147,7 +147,7 @@ public final class ServicoFalso {
 				case "/grande" -> responder(ex, 200, "é".repeat(3_000_000), "text/plain; charset=utf-8");
 				case "/emoji" -> responder(ex, 200, "🎉".repeat(5000), "text/plain; charset=utf-8");
 				case "/binario" -> {
-					byte[] bytes = { (byte) 0xFF, (byte) 0xFE, 0x00, 'l', 'i', 'x', 'o' };
+					byte[] bytes = {(byte) 0xFF, (byte) 0xFE, 0x00, 'l', 'i', 'x', 'o'};
 					ex.getResponseHeaders().add("Content-Type", "application/octet-stream");
 					ex.sendResponseHeaders(200, bytes.length);
 					ex.getResponseBody().write(bytes);

@@ -152,7 +152,7 @@ public class FerramentasDaCentral implements CentralDoCerebro {
 			return false;
 		}
 		Long doNumero = jdbc.sql("SELECT numero_id FROM conversa WHERE id = ?").param(conversa.id()).query(Long.class).optional()
-			.orElse(null);
+				.orElse(null);
 		return principal.equals(doNumero);
 	}
 

@@ -99,7 +99,7 @@ class SaidaDeNumerosTest extends BaseDeConexao {
 		outras.add(texto(cadastrar("c", "C")));
 		for (String t : outras) {
 			assertThat(t).doesNotContain("iVBORw0KGgoQRSEGREDO").doesNotContain("base64").doesNotContain(EvolutionFalsa.HASH)
-				.doesNotContain(EvolutionFalsa.CHAVE).doesNotContain(tokenDoWebhook("b"));
+					.doesNotContain(EvolutionFalsa.CHAVE).doesNotContain(tokenDoWebhook("b"));
 		}
 	}
 

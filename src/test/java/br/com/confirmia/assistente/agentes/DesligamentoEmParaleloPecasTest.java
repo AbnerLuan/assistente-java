@@ -23,8 +23,8 @@ import org.springframework.test.context.TestPropertySource;
  * lancar; e as pecas sao reiniciaveis. Prazo da Central de 1 s (por propriedade); o do DisparoDeLembretes e fixo (20 s) e aqui
  * nunca e esgotado: o disparo preso e solto pelo teste.
  */
-@TestPropertySource(properties = { "assistente.central.intervalo-das-voltas=200ms", "assistente.central.prazo-no-desligamento=1s",
-		"assistente.lembretes.tarefas-de-fundo=true" })
+@TestPropertySource(properties = {"assistente.central.intervalo-das-voltas=200ms", "assistente.central.prazo-no-desligamento=1s",
+		"assistente.lembretes.tarefas-de-fundo=true"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(180)
 class DesligamentoEmParaleloPecasTest extends BaseDaRotinaViva {
@@ -44,7 +44,7 @@ class DesligamentoEmParaleloPecasTest extends BaseDaRotinaViva {
 
 	private boolean disparado(long id) {
 		return jdbc.sql("SELECT disparado_em FROM lembrete WHERE id = ?").param(id).query().listOfRows().getFirst()
-			.get("disparado_em") != null;
+				.get("disparado_em") != null;
 	}
 
 	/** Segura o lock da conversa do dono ate o teste soltar: o disparo de lembrete dela fica preso esperando o lock. */

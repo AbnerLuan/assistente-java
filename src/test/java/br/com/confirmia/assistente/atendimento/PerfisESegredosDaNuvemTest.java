@@ -16,7 +16,7 @@ import br.com.confirmia.assistente.agentes.PonteDasFalsas;
 import br.com.confirmia.assistente.agentes.PonteDasFalsas.Nuvem;
 
 /** CA12.39 (garantia 8, lado ATENDIMENTO) e CA12.40 (garantia 5): a sentinela em ATENDIMENTO_LLM_AUTH_VALOR e a chave da Anthropic. */
-@TestPropertySource(properties = { "ATENDIMENTO_LLM_AUTH_VALOR=" + BaseDoAtendimento.SEGREDO_SENTINELA, "ATENDIMENTO_LLM_URL=http://127.0.0.1:1" })
+@TestPropertySource(properties = {"ATENDIMENTO_LLM_AUTH_VALOR=" + BaseDoAtendimento.SEGREDO_SENTINELA, "ATENDIMENTO_LLM_URL=http://127.0.0.1:1"})
 @Timeout(240)
 class PerfisESegredosDaNuvemTest extends BaseDaNuvem {
 
@@ -78,7 +78,7 @@ class PerfisESegredosDaNuvemTest extends BaseDaNuvem {
 		assertThat(tudo).doesNotContain(chave).doesNotContain(SEGREDO_SENTINELA);
 		// nenhum texto de mensagem, prompt ou corpo de erro da Anthropic no log
 		assertThat(tudo).doesNotContain("CONTEUDO-DO-CLIENTE").doesNotContain("CONTEUDO-DA-RESPOSTA").doesNotContain("corpo-de-erro-da-falsa")
-			.doesNotContain("Seja cordial").doesNotContain("Abrimos às 8h").doesNotContain("Você é o atendimento automático");
+				.doesNotContain("Seja cordial").doesNotContain("Abrimos às 8h").doesNotContain("Você é o atendimento automático");
 	}
 
 	@Test

@@ -22,7 +22,8 @@ class SemRotaNovaTest {
 			"RegistroDeFerramentas", "FerramentasDeLembrete", "BuscaNoHistorico", "SystemPromptDoAgente", "EscritaDoHistorico", "ExtracaoDeFatos",
 			"ResumoDoHistorico", "TarefasDepoisDaMensagem", "CentralDoCerebro", "TabelaDePrecos", "ContagensDeUso", "RegistroDeUso",
 			"EncaminhamentoHttp", "TranscritorHttp", "SemAcento", "ArgumentosDoPython", "PythonInt", "PythonStr", "Strptime");
-	private static final Pattern ROTA = Pattern.compile("@(RestController|Controller|RequestMapping|GetMapping|PostMapping|PutMapping|DeleteMapping|PatchMapping)\b");
+	private static final Pattern ROTA = Pattern
+			.compile("@(RestController|Controller|RequestMapping|GetMapping|PostMapping|PutMapping|DeleteMapping|PatchMapping)\b");
 
 	@Test
 	void ca10_21_as_classes_novas_existem_e_nenhuma_declara_rota_http() throws IOException {

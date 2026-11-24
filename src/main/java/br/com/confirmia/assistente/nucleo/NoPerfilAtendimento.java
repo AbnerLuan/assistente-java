@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Conditional;
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ ElementType.TYPE, ElementType.METHOD })
+@Target({ElementType.TYPE, ElementType.METHOD})
 @Conditional(SoNoPerfil.Atendimento.class)
 public @interface NoPerfilAtendimento {
 }

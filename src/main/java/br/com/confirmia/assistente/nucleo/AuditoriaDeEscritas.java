@@ -81,7 +81,7 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 		variaveis.forEach((nome, valor) -> {
 			if (PARAMETRO_DE_ID.matcher(nome).matches() && valor != null && VALOR_DE_ID.matcher(valor).matches()) {
 				json.append(json.isEmpty() ? "{" : ", ").append('"').append(nome).append("\": ")
-					.append(Long.parseLong(valor));
+						.append(Long.parseLong(valor));
 			}
 		});
 		return json.isEmpty() ? null : json.append('}').toString();

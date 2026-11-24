@@ -44,7 +44,7 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.status()).isEqualTo(200);
 		assertThat(chaves(r.json())).containsExactlyElementsOf(CHAVES);
 		assertThat(r.corpo()).contains("\"limite_diario_usd\":1.0").contains("\"comandos_autorizados\":[]")
-			.contains("\"provedor_configurado\":true").contains("\"endpoint_configurado\":true").contains("\"gateway_ativo\":false");
+				.contains("\"provedor_configurado\":true").contains("\"endpoint_configurado\":true").contains("\"gateway_ativo\":false");
 		assertThat(r.json().get("provedor").asString()).isEqualTo("empresa");
 	}
 
@@ -100,8 +100,8 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "agrupamento_s,2,120", "carencia_s,0,1800", "retorno_ia_min,1,1440", "max_respostas_hora,1,500",
-			"max_turnos_ia,2,50", "alerta_sem_resposta_min,1,240" })
+	@CsvSource({"agrupamento_s,2,120", "carencia_s,0,1800", "retorno_ia_min,1,1440", "max_respostas_hora,1,500",
+			"max_turnos_ia,2,50", "alerta_sem_resposta_min,1,240"})
 	void ca14_10_inteiros_estritos_e_faixas_com_as_bordas(String campo, int min, int max) {
 		for (String ruim : List.of("\"8\"", "1.0", "true")) {
 			exige422("{\"" + campo + "\":" + ruim + "}", "int_type", "[\"body\",\"" + campo + "\"]", "Input should be a valid integer");
@@ -125,7 +125,7 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 		exige422("{\"mensagem_transferencia\":\"   \"}", "string_too_short", "[\"body\",\"mensagem_transferencia\"]", null);
 		exige422("{\"mensagem_transferencia\":\"" + "m".repeat(501) + "\"}", "string_too_long", "[\"body\",\"mensagem_transferencia\"]", null);
 		assertThat(put(url(numA), "{\"mensagem_transferencia\":\"  oi  \"}").json().get("mensagem_transferencia").asString())
-			.isEqualTo("oi");
+				.isEqualTo("oi");
 	}
 
 	@Test
@@ -164,7 +164,7 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "NaN", "Infinity", "-1", "-0.5", "\"1\"", "true" })
+	@ValueSource(strings = {"NaN", "Infinity", "-1", "-0.5", "\"1\"", "true"})
 	void ca14_10_limite_diario_usd_pelo_leitor_estrito_da_06(String valor) {
 		var antes = tabela("atendimento_config");
 		assertThat(put(url(numA), "{\"limite_diario_usd\":" + valor + "}").status()).isEqualTo(422);
@@ -301,7 +301,7 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 		var rs = emParalelo(tarefas);
 		assertThat(rs.stream().map(Resp::status)).containsExactlyInAnyOrder(200, 409);
 		assertThat(rs.stream().filter(r -> r.status() == 409).findFirst().get().detail())
-			.isEqualTo("já existe um número de comandos: volte aquele para atendimento antes");
+				.isEqualTo("já existe um número de comandos: volte aquele para atendimento antes");
 		assertThat(contar("atendimento_config", "papel = 'comandos'")).isEqualTo(1);
 	}
 
@@ -340,7 +340,7 @@ class ConfigDoNumeroTest extends BaseDoPainelDoAtendimento {
 	void ca14_11_o_put_nunca_devolve_url_credencial_nem_chave_da_anthropic() {
 		var r = put(url(numA), "{\"agrupamento_s\":9}");
 		assertThat(r.corpo()).doesNotContain("SEGREDO-SENTINELA").doesNotContain(br.com.confirmia.assistente.agentes.PonteDasFalsas.anthropicChave())
-			.doesNotContain("127.0.0.1");
+				.doesNotContain("127.0.0.1");
 	}
 
 	@Test

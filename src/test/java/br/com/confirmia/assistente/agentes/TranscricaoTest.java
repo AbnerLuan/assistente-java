@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Timeout(120)
 class TranscricaoTest extends BaseDoCerebro {
 
-	private static final byte[] AUDIO = { 0x4f, 0x67, 0x67, 0x53, 0x00, (byte) 0xff, (byte) 0x80, 1, 2, 3 };
+	private static final byte[] AUDIO = {0x4f, 0x67, 0x67, 0x53, 0x00, (byte) 0xff, (byte) 0x80, 1, 2, 3};
 
 	private long conversa;
 
@@ -39,7 +39,7 @@ class TranscricaoTest extends BaseDoCerebro {
 		assertThat(t.getFirst().corpo()).isEqualTo(AUDIO);
 		assertThat(t.getFirst().header("content-type")).startsWith("application/octet-stream");
 		assertThat(ultimaMensagem(claude.pedidos().getFirst()).get("content").asString())
-			.isEqualTo(carimbo() + " [áudio] me lembra de comprar pão");
+				.isEqualTo(carimbo() + " [áudio] me lembra de comprar pão");
 		assertThat(mensagens(conversa).get(0).get("conteudo")).isEqualTo(carimbo() + " [áudio] me lembra de comprar pão");
 		assertThat(textosEnviados()).containsExactly("resposta do agente");
 	}
@@ -49,7 +49,7 @@ class TranscricaoTest extends BaseDoCerebro {
 		transcritor.devolver("[imagem] contrato\n(a) item\ncomum");
 		falarMsg(msg(CLIENTE).audio(5));
 		assertThat(ultimaMensagem(claude.pedidos().getFirst()).get("content").asString())
-			.isEqualTo(carimbo() + " [áudio] [imagem] contrato\n\\(a) item\ncomum");
+				.isEqualTo(carimbo() + " [áudio] [imagem] contrato\n\\(a) item\ncomum");
 	}
 
 	@Test
@@ -58,7 +58,7 @@ class TranscricaoTest extends BaseDoCerebro {
 		transcritor.devolver("linha um\nlinha dois");
 		falarMsg(msg(GRUPO).participant(MEMBRO).audio(5));
 		assertThat(ultimaMensagem(claude.pedidos().getFirst()).get("content").asString())
-			.isEqualTo(carimbo() + " (…0013) Fulano: [áudio] linha um\n  linha dois");
+				.isEqualTo(carimbo() + " (…0013) Fulano: [áudio] linha um\n  linha dois");
 		assertThat(mensagens(g).get(0).get("conteudo")).isEqualTo(carimbo() + " (…0013) Fulano: [áudio] linha um\n  linha dois");
 	}
 
@@ -102,15 +102,15 @@ class TranscricaoTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "{\"outro\":\"x\"}", "{\"texto\":null}", "{\"texto\":123}", "{\"texto\":[\"a\"]}", "{\"texto\":{\"a\":1}}",
-			"{\"texto\":true}", "[\"texto\"]", "\"texto\"", "null", "não é json", "", "{\"texto\":\"ok\"" })
+	@ValueSource(strings = {"{}", "{\"outro\":\"x\"}", "{\"texto\":null}", "{\"texto\":123}", "{\"texto\":[\"a\"]}", "{\"texto\":{\"a\":1}}",
+			"{\"texto\":true}", "[\"texto\"]", "\"texto\"", "null", "não é json", "", "{\"texto\":\"ok\""})
 	void ca10_16_resposta_sem_texto_textual_ou_json_invalido_da_a_resposta_e_o_error(String corpo) {
 		transcritor.responder(200, corpo);
 		audioQueFalha();
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 302, 400, 404, 413, 502, 503 })
+	@ValueSource(ints = {302, 400, 404, 413, 502, 503})
 	void ca10_16_status_fora_de_2xx_da_a_resposta_e_o_error_e_nao_segue_redirect(int status) {
 		transcritor.responder(status, "{\"texto\":\"nao pode valer\"}");
 		audioQueFalha();

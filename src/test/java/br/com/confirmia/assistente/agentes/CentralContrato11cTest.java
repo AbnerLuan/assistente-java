@@ -62,7 +62,7 @@ class CentralContrato11cTest extends BaseDaCentral11c {
 	void ca11c_2_o_openapi_tem_o_sha_do_python_novo_e_a_versao_1() throws Exception {
 		byte[] bytes = Files.readAllBytes(CentralContratoTest.CONTRATO);
 		assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))
-			.isEqualTo("456adc58e8b44abc561e4691f1e0460deaec5b2a14a9a9f635a39c01dd9e975f");
+				.isEqualTo("456adc58e8b44abc561e4691f1e0460deaec5b2a14a9a9f635a39c01dd9e975f");
 		assertThat(doc().get("info").get("version").asString()).isEqualTo("1");
 	}
 
@@ -191,12 +191,13 @@ class CentralContrato11cTest extends BaseDaCentral11c {
 	@Test
 	void ca11c_2_o_validador_aponta_patch_e_delete_fora_do_contrato() throws Exception {
 		JsonNode doc = doc();
-		var erros = problemasDaRequisicao(doc, CentralContratoTest.pedido("PATCH", PREFIXO + "/lancamentos/1", Map.of("Idempotency-Key", "k:1"), "{\"inventado\":1}"));
+		var erros = problemasDaRequisicao(doc,
+				CentralContratoTest.pedido("PATCH", PREFIXO + "/lancamentos/1", Map.of("Idempotency-Key", "k:1"), "{\"inventado\":1}"));
 		assertThat(erros).anyMatch(e -> e.contains("campo 'inventado'"));
 		assertThat(problemasDaRequisicao(doc, CentralContratoTest.pedido("DELETE", PREFIXO + "/lancamentos/1", Map.of(), "")))
-			.anyMatch(e -> e.contains("sem Idempotency-Key"));
+				.anyMatch(e -> e.contains("sem Idempotency-Key"));
 		assertThat(problemasDaRequisicao(doc, CentralContratoTest.pedido("DELETE", PREFIXO + "/lancamentos/1", Map.of("Idempotency-Key", "k:1"), "{\"a\":1}")))
-			.anyMatch(e -> e.contains("não leva corpo"));
+				.anyMatch(e -> e.contains("não leva corpo"));
 	}
 
 	// port: test_contrato_central.py::test_ca48_11_caminhos_e_metodos_existem_no_contrato
@@ -273,7 +274,8 @@ class CentralContrato11cTest extends BaseDaCentral11c {
 	@Test
 	void ca11c_2_o_validador_aponta_put_fora_do_contrato() throws Exception {
 		var erros = problemasDaRequisicao(doc(), CentralContratoTest.pedido("PUT", PREFIXO + "/saldos-manuais", Map.of(), "{\"inventado\":1}"));
-		assertThat(erros).anyMatch(e -> e.contains("campo 'inventado'")).anyMatch(e -> e.contains("obrigatório")).anyMatch(e -> e.contains("sem Idempotency-Key"));
+		assertThat(erros).anyMatch(e -> e.contains("campo 'inventado'")).anyMatch(e -> e.contains("obrigatório"))
+				.anyMatch(e -> e.contains("sem Idempotency-Key"));
 	}
 
 	@Test

@@ -43,12 +43,12 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 
 	private void eventoHa(String id, Duration idade) {
 		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (?, ?, ?)")
-			.params(numeroId(), id, LocalDateTime.now(relogio).minus(idade).format(SEGUNDOS)).update();
+				.params(numeroId(), id, LocalDateTime.now(relogio).minus(idade).format(SEGUNDOS)).update();
 	}
 
 	private void enviadaHa(String id, Duration idade) {
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (?, ?, NULL, ?)")
-			.params(numeroId(), id, LocalDateTime.now(relogio).minus(idade).format(SEGUNDOS)).update();
+				.params(numeroId(), id, LocalDateTime.now(relogio).minus(idade).format(SEGUNDOS)).update();
 	}
 
 	@Test
@@ -86,7 +86,7 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		expurgo.ciclo();
 		expurgo.ciclo();
 		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 evento(s) do webhook e 0 envio(s) antigos apagados")
-			.contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados");
+				.contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados");
 		evento("novo", 0);
 		relogio.avancar(Duration.ofDays(8));
 		expurgo.ciclo();
@@ -98,7 +98,7 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		evento("ANTIGO", 8);
 		expurgo.ciclo();
 		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (?, 'ANTIGO', ?)")
-			.params(numeroId(), ha(0, SEGUNDOS)).update();
+				.params(numeroId(), ha(0, SEGUNDOS)).update();
 		assertThat(contar("webhook_evento")).isEqualTo(1);
 	}
 
@@ -114,7 +114,7 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		assertThat(ids("SELECT pendencia_id FROM central_lembrete")).containsExactly("2");
 		assertThat(ids("SELECT competencia FROM central_revisao")).containsExactly("2026-09");
 		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 lembrete(s) da Central antigos apagados")
-			.contains("Expurgo: 1 revisão(ões) da Central antigas apagadas");
+				.contains("Expurgo: 1 revisão(ões) da Central antigas apagadas");
 	}
 
 	@Test
@@ -201,7 +201,7 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 1, 24, 25, 72 })
+	@ValueSource(ints = {1, 24, 25, 72})
 	void ca18_10_com_a_chave_em_false_nada_roda_sozinho_nem_com_o_tempo_andando(int horas) throws Exception {
 		evento("e8", 8);
 		relogio.avancar(Duration.ofHours(horas));

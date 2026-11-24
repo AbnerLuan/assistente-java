@@ -125,7 +125,7 @@ public final class SenhaScrypt {
 		for (int i = 0; i < senha.length(); i++) {
 			char c = senha.charAt(i);
 			if (Character.isHighSurrogate(c) && i + 1 < senha.length() && Character.isLowSurrogate(senha.charAt(i + 1))) {
-				saida.writeBytes(new String(new char[] { c, senha.charAt(++i) }).getBytes(StandardCharsets.UTF_8));
+				saida.writeBytes(new String(new char[]{c, senha.charAt(++i)}).getBytes(StandardCharsets.UTF_8));
 			}
 			else if (Character.isSurrogate(c)) {
 				saida.write(0xE0 | (c >> 12));

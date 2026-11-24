@@ -56,7 +56,7 @@ class CentralForaDoArTest extends BaseDaCentral {
 		assertThat(conteudo(res.getFirst())).isEqualTo("Erro: " + NAO_CONECTOU);
 		String tudo = log.tudo().toLowerCase();
 		assertThat(tudo).doesNotContain("refused").doesNotContain("recusad").doesNotContain("127.0.0.1").doesNotContain("bearer")
-			.doesNotContain("connect to");
+				.doesNotContain("connect to");
 		for (var p : claude.pedidos()) {
 			assertThat(p.texto().toLowerCase()).doesNotContain("refused").doesNotContain("127.0.0.1:");
 		}

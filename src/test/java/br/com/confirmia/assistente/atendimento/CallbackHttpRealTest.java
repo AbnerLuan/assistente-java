@@ -80,8 +80,9 @@ class CallbackHttpRealTest extends BaseDoGateway {
 
 	private byte[] req(String metodo, String alvo, String cabecalhos, byte[] corpo) {
 		var out = new ByteArrayOutputStream();
-		byte[] cab = (metodo + " " + alvo + " HTTP/1.1\r\nHost: 127.0.0.1:" + porta + "\r\nConnection: close\r\n" + cabecalhos + "Content-Length: " + corpo.length + "\r\n\r\n")
-			.getBytes(StandardCharsets.UTF_8);
+		byte[] cab = (metodo + " " + alvo + " HTTP/1.1\r\nHost: 127.0.0.1:" + porta + "\r\nConnection: close\r\n" + cabecalhos + "Content-Length: "
+				+ corpo.length + "\r\n\r\n")
+				.getBytes(StandardCharsets.UTF_8);
 		out.writeBytes(cab);
 		out.writeBytes(corpo);
 		return out.toByteArray();
@@ -108,7 +109,7 @@ class CallbackHttpRealTest extends BaseDoGateway {
 		byte[] cab = ("Authorization: Bearer " + TOKEN.substring(0, 10)).getBytes(StandardCharsets.UTF_8);
 		var out = new ByteArrayOutputStream();
 		out.writeBytes(cab);
-		out.writeBytes(new byte[] { (byte) 0xC4, (byte) 0xB6, (byte) 0xFF, (byte) 0xFE });
+		out.writeBytes(new byte[]{(byte) 0xC4, (byte) 0xB6, (byte) 0xFF, (byte) 0xFE});
 		out.writeBytes(TOKEN.substring(10).getBytes(StandardCharsets.UTF_8));
 		var corpo = "{}".getBytes(StandardCharsets.UTF_8);
 		var tudo = new ByteArrayOutputStream();
@@ -180,9 +181,10 @@ class CallbackHttpRealTest extends BaseDoGateway {
 
 	// port: test_spec28b_bearer.py::test_ca28b_4_caminho_com_token_nao_existe, test_ca28b_4_nenhuma_rota_com_token_no_caminho, test_qa_spec28_ataques.py::test_ca28_7_27_token_no_caminho_nao_existe_mais
 	@ParameterizedTest(name = "ca13_19_caminho {0}")
-	@ValueSource(strings = { "/gateway/retorno/" + TOKEN, "/gateway/retorno/" + TOKEN + "/extra", "/gateway/x/" + TOKEN, "/x/" + TOKEN, "/gateway/retorno%20",
-			"/gateway/retorno%00", "/gateway/retorno%2F", "/gateway/retorno/..%2F", "/gateway/retorno;x=1", "/gateway/retorno/%00", "/gateway/retorno/../retorno",
-			"/gateway/retorno%C3%A1", "/gateway//retorno", "/GATEWAY/RETORNO", "/gateway/retorno%2f..%2fapi" })
+	@ValueSource(strings = {"/gateway/retorno/" + TOKEN, "/gateway/retorno/" + TOKEN + "/extra", "/gateway/x/" + TOKEN, "/x/" + TOKEN, "/gateway/retorno%20",
+			"/gateway/retorno%00", "/gateway/retorno%2F", "/gateway/retorno/..%2F", "/gateway/retorno;x=1", "/gateway/retorno/%00",
+			"/gateway/retorno/../retorno",
+			"/gateway/retorno%C3%A1", "/gateway//retorno", "/GATEWAY/RETORNO", "/gateway/retorno%2f..%2fapi"})
 	void ca13_19_caminho_estranho_da_404_ou_405_nunca_400_nem_200_e_sem_o_token(String caminho) throws Exception {
 		var r = post(caminho, AUTH + "Content-Type: application/json\r\n", GatewayFalso.corpoDoRetorno("x"));
 		assertThat(r.status()).as(caminho + " -> " + r.cabecalhos()).isIn(404, 405);

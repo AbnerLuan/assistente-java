@@ -108,7 +108,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 					quando, i % 3 == 0 ? null : quando);
 		}
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em) VALUES ('sem-erro', ?, 'real', '2026-10-01T11:00:00')")
-			.param(conversa).update();
+				.param(conversa).update();
 		JsonNode erros = situacao().get("erros");
 		assertThat(erros.size()).isEqualTo(20);
 		assertThat(erros.get(0).propertyNames()).containsExactly("em", "pedido_id", "modo", "http_status", "duracao_ms", "erro");
@@ -234,11 +234,11 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 	void ca13_30_cada_codigo_de_erro_tem_o_texto_do_python() {
 		String cab = "X-Auth-13b";
 		Object[][] casos = {
-				{ 401, "o endpoint respondeu HTTP 401: a credencial foi recusada; confira o valor do cabeçalho " + cab + " no servidor" },
-				{ 403, "o endpoint respondeu HTTP 403: a credencial foi recusada; confira o valor do cabeçalho " + cab + " no servidor" },
-				{ 404, "o endpoint respondeu HTTP 404: recusou o pedido" },
-				{ 503, "o endpoint respondeu HTTP 503: erro no servidor da empresa" },
-				{ 302, "o endpoint respondeu HTTP 302; o contrato espera 200 (redirecionamento não é seguido)" } };
+				{401, "o endpoint respondeu HTTP 401: a credencial foi recusada; confira o valor do cabeçalho " + cab + " no servidor"},
+				{403, "o endpoint respondeu HTTP 403: a credencial foi recusada; confira o valor do cabeçalho " + cab + " no servidor"},
+				{404, "o endpoint respondeu HTTP 404: recusou o pedido"},
+				{503, "o endpoint respondeu HTTP 503: erro no servidor da empresa"},
+				{302, "o endpoint respondeu HTTP 302; o contrato espera 200 (redirecionamento não é seguido)"}};
 		for (Object[] caso : casos) {
 			controle.zerar();
 			falsa.status((Integer) caso[0]);

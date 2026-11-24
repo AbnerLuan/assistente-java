@@ -212,7 +212,7 @@ public final class CentralFalsa {
 
 	private CentralFalsa() {
 		try {
-			servidor = new ServerSocket(0, 200, InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }));
+			servidor = new ServerSocket(0, 200, InetAddress.getByAddress(new byte[]{127, 0, 0, 1}));
 		}
 		catch (IOException erro) {
 			throw new IllegalStateException(erro);
@@ -239,7 +239,7 @@ public final class CentralFalsa {
 
 	/** URL (sem caminho) de uma porta em que ninguém escuta: conexão recusada. */
 	public static String urlFechada() {
-		try (var s = new ServerSocket(0, 1, InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }))) {
+		try (var s = new ServerSocket(0, 1, InetAddress.getByAddress(new byte[]{127, 0, 0, 1}))) {
 			return "http://127.0.0.1:" + s.getLocalPort();
 		}
 		catch (IOException erro) {
@@ -361,7 +361,7 @@ public final class CentralFalsa {
 				case SILENCIO -> dormir(30_000, minhaEpoca);
 				case CORPO_CORTADO -> {
 					out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n")
-						.getBytes(StandardCharsets.ISO_8859_1));
+							.getBytes(StandardCharsets.ISO_8859_1));
 					out.write(resp.corpo);
 					out.flush();
 				}
@@ -554,8 +554,8 @@ public final class CentralFalsa {
 			corpo.put("chave", chave);
 			String json = JSON.writeValueAsString(corpo);
 			if (chave != null) {
-				porChave.put(chave, new String[] { assinatura, json });
-				ativos.add(new String[] { chave, descricao });
+				porChave.put(chave, new String[]{assinatura, json});
+				ativos.add(new String[]{chave, descricao});
 			}
 			return Resp.json(200, json);
 		}

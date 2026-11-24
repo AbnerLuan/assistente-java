@@ -24,10 +24,10 @@ import tools.jackson.databind.JsonNode;
  */
 class ContratoDasRotasNovasTest extends BaseDeSessao {
 
-	private static final String[][] ROTAS = { { "post", "/api/auth/login" }, { "post", "/api/auth/renovar" },
-			{ "post", "/api/auth/senha" }, { "get", "/api/eu" }, { "get", "/api/usuarios" }, { "post", "/api/usuarios" },
-			{ "get", "/api/usuarios/{id}" }, { "put", "/api/usuarios/{id}" }, { "delete", "/api/usuarios/{id}" },
-			{ "post", "/api/usuarios/{id}/senha" }, { "get", "/api/auditoria" } };
+	private static final String[][] ROTAS = {{"post", "/api/auth/login"}, {"post", "/api/auth/renovar"},
+			{"post", "/api/auth/senha"}, {"get", "/api/eu"}, {"get", "/api/usuarios"}, {"post", "/api/usuarios"},
+			{"get", "/api/usuarios/{id}"}, {"put", "/api/usuarios/{id}"}, {"delete", "/api/usuarios/{id}"},
+			{"post", "/api/usuarios/{id}/senha"}, {"get", "/api/auditoria"}};
 
 	@Autowired
 	@Qualifier("requestMappingHandlerMapping")
@@ -55,7 +55,7 @@ class ContratoDasRotasNovasTest extends BaseDeSessao {
 			info.getMethodsCondition().getMethods().forEach(m -> caminhos.forEach(c -> rotasJava.add(m.name().toLowerCase() + " " + c)));
 		});
 		for (String[] rota : ROTAS) {
-			for (String perfil : new String[] { "pessoal", "atendimento" }) {
+			for (String perfil : new String[]{"pessoal", "atendimento"}) {
 				assertThat(operacao(perfil, rota[0], rota[1])).as(perfil + " " + rota[0] + " " + rota[1]).isNotNull();
 			}
 			assertThat(rotasJava).as("Java tem " + rota[0] + " " + rota[1]).contains(rota[0] + " " + rota[1]);
@@ -70,8 +70,8 @@ class ContratoDasRotasNovasTest extends BaseDeSessao {
 					: info.getPathPatternsCondition().getPatternValues();
 			info.getMethodsCondition().getMethods().forEach(m -> caminhos.forEach(c -> rotasJava.add(m.name().toLowerCase() + " " + c)));
 		});
-		for (String caminho : new String[] { "/api/auth/login", "/api/auth/renovar", "/api/auth/senha", "/api/eu",
-				"/api/usuarios", "/api/usuarios/{id}", "/api/usuarios/{id}/senha", "/api/auditoria" }) {
+		for (String caminho : new String[]{"/api/auth/login", "/api/auth/renovar", "/api/auth/senha", "/api/eu",
+				"/api/usuarios", "/api/usuarios/{id}", "/api/usuarios/{id}/senha", "/api/auditoria"}) {
 			var declarados = new java.util.TreeSet<String>();
 			openapi("pessoal").get("paths").get(caminho).propertyNames().forEach(m -> declarados.add(m + " " + caminho));
 			var nojava = new java.util.TreeSet<String>(rotasJava.stream().filter(x -> x.endsWith(" " + caminho)).toList());
@@ -144,7 +144,7 @@ class ContratoDasRotasNovasTest extends BaseDeSessao {
 			assertThat(id).isNotNull();
 			long min = id.get("minimum").asLong();
 			long max = id.get("maximum").asLong();
-			for (String ruim : new String[] { String.valueOf(min - 1), "9223372036854775808" }) {
+			for (String ruim : new String[]{String.valueOf(min - 1), "9223372036854775808"}) {
 				assertThat(status(chamarId(rota, ruim))).as(rota[0] + " " + ruim).isEqualTo(422);
 			}
 			assertThat(status(chamarId(rota, String.valueOf(max)))).as(rota[0] + " max").isEqualTo(404);
@@ -158,7 +158,7 @@ class ContratoDasRotasNovasTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "limite", "antes_de" })
+	@ValueSource(strings = {"limite", "antes_de"})
 	void ca04_15_limites_numericos_da_auditoria_vem_do_openapi(String nome) {
 		JsonNode schema = null;
 		for (JsonNode p : operacao("pessoal", "get", "/api/auditoria").get("parameters")) {
@@ -227,16 +227,16 @@ class ContratoDasRotasNovasTest extends BaseDeSessao {
 	@Test
 	void ca04_15_enum_dos_niveis_do_openapi() {
 		JsonNode enumNiveis = openapi("pessoal").get("components").get("schemas").get("UsuarioIn").get("properties")
-			.get("permissoes").get("additionalProperties").get("enum");
+				.get("permissoes").get("additionalProperties").get("enum");
 		var niveis = new ArrayList<String>();
 		enumNiveis.forEach(n -> niveis.add(n.asString()));
 		assertThat(niveis).containsExactly("nenhum", "ver", "editar");
 		var c = criarPelaApi("alvo", Map.of());
 		for (String n : niveis) {
 			assertThat(status(json("PUT", "/api/usuarios/" + c.id(), tokenDoDono(), mapa("permissoes", mapa("numeros", n)))))
-				.isEqualTo(200);
+					.isEqualTo(200);
 		}
 		assertThat(status(json("PUT", "/api/usuarios/" + c.id(), tokenDoDono(), mapa("permissoes", mapa("numeros", "tudo")))))
-			.isEqualTo(422);
+				.isEqualTo(422);
 	}
 }

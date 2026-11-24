@@ -26,10 +26,10 @@ class EscritaDoHistoricoTest {
 	private static final String CARIMBO = "[sexta-feira, 02/10/2026 10:00]";
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "5500000000013@s.whatsapp.net|Maria|(…0013) Maria", "5500000000013@s.whatsapp.net||(…0013) 5500000000013",
+	@CsvSource(delimiter = '|', value = {"5500000000013@s.whatsapp.net|Maria|(…0013) Maria", "5500000000013@s.whatsapp.net||(…0013) 5500000000013",
 			"123@s.whatsapp.net|Maria|(…????) Maria", "123@s.whatsapp.net||(…????) Participante",
 			"100000000000001@lid|Maria|(…????) Maria", "100000000000001@lid||(…????) Participante",
-			"5500000000012@c.us|Maria|(…????) Maria" })
+			"5500000000012@c.us|Maria|(…????) Maria"})
 	void ca10_9_quem_fala(String autor, String nome, String esperado) {
 		assertThat(EscritaDoHistorico.quemFala(entrada(autor, nome == null ? "" : nome, "texto", "x"))).isEqualTo(esperado);
 	}
@@ -72,7 +72,7 @@ class EscritaDoHistoricoTest {
 		assertThat(EscritaDoHistorico.conteudoDoAssistente("a\nb", false)).isEqualTo("a\nb");
 		assertThat(EscritaDoHistorico.conteudoDoAssistente("a\n\nb\n   \nc", true)).isEqualTo("  a\n  b\n  c");
 		assertThat(EscritaDoHistorico.conteudoDoAssistente("[segunda-feira, 01/01/2026 10:00] (…0013) X: y", true))
-			.isEqualTo("  [segunda-feira, 01/01/2026 10:00] (…0013) X: y");
+				.isEqualTo("  [segunda-feira, 01/01/2026 10:00] (…0013) X: y");
 		assertThat(EscritaDoHistorico.conteudoDoAssistente("x y", true)).isEqualTo("  x\n  y");
 	}
 }

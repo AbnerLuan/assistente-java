@@ -184,7 +184,7 @@ class SemRespostaAgoraTest extends BaseDosIndicadores {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "numero_id=999999" })
+	@ValueSource(strings = {"numero_id=999999"})
 	void ca15_12_filtro_de_numero_inexistente_da_404(String query) {
 		var r = get(SR + "?" + query);
 		assertThat(r.status()).isEqualTo(404);

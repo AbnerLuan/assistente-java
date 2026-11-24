@@ -167,7 +167,7 @@ class PasseForjadosTest extends PasseBase {
 	// --- tipos de iat/exp: inteiro estrito de JSON ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "60.0", "1e2", "6E1", "-0.0", "1.0e0", "true", "null", "\"60\"", "[60]", "{\"a\":1}" })
+	@ValueSource(strings = {"60.0", "1e2", "6E1", "-0.0", "1.0e0", "true", "null", "\"60\"", "[60]", "{\"a\":1}"})
 	void ca09_5_exp_que_nao_e_inteiro_de_json_recusa(String exp) {
 		var claims = com(claimsValidas(), "exp", new Cru(exp));
 		recusado(trocar(registrar(hs256(claims, MASTER))));
@@ -177,7 +177,7 @@ class PasseForjadosTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "99999999999999999999999999999999999999", "-99999999999999999999999999999999999999" })
+	@ValueSource(strings = {"99999999999999999999999999999999999999", "-99999999999999999999999999999999999999"})
 	void ca09_5_inteiro_fora_de_long_recusa_sem_estourar(String enorme) {
 		recusado(trocar(registrar(hs256(com(claimsValidas(), "exp", new Cru(enorme)), MASTER))));
 		recusado(trocar(registrar(hs256(com(claimsValidas(), "iat", new Cru(enorme)), MASTER)), ip(2)));
@@ -281,22 +281,22 @@ class PasseForjadosTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"alg\":\"HS256\",\"crit\":[\"b64\"],\"b64\":false}",
+	@ValueSource(strings = {"{\"alg\":\"HS256\",\"crit\":[\"b64\"],\"b64\":false}",
 			"{\"alg\":\"HS256\",\"crit\":[\"b64\"]}", "{\"alg\":\"HS256\",\"crit\":[]}",
 			"{\"alg\":\"HS256\",\"crit\":\"b64\",\"b64\":true}", "{\"alg\":\"HS256\",\"crit\":[1],\"b64\":true}",
 			"{\"alg\":\"HS256\",\"crit\":[\"exp\"],\"exp\":1}", "{\"alg\":\"HS256\",\"b64\":false}",
 			"{\"alg\":\"HS256\",\"kid\":1}", "{\"alg\":\"HS256\",\"kid\":null}", "{\"alg\":\"HS256\",\"kid\":[\"a\"]}",
 			"{\"alg\":\"HS256\",\"alg\":\"none\"}", "{\"alg\":[\"HS256\"]}", "{\"alg\":null}", "{\"alg\":\"HS256 \"}",
-			"\"HS256\"", "null", "{}" })
+			"\"HS256\"", "null", "{}"})
 	void ca09_5_d3_cabecalho_que_o_pyjwt_recusa(String cabecalho) {
 		recusado(trocar(comCabecalho(cabecalho)));
 		assertThat(jtiUsados()).isEmpty();
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"alg\":\"HS256\",\"kid\":\"minha-chave\"}", "{\"alg\":\"HS256\",\"typ\":\"outro\"}",
+	@ValueSource(strings = {"{\"alg\":\"HS256\",\"kid\":\"minha-chave\"}", "{\"alg\":\"HS256\",\"typ\":\"outro\"}",
 			"{\"alg\":\"HS256\",\"extra\":NaN}", "{\"alg\":\"none\",\"alg\":\"HS256\"}", "{\"typ\":\"JWT\",\"alg\":\"HS256\"}",
-			"{ \"alg\" : \"HS256\" }", "{\"alg\":\"HS256\",\"b64\":true}" })
+			"{ \"alg\" : \"HS256\" }", "{\"alg\":\"HS256\",\"b64\":true}"})
 	void ca09_5_d3_cabecalho_que_o_pyjwt_aceita(String cabecalho) {
 		aceito(trocar(comCabecalho(cabecalho)));
 	}
@@ -329,7 +329,7 @@ class PasseForjadosTest extends PasseBase {
 		String json = jsonDe(claimsValidas());
 		// 4300 ou 4301 dígitos não cabem no corpo de 4096 bytes: o 422 é do tamanho (a regra dos dígitos é do
 		// DecodificadorDoPasseTest, direto no decodificador)
-		for (int n : new int[] { 4300, 4301 }) {
+		for (int n : new int[]{4300, 4301}) {
 			String digitos = json.substring(0, json.length() - 1) + ",\"x\":" + "9".repeat(n) + "}";
 			assertThat(status(trocar(registrar(hs256(CABECALHO, digitos, MASTER)), ip(n % 100)))).isEqualTo(422);
 		}
@@ -341,7 +341,7 @@ class PasseForjadosTest extends PasseBase {
 	@Test
 	void ca09_5_d3_payload_com_bom_e_surrogate_cru_em_texto_e_aceito() throws Exception {
 		var bom = new ByteArrayOutputStream();
-		bom.write(new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF });
+		bom.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
 		bom.write(jsonDe(claimsValidas()).getBytes(StandardCharsets.UTF_8));
 		String base = b64(CABECALHO) + "." + b64(bom.toByteArray());
 		aceito(trocar(registrar(base + "." + b64(hmac("HmacSHA256", MASTER, base)))));
@@ -349,7 +349,7 @@ class PasseForjadosTest extends PasseBase {
 		String json = jsonDe(claimsValidas());
 		var surrogate = new ByteArrayOutputStream();
 		surrogate.write((json.substring(0, json.length() - 1) + ",\"x\":\"").getBytes(StandardCharsets.UTF_8));
-		surrogate.write(new byte[] { (byte) 0xED, (byte) 0xA0, (byte) 0x80 });
+		surrogate.write(new byte[]{(byte) 0xED, (byte) 0xA0, (byte) 0x80});
 		surrogate.write("\"}".getBytes(StandardCharsets.UTF_8));
 		String base2 = b64(CABECALHO) + "." + b64(surrogate.toByteArray());
 		aceito(trocar(registrar(base2 + "." + b64(hmac("HmacSHA256", MASTER, base2))), ip(2)));
@@ -357,7 +357,7 @@ class PasseForjadosTest extends PasseBase {
 
 	@Test
 	void ca09_5_d3_payload_em_utf8_invalido_ou_utf16_recusa() throws Exception {
-		String base = b64(CABECALHO) + "." + b64(new byte[] { '{', (byte) 0xFF, '}' });
+		String base = b64(CABECALHO) + "." + b64(new byte[]{'{', (byte) 0xFF, '}'});
 		recusado(trocar(registrar(base + "." + b64(hmac("HmacSHA256", MASTER, base)))));
 		String utf16 = b64(jsonDe(claimsValidas()).getBytes(StandardCharsets.UTF_16LE));
 		String base2 = b64(CABECALHO) + "." + utf16;

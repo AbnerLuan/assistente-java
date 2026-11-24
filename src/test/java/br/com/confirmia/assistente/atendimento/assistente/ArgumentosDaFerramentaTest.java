@@ -47,13 +47,13 @@ class ArgumentosDaFerramentaTest {
 		assertThat(ArgumentosDaFerramenta.inteiro(m(), "numero_id", 1, 100, null)).isNull();
 		assertThat(ArgumentosDaFerramenta.inteiro(m("limite", 7), "limite", 1, 100, 50L)).isEqualTo(7L);
 		assertThat(ArgumentosDaFerramenta.inteiro(m("limite", 7L), "limite", 1, 100, 50L)).isEqualTo(7L);
-		for (Object ruim : new Object[] { true, false, 1.5, 2.0, "10", List.of(1) }) {
+		for (Object ruim : new Object[]{true, false, 1.5, 2.0, "10", List.of(1)}) {
 			assertThatThrownBy(() -> ArgumentosDaFerramenta.inteiro(m("limite", ruim), "limite", 1, 100, 50L)).isInstanceOf(ArgumentoInvalido.class)
-				.hasMessage("limite precisa ser um número inteiro");
+					.hasMessage("limite precisa ser um número inteiro");
 		}
-		for (Object fora : new Object[] { 0, 101, -5, BigInteger.TEN.pow(30), BigInteger.TWO.pow(70) }) {
+		for (Object fora : new Object[]{0, 101, -5, BigInteger.TEN.pow(30), BigInteger.TWO.pow(70)}) {
 			assertThatThrownBy(() -> ArgumentosDaFerramenta.inteiro(m("limite", fora), "limite", 1, 100, 50L)).isInstanceOf(ArgumentoInvalido.class)
-				.hasMessage("limite precisa estar entre 1 e 100");
+					.hasMessage("limite precisa estar entre 1 e 100");
 		}
 	}
 
@@ -72,10 +72,10 @@ class ArgumentosDaFerramentaTest {
 		String emoji = new String(Character.toChars(0x1F600));
 		assertThat(ArgumentosDaFerramenta.texto(m("busca", emoji.repeat(200)), "busca", 200)).isNotNull();
 		assertThatThrownBy(() -> ArgumentosDaFerramenta.texto(m("busca", emoji.repeat(201)), "busca", 200)).isInstanceOf(ArgumentoInvalido.class)
-			.hasMessage("busca passa de 200 caracteres");
-		for (Object ruim : new Object[] { 5, List.of("a"), Map.of("a", 1), true }) {
+				.hasMessage("busca passa de 200 caracteres");
+		for (Object ruim : new Object[]{5, List.of("a"), Map.of("a", 1), true}) {
 			assertThatThrownBy(() -> ArgumentosDaFerramenta.texto(m("busca", ruim), "busca", 200)).isInstanceOf(ArgumentoInvalido.class)
-				.hasMessage("busca precisa ser um texto");
+					.hasMessage("busca precisa ser um texto");
 		}
 	}
 
@@ -115,22 +115,22 @@ class ArgumentosDaFerramentaTest {
 	@Test
 	void ca17_21_periodo_valida_a_ordem_e_o_maximo_de_7_dias_na_ordem_do_python() {
 		assertThatThrownBy(() -> ArgumentosDaFerramenta.periodo(m("desde", "2026-10-16T15:00:00", "ate", "2026-10-16T14:00:00"), RELOGIO))
-			.isInstanceOf(ArgumentoInvalido.class).hasMessage("desde é depois de ate");
+				.isInstanceOf(ArgumentoInvalido.class).hasMessage("desde é depois de ate");
 		assertThatThrownBy(() -> ArgumentosDaFerramenta.periodo(m("desde", "2026-10-08T14:29:00", "ate", "2026-10-16T14:30:00"), RELOGIO))
-			.isInstanceOf(ArgumentoInvalido.class).hasMessage("o período pode ter no máximo 7 dias");
+				.isInstanceOf(ArgumentoInvalido.class).hasMessage("o período pode ter no máximo 7 dias");
 		assertThat(ArgumentosDaFerramenta.periodo(m("desde", "2026-10-09T14:30:00", "ate", "2026-10-16T14:30:00"), RELOGIO).desde())
-			.as("exatamente 7 dias passa").isEqualTo("2026-10-09T14:30:00.000");
+				.as("exatamente 7 dias passa").isEqualTo("2026-10-09T14:30:00.000");
 		assertThatThrownBy(() -> ArgumentosDaFerramenta.periodo(m("ate", "ontem", "desde", "x".repeat(41)), RELOGIO)).as("ate é lido antes de desde")
-			.isInstanceOf(ArgumentoInvalido.class).hasMessage("desde passa de 40 caracteres");
+				.isInstanceOf(ArgumentoInvalido.class).hasMessage("desde passa de 40 caracteres");
 	}
 
 	@Test
 	void ca17_21_estouro_do_datetime_nao_e_argumento_invalido() {
 		// 9999-12-31 mais um dia e 0001-01-01T00:00 menos 24 h saem de 0001-9999: o OverflowError do Python, que vira o erro genérico
 		assertThatThrownBy(() -> ArgumentosDaFerramenta.periodo(m("ate", "9999-12-31"), RELOGIO)).isNotInstanceOf(ArgumentoInvalido.class)
-			.isInstanceOf(RuntimeException.class);
+				.isInstanceOf(RuntimeException.class);
 		assertThatThrownBy(() -> ArgumentosDaFerramenta.periodo(m("ate", "0001-01-01T00:00"), RELOGIO)).isNotInstanceOf(ArgumentoInvalido.class)
-			.isInstanceOf(RuntimeException.class);
+				.isInstanceOf(RuntimeException.class);
 	}
 
 	// ---------- isdigit do Python ----------

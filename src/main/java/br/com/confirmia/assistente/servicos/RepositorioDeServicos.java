@@ -53,8 +53,8 @@ class RepositorioDeServicos {
 		try {
 			jdbc.sql("INSERT INTO servico (nome, webhook_url, headers_json, ativo, criado_em, permite_rede_interna) "
 					+ "VALUES (?, ?, ?, ?, ?, ?)")
-				.params(nome, url, headersJson, ativo ? 1 : 0, LocalDateTime.now(relogio).format(SEGUNDOS), permite ? 1 : 0)
-				.update();
+					.params(nome, url, headersJson, ativo ? 1 : 0, LocalDateTime.now(relogio).format(SEGUNDOS), permite ? 1 : 0)
+					.update();
 		}
 		catch (DataAccessException e) {
 			throw repetido(e);
@@ -66,8 +66,8 @@ class RepositorioDeServicos {
 		try {
 			jdbc.sql("UPDATE servico SET nome = ?, webhook_url = ?, headers_json = ?, ativo = ?, permite_rede_interna = ? "
 					+ "WHERE id = ?")
-				.params(nome, url, headersJson, ativo ? 1 : 0, permite ? 1 : 0, id)
-				.update();
+					.params(nome, url, headersJson, ativo ? 1 : 0, permite ? 1 : 0, id)
+					.update();
 		}
 		catch (DataAccessException e) {
 			throw repetido(e);

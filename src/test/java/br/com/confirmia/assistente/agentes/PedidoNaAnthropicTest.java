@@ -53,8 +53,8 @@ class PedidoNaAnthropicTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "claude-haiku-4-5,false", "claude-sonnet-4-5-20250929,false", "claude-haiku-5-5,false", "claude-sonnet-4-5,false",
-			"claude-sonnet-5,true", "claude-opus-4-5,true", "claude-opus-5-5,true", "modelo-falso,true", "claude-sonnet-4-6,true" })
+	@CsvSource({"claude-haiku-4-5,false", "claude-sonnet-4-5-20250929,false", "claude-haiku-5-5,false", "claude-sonnet-4-5,false",
+			"claude-sonnet-5,true", "claude-opus-4-5,true", "claude-opus-5-5,true", "modelo-falso,true", "claude-sonnet-4-6,true"})
 	void ca10_2_effort_low_ausente_para_haiku_e_sonnet_4_5(String modelo, boolean temEffort) {
 		conversaCom(CLIENTE, agenteTres(modelo));
 		falar(CLIENTE, "oi");
@@ -68,9 +68,9 @@ class PedidoNaAnthropicTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "claude-haiku-4-5,web_search_20250305", "claude-opus-4-5,web_search_20250305", "claude-sonnet-4-5-20250929,web_search_20250305",
+	@CsvSource({"claude-haiku-4-5,web_search_20250305", "claude-opus-4-5,web_search_20250305", "claude-sonnet-4-5-20250929,web_search_20250305",
 			"claude-sonnet-5,web_search_20260209", "claude-opus-4-6,web_search_20260209", "claude-opus-5-5,web_search_20260209",
-			"modelo-falso,web_search_20260209" })
+			"modelo-falso,web_search_20260209"})
 	void ca10_2_tipo_do_web_search_pelo_modelo(String modelo, String tipo) {
 		conversaCom(CLIENTE, agenteCom(modelo, "[\"web_search\"]"));
 		falar(CLIENTE, "oi");
@@ -79,12 +79,12 @@ class PedidoNaAnthropicTest extends BaseDoCerebro {
 		assertThat(tool.get("name").asString()).isEqualTo("web_search");
 		assertThat(tool.get("max_uses").asInt()).isEqualTo(3);
 		assertThat(tool.get("user_location").toString())
-			.isEqualTo("{\"type\":\"approximate\",\"country\":\"BR\",\"timezone\":\"America/Sao_Paulo\"}");
+				.isEqualTo("{\"type\":\"approximate\",\"country\":\"BR\",\"timezone\":\"America/Sao_Paulo\"}");
 	}
 
 	// port: test_agente_sem_ferramentas_nao_manda_tools
 	@ParameterizedTest
-	@ValueSource(strings = { "[]", "", "[\"nao_existe\"]", "{}", "\"web_search\"", "null", "42", "[1,2]", "[null]" })
+	@ValueSource(strings = {"[]", "", "[\"nao_existe\"]", "{}", "\"web_search\"", "null", "42", "[1,2]", "[null]"})
 	void ca10_2_agente_sem_ferramenta_valida_nao_manda_tools(String json) {
 		conversaCom(CLIENTE, agenteCom("claude-sonnet-5", json));
 		falar(CLIENTE, "oi");

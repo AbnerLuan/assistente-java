@@ -184,10 +184,10 @@ class ConcorrenciaDoCerebroTest extends BaseDoCerebro {
 	void ca10_20_webhook_com_token_errado_ou_vazio_e_recusado_e_nao_chama_a_anthropic() {
 		conversaCom(CLIENTE, agenteTres(SONNET));
 		String corpo = msg(CLIENTE).texto("oi").json();
-		for (String caminho : new String[] { "/webhook/evolution/" + principal() + "/token-errado", "/webhook/evolution/" + principal() + "/",
-				"/webhook/evolution/" + principal() + "/" + tokenDoWebhook(principal()).toUpperCase() }) {
+		for (String caminho : new String[]{"/webhook/evolution/" + principal() + "/token-errado", "/webhook/evolution/" + principal() + "/",
+				"/webhook/evolution/" + principal() + "/" + tokenDoWebhook(principal()).toUpperCase()}) {
 			var r = chamar(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(caminho)
-				.contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(corpo));
+					.contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(corpo));
 			assertThat(status(r)).as(caminho).isIn(401, 403, 404);
 		}
 		dormir(300);

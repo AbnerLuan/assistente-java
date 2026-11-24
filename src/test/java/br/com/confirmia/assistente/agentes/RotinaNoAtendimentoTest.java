@@ -23,8 +23,8 @@ import br.com.confirmia.assistente.central.RotinaDaCentral;
  * port: test_ca19_8_atendimento_recusa_variaveis_da_central, test_ca34_7_atendimento_recusa_as_variaveis_da_central =
  * SubidaDaAplicacaoTest::ca02_5_variavel_central_no_ambiente_do_atendimento_derruba_a_subida_e_so_o_nome_vai_na_mensagem.)
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste",
-		"assistente.central.tarefas-de-fundo=true" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste",
+		"assistente.central.tarefas-de-fundo=true"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(120)
 class RotinaNoAtendimentoTest extends BaseDoCerebro {

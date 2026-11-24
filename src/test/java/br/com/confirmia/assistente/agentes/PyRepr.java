@@ -32,7 +32,7 @@ final class PyRepr {
 		}
 		if (v instanceof Map<?, ?> m) {
 			return m.entrySet().stream().map(e -> repr(e.getKey()) + ": " + repr(e.getValue()))
-				.collect(Collectors.joining(", ", "{", "}"));
+					.collect(Collectors.joining(", ", "{", "}"));
 		}
 		throw new IllegalArgumentException("sem repr para " + v.getClass());
 	}

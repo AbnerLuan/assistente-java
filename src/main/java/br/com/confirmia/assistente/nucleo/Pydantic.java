@@ -23,9 +23,9 @@ public final class Pydantic {
 
 	// NaN, Infinity e -Infinity valem no JSON cru, como no json.loads do Python (o DecodificadorJson já conferiu o resto)
 	private static final JsonMapper JSON = JsonMapper.builder()
-		.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-		.enable(JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
-		.build();
+			.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+			.enable(JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
+			.build();
 	private static final Pattern INTEIRO = Pattern.compile("[+-]?[0-9]+");
 	private static final Set<String> VERDADEIROS = Set.of("1", "on", "t", "true", "y", "yes");
 	private static final Set<String> FALSOS = Set.of("0", "off", "f", "false", "n", "no");

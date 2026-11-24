@@ -143,12 +143,12 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.status()).isEqualTo(422);
 		assertThat(r.tipos422()).containsExactly("literal_error", "literal_error");
 		assertThat(r.json().get("detail").get(0).get("loc").toString())
-			.isEqualTo("[\"query\",\"estado\",\"literal['ia','humano','silenciada']\"]");
+				.isEqualTo("[\"query\",\"estado\",\"literal['ia','humano','silenciada']\"]");
 		assertThat(r.json().get("detail").get(1).get("loc").toString()).isEqualTo("[\"query\",\"estado\",\"literal['aguardando']\"]");
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "?limite=0", "?limite=201", "?numero_id=abc", "?antes_de=0", "?numero_id=0", "?antes_de=abc" })
+	@ValueSource(strings = {"?limite=0", "?limite=201", "?numero_id=abc", "?antes_de=0", "?numero_id=0", "?antes_de=abc"})
 	void ca14_1_erros_de_query_dao_422(String consulta) {
 		assertThat(get("/conversas" + consulta).status()).isEqualTo(422);
 	}
@@ -311,7 +311,7 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 		assertThat(msgs.get(1).get("imagem").asBoolean()).isFalse();
 		assertThat(msgs.get(2).get("origem_envio").asString()).isEqualTo("painel");
 		assertThat(get("/conversas/" + outra).json().get("mensagens").get(0).get("origem_envio").isNull())
-			.as("reserva de outra conversa nao marca").isTrue();
+				.as("reserva de outra conversa nao marca").isTrue();
 		assertThat(m1).isPositive();
 	}
 
@@ -336,7 +336,7 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "abc", "99999999999999999999", "-1" })
+	@ValueSource(strings = {"0", "abc", "99999999999999999999", "-1"})
 	void ca14_3_id_invalido_da_422(String id) {
 		assertThat(get("/conversas/" + id).status()).isEqualTo(422);
 	}
@@ -379,7 +379,7 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "?limite=201", "?limite=0", "?antes_de=0" })
+	@ValueSource(strings = {"?limite=201", "?limite=0", "?antes_de=0"})
 	void ca14_4_erros_de_query_422(String consulta) {
 		long c = conversaDoAtendimento(numA, CLI, "ia", "A");
 		assertThat(get("/conversas/" + c + "/mensagens" + consulta).status()).isEqualTo(422);
@@ -428,7 +428,7 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "\"voltar\"", "null", "1", "\"IA\"", "\"aguardando\"" })
+	@ValueSource(strings = {"\"voltar\"", "null", "1", "\"IA\"", "\"aguardando\""})
 	void ca14_5_estado_fora_da_lista_da_422_literal_error(String valor) {
 		long c = conversaDoAtendimento(numA, CLI, "ia", "A");
 		var r = post("/conversas/" + c + "/estado", "{\"estado\":" + valor + "}");
@@ -456,7 +456,7 @@ class ConversasDoPainelTest extends BaseDoPainelDoAtendimento {
 		assertThat(estadoDe(numA, CLI)).isEqualTo("silenciada");
 	}
 
-	@org.junit.jupiter.params.provider.ValueSource(strings = { "[]", "\"x\"", "" })
+	@org.junit.jupiter.params.provider.ValueSource(strings = {"[]", "\"x\"", ""})
 	@ParameterizedTest
 	void ca14_5_corpo_que_nao_e_objeto_da_422(String corpo) {
 		long c = conversaDoAtendimento(numA, CLI, "ia", "A");

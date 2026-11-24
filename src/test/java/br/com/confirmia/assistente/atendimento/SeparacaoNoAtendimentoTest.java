@@ -46,9 +46,9 @@ class SeparacaoNoAtendimentoTest extends BaseDoAtendimento {
 
 	@Test
 	void ca12_20_todo_bean_de_atendimento_existe_aqui_e_o_processador_e_o_do_modulo() {
-		for (Class<?> c : new Class<?>[] { ConfigDoAtendimento.class, ProcessadorDoModulo.class, ModuloAtendimento.class, EstadoDaConversa.class,
+		for (Class<?> c : new Class<?>[]{ConfigDoAtendimento.class, ProcessadorDoModulo.class, ModuloAtendimento.class, EstadoDaConversa.class,
 				BloqueiosDeContato.class, Modos.class, HorarioComercial.class, ComandosDoAtendente.class, Transferencias.class, Realertas.class,
-				Retencao.class, EscolhaDoProvedor.class, TarefasDoAtendimento.class, ComandoDoColaborador.class, EmpresaDoAtendimento.class }) {
+				Retencao.class, EscolhaDoProvedor.class, TarefasDoAtendimento.class, ComandoDoColaborador.class, EmpresaDoAtendimento.class}) {
 			assertThat(contexto.getBeansOfType(c)).as(c.getSimpleName()).isNotEmpty();
 		}
 		assertThat(contexto.getBeansOfType(EmpresaNaoConfigurada.class)).as("o padrão da D4 existe, mesmo trocado pelo de teste").hasSize(1);

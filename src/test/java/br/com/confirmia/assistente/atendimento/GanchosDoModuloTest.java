@@ -57,10 +57,10 @@ class GanchosDoModuloTest extends BaseDoAtendimento {
 		config(numA, "agrupamento_s", 44);
 		modulo.aoSubir();
 		assertThat(jdbc.sql("SELECT count(*) FROM atendimento_config").query(Long.class).single())
-			.isEqualTo(jdbc.sql("SELECT count(*) FROM numero").query(Long.class).single());
+				.isEqualTo(jdbc.sql("SELECT count(*) FROM numero").query(Long.class).single());
 		assertThat(num(jdbc.sql("SELECT agrupamento_s FROM atendimento_config WHERE numero_id = ?").param(numA).query().singleRow().get("agrupamento_s")))
-			.isEqualTo(44);
+				.isEqualTo(44);
 		assertThat(jdbc.sql("SELECT mensagem_transferencia FROM atendimento_config WHERE numero_id = ?").param(numB).query(String.class).single())
-			.isEqualTo(PADRAO);
+				.isEqualTo(PADRAO);
 	}
 }

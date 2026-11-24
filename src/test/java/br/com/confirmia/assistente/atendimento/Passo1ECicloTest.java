@@ -58,7 +58,7 @@ class Passo1ECicloTest extends BaseDoAgendador {
 		// com pedido em aberto, a conversa não é pegada
 		long aberto = c;
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em) VALUES ('aberto-x', ?, 'sombra', ?)")
-			.params(aberto, agora()).update();
+				.params(aberto, agora()).update();
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = ? WHERE conversa_id = ?").params(agoraMais(-1), aberto).update();
 		assertThat(rodarAgendador()).isZero();
 	}
@@ -121,7 +121,7 @@ class Passo1ECicloTest extends BaseDoAgendador {
 
 	// port: test_spec05_endpoint_sombra.py::test_ca05_11_* (responder_em zerado sob o lock em todos os casos)
 	@ParameterizedTest
-	@ValueSource(strings = { "desligado", "sombra_silenciada", "real_humano", "real_ultima_nao_e_do_cliente", "sem_provedor" })
+	@ValueSource(strings = {"desligado", "sombra_silenciada", "real_humano", "real_ultima_nao_e_do_cliente", "sem_provedor"})
 	void ca12_28_o_responder_em_e_zerado_em_todos_os_casos(String caso) {
 		switch (caso) {
 			case "desligado" -> ligar("desligado");
@@ -228,7 +228,7 @@ class Passo1ECicloTest extends BaseDoAgendador {
 
 	// port: test_spec06_ia_respondendo.py::test_numero_parado_antes_do_envio_descarta (passo 1)
 	@ParameterizedTest
-	@ValueSource(strings = { "ativo", "desconectado" })
+	@ValueSource(strings = {"ativo", "desconectado"})
 	void ca12_28_real_com_numero_inativo_ou_desconectado_nao_pede_e_loga(String como) {
 		ligar("ia_primeiro");
 		cliente("oi");

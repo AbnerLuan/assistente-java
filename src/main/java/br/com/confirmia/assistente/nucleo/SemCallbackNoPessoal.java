@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Conditional(SoNoPerfil.Pessoal.class)
 class SemCallbackNoPessoal {
 
-	@RequestMapping({ "/gateway/retorno", "/gateway/retorno/" })
+	@RequestMapping({"/gateway/retorno", "/gateway/retorno/"})
 	@SemSessao
 	ResponseEntity<String> naoExiste() {
 		return ResponseEntity.status(404).contentType(MediaType.APPLICATION_JSON).body("{\"detail\":\"Not Found\"}");

@@ -119,7 +119,7 @@ class RitmoDoTrabalhadorTest extends BaseDoEnvioEmMassa {
 		sorteio.intervalo = 77;
 		long id = novoLote("intervalo_min_s", 40, "intervalo_max_s", 90);
 		assertThat(sorteio.chamadas).extracting(SorteioDeTeste.Chamada::a, SorteioDeTeste.Chamada::b)
-			.containsExactly(org.assertj.core.groups.Tuple.tuple(0, 40));
+				.containsExactly(org.assertj.core.groups.Tuple.tuple(0, 40));
 		ciclo();
 		assertThat(sorteio.ultima()).isEqualTo(new SorteioDeTeste.Chamada(40, 90));
 		assertThat(lote(id).get("proximo_envio_em")).isEqualTo(daqui(77));

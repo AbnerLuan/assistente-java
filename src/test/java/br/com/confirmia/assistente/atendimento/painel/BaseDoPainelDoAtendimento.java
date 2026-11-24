@@ -31,10 +31,10 @@ public abstract class BaseDoPainelDoAtendimento extends BaseDoAtendimento {
 	protected static final String CH1 = "11111111-1111-4111-8111-111111111111";
 	protected static final String CH2 = "22222222-2222-4222-8222-222222222222";
 	protected static final String CH3 = "33333333-3333-4333-8333-333333333333";
-	protected static final byte[] JPEG = com(new byte[] { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe0 }, 36);
-	protected static final byte[] PNG = com(new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n' }, 32);
+	protected static final byte[] JPEG = com(new byte[]{(byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe0}, 36);
+	protected static final byte[] PNG = com(new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}, 32);
 	protected static final byte[] GIF = com("GIF89a".getBytes(StandardCharsets.US_ASCII), 34);
-	protected static final byte[] WEBP = com(new byte[] { 'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P' }, 28);
+	protected static final byte[] WEBP = com(new byte[]{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'}, 28);
 	protected static final String EMOJI = new String(Character.toChars(0x1F600));
 	protected static final String FAMILIA = new String(Character.toChars(0x1F468)) + "\u200d" + new String(Character.toChars(0x1F469))
 			+ "\u200d" + new String(Character.toChars(0x1F467));
@@ -180,18 +180,18 @@ public abstract class BaseDoPainelDoAtendimento extends BaseDoAtendimento {
 
 	protected void bloquearNoBanco(long numeroId, String jid) {
 		jdbc.sql("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, NULL, '2026-10-01T00:00:00')")
-			.params(numeroId, jid).update();
+				.params(numeroId, jid).update();
 	}
 
 	protected void reservar(String chave, long conversaId, long numeroId, String sha, String estadoDaReserva, String criadoEm) {
 		jdbc.sql("INSERT INTO atendimento_envio_painel (chave, conversa_id, numero_id, texto_sha256, usuario_id, login, estado, "
 				+ "criado_em) VALUES (?, ?, ?, ?, NULL, 'master', ?, ?)").params(chave, conversaId, numeroId, sha, estadoDaReserva, criadoEm)
-			.update();
+				.update();
 	}
 
 	protected Map<String, Object> reserva(String chave) {
 		return jdbc.sql("SELECT * FROM atendimento_envio_painel WHERE chave = ?").param(chave).query().listOfRows().stream()
-			.findFirst().orElse(null);
+				.findFirst().orElse(null);
 	}
 
 	protected static String sha256(String texto) {

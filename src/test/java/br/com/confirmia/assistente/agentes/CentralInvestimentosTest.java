@@ -106,7 +106,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 		rodar("central_movimentacao_lancar", "tipo", "APLICACAO", "ativo", "CDB Inter", "valor", "1.000");
 		rodar("central_movimentacao_lancar", "tipo", "RESGATE", "ativo", "CDB Inter", "valor", "500");
 		assertThat(pedido(0).texto())
-			.isEqualTo(j("{'tipo':'PROVENTO','ativo':'BBAS3','data':'" + HOJE + "','valor':'32.1','subtipo':'DIVIDENDO','obs':'a\\nb'}"));
+				.isEqualTo(j("{'tipo':'PROVENTO','ativo':'BBAS3','data':'" + HOJE + "','valor':'32.1','subtipo':'DIVIDENDO','obs':'a\\nb'}"));
 		assertThat(corpo(pedido(1)).get("valor").asString()).isEqualTo("1000");
 		assertThat(corpo(pedido(2)).get("tipo").asString()).isEqualTo("RESGATE");
 	}
@@ -177,7 +177,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 		rodar("central_movimentacao_lancar", "tipo", "COMPRA", "ativo", "BTC", "quantidade", "1", "valor", "R$ 2.300");
 		assertThat(corpo(unicoPedido()).get("valor").asString()).isEqualTo("2300");
 		assertThat(recusa("central_movimentacao_lancar", "tipo", "COMPRA", "ativo", "BTC", "quantidade", "1", "valor", "12.34.56").getMessage())
-			.contains("ambíguo");
+				.contains("ambíguo");
 	}
 
 	static Stream<Arguments> casasMaximas() {
@@ -296,7 +296,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 
 	// port: test_spec48_investimentos_central.py::test_ca48_2_consulta_aceita_os_tipos_que_so_se_fazem_na_tela
 	@ParameterizedTest
-	@ValueSource(strings = { "APORTE", "RETIRADA", "EVENTO", "RESGATE" })
+	@ValueSource(strings = {"APORTE", "RETIRADA", "EVENTO", "RESGATE"})
 	void ca11c_13_consulta_aceita_os_tipos_que_so_se_fazem_na_tela(String tipo) throws Exception {
 		rodar("central_movimentacoes", "tipo", tipo);
 		assertThat(unicoPedido().params().get("tipo")).isEqualTo(tipo);
@@ -720,7 +720,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 	void ca11c_8_chave_reutilizada_diz_que_ja_estava_feito(String nome) throws Exception {
 		responderJson(409, mapa("erro", "chave_reutilizada", "mensagem", "x", "original", mapa("descricao", "O original", "chave", "M48:1")));
 		assertThat(rodar(nome, args48(nome)))
-			.isEqualTo("Já estava feito na Central (esta mensagem já tinha sido processada): O original. Chave: M48:1. Não repita.");
+				.isEqualTo("Já estava feito na Central (esta mensagem já tinha sido processada): O original. Chave: M48:1. Não repita.");
 	}
 
 	// port: test_spec48_investimentos_central.py::test_ca48_9_retentativa_identica_apos_timeout_reusa_a_chave
@@ -809,7 +809,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 
 	// port: test_spec48_investimentos_central.py::test_ca48_10_outras_conversas_nao_recebem_e_o_loop_recusa
 	@ParameterizedTest
-	@ValueSource(strings = { OUTRO, GRUPO_CENTRAL })
+	@ValueSource(strings = {OUTRO, GRUPO_CENTRAL})
 	void ca11c_3_outras_conversas_nao_recebem_e_o_laco_recusa(String jid) {
 		var res = rodarPelaConversa(jid, mid("R48"), chamada("central_movimentacao_excluir", args("central_movimentacao_excluir")));
 		assertThat(oferecidas()).doesNotContainAnyElementsOf(NOVAS_48);
@@ -898,11 +898,11 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 
 	// port: test_spec48_investimentos_central.py::test_d3_descricoes_mandam_achar_o_id_numa_consulta_e_respeitar_editavel
 	@ParameterizedTest
-	@ValueSource(strings = { "central_movimentacao_editar", "central_movimentacao_excluir" })
+	@ValueSource(strings = {"central_movimentacao_editar", "central_movimentacao_excluir"})
 	void ca11c_13_descricoes_mandam_achar_o_id_numa_consulta_e_respeitar_editavel(String nome) {
 		String d = ferramenta(nome).get("description").asString();
 		assertThat(d).contains("central_movimentacoes").contains("SEMPRE").contains("escolh").contains("sozinho").contains("editavel: false")
-			.contains("motivo");
+				.contains("motivo");
 	}
 
 	// port: test_spec48_investimentos_central.py::test_d3_consulta_cita_id_e_editavel_e_o_editar_nao_expoe_tipo
@@ -922,7 +922,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 		JsonNode f = ferramenta("central_movimentacao_lancar");
 		assertThat(f.get("description").asString()).contains("duas das três").contains("nunca estime");
 		assertThat(f.get("input_schema").get("properties").get("tipo").get("enum").toString())
-			.isEqualTo("[\"COMPRA\",\"VENDA\",\"PROVENTO\",\"APLICACAO\",\"RESGATE\"]");
+				.isEqualTo("[\"COMPRA\",\"VENDA\",\"PROVENTO\",\"APLICACAO\",\"RESGATE\"]");
 		assertThat(f.get("input_schema").get("required").toString()).isEqualTo("[\"tipo\",\"ativo\"]");
 	}
 
@@ -1093,7 +1093,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 		for (Object ruim : List.<Object>of("BONUS", "x", 5)) {
 			var e = recusa("central_movimentacao_lancar", "tipo", "PROVENTO", "ativo", "X", "valor", "1", "subtipo", ruim);
 			assertThat(e.getMessage().contains("DIVIDENDO, JCP, RENDIMENTO_FII, JUROS_CUPOM, REEMBOLSO, ALUGUEL_ACOES") || e.getMessage().contains("texto"))
-				.as(e.getMessage()).isTrue();
+					.as(e.getMessage()).isTrue();
 		}
 		assertThat(recusa("central_movimentacao_editar", "id", 31, "subtipo", "BONUS").getMessage()).contains("DIVIDENDO, JCP");
 	}
@@ -1113,7 +1113,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 		rodar("central_movimentacao_editar", "id", 31, "tipo", null, "valor", "1");
 		assertThat(unicoPedido().texto()).isEqualTo(j("{'valor':'1'}"));
 		assertThat(recusa("central_movimentacao_editar", "id", 31, "tipo", "COMPRA", "valor", "1").getMessage())
-			.contains("O tipo não muda; para corrigir os outros campos, mande-os sem o tipo");
+				.contains("O tipo não muda; para corrigir os outros campos, mande-os sem o tipo");
 		assertThat(recusa("central_movimentacao_editar", "id", 31, "tipo", "").getMessage()).contains("mande-os sem o tipo");
 		assertThat(central.pedidos()).hasSize(1);
 	}
@@ -1125,7 +1125,7 @@ class CentralInvestimentosTest extends BaseDaCentral11c {
 		for (String nome : ESCRITAS_48) {
 			String r = rodar(nome, args48(nome));
 			assertThat(r).startsWith("Já estava feito na Central").contains("a operação original desta mensagem").doesNotContain("registrada")
-				.doesNotContain("lançad");
+					.doesNotContain("lançad");
 		}
 	}
 }

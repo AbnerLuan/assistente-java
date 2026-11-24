@@ -51,7 +51,7 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 	void ca03_4_event_presente_nulo_ou_vazio_e_ignorado_com_warning_e_sem_dedupe(CapturedOutput saida) {
 		// port: test_v1_event_presente_null_ou_vazio_ignorado e test_v1_event_null_nao_e_o_mesmo_que_sem_event
 		semearConversa(numeroId, JID);
-		for (String evento : new String[] { null, "" }) {
+		for (String evento : new String[]{null, ""}) {
 			int antes = saida.getAll().length();
 			var r = postarMensagem(principal(), mensagemComEvento(evento, false));
 			assertThat(ok(r, true)).isTrue();
@@ -80,7 +80,7 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 	void ca03_4_event_que_nao_e_texto_e_ignorado_com_warning(CapturedOutput saida) {
 		// port: test_webhook_evento_com_tipo_errado_nao_vira_mensagem
 		semearConversa(numeroId, JID);
-		for (Object evento : new Object[] { 123, List.of("messages.upsert"), Map.of("x", 1), 1.5, false }) {
+		for (Object evento : new Object[]{123, List.of("messages.upsert"), Map.of("x", 1), 1.5, false}) {
 			int antes = saida.getAll().length();
 			var r = postarMensagem(principal(), mensagemComEvento(evento, false));
 			assertThat(ok(r, true)).as("event=" + evento).isTrue();
@@ -109,7 +109,7 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 		assertThat(contar("webhook_evento")).isZero();
 		assertThat(contar("conversa")).isEqualTo(1);
 		assertThat(jdbc.sql("SELECT status FROM numero WHERE id = ?").param(numeroId).query(String.class).single())
-			.isEqualTo("desconhecido");
+				.isEqualTo("desconhecido");
 	}
 
 	@Test
@@ -139,13 +139,13 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 		var m = new java.util.LinkedHashMap<String, Object>();
 		List<Map<String, Object>> corpos = new ArrayList<>();
 		corpos.add(Map.of("event", "messages.upsert"));
-		for (Object data : new Object[] { List.of(), 42, "x", Map.of() }) {
+		for (Object data : new Object[]{List.of(), 42, "x", Map.of()}) {
 			corpos.add(Map.of("event", "messages.upsert", "data", data));
 		}
 		m.put("event", "messages.upsert");
 		m.put("data", java.util.Collections.singletonMap("key", null));
 		corpos.add(m);
-		for (Object key : new Object[] { List.of(), 7, "abc" }) {
+		for (Object key : new Object[]{List.of(), 7, "abc"}) {
 			corpos.add(Map.of("event", "messages.upsert", "data", Map.of("key", key)));
 		}
 		var nulo = new java.util.LinkedHashMap<String, Object>();

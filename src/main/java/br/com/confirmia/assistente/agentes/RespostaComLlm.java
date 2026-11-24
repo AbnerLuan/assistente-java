@@ -63,8 +63,8 @@ public class RespostaComLlm implements CerebroDoAgente {
 		var doTratador = ctx.conversa();
 		// A conversa como o Python a leu sob o lock: a linha inteira, relida agora (apelido, resumo, criada_em...)
 		DadosDaConversa conversa = conversas.obter(doTratador.id()).map(DadosDaConversa::de)
-			.orElseGet(() -> new DadosDaConversa(doTratador.id(), doTratador.jid(), doTratador.tipoJid(), null,
-					doTratador.responderSempre(), null, null, doTratador.destinoTipo(), doTratador.destinoId()));
+				.orElseGet(() -> new DadosDaConversa(doTratador.id(), doTratador.jid(), doTratador.tipoJid(), null,
+						doTratador.responderSempre(), null, null, doTratador.destinoTipo(), doTratador.destinoId()));
 		long id = conversa.id();
 		String jid = conversa.jid();
 		var agente = conversa.destinoId() == null ? null : agentes.achar(conversa.destinoId()).orElse(null);

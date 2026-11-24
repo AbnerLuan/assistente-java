@@ -107,7 +107,7 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 	private void semearComandoAberto(String waMsgId, int segundosAtras) {
 		jdbc.sql("INSERT INTO atendimento_comando (numero_id, wa_msg_id, jid, remetente, origem, tipo, id_pedido, criado_em) "
 				+ "VALUES (?, ?, ?, ?, 'corporativo', 'texto', ?, ?)")
-			.params(numA, waMsgId, B_JID, B_TEL, UUID.randomUUID().toString(), agoraMais(-segundosAtras)).update();
+				.params(numA, waMsgId, B_JID, B_TEL, UUID.randomUUID().toString(), agoraMais(-segundosAtras)).update();
 	}
 
 	// --- remetente forjado ---
@@ -164,7 +164,7 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 
 	// port: test_qa_spec27_ataques.py::test_qa27_telefone_parecido_nao_passa
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = { "55000000000220", "550000000002", "00000000022", "5543911110000", "5542811110000", "10000000000022", "55000000000311" })
+	@ValueSource(strings = {"55000000000220", "550000000002", "00000000022", "5543911110000", "5542811110000", "10000000000022", "55000000000311"})
 	void ca13_33_qa_telefone_parecido_nao_passa(String telefone) {
 		diz(telefone + SUFIXO, "PAR-" + telefone, TEXTO);
 		aquietarAtendimento();
@@ -201,7 +201,7 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 		enviarRetorno(id, Map.of("mensagens", List.of("feito mesmo")));
 		esperarConcluido("LOOP-1");
 		String idResposta = jdbc.sql("SELECT wa_msg_id FROM mensagem_enviada WHERE numero_id = ? ORDER BY rowid DESC LIMIT 1").param(numA)
-			.query(String.class).single();
+				.query(String.class).single();
 		postar("atend-a", msg(B_JID, idResposta).deMim().texto("feito mesmo"));
 		postar("atend-a", msg(B_JID, idResposta).texto("feito mesmo"));
 		postar("atend-a", msg(B_JID, "LOOP-2").deMim().texto("o colaborador digitou"));
@@ -391,7 +391,8 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 	static Stream<Arguments> textosEstranhos() {
 		return Stream.of(Arguments.of("acentos", "tarefa com acentuação ção ã é"), Arguments.of("emoji", "emoji 🎉👍🏽 tarefa"),
 				Arguments.of("rtl", "مهمة جديدة RTL עברית"), Arguments.of("nulo", "nulo\u0000no meio"), Arguments.of("4000_ascii", "z".repeat(4000)),
-				Arguments.of("4000_emoji", "😀".repeat(4000)), Arguments.of("zwsp_nao_e_espaco_no_python", "\u200B"), Arguments.of("combinantes", "e\u0301".repeat(100) + "\u202e fim"));
+				Arguments.of("4000_emoji", "😀".repeat(4000)), Arguments.of("zwsp_nao_e_espaco_no_python", "\u200B"),
+				Arguments.of("combinantes", "e\u0301".repeat(100) + "\u202e fim"));
 	}
 
 	// ataque: 4001 pontos de código é LONGA mesmo que o texto seja curto em unidades UTF-16 (e 4000 emoji = 8000 unidades não é)
@@ -415,7 +416,7 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 
 	// port: test_qa_spec27_ataques.py::test_qa27_texto_vazio_ou_so_espacos_nao_vira_comando
 	@ParameterizedTest
-	@ValueSource(strings = { "", "   ", "\n\t ", "\u00A0" })
+	@ValueSource(strings = {"", "   ", "\n\t ", "\u00A0"})
 	void ca13_34_qa_texto_vazio_ou_so_espacos_nao_vira_comando(String texto) {
 		diz(B_JID, "VAZ-" + texto.length() + (int) (texto.isEmpty() ? 0 : texto.charAt(0)), texto);
 		aquietarAtendimento();
@@ -425,14 +426,14 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 
 	// port: test_qa_spec27_ataques.py::test_qa27_payload_malformado_no_numero_de_comandos
 	@ParameterizedTest
-	@ValueSource(strings = { "null", "[]", "5", "\"texto\"", "{\"key\":null}", "{\"key\":[],\"message\":{\"conversation\":\"x\"}}",
+	@ValueSource(strings = {"null", "[]", "5", "\"texto\"", "{\"key\":null}", "{\"key\":[],\"message\":{\"conversation\":\"x\"}}",
 			"{\"key\":{\"remoteJid\":\"@B@\",\"id\":\"MAL1\"},\"message\":null,\"messageType\":\"conversation\"}",
 			"{\"key\":{\"remoteJid\":\"@B@\",\"id\":\"MAL2\"},\"message\":{\"conversation\":5},\"messageType\":\"conversation\"}",
 			"{\"key\":{\"remoteJid\":\"@B@\",\"id\":\"MAL3\"},\"message\":{\"conversation\":\"x\"},\"messageType\":[\"lista\"]}",
 			"{\"key\":{\"remoteJid\":\"@B@\",\"id\":\"MAL4\"},\"message\":{\"reactionMessage\":{\"text\":\"x\"}},\"messageType\":\"reactionMessage\"}",
 			"{\"key\":{\"remoteJid\":\"@B@\",\"id\":\"MAL5\"},\"message\":{\"protocolMessage\":{}},\"messageType\":\"protocolMessage\"}",
 			"{\"key\":{\"remoteJid\":\"@B@\",\"id\":\"MAL6\"},\"message\":{\"audioMessage\":\"nao e dict\"},\"messageType\":\"audioMessage\"}",
-			"{\"key\":{\"remoteJid\":\"@B@\",\"id\":123},\"message\":{\"conversation\":\"x\"},\"messageType\":\"conversation\"}" })
+			"{\"key\":{\"remoteJid\":\"@B@\",\"id\":123},\"message\":{\"conversation\":\"x\"},\"messageType\":\"conversation\"}"})
 	void ca13_34_qa_payload_malformado_no_numero_de_comandos_nunca_falha_para_a_evolution(String data) {
 		String json = "{\"event\":\"messages.upsert\",\"data\":" + data.replace("@B@", B_JID) + "}";
 		var r = postarJson("atend-a", json);

@@ -65,7 +65,7 @@ class OutroNumeroDoBotTest extends BaseDaConversa {
 	// --- pelo autor (numeros.autor_e_do_bot) ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "5500000000002@s.whatsapp.net", "5500000000002:7@s.whatsapp.net", "5500000000002:0@s.whatsapp.net" })
+	@ValueSource(strings = {"5500000000002@s.whatsapp.net", "5500000000002:7@s.whatsapp.net", "5500000000002:0@s.whatsapp.net"})
 	void ca03_8_individual_do_telefone_de_outro_numero_nao_vira_pendente(String remoto) {
 		numeroB();
 		postar(msg(remoto));
@@ -105,9 +105,9 @@ class OutroNumeroDoBotTest extends BaseDaConversa {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "participant:5500000000002@s.whatsapp.net", "participant:5500000000002:12@s.whatsapp.net",
+	@ValueSource(strings = {"participant:5500000000002@s.whatsapp.net", "participant:5500000000002:12@s.whatsapp.net",
 			"participant:5500000000002:0@s.whatsapp.net", "participant:100000000000002@lid",
-			"participant:100000000000002:3@lid", "participantAlt:100000000000002@lid" })
+			"participant:100000000000002:3@lid", "participantAlt:100000000000002@lid"})
 	void ca03_8_grupo_com_autor_de_outro_numero_nao_e_tratado(String autor) {
 		long b = numeroB();
 		jdbc.sql("UPDATE numero SET bot_lid = ? WHERE id = ?").params(LID2, b).update();

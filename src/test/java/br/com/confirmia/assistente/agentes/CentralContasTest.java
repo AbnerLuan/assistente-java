@@ -192,7 +192,7 @@ class CentralContasTest extends BaseDaCentral11c {
 
 	// port: test_spec46_gastos_fixos.py::test_ca46_5_conta_desconhecida_devolve_sugestoes
 	@ParameterizedTest
-	@ValueSource(strings = { "central_conta_ajustar", "central_conta_encerrar" })
+	@ValueSource(strings = {"central_conta_ajustar", "central_conta_encerrar"})
 	void ca11c_10_conta_desconhecida_devolve_sugestoes(String nome) {
 		responderJson(422, mapa("erro", "conta_desconhecida", "mensagem", "Não achei a conta 'lus'.", "sugestoes", List.of("Luz", "Água")));
 		var e = recusa(nome, com(args46(nome), "conta", "lus"));
@@ -201,7 +201,7 @@ class CentralContasTest extends BaseDaCentral11c {
 
 	// port: test_spec46_gastos_fixos.py::test_ca46_5_regra_de_negocio_devolve_a_mensagem
 	@ParameterizedTest
-	@ValueSource(strings = { "RN-117", "RN-118", "RN-119", "RN-45" })
+	@ValueSource(strings = {"RN-117", "RN-118", "RN-119", "RN-45"})
 	void ca11c_10_regra_de_negocio_devolve_a_mensagem(String codigo) {
 		responderJson(422, mapa("erro", "regra_negocio", "codigo", codigo, "mensagem", "Mês fechado, não dá para ajustar."));
 		var e = recusa("central_conta_ajustar", "conta", "luz", "valor", "280");
@@ -210,7 +210,7 @@ class CentralContasTest extends BaseDaCentral11c {
 
 	// port: test_spec46_gastos_fixos.py::test_ca46_5_outros_422_repassam_a_mensagem
 	@ParameterizedTest
-	@ValueSource(strings = { "ajuste_vazio", "valor_invalido", "competencia_invalida" })
+	@ValueSource(strings = {"ajuste_vazio", "valor_invalido", "competencia_invalida"})
 	void ca11c_10_outros_422_repassam_a_mensagem(String erro) {
 		responderJson(422, mapa("erro", erro, "mensagem", "Recusado: " + erro));
 		var e = recusa("central_conta_ajustar", "conta", "luz", "valor", "280");
@@ -269,7 +269,7 @@ class CentralContasTest extends BaseDaCentral11c {
 
 	// port: test_spec46_gastos_fixos.py::test_ca46_6_replay_diz_que_ja_estava_feito
 	@ParameterizedTest
-	@ValueSource(strings = { "central_conta_ajustar", "central_conta_encerrar" })
+	@ValueSource(strings = {"central_conta_ajustar", "central_conta_encerrar"})
 	void ca11c_10_replay_diz_que_ja_estava_feito(String nome) throws Exception {
 		responderSempre(Resp.json(200, mapa("descricao", "Luz ajustada", "chave", "K:1")).com("Idempotent-Replay", "true"));
 		String r = rodar(nome, args46(nome));
@@ -278,7 +278,7 @@ class CentralContasTest extends BaseDaCentral11c {
 
 	// port: test_spec46_gastos_fixos.py::test_ca46_6_chave_reutilizada_diz_que_ja_estava_feito
 	@ParameterizedTest
-	@ValueSource(strings = { "central_conta_ajustar", "central_conta_encerrar" })
+	@ValueSource(strings = {"central_conta_ajustar", "central_conta_encerrar"})
 	void ca11c_10_chave_reutilizada_diz_que_ja_estava_feito(String nome) throws Exception {
 		responderJson(409, mapa("erro", "chave_reutilizada", "mensagem", "x", "original",
 				mapa("descricao", "Luz: R$ 250,00 → R$ 280,00", "chave", "M46:1")));
@@ -307,7 +307,7 @@ class CentralContasTest extends BaseDaCentral11c {
 
 	// port: test_spec46_gastos_fixos.py::test_ca46_7_outras_conversas_nao_recebem_e_o_loop_recusa
 	@ParameterizedTest
-	@ValueSource(strings = { OUTRO, GRUPO_CENTRAL })
+	@ValueSource(strings = {OUTRO, GRUPO_CENTRAL})
 	void ca11c_10_outras_conversas_nao_recebem_e_o_laco_recusa(String jid) {
 		var res = rodarPelaConversa(jid, mid("R46"), chamada("central_conta_ajustar", args46("central_conta_ajustar")));
 		assertThat(oferecidas()).doesNotContainAnyElementsOf(NOVAS_46);

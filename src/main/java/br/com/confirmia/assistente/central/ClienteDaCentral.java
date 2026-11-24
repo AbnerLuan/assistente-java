@@ -195,7 +195,7 @@ public class ClienteDaCentral {
 			char separador = '?';
 			for (var param : query.entrySet()) {
 				url.append(separador).append(UrlDoPython.quotePlus(param.getKey())).append('=')
-					.append(UrlDoPython.quotePlus(param.getValue()));
+						.append(UrlDoPython.quotePlus(param.getValue()));
 				separador = '&';
 			}
 		}
@@ -251,7 +251,7 @@ public class ClienteDaCentral {
 			charset = StandardCharsets.UTF_8;
 		}
 		return charset.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
-			.decode(ByteBuffer.wrap(b, inicio, b.length - inicio)).toString();
+				.decode(ByteBuffer.wrap(b, inicio, b.length - inicio)).toString();
 	}
 
 	private static boolean comeca(byte[] b, int... prefixo) {

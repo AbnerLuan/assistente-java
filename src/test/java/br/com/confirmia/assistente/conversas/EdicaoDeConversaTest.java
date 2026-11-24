@@ -52,10 +52,10 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 		var c = ok(editar("{\"autorizada\": false}"));
 		assertThat(c.get("autorizada").asBoolean()).isFalse();
 		assertThat(conversaNoBanco(id)).containsEntry("autorizada", 0L).containsEntry("responder_sempre", 1L)
-			.containsEntry("apelido", "Abner").containsEntry("limite_diario_usd", 3.0);
+				.containsEntry("apelido", "Abner").containsEntry("limite_diario_usd", 3.0);
 		c = ok(editar("{\"responder_sempre\": false, \"apelido\": \"Novo Nome\"}"));
 		assertThat(conversaNoBanco(id)).containsEntry("autorizada", 0L).containsEntry("responder_sempre", 0L)
-			.containsEntry("apelido", "Novo Nome");
+				.containsEntry("apelido", "Novo Nome");
 		// port: test_put_conversa_desautoriza_e_webhook_para (a parte da rota)
 	}
 
@@ -80,7 +80,7 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 	void ca06_5_apelido_passa_por_limpar_nome() {
 		assertThat(ok(editar("{\"apelido\": \"  [Ana]: Maria\\n \"}")).get("apelido").asString()).isEqualTo("Ana Maria");
 		assertThat(ok(editar("{\"apelido\": \"" + "x".repeat(90) + "\"}")).get("apelido").asString())
-			.isEqualTo("x".repeat(60));
+				.isEqualTo("x".repeat(60));
 	}
 
 	@Test
@@ -91,7 +91,7 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = { "autorizada", "responder_sempre" })
+	@ValueSource(strings = {"autorizada", "responder_sempre"})
 	void ca06_5_null_em_booleano_da_422_bool_type_e_nao_grava(String campo) {
 		var antes = conversaNoBanco(id);
 		espera422(editar("{\"" + campo + "\": null}"), "bool_type", "Input should be a valid boolean", "body", campo);
@@ -129,7 +129,7 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 	// --- limite_diario_usd (D6) ---
 
 	@ParameterizedTest(name = "limite {0}")
-	@ValueSource(strings = { "0", "0.0", "0.5", "2", "1e-9", "1e300", "2.5", "123456789012345678901234567890" })
+	@ValueSource(strings = {"0", "0.0", "0.5", "2", "1e-9", "1e300", "2.5", "123456789012345678901234567890"})
 	void ca06_5_limite_aceita_os_valores_validos_e_grava_o_real(String bruto) {
 		var c = ok(editar("{\"limite_diario_usd\": " + bruto + "}"));
 		double esperado = Double.parseDouble(bruto);
@@ -238,7 +238,7 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 	// --- corpo malformado, 404, ordem, ids ---
 
 	@ParameterizedTest(name = "corpo [{0}]")
-	@ValueSource(strings = { "nao é json", "[1]", "null", "1", "\"x\"", "true" })
+	@ValueSource(strings = {"nao é json", "[1]", "null", "1", "\"x\"", "true"})
 	void ca06_5_corpos_que_nao_sao_objeto_dao_422_e_nada_muda(String corpo) {
 		var antes = conversaNoBanco(id);
 		var r = editar(corpo);
@@ -295,7 +295,7 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 		var l = auditoriaTodas();
 		assertThat(l).extracting(m -> m.get("status")).containsExactly(200L, 422L, 404L);
 		assertThat(l.getFirst()).containsEntry("rota", "/api/conversas/{id}").containsEntry("metodo", "PUT")
-			.containsEntry("alvo", "{\"id\": " + id + "}");
+				.containsEntry("alvo", "{\"id\": " + id + "}");
 	}
 
 	@Test

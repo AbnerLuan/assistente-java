@@ -231,20 +231,20 @@ public class EnvioEmMassa {
 			String momento = TempoDoEnvio.agora(relogio);
 			numeroEmCondicoes(numeroId);
 			if (jdbc.sql("SELECT 1 FROM atendimento_envio_lote WHERE numero_id = ? AND estado IN ('em_andamento','pausado')")
-				.param(numeroId).query().listOfRows().size() > 0) {
+					.param(numeroId).query().listOfRows().size() > 0) {
 				throw new ErroEnvio("lote_ativo_no_numero", 409);
 			}
 			String proximo = TempoDoEnvio.depois(relogio, sorteio.randint(0, minimo));
 			long loteId = jdbc.sql("INSERT INTO atendimento_envio_lote (chave, numero_id, nome, texto, intervalo_min_s, intervalo_max_s, "
 					+ "janela_inicio, janela_fim, estado, proximo_envio_em, usuario_id, login, aceite_em, criado_em, atualizado_em) "
 					+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'em_andamento', ?, ?, ?, ?, ?, ?) RETURNING id")
-				.params(chave, numeroId, nomeFinal, texto, minimo, ((Number) intervaloMaxS).intValue(), janelaInicio, janelaFim,
-						proximo, usuarioId, login, momento, momento, momento)
-				.query(Long.class).single();
+					.params(chave, numeroId, nomeFinal, texto, minimo, ((Number) intervaloMaxS).intValue(), janelaInicio, janelaFim,
+							proximo, usuarioId, login, momento, momento, momento)
+					.query(Long.class).single();
 			int ordem = 0;
 			for (String telefone : lista.validos()) {
 				jdbc.sql("INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, atualizado_em) VALUES (?, ?, ?, ?)")
-					.params(loteId, ordem++, telefone, momento).update();
+						.params(loteId, ordem++, telefone, momento).update();
 			}
 			return new Criado(loteId, true);
 		});
@@ -368,7 +368,7 @@ public class EnvioEmMassa {
 			String proximo = marcado != null && marcado.compareTo(novo) > 0 ? marcado : novo;
 			jdbc.sql("UPDATE atendimento_envio_lote SET estado = 'em_andamento', pausa_motivo = NULL, falhas_seguidas = 0, "
 					+ "proximo_envio_em = ?, atualizado_em = ? WHERE id = ? AND estado = 'pausado'")
-				.params(proximo, TempoDoEnvio.agora(relogio), loteId).update();
+					.params(proximo, TempoDoEnvio.agora(relogio), loteId).update();
 			return null;
 		});
 	}
@@ -394,6 +394,6 @@ public class EnvioEmMassa {
 		LocalDate hoje = LocalDate.now(relogio);
 		return jdbc.sql("SELECT count(*) FROM atendimento_envio_item i JOIN atendimento_envio_lote l ON l.id = i.lote_id "
 				+ "WHERE l.numero_id = ? AND i.estado IN ('enviando','enviado','incerto') AND i.reservado_em >= ? AND i.reservado_em < ?")
-			.params(numeroId, hoje.toString(), hoje.plusDays(1).toString()).query(Integer.class).single();
+				.params(numeroId, hoje.toString(), hoje.plusDays(1).toString()).query(Integer.class).single();
 	}
 }

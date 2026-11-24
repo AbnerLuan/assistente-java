@@ -17,7 +17,7 @@ import br.com.confirmia.assistente.painel.ClienteAnthropicModelos;
  * {@code ia_modelo} confere a lista pelo {@code ClienteAnthropicModelos} da 05 ({@code GET /v1/models}, reserva em falha). Nenhum
  * {@code POST /v1/messages}. Portado de test_spec12_nuvem.py (campos ia_*).
  */
-@TestPropertySource(properties = { "assistente.atendimento.provedor=nuvem" })
+@TestPropertySource(properties = {"assistente.atendimento.provedor=nuvem"})
 class ConfigNaNuvemTest extends BaseDoPainelDoAtendimento {
 
 	@Override

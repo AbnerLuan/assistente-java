@@ -39,14 +39,14 @@ class TravaDoCerebroTest {
 				"--assistente.evolution-url=http://127.0.0.1:1"));
 		args.addAll(List.of(propriedades));
 		return new SpringApplicationBuilder(AssistenteApplication.class).profiles("test").web(WebApplicationType.SERVLET)
-			.run(args.toArray(new String[0]));
+				.run(args.toArray(new String[0]));
 	}
 
 	private static void recusa(String propriedade, String valor) {
 		ConfigurableApplicationContext[] contexto = new ConfigurableApplicationContext[1];
 		try {
 			assertThatThrownBy(() -> contexto[0] = subir("--" + propriedade + "=" + valor)).as("a subida precisa falhar com " + valor)
-				.hasStackTraceContaining(propriedade);
+					.hasStackTraceContaining(propriedade);
 		}
 		finally {
 			if (contexto[0] != null) {
@@ -56,21 +56,21 @@ class TravaDoCerebroTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "https://api.anthropic.com", "http://exemplo.invalid", "http://10.0.0.5:8080", "http://127.0.0.1.exemplo.invalid",
-			"http://localhost@exemplo.invalid", "http://[::2]:8080" })
+	@ValueSource(strings = {"https://api.anthropic.com", "http://exemplo.invalid", "http://10.0.0.5:8080", "http://127.0.0.1.exemplo.invalid",
+			"http://localhost@exemplo.invalid", "http://[::2]:8080"})
 	void ca10_1_o_profile_test_recusa_subir_com_anthropic_url_fora_do_loopback(String url) {
 		recusa("assistente.anthropic.url", url);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "https://transcritor.exemplo.invalid", "http://10.0.0.5:9000", "http://127.0.0.1.exemplo.invalid",
-			"http://localhost@exemplo.invalid", "http://transcritor:9000" })
+	@ValueSource(strings = {"https://transcritor.exemplo.invalid", "http://10.0.0.5:9000", "http://127.0.0.1.exemplo.invalid",
+			"http://localhost@exemplo.invalid", "http://transcritor:9000"})
 	void ca10_1_o_profile_test_recusa_subir_com_transcritor_url_fora_do_loopback(String url) {
 		recusa("assistente.transcritor.url", url);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://127.0.0.1:1", "http://localhost:1" })
+	@ValueSource(strings = {"http://127.0.0.1:1", "http://localhost:1"})
 	void ca10_1_loopback_sobe_para_a_anthropic_e_para_o_transcritor(String url) {
 		try (var contexto = subir("--assistente.anthropic.url=" + url, "--assistente.transcritor.url=" + url)) {
 			assertThat(contexto.isActive()).isTrue();
@@ -117,14 +117,15 @@ class TravaDoCerebroTest {
 	private static final Pattern JID_DE_PESSOA = Pattern.compile("(\\d{8,})@s\\.whatsapp\\.net");
 	private static final Pattern PADRAO_SINTETICO = Pattern.compile("55000000000\\d\\d");
 	private static final Pattern HOST = Pattern.compile("https?://([^/\"\\s'?#]+)");
-	private static final Set<String> HOSTS_PERMITIDOS = Set.of("127.0.0.1", "localhost", "[::1]", "[::2]", "10.0.0.5", "169.254.169.254", "servico.exemplo.test",
+	private static final Set<String> HOSTS_PERMITIDOS = Set.of("127.0.0.1", "localhost", "[::1]", "[::2]", "10.0.0.5", "169.254.169.254",
+			"servico.exemplo.test",
 			"exemplo.invalid", "transcritor.exemplo.invalid", "127.0.0.1.exemplo.invalid", "localhost@exemplo.invalid", "api.anthropic.com",
 			"transcritor", "0x7f.1");
 
 	@Test
 	void ca10_1_nenhum_jid_ou_host_real_nas_fixtures_e_testes_da_spec_10() throws IOException {
 		var arquivos = new ArrayList<Path>();
-		for (String dir : new String[] { "src/test/java/br/com/confirmia/assistente/agentes" }) {
+		for (String dir : new String[]{"src/test/java/br/com/confirmia/assistente/agentes"}) {
 			try (Stream<Path> s = Files.walk(Path.of(dir))) {
 				s.filter(Files::isRegularFile).forEach(arquivos::add);
 			}

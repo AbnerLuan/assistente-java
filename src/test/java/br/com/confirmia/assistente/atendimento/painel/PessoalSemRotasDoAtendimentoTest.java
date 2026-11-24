@@ -23,14 +23,14 @@ import br.com.confirmia.assistente.nucleo.TesteBase;
 class PessoalSemRotasDoAtendimentoTest extends TesteBase {
 
 	static List<String[]> rotas() {
-		return List.of(new String[] { "GET", "/conversas" }, new String[] { "GET", "/conversas/1" }, new String[] { "GET", "/conversas/1/mensagens" },
-				new String[] { "GET", "/conversas/1/mensagens/1/imagem" }, new String[] { "POST", "/conversas/1/estado" },
-				new String[] { "POST", "/conversas/1/mensagens" }, new String[] { "GET", "/numeros/1/config" },
-				new String[] { "PUT", "/numeros/1/config" }, new String[] { "GET", "/comandos" }, new String[] { "GET", "/modos" },
-				new String[] { "GET", "/numeros/resumo" }, new String[] { "GET", "/numeros/1/custos" }, new String[] { "GET", "/numeros/1/grupos" },
-				new String[] { "GET", "/aguardando" }, new String[] { "GET", "/numeros/1/bloqueios" },
-				new String[] { "POST", "/numeros/1/bloqueios" }, new String[] { "DELETE", "/numeros/1/bloqueios/5542999990001" },
-				new String[] { "DELETE", "/contatos/1/5542999990001" });
+		return List.of(new String[]{"GET", "/conversas"}, new String[]{"GET", "/conversas/1"}, new String[]{"GET", "/conversas/1/mensagens"},
+				new String[]{"GET", "/conversas/1/mensagens/1/imagem"}, new String[]{"POST", "/conversas/1/estado"},
+				new String[]{"POST", "/conversas/1/mensagens"}, new String[]{"GET", "/numeros/1/config"},
+				new String[]{"PUT", "/numeros/1/config"}, new String[]{"GET", "/comandos"}, new String[]{"GET", "/modos"},
+				new String[]{"GET", "/numeros/resumo"}, new String[]{"GET", "/numeros/1/custos"}, new String[]{"GET", "/numeros/1/grupos"},
+				new String[]{"GET", "/aguardando"}, new String[]{"GET", "/numeros/1/bloqueios"},
+				new String[]{"POST", "/numeros/1/bloqueios"}, new String[]{"DELETE", "/numeros/1/bloqueios/5542999990001"},
+				new String[]{"DELETE", "/contatos/1/5542999990001"});
 	}
 
 	static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> argumentos() {
@@ -54,13 +54,13 @@ class PessoalSemRotasDoAtendimentoTest extends TesteBase {
 		long u = criarUsuario("gravada", Map.of("atendimento_conversas", "editar", "atendimento_config", "editar",
 				"atendimento_envio", "editar", "atendimento_fila", "editar", "atendimento_bloqueios", "editar", "atendimento_exclusao",
 				"editar"));
-		for (String token : new String[] { null, tokenDoDono(), tokenDoUsuario(u), "lixo" }) {
+		for (String token : new String[]{null, tokenDoDono(), tokenDoUsuario(u), "lixo"}) {
 			var r = chamarRota(metodo, rota, token);
 			assertThat(status(r)).as(String.valueOf(token)).isEqualTo(404);
 			assertThat(texto(r)).isEqualTo("{\"detail\":\"Not Found\"}");
 		}
 		assertThat(jdbc.sql("SELECT count(*) FROM painel_auditoria WHERE rota LIKE '/api/atendimento%'").query(Integer.class).single())
-			.as("o 404 do PESSOAL nao grava").isZero();
+				.as("o 404 do PESSOAL nao grava").isZero();
 	}
 
 	@org.junit.jupiter.api.Test

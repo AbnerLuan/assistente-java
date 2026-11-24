@@ -27,13 +27,13 @@ abstract class PermissaoDeNumerosBase extends NumerosComEvolution {
 
 	static List<Object[]> listaDeRotas() {
 		return List.of(
-				new Object[] { "GET", "/api/numeros", null },
-				new Object[] { "POST", "/api/numeros", "{\"instancia\":\"{inst}\",\"apelido\":\"Novo\"}" },
-				new Object[] { "PATCH", "/api/numeros/{id}", "{\"apelido\":\"Outro nome\"}" },
-				new Object[] { "DELETE", "/api/numeros/{id}", null },
-				new Object[] { "POST", "/api/numeros/{id}/sincronizar-webhook", null },
-				new Object[] { "GET", "/api/numeros/{id}/status", null },
-				new Object[] { "POST", "/api/numeros/{id}/desconectar", null });
+				new Object[]{"GET", "/api/numeros", null},
+				new Object[]{"POST", "/api/numeros", "{\"instancia\":\"{inst}\",\"apelido\":\"Novo\"}"},
+				new Object[]{"PATCH", "/api/numeros/{id}", "{\"apelido\":\"Outro nome\"}"},
+				new Object[]{"DELETE", "/api/numeros/{id}", null},
+				new Object[]{"POST", "/api/numeros/{id}/sincronizar-webhook", null},
+				new Object[]{"GET", "/api/numeros/{id}/status", null},
+				new Object[]{"POST", "/api/numeros/{id}/desconectar", null});
 	}
 
 	private long alvo;
@@ -74,7 +74,7 @@ abstract class PermissaoDeNumerosBase extends NumerosComEvolution {
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-10))), SEGREDO);
 		String outroSegredo = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofHours(1))),
 				"outro-segredo-qualquer-com-mais-de-32-bytes");
-		for (String token : new String[] { "lixo", "a.b.c", expirado, outroSegredo }) {
+		for (String token : new String[]{"lixo", "a.b.c", expirado, outroSegredo}) {
 			var r = chamarRota(rota, token);
 			assertThat(status(r)).as(token).isEqualTo(401);
 			assertThat(corpo(r).get("detail").asString()).isEqualTo(INVALIDO);
@@ -90,7 +90,7 @@ abstract class PermissaoDeNumerosBase extends NumerosComEvolution {
 		long semNada = criarUsuario("sem-nada", Map.of());
 		long outraFuncao = criarUsuario("so-logs", Map.of("logs", "ver"));
 		var antes = todosOsNumeros();
-		for (long id : new long[] { semNada, outraFuncao }) {
+		for (long id : new long[]{semNada, outraFuncao}) {
 			var r = chamarRota(rota, tokenDoUsuario(id));
 			espera(r, 403, "numeros");
 		}
@@ -116,7 +116,7 @@ abstract class PermissaoDeNumerosBase extends NumerosComEvolution {
 
 	@Test
 	void ca02_1_editar_e_o_dono_passam_nas_7_rotas() {
-		for (String quem : new String[] { "editar", "dono" }) {
+		for (String quem : new String[]{"editar", "dono"}) {
 			evo.zerar();
 			jdbc.sql("DELETE FROM numero WHERE principal = 0").update();
 			prepararAlvo();

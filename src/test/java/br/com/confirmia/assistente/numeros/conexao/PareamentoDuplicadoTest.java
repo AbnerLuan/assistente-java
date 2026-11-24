@@ -148,7 +148,7 @@ class PareamentoDuplicadoTest extends BaseDeConexao {
 	// port: test_ca35_7_owner_jid_ausente_ou_estranho_nao_avisa
 	@Test
 	void ca07_15_owner_jid_ausente_ou_estranho_nao_avisa() {
-		for (Object estranho : new Object[] { null, "", 123, List.of("x"), false }) {
+		for (Object estranho : new Object[]{null, "", 123, List.of("x"), false}) {
 			evo.zerar();
 			evo.instancia(principal(), "open", JID_PRINCIPAL);
 			long b = aberto("b", estranho);

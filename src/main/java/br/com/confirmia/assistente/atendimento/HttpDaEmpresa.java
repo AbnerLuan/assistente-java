@@ -116,8 +116,8 @@ class HttpDaEmpresa {
 			construtor.setTlsSocketStrategy(new DefaultClientTlsStrategy(tls.contexto()));
 		}
 		return HttpClients.custom().setConnectionManager(construtor.build()).disableAutomaticRetries().disableRedirectHandling()
-			.setConnectionReuseStrategy((pedido, resposta, contexto) -> false)
-			.setDefaultRequestConfig(RequestConfig.custom().setResponseTimeout(tempo).setConnectionRequestTimeout(tempo).build()).build();
+				.setConnectionReuseStrategy((pedido, resposta, contexto) -> false)
+				.setDefaultRequestConfig(RequestConfig.custom().setResponseTimeout(tempo).setConnectionRequestTimeout(tempo).build()).build();
 	}
 
 	/**

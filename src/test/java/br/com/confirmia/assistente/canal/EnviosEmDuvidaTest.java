@@ -59,7 +59,7 @@ class EnviosEmDuvidaTest extends BaseComEvolution {
 	@Test
 	void ca08_10_o_texto_precisa_ser_exatamente_igual() {
 		emDuvida.registrar(idPrincipal, CHAT, "Já vejo isso");
-		for (String outro : new String[] { "já vejo isso", "Já vejo isso ", " Já vejo isso", "Já vejo isso!", "Ja vejo isso" }) {
+		for (String outro : new String[]{"já vejo isso", "Já vejo isso ", " Já vejo isso", "Já vejo isso!", "Ja vejo isso"}) {
 			assertThat(emDuvida.ecoEmDuvida(idPrincipal, CHAT, outro)).as(outro).isFalse();
 		}
 		assertThat(emDuvida.quantos()).isEqualTo(1);

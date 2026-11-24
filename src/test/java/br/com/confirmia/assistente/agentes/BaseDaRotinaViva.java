@@ -16,7 +16,7 @@ import org.springframework.test.context.TestPropertySource;
  * Propriedades assumidas (D9: "prazo configuravel no teste"): {@code assistente.central.intervalo-das-voltas} (Duration, padrao
  * 60s) e {@code assistente.central.prazo-no-desligamento} (Duration, padrao 20s).
  */
-@TestPropertySource(properties = { "assistente.central.tarefas-de-fundo=true", "assistente.central.intervalo-das-voltas=1500ms" })
+@TestPropertySource(properties = {"assistente.central.tarefas-de-fundo=true", "assistente.central.intervalo-das-voltas=1500ms"})
 abstract class BaseDaRotinaViva extends BaseDaRotina {
 
 	@BeforeEach

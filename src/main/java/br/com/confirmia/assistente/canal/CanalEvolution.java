@@ -182,7 +182,7 @@ final class CanalEvolution implements CanalDoNumero {
 		try {
 			canais.jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (?, ?, ?, ?) "
 					+ "ON CONFLICT(numero_id, wa_msg_id) DO NOTHING")
-				.param(numeroId).param(waMsgId).param(conversaId).param(agora()).update();
+					.param(numeroId).param(waMsgId).param(conversaId).param(agora()).update();
 		}
 		catch (Exception erro) {
 			// A mensagem já saiu: o envio continua valendo, só o eco dela não será reconhecido

@@ -105,7 +105,7 @@ class PasseUsoUnicoEmParaleloTest extends PasseBase {
 	void ca09_4_replay_simultaneo_entre_o_trocar_e_o_expurgo_nao_perde_o_jti() throws Exception {
 		// um jti velho some no expurgo enquanto o recente é trocado ao mesmo tempo: o recente fica
 		jdbc.sql("INSERT INTO painel_passe_usado (jti, usado_em) VALUES ('JtiVelhoVelhoVelho01', '2000-01-01T00:00:00')")
-			.update();
+				.update();
 		var passes = new ArrayList<String>();
 		for (int i = 0; i < 6; i++) {
 			passes.add(passe());

@@ -71,7 +71,7 @@ class TransferenciaInterrompidaTest extends BaseDosPortesFinais {
 
 	// port: test_qa_spec07_volta1.py::test_qa_v1_transferencia_interrompida_tres_reinicios_um_aviso
 	@ParameterizedTest
-	@ValueSource(strings = { "empresa", "erro_ia" })
+	@ValueSource(strings = {"empresa", "erro_ia"})
 	void ca12_35_transferencia_interrompida_com_tres_reinicios_seguidos_um_aviso_so(String origem) {
 		long c = cair(origem, null);
 		assertThat(enviadasAo(CLI)).containsExactly(PADRAO);
@@ -91,7 +91,7 @@ class TransferenciaInterrompidaTest extends BaseDosPortesFinais {
 		assertThat(paraHumano.getFirst().get("origem")).isEqualTo("empresa".equals(origem) ? "ia" : "sistema");
 		assertThat(aoGrupo()).hasSize(1);
 		assertThat(aoGrupo().getFirst()).contains("Motivo: " + ("empresa".equals(origem) ? MOTIVO : "falhas seguidas do sistema da empresa"))
-			.doesNotContain("enviando");
+				.doesNotContain("enviando");
 		assertThat(enviadasAo(CLI)).containsExactly(PADRAO);
 		var vistos = passarMinutos(60);
 		assertThat(vistos).hasSize(2);
@@ -100,7 +100,7 @@ class TransferenciaInterrompidaTest extends BaseDosPortesFinais {
 
 	// port: test_qa_spec07_volta1.py::test_qa_v1_cai_de_novo_antes_de_avisar_as_recuperadas
 	@ParameterizedTest
-	@ValueSource(strings = { "empresa", "erro_ia" })
+	@ValueSource(strings = {"empresa", "erro_ia"})
 	void ca12_35_cai_de_novo_antes_de_avisar_as_recuperadas_a_segunda_subida_nao_reaplica_nem_duplica(String origem) {
 		long c = cair(origem, null);
 		relogio.avancar(Duration.ofSeconds(20));
@@ -118,7 +118,7 @@ class TransferenciaInterrompidaTest extends BaseDosPortesFinais {
 
 	// port: test_qa_spec07_volta1.py::test_qa_v1_bloqueio_durante_o_post_e_queda
 	@ParameterizedTest
-	@ValueSource(strings = { "empresa", "erro_ia" })
+	@ValueSource(strings = {"empresa", "erro_ia"})
 	void ca12_35_bloqueio_durante_o_post_e_queda_na_subida_nao_transfere_por_cima_da_silenciada(String origem) {
 		long c = cair(origem, () -> bloqueios.bloquear(numA, CLI, "spam"));
 		relogio.avancar(Duration.ofSeconds(20));
@@ -138,7 +138,7 @@ class TransferenciaInterrompidaTest extends BaseDosPortesFinais {
 
 	// port: test_qa_spec07_volta1.py::test_qa_v1_painel_assume_durante_o_post_e_queda
 	@ParameterizedTest
-	@ValueSource(strings = { "empresa", "erro_ia" })
+	@ValueSource(strings = {"empresa", "erro_ia"})
 	void ca12_35_painel_assume_durante_o_post_e_queda_na_subida_nada_e_transferido_por_cima(String origem) {
 		long c = cair(origem, () -> estado.mudarEstado(conversaId(numA, CLI), "humano", "painel"));
 		relogio.avancar(Duration.ofSeconds(20));

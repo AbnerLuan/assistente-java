@@ -39,7 +39,7 @@ class EnvioMassaNoPessoalTest extends TesteBase {
 	@MethodSource("rotas")
 	void ca16_2_pessoal_404_not_found_antes_do_token_com_master_e_com_a_funcao_gravada(String metodo, String rota) {
 		long u = criarUsuario("gravada", Map.of("atendimento_envio_massa", "editar"));
-		for (String token : new String[] { null, tokenDoDono(), tokenDoUsuario(u), "lixo" }) {
+		for (String token : new String[]{null, tokenDoDono(), tokenDoUsuario(u), "lixo"}) {
 			var b = MockMvcRequestBuilders.request(HttpMethod.valueOf(metodo), java.net.URI.create("/api/atendimento" + rota));
 			if (token != null) {
 				b.header("Authorization", "Bearer " + token);

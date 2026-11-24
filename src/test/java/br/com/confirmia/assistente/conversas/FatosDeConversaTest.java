@@ -63,7 +63,7 @@ class FatosDeConversaTest extends BaseDeConversas {
 		assertThat(f.get("conversa_id").asLong()).isEqualTo(a);
 		assertThat(f.get("criado_em").asString()).isEqualTo(agoraLocal());
 		assertThat(linhaDe("SELECT * FROM fato WHERE id = ?", f.get("id").asLong())).containsEntry("texto", "x")
-			.containsEntry("origem", "manual").containsEntry("jid", JID_A).containsEntry("criado_em", agoraLocal());
+				.containsEntry("origem", "manual").containsEntry("jid", JID_A).containsEntry("criado_em", agoraLocal());
 	}
 
 	@Test
@@ -85,7 +85,7 @@ class FatosDeConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "texto [{0}]")
-	@ValueSource(strings = { "", "   ", "\\n\\t", "\\u3000\\u00a0" })
+	@ValueSource(strings = {"", "   ", "\\n\\t", "\\u3000\\u00a0"})
 	void ca06_12_texto_vazio_ou_so_espacos_da_422_string_too_short_e_nao_grava(String texto) {
 		espera422(adicionar(a, "{\"texto\": \"" + texto + "\"}"), "string_too_short", "String should have at least 1 character",
 				"body", "texto");

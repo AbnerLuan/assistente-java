@@ -286,7 +286,7 @@ class ExibicaoDeMensagemTest {
 
 	@Test
 	void ca06_11_o_que_nao_comeca_por_colchete_e_chave_nunca_e_bloco() {
-		for (String c : new String[] { "", "[", "{", "oi", "[1]", "[\"x\"]", " [{\"type\": \"text\", \"text\": \"a\"}]" }) {
+		for (String c : new String[]{"", "[", "{", "oi", "[1]", "[\"x\"]", " [{\"type\": \"text\", \"text\": \"a\"}]"}) {
 			assertThat(ExibicaoDeMensagem.textoDosBlocos(c)).as(c).isEmpty();
 		}
 	}
@@ -295,7 +295,7 @@ class ExibicaoDeMensagemTest {
 	void ca06_11_json_profundo_demais_nao_estoura_a_pilha_e_nao_e_bloco() {
 		assertThat(ExibicaoDeMensagem.textoDosBlocos(PROFUNDO)).isEmpty();
 		assertThat(ExibicaoDeMensagem.textoDosBlocos("[{\"type\":\"text\",\"text\":\"a\",\"n\":" + "[".repeat(50_000) + "]".repeat(50_000) + "}]"))
-			.isEmpty();
+				.isEmpty();
 	}
 
 	@Test
@@ -308,10 +308,10 @@ class ExibicaoDeMensagemTest {
 
 	@Test
 	void ca06_10_comeca_por_marcador_so_com_fim_espaco_ou_quebra_depois() {
-		for (String c : new String[] { "[imagem]", "[imagem] x", "[imagem]\nx", "[áudio]", "[áudio] x", "[mídia]", "[mídia]\nx" }) {
+		for (String c : new String[]{"[imagem]", "[imagem] x", "[imagem]\nx", "[áudio]", "[áudio] x", "[mídia]", "[mídia]\nx"}) {
 			assertThat(ExibicaoDeMensagem.comecaPorMarcador(c)).as(c).isTrue();
 		}
-		for (String c : new String[] { "[imagem]x", "[Imagem]", "[imagem]\r\nx", "[audio]", " [imagem]", "imagem", "", "[imagem]\tx" }) {
+		for (String c : new String[]{"[imagem]x", "[Imagem]", "[imagem]\r\nx", "[audio]", " [imagem]", "imagem", "", "[imagem]\tx"}) {
 			assertThat(ExibicaoDeMensagem.comecaPorMarcador(c)).as(c).isFalse();
 		}
 	}

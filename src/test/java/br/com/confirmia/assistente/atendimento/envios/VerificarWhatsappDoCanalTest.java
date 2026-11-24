@@ -52,18 +52,18 @@ class VerificarWhatsappDoCanalTest extends BaseDoEnvioEmMassa {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "404", "403", "nao_json", "derrubar", "vazio" })
+	@ValueSource(strings = {"500", "404", "403", "nao_json", "derrubar", "vazio"})
 	void ca16_10_canal_falha_da_evolution_levanta(String modo) { // port: test_ca26_8_canal_real_falha_da_evolution_levanta
 		evo.falhar("numeros", modo);
 		assertThatThrownBy(() -> canal().verificarWhatsapp(List.of(tel(1)))).as(modo).isInstanceOf(RuntimeException.class);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "objeto", "string", "nulo", "numero" })
+	@ValueSource(strings = {"objeto", "string", "nulo", "numero"})
 	void ca16_10_canal_resposta_200_que_nao_e_lista_nao_pode_virar_sem_whatsapp(String modo) { // port: ..._resposta_200_que_nao_e_lista_...
 		evo.falhar("numeros", modo);
 		assertThatThrownBy(() -> canal().verificarWhatsapp(List.of(tel(1)))).as(modo).isInstanceOf(RuntimeException.class)
-			.hasMessageContaining("resposta inesperada ao verificar telefones");
+				.hasMessageContaining("resposta inesperada ao verificar telefones");
 	}
 
 	@Test
@@ -101,7 +101,7 @@ class VerificarWhatsappDoCanalTest extends BaseDoEnvioEmMassa {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "400", "404" })
+	@ValueSource(strings = {"400", "404"})
 	void ca16_10_canal_real_marca_recusado_no_4xx(String modo) { // port: test_ca26_10_canal_real_marca_recusado_no_4xx_e_incerto_no_5xx
 		evo.falhar("sendtext", modo);
 		Envio r = enviar(canal(), numA, jidDe(tel(1)), "oi", null);

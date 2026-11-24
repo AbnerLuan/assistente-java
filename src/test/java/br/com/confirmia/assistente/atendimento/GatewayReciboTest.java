@@ -56,7 +56,9 @@ class GatewayReciboTest extends BaseDoGateway {
 
 	static Stream<Arguments> invalidos() {
 		var l = new ArrayList<Caso>();
-		l.add(new Caso("cifra_com_outra_chave", (t, e) -> t.responder(200, Oraculo13a.JSON.writeValueAsString(Map.of("payload", CifraDeTeste.cifrar(Map.of("a", 1), new byte[32])))), "cifra_invalida", 200));
+		l.add(new Caso("cifra_com_outra_chave",
+				(t, e) -> t.responder(200, Oraculo13a.JSON.writeValueAsString(Map.of("payload", CifraDeTeste.cifrar(Map.of("a", 1), new byte[32])))),
+				"cifra_invalida", 200));
 		l.add(new Caso("nao_json", (t, e) -> t.responder(200, "nao json"), "recibo_invalido", 200));
 		l.add(new Caso("sem_payload", (t, e) -> t.responder(200, "{\"outro\":1}"), "recibo_invalido", 200));
 		l.add(new Caso("payload_nao_texto", (t, e) -> t.responder(200, "{\"payload\":123}"), "recibo_invalido", 200));
@@ -102,13 +104,14 @@ class GatewayReciboTest extends BaseDoGateway {
 		return Stream.of(
 				new CasoDeLog("nao_json", (t, e) -> t.responder(200, "nao json"), "corpo não é JSON", "-"),
 				new CasoDeLog("sem_payload", (t, e) -> t.responder(200, "{\"outro\":\"" + SEGREDO_X + "\"}"), "corpo sem o campo payload em texto", "outro"),
-				new CasoDeLog("status_concluido", reciboCom("status", "CONCLUIDO", "acao", "responder"), "status CONCLUIDO não é de recibo", "acao,idPedido,mensagemId,status"),
+				new CasoDeLog("status_concluido", reciboCom("status", "CONCLUIDO", "acao", "responder"), "status CONCLUIDO não é de recibo",
+						"acao,idPedido,mensagemId,status"),
 				new CasoDeLog("status_livre", reciboCom("status", SEGREDO_X), "status ausente ou fora do padrão", "idPedido,mensagemId,status"),
 				new CasoDeLog("status_ausente", reciboCom("status", GatewayFalso.APAGAR), "status ausente ou fora do padrão", "idPedido,mensagemId"),
 				new CasoDeLog("mensagem_id_ausente", reciboCom("mensagemId", GatewayFalso.APAGAR), "mensagemId ausente ou vazio", "idPedido,status"),
 				new CasoDeLog("mensagem_id_201", reciboCom("mensagemId", "x".repeat(201)), "mensagemId fora do limite", "idPedido,mensagemId,status"),
 				new CasoDeLog("id_diferente", reciboCom("idPedido", SEGREDO_X), "idPedido diferente do enviado", "idPedido,mensagemId,status"))
-			.map(Arguments::of);
+				.map(Arguments::of);
 	}
 
 	// port: test_spec28_gateway.py::test_recibo_invalido_diz_no_log_o_motivo_e_os_campos_sem_valores
@@ -121,7 +124,7 @@ class GatewayReciboTest extends BaseDoGateway {
 		assertThat(r.erro()).isEqualTo("recibo_invalido");
 		String linha = log.linhas().stream().filter(l -> l.contains("recibo fora do contrato")).findFirst().orElseThrow();
 		assertThat(linha).startsWith("WARNING Gateway da empresa: recibo fora do contrato no pedido " + pedido.get("pedido_id") + ": ")
-			.endsWith(": " + caso.motivo() + " (campos: " + caso.campos() + ")");
+				.endsWith(": " + caso.motivo() + " (campos: " + caso.campos() + ")");
 		assertThat(log.tudo()).doesNotContain(SEGREDO_X).doesNotContain("xxxxxxxx");
 	}
 
@@ -148,7 +151,7 @@ class GatewayReciboTest extends BaseDoGateway {
 
 	// port: test_spec28_gateway.py::test_status_de_autenticacao_esperam_o_retorno_como_enviada_ia, test_recibos_recebida_e_enviada_esperam_o_retorno
 	@ParameterizedTest(name = "ca13_12_espera_retorno {0}")
-	@ValueSource(strings = { "ENVIADA_IA", "RECEBIDA", "ENVIADA", "AGUARDANDO_AUTENTICACAO", "AUTENTICADO" })
+	@ValueSource(strings = {"ENVIADA_IA", "RECEBIDA", "ENVIADA", "AGUARDANDO_AUTENTICACAO", "AUTENTICADO"})
 	void ca13_12_esses_status_de_recibo_esperam_o_retorno(String status) throws Exception {
 		gwFalso.statusRecibo = status;
 		var r = chamarComRetorno(PedidosDaEmpresa.pedidoV1(), Map.of());
@@ -166,7 +169,7 @@ class GatewayReciboTest extends BaseDoGateway {
 
 	// port: test_spec28_gateway.py::test_ca28_12_recibo_silencioso_no_real (o Resultado do recibo silencioso)
 	@ParameterizedTest(name = "ca13_12_silencioso {0}")
-	@ValueSource(strings = { "NAO_ASSOCIADO", "FALHA_CADASTRO" })
+	@ValueSource(strings = {"NAO_ASSOCIADO", "FALHA_CADASTRO"})
 	void ca13_12_nao_associado_e_falha_cadastro_dao_transferir_silencioso(String status) {
 		gwFalso.statusRecibo = status;
 		var r = chamar(PedidosDaEmpresa.pedidoV1());
@@ -181,7 +184,7 @@ class GatewayReciboTest extends BaseDoGateway {
 
 	// port: test_spec28_gateway.py::test_recibo_falha_envio_e_falha_como_falha_ia
 	@ParameterizedTest(name = "ca13_12_falha {0}")
-	@ValueSource(strings = { "FALHA_IA", "FALHA_ENVIO" })
+	@ValueSource(strings = {"FALHA_IA", "FALHA_ENVIO"})
 	void ca13_12_falha_ia_e_falha_envio_dao_falha_ia_com_o_motivo_pelo_motivo_da_12b(String status) {
 		gwFalso.proxima((t, e) -> t.responder(200, gwFalso.recibo(e, status, Map.of("motivo", "  modelo\nfora do ar  "))));
 		var r = chamar(PedidosDaEmpresa.pedidoV1());

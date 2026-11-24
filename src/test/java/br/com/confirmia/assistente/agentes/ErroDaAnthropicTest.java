@@ -65,12 +65,12 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 		assertThat(espera.esperas()).isEmpty();
 		assertThat(log.tem("ERROR", "invalid_request_error")).isTrue();
 		assertThat(log.linhas().stream().filter(l -> l.startsWith("ERROR Falha ao chamar a API da Anthropic"))
-			.anyMatch(l -> l.contains("400"))).isTrue();
+				.anyMatch(l -> l.contains("400"))).isTrue();
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "401,authentication_error", "403,permission_error", "404,not_found_error", "413,request_too_large",
-			"422,invalid_request_error" })
+	@CsvSource({"401,authentication_error", "403,permission_error", "404,not_found_error", "413,request_too_large",
+			"422,invalid_request_error"})
 	void ca10_8_4xx_sem_retentativa_1_pedido(int status, String tipo) {
 		falharCom(Resposta.erro(status, tipo));
 		resultadoDeFalha(1);
@@ -107,8 +107,8 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "500,api_error", "529,overloaded_error", "502,api_error", "503,api_error", "408,timeout_error",
-			"409,conflict_error" })
+	@CsvSource({"500,api_error", "529,overloaded_error", "502,api_error", "503,api_error", "408,timeout_error",
+			"409,conflict_error"})
 	void ca10_8_status_com_retentativa_da_3_pedidos_com_backoff_de_0_5_e_1_s_com_jitter(int status, String tipo) {
 		falharCom(tres(status, tipo));
 		resultadoDeFalha(3);
@@ -164,7 +164,7 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "59,59", "60,60", "61,60", "86400,60" })
+	@CsvSource({"59,59", "60,60", "61,60", "86400,60"})
 	void ca10_8_retry_after_em_segundos_e_capado_em_60_s(String pedido, long esperado) {
 		var r = tres(429, "rate_limit_error");
 		r[0] = r[0].comCabecalho("retry-after", pedido);
@@ -175,7 +175,7 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "59000,59", "60000,60", "61000,60", "86400000,60" })
+	@CsvSource({"59000,59", "60000,60", "61000,60", "86400000,60"})
 	void ca10_8_retry_after_ms_e_capado_em_60_s(String pedido, long esperado) {
 		var r = tres(429, "rate_limit_error");
 		r[0] = r[0].comCabecalho("retry-after-ms", pedido);
@@ -188,7 +188,7 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 	@Test
 	void ca10_8_retry_after_data_http_daqui_a_1_hora_e_capado_em_60_s() {
 		String data = java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME
-			.format(relogio.instant().plusSeconds(3600).atZone(java.time.ZoneOffset.UTC));
+				.format(relogio.instant().plusSeconds(3600).atZone(java.time.ZoneOffset.UTC));
 		var r = tres(429, "rate_limit_error");
 		r[0] = r[0].comCabecalho("retry-after", data);
 		r[1] = r[1].comCabecalho("retry-after", data);
@@ -238,7 +238,7 @@ class ErroDaAnthropicTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "<html>bad gateway</html>", "''", "[]", "null", "{\"content\":\"x\"}", "{\"type\":\"error\"}" })
+	@CsvSource(delimiter = '|', value = {"<html>bad gateway</html>", "''", "[]", "null", "{\"content\":\"x\"}", "{\"type\":\"error\"}"})
 	void ca10_8_200_com_corpo_invalido_vira_o_aviso_e_nada_e_gravado(String corpo) {
 		falharCom(Resposta.corpoCru(200, corpo.equals("''") ? "" : corpo));
 		assertThat(textosEnviados()).containsExactly(PROBLEMA);

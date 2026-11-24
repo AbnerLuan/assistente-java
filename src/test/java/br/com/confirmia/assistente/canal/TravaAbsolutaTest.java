@@ -30,20 +30,20 @@ class TravaAbsolutaTest {
 	/** Os argumentos de linha de comando têm a maior precedência: valem sobre application.properties e application-test.yml. */
 	private static ConfigurableApplicationContext subir(String urlDaEvolution) {
 		return new SpringApplicationBuilder(AssistenteApplication.class).profiles("test")
-			.web(WebApplicationType.SERVLET)
-			.run("--assistente.evolution-url=" + urlDaEvolution,
-					"--spring.datasource.url=jdbc:sqlite:file:trava_absoluta?mode=memory&cache=shared",
-					"--spring.main.banner-mode=off", "--server.port=0", "--assistente.lembretes.tarefas-de-fundo=false");
+				.web(WebApplicationType.SERVLET)
+				.run("--assistente.evolution-url=" + urlDaEvolution,
+						"--spring.datasource.url=jdbc:sqlite:file:trava_absoluta?mode=memory&cache=shared",
+						"--spring.main.banner-mode=off", "--server.port=0", "--assistente.lembretes.tarefas-de-fundo=false");
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://exemplo.invalid", "https://evolution.example.com", "http://10.0.0.5:8080",
-			"http://127.0.0.1.exemplo.invalid", "http://localhost@exemplo.invalid", "http://[::2]:8080", "" })
+	@ValueSource(strings = {"http://exemplo.invalid", "https://evolution.example.com", "http://10.0.0.5:8080",
+			"http://127.0.0.1.exemplo.invalid", "http://localhost@exemplo.invalid", "http://[::2]:8080", ""})
 	void ca08_1_o_canal_no_profile_test_recusa_subir_com_url_fora_do_loopback(String url) {
 		ConfigurableApplicationContext[] contexto = new ConfigurableApplicationContext[1];
 		try {
 			assertThatThrownBy(() -> contexto[0] = subir(url)).as("a subida precisa falhar com " + url)
-				.hasStackTraceContaining("assistente.evolution-url");
+					.hasStackTraceContaining("assistente.evolution-url");
 		}
 		finally {
 			if (contexto[0] != null) {
@@ -53,7 +53,7 @@ class TravaAbsolutaTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://127.0.0.1:1", "http://localhost:1" })
+	@ValueSource(strings = {"http://127.0.0.1:1", "http://localhost:1"})
 	void ca08_1_loopback_sobe(String url) {
 		try (var contexto = subir(url)) {
 			assertThat(contexto.isActive()).isTrue();
@@ -68,7 +68,7 @@ class TravaAbsolutaTest {
 	void ca08_1_nenhum_jid_fora_do_padrao_sintetico_em_fixture_ou_teste_da_spec_08() throws Exception {
 		var fora = new ArrayList<String>();
 		var arquivos = new ArrayList<Path>();
-		for (String dir : new String[] { "src/test/java/br/com/confirmia/assistente/canal" }) {
+		for (String dir : new String[]{"src/test/java/br/com/confirmia/assistente/canal"}) {
 			try (Stream<Path> s = Files.walk(Path.of(dir))) {
 				s.filter(Files::isRegularFile).forEach(arquivos::add);
 			}

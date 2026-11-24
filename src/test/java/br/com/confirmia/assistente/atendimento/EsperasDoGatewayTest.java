@@ -176,11 +176,11 @@ class EsperasDoGatewayTest {
 	@Test
 	void ca13_17_mensagem_id_que_nao_e_texto_da_diferente_antes_e_depois_do_recibo() {
 		var e = registrar("p1");
-		for (Object ruim : new Object[] { 123, true, List.of("m1"), Map.of("a", 1), 1.5 }) {
+		for (Object ruim : new Object[]{123, true, List.of("m1"), Map.of("a", 1), 1.5}) {
 			assertThat(esperas.resolver("p1", retorno("p1", "x", "mensagemId", ruim))).as("antes " + ruim).isEqualTo("mensagem_id_diferente");
 		}
 		esperas.aplicarRecibo(e, "p1", "m1", true);
-		for (Object ruim : new Object[] { 123, true, List.of("m1") }) {
+		for (Object ruim : new Object[]{123, true, List.of("m1")}) {
 			assertThat(esperas.resolver("p1", retorno("p1", "x", "mensagemId", ruim))).as("depois " + ruim).isEqualTo("mensagem_id_diferente");
 		}
 		assertThat(e.futuro().isDone()).isFalse();
@@ -243,7 +243,7 @@ class EsperasDoGatewayTest {
 		var e = registrar("p1");
 		esperas.aplicarRecibo(e, "p1", "m1", true);
 		for (var campo : List.of("conversaId", "numeroRemetente", "numeroColaborador", "jid")) {
-			for (Object ruim : new Object[] { true, "5500000000000", 999, List.of("x"), "" }) {
+			for (Object ruim : new Object[]{true, "5500000000000", 999, List.of("x"), ""}) {
 				assertThat(esperas.resolver("p1", retorno("p1", "m1", campo, ruim))).as(campo + "=" + ruim).isEqualTo("destino_divergente");
 			}
 		}
@@ -282,7 +282,7 @@ class EsperasDoGatewayTest {
 	void ca13_16_o_id_pedido_so_vai_a_fila_quando_casa_a_forma_de_id() {
 		assertThat(EsperasDoGateway.idLegivel("abc-123-DEF")).isEqualTo("abc-123-DEF");
 		assertThat(EsperasDoGateway.idLegivel("a".repeat(64))).isNotNull();
-		for (Object ruim : new Object[] { "a".repeat(65), "", "a b", "a/b", "id\n", "ação", 123, null, List.of("x"), "a_b" }) {
+		for (Object ruim : new Object[]{"a".repeat(65), "", "a b", "a/b", "id\n", "ação", 123, null, List.of("x"), "a_b"}) {
 			assertThat(EsperasDoGateway.idLegivel(ruim)).as(String.valueOf(ruim)).isNull();
 		}
 		esperas.descartar("repetido", "id ilegível\nSEGREDO");

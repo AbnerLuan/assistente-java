@@ -67,7 +67,7 @@ class TokenNoLogPasseTest {
 	@Test
 	void ca09_12_as_mascaras_do_webhook_e_do_bearer_continuam() {
 		assertThat(TokenNoLog.mascarar("/webhook/evolution/inst/segredo123 Bearer abc.def #passe=" + PASSE))
-			.isEqualTo("/webhook/evolution/inst/[token] Bearer [token] #passe=[passe]");
+				.isEqualTo("/webhook/evolution/inst/[token] Bearer [token] #passe=[passe]");
 	}
 
 	@Test

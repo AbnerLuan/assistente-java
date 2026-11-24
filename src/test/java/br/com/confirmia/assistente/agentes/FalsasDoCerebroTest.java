@@ -48,7 +48,7 @@ class FalsasDoCerebroTest {
 
 	private HttpResponse<String> postar(String base, String caminho, String corpo, String chave, Duration prazo) throws Exception {
 		var b = HttpRequest.newBuilder(URI.create(base + caminho)).timeout(prazo).header("content-type", "application/json")
-			.POST(HttpRequest.BodyPublishers.ofString(corpo));
+				.POST(HttpRequest.BodyPublishers.ofString(corpo));
 		if (chave != null) {
 			b.header("x-api-key", chave);
 		}
@@ -99,7 +99,7 @@ class FalsasDoCerebroTest {
 		assertThat(terceira.get("usage").toString()).isEqualTo(
 				"{\"input_tokens\":1,\"cache_read_input_tokens\":2,\"cache_creation_input_tokens\":3,\"output_tokens\":4,\"server_tool_use\":{\"web_search_requests\":5}}");
 		assertThat(j(mensagens("claude-sonnet-5", AnthropicFalsa.CHAVE).body()).get("content").get(0).get("text").asString())
-			.isEqualTo("resposta do agente");
+				.isEqualTo("resposta do agente");
 		assertThat(j(mensagens(AnthropicFalsa.HAIKU, AnthropicFalsa.CHAVE).body()).get("content").get(0).get("text").asString()).isEqualTo("fato");
 		assertThat(claude.pedidos()).hasSize(5);
 		assertThat(claude.doHaiku()).hasSize(1);
@@ -122,10 +122,10 @@ class FalsasDoCerebroTest {
 	void anthropic_silencio_estoura_o_prazo_e_derrubar_corta_a_conexao() {
 		claude.roteiro("m", Resposta.silencio());
 		assertThatThrownBy(() -> postar(claude.url(), "/v1/messages", "{\"model\":\"m\"}", AnthropicFalsa.CHAVE, Duration.ofMillis(500)))
-			.isInstanceOf(java.net.http.HttpTimeoutException.class);
+				.isInstanceOf(java.net.http.HttpTimeoutException.class);
 		claude.roteiro("m", Resposta.derrubar());
 		assertThatThrownBy(() -> postar(claude.url(), "/v1/messages", "{\"model\":\"m\"}", AnthropicFalsa.CHAVE, Duration.ofSeconds(3)))
-			.isInstanceOf(IOException.class);
+				.isInstanceOf(IOException.class);
 	}
 
 	@Test
@@ -193,9 +193,9 @@ class FalsasDoCerebroTest {
 	@Test
 	void transcritor_devolve_o_texto_e_registra_os_bytes() throws Exception {
 		transcritor.devolver("olá mundo");
-		byte[] audio = { 1, 2, 3, (byte) 0xff };
+		byte[] audio = {1, 2, 3, (byte) 0xff};
 		var r = http.send(HttpRequest.newBuilder(URI.create(transcritor.url() + "/transcrever"))
-			.header("content-type", "application/octet-stream").POST(HttpRequest.BodyPublishers.ofByteArray(audio)).build(),
+				.header("content-type", "application/octet-stream").POST(HttpRequest.BodyPublishers.ofByteArray(audio)).build(),
 				HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 		assertThat(j(r.body()).get("texto").asString()).isEqualTo("olá mundo");
 		assertThat(transcritor.pedidos().getFirst().corpo()).isEqualTo(audio);
@@ -209,6 +209,6 @@ class FalsasDoCerebroTest {
 	void url_fechada_e_uma_porta_em_que_ninguem_escuta() {
 		String url = ServidorLoopback.urlFechada();
 		assertThatThrownBy(() -> http.send(HttpRequest.newBuilder(URI.create(url + "/x")).GET().build(), HttpResponse.BodyHandlers.ofString()))
-			.isInstanceOf(java.net.ConnectException.class);
+				.isInstanceOf(java.net.ConnectException.class);
 	}
 }

@@ -28,11 +28,11 @@ public abstract class BaseDasSugestoes extends BaseDosIndicadores {
 		ids.put("M2", m2);
 		ids.put("M3", m3);
 		ids.put("P1", ped(cA, "2026-10-16T13:00:10").sombra().acao("responder").mensagens("[\"Claro!\",\"Qual modelo?\"]").ultima(m2)
-			.novasAPartirDe(m1).duracao(1000).http(200).resposta("Oi! Qual modelo?", "2026-10-16T13:05:00").salvar());
+				.novasAPartirDe(m1).duracao(1000).http(200).resposta("Oi! Qual modelo?", "2026-10-16T13:05:00").salvar());
 		ids.put("P2", ped(cA, "2026-10-16T13:10:00").sombra().acao("transferir").motivo("cancelamento").mensagemCliente("Vou chamar alguém")
-			.ultima(m2).duracao(3000).http(200).salvar());
+				.ultima(m2).duracao(3000).http(200).salvar());
 		ids.put("P3", ped(cB, "2026-10-16T14:00:00").sombra().acao("nao_responder").motivo("saudação").ultima(m3).duracao(3000).http(200)
-			.provedor("nuvem").salvar());
+				.provedor("nuvem").salvar());
 		ids.put("P4", ped(cA2, "2026-10-16T14:20:00").sombra().acao(null).erro("http_5xx").http(500).duracao(3000).salvar());
 		ids.put("P5", ped(cB, "2026-10-16T14:25:00").sombra().acao(null).aberto().salvar());
 		ids.put("P6", ped(cA, "2026-10-16T14:26:00").acao("responder").salvar());

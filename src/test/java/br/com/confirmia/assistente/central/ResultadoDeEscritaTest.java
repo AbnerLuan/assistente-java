@@ -34,14 +34,15 @@ class ResultadoDeEscritaTest {
 
 	@Test
 	void ca11c_8_os_tres_textos_e_o_vazio_do_409() {
-		assertThat(ResultadoDeEscrita.de(new Gravado("D", "K:1", false, false, null), "x")).isEqualTo("Feito na Central: D. Chave (para central_desfazer): K:1");
+		assertThat(ResultadoDeEscrita.de(new Gravado("D", "K:1", false, false, null), "x"))
+				.isEqualTo("Feito na Central: D. Chave (para central_desfazer): K:1");
 		assertThat(ResultadoDeEscrita.de(new Gravado("D", "K:1", true, false, null), "x"))
-			.isEqualTo("Já estava feito na Central (repetição desta mesma mensagem): D. Chave: K:1. Não repita.");
+				.isEqualTo("Já estava feito na Central (repetição desta mesma mensagem): D. Chave: K:1. Não repita.");
 		assertThat(ResultadoDeEscrita.de(new Gravado("D", "K:1", true, true, null), "x"))
-			.isEqualTo("Já estava feito na Central (esta mensagem já tinha sido processada): D. Chave: K:1. Não repita.");
+				.isEqualTo("Já estava feito na Central (esta mensagem já tinha sido processada): D. Chave: K:1. Não repita.");
 		assertThat(ResultadoDeEscrita.de(new Gravado("", "K:1", true, true, null), "conta fixa atualizada"))
-			.isEqualTo("Já estava feito na Central (esta mensagem já tinha sido processada): a operação original desta mensagem. Chave: K:1. Não repita.");
+				.isEqualTo("Já estava feito na Central (esta mensagem já tinha sido processada): a operação original desta mensagem. Chave: K:1. Não repita.");
 		assertThat(ResultadoDeEscrita.de(new Gravado("", "K:1", false, false, null), "conta fixa atualizada"))
-			.isEqualTo("Feito na Central: conta fixa atualizada. Chave (para central_desfazer): K:1");
+				.isEqualTo("Feito na Central: conta fixa atualizada. Chave (para central_desfazer): K:1");
 	}
 }

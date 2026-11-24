@@ -27,8 +27,8 @@ class SegredosDoCerebroTest extends BaseDoCerebro {
 	}
 
 	private void nenhumSegredoSoltoNoLogNemNosCorpos() {
-		for (String segredo : new String[] { AnthropicFalsa.CHAVE, TesteBase.SEGREDO, SEGREDO_DO_WEBHOOK, EvolutionFalsa.CHAVE,
-				tokenDoWebhook(principal()), "segredo-do-servico-3b7e1c" }) {
+		for (String segredo : new String[]{AnthropicFalsa.CHAVE, TesteBase.SEGREDO, SEGREDO_DO_WEBHOOK, EvolutionFalsa.CHAVE,
+				tokenDoWebhook(principal()), "segredo-do-servico-3b7e1c"}) {
 			assertThat(log.tudo()).as("log").doesNotContain(segredo);
 			claude.pedidos().forEach(p -> assertThat(p.texto()).as("corpo à Anthropic").doesNotContain(segredo));
 			evo.pedidos().forEach(p -> assertThat(p.corpo() == null ? "" : p.corpo()).as("corpo à Evolution").doesNotContain(segredo));
@@ -91,7 +91,7 @@ class SegredosDoCerebroTest extends BaseDoCerebro {
 		aquietar();
 		assentar();
 		assertThat(log.tudo()).doesNotContain("token-na-url-77").doesNotContain("corpo-do-servico-6612").doesNotContain("pedido-privado-9931")
-			.doesNotContain("segredo-do-servico-3b7e1c");
+				.doesNotContain("segredo-do-servico-3b7e1c");
 		assertThat(c).isPositive();
 		nenhumSegredoSoltoNoLogNemNosCorpos();
 	}

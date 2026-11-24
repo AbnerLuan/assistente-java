@@ -36,7 +36,7 @@ class DesfazerCriacaoTest extends BaseDeConexao {
 
 	// port: test_volta2_token_certo_em_cada_formato_do_fetch_exclui
 	@ParameterizedTest
-	@ValueSource(strings = { "token", "hash", "hash_apikey" })
+	@ValueSource(strings = {"token", "hash", "hash_apikey"})
 	void ca07_6_token_certo_em_qualquer_dos_tres_formatos_do_fetch_exclui(String formato) {
 		criarECair();
 		evo.formatoToken(formato);
@@ -47,7 +47,7 @@ class DesfazerCriacaoTest extends BaseDeConexao {
 
 	// port: test_volta2_token_certo_nao_pareada_em_estado_nao_open_exclui
 	@ParameterizedTest
-	@ValueSource(strings = { "close", "connecting" })
+	@ValueSource(strings = {"close", "connecting"})
 	void ca07_6_token_certo_nao_pareada_em_estado_diferente_de_open_exclui(String estadoDaInstancia) {
 		criarECair();
 		evo.aoCriar(nome -> evo.instancias().get(nome).estado = estadoDaInstancia);
@@ -68,7 +68,7 @@ class DesfazerCriacaoTest extends BaseDeConexao {
 
 	// port: test_volta2_token_com_prefixo_ou_sufixo_do_nosso_nao_exclui
 	@ParameterizedTest
-	@ValueSource(strings = { "corta", "sufixo", "caixa", "espacos", "vazio", "nulo" })
+	@ValueSource(strings = {"corta", "sufixo", "caixa", "espacos", "vazio", "nulo"})
 	void ca07_6_token_que_so_parece_com_o_nosso_nao_exclui(String transformacao) {
 		UnaryOperator<String> f = switch (transformacao) {
 			case "corta" -> t -> t.substring(0, t.length() - 1);
@@ -173,7 +173,7 @@ class DesfazerCriacaoTest extends BaseDeConexao {
 
 	// port: test_volta1_create_timeout_e_delete_falhando_502_e_log_manager, test_volta1_create_timeout_e_delete_fora_por_modo_502
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "derrubar", "timeout", "recusada" })
+	@ValueSource(strings = {"500", "derrubar", "timeout", "recusada"})
 	void ca07_6_delete_que_falha_da_502_loga_a_excecao_e_manda_conferir_no_manager(String modo, CapturedOutput saida) {
 		criarECair();
 		evo.falhar("delete", modo);

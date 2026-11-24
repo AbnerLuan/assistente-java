@@ -35,8 +35,8 @@ class PrazosDoAtendimentoTest extends BaseDoAtendimento {
 		assertThat(PrazosDoDesligamento.PRAZO_COMANDOS).isEqualTo(Duration.ofSeconds(5));
 		assertThat(PrazosDoDesligamento.PIOR_CASO_ATENDIMENTO).isEqualTo(Duration.ofSeconds(85));
 		assertThat(PrazosDoDesligamento.PIOR_CASO_ATENDIMENTO).isEqualTo(PrazosDoDesligamento.PRAZO_HTTP_E_WEBHOOK
-			.plus(PrazosDoDesligamento.PRAZO_LEMBRETES).plus(PrazosDoDesligamento.PRAZO_AGENDADOR)
-			.plus(PrazosDoDesligamento.PRAZO_COMANDOS).plus(PrazosDoDesligamento.PRAZO_LOGS));
+				.plus(PrazosDoDesligamento.PRAZO_LEMBRETES).plus(PrazosDoDesligamento.PRAZO_AGENDADOR)
+				.plus(PrazosDoDesligamento.PRAZO_COMANDOS).plus(PrazosDoDesligamento.PRAZO_LOGS));
 		// a espera dos envios (15 s) mais 5 s para cancelar e gravar o batimento
 		assertThat(PrazosDoDesligamento.PRAZO_AGENDADOR).isEqualTo(Duration.ofSeconds(15).plusSeconds(5));
 	}
@@ -55,7 +55,7 @@ class PrazosDoAtendimentoTest extends BaseDoAtendimento {
 			}
 		});
 		assertThat(vistos).as("o agendador e os comandos do colaborador são SmartLifecycle deste perfil")
-			.containsKeys("Agendador", "ComandosDoColaborador");
+				.containsKeys("Agendador", "ComandosDoColaborador");
 		assertThat(sem).as("SmartLifecycle numa fase sem prazo explícito no PrazosDoDesligamento").isEmpty();
 	}
 

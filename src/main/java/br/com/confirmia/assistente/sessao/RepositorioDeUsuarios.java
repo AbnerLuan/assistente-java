@@ -57,13 +57,13 @@ class RepositorioDeUsuarios {
 	/** O usuário com o hash da senha, só para conferir a senha no login. */
 	Optional<Usuario> paraLogin(String login) {
 		return jdbc.sql("SELECT " + COLUNAS + ", senha_hash FROM painel_usuario WHERE login = ?")
-			.param(login)
-			.query((rs, i) -> {
-				var u = MAPEADOR.mapRow(rs, i);
-				return new Usuario(u.id(), u.login(), u.nome(), u.ativo(), u.trocarSenha(), u.versaoSessao(),
-						u.criadoEm(), u.atualizadoEm(), u.ultimoLoginEm(), rs.getString("senha_hash"));
-			})
-			.optional();
+				.param(login)
+				.query((rs, i) -> {
+					var u = MAPEADOR.mapRow(rs, i);
+					return new Usuario(u.id(), u.login(), u.nome(), u.ativo(), u.trocarSenha(), u.versaoSessao(),
+							u.criadoEm(), u.atualizadoEm(), u.ultimoLoginEm(), rs.getString("senha_hash"));
+				})
+				.optional();
 	}
 
 	/**
@@ -72,18 +72,18 @@ class RepositorioDeUsuarios {
 	 */
 	Optional<String> senhaDe(long id, long versaoSessao) {
 		return jdbc.sql("SELECT senha_hash FROM painel_usuario WHERE id = ? AND versao_sessao = ?")
-			.params(id, versaoSessao)
-			.query(String.class)
-			.optional();
+				.params(id, versaoSessao)
+				.query(String.class)
+				.optional();
 	}
 
 	Map<String, String> permissoesGravadas(long id) {
 		var mapa = new java.util.LinkedHashMap<String, String>();
 		jdbc.sql("SELECT funcao, nivel FROM painel_permissao WHERE usuario_id = ? ORDER BY funcao")
-			.param(id)
-			.query((rs, i) -> new String[] { rs.getString(1), rs.getString(2) })
-			.list()
-			.forEach(par -> mapa.put(par[0], par[1]));
+				.param(id)
+				.query((rs, i) -> new String[]{rs.getString(1), rs.getString(2)})
+				.list()
+				.forEach(par -> mapa.put(par[0], par[1]));
 		return mapa;
 	}
 
@@ -94,10 +94,10 @@ class RepositorioDeUsuarios {
 	boolean loginExiste(String login, Long exceto) {
 		// "IS ?" do SQLite: com exceto null, nenhum id é excluído da conferência
 		return jdbc.sql("SELECT 1 FROM painel_usuario WHERE login = ? AND id IS NOT ?")
-			.params(login, exceto)
-			.query((rs, i) -> 1)
-			.optional()
-			.isPresent();
+				.params(login, exceto)
+				.query((rs, i) -> 1)
+				.optional()
+				.isPresent();
 	}
 
 	/** Cria com a grade, numa transação; 0 se outro pedido criou o mesmo login no meio (ON CONFLICT). */
@@ -106,8 +106,8 @@ class RepositorioDeUsuarios {
 		Long id = transacao.execute(status -> {
 			int linhas = jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, criado_em, atualizado_em) "
 					+ "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(login) DO NOTHING")
-				.params(login, nome, senhaHash, ativo ? 1 : 0, momento, momento)
-				.update();
+					.params(login, nome, senhaHash, ativo ? 1 : 0, momento, momento)
+					.update();
 			if (linhas == 0) {
 				return 0L;
 			}
@@ -129,7 +129,7 @@ class RepositorioDeUsuarios {
 					valores.add(valor);
 				});
 				sql.append("atualizado_em = ?").append(derrubarSessao ? ", versao_sessao = versao_sessao + 1" : "")
-					.append(" WHERE id = ?");
+						.append(" WHERE id = ?");
 				valores.add(agora());
 				valores.add(id);
 				jdbc.sql(sql.toString()).params(valores).update();
@@ -145,8 +145,8 @@ class RepositorioDeUsuarios {
 		jdbc.sql("DELETE FROM painel_permissao WHERE usuario_id = ?").param(id).update();
 		grade.forEach((funcao, nivel) -> jdbc.sql("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (?, ?, ?) "
 				+ "ON CONFLICT(usuario_id, funcao) DO UPDATE SET nivel = excluded.nivel")
-			.params(id, funcao, nivel)
-			.update());
+				.params(id, funcao, nivel)
+				.update());
 	}
 
 	/** As permissões vão junto (ON DELETE CASCADE); a auditoria fica, com o login gravado. */
@@ -158,15 +158,15 @@ class RepositorioDeUsuarios {
 	boolean redefinirSenha(long id, String senhaHash) {
 		return jdbc.sql("UPDATE painel_usuario SET senha_hash = ?, trocar_senha = 1, versao_sessao = versao_sessao + 1, "
 				+ "atualizado_em = ? WHERE id = ?")
-			.params(senhaHash, agora(), id)
-			.update() > 0;
+				.params(senhaHash, agora(), id)
+				.update() > 0;
 	}
 
 	/** A troca da própria senha, só se a sessão ainda é a atual (uma redefinição no meio ganha). */
 	boolean trocarSenha(long id, long versaoDaSessao, String senhaHash) {
 		return jdbc.sql("UPDATE painel_usuario SET senha_hash = ?, trocar_senha = 0, versao_sessao = versao_sessao + 1, "
 				+ "atualizado_em = ? WHERE id = ? AND ativo = 1 AND versao_sessao = ?")
-			.params(senhaHash, agora(), id, versaoDaSessao)
-			.update() > 0;
+				.params(senhaHash, agora(), id, versaoDaSessao)
+				.update() > 0;
 	}
 }

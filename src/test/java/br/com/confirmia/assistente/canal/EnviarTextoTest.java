@@ -103,7 +103,7 @@ class EnviarTextoTest extends BaseComEvolution {
 
 	// port: test_ca02_13_envio_sem_key_id
 	@ParameterizedTest
-	@ValueSource(strings = { "sem_key_id", "key_vazio", "key_numerico", "nao_json" })
+	@ValueSource(strings = {"sem_key_id", "key_vazio", "key_numerico", "nao_json"})
 	void ca08_4_resposta_2xx_sem_key_id_valido_e_ok_sem_id_e_fica_em_duvida(String modo) {
 		evo.falhar("sendtext", modo);
 		autorizada(DESTINO);
@@ -123,7 +123,7 @@ class EnviarTextoTest extends BaseComEvolution {
 	@Test
 	void ca08_5_registro_que_falha_nao_derruba_o_envio() {
 		jdbc.sql("CREATE TRIGGER registro_falha BEFORE INSERT ON mensagem_enviada BEGIN SELECT RAISE(ABORT, 'falha sintetica'); END")
-			.update();
+				.update();
 		var envio = enviar(canal(idPrincipal), idPrincipal, DESTINO, "oi", null);
 
 		assertThat(envio).isEqualTo(new Envio(true, "BOT1"));

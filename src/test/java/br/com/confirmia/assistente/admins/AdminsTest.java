@@ -61,7 +61,7 @@ class AdminsTest extends BaseDeConversas {
 	void ca06_15_post_com_jid_completo_e_espacos_normaliza_como_no_cadastro() {
 		assertThat(ok(adicionar("{\"jid\": \" " + PESSOA + " \"}"), 201).get("jid").asString()).isEqualTo(PESSOA);
 		assertThat(ok(adicionar("{\"jid\": \"\\u00a05521977771111\\u3000\"}"), 201).get("jid").asString())
-			.isEqualTo("5521977771111@s.whatsapp.net");
+				.isEqualTo("5521977771111@s.whatsapp.net");
 	}
 
 	@Test
@@ -70,7 +70,7 @@ class AdminsTest extends BaseDeConversas {
 		relogio.avancar(java.time.Duration.ofHours(1));
 		var segunda = ok(adicionar("{\"jid\": \"5521977770000\"}"), 201);
 		assertThat(segunda.get("criado_em").asString()).as("INSERT OR IGNORE: a linha é a original")
-			.isEqualTo(primeira.get("criado_em").asString());
+				.isEqualTo(primeira.get("criado_em").asString());
 		assertThat(contar("SELECT count(*) FROM admin")).isEqualTo(1);
 		assertThat(ok(leitura("/api/admins")).size()).isEqualTo(1);
 	}
@@ -83,7 +83,7 @@ class AdminsTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "jid [{0}]")
-	@ValueSource(strings = { "lixo", "", "   ", "abc@s.whatsapp.net", "status@broadcast", "123@lid", "５５２１", "5511 9" })
+	@ValueSource(strings = {"lixo", "", "   ", "abc@s.whatsapp.net", "status@broadcast", "123@lid", "５５２１", "5511 9"})
 	void ca06_15_jid_invalido_da_422_do_normalizar_jid(String jid) {
 		espera(adicionar("{\"jid\": \"" + jid + "\"}"), 422, MSG_JID);
 		assertThat(contar("SELECT count(*) FROM admin")).isZero();

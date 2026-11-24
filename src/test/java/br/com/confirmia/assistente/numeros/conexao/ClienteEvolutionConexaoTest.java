@@ -43,11 +43,11 @@ class ClienteEvolutionConexaoTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "emuso-400", "emuso-403", "emuso-409", "emuso-caixa" })
+	@ValueSource(strings = {"emuso-400", "emuso-403", "emuso-409", "emuso-caixa"})
 	void ca07_3_criar_com_already_in_use_em_400_403_409_da_instancia_ja_existe(String modo) {
 		evo.falhar("create", modo);
 		assertThatThrownBy(() -> cliente.criar("joao-vendas", "t")).isInstanceOf(InstanciaJaExiste.class)
-			.isNotInstanceOf(ErroEvolution.class);
+				.isNotInstanceOf(ErroEvolution.class);
 	}
 
 	@Test
@@ -58,22 +58,22 @@ class ClienteEvolutionConexaoTest extends NumerosComEvolution {
 
 	@Test
 	void ca07_5_criar_licenca_vem_antes_de_tudo_em_qualquer_parte_do_corpo() {
-		for (String modo : new String[] { "licenca", "licenca200", "licenca500" }) {
+		for (String modo : new String[]{"licenca", "licenca200", "licenca500"}) {
 			evo.falhar("create", modo);
 			assertThatThrownBy(() -> cliente.criar("joao-vendas", "t")).isInstanceOf(ErroEvolution.Licenca.class);
 		}
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "404", "derrubar", "timeout", "recusada" })
+	@ValueSource(strings = {"500", "404", "derrubar", "timeout", "recusada"})
 	void ca07_5_criar_com_outro_status_ou_queda_e_erro_da_evolution(String modo) {
 		evo.falhar("create", modo);
 		assertThatThrownBy(() -> cliente.criar("joao-vendas", "t")).isInstanceOf(ErroEvolution.class)
-			.isNotInstanceOf(ErroEvolution.Licenca.class);
+				.isNotInstanceOf(ErroEvolution.Licenca.class);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "nao_json", "vazio" })
+	@ValueSource(strings = {"nao_json", "vazio"})
 	void ca07_5_criar_2xx_com_corpo_que_nao_e_json_devolve_qr_nulo_sem_erro(String modo) {
 		evo.falhar("create", modo);
 		assertThat(cliente.criar("joao-vendas", "t")).isNull();
@@ -109,8 +109,8 @@ class ClienteEvolutionConexaoTest extends NumerosComEvolution {
 		evo.instancia("b", "close", null);
 		evo.falhar("connect", "inesperado");
 		assertThatThrownBy(() -> cliente.qr("b")).isInstanceOf(ErroEvolution.class)
-			.isNotInstanceOf(ErroEvolution.InstanciaInexistente.class);
-		for (String modo : new String[] { "nao_json", "500", "licenca" }) {
+				.isNotInstanceOf(ErroEvolution.InstanciaInexistente.class);
+		for (String modo : new String[]{"nao_json", "500", "licenca"}) {
 			evo.falhar("connect", modo);
 			assertThatThrownBy(() -> cliente.qr("b")).isInstanceOf(ErroEvolution.class);
 		}
@@ -136,7 +136,7 @@ class ClienteEvolutionConexaoTest extends NumerosComEvolution {
 	// port: test_ca35_7_instancias_resposta_ruim_vira_erro_evolution
 	@Test
 	void ca07_15_instancias_resposta_ruim_da_erro_da_evolution() {
-		for (String modo : new String[] { "inesperado", "nao_json", "500", "licenca", "vazio" }) {
+		for (String modo : new String[]{"inesperado", "nao_json", "500", "licenca", "vazio"}) {
 			evo.falhar("fetch", modo);
 			assertThatThrownBy(() -> cliente.instancias()).as(modo).isInstanceOf(ErroEvolution.class);
 		}
@@ -152,6 +152,6 @@ class ClienteEvolutionConexaoTest extends NumerosComEvolution {
 		evo.falhar("fetch", "500");
 		assertThatThrownBy(() -> cliente.instancias()).isInstanceOf(ErroEvolution.class);
 		assertThat(saida.getAll()).doesNotContain(EvolutionFalsa.HASH).doesNotContain(EvolutionFalsa.qr(999999))
-			.doesNotContain("tok-a-nao-vazar").doesNotContain(EvolutionFalsa.CHAVE).doesNotContain("\"erro\"");
+				.doesNotContain("tok-a-nao-vazar").doesNotContain(EvolutionFalsa.CHAVE).doesNotContain("\"erro\"");
 	}
 }

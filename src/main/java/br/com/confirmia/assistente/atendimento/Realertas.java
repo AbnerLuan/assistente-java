@@ -53,7 +53,7 @@ public class Realertas {
 	 */
 	private String ultimaMarca(long conversaId, String desde) {
 		String em = jdbc.sql("SELECT max(criado_em) FROM atendimento_evento WHERE conversa_id = ? AND tipo IN (?, ?) AND criado_em >= ?")
-			.params(conversaId, EVENTO_REALERTA, EVENTO_RETOMADA, desde).query(String.class).optional().orElse(null);
+				.params(conversaId, EVENTO_REALERTA, EVENTO_RETOMADA, desde).query(String.class).optional().orElse(null);
 		return em == null || em.isEmpty() ? desde : em.compareTo(desde) > 0 ? em : desde;
 	}
 
@@ -66,7 +66,7 @@ public class Realertas {
 		List<Long> conversas = estado.emTransacao(() -> {
 			List<Long> aguardando = jdbc.sql("SELECT conversa_id FROM atendimento_conversa WHERE estado = 'humano' "
 					+ "AND aguardando_humano_desde IS NOT NULL AND alertas_enviados < ?").param(MAX_REALERTAS).query(Long.class)
-				.list();
+					.list();
 			var dados = new LinkedHashMap<String, Object>();
 			dados.put("fora_desde", vivoEm);
 			String json = JsonDoPythonLido.dumps(dados, true);
@@ -92,10 +92,10 @@ public class Realertas {
 				+ "JOIN atendimento_config cfg ON cfg.numero_id = c.numero_id "
 				+ "WHERE a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL AND a.alertas_enviados < ? "
 				+ "AND cfg.grupo_interno_jid IS NOT NULL ORDER BY a.aguardando_humano_desde, a.conversa_id")
-			.param(MAX_REALERTAS)
-			.query((rs, i) -> new Aguardando(rs.getLong("conversa_id"), rs.getString("aguardando_humano_desde"),
-					rs.getInt("alertas_enviados"), rs.getInt("alerta_sem_resposta_min")))
-			.list();
+				.param(MAX_REALERTAS)
+				.query((rs, i) -> new Aguardando(rs.getLong("conversa_id"), rs.getString("aguardando_humano_desde"),
+						rs.getInt("alertas_enviados"), rs.getInt("alerta_sem_resposta_min")))
+				.list();
 		int enviados = 0;
 		for (Aguardando linha : linhas) {
 			String agora = Tempo.agora(relogio);
@@ -110,7 +110,7 @@ public class Realertas {
 			boolean marcou = estado.emTransacao(() -> {
 				int mudou = jdbc.sql("UPDATE atendimento_conversa SET alertas_enviados = alertas_enviados + 1, atualizado_em = ? "
 						+ "WHERE conversa_id = ? AND estado = 'humano' AND alertas_enviados = ? AND aguardando_humano_desde = ?")
-					.params(agora, linha.conversaId(), linha.alertas(), linha.desde()).update();
+						.params(agora, linha.conversaId(), linha.alertas(), linha.desde()).update();
 				if (mudou == 0) {
 					return false;
 				}
@@ -119,7 +119,7 @@ public class Realertas {
 				dados.put("espera_min", minutos);
 				jdbc.sql("INSERT INTO atendimento_evento (conversa_id, tipo, origem, dados_json, criado_em) "
 						+ "VALUES (?, ?, 'sistema', ?, ?)")
-					.params(linha.conversaId(), EVENTO_REALERTA, JsonDoPythonLido.dumps(dados, true), agora).update();
+						.params(linha.conversaId(), EVENTO_REALERTA, JsonDoPythonLido.dumps(dados, true), agora).update();
 				return true;
 			});
 			if (!marcou) {

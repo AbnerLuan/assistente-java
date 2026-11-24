@@ -177,7 +177,7 @@ class PedidoEPromptTest extends BaseDaAssistente {
 		Files.write(Path.of(pastaDeDocs().toString(), "manual-tecnico.md"), "\uFEFFlinha 1\r\nlinha 2\rlinha 3\n".getBytes(StandardCharsets.UTF_8));
 		perguntarOk("oi");
 		assertThat(chamada(0).path("system").get(1).path("text").asString())
-			.isEqualTo("<documento nome=\"manual-tecnico\">\n\uFEFFlinha 1\nlinha 2\nlinha 3\n\n</documento>");
+				.isEqualTo("<documento nome=\"manual-tecnico\">\n\uFEFFlinha 1\nlinha 2\nlinha 3\n\n</documento>");
 	}
 
 	@Test
