@@ -3,7 +3,7 @@ package br.com.confirmia.assistente.central;
 import java.time.Duration;
 import java.util.regex.Pattern;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -22,6 +22,7 @@ import br.com.confirmia.assistente.logs.TokenNoLog;
  */
 @Component
 @Conditional(SoNoPerfil.Pessoal.class)
+@EnableConfigurationProperties(CentralProperties.class)
 public class ConfigDaCentral {
 
 	private static final Pattern DIGITOS = Pattern.compile("[0-9]{10,15}");
@@ -31,11 +32,11 @@ public class ConfigDaCentral {
 	private final String numero;
 	private final Duration timeout;
 
-	ConfigDaCentral(Segredos segredos, Environment ambiente, @Value("${assistente.central.timeout:10s}") Duration timeout) {
+	ConfigDaCentral(Segredos segredos, Environment ambiente, CentralProperties propriedades) {
 		this.url = semBarraNoFim(PythonTexto.strip(vazioSeNulo(segredos.centralUrl())));
 		this.token = PythonTexto.strip(vazioSeNulo(segredos.centralToken()));
 		this.numero = PythonTexto.strip(vazioSeNulo(segredos.centralNumero()));
-		this.timeout = timeout;
+		this.timeout = propriedades.timeout();
 		TravaDeRede.conferir("assistente.central.url", url, ambiente);
 		// O valor do token fica fora de todo log (D9)
 		TokenNoLog.definirTokenDaCentral(vazioSeNulo(segredos.centralToken()));
