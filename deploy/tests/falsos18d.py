@@ -10,7 +10,6 @@ Variaveis de roteiro (todas opcionais):
   FAKE_EM_USO      volumes "em uso" ate o `down` do Java (FAKE_EM_USO_SEMPRE: mesmo depois)             FAKE_PORTA_OCUPADA  porta ocupada ate o `down`
   FAKE_CONEXAO     estado da Evolution (padrao open)                 FAKE_WEBHOOK_URL / FAKE_PAINEL_CODIGO / FAKE_RAIZ
   FAKE_440         linhas "statusCode: 440" nos logs da Evolution    FAKE_RESTART_FALHA / FAKE_DUMP_FALHA / FAKE_BACKUP_FALHA
-O registro ($FAKE_LOG) tem tambem linhas "SNAP <evento> ak_off=<n> cron_java=<n> marcador=<0|1>".
 """
 import shutil
 import sys
@@ -32,9 +31,6 @@ FAKE_DOCKER = r'''#!/usr/bin/env bash
 echo "cwd=$PWD docker $*" >> "$FAKE_LOG"
 imagens="$FAKE_DIR/imagens"; mkdir -p "$imagens"
 chave() { printf '%s' "$1" | tr '/:' '__'; }
-snap() {
-  echo "SNAP $1 ak_off=$(grep -c '^# trocar.sh ' "$FAKE_AK" 2>/dev/null || true) cron_java=$(grep -c '^[^#].*assistente-java/deploy/vps' "$FAKE_CRONTAB" 2>/dev/null || true) marcador=$([[ -f $FAKE_MARCADOR ]] && echo 1 || echo 0)" >> "$FAKE_LOG"
-}
 em_uso() { [[ ! -f "$FAKE_DIR/java-down" ]]; }
 lista_tem() { [[ ",$1," == *",$2,"* ]]; }
 # roda o script de dentro do "container" no host, com /dados e /tmp/backup trocados por pastas do teste
@@ -88,8 +84,8 @@ case "$1" in
     base=$(basename "$proj"); cmd="$1"; shift
     case "$cmd" in
       config) [[ "$base" != assistente-java || -z "${FAKE_COMPOSE_CONFIG_FALHA:-}" ]] || exit 1; exit 0 ;;
-      down) snap "down:$base"; [[ "$base" != assistente-java ]] || : > "$FAKE_DIR/java-down"; exit 0 ;;
-      up) snap "up:$base"; [[ "${FAKE_UP_FALHA:-}" != "$base" ]] || exit 1; exit 0 ;;
+      down) [[ "$base" != assistente-java ]] || : > "$FAKE_DIR/java-down"; exit 0 ;;
+      up) [[ "${FAKE_UP_FALHA:-}" != "$base" ]] || exit 1; exit 0 ;;
       ps)
         svc="${@: -1}"
         if lista_tem "${FAKE_PARADO:-}" "$base/$svc"; then exit 0; fi
@@ -126,7 +122,6 @@ for a in "$@"; do
 done
 case "$url" in
   */instance/connectionState/*)
-    echo "SNAP estado marcador=$([[ -f $FAKE_MARCADOR ]] && echo 1 || echo 0)" >> "$FAKE_LOG"
     [[ -z "${FAKE_CONEXAO_MUDA:-}" ]] || exit 7
     echo "{\"instance\":{\"instanceName\":\"principal\",\"state\":\"${FAKE_CONEXAO:-open}\"}}" ;;
   */webhook/find/*)
@@ -257,7 +252,7 @@ class Ambiente18d(Ambiente):
         d.mkdir(exist_ok=True)
         (d / posix(caminho).replace("/", "_").replace(":", "_")).write_text(f"{modo:o}\n", encoding="utf-8")
 
-    def preparar_troca(self, marcador=False):
+    def preparar_troca(self):
         """O estado de hoje: Python no ar, imagens :atual, .env do Java, chaves e cron do Python."""
         self.escrever_env()
         self.imagem("assistente-java:atual", "J")
@@ -276,12 +271,10 @@ class Ambiente18d(Ambiente):
             f"30 3 * * * {self.py}/deploy/backup.sh >> /var/backups/assistente/backup.log 2>&1\n"
             "15 2 * * * /opt/central/deploy/backup.sh\n"
             "0 4 * * 0 /usr/local/bin/outra-coisa\n", encoding="utf-8", newline="\n")
-        if marcador:
-            (self.pasta / ".trocado").write_text("2026-11-22 abc\n", encoding="utf-8")
 
     def rodar(self, script, *args, env=None, **kw):
         e = {"AUTHORIZED_KEYS": posix(self.ak), "FAKE_AK": posix(self.ak), "FAKE_CRONTAB": posix(self.cron),
-             "FAKE_DADOS": posix(self.dados), "FAKE_MARCADOR": posix(self.pasta / ".trocado"),
+             "FAKE_DADOS": posix(self.dados),
              "FAKE_PYTHON": posix(sys.executable), "BACKUP_DESTINO": posix(self.destino),
              "MARCA_RESTART": posix(self.marca)}
         e.update(env or {})

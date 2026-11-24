@@ -15,26 +15,17 @@ from falsos18d import ENV_JAVA, SEGREDO_JWT, SEGREDO_WEBHOOK
 
 SCRIPT = VPS / "atendimento.sh"
 CADDY = VPS / "caddy"
-REF_CADDYFILE = VPS / "referencia" / "Caddyfile.python"
 LINHA_503 = '\trespond "Atendimento em manutenção. Voltamos em breve." 503\n'
 IMPORT = "import /etc/caddy/deploy/estado/atendimento*.caddy"
 LIVRES = ["evolution", "postgres", "redis", "caddy", "transcritor"]
-
-
-def miolo_do_bloco_do_python() -> str:
-    """As linhas de dentro do bloco `{$ATENDIMENTO_ENDERECO...} { ... }` do Caddyfile do Python, byte a byte."""
-    texto = REF_CADDYFILE.read_text(encoding="utf-8")
-    m = re.search(r"(?ms)^\{\$ATENDIMENTO_ENDERECO[^}]*\}\s*\{\s*\n(.*?)^\}", texto)
-    return m.group(1)
 
 
 class CA19_3_ArquivosDoCaddy(unittest.TestCase):
     def test_CA19_3_1_fechado_e_o_respond_503_de_hoje_byte_a_byte(self):
         self.assertEqual((CADDY / "atendimento-fechado.caddy").read_bytes(), LINHA_503.encode("utf-8"))
 
-    def test_CA19_3_2_aberto_e_o_miolo_do_bloco_do_python_byte_a_byte(self):
+    def test_CA19_3_2_aberto_e_o_miolo_do_proxy_do_atendimento(self):
         aberto = (CADDY / "atendimento-aberto.caddy").read_bytes().decode("utf-8")
-        self.assertEqual(aberto, miolo_do_bloco_do_python())
         for pedaco in ("encode zstd gzip", "reverse_proxy atendimento:8000", "@retorno path /gateway/retorno",
                        "max_size 64KB", "respond 404", "@painel path / /admin /admin/* /api/*"):
             self.assertIn(pedaco, aberto)
@@ -53,7 +44,7 @@ class CA19_14_Runbook(unittest.TestCase):
     def test_CA19_14_1_readme_tem_a_secao_do_atendimento(self):
         t = ler(VPS / "README.md")
         obrigatorios = ["install -m 600", ".env.atendimento", "atendimento.sh ligar", "atendimento.sh conferir",
-                        "atendimento.sh abrir", "atendimento.sh desligar", "trocar.sh volta", "DD19.6",
+                        "atendimento.sh abrir", "atendimento.sh desligar", "DD19.6",
                         "down -v", "volume rm", "caddy/estado", "--confirmo-modos", "BACKUP_AGE_RECIPIENT"]
         self.assertEqual([o for o in obrigatorios if o not in t], [])
         # os quatro subcomandos na ordem da D10
@@ -120,8 +111,13 @@ class CA19_4_LigarRecusas(Base):
                 montar(a)
             self.recusa(a, self.ligar(a, *args, **(env or {})), motivo, (a.pasta / ".atendimento").exists())
 
-    def test_CA19_4_1_sem_o_trocado(self):
-        self.caso("trocado", trocado=False)
+    def test_CA20c_4_sem_o_trocado_nao_recusa_por_causa_da_troca(self):
+        a = self.preparar()
+        self.assertFalse((a.pasta / ".trocado").exists())
+        r = self.ligar(a)
+        self.assertNotIn("trocado", self.saida(r))
+        self.assertNotIn("Python", self.saida(r))
+        self.assertEqual(r.returncode, 0, self.saida(r))
 
     def test_CA19_4_2_com_o_atendimento_presente(self):
         self.caso(".atendimento", lambda a: a.marcador("ligado"))
@@ -171,14 +167,13 @@ class CA19_4_LigarRecusas(Base):
         self.caso("--confirmo-modos", lambda a: a.criar_banco(numeros=[("atend-a", "ia_primeiro"), ("atend-b", "sombra")]))
 
     def test_CA19_4_14_caddy_que_nao_esta_no_fechado(self):
-        # a volta do trocar.sh repoe o fechado; um aberto esquecido exporia o servico antes do abrir
+        # um aberto esquecido exporia o servico antes do abrir
         self.caso("Caddy", lambda a: a.abrir_caddy())
 
     def test_CA19_4_15_todos_os_motivos_aparecem_de_uma_vez(self):
-        a = self.preparar(trocado=False, env_atend=ENV_ATEND.replace(SEGREDO_JWT_ATEND, SEGREDO_JWT))
+        a = self.preparar(env_atend=ENV_ATEND.replace(SEGREDO_JWT_ATEND, SEGREDO_JWT))
         r = self.ligar(a)
         self.assertEqual(r.returncode, 1)
-        self.assertIn("trocado", self.saida(r))
         self.assertIn("JWT_SECRET", self.saida(r))
 
     def test_CA19_4_16_limite_de_memoria_configuravel(self):
@@ -517,7 +512,7 @@ class CA19_8_GarantirEstadoDoCaddy(Base):
         self.assertEqual(a.caddy_atual(), "fechado")
 
     def test_CA19_8_4_os_tres_scripts_chamam_antes_de_qualquer_up(self):
-        for nome in ("atualizar-java.sh", "trocar.sh", "atendimento.sh"):
+        for nome in ("atualizar-java.sh", "atendimento.sh"):
             with self.subTest(script=nome):
                 fonte = sem_comentarios(ler(VPS / nome))
                 i_garantir = fonte.index("garantir_estado_do_caddy")
@@ -533,7 +528,6 @@ class CA19_8_GarantirEstadoDoCaddy(Base):
         (a.pasta / "deploy" / "vps" / "caddy").mkdir(parents=True, exist_ok=True)
         for f in CADDY.glob("atendimento-*.caddy"):
             (a.pasta / "deploy" / "vps" / "caddy" / f.name).write_bytes(f.read_bytes())
-        (a.pasta / ".trocado").write_text("x\n", encoding="utf-8")
         a.imagem("assistente-java:atual", "A")
         a.imagem("assistente-transcritor:atual", "B")
         r = a.rodar(a.pasta / "deploy" / "vps" / "atualizar-java.sh", env={"SSH_ORIGINAL_COMMAND": f"deploy {SHA}"})

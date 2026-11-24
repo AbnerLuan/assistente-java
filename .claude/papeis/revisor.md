@@ -10,7 +10,7 @@
       violações não cresceu.
 - [ ] Código novo sem `Python` no nome e sem imitação do Python fora do pacote de compatibilidade.
 - [ ] Schema: congelado na versão 17 até a fundação multi-cliente; nenhuma mudança de tabela fora de uma spec que a
-      peça (com `ConferenciaDoSchema` e `src/test/resources/banco/schema-python.sql` mudando juntos).
+      peça (com `ConferenciaDoSchema` e `src/test/resources/banco/schema.sql` mudando juntos).
 
 ## Garantias do Assistente
 - [ ] Isolamento por conversa (`conversa_id`; por número, `numero_id`): nenhuma query filtra só por `jid`.

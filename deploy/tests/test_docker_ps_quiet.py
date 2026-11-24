@@ -1,4 +1,4 @@
-"""Regressao achada pela homologacao da 19b (restaurar.sh): `docker ps -q --format ...` imprime so os IDs (o -q vence o --format), entao
+"""Regressao achada na 19b (restaurar.sh): `docker ps -q --format ...` imprime so os IDs (o -q vence o --format), entao
 o laco que le o projeto compose de cada container comparava um ID com "assistente-java" e recusava sempre que o proprio servico estava
 de pe. Nenhum script da VPS pode misturar as duas opcoes."""
 import re

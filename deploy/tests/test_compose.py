@@ -13,11 +13,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from falsos import VPS, ler, sha256
+from falsos import VPS, ler
 
 COMPOSE = VPS / "docker-compose.yml"
-REF = VPS / "referencia" / "docker-compose.python.yml"
-SHA_COMPOSE_PY = "aee610586fbd2c4f76e4020d8c42a8afd50e2544e42555f94ebdfe0e5cc3ad3b"  # py:docker-compose.yml @ 2615734
 SERVICOS = {"evolution", "postgres", "redis", "caddy", "assistente-java", "transcritor"}
 VOLUMES = {"dados": "assistente_dados", "evolution_data": "assistente_evolution_data",
            "evolution_store": "assistente_evolution_store", "postgres_data": "assistente_postgres_data",
@@ -64,19 +62,13 @@ class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         assert COMPOSE.exists(), "deploy/vps/docker-compose.yml ainda nao existe (spec 18c, D5)"
-        assert REF.exists(), "deploy/vps/referencia/docker-compose.python.yml ainda nao existe (spec 18c, D5)"
         cls.tmp = Path(tempfile.mkdtemp(prefix="t18c-compose-"))
         cls.projeto = cls.tmp / "assistente-java"
         (cls.projeto / "deploy").mkdir(parents=True)
         shutil.copytree(VPS, cls.projeto / "deploy" / "vps", ignore=shutil.ignore_patterns("*.sh"))
         (cls.projeto / ".env").write_text(ENV_SINTETICO, encoding="utf-8")
         (cls.projeto / ".env.atendimento").write_text(ENV_ATEND_SINTETICO, encoding="utf-8")
-        cls.ref_dir = cls.tmp / "python"
-        cls.ref_dir.mkdir()
-        shutil.copy(REF, cls.ref_dir / "docker-compose.yml")
-        (cls.ref_dir / ".env").write_text(ENV_SINTETICO, encoding="utf-8")
         cls.cfg = compose_config(cls.projeto / "deploy" / "vps" / "docker-compose.yml", cls.projeto)
-        cls.ref = compose_config(cls.ref_dir / "docker-compose.yml", cls.ref_dir)
 
     @classmethod
     def tearDownClass(cls):
@@ -91,21 +83,6 @@ class CA18_22_Compose(Base):
     def test_CA18_22_1_servicos_exatos(self):
         self.assertEqual(set(self.s), SERVICOS)
         self.assertEqual(self.cfg["name"], "assistente-java")
-
-    def test_CA18_22_2_referencia_e_o_compose_do_python_2615734(self):
-        self.assertEqual(sha256(REF), SHA_COMPOSE_PY)
-
-    def test_CA18_22_3_infra_igual_a_referencia_menos_os_volumes(self):
-        for nome in ("evolution", "postgres", "redis"):
-            a, b = dict(self.s[nome]), dict(self.ref["services"][nome])
-            for d in (a, b):
-                d.pop("volumes", None)
-            self.assertEqual(a, b, nome)
-
-    def test_CA18_22_4_volumes_dos_servicos_da_infra_apontam_para_os_mesmos_destinos(self):
-        for nome in ("evolution", "postgres", "redis"):
-            alvo = lambda cfg: sorted((v["source"], v["target"]) for v in cfg["services"][nome]["volumes"])
-            self.assertEqual(alvo(self.cfg), alvo(self.ref), nome)
 
     def test_CA18_22_5_oito_volumes_external_com_os_nomes_reais(self):
         vols = self.cfg["volumes"]
@@ -305,12 +282,10 @@ class CA19_1_ComposeDoAtendimento(Base):
 
 
 class CA18_24_SomaDosLimites(Base):
-    def test_CA18_24_3_soma_dos_mem_limit_e_4480m_e_nao_passa_da_de_hoje(self):
+    def test_CA18_24_3_soma_dos_mem_limit_e_4480m(self):
         soma = sum(int(s["mem_limit"]) for s in self.s.values())
         self.assertEqual(soma, 4480 * MB)
-        hoje = sum(int(s["mem_limit"]) for s in self.ref["services"].values())  # so os servicos sem perfil (infra)
-        self.assertLessEqual(soma, 6528 * MB)
-        self.assertEqual(hoje + 2048 * MB + 2048 * MB + 128 * MB, 6528 * MB)
+
 
 
 if __name__ == "__main__":

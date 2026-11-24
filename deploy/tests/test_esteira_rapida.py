@@ -80,6 +80,24 @@ class CA20b_5_FiltroDoPainel(unittest.TestCase):
         self.assertIn("needs.conferir.outputs.testado != 'true'", JOBS["painel"])
 
 
+class CA20c_7_DocsHistoricosNaoDisparam(unittest.TestCase):
+    """Spec 20c, D8: specs, auditoria, ADRs e a reestruturacao nao disparam o Maven nem o job python."""
+
+    def test_CA20c_7_nem_o_backend_nem_o_python(self):
+        for c in ("docs/specs/20c-x.md", "docs/auditoria/a.md", "docs/adr/0001-x.md", "docs/reestruturacao/progresso.md"):
+            self.assertFalse(dispara("backend", c), c)
+            self.assertFalse(dispara("python", c), c)
+
+    def test_CA20c_7_contrato_continua_disparando_o_backend(self):
+        self.assertTrue(dispara("backend", "docs/contrato/openapi-pessoal.json"))
+        self.assertTrue(dispara("python", "docs/contrato/openapi-pessoal.json"))
+        self.assertTrue(dispara_algum("imagem", "docs/guias/guia.md"))
+        self.assertFalse(dispara("backend", "docs/guias/guia.md"))
+
+    def test_CA20c_7_misturado_com_codigo_dispara(self):
+        self.assertTrue(dispara("backend", "src/main/java/X.java"))
+
+
 class CA18_70_FiltroDoBackend(unittest.TestCase):
     def test_CA18_70_1_so_deploy_scripts_de_python_transcritor_e_docs_nao_disparam_o_maven(self):
         for c in ("deploy/vps/docker-compose.yml", "deploy/tests/test_x.py", "transcritor/app.py", "transcritor/Dockerfile",
@@ -89,7 +107,7 @@ class CA18_70_FiltroDoBackend(unittest.TestCase):
             self.assertFalse(dispara("backend", c), c)
 
     def test_CA18_70_2_o_que_os_testes_java_leem_e_o_codigo_continuam_disparando(self):
-        for c in ("src/main/java/X.java", "src/test/java/XTest.java", "src/test/resources/banco/schema-python.sql", "pom.xml",
+        for c in ("src/main/java/X.java", "src/test/java/XTest.java", "src/test/resources/banco/schema.sql", "pom.xml",
                   "mvnw", ".mvn/wrapper/maven-wrapper.properties", "scripts/outro/x.py", "docs/contrato/openapi-pessoal.json",
                   ".github/workflows/deploy.yml", "docs/outro-doc.md", "scripts/novo_script.py"):
             self.assertTrue(dispara("backend", c), c)
@@ -244,7 +262,7 @@ _spec2.loader.exec_module(afeta)
 class CA18_75_AfetaProducao(unittest.TestCase):
     def test_CA18_75_1_so_docs_e_testes_nao_afetam(self):
         for arqs in (["docs/specs/x.md"], ["CLAUDE.md", "README.md"], [".claude/guarda.json"], ["deploy/tests/t.py", "scripts/tests/t.py"],
-                     ["deploy/homologacao/x.sh", "docs/contrato/a.json"], ["src/main/resources/LEIAME.md"]):
+                     ["docs/contrato/a.json"], ["src/main/resources/LEIAME.md"]):
             self.assertFalse(afeta.afeta(arqs), arqs)
 
     def test_CA18_75_2_qualquer_outro_arquivo_afeta(self):

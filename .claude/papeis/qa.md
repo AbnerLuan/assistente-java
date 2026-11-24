@@ -6,7 +6,7 @@
 - Dado sempre sintético (domínio `example.com`, CPF gerado, token falso curto); serviços externos mockados, rede bloqueada.
 - Datas com relógio fixo/injetado, nunca dependendo da hora real da máquina.
 - Ataques mínimos por CA: vazio, malformado, limites, duplicidade, concorrência, dependência fora do ar, unicode, autorização.
-- Banco: SQLite temporário criado de `src/test/resources/banco/schema-python.sql` até a fundação multi-cliente
+- Banco: SQLite temporário criado de `src/test/resources/banco/schema.sql` até a fundação multi-cliente
   (depois, PostgreSQL com Testcontainers); nunca o `memoria.db` real.
 - Integração estende `TesteDeIntegracao` (profile `test`) ou `nucleo/TesteBase` (sem profile; URLs externas no loopback
   pelo `src/test/resources/application.properties`); Evolution,

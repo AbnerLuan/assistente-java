@@ -2,7 +2,7 @@
 # Funções comuns dos scripts da VPS do Java (spec 18c, D10): trava, estado, saúde e tags. Só é lido (source) por
 # quem o chama; nunca lê nem imprime o .env.
 
-# Mesmo arquivo de trava do deploy do Python: dois deploys nunca se cruzam, antes ou depois da troca
+# Arquivo de trava do deploy: dois deploys nunca se cruzam
 ARQUIVO_DA_TRAVA=/tmp/assistente-deploy.lock
 
 IMG_JAVA_GHCR=ghcr.io/abnerluan/assistente-java
@@ -25,13 +25,8 @@ compose() {
     docker compose --project-directory "$PASTA" --file "$PASTA/deploy/vps/docker-compose.yml" ${perfil[@]+"${perfil[@]}"} "$@"
 }
 
-# O marcador só é criado pelo trocar.sh ida
-trocado() {
-    [[ -f $PASTA/.trocado ]]
-}
-
 # O estado do atendimento (spec 19a): desligado (sem o marcador), ligado ou aberto. O marcador é `<estado> <data> <sha>`, criado,
-# trocado e removido só pelo atendimento.sh (e removido pela volta do trocar.sh). Conteúdo inválido vale ligado
+# trocado e removido só pelo atendimento.sh. Conteúdo inválido vale ligado
 atendimento_estado() {
     local palavra=""
     [[ -f $PASTA/.atendimento ]] || { echo desligado; return 0; }
@@ -63,18 +58,7 @@ garantir_estado_do_caddy() {
         || { rm -f "$tmp"; return 1; }
 }
 
-# A volta total para o Python: se o estado do Caddy existe e não é o fechado, repõe o fechado (cópia + mv, sem reload: a pilha do
-# Java está parada). Sem isso a próxima ida exporia 502 no domínio do atendimento
-fechar_estado_do_caddy() {
-    local pasta=$PASTA/deploy/vps/caddy/estado fechado tmp
-    fechado=$PASTA/deploy/vps/caddy/atendimento-fechado.caddy
-    [[ -f $pasta/atendimento.caddy ]] || return 0
-    cmp -s "$fechado" "$pasta/atendimento.caddy" && return 0
-    tmp=$(mktemp "$pasta/.atendimento.XXXXXX") || return 1
-    install -m 644 "$fechado" "$tmp" && mv "$tmp" "$pasta/atendimento.caddy" || { rm -f "$tmp"; return 1; }
-}
-
-# Pega a trava ou sai: outro deploy (do Java ou do Python) está em andamento
+# Pega a trava ou sai: outro deploy está em andamento
 pegar_trava() {
     exec 9>/tmp/assistente-deploy.lock
     flock -w 600 9 || { echo "outro deploy em andamento"; return 1; }

@@ -51,7 +51,7 @@ public final class ConferenciaDoSchema {
 	/**
 	 * Roda antes de qualquer bean (um BeanFactoryPostProcessor), com uma conexão só de leitura própria: o pool e o gravador de logs
 	 * ainda não existem. Em produção a chave {@code assistente.schema.conferir} vem ligada; os testes, com o próprio
-	 * application.properties, não a trazem (o schema-python.sql não tem as linhas de schema_migracao).
+	 * application.properties, não a trazem (o schema.sql não tem as linhas de schema_migracao).
 	 */
 	@Configuration
 	static class NaSubida {

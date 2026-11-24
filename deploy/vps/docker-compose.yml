@@ -1,7 +1,6 @@
 # Pilha da VPS do Assistente em Java (spec 18c, D5). Em /opt/assistente-java, projeto `assistente-java`, sempre com
 #   docker compose --project-directory /opt/assistente-java -f deploy/vps/docker-compose.yml ...
-# evolution, postgres e redis são cópia do docker-compose.yml do Python (deploy/vps/referencia/, commit 2615734);
-# só os volumes mudam: são os de hoje, `external`, com o nome real (prefixo assistente_ do projeto do Python).
+# Os volumes são `external`, com o nome real (prefixo assistente_).
 # O dados_atendimento só é montado pelo assistente-java-atendimento (spec 19a), que fica no profile atendimento-java e só sobe
 # pelo deploy/vps/atendimento.sh.
 name: assistente-java
@@ -138,7 +137,6 @@ services:
     restart: unless-stopped
     # PIOR_CASO do desligamento (60 s) mais 15 s
     stop_grace_period: 75s
-    # Cópia do .env do Python (D12); o trocar.sh nunca o cria
     env_file: .env
     environment:
       - EVOLUTION_URL=http://evolution:8080
@@ -175,7 +173,7 @@ services:
     restart: unless-stopped
     # PIOR_CASO_ATENDIMENTO do desligamento (85 s) mais 15 s
     stop_grace_period: 100s
-    # Nunca o .env do PESSOAL (garantia 8): o .env.atendimento é cópia do /opt/assistente/.env.atendimento, feita pelo dono
+    # Nunca o .env do PESSOAL (garantia 8): o .env.atendimento é criado pelo dono
     env_file: .env.atendimento
     environment:
       - PERFIL=ATENDIMENTO

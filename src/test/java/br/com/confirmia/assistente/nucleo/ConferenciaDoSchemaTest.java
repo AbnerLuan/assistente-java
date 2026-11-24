@@ -116,7 +116,7 @@ class ConferenciaDoSchemaTest {
 	@Test
 	void ca18_8_versao_do_schema_e_a_maior_do_schema_python_sql() throws IOException {
 		String sql;
-		try (var in = getClass().getResourceAsStream("/banco/schema-python.sql")) {
+		try (var in = getClass().getResourceAsStream("/banco/schema.sql")) {
 			sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
 		int maior = 0;
@@ -129,7 +129,7 @@ class ConferenciaDoSchemaTest {
 		while (inserts.find()) {
 			maior = Math.max(maior, Integer.parseInt(inserts.group(1)));
 		}
-		assertThat(maior).as("versao encontrada no schema-python.sql").isPositive();
+		assertThat(maior).as("versao encontrada no schema.sql").isPositive();
 		assertThat(ConferenciaDoSchema.VERSAO_DO_SCHEMA).isEqualTo(maior).isEqualTo(17);
 	}
 }
