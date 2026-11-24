@@ -31,8 +31,6 @@ public class MaquinaDeConexao {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 
-	private static final Map<String, String> STATUS_DA_EVOLUTION = Map.of("open", "conectado", "connecting",
-			"conectando", "close", "desconectado");
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	private static final long SEGUNDO = 1_000_000_000L;
 	/** s entre dois connect da mesma instância. */
@@ -184,8 +182,7 @@ public class MaquinaDeConexao {
 		String instancia = numero.instancia();
 		JsonNode corpo = dados != null && dados.isObject() ? dados : null;
 		String estadoDaEvolution = texto(corpo, "state");
-		String status = estadoDaEvolution == null ? "desconhecido"
-				: STATUS_DA_EVOLUTION.getOrDefault(estadoDaEvolution, "desconhecido");
+		String status = StatusDaConexao.daEvolution(estadoDaEvolution).map(StatusDaConexao::valor).orElse("desconhecido");
 		String motivo = motivoDaQueda(corpo);
 		String wuid = texto(corpo, "wuid");
 		synchronized (monitoresDoStatus.computeIfAbsent(instancia, chave -> new Object())) {
@@ -235,7 +232,7 @@ public class MaquinaDeConexao {
 	public Map<String, Object> qrDoNumero(Numero numero) {
 		exigirDoPerfil(numero.instancia(), "pedir o QR");
 		String estadoDaEvolution = evolution.estado(numero.instancia());
-		if ("conectado".equals(STATUS_DA_EVOLUTION.get(estadoDaEvolution))) {
+		if (StatusDaConexao.daEvolution(estadoDaEvolution).orElse(null) == StatusDaConexao.CONECTADO) {
 			marcarConectado(numero);
 			return resposta("conectado", null);
 		}

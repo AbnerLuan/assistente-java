@@ -258,10 +258,6 @@ public class EstadoDasConexoes {
 		qrAtual.put(instancia, new QrGuardado(dataUrl, relogio.nanos()));
 	}
 
-	synchronized void apagarQr(String instancia) {
-		qrAtual.remove(instancia);
-	}
-
 	/** O painel assumiu (ação do pareamento): limpa a marca de sessão perdida e a espera da reconexão. */
 	synchronized void limparMarcaEReconexao(String instancia, long numeroId) {
 		motivoDaQueda.remove(instancia);

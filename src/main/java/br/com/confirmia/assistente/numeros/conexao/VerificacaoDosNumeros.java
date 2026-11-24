@@ -55,8 +55,6 @@ public class VerificacaoDosNumeros {
 	/** 35c D2: reconexões automáticas seguidas, respondidas e sem open, que valem sessão perdida. */
 	private static final int LIMITE_RECONEXOES_RESPONDIDAS = 6;
 	private static final long SEGUNDO = 1_000_000_000L;
-	private static final Map<String, String> STATUS_DA_EVOLUTION = Map.of("open", "conectado", "connecting",
-			"conectando", "close", "desconectado");
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -133,7 +131,7 @@ public class VerificacaoDosNumeros {
 				continue;
 			}
 			estado.zerarCicloSemResposta(id);
-			String status = STATUS_DA_EVOLUTION.get(estadoDaEvolution);
+			String status = StatusDaConexao.daEvolution(estadoDaEvolution).map(StatusDaConexao::valor).orElse(null);
 			if ("open".equals(estadoDaEvolution)) {
 				estado.limparReconexao(id);
 			}

@@ -2,7 +2,6 @@ package br.com.confirmia.assistente.numeros;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -37,6 +36,8 @@ import br.com.confirmia.assistente.numeros.evolution.ErroEvolution;
 import br.com.confirmia.assistente.numeros.conexao.CriacaoDeNumero;
 import br.com.confirmia.assistente.numeros.conexao.EstadoDasConexoes;
 import br.com.confirmia.assistente.numeros.conexao.MaquinaDeConexao;
+import br.com.confirmia.assistente.numeros.conexao.StatusDaConexao;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import br.com.confirmia.assistente.numeros.evolution.InstanciaJaExiste;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 import jakarta.servlet.http.HttpServletRequest;
@@ -51,10 +52,6 @@ class NumerosController {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 	private static final String ROTA = "/api/numeros";
-	private static final Map<String, String> STATUS_DA_EVOLUTION = Map.of("open", "conectado", "connecting",
-			"conectando", "close", "desconectado");
-	private static final Pattern TELEFONE = Pattern.compile("([0-9]{8,20})(?::[0-9]+)?@s\\.whatsapp\\.net");
-	private static final Pattern LID = Pattern.compile("([0-9]{1,30})(?::[0-9]+)?@lid");
 
 	private final RepositorioDeNumeros repositorio;
 	private final DestinosDeNumero destinos;
@@ -218,7 +215,7 @@ class NumerosController {
 	@ExigePermissao(funcao = "numeros", nivel = "ver")
 	Map<String, Object> status(@PathVariable("id") String idBruto) {
 		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "consultar o status");
-		String status = STATUS_DA_EVOLUTION.get(evolution.estado(numero.instancia()));
+		String status = StatusDaConexao.daEvolution(evolution.estado(numero.instancia())).map(StatusDaConexao::valor).orElse(null);
 		String telefone = null;
 		String lid = null;
 		if ("conectado".equals(status) && (numero.telefone() == null || numero.telefone().isEmpty())) {
@@ -234,10 +231,8 @@ class NumerosController {
 				// Sem o telefone, o status ainda vale
 			}
 			if (dono != null) {
-				var t = TELEFONE.matcher(dono);
-				var l = LID.matcher(dono);
-				telefone = t.matches() ? t.group(1) : null;
-				lid = l.matches() ? l.group(1) + "@lid" : null;
+				telefone = Jids.telefoneDoJid(dono);
+				lid = Jids.lidDoJid(dono);
 			}
 		}
 		if (status != null) {

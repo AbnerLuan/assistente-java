@@ -148,10 +148,6 @@ public class RepositorioDeNumeros {
 				.param(status).param(agora(relogio)).param(status).param(telefone).param(botLid).param(id).update();
 	}
 
-	public long contarConversas(long id) {
-		return jdbc.sql("SELECT count(*) FROM conversa WHERE numero_id = ?").param(id).query(Long.class).single();
-	}
-
 	/** DELETE; a FK de conversa recusando vira NumeroComConversas. */
 	public void excluir(long id) {
 		try {
