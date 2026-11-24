@@ -918,7 +918,7 @@ central/RevisoesDaCentral.java | NullAway | returning @Nullable expression from 
 central/RevisoesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/RotinaDaCentral.java | NullAway | assigning @Nullable expression to @NonNull field
 central/RotinaDaCentral.java | NullAway | assigning @Nullable expression to @NonNull field
-central/RotinaDaCentral.java | NullAway | initializer method does not guarantee @NonNull fields 'laco' (line 73), 'voltaEmCurso' (line 74) are initialized along all control-flow paths (remember to check for exceptions or early returns).
+central/RotinaDaCentral.java | NullAway | initializer method does not guarantee @NonNull fields 'laco' (line 72), 'voltaEmCurso' (line 73) are initialized along all control-flow paths (remember to check for exceptions or early returns).
 central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("classe")' where @NonNull is required
 central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("codigo")' where @NonNull is required
 central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("dataPreco")' where @NonNull is required

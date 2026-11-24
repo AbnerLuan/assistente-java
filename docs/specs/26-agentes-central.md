@@ -19,14 +19,15 @@ injetada. Esta spec resolve o que cabe **sem mudar nada observável**.
   spec proíbe alterá-los. O `ThreadLocal` passa a morar num bean próprio (`TurnosDaCentral`), com a mesma semântica
   (`desfazer` vê `null` fora de turno; escritas e contas veem um turno novo e aleatório).
 - **D4 (ADR-010):** `@ConfigurationProperties("assistente.central")` (record, `@DefaultValue` igual ao antigo) só para o que
-  tem padrão: `timeout` (10s), `tarefas-de-fundo` (true), `intervalo-das-voltas` (60s), `prazo-no-desligamento` (20s). Nenhuma é
-  obrigatória, então não há placeholder sem valor a recusar. **`CENTRAL_URL`, `CENTRAL_TOKEN` e `CENTRAL_NUMERO` ficam no
+  tem padrão: só `timeout` (10s). Não é obrigatória, então não há placeholder sem valor a recusar. As três chaves da rotina
+  (`tarefas-de-fundo`, `intervalo-das-voltas`, `prazo-no-desligamento`) **ficam em `@Value` no `RotinaDaCentral`**:
+  `PrazoDoDesligamentoTest` lê por reflexão o `@Value` do construtor para provar o padrão de 20 s, e o teste não se altera. **`CENTRAL_URL`, `CENTRAL_TOKEN` e `CENTRAL_NUMERO` ficam no
   `Segredos`** (variável de ambiente crua tem precedência sobre a propriedade, `strip` e a `Condition` da rotina leem do mesmo
   jeito): migrar mudaria a regra de precedência (central #20 fica de fora).
 - **D5 (ADR-009, laços fora):** `RotinaDaCentral` e `DisparoDeLembretes` **não** vão para um componente comum nem para o
   `ThreadPoolTaskScheduler` (central #27, agentes #23): "espera antes da 1ª volta", uma volta por vez, `stop(Runnable)` numa
   thread própria (as duas peças esperam em paralelo), interrupção após o prazo e o WARNING com o `%s` do prazo são provados por
-  `RotinaLaco*`, `Rotina*Desligamento*`, `DesligamentoEmParaleloPecasTest`. Só a configuração (D4) muda.
+  `RotinaLaco*`, `Rotina*Desligamento*`, `DesligamentoEmParaleloPecasTest`. Nada muda ali.
 - **D6 (exceção do httpx, central #9):** o nome da exceção (`ConnectError`, `RemoteProtocolError`...) vai ao `log_servidor`
   (`"falha de conexão (X)"`); trocar a tabela por `catch` por tipo perderia o nome do log. Por isso a tabela **não é reescrita**:
   `NomesDeExcecaoHttpx` sai de `servicos` para `base.http` (movida, sem mudar uma linha da regra) e `central`, `servicos` e
@@ -41,7 +42,7 @@ injetada. Esta spec resolve o que cabe **sem mudar nada observável**.
 1. **Código morto:** apagar `agentes/CentralVazia` (nunca injetada: `FerramentasDaCentral` tem a mesma condição e o `@Primary`);
    tirar o `@Primary` e corrigir o javadoc de `CentralDoCerebro`/`FerramentasDaCentral` (sem "padrão vazio da spec 10").
 2. **`NomesDeExcecaoHttpx` → `base.http`** (D6); `ClienteDaCentral` deixa de importar `servicos`.
-3. **`CentralProperties`** (record, D4): `ConfigDaCentral` e `RotinaDaCentral` deixam de usar `@Value`.
+3. **`CentralProperties`** (record, D4): `ConfigDaCentral` deixa de usar `@Value` (a rotina fica, D4).
 4. **`TurnosDaCentral`** (bean, o `ThreadLocal` e o `Marcador` saem de `FerramentasDaCentral`): `atual()`, `atualOuNovo()`,
    `iniciar(mensagemId)`, `encerrar(marcador)`.
 5. **Colaboradores como beans** (`@Configuration` `ColaboradoresDaCentral`, só no PESSOAL): `GravacaoNaCentral`,
@@ -74,7 +75,7 @@ injetada. Esta spec resolve o que cabe **sem mudar nada observável**.
 - Criar (`central`): `CentralProperties`, `TurnosDaCentral`, `ColaboradoresDaCentral`, `PermissaoDaCentral`, `ExecutoresDaCentral`,
   `FusoDaCentral`.
 - Mover: `servicos/NomesDeExcecaoHttpx` → `base/http/NomesDeExcecaoHttpx` (e `NomesDeExcecaoHttpxTest`, só `package`/`import`).
-- Alterar: `FerramentasDaCentral`, `ConfigDaCentral`, `RotinaDaCentral`, `ClienteDaCentral`, `TurnoDaCentral`, `GravacaoNaCentral`,
+- Alterar: `FerramentasDaCentral`, `ConfigDaCentral`, `ClienteDaCentral`, `TurnoDaCentral`, `GravacaoNaCentral`,
   `DesfazerNaCentral`, `ConsultasDaCentral`, `LembretesDaCentral`, `RevisoesDaCentral`, `PendenciasDaCentral`;
   `agentes/CentralDoCerebro`; imports em `servicos/{EncaminhamentoHttp,TestadorDeServico}`, `atendimento/HttpDaEmpresa`.
 - Apagar: `agentes/CentralVazia`.
@@ -89,8 +90,7 @@ injetada. Esta spec resolve o que cabe **sem mudar nada observável**.
 - **CA26.3** Dado `iniciarTurno`/`encerrarTurno` aninhados, falha no laço ou chamada fora de turno, quando executados, então o
   turno restaurado e a chave são os de antes (`CentralIdempotenciaTest`, `TurnoEGravacaoTest`); `central_desfazer` fora de turno
   segue sem turno.
-- **CA26.4** Dado `assistente.central.timeout`, `tarefas-de-fundo`, `intervalo-das-voltas` e `prazo-no-desligamento`, quando o
-  contexto sobe, então os valores e os padrões são os de antes e `CENTRAL_URL/TOKEN/NUMERO` continuam lidos como antes
+- **CA26.4** Dado `assistente.central.timeout`, quando o contexto sobe, então o valor e o padrão (10 s) são os de antes e `CENTRAL_URL/TOKEN/NUMERO` continuam lidos como antes
   (`CentralSubidaTest`, `Rotina*Test`).
 - **CA26.5** Dado timeout, conexão recusada, queda no meio e resposta ilegível, quando o `ClienteDaCentral` falha, então o texto ao
   modelo, `ErroIncerto` vs `ErroCentral` e o log (nível, texto, nome da exceção) são os de antes (`CentralFalhasTest`,

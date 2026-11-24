@@ -139,8 +139,7 @@ Pendente para o QA: `StatusDaConexaoTest` e `NumerosPropertiesTest` (padrões, n
 
 Entrou: `FerramentasDaCentral` 357 -> 78 linhas (só o encaixe do cérebro); `PermissaoDaCentral` (dono, número principal, `conferir`), `TurnosDaCentral` (o `ThreadLocal`
 sai do componente, mesma semântica), `ExecutoresDaCentral` (as 37 ferramentas numa tabela de uma linha cada, mesma ordem e mesma sequência vincular -> conferir -> executar),
-`ColaboradoresDaCentral` (os sete colaboradores como beans, sem `new`); `CentralProperties` (`assistente.central.{timeout,tarefas-de-fundo,intervalo-das-voltas,
-prazo-no-desligamento}`, mesmos padrões); `TurnoDaCentral` com contadores e flag privados e métodos nomeados; um `ZoneId` (`FusoDaCentral`); `ClienteDaCentral.chamar`
+`ColaboradoresDaCentral` (os sete colaboradores como beans, sem `new`); `CentralProperties` (`assistente.central.timeout`, mesmo padrão; as chaves da rotina ficam em `@Value` porque `PrazoDoDesligamentoTest` lê o `@Value` por reflexão); `TurnoDaCentral` com contadores e flag privados e métodos nomeados; um `ZoneId` (`FusoDaCentral`); `ClienteDaCentral.chamar`
 em passos (enviar, traduzir falha, interpretar), mesmos textos, logs e corpo; `NomesDeExcecaoHttpx` de `servicos` para `base.http` (`central` deixa de depender de `servicos`);
 fora `agentes/CentralVazia` e o `@Primary`; javadocs de `CentralDoCerebro`/`CerebroDoAgente` sem o "padrão vazio".
 Ficou de fora (e por quê): turno explícito (os testes chamam `executar(conversa, entrada)` e aninham `iniciarTurno` na mesma thread; mudaria `ExecutorDeFerramenta` e esses testes),

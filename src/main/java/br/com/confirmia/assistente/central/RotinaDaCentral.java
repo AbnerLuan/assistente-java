@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
@@ -29,7 +29,6 @@ import br.com.confirmia.assistente.base.config.SoNoPerfil;
  */
 @Component
 @Conditional({SoNoPerfil.Pessoal.class, RotinaDaCentral.Configurada.class})
-@EnableConfigurationProperties(CentralProperties.class)
 public class RotinaDaCentral implements SmartLifecycle {
 
 	private static final Logger log = LoggerFactory.getLogger(RotinaDaCentral.class);
@@ -73,12 +72,15 @@ public class RotinaDaCentral implements SmartLifecycle {
 	private volatile Thread laco;
 	private volatile Thread voltaEmCurso;
 
-	RotinaDaCentral(LembretesDaCentral lembretes, RevisoesDaCentral revisoes, CentralProperties propriedades) {
+	RotinaDaCentral(LembretesDaCentral lembretes, RevisoesDaCentral revisoes,
+			@Value("${assistente.central.tarefas-de-fundo:true}") boolean ligadas,
+			@Value("${assistente.central.intervalo-das-voltas:60s}") Duration intervalo,
+			@Value("${assistente.central.prazo-no-desligamento:20s}") Duration prazoNoDesligamento) {
 		this.lembretes = lembretes;
 		this.revisoes = revisoes;
-		this.ligadas = propriedades.tarefasDeFundo();
-		this.intervalo = propriedades.intervaloDasVoltas();
-		this.prazoNoDesligamento = propriedades.prazoNoDesligamento();
+		this.ligadas = ligadas;
+		this.intervalo = intervalo;
+		this.prazoNoDesligamento = prazoNoDesligamento;
 	}
 
 	/** Uma volta: os lembretes e, se for a hora, as revisões. Um lado com erro não impede o outro. */
