@@ -2,7 +2,7 @@
 """Diz se um push na main muda algo que vai para a producao (spec 18f, CA18.75).
 
 false so quando TODOS os arquivos de `git diff --name-only HEAD^1 HEAD` estao em docs/**, .claude/**, deploy/tests/**,
-deploy/homologacao/**, scripts/tests/** ou sao *.md (CLAUDE.md inclusive: nao entra na imagem), exceto frontend/** e
+scripts/tests/** ou sao *.md (CLAUDE.md inclusive: nao entra na imagem), exceto frontend/** e
 docs/guias/**, que entram na imagem (spec 20b). Diff vazio ou qualquer erro: true
 (falha segura). Escreve `afeta_producao=<true|false>` em $GITHUB_OUTPUT, se definido. So stdlib.
 """
@@ -12,7 +12,7 @@ import sys
 
 # docs/guias/ e frontend/ entram na imagem (spec 20b): afetam a producao, mesmo os *.md dos guias
 COM_EFEITO = ("docs/guias/", "frontend/")
-SEM_EFEITO = ("docs/", ".claude/", "deploy/tests/", "deploy/homologacao/", "scripts/tests/")
+SEM_EFEITO = ("docs/", ".claude/", "deploy/tests/", "scripts/tests/")
 
 
 def afeta(arquivos):
