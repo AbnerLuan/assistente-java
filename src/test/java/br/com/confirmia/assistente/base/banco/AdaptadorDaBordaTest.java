@@ -104,9 +104,11 @@ class AdaptadorDaBordaTest {
 	@ValueSource(strings = {"UTC", "America/Sao_Paulo"})
 	void caf1c_2_o_log_do_servidor_leva_os_milissegundos_quando_ha_e_so_ele(String zona) throws Exception {
 		var jdbc = jdbc(ZoneId.of(zona));
-		jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem) VALUES (?, 'INFO', 'o', ?)").params("2026-10-12T10:00:00.123", "ms-" + zona.length())
+		jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem) VALUES (?, 'INFO', 'o', ?)")
+				.params("2026-10-12T10:00:00.123", "ms-" + zona.length())
 				.update();
-		jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem) VALUES (?, 'INFO', 'o', ?)").params("2026-10-12T10:00:00", "seg-" + zona.length())
+		jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem) VALUES (?, 'INFO', 'o', ?)")
+				.params("2026-10-12T10:00:00", "seg-" + zona.length())
 				.update();
 		assertThat(jdbc.sql("SELECT criado_em FROM log_servidor WHERE mensagem = ?").param("ms-" + zona.length()).query(String.class).single())
 				.isEqualTo("2026-10-12T10:00:00.123");
@@ -121,9 +123,11 @@ class AdaptadorDaBordaTest {
 		var jdbc = jdbc(SAO_PAULO);
 		jdbc.sql("INSERT INTO central_lembrete (pendencia_id, lembrar_em, reservado_em) VALUES (7, ?, ?)")
 				.params("2026-12-01T09:00:00-03:00", "2026-10-12T10:00:00").update();
-		jdbc.sql("INSERT INTO central_revisao (competencia, gerada_em, reservado_em) VALUES ('2026-10', ?, ?)").params("2026-11-01T03:00:00Z", "2026-10-12T10:00:00")
+		jdbc.sql("INSERT INTO central_revisao (competencia, gerada_em, reservado_em) VALUES ('2026-10', ?, ?)")
+				.params("2026-11-01T03:00:00Z", "2026-10-12T10:00:00")
 				.update();
-		assertThat(jdbc.sql("SELECT lembrar_em FROM central_lembrete WHERE pendencia_id = 7").query(String.class).single()).isEqualTo("2026-12-01T09:00:00-03:00");
+		assertThat(jdbc.sql("SELECT lembrar_em FROM central_lembrete WHERE pendencia_id = 7").query(String.class).single())
+				.isEqualTo("2026-12-01T09:00:00-03:00");
 		assertThat(jdbc.sql("SELECT gerada_em FROM central_revisao").query(String.class).single()).isEqualTo("2026-11-01T03:00:00Z");
 		// a coluna de data ao lado continua pela regra geral
 		assertThat(jdbc.sql("SELECT reservado_em FROM central_lembrete WHERE pendencia_id = 7").query(String.class).single()).isEqualTo("2026-10-12T10:00:00");
@@ -138,14 +142,18 @@ class AdaptadorDaBordaTest {
 		var jdbc = jdbc(ZoneId.of(zona));
 		comoDono("INSERT INTO numero (instancia, apelido, criado_em) VALUES ('inst-" + zona.length() + "', 'a', now())");
 		long numero = jdbc.sql("SELECT id FROM numero WHERE instancia = 'inst-" + zona.length() + "'").query(Long.class).single();
-		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em, limite_avisado_em) VALUES (?, 'j', 'individual', ?, ?)").params(numero, "2026-10-12T10:00:00", "2026-10-12")
+		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em, limite_avisado_em) VALUES (?, 'j', 'individual', ?, ?)")
+				.params(numero, "2026-10-12T10:00:00", "2026-10-12")
 				.update();
 		assertThat(jdbc.sql("SELECT limite_avisado_em FROM conversa WHERE numero_id = ?").param(numero).query(String.class).single()).isEqualTo("2026-10-12");
-		assertThat(jdbc.sql("SELECT limite_avisado_em FROM conversa WHERE numero_id = ?").param(numero).query().singleRow().get("limite_avisado_em")).isEqualTo("2026-10-12");
+		assertThat(jdbc.sql("SELECT limite_avisado_em FROM conversa WHERE numero_id = ?").param(numero).query().singleRow().get("limite_avisado_em"))
+				.isEqualTo("2026-10-12");
 		// o UPDATE do LimiteDiario: IS DISTINCT FROM com o texto do dia
-		assertThat(jdbc.sql("UPDATE conversa SET limite_avisado_em = ? WHERE numero_id = ? AND limite_avisado_em IS DISTINCT FROM ?").params("2026-10-12", numero, "2026-10-12")
+		assertThat(jdbc.sql("UPDATE conversa SET limite_avisado_em = ? WHERE numero_id = ? AND limite_avisado_em IS DISTINCT FROM ?")
+				.params("2026-10-12", numero, "2026-10-12")
 				.update()).isZero();
-		assertThat(jdbc.sql("UPDATE conversa SET limite_avisado_em = ? WHERE numero_id = ? AND limite_avisado_em IS DISTINCT FROM ?").params("2026-10-13", numero, "2026-10-13")
+		assertThat(jdbc.sql("UPDATE conversa SET limite_avisado_em = ? WHERE numero_id = ? AND limite_avisado_em IS DISTINCT FROM ?")
+				.params("2026-10-13", numero, "2026-10-13")
 				.update()).isOne();
 	}
 
@@ -167,7 +175,8 @@ class AdaptadorDaBordaTest {
 	void caf1c_2_json_volta_como_string_com_a_ordem_das_chaves_os_espacos_e_o_escape_de_nul() {
 		var jdbc = jdbc(UTC);
 		String texto = "{\"b\": 1.50,  \"a\": \"\\u0000x\", \"c\": [3, 1]}";
-		jdbc.sql("INSERT INTO servico (nome, webhook_url, headers_json, criado_em) VALUES ('s-json', 'http://x', ?, ?)").params(texto, "2026-10-12T10:00:00").update();
+		jdbc.sql("INSERT INTO servico (nome, webhook_url, headers_json, criado_em) VALUES ('s-json', 'http://x', ?, ?)").params(texto, "2026-10-12T10:00:00")
+				.update();
 		assertThat(jdbc.sql("SELECT headers_json FROM servico WHERE nome = 's-json'").query(String.class).single()).isEqualTo(texto);
 		Object genericoo = jdbc.sql("SELECT headers_json FROM servico WHERE nome = 's-json'").query().singleRow().get("headers_json");
 		assertThat(genericoo).isInstanceOf(String.class).isEqualTo(texto);

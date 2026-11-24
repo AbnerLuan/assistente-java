@@ -152,7 +152,8 @@ public abstract class BaseDeNumeros extends TesteBase {
 	/** Tudo o que há no banco, em texto, para procurar segredo. */
 	protected String despejoDoBanco() {
 		var partes = new ArrayList<String>();
-		for (String t : jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'").query(String.class).list()) {
+		for (String t : jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'").query(String.class)
+				.list()) {
 			partes.add(jdbc.sql("SELECT * FROM \"" + t + "\"").query().listOfRows().toString());
 		}
 		return String.join("\n", partes);

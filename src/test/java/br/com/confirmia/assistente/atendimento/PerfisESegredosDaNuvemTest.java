@@ -69,7 +69,8 @@ class PerfisESegredosDaNuvemTest extends BaseDaNuvem {
 			assertThat(p.texto()).doesNotContain(chave).doesNotContain(SEGREDO_SENTINELA);
 		}
 		var despejo = new StringBuilder();
-		for (String t : jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename").query(String.class).list()) {
+		for (String t : jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename")
+				.query(String.class).list()) {
 			despejo.append(jdbc.sql("SELECT * FROM \"" + t + "\"").query().listOfRows());
 		}
 		assertThat(despejo.toString()).doesNotContain(chave).doesNotContain(SEGREDO_SENTINELA);

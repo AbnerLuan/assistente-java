@@ -36,7 +36,8 @@ class FimDoSqliteNoFonteTest {
 		try (Stream<Path> arquivos = Files.walk(raiz)) {
 			for (Path arquivo : arquivos.filter(Files::isRegularFile).toList()) {
 				String caminho = arquivo.toString().replace(java.io.File.separatorChar, '/');
-				boolean binario = caminho.contains("/static/") || caminho.contains("/golden/") || caminho.contains("/tls/") || caminho.contains("/archunit_store/");
+				boolean binario = caminho.contains("/static/") || caminho.contains("/golden/") || caminho.contains("/tls/")
+						|| caminho.contains("/archunit_store/");
 				if (binario || (!comMigrador && doMigrador(caminho))) {
 					continue;
 				}
@@ -65,7 +66,8 @@ class FimDoSqliteNoFonteTest {
 
 	@Test
 	void caf1c_6_as_classes_do_sqlite_nao_existem_mais() {
-		for (String classe : new String[]{"base/banco/PragmasDoSqlite", "base/banco/ConferenciaDoSchema", "base/banco/SemAcento", "base/banco/TextoParaBanco"}) {
+		for (String classe : new String[]{"base/banco/PragmasDoSqlite", "base/banco/ConferenciaDoSchema", "base/banco/SemAcento",
+				"base/banco/TextoParaBanco"}) {
 			assertThat(Files.exists(Path.of("src/main/java/br/com/confirmia/assistente/" + classe + ".java"))).as(classe).isFalse();
 		}
 		// o schema v17 do SQLite virou referência só do migrador

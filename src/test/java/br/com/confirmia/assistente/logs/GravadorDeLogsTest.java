@@ -66,7 +66,7 @@ class GravadorDeLogsTest {
 		banco = PostgresDeTeste.migrado();
 		dados = banco.poolDaApp(RelogioDeTeste.ZONA);
 		dadosDoGravador = banco.poolCruDaApp(RelogioDeTeste.ZONA);
-	jdbc = JdbcClient.create(dados);
+		jdbc = JdbcClient.create(dados);
 		stderrOriginal = System.err;
 		stderr = new ByteArrayOutputStream();
 		System.setErr(new PrintStream(stderr, true, StandardCharsets.UTF_8));

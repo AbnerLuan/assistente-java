@@ -20,10 +20,11 @@ final class SubidaDoAtendimento {
 	}
 
 	static ConfigurableApplicationContext subir(String perfil, String... propriedades) {
-		var args = new ArrayList<String>(List.of("--spring.datasource.url=" + PostgresDeTeste.migrado().url(), "--spring.main.banner-mode=off", "--server.port=0",
-				"--assistente.lembretes.tarefas-de-fundo=false", "--assistente.evolution-url=http://127.0.0.1:1",
-				"--assistente.perfil=" + perfil, "--assistente.evolution-instance=" + ("ATENDIMENTO".equals(perfil) ? "atend-teste" : "teste"),
-				"--assistente.atendimento.tarefas-de-fundo=false", "--assistente.anthropic-api-key="));
+		var args = new ArrayList<String>(
+				List.of("--spring.datasource.url=" + PostgresDeTeste.migrado().url(), "--spring.main.banner-mode=off", "--server.port=0",
+						"--assistente.lembretes.tarefas-de-fundo=false", "--assistente.evolution-url=http://127.0.0.1:1",
+						"--assistente.perfil=" + perfil, "--assistente.evolution-instance=" + ("ATENDIMENTO".equals(perfil) ? "atend-teste" : "teste"),
+						"--assistente.atendimento.tarefas-de-fundo=false", "--assistente.anthropic-api-key="));
 		// Argumento repetido o Spring junta com vírgula: o que o teste passa substitui o padrão de mesmo nome.
 		for (String p : propriedades) {
 			String chave = p.contains("=") ? p.substring(0, p.indexOf('=') + 1) : p;

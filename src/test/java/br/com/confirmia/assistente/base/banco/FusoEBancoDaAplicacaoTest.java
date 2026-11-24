@@ -48,8 +48,10 @@ class FusoEBancoDaAplicacaoTest extends TesteDeIntegracao {
 	@Test
 	void caf1c_7_a_aplicacao_conecta_como_app_e_nao_e_dona_do_schema() {
 		assertThat(jdbc.sql("SELECT current_user").query(String.class).single()).isEqualTo(PostgresDeTeste.APP);
-		assertThat(jdbc.sql("SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'").query(String.class)
-				.list()).containsExactly(PostgresDeTeste.DONO);
+		assertThat(
+				jdbc.sql("SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'").query(String.class)
+						.list())
+				.containsExactly(PostgresDeTeste.DONO);
 		// a aplicação não cria nem apaga tabela, nem esvazia (sem CREATE/DROP/TRUNCATE)
 		assertThatThrownBy(() -> jdbc.sql("CREATE TABLE intrusa (x int)").update()).rootCause().hasMessageContaining("permission denied");
 		assertThatThrownBy(() -> jdbc.sql("DROP TABLE numero").update()).rootCause().hasMessageContaining("must be owner");
@@ -62,7 +64,8 @@ class FusoEBancoDaAplicacaoTest extends TesteDeIntegracao {
 		var ambiente = new MockEnvironment().withProperty(FusoDaInstalacao.CHAVE, "Marte/Olympus");
 		assertThatThrownBy(() -> FusoDaInstalacao.de(ambiente)).isInstanceOf(IllegalStateException.class).hasMessageNotContaining("Olympus");
 		// deslocamento fixo é lido ao contrário pelo PostgreSQL: só nome de região
-		assertThatThrownBy(() -> FusoDaInstalacao.de(new MockEnvironment().withProperty(FusoDaInstalacao.CHAVE, "+03:00"))).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> FusoDaInstalacao.de(new MockEnvironment().withProperty(FusoDaInstalacao.CHAVE, "+03:00")))
+				.isInstanceOf(IllegalStateException.class);
 	}
 
 	@Test

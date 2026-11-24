@@ -412,7 +412,9 @@ class RetencaoTest extends BaseDoAtendimento {
 		fio("citado", "pergunta", fonte(alvo));
 		fio("neutro", "pergunta", "[{\"ferramenta\":\"estado_numeros\",\"argumentos\":{}}]");
 		fio("misto", "x", "[{\"ferramenta\":\"estado_numeros\",\"argumentos\":{}},{\"ferramenta\":\"m\",\"argumentos\":{\"conversa_id\":" + alvo + "}}]");
-		jdbc.sql("INSERT INTO assistente_tecnica_mensagem (fio_id, login, papel, texto, criado_em) VALUES ('citado', 'tec', 'user', 'mais', '2026-10-01T00:00:00')").update();
+		jdbc.sql(
+				"INSERT INTO assistente_tecnica_mensagem (fio_id, login, papel, texto, criado_em) VALUES ('citado', 'tec', 'user', 'mais', '2026-10-01T00:00:00')")
+				.update();
 		Map<String, ?> r = retencao.apagarTitular(numA, CLI);
 		assertThat(n(r, "assistente_fios")).isEqualTo(2);
 		assertThat(fiosQueRestam()).containsExactly("neutro");

@@ -302,7 +302,9 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.status()).isEqualTo(429);
 		assertThat(r.detail()).isEqualTo("limite");
 		assertThat(envios()).isEmpty();
-		jdbc.sql("UPDATE atendimento_envio_painel SET criado_em = ? WHERE ctid = (SELECT ctid FROM atendimento_envio_painel WHERE chave LIKE '00000000-%' ORDER BY ctid LIMIT 1)").param(agoraMais(-61))
+		jdbc.sql(
+				"UPDATE atendimento_envio_painel SET criado_em = ? WHERE ctid = (SELECT ctid FROM atendimento_envio_painel WHERE chave LIKE '00000000-%' ORDER BY ctid LIMIT 1)")
+				.param(agoraMais(-61))
 				.update();
 		assertThat(enviarMensagem(conv, CH1, "oi").status()).as("19 no minuto: passa").isEqualTo(201);
 	}

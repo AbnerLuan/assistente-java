@@ -28,7 +28,9 @@ class PasseSegredosTest extends PasseBase {
 		assertThat(texto(r)).doesNotContain(valido).doesNotContain(MASTER);
 		String jti = claimsDoPasse(valido).get("jti").asString();
 		assertThat(jtiUsados()).containsExactly(jti);
-		assertThat(jdbc.sql("SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'painel_passe_usado' ORDER BY ordinal_position").query(String.class).list())
+		assertThat(jdbc.sql(
+				"SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'painel_passe_usado' ORDER BY ordinal_position")
+				.query(String.class).list())
 				.containsExactly("jti", "usado_em");
 		assertThat(saida.getAll().toLowerCase()).contains("recusado");
 		assertThat(saida.getAll()).doesNotContain(p).doesNotContain(valido).doesNotContain(adulterado);

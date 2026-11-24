@@ -246,7 +246,8 @@ public final class PostgresDeTeste {
 	 */
 	public static synchronized List<String> chavesEstrangeirasSemValidar() {
 		var nomes = new ArrayList<String>();
-		try (Statement s = conexaoDoDono().createStatement(); ResultSet rs = s.executeQuery("SELECT conname FROM pg_constraint WHERE contype = 'f' AND NOT convalidated")) {
+		try (Statement s = conexaoDoDono().createStatement();
+				ResultSet rs = s.executeQuery("SELECT conname FROM pg_constraint WHERE contype = 'f' AND NOT convalidated")) {
 			while (rs.next()) {
 				nomes.add(rs.getString(1));
 			}
@@ -309,5 +310,5 @@ public final class PostgresDeTeste {
 		catch (SQLException erro) {
 			throw new IllegalStateException("Não limpou o banco de teste", erro);
 		}
-		}
+	}
 }

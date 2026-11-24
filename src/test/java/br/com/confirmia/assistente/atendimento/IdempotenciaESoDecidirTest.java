@@ -25,7 +25,8 @@ class IdempotenciaESoDecidirTest extends BaseDaNuvem {
 
 	private Map<String, String> fotoDasTabelas() {
 		var foto = new TreeMap<String, String>();
-		var tabelas = jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename").query(String.class).list();
+		var tabelas = jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename")
+				.query(String.class).list();
 		for (String t : tabelas) {
 			if (List.of("atendimento_pedido", "uso", "atendimento_conversa").contains(t)) {
 				continue;
