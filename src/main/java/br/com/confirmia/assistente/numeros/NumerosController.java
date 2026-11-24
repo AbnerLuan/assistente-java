@@ -1,8 +1,7 @@
 package br.com.confirmia.assistente.numeros;
 
-import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,7 +29,6 @@ import br.com.confirmia.assistente.numeros.banco.InstanciaDuplicada;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.NumeroComConversas;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
-import br.com.confirmia.assistente.numeros.banco.SaidaDoNumero;
 import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
 import br.com.confirmia.assistente.numeros.evolution.ErroEvolution;
 import br.com.confirmia.assistente.numeros.conexao.CriacaoDeNumero;
@@ -82,7 +80,7 @@ class NumerosController {
 	// --- erros desta rota ---
 
 	@ExceptionHandler(ErroEvolution.class)
-	ResponseEntity<Map<String, Object>> falhaDaEvolution(ErroEvolution erro) {
+	ResponseEntity<Falha502> falhaDaEvolution(ErroEvolution erro) {
 		return resposta502(erro.codigo());
 	}
 
@@ -92,7 +90,7 @@ class NumerosController {
 				.body(Map.of("detail", erro.detail()));
 	}
 
-	private static ResponseEntity<Map<String, Object>> resposta502(String codigo) {
+	private static ResponseEntity<Falha502> resposta502(String codigo) {
 		return NumerosDoPerfil.resposta502(codigo);
 	}
 
@@ -100,14 +98,14 @@ class NumerosController {
 
 	@GetMapping(ROTA)
 	@ExigePermissao(funcao = "numeros", nivel = "ver")
-	Object listar() {
-		return repositorio.listar().stream().map(this::saida).collect(Collectors.toList());
+	List<NumeroSaida> listar() {
+		return repositorio.listar().stream().map(this::saida).toList();
 	}
 
 	@PostMapping(ROTA)
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> cadastrar(HttpServletRequest requisicao) {
+	ResponseEntity<NumeroCadastrado> cadastrar(HttpServletRequest requisicao) {
 		var erros = new Erros();
 		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
 		var corpo = ModelosDeNumero.lerNumeroIn(corpoJson, erros);
@@ -136,15 +134,14 @@ class NumerosController {
 		}
 		gancho.numeroCriado(id, perfil.atendimento());
 		boolean sincronizado = webhook.sincronizar(corpo.instancia());
-		var saida = saida(repositorio.achar(id).orElseThrow());
-		saida.put("webhook_sincronizado", sincronizado);
+		var saida = new NumeroCadastrado(saida(repositorio.achar(id).orElseThrow()), sincronizado);
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(saida);
 	}
 
 	@PostMapping(ROTA + "/conectar-novo")
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> conectarNovo(HttpServletRequest requisicao) {
+	ResponseEntity<ConexaoNova> conectarNovo(HttpServletRequest requisicao) {
 		var erros = new Erros();
 		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
 		var corpo = ModelosDeNumero.lerNumeroIn(corpoJson, erros);
@@ -163,22 +160,20 @@ class NumerosController {
 					+ "painel, cadastre-a em POST /api/numeros");
 		}
 		gancho.numeroCriado(criado.id(), perfil.atendimento());
-		var resposta = new LinkedHashMap<String, Object>();
-		resposta.put("numero", saida(numeroExistente(criado.id())));
-		resposta.put("qr", criado.qr());
+		var resposta = new ConexaoNova(saida(numeroExistente(criado.id())), criado.qr());
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(resposta);
 	}
 
 	@GetMapping(ROTA + "/{id}/qr")
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
-	Map<String, Object> qr(@PathVariable("id") String idBruto) {
+	QrSaida qr(@PathVariable("id") String idBruto) {
 		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "pedir o QR");
 		return maquina.qrDoNumero(numero);
 	}
 
 	@PostMapping(ROTA + "/{id}/reconectar")
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
-	Map<String, Object> reconectar(@PathVariable("id") String idBruto) {
+	QrSaida reconectar(@PathVariable("id") String idBruto) {
 		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "reconectar");
 		return maquina.reconectar(numero);
 	}
@@ -186,7 +181,7 @@ class NumerosController {
 	@PatchMapping(ROTA + "/{id}")
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
 	@ComCorpoJson
-	Map<String, Object> atualizar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+	NumeroSaida atualizar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
 		var erros = new Erros();
 		Long id = idDoCaminho(erros, idBruto);
 		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
@@ -203,17 +198,17 @@ class NumerosController {
 
 	@PostMapping(ROTA + "/{id}/sincronizar-webhook")
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
-	ResponseEntity<Map<String, Object>> sincronizar(@PathVariable("id") String idBruto) {
+	ResponseEntity<?> sincronizar(@PathVariable("id") String idBruto) {
 		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "sincronizar o webhook");
 		if (webhook.sincronizar(numero.instancia())) {
-			return ResponseEntity.ok(Map.of("ok", true));
+			return ResponseEntity.ok(Confirmacao.OK);
 		}
 		return resposta502(ErroEvolution.INDISPONIVEL);
 	}
 
 	@GetMapping(ROTA + "/{id}/status")
 	@ExigePermissao(funcao = "numeros", nivel = "ver")
-	Map<String, Object> status(@PathVariable("id") String idBruto) {
+	StatusSaida status(@PathVariable("id") String idBruto) {
 		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "consultar o status");
 		String status = StatusDaConexao.daEvolution(evolution.estado(numero.instancia())).map(StatusDaConexao::valor).orElse(null);
 		String telefone = null;
@@ -243,16 +238,12 @@ class NumerosController {
 			}
 		}
 		Numero atual = numeroExistente(numero.id());
-		var corpo = new LinkedHashMap<String, Object>();
-		corpo.put("status", atual.status());
-		corpo.put("telefone", atual.telefone());
-		corpo.put("status_em", atual.statusEm());
-		return corpo;
+		return new StatusSaida(atual.status(), atual.telefone(), atual.statusEm());
 	}
 
 	@PostMapping(ROTA + "/{id}/desconectar")
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
-	Map<String, Object> desconectar(@PathVariable("id") String idBruto) {
+	NumeroSaida desconectar(@PathVariable("id") String idBruto) {
 		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "desconectar");
 		// A Evolution primeiro, depois a memória, depois o banco: com a Evolution fora nada é gravado
 		evolution.desconectar(numero.instancia());
@@ -263,7 +254,7 @@ class NumerosController {
 
 	@DeleteMapping(ROTA + "/{id}")
 	@ExigePermissao(funcao = "numeros", nivel = "editar")
-	Object excluir(@PathVariable("id") String idBruto) {
+	Confirmacao excluir(@PathVariable("id") String idBruto) {
 		Numero numero = numeroDoPerfil(idDoCaminho(idBruto), "excluir");
 		if (numero.principal()) {
 			throw new ErroHttp(409, "O número principal não pode ser excluído");
@@ -282,7 +273,7 @@ class NumerosController {
 					+ "WhatsApp, desative-o (PATCH ativo=false)");
 		}
 		log.info("Número {} (instância {}) excluído", numero.id(), numero.instancia());
-		return Map.of("ok", true);
+		return Confirmacao.OK;
 	}
 
 	// --- apoio ---
@@ -319,7 +310,7 @@ class NumerosController {
 	}
 
 	/** numero_saida: motivo, proxima_tentativa e aviso vêm da situação em memória (numeros.situacao). */
-	private Map<String, Object> saida(Numero n) {
-		return SaidaDoNumero.saida(n, maquina.situacao(n));
+	private NumeroSaida saida(Numero n) {
+		return NumeroSaida.de(n, maquina.situacao(n));
 	}
 }
