@@ -8,7 +8,6 @@ agentes/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value 
 agentes/ArgumentosDoPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'args.get("termos")' where @NonNull is required
 agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'limites' where @NonNull is required
-agentes/CentralVazia.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/ComandosDoWhatsapp.java | NullAway | dereferenced expression '((Number) fato.get("id"))' is @Nullable
 agentes/ComandosDoWhatsapp.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/DadosDaConversa.java | NullAway | dereferenced expression '((Number) linha.get("id"))' is @Nullable
@@ -662,6 +661,7 @@ base/erro/Pydantic.java | NullAway | returning @Nullable expression from method 
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/http/ClienteHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/http/NomesDeExcecaoHttpx.java | ReferenceEquality | Comparison using reference equality instead of value equality
 base/json/DecodificadorJson.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/json/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
 base/json/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
@@ -739,22 +739,11 @@ central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("texto")' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get(lista[0])' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("lembrarEm")' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("observacao")' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("observacao")' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("texto")' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("titulo")' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'params == null || params.isEmpty() ? null : params' where @NonNull is required
-central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'params' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'tarefas.get("itens")' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("aPartirDe")' where @NonNull is required
@@ -770,12 +759,6 @@ central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.ge
 central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
 central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
 central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("descricao")' where @NonNull is required
-central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/DestinoDaRotina.java | NullAway | dereferenced expression '((Number) linha.get("id"))' is @Nullable
 central/DestinoDaRotina.java | NullAway | passing @Nullable parameter '(String) linha.get("apelido")' where @NonNull is required
 central/DestinoDaRotina.java | NullAway | passing @Nullable parameter '(String) linha.get("criada_em")' where @NonNull is required
@@ -842,22 +825,19 @@ central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.g
 central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valorPago")' where @NonNull is required
 central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/EdicoesDaCentral.java | OperatorPrecedence | Use grouping parenthesis to make the operator precedence explicit
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("chave")' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("competencia")' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("data")' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("valor")' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
-central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/FerramentasDaCentral.java | ThreadLocalUsage | ThreadLocals should be stored in static fields
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'args.get("chave")' where @NonNull is required
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'args.get("competencia")' where @NonNull is required
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'args.get("data")' where @NonNull is required
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'args.get("valor")' where @NonNull is required
+central/ExecutoresDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
 central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'corpoDaResposta.get("chave")' where @NonNull is required
 central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'corpoDaResposta.get("descricao")' where @NonNull is required
 central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'corpoDaResposta.get("original")' where @NonNull is required
 central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'id' where @NonNull is required
-central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'original.get("chave")' where @NonNull is required
 central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'original.get("descricao")' where @NonNull is required
 central/GravacaoNaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -902,14 +882,6 @@ central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'mapa.g
 central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'mapa.get("observacao")' where @NonNull is required
 central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'mapa.get("texto")' where @NonNull is required
 central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'mapa.get("titulo")' where @NonNull is required
-central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'resposta.mapa().get("itens")' where @NonNull is required
 central/LembretesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/LembretesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -928,10 +900,6 @@ central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.
 central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("itens")' where @NonNull is required
 central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("texto")' where @NonNull is required
 central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'params.isEmpty() ? null : params' where @NonNull is required
 central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'resposta.mapa().get("texto")' where @NonNull is required
 central/PendenciasDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -945,20 +913,12 @@ central/RepositorioDaCentral.java | NullAway | returning @Nullable expression fr
 central/RevisoesDaCentral.java | NullAway | initializer method does not guarantee @NonNull field 'ultimaConsulta' (line 46) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
 central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
-central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/RevisoesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/RevisoesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/RevisoesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/RotinaDaCentral.java | NullAway | assigning @Nullable expression to @NonNull field
 central/RotinaDaCentral.java | NullAway | assigning @Nullable expression to @NonNull field
-central/RotinaDaCentral.java | NullAway | initializer method does not guarantee @NonNull fields 'laco' (line 72), 'voltaEmCurso' (line 73) are initialized along all control-flow paths (remember to check for exceptions or early returns).
+central/RotinaDaCentral.java | NullAway | initializer method does not guarantee @NonNull fields 'laco' (line 73), 'voltaEmCurso' (line 74) are initialized along all control-flow paths (remember to check for exceptions or early returns).
 central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("classe")' where @NonNull is required
 central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("codigo")' where @NonNull is required
 central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("dataPreco")' where @NonNull is required
@@ -994,6 +954,7 @@ central/TextoDoErro.java | NullAway | passing @Nullable parameter 'corpo.get("ca
 central/TextoDoErro.java | NullAway | passing @Nullable parameter 'corpo.get("codigo")' where @NonNull is required
 central/TextoDoErro.java | NullAway | passing @Nullable parameter 'corpo.get("mensagem")' where @NonNull is required
 central/TextoDoErro.java | NullAway | passing @Nullable parameter 'corpo.get("sugestoes")' where @NonNull is required
+central/TurnosDaCentral.java | ThreadLocalUsage | ThreadLocals should be stored in static fields
 central/ValidadoresDaCentral.java | NullAway | dereferenced expression 'erro.getMessage()' is @Nullable
 central/ValidadoresDaCentral.java | NullAway | passing @Nullable parameter 'campos.get(nome)' where @NonNull is required
 central/ValidadoresDaCentral.java | NullAway | passing @Nullable parameter 'rotulo' where @NonNull is required
@@ -1233,9 +1194,6 @@ servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from 
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
-servicos/NomesDeExcecaoHttpx.java | NullAway | returning @Nullable expression from method with @NonNull return type
-servicos/NomesDeExcecaoHttpx.java | OperatorPrecedence | Use grouping parenthesis to make the operator precedence explicit
-servicos/NomesDeExcecaoHttpx.java | ReferenceEquality | Comparison using reference equality instead of value equality
 servicos/RepositorioDeServicos.java | ReferenceEquality | Comparison using reference equality instead of value equality
 servicos/RepositorioDeServicos.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
 servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required

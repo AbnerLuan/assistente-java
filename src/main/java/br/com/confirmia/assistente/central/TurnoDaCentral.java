@@ -40,13 +40,13 @@ final class TurnoDaCentral {
 		this.hoje = hoje;
 	}
 
-	static TurnoDaCentral novo(String mensagemId, Clock relogio) {
+	static TurnoDaCentral novo(@Nullable String mensagemId, Clock relogio) {
 		return new TurnoDaCentral(baseDaChave(mensagemId), mensagemId != null && !mensagemId.isEmpty(),
 				LocalDate.now(relogio.withZone(FusoDaCentral.SAO_PAULO)));
 	}
 
 	/** Surrogate solto lança: o {@code encode()} do Python levanta UnicodeEncodeError. */
-	static String baseDaChave(String mensagemId) {
+	static String baseDaChave(@Nullable String mensagemId) {
 		if (mensagemId == null || mensagemId.isEmpty()) {
 			return UUID.randomUUID().toString().replace("-", "");
 		}

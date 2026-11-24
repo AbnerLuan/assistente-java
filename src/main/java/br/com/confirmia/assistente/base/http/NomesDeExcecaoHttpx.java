@@ -12,6 +12,8 @@ import java.util.concurrent.TimeoutException;
 
 import javax.net.ssl.SSLException;
 
+import org.jspecify.annotations.Nullable;
+
 import tools.jackson.core.JacksonException;
 
 import org.apache.hc.client5.http.ConnectTimeoutException;
@@ -38,13 +40,13 @@ public final class NomesDeExcecaoHttpx {
 				return nome;
 			}
 		}
-		if (erro instanceof IllegalStateException || erro != null && erro.getClass() == RuntimeException.class) {
+		if (erro instanceof IllegalStateException || (erro != null && erro.getClass() == RuntimeException.class)) {
 			return "RuntimeError";
 		}
 		return "Exception";
 	}
 
-	private static String doTipo(Throwable t) {
+	private static @Nullable String doTipo(Throwable t) {
 		if (t instanceof ConnectTimeoutException) {
 			return "ConnectTimeout";
 		}

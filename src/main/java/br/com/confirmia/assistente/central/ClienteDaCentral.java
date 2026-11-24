@@ -107,7 +107,17 @@ public class ClienteDaCentral {
 	}
 
 	/** O que veio da rede, antes de ler o corpo: status, cabeçalhos (nomes em minúsculas) e os bytes. */
-	private record Bruta(int status, byte[] bytes, Map<String, String> cabecalhos) {
+	private static final class Bruta {
+
+		final int status;
+		final byte[] bytes;
+		final Map<String, String> cabecalhos;
+
+		Bruta(int status, byte[] bytes, Map<String, String> cabecalhos) {
+			this.status = status;
+			this.bytes = bytes;
+			this.cabecalhos = cabecalhos;
+		}
 	}
 
 	/**
@@ -125,7 +135,7 @@ public class ClienteDaCentral {
 		catch (Exception erro) {
 			throw traduzirFalha(erro, metodo, rotulo, acao, talvez);
 		}
-		int status = bruta.status();
+		int status = bruta.status;
 		log.info("Central {} {}: {}", metodo, rotulo, status);
 		if (status >= 300 && status < 400) {
 			// Não seguimos redirect: um 302 (http -> https, página de login) não é resposta da Central
@@ -189,10 +199,10 @@ public class ClienteDaCentral {
 
 	/** Corpo ilegível com 2xx não confirma nada; 5xx em chamada que muda dados não diz se o pedido chegou a ser feito. */
 	private static Resposta interpretar(Bruta bruta, boolean aceitaLista, @Nullable String acao, String talvez) {
-		int status = bruta.status();
-		Object lido = lerCorpo(bruta.bytes());
+		int status = bruta.status;
+		Object lido = lerCorpo(bruta.bytes);
 		if (aceitaLista && lido instanceof List<?> && status < 300) {
-			return new Resposta(status, lido, bruta.cabecalhos());
+			return new Resposta(status, lido, bruta.cabecalhos);
 		}
 		if (!(lido instanceof Map<?, ?>)) {
 			if (status < 300) {
@@ -210,7 +220,7 @@ public class ClienteDaCentral {
 			var erro = (Map<String, Object>) lido;
 			throw new ErroIncerto(TextoDoErro.de(erro, status) + " A Central falhou (HTTP " + status + "): " + talvez);
 		}
-		return new Resposta(status, lido, bruta.cabecalhos());
+		return new Resposta(status, lido, bruta.cabecalhos);
 	}
 
 	private URI montarUri(String caminho, @Nullable Map<String, String> query) {
