@@ -258,8 +258,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 	void responder(Map<String, Object> comando, List<String> textos) {
 		long comandoId = ((Number) comando.get("id")).longValue();
 		if (textos.isEmpty()) {
-			jdbc.sql("UPDATE atendimento_comando SET resposta = 'nenhuma' WHERE id = ? AND resposta IS NULL").param(comandoId).update();
-			concluir(comandoId, null);
+			gravarRespostaEConcluir(comandoId, "nenhuma", true);
 			return;
 		}
 		int reservou = jdbc.sql("UPDATE atendimento_comando SET resposta = 'enviando' WHERE id = ? AND resposta IS NULL").param(comandoId)
@@ -303,8 +302,20 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 				log.error("Atendimento: a resposta do comando {} não foi enviada (instância {})", comandoId, numero.instancia());
 			}
 		}
-		jdbc.sql("UPDATE atendimento_comando SET resposta = ? WHERE id = ?").params(resposta, comandoId).update();
-		concluir(comandoId, null);
+		gravarRespostaEConcluir(comandoId, resposta, false);
+	}
+
+	/**
+	 * A resposta e a conclusão do comando numa transação só: uma queda entre as duas deixaria o comando com resposta e sem
+	 * {@code concluido_em}. {@code soSeVazia}: só grava se ninguém respondeu antes (o concluir vale de qualquer jeito). A transação
+	 * abre depois do lock do comando e não envolve envio.
+	 */
+	void gravarRespostaEConcluir(long comandoId, String resposta, boolean soSeVazia) {
+		transacao.executeWithoutResult(status -> {
+			jdbc.sql("UPDATE atendimento_comando SET resposta = ? WHERE id = ?" + (soSeVazia ? " AND resposta IS NULL" : ""))
+					.params(resposta, comandoId).update();
+			concluir(comandoId, null);
+		});
 	}
 
 	/** Os comandos do remetente na última hora (este incluso) e se algum já recebeu LIMITE. */
@@ -539,6 +550,10 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 		recuperarContando();
 	}
 
+	private void marcarInterrompido(long id) {
+		jdbc.sql("UPDATE atendimento_comando SET desfecho = 'interrompido' WHERE id = ?").param(id).update();
+	}
+
 	int recuperarContando() {
 		String recente = Tempo.formatar(LocalDateTime.parse(agora()).minusMinutes(RECUPERAR_ATE_MIN));
 		Set<Long> meus;
@@ -553,8 +568,8 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 		}
 		for (var c : abertos) {
 			long id = ((Number) c.get("id")).longValue();
-			jdbc.sql("UPDATE atendimento_comando SET desfecho = 'interrompido' WHERE id = ?").param(id).update();
 			if (((String) c.get("criado_em")).compareTo(recente) >= 0) {
+				marcarInterrompido(id);
 				try {
 					responderSobLock(id, List.of(FALHA));
 				}
@@ -566,7 +581,10 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 				}
 			}
 			else {
-				jdbc.sql("UPDATE atendimento_comando SET resposta = 'nenhuma' WHERE id = ? AND resposta IS NULL").param(id).update();
+				transacao.executeWithoutResult(status -> {
+					marcarInterrompido(id);
+					gravarRespostaEConcluir(id, "nenhuma", true);
+				});
 			}
 			concluir(id, null);
 		}
