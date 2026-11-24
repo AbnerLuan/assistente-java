@@ -14,6 +14,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -122,12 +123,10 @@ public final class MigradorDoSqlite {
 			// A FK de mensagem para o pedido é DEFERRABLE (as duas tabelas se apontam): vale no fim da cópia
 			s.execute("SET CONSTRAINTS ALL DEFERRED");
 		}
-		var hashesDeOrigem = new HashMap<String, FormaCanonica.HashDaTabela>();
-		var contagensDeOrigem = new HashMap<String, Long>();
-		for (String nome : catalogo.ordem()) {
-			Tabela tabela = catalogo.tabelas().get(nome);
-			contagensDeOrigem.put(nome, contar(origem, tabela));
-			hashesDeOrigem.put(nome, copiarTabela(origem, pg, tabela, fuso));
+		var daOrigem = new ArrayList<DaOrigem>();
+		for (Tabela tabela : catalogo.ordem()) {
+			long contagem = contar(origem, tabela);
+			daOrigem.add(new DaOrigem(tabela, contagem, copiarTabela(origem, pg, tabela, fuso)));
 		}
 		try (Statement s = pg.createStatement()) {
 			s.execute("SET CONSTRAINTS ALL IMMEDIATE");
@@ -138,12 +137,15 @@ public final class MigradorDoSqlite {
 		acertarAsSequencias(origem, pg, catalogo);
 
 		var linhas = new ArrayList<LinhaDaConferencia>();
-		for (String nome : catalogo.ordem()) {
-			Tabela tabela = catalogo.tabelas().get(nome);
-			var doDestino = lerDoDestino(pg, tabela);
-			linhas.add(new LinhaDaConferencia(nome, contagensDeOrigem.get(nome), doDestino.linhas(), hashesDeOrigem.get(nome).hex(), doDestino.hash().hex()));
+		for (DaOrigem lida : daOrigem) {
+			var doDestino = lerDoDestino(pg, lida.tabela());
+			linhas.add(new LinhaDaConferencia(lida.tabela().nome(), lida.contagem(), doDestino.linhas(), lida.hash().hex(), doDestino.hash().hex()));
 		}
 		return new Conferencia(List.copyOf(linhas));
+	}
+
+	/** O que a cópia de uma tabela devolveu da origem: a contagem (do SQLite) e o hash das linhas lidas. */
+	private record DaOrigem(Tabela tabela, long contagem, FormaCanonica.HashDaTabela hash) {
 	}
 
 	private static void conferirVersaoDaOrigem(Connection origem) throws SQLException {
@@ -252,7 +254,7 @@ public final class MigradorDoSqlite {
 					}
 				}
 				hash.somar(tipos, valores);
-				lote.add(new Linha(rowid, valores));
+				lote.add(new Linha(rowid, Arrays.asList(valores)));
 				if (lote.size() == LOTE) {
 					gravar(pg, gravacao, tabela, lote);
 					lote.clear();
@@ -281,7 +283,7 @@ public final class MigradorDoSqlite {
 	}
 
 	/** Uma linha lida da origem, já convertida: o rowid (para a mensagem de erro) e os valores no tipo do destino. */
-	private record Linha(long rowid, @Nullable Object[] valores) {
+	private record Linha(long rowid, List<@Nullable Object> valores) {
 	}
 
 	/**
@@ -314,9 +316,9 @@ public final class MigradorDoSqlite {
 		}
 	}
 
-	private static void ligar(PreparedStatement ps, Tabela tabela, @Nullable Object[] valores) throws SQLException {
-		for (int i = 0; i < valores.length; i++) {
-			ligar(ps, i + 1, tabela.colunas().get(i).tipo(), valores[i]);
+	private static void ligar(PreparedStatement ps, Tabela tabela, List<@Nullable Object> valores) throws SQLException {
+		for (int i = 0; i < valores.size(); i++) {
+			ligar(ps, i + 1, tabela.colunas().get(i).tipo(), valores.get(i));
 		}
 	}
 

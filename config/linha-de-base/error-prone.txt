@@ -7,7 +7,6 @@ agentes/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value 
 agentes/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
 agentes/ArgumentosDoPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'args.get("termos")' where @NonNull is required
-agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'limites' where @NonNull is required
 agentes/ComandosDoWhatsapp.java | NullAway | dereferenced expression '((Number) fato.get("id"))' is @Nullable
 agentes/ComandosDoWhatsapp.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/DadosDaConversa.java | NullAway | dereferenced expression '((Number) linha.get("id"))' is @Nullable
@@ -655,7 +654,6 @@ canal/PedidosDaEvolution.java | ArrayRecordComponent | Record components should 
 canal/PedidosDaEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/ClienteDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ClienteDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
-central/ConfigDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ConsultasDaCentral.java | NullAway | enhanced-for expression 'itens' is @Nullable
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter '(String) ativo.get("codigo")' where @NonNull is required
 central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'PyValor.mapa(a).get("codigo")' where @NonNull is required
@@ -903,28 +901,14 @@ central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression fr
 central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ValidadoresDaCentral.java | NullAway | unboxing of a @Nullable expression 'CASAS_DA_GRANDEZA.get(nome)'
-conversas/ConversasController.java | NullAway | dereferenced expression '((Number) m.get("conversa_id"))' is @Nullable
-conversas/ConversasController.java | NullAway | dereferenced expression '((Number) m.get("id"))' is @Nullable
-conversas/ConversasController.java | NullAway | dereferenced expression 'conversa.get("jid")' is @Nullable
 conversas/ConversasController.java | NullAway | passing @Nullable parameter '(String) m.get("conteudo")' where @NonNull is required
-conversas/ConversasController.java | NullAway | passing @Nullable parameter '(String) m.get("criado_em")' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter '(String) m.get("papel")' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'conversa.get("limite_diario_usd")' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'limite == null ? null : ((Number) limite).doubleValue()' where @NonNull is required
-conversas/ConversasController.java | NullAway | passing @Nullable parameter 'limites' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/HistoricoMigrado.java | NullAway | assigning @Nullable expression to @NonNull field
-conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
-conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
-conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
-conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
-conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
-conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
-conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
-conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'apelido' where @NonNull is required
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'autorizada' where @NonNull is required
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'destinoId' where @NonNull is required

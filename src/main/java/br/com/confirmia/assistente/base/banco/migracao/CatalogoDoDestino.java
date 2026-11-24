@@ -14,7 +14,7 @@ import java.util.TreeSet;
  * O que o migrador lê do PostgreSQL já migrado pelo Flyway: as tabelas e colunas (na ordem do schema), as colunas identity e a ordem em
  * que as tabelas podem ser gravadas (pais antes dos filhos; as FKs DEFERRABLE ficam de fora da ordem porque a transação as adia).
  */
-record CatalogoDoDestino(Map<String, Tabela> tabelas, List<String> ordem) {
+record CatalogoDoDestino(Map<String, Tabela> tabelas, List<Tabela> ordem) {
 
 	record Coluna(String nome, TipoDaColuna tipo, boolean identity) {
 	}
@@ -65,19 +65,11 @@ record CatalogoDoDestino(Map<String, Tabela> tabelas, List<String> ordem) {
 		var ordem = new ArrayList<String>();
 		var restantes = new TreeSet<>(tabelas.keySet());
 		while (!restantes.isEmpty()) {
-			String proxima = null;
-			for (String candidata : restantes) {
-				if (ordem.containsAll(pais.get(candidata))) {
-					proxima = candidata;
-					break;
-				}
-			}
-			if (proxima == null) {
-				throw new ErroDeMigracao("Ciclo de chaves estrangeiras não adiáveis entre: " + restantes);
-			}
+			String proxima = restantes.stream().filter(candidata -> ordem.containsAll(pais.getOrDefault(candidata, Set.of()))).findFirst()
+					.orElseThrow(() -> new ErroDeMigracao("Ciclo de chaves estrangeiras não adiáveis entre: " + restantes));
 			ordem.add(proxima);
 			restantes.remove(proxima);
 		}
-		return new CatalogoDoDestino(tabelas, List.copyOf(ordem));
+		return new CatalogoDoDestino(tabelas, ordem.stream().map(tabelas::get).toList());
 	}
 }

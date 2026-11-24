@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.central;
 import java.time.Duration;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
@@ -78,7 +79,7 @@ public class ConfigDaCentral {
 	 * O jid único que pode usar a Central (central.py:172-180): {@code meuJid} se o número está vazio; senão o número sem
 	 * {@code [\s+()-]} (o {@code \s} do Python), se tiver de 10 a 15 dígitos ASCII; senão null (tudo bloqueado).
 	 */
-	public static String jidDoDono(String centralNumeroJaComStrip, String meuJid) {
+	public static @Nullable String jidDoDono(String centralNumeroJaComStrip, @Nullable String meuJid) {
 		if (centralNumeroJaComStrip == null || centralNumeroJaComStrip.isEmpty()) {
 			return meuJid;
 		}

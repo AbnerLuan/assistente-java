@@ -1,5 +1,7 @@
 package br.com.confirmia.assistente.base.banco.migracao;
 
+import static java.util.Objects.requireNonNull;
+
 import java.io.PrintStream;
 import java.nio.file.Path;
 import java.time.DateTimeException;
@@ -8,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
 import org.postgresql.ds.PGSimpleDataSource;
 
 /**
@@ -37,7 +40,7 @@ public final class MigradorCli {
 	}
 
 	/** O que o {@code main} faz, com a saída e a senha injetadas (os testes não passam por System.exit nem pelo ambiente). */
-	static int executar(String[] args, String senha, PrintStream saida, PrintStream erro) {
+	static int executar(String[] args, @Nullable String senha, PrintStream saida, PrintStream erro) {
 		Map<String, String> opcoes = new HashMap<>();
 		boolean aplicarSchema = false;
 		for (int i = 0; i < args.length; i++) {
@@ -68,22 +71,22 @@ public final class MigradorCli {
 		}
 		ZoneId fuso;
 		try {
-			fuso = ZoneId.of(opcoes.get("--fuso"));
+			fuso = ZoneId.of(requireNonNull(opcoes.get("--fuso")));
 		}
 		catch (DateTimeException invalido) {
 			erro.println("Fuso inválido em --fuso");
 			return 2;
 		}
 		var destino = new PGSimpleDataSource();
-		destino.setUrl(opcoes.get("--url"));
-		destino.setUser(opcoes.get("--usuario"));
+		destino.setUrl(requireNonNull(opcoes.get("--url")));
+		destino.setUser(requireNonNull(opcoes.get("--usuario")));
 		destino.setPassword(senha);
 		try {
 			if (aplicarSchema) {
-				int aplicadas = SchemaDoPostgres.aplicar(destino, opcoes.get("--usuario-app"));
+				int aplicadas = SchemaDoPostgres.aplicar(destino, requireNonNull(opcoes.get("--usuario-app")));
 				saida.println("Schema: " + aplicadas + " migração(ões) do Flyway aplicada(s)");
 			}
-			var conferencia = MigradorDoSqlite.migrar(Path.of(opcoes.get("--sqlite")), destino, fuso);
+			var conferencia = MigradorDoSqlite.migrar(Path.of(requireNonNull(opcoes.get("--sqlite"))), destino, fuso);
 			saida.print(conferencia.texto());
 			saida.println("Migrado e conferido: " + conferencia.tabelas().size() + " tabelas, " + conferencia.totalDeLinhas() + " linhas");
 			return 0;
