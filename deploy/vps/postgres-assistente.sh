@@ -6,7 +6,8 @@
 # O DONO é quem tem o schema (só o Flyway e o migrador usam); a APLICAÇÃO não é dona, não cria nem altera tabela e não passa por cima de
 # RLS (as permissões dela vêm da V2 do Flyway). As senhas vêm do .env da VPS (nunca do repo, nunca de argumento, nunca da saída):
 #   PG_PESSOAL_DONO_SENHA, PG_PESSOAL_APP_SENHA, PG_ATENDIMENTO_DONO_SENHA, PG_ATENDIMENTO_APP_SENHA
-# Sem uma delas (ausente, vazia ou com menos de 16 caracteres), para com erro ANTES de criar qualquer coisa.
+# Sem uma delas (ausente, vazia, com menos de 16 caracteres ou com algo além de letras e dígitos), para com erro ANTES de criar qualquer coisa.
+# Os bancos nascem em LC_COLLATE 'C'; um que já existe com outro collate é recusado, sem criar nada.
 # Em cada banco cria também a extensão `unaccent` (a busca sem acento da F1c, D7), como superusuário: o dono do schema não precisa disso.
 # Quem chama é o atualizar-java.sh, na troca do SQLite para o PostgreSQL (spec F1c, D8); à mão serve igual. Não está no cron. Só toca nos bancos
 # assistente_*; a Evolution fica como está.
@@ -54,6 +55,7 @@ literal() {
 existe_usuario() { [[ $(consultar "SELECT 1 FROM pg_roles WHERE rolname = '$1'") == 1 ]]; }
 existe_extensao() { [[ $(consultar "SELECT 1 FROM pg_extension WHERE extname = '$2'" "$1") == 1 ]]; }
 existe_banco() { [[ $(consultar "SELECT 1 FROM pg_database WHERE datname = '$1'") == 1 ]]; }
+collate_do_banco() { consultar "SELECT datcollate FROM pg_database WHERE datname = '$1'"; }
 
 criar_usuario() {
     local nome=$1 senha=$2
@@ -73,8 +75,9 @@ criar_extensao() {
 
 criar_banco() {
     local banco=$1 dono=$2 app=$3
-    # UTF8 explícito (template0); só o dono e a aplicação conectam
-    printf "CREATE DATABASE %s OWNER %s ENCODING 'UTF8' TEMPLATE template0;\nREVOKE ALL ON DATABASE %s FROM PUBLIC;\nGRANT CONNECT ON DATABASE %s TO %s, %s;\n" \
+    # UTF8 e LC_COLLATE 'C' explícitos (template0): a ordenação de texto igual à do SQLite, que o código Java assume (LC_CTYPE fica o padrão);
+    # só o dono e a aplicação conectam
+    printf "CREATE DATABASE %s OWNER %s ENCODING 'UTF8' LC_COLLATE 'C' TEMPLATE template0;\nREVOKE ALL ON DATABASE %s FROM PUBLIC;\nGRANT CONNECT ON DATABASE %s TO %s, %s;\n" \
         "$banco" "$dono" "$banco" "$banco" "$dono" "$app" | executar "criar o banco $banco" || return 1
     echo "criado: banco $banco (dono $dono, conexão do $app)"
 }
@@ -92,6 +95,9 @@ for inst in "${INSTALACOES[@]}"; do
             problemas+=("$variavel: ausente ou vazia")
         elif ((${#valor} < SENHA_MINIMA)); then
             problemas+=("$variavel: curta (mínimo $SENHA_MINIMA caracteres)")
+        elif [[ ! $valor =~ ^[A-Za-z0-9]+$ ]]; then
+            # a mesma senha vai para o SQL, para o .env e para a URL do JDBC: só letras e dígitos, sem nada para escapar
+            problemas+=("$variavel: só letras e dígitos (A-Z, a-z, 0-9)")
         else
             senhas[$inst.$papel]=$valor
         fi
@@ -105,6 +111,18 @@ fi
 
 # 2. O PostgreSQL responde (a pilha está de pé)
 [[ $(consultar "SELECT 1" 2>/dev/null) == 1 ]] || { echo "ERRO: o container postgres não respondeu; nada foi criado"; exit 1; }
+
+# 2b. Banco que já existe com outra ordenação (collate) é recusado antes de criar o que falta: o Flyway e a cópia assumem 'C'
+for inst in "${INSTALACOES[@]}"; do
+    banco=assistente_$inst
+    if existe_banco "$banco"; then
+        collate=$(collate_do_banco "$banco") || { echo "ERRO: não consegui ler o collate de $banco; nada foi criado"; exit 1; }
+        if [[ $collate != C ]]; then
+            echo "ERRO: o banco $banco existe com LC_COLLATE '$collate', esperado 'C'; nada foi criado. Renomeie-o (ALTER DATABASE ... RENAME) e rode de novo"
+            exit 1
+        fi
+    fi
+done
 
 # 3. Usuários e bancos: só o que falta
 for inst in "${INSTALACOES[@]}"; do

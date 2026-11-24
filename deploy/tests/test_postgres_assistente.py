@@ -11,10 +11,10 @@ import unittest
 from falsos import Ambiente, TesteComBash, _escrever, jobs_do_workflow, ler, WORKFLOW
 
 SENHAS = {
-    "PG_PESSOAL_DONO_SENHA": "sintetica-pessoal-dono-aaaa1111",
-    "PG_PESSOAL_APP_SENHA": "sintetica-pessoal-app-bbbb2222",
-    "PG_ATENDIMENTO_DONO_SENHA": "sintetica-atend-dono-cccc3333",
-    "PG_ATENDIMENTO_APP_SENHA": "sintetica-atend-app-dddd4444",
+    "PG_PESSOAL_DONO_SENHA": "sinteticapessoaldonoaaaa1111",
+    "PG_PESSOAL_APP_SENHA": "sinteticapessoalappbbbb2222",
+    "PG_ATENDIMENTO_DONO_SENHA": "sinteticaatenddonocccc3333",
+    "PG_ATENDIMENTO_APP_SENHA": "sinteticaatendappdddd4444",
 }
 
 FAKE_DOCKER_PG = r'''#!/usr/bin/env bash
@@ -34,6 +34,7 @@ if [[ -n $consulta ]]; then
   if [[ $consulta == "SELECT 1" ]]; then echo 1
   elif [[ $consulta =~ rolname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_roles" && echo 1
   elif [[ $consulta =~ extname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_ext_$banco" 2>/dev/null && echo 1
+  elif [[ $consulta == *datcollate* && $consulta =~ datname\ =\ \'([a-z_]+)\' ]]; then cat "$FAKE_DIR/pg_collate_${BASH_REMATCH[1]}" 2>/dev/null || echo C
   elif [[ $consulta =~ datname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_dbs" && echo 1
   fi
   exit 0
@@ -48,7 +49,10 @@ if [[ $arquivo == - ]]; then
   while IFS= read -r linha; do
     if [[ $linha =~ ^CREATE\ ROLE\ ([a-z_]+)\  ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_roles"; fi
     if [[ $linha =~ ^CREATE\ EXTENSION\ IF\ NOT\ EXISTS\ ([a-z_]+) ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_ext_$banco"; fi
-    if [[ $linha =~ ^CREATE\ DATABASE\ ([a-z_]+)\  ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_dbs"; fi
+    if [[ $linha =~ ^CREATE\ DATABASE\ ([a-z_]+)\  ]]; then
+      nome="${BASH_REMATCH[1]}"; echo "$nome" >> "$FAKE_DIR/pg_dbs"
+      if [[ $linha =~ LC_COLLATE\ \'([A-Za-z_.0-9-]+)\' ]]; then echo "${BASH_REMATCH[1]}" > "$FAKE_DIR/pg_collate_$nome"; else echo en_US.utf8 > "$FAKE_DIR/pg_collate_$nome"; fi
+    fi
   done <<< "$sql"
 fi
 exit 0
@@ -101,7 +105,7 @@ class CAF1a_9_CriaOQueFalta(Base):
         self.assertCountEqual(bancos, ["assistente_pessoal", "assistente_atendimento"])
         sql = self.sql(a)
         # o dono e dono do banco; ninguem e superusuario nem passa por cima de RLS
-        self.assertRegex(sql, r"CREATE DATABASE assistente_pessoal OWNER assistente_pessoal_dono ENCODING 'UTF8' TEMPLATE template0")
+        self.assertRegex(sql, r"CREATE DATABASE assistente_pessoal OWNER assistente_pessoal_dono ENCODING 'UTF8' LC_COLLATE 'C' TEMPLATE template0")
         self.assertRegex(sql, r"CREATE DATABASE assistente_atendimento OWNER assistente_atendimento_dono ")
         self.assertEqual(len(re.findall(r"CREATE ROLE \w+ LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD '", sql)), 4)
         # so o dono e a aplicacao conectam em cada banco
@@ -135,14 +139,6 @@ class CAF1a_9_CriaOQueFalta(Base):
         # nem a do POSTGRES_PASSWORD da Evolution, que o script nem le
         self.assertNotIn("outra-senha-sintetica-0000", r.stdout + r.stderr + "\n".join(a.chamadas()))
 
-    def test_senha_com_aspa_simples_e_escapada(self):
-        senhas = dict(SENHAS, PG_PESSOAL_DONO_SENHA="sintetica-com-aspa-'-dentro-1234")
-        a = self.preparar(senhas)
-        r = self.rodar(a)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("PASSWORD 'sintetica-com-aspa-''-dentro-1234';", self.sql(a))
-        self.sem_senha(r.stdout + r.stderr, senhas)
-
     def test_valor_do_env_entre_aspas_vale_sem_elas(self):
         env = env_com({k: f'"{v}"' if i % 2 else f"'{v}'" for i, (k, v) in enumerate(SENHAS.items())})
         a = self.preparar(env=env)
@@ -154,6 +150,58 @@ class CAF1a_9_CriaOQueFalta(Base):
         a = self.preparar(env=env_com(SENHAS).replace("\n", "\r\n"))
         self.assertEqual(self.rodar(a).returncode, 0)
         self.assertIn(f"PASSWORD '{SENHAS['PG_ATENDIMENTO_APP_SENHA']}';", self.sql(a))
+
+
+class CAF1c_Collate(Base):
+    """Achado do revisor da F1c: o banco nasce em LC_COLLATE 'C' (a ordenacao do SQLite, que o Java assume); um banco que ja existe em outra e recusado."""
+
+    def test_o_banco_nasce_com_collate_c(self):
+        a = self.preparar()
+        self.assertEqual(self.rodar(a).returncode, 0)
+        sql = self.sql(a)
+        self.assertEqual(len(re.findall(r"ENCODING 'UTF8' LC_COLLATE 'C' TEMPLATE template0", sql)), 2, sql)
+        self.assertNotIn("LC_CTYPE", sql)
+
+    def test_banco_existente_em_outro_collate_e_recusado_antes_de_criar_qualquer_coisa(self):
+        a = self.preparar()
+        (a.dir / "pg_dbs").write_text("assistente_atendimento\n", encoding="utf-8")
+        (a.dir / "pg_collate_assistente_atendimento").write_text("en_US.utf8\n", encoding="utf-8")
+        r = self.rodar(a)
+        saida = r.stdout + r.stderr
+        self.assertEqual(r.returncode, 1, saida)
+        self.assertIn("assistente_atendimento", saida)
+        self.assertIn("en_US.utf8", saida)
+        self.assertEqual(self.sql(a), "", "nao criou nada antes de recusar")
+
+    def test_banco_existente_em_c_segue_como_esta(self):
+        a = self.preparar()
+        (a.dir / "pg_dbs").write_text("assistente_pessoal\n", encoding="utf-8")
+        (a.dir / "pg_collate_assistente_pessoal").write_text("C\n", encoding="utf-8")
+        r = self.rodar(a)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("CREATE DATABASE assistente_pessoal ", self.sql(a))
+
+
+class CAF1c_SenhaSoAlfanumerica(Base):
+    """Achado do revisor da F1c: as senhas PG_* so com letras e digitos (a URL do JDBC e o SQL nao precisam de escape); recusa antes de criar roles."""
+
+    def test_senha_com_caractere_fora_de_letras_e_digitos_e_recusada_antes_de_criar(self):
+        for ruim in ("sintetica-com-hifen-1234567", "sintetica com espaco 12345", "sintetica'aspa'1234567890", "sintetica@arroba1234567",
+                     "sintetica%2Fpercent12345"):
+            with self.subTest(ruim):
+                a = self.preparar(dict(SENHAS, PG_ATENDIMENTO_APP_SENHA=ruim))
+                r = self.rodar(a)
+                saida = r.stdout + r.stderr
+                self.assertEqual(r.returncode, 1, saida)
+                self.assertIn("PG_ATENDIMENTO_APP_SENHA", saida)
+                self.assertIn("letras e dígitos", saida)
+                self.assertEqual(self.sql(a), "")
+                self.assertEqual([l for l in a.chamadas() if " psql " in l], [])
+                self.assertNotIn(ruim, saida)
+
+    def test_senha_so_com_letras_e_digitos_vale(self):
+        a = self.preparar({k: "A1b2C3d4" * 4 for k in SENHAS})
+        self.assertEqual(self.rodar(a).returncode, 0)
 
 
 class CAF1a_9_Idempotente(Base):

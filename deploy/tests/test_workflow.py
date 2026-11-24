@@ -99,6 +99,10 @@ class CA18_21_Publicar(unittest.TestCase):
         self.assertLess(b.index('docker run -d --name "$P"'), b.index('docker create --name "$J"'))
         self.assertIn('"pg-prova-$S"', b[b.index("name: Limpa a prova"):])
 
+    def test_CAF1c_banco_da_prova_nasce_em_collate_c_como_o_de_producao(self):
+        b = job("publicar")
+        self.assertIn("CREATE DATABASE assistente_prova OWNER prova_dono ENCODING 'UTF8' LC_COLLATE 'C' TEMPLATE template0", b)
+
     def test_CAF1c_senhas_da_prova_mascaradas_e_so_por_stdin_ou_ambiente(self):
         b = job("publicar")
         self.assertRegex(b, r'for v in [^\n]*"\$PG_SUPER"[^\n]*"\$PG_DONO"[^\n]*"\$PG_APP"[^\n]*::add-mask::')
