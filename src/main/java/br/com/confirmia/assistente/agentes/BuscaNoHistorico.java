@@ -9,7 +9,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
+import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.conversas.HistoricoMigrado;
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
 import br.com.confirmia.assistente.base.texto.PythonTexto;

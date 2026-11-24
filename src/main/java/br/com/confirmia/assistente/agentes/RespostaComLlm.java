@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
+import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;

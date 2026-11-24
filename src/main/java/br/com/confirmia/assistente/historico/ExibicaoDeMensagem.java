@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.conversas;
+package br.com.confirmia.assistente.historico;
 
 import java.text.Normalizer;
 import java.time.DateTimeException;

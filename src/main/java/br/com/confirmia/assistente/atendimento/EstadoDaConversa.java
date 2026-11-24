@@ -17,7 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.agentes.EscritaDoHistorico;
 import br.com.confirmia.assistente.agentes.SystemPromptDoAgente;
-import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
+import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;

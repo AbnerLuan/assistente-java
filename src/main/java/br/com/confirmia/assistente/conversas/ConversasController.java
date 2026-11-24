@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.conversas.ModelosDeConversa.ConversaIn;
 import br.com.confirmia.assistente.conversas.ModelosDeConversa.ConversaUpdate;
 import br.com.confirmia.assistente.conversas.ModelosDeConversa.DestinoIn;

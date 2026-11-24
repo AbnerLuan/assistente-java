@@ -29,7 +29,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import br.com.confirmia.assistente.agentes.PonteDasFalsas;
 import br.com.confirmia.assistente.canal.BaseComEvolution;
-import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
+import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 
 /**
  * Base dos testes da spec 12a (ATENDIMENTO sem provedor). Profile test, assistente.perfil=ATENDIMENTO, dois números
