@@ -10,7 +10,7 @@ mudança de contrato. Frentes independentes rodam em paralelo, cada uma no seu w
 |---|---|---|---|
 | 20 — base pós-migração | **mergeada** 2026-11-23 | PR #26 | instruções, contrato do Java (`ContratoDasRotas*Test`), fim da paridade, inventário |
 | 20b — painel e guias no repo Java | revisada, PR aberto | `spec-20b-java-dono-do-painel` (worktree `C:\Temp\wt20b`) | depois do merge: `/abner:pos-deploy` e apagar o secret `PYTHON_REPO_KEY` |
-| 20c — fim da máquina da troca | fila | — | `trocar.sh` volta, homologação do Python, `deploy/vps/referencia/`, nome do `schema-python.sql`, padrão local `assistente.docs.dir` (agora `docs/guias`), esteira sem Maven para `docs/**` fora de `docs/contrato/` |
+| 20c — fim da máquina da troca | implementada, PR quando houver vaga | `spec-20c-fim-da-troca` (worktree `C:/Temp/wt20c`) | saem `trocar.sh`, `.trocado`, `referencia/` e `homologacao/`; `schema.sql`; `assistente.docs.dir` = `docs/guias`; esteira sem Maven para specs, auditoria, ADRs e reestruturação. Depois do merge: deploy com `ESTADO=trocado` e `/abner:pos-deploy` |
 | 21 — auditoria (só leitura) | consolidada, PR aberto; **aguardando o dono aprovar as ADRs 001-013** | `spec-21-auditoria` (worktree `C:\Temp\wt21`) | resumo em `docs/auditoria/00-resumo.md` |
 | 21b — expurgo de 90 dias da assistente técnica | implementada (CA21b.1-4 verdes), PR quando houver vaga | `spec-21b-expurgo-assistente` (worktree `C:\Temp\wt21b`) | defeito achado na auditoria |
 | 22 — padrões por ferramenta + golden por rota | aguarda ADRs | — | ADR-002, 003, 012 |

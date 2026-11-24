@@ -5,7 +5,7 @@ Regras comuns: `~/.claude/CLAUDE.md`. Convenções por linguagem: `.claude/rules
 Backend do Assistente, **monólito modular** em Java. É a produção dos dois perfis: PESSOAL (assistente do dono,
 com a Central) desde 2026-11-22 e ATENDIMENTO (base do Deu Retorno) desde 2026-11-23. A migração a partir do
 Python terminou em 2026-11-23; o repo Python (`C:\Git\pessoal\assistente-py`) é só histórico, nada novo nasce lá e
-o que ainda vem dele passa para este repo na spec 20b (inventário em `docs/reestruturacao/inventario-python.md`).
+o que ainda vinha dele passou para este repo nas specs 20b e 20c (inventário em `docs/reestruturacao/inventario-python.md`).
 
 **Fase atual: reestruturação pós-migração.** Plano, padrões alvo e ordem em `docs/reestruturacao/README.md`;
 andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação multi-cliente (PostgreSQL +
@@ -15,9 +15,9 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 
 - Java 25, Spring Boot 4.1, Spring MVC (sem WebFlux), JDBC com `JdbcClient` (sem JPA), Maven Wrapper. Pacote
   `br.com.confirmia.assistente`, um subpacote por módulo.
-- Banco: SQLite (`MEMORIA_DB`) até a fundação multi-cliente. O schema é o da versão 17, criado pelas migrações
-  herdadas do Python; o Java não migra, e `nucleo/ConferenciaDoSchema` recusa subir com outra versão. Não há dado de
-  cliente em produção: o banco pode ser reestruturado, mas só por spec (na fundação multi-cliente).
+- Banco: SQLite (`MEMORIA_DB`) até a fundação multi-cliente. O schema é o da versão 17 (`src/test/resources/banco/schema.sql`,
+  congelado, nos testes e na prova da imagem); o Java não migra, e `nucleo/ConferenciaDoSchema` recusa subir com outra
+  versão. Não há dado de cliente em produção: o banco pode ser reestruturado, mas só por spec (na fundação multi-cliente).
 - Painel Angular: mora em `frontend/` (copiado byte a byte do Python em `2615734`, spec 20b) e os guias servidos pela
   API em `docs/guias/`. A esteira tem o job `painel` (`npm ci`, `npx ng test --watch=false`, `npx ng build`) e a imagem
   sai só com este repo: não há mais `deploy/painel-ref`, checkout do repo Python nem secret `PYTHON_REPO_KEY`. O
@@ -31,6 +31,8 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 - Remoto privado `AbnerLuan/assistente-java`. Merge na `main` = deploy dos dois perfis (`publicar` com prova da
   imagem, depois `deploy` na VPS); merge só de docs e testes não publica (`scripts/ci_afeta_producao.py`). A esteira
   roda nos runners do PC do dono quando a variável `RUNNER_LINUX` está definida (`deploy/runner/`).
+- Deploy na VPS (`deploy/vps/`): um caminho só, `atualizar-java.sh <sha>` baixa a imagem, sobe e confere a saúde; a volta é o
+  rollback para `:anterior`. Não há mais `trocar.sh`, marcador `.trocado` nem homologação da troca (spec 20c).
 
 ## Comandos
 
