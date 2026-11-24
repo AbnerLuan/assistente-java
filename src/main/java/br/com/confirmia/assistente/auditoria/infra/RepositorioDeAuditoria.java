@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.auditoria;
+package br.com.confirmia.assistente.auditoria.infra;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,15 +13,19 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import br.com.confirmia.assistente.auditoria.Auditoria;
+import br.com.confirmia.assistente.auditoria.ItemDeAuditoria;
+import br.com.confirmia.assistente.auditoria.PaginaDeAuditoria;
+
 /** A leitura de {@code painel_auditoria} (a gravação está em {@link Auditoria}): filtros por usuário e por dia, as mais novas primeiro. */
 @Component
-class RepositorioDeAuditoria {
+public class RepositorioDeAuditoria {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final JdbcClient jdbc;
 
-	RepositorioDeAuditoria(JdbcClient jdbc) {
+	public RepositorioDeAuditoria(JdbcClient jdbc) {
 		this.jdbc = jdbc;
 	}
 
@@ -29,7 +33,7 @@ class RepositorioDeAuditoria {
 	 * {@code usuario} é {@code "master"} (linhas sem usuário), um id ou {@code null}; {@code inicio} e {@code fim} são os dias (hora local)
 	 * inclusive; {@code antesDe} pagina por id.
 	 */
-	PaginaDeAuditoria listar(@Nullable String usuario, @Nullable LocalDate inicio, @Nullable LocalDate fim, @Nullable Long antesDe,
+	public PaginaDeAuditoria listar(@Nullable String usuario, @Nullable LocalDate inicio, @Nullable LocalDate fim, @Nullable Long antesDe,
 			long limite) {
 		var filtros = new ArrayList<String>();
 		var parametros = new ArrayList<Object>();
