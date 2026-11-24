@@ -48,31 +48,33 @@ class CorpoAntesDoTokenTest extends NumerosComEvolution {
 	}
 
 	@Test
-	void ca02_17_json_invalido_sem_token_da_422_json_invalid_e_nao_grava_auditoria() {
+	void ca02_17_json_invalido_sem_token_da_401_antes_do_corpo_e_nao_grava_auditoria() {
+		// FI-1, regra 4: token antes do corpo
 		for (Alvo a : rotasDeEscrita()) {
-			jsonInvalido(enviarComTipo(a.metodo(), a.url(), null, "{", "application/json"));
+			espera(enviarComTipo(a.metodo(), a.url(), null, "{", "application/json"), 401, "Token ausente: faça login em /api/auth/login");
 		}
 		assertThat(auditoriaDeNumeros()).isEmpty();
 		assertThat(evo.pedidos()).isEmpty();
 	}
 
 	@Test
-	void ca02_17_json_invalido_com_token_ruim_tambem_da_422_e_sem_auditoria() {
+	void ca02_17_json_invalido_com_token_ruim_da_401_antes_do_corpo_e_sem_auditoria() {
 		for (Alvo a : rotasDeEscrita()) {
-			jsonInvalido(enviarComTipo(a.metodo(), a.url(), "lixo", "{", "application/json"));
+			espera(enviarComTipo(a.metodo(), a.url(), "lixo", "{", "application/json"), 401, "Token inválido ou expirado");
 		}
 		assertThat(auditoriaDeNumeros()).isEmpty();
 	}
 
 	@Test
-	void ca02_17_json_invalido_com_usuario_so_ver_da_422_nao_403_e_audita_422() {
+	void ca02_17_json_invalido_com_usuario_so_ver_da_403_antes_do_corpo_e_audita_403() {
+		// FI-1, regra 4: permissão antes do corpo
 		long id = criarUsuario("so-ver", Map.of("numeros", "ver"));
 		for (Alvo a : rotasDeEscrita()) {
-			jsonInvalido(enviarComTipo(a.metodo(), a.url(), tokenDoUsuario(id), "{", "application/json"));
+			assertThat(status(enviarComTipo(a.metodo(), a.url(), tokenDoUsuario(id), "{", "application/json"))).isEqualTo(403);
 		}
 		var l = auditoriaDeNumeros();
 		assertThat(l).hasSize(2);
-		assertThat(l).allSatisfy(x -> assertThat(x.get("status")).isEqualTo(422L));
+		assertThat(l).allSatisfy(x -> assertThat(x.get("status")).isEqualTo(403L));
 		assertThat(l).extracting(x -> x.get("metodo")).containsExactly("POST", "PATCH");
 		assertThat(l).extracting(x -> x.get("rota")).containsExactly("/api/numeros", "/api/numeros/{id}");
 	}

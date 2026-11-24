@@ -119,7 +119,7 @@ class HerdadosDoPainelTest extends BaseDePainel {
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("rotasComCorpo")
-	void ca05_14_utf8_invalido_da_400_antes_do_token(Alvo a) {
+	void ca05_14_utf8_invalido_da_400_so_com_token_valido_e_401_sem_ele(Alvo a) {
 		var out = new ByteArrayOutputStream();
 		out.writeBytes("{\"nome\": \"a".getBytes(StandardCharsets.UTF_8));
 		out.write(0xFF);
@@ -127,6 +127,11 @@ class HerdadosDoPainelTest extends BaseDePainel {
 		byte[] bytes = out.toByteArray();
 		for (String token : new String[]{null, "lixo", tokenDoDono()}) {
 			var r = enviarBytes(a, token, bytes, "application/json");
+			if (token != null && token.equals("lixo") || token == null) {
+				// FI-1, regra 4: o token vem antes do corpo
+				assertThat(status(r)).as("token=" + token).isEqualTo(401);
+				continue;
+			}
 			assertThat(status(r)).as("token=" + token).isEqualTo(400);
 			assertThat(texto(r)).isEqualTo("{\"detail\":\"There was an error parsing the body\"}");
 		}
@@ -152,21 +157,22 @@ class HerdadosDoPainelTest extends BaseDePainel {
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("rotasComCorpo")
-	void ca05_14_json_invalido_sem_token_ou_com_token_ruim_da_422_nao_401_e_nao_grava_auditoria(Alvo a) {
-		for (String token : new String[]{null, "lixo"}) {
-			espera422(enviarJson(a, token, "{"), "json_invalid", "JSON decode error", "body");
-		}
+	void ca05_14_json_invalido_sem_token_ou_com_token_ruim_da_401_antes_do_corpo_e_nao_grava_auditoria(Alvo a) {
+		// FI-1, regra 4: token antes do corpo
+		espera(enviarJson(a, null, "{"), 401, AUSENTE);
+		espera(enviarJson(a, "lixo", "{"), 401, INVALIDO);
 		assertThat(auditoriaTodas()).isEmpty();
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("rotasComCorpo")
-	void ca05_14_json_invalido_com_usuario_so_ver_da_422_nao_403_e_audita_422(Alvo a) {
+	void ca05_14_json_invalido_com_usuario_so_ver_da_403_antes_do_corpo_e_audita_403(Alvo a) {
 		var r = enviarJson(a, usuario("so-ver", Map.of("agentes", "ver", "servicos", "ver")), "{");
-		espera422(r, "json_invalid", "JSON decode error", "body");
+		// FI-1, regra 4: permissão antes do corpo
+		assertThat(status(r)).as(texto(r)).isEqualTo(403);
 		var l = auditoriaTodas();
 		assertThat(l).hasSize(1);
-		assertThat(l.getFirst().get("status")).isEqualTo(422L);
+		assertThat(l.getFirst().get("status")).isEqualTo(403L);
 		assertThat(l.getFirst().get("metodo")).isEqualTo(a.metodo());
 	}
 

@@ -439,14 +439,16 @@ class UsuariosCrudTest extends BaseDeSessao {
 	}
 
 	@Test
-	void ca04_9_para_o_nao_dono_o_403_vem_antes_da_validacao_do_modelo_mas_depois_do_json_invalido() {
-		// D8: o JSON é decodificado antes das dependências; o modelo é validado depois delas
+	void ca04_9_para_o_nao_dono_o_403_vem_antes_da_validacao_do_modelo_e_do_json_invalido() {
+		// FI-1, regra 4: token e permissão vêm antes do corpo (JSON e modelo)
 		long id = criarUsuario("gestor", Map.of());
 		String tok = tokenDoUsuarioComIat(id, 1);
 		assertThat(status(json("POST", "/api/usuarios", tok, "{}"))).isEqualTo(403);
 		var ruim = json("POST", "/api/usuarios", tok, "{");
-		assertThat(status(ruim)).isEqualTo(422);
-		assertThat(corpo(ruim).get("detail").get(0).get("msg").asString()).isEqualTo("JSON decode error");
+		assertThat(status(ruim)).isEqualTo(403);
+		var donoComJsonRuim = json("POST", "/api/usuarios", tokenDoDono(), "{");
+		assertThat(status(donoComJsonRuim)).isEqualTo(422);
+		assertThat(corpo(donoComJsonRuim).get("detail").get(0).get("msg").asString()).isEqualTo("JSON decode error");
 	}
 
 	@Test
