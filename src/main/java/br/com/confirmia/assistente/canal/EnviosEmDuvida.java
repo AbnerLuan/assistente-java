@@ -13,9 +13,9 @@ import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
- * Envios "em dúvida" (canal.py:43-96): o sendText que deu timeout (ou outra falha depois de a conexão abrir) ou que voltou sem
+ * Envios "em dúvida": o sendText que deu timeout (ou outra falha depois de a conexão abrir) ou que voltou sem
  * key.id pode ter saído, e o eco dele chega como fromMe sem registro. Fica aqui, em memória, (numero_id, destino, texto) por
- * 600 s; o consumidor é o ATENDIMENTO (spec 12). Cada envio reconhece um eco só.
+ * 600 s; o consumidor é o ATENDIMENTO. Cada envio reconhece um eco só.
  */
 @Component
 public class EnviosEmDuvida {
