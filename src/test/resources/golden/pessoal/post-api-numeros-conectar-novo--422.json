@@ -3,12 +3,10 @@
   "corpo" : {
     "detail" : [ {
       "loc" : [ "body", "instancia" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "apelido" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     } ]
   }
 }

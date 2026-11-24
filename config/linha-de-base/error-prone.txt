@@ -629,13 +629,8 @@ base/concorrencia/TravasDeEnvio.java | NullAway | assigning @Nullable expression
 base/config/PrazosDoDesligamento.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
 base/config/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/config/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
-base/erro/Erros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -1202,19 +1197,8 @@ servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' 
 servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/TestadorDeServico.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
-sessao/JsonDoJiter.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
-sessao/JsonDoJiter.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
-sessao/JsonDoJiter.java | NullAway | returning @Nullable expression from method with @NonNull return type
-sessao/JsonDoJiter.java | StatementSwitchToExpressionSwitch | This statement switch can be converted to a new-style arrow switch
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'login' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -1242,13 +1226,6 @@ sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from met
 sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
-sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
-sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
-sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
-sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required

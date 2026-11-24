@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.painel;
 
+import br.com.confirmia.assistente.base.teste.CategoriaDoErro422;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -276,7 +277,7 @@ public abstract class BaseDePainel extends BaseDeSessao {
 		assertThat(corpo(r).path("detail").asString()).as("detail: " + texto(r)).isEqualTo(detail);
 	}
 
-	/** Os erros do pydantic no formato do handler do Python (main.py:235-244): só loc, msg, type. */
+	/** Um item do 422: só loc e msg; {@code type} é a categoria deduzida da msg ({@link CategoriaDoErro422}). */
 	protected record Erro(List<String> loc, String msg, String type) {
 	}
 
@@ -294,10 +295,10 @@ public abstract class BaseDePainel extends BaseDeSessao {
 		assertThat(lista.isArray()).as("detail é a lista do pydantic: " + texto(r)).isTrue();
 		var saida = new ArrayList<Erro>();
 		for (JsonNode e : lista) {
-			assertThat(e.propertyNames()).as("chaves do item: " + texto(r)).containsExactly("loc", "msg", "type");
+			assertThat(e.propertyNames()).as("chaves do item: " + texto(r)).containsExactly("loc", "msg");
 			var loc = new ArrayList<String>();
 			e.get("loc").forEach(x -> loc.add(x.asString()));
-			saida.add(new Erro(loc, e.get("msg").asString(), e.get("type").asString()));
+			saida.add(new Erro(loc, e.get("msg").asString(), CategoriaDoErro422.de(e.get("msg").asString())));
 		}
 		return saida;
 	}

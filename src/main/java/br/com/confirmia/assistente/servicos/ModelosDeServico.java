@@ -36,7 +36,7 @@ final class ModelosDeServico {
 		String nome = null;
 		JsonNode no = obj.get("nome");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "nome"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "nome"));
 		}
 		else if (!Pydantic.surrogateSolto(erros, Pydantic.loc(base, "nome"), no)) {
 			nome = Pydantic.texto(erros, Pydantic.loc(base, "nome"), no, true, 1, 100, null);
@@ -81,7 +81,7 @@ final class ModelosDeServico {
 		JsonNode no = obj.get("webhook_url");
 		var loc = Pydantic.loc(base, "webhook_url");
 		if (no == null) {
-			Pydantic.faltando(erros, loc, obj);
+			Pydantic.faltando(erros, loc);
 			return null;
 		}
 		if (Pydantic.surrogateSolto(erros, loc, no)) {
@@ -89,9 +89,7 @@ final class ModelosDeServico {
 		}
 		String url = Pydantic.texto(erros, loc, no, false, null, null, null);
 		if (url != null && !url.startsWith("http://") && !url.startsWith("https://")) {
-			var ctx = new LinkedHashMap<String, Object>();
-			ctx.put("pattern", PADRAO_URL);
-			erros.adicionar("string_pattern_mismatch", loc, "String should match pattern '" + PADRAO_URL + "'", url, ctx);
+			erros.adicionar(loc, "String should match pattern '" + PADRAO_URL + "'");
 			return null;
 		}
 		return url;
@@ -106,7 +104,7 @@ final class ModelosDeServico {
 		}
 		var loc = Pydantic.loc(base, "headers");
 		if (!no.isObject()) {
-			erros.adicionar("dict_type", loc, "Input should be a valid dictionary", no);
+			erros.adicionar(loc, "Input should be a valid dictionary");
 			return null;
 		}
 		int antes = erros.tamanho();
@@ -124,7 +122,7 @@ final class ModelosDeServico {
 			return HeadersDeServico.validar(lidos);
 		}
 		catch (IllegalArgumentException invalido) {
-			erros.adicionar("value_error", loc, "Value error, " + invalido.getMessage(), no);
+			erros.adicionar(loc, "Value error, " + invalido.getMessage());
 			return null;
 		}
 	}

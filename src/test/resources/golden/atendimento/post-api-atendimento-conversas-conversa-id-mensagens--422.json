@@ -3,12 +3,10 @@
   "corpo" : {
     "detail" : [ {
       "loc" : [ "body", "chave" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     }, {
       "loc" : [ "body", "texto" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     } ]
   }
 }

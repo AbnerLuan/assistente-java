@@ -106,10 +106,12 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 
 	@ParameterizedTest(name = "{0} {1}")
 	@org.junit.jupiter.params.provider.MethodSource("rotasComCorpo")
-	void ca14_23_utf8_invalido_da_400_antes_do_token(String metodo, String modelo) {
+	void ca14_23_utf8_invalido_da_400_so_com_token_valido_e_401_sem_ele(String metodo, String modelo) {
 		byte[] ruim = new byte[]{'{', '"', 'a', '"', ':', '"', (byte) 0xff, (byte) 0xfe, '"', '}'};
-		assertThat(http(metodo, url(modelo), null, ruim).status()).isEqualTo(400);
-		assertThat(http(metodo, url(modelo), "lixo", ruim).status()).isEqualTo(400);
+		// FI-1, regra 4: o token vem antes do corpo
+		assertThat(http(metodo, url(modelo), null, ruim).status()).isEqualTo(401);
+		assertThat(http(metodo, url(modelo), "lixo", ruim).status()).isEqualTo(401);
+		assertThat(http(metodo, url(modelo), tokenDoDono, ruim).status()).isEqualTo(400);
 	}
 
 	@ParameterizedTest(name = "{0} {1}")
@@ -120,7 +122,7 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.status()).isEqualTo(422);
 		assertThat(r.corpo()).doesNotContain("SEGREDO-ECO").doesNotContain("\"input\"");
 		for (var e : r.json().get("detail")) {
-			assertThat(chaves(e)).containsExactlyInAnyOrder("loc", "msg", "type");
+			assertThat(chaves(e)).containsExactlyInAnyOrder("loc", "msg");
 		}
 	}
 

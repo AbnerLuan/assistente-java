@@ -119,7 +119,7 @@ class AuditoriaController {
 
 	private static Long inteiro(HttpServletRequest requisicao, String nome, Erros erros, long minimo, long maximo) {
 		String valor = ultimo(requisicao, nome);
-		return valor == null ? null : Pydantic.inteiro(erros, Pydantic.loc("query", nome), comoTexto(valor), minimo, maximo);
+		return valor == null ? null : Pydantic.inteiroDeTexto(erros, Pydantic.loc("query", nome), valor, minimo, maximo);
 	}
 
 	/** O {@code date.fromisoformat} do Python 3.13 (nucleo/IsoDoPython); em branco é sem filtro. */

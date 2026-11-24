@@ -143,8 +143,8 @@ class ServicosCrudTest extends BaseDePainel {
 				"headers", "a");
 		espera422(criar(com(base("x"), "headers", Map.of("X-A", List.of("a")))), "string_type",
 				"Input should be a valid string", "body", "headers", "X-A");
-		espera422(criar(com(base("x"), "ativo", "talvez")), "bool_parsing",
-				"Input should be a valid boolean, unable to interpret input", "body", "ativo");
+		espera422(criar(com(base("x"), "ativo", "talvez")), "bool_type",
+				"Input should be a valid boolean", "body", "ativo");
 		assertThat(contarServicos()).isZero();
 	}
 

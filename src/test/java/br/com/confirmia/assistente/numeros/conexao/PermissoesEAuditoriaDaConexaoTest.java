@@ -137,24 +137,26 @@ class PermissoesEAuditoriaDaConexaoTest extends BaseDeConexao {
 	}
 
 	@Test
-	void ca07_22_so_ver_com_corpo_json_invalido_no_conectar_novo_da_422_e_audita_422() {
+	void ca07_22_so_ver_com_corpo_json_invalido_no_conectar_novo_da_403_antes_do_corpo_e_audita_403() {
 		long ver = criarUsuario("so-ver", Map.of("numeros", "ver"));
 		var r = chamar(MockMvcRequestBuilders.post("/api/numeros/conectar-novo")
 				.header("Authorization", "Bearer " + tokenDoUsuario(ver)).contentType(MediaType.APPLICATION_JSON)
 				.content("{".getBytes(StandardCharsets.UTF_8)));
-		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body", 1);
+		// FI-1, regra 4: permissão antes do corpo
+		assertThat(status(r)).isEqualTo(403);
 		assertThat(auditoriaDeNumeros()).hasSize(1);
-		assertThat(auditoriaDeNumeros().getFirst().get("status")).isEqualTo(422L);
+		assertThat(auditoriaDeNumeros().getFirst().get("status")).isEqualTo(403L);
 		assertThat(evo.pedidos()).isEmpty();
 	}
 
 	// ---------------------------------------------------------------- herdados (D16 / CA07.23)
 
 	@Test
-	void ca07_23_json_invalido_sem_token_no_conectar_novo_da_422_antes_do_401_e_sem_auditoria() {
+	void ca07_23_json_invalido_sem_token_no_conectar_novo_da_401_antes_do_corpo_e_sem_auditoria() {
 		var r = chamar(MockMvcRequestBuilders.post("/api/numeros/conectar-novo").contentType(MediaType.APPLICATION_JSON)
 				.content("{".getBytes(StandardCharsets.UTF_8)));
-		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body", 1);
+		// FI-1, regra 4: token antes do corpo
+		assertThat(status(r)).isEqualTo(401);
 		assertThat(auditoriaDeNumeros()).isEmpty();
 	}
 

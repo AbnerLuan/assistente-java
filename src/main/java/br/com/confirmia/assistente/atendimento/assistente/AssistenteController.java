@@ -120,7 +120,7 @@ class AssistenteController {
 		String pergunta = null;
 		no = obj.get("pergunta");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc("body", "pergunta"), obj);
+			Pydantic.faltando(erros, Pydantic.loc("body", "pergunta"));
 		}
 		else {
 			pergunta = texto(erros, Pydantic.loc("body", "pergunta"), no, true, 1, AssistenteTecnica.MAX_PERGUNTA);

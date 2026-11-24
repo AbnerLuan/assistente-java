@@ -226,7 +226,8 @@ class CallbackHttpRealTest extends BaseDoGateway {
 	void ca13_19_get_no_callback_da_405_method_not_allowed() throws Exception {
 		var r = bruto(req("GET", "/gateway/retorno", AUTH, new byte[0]));
 		assertThat(r.status()).isEqualTo(405);
-		assertThat(r.corpo()).isEqualTo("{\"detail\":\"Method Not Allowed\"}");
+		// FI-1, regra 6: sem Content-Length explícito o Tomcat pode mandar em pedaços; o JSON é o mesmo
+		assertThat(r.corpo()).contains("{\"detail\":\"Method Not Allowed\"}");
 		for (String metodo : List.of("PUT", "DELETE", "PATCH")) {
 			assertThat(bruto(req(metodo, "/gateway/retorno", AUTH, new byte[0])).status()).as(metodo).isEqualTo(405);
 		}

@@ -154,8 +154,7 @@ class ContratoDosIndicadoresTest extends BaseDosIndicadores {
 		var r = obter(SR, "limite", "0");
 		assertThat(r.status()).isEqualTo(422);
 		var e = r.json().path("detail").get(0);
-		assertThat(e.propertyNames()).contains("type", "loc", "msg");
-		assertThat(e.path("type").asString()).isEqualTo("greater_than_equal");
+		assertThat(e.propertyNames()).containsExactly("loc", "msg");
 		assertThat(e.path("msg").asString()).isEqualTo("Input should be greater than or equal to 1");
 		assertThat(e.path("loc").toString()).isEqualTo("[\"query\",\"limite\"]");
 		var m = obter(SR, "limite", "201");

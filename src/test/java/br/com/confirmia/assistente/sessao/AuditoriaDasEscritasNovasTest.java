@@ -135,10 +135,11 @@ class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
 	}
 
 	@Test
-	void ca04_14_corpo_json_invalido_com_token_valido_vira_linha_422_e_sem_token_nao() {
+	void ca04_14_corpo_json_invalido_com_token_valido_vira_linha_422_e_com_token_ruim_da_401_sem_linha() {
 		// port: test_volta1_corpo_nao_json_com_token_que_nao_vale_nao_vira_linha_e_responde_igual
 		var invalido = json("POST", "/api/usuarios", "lixo", "{");
-		assertThat(status(invalido)).isEqualTo(422);
+		// FI-1, regra 4: o token vem antes do corpo
+		assertThat(status(invalido)).isEqualTo(401);
 		assertThat(auditoriaTodas()).isEmpty();
 		var valido = json("POST", "/api/usuarios", tokenDoDono(), "{");
 		assertThat(status(valido)).isEqualTo(422);

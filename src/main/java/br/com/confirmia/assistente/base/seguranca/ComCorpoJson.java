@@ -7,8 +7,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Rota de escrita com corpo JSON (o parâmetro de corpo do FastAPI). O {@link SessaoInterceptor} lê o corpo e barra o
- * JSON malformado antes do token; o controller valida o modelo com {@code Pydantic.corpoJson(request, erros)}.
+ * Rota de escrita com corpo JSON (o parâmetro de corpo do FastAPI). Depois do token e da permissão, o {@link SessaoInterceptor} decodifica o
+ * corpo e barra o JSON malformado; o controller valida o modelo com {@code Pydantic.corpoJson(request, erros)}.
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
