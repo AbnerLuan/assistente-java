@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.confirmia.assistente.atendimento.indicadores.ContagemDeTransferencias;
+import br.com.confirmia.assistente.atendimento.ContagemDeTransferencias;
 import br.com.confirmia.assistente.nucleo.ArredondamentoDoPython;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.erro.ErroHttp;

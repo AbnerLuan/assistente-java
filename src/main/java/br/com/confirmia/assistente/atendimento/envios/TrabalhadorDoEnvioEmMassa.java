@@ -26,7 +26,7 @@ import br.com.confirmia.assistente.atendimento.BloqueiosDeContato;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
 import br.com.confirmia.assistente.atendimento.painel.EnvioPeloPainel;
-import br.com.confirmia.assistente.atendimento.painel.EsperaDoLockDoEnvio;
+import br.com.confirmia.assistente.atendimento.EsperaDoLockDoEnvio;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;

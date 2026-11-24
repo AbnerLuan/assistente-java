@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
+import br.com.confirmia.assistente.atendimento.ContagemDeTransferencias;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
 import br.com.confirmia.assistente.atendimento.Modos;
 import br.com.confirmia.assistente.atendimento.Realertas;
