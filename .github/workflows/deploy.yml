@@ -354,14 +354,15 @@ jobs:
           tags: assistente-transcritor:prova-${{ github.run_id }}-${{ github.run_attempt }}
           cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=transcritor' || '' }}
           cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max,scope=transcritor' || '' }}
-      # A prova: rede interna (sem saída), SQLite sintético do schema do Python, segredos aleatórios mascarados
+      # A prova: rede interna (sem saída), PostgreSQL descartável com o dono do schema e a aplicação como usuários separados (spec F1c: a imagem
+      # fala com o PostgreSQL), segredos aleatórios mascarados
       - name: Prova das imagens
         run: |
           set -euo pipefail
           # Nomes únicos por run: no runner do PC (18g) o daemon Docker é compartilhado entre runs.
-          # Limites iguais aos do compose de produção (1 CPU e 512m/1536m): a JVM dimensiona compiladores e
+          # Limites iguais aos do compose de produção (1 CPU e 512m/1536m/1g): a JVM dimensiona compiladores e
           # estruturas pelos núcleos que vê, e sem o limite o RSS medido no PC (32 núcleos) dobra.
-          S="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"; J="java-prova-$S"; T="transcritor-prova-$S"; REDE="prova-rede-$S"
+          S="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"; J="java-prova-$S"; T="transcritor-prova-$S"; P="pg-prova-$S"; REDE="prova-rede-$S"
           falhou() { echo "::error::prova reprovada: $*"; docker logs --tail 60 "$J" 2>&1 || true; exit 1; }
           esperar() {
             for _ in $(seq 1 60); do
@@ -371,19 +372,32 @@ jobs:
             return 1
           }
           JWT=$(openssl rand -hex 32); WEBHOOK=$(openssl rand -hex 32); ADMIN=$(openssl rand -hex 32); EVO=$(openssl rand -hex 32)
-          for v in "$JWT" "$WEBHOOK" "$ADMIN" "$EVO"; do echo "::add-mask::$v"; done
-          mkdir -p prova/dados
-          python3 -c 'import sqlite3; c = sqlite3.connect("prova/dados/memoria.db"); c.executescript(open("src/test/resources/banco/schema.sql", encoding="utf-8").read()); c.executemany("INSERT INTO schema_migracao VALUES (?, ?, ?)", [(v, "m%d" % v, "2026-10-01T00:00:00") for v in range(1, 18)]); c.commit()'
-          chmod -R a+rwX prova/dados
+          PG_SUPER=$(openssl rand -hex 16); PG_DONO=$(openssl rand -hex 16); PG_APP=$(openssl rand -hex 16)
+          for v in "$JWT" "$WEBHOOK" "$ADMIN" "$EVO" "$PG_SUPER" "$PG_DONO" "$PG_APP"; do echo "::add-mask::$v"; done
           docker network create --internal "$REDE" >/dev/null
+          # O PostgreSQL da prova: a mesma imagem e o mesmo limite da produção. O dono (Flyway) e a aplicação são usuários separados, como o
+          # postgres-assistente.sh cria na VPS; a extensão unaccent (busca sem acento) é criada pelo superusuário. As senhas só vão por stdin
+          docker run -d --name "$P" --network "$REDE" --memory 1g -e POSTGRES_PASSWORD="$PG_SUPER" postgres:16-alpine >/dev/null
+          for _ in $(seq 1 30); do docker exec "$P" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 2; done
+          docker exec "$P" pg_isready -U postgres -h 127.0.0.1 >/dev/null || falhou "o PostgreSQL da prova não respondeu"
+          docker exec -i "$P" psql -q -U postgres -v ON_ERROR_STOP=1 >/dev/null <<SQL || falhou "não consegui criar o banco da prova"
+          CREATE ROLE prova_dono LOGIN PASSWORD '$PG_DONO';
+          CREATE ROLE prova_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD '$PG_APP';
+          CREATE DATABASE assistente_prova OWNER prova_dono ENCODING 'UTF8' TEMPLATE template0;
+          REVOKE ALL ON DATABASE assistente_prova FROM PUBLIC;
+          GRANT CONNECT ON DATABASE assistente_prova TO prova_dono, prova_app;
+          SQL
+          docker exec "$P" psql -q -U postgres -d assistente_prova -v ON_ERROR_STOP=1 -c "CREATE EXTENSION unaccent" >/dev/null \
+            || falhou "não consegui criar a extensão unaccent"
           docker create --name "$J" --network "$REDE" --cpus 1 --memory 512m \
             -e JWT_SECRET="$JWT" -e WEBHOOK_SECRET="$WEBHOOK" -e ADMIN_PASSWORD="$ADMIN" -e EVOLUTION_KEY="$EVO" \
             -e EVOLUTION_URL=http://evolution.invalid:8080 -e BOT_URL_INTERNA=http://assistente:8000 \
             -e TRANSCRITOR_URL=http://transcritor:9000 \
+            -e ASSISTENTE_DB_URL="jdbc:postgresql://$P:5432/assistente_prova" -e ASSISTENTE_DB_USUARIO=prova_app -e ASSISTENTE_DB_SENHA="$PG_APP" \
+            -e ASSISTENTE_DB_DONO=prova_dono -e ASSISTENTE_DB_DONO_SENHA="$PG_DONO" -e ASSISTENTE_FUSO=UTC \
             "assistente-java:prova-$S" \
             --assistente.numeros.tarefas-de-fundo=false --assistente.lembretes.tarefas-de-fundo=false \
             --assistente.central.tarefas-de-fundo=false --assistente.expurgo.tarefas-de-fundo=false >/dev/null
-          docker cp prova/dados/. "$J:/dados"
           docker start "$J" >/dev/null
           docker run -d --name "$T" --network "$REDE" --cpus 1 --memory 1536m "assistente-transcritor:prova-$S" >/dev/null
           esperar "$J" || falhou "o Java não ficou healthy em 120 s"
@@ -391,6 +405,11 @@ jobs:
           docker exec "$T" python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9000/saude', timeout=4).read().decode())" \
             | grep -q '"ok": true' || falhou "GET /saude do transcritor"
           [ "$(docker exec "$J" curl -fsS -m 4 http://127.0.0.1:8000/)" = '{"status":"ok"}' ] || falhou 'GET / diferente de {"status":"ok"}'
+          # Spec F1c: a aplicação conecta como o usuário da aplicação (não o dono) e o histórico do Flyway é do dono
+          [ "$(docker exec "$P" psql -U postgres -d assistente_prova -tAc "SELECT count(*) > 0 FROM pg_stat_activity WHERE usename = 'prova_app'")" = t ] \
+            || falhou "a aplicação não conectou como prova_app"
+          [ "$(docker exec "$P" psql -U postgres -d assistente_prova -tAc "SELECT tableowner FROM pg_tables WHERE tablename = 'flyway_schema_history'")" = prova_dono ] \
+            || falhou "o histórico do Flyway não é do prova_dono"
           # Spec 20b: o painel e os guias da imagem são os deste repo
           docker exec "$J" test -f /app/static/index.html || falhou "sem /app/static/index.html"
           [ "$(docker exec "$J" sh -c 'cd /app/docs && sha256sum guia.md guia-atendimento.md contrato-gateway-empresa.md')" = "$(cd docs/guias && sha256sum guia.md guia-atendimento.md contrato-gateway-empresa.md)" ] || falhou "guias da imagem diferentes de docs/guias/"
@@ -411,7 +430,7 @@ jobs:
         if: always()
         run: |
           S="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          docker rm -f "java-prova-$S" "transcritor-prova-$S" >/dev/null 2>&1 || true
+          docker rm -f "java-prova-$S" "transcritor-prova-$S" "pg-prova-$S" >/dev/null 2>&1 || true
           docker network rm "prova-rede-$S" >/dev/null 2>&1 || true
           docker image rm "assistente-java:prova-$S" "assistente-transcritor:prova-$S" >/dev/null 2>&1 || true
       # Só com a prova verde: publica
