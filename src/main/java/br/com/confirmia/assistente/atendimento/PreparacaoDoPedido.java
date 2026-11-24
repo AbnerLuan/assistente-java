@@ -66,7 +66,7 @@ public class PreparacaoDoPedido {
 			return pedidos.abrir(pedidoId, conversaId, modo, ultima, montado.novasId(), momento,
 					escolha.nuvemAtiva() ? EscolhaDoProvedor.NUVEM : EscolhaDoProvedor.EMPRESA, provedor.transporte());
 		});
-		return new Preparado(id, montado.pedido());
+		return new Preparado(id, montado.tipado());
 	}
 
 	private boolean semTelefone(long conversaId, String jid) {
@@ -99,7 +99,7 @@ public class PreparacaoDoPedido {
 	}
 
 	/** Preparado, Automatica ou null. */
-	private Object prepararReal(long conversaId, String jid, long numeroId, EstadoDaConversa.LinhaDeEstado atual,
+	private Preparacao prepararReal(long conversaId, String jid, long numeroId, EstadoDaConversa.LinhaDeEstado atual,
 			ConfigDoAtendimento.Config cfg, String momento) {
 		if (!"ia".equals(atual.estado())) {
 			return null;
@@ -148,9 +148,9 @@ public class PreparacaoDoPedido {
 
 	/**
 	 * Passo 1, sob o lock da conversa: relê a config e o estado, zera responder_em e, se há o que pedir, abre o pedido e monta o
-	 * request. null = nada a pedir; Automatica = transferir em vez de pedir.
+	 * pedido. null = nada a pedir; Automatica = transferir em vez de pedir.
 	 */
-	Object preparar(long conversaId) {
+	Preparacao preparar(long conversaId) {
 		return estado.emTransacao(() -> {
 			RepositorioDePedidos.DaConversa conversa = pedidos.daConversa(conversaId);
 			EstadoDaConversa.LinhaDeEstado atual = estado.linha(conversaId);

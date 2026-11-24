@@ -97,6 +97,11 @@ public class ProvedorDoAtendimento {
 		return custos.gastoDesde(conversaId, Tempo.agora(relogio).substring(0, 10)) >= limite;
 	}
 
+	/** O pedido tipado vira o mapa do contrato aqui, na borda dos clientes (endpoint, gateway e nuvem). */
+	public Resultado chamar(PedidoAoProvedor pedido, long conversaId, ConfigDoAtendimento.Config config) {
+		return chamar(pedido.paraMapa(), conversaId, config);
+	}
+
 	/** Pede a decisão ao provedor da instalação. Nunca lança exceção (a não ser o cancelamento). */
 	public Resultado chamar(Map<String, Object> pedido, long conversaId, ConfigDoAtendimento.Config config) {
 		try {

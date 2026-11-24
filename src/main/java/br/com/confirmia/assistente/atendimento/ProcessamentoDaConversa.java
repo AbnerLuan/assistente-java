@@ -67,7 +67,7 @@ public class ProcessamentoDaConversa {
 		return true;
 	}
 
-	private record Passo1(Object preparado, boolean transferida) {
+	private record Passo1(Preparacao preparado, boolean transferida) {
 	}
 
 	/**
@@ -79,7 +79,7 @@ public class ProcessamentoDaConversa {
 		Long aberto = null;
 		try {
 			Passo1 passo = locks.comLock(numeroId, jid, () -> {
-				Object preparado = preparacao.preparar(conversaId);
+				Preparacao preparado = preparacao.preparar(conversaId);
 				boolean transferida = preparado instanceof Automatica a && automaticas.aplicarAutomatica(a, conversaId, numeroId, jid);
 				return new Passo1(preparado, transferida);
 			});
@@ -91,13 +91,13 @@ public class ProcessamentoDaConversa {
 			}
 			aberto = preparado.pedidoDbId();
 			// A config do número da conversa (a IA na nuvem lê dela as instruções, a base e o modelo)
-			Resultado resultado = provedor.chamar(preparado.requisicao(), conversaId, configs.config(numeroId));
+			Resultado resultado = provedor.chamar(preparado.pedido(), conversaId, configs.config(numeroId));
 			conferirCancelamento();
 			boolean gravado = gravar(aberto, resultado);
 			long pedidoDbId = aberto;
 			aberto = null;
 			boolean transferida = false;
-			if (gravado && "real".equals(preparado.requisicao().get("modo"))) {
+			if (gravado && "real".equals(preparado.pedido().modo())) {
 				// Falha e nao_responder: nada é enviado (o motivo, ou o erro, fica no pedido)
 				if ("responder".equals(resultado.acao()) || "transferir".equals(resultado.acao())) {
 					transferida = entrega.entregar(pedidoDbId, resultado, conversaId, numeroId, jid);
