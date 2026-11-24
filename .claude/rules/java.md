@@ -9,6 +9,13 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 
 - Formatação só por `./mvnw spotless:apply` (Eclipse JDT, `config/eclipse-formatter.xml`; tab, quebra em 160 colunas);
   `./mvnw -q -B spotless:check` na esteira. Nunca formate à mão nem junto com mudança de lógica.
+- Regras de arquitetura cobradas pelo ArchUnit (`arquitetura/Regra*Test`, store congelado): sem ciclo entre módulos; só a raiz
+  de outro módulo (nunca subpacote dele, salvo `compat` e `base.*`); `..domain..` sem Spring, JDBC nem HTTP; `..base..` sem módulo de
+  negócio; controller sem `JdbcClient`; classe nova sem `Python`/`Py`/`Pydantic`/`Jiter` no nome (fora de `..compat..`); teste não
+  estende base de outro módulo. **Linha de base não cresce**: nunca adicione violação ao `archunit_store` nem ao
+  `config/linha-de-base/error-prone.txt` para passar; corrija ou, se for o caso, peça decisão. Mexeu num módulo: encolha a base dele.
+- Nulos: Error Prone + NullAway em modo aviso (perfil `avisos`, `scripts/ci_avisos.py`). Pacote refatorado ganha `@NullMarked`
+  (JSpecify) e zera os avisos dele; não use `null` com significado novo.
 - Java 25, Spring Boot 4, Spring MVC, JDBC com `JdbcClient`. Sem JPA, sem WebFlux, sem Lombok.
 - Pacote raiz `br.com.confirmia.assistente`, um pacote por módulo. Estrutura interna: a do módulo em que você
   está mexendo, até a spec de refatoração dele chegar (padrão alvo em `docs/reestruturacao/README.md`).

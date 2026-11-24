@@ -8,6 +8,9 @@
       junto; `ContratoDasRotas*Test` verde.
 - [ ] Em spec de refatoração: comportamento idêntico, nenhum teste alterado para passar, linha de base de
       violações não cresceu.
+- [ ] Linha de base não cresceu: `src/test/resources/archunit_store/**` e `config/linha-de-base/error-prone.txt` só perdem linhas
+      (confira o diff; linha nova ali é reprovação, salvo spec que mande congelar). Em spec que mexe num módulo, o PR mostra o
+      antes e o depois dos totais dele.
 - [ ] Código novo sem `Python` no nome e sem imitação do Python fora do pacote de compatibilidade.
 - [ ] Schema: congelado na versão 17 até a fundação multi-cliente; nenhuma mudança de tabela fora de uma spec que a
       peça (com `ConferenciaDoSchema` e `src/test/resources/banco/schema.sql` mudando juntos).
