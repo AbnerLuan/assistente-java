@@ -235,7 +235,7 @@ class CAF1c_Contar(Troca):
 class CAF1c_Compose(unittest.TestCase):
     """O compose da troca: o que a aplicacao recebe para falar com o PostgreSQL e o que o postgres ganha."""
 
-    VARIAVEIS = ["ASSISTENTE_DB_URL", "ASSISTENTE_DB_USUARIO", "ASSISTENTE_DB_SENHA", "ASSISTENTE_DB_DONO", "ASSISTENTE_DB_DONO_SENHA",
+    VARIAVEIS = ["ASSISTENTE_DB_URL", "ASSISTENTE_DB_USUARIO", "ASSISTENTE_DB_SENHA", "ASSISTENTE_DB_DONO_USUARIO", "ASSISTENTE_DB_DONO_SENHA",
                  "ASSISTENTE_FUSO"]
 
     @classmethod
@@ -264,7 +264,7 @@ class CAF1c_Compose(unittest.TestCase):
             self.assertIn(v, e)
         self.assertEqual(e["ASSISTENTE_DB_URL"], "jdbc:postgresql://postgres:5432/assistente_pessoal")
         self.assertEqual(e["ASSISTENTE_DB_USUARIO"], "assistente_pessoal_app")
-        self.assertEqual(e["ASSISTENTE_DB_DONO"], "assistente_pessoal_dono")
+        self.assertEqual(e["ASSISTENTE_DB_DONO_USUARIO"], "assistente_pessoal_dono")
         self.assertEqual(e["ASSISTENTE_DB_SENHA"], SENHAS["PG_PESSOAL_APP_SENHA"])
         self.assertEqual(e["ASSISTENTE_DB_DONO_SENHA"], SENHAS["PG_PESSOAL_DONO_SENHA"])
         self.assertEqual(e["ASSISTENTE_FUSO"], "UTC")
@@ -273,7 +273,7 @@ class CAF1c_Compose(unittest.TestCase):
         e = self.env("assistente-java-atendimento")
         self.assertEqual(e["ASSISTENTE_DB_URL"], "jdbc:postgresql://postgres:5432/assistente_atendimento")
         self.assertEqual(e["ASSISTENTE_DB_USUARIO"], "assistente_atendimento_app")
-        self.assertEqual(e["ASSISTENTE_DB_DONO"], "assistente_atendimento_dono")
+        self.assertEqual(e["ASSISTENTE_DB_DONO_USUARIO"], "assistente_atendimento_dono")
         self.assertEqual(e["ASSISTENTE_DB_SENHA"], SENHAS["PG_ATENDIMENTO_APP_SENHA"])
         self.assertEqual(e["ASSISTENTE_DB_DONO_SENHA"], SENHAS["PG_ATENDIMENTO_DONO_SENHA"])
         self.assertEqual(e["ASSISTENTE_FUSO"], "America/Sao_Paulo")

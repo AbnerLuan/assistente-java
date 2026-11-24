@@ -212,7 +212,7 @@ O `docker-compose.yml` entrega à aplicação (nomes que a aplicação lê; o fu
 | `ASSISTENTE_DB_URL` | `jdbc:postgresql://postgres:5432/assistente_pessoal` | `jdbc:postgresql://postgres:5432/assistente_atendimento` |
 | `ASSISTENTE_DB_USUARIO` | `assistente_pessoal_app` | `assistente_atendimento_app` |
 | `ASSISTENTE_DB_SENHA` | `PG_PESSOAL_APP_SENHA` do `.env` | `PG_ATENDIMENTO_APP_SENHA` do `.env` |
-| `ASSISTENTE_DB_DONO` | `assistente_pessoal_dono` | `assistente_atendimento_dono` |
+| `ASSISTENTE_DB_DONO_USUARIO` | `assistente_pessoal_dono` | `assistente_atendimento_dono` |
 | `ASSISTENTE_DB_DONO_SENHA` | `PG_PESSOAL_DONO_SENHA` do `.env` | `PG_ATENDIMENTO_DONO_SENHA` do `.env` |
 | `ASSISTENTE_FUSO` | `UTC` | `America/Sao_Paulo` |
 

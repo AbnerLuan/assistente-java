@@ -148,7 +148,7 @@ services:
       - ASSISTENTE_DB_URL=jdbc:postgresql://postgres:5432/assistente_pessoal
       - ASSISTENTE_DB_USUARIO=assistente_pessoal_app
       - ASSISTENTE_DB_SENHA=${PG_PESSOAL_APP_SENHA:-}
-      - ASSISTENTE_DB_DONO=assistente_pessoal_dono
+      - ASSISTENTE_DB_DONO_USUARIO=assistente_pessoal_dono
       - ASSISTENTE_DB_DONO_SENHA=${PG_PESSOAL_DONO_SENHA:-}
       - ASSISTENTE_FUSO=UTC
       # O env_file acima é o .env do projeto inteiro e traz as quatro senhas do banco (as dos dois perfis): aqui elas entram só pelos
@@ -206,7 +206,7 @@ services:
       - ASSISTENTE_DB_URL=jdbc:postgresql://postgres:5432/assistente_atendimento
       - ASSISTENTE_DB_USUARIO=assistente_atendimento_app
       - ASSISTENTE_DB_SENHA=${PG_ATENDIMENTO_APP_SENHA:-}
-      - ASSISTENTE_DB_DONO=assistente_atendimento_dono
+      - ASSISTENTE_DB_DONO_USUARIO=assistente_atendimento_dono
       - ASSISTENTE_DB_DONO_SENHA=${PG_ATENDIMENTO_DONO_SENHA:-}
       - ASSISTENTE_FUSO=America/Sao_Paulo
       - JAVA_TOOL_OPTIONS=-Xmx320m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError

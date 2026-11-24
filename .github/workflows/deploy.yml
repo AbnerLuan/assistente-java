@@ -394,7 +394,7 @@ jobs:
             -e EVOLUTION_URL=http://evolution.invalid:8080 -e BOT_URL_INTERNA=http://assistente:8000 \
             -e TRANSCRITOR_URL=http://transcritor:9000 \
             -e ASSISTENTE_DB_URL="jdbc:postgresql://$P:5432/assistente_prova" -e ASSISTENTE_DB_USUARIO=prova_app -e ASSISTENTE_DB_SENHA="$PG_APP" \
-            -e ASSISTENTE_DB_DONO=prova_dono -e ASSISTENTE_DB_DONO_SENHA="$PG_DONO" -e ASSISTENTE_FUSO=UTC \
+            -e ASSISTENTE_DB_DONO_USUARIO=prova_dono -e ASSISTENTE_DB_DONO_SENHA="$PG_DONO" -e ASSISTENTE_FUSO=UTC \
             "assistente-java:prova-$S" \
             --assistente.numeros.tarefas-de-fundo=false --assistente.lembretes.tarefas-de-fundo=false \
             --assistente.central.tarefas-de-fundo=false --assistente.expurgo.tarefas-de-fundo=false >/dev/null

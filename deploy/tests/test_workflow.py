@@ -92,7 +92,7 @@ class CA18_21_Publicar(unittest.TestCase):
             self.assertNotIn(velho, b)
         self.assertIn("docker network create --internal", b)
         self.assertRegex(b, r'docker run -d --name "\$P" --network "\$REDE"[^\n]*postgres:16-alpine')
-        for trecho in ("ASSISTENTE_DB_URL=", "ASSISTENTE_DB_USUARIO=prova_app", "ASSISTENTE_DB_DONO=prova_dono", "ASSISTENTE_FUSO=UTC",
+        for trecho in ("ASSISTENTE_DB_URL=", "ASSISTENTE_DB_USUARIO=prova_app", "ASSISTENTE_DB_DONO_USUARIO=prova_dono", "ASSISTENTE_FUSO=UTC",
                        "CREATE EXTENSION unaccent", "NOBYPASSRLS", "pg_stat_activity", "flyway_schema_history"):
             self.assertIn(trecho, b)
         # o banco sobe antes do Java e a limpeza o leva junto
