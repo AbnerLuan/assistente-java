@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.json;
 
 /**
  * Só valida: acha o primeiro erro de um texto JSON no mesmo ponto em que o `json.loads` do Python 3.13 o acha

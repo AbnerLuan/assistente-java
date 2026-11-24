@@ -26,7 +26,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.nucleo.ResolvedorDeNomes;
 import br.com.confirmia.assistente.nucleo.SoNoPerfil;

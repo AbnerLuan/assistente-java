@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import br.com.confirmia.assistente.base.erro.Erros;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import tools.jackson.databind.JsonNode;
 

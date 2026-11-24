@@ -19,7 +19,7 @@ import br.com.confirmia.assistente.agentes.EscritaDoHistorico;
 import br.com.confirmia.assistente.agentes.SystemPromptDoAgente;
 import br.com.confirmia.assistente.agentes.TarefasDepoisDaMensagem;
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
-import br.com.confirmia.assistente.nucleo.JsonLoads;
+import br.com.confirmia.assistente.base.json.JsonLoads;
 import br.com.confirmia.assistente.nucleo.LocksDeConversa;
 import br.com.confirmia.assistente.nucleo.PrazoTotal;
 import br.com.confirmia.assistente.nucleo.PythonTexto;

@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.Monotonico;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PrazoTotal;

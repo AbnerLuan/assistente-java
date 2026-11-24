@@ -2,7 +2,7 @@ package br.com.confirmia.assistente.central;
 
 import java.util.LinkedHashSet;
 
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 
 /** Nada que volta ao modelo leva o token da Central (central.py:58-88, garantia 5). */
 final class SemToken {

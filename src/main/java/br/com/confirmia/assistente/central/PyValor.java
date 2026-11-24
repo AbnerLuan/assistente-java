@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.ReprDeFloat;
+import br.com.confirmia.assistente.base.json.ReprDeFloat;
 import tools.jackson.databind.JsonNode;
 
 /**

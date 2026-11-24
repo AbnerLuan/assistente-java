@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 
 /**
  * O leitor de JSON do {@code model_validate_json} do pydantic-core 2.46.5 (o jiter, em Rust), sobre BYTES, para as mensagens

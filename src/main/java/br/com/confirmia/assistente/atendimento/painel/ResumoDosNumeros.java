@@ -16,7 +16,7 @@ import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
 import br.com.confirmia.assistente.atendimento.Modos;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 
 /**

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.json;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

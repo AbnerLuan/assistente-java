@@ -17,7 +17,7 @@ import br.com.confirmia.assistente.atendimento.EmpresaDoAtendimento;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.HorarioComercial;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import br.com.confirmia.assistente.numeros.banco.Numero;
