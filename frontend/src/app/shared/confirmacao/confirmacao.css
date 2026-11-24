@@ -1,0 +1,45 @@
+/* Diálogo modal de confirmação (spec 20, pendência do design system): só tokens. */
+
+.dialogo-confirmacao {
+  width: min(calc(100% - 2 * var(--otz-space-md)), 27.5rem);
+  max-width: none;
+  /* O reset global (* { margin: 0 }) tira o margin: auto do navegador, que centraliza o modal. */
+  margin: auto;
+  padding: var(--otz-card-padding);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-card-border-color);
+  border-radius: var(--otz-card-radius);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-body);
+  box-shadow: var(--otz-shadow-overlay);
+}
+
+.dialogo-confirmacao::backdrop {
+  background-color: var(--otz-color-bg-mask);
+}
+
+.dialogo-confirmacao__titulo {
+  margin: 0 0 var(--otz-space-sm);
+  font: var(--otz-typography-section-title);
+}
+
+.dialogo-confirmacao__mensagem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  overflow-wrap: anywhere;
+}
+
+.dialogo-confirmacao__mensagem p {
+  margin: 0;
+}
+
+.dialogo-confirmacao__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--otz-space-xs);
+  margin-top: var(--otz-space-lg);
+}

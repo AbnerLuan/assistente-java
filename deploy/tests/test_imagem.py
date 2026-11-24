@@ -13,7 +13,6 @@ DOCKERFILE = RAIZ / "Dockerfile"
 TRANSCRITOR = RAIZ / "transcritor" / "Dockerfile"
 JTO = ("-Xmx320m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m "
        "-XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError")
-SHA_2615734 = "26157342ff46bd475838e74de09f4c277ab735e8"
 
 
 def final(texto):
@@ -35,7 +34,7 @@ class CA18_20_Dockerfile(unittest.TestCase):
     def test_CA18_20_2_estagio_do_painel(self):
         self.assertIn("npm ci --no-audit --no-fund", self.t)
         self.assertIn("npx ng build", self.t)
-        self.assertRegex(self.t, r"painel")
+        self.assertRegex(self.t, r"(?m)^COPY frontend/ \./")  # spec 20b, CA20b.3: o painel vem do contexto deste repo
 
     def test_CA18_20_3_estagio_build_so_empacota_sem_testes(self):
         self.assertIn("./mvnw -q -B package -DskipTests", self.t)
@@ -57,7 +56,9 @@ class CA18_20_Dockerfile(unittest.TestCase):
         self.assertIn("/app/docs", self.f)
         for guia in ("guia.md", "guia-atendimento.md", "contrato-gateway-empresa.md"):
             self.assertIn(guia, self.t)
-        self.assertIn("guias", self.t)
+        self.assertRegex(self.t, r"COPY docs/guias/guia\.md [^\n]*/app/docs/")  # CA20b.3
+        self.assertNotRegex(self.t, r"--from=(painel|guias)")  # sem contexto nomeado
+        self.assertNotIn("PAINEL_REF", self.t)
         self.assertRegex(self.f, r"COPY --from=build[^\n]*/app/assistente\.jar")
 
     def test_CA18_20_7_ambiente(self):
@@ -76,7 +77,7 @@ class CA18_20_Dockerfile(unittest.TestCase):
 
     def test_CA18_20_10_labels(self):
         self.assertIn("org.opencontainers.image.revision", self.f)
-        self.assertIn("br.com.confirmia.painel-ref", self.f)
+        self.assertNotIn("painel-ref", self.f)  # spec 20b, D5: a revisao da imagem ja identifica o painel
         self.assertRegex(self.f, r"br\.com\.confirmia\.schema[= \"]+17")
 
     def test_CA18_20_11_sem_segredo_na_imagem(self):
@@ -121,17 +122,25 @@ class CA18_25_ImagemDoTranscritor(unittest.TestCase):
 
 
 class ArquivosDaImagem(unittest.TestCase):
-    def test_painel_ref_e_o_sha_completo_do_2615734(self):
-        f = RAIZ / "deploy" / "painel-ref"
-        self.assertTrue(f.exists(), "deploy/painel-ref ainda nao existe (D3)")
-        self.assertRegex(ler(f), r"^[0-9a-f]{40}\s*$")
-        self.assertEqual(ler(f).strip(), SHA_2615734)
+    def test_CA20b_1_painel_e_guias_moram_neste_repo_e_o_painel_ref_e_o_stub_sairam(self):
+        self.assertTrue((RAIZ / "frontend" / "package.json").exists())
+        for guia in ("guia.md", "guia-atendimento.md", "contrato-gateway-empresa.md"):
+            self.assertTrue((RAIZ / "docs" / "guias" / guia).exists(), guia)
+        self.assertFalse((RAIZ / "deploy" / "painel-ref").exists())
+        self.assertFalse((RAIZ / "deploy" / "ci" / "painel-stub").exists())
 
-    def test_stub_sintetico_do_painel_para_prs_sem_o_secret(self):
-        base = RAIZ / "deploy" / "ci" / "painel-stub"
-        self.assertTrue(base.exists(), "deploy/ci/painel-stub/ ainda nao existe (D3)")
-        arquivos = {p.name for p in base.rglob("*") if p.is_file()}
-        self.assertLessEqual({"index.html", "guia.md", "guia-atendimento.md", "contrato-gateway-empresa.md"}, arquivos)
+    def test_CA20b_3_dockerignore_deixa_entrar_frontend_e_guias_menos_o_lixo_do_npm(self):
+        linhas = {l.strip().rstrip("/") for l in ler(RAIZ / ".dockerignore").splitlines()}
+        self.assertNotIn("frontend", linhas)
+        self.assertNotIn("docs", linhas)
+        self.assertNotIn("python-ref", linhas)
+        for item in ("frontend/node_modules", "frontend/.angular", "frontend/dist"):
+            self.assertIn(item, linhas)
+
+    def test_CA20b_1_arquivos_do_painel_sem_conversao_de_final_de_linha(self):
+        attr = ler(RAIZ / ".gitattributes")
+        self.assertIn("frontend/** -text", attr)
+        self.assertIn("docs/guias/* -text", attr)
 
     def test_dockerignore_deixa_de_fora_git_target_e_env(self):
         f = RAIZ / ".dockerignore"

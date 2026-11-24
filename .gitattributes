@@ -5,6 +5,9 @@
 deploy/vps/referencia/* text eol=lf
 deploy/vps/caddy/site/* text eol=lf
 deploy/vps/caddy/Caddyfile text eol=lf
-deploy/painel-ref text eol=lf
 *.sh text eol=lf
 Dockerfile text eol=lf
+
+# 20b: painel e guias copiados byte a byte do Python (2615734): nunca converter finais de linha
+frontend/** -text
+docs/guias/* -text

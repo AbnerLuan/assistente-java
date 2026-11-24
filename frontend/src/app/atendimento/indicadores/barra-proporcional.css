@@ -1,0 +1,18 @@
+/* Barra proporcional na célula (spec 18), só tokens. */
+
+:host {
+  display: block;
+  width: 100%;
+  height: var(--otz-space-xs);
+  margin-top: var(--otz-space-2xs);
+  overflow: hidden;
+  border-radius: var(--otz-radius-tag);
+  background-color: var(--otz-color-bg-subtle);
+}
+
+.barra__preenchimento {
+  display: block;
+  height: 100%;
+  border-radius: var(--otz-radius-tag);
+  background-color: var(--otz-color-chart-1);
+}

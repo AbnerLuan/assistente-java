@@ -1,0 +1,87 @@
+/* Agentes (spec 24a): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* TODO(design-system): mestre-detalhe. Uma coluna em tela estreita; lado a lado a partir de 64rem. */
+.agentes__grade {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .agentes__grade {
+    grid-template-columns: minmax(18rem, 2fr) minmax(0, 3fr);
+  }
+
+  .agentes__grade--so-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Em uma coluna, com o editor aberto, só ele aparece; o "Voltar para Agentes" mostra a lista. */
+@media (max-width: 63.99rem) {
+  .agentes__grade--com-detalhe > .agentes__lista {
+    display: none;
+  }
+}
+
+/* Sem detalhe e sem lista normal, a coluna de detalhe fica vazia (o router-outlet continua no DOM). */
+.agentes__grade--so-lista > .agentes__detalhe {
+  display: none;
+}
+
+.agentes__detalhe {
+  min-width: 0;
+}
+
+/* Card estreito: um campo por linha, sem passar do conteúdo do card. */
+.agentes__filtros {
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  margin-bottom: var(--otz-space-md);
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) não escaparem da rolagem. */
+.agentes__rolagem {
+  position: relative;
+}
+
+/* Nome: palavra normal fica inteira; a tabela rola em .agentes__rolagem. */
+.agentes__celula-nome {
+  min-width: 10rem;
+  overflow-wrap: break-word;
+}
+
+.agentes__celula-modelo {
+  overflow-wrap: break-word;
+}
+
+/* O id do modelo é um token sem espaço: quebra em qualquer ponto, com largura mínima legível. */
+.agentes__token {
+  display: inline-block;
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+
+.agentes__nome {
+  color: var(--otz-color-text-link);
+  overflow-wrap: break-word;
+}
+
+.agentes__nome:hover,
+.agentes__nome--atual {
+  color: var(--otz-color-text-link-strong);
+}
+
+.agentes__nome--atual {
+  font-weight: var(--otz-font-weight-bold);
+}
+
+.agentes__escolha {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}

@@ -1,0 +1,30 @@
+/* Aba Horário (spec 38): só classes otz-* e tokens do design system. */
+
+/* A largura das faixas decide o arranjo. */
+.horario__dias {
+  container-type: inline-size;
+}
+
+.horario__dia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.horario__faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+/* Os horários nunca encolhem abaixo de "00:00". */
+.horario__hora {
+  width: 8rem;
+  min-width: 7rem;
+  padding-right: var(--otz-space-none);
+}

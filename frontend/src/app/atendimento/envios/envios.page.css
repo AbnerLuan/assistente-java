@@ -1,0 +1,120 @@
+/* Envio em massa (spec 26): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.envios__form,
+.envios__secao,
+.envios__previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  min-width: 0;
+}
+
+.envios__form {
+  gap: var(--otz-space-lg);
+}
+
+.envios__campo-curto {
+  max-width: 24rem;
+}
+
+.envios__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--otz-space-md);
+  margin-bottom: var(--otz-space-md);
+}
+
+.envios__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-md);
+}
+
+.envios__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+}
+
+.envios__contador,
+.envios__nota {
+  margin: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.envios__contador {
+  font-variant-numeric: tabular-nums;
+}
+
+.envios__texto {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.envios__link {
+  color: var(--otz-color-text-link);
+}
+
+.envios__nome {
+  min-width: 8rem;
+  overflow-wrap: break-word;
+}
+
+.envios__token {
+  min-width: 9rem;
+}
+
+.envios__token code {
+  overflow-wrap: anywhere;
+}
+
+.envios__mensagem {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.envios__aceite {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--otz-space-xs);
+}
+
+.envios__arquivo {
+  cursor: pointer;
+}
+
+.envios__contagens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-sm) var(--otz-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.envios__contagens li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+/* TODO(design-system): barra de progresso; o <progress> nativo até o design system ter a dele. */
+.envios__barra {
+  width: 100%;
+  height: var(--otz-space-sm);
+}
+
+/* Spec 39, D8 */
+.envios__filtro { margin-bottom: var(--otz-space-sm); max-width: 100%; flex-wrap: wrap; }

@@ -1,19 +1,23 @@
 # Progresso da reestruturação
 
 Retome por aqui se a sessão for reiniciada ou compactada. Plano em `README.md`; regras no pedido do dono
-(2026-11-23): uma spec por vez, PR com `pronto` verde, parar nas ADRs, em dúvida de borda observada e em mudança de
-contrato.
+(2026-11-23): uma spec por vez por frente, PR com `pronto` verde, parar nas ADRs, em dúvida de borda observada e em
+mudança de contrato. Frentes independentes rodam em paralelo, cada uma no seu worktree (máximo de 3 PRs abertos).
 
 ## Estado
 
-| Spec | Situação | PR | Observação |
+| Spec | Situação | Branch / PR | Observação |
 |---|---|---|---|
-| 20 — base pós-migração | implementada, indo para PR (branch `spec-20-base-pos-migracao`) | — | spec em `docs/specs/20-base-pos-migracao.md`; inventário em `inventario-python.md` |
-| 20b — painel e guias no repo Java | em andamento em paralelo (worktree `C:\Temp\wt20b`, branch `spec-20b-java-dono-do-painel`) | — | só o build; a máquina da troca vai para a 20c |
-| 20c — fim da máquina da troca (`trocar.sh` volta, homologação do Python, `referencia/`, nome do schema) | fila | — | depois da 20b |
-| 21 — auditoria (só leitura) | em andamento em paralelo (worktree `C:\Temp\wt21`, branch `spec-21-auditoria`, 8 auditores) | — | **parar e mostrar ao dono** resumo, ordem e ADRs |
-| 22 — padrões por ferramenta | aguarda ADRs | — | |
-| 23+ — refatoração por módulo | aguarda ADRs | — | ordem sai da 21 |
+| 20 — base pós-migração | **mergeada** 2026-11-23 | PR #26 | instruções, contrato do Java (`ContratoDasRotas*Test`), fim da paridade, inventário |
+| 20b — painel e guias no repo Java | revisada, PR aberto | `spec-20b-java-dono-do-painel` (worktree `C:\Temp\wt20b`) | depois do merge: `/abner:pos-deploy` e apagar o secret `PYTHON_REPO_KEY` |
+| 20c — fim da máquina da troca | fila | — | `trocar.sh` volta, homologação do Python, `deploy/vps/referencia/`, nome do `schema-python.sql`, padrão local `assistente.docs.dir` (agora `docs/guias`), esteira sem Maven para `docs/**` fora de `docs/contrato/` |
+| 21 — auditoria (só leitura) | consolidada, PR aberto; **aguardando o dono aprovar as ADRs 001-013** | `spec-21-auditoria` (worktree `C:\Temp\wt21`) | resumo em `docs/auditoria/00-resumo.md` |
+| 21b — expurgo de 90 dias da assistente técnica | implementada (CA21b.1-4 verdes), PR quando houver vaga | `spec-21b-expurgo-assistente` (worktree `C:\Temp\wt21b`) | defeito achado na auditoria |
+| 22 — padrões por ferramenta + golden por rota | aguarda ADRs | — | ADR-002, 003, 012 |
+| 23 — base (`nucleo` fatiado, ciclos, `base.*`, `ia/`, `compat/`) | aguarda ADRs | — | |
+| FI-1 — fim das imitações: validação e erros | aguarda ADRs e lista aprovada | — | recomendado logo depois da 23 |
+| 24-29 — módulos | aguarda ADRs | — | ordem no resumo da auditoria |
+| FI-2 a FI-6 | aguarda o dono | — | cada lote com a lista de mudanças aprovada |
 
 ## Decisões do dono
 
@@ -24,13 +28,13 @@ contrato.
 - 2026-11-23: contrato sem springdoc (rotas do Spring contra o OpenAPI herdado, que vira do Java); testes que
   conferiam a migração saem com ela.
 - 2026-11-23: reestruturar para crescer com estrutura, "mesmo que signifique dar um passo atrás".
-- 2026-11-23: acelerar com frentes em paralelo (20, 20b e 21 ao mesmo tempo, cada uma no seu worktree).
+- 2026-11-23: acelerar com frentes em paralelo (cada uma no seu worktree).
 
 ## Dúvidas abertas
 
-- (nenhuma)
+- ADRs 001-013 (aprovar ou ajustar) e as dúvidas da seção 7 do `docs/auditoria/00-resumo.md`; as que bloqueiam:
+  lotes "fim das imitações" com lista aprovada, golden na 22, 21b antes da 22, e se há cliente da API além do painel.
 
 ## Próximo passo
 
-PR e merge da 20; em paralelo a 20b (worktree `C:\Temp\wt20b`) e a 21 (worktree `C:\Temp\wt21`). Na 21, parar e mostrar
-ao dono o resumo, a ordem e as ADRs.
+Mergear 20b e 21 com a esteira verde; abrir a 21b; depois da aprovação das ADRs, a 22.

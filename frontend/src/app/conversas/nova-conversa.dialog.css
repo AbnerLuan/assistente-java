@@ -1,0 +1,71 @@
+/* Nova conversa (spec 24b): só classes otz-* e tokens do design system. */
+
+.nova-conversa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.nova-conversa__cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+}
+
+.nova-conversa__titulo {
+  margin: 0;
+  font: var(--otz-typography-section-title);
+}
+
+.nova-conversa__descricao,
+.nova-conversa__apoio,
+.nova-conversa__carregando {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}
+
+.nova-conversa__apoio {
+  font: var(--otz-typography-caption);
+  overflow-wrap: break-word;
+}
+
+.nova-conversa__apoio code {
+  overflow-wrap: anywhere;
+}
+
+.nova-conversa__carregando {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+.nova-conversa__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--otz-space-lg);
+}
+
+/* TODO(design-system): caixa de seleção. */
+.nova-conversa__marcar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--otz-space-xs);
+}
+
+.nova-conversa__marcar input {
+  margin-top: var(--otz-space-2xs);
+  accent-color: var(--otz-color-action-primary-bg);
+}
+
+.nova-conversa .otz-mensagem span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nova-conversa__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--otz-space-xs);
+}

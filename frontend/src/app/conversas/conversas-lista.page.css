@@ -1,0 +1,153 @@
+/* Conversas (spec 24b): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* TODO(design-system): mestre-detalhe. Uma coluna em tela estreita; lado a lado a partir de 64rem. */
+.conversas__grade {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .conversas__grade {
+    grid-template-columns: minmax(18rem, 2fr) minmax(0, 3fr);
+  }
+
+  .conversas__grade--so-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Em uma coluna, com o detalhe aberto, só ele aparece; o "Voltar para Conversas" mostra a lista. */
+@media (max-width: 63.99rem) {
+  .conversas__grade--com-detalhe > .conversas__lista {
+    display: none;
+  }
+}
+
+/* Sem detalhe e sem lista normal, a coluna de detalhe fica vazia (o router-outlet continua no DOM). */
+.conversas__grade--so-lista > .conversas__detalhe {
+  display: none;
+}
+
+.conversas__detalhe {
+  min-width: 0;
+}
+
+.conversas__filtro {
+  flex-wrap: wrap;
+  margin-bottom: var(--otz-space-md);
+}
+
+/* Busca e número lado a lado quando cabem; o campo nunca passa da largura do cartão. */
+.conversas__busca {
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--otz-space-md);
+  margin-bottom: var(--otz-space-md);
+}
+
+.conversas__mais {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--otz-space-md);
+}
+
+/* TODO(design-system): lista de itens com várias linhas. */
+.conversas__itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) do item. */
+.conversas__item {
+  position: relative;
+  border-top-width: var(--otz-border-width-thin);
+  border-top-style: solid;
+  border-top-color: var(--otz-color-border-subtle);
+}
+
+.conversas__link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  padding: var(--otz-space-sm);
+  color: var(--otz-color-text-default);
+  text-decoration: none;
+}
+
+.conversas__link:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+/* A conversa aberta: fundo de selecionado e borda de ativo, além do aria-current. */
+.conversas__link--atual {
+  border-left-width: var(--otz-border-width-thick);
+  border-left-style: solid;
+  border-left-color: var(--otz-color-border-active);
+  background-color: var(--otz-color-bg-selected);
+}
+
+.conversas__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs) var(--otz-space-sm);
+  min-width: 0;
+}
+
+.conversas__linha--secundaria {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.conversas__apelido {
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-weight: var(--otz-font-weight-bold);
+  overflow-wrap: break-word;
+}
+
+.conversas__apelido--ausente,
+.conversas__destino--ausente {
+  font-style: italic;
+  font-weight: var(--otz-font-weight-regular);
+  color: var(--otz-color-text-secondary);
+}
+
+.conversas__quando {
+  font: var(--otz-typography-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--otz-color-text-secondary);
+}
+
+.conversas__numero,
+.conversas__destino {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.conversas__destino {
+  flex: 1 1 8rem;
+}
+
+.conversas__tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.conversas__acoes {
+  display: flex;
+  padding: 0 var(--otz-space-sm) var(--otz-space-sm);
+}
+
+.conversas__escolha {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}

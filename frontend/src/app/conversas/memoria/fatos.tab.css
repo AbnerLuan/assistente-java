@@ -1,0 +1,44 @@
+/* Aba Fatos da memória (spec 24b): só classes otz-* e tokens do design system. */
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.fatos__so-leitura {
+  margin: 0 0 var(--otz-space-md);
+}
+
+.fatos__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--otz-space-sm);
+  margin-bottom: var(--otz-space-lg);
+}
+
+.fatos__campo {
+  flex: 1 1 14rem;
+  max-width: 40rem;
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) não escaparem da rolagem. */
+.fatos__rolagem {
+  position: relative;
+}
+
+/* O fato é texto livre e pode trazer um link ou token sem espaço: quebra em qualquer ponto, com
+   largura mínima legível. */
+.fatos__texto {
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.fatos__quando {
+  white-space: nowrap;
+}
+
+.fatos__acoes {
+  text-align: right;
+}

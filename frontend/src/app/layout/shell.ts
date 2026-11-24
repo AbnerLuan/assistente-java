@@ -1,0 +1,739 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  HostListener,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { AguardandoService } from '../atendimento/aguardando.service';
+import { AuthService, MOTIVO_RENOVAR, NAVEGAR_PARA_FORA, voltaInterna } from '../core/auth.service';
+import { ROTAS_SO_PESSOAL } from '../core/perfil.guard';
+import { StatusService, perfilDoStatus } from '../core/status.service';
+import { EstadoEvolution, FuncaoPainel, PerfilInstalacao } from '../core/api';
+import { EuService } from '../core/eu.service';
+import { mensagemErro } from '../shared/erro';
+import { Ajuda } from '../shared/ajuda/ajuda';
+
+// Spec 33: abaixo de 48rem o topo troca administração e sessão pelo menu "Conta".
+const MEDIA_ESTREITA = '(max-width: 47.999rem)';
+
+// Spec 40, D9: rótulo curto no topo (a 360 px o estado longo disputava espaço); o longo vai no title.
+const ROTULO_ESTADO: Record<EstadoEvolution, string> = {
+  open: 'WhatsApp ok',
+  connecting: 'WhatsApp conectando',
+  close: 'WhatsApp fora',
+  indisponivel: 'WhatsApp fora',
+};
+const DESCRICAO_ESTADO: Record<EstadoEvolution, string> = {
+  open: 'WhatsApp conectado',
+  connecting: 'WhatsApp conectando',
+  close: 'WhatsApp desconectado',
+  indisponivel: 'WhatsApp: serviço de conexão indisponível',
+};
+
+// Variante do otz-tag por estado; o texto ao lado diz o estado (nunca só a cor).
+const TAG_ESTADO: Record<EstadoEvolution, string> = {
+  open: 'otz-tag--concluido',
+  connecting: 'otz-tag--andamento',
+  close: 'otz-tag--erro',
+  indisponivel: 'otz-tag--erro',
+};
+
+interface ItemDoMenu {
+  rota: string;
+  rotulo: string;
+  // Classe do PrimeIcons (pi-*)
+  icone: string;
+  // Mostra o contador da fila "Aguardando colaborador" (spec 07).
+  contador?: boolean;
+  // Spec 10: só no PESSOAL; no ATENDIMENTO não tem efeito (o guard das rotas também barra).
+  soPessoal?: boolean;
+  // Spec 13: a função que a tela pede; com nenhum, o item some. Sem função: qualquer sessão.
+  funcao?: FuncaoPainel;
+  // Spec 38, D1: o rótulo curto, embaixo do ícone no trilho estreito (abaixo de 1024 px).
+  curto?: string;
+  // Spec 13: só o administrador (Usuários e Auditoria).
+  master?: boolean;
+}
+
+// Só no perfil ATENDIMENTO (/api/status.perfil), no topo: é a tela principal dessa instalação.
+// Spec 38, D2: a ordem é Visão geral, Números, Atendimento, Aguardando, Sugestões da IA, Envio em massa,
+// Conversas (técnico) e Documentação; Logs, Usuários e Auditoria vão para o grupo Administração.
+const ITEM_VISAO_GERAL: ItemDoMenu = {
+  rota: '/atendimento/indicadores',
+  rotulo: 'Visão geral',
+  curto: 'Geral',
+  icone: 'pi-chart-bar',
+  funcao: 'atendimento_indicadores',
+};
+const ITENS_ATENDIMENTO: ItemDoMenu[] = [
+  { rota: '/atendimento', rotulo: 'Atendimento', curto: 'Atend.', icone: 'pi-headphones', funcao: 'atendimento_conversas' },
+  {
+    rota: '/atendimento/aguardando',
+    rotulo: 'Aguardando colaborador',
+    curto: 'Fila',
+    icone: 'pi-clock',
+    contador: true,
+    funcao: 'atendimento_fila',
+  },
+  {
+    rota: '/atendimento/sombra',
+    rotulo: 'Sugestões da IA',
+    curto: 'Sugest.',
+    icone: 'pi-eye',
+    funcao: 'atendimento_sombra',
+  },
+  // Spec 26: só no ATENDIMENTO, com a função atendimento_envio_massa
+  {
+    rota: '/atendimento/envios',
+    rotulo: 'Envio em massa',
+    curto: 'Envios',
+    icone: 'pi-send',
+    funcao: 'atendimento_envio_massa',
+  },
+];
+
+// Spec 38, D2: o grupo Administração, no fim da barra, cada item com a permissão de sempre.
+const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
+  { rota: '/logs', rotulo: 'Logs', curto: 'Logs', icone: 'pi-list', funcao: 'logs' },
+  { rota: '/usuarios', rotulo: 'Usuários', curto: 'Usuários', icone: 'pi-users', master: true },
+  { rota: '/auditoria', rotulo: 'Auditoria', curto: 'Auditoria', icone: 'pi-history', master: true },
+];
+
+const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {
+  PESSOAL: 'Pessoal',
+  ATENDIMENTO: 'Atendimento',
+};
+
+const PERFIS: { valor: PerfilInstalacao; rotulo: string }[] = [
+  { valor: 'PESSOAL', rotulo: ROTULO_PERFIL.PESSOAL },
+  { valor: 'ATENDIMENTO', rotulo: ROTULO_PERFIL.ATENDIMENTO },
+];
+
+function textoErroPasse(e: unknown, rotulo: string): string {
+  const inicio = `Não foi possível abrir o painel ${rotulo}`;
+  if (e instanceof HttpErrorResponse) {
+    if (e.status === 0) return `${inicio}: sem conexão com o servidor. Tente de novo.`;
+    // O 401 também leva ao login (auth.interceptor.ts): a sessão daqui venceu.
+    if (e.status === 401) return `${inicio}: a sessão deste painel venceu. Entre de novo.`;
+    if (e.status === 404) {
+      return `${inicio}: o outro painel não está disponível agora.`;
+    }
+  }
+  // O detail do backend pode ou não terminar em ponto; a frase de ação vem depois.
+  const motivo = mensagemErro(e, 'erro no servidor').replace(/[.\s]+$/, '');
+  return `${inicio}: ${motivo}. Tente de novo.`;
+}
+
+// Spec 40, D4: Conversas primeiro (é o uso diário e a tela inicial do PESSOAL)
+const MENU: ItemDoMenu[] = [
+  { rota: '/conversas', rotulo: 'Conversas', curto: 'Conversas', icone: 'pi-comments', funcao: 'conversas' },
+  { rota: '/agentes', rotulo: 'Agentes', curto: 'Agentes', icone: 'pi-microchip-ai', soPessoal: true, funcao: 'agentes' },
+  { rota: '/servicos', rotulo: 'Serviços', curto: 'Serviços', icone: 'pi-server', soPessoal: true, funcao: 'servicos' },
+  { rota: '/numeros', rotulo: 'Números', curto: 'Números', icone: 'pi-mobile', funcao: 'numeros' },
+  { rota: '/custos', rotulo: 'Custos', curto: 'Custos', icone: 'pi-dollar', soPessoal: true, funcao: 'custos' },
+  { rota: '/docs', rotulo: 'Documentação', curto: 'Docs', icone: 'pi-book' },
+];
+
+// Comuns aos dois perfis: é o menu enquanto o perfil não chegou, com o status em erro ou com um
+// perfil fora do contrato. Assim nada aparece e some depois.
+const MENU_COMUM = MENU.filter((item) => !item.soPessoal);
+// Spec 29: no ATENDIMENTO, Conversas é a visão técnica, ao lado do menu Atendimento (o mesmo rótulo
+// do catálogo de permissões).
+const ITEM = (rota: string) => MENU.find((item) => item.rota === rota)!;
+const MENU_ATENDIMENTO: ItemDoMenu[] = [
+  ITEM_VISAO_GERAL,
+  ITEM('/numeros'),
+  ...ITENS_ATENDIMENTO,
+  { ...ITEM('/conversas'), rotulo: 'Conversas (técnico)', curto: 'Técnico' },
+  ITEM('/docs'),
+];
+
+// Spec 18: telas já no design system do Otimiza. As outras continuam com o próprio espaçamento e a
+// largura de antes dentro da casca nova, até a spec de redesign de cada uma. Comparação por prefixo:
+// '/atendimento' cobre todas as telas do ATENDIMENTO (specs 20 e 21); '/numeros' (spec 21) vale nos
+// dois perfis, porque a tela é a mesma. Spec 23: Usuários, Auditoria e Documentação, também nos dois.
+// Spec 24a: Agentes e Serviços (só PESSOAL), com os editores das rotas filhas. Spec 24b: Conversas
+// (detalhe e Memória nas rotas filhas) e Custos; com elas, nenhuma tela fica legada.
+const TELAS_NO_DESIGN_SYSTEM = [
+  '/atendimento/indicadores',
+  '/atendimento',
+  '/numeros',
+  '/usuarios',
+  '/auditoria',
+  '/logs',
+  '/docs',
+  '/agentes',
+  '/servicos',
+  '/conversas',
+  '/custos',
+];
+
+function segmentos(rota: string): string[] {
+  return rota.split('/').filter(Boolean);
+}
+
+// O item ativo é o de rota mais longa que é prefixo da URL: /atendimento/12 ativa "Atendimento" e
+// /atendimento/indicadores só "Visão geral". Assim nunca há dois itens ativos.
+export function itemAtivo(rotas: string[], caminho: string[]): string | null {
+  let melhor: string | null = null;
+  let tamanho = 0;
+  for (const rota of rotas) {
+    const s = segmentos(rota);
+    if (s.length > tamanho && s.every((parte, i) => caminho[i] === parte)) {
+      melhor = rota;
+      tamanho = s.length;
+    }
+  }
+  return melhor;
+}
+
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, NgTemplateOutlet, Ajuda],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'otz-app' },
+  styleUrls: ['./shell.css', './shell-menu.css'],
+  template: `
+    <header class="otz-topbar">
+      <span class="otz-topbar__marca">Assistente</span>
+      <div class="otz-topbar__acoes shell__acoes">
+        @if (statusService.status(); as s) {
+          @if (s.numeros && noAtendimento()) {
+            <!-- Spec 33: no ATENDIMENTO a conexão é de cada número; vale no lugar da tag do WhatsApp e da contagem. -->
+            <span class="shell__grupo">
+              @if (euService.pode('numeros')) {
+                <a
+                  class="otz-tag otz-tag--pequena shell__tag-link"
+                  [class]="tagNumeros()"
+                  routerLink="/numeros"
+                  data-topo="numeros"
+                  title="Abrir Números"
+                >
+                  <i class="pi pi-mobile" aria-hidden="true"></i>
+                  {{ rotuloNumeros() }}
+                </a>
+              } @else {
+                <span class="otz-tag otz-tag--pequena" [class]="tagNumeros()" data-topo="numeros">
+                  <i class="pi pi-mobile" aria-hidden="true"></i>
+                  {{ rotuloNumeros() }}
+                </span>
+              }
+              <app-ajuda chave="topo.numeros" />
+            </span>
+          } @else {
+            @if (s.evolution.estado) {
+              <span class="shell__grupo">
+                <span
+                  class="otz-tag otz-tag--pequena"
+                  [class]="tagEstado()"
+                  [attr.data-estado]="s.evolution.estado"
+                  [title]="
+                    descricaoEstado() +
+                    '. ' +
+                    (s.ultima_mensagem_em
+                      ? 'Última mensagem: ' + (s.ultima_mensagem_em | date: 'dd/MM/yyyy HH:mm')
+                      : 'Nenhuma mensagem ainda')
+                  "
+                >
+                  <i class="pi pi-whatsapp" aria-hidden="true"></i>
+                  {{ rotuloEstado() }}
+                  <span class="otz-sr-only">: {{ descricaoEstado() }}</span>
+                </span>
+                <app-ajuda chave="topo.whatsapp" />
+              </span>
+            }
+            @if (!estreita()) {
+              <span class="otz-kpi__referencia" data-topo="contagem">
+                {{ s.conversas.autorizadas }} {{ s.conversas.autorizadas === 1 ? 'autorizada' : 'autorizadas' }}
+                ·
+                @if (euService.pode('conversas')) {
+                  <!-- Spec 40, D9: as pendentes levam à lista já filtrada -->
+                  <a
+                    class="shell__link"
+                    routerLink="/conversas"
+                    [queryParams]="{ filtro: 'pendentes' }"
+                    data-link-pendentes
+                    >{{ s.conversas.pendentes }} {{ s.conversas.pendentes === 1 ? 'pendente' : 'pendentes' }}</a
+                  >
+                } @else {
+                  {{ s.conversas.pendentes }} {{ s.conversas.pendentes === 1 ? 'pendente' : 'pendentes' }}
+                }
+              </span>
+            }
+          }
+        } @else if (statusService.erro()) {
+          <span class="otz-tag otz-tag--erro otz-tag--pequena shell__quebra" data-estado="erro">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+            Status indisponível: o servidor não respondeu, nova tentativa em 30 segundos
+          </span>
+        } @else {
+          <span class="otz-kpi__referencia">Consultando status…</span>
+        }
+        @if (outroPainel()) {
+          <span class="shell__grupo">
+            @if (erroPasse()) {
+              <p class="otz-campo__erro shell__erro-passe" role="alert" data-erro="passe" [title]="erroPasse()">
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                <span class="shell__truncado">{{ erroPasse() }}</span>
+              </p>
+            }
+            <span class="otz-segmentado" role="group" aria-label="Painel" data-seletor="perfil">
+              @for (p of perfis; track p.valor) {
+                <button
+                  type="button"
+                  class="otz-segmentado__opcao"
+                  [attr.aria-pressed]="perfilAtual() === p.valor"
+                  [attr.data-perfil]="p.valor"
+                  [disabled]="indoParaOutro()"
+                  (click)="irPara(p.valor)"
+                >
+                  {{ p.rotulo }}
+                </button>
+              }
+            </span>
+            <app-ajuda chave="topo.perfil" />
+          </span>
+        }
+        @if (estreita()) {
+          <!-- Spec 33: em tela estreita, administração e sessão ficam num menu só. -->
+          <!-- TODO(design-system): menu suspenso (docs/pendencias.md, seção 10). -->
+          <div class="shell__conta">
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario"
+              id="shell-conta-botao"
+              data-conta-botao
+              aria-haspopup="true"
+              aria-controls="shell-conta-painel"
+              [attr.aria-expanded]="contaAberta()"
+              (click)="alternarConta()"
+              (keydown.arrowdown)="abrirContaComFoco($event)"
+            >
+              <i class="pi pi-user" aria-hidden="true"></i>Conta
+            </button>
+            @if (contaAberta()) {
+              <div
+                class="shell__conta-painel"
+                id="shell-conta-painel"
+                data-conta-painel
+                (keydown)="aoTeclarNoMenu($event)"
+              >
+                @if (euService.eu()?.tipo === 'master' && !noAtendimento()) {
+                  <a class="shell__conta-item" routerLink="/usuarios" (click)="fecharConta()">
+                    <i class="pi pi-users" aria-hidden="true"></i>Usuários
+                  </a>
+                  <a class="shell__conta-item" routerLink="/auditoria" (click)="fecharConta()">
+                    <i class="pi pi-history" aria-hidden="true"></i>Auditoria
+                  </a>
+                }
+                @if (euService.eu() !== null && euService.pode('logs') && !noAtendimento()) {
+                  <a class="shell__conta-item" routerLink="/logs" (click)="fecharConta()">
+                    <i class="pi pi-list" aria-hidden="true"></i>Logs
+                  </a>
+                }
+                <div class="shell__conta-sessao" data-topo="sessao">
+                  @if (euService.eu(); as eu) {
+                    <strong data-quem>
+                      <span class="otz-sr-only">Logado como</span>
+                      {{ eu.tipo === 'master' ? 'Administrador' : eu.nome }}
+                    </strong>
+                    @if (eu.tipo === 'usuario' && eu.login) {
+                      <span data-login>{{ eu.login }}</span>
+                    }
+                  }
+                  <span class="shell__sessao-acoes">
+                    @if (euService.eu()?.tipo === 'usuario') {
+                      <a class="shell__link" routerLink="/senha" (click)="fecharConta()">Trocar senha</a>
+                    }
+                    <button type="button" class="shell__link" data-sair (click)="fecharConta(); auth.sair()">
+                      Sair
+                    </button>
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+        @if (!noAtendimento() && (euService.eu()?.tipo === 'master' || (euService.eu() !== null && euService.pode('logs')))) {
+            <!-- Spec 13: Usuários e Auditoria só para o administrador. Spec 30: Logs também para quem tem a função. -->
+            <nav class="shell__grupo" aria-label="Administração do painel">
+              @if (euService.eu()?.tipo === 'master') {
+                <a
+                  class="otz-botao otz-botao--icone"
+                  routerLink="/usuarios"
+                  routerLinkActive
+                  ariaCurrentWhenActive="page"
+                  aria-label="Usuários"
+                  title="Usuários"
+                >
+                  <i class="pi pi-users" aria-hidden="true"></i>
+                </a>
+                <a
+                  class="otz-botao otz-botao--icone"
+                  routerLink="/auditoria"
+                  routerLinkActive
+                  ariaCurrentWhenActive="page"
+                  aria-label="Auditoria"
+                  title="Auditoria"
+                >
+                  <i class="pi pi-history" aria-hidden="true"></i>
+                </a>
+              }
+              <a
+                class="otz-botao otz-botao--icone"
+                routerLink="/logs"
+                routerLinkActive
+                ariaCurrentWhenActive="page"
+                aria-label="Logs"
+                title="Logs"
+              >
+                <i class="pi pi-list" aria-hidden="true"></i>
+              </a>
+            </nav>
+          }
+          <div class="otz-topbar__perfil" data-topo="sessao">
+            @if (euService.eu(); as eu) {
+              <strong data-quem>
+                <span class="otz-sr-only">Logado como</span>
+                {{ eu.tipo === 'master' ? 'Administrador' : eu.nome }}
+              </strong>
+              @if (eu.tipo === 'usuario' && eu.login) {
+                <span data-login>{{ eu.login }}</span>
+              }
+            }
+            <span class="shell__sessao-acoes">
+              @if (euService.eu()?.tipo === 'usuario') {
+                <a class="shell__link" routerLink="/senha">Trocar senha</a>
+              }
+              <button type="button" class="shell__link" data-sair (click)="auth.sair()">Sair</button>
+            </span>
+          </div>
+        }
+      </div>
+    </header>
+
+    <aside class="otz-sidebar">
+      <nav class="shell__menu" aria-label="Seções do painel">
+        @for (item of menu(); track item.rota) {
+          <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+        }
+        @if (administracao().length) {
+          <!-- Spec 38, D2: Logs, Usuários e Auditoria, no fim da barra -->
+          <div class="shell__administracao" role="group" aria-labelledby="shell-administracao">
+            <span class="shell__grupo-titulo" id="shell-administracao">Administração</span>
+            @for (item of administracao(); track item.rota) {
+              <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+            }
+          </div>
+        }
+      </nav>
+    </aside>
+
+    <ng-template #itemMenu let-item>
+      <a
+        class="otz-sidebar__item shell__item"
+        [routerLink]="item.rota"
+        [attr.aria-current]="ativo() === item.rota ? 'page' : null"
+        [attr.aria-label]="rotuloDoItem(item)"
+        [title]="rotuloDoItem(item)"
+      >
+        <i class="pi" [class]="item.icone" aria-hidden="true"></i>
+        <!-- Spec 38, D1: o rótulo é visível; a partir de 1024 px o inteiro, abaixo o curto -->
+        <span class="shell__rotulo shell__rotulo--longo" aria-hidden="true">{{ item.rotulo }}</span>
+        <span class="shell__rotulo shell__rotulo--curto" aria-hidden="true">{{ item.curto ?? item.rotulo }}</span>
+        @if (item.contador && aguardando.temFila()) {
+          <!-- TODO(design-system): contador no item do menu -->
+          <span class="otz-tag otz-tag--erro otz-tag--pequena shell__contador" data-contador="aguardando" aria-hidden="true">
+            {{ aguardando.total() }}
+          </span>
+        }
+      </a>
+    </ng-template>
+
+    <main class="otz-conteudo shell__conteudo" [class.shell__conteudo--legado]="!telaNoDesignSystem()">
+      @if (auth.vaiExpirar()) {
+        <!-- Spec 41 D5: "Continuar conectado" renova a sessão no lugar; se falhar, leva ao login -->
+        <div class="otz-mensagem otz-mensagem--alerta" role="alert" data-aviso-sessao>
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          <span>Sua sessão vai expirar.</span>
+          <button class="otz-botao otz-botao--secundario" type="button" data-continuar-conectado [disabled]="auth.renovando()" (click)="continuarConectado()">
+            Continuar conectado
+          </button>
+        </div>
+      }
+      <router-outlet />
+    </main>
+  `,
+})
+export class Shell {
+  protected readonly auth = inject(AuthService);
+  protected readonly statusService = inject(StatusService);
+  protected readonly euService = inject(EuService);
+  protected readonly aguardando = inject(AguardandoService);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly perfil = computed(() =>
+    this.auth.autenticado() ? perfilDoStatus(this.statusService.status()) : null,
+  );
+  protected readonly noAtendimento = computed(() => this.perfil() === 'ATENDIMENTO');
+  protected readonly menu = computed(() => {
+    const perfil = this.perfil();
+    const doPerfil = perfil === 'ATENDIMENTO' ? MENU_ATENDIMENTO : perfil === 'PESSOAL' ? MENU : MENU_COMUM;
+    // Spec 13: lido aqui para o computed acompanhar o /api/eu
+    this.euService.eu();
+    return doPerfil.filter((item) => !item.funcao || this.euService.pode(item.funcao));
+  });
+  // Spec 38, D2: só no ATENDIMENTO; Usuários e Auditoria só para o administrador, Logs para quem tem a função.
+  protected readonly administracao = computed(() => {
+    if (this.perfil() !== 'ATENDIMENTO') return [];
+    this.euService.eu();
+    return ITENS_ADMINISTRACAO.filter((item) =>
+      item.master
+        ? this.euService.eu()?.tipo === 'master'
+        : this.euService.eu() !== null && (!item.funcao || this.euService.pode(item.funcao)),
+    );
+  });
+
+  // Segmentos da URL atual, sem query nem fragmento
+  private readonly caminho = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.caminhoAtual()),
+    ),
+    { initialValue: this.caminhoAtual() },
+  );
+  protected readonly ativo = computed(() =>
+    itemAtivo(
+      [...this.menu(), ...this.administracao()].map((item) => item.rota),
+      this.caminho(),
+    ),
+  );
+  protected readonly telaNoDesignSystem = computed(() => itemAtivo(TELAS_NO_DESIGN_SYSTEM, this.caminho()) !== null);
+
+  // --- Topo em tela estreita (spec 33) ---
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly estreita = signal(false);
+  protected readonly contaAberta = signal(false);
+
+  constructor() {
+    const consulta = typeof window.matchMedia === 'function' ? window.matchMedia(MEDIA_ESTREITA) : null;
+    if (consulta) {
+      this.estreita.set(consulta.matches);
+      const mudou = (e: MediaQueryListEvent) => {
+        this.estreita.set(e.matches);
+        if (!e.matches) this.contaAberta.set(false);
+      };
+      consulta.addEventListener('change', mudou);
+      this.destroyRef.onDestroy(() => consulta.removeEventListener('change', mudou));
+    }
+    // Navegar fecha o menu
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.contaAberta.set(false));
+    // O contador da fila só existe no ATENDIMENTO com sessão; ao sair, para de consultar.
+    effect(() => {
+      // Spec 13: sem a função da fila, o contador nem consulta (o servidor responderia 403)
+      const ativo = this.noAtendimento() && this.euService.pode('atendimento_fila');
+      untracked(() => this.aguardando.acompanhar(ativo));
+    });
+    // Spec 10: o ATENDIMENTO pode chegar depois (primeira consulta com erro, guard já liberou); a
+    // tela de Agentes, Serviços ou Custos aberta não existe nesse perfil e cai no atendimento.
+    effect(() => {
+      if (!this.noAtendimento()) return;
+      untracked(() => {
+        const url = this.router.parseUrl(this.router.url);
+        const primeiro = url.root.children['primary']?.segments[0]?.path;
+        if (primeiro && ROTAS_SO_PESSOAL.includes(primeiro)) {
+          void this.router.navigateByUrl('/atendimento', { replaceUrl: true });
+        }
+      });
+    });
+  }
+
+  protected alternarConta(): void {
+    this.contaAberta.update((aberta) => !aberta);
+    if (this.contaAberta()) this.focarItemDaConta(0);
+  }
+
+  // Spec 40, D12: seta para baixo no botão também abre o menu
+  protected abrirContaComFoco(evento: Event): void {
+    evento.preventDefault();
+    if (!this.contaAberta()) this.contaAberta.set(true);
+    this.focarItemDaConta(0);
+  }
+
+  private itensDaConta(): HTMLElement[] {
+    return Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLElement>('[data-conta-painel] a, [data-conta-painel] button'),
+    );
+  }
+
+  // O foco vai ao item depois que o painel aparece
+  private focarItemDaConta(indice: number): void {
+    afterNextRender(
+      { write: () => this.itensDaConta()[indice]?.focus() },
+      { injector: this.injector },
+    );
+  }
+
+  // Setas, Home e End percorrem os itens; Tab fecha o menu e segue o foco normal
+  protected aoTeclarNoMenu(evento: KeyboardEvent): void {
+    if (evento.key === 'Tab') {
+      this.contaAberta.set(false);
+      return;
+    }
+    const itens = this.itensDaConta();
+    if (!itens.length) return;
+    const atual = itens.indexOf(document.activeElement as HTMLElement);
+    let novo: number;
+    if (evento.key === 'ArrowDown') novo = (atual + 1) % itens.length;
+    else if (evento.key === 'ArrowUp') novo = (atual - 1 + itens.length) % itens.length;
+    else if (evento.key === 'Home') novo = 0;
+    else if (evento.key === 'End') novo = itens.length - 1;
+    else return;
+    evento.preventDefault();
+    itens[novo].focus();
+  }
+
+  protected continuarConectado(): void {
+    // Spec 41 D5: renova no lugar, sem navegar nem perder a edição aberta; falhou, o fluxo de antes
+    if (this.auth.renovando()) return;
+    this.auth.renovar().subscribe({
+      error: () => this.irParaRenovarNoLogin(),
+    });
+  }
+
+  private irParaRenovarNoLogin(): void {
+    const volta = voltaInterna(this.router.url);
+    void this.router.navigate(['/login'], {
+      queryParams: { motivo: MOTIVO_RENOVAR, ...(volta ? { volta } : {}) },
+    });
+  }
+
+  protected fecharConta(): void {
+    this.contaAberta.set(false);
+  }
+
+  private botaoConta(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('[data-conta-botao]');
+  }
+
+  // Esc fecha e devolve o foco ao botão
+  @HostListener('document:keydown.escape')
+  protected aoApertarEsc(): void {
+    if (!this.contaAberta()) return;
+    this.contaAberta.set(false);
+    this.botaoConta()?.focus();
+  }
+
+  // Clique fora fecha; o foco só volta ao botão se ninguém o recebeu (não rouba o de outro controle)
+  @HostListener('document:click', ['$event'])
+  protected aoClicar(e: MouseEvent): void {
+    if (!this.contaAberta()) return;
+    const alvo = e.target;
+    if (alvo instanceof Node && this.host.nativeElement.querySelector('.shell__conta')?.contains(alvo)) return;
+    this.contaAberta.set(false);
+    const ativo = document.activeElement;
+    if (!ativo || ativo === document.body) this.botaoConta()?.focus();
+  }
+
+  private caminhoAtual(): string[] {
+    const url = this.router.parseUrl(this.router.url);
+    return (url.root.children['primary']?.segments ?? []).map((s) => s.path);
+  }
+
+  // O nome vai no aria-label e no title; o da fila leva o número junto.
+  protected rotuloDoItem(item: ItemDoMenu): string {
+    return item.contador && this.aguardando.temFila() ? `${item.rotulo}: ${this.aguardando.total()}` : item.rotulo;
+  }
+
+  // --- Seletor de perfil (spec 09): só com outro_painel=true no /api/status ---
+
+  private readonly navegarParaFora = inject(NAVEGAR_PARA_FORA);
+  protected readonly perfis = PERFIS;
+  // O passe é só do administrador (o servidor responde 403 a um usuário): para um usuário do painel o
+  // seletor nem aparece. Sem o /api/eu ainda, vale o administrador recém-logado, como no EuService
+  protected readonly outroPainel = computed(
+    () =>
+      this.auth.autenticado() &&
+      this.statusService.status()?.outro_painel === true &&
+      !this.euService.usuario(),
+  );
+  protected readonly perfilAtual = computed<PerfilInstalacao>(
+    () => this.statusService.status()?.perfil ?? 'PESSOAL',
+  );
+  protected readonly indoParaOutro = signal(false);
+  protected readonly erroPasse = signal<string | null>(null);
+
+  irPara(destino: PerfilInstalacao): void {
+    if (destino === this.perfilAtual() || this.indoParaOutro()) return;
+    this.indoParaOutro.set(true);
+    this.erroPasse.set(null);
+    const rotulo = ROTULO_PERFIL[destino];
+    this.auth.pedirPasse().subscribe({
+      next: (resposta: unknown) => {
+        this.indoParaOutro.set(false);
+        // O corpo pode vir null ou sem url: confere antes de ler o campo
+        const url =
+          resposta && typeof resposta === 'object' ? (resposta as { url?: unknown }).url : undefined;
+        // Só endereço http(s): a URL vem do backend, mas nunca vira javascript: aqui
+        if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+          this.erroPasse.set(`Não foi possível abrir o painel ${rotulo}: o servidor devolveu um endereço inválido.`);
+          return;
+        }
+        this.navegarParaFora(url);
+      },
+      error: (e: unknown) => {
+        this.indoParaOutro.set(false);
+        this.erroPasse.set(textoErroPasse(e, rotulo));
+      },
+    });
+  }
+
+  protected readonly descricaoEstado = computed(() => {
+    const estado = this.statusService.status()?.evolution.estado;
+    return estado ? (Object.hasOwn(DESCRICAO_ESTADO, estado) ? DESCRICAO_ESTADO[estado] : estado) : '';
+  });
+
+  protected readonly rotuloEstado = computed(() => {
+    const estado = this.statusService.status()?.evolution.estado;
+    return estado ? (Object.hasOwn(ROTULO_ESTADO, estado) ? ROTULO_ESTADO[estado] : estado) : '';
+  });
+
+  // Estado fora do contrato aparece cru, como erro (só "open" é conectado).
+  protected readonly tagEstado = computed(() => {
+    const estado = this.statusService.status()?.evolution.estado;
+    return (estado && Object.hasOwn(TAG_ESTADO, estado) && TAG_ESTADO[estado]) || 'otz-tag--erro';
+  });
+
+  // Spec 33 (ATENDIMENTO): "X de Y números conectados", pelo status salvo de cada número ativo.
+  protected readonly rotuloNumeros = computed(() => {
+    const n = this.statusService.status()?.numeros;
+    if (!n) return '';
+    return n.ativos === 0 ? 'Nenhum número ativo' : `${n.conectados} de ${n.ativos} números conectados`;
+  });
+
+  protected readonly tagNumeros = computed(() => {
+    const n = this.statusService.status()?.numeros;
+    if (!n || n.ativos === 0) return 'otz-tag--neutra';
+    return n.conectados >= n.ativos ? 'otz-tag--concluido' : 'otz-tag--erro';
+  });
+}

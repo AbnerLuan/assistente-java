@@ -1,15 +1,11 @@
 # Imagem do Assistente em Java (spec 18c, D2). Construída só no GitHub Actions (job `publicar`); a VPS nunca constrói.
-# Contextos nomeados (docker buildx --build-context):
-#   painel = a pasta frontend/ do repo Python no commit de deploy/painel-ref
-#   guias  = a pasta docs/ do mesmo commit (guia.md, guia-atendimento.md, contrato-gateway-empresa.md)
+# Spec 20b: o painel (frontend/) e os guias (docs/guias/) moram neste repo; o build usa só o contexto, sem contexto nomeado.
 
 # --- 1. Painel: o build do Angular sai em /app/static (outputPath "../static") ---
 FROM node:24-slim AS angular
 WORKDIR /app/frontend
-# O contexto `painel` é o frontend/ do repo Python (ou o stub sintético dos PRs sem o secret: só index.html)
-COPY --from=painel . ./
-RUN if [ -f package.json ]; then npm ci --no-audit --no-fund && npx ng build; \
-    else mkdir -p /app/static && cp index.html /app/static/; fi
+COPY frontend/ ./
+RUN npm ci --no-audit --no-fund && npx ng build
 
 # --- 2. Build do Java: os testes já rodaram no job `backend` ---
 FROM eclipse-temurin:25-jdk AS build
@@ -25,7 +21,6 @@ RUN --mount=type=cache,target=/root/.m2 \
 # --- 3. Final: só JRE, usuário não-root (uid 1000, o mesmo do Python: o volume assistente_dados serve sem chown) ---
 FROM eclipse-temurin:25-jre
 ARG REVISION=desconhecida
-ARG PAINEL_REF=desconhecido
 ENV MEMORIA_DB=/dados/memoria.db
 ENV DOCS_DIR=/app/docs
 ENV PAINEL_DIR=/app/static
@@ -39,9 +34,8 @@ RUN mkdir -p /dados /app/docs /app/static && chown app:app /dados
 WORKDIR /app
 COPY --from=build /app/assistente.jar /app/assistente.jar
 COPY --from=angular /app/static/ /app/static/
-COPY --from=guias guia.md guia-atendimento.md contrato-gateway-empresa.md /app/docs/
+COPY docs/guias/guia.md docs/guias/guia-atendimento.md docs/guias/contrato-gateway-empresa.md /app/docs/
 LABEL org.opencontainers.image.revision=$REVISION
-LABEL br.com.confirmia.painel-ref=$PAINEL_REF
 LABEL br.com.confirmia.schema="17"
 USER app
 EXPOSE 8000

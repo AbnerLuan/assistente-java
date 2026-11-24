@@ -1,0 +1,157 @@
+/* Detalhe da conversa (spec 24b): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.conversa__cabecalho-texto {
+  min-width: 0;
+}
+
+/* Apelido longo quebra linha, sem reticências. */
+.conversa__titulo {
+  overflow-wrap: break-word;
+}
+
+/* jid é um token sem espaço: quebra em qualquer ponto. */
+.conversa__token {
+  overflow-wrap: anywhere;
+}
+
+.conversa__metadados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-2xs) var(--otz-space-xs);
+  min-width: 0;
+}
+
+.conversa__link {
+  color: var(--otz-color-text-link);
+}
+
+.conversa__link:hover {
+  color: var(--otz-color-text-link-strong);
+}
+
+.conversa__rotulo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.conversa__texto {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.conversa__apoio {
+  margin-bottom: var(--otz-space-md);
+  color: var(--otz-color-text-secondary);
+}
+
+.conversa__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  margin: var(--otz-space-sm) 0 var(--otz-space-lg);
+}
+
+.conversa__linha-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--otz-space-sm);
+}
+
+/* Contexto de posicionamento para o rótulo otz-sr-only (absoluto). */
+.conversa__campo {
+  position: relative;
+  flex: 1 1 14rem;
+  max-width: 32rem;
+}
+
+.conversa__campo-limite {
+  flex: 0 1 12rem;
+}
+
+.conversa__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--otz-space-lg);
+  margin-top: var(--otz-space-md);
+}
+
+.conversa__acoes {
+  margin-top: var(--otz-space-md);
+}
+
+.conversa__carregando {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  margin: var(--otz-space-md) 0 0;
+  color: var(--otz-color-text-secondary);
+}
+
+.conversa__mensagem {
+  margin-top: var(--otz-space-md);
+}
+
+.conversa__mensagem-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.conversa__opcao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-sm);
+  margin-bottom: var(--otz-space-2xs);
+}
+
+.conversa__nome-opcao {
+  font-weight: var(--otz-font-weight-bold);
+}
+
+/* TODO(design-system): interruptor liga/desliga. */
+.conversa__segmentado .otz-segmentado__opcao:disabled {
+  opacity: var(--otz-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.conversa__segmentado .otz-segmentado__opcao:disabled:not([aria-pressed='true']):hover {
+  background-color: transparent;
+  color: var(--otz-color-text-secondary);
+}
+
+.conversa__gastos {
+  margin: var(--otz-space-md) 0;
+}
+
+.conversa__gastos dd {
+  margin: 0;
+}
+
+.conversa__valor {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.conversa__erro {
+  margin: var(--otz-space-2xs) 0 0;
+}
+
+.conversa__acoes-estado {
+  justify-content: center;
+}

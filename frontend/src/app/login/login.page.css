@@ -1,0 +1,22 @@
+/* Login (spec 22): só classes otz-* e tokens do design system. */
+
+/* Os botões ficam no fim; a 360 px quebram linha em vez de vazar. */
+.login__acoes {
+  justify-content: flex-end;
+}
+
+/* Mensagens longas quebram ao lado do ícone, que fica na primeira linha. */
+.otz-mensagem span,
+.otz-campo__erro span {
+  min-width: 0;
+}
+
+.otz-mensagem .pi,
+.otz-campo__erro .pi {
+  flex: none;
+}
+
+.otz-campo__erro {
+  align-items: flex-start;
+  margin: 0;
+}

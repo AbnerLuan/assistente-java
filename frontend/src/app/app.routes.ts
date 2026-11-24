@@ -1,0 +1,323 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth.guard';
+import { soAtendimentoGuard, soPessoalGuard, telaInicialGuard } from './core/perfil.guard';
+import { ExigenciaDaRota, permissaoGuard } from './core/permissao.guard';
+import { alteracoesPendentesGuard } from './shared/alteracoes-pendentes.guard';
+
+// Spec 13: o que cada tela pede (core/permissao.guard.ts); o servidor confere de novo na API.
+function exige(exigencia: ExigenciaDaRota): ExigenciaDaRota {
+  return exigencia;
+}
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    title: 'Entrar',
+    loadComponent: () => import('./login/login.page').then((m) => m.LoginPage),
+  },
+  {
+    // Spec 09: pública, como o login; troca o passe vindo do outro painel por uma sessão daqui.
+    path: 'entrar',
+    title: 'Entrar',
+    loadComponent: () => import('./entrar/entrar.page').then((m) => m.EntrarPage),
+  },
+  {
+    // Spec 13: fora do Shell, como o login. Com trocar_senha, é a única tela que abre.
+    path: 'senha',
+    title: 'Trocar senha',
+    canActivate: [authGuard, permissaoGuard],
+    loadComponent: () => import('./senha/senha.page').then((m) => m.SenhaPage),
+  },
+  {
+    // Spec 13: usuário sem nenhuma função.
+    path: 'sem-acesso',
+    title: 'Sem acesso',
+    canActivate: [authGuard, permissaoGuard],
+    loadComponent: () => import('./senha/sem-acesso.page').then((m) => m.SemAcessoPage),
+  },
+  {
+    path: '',
+    loadComponent: () => import('./layout/shell').then((m) => m.Shell),
+    canActivate: [authGuard],
+    canActivateChild: [authGuard, permissaoGuard],
+    children: [
+      // Spec 10: no ATENDIMENTO vai para /atendimento (spec 14: /atendimento/indicadores, para quem pode
+      // ver), no PESSOAL para /agentes (o guard redireciona).
+      { path: '', pathMatch: 'full', canActivate: [telaInicialGuard], children: [] },
+      {
+        path: 'agentes',
+        title: 'Agentes',
+        canActivate: [soPessoalGuard],
+        data: exige({ funcoes: ['agentes'] }),
+        loadComponent: () => import('./agentes/agentes-lista.page').then((m) => m.AgentesListaPage),
+        // Detalhe na coluna da direita; as URLs continuam /agentes/novo e /agentes/:id.
+        children: [
+          {
+            path: 'novo',
+            title: 'Novo agente',
+            data: exige({ funcoes: ['agentes'], editar: true }),
+            canDeactivate: [alteracoesPendentesGuard],
+            loadComponent: () =>
+              import('./agentes/agente-editor.page').then((m) => m.AgenteEditorPage),
+          },
+          {
+            path: ':id',
+            title: 'Agente',
+            canDeactivate: [alteracoesPendentesGuard],
+            loadComponent: () =>
+              import('./agentes/agente-editor.page').then((m) => m.AgenteEditorPage),
+          },
+        ],
+      },
+      {
+        path: 'conversas',
+        title: 'Conversas',
+        data: exige({ funcoes: ['conversas'] }),
+        loadComponent: () =>
+          import('./conversas/conversas-lista.page').then((m) => m.ConversasListaPage),
+        // Detalhe e Memória na coluna da direita; as URLs são /conversas/:id(/memoria/...), pelo conversa.id.
+        children: [
+          {
+            path: ':id',
+            title: 'Conversa',
+            canDeactivate: [alteracoesPendentesGuard],
+            loadComponent: () => import('./conversas/conversa.page').then((m) => m.ConversaPage),
+          },
+          {
+            path: ':id/memoria',
+            title: 'Memória',
+            loadComponent: () =>
+              import('./conversas/memoria/memoria.page').then((m) => m.MemoriaPage),
+            children: [
+              { path: '', pathMatch: 'full', redirectTo: 'mensagens' },
+              {
+                path: 'mensagens',
+                loadComponent: () =>
+                  import('./conversas/memoria/mensagens.tab').then((m) => m.MensagensTab),
+              },
+              {
+                path: 'fatos',
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () =>
+                  import('./conversas/memoria/fatos.tab').then((m) => m.FatosTab),
+              },
+              {
+                path: 'perfil',
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () =>
+                  import('./conversas/memoria/perfil.tab').then((m) => m.PerfilTab),
+              },
+              {
+                path: 'resumo',
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () =>
+                  import('./conversas/memoria/resumo.tab').then((m) => m.ResumoTab),
+              },
+            ],
+          },
+        ],
+      },
+      {
+        // Spec 14; antes de 'atendimento', pelo mesmo motivo de 'atendimento/sombra'.
+        path: 'atendimento/indicadores',
+        title: 'Visão geral',
+        data: exige({ funcoes: ['atendimento_indicadores'] }),
+        loadComponent: () =>
+          import('./atendimento/indicadores/indicadores.page').then((m) => m.IndicadoresPage),
+      },
+      {
+        // Antes de 'atendimento': senão "sombra" casaria como o :id de uma conversa.
+        path: 'atendimento/sombra',
+        title: 'Sugestões da IA',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ funcoes: ['atendimento_sombra'] }),
+        loadComponent: () => import('./atendimento/sombra.page').then((m) => m.SombraPage),
+      },
+      {
+        // Spec 26; antes de 'atendimento' (senão "envios" casaria como o :id de uma conversa). Só no ATENDIMENTO:
+        // no PESSOAL a função não existe, e o guard barra.
+        path: 'atendimento/envios',
+        title: 'Envio em massa',
+        data: exige({ funcoes: ['atendimento_envio_massa'] }),
+        loadComponent: () =>
+          import('./atendimento/envios/envios-lista.page').then((m) => m.EnviosListaPage),
+      },
+      {
+        path: 'atendimento/envios/novo',
+        title: 'Novo envio em massa',
+        data: exige({ funcoes: ['atendimento_envio_massa'], editar: true }),
+        canDeactivate: [alteracoesPendentesGuard],
+        loadComponent: () => import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
+      },
+      {
+        path: 'atendimento/envios/:id',
+        title: 'Envio em massa',
+        data: exige({ funcoes: ['atendimento_envio_massa'] }),
+        loadComponent: () =>
+          import('./atendimento/envios/envio-detalhe.page').then((m) => m.EnvioDetalhePage),
+      },
+      {
+        // Spec 07; também antes de 'atendimento', pelo mesmo motivo.
+        path: 'atendimento/aguardando',
+        title: 'Aguardando colaborador',
+        data: exige({ funcoes: ['atendimento_fila'] }),
+        loadComponent: () => import('./atendimento/aguardando.page').then((m) => m.AguardandoPage),
+      },
+      {
+        // Spec 38: a configuração do número saiu da lista de Atendimento; o endereço antigo leva à aba de antes.
+        path: 'atendimento/numeros/:numeroId',
+        redirectTo: '/numeros/:numeroId/quem-responde',
+      },
+      {
+        // Só no perfil ATENDIMENTO (o menu some no PESSOAL, e lá a API responde 404).
+        path: 'atendimento',
+        title: 'Atendimento',
+        data: exige({ funcoes: ['atendimento_conversas'] }),
+        loadComponent: () =>
+          import('./atendimento/atendimento-lista.page').then((m) => m.AtendimentoListaPage),
+        children: [
+          {
+            path: ':id',
+            title: 'Atendimento',
+            loadComponent: () =>
+              import('./atendimento/atendimento-conversa.page').then(
+                (m) => m.AtendimentoConversaPage,
+              ),
+          },
+        ],
+      },
+      {
+        // Spec 30: nos dois perfis; o dono sempre passa
+        path: 'logs',
+        title: 'Logs',
+        data: exige({ funcoes: ['logs'] }),
+        loadComponent: () => import('./logs/logs.page').then((m) => m.LogsPage),
+      },
+      {
+        path: 'servicos',
+        title: 'Serviços',
+        canActivate: [soPessoalGuard],
+        data: exige({ funcoes: ['servicos'] }),
+        loadComponent: () =>
+          import('./servicos/servicos-lista.page').then((m) => m.ServicosListaPage),
+        // Detalhe na coluna da direita, como em Agentes; as URLs continuam /servicos/novo e /servicos/:id.
+        children: [
+          {
+            path: 'novo',
+            title: 'Novo serviço',
+            data: exige({ funcoes: ['servicos'], editar: true }),
+            canDeactivate: [alteracoesPendentesGuard],
+            loadComponent: () =>
+              import('./servicos/servico-editor.page').then((m) => m.ServicoEditorPage),
+          },
+          {
+            path: ':id',
+            title: 'Serviço',
+            canDeactivate: [alteracoesPendentesGuard],
+            loadComponent: () =>
+              import('./servicos/servico-editor.page').then((m) => m.ServicoEditorPage),
+          },
+        ],
+      },
+      {
+        path: 'numeros',
+        title: 'Números',
+        // Sem exigência aqui: o permissaoGuard confere cada rota do caminho, e a página do número abre com
+        // o acesso antigo à configuração mesmo sem a função Números. Cada filha diz o que pede.
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            data: exige({ funcoes: ['numeros'] }),
+            loadComponent: () => import('./numeros/numeros.page').then((m) => m.NumerosPage),
+          },
+          {
+            // Spec 38: a página do número (só no ATENDIMENTO); cada aba tem a URL dela e o aviso de
+            // alterações não salvas vale ao trocar de aba e de número.
+            path: ':numeroId',
+            title: 'Número',
+            // Abre com Números ou com o acesso de antes à configuração do número; cada aba pede a sua função
+            data: exige({ funcoes: ['numeros', 'atendimento_config', 'atendimento_bloqueios'] }),
+            canActivate: [soAtendimentoGuard],
+            loadComponent: () => import('./numeros/numero/numero.page').then((m) => m.NumeroPage),
+            children: [
+              {
+                path: '',
+                pathMatch: 'full',
+                loadComponent: () => import('./numeros/numero/aba-resumo').then((m) => m.AbaResumo),
+              },
+              {
+                path: 'conexao',
+                data: exige({ funcoes: ['numeros'] }),
+                loadComponent: () => import('./numeros/numero/aba-conexao').then((m) => m.AbaConexao),
+              },
+              {
+                path: 'quem-responde',
+                data: exige({ funcoes: ['atendimento_config'] }),
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () =>
+                  import('./numeros/numero/aba-quem-responde').then((m) => m.AbaQuemResponde),
+              },
+              {
+                path: 'limites',
+                data: exige({ funcoes: ['atendimento_config'] }),
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () => import('./numeros/numero/aba-limites').then((m) => m.AbaLimites),
+              },
+              {
+                path: 'horario',
+                data: exige({ funcoes: ['atendimento_config'] }),
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () => import('./numeros/numero/aba-horario').then((m) => m.AbaHorario),
+              },
+              {
+                path: 'equipe',
+                data: exige({ funcoes: ['atendimento_config'] }),
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () => import('./numeros/numero/aba-equipe').then((m) => m.AbaEquipe),
+              },
+              {
+                path: 'contatos',
+                data: exige({ funcoes: ['atendimento_bloqueios', 'atendimento_config'] }),
+                loadComponent: () => import('./numeros/numero/aba-contatos').then((m) => m.AbaContatos),
+              },
+              {
+                path: 'comandos',
+                data: exige({ funcoes: ['atendimento_config'] }),
+                canDeactivate: [alteracoesPendentesGuard],
+                loadComponent: () => import('./numeros/numero/aba-comandos').then((m) => m.AbaComandos),
+              },
+            ],
+          },
+        ],
+      },
+      {
+        path: 'custos',
+        title: 'Custos',
+        canActivate: [soPessoalGuard],
+        data: exige({ funcoes: ['custos'] }),
+        loadComponent: () => import('./custos/custos.page').then((m) => m.CustosPage),
+      },
+      {
+        // Spec 13: só o administrador.
+        path: 'usuarios',
+        title: 'Usuários',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () => import('./usuarios/usuarios.page').then((m) => m.UsuariosPage),
+      },
+      {
+        path: 'auditoria',
+        title: 'Auditoria',
+        data: exige({ master: true }),
+        loadComponent: () => import('./auditoria/auditoria.page').then((m) => m.AuditoriaPage),
+      },
+      {
+        path: 'docs',
+        title: 'Documentação',
+        loadComponent: () => import('./docs/docs.page').then((m) => m.DocsPage),
+      },
+      { path: '**', canActivate: [telaInicialGuard], children: [] },
+    ],
+  },
+];

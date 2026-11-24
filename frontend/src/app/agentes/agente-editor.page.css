@@ -1,0 +1,136 @@
+/* Editor de Agente (spec 24a): só classes otz-* e tokens do design system. */
+
+:host,
+.agente__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.agente__cabecalho-texto {
+  min-width: 0;
+}
+
+/* Nome longo quebra linha, sem reticências. */
+.agente__titulo {
+  overflow-wrap: anywhere;
+}
+
+.agente__link {
+  color: var(--otz-color-text-link);
+}
+
+.agente__link:hover {
+  color: var(--otz-color-text-link-strong);
+}
+
+.agente__campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+}
+
+.agente__rotulo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.agente__rotulo--campo {
+  justify-content: space-between;
+}
+
+.agente__contador {
+  font-size: var(--otz-font-size-sm);
+  color: var(--otz-color-text-secondary);
+}
+
+.agente__modelo {
+  max-width: 26.25rem;
+}
+
+/* TODO(design-system): campo e bloco de código. O prompt fica na fonte do corpo (D9). */
+.agente__prompt {
+  min-height: 25rem;
+  resize: vertical;
+}
+
+/* TODO(design-system): grupo de caixas de seleção. */
+.agente__ferramenta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.agente__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+
+.agente__nota,
+.agente__segmentado + .agente__nota {
+  margin-top: var(--otz-space-md);
+}
+
+.agente__chip:disabled,
+.agente__segmentado .otz-segmentado__opcao:disabled {
+  opacity: var(--otz-opacity-disabled);
+  cursor: not-allowed;
+}
+
+/* Desabilitado sem efeito de hover; o marcado continua com a cor de marcado. */
+.agente__chip:disabled:not([aria-pressed='true']):hover {
+  background-color: var(--otz-color-bg-surface);
+}
+
+.agente__segmentado .otz-segmentado__opcao:disabled:not([aria-pressed='true']):hover {
+  background-color: transparent;
+  color: var(--otz-color-text-secondary);
+}
+
+.agente__segmentado {
+  flex-wrap: wrap;
+}
+
+.agente__erro-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) não escaparem da rolagem. */
+.agente__rolagem {
+  position: relative;
+}
+
+.agente__celula-nome {
+  min-width: 10rem;
+  overflow-wrap: break-word;
+}
+
+/* O jid é um token sem espaço: quebra em qualquer ponto, com largura mínima legível. */
+.agente__token {
+  display: inline-block;
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.agente__apoio {
+  margin: var(--otz-space-sm) 0 0;
+  color: var(--otz-color-text-secondary);
+}
+
+.agente__acoes-estado {
+  justify-content: center;
+}
+
+.agente__tecnico {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}

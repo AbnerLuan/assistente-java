@@ -1,0 +1,35 @@
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+import { AuthService, MOTIVO_SESSAO, URL_TROCAR_PASSE, voltaInterna } from './auth.service';
+
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  // A troca do passe (spec 09) é um login: sem Bearer, e o 401 é passe recusado, que a tela
+  // /entrar trata sem derrubar uma sessão que já exista neste painel.
+  const ehLogin = req.url.endsWith('/api/auth/login') || req.url.endsWith(URL_TROCAR_PASSE);
+  const token = auth.token();
+
+  const pedido =
+    token && !ehLogin ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+
+  return next(pedido).pipe(
+    catchError((erro: unknown) => {
+      // 401 no login é senha errada, não sessão expirada: quem trata é a tela de login.
+      if (erro instanceof HttpErrorResponse && erro.status === 401 && !ehLogin) {
+        // Spec 40, D1: o login diz que a sessão expirou e volta para a tela de origem
+        const volta = voltaInterna(router.url);
+        auth.limpar();
+        // Vários 401 seguidos: só o primeiro navega (os outros já estão no login)
+        if (!/^\/login(?:[/?#]|$)/.test(router.url)) {
+          void router.navigate(['/login'], {
+            queryParams: token ? { motivo: MOTIVO_SESSAO, ...(volta ? { volta } : {}) } : {},
+          });
+        }
+      }
+      return throwError(() => erro);
+    }),
+  );
+};

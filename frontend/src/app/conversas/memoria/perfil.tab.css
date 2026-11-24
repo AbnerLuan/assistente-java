@@ -1,0 +1,35 @@
+/* Aba Perfil da memória (spec 24b): só classes otz-* e tokens do design system. */
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.perfil__quando,
+.perfil__contador {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.perfil__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+}
+
+/* TODO(design-system): campo de código. O markdown fica na fonte do corpo, como o system prompt. */
+.perfil__editor {
+  min-height: 25rem;
+  resize: vertical;
+}
+
+.perfil__acoes {
+  margin-top: var(--otz-space-md);
+}
+
+.perfil__markdown {
+  display: block;
+  min-width: 0;
+}

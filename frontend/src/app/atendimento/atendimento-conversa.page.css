@@ -1,0 +1,123 @@
+/* Conversa do atendimento (spec 20): só classes otz-* e tokens do design system. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+.atendimento-conversa__titulos {
+  min-width: 0;
+}
+.atendimento-conversa__nome,
+.atendimento-conversa__subtitulo {
+  overflow-wrap: anywhere;
+}
+.atendimento-conversa__acao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+}
+/* O histórico rola por dentro do card, sem empurrar o resto da página. */
+.atendimento-conversa__mensagens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  max-height: 60vh;
+  margin: 0;
+  padding: 0 var(--otz-space-2xs) 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.atendimento-conversa__mensagem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+.atendimento-conversa__dia {
+  display: flex;
+  justify-content: center;
+  padding: var(--otz-space-xs) 0;
+}
+.atendimento-conversa__quando {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.atendimento-conversa__texto {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.atendimento-conversa__pedido-mensagens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  margin: 0;
+  padding: var(--otz-space-2xs) 0;
+  list-style: none;
+}
+.atendimento-conversa__nao-enviada {
+  color: var(--otz-color-text-secondary);
+}
+/* Contexto de posicionamento para os textos otz-sr-only (absolutos) não escaparem da rolagem. */
+.otz-tabela-rolagem {
+  position: relative;
+}
+/* Spec 25: caixa de envio no rodapé do histórico. */
+.atendimento-conversa__envio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  margin-top: var(--otz-space-md);
+}
+.atendimento-conversa__envio-texto {
+  min-height: 5rem;
+  resize: vertical;
+}
+.atendimento-conversa__envio-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+}
+.atendimento-conversa__envio-contador {
+  margin-left: auto;
+  font-size: var(--otz-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--otz-color-text-secondary);
+}
+.atendimento-conversa__envio-acoes {
+  display: flex;
+  justify-content: flex-end;
+}
+/* Spec 31: "Carregar anteriores" / "Início da conversa" no topo do histórico. */
+.atendimento-conversa__anteriores {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  padding: var(--otz-space-xs) 0;
+}
+.atendimento-conversa__contato {
+  font-variant-numeric: tabular-nums;
+}
+/* Spec 37: "Mais ações" recolhido e o aviso de que enviar tira a conversa da IA. */
+.atendimento-conversa__mais {
+  position: relative;
+}
+.atendimento-conversa__mais > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.atendimento-conversa__mais > summary::-webkit-details-marker {
+  display: none;
+}
+.atendimento-conversa__mais[open] > .atendimento-conversa__acao {
+  margin-top: var(--otz-space-2xs);
+}
+.atendimento-conversa__nota-envio {
+  margin: 0;
+  font-size: var(--otz-font-size-sm);
+  color: var(--otz-color-text-secondary);
+}

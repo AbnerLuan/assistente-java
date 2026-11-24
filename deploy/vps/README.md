@@ -68,8 +68,8 @@ command="/opt/assistente-java/deploy/vps/atualizar-java.sh",no-port-forwarding,n
 
 - O environment `producao` e a variável `SMOKE_URL`.
 - Secrets: `VPS_HOST`, `VPS_USER` (`deploy`), `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <IP>`),
-  `SMOKE_USUARIO` e `SMOKE_SENHA` (os mesmos do Python, o banco é o mesmo) e `PYTHON_REPO_KEY` (a privada de uma deploy
-  key só de leitura em `AbnerLuan/assistente-py`).
+  `SMOKE_USUARIO` e `SMOKE_SENHA` (os mesmos do Python, o banco é o mesmo). Desde a spec 20b não há `PYTHON_REPO_KEY`:
+  o painel e os guias moram neste repo.
 
 ## 7. Conferência
 

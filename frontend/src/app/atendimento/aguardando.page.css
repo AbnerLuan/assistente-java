@@ -1,0 +1,69 @@
+/* Aguardando colaborador (spec 21): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.aguardando__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs) var(--otz-space-md);
+  margin: 0 0 var(--otz-space-md);
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.aguardando__link {
+  color: var(--otz-color-text-link);
+}
+
+/* Motivo e última mensagem quebram em linhas, sem reticências. */
+.aguardando__texto,
+.aguardando__ultima {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.aguardando__ultima {
+  margin: 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+/* A 360 px só o texto do prazo quebra; o ícone fica junto da primeira linha. */
+.aguardando__prazo {
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.aguardando__prazo .pi {
+  flex: none;
+  margin-top: var(--otz-space-2xs);
+}
+
+.aguardando__prazo-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.otz-card-tarefa__tags .otz-tag {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Spec 37, D10: em alerta (entre o limiar e o dobro dele). */
+.aguardando__prazo--alerta {
+  font-weight: var(--otz-font-weight-bold);
+  color: var(--otz-color-feedback-warning-text);
+}
+
+/* Spec 39, D6: o cartão inteiro abre a conversa (link esticado); o botão fica por cima. */
+.otz-card-tarefa { position: relative; }
+.aguardando__cartao::after { content: ''; position: absolute; inset: 0; }
+.aguardando__responder { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--otz-space-xs); }
+.aguardando__filtro { display: flex; flex-wrap: wrap; align-items: center; gap: var(--otz-space-xs); margin: 0; }

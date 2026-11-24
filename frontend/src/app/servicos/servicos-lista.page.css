@@ -1,0 +1,87 @@
+/* Serviços (spec 24a): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* TODO(design-system): mestre-detalhe. Uma coluna em tela estreita; lado a lado a partir de 64rem. */
+.servicos__grade {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .servicos__grade {
+    grid-template-columns: minmax(18rem, 2fr) minmax(0, 3fr);
+  }
+
+  .servicos__grade--so-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Em uma coluna, com o editor aberto, só ele aparece; o "Voltar para Serviços" mostra a lista. */
+@media (max-width: 63.99rem) {
+  .servicos__grade--com-detalhe > .servicos__lista {
+    display: none;
+  }
+}
+
+/* Sem detalhe e sem lista normal, a coluna de detalhe fica vazia (o router-outlet continua no DOM). */
+.servicos__grade--so-lista > .servicos__detalhe {
+  display: none;
+}
+
+.servicos__detalhe {
+  min-width: 0;
+}
+
+/* Card estreito: um campo por linha, sem passar do conteúdo do card. */
+.servicos__filtros {
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  margin-bottom: var(--otz-space-md);
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) não escaparem da rolagem. */
+.servicos__rolagem {
+  position: relative;
+}
+
+/* Nome: palavra normal fica inteira; a tabela rola em .servicos__rolagem. */
+.servicos__celula-nome {
+  min-width: 10rem;
+  overflow-wrap: break-word;
+}
+
+.servicos__celula-url {
+  overflow-wrap: break-word;
+}
+
+/* A URL é um token sem espaço: quebra em qualquer ponto, com largura mínima legível. */
+.servicos__token {
+  display: inline-block;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.servicos__nome {
+  color: var(--otz-color-text-link);
+  overflow-wrap: break-word;
+}
+
+.servicos__nome:hover,
+.servicos__nome--atual {
+  color: var(--otz-color-text-link-strong);
+}
+
+.servicos__nome--atual {
+  font-weight: var(--otz-font-weight-bold);
+}
+
+.servicos__escolha {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}

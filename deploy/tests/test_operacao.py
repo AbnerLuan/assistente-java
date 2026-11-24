@@ -226,7 +226,7 @@ class CA18_36_Runbook(unittest.TestCase):
             "id_ed25519_java", "github-assistente-java", "git clone",
             "docker volume ls --filter name=assistente_", "docker network ls",
             "VPS_HOST", "VPS_USER", "VPS_SSH_KEY", "VPS_KNOWN_HOSTS", "SMOKE_USUARIO", "SMOKE_SENHA",
-            "PYTHON_REPO_KEY", "SMOKE_URL",                                      # os secrets
+            "SMOKE_URL",                                                     # a variavel dos secrets
             "ESTADO=preparado", "baixar-backup.ps1", "docker stats",
             "restaurar.sh", "monitorar.sh", "backup.sh", "contar.sh",
             "systemctl disable assistente", "systemctl enable assistente", "pilha",

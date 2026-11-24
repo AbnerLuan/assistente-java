@@ -1,0 +1,40 @@
+/* Avisos flutuantes (spec 33): só classes otz-* e tokens. */
+
+/* Canto inferior direito; a pilha nunca passa da tela (a 360 px sobra a margem dos dois lados). */
+:host {
+  position: fixed;
+  right: var(--otz-space-md);
+  bottom: var(--otz-space-md);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  width: min(22.5rem, 100% - 2 * var(--otz-space-md));
+  pointer-events: none;
+}
+
+.avisos__regiao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+}
+
+.avisos__item {
+  align-items: center;
+  box-shadow: var(--otz-shadow-overlay);
+  pointer-events: auto;
+}
+
+.avisos__texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.avisos__item .otz-botao--icone {
+  flex: none;
+  margin-block: calc(-1 * var(--otz-space-xs));
+  margin-inline-end: calc(-1 * var(--otz-space-xs));
+}

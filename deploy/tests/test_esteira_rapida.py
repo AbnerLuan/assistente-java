@@ -53,6 +53,33 @@ def dispara(nome, caminho):
     return True
 
 
+def dispara_algum(nome, caminho):
+    """Filtros `imagem` e `painel` usam o quantificador padrao (some): basta casar um padrao."""
+    return any(_regex(p).match(caminho) for p in padroes(nome))
+
+
+class CA20b_5_FiltroDoPainel(unittest.TestCase):
+    def test_CA20b_5_frontend_dispara_painel_e_imagem_e_nao_o_maven(self):
+        for c in ("frontend/src/app/app.ts", "frontend/package.json", "frontend/README.md"):
+            self.assertTrue(dispara_algum("painel", c), c)
+            self.assertTrue(dispara_algum("imagem", c), c)
+            self.assertFalse(dispara("backend", c), c)
+        self.assertTrue(dispara_algum("painel", ".github/workflows/deploy.yml"))
+        self.assertFalse(dispara_algum("painel", "src/main/java/X.java"))
+
+    def test_CA20b_5_guias_disparam_a_imagem_e_o_painel_e_nao_o_maven(self):
+        # o painel testa as ancoras dos guias (spec11-ajuda.spec.ts le docs/guias/): guia mudado roda o painel
+        for c in ("docs/guias/guia.md", "docs/guias/guia-atendimento.md", "docs/guias/contrato-gateway-empresa.md"):
+            self.assertTrue(dispara_algum("imagem", c), c)
+            self.assertFalse(dispara("backend", c), c)
+            self.assertTrue(dispara_algum("painel", c), c)
+
+    def test_CA20b_5_workflow_expoe_a_saida_painel(self):
+        self.assertRegex(JOBS["mudancas"], r"painel: \$\{\{ github\.event_name == 'workflow_dispatch' && 'true' \|\| steps\.filtro\.outputs\.painel")
+        self.assertIn("needs.mudancas.outputs.painel == 'true'", JOBS["painel"])
+        self.assertIn("needs.conferir.outputs.testado != 'true'", JOBS["painel"])
+
+
 class CA18_70_FiltroDoBackend(unittest.TestCase):
     def test_CA18_70_1_so_deploy_scripts_de_python_transcritor_e_docs_nao_disparam_o_maven(self):
         for c in ("deploy/vps/docker-compose.yml", "deploy/tests/test_x.py", "transcritor/app.py", "transcritor/Dockerfile",
@@ -189,7 +216,7 @@ class CA18_72_Workflow(unittest.TestCase):
 
     def test_CA18_72_4_pronto_exige_backend_python_e_imagem(self):
         m = re.search(r"^    needs:\s*\[([^\]]*)\]", JOBS["pronto"], re.M)
-        self.assertLessEqual({"mudancas", "backend", "python", "imagem"}, {x.strip() for x in m.group(1).split(",")})
+        self.assertLessEqual({"mudancas", "backend", "python", "painel", "imagem"}, {x.strip() for x in m.group(1).split(",")})
 
     def test_CA18_72_5_publicar_e_deploy_so_com_backend_e_python_verdes(self):
         for nome in ("publicar", "deploy"):
@@ -222,7 +249,8 @@ class CA18_75_AfetaProducao(unittest.TestCase):
 
     def test_CA18_75_2_qualquer_outro_arquivo_afeta(self):
         for arqs in (["docs/a.md", "src/main/java/X.java"], ["deploy/vps/x"], ["Dockerfile"], ["pom.xml"], ["scripts/outro/x.py"],
-                     ["deploy/painel-ref"], ["docs/a.md", "deploy/vps/atualizar-java.sh"]):
+                     ["deploy/vps/atualizar-java.sh"], ["docs/a.md", "deploy/vps/atualizar-java.sh"],
+                     ["frontend/src/app/app.ts"], ["frontend/README.md"], ["docs/guias/guia.md"], ["docs/guias/contrato-gateway-empresa.md", "docs/specs/x.md"]):
             self.assertTrue(afeta.afeta(arqs), arqs)
 
     def test_CA18_75_3_diff_vazio_afeta_e_erro_vira_true(self):

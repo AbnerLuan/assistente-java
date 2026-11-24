@@ -1,0 +1,4 @@
+/* Spec 39: botões de recolher a ajuda e legenda recolhida. */
+.atendimento-lista__recolher { margin-bottom: var(--otz-space-xs); }
+.atendimento-lista__legenda[hidden],
+.atendimento-lista__como-funciona[hidden] { display: none; }

@@ -1,0 +1,1132 @@
+/*
+ * otz.css — classes dos padrões de tela do Otimiza (design system Otimiza, base Diana).
+ * Requer dist/tokens.css. Só usa var(--otz-…) semânticas e de componente: nada de valor literal
+ * de cor, fonte, espaçamento ou raio (stylelint estrito). Ver DESIGN.md.
+ *
+ * Shadow DOM: variáveis atravessam o shadow root; classes não. Num MFE, importe este arquivo
+ * no stylesheet do componente raiz.
+ */
+
+/* ---------- Base ---------- */
+
+.otz-base {
+  margin: 0;
+  font: var(--otz-typography-body);
+  color: var(--otz-color-text-default);
+  background-color: var(--otz-color-bg-app);
+  -webkit-font-smoothing: antialiased;
+}
+
+.otz-base *,
+.otz-base *::before,
+.otz-base *::after {
+  box-sizing: border-box;
+}
+
+.otz-base :focus-visible:not(:active) {
+  outline-width: var(--otz-focus-width);
+  outline-style: solid;
+  outline-color: var(--otz-color-focus-ring);
+  outline-offset: var(--otz-focus-offset);
+}
+
+.otz-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.otz-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Casca da aplicação (topbar, sidebar slim, conteúdo) ---------- */
+
+.otz-app {
+  display: grid;
+  grid-template-columns: var(--otz-control-height-lg) 1fr;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.otz-topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-md);
+  padding: var(--otz-space-xs) var(--otz-space-lg);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-card);
+}
+
+.otz-topbar__marca {
+  font: var(--otz-typography-section-title);
+  font-style: italic;
+  color: var(--otz-color-brand-green);
+}
+
+.otz-topbar__acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-md);
+}
+
+.otz-topbar__perfil {
+  display: flex;
+  flex-direction: column;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-topbar__perfil strong {
+  font: var(--otz-typography-label);
+  color: var(--otz-color-text-default);
+}
+
+.otz-sidebar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  padding: var(--otz-space-md) var(--otz-space-none);
+  background-color: var(--otz-color-bg-surface);
+}
+
+.otz-sidebar__item {
+  display: grid;
+  place-items: center;
+  width: var(--otz-control-height);
+  height: var(--otz-control-height);
+  border-radius: var(--otz-radius-control);
+  color: var(--otz-color-icon-default);
+  text-decoration: none;
+  transition: background-color var(--otz-duration-fast);
+}
+
+.otz-sidebar__item:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.otz-sidebar__item[aria-current='page'] {
+  background-color: var(--otz-color-bg-selected);
+  color: var(--otz-color-text-link-strong);
+}
+
+.otz-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+  padding: var(--otz-space-lg);
+  padding-bottom: var(--otz-iza-reserve);
+}
+
+/* Grade de duas colunas que vira uma em telas estreitas. */
+.otz-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--otz-space-lg);
+}
+
+.otz-grade > * {
+  min-width: 0;
+}
+
+/* ---------- Card e seção ---------- */
+
+.otz-card {
+  padding: var(--otz-card-padding);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-card-border-color);
+  border-radius: var(--otz-card-radius);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-card);
+}
+
+.otz-secao__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-sm);
+  margin-bottom: var(--otz-space-md);
+}
+
+.otz-secao__titulo {
+  margin: 0;
+  font: var(--otz-typography-section-title);
+}
+
+.otz-secao__contadores,
+.otz-secao__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+/* ---------- Cabeçalho de página ---------- */
+
+.otz-cabecalho-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-md);
+}
+
+.otz-cabecalho-pagina__titulo {
+  margin: 0;
+  font: var(--otz-typography-page-title);
+}
+
+.otz-cabecalho-pagina__subtitulo {
+  margin: var(--otz-space-2xs) 0 0;
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-cabecalho-pagina__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+/* ---------- Botões (equivalem a p-button) ---------- */
+
+.otz-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-button-height);
+  padding: var(--otz-space-none) var(--otz-button-padding-x);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-action-primary-bg);
+  border-radius: var(--otz-button-radius);
+  background-color: var(--otz-color-action-primary-bg);
+  color: var(--otz-color-text-on-primary);
+  font-family: var(--otz-font-family-body);
+  font-size: var(--otz-font-size-md);
+  font-weight: var(--otz-button-font-weight);
+  line-height: var(--otz-font-line-height-md);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--otz-duration-fast),
+    border-color var(--otz-duration-fast),
+    color var(--otz-duration-fast);
+}
+
+.otz-botao:hover {
+  border-color: var(--otz-color-action-primary-bg-hover);
+  background-color: var(--otz-color-action-primary-bg-hover);
+}
+
+.otz-botao:active {
+  border-color: var(--otz-color-action-primary-bg-active);
+  background-color: var(--otz-color-action-primary-bg-active);
+}
+
+.otz-botao:disabled,
+.otz-botao[aria-disabled='true'] {
+  opacity: var(--otz-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.otz-botao--lg {
+  min-height: var(--otz-button-height-lg);
+}
+
+.otz-botao--secundario {
+  border-color: var(--otz-color-action-secondary-border);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-action-secondary-text);
+}
+
+.otz-botao--secundario:hover {
+  border-color: var(--otz-color-action-secondary-border);
+  background-color: var(--otz-color-bg-selected);
+  color: var(--otz-color-action-secondary-text-hover);
+}
+
+.otz-botao--secundario:active {
+  border-color: var(--otz-color-action-secondary-border);
+  background-color: var(--otz-color-bg-tint);
+  color: var(--otz-color-action-secondary-text-hover);
+}
+
+.otz-botao--perigo {
+  border-color: var(--otz-color-action-danger-bg);
+  background-color: var(--otz-color-action-danger-bg);
+}
+
+.otz-botao--perigo:hover,
+.otz-botao--perigo:active {
+  border-color: var(--otz-color-action-danger-bg-hover);
+  background-color: var(--otz-color-action-danger-bg-hover);
+}
+
+/* Só-ícone neutro: editar, excluir, alternar visão (decisão 4.6). Sempre com aria-label e tooltip. */
+.otz-botao--icone {
+  width: var(--otz-button-height);
+  padding: var(--otz-space-none);
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--otz-color-icon-default);
+}
+
+.otz-botao--icone:hover {
+  border-color: transparent;
+  background-color: var(--otz-color-bg-hover);
+}
+
+.otz-botao--icone:active {
+  border-color: transparent;
+  background-color: var(--otz-color-border-subtle);
+}
+
+.otz-botao--icone[aria-pressed='true'] {
+  border-color: var(--otz-color-border-active);
+  background-color: var(--otz-color-bg-selected);
+  color: var(--otz-color-text-link-strong);
+}
+
+.otz-alternar-visao {
+  display: inline-flex;
+  gap: var(--otz-space-2xs);
+}
+
+/* ---------- Controle segmentado (equivale a p-selectbutton) ---------- */
+
+.otz-segmentado {
+  display: inline-flex;
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-surface);
+}
+
+.otz-segmentado__opcao {
+  min-height: var(--otz-button-height);
+  padding: var(--otz-space-none) var(--otz-space-md);
+  border: none;
+  background-color: transparent;
+  color: var(--otz-color-text-secondary);
+  font-family: var(--otz-font-family-body);
+  font-size: var(--otz-font-size-sm);
+  font-weight: var(--otz-font-weight-bold);
+  cursor: pointer;
+}
+
+.otz-segmentado__opcao:first-child {
+  border-top-left-radius: var(--otz-radius-control);
+  border-bottom-left-radius: var(--otz-radius-control);
+}
+
+.otz-segmentado__opcao:last-child {
+  border-top-right-radius: var(--otz-radius-control);
+  border-bottom-right-radius: var(--otz-radius-control);
+}
+
+.otz-segmentado__opcao + .otz-segmentado__opcao {
+  border-left-width: var(--otz-border-width-thin);
+  border-left-style: solid;
+  border-left-color: var(--otz-color-border-control);
+}
+
+.otz-segmentado__opcao:hover {
+  background-color: var(--otz-color-bg-hover);
+  color: var(--otz-color-text-default);
+}
+
+.otz-segmentado__opcao[aria-pressed='true'] {
+  background-color: var(--otz-color-action-primary-bg);
+  color: var(--otz-color-text-on-primary);
+}
+
+/* ---------- Campo sublinhado (decisão 4.1; equivale a p-select / p-inputtext no tema) ---------- */
+
+.otz-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--otz-space-lg);
+}
+
+.otz-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+}
+
+.otz-campo__rotulo {
+  font-size: var(--otz-font-size-sm);
+  font-weight: var(--otz-font-weight-medium);
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-campo__controle {
+  width: 100%;
+  min-height: var(--otz-control-height);
+  padding: var(--otz-space-xs) var(--otz-space-2xs);
+  border-width: 0 0 var(--otz-input-border-width);
+  border-style: solid;
+  border-color: var(--otz-input-border-color);
+  border-radius: var(--otz-radius-none);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-body);
+  transition: border-color var(--otz-duration-fast);
+}
+
+.otz-campo__controle:hover,
+.otz-campo__controle:focus {
+  border-color: var(--otz-input-border-color-focus);
+}
+
+.otz-campo__controle:focus {
+  outline: none;
+}
+
+.otz-campo--invalido .otz-campo__controle {
+  border-color: var(--otz-input-border-color-invalid);
+}
+
+.otz-campo__erro {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  font-size: var(--otz-font-size-sm);
+  color: var(--otz-color-text-danger);
+}
+
+/* ---------- KPI ---------- */
+
+.otz-kpi-faixa {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: var(--otz-space-md);
+}
+
+.otz-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  min-width: 0;
+  padding: var(--otz-space-md);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-card-border-color);
+  border-radius: var(--otz-card-radius);
+  background-color: var(--otz-color-bg-surface);
+}
+
+.otz-kpi__rotulo {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-kpi__corpo {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-sm);
+}
+
+.otz-kpi__icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--otz-kpi-icon-size);
+  height: var(--otz-kpi-icon-size);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-kpi-icon-bg);
+  color: var(--otz-kpi-icon-color);
+}
+
+.otz-kpi__valor {
+  font: var(--otz-typography-kpi-value);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.otz-kpi--compacto .otz-kpi__valor {
+  font-family: var(--otz-font-family-display);
+  font-size: var(--otz-font-size-xl);
+  line-height: var(--otz-font-line-height-lg);
+}
+
+.otz-kpi__referencia {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+/* Tendência: ícone E texto, nunca só cor. */
+.otz-kpi__tendencia {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  margin-top: auto;
+  font-size: var(--otz-font-size-sm);
+  font-weight: var(--otz-font-weight-bold);
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-kpi__tendencia--alta {
+  color: var(--otz-color-feedback-success-text);
+}
+
+.otz-kpi__tendencia--baixa {
+  color: var(--otz-color-text-danger);
+}
+
+/* ---------- Tag de status (preenchida, com ícone; decisão 4.8) ---------- */
+
+.otz-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  width: fit-content;
+  padding: var(--otz-tag-padding-y) var(--otz-tag-padding-x);
+  border-radius: var(--otz-tag-radius);
+  background-color: var(--otz-color-status-pendente-bg);
+  color: var(--otz-color-status-pendente-text);
+  font: var(--otz-typography-label);
+  white-space: nowrap;
+}
+
+.otz-tag .pi {
+  font-size: var(--otz-font-size-xs);
+}
+
+.otz-tag--concluido {
+  background-color: var(--otz-color-status-concluido-bg);
+  color: var(--otz-color-status-concluido-text);
+}
+
+.otz-tag--andamento {
+  background-color: var(--otz-color-status-andamento-bg);
+  color: var(--otz-color-status-andamento-text);
+}
+
+.otz-tag--externo,
+.otz-tag--erro {
+  background-color: var(--otz-color-status-externo-bg);
+  color: var(--otz-color-status-externo-text);
+}
+
+.otz-tag--novo {
+  background-color: var(--otz-color-status-novo-bg);
+  color: var(--otz-color-status-novo-text);
+}
+
+/* Categoria (não é status): contorno discreto, para não competir com as tags de status. */
+.otz-tag--neutra {
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-divider);
+  background-color: var(--otz-color-bg-subtle);
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-tag--pequena {
+  padding: var(--otz-space-none) var(--otz-space-2xs);
+  font-size: var(--otz-font-size-xs);
+  line-height: var(--otz-font-line-height-xs);
+}
+
+/* ---------- Card de ação ---------- */
+
+.otz-cards-acao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--otz-space-md);
+}
+
+.otz-card-acao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--otz-space-xs);
+  padding: var(--otz-space-md);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-card-border-color);
+  border-radius: var(--otz-card-radius);
+  background-color: var(--otz-color-bg-surface);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  transition: box-shadow var(--otz-duration-fast);
+}
+
+a.otz-card-acao:hover,
+button.otz-card-acao:hover {
+  box-shadow: var(--otz-shadow-raised);
+}
+
+.otz-card-acao__icone {
+  display: grid;
+  place-items: center;
+  width: var(--otz-card-acao-icon-size);
+  height: var(--otz-card-acao-icon-size);
+  border-radius: var(--otz-card-acao-icon-radius);
+  background-color: var(--otz-color-bg-selected);
+  color: var(--otz-color-text-link-strong);
+}
+
+.otz-card-acao__icone--vermelho {
+  background-color: var(--otz-color-feedback-error-bg);
+  color: var(--otz-color-feedback-error-text);
+}
+
+.otz-card-acao__icone--amarelo {
+  background-color: var(--otz-color-feedback-warning-bg);
+  color: var(--otz-color-feedback-warning-text);
+}
+
+.otz-card-acao__icone--azul {
+  background-color: var(--otz-color-feedback-info-bg);
+  color: var(--otz-color-feedback-info-text);
+}
+
+.otz-card-acao__icone--neutro {
+  background-color: var(--otz-color-bg-subtle);
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-card-acao__numero {
+  font: var(--otz-typography-kpi-value);
+  font-variant-numeric: tabular-nums;
+}
+
+.otz-card-acao__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  font: var(--otz-typography-label);
+}
+
+/* ---------- Chip de filtro ---------- */
+
+.otz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs);
+}
+
+.otz-chip-filtro {
+  min-height: var(--otz-chip-filtro-height);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-chip-filtro-border-color);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+  font-family: var(--otz-font-family-body);
+  font-size: var(--otz-font-size-sm);
+  font-weight: var(--otz-font-weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--otz-duration-fast),
+    border-color var(--otz-duration-fast);
+}
+
+.otz-chip-filtro:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.otz-chip-filtro[aria-pressed='true'] {
+  border-color: var(--otz-chip-filtro-border-color-active);
+  background-color: var(--otz-chip-filtro-bg-active);
+  color: var(--otz-chip-filtro-text-active);
+  font-weight: var(--otz-font-weight-bold);
+}
+
+/* ---------- Kanban e card de tarefa ---------- */
+
+.otz-kanban {
+  display: grid;
+  grid-auto-columns: minmax(var(--otz-kanban-column-width), 1fr);
+  grid-auto-flow: column;
+  gap: var(--otz-kanban-gap);
+  overflow-x: auto;
+  padding-bottom: var(--otz-space-xs);
+}
+
+.otz-kanban__coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+  padding: var(--otz-space-sm);
+  border-radius: var(--otz-card-radius);
+  background-color: var(--otz-kanban-column-bg);
+}
+
+.otz-kanban__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+}
+
+.otz-kanban__contador {
+  font-size: var(--otz-font-size-sm);
+  font-weight: var(--otz-font-weight-bold);
+  color: var(--otz-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.otz-kanban__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.otz-card-tarefa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  padding: var(--otz-card-tarefa-padding);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-card-border-color);
+  border-radius: var(--otz-card-tarefa-radius);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-card);
+}
+
+.otz-card-tarefa__tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  font: var(--otz-typography-caption);
+  font-weight: var(--otz-font-weight-bold);
+  color: var(--otz-color-text-secondary);
+}
+
+/* O ponto é reforço visual; o tipo sempre aparece em texto ao lado. */
+.otz-card-tarefa__ponto {
+  flex: none;
+  width: var(--otz-card-tarefa-dot-size);
+  height: var(--otz-card-tarefa-dot-size);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-chart-1);
+}
+
+.otz-card-tarefa__ponto--2 {
+  background-color: var(--otz-color-chart-2);
+}
+
+.otz-card-tarefa__ponto--3 {
+  background-color: var(--otz-color-chart-3);
+}
+
+.otz-card-tarefa__ponto--4 {
+  background-color: var(--otz-color-chart-4);
+}
+
+.otz-card-tarefa__titulo {
+  margin: 0;
+  font-size: var(--otz-font-size-md);
+  font-weight: var(--otz-font-weight-bold);
+  line-height: var(--otz-font-line-height-md);
+  overflow-wrap: anywhere;
+}
+
+.otz-card-tarefa__responsavel {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-card-tarefa__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-2xs);
+}
+
+.otz-card-tarefa__prazo {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: var(--otz-space-2xs);
+  font-size: var(--otz-font-size-sm);
+  color: var(--otz-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.otz-card-tarefa__prazo--atrasado {
+  font-weight: var(--otz-font-weight-bold);
+  color: var(--otz-color-text-danger);
+}
+
+/* ---------- Abas (equivale a p-tabs no tema) ---------- */
+
+.otz-abas {
+  display: flex;
+  gap: var(--otz-space-xs);
+  overflow-x: auto;
+  padding: var(--otz-space-2xs) var(--otz-space-2xs) var(--otz-space-none);
+  border-bottom-width: var(--otz-border-width-thin);
+  border-bottom-style: solid;
+  border-bottom-color: var(--otz-color-border-subtle);
+}
+
+.otz-abas__aba {
+  margin-bottom: calc(var(--otz-border-width-thin) * -1);
+  padding: var(--otz-space-sm) var(--otz-space-md);
+  border-width: 0 0 var(--otz-tabs-indicator-width);
+  border-style: solid;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--otz-color-text-secondary);
+  font-family: var(--otz-font-family-body);
+  font-size: var(--otz-font-size-md);
+  font-weight: var(--otz-font-weight-bold);
+  cursor: pointer;
+}
+
+.otz-abas__aba:hover {
+  color: var(--otz-color-text-default);
+}
+
+.otz-abas__aba[aria-selected='true'] {
+  border-color: var(--otz-tabs-indicator);
+  color: var(--otz-tabs-text-active);
+}
+
+/* ---------- Tabela (equivale a p-table no tema; decisão 5.6) ---------- */
+
+/* Tabela de dados pode rolar na horizontal dentro do card (WCAG 1.4.10 permite); a página, não. */
+.otz-tabela-rolagem {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.otz-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--otz-typography-dense);
+}
+
+.otz-tabela th {
+  height: var(--otz-table-row-height);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  background-color: var(--otz-table-header-bg);
+  font: var(--otz-typography-table-header);
+  text-align: left;
+}
+
+.otz-tabela td {
+  height: var(--otz-table-row-height);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border-top-width: var(--otz-border-width-thin);
+  border-top-style: solid;
+  border-top-color: var(--otz-color-border-subtle);
+}
+
+.otz-tabela tbody tr:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.otz-tabela--compacta th,
+.otz-tabela--compacta td {
+  height: var(--otz-table-row-height-compact);
+}
+
+.otz-tabela .otz-num {
+  text-align: right;
+}
+
+.otz-tabela__medalha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+/* ---------- Atalhos (pílulas por grupo, tintas Diana) ---------- */
+
+.otz-atalhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--otz-space-md);
+}
+
+.otz-atalhos__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+}
+
+.otz-atalhos__titulo {
+  margin: 0;
+  font: var(--otz-typography-label);
+  font-family: var(--otz-font-family-display);
+}
+
+.otz-atalho {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-control-height);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-subtle);
+  color: var(--otz-color-text-default);
+  font-size: var(--otz-font-size-sm);
+  font-weight: var(--otz-font-weight-medium);
+  text-decoration: none;
+}
+
+.otz-atalho:hover {
+  text-decoration: underline;
+}
+
+.otz-atalho--verde {
+  background-color: var(--otz-color-bg-selected);
+}
+
+.otz-atalho--vermelho {
+  background-color: var(--otz-color-feedback-error-bg);
+}
+
+.otz-atalho--azul {
+  background-color: var(--otz-color-feedback-info-bg);
+}
+
+/* ---------- Novidades (equivale a p-carousel + menu de ações) ---------- */
+
+.otz-novidade {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+}
+
+.otz-novidade__imagem {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 6;
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-selected);
+  color: var(--otz-color-text-link-strong);
+  font: var(--otz-typography-section-title);
+  font-style: italic;
+}
+
+.otz-novidade__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-novidade__titulo {
+  margin: 0;
+  font-size: var(--otz-font-size-md);
+  font-weight: var(--otz-font-weight-bold);
+}
+
+.otz-novidade__rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+}
+
+.otz-indicadores {
+  display: flex;
+  justify-content: center;
+  gap: var(--otz-space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.otz-indicadores__item {
+  width: var(--otz-control-target-min);
+  height: var(--otz-space-2xs);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-border-control);
+}
+
+.otz-indicadores__item[aria-current='true'] {
+  background-color: var(--otz-color-action-primary-bg);
+}
+
+/* ---------- Acordeão (equivale a p-accordion) ---------- */
+
+.otz-acordeao {
+  display: flex;
+  flex-direction: column;
+}
+
+.otz-acordeao__item {
+  border-bottom-width: var(--otz-border-width-thin);
+  border-bottom-style: solid;
+  border-bottom-color: var(--otz-color-border-subtle);
+}
+
+.otz-acordeao__pergunta {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-control-height-lg);
+  padding: var(--otz-space-xs) var(--otz-space-2xs);
+  font-weight: var(--otz-font-weight-bold);
+  list-style: none;
+  cursor: pointer;
+}
+
+.otz-acordeao__pergunta::-webkit-details-marker {
+  display: none;
+}
+
+.otz-acordeao__resposta {
+  margin: 0;
+  padding: var(--otz-space-none) var(--otz-space-2xs) var(--otz-space-md);
+  color: var(--otz-color-text-secondary);
+}
+
+/* ---------- Mensagem de feedback (equivale a p-message) ---------- */
+
+.otz-mensagem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--otz-space-xs);
+  padding: var(--otz-space-sm) var(--otz-space-md);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-radius: var(--otz-radius-control);
+}
+
+.otz-mensagem--sucesso {
+  border-color: var(--otz-color-feedback-success-border);
+  background-color: var(--otz-color-feedback-success-bg);
+  color: var(--otz-color-feedback-success-text);
+}
+
+.otz-mensagem--erro {
+  border-color: var(--otz-color-feedback-error-border);
+  background-color: var(--otz-color-feedback-error-bg);
+  color: var(--otz-color-feedback-error-text);
+}
+
+.otz-mensagem--alerta {
+  border-color: var(--otz-color-feedback-warning-border);
+  background-color: var(--otz-color-feedback-warning-bg);
+  color: var(--otz-color-feedback-warning-text);
+}
+
+.otz-mensagem--info {
+  border-color: var(--otz-color-feedback-info-border);
+  background-color: var(--otz-color-feedback-info-bg);
+  color: var(--otz-color-feedback-info-text);
+}
+
+/* ---------- Estados de tela: vazio, erro, carregando, sem permissão (lacuna 5.4) ---------- */
+
+.otz-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--otz-space-sm);
+  padding: var(--otz-space-xl) var(--otz-space-md);
+  text-align: center;
+}
+
+.otz-estado__ilustracao {
+  width: 8rem;
+  height: auto;
+}
+
+/* Momento de marca: Exo 2 itálico (decisão 4.2). */
+.otz-estado__titulo {
+  margin: 0;
+  font: var(--otz-typography-section-title);
+  font-style: italic;
+}
+
+.otz-estado__texto {
+  max-width: 32rem;
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}
+
+.otz-esqueleto {
+  display: block;
+  width: 100%;
+  height: var(--otz-space-md);
+  border-radius: var(--otz-radius-tag);
+  background-color: var(--otz-color-border-subtle);
+  animation: otz-pulsar 1.2s ease-in-out infinite;
+}
+
+.otz-esqueleto--titulo {
+  width: 40%;
+  height: var(--otz-space-lg);
+}
+
+.otz-esqueleto--bloco {
+  height: var(--otz-space-4xl);
+}
+
+@keyframes otz-pulsar {
+  50% {
+    opacity: var(--otz-opacity-disabled);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otz-esqueleto {
+    animation: none;
+  }
+}
+
+/* ---------- Iza: botão flutuante (lacuna 5.7) ---------- */
+
+.otz-iza-fab {
+  position: fixed;
+  right: var(--otz-iza-offset);
+  bottom: var(--otz-iza-offset);
+  z-index: var(--otz-z-index-fab);
+  display: grid;
+  place-items: center;
+  width: var(--otz-iza-size);
+  height: var(--otz-iza-size);
+  border: none;
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-action-primary-bg);
+  color: var(--otz-color-text-on-primary);
+  font-size: var(--otz-font-size-xl);
+  box-shadow: var(--otz-shadow-overlay);
+  cursor: pointer;
+}
+
+.otz-iza-fab:hover {
+  background-color: var(--otz-color-action-primary-bg-hover);
+}
+
+.otz-iza-fab img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--otz-radius-pill);
+  object-fit: cover;
+}

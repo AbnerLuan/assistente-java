@@ -1,0 +1,33 @@
+/* Tela de entrada fora da casca (spec 22): só tokens do design system. */
+
+:host {
+  display: block;
+  min-height: 100%;
+}
+
+.tela-entrada {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--otz-space-lg) var(--otz-space-md);
+  background-color: var(--otz-color-bg-app);
+  /* Herdado pelo conteúdo projetado: nome, usuário ou mensagem sem espaço quebram em vez de vazar. */
+  overflow-wrap: anywhere;
+}
+
+/* margin-block: auto centraliza na vertical sem cortar o topo quando a janela é mais baixa que a
+   coluna (align-items: center cortaria). */
+.tela-entrada__coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  width: min(100%, 28rem);
+  margin-block: auto;
+  margin-inline: auto;
+}
+
+.tela-entrada__coluna > * {
+  min-width: 0;
+}

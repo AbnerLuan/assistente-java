@@ -1,0 +1,201 @@
+/* Documentação (spec 23): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.docs__painel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+/* Contexto de posicionamento para os otz-sr-only (absolutos) não escaparem da rolagem. */
+.docs__rolagem {
+  position: relative;
+}
+
+.docs__bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+}
+
+.docs__aviso {
+  margin-bottom: var(--otz-space-md);
+}
+
+/* URL, cabeçalho, motivo e erro quebram em qualquer ponto: nada alarga a página. */
+.docs__quebra,
+.docs__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Cabeçalho e erro listado: palavra inteira, a tabela rola em .docs__rolagem. */
+.docs__palavra {
+  overflow-wrap: break-word;
+}
+
+.docs__erro {
+  min-width: 12rem;
+}
+
+.docs__sem-quebra {
+  white-space: nowrap;
+}
+
+.docs__espera {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}
+
+.docs__mensagens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  margin: 0;
+  padding-left: var(--otz-space-lg);
+  list-style: decimal;
+}
+
+.docs__mensagens li {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Spec 28: explicação ou detalhe abaixo de um valor da Situação e das etapas do teste. */
+.docs__detalhe {
+  display: block;
+  margin-top: var(--otz-space-2xs);
+  color: var(--otz-color-text-secondary);
+}
+
+/* Spec 40, D13: sumário lateral fixo a partir de 1024 px; abaixo, o select "Ir para…". */
+.docs__guia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  min-width: 0;
+}
+
+.docs__sumario {
+  display: none;
+}
+
+.docs__sumario-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs__sumario-link {
+  display: inline-block;
+  min-height: 1.5rem;
+  color: var(--otz-color-text-link-strong);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 64rem) {
+  .docs__guia {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .docs__guia > :last-child {
+    flex: 1 1 0;
+  }
+
+  .docs__sumario {
+    position: sticky;
+    top: var(--otz-space-md);
+    display: block;
+    flex: 0 0 14rem;
+    max-height: calc(100vh - 2 * var(--otz-space-lg));
+    overflow-y: auto;
+  }
+
+  .docs__sumario-select {
+    display: none;
+  }
+}
+
+/* Spec 42: a aba Pergunte à IA. */
+.docs__assistente-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs__assistente-fio {
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+  text-align: left;
+}
+
+.docs__assistente-conversa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  margin: 0 0 var(--otz-space-md);
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.docs__assistente-msg {
+  min-width: 0;
+  padding: var(--otz-space-md);
+  border: var(--otz-border-width-thin) solid var(--otz-card-border-color);
+  border-radius: var(--otz-card-radius);
+}
+
+.docs__assistente-msg[data-papel='user'] {
+  background: var(--otz-color-bg-hover);
+}
+
+.docs__assistente-autor {
+  margin: 0 0 var(--otz-space-xs);
+  font-weight: 600;
+}
+
+.docs__assistente-pergunta {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.docs__assistente-detalhes {
+  margin-top: var(--otz-space-sm);
+}
+
+.docs__assistente-detalhes ul {
+  margin: var(--otz-space-xs) 0 0;
+  padding-left: var(--otz-space-lg);
+}
+
+.docs__assistente-analisando {
+  margin: 0 0 var(--otz-space-md);
+}
+
+.docs__assistente-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--otz-space-md);
+}
+
+.docs__assistente-form .otz-campo {
+  align-self: stretch;
+}

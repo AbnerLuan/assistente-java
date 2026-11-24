@@ -1,0 +1,58 @@
+/* Mapa de calor (spec 18): opacidade sobre --otz-color-chart-1, só tokens. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  min-width: 0;
+}
+
+.mapa {
+  display: grid;
+  grid-template-columns: 2.5rem repeat(24, minmax(0, 1fr));
+  gap: var(--otz-border-width-thick);
+  min-width: 34rem;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.mapa__hora {
+  text-align: left;
+}
+
+.mapa__dia {
+  align-self: center;
+}
+
+.mapa__celula {
+  position: relative;
+  display: block;
+  height: var(--otz-space-lg);
+  overflow: hidden;
+  border-radius: var(--otz-radius-tag);
+  background-color: var(--otz-color-bg-subtle);
+}
+
+.mapa__intensidade {
+  position: absolute;
+  inset: 0;
+  background-color: var(--otz-color-chart-1);
+}
+
+.mapa__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.mapa__amostra {
+  width: var(--otz-space-md);
+  height: var(--otz-space-md);
+}
+
+.mapa__nome-dia {
+  text-transform: capitalize;
+}

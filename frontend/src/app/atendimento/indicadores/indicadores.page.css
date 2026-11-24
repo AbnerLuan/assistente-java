@@ -1,0 +1,104 @@
+/* Visão geral (spec 18): só classes otz-* e tokens do design system. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-lg);
+  min-width: 0;
+}
+
+.indicadores__periodo {
+  margin: 0;
+  color: var(--otz-color-text-secondary);
+}
+
+.indicadores__como-funciona {
+  max-width: 47.5rem;
+}
+
+.indicadores__erro-periodo {
+  margin: var(--otz-space-sm) 0 0;
+}
+
+.indicadores__erro-recarga {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.indicadores__erro-texto {
+  flex: 1 1 16rem;
+}
+
+/* Rótulo do motivo vem em minúscula da API */
+.indicadores__motivo {
+  display: block;
+}
+
+.indicadores__motivo::first-letter {
+  text-transform: uppercase;
+}
+
+.indicadores__nota {
+  margin: var(--otz-space-sm) 0 0;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+.indicadores__ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.indicadores__ordenar:hover {
+  text-decoration: underline;
+}
+
+.indicadores__espera {
+  white-space: nowrap;
+}
+
+.indicadores__ultima {
+  display: block;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.indicadores__ver-todas {
+  margin-top: var(--otz-space-md);
+}
+
+.indicadores__carregando-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+}
+
+.indicadores__saude {
+  margin-top: var(--otz-space-md);
+}
+
+/* Na barra de filtros, o rótulo fica ao lado do seletor para alinhar com os botões */
+.indicadores__filtro-numero {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+.indicadores__filtro-numero .otz-campo__controle {
+  width: auto;
+  min-width: 10rem;
+}
+
+.indicadores__modo {
+  white-space: nowrap;
+}

@@ -1,0 +1,147 @@
+/* Casca do painel (spec 18): otz-app, otz-topbar, otz-sidebar e otz-conteudo, só com tokens. */
+
+/* A casca ocupa a janela e só o conteúdo rola (as listas com detalhe usam a altura toda). */
+:host {
+  height: 100%;
+  min-height: 0;
+  /* O topo e o menu formam uma moldura contínua; o canto do conteúdo é arredondado. */
+  background-color: var(--otz-color-bg-surface);
+}
+
+/* Em tela estreita o topo quebra linha em vez de rolar na horizontal. */
+.otz-topbar {
+  flex-wrap: wrap;
+}
+
+.shell__acoes {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.shell__grupo {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--otz-space-2xs);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.shell__quebra {
+  white-space: normal;
+}
+
+.shell__erro-passe {
+  max-width: min(24rem, 100%);
+  margin: 0;
+}
+
+.shell__truncado {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell__sessao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs);
+}
+
+.shell__link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--otz-color-text-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.shell__link:hover {
+  color: var(--otz-color-text-link-strong);
+}
+
+.otz-sidebar {
+  overflow-y: auto;
+}
+
+.shell__contador {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(25%, -25%);
+  pointer-events: none;
+}
+
+.shell__conteudo {
+  min-height: 0;
+  overflow: auto;
+  border-top-left-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-app);
+}
+
+/* Telas ainda em spartan: o espaçamento e a largura máxima de antes da casca nova. */
+.shell__conteudo--legado {
+  gap: 0;
+  padding: 0;
+}
+
+.shell__conteudo--legado > :not(router-outlet) {
+  width: 100%;
+  max-width: 68.75rem;
+}
+
+/* Spec 33: tag de números como link, sem sublinhado. */
+.shell__tag-link {
+  text-decoration: none;
+}
+
+/* TODO(design-system): menu suspenso. O painel abre abaixo do botão, alinhado à direita. */
+.shell__conta {
+  position: relative;
+}
+
+.shell__conta-painel {
+  position: absolute;
+  top: calc(100% + var(--otz-space-2xs));
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  min-width: 13rem;
+  max-width: calc(100vw - 2 * var(--otz-space-md));
+  padding: var(--otz-space-xs);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-subtle);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-overlay);
+}
+
+.shell__conta-item {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  padding: var(--otz-space-xs) var(--otz-space-sm);
+  color: var(--otz-color-text-default);
+  text-decoration: none;
+}
+
+.shell__conta-item:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.shell__conta-sessao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  padding: var(--otz-space-xs) var(--otz-space-sm);
+  border-top-width: var(--otz-border-width-thin);
+  border-top-style: solid;
+  border-top-color: var(--otz-color-border-subtle);
+  overflow-wrap: anywhere;
+}

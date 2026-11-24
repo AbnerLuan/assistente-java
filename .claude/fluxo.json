@@ -59,6 +59,28 @@
         ],
         "cwd": "."
       }
+    ],
+    "painel": [
+      {
+        "nome": "npm ci do painel",
+        "comando": [
+          "npm",
+          "ci",
+          "--no-audit",
+          "--no-fund"
+        ],
+        "cwd": "frontend"
+      },
+      {
+        "nome": "testes do painel (vitest, jsdom)",
+        "comando": [
+          "npx",
+          "ng",
+          "test",
+          "--watch=false"
+        ],
+        "cwd": "frontend"
+      }
     ]
   }
 }

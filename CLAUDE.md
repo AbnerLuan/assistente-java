@@ -18,9 +18,11 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 - Banco: SQLite (`MEMORIA_DB`) até a fundação multi-cliente. O schema é o da versão 17, criado pelas migrações
   herdadas do Python; o Java não migra, e `nucleo/ConferenciaDoSchema` recusa subir com outra versão. Não há dado de
   cliente em produção: o banco pode ser reestruturado, mas só por spec (na fundação multi-cliente).
-- Painel Angular: hoje o código mora no repo Python (`AbnerLuan/assistente`) e entra na imagem pelo commit de
-  `deploy/painel-ref`, lido no build com o secret `PYTHON_REPO_KEY`; vem para este repo na spec 20b. Ele depende do
-  formato atual da API, inclusive `{"detail": ...}` nos erros.
+- Painel Angular: mora em `frontend/` (copiado byte a byte do Python em `2615734`, spec 20b) e os guias servidos pela
+  API em `docs/guias/`. A esteira tem o job `painel` (`npm ci`, `npx ng test --watch=false`, `npx ng build`) e a imagem
+  sai só com este repo: não há mais `deploy/painel-ref`, checkout do repo Python nem secret `PYTHON_REPO_KEY`. O
+  painel depende do formato atual da API, inclusive `{"detail": ...}` nos erros. Testes do painel: `python
+  scripts/suite.py painel`.
 - Transcritor (`transcritor/`): serviço Python com faster-whisper, atrás de HTTP; fica em Python.
 - Contrato da API: `docs/contrato/openapi-{pessoal,atendimento}.json`. `ContratoDasRotas*Test` falha se as rotas que
   o Spring registra divergirem do arquivo; os testes de contrato de cada módulo conferem parâmetros, corpos e status.
