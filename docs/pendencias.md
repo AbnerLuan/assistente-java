@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- [ ] 2026-11-24 · pós-deploy da 23a · o log de console do PESSOAL sai em UTC e o do ATENDIMENTO em -03:00: o `TZ=America/Sao_Paulo` está só no serviço do atendimento no compose (já era assim; o relógio de negócio é o `Clock`). Igualar é uma linha no compose · dono decide
 - 2026-11-24 · spec 22b · Error Prone + NullAway ficam no perfil Maven `avisos` (não no build padrão): compilar com eles custa +140% (D6) e a imagem de produção compilaria à toa; a esteira liga com `-Pavisos` no job `avisos`. Funcionou no JDK 25 com `.mvn/jvm.config` (`--add-exports`), D5 não precisou ser aplicada · recomendação (D6 da spec)
 - 2026-11-24 · spec 22b · regra 1 (sem ciclo) não usa `slices().beFreeOfCycles()` congelado: o texto de cada ciclo muda de ordem a cada execução (a base reprovava a si mesma, 900 "violações novas" na segunda rodada). A regra é uma condição própria: uma linha por dependência de classe que fecha ciclo entre módulos; estável e encolhe quando a dependência some · recomendação
 - 2026-11-24 · spec 22b · o `archunit_store` não nasce na esteira: `freeze.store.default.allowStoreCreation=false` em `archunit.properties` (sem store ou sem entrada da regra, o teste falha em vez de congelar tudo); criar é só local, com `-Darchunit.freeze.store.default.allowStoreCreation=true`. `allowStoreUpdate=true` mantém o encolhimento (CA22b.3) · recomendação
