@@ -13,7 +13,7 @@ antes de cada merge que mexa no banco de produção.
 | Decisão 2 na ADR-009 | **mergeada** 2026-11-24 | PR #43 | uma instância; código novo não cria estado em memória que impeça escalar |
 | F1 — PostgreSQL e Flyway | 3 pontos **aprovados** pelo dono 2026-11-24; dividida em F1a, F1b, F1c | — | |
 | F1a — base do PostgreSQL (schema Flyway, Testcontainers, migrador, script do servidor, fim do v1) | implementada, PR #46 | `spec-f1a-postgres-base` | produção segue no SQLite; só o v1 saiu |
-| F1b — SQL portável, `@Transactional`, `infra/` | spec escrita, em implementação | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico |
+| F1b — SQL portável, `@Transactional`, `infra/` | implementada, aguardando revisão (sem PR) | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico; ver "F1b" abaixo |
 | F1c — a troca (datasource PG, conversão na borda, migração em produção) | fila | — | produção só com novo ok do dono |
 | F2 — cliente (`tenant`) e RLS | fila | — | |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
@@ -129,3 +129,44 @@ Já portáveis: 19 `ON CONFLICT`, 6 `RETURNING id`. Para a F1c (D2 da F1b): `sub
 (`RelatorioDeCustos:64`), 7 `LIKE`, `sem_acento` (2), `DELETE … WHERE 0` (2), `ReentrantLock` (3), pool de 1, conexões
 próprias (`GravadorDeLogs`, `RegistroDoServidor`, `ConferenciaDoSchema`), ~61 comparações e ~51 leituras de data como
 texto, mappers genéricos e ~28 `SELECT *`.
+
+## F1b
+
+Spec `docs/specs/f1b-sql-portavel.md`, branch `spec-f1b-sql-portavel` (sobre a F1a). **Refatoração no SQLite**: nenhum golden regravado, nenhum
+contrato tocado, nenhuma tabela, rota ou DTO novos.
+
+**O que entrou** (commits `refactor(f1b)` / `test(f1b)` / `docs(f1b)`, na ordem)
+
+- D3: `SqlPortavel.somaReal` (`CAST(coalesce(sum(x), 0) AS DOUBLE PRECISION)`, o `total()` de `LimiteDiario`, `RelatorioDeCustos` e
+  `ResumoDosNumeros`), `IS [NOT] DISTINCT FROM` (8 pontos: `LimiteDiario`, `Auditoria`, `RepositorioDeUsuarios`, 5 no `HistoricoDaAssistente`),
+  `sum(CASE WHEN ...)` (`StatusController` x2, `ComandosDoColaborador`), `INSERT ... ON CONFLICT DO NOTHING` (`AdminsController`),
+  `RETURNING id` (`RepositorioDeUsuarios.criar`), `max` escalar do corte do histórico como `CASE`, `LIMIT -1` como consulta sem `LIMIT`
+  (`RepositorioDoHistorico.janela`), colunas soltas no `GROUP BY` (`RelatorioDeCustos` x2).
+- D4: `= 1`/`= 0` -> `TRUE`/`FALSE`/a coluna (`NOT ativo`), `? 1 : 0` -> `boolean`, `getInt/getLong != 0` -> `getBoolean` (27 arquivos no commit),
+  `base/banco/BooleanoDoBanco` para os 3 pontos que leem mapa genérico. O SQLite segue com 0/1 no banco (`DialetoTest` confere `typeof`).
+- D5: `ComandosDoColaborador.gravarRespostaEConcluir` (resposta + `concluido_em`) em 3 pontos; o resto, no `docs/pendencias.md`.
+- D6: `infra/` em auditoria, agentes, servicos, central, sessao, webhook, logs e atendimento (+ `envios/`, `indicadores/`, `painel/`), um commit por
+  módulo, só mover (mais `public` onde o pacote novo exige); `admins/infra/RepositorioDeAdmins` e `painel/infra/RepositorioDoStatus` tiraram o
+  SQL dos dois controllers.
+- Testes: `arquitetura/SqlPortavelTest` (11), `base/banco/DialetoTest` (18, SQLite em memória e PostgreSQL 16 do Testcontainers),
+  `atendimento/ComandosDoColaboradorTransacaoTest` (4).
+
+**Casos de uso com transação nova (D5)**: só o `ComandosDoColaborador` (`responder` sem textos, `responder` depois do envio, recuperação da subida).
+Os demais achados já estavam em transação do chamador ou são separados de propósito (envio nunca dentro de transação): lista e motivos em
+`docs/pendencias.md`.
+
+**Desvios da spec** (todos em `docs/pendencias.md`): `min(:de, :mes, :semana)` de parâmetros nunca nulos calculado em Java; `sum(autorizada)` do
+`StatusController` e os literais booleanos dos `INSERT` não estavam no inventário e foram traduzidos; `conversas/` ficou fora do `infra/` (a regra 2
+do ArchUnit ganharia violações porque `agentes` e `servicos` usam os repositórios) e `numeros/banco/` já era o pacote de banco.
+
+**Mudança de comportamento observável**: nenhuma na API. Internas: a recuperação da subida do `ComandosDoColaborador` agora grava
+desfecho + resposta + conclusão juntos (antes, uma queda no meio deixava o comando aberto com o desfecho já gravado e a próxima subida refazia
+só o que faltava); o resultado final é o mesmo.
+
+**Números**
+
+- ArchUnit (linhas do store): regra 2 243 -> 243 (10 reescritas só pelo novo nome do pacote), regra 5 11 -> 0 (os dois controllers sem `JdbcClient`),
+  violações no store 289 -> 278 (298 -> 287 linhas contando o `stored.rules`). Avisos (`-Pavisos`, `ci_avisos.py`): 1211 -> 1210.
+- Testes (um Maven por vez, no fim): todos os pacotes de `src/test` rodaram em três execuções, 14118 (tudo menos `atendimento`; contrato das rotas e golden
+  dos dois perfis, `arquitetura` 32, `DialetoTest` 18, `SqlPortavelTest` 11) + 4041 (`atendimento`) + 6 (raiz: `AssistenteApplicationTests`, `SemRedeTest`) =
+  18165 testes, 0 falhas, 0 erros, 19 ignorados. `spotless:check` verde. A suíte completa pelo `scripts/suite.py` fica para a esteira.
