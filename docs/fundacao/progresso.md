@@ -203,3 +203,12 @@ Spec `docs/specs/f1c-troca-postgres.md`, branch `spec-f1c-troca-postgres` (sobre
 **Variáveis de ambiente novas** (a frente de deploy precisa delas): `ASSISTENTE_DB_URL`, `ASSISTENTE_DB_USUARIO`, `ASSISTENTE_DB_SENHA` (app), `ASSISTENTE_DB_DONO_USUARIO`, `ASSISTENTE_DB_DONO_SENHA` (Flyway), `ASSISTENTE_FUSO` (opcional). Saiu `MEMORIA_DB`. O padrão do fuso é o da JVM (`TZ` da imagem): PESSOAL em UTC, ATENDIMENTO em `America/Sao_Paulo`, como hoje.
 
 **Mudanças observáveis e desvios** (todos em `docs/pendencias.md`): NUL em texto de entrada (nome de agente, mensagem) o PostgreSQL não grava (a API já não o aceitava no migrador; na rota de agentes vira 409/500 em vez de 201: **precisa de decisão** se vira 422 como o surrogate); busca por acento e `LIKE` mudam só nos casos raros do `unaccent` (ß, ligaduras); a ordem de texto segue a collation do banco (a frente de deploy deve criar os bancos em `C`); testes impossíveis em coluna tipada (JSON quebrado, `status_em = 'lixo'`) saíram.
+
+**Fechamento da aplicação (2026-11-24)**
+
+- NUL (` `) em texto vindo da API vira 422 `{"detail": ...}` em `TextoGravavel`, como o surrogate (decisão do dono); as rotas de agentes, fatos/conversas e serviços já declaravam o 422 em `docs/contrato/`. O teste por rota fica com o QA.
+- Avisos (`-Pavisos`, `ci_avisos.py`): 1210 -> 1207, 0 novos (a base foi encolhida). `spotless:check` verde.
+- Ajuste de teste sem enfraquecer: `GatewayTokenTest.ca13_11_20...` dependia de tempo e, com o pool de 1 conexão, falhava sempre; o `GatewayFalso` ganhou `recusasAntesDoPrimeiro401`.
+- O cast `int4 -> boolean` (contexto de atribuição) existe só no template do PostgreSQL de teste; o código de produção grava boolean de verdade (ver `docs/pendencias.md`).
+- `ExpurgoDiario`: o prazo da próxima rodada passou a contar do começo do ciclo (corrida com o relógio de teste no PostgreSQL).
+- Fora desta frente (Escopo 7): deploy, compose, backup e `voltar-para-sqlite.sh`. Não mergeado nem publicado.
