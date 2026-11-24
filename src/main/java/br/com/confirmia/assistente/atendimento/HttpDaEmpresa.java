@@ -24,7 +24,7 @@ import org.apache.hc.core5.io.ModalCloseable;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.servicos.NomesDeExcecaoHttpx;
 

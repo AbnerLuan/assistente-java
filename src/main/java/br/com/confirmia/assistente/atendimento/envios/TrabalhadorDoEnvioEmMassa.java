@@ -31,7 +31,7 @@ import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 

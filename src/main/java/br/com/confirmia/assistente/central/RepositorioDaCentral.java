@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
 /**
  * As reservas dos envios que a Central dispara (db.py:770-868): {@code central_lembrete} e {@code central_revisao}, tabelas que o

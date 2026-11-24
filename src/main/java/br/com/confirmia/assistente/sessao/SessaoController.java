@@ -19,7 +19,7 @@ import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
@@ -56,7 +56,7 @@ class SessaoController {
 
 	SessaoController(ServicoDeToken token, BloqueioDeLogin bloqueio, RepositorioDeUsuarios usuarios,
 			Permissoes permissoes, Perfil perfil, Clock relogio,
-			br.com.confirmia.assistente.nucleo.Segredos segredos) {
+			br.com.confirmia.assistente.base.config.Segredos segredos) {
 		String senhaDoDono = segredos.adminPassword();
 		// Sem a senha do dono a API toda ficaria desligada (503 no Python): aqui a subida falha, sem o valor na mensagem (D3)
 		if (senhaDoDono == null || PythonTexto.strip(senhaDoDono).isEmpty()) {

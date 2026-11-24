@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.central.DestinoDaRotina.Destino;
 import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
 /**
  * A rotina dos lembretes das pendências (central.py:1081-1289, RN-103): a Central nunca envia mensagem, o assistente envia uma vez só,

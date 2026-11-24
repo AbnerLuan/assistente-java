@@ -25,7 +25,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.json.JsonLoads;
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.Segredos;
 import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
 import jakarta.annotation.PreDestroy;
 import tools.jackson.databind.JsonNode;

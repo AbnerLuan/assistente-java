@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Os realertas (transferencia.py:250-342, spec 07): conversas aguardando um atendente há mais de alerta_sem_resposta_min ×

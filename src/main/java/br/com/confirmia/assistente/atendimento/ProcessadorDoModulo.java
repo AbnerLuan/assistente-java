@@ -13,7 +13,7 @@ import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.EnviosEmDuvida;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 import br.com.confirmia.assistente.numeros.banco.Numero;

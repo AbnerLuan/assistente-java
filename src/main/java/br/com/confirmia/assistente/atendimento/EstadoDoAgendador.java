@@ -7,7 +7,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O estado em memória do agendador (agendador.py:62-83, spec 12b D5), com monitor: as conversas com tarefa neste processo (ocupam uma

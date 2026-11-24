@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.Segredos;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 

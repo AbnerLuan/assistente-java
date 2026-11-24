@@ -36,8 +36,8 @@ import br.com.confirmia.assistente.agentes.PonteDaAssistente.Item;
 import br.com.confirmia.assistente.atendimento.AmbienteDeTeste;
 import br.com.confirmia.assistente.atendimento.BaseDoAtendimento;
 import br.com.confirmia.assistente.atendimento.painel.BaseDoPainelDoAtendimento;
-import br.com.confirmia.assistente.nucleo.AmbienteDoProcesso;
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.AmbienteDoProcesso;
+import br.com.confirmia.assistente.base.config.Segredos;
 import tools.jackson.databind.JsonNode;
 
 /**

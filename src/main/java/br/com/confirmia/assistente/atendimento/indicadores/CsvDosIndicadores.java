@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores.Celula;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O CSV dos indicadores (indicadores.py:700-753), byte a byte com o do Python (D8 da spec 15): BOM, {@code ;} entre as células,

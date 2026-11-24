@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.MontagemDoPedido;
 import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 
 /**

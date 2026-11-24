@@ -7,7 +7,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O pedido do botão Testar integração (pedido.py:132-152 e gateway.py:468-487): sempre em sombra, sem nenhuma conversa nem dado de

@@ -13,7 +13,7 @@ import br.com.confirmia.assistente.agentes.RespostaDoAgente;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
 import tools.jackson.databind.JsonNode;
 

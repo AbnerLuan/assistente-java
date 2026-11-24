@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,6 +11,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultLifecycleProcessor;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import br.com.confirmia.assistente.nucleo.GravadorDeLogs;
+import br.com.confirmia.assistente.nucleo.PropriedadesDoMain;
+import br.com.confirmia.assistente.nucleo.TesteBase;
 
 /**
  * Spec 18b, D9 (CA18.12): os prazos do desligamento ordenado. Le o {@code application.properties} da producao (do disco: o de

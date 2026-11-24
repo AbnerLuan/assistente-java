@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O histórico em fios (at.py:551-598): o SQL de {@code assistente_tecnica_mensagem}, a única tabela em que a assistente escreve. Cada

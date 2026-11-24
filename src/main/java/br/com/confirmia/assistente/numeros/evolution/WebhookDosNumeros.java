@@ -45,7 +45,7 @@ public class WebhookDosNumeros {
 	private final CloseableHttpClient http = ClienteHttp.criar(TIMEOUT);
 	private final ObjectMapper json = new ObjectMapper();
 
-	WebhookDosNumeros(br.com.confirmia.assistente.nucleo.Segredos segredos,
+	WebhookDosNumeros(br.com.confirmia.assistente.base.config.Segredos segredos,
 			@Value("${assistente.evolution-url:}") String evolutionUrl,
 			@Value("${assistente.evolution-key:}") String evolutionKey,
 			@Value("${assistente.bot-url-interna-url:}") String botUrl) {

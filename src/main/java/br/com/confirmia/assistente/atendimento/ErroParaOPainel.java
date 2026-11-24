@@ -2,7 +2,7 @@ package br.com.confirmia.assistente.atendimento;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * O texto de erro que vai ao painel (rotas.py:923-925): primeiro o gateway, depois o endpoint tiram a credencial, inteira ou em

@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
-import br.com.confirmia.assistente.nucleo.AmbienteDoProcesso;
+import br.com.confirmia.assistente.base.config.AmbienteDoProcesso;
 
 /**
  * Base dos testes da spec 13a: a EMPRESA REAL do Java ({@link EmpresaDoAtendimentoReal}, nada de EmpresaDeTeste) contra a

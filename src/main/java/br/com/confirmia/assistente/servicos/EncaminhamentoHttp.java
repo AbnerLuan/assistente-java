@@ -24,7 +24,7 @@ import br.com.confirmia.assistente.nucleo.LocksDeConversa;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.nucleo.RedeSegura;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
 import br.com.confirmia.assistente.webhook.ContextoDaMensagem;
 import br.com.confirmia.assistente.webhook.EncaminhamentoAoServico;

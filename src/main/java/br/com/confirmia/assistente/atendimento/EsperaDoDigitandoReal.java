@@ -5,7 +5,7 @@ import java.util.concurrent.CancellationException;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /** O {@code asyncio.sleep}: dorme; interrompida (desligamento), vira o cancelamento da tarefa. */
 @Component

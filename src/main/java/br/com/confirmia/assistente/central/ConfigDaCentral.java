@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agentes.TravaDeRede;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.Segredos;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.Segredos;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.nucleo.TokenNoLog;
 
 /**

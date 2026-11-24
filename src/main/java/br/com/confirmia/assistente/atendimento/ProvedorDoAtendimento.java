@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.custos.RelatorioDeCustos;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 
 /**

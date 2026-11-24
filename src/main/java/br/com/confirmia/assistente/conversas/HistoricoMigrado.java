@@ -16,7 +16,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 

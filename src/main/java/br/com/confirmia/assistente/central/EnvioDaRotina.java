@@ -12,7 +12,7 @@ import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.central.DestinoDaRotina.Destino;
 import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.nucleo.TravasDeEnvio;
 
 /**

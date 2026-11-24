@@ -2,7 +2,7 @@ package br.com.confirmia.assistente.painel;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.Segredos;
 
 /**
  * O lifespan do Python chama {@code validar_outro_painel} antes de qualquer escrita: aqui a configuração inválida derruba o

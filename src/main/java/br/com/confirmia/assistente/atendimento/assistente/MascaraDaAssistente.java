@@ -10,11 +10,11 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ClienteDoEndpoint;
 import br.com.confirmia.assistente.atendimento.ClienteDoGateway;
-import br.com.confirmia.assistente.nucleo.AmbienteDoProcesso;
+import br.com.confirmia.assistente.base.config.AmbienteDoProcesso;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.MascaraDoRegistro;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 

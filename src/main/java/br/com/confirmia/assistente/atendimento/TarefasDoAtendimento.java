@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Os laços de fundo do ATENDIMENTO (spec 12a, D11): a retenção (todo dia às 04:00 do Clock, retencao.rodar) e o gancho da subida

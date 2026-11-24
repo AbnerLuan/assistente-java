@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import br.com.confirmia.assistente.nucleo.TesteBase;
 
 /** Spec 19a, CA19.2: o PESSOAL não muda. O pior caso segue em 60 s e só o servidor e a fase dos lembretes têm prazo próprio. */
 class PrazosDoPessoalTest extends TesteBase {

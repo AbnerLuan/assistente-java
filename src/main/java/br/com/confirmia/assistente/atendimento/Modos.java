@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Quando o pedido ao provedor sai, conforme o modo do número (modos.py, spec 06). Só cálculo, sem banco: quem chama já leu a

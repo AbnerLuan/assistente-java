@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.atendimento.Transferencias;
 import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Os grupos de transferência (evento {@code estado_alterado} para {@code humano}) e a contagem por grupo (indicadores.py:39-50,

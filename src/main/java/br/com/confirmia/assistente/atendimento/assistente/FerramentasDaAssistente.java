@@ -24,7 +24,7 @@ import br.com.confirmia.assistente.atendimento.IntegracaoDoPainel;
 import br.com.confirmia.assistente.atendimento.assistente.ArgumentosDaFerramenta.ArgumentoInvalido;
 import br.com.confirmia.assistente.atendimento.assistente.ArgumentosDaFerramenta.Periodo;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * As sete ferramentas da assistente (at.py:196-528): só leem, com limites, e nunca recebem SQL nem caminho de arquivo. A permissão

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * A integração técnica do painel (spec 17 e 28, rotas.py:910-1031): a situação sem nenhum segredo e o "Testar integração". As respostas

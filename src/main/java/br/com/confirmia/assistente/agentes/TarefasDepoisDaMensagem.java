@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
 /**
  * As {@code BackgroundTasks} do FastAPI (D8, D11): o que roda depois da resposta, numa thread virtual, fora do lock da conversa.

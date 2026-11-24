@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,6 +14,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+
+import br.com.confirmia.assistente.nucleo.PropriedadesDoMain;
 
 /**
  * Spec 18b, D15 (CA18.13): o mapa de variaveis de ambiente do PESSOAL. Varre o {@code src/main} (propriedades, constantes do

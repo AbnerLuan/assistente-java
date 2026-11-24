@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.config;
 
 import org.springframework.context.annotation.Conditional;
 import org.springframework.http.MediaType;

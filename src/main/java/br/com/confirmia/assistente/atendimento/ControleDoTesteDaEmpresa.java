@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
-import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Um teste de integração por vez, e um a cada {@value #INTERVALO_S} s por instalação (rotas.py:917-920, :994-1000, :1024-1028). A

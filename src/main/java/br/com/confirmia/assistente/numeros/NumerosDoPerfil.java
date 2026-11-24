@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 

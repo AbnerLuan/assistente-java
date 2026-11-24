@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.config.Perfil;
 
 /**
  * As ferramentas que um agente pode habilitar, na ordem do agentes.py:301-315 (a ordem em que vão para o Claude). No

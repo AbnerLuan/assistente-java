@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.custos.RelatorioDeCustos;
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.config.Perfil;
 
 /**
  * {@code select_conversa}/{@code consultar_conversas} (rotas.py:1370-1396), a peça que o {@code /api/agentes/{id}/conversas}

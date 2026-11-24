@@ -14,7 +14,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.json.JsonLoads;
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

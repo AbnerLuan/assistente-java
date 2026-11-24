@@ -13,7 +13,7 @@ import br.com.confirmia.assistente.agentes.DadosDaConversa;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.conversas.HistoricoMigrado;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
-import br.com.confirmia.assistente.nucleo.SoNoPerfil;
+import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
 /**
  * Para onde as rotinas da Central enviam (central.py:1093-1137): só a conversa do dono da Central no número principal (garantias 3

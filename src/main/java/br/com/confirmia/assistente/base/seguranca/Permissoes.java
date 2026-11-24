@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes.Rota;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.config.Perfil;
 
 /**
  * Permissões dos usuários por função (permissoes.py + conferir_permissao): lidas do banco a cada pedido. Só vale linha

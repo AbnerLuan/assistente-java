@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import br.com.confirmia.assistente.nucleo.Perfil;
+import br.com.confirmia.assistente.base.config.Perfil;
 
 /**
  * O catálogo de permissões do permissoes.py, inteiro: todas as funções (com rótulos por perfil, níveis, perfis e rotas),

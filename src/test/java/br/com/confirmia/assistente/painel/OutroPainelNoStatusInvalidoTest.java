@@ -6,7 +6,7 @@ import static org.mockito.Mockito.doReturn;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-import br.com.confirmia.assistente.nucleo.Segredos;
+import br.com.confirmia.assistente.base.config.Segredos;
 
 /**
  * CA05.2 / D3 com o PAINEL_MASTER_SECRET igual ao JWT_SECRET: a conferência dá {@code false} em tempo de execução, sem
