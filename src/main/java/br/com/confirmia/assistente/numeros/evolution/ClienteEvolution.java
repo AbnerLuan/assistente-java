@@ -19,11 +19,12 @@ import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.http.ClienteHttp;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.numeros.NumerosProperties;
 
 import jakarta.annotation.PreDestroy;
 
@@ -36,6 +37,7 @@ import tools.jackson.databind.ObjectMapper;
  * {@link ErroEvolution}. Sem retry.
  */
 @Component
+@EnableConfigurationProperties(NumerosProperties.class)
 public class ClienteEvolution {
 
 	private static final Logger log = LoggerFactory.getLogger(ClienteEvolution.class);
@@ -67,10 +69,9 @@ public class ClienteEvolution {
 	public record InstanciaDaEvolution(String name, String ownerJid, String connectionStatus) {
 	}
 
-	ClienteEvolution(@Value("${assistente.evolution-url:}") String url,
-			@Value("${assistente.evolution-key:}") String chave) {
-		this.url = url.replaceAll("/+$", "");
-		this.chave = chave;
+	ClienteEvolution(NumerosProperties propriedades) {
+		this.url = propriedades.urlDaEvolution();
+		this.chave = propriedades.evolutionKey();
 	}
 
 	@PreDestroy

@@ -17,6 +17,8 @@ que cabem **sem mudar nada observável**.
 - **D4 (ADR-010):** `@ConfigurationProperties` (record) com as mesmas chaves e os mesmos padrões
   (`assistente.evolution-url`, `evolution-key`, `bot-url-interna-url`, `hc-numeros-url`, `numeros.tarefas-de-fundo`).
   A normalização (`strip` onde já havia, retirada de `/` finais) continua igual, só que num lugar.
+  O binder aceita `${EVOLUTION_URL}` sem valor como texto literal (o `@Value` derrubava a subida): o record recusa um valor de
+  `evolution-url`/`evolution-key` que ainda traga `${`, e a subida sem a variável segue falhando (sem o valor na mensagem).
 - **D5 (ADR-009, `EstadoDasConexoes` fica):** os 14 mapas e os 40 `synchronized` (#21, #22) **não entram**: hoje todos os mapas
   são protegidos por **um** monitor da instância do estado, e trocar por um record por instância em `ConcurrentHashMap` muda a
   semântica de concorrência (atomicidade entre mapas, ordem entre instâncias) e o `connection.update` (monitor por instância,
@@ -76,7 +78,7 @@ que cabem **sem mudar nada observável**.
 - **CA25.3** Dado o `ownerJid` em forma de telefone, de LID ou outra, quando o `/status` completa o telefone, então
   `telefone`/`bot_lid` gravados são os mesmos de antes.
 - **CA25.4** Dado `assistente.evolution-url`, `-key`, `bot-url-interna-url`, `hc-numeros-url` e `numeros.tarefas-de-fundo`,
-  quando o contexto sobe, então os valores (barra final retirada; padrão `""` e `true`) são os de antes.
+  quando o contexto sobe, então os valores (barra final retirada; padrão `""` e `true`) são os de antes, e `EVOLUTION_URL`/`EVOLUTION_KEY` sem valor continuam derrubando a subida.
 - **CA25.5** Dado o cadastro, o conectar-novo, o status, a desconexão e a exclusão, quando executados pelos casos de uso, então a
   ordem dos efeitos (Evolution, memória, banco, gancho, log) e os 409 são os de antes; `NumerosController` não depende de
   `RepositorioDeNumeros`, `ClienteEvolution`, `EstadoDasConexoes` nem `MaquinaDeConexao`.
@@ -90,8 +92,8 @@ que cabem **sem mudar nada observável**.
 - CA25.1, CA25.3, CA25.5, CA25.6 → os testes existentes de `numeros` (`StatusDoNumeroTest`, `CadastroDeNumeroTest`,
   `AtualizarNumeroTest`, `QrDoNumeroTest`, `ConectarNovo*Test`, `Desconectar*`, `Excluir*`, `AuditoriaDeEscritasTest`) sem mudar asserção.
 - CA25.2 → `ConnectionUpdateTest`, `QrDoNumeroTest`, `VerificacaoEHealthchecksTest`; um `StatusDaConexaoTest` novo (QA).
-- CA25.4 → `SubidaDaAplicacaoTest`, `TarefasDeFundo*Test`, `VerificacaoEHealthchecksTest`; um `NumerosPropertiesTest` dos padrões e
-  da normalização da URL (QA).
+- CA25.4 → `SubidaDaAplicacaoTest`, `TarefasDeFundo*Test`, `VerificacaoEHealthchecksTest`; um `NumerosPropertiesTest` dos padrões, da
+  normalização da URL e da recusa de `${...}` não resolvido (QA).
 - CA25.7 → `ContratoDasRotas*Test`, `golden/*`. CA25.8 → `arquitetura/*` e `scripts/ci_avisos.py`. CA25.9 → `wc -l`.
 
 ## Verificação ponta a ponta

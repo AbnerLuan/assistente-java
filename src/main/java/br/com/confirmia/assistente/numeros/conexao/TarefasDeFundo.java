@@ -4,11 +4,12 @@ import java.util.concurrent.CompletableFuture;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.numeros.NumerosProperties;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
@@ -21,6 +22,7 @@ import jakarta.annotation.PreDestroy;
  * quem testa chama os ciclos direto.
  */
 @Component
+@EnableConfigurationProperties(NumerosProperties.class)
 public class TarefasDeFundo {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
@@ -32,9 +34,9 @@ public class TarefasDeFundo {
 	private final VerificacaoDosNumeros verificacao;
 	private volatile Thread laco;
 
-	TarefasDeFundo(@Value("${assistente.numeros.tarefas-de-fundo:true}") boolean ligadas, RepositorioDeNumeros repositorio,
+	TarefasDeFundo(NumerosProperties propriedades, RepositorioDeNumeros repositorio,
 			MaquinaDeConexao maquina, WebhookDosNumeros webhook, VerificacaoDosNumeros verificacao) {
-		this.ligadas = ligadas;
+		this.ligadas = propriedades.tarefasDeFundo();
 		this.repositorio = repositorio;
 		this.maquina = maquina;
 		this.webhook = webhook;
