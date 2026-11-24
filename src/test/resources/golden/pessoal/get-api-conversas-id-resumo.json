@@ -1,0 +1,8 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "jid" : "5500000000002@s.whatsapp.net",
+    "resumo" : "Resumo sintético da conversa.",
+    "atualizado_em" : "2026-10-12T09:30:00"
+  }
+}

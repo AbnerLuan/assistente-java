@@ -1,0 +1,26 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "id" : 1,
+    "numero_id" : 1,
+    "jid" : "5500000000002@s.whatsapp.net",
+    "apelido" : "Cliente Um",
+    "tipo_jid" : "individual",
+    "destino_tipo" : "AGENTE",
+    "destino_id" : 1,
+    "destino_modulo" : null,
+    "autorizada" : true,
+    "responder_sempre" : false,
+    "contexto_desde_id" : 0,
+    "extraido_ate_id" : 0,
+    "criada_em" : "2026-10-12T09:00:00",
+    "ultima_mensagem_em" : "2026-10-12T09:45:00",
+    "limite_diario_usd" : 2.5,
+    "limite_avisado_em" : null,
+    "janela_desde_id" : 0,
+    "resumo_atualizado_em" : "2026-10-12T09:30:00",
+    "resumo_versao" : 1,
+    "numero_apelido" : "Principal",
+    "destino_nome" : "Agente Sintético"
+  } ]
+}
