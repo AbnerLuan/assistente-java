@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 /**
  * CA04.3: hash scrypt idêntico ao do Python. Os hashes foram gerados pelo hashlib.scrypt (ver
  * src/test/resources/python/gerar_fixtures.py). Por HTTP (login com o hash gravado direto em painel_usuario) e, por
- * reflexão, no tipo {@code br.com.confirmia.assistente.nucleo.SenhaScrypt}: {@code gerarHash(String)} e
+ * reflexão, no tipo {@code br.com.confirmia.assistente.sessao.SenhaScrypt}: {@code gerarHash(String)} e
  * {@code confere(String senha, String guardado)}, estáticos ou de instância com construtor sem argumentos. Reflexão para
  * o teste compilar antes de a classe existir.
  */
@@ -58,10 +58,10 @@ class HashScryptTest extends BaseDeSessao {
 	private static Object chamar(String metodo, Object... args) {
 		Class<?> tipo;
 		try {
-			tipo = Class.forName("br.com.confirmia.assistente.nucleo.SenhaScrypt");
+			tipo = Class.forName("br.com.confirmia.assistente.sessao.SenhaScrypt");
 		}
 		catch (ClassNotFoundException e) {
-			return fail("falta br.com.confirmia.assistente.nucleo.SenhaScrypt");
+			return fail("falta br.com.confirmia.assistente.sessao.SenhaScrypt");
 		}
 		try {
 			Method m = null;

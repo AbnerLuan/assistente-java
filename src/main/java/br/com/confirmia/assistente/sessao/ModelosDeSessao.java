@@ -203,9 +203,9 @@ final class ModelosDeSessao {
 		var erros = new Erros();
 		Object lido;
 		try {
-			lido = br.com.confirmia.assistente.nucleo.JsonDoJiter.ler(corpo);
+			lido = br.com.confirmia.assistente.sessao.JsonDoJiter.ler(corpo);
 		}
-		catch (br.com.confirmia.assistente.nucleo.JsonDoJiter.JsonInvalido invalido) {
+		catch (br.com.confirmia.assistente.sessao.JsonDoJiter.JsonInvalido invalido) {
 			erros.adicionar("json_invalid", base, invalido.getMessage(), null);
 			erros.lancarSeHouver();
 			return null;

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.sessao;
 
 import java.time.Clock;
 import java.util.ArrayList;
@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 import org.springframework.stereotype.Component;
+
+import br.com.confirmia.assistente.nucleo.ErroHttp;
 
 /**
  * A força bruta no login e na troca de senha (rotas.py:211-256), em memória: 5 falhas por IP ou por login em 60 s, e 20
