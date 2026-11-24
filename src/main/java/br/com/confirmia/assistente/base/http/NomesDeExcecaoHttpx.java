@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.servicos;
+package br.com.confirmia.assistente.base.http;
 
 import java.io.EOFException;
 import java.io.UncheckedIOException;

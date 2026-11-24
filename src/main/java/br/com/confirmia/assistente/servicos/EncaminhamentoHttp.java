@@ -26,6 +26,7 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.rede.RedeSegura;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.http.ClienteHttp;
+import br.com.confirmia.assistente.base.http.NomesDeExcecaoHttpx;
 import br.com.confirmia.assistente.canal.ContextoDaMensagem;
 import br.com.confirmia.assistente.webhook.EncaminhamentoAoServico;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;

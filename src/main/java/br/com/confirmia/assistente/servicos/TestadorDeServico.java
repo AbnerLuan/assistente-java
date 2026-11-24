@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.rede.RedeSegura;
 import br.com.confirmia.assistente.base.http.ClienteHttp;
+import br.com.confirmia.assistente.base.http.NomesDeExcecaoHttpx;
 import jakarta.annotation.PreDestroy;
 
 /**

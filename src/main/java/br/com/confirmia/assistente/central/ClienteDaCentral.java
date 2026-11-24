@@ -32,7 +32,7 @@ import br.com.confirmia.assistente.base.rede.ResolvedorDeNomes;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.rede.UrlDoPython;
 import br.com.confirmia.assistente.base.http.ClienteHttp;
-import br.com.confirmia.assistente.servicos.NomesDeExcecaoHttpx;
+import br.com.confirmia.assistente.base.http.NomesDeExcecaoHttpx;
 import jakarta.annotation.PreDestroy;
 
 /**
