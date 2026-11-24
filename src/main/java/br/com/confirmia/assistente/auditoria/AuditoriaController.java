@@ -1,10 +1,6 @@
 package br.com.confirmia.assistente.auditoria;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,7 +13,6 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,15 +26,15 @@ class AuditoriaController {
 	private static final String PADRAO_USUARIO = "^(master|[1-9][0-9]{0,17})$";
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
-	private final JdbcClient jdbc;
+	private final RepositorioDeAuditoria repositorio;
 
-	AuditoriaController(JdbcClient jdbc) {
-		this.jdbc = jdbc;
+	AuditoriaController(RepositorioDeAuditoria repositorio) {
+		this.repositorio = repositorio;
 	}
 
 	@GetMapping("/api/auditoria")
 	@ExigePermissao(funcao = CatalogoDePermissoes.MASTER)
-	Map<String, Object> listar(HttpServletRequest requisicao) {
+	PaginaDeAuditoria listar(HttpServletRequest requisicao) {
 		var erros = new Erros();
 		String usuario = texto(requisicao, "usuario", erros, null, PADRAO_USUARIO);
 		String desde = texto(requisicao, "desde", erros, 10, null);
@@ -49,55 +44,7 @@ class AuditoriaController {
 		erros.lancarSeHouver();
 		long limite = limiteLido == null ? 50 : limiteLido;
 
-		var filtros = new ArrayList<String>();
-		var parametros = new ArrayList<Object>();
-		if ("master".equals(usuario)) {
-			filtros.add("usuario_id IS NULL");
-		}
-		else if (usuario != null) {
-			filtros.add("usuario_id = ?");
-			parametros.add(Long.parseLong(usuario));
-		}
-		LocalDate inicio = dia(desde, "desde");
-		LocalDate fim = dia(ate, "ate");
-		if (inicio != null) {
-			filtros.add("criado_em >= ?");
-			parametros.add(inicio.toString());
-		}
-		// 9999-12-31 não tem dia seguinte: é o mesmo que sem fim
-		if (fim != null && fim.isBefore(LocalDate.of(9999, 12, 31))) {
-			filtros.add("criado_em < ?");
-			parametros.add(fim.plusDays(1).toString());
-		}
-		if (antesDe != null) {
-			filtros.add("id < ?");
-			parametros.add(antesDe);
-		}
-		parametros.add(limite);
-		String onde = filtros.isEmpty() ? "" : " WHERE " + String.join(" AND ", filtros);
-		List<Map<String, Object>> linhas = jdbc
-				.sql("SELECT id, usuario_id, login, metodo, rota, alvo, status, criado_em FROM painel_auditoria" + onde
-						+ " ORDER BY id DESC LIMIT ?")
-				.params(parametros)
-				.query((rs, i) -> {
-					var linha = new LinkedHashMap<String, Object>();
-					linha.put("id", rs.getLong("id"));
-					long usuarioId = rs.getLong("usuario_id");
-					linha.put("usuario_id", rs.wasNull() ? null : usuarioId);
-					linha.put("login", rs.getString("login"));
-					linha.put("metodo", rs.getString("metodo"));
-					linha.put("rota", rs.getString("rota"));
-					String alvo = rs.getString("alvo");
-					linha.put("alvo", alvo == null || alvo.isEmpty() ? null : (JsonNode) JSON.readTree(alvo));
-					linha.put("status", rs.getInt("status"));
-					linha.put("criado_em", rs.getString("criado_em"));
-					return (Map<String, Object>) linha;
-				})
-				.list();
-		var corpo = new LinkedHashMap<String, Object>();
-		corpo.put("itens", linhas);
-		corpo.put("proximo", linhas.size() == limite ? linhas.getLast().get("id") : null);
-		return corpo;
+		return repositorio.listar(usuario, dia(desde, "desde"), dia(ate, "ate"), antesDe, limite);
 	}
 
 	// --- parâmetros de consulta (o último valor vale, como no FastAPI) ---
