@@ -25,7 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.confirmia.assistente.atendimento.BloqueiosDeContato;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
-import br.com.confirmia.assistente.atendimento.painel.EnvioPeloPainel;
+import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.atendimento.EsperaDoLockDoEnvio;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
@@ -38,7 +38,7 @@ import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 /**
  * O trabalhador do envio em massa (envio_massa.py:339-649). Todo o estado está no banco: ele sobrevive a reinício. Cada item sai no máximo
  * uma vez: o lote é tomado por compare-and-set em {@code proximo_envio_em}, o item por {@code UPDATE ... WHERE estado = 'pendente'}, e um
- * item 'enviando' que o processo deixou para trás vira 'incerto' e nunca é reenviado. O envio em si é o {@link EnvioPeloPainel#enviarNaConversa}
+ * item 'enviando' que o processo deixou para trás vira 'incerto' e nunca é reenviado. O envio em si é o {@link EnvioNaConversa#enviarNaConversa}
  * (lock da conversa, trava de envio, {@code mensagem_enviada} antes de soltar). Nunca chama a Anthropic nem o endpoint da empresa.
  *
  * <p>
@@ -71,7 +71,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	private final PausaDoTrabalhador pausa;
 	private final Monotonico monotonico;
 	private final Canais canais;
-	private final EnvioPeloPainel envio;
+	private final EnvioNaConversa envio;
 	private final EstadoDaConversa estado;
 	private final BloqueiosDeContato bloqueios;
 	private final RepositorioDeNumeros numeros;
@@ -86,7 +86,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	private volatile Thread laco;
 
 	TrabalhadorDoEnvioEmMassa(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, Sorteio sorteio, PausaDoTrabalhador pausa,
-			Monotonico monotonico, Canais canais, EnvioPeloPainel envio, EstadoDaConversa estado, BloqueiosDeContato bloqueios,
+			Monotonico monotonico, Canais canais, EnvioNaConversa envio, EstadoDaConversa estado, BloqueiosDeContato bloqueios,
 			RepositorioDeNumeros numeros, EsperaDoLockDoEnvio espera, EnvioEmMassa regra, @Value("${assistente.evolution-url:}") String evolutionUrl,
 			@Value("${assistente.sem-rede:false}") boolean semRede,
 			@Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado) {
@@ -383,7 +383,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		catch (NaoReservado naoReservado) {
 			return;
 		}
-		catch (EnvioPeloPainel.Recusa recusa) {
+		catch (EnvioNaConversa.Recusa recusa) {
 			emTransacao(() -> recusa(recusa.codigo(), item, lote));
 			return;
 		}

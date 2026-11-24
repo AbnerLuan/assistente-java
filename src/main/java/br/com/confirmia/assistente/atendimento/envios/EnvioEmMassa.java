@@ -18,7 +18,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.com.confirmia.assistente.atendimento.painel.EnvioPeloPainel;
+import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.numeros.banco.Numero;
@@ -199,8 +199,8 @@ public class EnvioEmMassa {
 		String chave;
 		String texto;
 		try {
-			chave = EnvioPeloPainel.validarChave(chaveBruta);
-			texto = EnvioPeloPainel.validarTexto(textoBruto);
+			chave = EnvioNaConversa.validarChave(chaveBruta);
+			texto = EnvioNaConversa.validarTexto(textoBruto);
 		}
 		catch (IllegalArgumentException invalido) {
 			throw new ErroEnvio(invalido.getMessage().contains("chave") ? "chave_invalida" : "texto_invalido", 422);
