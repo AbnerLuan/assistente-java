@@ -16,7 +16,7 @@ import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * A sugestão do modo sombra como o painel a lê (rotas.py:648-694): o SELECT, o texto das mensagens do cliente (só da conversa do

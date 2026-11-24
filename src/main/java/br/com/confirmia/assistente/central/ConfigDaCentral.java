@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.agentes.TravaDeRede;
+import br.com.confirmia.assistente.ia.TravaDeRede;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.Segredos;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;

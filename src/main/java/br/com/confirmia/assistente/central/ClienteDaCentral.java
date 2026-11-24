@@ -31,7 +31,7 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.rede.ResolvedorDeNomes;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.rede.UrlDoPython;
-import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
+import br.com.confirmia.assistente.base.http.ClienteHttp;
 import br.com.confirmia.assistente.servicos.NomesDeExcecaoHttpx;
 import jakarta.annotation.PreDestroy;
 

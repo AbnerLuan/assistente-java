@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;

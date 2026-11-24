@@ -12,10 +12,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.agentes.TravaDeRede;
+import br.com.confirmia.assistente.ia.TravaDeRede;
 import br.com.confirmia.assistente.base.json.JsonLoads;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
-import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
+import br.com.confirmia.assistente.base.http.ClienteHttp;
 import jakarta.annotation.PreDestroy;
 import tools.jackson.databind.JsonNode;
 

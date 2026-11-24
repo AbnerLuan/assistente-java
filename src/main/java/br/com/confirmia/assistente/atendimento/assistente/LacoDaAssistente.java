@@ -15,9 +15,9 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.agentes.ClienteAnthropic;
-import br.com.confirmia.assistente.agentes.Espera;
-import br.com.confirmia.assistente.agentes.OpcoesDoCliente;
+import br.com.confirmia.assistente.ia.ClienteAnthropic;
+import br.com.confirmia.assistente.ia.Espera;
+import br.com.confirmia.assistente.ia.OpcoesDoCliente;
 import br.com.confirmia.assistente.custos.ContagensDeUso;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;

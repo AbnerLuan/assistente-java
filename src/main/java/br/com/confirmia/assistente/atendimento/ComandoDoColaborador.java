@@ -3,7 +3,7 @@ package br.com.confirmia.assistente.atendimento;
 import java.util.Set;
 
 import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import br.com.confirmia.assistente.webhook.MensagemRecebida;
 import tools.jackson.databind.JsonNode;
 

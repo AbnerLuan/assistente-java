@@ -21,7 +21,7 @@ import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
-import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
 
 /**
  * Estado das conversas de atendimento (estado.py): a máquina {@code ia | humano | silenciada}, os eventos, o registro da fala do

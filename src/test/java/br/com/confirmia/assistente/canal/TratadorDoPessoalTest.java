@@ -327,7 +327,7 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 		postar(msg(GRUPO).participant(MEMBRO).semPush().texto("um"));
 		postar(msg(GRUPO).participant("777@lid").participantAlt(HUMANO).semPush().texto("dois"));
 		esperarCerebro(2);
-		var porTexto = new java.util.HashMap<String, br.com.confirmia.assistente.webhook.Entrada>();
+		var porTexto = new java.util.HashMap<String, br.com.confirmia.assistente.base.whatsapp.Entrada>();
 		cerebro.chamadas().forEach(c -> porTexto.put(c.entrada().texto(), c.entrada()));
 		assertThat(porTexto.get("um").autorJid()).isEqualTo(MEMBRO);
 		assertThat(porTexto.get("um").autorNome()).isEqualTo("5500000000013");

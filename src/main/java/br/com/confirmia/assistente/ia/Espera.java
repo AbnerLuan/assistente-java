@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.agentes;
+package br.com.confirmia.assistente.ia;
 
 import java.time.Duration;
 

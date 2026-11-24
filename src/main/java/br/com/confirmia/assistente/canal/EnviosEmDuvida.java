@@ -10,7 +10,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.tempo.Monotonico;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * Envios "em dúvida" (canal.py:43-96): o sendText que deu timeout (ou outra falha depois de a conexão abrir) ou que voltou sem

@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * D3 da spec 06: {@code normalizar_jid} ({@code rotas.py:1072-1078}) num lugar comum às conversas e aos admins,

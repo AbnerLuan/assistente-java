@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.rede.RedeSegura;
-import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
+import br.com.confirmia.assistente.base.http.ClienteHttp;
 import jakarta.annotation.PreDestroy;
 
 /**

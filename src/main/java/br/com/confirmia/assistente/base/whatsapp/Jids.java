@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.webhook;
+package br.com.confirmia.assistente.base.whatsapp;
 
 import java.text.Normalizer;
 import java.util.regex.Pattern;

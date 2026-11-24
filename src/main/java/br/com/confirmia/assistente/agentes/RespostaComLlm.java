@@ -14,7 +14,7 @@ import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.webhook.ContextoDaMensagem;
-import br.com.confirmia.assistente.webhook.Entrada;
+import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;

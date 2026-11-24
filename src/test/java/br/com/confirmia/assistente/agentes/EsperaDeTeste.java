@@ -4,6 +4,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import br.com.confirmia.assistente.ia.ClienteAnthropic;
+import br.com.confirmia.assistente.ia.Espera;
+
 /**
  * A {@link Espera} de teste (D2): registra a espera pedida pela política de retentativa do ClienteAnthropic e volta na hora:
  * os testes não dormem.

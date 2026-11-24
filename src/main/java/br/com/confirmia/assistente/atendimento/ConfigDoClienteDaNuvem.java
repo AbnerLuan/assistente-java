@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
-import br.com.confirmia.assistente.agentes.ClienteAnthropic;
-import br.com.confirmia.assistente.agentes.Espera;
+import br.com.confirmia.assistente.ia.ClienteAnthropic;
+import br.com.confirmia.assistente.ia.Espera;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.config.Segredos;
 

@@ -5,7 +5,7 @@ import java.util.List;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.numeros.banco.Campo;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import tools.jackson.databind.JsonNode;
 
 /**

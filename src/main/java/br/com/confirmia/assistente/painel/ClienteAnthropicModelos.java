@@ -19,10 +19,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.agentes.ClienteAnthropic;
+import br.com.confirmia.assistente.ia.ClienteAnthropic;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.base.config.Segredos;
-import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
+import br.com.confirmia.assistente.base.http.ClienteHttp;
 import jakarta.annotation.PreDestroy;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

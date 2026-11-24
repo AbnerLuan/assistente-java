@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.TestPropertySource;
 
-import br.com.confirmia.assistente.agentes.ClienteAnthropic;
+import br.com.confirmia.assistente.ia.ClienteAnthropic;
 import br.com.confirmia.assistente.agentes.PonteDasFalsas;
 import br.com.confirmia.assistente.agentes.PonteDasFalsas.Nuvem;
 

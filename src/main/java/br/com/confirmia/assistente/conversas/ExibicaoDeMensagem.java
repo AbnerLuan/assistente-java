@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
  * {@code agentes.para_exibicao} e o que ela usa (agentes.py:844-1015, sem as de escrita): como o painel mostra uma

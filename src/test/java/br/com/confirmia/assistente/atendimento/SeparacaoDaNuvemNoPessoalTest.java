@@ -10,7 +10,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 
-import br.com.confirmia.assistente.agentes.ClienteAnthropic;
+import br.com.confirmia.assistente.ia.ClienteAnthropic;
 import br.com.confirmia.assistente.canal.BaseDoTratador;
 
 /**

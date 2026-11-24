@@ -26,7 +26,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**

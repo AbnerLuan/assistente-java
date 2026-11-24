@@ -14,7 +14,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
-import br.com.confirmia.assistente.webhook.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Jids;
 import jakarta.servlet.http.HttpServletRequest;
 
 /** A fila de clientes aguardando um atendente (rotas.py:598-635, spec 07): a espera mais longa primeiro. */

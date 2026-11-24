@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.config.Perfil;
-import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
+import br.com.confirmia.assistente.base.http.ClienteHttp;
 import jakarta.annotation.PreDestroy;
 
 /**

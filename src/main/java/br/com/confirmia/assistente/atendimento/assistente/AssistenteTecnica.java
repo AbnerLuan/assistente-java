@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.com.confirmia.assistente.agentes.ErroDaAnthropic;
+import br.com.confirmia.assistente.ia.ErroDaAnthropic;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.json.ReprDeFloat;

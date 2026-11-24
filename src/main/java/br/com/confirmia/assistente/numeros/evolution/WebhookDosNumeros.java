@@ -25,6 +25,8 @@ import jakarta.annotation.PreDestroy;
 
 import tools.jackson.databind.ObjectMapper;
 
+import br.com.confirmia.assistente.base.http.ClienteHttp;
+
 /**
  * Token HMAC por instância e a sincronização do webhook da Evolution (numeros.py: validar_segredo, token,
  * sincronizar_webhook). O controller checa o perfil antes de chamar.

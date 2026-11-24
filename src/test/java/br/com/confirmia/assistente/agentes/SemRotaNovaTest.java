@@ -12,6 +12,10 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.confirmia.assistente.ia.ClienteAnthropic;
+import br.com.confirmia.assistente.ia.ErroDaAnthropic;
+import br.com.confirmia.assistente.ia.Espera;
+
 /**
  * CA10.21: nenhuma rota nova nem mudada (os OpenAPI continuam batendo, conferidos pelos testes de contrato das specs 02 a 08): as
  * classes novas da spec 10 não declaram controller nem mapeamento HTTP.

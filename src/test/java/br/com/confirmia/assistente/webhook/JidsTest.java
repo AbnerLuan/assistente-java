@@ -14,6 +14,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import br.com.confirmia.assistente.base.whatsapp.Jids;
+
 /**
  * CA03.7, unitário: whatsapp.jid_valido/limpar_nome e canal.identidade/telefone_do_jid/lid_do_jid do Python, e o
  * resolver_jid/resolver_autor de roteamento.py:262-285. Os valores esperados foram obtidos executando as funções

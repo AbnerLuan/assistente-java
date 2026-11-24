@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.agentes;
+package br.com.confirmia.assistente.ia;
 
 import java.io.IOException;
 import java.net.URI;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.json.JsonLoads;
 import br.com.confirmia.assistente.base.config.Segredos;
-import br.com.confirmia.assistente.numeros.evolution.ClienteHttp;
+import br.com.confirmia.assistente.base.http.ClienteHttp;
 import jakarta.annotation.PreDestroy;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -46,7 +46,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class ClienteAnthropic {
 
 	/** O Python não tem teto; 32 MiB é folgado acima de qualquer resposta legítima (max_tokens 4000) e protege a memória. */
-	static final int TETO_DO_CORPO = 32 * 1024 * 1024;
+	public static final int TETO_DO_CORPO = 32 * 1024 * 1024;
 	private static final int RETENTATIVAS_PADRAO = 2;
 	private static final double ESPERA_INICIAL = 0.5;
 	private static final double ESPERA_MAXIMA = 8.0;

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.webhook;
+package br.com.confirmia.assistente.base.whatsapp;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
