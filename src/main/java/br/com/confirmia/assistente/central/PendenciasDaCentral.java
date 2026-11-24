@@ -26,7 +26,7 @@ final class PendenciasDaCentral {
 	private static final String LEMBRETE_NO_PASSADO = "O lembrete precisa ser para agora ou depois. (código: RN-103)";
 	private static final long ANTECEDENCIA_LEMBRETE_MICROS = 60L * 1_000_000L;
 	private static final long LIMITE_DO_FUSO_MICROS = 18L * 3600 * 1_000_000;
-	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+	private static final ZoneId FUSO = FusoDaCentral.SAO_PAULO;
 	private static final DateTimeFormatter SEGUNDOS_COM_FUSO = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx");
 	private static final Pattern DATA_HORA = Pattern
 			.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?");

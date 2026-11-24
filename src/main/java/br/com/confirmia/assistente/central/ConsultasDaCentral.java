@@ -17,7 +17,7 @@ final class ConsultasDaCentral {
 	static final List<String> ESCOPOS = List.of("financas", "saude", "tudo");
 	private static final int LIMITE_DADOS = 6000;
 	private static final int LIMITE_ITENS_PENDENCIAS = 50;
-	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+	private static final ZoneId FUSO = FusoDaCentral.SAO_PAULO;
 	private static final DateTimeFormatter HORA_LOCAL = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
 	private final ClienteDaCentral cliente;

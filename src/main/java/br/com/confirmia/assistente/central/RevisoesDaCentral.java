@@ -30,7 +30,7 @@ public class RevisoesDaCentral {
 	private static final Logger log = LoggerFactory.getLogger(RevisoesDaCentral.class);
 	private static final long INTERVALO_REVISOES_NANOS = 600L * 1_000_000_000L;
 	private static final int LIMITE_REVISOES_POR_VOLTA = 3;
-	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+	private static final ZoneId FUSO = FusoDaCentral.SAO_PAULO;
 
 	private record Revisao(String competencia, String geradaEm, String texto) {
 	}

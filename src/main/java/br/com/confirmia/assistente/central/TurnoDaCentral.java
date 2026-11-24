@@ -5,11 +5,12 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
 
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 
@@ -24,12 +25,12 @@ final class TurnoDaCentral {
 	final String base;
 	/** Só com o id da mensagem a reentrega do webhook cai nas mesmas chaves. */
 	final boolean deterministico;
-	int escritas;
-	int desfazeres;
+	private int escritas;
+	private int desfazeres;
 	/** Um desfazer-último sem desfecho conhecido: nenhum outro roda neste turno. */
-	boolean desfazerIncerto;
+	private boolean desfazerIncerto;
 	/** Escrita sem desfecho conhecido (assinatura para chave): a nova tentativa idêntica reusa a chave. */
-	final Map<String, String> pendentes = new LinkedHashMap<>();
+	private final Map<String, String> pendentes = new LinkedHashMap<>();
 	/** "Hoje" em São Paulo, congelado no início do turno: uma retentativa depois da meia-noite mantém a data e a chave. */
 	final LocalDate hoje;
 
@@ -41,7 +42,7 @@ final class TurnoDaCentral {
 
 	static TurnoDaCentral novo(String mensagemId, Clock relogio) {
 		return new TurnoDaCentral(baseDaChave(mensagemId), mensagemId != null && !mensagemId.isEmpty(),
-				LocalDate.now(relogio.withZone(ZoneId.of("America/Sao_Paulo"))));
+				LocalDate.now(relogio.withZone(FusoDaCentral.SAO_PAULO)));
 	}
 
 	/** Surrogate solto lança: o {@code encode()} do Python levanta UnicodeEncodeError. */
@@ -68,5 +69,33 @@ final class TurnoDaCentral {
 	String numerar() {
 		escritas++;
 		return base + ":" + escritas;
+	}
+
+	/** A ordem do desfazer-último na resposta, como a das escritas: "desfaz os dois últimos" continua valendo. */
+	String numerarDesfazer() {
+		desfazeres++;
+		return base + ":" + desfazeres;
+	}
+
+	boolean desfazerIncerto() {
+		return desfazerIncerto;
+	}
+
+	void marcarDesfazerIncerto() {
+		desfazerIncerto = true;
+	}
+
+	/** A chave da escrita sem desfecho conhecido com esta assinatura (null se não há). */
+	@Nullable
+	String chavePendente(String assinatura) {
+		return pendentes.get(assinatura);
+	}
+
+	void guardarPendente(String assinatura, String chave) {
+		pendentes.put(assinatura, chave);
+	}
+
+	void esquecerPendente(String assinatura) {
+		pendentes.remove(assinatura);
 	}
 }

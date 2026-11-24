@@ -30,7 +30,7 @@ public class LembretesDaCentral {
 	static final int LIMITE_LEMBRETES_POR_HORA = 10;
 	/** Uma reserva sem desfecho além deste prazo foi interrompida: o envio leva no máximo o timeout do canal. */
 	static final int PRAZO_DE_UM_ENVIO = 300;
-	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+	private static final ZoneId FUSO = FusoDaCentral.SAO_PAULO;
 	private static final DateTimeFormatter UTC_EM_SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss'+00:00'");
 	private static final BigInteger MAIOR_ID = BigInteger.valueOf(Long.MAX_VALUE);
 
