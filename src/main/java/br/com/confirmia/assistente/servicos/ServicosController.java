@@ -26,7 +26,7 @@ import br.com.confirmia.assistente.base.json.JsonDoPython;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
-import br.com.confirmia.assistente.base.banco.TextoParaBanco;
+import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import br.com.confirmia.assistente.servicos.ModelosDeServico.ServicoIn;
 import br.com.confirmia.assistente.servicos.ModelosDeServico.ServicoTesteIn;
 import br.com.confirmia.assistente.servicos.infra.RepositorioDeServicos;
@@ -83,7 +83,7 @@ class ServicosController {
 		erros.lancarSeHouver();
 
 		boolean libera = Boolean.TRUE.equals(corpo.permiteRedeInterna()) && sessao.dono();
-		TextoParaBanco.exigirGravavel(corpo.nome(), corpo.webhookUrl());
+		TextoGravavel.exigirGravavel(corpo.nome(), corpo.webhookUrl());
 		long id;
 		try {
 			id = repositorio.inserir(corpo.nome(), corpo.webhookUrl(), JsonDoPython.objeto(corpo.headers()), corpo.ativo(),
@@ -121,7 +121,7 @@ class ServicosController {
 		if (servico.ativo() && !corpo.ativo()) {
 			emUso.recusarSeEmUso("SERVICO", id);
 		}
-		TextoParaBanco.exigirGravavel(corpo.nome(), corpo.webhookUrl());
+		TextoGravavel.exigirGravavel(corpo.nome(), corpo.webhookUrl());
 		try {
 			repositorio.atualizar(id, corpo.nome(), corpo.webhookUrl(), JsonDoPython.objeto(corpo.headers()), corpo.ativo(),
 					libera);
