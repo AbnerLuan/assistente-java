@@ -20,7 +20,7 @@ import br.com.confirmia.assistente.agentes.Espera;
 import br.com.confirmia.assistente.agentes.OpcoesDoCliente;
 import br.com.confirmia.assistente.custos.ContagensDeUso;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.PrazoTotal;
+import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.base.json.ReprDeFloat;
 import br.com.confirmia.assistente.nucleo.Segredos;

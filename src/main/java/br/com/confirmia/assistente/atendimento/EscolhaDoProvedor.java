@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.nucleo.AmbienteDoProcesso;
-import br.com.confirmia.assistente.nucleo.Monotonico;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.nucleo.Segredos;

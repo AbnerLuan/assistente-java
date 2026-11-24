@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.tempo;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 import java.time.Year;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+
+import br.com.confirmia.assistente.nucleo.PythonTexto;
 
 /**
  * O {@code datetime.fromisoformat} do Python 3.13 (porte do {@code _pydatetime}): formato básico, frações de 1 a 6 dígitos,

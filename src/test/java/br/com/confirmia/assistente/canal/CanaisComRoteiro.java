@@ -16,7 +16,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.Monotonico;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.nucleo.Perfil;
 
 /**

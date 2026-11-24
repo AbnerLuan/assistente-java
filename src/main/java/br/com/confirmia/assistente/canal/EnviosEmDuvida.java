@@ -9,7 +9,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.Monotonico;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.webhook.Jids;
 
 /**

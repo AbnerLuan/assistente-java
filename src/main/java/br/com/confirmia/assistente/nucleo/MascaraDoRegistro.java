@@ -14,6 +14,8 @@ import java.util.regex.Pattern;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+
 /**
  * O mascarar_segredos do Python (registro_logs.py:45-104, spec 18b D6): troca por {@code ***} o valor dos segredos do ambiente, os
  * tokens de webhook dos números e o valor dos cabeçalhos Authorization, apikey e Bearer. Telefone, jid e texto de mensagem ficam como

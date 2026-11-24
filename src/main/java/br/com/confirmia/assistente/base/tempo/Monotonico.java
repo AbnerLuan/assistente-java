@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.tempo;
 
 /**
  * O relogio.monotonico() do Python (D5 da spec 07): nanossegundos que nunca voltam, para as janelas da conexão. A hora

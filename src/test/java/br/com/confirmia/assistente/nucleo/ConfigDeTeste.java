@@ -4,6 +4,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+
 @TestConfiguration
 class ConfigDeTeste {
 

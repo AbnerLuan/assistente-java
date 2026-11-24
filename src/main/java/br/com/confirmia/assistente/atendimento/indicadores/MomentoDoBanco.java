@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
-import br.com.confirmia.assistente.nucleo.FromIsoFormat;
+import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
 
 /**
  * {@code _momento} (indicadores.py:99-107): a data do banco como hora de parede e microssegundos; nula, que não é texto ou

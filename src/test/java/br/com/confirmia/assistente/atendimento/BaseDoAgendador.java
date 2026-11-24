@@ -57,7 +57,7 @@ public abstract class BaseDoAgendador extends BaseDoAtendimento {
 	@Autowired
 	protected EsperaDeTeste esperaDaNuvem;
 	@Autowired
-	protected br.com.confirmia.assistente.nucleo.Monotonico monotonico;
+	protected br.com.confirmia.assistente.base.tempo.Monotonico monotonico;
 
 	@BeforeEach
 	void prepararAgendador() {

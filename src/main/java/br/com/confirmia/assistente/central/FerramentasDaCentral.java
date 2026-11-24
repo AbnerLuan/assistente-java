@@ -22,7 +22,7 @@ import br.com.confirmia.assistente.agentes.ExecutorDeFerramenta;
 import br.com.confirmia.assistente.conversas.HistoricoMigrado;
 import br.com.confirmia.assistente.nucleo.ArgumentosDoPython;
 import br.com.confirmia.assistente.nucleo.ArgumentosDoPython.Parametro;
-import br.com.confirmia.assistente.nucleo.Monotonico;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.nucleo.SoNoPerfil;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.BooleanNode;

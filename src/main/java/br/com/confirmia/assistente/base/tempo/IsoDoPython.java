@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.tempo;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

@@ -93,7 +93,7 @@ public class Agendador implements SmartLifecycle {
 	private final RepositorioDeNumeros numeros;
 	private final boolean ligado;
 	private final Duration esperaNoDesligamento;
-	private final br.com.confirmia.assistente.nucleo.Monotonico monotonico;
+	private final br.com.confirmia.assistente.base.tempo.Monotonico monotonico;
 	private volatile boolean rodando;
 	private volatile Thread laco;
 	private volatile Thread lacoDeRealertas;
@@ -104,7 +104,7 @@ public class Agendador implements SmartLifecycle {
 			EsperaDoDigitando espera, RecuperacaoDosComandos recuperacaoDosComandos, LocksDeConversa locks, TravasDeEnvio travas,
 			Canais canais, RepositorioDeNumeros numeros, @Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado,
 			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento,
-			br.com.confirmia.assistente.nucleo.Monotonico monotonico) {
+			br.com.confirmia.assistente.base.tempo.Monotonico monotonico) {
 		this.monotonico = monotonico;
 		this.jdbc = jdbc;
 		this.relogio = relogio;

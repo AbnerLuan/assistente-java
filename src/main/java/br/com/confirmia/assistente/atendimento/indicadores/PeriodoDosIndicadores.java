@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
-import br.com.confirmia.assistente.nucleo.IsoDoPython;
+import br.com.confirmia.assistente.base.tempo.IsoDoPython;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 
 /**

@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.sqlite.SQLiteDataSource;
 
+import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;

@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.central.DestinoDaRotina.Destino;
-import br.com.confirmia.assistente.nucleo.FromIsoFormat;
+import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
 import br.com.confirmia.assistente.nucleo.SoNoPerfil;
 
 /**

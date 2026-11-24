@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
-import br.com.confirmia.assistente.nucleo.FromIsoFormat;
-import br.com.confirmia.assistente.nucleo.IsoDoPython;
+import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
+import br.com.confirmia.assistente.base.tempo.IsoDoPython;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 

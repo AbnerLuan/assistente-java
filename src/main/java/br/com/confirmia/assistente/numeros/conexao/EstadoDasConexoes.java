@@ -16,7 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.Monotonico;
+import br.com.confirmia.assistente.base.tempo.Monotonico;
 
 /**
  * O estado em memória da conexão dos números (D3 da spec 07): os dicionários de módulo do numeros.py:276-286, :411-413

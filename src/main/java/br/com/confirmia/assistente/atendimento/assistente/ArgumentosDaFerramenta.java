@@ -8,7 +8,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
-import br.com.confirmia.assistente.nucleo.FromIsoFormat;
+import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 
 /**

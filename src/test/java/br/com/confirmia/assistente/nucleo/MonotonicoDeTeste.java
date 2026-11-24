@@ -2,6 +2,8 @@ package br.com.confirmia.assistente.nucleo;
 
 import java.time.Duration;
 
+import br.com.confirmia.assistente.base.tempo.Monotonico;
+
 /**
  * O relogio.monotonico() do Python nos testes (D5 da spec 07): em nanossegundos, anda junto com
  * {@link RelogioDeTeste#avancar} e nunca volta (como o RelogioFixo de tests/conftest.py). Comeca num valor alto e

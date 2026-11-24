@@ -21,7 +21,7 @@ import br.com.confirmia.assistente.agentes.TarefasDepoisDaMensagem;
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
 import br.com.confirmia.assistente.base.json.JsonLoads;
 import br.com.confirmia.assistente.nucleo.LocksDeConversa;
-import br.com.confirmia.assistente.nucleo.PrazoTotal;
+import br.com.confirmia.assistente.base.tempo.PrazoTotal;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 import br.com.confirmia.assistente.nucleo.RedeSegura;
 import br.com.confirmia.assistente.nucleo.SoNoPerfil;
