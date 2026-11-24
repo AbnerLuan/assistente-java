@@ -23,15 +23,17 @@ echo "docker $*" >> "$FAKE_LOG"
 [[ "$*" == *" exec "* && "$*" == *" psql "* ]] || exit 0
 [[ -z "${FAKE_PG_FORA:-}" ]] || { echo "Error response from daemon: container postgres is not running" >&2; exit 1; }
 touch "$FAKE_DIR/pg_roles" "$FAKE_DIR/pg_dbs"
-consulta=""; arquivo=""; prev=""
+consulta=""; arquivo=""; prev=""; banco="postgres"
 for a in "$@"; do
   [[ $prev == -c ]] && consulta="$a"
   [[ $prev == -f ]] && arquivo="$a"
+  [[ $prev == -d ]] && banco="$a"
   prev="$a"
 done
 if [[ -n $consulta ]]; then
   if [[ $consulta == "SELECT 1" ]]; then echo 1
   elif [[ $consulta =~ rolname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_roles" && echo 1
+  elif [[ $consulta =~ extname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_ext_$banco" 2>/dev/null && echo 1
   elif [[ $consulta =~ datname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_dbs" && echo 1
   fi
   exit 0
@@ -45,6 +47,7 @@ if [[ $arquivo == - ]]; then
   fi
   while IFS= read -r linha; do
     if [[ $linha =~ ^CREATE\ ROLE\ ([a-z_]+)\  ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_roles"; fi
+    if [[ $linha =~ ^CREATE\ EXTENSION\ IF\ NOT\ EXISTS\ ([a-z_]+) ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_ext_$banco"; fi
     if [[ $linha =~ ^CREATE\ DATABASE\ ([a-z_]+)\  ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_dbs"; fi
   done <<< "$sql"
 fi
@@ -163,7 +166,7 @@ class CAF1a_9_Idempotente(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.estado(a), estado)
         self.assertEqual(self.sql(a), sql_antes, "a segunda vez nao mandou SQL nenhum")
-        self.assertEqual(r.stdout.count("já existe"), 6)
+        self.assertEqual(r.stdout.count("já existe"), 8)
         self.assertNotIn("criado:", r.stdout)
         self.sem_senha(r.stdout + r.stderr)
 
@@ -245,7 +248,7 @@ class CAF1a_9_Falhas(Base):
 
 
 class CAF1a_10_OPostgresNaoEMexidoPeloDeploy(Base):
-    """O script roda na F1c, com o ok do dono: o deploy, o cron e o workflow desta spec nao o chamam."""
+    """Spec F1c, D8: so o atualizar-java.sh o chama (na troca do SQLite para o PostgreSQL); o cron, o workflow e os demais scripts nao."""
 
     def test_nenhum_outro_script_nem_o_workflow_chama_o_postgres_assistente(self):
         raiz = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
@@ -253,7 +256,7 @@ class CAF1a_10_OPostgresNaoEMexidoPeloDeploy(Base):
         base = Path(raiz)
         candidatos = list((base / "deploy" / "vps").glob("*.sh")) + list((base / ".github" / "workflows").glob("*.yml")) + [base / "Dockerfile"]
         for arq in candidatos:
-            if arq.name == "postgres-assistente.sh":
+            if arq.name in ("postgres-assistente.sh", "atualizar-java.sh"):
                 continue
             self.assertNotIn("postgres-assistente", ler(arq), arq.name)
 
