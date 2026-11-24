@@ -22,6 +22,11 @@ JSON sem ordem de chaves, e unifica as duas bases de teste, para as 23+ terem re
 - **D4 (sessão):** a base única é feita trazendo o `@ActiveProfiles("test")` para o `TesteBase` e juntando
   `src/test/resources/application.properties` ao `application-test.yml`. Se isso mudar o resultado de algum teste
   existente, a unificação para, o motivo vai para o PR e o dono decide; nenhum teste é alterado para passar.
+- **D7 (sessão, na implementação, 2026-11-23):** a base única entrou pela metade: `TesteBase` passou a ativar o profile
+  `test` (com isso as duas bases sobem a mesma configuração), mas `src/test/resources/application.properties` fica,
+  porque `TravaDoCerebroTest` e `LembretesTarefasDeFundoDesligadasTest` o leem direto e removê-lo mudaria o resultado
+  deles. Juntar os arquivos e unir `TesteDeIntegracao` ao `TesteBase` vai para a spec 23+ do módulo desses testes
+  (`agentes`). O CA22c.7 vale como "todo teste de integração sobe com o profile `test`".
 - **D5 (sessão):** consolidar servidores falsos, `Esperar.ate` e prazos de teste por configuração (resto da ADR-012)
   fica para as specs 23+, módulo a módulo.
 
@@ -54,8 +59,8 @@ JSON sem ordem de chaves, e unifica as duas bases de teste, para as 23+ terem re
 - **CA22c.5** Dado o CSV dos indicadores, quando baixado no cenário fixo, então é igual ao golden byte a byte.
 - **CA22c.6** Dado uma rota do contrato sem golden (rota nova), quando o teste roda, então reprova pedindo o golden
   (a lista de rotas vem do arquivo do contrato, não de uma lista à mão).
-- **CA22c.7** Dado a base única, quando a suíte roda, então todos os testes passam como antes e só existe uma classe
-  base de integração com o profile `test`.
+- **CA22c.7** Dado a base única, quando a suíte roda, então todos os testes passam como antes e todo teste de integração sobe com o
+  profile `test` (a união das classes base e dos arquivos é da 23+, D7).
 
 ## Testes exigidos
 - CA22c.1 → unitário do comparador.
