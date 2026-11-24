@@ -137,4 +137,47 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<!-- Spec 22b (ADR-003): Error Prone + NullAway em modo aviso. Fora do build padrão (imagem e dia a dia) para não custar tempo
+		     nem mudar o jar; a esteira liga com -Pavisos e scripts/ci_avisos.py compara os avisos com a linha de base. -->
+		<profile>
+			<id>avisos</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-compiler-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>default-compile</id>
+								<configuration>
+									<showWarnings>true</showWarnings>
+									<compilerArgs>
+										<arg>-Xmaxwarns</arg>
+										<arg>100000</arg>
+										<arg>-XDcompilePolicy=simple</arg>
+										<arg>--should-stop=ifError=FLOW</arg>
+										<arg>-Xplugin:ErrorProne -XepAllErrorsAsWarnings -XepDisableWarningsInGeneratedCode -Xep:NullAway:WARN -XepOpt:NullAway:AnnotatedPackages=br.com.confirmia.assistente</arg>
+									</compilerArgs>
+									<annotationProcessorPaths>
+										<path>
+											<groupId>com.google.errorprone</groupId>
+											<artifactId>error_prone_core</artifactId>
+											<version>2.53.0</version>
+										</path>
+										<path>
+											<groupId>com.uber.nullaway</groupId>
+											<artifactId>nullaway</artifactId>
+											<version>0.14.4</version>
+										</path>
+									</annotationProcessorPaths>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>
