@@ -5,8 +5,8 @@ import java.time.format.DateTimeFormatter;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.ErroHttp;
-import br.com.confirmia.assistente.nucleo.ErroInternoDoPython;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.nucleo.FromIsoFormat;
 import br.com.confirmia.assistente.nucleo.IsoDoPython;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;

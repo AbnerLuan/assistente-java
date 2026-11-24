@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
-import br.com.confirmia.assistente.nucleo.ErroInternoDoPython;
+import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.nucleo.JsonDoPythonLido;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 import br.com.confirmia.assistente.nucleo.PythonTexto;

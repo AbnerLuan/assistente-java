@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.erro;
 
 /**
  * Onde o Python estoura uma exceção que o FastAPI não trata (OverflowError de data, JSON gravado ilegível, valor não hashável), a

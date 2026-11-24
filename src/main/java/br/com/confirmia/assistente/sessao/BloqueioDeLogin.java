@@ -9,7 +9,7 @@ import java.util.function.BooleanSupplier;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.ErroHttp;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 
 /**
  * A força bruta no login e na troca de senha (rotas.py:211-256), em memória: 5 falhas por IP ou por login em 60 s, e 20

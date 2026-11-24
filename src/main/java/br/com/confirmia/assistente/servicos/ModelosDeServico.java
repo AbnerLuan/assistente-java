@@ -4,8 +4,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.erro.Pydantic;
 import tools.jackson.databind.JsonNode;
 
 /** Os corpos do serviço (rotas.py:1231-1241 e 1306-1313: ServicoIn e ServicoTesteIn), validados como o pydantic v2. */

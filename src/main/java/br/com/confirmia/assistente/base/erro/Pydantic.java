@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.erro;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -9,6 +9,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import br.com.confirmia.assistente.base.seguranca.CorpoDoPedido;
+import br.com.confirmia.assistente.nucleo.DecodificadorJson;
+import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.nucleo.ReprDeFloat;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.json.JsonReadFeature;
 import tools.jackson.databind.DeserializationFeature;

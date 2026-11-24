@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
-import br.com.confirmia.assistente.nucleo.ErroHttp;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 
 /**

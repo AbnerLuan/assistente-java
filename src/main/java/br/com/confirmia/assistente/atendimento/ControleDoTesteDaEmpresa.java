@@ -2,7 +2,7 @@ package br.com.confirmia.assistente.atendimento;
 
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.nucleo.ErroHttp;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.nucleo.Monotonico;
 import br.com.confirmia.assistente.nucleo.NoPerfilAtendimento;
 

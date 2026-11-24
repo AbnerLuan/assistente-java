@@ -3,7 +3,7 @@ package br.com.confirmia.assistente.atendimento.indicadores;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-import br.com.confirmia.assistente.nucleo.ErroInternoDoPython;
+import br.com.confirmia.assistente.base.erro.ErroInternoDoPython;
 import br.com.confirmia.assistente.nucleo.IsoDoPython;
 import br.com.confirmia.assistente.nucleo.PythonTexto;
 

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import br.com.confirmia.assistente.base.erro.Pydantic;
+
 /** Pedaços da biblioteca de texto do Python que a API reproduz byte a byte (strip, casefold, repr, len). */
 public final class PythonTexto {
 

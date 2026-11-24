@@ -1,5 +1,7 @@
 package br.com.confirmia.assistente.nucleo;
 
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+
 /** O SQLite do Python não grava texto com surrogate solto: o bind falha e vira o 422 do main.py:247. */
 public final class TextoParaBanco {
 

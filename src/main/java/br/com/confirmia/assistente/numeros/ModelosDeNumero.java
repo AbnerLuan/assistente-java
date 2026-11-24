@@ -3,8 +3,8 @@ package br.com.confirmia.assistente.numeros;
 import java.util.List;
 import java.util.Set;
 
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.numeros.banco.AtualizacaoDeNumero;
 import br.com.confirmia.assistente.numeros.banco.Campo;
 import br.com.confirmia.assistente.numeros.banco.Destino;

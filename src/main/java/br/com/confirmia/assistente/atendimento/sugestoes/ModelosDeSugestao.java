@@ -3,8 +3,8 @@ package br.com.confirmia.assistente.atendimento.sugestoes;
 import java.util.List;
 import java.util.Set;
 
-import br.com.confirmia.assistente.nucleo.Erros;
-import br.com.confirmia.assistente.nucleo.Pydantic;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.erro.Pydantic;
 import tools.jackson.databind.JsonNode;
 
 /** Os modelos de entrada das sugestões (rotas.py:638-645 e :779-785). */
