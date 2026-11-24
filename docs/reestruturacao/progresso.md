@@ -145,3 +145,18 @@ Ficou de fora (e por quê): `EstadoDasConexoes` em record por instância e `moni
 ArchUnit: 306 -> 306 (as violações de `numeros` são de outros módulos que leem os subpacotes dele; só mudaram números de linha). Avisos (Error Prone/NullAway):
 1367 -> 1353 (`numeros` 107 -> 97; `@Nullable` em `Jids.telefoneDoJid/lidDoJid/identidade` e `RepositorioDeNumeros.atualizarStatus`).
 Pendente para o QA: `StatusDaConexaoTest` e `NumerosPropertiesTest` (padrões, normalização da URL, recusa de `${...}`), teste de que a subida sem `EVOLUTION_URL` falha.
+
+## 26: agentes e central (comportamento idêntico)
+
+Entrou: `FerramentasDaCentral` 357 -> 78 linhas (só o encaixe do cérebro); `PermissaoDaCentral` (dono, número principal, `conferir`), `TurnosDaCentral` (o `ThreadLocal`
+sai do componente, mesma semântica), `ExecutoresDaCentral` (as 37 ferramentas numa tabela de uma linha cada, mesma ordem e mesma sequência vincular -> conferir -> executar),
+`ColaboradoresDaCentral` (os sete colaboradores como beans, sem `new`); `CentralProperties` (`assistente.central.timeout`, mesmo padrão; as chaves da rotina ficam em `@Value` porque `PrazoDoDesligamentoTest` lê o `@Value` por reflexão); `TurnoDaCentral` com contadores e flag privados e métodos nomeados; um `ZoneId` (`FusoDaCentral`); `ClienteDaCentral.chamar`
+em passos (enviar, traduzir falha, interpretar), mesmos textos, logs e corpo; `NomesDeExcecaoHttpx` de `servicos` para `base.http` (`central` deixa de depender de `servicos`);
+fora `agentes/CentralVazia` e o `@Primary`; javadocs de `CentralDoCerebro`/`CerebroDoAgente` sem o "padrão vazio".
+Ficou de fora (e por quê): turno explícito (os testes chamam `executar(conversa, entrada)` e aninham `iniciarTurno` na mesma thread; mudaria `ExecutorDeFerramenta` e esses testes),
+laço comum de `RotinaDaCentral`/`DisparoDeLembretes` e `TaskScheduler` (ADR-009: espera antes da 1ª volta, `stop(Runnable)` em paralelo, interrupção após o prazo e o WARNING do
+prazo são provados por testes), `CENTRAL_URL/TOKEN/NUMERO` em properties (a variável crua tem precedência sobre a propriedade em `Segredos` e na `Condition` da rotina), catch por
+tipo Java no lugar da tabela de nomes (o nome da exceção vai ao log), mover os 64 testes da Central de `test/agentes` (as bases estendem `BaseDoCerebro`: pede composição, ADR-012), tipo 2 do lote FI-6.
+ArchUnit: 306 -> 306 (sem violação nova nem removida). Avisos (Error Prone/NullAway): 1353 -> 1311 (`central` 289 -> 250; `CentralVazia` fora; os `args.get(...)` @Nullable de
+`FerramentasDaCentral` mudaram para `ExecutoresDaCentral`).
+Pendente para o QA: `CentralPropertiesTest` (padrões), teste que compara os nomes dos executores com os de `ferramentas.json`, na ordem (CA26.2).

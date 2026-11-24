@@ -77,6 +77,10 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
   `numeros/CadastroDeNumero`, `StatusDoNumero`, `DesconexaoDoNumero`, `ExclusaoDoNumero`). Seção sob trava compartilhada: método do
   dono da trava que recebe a seção (`EstadoDasConexoes.naCriacao`), nunca campo público para o chamador sincronizar. Status da
   conexão é `StatusDaConexao`, não texto solto.
+- Colaboradores de um caso de uso são beans (`@Bean` num `@Configuration` do módulo quando o construtor precisa ser chamável à mão nos testes;
+  modelo: `central/ColaboradoresDaCentral`), nunca `new` dentro de outro componente. Muitas ferramentas/rotas parecidas: uma tabela de uma linha por
+  item sobre helpers pequenos (modelo: `central/ExecutoresDaCentral`), não um método com dezenas de registros. Estado por thread mora num bean próprio
+  (`central/TurnosDaCentral`), não solto num componente maior.
 - Dado com forma fixa é `record`. `Map<String, Object>` e `JsonNode` só na borda (JSON de terceiros).
 - Dinheiro em `BigDecimal`, nunca `double`/`float`.
 - Erros da API: o formato atual (`{"detail": ...}`) pelo tratador central `base/erro/TratadorDeErros`. Não crie outro
@@ -85,7 +89,7 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 - Tempo por `Clock` injetado, nunca `Instant.now()` direto.
 - Configuração: nada de `@Value` novo espalhado; agrupe por módulo num `record` com `@ConfigurationProperties` (com `@DefaultValue`
   igual ao valor antigo) e `@EnableConfigurationProperties` no componente que o usa (modelo: `canal/CanalProperties`,
-  `webhook/TranscritorProperties`, `numeros/NumerosProperties`). Chave obrigatória que vem de `${VARIAVEL}` sem padrão: o binder aceita
+  `webhook/TranscritorProperties`, `numeros/NumerosProperties`, `central/CentralProperties`). Chave obrigatória que vem de `${VARIAVEL}` sem padrão: o binder aceita
   o placeholder sem valor como texto literal e a subida não cai; recuse `${` no construtor do record (como `NumerosProperties`). O payload da Evolution é lido por `MensagemRecebida` (acessores `key()`, `tipo()`,
   `textoSimples()`...) e `webhook/LeituraDoPayload`, não com `data.get(...)` repetido.
 - Toda query filtra por `conversa_id` ou `numero_id`; nunca só por `jid`.

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.servicos;
+package br.com.confirmia.assistente.base.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

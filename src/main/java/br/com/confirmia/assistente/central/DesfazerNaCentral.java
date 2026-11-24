@@ -65,15 +65,14 @@ final class DesfazerNaCentral {
 
 	private String desfazerUltimo() {
 		TurnoDaCentral turno = turnoAtual.get();
-		if (turno != null && turno.desfazerIncerto) {
+		if (turno != null && turno.desfazerIncerto()) {
 			throw new ErroCentral("O desfazer anterior pode ter sido feito; confira com central_resumo ou pergunte ao usuário "
 					+ "antes de desfazer outro.");
 		}
 		String memoria = null;
 		if (turno != null && turno.deterministico) {
 			// Ordem do desfazer-último na resposta, como nas escritas: "desfaz os dois últimos" continua valendo
-			turno.desfazeres++;
-			memoria = turno.base + ":" + turno.desfazeres;
+			memoria = turno.numerarDesfazer();
 		}
 		long agora = monotonico.nanos();
 		Object estado = null;
@@ -139,7 +138,7 @@ final class DesfazerNaCentral {
 	private void marcarIncerto() {
 		TurnoDaCentral turno = turnoAtual.get();
 		if (turno != null) {
-			turno.desfazerIncerto = true;
+			turno.marcarDesfazerIncerto();
 		}
 	}
 

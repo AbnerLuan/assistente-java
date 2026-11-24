@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
-import br.com.confirmia.assistente.servicos.NomesDeExcecaoHttpx;
+import br.com.confirmia.assistente.base.http.NomesDeExcecaoHttpx;
 
 /**
  * O cliente HTTP da empresa (D5), como o {@code httpx.AsyncClient} aberto a cada chamada: um cliente novo por pedido (nenhuma conexão

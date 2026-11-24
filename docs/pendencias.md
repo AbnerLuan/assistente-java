@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-24 · FI-1 · a regra 1 também unificou a msg dos casos que já davam 422: "abc" ou 1.5 num int agora dão `Input should be a valid integer` (antes com o sufixo do pydantic), e "talvez"/7 num bool dão `Input should be a valid boolean`; o painel só mostra a msg; nenhum `loc` mudou · revisor (registrado depois do merge)
 - 2026-11-24 · spec 23b · desvio da D4: `ContextoDaMensagem`, `ConversaDaMensagem`, `CanalDoNumero`, `NumeroDoCanal` e `Envio` ficaram no `canal` (não em `base.whatsapp`): o `IsolamentoDoEnvioTest` exige ao menos 4 arquivos em `canal/` e a base não pode depender do canal; o ciclo agentes↔webhook sumiu igual · implementador
 - [ ] 2026-11-24 · pós-deploy da 23a · o log de console do PESSOAL sai em UTC e o do ATENDIMENTO em -03:00: o `TZ=America/Sao_Paulo` está só no serviço do atendimento no compose (já era assim; o relógio de negócio é o `Clock`). Igualar é uma linha no compose · dono decide
 - 2026-11-24 · spec 23a · `GatewayPrazosTest.ca13_14_durante_a_espera_do_retorno_nenhuma_conexao_fica_aberta` falhou 2 vezes seguidas no shard 1 da esteira depois do rename (a ordem dos testes no shard mudou): é a corrida já registrada (13a, item 9: o contador `emCurso` da falsa cai depois da resposta). Corrigido no teste com o mesmo `esperarAte` do teste vizinho; a garantia conferida não muda · defeito do teste

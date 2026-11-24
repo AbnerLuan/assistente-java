@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.servicos;
+package br.com.confirmia.assistente.base.http;
 
 import java.io.EOFException;
 import java.io.UncheckedIOException;
@@ -11,6 +11,8 @@ import java.net.UnknownHostException;
 import java.util.concurrent.TimeoutException;
 
 import javax.net.ssl.SSLException;
+
+import org.jspecify.annotations.Nullable;
 
 import tools.jackson.core.JacksonException;
 
@@ -38,13 +40,13 @@ public final class NomesDeExcecaoHttpx {
 				return nome;
 			}
 		}
-		if (erro instanceof IllegalStateException || erro != null && erro.getClass() == RuntimeException.class) {
+		if (erro instanceof IllegalStateException || (erro != null && erro.getClass() == RuntimeException.class)) {
 			return "RuntimeError";
 		}
 		return "Exception";
 	}
 
-	private static String doTipo(Throwable t) {
+	private static @Nullable String doTipo(Throwable t) {
 		if (t instanceof ConnectTimeoutException) {
 			return "ConnectTimeout";
 		}
