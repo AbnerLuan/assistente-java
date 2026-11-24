@@ -57,3 +57,15 @@ desfazer da Central, resumos em andamento ([canal #13](../auditoria/canal.md), [
   de expurgo implementada por módulo.
 - **Specs 24-29:** cada laço migra na spec do seu módulo; os testes chamam o ciclo direto, como hoje (`Esperador`).
 - **Fundação:** a restrição de instância única entra na lista dela.
+
+## Decisão do dono na fundação (2026-11-24)
+
+**Uma instância do backend por instalação**, sem travas distribuídas agora (decisão 2 de `docs/fundacao/README.md`). A
+restrição acima continua valendo durante a fundação multi-cliente (F1 a F4) e depois dela; escalar sozinho (ex.:
+Kubernetes) é possibilidade futura, não plano.
+
+Regra para todo código novo: **não criar estado em memória que impeça duas instâncias** (fila, trava, cache com dono,
+contador, "em andamento", token, deduplicação) sem registrar o motivo na spec e acrescentar o item à lista do que hoje
+supõe instância única (achado transversal 19 de `docs/auditoria/00-resumo.md`). Na dúvida, o estado vai para o banco
+(por exemplo, idempotência pelo `wa_msg_id`, garantia 6, e marcação de evento tratado do webhook, decisão 5). O revisor
+de cada spec da fundação confere esta regra.
