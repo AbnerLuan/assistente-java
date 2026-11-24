@@ -94,7 +94,7 @@ class AdminsTest extends BaseDeConversas {
 		espera422(adicionar("{}"), "missing", "Field required", "body", "jid");
 		espera422(adicionar("{\"jid\": 5}"), "string_type", "Input should be a valid string", "body", "jid");
 		espera422(adicionar("{\"jid\": null}"), "string_type", "Input should be a valid string", "body", "jid");
-		espera422(adicionar("nao é json"), "json_invalid", "JSON decode error", "body", 0);
+		espera422(adicionar("nao é json"), "json_invalid", "JSON decode error", "body");
 		assertThat(status(adicionar("[1]"))).isEqualTo(422);
 		assertThat(status(adicionar("null"))).isEqualTo(422);
 		assertThat(contar("SELECT count(*) FROM admin")).isZero();

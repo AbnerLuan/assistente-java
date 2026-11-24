@@ -86,7 +86,6 @@ class PydanticRealEstritoTest {
 		assertThat(l.valor()).isNull();
 		assertThat(l.erros()).hasSize(1);
 		var e = l.erros().getFirst();
-		assertThat(e.tipo()).isEqualTo("float_type");
 		assertThat(e.msg()).isEqualTo("Input should be a valid number");
 		assertThat(e.loc()).isEqualTo(LOC);
 	}
@@ -96,7 +95,7 @@ class PydanticRealEstritoTest {
 		var l = ler(no(null), 0.0);
 		assertThat(l.valor()).isNull();
 		assertThat(l.erros()).hasSize(1);
-		assertThat(l.erros().getFirst().tipo()).isEqualTo("float_type");
+		assertThat(l.erros().getFirst().msg()).isEqualTo("Input should be a valid number");
 	}
 
 	@Test
@@ -104,7 +103,7 @@ class PydanticRealEstritoTest {
 		var l = ler(null, 0.0);
 		assertThat(l.valor()).isNull();
 		assertThat(l.erros()).hasSize(1);
-		assertThat(l.erros().getFirst().tipo()).isEqualTo("float_type");
+		assertThat(l.erros().getFirst().msg()).isEqualTo("Input should be a valid number");
 	}
 
 	static Stream<Arguments> negativos() {
@@ -119,7 +118,6 @@ class PydanticRealEstritoTest {
 		assertThat(l.valor()).isNull();
 		assertThat(l.erros()).hasSize(1);
 		var e = l.erros().getFirst();
-		assertThat(e.tipo()).isEqualTo("greater_than_equal");
 		assertThat(e.msg()).isEqualTo("Input should be greater than or equal to 0");
 		assertThat(e.loc()).isEqualTo(LOC);
 	}
@@ -135,7 +133,6 @@ class PydanticRealEstritoTest {
 		assertThat(l.valor()).isNull();
 		assertThat(l.erros()).hasSize(1);
 		var e = l.erros().getFirst();
-		assertThat(e.tipo()).isEqualTo("finite_number");
 		assertThat(e.msg()).isEqualTo("Input should be a finite number");
 		assertThat(e.loc()).isEqualTo(LOC);
 	}
@@ -149,7 +146,7 @@ class PydanticRealEstritoTest {
 			var l = ler(n, 0.0);
 			assertThat(l.valor()).isNull();
 			assertThat(l.erros()).hasSize(1);
-			assertThat(l.erros().getFirst().tipo()).isEqualTo("finite_number");
+			assertThat(l.erros().getFirst().msg()).isEqualTo("Input should be a finite number");
 		}
 	}
 
@@ -164,12 +161,5 @@ class PydanticRealEstritoTest {
 	void d6_um_so_erro_por_campo_nan_nao_gera_tambem_o_de_minimo() {
 		assertThat(ler(no(Double.NEGATIVE_INFINITY), 0.0).erros()).hasSize(1);
 		assertThat(ler(no(Double.NaN), 0.0).erros()).hasSize(1);
-	}
-
-	@Test
-	void d6_a_entrada_do_erro_e_o_valor_enviado() {
-		var l = ler(no("1.5"), 0.0);
-		assertThat(l.erros().getFirst().entrada()).isNotNull();
-		assertThat(String.valueOf(l.erros().getFirst().entrada())).contains("1.5");
 	}
 }

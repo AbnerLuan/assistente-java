@@ -242,13 +242,14 @@ class PermissoesELeituraTest extends BaseDoEnvioEmMassa {
 	// --- CA16.21 ---
 
 	@Test
-	void ca16_21_413_acima_de_1_mib_400_para_utf8_invalido_antes_do_token_nas_5_rotas_post() { // D16 da 14
+	void ca16_21_413_acima_de_1_mib_e_400_para_utf8_invalido_so_com_token_valido_nas_5_rotas_post() { // D16 da 14
 		byte[] gigante = new byte[1024 * 1024 + 1];
 		java.util.Arrays.fill(gigante, (byte) 'a');
 		byte[] utf8Invalido = new byte[]{'{', '"', 'a', '"', ':', '"', (byte) 0xff, (byte) 0xfe, '"', '}'};
 		for (String rota : ROTAS_POST) {
 			assertThat(http("POST", API + URL + rota, tokenDoDono, gigante).status()).as("413 " + rota).isEqualTo(413);
-			assertThat(http("POST", API + URL + rota, null, utf8Invalido).status()).as("400 antes do token " + rota).isEqualTo(400);
+			// FI-1, regra 4: o token vem antes do corpo
+			assertThat(http("POST", API + URL + rota, null, utf8Invalido).status()).as("401 sem token " + rota).isEqualTo(401);
 			assertThat(http("POST", API + URL + rota, tokenDoDono, utf8Invalido).status()).as("400 " + rota).isEqualTo(400);
 		}
 		assertThat(quantosLotes()).isZero();

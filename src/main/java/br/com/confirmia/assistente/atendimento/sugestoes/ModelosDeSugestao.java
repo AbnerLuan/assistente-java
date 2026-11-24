@@ -34,7 +34,7 @@ final class ModelosDeSugestao {
 		String nota = null;
 		JsonNode no = obj.get("avaliacao");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc("body", "avaliacao"), obj);
+			Pydantic.faltando(erros, Pydantic.loc("body", "avaliacao"));
 		}
 		else {
 			avaliacao = Pydantic.literal(erros, Pydantic.loc("body", "avaliacao"), no, AVALIACOES);

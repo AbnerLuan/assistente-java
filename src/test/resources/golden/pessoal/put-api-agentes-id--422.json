@@ -3,12 +3,10 @@
   "corpo" : {
     "detail" : [ {
       "loc" : [ "body", "nome" ],
-      "msg" : "Input should be a valid string",
-      "type" : "string_type"
+      "msg" : "Input should be a valid string"
     }, {
       "loc" : [ "body", "system_prompt" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     } ]
   }
 }

@@ -191,7 +191,7 @@ class PasseServidorRealTest extends PasseBase {
 			}
 			var r = ler(in);
 			assertThat(r.status()).as(r.cabecalhos()).isEqualTo(422);
-			assertThat(r.corpo()).contains("\"too_long\"").contains("corpo grande demais");
+			assertThat(r.corpo()).contains("corpo grande demais");
 			assertThat(r.corpo().length()).isLessThan(2000);
 			assertThat(enviados).as("a leitura parou antes dos 10 MB").isLessThan(160);
 		}
@@ -223,7 +223,7 @@ class PasseServidorRealTest extends PasseBase {
 			}
 			var r = ler(in);
 			assertThat(r.status()).as(r.cabecalhos()).isEqualTo(422);
-			assertThat(r.corpo()).contains("\"too_long\"");
+			assertThat(r.corpo()).contains("corpo grande demais");
 			// 4096 bytes passam no 11º pedaço (11 x 400 = 4400): o 12º nem chegou a ser mandado
 			assertThat(enviados).as("pedaços enviados antes da resposta").isLessThan(12);
 		}
@@ -237,7 +237,7 @@ class PasseServidorRealTest extends PasseBase {
 			// o corpo nunca é mandado: a resposta tem de vir mesmo assim
 			var r = ler(s.getInputStream());
 			assertThat(r.status()).isEqualTo(422);
-			assertThat(r.corpo()).contains("\"too_long\"");
+			assertThat(r.corpo()).contains("corpo grande demais");
 		}
 	}
 

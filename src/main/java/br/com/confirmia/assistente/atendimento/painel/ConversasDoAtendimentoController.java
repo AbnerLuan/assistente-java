@@ -79,17 +79,12 @@ class ConversasDoAtendimentoController {
 		Long numeroId = Pydantic.inteiroDaConsulta(requisicao, erros, "numero_id", 1, MAIOR_ID);
 		String estadoPedido = ultimoValor(requisicao, "estado");
 		if (estadoPedido != null && !ModelosDoPainel.ESTADOS.contains(estadoPedido) && !"aguardando".equals(estadoPedido)) {
-			erros.adicionar("literal_error", Pydantic.loc("query", "estado", "literal['ia','humano','silenciada']"),
-					"Input should be 'ia', 'humano' or 'silenciada'", estadoPedido);
-			erros.adicionar("literal_error", Pydantic.loc("query", "estado", "literal['aguardando']"),
-					"Input should be 'aguardando'", estadoPedido);
+			erros.adicionar(Pydantic.loc("query", "estado", "literal['ia','humano','silenciada']"), "Input should be 'ia', 'humano' or 'silenciada'");
+			erros.adicionar(Pydantic.loc("query", "estado", "literal['aguardando']"), "Input should be 'aguardando'");
 		}
 		String busca = ultimoValor(requisicao, "busca");
 		if (busca != null && busca.codePointCount(0, busca.length()) > LIMITE_BUSCA) {
-			var ctx = new LinkedHashMap<String, Object>();
-			ctx.put("max_length", LIMITE_BUSCA);
-			erros.adicionar("string_too_long", Pydantic.loc("query", "busca"),
-					"String should have at most " + LIMITE_BUSCA + " characters", busca, ctx);
+			erros.adicionar(Pydantic.loc("query", "busca"), "String should have at most " + LIMITE_BUSCA + " characters");
 		}
 		Long limiteLido = Pydantic.inteiroDaConsulta(requisicao, erros, "limite", 1, 200);
 		Long antesDe = Pydantic.inteiroDaConsulta(requisicao, erros, "antes_de", 1, MAIOR_ID);

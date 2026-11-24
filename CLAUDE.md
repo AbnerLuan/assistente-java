@@ -23,6 +23,8 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
   sai só com este repo: não há mais `deploy/painel-ref`, checkout do repo Python nem secret `PYTHON_REPO_KEY`. O
   painel depende do formato atual da API, inclusive `{"detail": ...}` nos erros. Testes do painel: `python
   scripts/suite.py painel`.
+  O 422 de validação tem só `loc` e `msg` em cada item (sem `type`, `input`, `ctx`, `url`) e o corpo JSON é estrito: `int` só
+  aceita inteiro e `bool` só `true`/`false` (FI-1).
 - Transcritor (`transcritor/`): serviço Python com faster-whisper, atrás de HTTP; fica em Python.
 - Contrato da API: `docs/contrato/openapi-{pessoal,atendimento}.json`. `ContratoDasRotas*Test` falha se as rotas que
   o Spring registra divergirem do arquivo; os testes de contrato de cada módulo conferem parâmetros, corpos e status.

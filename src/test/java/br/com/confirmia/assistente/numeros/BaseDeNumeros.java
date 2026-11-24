@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.numeros;
 
+import br.com.confirmia.assistente.base.teste.CategoriaDoErro422;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
@@ -314,7 +315,7 @@ public abstract class BaseDeNumeros extends TesteBase {
 	}
 
 	/**
-	 * Um erro do pydantic v2 no formato do handler erro_de_validacao do Python (D3): só loc, msg, type. O parâmetro
+	 * Um erro de validação (ADR-004): só loc e msg; {@code tipo} é a categoria deduzida da msg ({@link CategoriaDoErro422}). O parâmetro
 	 * {@code ctx} é o ctx do pydantic, que o handler descarta: fica na assinatura só como documentação dos casos e
 	 * não é conferido.
 	 */
@@ -324,7 +325,7 @@ public abstract class BaseDeNumeros extends TesteBase {
 		assertThat(lista.isArray()).as("detail é a lista do pydantic: " + texto(r)).isTrue();
 		assertThat(lista.size()).as(texto(r)).isEqualTo(1);
 		JsonNode e = lista.get(0);
-		assertThat(e.get("type").asString()).isEqualTo(tipo);
+		assertThat(CategoriaDoErro422.de(e.get("msg").asString())).isEqualTo(tipo);
 		var esperadoLoc = new ArrayList<String>();
 		for (Object o : loc) {
 			esperadoLoc.add(String.valueOf(o));
@@ -333,8 +334,8 @@ public abstract class BaseDeNumeros extends TesteBase {
 		e.get("loc").forEach(x -> obtidoLoc.add(x.asString()));
 		assertThat(obtidoLoc).isEqualTo(esperadoLoc);
 		assertThat(e.get("msg").asString()).isEqualTo(msg);
-		// main.py:235-244 (erro_de_validacao) reescreve cada item só com loc, msg, type, nesta ordem: sem input/ctx/url
-		assertThat(e.propertyNames()).as("chaves do item: " + texto(r)).containsExactly("loc", "msg", "type");
+		// ADR-004: cada item só com loc e msg, nesta ordem
+		assertThat(e.propertyNames()).as("chaves do item: " + texto(r)).containsExactly("loc", "msg");
 	}
 
 	protected static JsonNode ctx(String json) {

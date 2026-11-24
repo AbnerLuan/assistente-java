@@ -51,7 +51,7 @@ final class ModelosDoEnvio {
 		var loc = Pydantic.loc("body", campo);
 		JsonNode no = obj.get(campo);
 		if (no == null) {
-			Pydantic.faltando(erros, loc, obj);
+			Pydantic.faltando(erros, loc);
 			return null;
 		}
 		return Pydantic.inteiro(erros, loc, no, 1, Long.MAX_VALUE);
@@ -62,11 +62,11 @@ final class ModelosDoEnvio {
 		var loc = Pydantic.loc("body", "numeros");
 		JsonNode no = obj.get("numeros");
 		if (no == null) {
-			Pydantic.faltando(erros, loc, obj);
+			Pydantic.faltando(erros, loc);
 			return null;
 		}
 		if (!no.isArray()) {
-			erros.adicionar("list_type", loc, "Input should be a valid list", no);
+			erros.adicionar(loc, "Input should be a valid list");
 			return null;
 		}
 		int antes = erros.tamanho();
@@ -77,13 +77,7 @@ final class ModelosDoEnvio {
 			i++;
 		}
 		if (erros.tamanho() == antes && itens.size() > EnvioEmMassa.MAX_VALORES_RECEBIDOS) {
-			var ctx = new LinkedHashMap<String, Object>();
-			ctx.put("field_type", "List");
-			ctx.put("max_length", EnvioEmMassa.MAX_VALORES_RECEBIDOS);
-			ctx.put("actual_length", itens.size());
-			erros.adicionar("too_long", loc,
-					"List should have at most " + EnvioEmMassa.MAX_VALORES_RECEBIDOS + " items after validation, not " + itens.size(), no,
-					ctx);
+			erros.adicionar(loc, "List should have at most " + EnvioEmMassa.MAX_VALORES_RECEBIDOS + " items after validation, not " + itens.size());
 		}
 		return itens;
 	}
@@ -91,7 +85,7 @@ final class ModelosDoEnvio {
 	/** {@code StrictInt}: só inteiro do JSON (nada de texto, real nem booleano). */
 	private static Object inteiroEstrito(Erros erros, List<Object> loc, JsonNode no) {
 		if (no == null || !no.isIntegralNumber()) {
-			erros.adicionar("int_type", loc, "Input should be a valid integer", no);
+			erros.adicionar(loc, "Input should be a valid integer");
 			return null;
 		}
 		BigInteger valor = no.bigIntegerValue();
@@ -103,7 +97,7 @@ final class ModelosDoEnvio {
 		JsonNode no = obj.get(campo);
 		if (no == null) {
 			if (padrao == null) {
-				Pydantic.faltando(erros, loc, obj);
+				Pydantic.faltando(erros, loc);
 			}
 			return padrao;
 		}
@@ -128,7 +122,7 @@ final class ModelosDoEnvio {
 		var loc = Pydantic.loc("body", campo);
 		JsonNode no = obj.get(campo);
 		if (no == null) {
-			Pydantic.faltando(erros, loc, obj);
+			Pydantic.faltando(erros, loc);
 			return null;
 		}
 		return texto(erros, loc, no, maximo);
@@ -157,13 +151,13 @@ final class ModelosDoEnvio {
 		var locAceite = Pydantic.loc("body", "aceite");
 		no = obj.get("aceite");
 		if (no == null) {
-			Pydantic.faltando(erros, locAceite, obj);
+			Pydantic.faltando(erros, locAceite);
 		}
 		else if (no.isBoolean()) {
 			aceite = no.booleanValue();
 		}
 		else {
-			erros.adicionar("bool_type", locAceite, "Input should be a valid boolean", no);
+			erros.adicionar(locAceite, "Input should be a valid boolean");
 		}
 		Pydantic.extraProibido(erros, Pydantic.loc("body"), obj, CAMPOS_DO_LOTE);
 		return erros.tamanho() > antes ? null

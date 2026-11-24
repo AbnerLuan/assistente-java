@@ -89,9 +89,12 @@ class DestinoDoNumeroPessoalTest extends NumerosComEvolution {
 	}
 
 	@Test
-	void ca02_6_destino_com_id_como_texto_numerico_e_aceito_como_o_pydantic_lax() {
+	void ca02_6_destino_com_id_como_texto_numerico_da_422_e_com_inteiro_e_aceito() {
+		// FI-1, regra 1: o texto não vira inteiro
 		long agente = semearAgente(1);
-		cadastrarComDestino("{\"tipo\":\"AGENTE\",\"id\":\"" + agente + "\"}", 201, null);
+		cadastrarComDestino("{\"tipo\":\"AGENTE\",\"id\":\"" + agente + "\"}", 422, null);
+		assertThat(linha("b")).isNull();
+		cadastrarComDestino("{\"tipo\":\"AGENTE\",\"id\":" + agente + "}", 201, null);
 		assertThat(corpo(get("/api/numeros")).get(1).get("destino_padrao").get("id").asLong()).isEqualTo(agente);
 	}
 

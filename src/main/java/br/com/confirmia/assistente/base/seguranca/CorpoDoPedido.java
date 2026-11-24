@@ -6,10 +6,10 @@ import br.com.confirmia.assistente.base.erro.ErroHttp;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * O corpo de um POST/PUT/PATCH lido uma vez, antes do token, como o FastAPI (routing.py:416-465): só vale como JSON
+ * O corpo de um POST/PUT/PATCH lido uma vez (o teto de tamanho vale antes do token; a decodificação e o JSON, depois dele): só vale como JSON
  * com Content-Type application/json ou application/*+json (strict_content_type); sem Content-Type ou com outro
  * tipo, o corpo segue como bytes e a validação do modelo reclama (model_attributes_type). JSON malformado já é
- * barrado pelo {@link SessaoInterceptor} com o 422 json_invalid, antes de token e permissão.
+ * barrado pelo {@link SessaoInterceptor} com o 422, antes da validação do modelo.
  */
 public final class CorpoDoPedido {
 
@@ -17,7 +17,7 @@ public final class CorpoDoPedido {
 
 	/**
 	 * Teto de 1 MiB para o corpo das rotas de escrita do painel. Desvio consciente do Python (que não limita): o corpo
-	 * é lido e decodificado antes do token, então um anônimo com corpo enorme esgotaria a memória.
+	 * é lido inteiro antes do token; sem o teto, um corpo enorme esgotaria a memória.
 	 */
 	static final int TETO_DO_CORPO = 1_048_576;
 

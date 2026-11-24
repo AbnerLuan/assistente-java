@@ -63,10 +63,7 @@ class EnviosController {
 		Long numeroId = Pydantic.inteiroDaConsulta(requisicao, erros, "numero_id", 1, Long.MAX_VALUE);
 		String estado = ultimoValor(requisicao, "estado");
 		if (estado != null && !ESTADO.matcher(estado).matches()) {
-			var ctx = new LinkedHashMap<String, Object>();
-			ctx.put("pattern", PADRAO_ESTADO);
-			erros.adicionar("string_pattern_mismatch", Pydantic.loc("query", "estado"),
-					"String should match pattern '" + PADRAO_ESTADO + "'", estado, ctx);
+			erros.adicionar(Pydantic.loc("query", "estado"), "String should match pattern '" + PADRAO_ESTADO + "'");
 		}
 		Long limite = Pydantic.inteiroDaConsulta(requisicao, erros, "limite", 1, 200);
 		erros.lancarSeHouver();

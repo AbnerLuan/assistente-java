@@ -357,7 +357,6 @@ abstract class ContratoDeNumerosBase extends NumerosComEvolution {
 			}
 			assertThat(item.get("loc").isArray()).isTrue();
 			assertThat(item.get("msg").isString()).isTrue();
-			assertThat(item.get("type").isString()).isTrue();
 		}
 	}
 }

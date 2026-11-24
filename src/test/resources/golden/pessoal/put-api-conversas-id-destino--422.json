@@ -3,8 +3,7 @@
   "corpo" : {
     "detail" : [ {
       "loc" : [ "body", "tipo" ],
-      "msg" : "Field required",
-      "type" : "missing"
+      "msg" : "Field required"
     } ]
   }
 }

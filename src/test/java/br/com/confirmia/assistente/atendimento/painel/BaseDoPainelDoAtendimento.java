@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.atendimento.painel;
 
+import br.com.confirmia.assistente.base.teste.CategoriaDoErro422;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
@@ -75,10 +76,10 @@ public abstract class BaseDoPainelDoAtendimento extends BaseDoAtendimento {
 			return json().path("detail").isString() ? json().path("detail").asString() : null;
 		}
 
-		/** Os "type" do 422 do FastAPI, na ordem. */
+		/** A categoria de cada erro do 422 ({@link CategoriaDoErro422}, deduzida da msg), na ordem. */
 		public List<String> tipos422() {
 			var l = new ArrayList<String>();
-			json().path("detail").forEach(e -> l.add(e.path("type").asString()));
+			json().path("detail").forEach(e -> l.add(CategoriaDoErro422.de(e.path("msg").asString())));
 			return l;
 		}
 

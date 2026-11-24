@@ -103,7 +103,7 @@ class PasseController {
 	}
 
 	private static ErroDeValidacao corpoGrandeDemais() {
-		return new ErroDeValidacao(List.of(new ErroDeCampo("too_long", List.of("body"), "corpo grande demais", null, null)));
+		return new ErroDeValidacao(List.of(new ErroDeCampo(List.of("body"), "corpo grande demais")));
 	}
 
 	/**
@@ -114,8 +114,8 @@ class PasseController {
 		String tamanho = requisicao.getHeader("Content-Length");
 		if (tamanho != null) {
 			if (!CONTENT_LENGTH_VALIDO.matcher(tamanho).matches()) {
-				throw new ErroDeValidacao(List.of(new ErroDeCampo("value_error", List.of("header", "content-length"),
-						"Content-Length inválido", null, null)));
+				throw new ErroDeValidacao(List.of(new ErroDeCampo(List.of("header", "content-length"),
+						"Content-Length inválido")));
 			}
 			if (Long.parseLong(tamanho) > LIMITE_CORPO_PASSE) {
 				throw corpoGrandeDemais();

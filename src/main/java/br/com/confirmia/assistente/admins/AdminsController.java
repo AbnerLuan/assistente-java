@@ -59,7 +59,7 @@ class AdminsController {
 			if (obj != null) {
 				JsonNode no = obj.get("jid");
 				if (no == null) {
-					Pydantic.faltando(erros, Pydantic.loc("body", "jid"), obj);
+					Pydantic.faltando(erros, Pydantic.loc("body", "jid"));
 				}
 				else {
 					bruto = Pydantic.texto(erros, Pydantic.loc("body", "jid"), no, false, null, null, null);

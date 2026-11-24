@@ -181,10 +181,16 @@ class CadastroDeConversaTest extends BaseDeConversas {
 	}
 
 	@Test
-	void ca06_3_booleanos_lax_do_pydantic_nos_campos_do_corpo() {
+	void ca06_3_booleanos_do_corpo_so_aceitam_true_e_false() {
+		// FI-1, regra 1: texto e número não viram booleano
 		var corpo = corpoDeConversa(JID_A);
 		corpo.put("autorizada", "yes");
 		corpo.put("responder_sempre", 1);
+		assertThat(erros(cadastrar(corpo))).containsExactly(
+				erro("bool_type", "Input should be a valid boolean", "body", "autorizada"),
+				erro("bool_type", "Input should be a valid boolean", "body", "responder_sempre"));
+		corpo.put("autorizada", true);
+		corpo.put("responder_sempre", true);
 		var c = ok(cadastrar(corpo), 201);
 		assertThat(c.get("autorizada").asBoolean()).isTrue();
 		assertThat(c.get("responder_sempre").asBoolean()).isTrue();
@@ -296,18 +302,18 @@ class CadastroDeConversaTest extends BaseDeConversas {
 		String base = "\"jid\": \"" + JID_A + "\", \"destino_tipo\": \"AGENTE\", \"destino_id\": 1";
 		espera422(cadastrarBruto("{" + base + ", \"autorizada\": null}"), "bool_type", "Input should be a valid boolean",
 				"body", "autorizada");
-		espera422(cadastrarBruto("{" + base + ", \"autorizada\": \"talvez\"}"), "bool_parsing",
-				"Input should be a valid boolean, unable to interpret input", "body", "autorizada");
-		espera422(cadastrarBruto("{" + base + ", \"responder_sempre\": 2}"), "bool_parsing",
-				"Input should be a valid boolean, unable to interpret input", "body", "responder_sempre");
+		espera422(cadastrarBruto("{" + base + ", \"autorizada\": \"talvez\"}"), "bool_type",
+				"Input should be a valid boolean", "body", "autorizada");
+		espera422(cadastrarBruto("{" + base + ", \"responder_sempre\": 2}"), "bool_type",
+				"Input should be a valid boolean", "body", "responder_sempre");
 		espera422(cadastrarBruto("{" + base + ", \"apelido\": 5}"), "string_type", "Input should be a valid string", "body",
 				"apelido");
 		espera422(cadastrarBruto("{" + base + ", \"destino_modulo\": 5}"), "string_type", "Input should be a valid string",
 				"body", "destino_modulo");
 		espera422(cadastrarBruto("{\"jid\": \"" + JID_A + "\", \"destino_tipo\": \"AGENTE\", \"destino_id\": \"x\"}"),
-				"int_parsing", INT_PARSING, "body", "destino_id");
+				"int_type", "Input should be a valid integer", "body", "destino_id");
 		espera422(cadastrarBruto("{\"jid\": \"" + JID_A + "\", \"destino_tipo\": \"AGENTE\", \"destino_id\": 1.5}"),
-				"int_from_float", "Input should be a valid integer, got a number with a fractional part", "body", "destino_id");
+				"int_type", "Input should be a valid integer", "body", "destino_id");
 		assertThat(contarConversas()).isZero();
 	}
 

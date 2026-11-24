@@ -71,25 +71,30 @@ class CorpoJsonUtf8InvalidoTest extends BaseDeSessao {
 	}
 
 	@Test
-	void ca04_13_antes_do_token_em_toda_rota_com_corpo_json() {
+	void ca04_13_so_com_token_valido_em_toda_rota_com_corpo_json_e_401_sem_ele() {
 		long id = criarUsuario("alvo", Map.of());
 		String[][] rotas = {{"POST", "/api/auth/senha"}, {"POST", "/api/usuarios"}, {"PUT", "/api/usuarios/" + id},
 				{"POST", "/api/numeros"}, {"PATCH", "/api/numeros/1"}};
 		for (String[] rota : rotas) {
 			for (String token : new String[]{null, "lixo", tokenDoDono()}) {
 				MvcResult r = enviar(rota[0], rota[1], token, corpo(0xFF), "application/json", null);
+				// FI-1, regra 4: o token vem antes do corpo
+				boolean semToken = token == null || token.equals("lixo");
 				assertThat(status(r)).as(rota[0] + " " + rota[1] + " token=" + (token == null ? "nenhum" : "x"))
-						.isEqualTo(400);
-				assertThat(texto(r)).isEqualTo(ERRO);
+						.isEqualTo(semToken ? 401 : 400);
+				if (!semToken) {
+					assertThat(texto(r)).isEqualTo(ERRO);
+				}
 			}
 		}
 	}
 
 	@Test
-	void ca04_13_usuario_sem_permissao_tambem_recebe_o_400_e_nao_o_403() {
+	void ca04_13_usuario_sem_permissao_recebe_o_403_e_nao_o_400() {
 		long id = criarUsuario("alvo", Map.of());
+		// FI-1, regra 4: a permissão vem antes do corpo
 		var r = enviar("POST", "/api/usuarios", tokenDoUsuarioComIat(id, 1), corpo(0xFF), "application/json", null);
-		assertThat(status(r)).isEqualTo(400);
+		assertThat(status(r)).isEqualTo(403);
 	}
 
 	@Test
