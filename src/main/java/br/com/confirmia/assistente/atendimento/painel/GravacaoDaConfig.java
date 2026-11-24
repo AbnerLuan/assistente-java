@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
 import br.com.confirmia.assistente.painel.ClienteAnthropicModelos;
+import br.com.confirmia.assistente.painel.Modelo;
 
 /**
  * A leitura e a gravação da configuração do número (rotas.py:406-502). A primeira conferência do papel roda antes da Evolution,
@@ -114,8 +115,8 @@ public class GravacaoDaConfig {
 
 	/** Os modelos que o campo ia_modelo aceita. No empresa a Anthropic não é chamada nem para listar: só a lista de reserva. */
 	private Set<String> modelosAceitos() {
-		List<Map<String, String>> lista = provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA;
-		return lista.stream().map(m -> m.get("id")).collect(Collectors.toSet());
+		List<Modelo> lista = provedor.nuvemAtiva() ? modelos.modelos() : ClienteAnthropicModelos.MODELOS_RESERVA;
+		return lista.stream().map(Modelo::id).collect(Collectors.toSet());
 	}
 
 	/** Atualiza só os campos enviados (já validados pelo modelo) e devolve a configuração. */

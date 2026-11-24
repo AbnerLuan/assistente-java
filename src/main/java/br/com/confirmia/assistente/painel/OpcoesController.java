@@ -31,11 +31,7 @@ class OpcoesController {
 
 	@GetMapping("/api/opcoes")
 	@ExigePermissao(funcao = CatalogoDePermissoes.LIVRE)
-	Map<String, Object> opcoes() {
-		var corpo = new LinkedHashMap<String, Object>();
-		corpo.put("modelos", modelos.modelos());
-		corpo.put("ferramentas", ferramentas.nomes());
-		corpo.put("tipos_destino", perfil.atendimento() ? TIPOS_ATENDIMENTO : TIPOS_PESSOAL);
-		return corpo;
+	OpcoesSaida opcoes() {
+		return new OpcoesSaida(modelos.modelos(), ferramentas.nomes(), perfil.atendimento() ? TIPOS_ATENDIMENTO : TIPOS_PESSOAL);
 	}
 }
