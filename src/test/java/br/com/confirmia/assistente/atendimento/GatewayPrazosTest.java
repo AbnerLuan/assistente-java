@@ -73,6 +73,8 @@ class GatewayPrazosTest extends BaseDoGateway {
 		String id = (String) pedido.get("pedido_id");
 		var f = chamarEmSegundoPlano(pedido, 77L);
 		esperarRecibo(id);
+		// o contador do servidor falso cai um instante depois de o cliente ler o recibo (corrida do teste, pendencias 13a item 9)
+		esperarAte(() -> gwFalso.emCurso() == 0, 5);
 		assertThat(gwFalso.emCurso()).as("a espera é só o futuro").isZero();
 		enviarRetorno(id, Map.of());
 		assertThat(esperarResultado(f).acao()).isEqualTo("responder");
