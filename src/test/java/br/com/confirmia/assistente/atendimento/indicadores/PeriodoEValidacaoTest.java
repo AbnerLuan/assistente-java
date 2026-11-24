@@ -49,17 +49,17 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 
 	static Stream<Arguments> invalidos() {
 		var l = new java.util.ArrayList<Arguments>();
-		for (String[] c : new String[][] { { "2026-13-01", "2026-10-16", "desde deve ser uma data AAAA-MM-DD" },
-				{ "2026-02-30", "2026-03-01", "desde deve ser uma data AAAA-MM-DD" },
-				{ "16/10/2026", "2026-10-16", "desde deve ser uma data AAAA-MM-DD" },
-				{ "2026-10-16T00:00:00", "2026-10-16", "desde deve ser uma data AAAA-MM-DD" },
-				{ "2026-10-16; DROP TABLE mensagem", "2026-10-16", "desde deve ser uma data AAAA-MM-DD" },
-				{ "\u0662\u0660\u0662\u0666-\u0661\u0660-\u0661\u0666", "2026-10-16", "desde deve ser uma data AAAA-MM-DD" },
-				{ "2026-10-16", "amanhã", "ate deve ser uma data AAAA-MM-DD" },
-				{ "lixo", "amanhã", "desde deve ser uma data AAAA-MM-DD" },
-				{ "2026-10-17", "2026-10-16", "desde deve ser igual ou anterior a ate" },
-				{ "2026-07-18", "2026-10-16", "o período tem no máximo 90 dias" } }) {
-			for (String rota : new String[] { IND, CSV, "so_saude" }) {
+		for (String[] c : new String[][]{{"2026-13-01", "2026-10-16", "desde deve ser uma data AAAA-MM-DD"},
+				{"2026-02-30", "2026-03-01", "desde deve ser uma data AAAA-MM-DD"},
+				{"16/10/2026", "2026-10-16", "desde deve ser uma data AAAA-MM-DD"},
+				{"2026-10-16T00:00:00", "2026-10-16", "desde deve ser uma data AAAA-MM-DD"},
+				{"2026-10-16; DROP TABLE mensagem", "2026-10-16", "desde deve ser uma data AAAA-MM-DD"},
+				{"\u0662\u0660\u0662\u0666-\u0661\u0660-\u0661\u0666", "2026-10-16", "desde deve ser uma data AAAA-MM-DD"},
+				{"2026-10-16", "amanhã", "ate deve ser uma data AAAA-MM-DD"},
+				{"lixo", "amanhã", "desde deve ser uma data AAAA-MM-DD"},
+				{"2026-10-17", "2026-10-16", "desde deve ser igual ou anterior a ate"},
+				{"2026-07-18", "2026-10-16", "o período tem no máximo 90 dias"}}) {
+			for (String rota : new String[]{IND, CSV, "so_saude"}) {
 				l.add(Arguments.of(rota, c[0], c[1], c[2]));
 			}
 		}
@@ -106,7 +106,7 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "abc", "1.5", "-1", "" })
+	@ValueSource(strings = {"0", "abc", "1.5", "-1", ""})
 	void ca15_1_numero_id_invalido_da_422_do_pydantic(String valor) {
 		for (String rota : List.of(IND, CSV, SR)) {
 			var r = obter(rota, "numero_id", valor);
@@ -157,7 +157,8 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 		conferir500(IND, "desde", "9999-12-01", "ate", "9999-12-01");
 		conferir500(CSV, "desde", "9999-12-31", "ate", "9999-12-31");
 		conferir500(CSV, "desde", "9999-12-01", "ate", "9999-12-01");
-		assertThat(obter(IND, "desde", "9999-11-30", "ate", "9999-11-30").status()).as("o Calculo faz _limites(ate + 30), que soma mais 1 dia: 9999-11-30 e o ultimo que cabe").isEqualTo(200);
+		assertThat(obter(IND, "desde", "9999-11-30", "ate", "9999-11-30").status())
+				.as("o Calculo faz _limites(ate + 30), que soma mais 1 dia: 9999-11-30 e o ultimo que cabe").isEqualTo(200);
 	}
 
 	@Test
@@ -170,9 +171,9 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 
 	@Test
 	void ca15_2_anterior_de_mesmo_tamanho_e_na_vespera_nos_exemplos_da_spec() {
-		var casos = List.of(new String[] { "2026-10-16", "2026-10-16", "2026-10-15", "2026-10-15" },
-				new String[] { "2026-03-01", "2026-03-31", "2026-01-29", "2026-02-28" },
-				new String[] { "2026-07-19", "2026-10-16", "2026-04-20", "2026-07-18" });
+		var casos = List.of(new String[]{"2026-10-16", "2026-10-16", "2026-10-15", "2026-10-15"},
+				new String[]{"2026-03-01", "2026-03-31", "2026-01-29", "2026-02-28"},
+				new String[]{"2026-07-19", "2026-10-16", "2026-04-20", "2026-07-18"});
 		for (var c : casos) {
 			var a = ind(c[0], c[1]).path("anterior");
 			assertThat(a.path("desde").asString()).isEqualTo(c[2]);
@@ -191,7 +192,7 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 
 	// port: test_spec14_indicadores.py::test_criado_em_nulo_ou_malformado_e_ignorado_sem_500
 	@ParameterizedTest
-	@ValueSource(strings = { "", "lixo", "2026-10-12Tquebrado", "2026-10-12 25:00:00", "2026-10-1" })
+	@ValueSource(strings = {"", "lixo", "2026-10-12Tquebrado", "2026-10-12 25:00:00", "2026-10-1"})
 	void ca15_10_data_malformada_no_banco_e_ignorada_sem_500_nas_tres_rotas(String ruim) {
 		long c = conv(numA, J1, ruim);
 		msg(c, "user", "2026-10-12T09:00:00");

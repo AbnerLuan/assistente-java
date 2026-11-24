@@ -28,7 +28,7 @@ class ValidacaoDeLogsTest extends TesteBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "DEBUG", "CRITICAL", "info", "Error", "", "TODOS", "INFO,ERROR" })
+	@ValueSource(strings = {"DEBUG", "CRITICAL", "info", "Error", "", "TODOS", "INFO,ERROR"})
 	void ca01_4_nivel_invalido_422_sem_eco(String nivel) {
 		sem422("nivel", nivel);
 	}
@@ -39,7 +39,7 @@ class ValidacaoDeLogsTest extends TesteBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "%", "a b", "a/b", "a\\b", "x'; DROP TABLE log_servidor;--", "a*", "á", "", "a\n" })
+	@ValueSource(strings = {"%", "a b", "a/b", "a\\b", "x'; DROP TABLE log_servidor;--", "a*", "á", "", "a\n"})
 	void ca01_4_origem_fora_do_padrao_422_sem_eco(String origem) {
 		sem422("origem", origem);
 	}
@@ -70,27 +70,27 @@ class ValidacaoDeLogsTest extends TesteBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "-1", "501", "1000000", "abc", "1.5", "", "٣", "1e2", "0x10" })
+	@ValueSource(strings = {"0", "-1", "501", "1000000", "abc", "1.5", "", "٣", "1e2", "0x10"})
 	void ca01_4_limite_invalido_422(String limite) {
 		sem422("limite", limite);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "-1", "abc", "1.5", "99999999999999999999", "", "1e3", "9223372036854775808" })
+	@ValueSource(strings = {"0", "-1", "abc", "1.5", "99999999999999999999", "", "1e3", "9223372036854775808"})
 	void ca01_4_antes_de_invalido_422_sem_eco(String antesDe) {
 		sem422("antes_de", antesDe);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "9999-12-31", "0001-01-01T00:00:00+14:00", "lixo-ZZZ", "2026-13-45", "2026-10-10T25:00:00",
-			"ontem", "2026-10-10T", "<script>x</script>", "2026-02-30", "" })
+	@ValueSource(strings = {"9999-12-31", "0001-01-01T00:00:00+14:00", "lixo-ZZZ", "2026-13-45", "2026-10-10T25:00:00",
+			"ontem", "2026-10-10T", "<script>x</script>", "2026-02-30", ""})
 	void ca01_4_datas_invalidas_ou_extremas_422_sem_eco_no_ate(String valor) {
 		sem422("ate", valor);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-14:00", "lixo-ZZZ", "2026-13-45",
-			"2026-10-10T25:00:00", "ontem", "2026-10-10T", "<script>x</script>", "" })
+	@ValueSource(strings = {"0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-14:00", "lixo-ZZZ", "2026-13-45",
+			"2026-10-10T25:00:00", "ontem", "2026-10-10T", "<script>x</script>", ""})
 	void ca01_4_datas_invalidas_ou_extremas_422_sem_eco_no_desde(String valor) {
 		sem422("desde", valor);
 	}
@@ -107,13 +107,13 @@ class ValidacaoDeLogsTest extends TesteBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "1", "true", "0", "false", "TRUE", "yes", "no", "on", "off", "t", "f", "y", "n" })
+	@ValueSource(strings = {"1", "true", "0", "false", "TRUE", "yes", "no", "on", "off", "t", "f", "y", "n"})
 	void ca01_4_auto_aceita_os_booleanos_do_pydantic(String valor) {
 		assertThat(status(pegarComoDono("auto", valor))).isEqualTo(200);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "talvez", "", "2", "-1", "sim" })
+	@ValueSource(strings = {"talvez", "", "2", "-1", "sim"})
 	void ca01_4_auto_invalido_422(String valor) {
 		sem422("auto", valor);
 	}

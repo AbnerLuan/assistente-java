@@ -40,12 +40,12 @@ class LembretesTarefasDeFundoDesligadasTest extends BaseDoTratador {
 		}
 		assertThat(props.getProperty("assistente.lembretes.tarefas-de-fundo")).isEqualTo("false");
 		assertThat(java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/application-test.yml")))
-			.contains("lembretes:").contains("tarefas-de-fundo: false");
+				.contains("lembretes:").contains("tarefas-de-fundo: false");
 	}
 
 	@Test
 	void ca08_28_o_padrao_de_producao_liga_o_laco() throws Exception {
 		assertThat(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/application.properties")))
-			.contains("assistente.lembretes.tarefas-de-fundo=true");
+				.contains("assistente.lembretes.tarefas-de-fundo=true");
 	}
 }

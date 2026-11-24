@@ -76,9 +76,9 @@ class EuTest extends BaseDeSessao {
 		assertThat(status(eu)).isEqualTo(200);
 		assertThat(corpo(eu).get("trocar_senha").asBoolean()).isTrue();
 		assertThat(status(json("POST", "/api/auth/senha", tok, "{}"))).isEqualTo(422);
-		for (String[] rota : new String[][] { { "GET", "/api/numeros" }, { "POST", "/api/numeros" },
-				{ "GET", "/api/logs" }, { "GET", "/api/usuarios" }, { "GET", "/api/auditoria" },
-				{ "POST", "/api/auth/renovar" }, { "PUT", "/api/usuarios/1" } }) {
+		for (String[] rota : new String[][]{{"GET", "/api/numeros"}, {"POST", "/api/numeros"},
+				{"GET", "/api/logs"}, {"GET", "/api/usuarios"}, {"GET", "/api/auditoria"},
+				{"POST", "/api/auth/renovar"}, {"PUT", "/api/usuarios/1"}}) {
 			var r = rota[0].equals("GET") ? obter(rota[1], tok) : json(rota[0], rota[1], tok, "{}");
 			assertThat(status(r)).as(rota[0] + " " + rota[1]).isEqualTo(403);
 			assertThat(corpo(r).toString()).isEqualTo("{\"detail\":\"trocar_senha\"}");
@@ -91,16 +91,16 @@ class EuTest extends BaseDeSessao {
 		assertThat(status(obter("/api/eu", null))).isEqualTo(401);
 		assertThat(status(obter("/api/eu", "lixo"))).isEqualTo(401);
 		long id = criarUsuario("ana.teste", Map.of());
-		for (String metodo : new String[] { "POST", "PUT", "PATCH", "DELETE" }) {
+		for (String metodo : new String[]{"POST", "PUT", "PATCH", "DELETE"}) {
 			assertThat(status(json(metodo, "/api/eu", tokenDoUsuarioComIat(id, 1), "{\"tipo\":\"master\"}")))
-				.as(metodo)
-				.isEqualTo(405);
+					.as(metodo)
+					.isEqualTo(405);
 		}
 		assertThat(corpo(obter("/api/eu", tokenDoUsuarioComIat(id, 1))).get("tipo").asString()).isEqualTo("usuario");
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "u:999999", "u:abc", "u:0", "u:01", "U:1", "u: 1", "u:-1" })
+	@ValueSource(strings = {"u:999999", "u:abc", "u:0", "u:01", "U:1", "u: 1", "u:-1"})
 	void ca04_8_token_de_usuario_forjado_ou_inexistente_401(String sub) {
 		// port: test_tokens_forjados (parte)
 		criarUsuario("ana.teste", Map.of());

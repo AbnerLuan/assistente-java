@@ -19,9 +19,9 @@ public final class JsonDoPython {
 
 	public static String objeto(Map<String, String> itens) {
 		return itens.entrySet()
-			.stream()
-			.map(e -> texto(e.getKey()) + ": " + texto(e.getValue()))
-			.collect(Collectors.joining(", ", "{", "}"));
+				.stream()
+				.map(e -> texto(e.getKey()) + ": " + texto(e.getValue()))
+				.collect(Collectors.joining(", ", "{", "}"));
 	}
 
 	static String texto(String valor) {

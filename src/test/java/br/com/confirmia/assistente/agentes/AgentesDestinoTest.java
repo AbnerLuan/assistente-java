@@ -78,7 +78,7 @@ class AgentesDestinoTest extends BaseDePainel {
 		String barra = "a\\b@s.whatsapp.net";
 		String acento = "çãoé@s.whatsapp.net";
 		String ambas = "a'b\"c@s.whatsapp.net";
-		for (String jid : new String[] { aspa, barra, acento, ambas }) {
+		for (String jid : new String[]{aspa, barra, acento, ambas}) {
 			conversa(numero, jid, "AGENTE", id, 1, null);
 		}
 		espera(apagar("/api/agentes/" + id, tokenDoDono()), 409,

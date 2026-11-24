@@ -71,7 +71,7 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 			mensagem(c, "assistant", "a" + i);
 		}
 		jdbc.sql("UPDATE conversa SET extraido_ate_id = (SELECT max(id) FROM mensagem WHERE conversa_id = ?) WHERE id = ?")
-			.params(c, c).update();
+				.params(c, c).update();
 	}
 
 	private void haikuResumeCom(String texto) {
@@ -89,7 +89,7 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 
 	private long idDaMensagemNaPosicao(long c, int posicao) {
 		return jdbc.sql("SELECT id FROM mensagem WHERE conversa_id = ? ORDER BY id LIMIT 1 OFFSET ?").params(c, posicao)
-			.query(Long.class).single();
+				.query(Long.class).single();
 	}
 
 	// port: test_resumo_avanca_janela_e_grava
@@ -107,14 +107,14 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 		assertThat(j.get("max_tokens").asInt()).isEqualTo(1500);
 		assertThat(j.propertyNames()).containsExactlyInAnyOrder("model", "max_tokens", "messages");
 		assertThat(j.get("messages").get(0).get("content").asString())
-			.isEqualTo(PROMPT.formatted("o usuário", "", "(vazio: é o primeiro resumo)", linhasDe(0, 16)));
+				.isEqualTo(PROMPT.formatted("o usuário", "", "(vazio: é o primeiro resumo)", linhasDe(0, 16)));
 		var c = conversaDe(conversa);
 		assertThat(c.get("resumo")).isEqualTo("resumo novo");
 		assertThat(num(c.get("resumo_versao"))).isEqualTo(1);
 		assertThat(c.get("resumo_atualizado_em")).isEqualTo(agoraMais(0));
 		assertThat(num(c.get("janela_desde_id"))).isEqualTo(ultimoQueSai);
 		assertThat(jdbc.sql("SELECT count(*) FROM mensagem WHERE conversa_id = ? AND id > ?").params(conversa, ultimoQueSai)
-			.query(Long.class).single()).isEqualTo(30);
+				.query(Long.class).single()).isEqualTo(30);
 		assertThat(log.tem("INFO", "Resumo de " + CLIENTE + " atualizado: 32 mensagens saíram da janela")).isTrue();
 		var u = usos(conversa, "resumo");
 		assertThat(u).hasSize(1);
@@ -130,7 +130,7 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 		falar(CLIENTE, "segunda");
 		var ultimo = claude.doAgente().getLast();
 		assertThat(ultimo.json().get("system").get(0).get("text").asString()).contains("# Resumo da conversa anterior")
-			.contains("  resumo novo");
+				.contains("  resumo novo");
 		var m = mensagensDe(ultimo);
 		assertThat(m.get(0).get("role").asString()).isEqualTo("user");
 		assertThat(m.get(0).get("content").asString()).isEqualTo("u16");
@@ -150,7 +150,7 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 	void ca10_14_o_resumo_atual_entra_no_prompt_do_proximo() {
 		janelaComPares(conversa, 30);
 		jdbc.sql("UPDATE conversa SET resumo = '  resumo antigo  ', resumo_versao = 3, resumo_atualizado_em = '2026-10-01T00:00:00' WHERE id = ?")
-			.param(conversa).update();
+				.param(conversa).update();
 		haikuResumeCom("resumo juntado");
 		falar(CLIENTE, "nova");
 		var prompt = resumos().getFirst().json().get("messages").get(0).get("content").asString();
@@ -206,13 +206,13 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 			mensagem(g, "assistant", "  a" + i);
 		}
 		jdbc.sql("UPDATE conversa SET extraido_ate_id = (SELECT max(id) FROM mensagem WHERE conversa_id = ?) WHERE id = ?")
-			.params(g, g).update();
+				.params(g, g).update();
 		haikuResumeCom("resumo do grupo");
 		falarMsg(msg(GRUPO).participant(MEMBRO).push("Maria").texto("nova"));
 		var prompt = resumos().getFirst().json().get("messages").get(0).get("content").asString();
 		assertThat(prompt).startsWith("Você mantém o resumo de uma conversa de WhatsApp entre um assistente e os participantes do grupo Família.")
-			.contains("quando for relevante. Em grupo, diga quem disse o quê. Seja objetivo")
-			.contains("<trecho>\n(…0013) Maria: u0\nAssistente: a0\n");
+				.contains("quando for relevante. Em grupo, diga quem disse o quê. Seja objetivo")
+				.contains("<trecho>\n(…0013) Maria: u0\nAssistente: a0\n");
 		assertThat(conversaDe(g).get("resumo")).isEqualTo("resumo do grupo");
 	}
 
@@ -255,7 +255,7 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 	void ca10_14_limpar_durante_o_resumo_descarta() throws Exception {
 		var retencao = resumoRetido();
 		var r = mvc.perform(MockMvcRequestBuilders.post("/api/conversas/" + conversa + "/limpar")
-			.header("Authorization", "Bearer " + tokenDoDono())).andReturn();
+				.header("Authorization", "Bearer " + tokenDoDono())).andReturn();
 		assertThat(r.getResponse().getStatus()).isLessThan(300);
 		descartado(retencao);
 		assertThat(conversaDe(conversa).get("resumo")).isNull();
@@ -266,8 +266,8 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 	void ca10_14_put_resumo_pelo_painel_durante_o_resumo_vence_e_o_do_haiku_e_descartado() throws Exception {
 		var retencao = resumoRetido();
 		var r = mvc.perform(MockMvcRequestBuilders.put("/api/conversas/" + conversa + "/resumo")
-			.header("Authorization", "Bearer " + tokenDoDono()).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"resumo\":\"editado pelo painel\"}")).andReturn();
+				.header("Authorization", "Bearer " + tokenDoDono()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"resumo\":\"editado pelo painel\"}")).andReturn();
 		assertThat(r.getResponse().getStatus()).isEqualTo(200);
 		retencao.liberar();
 		assentar();
@@ -281,7 +281,7 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 	void ca10_14_delete_resumo_pelo_painel_mesmo_sem_resumo_antes_descarta() throws Exception {
 		var retencao = resumoRetido();
 		var r = mvc.perform(MockMvcRequestBuilders.delete("/api/conversas/" + conversa + "/resumo")
-			.header("Authorization", "Bearer " + tokenDoDono())).andReturn();
+				.header("Authorization", "Bearer " + tokenDoDono())).andReturn();
 		assertThat(r.getResponse().getStatus()).isEqualTo(204);
 		descartado(retencao);
 	}
@@ -335,7 +335,7 @@ class ResumoDoHistoricoTest extends BaseDoCerebro {
 		assertThat(c.get("resumo")).isEqualTo("resumo velho");
 		assertThat(num(c.get("janela_desde_id"))).isEqualTo(ultimoQueSai);
 		assertThat(jdbc.sql("SELECT count(*) FROM mensagem WHERE conversa_id = ? AND id > ?").params(conversa, ultimoQueSai)
-			.query(Long.class).single()).isEqualTo(32);
+				.query(Long.class).single()).isEqualTo(32);
 	}
 
 	// --- um por conversa por vez ---

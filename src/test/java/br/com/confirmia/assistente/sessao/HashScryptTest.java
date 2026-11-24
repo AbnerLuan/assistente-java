@@ -29,7 +29,7 @@ class HashScryptTest extends BaseDeSessao {
 			"senha-sintetica-1|scrypt$1024$8$1$HyAhIiMkJSYnKCkqKywtLg==$u+IO0xVsX5TBePmmJAgGNHqNui7kj5yUmCRvQPQ960w=",
 			"senha-sintetica-1|scrypt$16384$1$2$HyAhIiMkJSYnKCkqKywtLg==$JrTvdDDTmGWGzTNgekqPzY0PJJXFAWjbWX7ofGt4gr8=",
 			"senha-sintetica-1|scrypt$2$1$1$HyAhIiMkJSYnKCkqKywtLg==$Hi5mXYw3NllJPHT797tF8gwVCAqoMJs401gOBFGU7vY=",
-			"senha-sintetica-1|scrypt$16384$8$1$HyAhIiMkJSYnKCkqKywtLg==$Kf2qPPmkc20bKTNsGx4XUgiZSjCiaRT6ce7NuzEn9peMsVZXLeDjdQjt8E18+9fHMslO24mwPibiQbbrHDD7Pw==" })
+			"senha-sintetica-1|scrypt$16384$8$1$HyAhIiMkJSYnKCkqKywtLg==$Kf2qPPmkc20bKTNsGx4XUgiZSjCiaRT6ce7NuzEn9peMsVZXLeDjdQjt8E18+9fHMslO24mwPibiQbbrHDD7Pw=="})
 	void ca04_3_hash_gerado_pelo_python_confere_no_login_e_errada_nao(String senha, String hash) {
 		// parâmetros (N, r, p) e o tamanho do hash vêm de dentro do hash guardado, como no Python
 		String login = "py" + Math.abs(hash.hashCode());
@@ -94,7 +94,7 @@ class HashScryptTest extends BaseDeSessao {
 		assertThat(chamar("confere", SENHA + "x", HASH_PY)).isEqualTo(false);
 		assertThat(chamar("confere", SENHA_UNI,
 				"scrypt$16384$8$1$ZWZnaGlqa2xtbm9wcXJzdA==$dpNAjZPucfsUfbEYN4/fNKfGvWKJX/DwkCyRIyunj+0="))
-			.isEqualTo(true);
+				.isEqualTo(true);
 		String gerado = (String) chamar("gerarHash", SENHA);
 		assertThat(gerado).matches("scrypt\\$16384\\$8\\$1\\$[A-Za-z0-9+/]{22}==\\$[A-Za-z0-9+/]{43}=");
 		assertThat(chamar("confere", SENHA, gerado)).isEqualTo(true);
@@ -103,13 +103,13 @@ class HashScryptTest extends BaseDeSessao {
 
 	@Test
 	void ca04_3_unitario_hash_ilegivel_ou_fora_do_razoavel_nunca_confere() {
-		for (String ruim : new String[] { "", "x", "scrypt$1", SEM_DADOS.replace("scrypt$16384", "scrypt$3"),
+		for (String ruim : new String[]{"", "x", "scrypt$1", SEM_DADOS.replace("scrypt$16384", "scrypt$3"),
 				SEM_DADOS.replace("$8$1$", "$0$1$"), SEM_DADOS.replace("$8$1$", "$17$1$"),
 				SEM_DADOS.replace("$8$1$", "$8$5$"), SEM_DADOS.replace("scrypt$16384", "scrypt$131072"),
 				HASH_PY.replace("scrypt$", "bcrypt$"), HASH_PY.replace("AQIDBAUGBwgJCgsMDQ4PEA==", "!!!"),
 				HASH_PY.replace("AQIDBAUGBwgJCgsMDQ4PEA==", ""), HASH_PY + "$extra",
 				HASH_PY.replace("YhHCjuDqrsFWqvK5aBStudLELmXFQGmaTuEiEhOXfpA=", "YhHCjuDqrsFWqvK5aBStug==")
-					.replace("16384", "16384") }) {
+						.replace("16384", "16384")}) {
 			assertThat(chamar("confere", SENHA, ruim)).as(ruim).isEqualTo(false);
 		}
 	}

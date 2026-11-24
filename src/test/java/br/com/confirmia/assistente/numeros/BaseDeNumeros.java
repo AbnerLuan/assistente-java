@@ -93,8 +93,8 @@ public abstract class BaseDeNumeros extends TesteBase {
 			String statusEm, String telefone) {
 		jdbc.sql("INSERT INTO numero (instancia, apelido, principal, ativo, status, status_em, telefone, criado_em) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?, '2026-10-01T00:00:00')")
-			.params(instancia, apelido, principal, ativo, status, statusEm, telefone)
-			.update();
+				.params(instancia, apelido, principal, ativo, status, statusEm, telefone)
+				.update();
 		return jdbc.sql("SELECT id FROM numero WHERE instancia = ?").param(instancia).query(Long.class).single();
 	}
 
@@ -109,35 +109,35 @@ public abstract class BaseDeNumeros extends TesteBase {
 	protected long semearAgente(int ativo) {
 		jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ativo, criado_em, atualizado_em) "
 				+ "VALUES (?, 'prompt sintetico', 'modelo-falso', ?, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
-			.params("agente-" + System.nanoTime(), ativo)
-			.update();
+				.params("agente-" + System.nanoTime(), ativo)
+				.update();
 		return jdbc.sql("SELECT max(id) FROM agente").query(Long.class).single();
 	}
 
 	protected long semearServico(int ativo) {
 		jdbc.sql("INSERT INTO servico (nome, webhook_url, ativo, criado_em) "
 				+ "VALUES (?, 'https://servico.example.com/hook', ?, '2026-10-01T00:00:00')")
-			.params("servico-" + System.nanoTime(), ativo)
-			.update();
+				.params("servico-" + System.nanoTime(), ativo)
+				.update();
 		return jdbc.sql("SELECT max(id) FROM servico").query(Long.class).single();
 	}
 
 	protected long semearConversa(long numeroId, String jid) {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em) "
 				+ "VALUES (?, ?, 'individual', '2026-10-01T00:00:00')")
-			.params(numeroId, jid)
-			.update();
+				.params(numeroId, jid)
+				.update();
 		return jdbc.sql("SELECT max(id) FROM conversa").query(Long.class).single();
 	}
 
 	protected Map<String, Object> linha(long id) {
 		return jdbc.sql("SELECT * FROM numero WHERE id = ?").param(id).query().listOfRows().stream()
-			.findFirst().orElse(null);
+				.findFirst().orElse(null);
 	}
 
 	protected Map<String, Object> linha(String instancia) {
 		return jdbc.sql("SELECT * FROM numero WHERE instancia = ?").param(instancia).query().listOfRows().stream()
-			.findFirst().orElse(null);
+				.findFirst().orElse(null);
 	}
 
 	protected int contarNumeros() {
@@ -343,12 +343,12 @@ public abstract class BaseDeNumeros extends TesteBase {
 
 	protected List<Map<String, Object>> auditoriaDeNumeros() {
 		return jdbc.sql("SELECT * FROM painel_auditoria WHERE rota LIKE '/api/numeros%' ORDER BY id").query().listOfRows()
-			.stream()
-			.map(l -> {
-				var m = new LinkedHashMap<String, Object>();
-				l.forEach((k, v) -> m.put(k, v instanceof Integer i ? (Object) i.longValue() : v));
-				return (Map<String, Object>) m;
-			})
-			.toList();
+				.stream()
+				.map(l -> {
+					var m = new LinkedHashMap<String, Object>();
+					l.forEach((k, v) -> m.put(k, v instanceof Integer i ? (Object) i.longValue() : v));
+					return (Map<String, Object>) m;
+				})
+				.toList();
 	}
 }

@@ -72,7 +72,8 @@ final class ConsultasDaCentral {
 		var tarefas = PyValor.mapa(corpo.get("tarefas"));
 		var linhas = linhasDasPendencias(tarefas.get("itens"));
 		if (!linhas.isEmpty()) {
-			texto += "\n\nTarefas atrasadas e de hoje (o id serve para central_pendencia_concluir, central_pendencia_reabrir e central_pendencia_editar):\n" + String.join("\n", linhas);
+			texto += "\n\nTarefas atrasadas e de hoje (o id serve para central_pendencia_concluir, central_pendencia_reabrir e central_pendencia_editar):\n"
+					+ String.join("\n", linhas);
 		}
 		return texto;
 	}
@@ -86,7 +87,7 @@ final class ConsultasDaCentral {
 				categorias.add(PyValor.mapa(c));
 			}
 		}
-		String[][] tipos = { { "DESPESA", "Categorias de despesa" }, { "RECEITA", "Categorias de receita" } };
+		String[][] tipos = {{"DESPESA", "Categorias de despesa"}, {"RECEITA", "Categorias de receita"}};
 		for (String[] tipo : tipos) {
 			var nomes = new ArrayList<String>();
 			for (var c : categorias) {
@@ -109,8 +110,8 @@ final class ConsultasDaCentral {
 		if (!contas.isEmpty()) {
 			linhas.add("Contas do orçamento (conta -> categoria): " + String.join("; ", contas));
 		}
-		String[][] listas = { { "modalidades", "Modalidades de treino" }, { "tiposEstudo", "Tipos de estudo" },
-				{ "formasPagamento", "Formas de pagamento" } };
+		String[][] listas = {{"modalidades", "Modalidades de treino"}, {"tiposEstudo", "Tipos de estudo"},
+				{"formasPagamento", "Formas de pagamento"}};
 		for (String[] lista : listas) {
 			var nomes = PyValor.nomes(corpo.get(lista[0]));
 			if (!nomes.isEmpty()) {

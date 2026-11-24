@@ -44,9 +44,9 @@ public class RelatorioDeCustos {
 	/** db.gasto_desde: custo da conversa a partir de {@code desde} ("" soma tudo). */
 	public double gastoDesde(long conversaId, String desde) {
 		return jdbc.sql("SELECT total(custo_usd) FROM uso WHERE conversa_id = ? AND criado_em >= ?")
-			.params(conversaId, desde)
-			.query(Double.class)
-			.single();
+				.params(conversaId, desde)
+				.query(Double.class)
+				.single();
 	}
 
 	/** O detalhe da conversa leva o gasto de hoje e do mês. */
@@ -93,14 +93,14 @@ public class RelatorioDeCustos {
 				+ "total(CASE WHEN criado_em >= :mes THEN custo_usd END) AS mes, "
 				+ "total(CASE WHEN criado_em >= :de THEN custo_usd END) AS periodo "
 				+ "FROM uso WHERE criado_em >= min(:de, :mes, :semana)")
-			.param("dia", dia).param("semana", semana).param("mes", mes).param("de", de)
-			.query((rs, n) -> {
-				var m = new HashMap<String, Object>();
-				for (String c : List.of("hoje", "semana", "mes", "periodo")) {
-					m.put(c, rs.getDouble(c));
-				}
-				return (Map<String, Object>) m;
-			}).single();
+				.param("dia", dia).param("semana", semana).param("mes", mes).param("de", de)
+				.query((rs, n) -> {
+					var m = new HashMap<String, Object>();
+					for (String c : List.of("hoje", "semana", "mes", "periodo")) {
+						m.put(c, rs.getDouble(c));
+					}
+					return (Map<String, Object>) m;
+				}).single();
 		// Conversa apagada continua aqui (uso não tem FK), com conversa_id e apelido null. Uma conversa recriada com o
 		// mesmo jid é outra linha: o id dela é outro
 		List<Map<String, Object>> porConversa = jdbc.sql("SELECT c.id AS conversa_id, u.jid, c.apelido, "
@@ -111,47 +111,47 @@ public class RelatorioDeCustos {
 				+ "FROM uso u LEFT JOIN conversa c ON c.id = u.conversa_id "
 				+ "WHERE u.criado_em >= min(:de, :mes) GROUP BY u.conversa_id, u.jid "
 				+ "ORDER BY periodo DESC, mes DESC, u.jid, u.conversa_id")
-			.param("dia", dia).param("mes", mes).param("de", de)
-			.query((rs, n) -> {
-				var linha = new LinkedHashMap<String, Object>();
-				linha.put("conversa_id", rs.getObject("conversa_id"));
-				linha.put("jid", rs.getString("jid"));
-				linha.put("apelido", rs.getString("apelido"));
-				linha.put("hoje", rs.getDouble("hoje"));
-				linha.put("mes", rs.getDouble("mes"));
-				linha.put("periodo", rs.getDouble("periodo"));
-				double limite = rs.getDouble("limite_diario_usd");
-				linha.put("limite_diario_usd", rs.wasNull() ? null : limite);
-				linha.put("apagada", rs.getInt("apagada") != 0);
-				return (Map<String, Object>) linha;
-			}).list();
+				.param("dia", dia).param("mes", mes).param("de", de)
+				.query((rs, n) -> {
+					var linha = new LinkedHashMap<String, Object>();
+					linha.put("conversa_id", rs.getObject("conversa_id"));
+					linha.put("jid", rs.getString("jid"));
+					linha.put("apelido", rs.getString("apelido"));
+					linha.put("hoje", rs.getDouble("hoje"));
+					linha.put("mes", rs.getDouble("mes"));
+					linha.put("periodo", rs.getDouble("periodo"));
+					double limite = rs.getDouble("limite_diario_usd");
+					linha.put("limite_diario_usd", rs.wasNull() ? null : limite);
+					linha.put("apagada", rs.getInt("apagada") != 0);
+					return (Map<String, Object>) linha;
+				}).list();
 		List<Map<String, Object>> porAgente = jdbc.sql("SELECT u.agente_id, a.nome, total(u.custo_usd) AS periodo "
 				+ "FROM uso u LEFT JOIN agente a ON a.id = u.agente_id "
 				+ "WHERE u.criado_em >= ? GROUP BY u.agente_id ORDER BY periodo DESC, u.agente_id")
-			.param(de)
-			.query((rs, n) -> {
-				var linha = new LinkedHashMap<String, Object>();
-				linha.put("agente_id", rs.getObject("agente_id"));
-				linha.put("nome", rs.getString("nome"));
-				linha.put("periodo", rs.getDouble("periodo"));
-				return (Map<String, Object>) linha;
-			}).list();
+				.param(de)
+				.query((rs, n) -> {
+					var linha = new LinkedHashMap<String, Object>();
+					linha.put("agente_id", rs.getObject("agente_id"));
+					linha.put("nome", rs.getString("nome"));
+					linha.put("periodo", rs.getDouble("periodo"));
+					return (Map<String, Object>) linha;
+				}).list();
 		List<Map<String, Object>> porModelo = jdbc.sql("SELECT modelo, total(custo_usd) AS periodo, "
 				+ "sum(tokens_entrada) AS tokens_entrada, sum(tokens_saida) AS tokens_saida, "
 				+ "sum(tokens_cache_lido) AS tokens_cache_lido, sum(tokens_cache_gravado) AS tokens_cache_gravado, "
 				+ "sum(buscas_web) AS buscas_web FROM uso WHERE criado_em >= ? GROUP BY modelo "
 				+ "ORDER BY periodo DESC, modelo")
-			.param(de)
-			.query((rs, n) -> {
-				var linha = new LinkedHashMap<String, Object>();
-				linha.put("modelo", rs.getString("modelo"));
-				linha.put("periodo", rs.getDouble("periodo"));
-				for (String c : List.of("tokens_entrada", "tokens_saida", "tokens_cache_lido", "tokens_cache_gravado",
-						"buscas_web")) {
-					linha.put(c, rs.getObject(c));
-				}
-				return (Map<String, Object>) linha;
-			}).list();
+				.param(de)
+				.query((rs, n) -> {
+					var linha = new LinkedHashMap<String, Object>();
+					linha.put("modelo", rs.getString("modelo"));
+					linha.put("periodo", rs.getDouble("periodo"));
+					for (String c : List.of("tokens_entrada", "tokens_saida", "tokens_cache_lido", "tokens_cache_gravado",
+							"buscas_web")) {
+						linha.put(c, rs.getObject(c));
+					}
+					return (Map<String, Object>) linha;
+				}).list();
 		var periodoTotal = new LinkedHashMap<String, Object>();
 		periodoTotal.put("de", de);
 		periodoTotal.put("ate", ate);

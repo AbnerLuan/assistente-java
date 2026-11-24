@@ -38,7 +38,7 @@ class Volta06Test extends BaseDosPortesFinais {
 		long c1 = convA();
 		jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, iniciado_em, concluido_em, acao, "
 				+ "mensagens_json, descartada_motivo) VALUES ('preso', ?, 'real', ?, ?, ?, 'responder', ?, 'enviando')")
-			.params(c1, ultimaMensagem(c1), agora(), agora(), "[\"x\"]").update();
+				.params(c1, ultimaMensagem(c1), agora(), agora(), "[\"x\"]").update();
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL WHERE conversa_id = ?").param(c1).update();
 		clienteEm("atend-a", numA, CLI2, "oi");
 		reiniciar();
@@ -163,7 +163,7 @@ class Volta06Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_volta1.py::test_qa_v1_limite_exato_no_envio
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "29|a|a", "29|a,b|", "28|a,b|a,b", "27|a,b,c|a,b,c", "28|a,b,c|" })
+	@CsvSource(delimiter = '|', value = {"29|a|a", "29|a,b|", "28|a,b|a,b", "27|a,b,c|a,b,c", "28|a,b,c|"})
 	void ca12_28_limite_exato_no_envio_a_resposta_que_estoura_o_limite_nao_sai_inteira(int ja, String mensagens, String saem) {
 		ligar("ia_primeiro", "max_respostas_hora", 30);
 		jaRespondidas(ja);
@@ -243,8 +243,8 @@ class Volta06Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_volta1.py::test_qa_v1_numero_reativado_nao_ressuscita_a_resposta_velha
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "UPDATE numero SET ativo = 0 WHERE id = ?|UPDATE numero SET ativo = 1 WHERE id = ?",
-			"UPDATE numero SET status = 'desconectado' WHERE id = ?|UPDATE numero SET status = 'conectado' WHERE id = ?" })
+	@CsvSource(delimiter = '|', value = {"UPDATE numero SET ativo = 0 WHERE id = ?|UPDATE numero SET ativo = 1 WHERE id = ?",
+			"UPDATE numero SET status = 'desconectado' WHERE id = ?|UPDATE numero SET status = 'conectado' WHERE id = ?"})
 	void ca12_34_numero_reativado_nao_ressuscita_a_resposta_velha(String parar, String voltar) {
 		ligar("ia_primeiro");
 		cliente("oi");
@@ -294,7 +294,7 @@ class Volta06Test extends BaseDosPortesFinais {
 	@Test
 	void ca12_34_numero_conectando_ou_desconhecido_continua_respondendo() {
 		ligar("ia_primeiro");
-		for (String[] caso : new String[][] { { "conectando", CLI }, { "desconhecido", CLI2 } }) {
+		for (String[] caso : new String[][]{{"conectando", CLI}, {"desconhecido", CLI2}}) {
 			jdbc.sql("UPDATE numero SET status = ? WHERE id = ?").params(caso[0], numA).update();
 			clienteEm("atend-a", numA, caso[1], "oi");
 			vencer();
@@ -307,9 +307,9 @@ class Volta06Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_volta1.py::test_qa_v1_mais_mantem_o_ddi
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "#ia +55 42 99999-0001|5542999990001", "#ia +5542999990001|5542999990001",
+	@CsvSource(delimiter = '|', value = {"#ia +55 42 99999-0001|5542999990001", "#ia +5542999990001|5542999990001",
 			"#ia +55 (42) 9954-0171|5542999540171", "#ia +554299540171|5542999540171", "#ia +1 415 555 0100|14155550100",
-			"#ia +1 (415) 555-0100|14155550100", "#ia (+1) 415 555 0100|14155550100", "#ia +44 20 7946 0958|442079460958" })
+			"#ia +1 (415) 555-0100|14155550100", "#ia (+1) 415 555 0100|14155550100", "#ia +44 20 7946 0958|442079460958"})
 	void ca12_28_o_mais_mantem_o_ddi_no_comando_ia(String texto, String tel) {
 		ligar("ia_primeiro");
 		String jid = tel + SUFIXO;
@@ -366,7 +366,8 @@ class Volta06Test extends BaseDosPortesFinais {
 		vencer(130);
 		cliente("alguém?");
 		String esperado = LocalDateTime.parse(agora()).plusSeconds(8).toString();
-		assertThat(linhaDe(c).get("responder_em")).as("a carência recomeçou para quem já esperou").isEqualTo(esperado.length() == 16 ? esperado + ":00" : esperado);
+		assertThat(linhaDe(c).get("responder_em")).as("a carência recomeçou para quem já esperou")
+				.isEqualTo(esperado.length() == 16 ? esperado + ":00" : esperado);
 	}
 
 	// port: test_qa_spec06_volta1.py::test_qa_v1_humano_primeiro_rajada_sem_atendente_nao_empurra_indefinidamente

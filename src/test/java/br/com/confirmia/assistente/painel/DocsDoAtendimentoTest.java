@@ -16,7 +16,7 @@ import org.springframework.test.context.TestPropertySource;
  * {@code contrato-gateway-empresa.md} e exige a função {@code atendimento_integracao} com nível {@code ver} (403 com o
  * nome da função). Portado de test_spec17_integracao.py (CA17.1 e o contrato).
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class DocsDoAtendimentoTest extends DocsBase {
 
 	private static final String CONTRATO = "contrato-gateway-empresa.md";
@@ -46,7 +46,7 @@ class DocsDoAtendimentoTest extends DocsBase {
 	@Test
 	void ca05_4_ver_e_editar_leem_e_so_a_funcao_certa_vale() {
 		escreverDoc(CONTRATO, TEXTO);
-		for (String nivel : new String[] { "ver", "editar" }) {
+		for (String nivel : new String[]{"ver", "editar"}) {
 			var r = obter("/api/docs/integracao", usuario("integrador-" + nivel, Map.of("atendimento_integracao", nivel)));
 			assertThat(status(r)).as(nivel).isEqualTo(200);
 			assertThat(texto(r)).isEqualTo(TEXTO);
@@ -100,12 +100,12 @@ class DocsDoAtendimentoTest extends DocsBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "/api/docs/integracao/../../.env", "/api/docs/integracao%2F..%2F..%2F.env", "/api/docs/..%2F.env",
-			"/api/docs/integracao/x" })
+	@ValueSource(strings = {"/api/docs/integracao/../../.env", "/api/docs/integracao%2F..%2F..%2F.env", "/api/docs/..%2F.env",
+			"/api/docs/integracao/x"})
 	void ca05_4_path_traversal_na_integracao_nao_le_outro_arquivo(String rota) {
 		escreverDoc(CONTRATO, TEXTO);
 		assertThat(status(obter("/api/docs/integracao", integracaoDoDono()))).as("controle: a rota de verdade responde")
-			.isEqualTo(200);
+				.isEqualTo(200);
 		var r = semCorpo("GET", rota, tokenDoDono());
 		assertThat(status(r)).isIn(400, 403, 404, 405);
 		assertThat(texto(r)).doesNotContain("WEBHOOK_SECRET").doesNotContain("JWT_SECRET");

@@ -92,7 +92,7 @@ class RetencaoEEnvioTest extends BaseDosPortesFinais {
 		semearMensagem(c, "user", "tem horário amanhã?", agora());
 		config(numeroId, "modo", "ia_primeiro");
 		jdbc.sql("UPDATE atendimento_conversa SET responder_em = ?, ultimo_cliente_em = ? WHERE conversa_id = ?").params(agora(), agora(), c)
-			.update();
+				.update();
 		vencer();
 		return c;
 	}

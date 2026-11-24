@@ -92,14 +92,16 @@ class DadosNaoConfiaveisTest extends BaseDaAssistente {
 	@Test
 	void ca17_24_a_saida_e_o_json_do_python_com_separadores_e_sem_escape_de_unicode() {
 		String texto = mascara.serializarSaida("estado_numeros", new java.util.LinkedHashMap<>(mapa("a", "ação", "b", java.util.List.of(1, 2), "c", 1.0)));
-		assertThat(texto).isEqualTo("<dados_nao_confiaveis ferramenta=\"estado_numeros\">\n{\"a\": \"ação\", \"b\": [1, 2], \"c\": 1.0}\n</dados_nao_confiaveis>");
+		assertThat(texto)
+				.isEqualTo("<dados_nao_confiaveis ferramenta=\"estado_numeros\">\n{\"a\": \"ação\", \"b\": [1, 2], \"c\": 1.0}\n</dados_nao_confiaveis>");
 	}
 
 	@Test
 	void ca17_24_limpar_documento_nao_aplica_os_padroes_genericos() {
 		assertThat(mascara.limparDocumento("O cabeçalho é Bearer com validade de 5 minutos")).isEqualTo("O cabeçalho é Bearer com validade de 5 minutos");
 		assertThat(mascara.limpar("Authorization: Bearer abcdefghijklmnop")).isEqualTo("Authorization: ***");
-		assertThat(mascara.limpar("Bearer com validade de 5 minutos")).as("o padrão genérico do bearer troca o valor (a palavra depois do Bearer)").isEqualTo("Bearer *** validade de 5 minutos");
+		assertThat(mascara.limpar("Bearer com validade de 5 minutos")).as("o padrão genérico do bearer troca o valor (a palavra depois do Bearer)")
+				.isEqualTo("Bearer *** validade de 5 minutos");
 	}
 
 	@Test

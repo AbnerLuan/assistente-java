@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * CA03.12: no ATENDIMENTO (instância {@code atend-teste}), depois do dedupe e do jid a mensagem vai para o
  * ProcessadorDoAtendimento (roteamento.py:372-380), e o caminho do PESSOAL (pendente, lock, tratador) não roda.
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class AtendimentoDoWebhookTest extends BaseDeEventos {
 
 	@Autowired
@@ -79,9 +79,9 @@ class AtendimentoDoWebhookTest extends BaseDeEventos {
 		// roteamento.py:374-376: no ATENDIMENTO o receptor não olha mensagem_enviada; o módulo classifica sob o lock
 		long b = semearNumero("atend-b");
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (?, 'ECO1', '2026-10-12T09:59:00')")
-			.params(b).update();
+				.params(b).update();
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (?, 'ECO2', '2026-10-12T09:59:00')")
-			.params(idDoPrincipal).update();
+				.params(idDoPrincipal).update();
 		postar("atend-teste", upsert("atend-teste", JID_A, "ECO1"));
 		postar("atend-teste", upsert("atend-teste", JID_A, "ECO2", true));
 		esperarEntregas(2);
@@ -99,8 +99,8 @@ class AtendimentoDoWebhookTest extends BaseDeEventos {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "status@broadcast", "123@newsletter", "@s.whatsapp.net", "lixo", "5500000000011@S.WHATSAPP.NET",
-			"100000000000001@lid" })
+	@ValueSource(strings = {"status@broadcast", "123@newsletter", "@s.whatsapp.net", "lixo", "5500000000011@S.WHATSAPP.NET",
+			"100000000000001@lid"})
 	void ca03_12_jid_invalido_para_antes_do_processador_mas_o_dedupe_ja_gravou(String jid) {
 		postar("atend-teste", upsert("atend-teste", jid, "AT5"));
 		Awaitility.await().atMost(PRAZO).until(() -> eventosGravados(idDoPrincipal, "AT5") == 1);
@@ -152,7 +152,7 @@ class AtendimentoDoWebhookTest extends BaseDeEventos {
 		esperarEntregas(2);
 		esperarQuieto();
 		assertThat(atendimento.recebidas()).extracting(MensagemRecebida::numeroId)
-			.containsExactlyInAnyOrder(idDoPrincipal, b);
+				.containsExactlyInAnyOrder(idDoPrincipal, b);
 		assertThat(eventosGravados()).isEqualTo(2);
 	}
 

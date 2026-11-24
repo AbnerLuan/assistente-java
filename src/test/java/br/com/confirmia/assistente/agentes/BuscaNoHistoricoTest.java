@@ -66,7 +66,7 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 
 	// port: test_busca_acha_sem_acento_e_sem_caixa
 	@ParameterizedTest
-	@ValueSource(strings = { "sao paulo", "SÃO PAULO", "São", "São", "SAO", "paulo SAO", "ｓａｏ" })
+	@ValueSource(strings = {"sao paulo", "SÃO PAULO", "São", "São", "SAO", "paulo SAO", "ｓａｏ"})
 	void ca10_7_acha_sem_acento_e_sem_caixa(String termos) {
 		preparar(a, "Fui a São Paulo ontem", "nada a ver");
 		String r = buscar(termos);
@@ -112,7 +112,7 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 
 	// port: test_busca_unicode
 	@ParameterizedTest
-	@ValueSource(strings = { "🎉 festa amanhã 🎂", "שלום עולם", "مرحبا بالعالم", "Straße", "日本語のテキスト" })
+	@ValueSource(strings = {"🎉 festa amanhã 🎂", "שלום עולם", "مرحبا بالعالم", "Straße", "日本語のテキスト"})
 	void ca10_7_unicode_funciona(String texto) {
 		preparar(a, texto, "outra coisa");
 		String termo = texto.split(" ")[0];
@@ -121,7 +121,7 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 
 	// port: test_busca_ss_acha_eszett
 	@ParameterizedTest
-	@ValueSource(strings = { "strasse", "STRASSE", "Straße", "STRAßE" })
+	@ValueSource(strings = {"strasse", "STRASSE", "Straße", "STRAßE"})
 	void ca10_7_ss_acha_eszett_pelo_casefold(String termo) {
 		preparar(a, "Straße principal");
 		assertThat(buscar(termo)).contains("Straße");
@@ -190,7 +190,7 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 
 	// port: test_busca_limite_preso_entre_1_e_10
 	@ParameterizedTest
-	@CsvSource({ "0,1", "-5,1", "1,1", "3,3", "10,10", "50,10", "99999999999999999999,10", "-99999999999999999999,1" })
+	@CsvSource({"0,1", "-5,1", "1,1", "3,3", "10,10", "50,10", "99999999999999999999,10", "-99999999999999999999,1"})
 	void ca10_7_limite_numerico_preso_entre_1_e_10(String limite, int esperado) {
 		var itens = new ArrayList<String>();
 		for (int i = 0; i < 15; i++) {
@@ -203,7 +203,7 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "4", " 4 ", "4_0", "٤" })
+	@ValueSource(strings = {"4", " 4 ", "4_0", "٤"})
 	void ca10_7_limite_texto_converte_como_o_int_do_python(String limite) {
 		var itens = new ArrayList<String>();
 		for (int i = 0; i < 15; i++) {
@@ -244,13 +244,13 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 
 	// port: test_busca_limite_lixo_vira_erro_de_ferramenta
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "\"abc\"|invalid literal for int() with base 10: 'abc'",
+	@CsvSource(delimiter = '|', value = {"\"abc\"|invalid literal for int() with base 10: 'abc'",
 			"null|int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
 			"Infinity|cannot convert float infinity to integer", "-Infinity|cannot convert float infinity to integer",
 			"NaN|cannot convert float NaN to integer",
 			"[]|int() argument must be a string, a bytes-like object or a real number, not 'list'",
 			"{}|int() argument must be a string, a bytes-like object or a real number, not 'dict'",
-			"\"3.0\"|invalid literal for int() with base 10: '3.0'", "\"\"|invalid literal for int() with base 10: ''" })
+			"\"3.0\"|invalid literal for int() with base 10: '3.0'", "\"\"|invalid literal for int() with base 10: ''"})
 	void ca10_7_limite_lixo_vira_tool_result_de_erro_com_a_mensagem_do_int(String json, String mensagem) {
 		preparar(a, "item");
 		String corpo = "{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"" + SONNET
@@ -267,7 +267,7 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 
 	// port: test_busca_sem_termos
 	@ParameterizedTest
-	@ValueSource(strings = { "", "   ", "\n\t", " 　", "\u001c\u001d" })
+	@ValueSource(strings = {"", "   ", "\n\t", " 　", "\u001c\u001d"})
 	void ca10_7_termos_vazios_dao_erro(String termos) {
 		preparar(a, "item");
 		assertThat(buscar(termos)).isEqualTo("Erro: Informe ao menos uma palavra-chave em termos.");
@@ -299,7 +299,7 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 		assertThat(buscar(entrada("termos", 12345))).contains("12345");
 		claude.zerar();
 		assertThat(buscar(entrada("termos", List.of("a", "b"))))
-			.isEqualTo("Nenhuma mensagem antiga desta conversa tem todos estes termos: ['a', 'b'].");
+				.isEqualTo("Nenhuma mensagem antiga desta conversa tem todos estes termos: ['a', 'b'].");
 	}
 
 	// port: test_busca_resultados_recuados
@@ -380,7 +380,7 @@ class BuscaNoHistoricoTest extends BaseDoCerebro {
 		var r2 = resultados(p.get(2)).get(0);
 		assertThat(r1.get("is_error").asBoolean()).isTrue();
 		assertThat(r1.get("content").asString()).isEqualTo("Erro: buscar_historico() got an unexpected keyword argument 'jid'")
-			.doesNotContain("segredo do outro");
+				.doesNotContain("segredo do outro");
 		assertThat(r2.get("is_error").asBoolean()).isFalse();
 		assertThat(r2.get("content").asString()).doesNotContain("segredo do outro");
 	}

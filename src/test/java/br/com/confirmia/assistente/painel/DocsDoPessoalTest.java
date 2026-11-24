@@ -28,7 +28,7 @@ class DocsDoPessoalTest extends DocsBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "POST", "PUT", "DELETE" })
+	@ValueSource(strings = {"POST", "PUT", "DELETE"})
 	void ca05_4_integracao_no_pessoal_nao_existe_para_nenhum_metodo(String metodo) {
 		assertThat(status(semCorpo(metodo, "/api/docs/integracao", tokenDoDono()))).isIn(404, 405);
 	}

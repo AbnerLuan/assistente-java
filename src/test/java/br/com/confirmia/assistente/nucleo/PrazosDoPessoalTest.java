@@ -24,6 +24,6 @@ class PrazosDoPessoalTest extends TesteBase {
 		var processador = contexto.getBean("lifecycleProcessor");
 		var prazos = (Map<Integer, Long>) ReflectionTestUtils.getField(processador, "timeoutsForShutdownPhases");
 		assertThat(prazos.keySet()).as("só o servidor e a fase dos lembretes, como na 18b")
-			.containsExactlyInAnyOrder(WebServerGracefulShutdownLifecycle.SMART_LIFECYCLE_PHASE, Integer.MAX_VALUE - 1000);
+				.containsExactlyInAnyOrder(WebServerGracefulShutdownLifecycle.SMART_LIFECYCLE_PHASE, Integer.MAX_VALUE - 1000);
 	}
 }

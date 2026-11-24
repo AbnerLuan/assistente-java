@@ -106,8 +106,8 @@ public class ConsultaDoPainel {
 	/** {@code _saida}: a linha da lista com o bool do bloqueio e a última mensagem. */
 	Map<String, Object> saida(Map<String, Object> linha) {
 		var ultima = jdbc.sql("SELECT papel, conteudo FROM mensagem WHERE conversa_id = ? ORDER BY id DESC LIMIT 1")
-			.param(linha.get("conversa_id")).query((rs, i) -> new String[] { rs.getString("papel"), rs.getString("conteudo") })
-			.optional().orElse(null);
+				.param(linha.get("conversa_id")).query((rs, i) -> new String[]{rs.getString("papel"), rs.getString("conteudo")})
+				.optional().orElse(null);
 		var saida = new LinkedHashMap<String, Object>(linha);
 		saida.put("bloqueado", ((Number) linha.get("bloqueado")).longValue() != 0);
 		saida.put("ultima_mensagem", ultima == null ? null : trecho(ultima[1], ultima[0]));

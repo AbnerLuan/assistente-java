@@ -68,7 +68,7 @@ class ModosTest extends BaseDoAtendimento {
 		relogio.definir(LocalDateTime.of(2026, 10, 17, 10, 0, 0)); // sábado
 		assertThat(responderEm("so_fora_do_horario", 8, 120, null, h)).isEqualTo("2026-10-16T14:30:08");
 		assertThat(responderEm("so_fora_do_horario", 8, 120, null, "{}")).as("horário vazio = sempre fora")
-			.isEqualTo("2026-10-16T14:30:08");
+				.isEqualTo("2026-10-16T14:30:08");
 	}
 
 	@Test

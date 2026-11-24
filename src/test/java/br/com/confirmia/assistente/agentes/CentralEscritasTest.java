@@ -60,7 +60,8 @@ class CentralEscritasTest extends BaseDaCentral {
 
 	@Test
 	void ca11a_11_cada_escrita_aceita_so_os_campos_da_propria_lista() throws Exception {
-		var campos = java.util.Map.of("central_lancar", java.util.List.of("tipo", "valor", "categoria", "conta", "descricao", "data", "formaPagamento", "banco", "obs"),
+		var campos = java.util.Map.of("central_lancar",
+				java.util.List.of("tipo", "valor", "categoria", "conta", "descricao", "data", "formaPagamento", "banco", "obs"),
 				"central_peso", java.util.List.of("pesoKg", "cinturaCm", "data", "obs"),
 				"central_refeicao", java.util.List.of("kcal", "descricao", "seguiuDieta", "data"),
 				"central_treino", java.util.List.of("modalidade", "duracaoMin", "distanciaKm", "grupoMuscular", "kcalGastas", "data", "obs"),

@@ -270,10 +270,10 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 		long c = conv(numA, J1, "2025-01-01T08:00:00");
 		msg(c, "user", "2026-10-12T09:00:00");
 		assertThat(ind("2026-10-12", "2026-10-12").path("volume").toString())
-			.isEqualTo("{\"conversas_atendidas\":1,\"contatos_novos\":0,\"mensagens_recebidas\":1}");
+				.isEqualTo("{\"conversas_atendidas\":1,\"contatos_novos\":0,\"mensagens_recebidas\":1}");
 		conv(numA, J2, "2026-10-12T08:00:00");
 		assertThat(ind("2026-10-12", "2026-10-12").path("volume").toString())
-			.isEqualTo("{\"conversas_atendidas\":1,\"contatos_novos\":1,\"mensagens_recebidas\":1}");
+				.isEqualTo("{\"conversas_atendidas\":1,\"contatos_novos\":1,\"mensagens_recebidas\":1}");
 	}
 
 	@Test
@@ -301,7 +301,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 		ped(cb, "2026-10-12T09:00:05").sombra().ultima(ub).salvar();
 		msg(cb, "assistant", "2026-10-12T09:00:10");
 		assertThat(ind("2026-10-12", "2026-10-12").path("ia").toString())
-			.isEqualTo("{\"ligada\":true,\"conversas\":1,\"resolvidas\":1,\"taxa\":1.0}");
+				.isEqualTo("{\"ligada\":true,\"conversas\":1,\"resolvidas\":1,\"taxa\":1.0}");
 		var soB = ind("2026-10-12", "2026-10-12", "numero_id", String.valueOf(numB)).path("ia");
 		assertThat(soB.path("ligada").asBoolean()).isFalse();
 		assertThat(soB.path("conversas").asInt()).isZero();
@@ -328,7 +328,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 		long c4 = conv(numA, J4);
 		msg(c4, "user", "2026-10-12T09:00:00");
 		assertThat(ind("2026-10-12", "2026-10-12").path("ia").toString())
-			.isEqualTo("{\"ligada\":true,\"conversas\":4,\"resolvidas\":1,\"taxa\":0.25}");
+				.isEqualTo("{\"ligada\":true,\"conversas\":4,\"resolvidas\":1,\"taxa\":0.25}");
 	}
 
 	// port: test_spec14_indicadores.py::test_ca14_3_modo_atual_com_ia_conta_hoje
@@ -342,7 +342,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 		msg(c2, "user", "2026-10-15T09:00:00");
 		msg(c2, "assistant", "2026-10-15T09:00:10");
 		assertThat(ind("2026-10-15", "2026-10-16").path("ia").toString())
-			.isEqualTo("{\"ligada\":true,\"conversas\":1,\"resolvidas\":1,\"taxa\":1.0}");
+				.isEqualTo("{\"ligada\":true,\"conversas\":1,\"resolvidas\":1,\"taxa\":1.0}");
 		cfg(numA, "modo", "sombra");
 		var ia = ind("2026-10-15", "2026-10-16").path("ia");
 		assertThat(ia.path("ligada").asBoolean()).isFalse();
@@ -351,7 +351,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "ia_primeiro", "humano_primeiro", "so_fora_do_horario" })
+	@ValueSource(strings = {"ia_primeiro", "humano_primeiro", "so_fora_do_horario"})
 	void ca15_6_os_tres_modos_reais_contam_hoje(String modo) {
 		cfg(numA, "modo", modo);
 		long c = conv(numA, J1);
@@ -431,7 +431,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 	void ca15_7_por_motivo_na_ordem_do_painel_com_os_rotulos_e_silenciada_nao_conta() {
 		long c = conv(numA, J1);
 		msg(c, "user", "2026-10-13T08:00:00");
-		int[] minuto = { 0 };
+		int[] minuto = {0};
 		java.util.function.Supplier<String> momento = () -> String.format("2026-10-13T09:%02d:00", minuto[0]++);
 		evento(c, momento.get(), "ia");
 		for (String m : List.of("limite_hora", "erro_ia", "muitos_turnos", "sem_telefone", "limite_custo", "nao_associado", "falha_cadastro")) {
@@ -470,7 +470,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{quebrado", "[]", "{\"motivo\": []}", "{\"motivo\": {}}" })
+	@ValueSource(strings = {"{quebrado", "[]", "{\"motivo\": []}", "{\"motivo\": {}}"})
 	void ca15_7_dados_json_ilegivel_de_transferencia_do_sistema_da_500_nos_indicadores_no_csv_e_no_resumo(String dados) {
 		long c = conv(numA, J1);
 		msg(c, "user", "2026-10-13T08:00:00");
@@ -489,7 +489,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 
 	private static String local(ZoneId zonaDoClock, int mes, int dia, int hora) {
 		return ZonedDateTime.of(2026, mes, dia, hora, 0, 0, 0, ZoneId.of("Asia/Tokyo")).withZoneSameInstant(zonaDoClock).toLocalDateTime()
-			.format(COM_SEGUNDOS);
+				.format(COM_SEGUNDOS);
 	}
 
 	private void conferirTokyo(ZoneId zona) {

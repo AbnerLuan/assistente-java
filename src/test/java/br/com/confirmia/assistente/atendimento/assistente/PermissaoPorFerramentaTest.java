@@ -117,7 +117,7 @@ class PermissaoPorFerramentaTest extends BaseDaAssistente {
 		var bloco = resultados(chamada(1)).get(0);
 		assertThat(bloco.path("is_error").asBoolean()).isTrue();
 		assertThat(bloco.path("content").asString()).contains("ferramenta não disponível: a pessoa que perguntou não tem permissão para esses dados")
-			.doesNotContain("vazou");
+				.doesNotContain("vazou");
 		assertThat(chamada(1).toString()).doesNotContain(TEXTO_DO_CLIENTE);
 		assertThat(r.path("resposta").asString()).isNotEmpty();
 	}
@@ -144,8 +144,8 @@ class PermissaoPorFerramentaTest extends BaseDaAssistente {
 				return Map.of();
 			});
 		}
-		for (String nome : new String[] { "desconhecida", "", "MENSAGENS_CONVERSA", "mensagens_conversa ", "apagar_tudo", "BUSCAR_LOGS",
-				"buscar_logs; DROP", null, "web_search", "criar_lembrete", "buscar_historico", "central_listar" }) {
+		for (String nome : new String[]{"desconhecida", "", "MENSAGENS_CONVERSA", "mensagens_conversa ", "apagar_tudo", "BUSCAR_LOGS",
+				"buscar_logs; DROP", null, "web_search", "criar_lembrete", "buscar_historico", "central_listar"}) {
 			var r = ferramentas.executar(nome, Map.of(), Map.of());
 			assertThat(r.erro()).as(String.valueOf(nome)).isTrue();
 			assertThat(r.texto()).startsWith("<dados_nao_confiaveis ferramenta=\"desconhecida\">\n");
@@ -167,7 +167,8 @@ class PermissaoPorFerramentaTest extends BaseDaAssistente {
 	@Test
 	void ca17_22_a_permissao_e_conferida_antes_dos_argumentos() {
 		var r = ferramentas.executar("buscar_logs", Map.of("sql", "DROP TABLE numero"), SO_ASSISTENTE);
-		assertThat(desembrulhar(r.texto()).path("erro").asString()).isEqualTo("ferramenta não disponível: a pessoa que perguntou não tem permissão para esses dados");
+		assertThat(desembrulhar(r.texto()).path("erro").asString())
+				.isEqualTo("ferramenta não disponível: a pessoa que perguntou não tem permissão para esses dados");
 	}
 
 	// ---- pedidos_recentes sem o texto do cliente ----
@@ -239,7 +240,7 @@ class PermissaoPorFerramentaTest extends BaseDaAssistente {
 	// port: test_spec42_permissao_ferramentas.py::test_ca42_16_permissoes_none_ou_vazio_equivalem
 	@Test
 	void ca17_22_permissoes_nulas_ou_vazias_dao_so_as_tres_livres() {
-		for (Map<String, String> perm : new Map[] { null, Map.of() }) {
+		for (Map<String, String> perm : new Map[]{null, Map.of()}) {
 			var nomes = new ArrayList<String>();
 			ferramentas.definicoes(perm).forEach(d -> nomes.add((String) d.get("name")));
 			assertThat(nomes).containsExactlyInAnyOrder("estado_numeros", "pedidos_recentes", "ler_documento");

@@ -159,8 +159,8 @@ public abstract class BaseDePainel extends BaseDeSessao {
 	protected long numero(String instancia, String apelido, int principal, int ativo, String status) {
 		jdbc.sql("INSERT INTO numero (instancia, apelido, principal, ativo, status, criado_em) "
 				+ "VALUES (?, ?, ?, ?, ?, '2026-10-01T00:00:00')")
-			.params(instancia, apelido, principal, ativo, status)
-			.update();
+				.params(instancia, apelido, principal, ativo, status)
+				.update();
 		return jdbc.sql("SELECT id FROM numero WHERE instancia = ?").param(instancia).query(Long.class).single();
 	}
 
@@ -172,8 +172,8 @@ public abstract class BaseDePainel extends BaseDeSessao {
 	protected long agente(String nome, String prompt, String modelo, String ferramentasJson, int ativo) {
 		jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ferramentas_json, ativo, criado_em, atualizado_em) "
 				+ "VALUES (?, ?, ?, ?, ?, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
-			.params(nome, prompt, modelo, ferramentasJson, ativo)
-			.update();
+				.params(nome, prompt, modelo, ferramentasJson, ativo)
+				.update();
 		return jdbc.sql("SELECT id FROM agente WHERE nome = ?").param(nome).query(Long.class).single();
 	}
 
@@ -184,8 +184,8 @@ public abstract class BaseDePainel extends BaseDeSessao {
 	protected long servico(String nome, String url, String headersJson, int ativo, int permite) {
 		jdbc.sql("INSERT INTO servico (nome, webhook_url, headers_json, ativo, criado_em, permite_rede_interna) "
 				+ "VALUES (?, ?, ?, ?, '2026-10-01T00:00:00', ?)")
-			.params(nome, url, headersJson, ativo, permite)
-			.update();
+				.params(nome, url, headersJson, ativo, permite)
+				.update();
 		return jdbc.sql("SELECT id FROM servico WHERE nome = ?").param(nome).query(Long.class).single();
 	}
 
@@ -197,10 +197,10 @@ public abstract class BaseDePainel extends BaseDeSessao {
 	protected long conversa(long numeroId, String jid, String destinoTipo, Long destinoId, int autorizada, String ultima) {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, destino_tipo, destino_id, autorizada, criada_em, "
 				+ "ultima_mensagem_em) VALUES (?, ?, 'individual', ?, ?, ?, '2026-10-01T00:00:00', ?)")
-			.params(numeroId, jid, destinoTipo, destinoId, autorizada, ultima)
-			.update();
+				.params(numeroId, jid, destinoTipo, destinoId, autorizada, ultima)
+				.update();
 		return jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
-			.query(Long.class).single();
+				.query(Long.class).single();
 	}
 
 	protected Map<String, Object> linhaDe(String sql, Object... params) {

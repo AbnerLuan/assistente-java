@@ -63,7 +63,7 @@ class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
 				422L, 429L);
 		// a troca bem-sucedida do prontoPelaApi também ficou (200)
 		assertThat(auditoriaTodas().stream().filter(l -> "/api/auth/senha".equals(l.get("rota")) && Long.valueOf(200)
-			.equals(l.get("status"))).count()).isEqualTo(1);
+				.equals(l.get("status"))).count()).isEqualTo(1);
 	}
 
 	private String LIMITE_LOGIN() {
@@ -173,7 +173,7 @@ class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
 		finally {
 			jdbc.sql("CREATE TABLE painel_auditoria (id INTEGER PRIMARY KEY, usuario_id INTEGER, login TEXT NOT NULL, "
 					+ "metodo TEXT NOT NULL, rota TEXT NOT NULL, alvo TEXT, status INTEGER NOT NULL, criado_em TEXT NOT NULL)")
-				.update();
+					.update();
 		}
 	}
 }

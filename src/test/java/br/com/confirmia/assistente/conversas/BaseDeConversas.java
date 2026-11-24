@@ -68,7 +68,7 @@ public abstract class BaseDeConversas extends BaseDePainel {
 	/** O agente "Agente Teste": o que o teste já criou ou um novo (o nome é único). */
 	private long agenteTeste() {
 		return jdbc.sql("SELECT id FROM agente WHERE nome = 'Agente Teste'").query(Long.class).optional()
-			.orElseGet(() -> agente("Agente Teste"));
+				.orElseGet(() -> agente("Agente Teste"));
 	}
 
 	/** Corpo de {@code POST /api/conversas} com o destino válido do perfil. */
@@ -115,7 +115,7 @@ public abstract class BaseDeConversas extends BaseDePainel {
 
 	protected long idDaConversa(long numeroId, String jid) {
 		return jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid).query(Long.class)
-			.single();
+				.single();
 	}
 
 	protected Map<String, Object> conversaNoBanco(long id) {

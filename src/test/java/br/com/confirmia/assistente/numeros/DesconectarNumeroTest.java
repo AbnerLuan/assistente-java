@@ -61,7 +61,7 @@ class DesconectarNumeroTest extends NumerosComEvolution {
 		assertThat(corpo(r).get("status").asString()).isEqualTo("desconectado");
 		assertThat(corpo(r).get("motivo").asString()).isEqualTo("sessao_encerrada");
 		assertThat(linha(id).get("status_em")).as("conectando e desconectado são o mesmo lado da fronteira")
-			.isEqualTo(ANTES);
+				.isEqualTo(ANTES);
 		// port: test_desconectar_ja_desconectado_e_200
 	}
 
@@ -75,7 +75,7 @@ class DesconectarNumeroTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "nao_json", "vazio" })
+	@ValueSource(strings = {"nao_json", "vazio"})
 	void ca02_10_2xx_sem_corpo_util_conta_como_sucesso_logout_nao_le_o_corpo(String modo) {
 		long id = semearNumero("b", "conectado", ANTES);
 		evo.instancia("b", "open", null);
@@ -85,8 +85,8 @@ class DesconectarNumeroTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "500,evolution_indisponivel", "403,evolution_indisponivel", "inesperado,evolution_indisponivel",
-			"licenca,evolution_licenca", "licenca200,evolution_licenca", "licenca500,evolution_licenca" })
+	@CsvSource({"500,evolution_indisponivel", "403,evolution_indisponivel", "inesperado,evolution_indisponivel",
+			"licenca,evolution_licenca", "licenca200,evolution_licenca", "licenca500,evolution_licenca"})
 	void ca02_10_evolution_com_erro_da_502_e_nada_e_gravado(String modo, String erro) {
 		long id = semearNumero("b", "conectado", ANTES);
 		evo.instancia("b", "open", null);

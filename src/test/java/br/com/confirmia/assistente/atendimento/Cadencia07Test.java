@@ -45,7 +45,7 @@ class Cadencia07Test extends BaseDosPortesFinais {
 		long c = transferirPelaEmpresa();
 		agendador.bater(agora());
 		var vistos = new ArrayList<String[]>();
-		for (int quedaMin : new int[] { 180, 45, 30, 15 }) {
+		for (int quedaMin : new int[]{180, 45, 30, 15}) {
 			relogio.avancar(Duration.ofMinutes(quedaMin));
 			subir();
 			vistos.addAll(passarMinutos(12));

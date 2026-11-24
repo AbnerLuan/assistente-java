@@ -320,7 +320,7 @@ public abstract class BaseDoEnvioEmMassa extends BaseDoAtendimento {
 		jdbc.sql("INSERT INTO atendimento_envio_lote (chave, numero_id, texto, intervalo_min_s, intervalo_max_s, janela_inicio, janela_fim, "
 				+ "estado, proximo_envio_em, login, aceite_em, criado_em, atualizado_em, encerrado_em) VALUES (?, ?, ?, 30, 200, '08:00', "
 				+ "'20:00', ?, ?, 'master', ?, ?, ?, ?)")
-			.params(chaveNova(), numeroId, TEXTO, estadoDoLote, proximo, momento, momento, momento, encerradoEm).update();
+				.params(chaveNova(), numeroId, TEXTO, estadoDoLote, proximo, momento, momento, momento, encerradoEm).update();
 		long id = jdbc.sql("SELECT max(id) FROM atendimento_envio_lote").query(Long.class).single();
 		int ordem = 0;
 		for (String t : telefones) {

@@ -196,7 +196,7 @@ public class CalculoDosIndicadores {
 			this.ate = limites.fim();
 			// Respostas e fins de transferência ainda contam até o horizonte depois do período
 			this.cargaAte = PeriodoDosIndicadores
-				.limites(new Periodo(inicio, fim.plusDays(PeriodoDosIndicadores.HORIZONTE_RESPOSTA_DIAS))).fim();
+					.limites(new Periodo(inicio, fim.plusDays(PeriodoDosIndicadores.HORIZONTE_RESPOSTA_DIAS))).fim();
 			this.conversas = conversas();
 			this.configsDoPeriodo = configs.configs(numeroId);
 			configsDoPeriodo.forEach((nid, cfg) -> horarios.put(nid, horario.verificador(cfg)));
@@ -224,7 +224,7 @@ public class CalculoDosIndicadores {
 			}
 			var saida = new LinkedHashMap<Long, ConversaLinha>();
 			consulta.query((rs, i) -> new ConversaLinha(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("criada_em")))
-				.list().forEach(c -> saida.put(c.id(), c));
+					.list().forEach(c -> saida.put(c.id(), c));
 			return saida;
 		}
 
@@ -239,14 +239,14 @@ public class CalculoDosIndicadores {
 			jdbc.sql("SELECT m.id, m.conversa_id, m.papel, m.criado_em FROM mensagem m "
 					+ "JOIN atendimento_conversa a ON a.conversa_id = m.conversa_id JOIN conversa c ON c.id = m.conversa_id "
 					+ "WHERE m.criado_em >= ? AND m.criado_em < ?" + filtro + " ORDER BY m.conversa_id, m.id")
-				.params(params).query((rs, i) -> {
-					MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
-					if (em != null) {
-						porConversa.computeIfAbsent(rs.getLong("conversa_id"), k -> new ArrayList<>())
-							.add(new Msg(rs.getLong("id"), rs.getString("papel"), em));
-					}
-					return null;
-				}).list();
+					.params(params).query((rs, i) -> {
+						MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
+						if (em != null) {
+							porConversa.computeIfAbsent(rs.getLong("conversa_id"), k -> new ArrayList<>())
+									.add(new Msg(rs.getLong("id"), rs.getString("papel"), em));
+						}
+						return null;
+					}).list();
 			return porConversa;
 		}
 
@@ -262,22 +262,22 @@ public class CalculoDosIndicadores {
 					+ "JOIN conversa c ON c.id = e.conversa_id "
 					+ "WHERE e.tipo IN ('estado_alterado', ?) AND e.criado_em >= ? AND e.criado_em < ?" + filtro
 					+ " ORDER BY e.conversa_id, e.id")
-				.params(params).query((rs, i) -> {
-					MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
-					if (em != null) {
-						porConversa.computeIfAbsent(rs.getLong("conversa_id"), k -> new ArrayList<>())
-							.add(new Evento(rs.getString("tipo"), rs.getString("para"), rs.getString("origem"),
-									rs.getString("dados_json"), em));
-					}
-					return null;
-				}).list();
+					.params(params).query((rs, i) -> {
+						MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
+						if (em != null) {
+							porConversa.computeIfAbsent(rs.getLong("conversa_id"), k -> new ArrayList<>())
+									.add(new Evento(rs.getString("tipo"), rs.getString("para"), rs.getString("origem"),
+											rs.getString("dados_json"), em));
+						}
+						return null;
+					}).list();
 			return porConversa;
 		}
 
 		/** Papel da mensagem logo antes da primeira do período (null no começo da conversa). */
 		private String anteriorAoPeriodo(long conversaId, long primeiroId) {
 			return jdbc.sql("SELECT papel FROM mensagem WHERE conversa_id = ? AND id < ? ORDER BY id DESC LIMIT 1")
-				.params(conversaId, primeiroId).query(String.class).optional().orElse(null);
+					.params(conversaId, primeiroId).query(String.class).optional().orElse(null);
 		}
 
 		// --- cálculo ---
@@ -346,7 +346,7 @@ public class CalculoDosIndicadores {
 				boolean assistant = noPeriodo.stream().anyMatch(m -> "assistant".equals(m.papel()));
 				boolean atendente = noPeriodo.stream().anyMatch(m -> "atendente".equals(m.papel()));
 				boolean passou = eventos.getOrDefault(conversaId, List.of()).stream()
-					.anyMatch(ev -> "estado_alterado".equals(ev.tipo()) && "humano".equals(ev.para()) && noPeriodo(ev.em()));
+						.anyMatch(ev -> "estado_alterado".equals(ev.tipo()) && "humano".equals(ev.para()) && noPeriodo(ev.em()));
 				if (assistant && !atendente && !passou) {
 					resolvidas++;
 				}
@@ -586,9 +586,9 @@ public class CalculoDosIndicadores {
 			for (NumeroLinha n : numeros) {
 				Celula celula = juntar(celulas.entrySet().stream().filter(e -> e.getKey().numeroId() == n.id()).map(Map.Entry::getValue));
 				int recebidas = celula.transferencias.entrySet().stream()
-					.filter(e -> !ContagemDeTransferencias.PELO_ATENDENTE.equals(e.getKey())
-							&& !ContagemDeTransferencias.PELO_PAINEL.equals(e.getKey()))
-					.mapToInt(Map.Entry::getValue).sum();
+						.filter(e -> !ContagemDeTransferencias.PELO_ATENDENTE.equals(e.getKey())
+								&& !ContagemDeTransferencias.PELO_PAINEL.equals(e.getKey()))
+						.mapToInt(Map.Entry::getValue).sum();
 				var item = new LinkedHashMap<String, Object>();
 				item.put("numero_id", n.id());
 				item.put("apelido", n.apelido());

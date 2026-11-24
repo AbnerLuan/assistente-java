@@ -99,11 +99,11 @@ public class SemRespostaAgora {
 				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND b.jid = c.jid) "
 				+ "AND NOT EXISTS (SELECT 1 FROM atendimento_pedido p WHERE p.conversa_id = a.conversa_id "
 				+ "AND p.concluido_em IS NULL)" + filtro)
-			.params(params)
-			.query((rs, i) -> new Linha(rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("numero_apelido"),
-					rs.getString("nome"), rs.getString("estado"), rs.getString("aguardando_humano_desde"), rs.getString("papel"),
-					rs.getString("ultima_em")))
-			.list();
+				.params(params)
+				.query((rs, i) -> new Linha(rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("numero_apelido"),
+						rs.getString("nome"), rs.getString("estado"), rs.getString("aguardando_humano_desde"), rs.getString("papel"),
+						rs.getString("ultima_em")))
+				.list();
 		var itens = new ArrayList<Item>();
 		for (Linha linha : linhas) {
 			long conversaId = linha.conversaId();
@@ -113,13 +113,13 @@ public class SemRespostaAgora {
 				String acao = jdbc.sql("SELECT acao FROM atendimento_pedido WHERE conversa_id = ? AND modo = 'real' "
 						+ "AND ultima_msg_cliente_id = (SELECT max(id) FROM mensagem WHERE conversa_id = ? AND papel = 'user') "
 						+ "ORDER BY id DESC LIMIT 1")
-					.params(conversaId, conversaId).query(String.class).optional().orElse(null);
+						.params(conversaId, conversaId).query(String.class).optional().orElse(null);
 				if ("nao_responder".equals(acao)) {
 					continue;
 				}
 				String primeira = jdbc.sql("SELECT criado_em FROM mensagem WHERE conversa_id = ? AND papel = 'user' AND id > coalesce("
 						+ "(SELECT max(id) FROM mensagem WHERE conversa_id = ? AND papel != 'user'), 0) ORDER BY id LIMIT 1")
-					.params(conversaId, conversaId).query(String.class).optional().orElse(null);
+						.params(conversaId, conversaId).query(String.class).optional().orElse(null);
 				candidatos.add(primeira != null && MomentoDoBanco.ler(primeira) != null ? primeira : linha.ultimaEm());
 			}
 			// Transferida e o colaborador ainda não escreveu: a espera conta da transferência, mesmo que o cliente tenha
@@ -138,8 +138,8 @@ public class SemRespostaAgora {
 			}
 			var doCliente = jdbc.sql("SELECT papel, conteudo, criado_em FROM mensagem WHERE conversa_id = ? AND papel = 'user' "
 					+ "ORDER BY id DESC LIMIT 1").param(conversaId)
-				.query((rs, i) -> new String[] { rs.getString("papel"), rs.getString("conteudo"), rs.getString("criado_em") })
-				.optional().orElse(null);
+					.query((rs, i) -> new String[]{rs.getString("papel"), rs.getString("conteudo"), rs.getString("criado_em")})
+					.optional().orElse(null);
 			var corpo = new LinkedHashMap<String, Object>();
 			corpo.put("conversa_id", conversaId);
 			corpo.put("numero_id", linha.numeroId());

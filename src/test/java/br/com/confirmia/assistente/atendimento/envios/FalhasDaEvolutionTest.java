@@ -54,7 +54,7 @@ class FalhasDaEvolutionTest extends BaseDoEnvioEmMassa {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "recusada" })
+	@ValueSource(strings = {"500", "recusada"})
 	void ca16_12_5xx_ou_conexao_fechada_vira_incerto_e_nunca_e_reenviado(String modo) { // port: test_ca26_10_incerto_nunca_reenvia_...
 		sorteio.intervalo = 90;
 		evo.roteiroDoSendText(modo);

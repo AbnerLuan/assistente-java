@@ -38,7 +38,7 @@ public final class ClienteHttp {
 	public static CloseableHttpClient criar(Duration timeout, Duration conexao, int maxConexoes, DnsResolver dns) {
 		var tempo = Timeout.ofMilliseconds(timeout.toMillis());
 		var construtor = PoolingHttpClientConnectionManagerBuilder.create().setDefaultConnectionConfig(ConnectionConfig.custom()
-			.setConnectTimeout(Timeout.ofMilliseconds(conexao.toMillis())).setSocketTimeout(tempo).build());
+				.setConnectTimeout(Timeout.ofMilliseconds(conexao.toMillis())).setSocketTimeout(tempo).build());
 		if (dns != null) {
 			construtor.setDnsResolver(dns);
 		}
@@ -47,11 +47,11 @@ public final class ClienteHttp {
 		}
 		var conexoes = construtor.build();
 		return HttpClients.custom()
-			.setConnectionManager(conexoes)
-			.disableAutomaticRetries()
-			.disableRedirectHandling()
-			.setConnectionReuseStrategy((pedido, resposta, contexto) -> false)
-			.setDefaultRequestConfig(RequestConfig.custom().setResponseTimeout(tempo).setConnectionRequestTimeout(tempo).build())
-			.build();
+				.setConnectionManager(conexoes)
+				.disableAutomaticRetries()
+				.disableRedirectHandling()
+				.setConnectionReuseStrategy((pedido, resposta, contexto) -> false)
+				.setDefaultRequestConfig(RequestConfig.custom().setResponseTimeout(tempo).setConnectionRequestTimeout(tempo).build())
+				.build();
 	}
 }

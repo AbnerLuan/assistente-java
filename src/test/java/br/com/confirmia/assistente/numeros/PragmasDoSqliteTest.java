@@ -54,9 +54,9 @@ class PragmasDoSqliteTest extends TesteBase {
 	void ca02_15_com_foreign_keys_ligado_a_fk_de_conversa_recusa_o_numero_inexistente_e_o_delete_com_conversa() {
 		assertThatThrownBy(() -> jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em) VALUES "
 				+ "(987654, 'x@s.whatsapp.net', 'individual', '2026-10-01T00:00:00')").update())
-			.hasMessageContaining("FOREIGN KEY");
+				.hasMessageContaining("FOREIGN KEY");
 		jdbc.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (5, 'fk', 'FK', '2026-10-01T00:00:00')")
-			.update();
+				.update();
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em) VALUES "
 				+ "(5, 'x@s.whatsapp.net', 'individual', '2026-10-01T00:00:00')").update();
 		assertThatThrownBy(() -> jdbc.sql("DELETE FROM numero WHERE id = 5").update()).hasMessageContaining("FOREIGN KEY");
@@ -65,12 +65,12 @@ class PragmasDoSqliteTest extends TesteBase {
 	@Test
 	void ca02_15_com_foreign_keys_ligado_a_exclusao_do_numero_leva_as_filhas_em_cascata() {
 		jdbc.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (6, 'cascata', 'C', '2026-10-01T00:00:00')")
-			.update();
+				.update();
 		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (6, 'X', '2026-10-01T00:00:00')")
-			.update();
+				.update();
 		jdbc.sql("DELETE FROM numero WHERE id = 6").update();
 		assertThat(jdbc.sql("SELECT count(*) FROM webhook_evento WHERE numero_id = 6").query(Integer.class).single())
-			.isZero();
+				.isZero();
 	}
 
 	@Test

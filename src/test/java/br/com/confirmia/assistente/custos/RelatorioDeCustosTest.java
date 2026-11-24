@@ -48,7 +48,7 @@ class RelatorioDeCustosTest {
 		assertThat(RelatorioDeCustos.diasDoPeriodo(LocalDate.of(2028, 3, 1), 3)).containsExactly("2028-02-28", "2028-02-29",
 				"2028-03-01");
 		assertThat(RelatorioDeCustos.diasDoPeriodo(LocalDate.of(2100, 3, 1), 3)).as("2100 não é bissexto")
-			.containsExactly("2100-02-27", "2100-02-28", "2100-03-01");
+				.containsExactly("2100-02-27", "2100-02-28", "2100-03-01");
 	}
 
 	@Test

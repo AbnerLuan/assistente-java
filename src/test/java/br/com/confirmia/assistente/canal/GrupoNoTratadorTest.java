@@ -134,7 +134,7 @@ class GrupoNoTratadorTest extends BaseDoTratador {
 
 	// port: test_corpo_so_quebras_em_grupo_nao_chama_ninguem
 	@ParameterizedTest
-	@ValueSource(strings = { "\n\n", " \n  \n ", "\r\n\r\n", "  ", "\u000b\u000c\u0085" })
+	@ValueSource(strings = {"\n\n", " \n  \n ", "\r\n\r\n", "  ", "\u000b\u000c\u0085"})
 	void ca08_18_corpo_so_de_quebras_nao_chama_ninguem(String corpo) {
 		grupo(GRUPO, true);
 		postar(msg(GRUPO).participant(MEMBRO).texto(corpo));
@@ -197,12 +197,12 @@ class GrupoNoTratadorTest extends BaseDoTratador {
 	// port: test_recuar_linhas_cada_quebra, test_recuar_linhas_todas_as_quebras_misturadas, test_corpo_multilinha_em_grupo_fica_recuado e test_mencao_sozinha_numa_linha_nao_deixa_linha_vazia
 	static List<Object[]> corpos() {
 		return List.of(
-				new Object[] { "linha um\nlinha dois", "linha um\n  linha dois" },
-				new Object[] { "um\r\ndois\rtres", "um\n  dois\n  tres" },
-				new Object[] { "um\n\n\ndois", "um\n  dois" },
-				new Object[] { "um dois tres\u0085quatro\u000bcinco\u000cseis", "um\n  dois\n  tres\n  quatro\n  cinco\n  seis" },
-				new Object[] { "  recuo  original  \n   outra   ", "recuo  original  \n     outra" },
-				new Object[] { "ação 🎉\nçãõ", "ação 🎉\n  çãõ" });
+				new Object[]{"linha um\nlinha dois", "linha um\n  linha dois"},
+				new Object[]{"um\r\ndois\rtres", "um\n  dois\n  tres"},
+				new Object[]{"um\n\n\ndois", "um\n  dois"},
+				new Object[]{"um dois tres\u0085quatro\u000bcinco\u000cseis", "um\n  dois\n  tres\n  quatro\n  cinco\n  seis"},
+				new Object[]{"  recuo  original  \n   outra   ", "recuo  original  \n     outra"},
+				new Object[]{"ação 🎉\nçãõ", "ação 🎉\n  çãõ"});
 	}
 
 	@ParameterizedTest

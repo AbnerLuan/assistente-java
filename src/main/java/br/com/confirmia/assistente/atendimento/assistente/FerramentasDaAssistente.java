@@ -318,7 +318,8 @@ public class FerramentasDaAssistente {
 		String busca = ArgumentosDaFerramenta.texto(args, "busca", 200);
 		Long limite = ArgumentosDaFerramenta.inteiro(args, "limite", 1, LIMITE_LOGS, 50L);
 		List<String> niveis = NIVEIS.subList(NIVEIS.indexOf(nivel), NIVEIS.size());
-		var filtros = new ArrayList<String>(List.of("criado_em >= ?", "criado_em <= ?", "nivel IN (" + String.join(",", Collections.nCopies(niveis.size(), "?")) + ")"));
+		var filtros = new ArrayList<String>(
+				List.of("criado_em >= ?", "criado_em <= ?", "nivel IN (" + String.join(",", Collections.nCopies(niveis.size(), "?")) + ")"));
 		var params = new ArrayList<Object>(List.of(p.desde(), p.ate()));
 		params.addAll(niveis);
 		if (origem != null) {
@@ -547,13 +548,13 @@ public class FerramentasDaAssistente {
 		}
 		Long limite = ArgumentosDaFerramenta.inteiro(args, "limite", 1, LIMITE_MENSAGENS, 20L);
 		var conversas = jdbc.sql("SELECT id, numero_id, jid FROM conversa WHERE id = ? AND destino_tipo = 'MODULO' AND destino_modulo = 'atendimento'")
-			.param(conversaId).query().listOfRows();
+				.param(conversaId).query().listOfRows();
 		if (conversas.isEmpty()) {
 			throw new ArgumentoInvalido("não existe conversa de atendimento com id " + conversaId);
 		}
 		var conversa = conversas.get(0);
 		var linhas = new ArrayList<>(jdbc.sql("SELECT id, papel, conteudo, criado_em, pedido_id FROM mensagem WHERE conversa_id = ? ORDER BY id DESC LIMIT ?")
-			.params(conversaId, limite).query().listOfRows());
+				.params(conversaId, limite).query().listOfRows());
 		Collections.reverse(linhas);
 		var autores = Map.of("user", "cliente", "assistant", "ia", "atendente", "atendente");
 		var mensagens = new ArrayList<Map<String, Object>>();

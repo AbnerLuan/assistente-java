@@ -29,7 +29,7 @@ class ConcorrenciaEReservasTest {
 		}
 		else {
 			assertThatThrownBy(() -> ProvedorDoAtendimento.lerConcorrencia(valor, gateway)).isInstanceOf(IllegalStateException.class)
-				.hasMessage(caso.get(3).asString());
+					.hasMessage(caso.get(3).asString());
 		}
 	}
 
@@ -38,9 +38,9 @@ class ConcorrenciaEReservasTest {
 		assertThat(ProvedorDoAtendimento.lerConcorrencia(null, false)).isEqualTo(10);
 		assertThat(ProvedorDoAtendimento.lerConcorrencia(null, true)).isEqualTo(100);
 		assertThatThrownBy(() -> ProvedorDoAtendimento.lerConcorrencia("51", false))
-			.hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 50");
+				.hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 50");
 		assertThatThrownBy(() -> ProvedorDoAtendimento.lerConcorrencia("501", true))
-			.hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 500 com ATENDIMENTO_LLM_MODO=gateway");
+				.hasMessage("ATENDIMENTO_LLM_CONCORRENCIA precisa ser um número de 1 a 500 com ATENDIMENTO_LLM_MODO=gateway");
 	}
 
 	// port: test_spec06_ia_respondendo.py::test_reserva_* (a _Reserva)

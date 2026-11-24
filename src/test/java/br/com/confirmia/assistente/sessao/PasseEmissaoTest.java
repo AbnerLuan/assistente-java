@@ -63,7 +63,7 @@ class PasseEmissaoTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "https://atendimento.exemplo.invalid/", "https://atendimento.exemplo.invalid///" })
+	@ValueSource(strings = {"https://atendimento.exemplo.invalid/", "https://atendimento.exemplo.invalid///"})
 	void ca09_1_url_com_barra_no_fim_nao_duplica(String url) {
 		// port: test_spec09_passe.py::test_ca09_1_url_com_barra_no_fim_nao_duplica
 		configurar(MASTER, url);
@@ -133,9 +133,9 @@ class PasseEmissaoTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "sem", "vazio", "bearer-sem-token", "bearer-espacos", "basic", "vencido", "segredo-errado",
+	@ValueSource(strings = {"sem", "vazio", "bearer-sem-token", "bearer-espacos", "basic", "vencido", "segredo-errado",
 			"assinado-com-master", "sub-colaborador", "sem-sub", "sem-exp", "hs512", "lixo", "abc", "alg-none",
-			"sessao-do-atendimento" })
+			"sessao-do-atendimento"})
 	void ca09_2_passe_sem_sessao_valida_401(String caso) {
 		// port: test_spec09_passe.py::test_ca09_2_passe_sem_sessao_valida_401 (14 cabeçalhos)
 		// port: test_spec09_passe.py::test_ca09_2_alg_none_como_bearer_401
@@ -179,11 +179,11 @@ class PasseEmissaoTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "lixo", "{", "[1,2", "\u0000\u0001", "{\"passe\":" })
+	@ValueSource(strings = {"lixo", "{", "[1,2", "\u0000\u0001", "{\"passe\":"})
 	void ca09_2_corpo_lixo_ou_json_invalido_no_emitir_nao_muda_nada(String lixo) {
 		var b = MockMvcRequestBuilders.post(URL_PASSE).header("Authorization", bearer(tokenDoDono()))
-			.contentType("application/json")
-			.content(lixo.getBytes(StandardCharsets.UTF_8));
+				.contentType("application/json")
+				.content(lixo.getBytes(StandardCharsets.UTF_8));
 		MvcResult r = chamar(b);
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		registrar(corpo(r).get("url").asString().split("#passe=", 2)[1]);
@@ -192,8 +192,8 @@ class PasseEmissaoTest extends PasseBase {
 	@Test
 	void ca09_2_corpo_enorme_no_emitir_nao_e_lido_e_nao_muda_a_resposta() {
 		var b = MockMvcRequestBuilders.post(URL_PASSE).header("Authorization", bearer(tokenDoDono()))
-			.contentType("application/json")
-			.content(new byte[3 * 1024 * 1024]);
+				.contentType("application/json")
+				.content(new byte[3 * 1024 * 1024]);
 		MvcResult r = chamar(b);
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		registrar(corpo(r).get("url").asString().split("#passe=", 2)[1]);

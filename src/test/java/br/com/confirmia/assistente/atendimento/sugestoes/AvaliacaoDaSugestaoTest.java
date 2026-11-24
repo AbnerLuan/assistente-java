@@ -37,7 +37,7 @@ class AvaliacaoDaSugestaoTest extends BaseDasSugestoes {
 		assertThat(r.status()).isEqualTo(200);
 		assertThat(r.corpo()).isEqualTo(comIds(recurso("avaliacao-1.json"), s));
 		assertThat(jdbc.sql("SELECT avaliacao_nota FROM atendimento_pedido WHERE id = ?").param(id(s, "P1")).query(String.class).single())
-			.isEqualTo("faltou perguntar o CEP 📮");
+				.isEqualTo("faltou perguntar o CEP 📮");
 		var r2 = avaliar(id(s, "P2"), corpo("ruim", " "));
 		assertThat(r2.status()).isEqualTo(200);
 		assertThat(r2.corpo()).isEqualTo(comIds(recurso("avaliacao-2.json"), s));
@@ -45,7 +45,7 @@ class AvaliacaoDaSugestaoTest extends BaseDasSugestoes {
 		assertThat(troca.json().path("avaliacao").asString()).isEqualTo("ruim");
 		assertThat(troca.json().path("avaliacao_nota").isNull()).isTrue();
 		assertThat(jdbc.sql("SELECT avaliacao_nota FROM atendimento_pedido WHERE id = ?").param(id(s, "P1")).query(String.class).optional())
-			.isEmpty();
+				.isEmpty();
 	}
 
 	@Test
@@ -66,7 +66,7 @@ class AvaliacaoDaSugestaoTest extends BaseDasSugestoes {
 
 	// port: test_qa_spec05_sombra.py::test_qa_avaliacao_bordas e test_qa_spec05_volta1.py::test_qa_v1_servidor_aceita_nota_no_limite...
 	@ParameterizedTest
-	@ValueSource(ints = { 1000 })
+	@ValueSource(ints = {1000})
 	void ca15_18_notas_no_limite_de_1000_pontos_de_codigo_passam(int n) {
 		var s = semearSugestoes();
 		long p = id(s, "P1");
@@ -95,8 +95,8 @@ class AvaliacaoDaSugestaoTest extends BaseDasSugestoes {
 
 	// port: test_qa_spec05_sombra.py::test_qa_avaliacao_bordas (422 do corpo)
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"avaliacao\":\"otima\"}", "{\"avaliacao\":\"BOA\"}", "{}", "{\"avaliacao\":null}",
-			"{\"avaliacao\":\"boa\",\"extra\":1}", "nao json", "[]", "\"boa\"", "{\"avaliacao\":\"boa\",\"nota\":7}", "{\"avaliacao\":1}" })
+	@ValueSource(strings = {"{\"avaliacao\":\"otima\"}", "{\"avaliacao\":\"BOA\"}", "{}", "{\"avaliacao\":null}",
+			"{\"avaliacao\":\"boa\",\"extra\":1}", "nao json", "[]", "\"boa\"", "{\"avaliacao\":\"boa\",\"nota\":7}", "{\"avaliacao\":1}"})
 	void ca15_18_corpo_invalido_da_422_e_nada_e_gravado(String corpo) {
 		var s = semearSugestoes();
 		var r = avaliar(id(s, "P1"), corpo);
@@ -120,7 +120,7 @@ class AvaliacaoDaSugestaoTest extends BaseDasSugestoes {
 		var s = semearSugestoes();
 		String grande = "{\"avaliacao\":\"boa\",\"nota\":\"" + "x".repeat(1024 * 1024 + 10) + "\"}";
 		assertThat(avaliar(id(s, "P1"), grande).status()).isEqualTo(413).as("teto de 1 MiB herdado das specs 02-06");
-		var r = http("POST", API + SUG + "/" + id(s, "P1") + "/avaliacao", tokenDoDono, new byte[] { '{', (byte) 0xff, '}' });
+		var r = http("POST", API + SUG + "/" + id(s, "P1") + "/avaliacao", tokenDoDono, new byte[]{'{', (byte) 0xff, '}'});
 		assertThat(r.status()).isEqualTo(400);
 	}
 
@@ -128,7 +128,7 @@ class AvaliacaoDaSugestaoTest extends BaseDasSugestoes {
 	@Test
 	void ca15_18_404_para_id_inexistente_pedido_em_aberto_e_pedido_real() {
 		var s = semearSugestoes();
-		for (long id : new long[] { 999999L, id(s, "P5"), id(s, "P6") }) {
+		for (long id : new long[]{999999L, id(s, "P5"), id(s, "P6")}) {
 			var r = avaliar(id, "{\"avaliacao\":\"boa\"}");
 			assertThat(r.status()).as(String.valueOf(id)).isEqualTo(404);
 			assertThat(r.corpo()).isEqualTo("{\"detail\":\"Sugestão não encontrada\"}");
@@ -138,7 +138,7 @@ class AvaliacaoDaSugestaoTest extends BaseDasSugestoes {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "0", "-1", "abc", "1.5", "9223372036854775808" })
+	@ValueSource(strings = {"0", "-1", "abc", "1.5", "9223372036854775808"})
 	void ca15_18_ids_invalidos_dao_422_e_o_corpo_invalido_vem_antes_do_404(String id) {
 		var r = post(SUG + "/" + id + "/avaliacao", "{\"avaliacao\":\"boa\"}");
 		assertThat(r.status()).as(id).isEqualTo(422);

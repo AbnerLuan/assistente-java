@@ -64,7 +64,7 @@ class ContratoDeLogsTest extends TesteBase {
 	@Test
 	void ca01_7_a_rota_e_o_metodo_existem_no_contrato_e_so_get() throws Exception {
 		var caminhos = JSON.readTree(Files.readString(CONTRATO)).get("paths");
-		for (String rota : new String[] { "/api/logs", "/api/logs/origens" }) {
+		for (String rota : new String[]{"/api/logs", "/api/logs/origens"}) {
 			assertThat(caminhos.get(rota).propertyNames()).containsExactly("get");
 		}
 	}
@@ -109,7 +109,7 @@ class ContratoDeLogsTest extends TesteBase {
 				String maximo = e.get("maximum").asString();
 				assertThat(aceita(nome, maximo)).as(nome + " no máximo").isTrue();
 				assertThat(aceita(nome, new java.math.BigInteger(maximo).add(java.math.BigInteger.ONE).toString()))
-					.as(nome + " acima do máximo").isFalse();
+						.as(nome + " acima do máximo").isFalse();
 			}
 			if (e.path("type").asString().equals("boolean")) {
 				assertThat(aceita(nome, "true")).isTrue();
@@ -154,7 +154,7 @@ class ContratoDeLogsTest extends TesteBase {
 
 	@Test
 	void ca01_7_respostas_do_contrato_200_e_422() throws Exception {
-		for (String rota : new String[] { "/api/logs", "/api/logs/origens" }) {
+		for (String rota : new String[]{"/api/logs", "/api/logs/origens"}) {
 			var respostas = operacao(rota).get("responses");
 			assertThat(respostas.propertyNames()).containsExactlyInAnyOrder("200", "422");
 		}

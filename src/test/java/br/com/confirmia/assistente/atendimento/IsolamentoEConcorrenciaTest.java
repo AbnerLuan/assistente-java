@@ -154,7 +154,7 @@ class IsolamentoEConcorrenciaTest extends BaseDoAtendimento {
 		}
 		esperarMensagens(numA, CLI, 20);
 		assertThat(mensagensDe(numA, CLI).stream().map(m -> (String) m.get("wa_msg_id")).toList())
-			.containsExactlyElementsOf(java.util.stream.IntStream.range(0, 20).mapToObj(i -> "O" + i).toList());
+				.containsExactlyElementsOf(java.util.stream.IntStream.range(0, 20).mapToObj(i -> "O" + i).toList());
 		assertThat(eventos(conversaId(numA, CLI))).hasSize(1);
 	}
 
@@ -228,7 +228,7 @@ class IsolamentoEConcorrenciaTest extends BaseDoAtendimento {
 		clienteDiz("oi");
 		esperarMensagens(numA, CLI, 1);
 		long c = conversaId(numA, CLI);
-		String[] alvos = { "ia", "humano", "silenciada" };
+		String[] alvos = {"ia", "humano", "silenciada"};
 		List<Callable<Object>> tarefas = new ArrayList<>();
 		for (int i = 0; i < 10; i++) {
 			String alvo = alvos[i % 3];

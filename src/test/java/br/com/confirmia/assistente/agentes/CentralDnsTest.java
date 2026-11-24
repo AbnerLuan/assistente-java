@@ -44,7 +44,7 @@ class CentralDnsTest extends BaseDaCentral {
 	@AfterEach
 	void soLocalhost() {
 		assertThat(dns.chamadas().stream().map(ResolvedorPorTabela.Chamada::host)).as("so o localhost (ou literal 127.0.0.1) foi resolvido")
-			.isSubsetOf("localhost", "127.0.0.1");
+				.isSubsetOf("localhost", "127.0.0.1");
 	}
 
 	private List<String> avisos() {

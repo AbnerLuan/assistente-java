@@ -1,6 +1,6 @@
 # ADR-004 — Formato de erro da API
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** o formato dos erros das rotas (`{"detail": ...}` ou `ProblemDetail`) e o que sai dele.
 
 ## Contexto

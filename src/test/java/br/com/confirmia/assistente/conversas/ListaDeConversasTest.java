@@ -53,7 +53,7 @@ class ListaDeConversasTest extends BaseDeConversas {
 		var r = leitura("/api/conversas");
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(texto(r)).contains(JID_A).doesNotContain("segredo grande do resumo").doesNotContain("\"resumo\"")
-			.doesNotContain("custo_hoje");
+				.doesNotContain("custo_hoje");
 		// port: test_listagem_nao_traz_resumo
 	}
 
@@ -94,7 +94,7 @@ class ListaDeConversasTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "autorizada={0}")
-	@ValueSource(strings = { "true", "TRUE", "1", "yes", "Yes", "on", "t", "y" })
+	@ValueSource(strings = {"true", "TRUE", "1", "yes", "Yes", "on", "t", "y"})
 	void ca06_1_autorizada_aceita_os_verdadeiros_do_pydantic(String valor) {
 		semear();
 		long aut = conversa(n1, JID_A, "AGENTE", agente, 1, null);
@@ -103,7 +103,7 @@ class ListaDeConversasTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "autorizada={0}")
-	@ValueSource(strings = { "false", "FALSE", "0", "no", "No", "off", "f", "n" })
+	@ValueSource(strings = {"false", "FALSE", "0", "no", "No", "off", "f", "n"})
 	void ca06_1_autorizada_aceita_os_falsos_do_pydantic(String valor) {
 		semear();
 		conversa(n1, JID_A, "AGENTE", agente, 1, null);
@@ -167,7 +167,7 @@ class ListaDeConversasTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "numero_id={0}")
-	@ValueSource(strings = { "1.5", "1e2", "abc", "" })
+	@ValueSource(strings = {"1.5", "1e2", "abc", ""})
 	void ca06_1_numero_id_que_nao_e_inteiro_da_422_int_parsing(String valor) {
 		espera422(leitura("/api/conversas?numero_id=" + valor), "int_parsing", INT_PARSING, "query", "numero_id");
 	}

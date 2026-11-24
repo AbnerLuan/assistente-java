@@ -69,22 +69,22 @@ class ConferenciaDoSchemaTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 16, 15, 1 })
+	@ValueSource(ints = {16, 15, 1})
 	void ca18_8_versao_menor_recusa_com_a_mensagem_e_o_arquivo_fica_igual(int versao) throws Exception {
 		var ds = banco(versao);
 		String antes = sha(arquivoDe(ds));
 		assertThatThrownBy(() -> ConferenciaDoSchema.conferir(ds)).isInstanceOf(IllegalStateException.class)
-			.hasMessage(MENOR.formatted(versao));
+				.hasMessage(MENOR.formatted(versao));
 		assertThat(sha(arquivoDe(ds))).isEqualTo(antes);
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 18, 19, 100 })
+	@ValueSource(ints = {18, 19, 100})
 	void ca18_8_versao_maior_recusa_com_o_texto_do_python_e_o_arquivo_fica_igual(int versao) throws Exception {
 		var ds = banco(versao);
 		String antes = sha(arquivoDe(ds));
 		assertThatThrownBy(() -> ConferenciaDoSchema.conferir(ds)).isInstanceOf(IllegalStateException.class)
-			.hasMessage("Banco mais novo que o código (versão " + versao + ", o Java conhece até 17)");
+				.hasMessage("Banco mais novo que o código (versão " + versao + ", o Java conhece até 17)");
 		assertThat(sha(arquivoDe(ds))).isEqualTo(antes);
 	}
 
@@ -93,7 +93,7 @@ class ConferenciaDoSchemaTest {
 		var ds = banco(null);
 		String antes = sha(arquivoDe(ds));
 		assertThatThrownBy(() -> ConferenciaDoSchema.conferir(ds)).isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("o Java espera 17").hasMessageContaining("DD9 da 18c");
+				.hasMessageContaining("o Java espera 17").hasMessageContaining("DD9 da 18c");
 		assertThat(sha(arquivoDe(ds))).isEqualTo(antes);
 	}
 
@@ -101,7 +101,7 @@ class ConferenciaDoSchemaTest {
 	void ca18_8_tabela_schema_migracao_vazia_conta_como_versao_menor() throws Exception {
 		var ds = banco(0);
 		assertThatThrownBy(() -> ConferenciaDoSchema.conferir(ds)).isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("o Java espera 17");
+				.hasMessageContaining("o Java espera 17");
 	}
 
 	@Test

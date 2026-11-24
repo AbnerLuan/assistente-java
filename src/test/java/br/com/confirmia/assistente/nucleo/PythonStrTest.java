@@ -24,11 +24,11 @@ class PythonStrTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "null|None", "true|True", "false|False", "5|5", "-3|-3", "1.5|1.5", "100.0|100.0", "0.1|0.1",
+	@CsvSource(delimiter = '|', value = {"null|None", "true|True", "false|False", "5|5", "-3|-3", "1.5|1.5", "100.0|100.0", "0.1|0.1",
 			"1e16|1e+16", "1e-7|1e-07", "123456789012345678901234567890|123456789012345678901234567890", "\"abc\"|abc",
 			"\"it's\"|it's", "\"\"|", "[]|[]", "{}|{}", "[1,\"a\",null,true,[2]]|[1, 'a', None, True, [2]]",
 			"{\"a\":1,\"b\":[]}|{'a': 1, 'b': []}", "[\"it's\"]|[\"it's\"]", "[\"ação\"]|['ação']", "[1.0, 2.5]|[1.0, 2.5]",
-			"{\"k\":{\"x\":null}}|{'k': {'x': None}}", "[\"a\\nb\"]|['a\\nb']" })
+			"{\"k\":{\"x\":null}}|{'k': {'x': None}}", "[\"a\\nb\"]|['a\\nb']"})
 	void ca10_7_str_do_python(String json, String esperado) {
 		assertThat(PythonStr.de(j(json))).isEqualTo(esperado == null ? "" : esperado);
 	}

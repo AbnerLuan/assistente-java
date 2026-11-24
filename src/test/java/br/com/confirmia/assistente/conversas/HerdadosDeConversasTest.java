@@ -140,7 +140,7 @@ class HerdadosDeConversasTest extends BaseDeConversas {
 		out.writeBytes("b\", \"texto\": \"x\", \"resumo\": \"x\", \"conteudo_md\": \"x\", \"tipo\": \"AGENTE\"}".getBytes(StandardCharsets.UTF_8));
 		byte[] bytes = out.toByteArray();
 		String antes = estado();
-		for (String token : new String[] { null, "lixo", tokenDoDono() }) {
+		for (String token : new String[]{null, "lixo", tokenDoDono()}) {
 			var r = enviarBytes(a, token, bytes, "application/json");
 			assertThat(status(r)).as("token=" + token).isEqualTo(400);
 			assertThat(texto(r)).isEqualTo("{\"detail\":\"There was an error parsing the body\"}");
@@ -170,7 +170,7 @@ class HerdadosDeConversasTest extends BaseDeConversas {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("rotasComCorpo")
 	void ca06_18_json_invalido_sem_token_ou_com_token_ruim_da_422_nao_401_e_nao_grava_auditoria(Alvo a) {
-		for (String token : new String[] { null, "lixo" }) {
+		for (String token : new String[]{null, "lixo"}) {
 			espera422(enviarJson(a, token, "{"), "json_invalid", "JSON decode error", "body", 1);
 		}
 		assertThat(auditoriaTodas()).isEmpty();
@@ -235,7 +235,7 @@ class HerdadosDeConversasTest extends BaseDeConversas {
 	@MethodSource("rotasComIdDeConversa")
 	void ca06_18_id_fora_de_1_a_2_63_menos_1_da_422_e_o_maximo_da_404(Alvo a) {
 		String modelo = a.url();
-		for (String ruim : new String[] { "0", "-1", "9223372036854775808" }) {
+		for (String ruim : new String[]{"0", "-1", "9223372036854775808"}) {
 			var r = enviar(a.metodo(), modelo.replace("{c}", ruim), tokenDoDono(), json(a, a.valido()).getBytes(StandardCharsets.UTF_8),
 					"application/json", null);
 			assertThat(status(r)).as(a + " " + ruim + ": " + texto(r)).isEqualTo(422);

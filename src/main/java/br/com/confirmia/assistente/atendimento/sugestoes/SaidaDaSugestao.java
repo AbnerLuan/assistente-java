@@ -81,8 +81,8 @@ class SaidaDaSugestao {
 		if (ate != null) {
 			jdbc.sql("SELECT papel, conteudo FROM mensagem WHERE conversa_id = ? AND papel = 'user' AND id BETWEEN ? AND ? "
 					+ "ORDER BY id").params(p.get("conversa_id"), desde, ate)
-				.query((rs, i) -> textoDoCliente(rs.getString("conteudo"), rs.getString("papel"))).list()
-				.forEach(mensagensCliente::add);
+					.query((rs, i) -> textoDoCliente(rs.getString("conteudo"), rs.getString("papel"))).list()
+					.forEach(mensagensCliente::add);
 		}
 		Object mensagens = new ArrayList<>();
 		String json = (String) p.get("mensagens_json");

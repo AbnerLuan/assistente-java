@@ -33,11 +33,11 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 
 	// port: test_spec04_atendimento.py::test_api_estado_invalido_422 (mudar_estado direto)
 	@ParameterizedTest
-	@ValueSource(strings = { "xyz", "IA", "", "Humano", "silenciado", " ia" })
+	@ValueSource(strings = {"xyz", "IA", "", "Humano", "silenciado", " ia"})
 	void ca12_14_estado_fora_de_ia_humano_silenciada_e_recusado_com_o_texto_do_python(String para) {
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		assertThatThrownBy(() -> estado.mudarEstado(c, para, "painel")).hasMessage(RECUSA_ESTADO)
-			.satisfies(e -> assertThat(nomeDaClasse(e)).isEqualTo("EstadoRecusado"));
+				.satisfies(e -> assertThat(nomeDaClasse(e)).isEqualTo("EstadoRecusado"));
 		assertThat(est(c)).isEqualTo("ia");
 		assertThat(eventos(c)).isEmpty();
 	}
@@ -53,9 +53,9 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 	void ca12_14_contato_bloqueado_recusa_ia_e_humano_mas_aceita_silenciada() {
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		bloqueios.bloquear(numA, CLI, null);
-		for (String para : new String[] { "ia", "humano" }) {
+		for (String para : new String[]{"ia", "humano"}) {
 			assertThatThrownBy(() -> estado.mudarEstado(c, para, "painel")).hasMessage(RECUSA_BLOQUEIO)
-				.satisfies(e -> assertThat(nomeDaClasse(e)).isEqualTo("EstadoRecusado"));
+					.satisfies(e -> assertThat(nomeDaClasse(e)).isEqualTo("EstadoRecusado"));
 		}
 		assertThat(estado.mudarEstado(c, "silenciada", "painel")).as("já silenciada pelo bloqueio: false").isFalse();
 		assertThat(eventos(c)).hasSize(1);
@@ -67,9 +67,9 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) VALUES (?, ?, "
 				+ "'individual', 'MODULO', 'atendimento', 1, '2026-10-01T00:00:00')").params(numA, CLI).update();
 		long semLinha = conversaId(numA, CLI);
-		for (long id : new long[] { semLinha, 999_999L, -1L, 0L }) {
+		for (long id : new long[]{semLinha, 999_999L, -1L, 0L}) {
 			assertThatThrownBy(() -> estado.mudarEstado(id, "ia", "painel")).isInstanceOf(RuntimeException.class)
-				.satisfies(e -> assertThat(nomeDaClasse(e)).isNotEqualTo("EstadoRecusado"));
+					.satisfies(e -> assertThat(nomeDaClasse(e)).isNotEqualTo("EstadoRecusado"));
 		}
 		assertThat(contar("atendimento_evento", "")).isZero();
 	}
@@ -124,7 +124,7 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 	// port: test_spec06_ia_respondendo.py::test_passar_para_humano_zera_o_agendado_nos_modos_reais / _no_sombra_mantem
 	@Test
 	void ca12_14_humano_num_modo_real_zera_o_responder_em_e_no_sombra_mantem() {
-		for (String modo : new String[] { "ia_primeiro", "humano_primeiro", "so_fora_do_horario" }) {
+		for (String modo : new String[]{"ia_primeiro", "humano_primeiro", "so_fora_do_horario"}) {
 			config(numA, "modo", modo);
 			String jid = "5500000000" + (200 + List.of("ia_primeiro", "humano_primeiro", "so_fora_do_horario").indexOf(modo)) + SUFIXO;
 			long c = semearConversa(numA, jid, "X", "ia");
@@ -169,7 +169,7 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 		assertThat(evs.getFirst().get("para")).isEqualTo("silenciada");
 		assertThat(evs.getFirst().get("origem")).isEqualTo("bloqueio");
 		assertThat(jdbc.sql("SELECT motivo FROM bloqueio_contato WHERE numero_id = ? AND jid = ?").params(numA, CLI)
-			.query(String.class).single()).isEqualTo("família ❤️");
+				.query(String.class).single()).isEqualTo("família ❤️");
 		assertThat(contar("bloqueio_contato", "")).isEqualTo(1);
 		assertThat(bloqueios.bloqueado(numA, CLI)).isTrue();
 		assertThat(bloqueios.bloqueado(numB, CLI)).isFalse();
@@ -226,7 +226,7 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 		assertThat(est(c)).isEqualTo("humano");
 		var evs = eventos(c);
 		assertThat(evs.stream().map(e -> e.get("tipo") + ":" + e.get("de") + ">" + e.get("para") + ":" + e.get("origem")).toList())
-			.containsExactly("bloqueado:ia>silenciada:bloqueio", "desbloqueado:silenciada>humano:bloqueio");
+				.containsExactly("bloqueado:ia>silenciada:bloqueio", "desbloqueado:silenciada>humano:bloqueio");
 		assertThat(bloqueios.desbloquear(numA, CLI)).isFalse();
 		assertThat(eventos(c)).hasSize(2);
 	}
@@ -235,7 +235,7 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 	void ca12_14_desbloquear_com_a_conversa_ja_fora_de_silenciada_nao_mexe_no_estado() {
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		jdbc.sql("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, NULL, '2026-10-01T00:00:00')")
-			.params(numA, CLI).update();
+				.params(numA, CLI).update();
 		assertThat(bloqueios.desbloquear(numA, CLI)).isTrue();
 		assertThat(est(c)).isEqualTo("ia");
 		assertThat(eventos(c)).isEmpty();
@@ -250,7 +250,7 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 		config(numA, "modo", "ia_primeiro");
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		jdbc.sql("UPDATE atendimento_conversa SET alertas_enviados = 2, responder_em = '2026-10-12T10:05:00' WHERE conversa_id = ?")
-			.param(c).update();
+				.param(c).update();
 		assertThat(estado.transferir(c, "cliente quer cancelar", "ia")).isTrue();
 		var l = linhaDe(c);
 		assertThat(l.get("estado")).isEqualTo("humano");
@@ -278,7 +278,7 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 
 	// port: test_spec06_ia_respondendo.py::test_transferir_nao_grava_humano_por_cima_de_silenciada
 	@ParameterizedTest
-	@ValueSource(strings = { "humano", "silenciada" })
+	@ValueSource(strings = {"humano", "silenciada"})
 	void ca12_14_transferir_so_sai_de_ia_de_outro_estado_devolve_false_sem_evento(String estadoInicial) {
 		long c = semearConversa(numA, CLI, "Maria", estadoInicial);
 		assertThat(estado.transferir(c, "x", "ia")).isFalse();
@@ -325,7 +325,7 @@ class MaquinaDeEstadosTest extends BaseDoAtendimento {
 	@Test
 	void ca12_14_mudar_estado_concorrente_deixa_uma_cadeia_de_eventos_coerente() {
 		long c = semearConversa(numA, CLI, "Maria", "ia");
-		String[] alvos = { "ia", "humano", "silenciada" };
+		String[] alvos = {"ia", "humano", "silenciada"};
 		List<Callable<Object>> tarefas = new ArrayList<>();
 		for (int i = 0; i < 30; i++) {
 			String alvo = alvos[i % 3];

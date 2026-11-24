@@ -35,7 +35,7 @@ class TurnoHojeTest {
 	@MethodSource("casos")
 	void ca11c_6_hoje_do_turno_bate_com_o_python_em_qualquer_fuso_da_jvm(String rotulo, JsonNode caso) {
 		Instant instante = Instant.parse(caso.get("instante").asString().replace("+00:00", "Z"));
-		for (ZoneId fuso : new ZoneId[] { ZoneOffset.UTC, ZoneId.of("America/Sao_Paulo"), ZoneId.of("Asia/Tokyo"), ZoneId.of("Pacific/Kiritimati") }) {
+		for (ZoneId fuso : new ZoneId[]{ZoneOffset.UTC, ZoneId.of("America/Sao_Paulo"), ZoneId.of("Asia/Tokyo"), ZoneId.of("Pacific/Kiritimati")}) {
 			var turno = TurnoDaCentral.novo("MSG", Clock.fixed(instante, fuso));
 			assertThat(turno.hoje).as(fuso.toString()).isEqualTo(LocalDate.parse(caso.get("hoje").asString()));
 			assertThat(turno.hoje.toString().substring(0, 7)).isEqualTo(caso.get("mes").asString());

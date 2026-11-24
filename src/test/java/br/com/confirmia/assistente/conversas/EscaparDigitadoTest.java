@@ -38,21 +38,21 @@ class EscaparDigitadoTest {
 		var r = new Random(20261120L);
 		for (int i = 0; i < 20_000; i++) {
 			String texto = aleatorio(r);
-			for (boolean primeira : new boolean[] { true, false }) {
+			for (boolean primeira : new boolean[]{true, false}) {
 				String escapado = ExibicaoDeMensagem.escaparDigitado(texto, primeira);
 				assertThat(ExibicaoDeMensagem.desescaparDigitado(escapado, primeira)).as("primeira=" + primeira + " texto=" + texto)
-					.isEqualTo(texto);
+						.isEqualTo(texto);
 			}
 		}
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "\\", "\\\\", "\\\\\\", "\\\n\\", "\\[", "\\\\[", "x\n\\\\\\[\n\\", "\\​[", "＼[", "＼＼", "[\\", "\\ ",
-			"\n\n\n\\" })
+	@ValueSource(strings = {"\\", "\\\\", "\\\\\\", "\\\n\\", "\\[", "\\\\[", "x\n\\\\\\[\n\\", "\\​[", "＼[", "＼＼", "[\\", "\\ ",
+			"\n\n\n\\"})
 	void ca10_9_so_barras_ida_e_volta(String texto) {
-		for (boolean primeira : new boolean[] { true, false }) {
+		for (boolean primeira : new boolean[]{true, false}) {
 			assertThat(ExibicaoDeMensagem.desescaparDigitado(ExibicaoDeMensagem.escaparDigitado(texto, primeira), primeira))
-				.isEqualTo(texto);
+					.isEqualTo(texto);
 		}
 	}
 
@@ -107,7 +107,7 @@ class EscaparDigitadoTest {
 
 	@Test
 	void ca10_9_vazio_e_so_quebras() {
-		for (boolean primeira : new boolean[] { true, false }) {
+		for (boolean primeira : new boolean[]{true, false}) {
 			assertThat(ExibicaoDeMensagem.escaparDigitado("", primeira)).isEmpty();
 			assertThat(ExibicaoDeMensagem.escaparDigitado("\n\n", primeira)).isEqualTo("\n\n");
 		}

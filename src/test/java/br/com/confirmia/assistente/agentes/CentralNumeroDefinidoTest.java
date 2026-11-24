@@ -56,13 +56,13 @@ class CentralNumeroDefinidoTest extends BaseDaCentral {
 
 	// port: test_cn_variacoes_de_jid_recusadas
 	@ParameterizedTest
-	@ValueSource(strings = { "5500000000011@g.us", "5500000000011-1600000000@g.us", "120363000000000077@g.us",
+	@ValueSource(strings = {"5500000000011@g.us", "5500000000011-1600000000@g.us", "120363000000000077@g.us",
 			"5500000000011@lid", "123456789012345@lid", "5500000000011@c.us", "5500000000011@broadcast", "status@broadcast",
 			"5500000000011", "+5500000000011@s.whatsapp.net", "5500000000011:12@s.whatsapp.net", "5500000000011@S.WHATSAPP.NET",
 			"5500000000011@s.whatsapp.net ", " 5500000000011@s.whatsapp.net", "5500000000011@s.whatsapp.net\n",
 			"0550000000001" + "1@s.whatsapp.net", "5500000" + "00011@s.whatsapp.net", "55 00 00000-0011@s.whatsapp.net",
 			"5500000000011@s.whatsapp.net@s.whatsapp.net",
-			"５５１１９７５０７０２３９@s.whatsapp.net", "" })
+			"５５１１９７５０７０２３９@s.whatsapp.net", ""})
 	void ca11a_3_variacoes_de_jid_do_numero_definido_sao_recusadas(String jid) {
 		var c = conv(jid);
 		assertThat(centralDoCerebro.conversaPermitida(c)).isFalse();

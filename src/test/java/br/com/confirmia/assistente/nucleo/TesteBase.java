@@ -32,8 +32,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Base dos testes: SQLite em memória, recriado a cada teste a partir do schema do Python (nada de banco real),
- * relógio parado e tokens assinados aqui. Nenhuma rede. Profile {@code test} (spec 22c, D4): a configuração de teste é
- * só o {@code application-test.yml}.
+ * relógio parado e tokens assinados aqui. Nenhuma rede. Profile {@code test} (spec 22c, D4 e D7): sobe o
+ * {@code application-test.yml} por cima do {@code src/test/resources/application.properties}.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -59,7 +59,7 @@ public abstract class TesteBase {
 	void recriarBanco() {
 		relogio.definir(RelogioDeTeste.INICIO);
 		var tabelas = jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
-			.query(String.class).list();
+				.query(String.class).list();
 		// Com foreign_keys=ON (D4 da spec 02), o DROP faz um DELETE implícito que consulta as tabelas filhas já
 		// apagadas; a recriação do banco de teste roda sem as FKs e as religa no fim (pool de 1 conexão).
 		jdbc.sql("PRAGMA foreign_keys = OFF").update();
@@ -80,7 +80,7 @@ public abstract class TesteBase {
 
 	protected long semear(String criadoEm, String nivel, String origem, String mensagem, String traceback) {
 		jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem, traceback) VALUES (?, ?, ?, ?, ?)")
-			.params(criadoEm, nivel, origem, mensagem, traceback).update();
+				.params(criadoEm, nivel, origem, mensagem, traceback).update();
 		return jdbc.sql("SELECT max(id) FROM log_servidor").query(Long.class).single();
 	}
 
@@ -91,11 +91,11 @@ public abstract class TesteBase {
 	protected long criarUsuario(String login, Map<String, String> permissoes, long versao, int ativo, int trocarSenha) {
 		jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, versao_sessao, trocar_senha, criado_em, "
 				+ "atualizado_em) VALUES (?, ?, 'x', ?, ?, ?, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
-			.params(login, login, ativo, versao, trocarSenha).update();
+				.params(login, login, ativo, versao, trocarSenha).update();
 		long id = jdbc.sql("SELECT id FROM painel_usuario WHERE login = ?").param(login).query(Long.class).single();
 		permissoes.forEach((funcao, nivel) -> jdbc
-			.sql("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (?, ?, ?)")
-			.params(id, funcao, nivel).update());
+				.sql("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (?, ?, ?)")
+				.params(id, funcao, nivel).update());
 		return id;
 	}
 
@@ -110,13 +110,13 @@ public abstract class TesteBase {
 	protected List<Map<String, Object>> auditorias() {
 		// O driver devolve INTEGER pequeno como Integer: tudo vira Long, para comparar sem surpresa
 		return jdbc.sql("SELECT * FROM painel_auditoria WHERE rota = '/api/logs' ORDER BY id").query().listOfRows()
-			.stream()
-			.map(l -> {
-				var m = new java.util.LinkedHashMap<String, Object>();
-				l.forEach((k, v) -> m.put(k, v instanceof Integer i ? (Object) i.longValue() : v));
-				return (Map<String, Object>) m;
-			})
-			.toList();
+				.stream()
+				.map(l -> {
+					var m = new java.util.LinkedHashMap<String, Object>();
+					l.forEach((k, v) -> m.put(k, v instanceof Integer i ? (Object) i.longValue() : v));
+					return (Map<String, Object>) m;
+				})
+				.toList();
 	}
 
 	protected List<String> alvos() {

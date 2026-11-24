@@ -109,7 +109,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		nadaNoBancoDeComandos();
 		assertThat(log.tem("INFO", "Comando ignorado na instância atend-a: remetente_desconhecido")).as(log.tudo()).isTrue();
 		assertThat(log.tudo()).doesNotContain("5500000000099").doesNotContain("5500000000024").doesNotContain("Colaborador Teste")
-			.doesNotContain("adiciona na lista");
+				.doesNotContain("adiciona na lista");
 		assertThat(inativo).isNotEqualTo(semTel);
 	}
 
@@ -144,7 +144,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 	@Test
 	void ca13_33_o_envio_de_outro_numero_do_bot_com_o_mesmo_id_e_ignorado_com_o_info() {
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (?, 'CMD-E1', '2026-10-01T00:00:00')")
-			.params(numB).update();
+				.params(numB).update();
 		diz(B_JID, "CMD-E1", "adiciona na lista: teste 10");
 		aquietarAtendimento();
 		nadaNoBancoDeComandos();
@@ -571,7 +571,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 	private void semearComandoAberto(String waMsgId, int segundosAtras) {
 		jdbc.sql("INSERT INTO atendimento_comando (numero_id, wa_msg_id, jid, remetente, origem, tipo, id_pedido, criado_em) "
 				+ "VALUES (?, ?, ?, ?, 'corporativo', 'texto', ?, ?)")
-			.params(numA, waMsgId, B_JID, B_TEL, java.util.UUID.randomUUID().toString(), agoraMais(-segundosAtras)).update();
+				.params(numA, waMsgId, B_JID, B_TEL, java.util.UUID.randomUUID().toString(), agoraMais(-segundosAtras)).update();
 	}
 
 	@Autowired

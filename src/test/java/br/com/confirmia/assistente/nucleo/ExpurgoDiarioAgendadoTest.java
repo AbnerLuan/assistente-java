@@ -51,7 +51,7 @@ class ExpurgoDiarioAgendadoTest extends TesteBase {
 	private static long rodadas() {
 		List<ILoggingEvent> copia = List.copyOf(EVENTOS.list);
 		return copia.stream().map(ILoggingEvent::getFormattedMessage)
-			.filter(m -> m.startsWith("Expurgo: ") && m.contains("evento(s) do webhook") || m.startsWith("Falha no expurgo diário")).count();
+				.filter(m -> m.startsWith("Expurgo: ") && m.contains("evento(s) do webhook") || m.startsWith("Falha no expurgo diário")).count();
 	}
 
 	private static void esperarRodadas(long minimo) throws InterruptedException {
@@ -72,6 +72,6 @@ class ExpurgoDiarioAgendadoTest extends TesteBase {
 		relogio.avancar(Duration.ofHours(1).plusSeconds(1));
 		esperarRodadas(naSubida + 1);
 		assertThat(EVENTOS.list.stream().map(ILoggingEvent::getFormattedMessage))
-			.contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados");
+				.contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados");
 	}
 }

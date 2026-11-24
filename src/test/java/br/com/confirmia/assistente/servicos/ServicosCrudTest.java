@@ -84,7 +84,7 @@ class ServicosCrudTest extends BaseDePainel {
 		assertThat(s.has("headers_json")).isFalse();
 		assertThat(linhaDoServico(s.get("id").asLong())).containsEntry("headers_json",
 				"{\"Authorization\": \"Bearer x\", \"X-Api-Key\": \"k\"}").containsEntry("ativo", 1L)
-			.containsEntry("permite_rede_interna", 0L);
+				.containsEntry("permite_rede_interna", 0L);
 		// port: test_crud_servico
 	}
 
@@ -111,8 +111,8 @@ class ServicosCrudTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "ftp://x", "javascript:alert(1)", "", "servico.invalid/hook", "//x.exemplo.test", " http://x",
-			"file:///etc/passwd", "HTTP://x", "Https://x", "htp://x", "http:/x", "http//x" })
+	@ValueSource(strings = {"ftp://x", "javascript:alert(1)", "", "servico.invalid/hook", "//x.exemplo.test", " http://x",
+			"file:///etc/passwd", "HTTP://x", "Https://x", "htp://x", "http:/x", "http//x"})
 	void ca05_9_webhook_url_fora_do_padrao_da_422_string_pattern_mismatch(String url) {
 		espera422(criar(mapa("nome", "x", "webhook_url", url)), "string_pattern_mismatch", PADRAO, "body", "webhook_url");
 		assertThat(contarServicos()).isZero();
@@ -120,8 +120,8 @@ class ServicosCrudTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://x", "https://servico.exemplo.test/hook?token=abc#f", "http://[::1]:8080/x", "https://a",
-			"http://localhost" })
+	@ValueSource(strings = {"http://x", "https://servico.exemplo.test/hook?token=abc#f", "http://[::1]:8080/x", "https://a",
+			"http://localhost"})
 	void ca05_9_webhook_url_que_comeca_com_http_ou_https_e_aceita_sem_resolver_nada(String url) {
 		var r = criar(mapa("nome", "ok", "webhook_url", url));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
@@ -220,7 +220,7 @@ class ServicosCrudTest extends BaseDePainel {
 		assertThat(s.get("headers").get("X-T").asString()).isEqualTo("abc");
 		assertThat(s.get("headers").get("X-M").asString()).isEqualTo("a\tb");
 		assertThat(linhaDoServico(s.get("id").asLong()).get("headers_json").toString())
-			.isEqualTo("{\"Authorization\": \"Bearer abc\", \"X-T\": \"abc\", \"X-M\": \"a\\tb\"}");
+				.isEqualTo("{\"Authorization\": \"Bearer abc\", \"X-T\": \"abc\", \"X-M\": \"a\\tb\"}");
 		// port: test_header_aceito_pela_api_tem_que_ser_enviavel (a parte do strip)
 	}
 
@@ -256,8 +256,8 @@ class ServicosCrudTest extends BaseDePainel {
 		espera422(r, "string_unicode", "Input should be a valid string, unable to parse raw data as a unicode string",
 				"body", "nome");
 		assertThat(contarServicos()).isZero();
-		for (String json : new String[] { "{\"nome\": \"s\", \"webhook_url\": \"http://x\", \"headers\": {\"X-A\": \"\\ud800\"}}",
-				"{\"nome\": \"s\", \"webhook_url\": \"http://x\", \"headers\": {\"\\ud800\": \"v\"}}" }) {
+		for (String json : new String[]{"{\"nome\": \"s\", \"webhook_url\": \"http://x\", \"headers\": {\"X-A\": \"\\ud800\"}}",
+				"{\"nome\": \"s\", \"webhook_url\": \"http://x\", \"headers\": {\"\\ud800\": \"v\"}}"}) {
 			assertThat(status(json("POST", "/api/servicos", tokenDoDono(), json))).as(json).isBetween(400, 499);
 		}
 		assertThat(contarServicos()).isZero();
@@ -315,11 +315,11 @@ class ServicosCrudTest extends BaseDePainel {
 	@Test
 	void ca05_9_o_dono_e_quem_tem_editar_veem_os_valores_de_verdade() {
 		long id = servico("Com segredo", URL, "{\"Authorization\": \"Bearer segredo-xyz\"}", 1, 0);
-		for (String token : new String[] { tokenDoDono(), usuario("editor", Map.of("servicos", "editar")) }) {
+		for (String token : new String[]{tokenDoDono(), usuario("editor", Map.of("servicos", "editar"))}) {
 			assertThat(corpo(obter("/api/servicos/" + id, token)).get("headers").get("Authorization").asString())
-				.isEqualTo("Bearer segredo-xyz");
+					.isEqualTo("Bearer segredo-xyz");
 			assertThat(corpo(obter("/api/servicos", token)).get(0).get("headers").get("Authorization").asString())
-				.isEqualTo("Bearer segredo-xyz");
+					.isEqualTo("Bearer segredo-xyz");
 		}
 	}
 
@@ -399,7 +399,7 @@ class ServicosCrudTest extends BaseDePainel {
 		var r = editar(s, mapa("nome", "Outro", "webhook_url", "http://b.exemplo.test", "headers", headers(), "ativo", false));
 		espera(r, 409, esperado);
 		assertThat(linhaDoServico(s)).containsEntry("nome", "S").containsEntry("ativo", 1L)
-			.containsEntry("webhook_url", "https://servico.exemplo.test/hook");
+				.containsEntry("webhook_url", "https://servico.exemplo.test/hook");
 		// port: test_servico_duplicado_409_e_em_uso_409, test_desativar_servico_em_uso_com_rename_nao_aplica_nada
 	}
 

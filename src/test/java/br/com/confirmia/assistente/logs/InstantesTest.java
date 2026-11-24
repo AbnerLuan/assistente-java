@@ -42,8 +42,8 @@ class InstantesTest {
 
 	@Test
 	void ca01_3_instante_invalido_ou_extremo_e_422_sem_eco() {
-		for (String ruim : new String[] { "9999-12-31", "0001-01-01T00:00:00+14:00", "x", "", "2026-02-30", "2026-10-10T24:00",
-				"2026-10-10T10:60", "2026-10-10T10:00:60", "2026-1-1", "10/10/2026", "2026-10-10T10:00:00+25:00" }) {
+		for (String ruim : new String[]{"9999-12-31", "0001-01-01T00:00:00+14:00", "x", "", "2026-02-30", "2026-10-10T24:00",
+				"2026-10-10T10:60", "2026-10-10T10:00:60", "2026-1-1", "10/10/2026", "2026-10-10T10:00:00+25:00"}) {
 			boolean fim = ruim.equals("9999-12-31");
 			assertThatThrownBy(() -> c(ruim, "ate", fim)).isInstanceOfSatisfying(ErroHttp.class, e -> {
 				assertThat(e.status()).isEqualTo(422);

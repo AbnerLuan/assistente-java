@@ -33,7 +33,7 @@ class SegredosDeNumerosTest extends NumerosComEvolution {
 	private void naoHaSegredoEm(String onde, String texto) {
 		for (String s : segredos()) {
 			assertThat(texto).as(onde + " não pode ter " + s.substring(0, Math.min(8, s.length())) + "...")
-				.doesNotContain(s);
+					.doesNotContain(s);
 		}
 	}
 
@@ -49,7 +49,7 @@ class SegredosDeNumerosTest extends NumerosComEvolution {
 		respostas.add(patch(id, corpoJson("apelido", "Outro")));
 
 		// agora tudo falhando, com o corpo do erro ecoando QR, hash, apikey e a URL do webhook
-		for (String rota : new String[] { "fetch", "state", "logout", "delete", "webhook" }) {
+		for (String rota : new String[]{"fetch", "state", "logout", "delete", "webhook"}) {
 			evo.falhar(rota, "500");
 		}
 		respostas.add(sincronizar(id));
@@ -57,14 +57,14 @@ class SegredosDeNumerosTest extends NumerosComEvolution {
 		respostas.add(desconectar(id));
 		respostas.add(delete(id));
 		respostas.add(cadastrar("c", "C")); // webhook 500: 201 com false
-		for (String rota : new String[] { "state", "logout", "delete", "webhook", "fetch" }) {
+		for (String rota : new String[]{"state", "logout", "delete", "webhook", "fetch"}) {
 			evo.falhar(rota, "licenca");
 		}
 		respostas.add(sincronizar(id));
 		respostas.add(consultarStatus(id));
 		respostas.add(desconectar(id));
 		respostas.add(delete(id));
-		for (String rota : new String[] { "state", "logout", "delete", "webhook", "fetch" }) {
+		for (String rota : new String[]{"state", "logout", "delete", "webhook", "fetch"}) {
 			evo.falhar(rota, "nao_json");
 		}
 		respostas.add(consultarStatus(id));
@@ -77,9 +77,9 @@ class SegredosDeNumerosTest extends NumerosComEvolution {
 		String log = saida.getAll();
 		naoHaSegredoEm("log", log);
 		assertThat(log).as("o corpo do erro da Evolution (500) não vai para o log").doesNotContain("interno")
-			.doesNotContain("\"erro\"");
+				.doesNotContain("\"erro\"");
 		assertThat(log.toLowerCase()).as("controle: a falha da Evolution foi logada, sem o corpo")
-			.contains("evolution");
+				.contains("evolution");
 	}
 
 	@Test

@@ -52,8 +52,8 @@ class TravaEMudancasTest extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_volta2.py::test_qa_v2_mudanca_enquanto_espera_a_trava
 	@ParameterizedTest
-	@CsvSource({ "bloqueio,responder", "silenciar,responder", "desativar,responder", "painel_humano,responder", "desligado,responder",
-			"bloqueio,transferir", "silenciar,transferir", "desativar,transferir", "painel_humano,transferir", "desligado,transferir" })
+	@CsvSource({"bloqueio,responder", "silenciar,responder", "desativar,responder", "painel_humano,responder", "desligado,responder",
+			"bloqueio,transferir", "silenciar,transferir", "desativar,transferir", "painel_humano,transferir", "desligado,transferir"})
 	void ca12_34_mudanca_enquanto_a_ia_espera_a_trava_nada_sai_e_a_transferencia_e_descartada(String acaoNome, String acaoEndpoint) {
 		long c = preparar("transferir".equals(acaoEndpoint) ? Map.of("motivo", "cancelar", "mensagem_cliente", "já te passo") : null);
 		comTravaOcupada(() -> {
@@ -93,7 +93,7 @@ class TravaEMudancasTest extends BaseDosPortesFinais {
 		comTravaOcupada(() -> {
 			long outra = conversaId(numA, "5542999990077" + SUFIXO);
 			jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em, wa_msg_id) VALUES (?, ?, 'assistant', ?, ?, 'OLD-X')")
-				.params(outra, "5542999990077" + SUFIXO, "gastou a última", agora()).update();
+					.params(outra, "5542999990077" + SUFIXO, "gastou a última", agora()).update();
 		});
 		assertThat(enviadasAo(CLI)).isEmpty();
 		assertThat(pedidosDe(c).getFirst().get("descartada_motivo")).isEqualTo("limite_hora");
@@ -151,7 +151,7 @@ class TravaEMudancasTest extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_volta2.py::test_qa_v2_toda_passagem_para_humano_zera_o_agendado
 	@ParameterizedTest
-	@ValueSource(strings = { "atendente", "limite", "desbloqueio", "comando_silenciar_e_ia" })
+	@ValueSource(strings = {"atendente", "limite", "desbloqueio", "comando_silenciar_e_ia"})
 	void ca12_28_toda_passagem_para_humano_zera_o_agendado(String caminho) {
 		ligar("humano_primeiro", "carencia_s", 120, "max_respostas_hora", 500);
 		cliente("oi");
@@ -317,9 +317,9 @@ class TravaEMudancasTest extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_volta2.py::test_qa_v2_ddi_com_parenteses
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "#ia (+1) 415 555 0100|14155550100", "#ia ( +1 ) 415-555-0100|14155550100",
+	@CsvSource(delimiter = '|', value = {"#ia (+1) 415 555 0100|14155550100", "#ia ( +1 ) 415-555-0100|14155550100",
 			"#ia + 1 415 555 0100|14155550100", "#ia (+55) 42 99999-0001|5542999990001", "#ia (+55 42) 99999-0001|5542999990001",
-			"#ia (42) 99999-0001|5542999990001" })
+			"#ia (42) 99999-0001|5542999990001"})
 	void ca12_28_ddi_com_parenteses_no_comando_ia(String texto, String tel) {
 		ligar("ia_primeiro");
 		String jid = tel + SUFIXO;

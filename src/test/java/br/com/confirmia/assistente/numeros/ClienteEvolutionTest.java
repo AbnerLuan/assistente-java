@@ -55,9 +55,9 @@ class ClienteEvolutionTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest(name = "estado com {0} => {1}")
-	@CsvSource({ "500,evolution_indisponivel", "403,evolution_indisponivel", "nao_json,evolution_indisponivel",
+	@CsvSource({"500,evolution_indisponivel", "403,evolution_indisponivel", "nao_json,evolution_indisponivel",
 			"vazio,evolution_indisponivel", "inesperado,evolution_indisponivel", "licenca,evolution_licenca",
-			"licenca200,evolution_licenca", "licenca500,evolution_licenca", "404,instancia_inexistente_na_evolution" })
+			"licenca200,evolution_licenca", "licenca500,evolution_licenca", "404,instancia_inexistente_na_evolution"})
 	void ca02_12_erros_do_estado_viram_o_codigo_certo_licenca_antes_do_status_e_json_invalido_e_indisponivel(String modo,
 			String erro) {
 		long id = semearNumero("b", "conectando", "2026-10-12T08:00:00");
@@ -68,7 +68,7 @@ class ClienteEvolutionTest extends NumerosComEvolution {
 		espera502(r, erro);
 		assertThat(linha(id)).as("nada é gravado quando a Evolution falha").isEqualTo(antes);
 		assertThat(texto(r)).doesNotContain(EvolutionFalsa.HASH).doesNotContain(EvolutionFalsa.qr(999999))
-			.doesNotContain(EvolutionFalsa.CHAVE);
+				.doesNotContain(EvolutionFalsa.CHAVE);
 		// port: test_ca03_7_rotas_com_evolution_fora_502_nada_gravado, test_ca03_7_instancia_sumiu_...
 	}
 
@@ -84,14 +84,14 @@ class ClienteEvolutionTest extends NumerosComEvolution {
 	void ca02_12_o_erro_500_com_qr_hash_e_apikey_no_corpo_nao_vaza_na_resposta() {
 		long id = semearNumero("b");
 		evo.instancia("b", "open", null);
-		for (String rota : new String[] { "state", "logout", "delete" }) {
+		for (String rota : new String[]{"state", "logout", "delete"}) {
 			evo.falhar(rota, "500");
 		}
-		for (var r : new org.springframework.test.web.servlet.MvcResult[] { consultarStatus(id), desconectar(id),
-				delete(id) }) {
+		for (var r : new org.springframework.test.web.servlet.MvcResult[]{consultarStatus(id), desconectar(id),
+				delete(id)}) {
 			espera502(r, "evolution_indisponivel");
 			assertThat(texto(r)).doesNotContain(EvolutionFalsa.HASH).doesNotContain(EvolutionFalsa.qr(999999))
-				.doesNotContain(EvolutionFalsa.CHAVE).doesNotContain("interno");
+					.doesNotContain(EvolutionFalsa.CHAVE).doesNotContain("interno");
 		}
 	}
 

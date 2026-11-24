@@ -38,8 +38,8 @@ class IntegracaoNoPessoalTest extends TesteBase {
 	// port: test_spec17_integracao.py::test_ca17_7_pessoal_404_nas_tres_rotas_com_e_sem_token / test_ca17_7_pessoal_funcao_gravada_no_banco_nao_vale / test_ca17_7_pessoal_contrato_404_ate_para_o_master
 	@Test
 	void ca13_43_no_pessoal_as_duas_rotas_dao_404_com_e_sem_token_ate_para_o_dono_e_a_funcao_gravada_nao_vale() {
-		for (String token : new String[] { null, "lixo", tokenDoDono(), tokenDoUsuario(criarUsuario("sem-nada", Map.of())),
-				tokenDoUsuario(criarUsuario("integrador", Map.of("atendimento_integracao", "editar"))) }) {
+		for (String token : new String[]{null, "lixo", tokenDoDono(), tokenDoUsuario(criarUsuario("sem-nada", Map.of())),
+				tokenDoUsuario(criarUsuario("integrador", Map.of("atendimento_integracao", "editar")))}) {
 			naoExiste(get(token));
 			naoExiste(post(token));
 		}
@@ -48,8 +48,8 @@ class IntegracaoNoPessoalTest extends TesteBase {
 
 	@Test
 	void ca13_43_no_pessoal_os_beans_da_13b_nao_existem() {
-		for (Class<?> tipo : new Class<?>[] { ComandosDoColaborador.class, IntegracaoDoPainel.class, IntegracaoController.class, ControleDoTesteDaEmpresa.class,
-				ErroParaOPainel.class, ExplicacaoDoErro.class, PedidoDeTeste.class }) {
+		for (Class<?> tipo : new Class<?>[]{ComandosDoColaborador.class, IntegracaoDoPainel.class, IntegracaoController.class, ControleDoTesteDaEmpresa.class,
+				ErroParaOPainel.class, ExplicacaoDoErro.class, PedidoDeTeste.class}) {
 			assertThat(contexto.getBeansOfType(tipo)).as(tipo.getSimpleName()).isEmpty();
 		}
 	}

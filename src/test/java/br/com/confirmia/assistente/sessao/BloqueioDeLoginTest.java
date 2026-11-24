@@ -102,10 +102,10 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 		falharDono(LIMITE, null);
 		for (int i = 0; i < 10; i++) {
 			var b = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
-				.contentType("application/json")
-				.header("X-Forwarded-For", "198.51.100." + i)
-				.header("X-Real-IP", "198.51.100." + i)
-				.content(("{\"senha\": \"" + adminPassword + "\"}").getBytes());
+					.contentType("application/json")
+					.header("X-Forwarded-For", "198.51.100." + i)
+					.header("X-Real-IP", "198.51.100." + i)
+					.content(("{\"senha\": \"" + adminPassword + "\"}").getBytes());
 			assertThat(status(chamar(b))).isEqualTo(429);
 		}
 	}
@@ -149,7 +149,7 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 	void ca04_4_cinco_falhas_mistas_bloqueiam_o_ip() {
 		// port: test_ca13_7_cinco_falhas_mistas_bloqueiam_o_ip
 		usuarioDoPython("ativo");
-		for (String usuario : new String[] { "naoexiste", "ativo", "naoexiste2", "ativo", "x".repeat(61) }) {
+		for (String usuario : new String[]{"naoexiste", "ativo", "naoexiste2", "ativo", "x".repeat(61)}) {
 			assertThat(status(entrar(usuario, "senha-errada-xx"))).isEqualTo(401);
 		}
 		var r = entrar("ativo", SENHA);
@@ -175,7 +175,7 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 	void ca04_4_bloqueio_por_login_ignora_caixa_e_espacos() {
 		// port: test_ca13_7_bloqueio_por_login_ignora_caixa_e_espacos
 		usuarioDoPython("alvo");
-		String[] variantes = { "alvo", "ALVO", " Alvo ", "aLvO", "alvo  " };
+		String[] variantes = {"alvo", "ALVO", " Alvo ", "aLvO", "alvo  "};
 		for (int i = 0; i < variantes.length; i++) {
 			assertThat(status(entrar(variantes[i], "senha-errada-xx", ip(i + 1)))).isEqualTo(401);
 		}

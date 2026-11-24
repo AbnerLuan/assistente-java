@@ -116,7 +116,7 @@ public class TarefasDoAtendimento implements SmartLifecycle {
 	}
 
 	private void interromper() {
-		for (Thread laco : new Thread[] { lacoDaRetencao }) {
+		for (Thread laco : new Thread[]{lacoDaRetencao}) {
 			if (laco != null) {
 				laco.interrupt();
 			}

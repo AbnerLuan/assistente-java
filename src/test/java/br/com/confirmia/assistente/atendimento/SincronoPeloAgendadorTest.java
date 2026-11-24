@@ -48,7 +48,7 @@ class SincronoPeloAgendadorTest extends BaseDaEmpresa {
 	// port: test_spec28_gateway.py::test_ca28_7_no_sincrono_e_fora_do_atendimento_404, test_spec28b_bearer.py::test_ca28b_5_sincrono_e_fora_do_atendimento_404
 	@Test
 	void ca13_19_no_sincrono_o_callback_da_404_com_ou_sem_token_e_get_da_405() throws Exception {
-		for (String token : new String[] { GatewayFalso.RETORNO_TOKEN, "errado" }) {
+		for (String token : new String[]{GatewayFalso.RETORNO_TOKEN, "errado"}) {
 			var r = retorno(GatewayFalso.corpoDoRetorno("x"), token);
 			assertThat(r.getResponse().getStatus()).isEqualTo(404);
 			assertThat(texto(r)).isEqualTo("{\"detail\":\"Not Found\"}");

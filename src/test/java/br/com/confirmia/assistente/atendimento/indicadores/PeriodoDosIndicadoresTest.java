@@ -83,8 +83,8 @@ class PeriodoDosIndicadoresTest {
 
 	// CA15.2
 	@ParameterizedTest
-	@CsvSource({ "2026-10-16,2026-10-16,2026-10-15,2026-10-15", "2026-03-01,2026-03-31,2026-01-29,2026-02-28",
-			"2026-07-19,2026-10-16,2026-04-20,2026-07-18", "2026-12-29,2027-01-04,2026-12-22,2026-12-28" })
+	@CsvSource({"2026-10-16,2026-10-16,2026-10-15,2026-10-15", "2026-03-01,2026-03-31,2026-01-29,2026-02-28",
+			"2026-07-19,2026-10-16,2026-04-20,2026-07-18", "2026-12-29,2027-01-04,2026-12-22,2026-12-28"})
 	void ca15_2_anterior_tem_o_mesmo_tamanho_e_termina_na_vespera(String desde, String ate, String antDesde, String antAte) {
 		var ant = PeriodoDosIndicadores.anterior(p(desde, ate));
 		assertThat(ant.desde()).isEqualTo(LocalDate.parse(antDesde));
@@ -126,10 +126,10 @@ class PeriodoDosIndicadoresTest {
 		var estoura = p("9999-12-31", "9999-12-31");
 		assertThatThrownBy(() -> PeriodoDosIndicadores.conferirExtremos(estoura, false)).isInstanceOf(ErroInternoDoPython.class);
 		assertThatThrownBy(() -> PeriodoDosIndicadores.conferirExtremos(p("9999-12-01", "9999-12-01"), false))
-			.isInstanceOf(ErroInternoDoPython.class);
+				.isInstanceOf(ErroInternoDoPython.class);
 		// so_saude: so o limite do SQL (ate + 1 dia) conta: 9999-12-30 passa e 9999-12-31 estoura
 		PeriodoDosIndicadores.conferirExtremos(p("9999-12-01", "9999-12-30"), true);
 		assertThatThrownBy(() -> PeriodoDosIndicadores.conferirExtremos(p("9999-12-01", "9999-12-31"), true))
-			.isInstanceOf(ErroInternoDoPython.class);
+				.isInstanceOf(ErroInternoDoPython.class);
 	}
 }

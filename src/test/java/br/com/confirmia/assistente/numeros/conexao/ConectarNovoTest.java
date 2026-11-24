@@ -43,7 +43,7 @@ class ConectarNovoTest extends BaseDeConexao {
 		assertThat(c.get("qr").get("expira_em").asString()).isEqualTo("2026-10-12T10:00:20");
 		var linha = linha("joao-vendas");
 		assertThat(linha).containsEntry("status", "conectando").containsEntry("status_em", "2026-10-12T10:00:00")
-			.containsEntry("criado_em", "2026-10-12T10:00:00").containsEntry("principal", 0).containsEntry("ativo", 1);
+				.containsEntry("criado_em", "2026-10-12T10:00:00").containsEntry("principal", 0).containsEntry("ativo", 1);
 		assertThat(((Number) linha.get("id")).longValue()).isEqualTo(n.get("id").asLong());
 	}
 
@@ -77,7 +77,7 @@ class ConectarNovoTest extends BaseDeConexao {
 		assertThat(status(conectarNovo("joao-vendas", "João"))).isEqualTo(201);
 		var hook = evo.webhook("joao-vendas").get("webhook");
 		assertThat(hook.get("url").asString())
-			.isEqualTo(BOT_URL + "/webhook/evolution/joao-vendas/" + tokenDoWebhook("joao-vendas"));
+				.isEqualTo(BOT_URL + "/webhook/evolution/joao-vendas/" + tokenDoWebhook("joao-vendas"));
 		assertThat(hook.get("enabled").asBoolean()).isTrue();
 		assertThat(hook.get("byEvents").asBoolean()).isFalse();
 		assertThat(hook.get("base64").asBoolean()).isFalse();
@@ -165,7 +165,7 @@ class ConectarNovoTest extends BaseDeConexao {
 	// ---------------------------------------------------------------- CA07.4
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", " ", "joao vendas", "João", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "x/y", "x?y", "..", "a\nb" })
+	@ValueSource(strings = {"", " ", "joao vendas", "João", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "x/y", "x?y", "..", "a\nb"})
 	void ca07_4_instancia_fora_do_regex_ou_grande_da_422_sem_evolution_e_sem_gravar(String instancia) {
 		var r = post("/api/numeros/conectar-novo", corpoJson("instancia", instancia, "apelido", "A"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);
@@ -176,7 +176,7 @@ class ConectarNovoTest extends BaseDeConexao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "   ", "\t\n" })
+	@ValueSource(strings = {"", "   ", "\t\n"})
 	void ca07_4_apelido_vazio_da_422_sem_evolution(String apelido) {
 		var r = post("/api/numeros/conectar-novo", corpoJson("instancia", "joao-vendas", "apelido", apelido));
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);
@@ -186,8 +186,8 @@ class ConectarNovoTest extends BaseDeConexao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{", "[]", "null", "\"x\"", "42", "{\"instancia\":1,\"apelido\":2}", "{\"apelido\":\"A\"}",
-			"{\"instancia\":\"a\"}", "{\"instancia\":null,\"apelido\":null}" })
+	@ValueSource(strings = {"{", "[]", "null", "\"x\"", "42", "{\"instancia\":1,\"apelido\":2}", "{\"apelido\":\"A\"}",
+			"{\"instancia\":\"a\"}", "{\"instancia\":null,\"apelido\":null}"})
 	void ca07_4_corpo_malformado_ou_de_tipo_errado_da_422_do_pydantic_sem_evolution(String corpo) {
 		var r = post("/api/numeros/conectar-novo", corpo);
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);
@@ -237,7 +237,7 @@ class ConectarNovoTest extends BaseDeConexao {
 
 	// port: test_ca03_7_conectar_novo_evolution_fora_502_nada_gravado
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "derrubar", "timeout", "recusada", "nao_json", "inesperado" })
+	@ValueSource(strings = {"500", "derrubar", "timeout", "recusada", "nao_json", "inesperado"})
 	void ca07_5_evolution_fora_no_fetch_da_502_sem_create_e_sem_gravar(String modo) {
 		evo.falhar("fetch", modo);
 		espera502(conectarNovo("joao-vendas", "João"), "evolution_indisponivel");
@@ -260,7 +260,7 @@ class ConectarNovoTest extends BaseDeConexao {
 
 	// port: test_volta1_create_falha_sem_ter_criado_nao_chama_delete_e_502
 	@ParameterizedTest
-	@ValueSource(strings = { "timeout", "recusada", "500" })
+	@ValueSource(strings = {"timeout", "recusada", "500"})
 	void ca07_5_create_que_falha_sem_ter_criado_nao_chama_delete_e_da_502(String modo) {
 		evo.falhar("create", modo);
 		espera502(conectarNovo("joao-vendas", "João"), "evolution_indisponivel");
@@ -318,12 +318,12 @@ class ConectarNovoTest extends BaseDeConexao {
 		espera502(conectarNovo("joao-vendas", "João"), "evolution_indisponivel");
 		assertThat(linha("joao-vendas")).isNull();
 		assertThat(saida.getAll()).contains("Instância joao-vendas não excluída ao desfazer a criação")
-			.contains("exclua pelo Manager se for sua");
+				.contains("exclua pelo Manager se for sua");
 	}
 
 	// port: test_ca03_7_conectar_novo_connect_falha_depois_de_criado
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "derrubar", "nao_json", "inesperado", "404" })
+	@ValueSource(strings = {"500", "derrubar", "nao_json", "inesperado", "404"})
 	void ca07_5_connection_state_que_falha_depois_de_criado_da_201_com_o_qr_da_criacao(String modo) {
 		evo.falhar("state", modo);
 		var r = conectarNovo("joao-vendas", "João");
@@ -345,10 +345,10 @@ class ConectarNovoTest extends BaseDeConexao {
 
 	// port: test_ca03_7_rotas_com_evolution_fora_502
 	@ParameterizedTest
-	@CsvSource({ "500", "derrubar", "nao_json", "inesperado" })
+	@CsvSource({"500", "derrubar", "nao_json", "inesperado"})
 	void ca07_5_as_rotas_novas_com_a_evolution_fora_da_502(String modo) {
 		long id = numero("b", "close");
-		for (String rota : new String[] { "state", "connect", "fetch" }) {
+		for (String rota : new String[]{"state", "connect", "fetch"}) {
 			evo.falhar(rota, modo);
 		}
 		espera502(qr(id), "evolution_indisponivel");

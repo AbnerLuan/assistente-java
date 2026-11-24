@@ -35,12 +35,12 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 	void ca08_22_limpar_responde_e_zera_contexto_janela_e_resumo_sem_apagar_mensagens() {
 		prepara();
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, ?, 'user', 'a', '2026-10-01T00:00:00')")
-			.params(c, CLIENTE).update();
+				.params(c, CLIENTE).update();
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, ?, 'assistant', 'b', '2026-10-01T00:00:01')")
-			.params(c, CLIENTE).update();
+				.params(c, CLIENTE).update();
 		long ultima = jdbc.sql("SELECT max(id) FROM mensagem").query(Long.class).single();
 		jdbc.sql("UPDATE conversa SET janela_desde_id = 1, resumo = 'r', resumo_atualizado_em = 'x', resumo_versao = 3 WHERE id = ?")
-			.param(c).update();
+				.param(c).update();
 		assertThat(comando("LIMPAR")).isEqualTo("Histórico limpo. Começando do zero.");
 		var l = conversaDe(c);
 		assertThat(((Number) l.get("contexto_desde_id")).longValue()).isEqualTo(ultima);
@@ -61,7 +61,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 
 	// port: test_comandos_fluxo_completo_e_pontuacao_de_audio
 	@ParameterizedTest
-	@ValueSource(strings = { "limpar", "Limpar.", "LIMPAR!", "  limpar  ", "limpar?", ".limpar,", " LIMPAR " })
+	@ValueSource(strings = {"limpar", "Limpar.", "LIMPAR!", "  limpar  ", "limpar?", ".limpar,", " LIMPAR "})
 	void ca08_22_limpar_com_pontuacao_de_audio_tambem_e_comando(String texto) {
 		prepara();
 		assertThat(comando(texto)).isEqualTo("Histórico limpo. Começando do zero.");
@@ -70,7 +70,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 
 	// port: test_limpar_com_argumento_vai_para_claude
 	@ParameterizedTest
-	@ValueSource(strings = { "LIMPAR tudo", "limpar a casa amanhã", "LIMPAR.  x", "LIMPAR\nisso" })
+	@ValueSource(strings = {"LIMPAR tudo", "limpar a casa amanhã", "LIMPAR.  x", "LIMPAR\nisso"})
 	void ca08_22_limpar_com_argumento_nao_e_comando_e_vai_ao_cerebro(String texto) {
 		prepara();
 		postar(msg(CLIENTE).texto(texto));
@@ -84,9 +84,9 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 		prepara();
 		long outro = autorizada(TERCEIRO);
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, ?, 'user', 'x', '2026-10-01T00:00:00')")
-			.params(c, CLIENTE).update();
+				.params(c, CLIENTE).update();
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, ?, 'user', 'y', '2026-10-01T00:00:00')")
-			.params(outro, TERCEIRO).update();
+				.params(outro, TERCEIRO).update();
 		comando("LIMPAR");
 		assertThat(((Number) conversaDe(c).get("contexto_desde_id")).longValue()).isPositive();
 		assertThat(conversaDe(outro).get("contexto_desde_id")).isEqualTo(0);
@@ -94,7 +94,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 
 	// port: test_anotar_sem_argumento e test_anotar_so_espacos
 	@ParameterizedTest
-	@ValueSource(strings = { "ANOTAR", "ANOTAR     ", "anotar.", "ANOTAR \t ", "ANOTAR " })
+	@ValueSource(strings = {"ANOTAR", "ANOTAR     ", "anotar.", "ANOTAR \t ", "ANOTAR "})
 	void ca08_22_anotar_sem_argumento_responde_o_uso(String texto) {
 		prepara();
 		assertThat(comando(texto)).isEqualTo("Uso: ANOTAR <o que devo guardar>");
@@ -109,9 +109,9 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 		assertThat(comando("anotar: prefiro chá 🍵")).isEqualTo("Anotado como fato 2.");
 		assertThat(fatos(c)).containsExactly("gosta de café", "prefiro chá 🍵");
 		assertThat(jdbc.sql("SELECT DISTINCT origem FROM fato WHERE conversa_id = ?").param(c).query(String.class).list())
-			.containsExactly("manual");
+				.containsExactly("manual");
 		assertThat(jdbc.sql("SELECT jid FROM fato WHERE conversa_id = ? LIMIT 1").param(c).query(String.class).single())
-			.isEqualTo(CLIENTE);
+				.isEqualTo(CLIENTE);
 		semCerebroNemMensagem();
 	}
 
@@ -155,7 +155,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 
 	// port: test_esquecer_sem_argumento_com_fatos, test_esquecer_fora_do_intervalo, test_esquecer_digito_unicode_nao_ascii
 	@ParameterizedTest
-	@ValueSource(strings = { "", "0", "2", "-1", "abc", "1.5", "99999999999999999999999", "²", "1 2", "1,2", "⑴", "Ⅰ", "½", "0x1", "1e0", "+1" })
+	@ValueSource(strings = {"", "0", "2", "-1", "abc", "1.5", "99999999999999999999999", "²", "1 2", "1,2", "⑴", "Ⅰ", "½", "0x1", "1e0", "+1"})
 	void ca08_22_esquecer_invalido_responde_o_uso_e_nao_apaga(String arg) {
 		prepara();
 		semearFato(c, "gosta de café");
@@ -166,7 +166,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 
 	// port: test_esquecer_variantes_aceitas e test_esquecer_digito_arabe_indico
 	@ParameterizedTest
-	@ValueSource(strings = { "1", "01", "1.", "1!", " 1 ", "１", "١", "001", "1;", "1?" })
+	@ValueSource(strings = {"1", "01", "1.", "1!", " 1 ", "１", "١", "001", "1;", "1?"})
 	void ca08_22_esquecer_variantes_validas_apagam_o_fato_1(String arg) {
 		prepara();
 		semearFato(c, "gosta de café");
@@ -177,12 +177,12 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 	static List<Object[]> limiteDeDigitos() {
 		String z = "0", nove = "9";
 		return List.of(
-				new Object[] { nove.repeat(4300), false }, new Object[] { nove.repeat(4301), false },
-				new Object[] { z.repeat(4299) + "1", true }, new Object[] { z.repeat(4300) + "1", false },
-				new Object[] { z.repeat(4299) + "2", false }, new Object[] { z.repeat(4300), false },
-				new Object[] { z.repeat(4301), false }, new Object[] { z.repeat(4299) + "1.", true },
-				new Object[] { z.repeat(4300) + "1!", false }, new Object[] { "١".repeat(4301), false },
-				new Object[] { "١".repeat(4300), false }, new Object[] { "00", false }, new Object[] { "5000x", false });
+				new Object[]{nove.repeat(4300), false}, new Object[]{nove.repeat(4301), false},
+				new Object[]{z.repeat(4299) + "1", true}, new Object[]{z.repeat(4300) + "1", false},
+				new Object[]{z.repeat(4299) + "2", false}, new Object[]{z.repeat(4300), false},
+				new Object[]{z.repeat(4301), false}, new Object[]{z.repeat(4299) + "1.", true},
+				new Object[]{z.repeat(4300) + "1!", false}, new Object[]{"١".repeat(4301), false},
+				new Object[]{"١".repeat(4300), false}, new Object[]{"00", false}, new Object[]{"5000x", false});
 	}
 
 	// port: test_esquecer_limite_de_digitos, test_esquecer_numero_gigante_decimal
@@ -308,10 +308,10 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 
 	static List<Object[]> autoresQueNaoSaoAdmin() {
 		return List.of(
-				new Object[] { "5500000000014@S.WHATSAPP.NET" }, new Object[] { "5500000000014@s.whatsapp.net\n" },
-				new Object[] { " 5500000000014@s.whatsapp.net" }, new Object[] { "5500000000014@s.whatsapp.net\u0000" },
-				new Object[] { "٥٥٠٠٠٠٠٠٠٠٠٠١٤@s.whatsapp.net" }, new Object[] { "5500000000014" },
-				new Object[] { "5500000000014@g.us" });
+				new Object[]{"5500000000014@S.WHATSAPP.NET"}, new Object[]{"5500000000014@s.whatsapp.net\n"},
+				new Object[]{" 5500000000014@s.whatsapp.net"}, new Object[]{"5500000000014@s.whatsapp.net\u0000"},
+				new Object[]{"٥٥٠٠٠٠٠٠٠٠٠٠١٤@s.whatsapp.net"}, new Object[]{"5500000000014"},
+				new Object[]{"5500000000014@g.us"});
 	}
 
 	// port: test_participant_parecido_com_admin_nao_executa_comando
@@ -328,7 +328,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 
 	// port: test_participant_tipos_estranhos, test_autor_vazio_nao_executa_comando e test_linha_admin_vazia_nao_libera_comando_para_autor_invalido
 	@ParameterizedTest
-	@ValueSource(strings = { "x", "999@lid", "5500000000014@g.us" })
+	@ValueSource(strings = {"x", "999@lid", "5500000000014@g.us"})
 	void ca08_23_autor_invalido_ou_vazio_nao_e_admin_nem_com_linha_de_admin_vazia(String participant) {
 		long g = grupoComAdmin();
 		jdbc.sql("INSERT INTO admin (jid, criado_em) VALUES ('', '2026-10-01T00:00:00')").update();
@@ -379,7 +379,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 		long g = grupo(GRUPO, false);
 		jdbc.sql("INSERT INTO admin (jid, criado_em) VALUES (?, '2026-10-01T00:00:00')").param(ADMIN).update();
 		assertThat(respostaA(msg(GRUPO).participant(ADMIN).mencionando("@" + TEL1 + " ANOTAR churrasco sábado", JID1)))
-			.isEqualTo("Anotado como fato 1.");
+				.isEqualTo("Anotado como fato 1.");
 		assertThat(fatos(g)).containsExactly("churrasco sábado");
 	}
 

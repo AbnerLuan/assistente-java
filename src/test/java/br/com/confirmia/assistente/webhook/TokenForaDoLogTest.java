@@ -97,7 +97,7 @@ class TokenForaDoLogTest extends BaseDoReceptor {
 		semearConversa(numeroId, JID);
 		// token errado (com cabeçalho Bearer), corpo quebrado, instance divergente, outro perfil e mensagem boa
 		chamar(post("/webhook/evolution/" + p + "/" + errado, "{}".getBytes(), "application/json")
-			.header("Authorization", "Bearer " + bearer));
+				.header("Authorization", "Bearer " + bearer));
 		postar("/webhook/evolution/" + p + "/" + certo, "{".getBytes(), "application/json");
 		var divergente = payload(JID, "LOG1", "oi");
 		divergente.put("instance", "outra");
@@ -108,7 +108,7 @@ class TokenForaDoLogTest extends BaseDoReceptor {
 				+ " com Authorization: Bearer " + bearer);
 		postarMensagem(p, payload(JID, "LOG3", "oi"));
 		assertThat(aguardar(() -> saida.getAll().contains("falha ao tratar"), 5000))
-			.as("a exceção do processamento foi logada").isTrue();
+				.as("a exceção do processamento foi logada").isTrue();
 		assentar();
 		String texto = saida.getAll();
 		assertThat(texto).doesNotContain(errado).doesNotContain(bearer).doesNotContain(certo);

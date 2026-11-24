@@ -62,7 +62,7 @@ public class FerramentasDeLembrete {
 			return "Nenhum lembrete pendente.";
 		}
 		return lembretes.stream().map(l -> l.id() + ": " + momentoDoBanco(l.dispararEm()).format(EXIBICAO) + " - " + l.texto())
-			.collect(Collectors.joining("\n"));
+				.collect(Collectors.joining("\n"));
 	}
 
 	public String cancelar(DadosDaConversa conversa, JsonNode entrada) {

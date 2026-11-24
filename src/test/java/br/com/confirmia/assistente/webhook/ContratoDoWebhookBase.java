@@ -43,7 +43,7 @@ abstract class ContratoDoWebhookBase extends BaseDoReceptor {
 			assertThat(paths.get(rota).has("post")).isTrue();
 			for (String metodo : METODOS) {
 				assertThat(paths.get(rota).has(metodo)).as(metodo + " " + rota + " no contrato")
-					.isEqualTo(metodo.equals("post"));
+						.isEqualTo(metodo.equals("post"));
 			}
 		}
 		String p = principal();
@@ -95,7 +95,7 @@ abstract class ContratoDoWebhookBase extends BaseDoReceptor {
 	@Test
 	void ca03_14_caminhos_fora_do_contrato_dao_404() {
 		assertThat(status(enviar("post", "/webhook/evolution/" + principal() + "/" + token(principal()))))
-			.as("controle: a rota do contrato existe").isEqualTo(200);
+				.as("controle: a rota do contrato existe").isEqualTo(200);
 		for (String caminho : List.of("/webhook/evolution", "/webhook/evolution/", "/webhook/evolution/a/b/c",
 				"/webhook/outra/a/b", "/webhooks")) {
 			MvcResult r = enviar("post", caminho);

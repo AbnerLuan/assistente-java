@@ -21,7 +21,7 @@ class FalhasDoEnvioTest extends BaseComEvolution {
 
 	// port: test_envio_falho_devolve_envio_false_sem_excecao
 	@ParameterizedTest
-	@CsvSource({ "400,true,false", "404,true,false", "302,true,false", "500,false,true", "recusada,false,true" })
+	@CsvSource({"400,true,false", "404,true,false", "302,true,false", "500,false,true", "recusada,false,true"})
 	void ca08_3_falha_do_envio_classifica_recusado_e_incerto(String modo, boolean recusado, boolean incerto) {
 		evo.falhar("sendtext", modo);
 		var canal = canal(idPrincipal);
@@ -36,7 +36,7 @@ class FalhasDoEnvioTest extends BaseComEvolution {
 		assertThat(envio.incerto()).as("incerto").isEqualTo(incerto);
 		assertThat(envio).isEqualTo(new Envio(false, null));
 		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + DESTINO))
-			.as(log.tudo()).isTrue();
+				.as(log.tudo()).isTrue();
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
 		assertThat(emDuvida.quantos()).as("envios em dúvida").isEqualTo(incerto ? 1 : 0);
 		assertThat(emDuvida.ecoEmDuvida(idPrincipal, DESTINO, "vai falhar")).isEqualTo(incerto);
@@ -80,7 +80,7 @@ class FalhasDoEnvioTest extends BaseComEvolution {
 		assertThat(envio.recusado()).isFalse();
 		assertThat(segundos).as("desiste em 15 s, antes dos 20 s da falsa").isBetween(14.0, 19.5);
 		assertThat(log.tem("ERROR", "Falha ao enviar mensagem pela Evolution (instância " + principal() + ") para " + DESTINO))
-			.isTrue();
+				.isTrue();
 		assertThat(emDuvida.quantos()).isEqualTo(1);
 		assertThat(enviadasRegistradas(idPrincipal)).isEmpty();
 	}

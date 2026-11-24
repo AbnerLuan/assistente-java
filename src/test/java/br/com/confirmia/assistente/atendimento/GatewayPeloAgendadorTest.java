@@ -130,12 +130,14 @@ class GatewayPeloAgendadorTest extends BaseDoGateway {
 	@Test
 	void ca13_22_transferir_usa_a_mensagem_cliente_ou_a_configurada_e_nao_responder_nao_envia_nada() {
 		preparar();
-		ciclo(id -> retornar(id, "acao", "transferir", "mensagens", GatewayFalso.APAGAR, "motivo", "cliente quer cancelar", "mensagemCliente", "Vou chamar alguém."));
+		ciclo(id -> retornar(id, "acao", "transferir", "mensagens", GatewayFalso.APAGAR, "motivo", "cliente quer cancelar", "mensagemCliente",
+				"Vou chamar alguém."));
 		assertThat(enviadasAo(CLI)).containsExactly("Vou chamar alguém.");
 		assertThat(linhaDe(convA()).get("estado")).isEqualTo("humano");
 		assertThat(linhaDe(convA()).get("motivo_transferencia")).isEqualTo("cliente quer cancelar");
 		jdbc.sql("DELETE FROM atendimento_pedido").update();
-		jdbc.sql("UPDATE atendimento_conversa SET estado = 'ia', aguardando_humano_desde = NULL, motivo_transferencia = NULL WHERE conversa_id = ?").param(convA()).update();
+		jdbc.sql("UPDATE atendimento_conversa SET estado = 'ia', aguardando_humano_desde = NULL, motivo_transferencia = NULL WHERE conversa_id = ?")
+				.param(convA()).update();
 		cliente("de novo");
 		vencer();
 		gwFalso.zerar(); // o esperarIntegracoes(1) do ciclo conta só os pedidos novos
@@ -173,7 +175,7 @@ class GatewayPeloAgendadorTest extends BaseDoGateway {
 
 	// port: test_spec28_gateway.py::test_ca28_12_recibo_silencioso_no_real, test_qa_spec28_ataques.py::test_ca28_12_recibo_silencioso_avisa_a_equipe_pelo_grupo_e_nada_ao_cliente
 	@ParameterizedTest(name = "ca13_22_silencioso {0}")
-	@ValueSource(strings = { "NAO_ASSOCIADO", "FALHA_CADASTRO" })
+	@ValueSource(strings = {"NAO_ASSOCIADO", "FALHA_CADASTRO"})
 	void ca13_22_recibo_silencioso_no_real_avisa_a_equipe_sem_mensagem_ao_cliente(String status) {
 		jdbc.sql("SELECT 1").query().listOfRows();
 		config(numA, "grupo_interno_jid", GRUPO_INTERNO);

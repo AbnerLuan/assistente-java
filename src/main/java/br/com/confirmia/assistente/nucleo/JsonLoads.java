@@ -13,9 +13,9 @@ import tools.jackson.databind.json.JsonMapper;
 public final class JsonLoads {
 
 	private static final JsonMapper JSON = JsonMapper.builder()
-		.enable(JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
-		.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-		.build();
+			.enable(JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
+			.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+			.build();
 
 	private JsonLoads() {
 	}

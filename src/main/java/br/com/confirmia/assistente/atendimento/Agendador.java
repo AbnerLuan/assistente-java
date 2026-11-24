@@ -150,7 +150,7 @@ public class Agendador implements SmartLifecycle {
 	private void interromper(long pedidoDbId, long conversaId, String momento, boolean reagendar) {
 		estado.emTransacao(() -> {
 			jdbc.sql("UPDATE atendimento_pedido SET concluido_em = ?, erro = 'interrompido' WHERE id = ? AND concluido_em IS NULL")
-				.params(momento, pedidoDbId).update();
+					.params(momento, pedidoDbId).update();
 			if (reagendar) {
 				jdbc.sql("UPDATE atendimento_conversa SET responder_em = ?, atualizado_em = ? WHERE conversa_id = ? "
 						+ "AND responder_em IS NULL").params(momento, momento, conversaId).update();
@@ -160,7 +160,7 @@ public class Agendador implements SmartLifecycle {
 
 	private boolean ultimaEDoCliente(long conversaId) {
 		String papel = jdbc.sql("SELECT papel FROM mensagem WHERE conversa_id = ? ORDER BY id DESC LIMIT 1").param(conversaId)
-			.query(String.class).optional().orElse(null);
+				.query(String.class).optional().orElse(null);
 		return "user".equals(papel);
 	}
 
@@ -168,7 +168,7 @@ public class Agendador implements SmartLifecycle {
 	public void bater(String momento) {
 		String em = momento == null ? agora() : momento;
 		jdbc.sql("INSERT INTO meta (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor")
-			.params(CHAVE_VIVO, em).update();
+				.params(CHAVE_VIVO, em).update();
 		memoria.ultimoBatimento(em);
 	}
 
@@ -204,10 +204,10 @@ public class Agendador implements SmartLifecycle {
 				+ "c.numero_id FROM atendimento_pedido p JOIN conversa c ON c.id = p.conversa_id WHERE p.modo = 'real' "
 				+ "AND p.concluido_em IS NOT NULL AND p.acao IN ('responder', 'transferir') AND p.enviadas = 0 "
 				+ "AND p.descartada_motivo IS NULL AND coalesce(p.gateway_status, '') NOT IN (?, ?)")
-			.params(NAO_ASSOCIADO, FALHA_CADASTRO)
-			.query((rs, i) -> new Pendente(rs.getLong("id"), rs.getLong("conversa_id"), rs.getString("concluido_em"),
-					rs.getString("acao"), rs.getString("motivo"), longOuNulo(rs, "ultima_msg_cliente_id"), rs.getLong("numero_id")))
-			.list();
+				.params(NAO_ASSOCIADO, FALHA_CADASTRO)
+				.query((rs, i) -> new Pendente(rs.getLong("id"), rs.getLong("conversa_id"), rs.getString("concluido_em"),
+						rs.getString("acao"), rs.getString("motivo"), longOuNulo(rs, "ultima_msg_cliente_id"), rs.getLong("numero_id")))
+				.list();
 		for (Pendente p : pendentes) {
 			boolean refeito = estado.emTransacao(() -> {
 				jdbc.sql("UPDATE atendimento_pedido SET descartada_motivo = 'interrompido' WHERE id = ?").param(p.id()).update();
@@ -247,14 +247,14 @@ public class Agendador implements SmartLifecycle {
 		}
 		for (Marcado p : jdbc.sql("SELECT conversa_id, motivo FROM atendimento_pedido WHERE modo = 'real' AND acao = 'transferir' "
 				+ "AND descartada_motivo = ?").param(ENVIANDO)
-			.query((rs, i) -> new Marcado(rs.getLong("conversa_id"), rs.getString("motivo"))).list()) {
+				.query((rs, i) -> new Marcado(rs.getLong("conversa_id"), rs.getString("motivo"))).list()) {
 			if (estado.transferir(p.conversaId(), p.motivo(), "ia")) {
 				transferidas.add(p.conversaId());
 			}
 		}
 		for (Marcado a : jdbc.sql("SELECT conversa_id, motivo_transferencia FROM atendimento_conversa WHERE motivo_transferencia LIKE ?")
-			.param(MARCA_AUTOMATICA + "%")
-			.query((rs, i) -> new Marcado(rs.getLong("conversa_id"), rs.getString("motivo_transferencia"))).list()) {
+				.param(MARCA_AUTOMATICA + "%")
+				.query((rs, i) -> new Marcado(rs.getLong("conversa_id"), rs.getString("motivo_transferencia"))).list()) {
 			String motivo = a.motivo().substring(MARCA_AUTOMATICA.length());
 			if (estado.transferir(a.conversaId(), motivo, "sistema")) {
 				transferidas.add(a.conversaId());
@@ -272,7 +272,7 @@ public class Agendador implements SmartLifecycle {
 
 	private void desmarcarAutomatica(long conversaId, String marca, String anterior) {
 		jdbc.sql("UPDATE atendimento_conversa SET motivo_transferencia = ? WHERE conversa_id = ? AND motivo_transferencia = ?")
-			.params(anterior, conversaId, marca).update();
+				.params(anterior, conversaId, marca).update();
 	}
 
 	/** Avisa a equipe das transferências aplicadas pela recuperação (uma vez cada). Devolve quantas avisou. */
@@ -297,7 +297,7 @@ public class Agendador implements SmartLifecycle {
 		String vencidoDemais = minutosAntes(momento, RECUPERAR_ATE_MIN);
 		List<Agendada> agendadas = jdbc.sql("SELECT a.conversa_id, c.numero_id, a.responder_em FROM atendimento_conversa a "
 				+ "JOIN conversa c ON c.id = a.conversa_id WHERE a.responder_em IS NOT NULL")
-			.query((rs, i) -> new Agendada(rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("responder_em"))).list();
+				.query((rs, i) -> new Agendada(rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("responder_em"))).list();
 		int descartadas = 0;
 		for (Agendada a : agendadas) {
 			if (!todos && a.responderEm().compareTo(vencidoDemais) >= 0) {
@@ -307,7 +307,7 @@ public class Agendador implements SmartLifecycle {
 				continue;
 			}
 			jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL, atualizado_em = ? WHERE conversa_id = ?")
-				.params(momento, a.conversaId()).update();
+					.params(momento, a.conversaId()).update();
 			descartadas++;
 			if (!todos) {
 				log.info("Atendimento: conversa {} com pedido agendado vencido há mais de {} min (bot fora do ar): não pede (a próxima "
@@ -322,8 +322,8 @@ public class Agendador implements SmartLifecycle {
 		record Aberto(long id, long conversaId, String modo, String iniciadoEm) {
 		}
 		List<Aberto> abertos = jdbc.sql("SELECT id, conversa_id, modo, iniciado_em FROM atendimento_pedido WHERE concluido_em IS NULL")
-			.query((rs, i) -> new Aberto(rs.getLong("id"), rs.getLong("conversa_id"), rs.getString("modo"), rs.getString("iniciado_em")))
-			.list();
+				.query((rs, i) -> new Aberto(rs.getLong("id"), rs.getLong("conversa_id"), rs.getString("modo"), rs.getString("iniciado_em")))
+				.list();
 		String momento = agora();
 		// Queda longa (fora do ar há mais de RECUPERAR_ATE_MIN pelo batimento, ou sem batimento): nos modos reais nada do que estava
 		// agendado ou em curso é refeito. O sombra não envia nada: sem mudança
@@ -368,13 +368,13 @@ public class Agendador implements SmartLifecycle {
 		MontagemDoPedido.Montado montado = montagem.montar(conversaId, cfg, pedidoId, modo, ultima);
 		long id = estado.emTransacao(() -> {
 			jdbc.sql("UPDATE atendimento_conversa SET geracao_iniciada_em = ?, atualizado_em = ? WHERE conversa_id = ?")
-				.params(momento, momento, conversaId).update();
+					.params(momento, momento, conversaId).update();
 			// O provedor que vai responder fica no pedido, e o transporte (spec 28)
 			return jdbc.sql("INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, ultima_msg_cliente_id, novas_a_partir_de_id, "
 					+ "iniciado_em, provedor, transporte) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
-				.params(pedidoId, conversaId, modo, ultima, montado.novasId(), momento,
-						escolha.nuvemAtiva() ? EscolhaDoProvedor.NUVEM : EscolhaDoProvedor.EMPRESA, provedor.transporte())
-				.query(Long.class).single();
+					.params(pedidoId, conversaId, modo, ultima, montado.novasId(), momento,
+							escolha.nuvemAtiva() ? EscolhaDoProvedor.NUVEM : EscolhaDoProvedor.EMPRESA, provedor.transporte())
+					.query(Long.class).single();
 		});
 		return new Preparado(id, montado.pedido());
 	}
@@ -399,7 +399,7 @@ public class Agendador implements SmartLifecycle {
 		// Já pedido para esta mesma mensagem (inclusive se falhou): não repete o lote. O interrompido não conta
 		boolean jaPedido = jdbc.sql("SELECT 1 FROM atendimento_pedido WHERE conversa_id = ? AND modo = 'sombra' "
 				+ "AND ultima_msg_cliente_id = ? AND concluido_em IS NOT NULL AND coalesce(erro, '') != 'interrompido'")
-			.params(conversaId, ultima).query(Integer.class).optional().isPresent();
+				.params(conversaId, ultima).query(Integer.class).optional().isPresent();
 		if (jaPedido || semTelefone(conversaId, jid)) {
 			return null;
 		}
@@ -477,14 +477,14 @@ public class Agendador implements SmartLifecycle {
 			record Conversa(long numeroId, String jid) {
 			}
 			Conversa conversa = jdbc.sql("SELECT numero_id, jid FROM conversa WHERE id = ?").param(conversaId)
-				.query((rs, i) -> new Conversa(rs.getLong("numero_id"), rs.getString("jid"))).optional().orElse(null);
+					.query((rs, i) -> new Conversa(rs.getLong("numero_id"), rs.getString("jid"))).optional().orElse(null);
 			EstadoDaConversa.LinhaDeEstado atual = estado.linha(conversaId);
 			if (conversa == null || atual == null) {
 				return null;
 			}
 			String momento = agora();
 			jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL, atualizado_em = ? WHERE conversa_id = ?")
-				.params(momento, conversaId).update();
+					.params(momento, conversaId).update();
 			ConfigDoAtendimento.Config cfg = configs.config(conversa.numeroId());
 			if (!"sombra".equals(cfg.modo()) && !modos.real(cfg.modo())) {
 				log.info("Atendimento: pedido da conversa {} descartado (modo {})", conversaId, cfg.modo());
@@ -507,9 +507,9 @@ public class Agendador implements SmartLifecycle {
 		int linhas = jdbc.sql("UPDATE atendimento_pedido SET concluido_em = ?, duracao_ms = ?, http_status = ?, acao = ?, "
 				+ "mensagens_json = ?, motivo = ?, mensagem_cliente = ?, erro = ?, gateway_mensagem_id = ?, gateway_status = ?, "
 				+ "aceito_em = ?, retorno_em = ? WHERE id = ? AND concluido_em IS NULL")
-			.params(agora(), r.duracaoMs(), r.httpStatus(), r.acao(), mensagens, r.motivo(), r.mensagemCliente(), r.erro(),
-					r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(), pedidoDbId)
-			.update();
+				.params(agora(), r.duracaoMs(), r.httpStatus(), r.acao(), mensagens, r.motivo(), r.mensagemCliente(), r.erro(),
+						r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(), pedidoDbId)
+				.update();
 		if (linhas == 0) {
 			log.warn("Atendimento: pedido {} não está mais em aberto (conversa apagada?): resultado descartado", pedidoDbId);
 			return false;
@@ -545,11 +545,11 @@ public class Agendador implements SmartLifecycle {
 	private String motivoDoDescarte(long conversaId, long numeroId, Long ultimaMsgClienteId, int aEnviar) {
 		long depoisDe = ultimaMsgClienteId == null ? 0 : ultimaMsgClienteId;
 		if (jdbc.sql("SELECT 1 FROM mensagem WHERE conversa_id = ? AND papel = 'atendente' AND id > ? LIMIT 1")
-			.params(conversaId, depoisDe).query(Integer.class).optional().isPresent()) {
+				.params(conversaId, depoisDe).query(Integer.class).optional().isPresent()) {
 			return "humano_assumiu";
 		}
 		if (jdbc.sql("SELECT 1 FROM mensagem WHERE conversa_id = ? AND papel = 'user' AND id > ? LIMIT 1")
-			.params(conversaId, depoisDe).query(Integer.class).optional().isPresent()) {
+				.params(conversaId, depoisDe).query(Integer.class).optional().isPresent()) {
 			return "cliente_mandou_mais";
 		}
 		String motivo = motivoDoEstado(conversaId, numeroId);
@@ -564,7 +564,7 @@ public class Agendador implements SmartLifecycle {
 
 	private void marcar(long pedidoDbId, int enviadas, String descartadaMotivo) {
 		jdbc.sql("UPDATE atendimento_pedido SET enviadas = ?, descartada_motivo = ? WHERE id = ?")
-			.params(enviadas, descartadaMotivo, pedidoDbId).update();
+				.params(enviadas, descartadaMotivo, pedidoDbId).update();
 	}
 
 	/**
@@ -607,11 +607,11 @@ public class Agendador implements SmartLifecycle {
 		estado.emTransacao(() -> {
 			jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em, wa_msg_id, pedido_id) "
 					+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), 'assistant', NULL, NULL, ?, ?, ?, ?)")
-				.params(conversaId, conversaId, texto, momento, envio.waMsgId() == null || envio.waMsgId().isEmpty() ? null : envio.waMsgId(),
-						pedidoDbId)
-				.update();
+					.params(conversaId, conversaId, texto, momento, envio.waMsgId() == null || envio.waMsgId().isEmpty() ? null : envio.waMsgId(),
+							pedidoDbId)
+					.update();
 			jdbc.sql("UPDATE atendimento_conversa SET ultima_ia_em = ?, atualizado_em = ? WHERE conversa_id = ?")
-				.params(momento, momento, conversaId).update();
+					.params(momento, momento, conversaId).update();
 			jdbc.sql("UPDATE conversa SET ultima_mensagem_em = ? WHERE id = ?").params(momento, conversaId).update();
 			if (reserva != null) {
 				reserva.soltar(1); // já está em `mensagem`: a contagem gravada a inclui (agendador.py:525-529)
@@ -629,7 +629,7 @@ public class Agendador implements SmartLifecycle {
 	private boolean jaDescartada(long pedidoDbId, long conversaId, long numeroId, int aEnviar) {
 		return estado.emTransacao(() -> {
 			var linha = jdbc.sql("SELECT ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?").param(pedidoDbId)
-				.query((rs, i) -> new Object[] { longOuNulo(rs, "ultima_msg_cliente_id") }).optional().orElse(null);
+					.query((rs, i) -> new Object[]{longOuNulo(rs, "ultima_msg_cliente_id")}).optional().orElse(null);
 			return linha == null || motivoDoDescarte(conversaId, numeroId, (Long) linha[0], aEnviar) != null;
 		});
 	}
@@ -660,7 +660,7 @@ public class Agendador implements SmartLifecycle {
 		}
 		return locks.comLock(numeroId, jid, () -> {
 			Long[] ultimaDoPedido = estado.emTransacao(() -> jdbc.sql("SELECT ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?")
-				.param(pedidoDbId).query((rs, i) -> new Long[] { longOuNulo(rs, "ultima_msg_cliente_id") }).optional().orElse(null));
+					.param(pedidoDbId).query((rs, i) -> new Long[]{longOuNulo(rs, "ultima_msg_cliente_id")}).optional().orElse(null));
 			if (ultimaDoPedido == null) {
 				return false; // a conversa foi apagada
 			}
@@ -707,7 +707,7 @@ public class Agendador implements SmartLifecycle {
 	private boolean transferirSilenciosa(long pedidoDbId, Resultado resultado, long conversaId, long numeroId, String jid) {
 		boolean transferiu = locks.comLock(numeroId, jid, () -> {
 			Long[] ultimaDoPedido = jdbc.sql("SELECT ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?").param(pedidoDbId)
-				.query((rs, i) -> new Long[] { longOuNulo(rs, "ultima_msg_cliente_id") }).optional().orElse(null);
+					.query((rs, i) -> new Long[]{longOuNulo(rs, "ultima_msg_cliente_id")}).optional().orElse(null);
 			if (ultimaDoPedido == null) {
 				return false;
 			}
@@ -854,7 +854,7 @@ public class Agendador implements SmartLifecycle {
 		}
 		return locks.comLock(numeroId, jid, () -> {
 			Long[] ultima = jdbc.sql("SELECT ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?").param(pedidoDbId)
-				.query((rs, i) -> new Long[] { longOuNulo(rs, "ultima_msg_cliente_id") }).optional().orElse(null);
+					.query((rs, i) -> new Long[]{longOuNulo(rs, "ultima_msg_cliente_id")}).optional().orElse(null);
 			if (ultima == null) {
 				return false; // a conversa foi apagada
 			}
@@ -961,8 +961,8 @@ public class Agendador implements SmartLifecycle {
 				+ "JOIN conversa c ON c.id = a.conversa_id WHERE a.responder_em IS NOT NULL AND a.responder_em <= ? AND NOT EXISTS "
 				+ "(SELECT 1 FROM atendimento_pedido p WHERE p.conversa_id = a.conversa_id AND p.concluido_em IS NULL) "
 				+ "ORDER BY a.responder_em, a.conversa_id LIMIT ?")
-			.params(agora(), livres + memoria.ocupadas())
-			.query((rs, i) -> new Vencida(rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("jid"))).list();
+				.params(agora(), livres + memoria.ocupadas())
+				.query((rs, i) -> new Vencida(rs.getLong("conversa_id"), rs.getLong("numero_id"), rs.getString("jid"))).list();
 		var criadas = new ArrayList<Thread>();
 		for (Vencida linha : linhas) {
 			if (criadas.size() >= livres) {
@@ -1135,7 +1135,7 @@ public class Agendador implements SmartLifecycle {
 
 	private void pararLacos() {
 		rodando = false;
-		for (Thread t : new Thread[] { laco, lacoDeRealertas }) {
+		for (Thread t : new Thread[]{laco, lacoDeRealertas}) {
 			if (t != null) {
 				t.interrupt();
 			}
@@ -1145,7 +1145,7 @@ public class Agendador implements SmartLifecycle {
 	@Override
 	public synchronized void stop() {
 		pararLacos();
-		for (Thread t : new Thread[] { laco, lacoDeRealertas }) {
+		for (Thread t : new Thread[]{laco, lacoDeRealertas}) {
 			try {
 				if (t != null) {
 					t.join(Duration.ofSeconds(5));

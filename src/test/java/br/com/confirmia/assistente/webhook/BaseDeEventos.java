@@ -176,7 +176,7 @@ public abstract class BaseDeEventos extends NumerosComEvolution {
 	protected MvcResult postar(String instancia, Object evento) {
 		String corpo = evento instanceof String s ? s : JSON.writeValueAsString(evento);
 		var r = chamar(MockMvcRequestBuilders.post(urlDoWebhook(instancia)).contentType(MediaType.APPLICATION_JSON)
-			.content(corpo.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+				.content(corpo.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 		assertThat(status(r)).as("POST webhook: " + texto(r)).isEqualTo(200);
 		assertThat(texto(r)).isEqualTo("{\"ok\":true}");
 		return r;
@@ -239,7 +239,7 @@ public abstract class BaseDeEventos extends NumerosComEvolution {
 
 	protected int eventosGravados(long numeroId, String waMsgId) {
 		return jdbc.sql("SELECT count(*) FROM webhook_evento WHERE numero_id = ? AND wa_msg_id = ? AND wa_msg_id NOT LIKE 'sentinela-%'")
-			.params(numeroId, waMsgId).query(Integer.class).single();
+				.params(numeroId, waMsgId).query(Integer.class).single();
 	}
 
 	protected int contarConversas() {
@@ -248,12 +248,12 @@ public abstract class BaseDeEventos extends NumerosComEvolution {
 
 	protected int contarConversas(long numeroId, String jid) {
 		return jdbc.sql("SELECT count(*) FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
-			.query(Integer.class).single();
+				.query(Integer.class).single();
 	}
 
 	protected long semearGrupo(long numeroId, String jid) {
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em) VALUES (?, ?, 'grupo', '2026-10-01T00:00:00')")
-			.params(numeroId, jid).update();
+				.params(numeroId, jid).update();
 		return jdbc.sql("SELECT max(id) FROM conversa").query(Long.class).single();
 	}
 

@@ -33,15 +33,15 @@ class PessoalSemRotasDaAssistenteTest extends TesteBase {
 	private Permissoes permissoes;
 
 	static List<String[]> rotas() {
-		return List.of(new String[] { "GET", "/assistente" }, new String[] { "GET", "/assistente/fios" },
-				new String[] { "GET", "/assistente/fios/x" }, new String[] { "POST", "/assistente/perguntar" });
+		return List.of(new String[]{"GET", "/assistente"}, new String[]{"GET", "/assistente/fios"},
+				new String[]{"GET", "/assistente/fios/x"}, new String[]{"POST", "/assistente/perguntar"});
 	}
 
 	@ParameterizedTest(name = "{0} {1}")
 	@MethodSource("rotas")
 	void ca17_1_pessoal_404_not_found_sem_token_com_master_e_com_funcao_gravada(String metodo, String rota) {
 		long u = criarUsuario("intruso", Map.of("atendimento_assistente", "ver"));
-		for (String token : new String[] { null, tokenDoDono(), tokenDoUsuario(u), "lixo" }) {
+		for (String token : new String[]{null, tokenDoDono(), tokenDoUsuario(u), "lixo"}) {
 			var b = MockMvcRequestBuilders.request(HttpMethod.valueOf(metodo), java.net.URI.create("/api/atendimento" + rota));
 			if (token != null) {
 				b.header("Authorization", "Bearer " + token);
@@ -54,7 +54,7 @@ class PessoalSemRotasDaAssistenteTest extends TesteBase {
 			assertThat(texto(r)).isEqualTo("{\"detail\":\"Not Found\"}");
 		}
 		assertThat(jdbc.sql("SELECT count(*) FROM painel_auditoria WHERE rota LIKE '/api/atendimento%'").query(Integer.class).single())
-			.as("o 404 do PESSOAL não grava").isZero();
+				.as("o 404 do PESSOAL não grava").isZero();
 		assertThat(jdbc.sql("SELECT count(*) FROM assistente_tecnica_mensagem").query(Integer.class).single()).isZero();
 	}
 

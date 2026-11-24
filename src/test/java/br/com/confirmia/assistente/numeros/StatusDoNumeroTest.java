@@ -20,7 +20,7 @@ class StatusDoNumeroTest extends NumerosComEvolution {
 	private static final String ANTES = "2026-10-12T08:00:00";
 
 	@ParameterizedTest
-	@CsvSource({ "open,conectado", "connecting,conectando", "close,desconectado" })
+	@CsvSource({"open,conectado", "connecting,conectando", "close,desconectado"})
 	void ca02_9_mapeia_o_estado_da_evolution_e_grava(String estado, String esperado) {
 		long id = semearNumero("b", "desconhecido", null);
 		evo.instancia("b", estado, null);
@@ -51,7 +51,7 @@ class StatusDoNumeroTest extends NumerosComEvolution {
 			"desconectado, 2026-10-12T08:00:00, open, AGORA",
 			"conectando, 2026-10-12T08:00:00, close, MANTEM",
 			"conectando, 2026-10-12T08:00:00, connecting, MANTEM",
-			"conectando, 2026-10-12T08:00:00, open, AGORA" })
+			"conectando, 2026-10-12T08:00:00, open, AGORA"})
 	void ca02_9_status_em_so_muda_ao_cruzar_conectado_ou_nao_conectado_ou_se_era_nulo(String antes, String statusEmAntes,
 			String estado, String regra) {
 		long id = semearNumero("b", antes, statusEmAntes);
@@ -152,7 +152,7 @@ class StatusDoNumeroTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "500", "nao_json", "vazio", "inesperado", "licenca", "404", "403" })
+	@ValueSource(strings = {"500", "nao_json", "vazio", "inesperado", "licenca", "404", "403"})
 	void ca02_9_fetch_fora_ao_buscar_o_telefone_ainda_da_200_conectado(String modo) {
 		long id = semearNumero("b");
 		evo.instancia("b", "open", JID_DO_BOT);
@@ -176,7 +176,7 @@ class StatusDoNumeroTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "refused", "", "OPEN", "Close", "qualquer", "unknown" })
+	@ValueSource(strings = {"refused", "", "OPEN", "Close", "qualquer", "unknown"})
 	void ca02_9_estado_fora_do_mapa_nao_grava_nada(String estado) {
 		long id = semearNumero("b", "B", 0, 1, "conectando", ANTES, "5500000000009");
 		evo.instancia("b", estado, JID_DO_BOT);

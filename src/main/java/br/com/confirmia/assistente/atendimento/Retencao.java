@@ -97,13 +97,13 @@ public class Retencao {
 			// Só as conversas deste módulo: as de outro destino (agente, serviço) não são do atendimento
 			long mensagens = jdbc.sql("DELETE FROM mensagem WHERE criado_em < ? AND conversa_id IN "
 					+ "(SELECT id FROM conversa WHERE destino_tipo = 'MODULO' AND destino_modulo = ?)")
-				.params(limite(momento, mensagensDias), EstadoDaConversa.NOME).update();
+					.params(limite(momento, mensagensDias), EstadoDaConversa.NOME).update();
 			// Em aberto (concluido_em NULL) nunca: o agendador ainda vai gravar o resultado
 			long pedidos = jdbc.sql("DELETE FROM atendimento_pedido WHERE concluido_em IS NOT NULL AND concluido_em < ?")
-				.param(limite(momento, pedidosDias)).update();
+					.param(limite(momento, pedidosDias)).update();
 			// O comando em aberto também fica: a tarefa ainda vai responder (ou a subida, concluir)
 			long comandosApagados = jdbc.sql("DELETE FROM atendimento_comando WHERE concluido_em IS NOT NULL AND concluido_em < ?")
-				.param(limite(momento, pedidosDias)).update();
+					.param(limite(momento, pedidosDias)).update();
 			// Spec 25: a reserva 'incerto' ou sem mensagem (a retenção a soltou) com mais de 30 dias; a 'enviado' com mensagem
 			// fica enquanto a mensagem existir
 			long enviosPainel = jdbc.sql("DELETE FROM atendimento_envio_painel WHERE (estado = 'incerto' OR mensagem_id IS NULL) "
@@ -184,7 +184,7 @@ public class Retencao {
 		record Mensagem(String fioId, String texto, String fontes) {
 		}
 		List<Mensagem> mensagens = jdbc.sql("SELECT id, fio_id, texto, fontes_json FROM assistente_tecnica_mensagem")
-			.query((rs, i) -> new Mensagem(rs.getString("fio_id"), rs.getString("texto"), rs.getString("fontes_json"))).list();
+				.query((rs, i) -> new Mensagem(rs.getString("fio_id"), rs.getString("texto"), rs.getString("fontes_json"))).list();
 		Set<String> candidatos = new LinkedHashSet<>();
 		for (Mensagem m : mensagens) {
 			if (conversaId != null && m.fontes() != null && !m.fontes().isEmpty() && citamAConversa(m.fontes(), conversaId)) {
@@ -226,7 +226,7 @@ public class Retencao {
 			jdbc.sql("DELETE FROM atendimento_envio_item WHERE (jid = ? OR telefone IN (" + marcas + ")) AND lote_id IN "
 					+ "(SELECT id FROM atendimento_envio_lote WHERE numero_id = ?)").params(parametros).update();
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
-				.query(Long.class).optional().orElse(null);
+					.query(Long.class).optional().orElse(null);
 			// Spec 42: os fios da assistente técnica que citam a conversa ou o telefone saem inteiros
 			long fios = apagarFiosDaAssistente(conversaId, telefone != null ? formas : List.of(), jid);
 			var contagem = new LinkedHashMap<String, Long>();

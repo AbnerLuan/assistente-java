@@ -74,7 +74,7 @@ class AgentesCrudTest extends BaseDePainel {
 		assertThat(a.get("atualizado_em").asString()).isEqualTo(agoraLocal());
 		var linha = linhaDoAgente(a.get("id").asLong());
 		assertThat(linha).containsEntry("nome", "Agente Teste").containsEntry("ativo", 0L)
-			.containsEntry("ferramentas_json", "[\"lembretes\"]");
+				.containsEntry("ferramentas_json", "[\"lembretes\"]");
 		assertThat(a.has("ferramentas_json")).isFalse();
 		// port: test_crud_agente
 	}
@@ -129,7 +129,7 @@ class AgentesCrudTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", " ", "   ", "\u00a0", "\t\n", "\u3000\u3000" })
+	@ValueSource(strings = {"", " ", "   ", "\u00a0", "\t\n", "\u3000\u3000"})
 	void ca05_5_nome_vazio_ou_so_espacos_da_422_string_too_short(String nome) {
 		espera422(criar(corpo(nome)), "string_too_short", "String should have at least 1 character", "body", "nome");
 		espera422(criar(mapa("nome", "ok", "system_prompt", nome)), "string_too_short", "String should have at least 1 character",
@@ -239,7 +239,7 @@ class AgentesCrudTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "nome", "prompt", "modelo" })
+	@ValueSource(strings = {"nome", "prompt", "modelo"})
 	void ca05_5_surrogate_solto_da_422_e_nao_grava(String campo) {
 		String json = switch (campo) {
 			case "nome" -> "{\"nome\": \"\\ud800\", \"system_prompt\": \"p\"}";
@@ -260,7 +260,7 @@ class AgentesCrudTest extends BaseDePainel {
 	@Test
 	void ca05_5_modelo_nao_e_validado() {
 		assertThat(corpo(criar(com(corpo("A1"), "modelo", "qualquer-coisa-123"))).get("modelo").asString())
-			.isEqualTo("qualquer-coisa-123");
+				.isEqualTo("qualquer-coisa-123");
 		assertThat(corpo(criar(com(corpo("A2"), "modelo", ""))).get("modelo").asString()).isEmpty();
 	}
 
@@ -300,14 +300,14 @@ class AgentesCrudTest extends BaseDePainel {
 		long vazio = agente("vazio", "p", "m", "", 1);
 		long lembrete = agente("lembrete", "p", "m", "[\"lembretes\", \"central\"]", 1);
 		assertThat(textos(corpo(obter("/api/agentes/" + ok, tokenDoDono())).get("ferramentas")))
-			.containsExactly("web_search", "historico");
-		for (long id : new long[] { ruim, objeto, texto, vazio }) {
+				.containsExactly("web_search", "historico");
+		for (long id : new long[]{ruim, objeto, texto, vazio}) {
 			var r = obter("/api/agentes/" + id, tokenDoDono());
 			assertThat(status(r)).as(texto(r)).isEqualTo(200);
 			assertThat(corpo(r).get("ferramentas").size()).as("agente " + id).isZero();
 		}
 		assertThat(textos(corpo(obter("/api/agentes/" + lembrete, tokenDoDono())).get("ferramentas")))
-			.containsExactly("lembretes", "central");
+				.containsExactly("lembretes", "central");
 		assertThat(status(obter("/api/agentes", tokenDoDono()))).isEqualTo(200);
 	}
 

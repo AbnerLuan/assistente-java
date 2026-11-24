@@ -106,7 +106,7 @@ class SessaoInterceptor implements HandlerInterceptor {
 			// o Python confere o token só para auditar, depois da resposta, e a falha vira log (rotas.py:200-208):
 			// o erro sai igual, sem auditoria, e nunca um 500
 			org.slf4j.LoggerFactory.getLogger(SessaoInterceptor.class)
-				.warn("Falha ao identificar quem enviou o corpo inválido: {}", falha.getClass().getSimpleName());
+					.warn("Falha ao identificar quem enviou o corpo inválido: {}", falha.getClass().getSimpleName());
 		}
 	}
 

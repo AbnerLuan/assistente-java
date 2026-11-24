@@ -109,7 +109,7 @@ class PendenteDoWebhookTest extends BaseDaConversa {
 	@Test
 	void ca03_9_pendente_herda_o_destino_padrao_do_numero() {
 		jdbc.sql("UPDATE numero SET destino_padrao_tipo = 'MODULO', destino_padrao_modulo = 'atendimento' WHERE id = ?")
-			.param(idDoPrincipal).update();
+				.param(idDoPrincipal).update();
 		postar(msg(CLIENTE));
 		esperarAte(() -> conversasDe(idDoPrincipal, CLIENTE) == 1, 10);
 		var c = conversa(idDoPrincipal, CLIENTE);
@@ -195,7 +195,7 @@ class PendenteDoWebhookTest extends BaseDaConversa {
 		postar("teste", msg(CLIENTE));
 		esperarAte(() -> conversasDe(idDoPrincipal, CLIENTE) == 1, 10);
 		assertThat(jdbc.sql("SELECT count(*) FROM conversa WHERE jid = ?").param(CLIENTE).query(Integer.class).single())
-			.isEqualTo(2);
+				.isEqualTo(2);
 	}
 
 	@Test
@@ -210,8 +210,8 @@ class PendenteDoWebhookTest extends BaseDaConversa {
 		aquietar();
 		assertThat(conversasDe(idDoPrincipal, CLIENTE)).isEqualTo(1);
 		assertThat(registro.recebidas().stream().filter(m -> CLIENTE.equals(m.jid())).count())
-			.as("as que passaram depois da pendente existir vão ao tratador, nenhuma duplica a conversa")
-			.isLessThanOrEqualTo(20);
+				.as("as que passaram depois da pendente existir vão ao tratador, nenhuma duplica a conversa")
+				.isLessThanOrEqualTo(20);
 		// port: test_dedupe_20_simultaneos_de_jid_novo_uma_pendente
 	}
 

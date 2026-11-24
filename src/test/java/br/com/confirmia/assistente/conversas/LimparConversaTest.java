@@ -32,8 +32,8 @@ class LimparConversaTest extends BaseDeConversas {
 		assertThat(d.has("resumo")).isFalse();
 		var linha = conversaNoBanco(c);
 		assertThat(linha).containsEntry("contexto_desde_id", ultima).containsEntry("janela_desde_id", 0L)
-			.containsEntry("resumo", null).containsEntry("resumo_atualizado_em", null).containsEntry("resumo_versao", 5L)
-			.containsEntry("extraido_ate_id", 1L).containsEntry("apelido", "Ana");
+				.containsEntry("resumo", null).containsEntry("resumo_atualizado_em", null).containsEntry("resumo_versao", 5L)
+				.containsEntry("extraido_ate_id", 1L).containsEntry("apelido", "Ana");
 	}
 
 	@Test
@@ -90,6 +90,6 @@ class LimparConversaTest extends BaseDeConversas {
 		var l = auditoriaTodas();
 		assertThat(l).hasSize(1);
 		assertThat(l.getFirst()).containsEntry("rota", "/api/conversas/{id}/limpar").containsEntry("metodo", "POST")
-			.containsEntry("alvo", "{\"id\": " + c + "}").containsEntry("status", 200L);
+				.containsEntry("alvo", "{\"id\": " + c + "}").containsEntry("status", 200L);
 	}
 }

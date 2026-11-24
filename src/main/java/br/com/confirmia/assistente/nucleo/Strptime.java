@@ -48,7 +48,7 @@ public final class Strptime {
 	/** O {@code int()} do campo: dígitos de qualquer escrita, com espaço antes do dia. */
 	private static int numero(String campo) {
 		int valor = 0;
-		for (int i = 0; i < campo.length(); ) {
+		for (int i = 0; i < campo.length();) {
 			int c = campo.codePointAt(i);
 			i += Character.charCount(c);
 			if (c != ' ') {

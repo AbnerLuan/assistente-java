@@ -70,7 +70,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 		assertThat(erros.get(0).propertyNames()).containsExactly("em", "pedido_id", "modo", "http_status", "duracao_ms", "erro", "gateway_status");
 		assertThat(erros.get(0).get("pedido_id").asString()).isEqualTo("g-2");
 		assertThat(erros.get(0).get("erro").asString()).startsWith("timeout [credencial]").doesNotContain(GatewayFalso.CLIENT_SECRET)
-			.doesNotContain("csec");
+				.doesNotContain("csec");
 		assertThat(erros.get(1).get("gateway_status").asString()).isEqualTo("FALHA_IA");
 	}
 
@@ -137,7 +137,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 		JsonNode r = testarEEsperar();
 		assertThat(r.get("ok").asBoolean()).isFalse();
 		assertThat(r.get("etapas").get("autenticacao").get("erro").asString())
-			.isEqualTo("o login no gateway foi recusado (HTTP 401): confira o client id e o client secret no servidor");
+				.isEqualTo("o login no gateway foi recusado (HTTP 401): confira o client id e o client secret no servidor");
 		assertThat(r.get("etapas").get("envio").get("ok").asBoolean()).isFalse();
 		assertThat(r.get("etapas").get("envio").get("erro").isNull()).isTrue();
 		assertThat(gwFalso.integracoes()).isEmpty();
@@ -183,7 +183,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 		var r = testar(tokenDoDono());
 		assertThat(texto(r)).doesNotContain(GatewayFalso.PREFIXO_BEARER + "1");
 		assertThat(corpo(r).get("etapas").get("envio").get("mensagem_id").asString()).startsWith("id-").endsWith("-fim").contains("[credencial]")
-			.doesNotContain(GatewayFalso.PREFIXO_BEARER);
+				.doesNotContain(GatewayFalso.PREFIXO_BEARER);
 		assertThat(tokenDoGateway.tokenValidoAte()).as("o token em cache segue vazio").isNull();
 		assertThat(pedidosGravados()).isZero();
 		assertThat(envios()).isEmpty();

@@ -44,8 +44,8 @@ class AgentesController {
 	/** Duplicar lê o nome livre e grava: serializado, para 10 pedidos juntos darem 10 nomes distintos. */
 	private static final ReentrantLock DUPLICAR = new ReentrantLock();
 	private static final JsonMapper JSON = JsonMapper.builder()
-		.enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-		.build();
+			.enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+			.build();
 
 	private final RepositorioDeAgentes repositorio;
 	private final FerramentasDoPerfil ferramentas;
@@ -91,7 +91,7 @@ class AgentesController {
 			throw new ErroHttp(409, NOME_REPETIDO);
 		}
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
-			.body(saida(existente(id)));
+				.body(saida(existente(id)));
 	}
 
 	@PutMapping(ROTA + "/{id}")
@@ -152,7 +152,7 @@ class AgentesController {
 				throw new ErroHttp(409, NOME_REPETIDO);
 			}
 			return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON)
-				.body(saida(existente(novo)));
+					.body(saida(existente(novo)));
 		}
 		finally {
 			DUPLICAR.unlock();

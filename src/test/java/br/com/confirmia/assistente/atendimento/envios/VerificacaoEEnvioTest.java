@@ -18,7 +18,7 @@ class VerificacaoEEnvioTest extends BaseDoEnvioEmMassa {
 
 	private void bloquear(long numeroId, String jid) {
 		jdbc.sql("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, NULL, '2026-10-01T00:00:00')")
-			.params(numeroId, jid).update();
+				.params(numeroId, jid).update();
 	}
 
 	private Map<String, Object> item(long loteId, int ordem) {

@@ -209,7 +209,7 @@ class PasseServidorRealTest extends PasseBase {
 				for (int i = 0; i < 12; i++) {
 					String parte = i == 0 ? "{\"passe\": \"" + "a".repeat(389) : "a".repeat(400);
 					out.write((Integer.toHexString(parte.length()) + "\r\n" + parte + "\r\n")
-						.getBytes(StandardCharsets.US_ASCII));
+							.getBytes(StandardCharsets.US_ASCII));
 					out.flush();
 					enviados++;
 					Thread.sleep(150);
@@ -242,7 +242,7 @@ class PasseServidorRealTest extends PasseBase {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "abc", "-1", "0x10", "99999999999999999999999", "1e3", "+5", "5 5", "" })
+	@ValueSource(strings = {"abc", "-1", "0x10", "99999999999999999999999", "1e3", "+5", "5 5", ""})
 	void ca09_8_content_length_que_o_tomcat_recusa_da_4xx_nunca_500_e_nada_vaza(String valor) throws Exception {
 		// D9: a camada HTTP recusa antes da aplicação; o que importa é nunca 500 nem gastar o jti
 		String p = passe();
@@ -270,8 +270,8 @@ class PasseServidorRealTest extends PasseBase {
 		try (Socket s = abrir()) {
 			OutputStream out = s.getOutputStream();
 			out.write(("POST " + URL_TROCAR + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Length: ")
-				.getBytes(StandardCharsets.ISO_8859_1));
-			out.write(new byte[] { (byte) 0xB2 });
+					.getBytes(StandardCharsets.ISO_8859_1));
+			out.write(new byte[]{(byte) 0xB2});
 			out.write("\r\n\r\n{}".getBytes(StandardCharsets.ISO_8859_1));
 			out.flush();
 			try {

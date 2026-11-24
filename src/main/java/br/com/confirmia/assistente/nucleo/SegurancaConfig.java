@@ -22,18 +22,18 @@ class SegurancaConfig {
 	@Order(1)
 	SecurityFilterChain painel(HttpSecurity http) throws Exception {
 		http.securityMatcher("/", "/admin", "/admin/**")
-			.csrf(csrf -> csrf.disable())
-			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-			.headers(h -> h.cacheControl(c -> c.disable()))
-			.authorizeHttpRequests(a -> a.anyRequest().permitAll());
+				.csrf(csrf -> csrf.disable())
+				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.headers(h -> h.cacheControl(c -> c.disable()))
+				.authorizeHttpRequests(a -> a.anyRequest().permitAll());
 		return http.build();
 	}
 
 	@Bean
 	SecurityFilterChain cadeia(HttpSecurity http) throws Exception {
 		http.csrf(csrf -> csrf.disable())
-			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-			.authorizeHttpRequests(a -> a.anyRequest().permitAll());
+				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.authorizeHttpRequests(a -> a.anyRequest().permitAll());
 		return http.build();
 	}
 }

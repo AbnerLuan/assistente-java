@@ -50,7 +50,7 @@ public class CanaisComRoteiro extends Canais {
 	@Override
 	public CanalDoNumero doNumero(NumeroDoCanal numero) {
 		CanalDoNumero real = super.doNumero(numero);
-		return (CanalDoNumero) Proxy.newProxyInstance(CanalDoNumero.class.getClassLoader(), new Class<?>[] { CanalDoNumero.class },
+		return (CanalDoNumero) Proxy.newProxyInstance(CanalDoNumero.class.getClassLoader(), new Class<?>[]{CanalDoNumero.class},
 				(proxy, metodo, args) -> {
 					if ((metodo.getName().equals("enviarTexto") || metodo.getName().equals("enviarTextoSemLock")) && !roteiro.isEmpty()) {
 						Object item = roteiro.poll();

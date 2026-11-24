@@ -80,16 +80,16 @@ class DestinoDaRotina {
 			return null;
 		}
 		NumeroDoCanal numero = jdbc.sql("SELECT id, instancia, telefone, bot_lid, ativo, status FROM numero WHERE principal = 1")
-			.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
-					rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
-			.optional().orElse(null);
+				.query((rs, i) -> new NumeroDoCanal(rs.getLong("id"), rs.getString("instancia"), rs.getString("telefone"),
+						rs.getString("bot_lid"), rs.getInt("ativo") != 0, rs.getString("status")))
+				.optional().orElse(null);
 		if (numero == null || !numero.ativo() || "desconectado".equals(numero.status())) {
 			avisarDeHoraEmHora("principal",
 					"Lembretes da Central esperando: o número principal não existe, está inativo ou desconectado");
 			return null;
 		}
 		var linha = jdbc.sql("SELECT * FROM conversa WHERE numero_id = ? AND jid = ?").params(numero.id(), dono).query().listOfRows()
-			.stream().findFirst().orElse(null);
+				.stream().findFirst().orElse(null);
 		DadosDaConversa conversa = null;
 		boolean autorizada = false;
 		if (linha != null) {

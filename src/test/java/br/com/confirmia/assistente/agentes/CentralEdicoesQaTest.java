@@ -147,7 +147,7 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec47.py::test_ca47_3_campo_em_limpar_e_com_valor_ao_mesmo_tempo
 	@ParameterizedTest
-	@ValueSource(strings = { "prazo:2026-11-28", "observacao:x", "lembrarEm:2026-12-01T08:00" })
+	@ValueSource(strings = {"prazo:2026-11-28", "observacao:x", "lembrarEm:2026-12-01T08:00"})
 	void ca11c_9_campo_em_limpar_e_com_valor_ao_mesmo_tempo(String par) {
 		String campo = par.substring(0, par.indexOf(':'));
 		String valor = par.substring(par.indexOf(':') + 1);
@@ -206,9 +206,9 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 				Arguments.of(2.3, "2.3"), Arguments.of("0,01", "0.01"), Arguments.of("00045,90", "45.9"));
 	}
 
-	static final List<Object[]> CAMPOS_VALOR = List.of(new Object[] { "central_lancamento_editar", "valor", entrada("id", 12) },
-			new Object[] { "central_compra_comprar", "valorPago", entrada("id", 3) },
-			new Object[] { "central_conta_criar", "valor", entrada("nome", "N", "categoria", "C") });
+	static final List<Object[]> CAMPOS_VALOR = List.of(new Object[]{"central_lancamento_editar", "valor", entrada("id", 12)},
+			new Object[]{"central_compra_comprar", "valorPago", entrada("id", 3)},
+			new Object[]{"central_conta_criar", "valor", entrada("nome", "N", "categoria", "C")});
 
 	@SuppressWarnings("unchecked")
 	static Map<String, Object> comCampo(Object[] c, Object valor) {
@@ -418,8 +418,8 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec47.py::test_ca47_3_lembrete_no_passado_pelo_relogio_recusado
 	@ParameterizedTest
-	@ValueSource(strings = { "2026-10-11T08:00", "2000-01-01T00:00", "2026-10-12T00:00:00-03:00", "2020-01-01T00:00:00Z",
-			"2026-10-11T23:00:00+14:00" })
+	@ValueSource(strings = {"2026-10-11T08:00", "2000-01-01T00:00", "2026-10-12T00:00:00-03:00", "2020-01-01T00:00:00Z",
+			"2026-10-11T23:00:00+14:00"})
 	void ca11c_11_lembrete_no_passado_pelo_relogio_recusado(String lembrar) {
 		recusaLocal("central_pendencia_editar", entrada("id", 7, "lembrarEm", lembrar));
 	}
@@ -444,7 +444,7 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 		rodarComId("B", "central_pendencia_editar", "id", 7, "lembrarEm", "2026-12-01 08:00:00+09:00");
 		rodarComId("C", "central_pendencia_editar", "id", 7, "lembrarEm", "2026-12-01T08:00:00Z");
 		assertThat(central.pedidos().stream().map(p -> corpo(p).get("lembrarEm").asString()).toList())
-			.containsExactly("2026-12-01T08:00:00-03:00", "2026-12-01T08:00:00+09:00", "2026-12-01T08:00:00Z");
+				.containsExactly("2026-12-01T08:00:00-03:00", "2026-12-01T08:00:00+09:00", "2026-12-01T08:00:00Z");
 	}
 
 	// --- conta criar ---
@@ -487,7 +487,7 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec47.py::test_ca47_4_obrigatorio_ausente
 	@ParameterizedTest
-	@ValueSource(strings = { "nome", "valor", "categoria" })
+	@ValueSource(strings = {"nome", "valor", "categoria"})
 	void ca11c_11_obrigatorio_ausente(String faltando) {
 		var args = entrada("nome", "I", "valor", "1", "categoria", "C");
 		args.remove(faltando);
@@ -656,7 +656,7 @@ class CentralEdicoesQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec47.py::test_ca47_6_200_com_json_que_nao_e_objeto_e_incerto
 	@ParameterizedTest
-	@ValueSource(strings = { "[]", "\"texto\"", "5", "null", "[1,2]" })
+	@ValueSource(strings = {"[]", "\"texto\"", "5", "null", "[1,2]"})
 	void ca11c_18_200_com_json_que_nao_e_objeto_e_incerto(String json) {
 		responderSempre(Resp.json(200, json));
 		assertThat(ehIncerto(recusa("central_lancamento_excluir", "id", 12))).isTrue();

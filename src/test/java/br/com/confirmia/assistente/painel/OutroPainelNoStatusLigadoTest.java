@@ -15,8 +15,8 @@ import org.springframework.test.context.TestPropertySource;
  * {@code assistente.painel-outro-url}. Portado de test_ca09_8_ligado_status_true_sem_url.
  */
 @ExtendWith(OutputCaptureExtension.class)
-@TestPropertySource(properties = { "assistente.painel-master-secret=" + OutroPainelNoStatusLigadoTest.MASTER,
-		"assistente.painel-outro-url=" + OutroPainelNoStatusLigadoTest.URL })
+@TestPropertySource(properties = {"assistente.painel-master-secret=" + OutroPainelNoStatusLigadoTest.MASTER,
+		"assistente.painel-outro-url=" + OutroPainelNoStatusLigadoTest.URL})
 class OutroPainelNoStatusLigadoTest extends BaseDePainel {
 
 	static final String MASTER = "master-sintetico-do-painel-0123456789-abcdefghij";

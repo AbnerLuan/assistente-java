@@ -43,7 +43,7 @@ class MotivoParaRecusarTest extends PasseBase {
 		assertThat(servico.motivoParaRecusar("")).isEqualTo("assinatura ou formato");
 		assertThat(servico.motivoParaRecusar(passeCom(SEGREDO, Map.of()))).isEqualTo("assinatura ou formato");
 		assertThat(servico.motivoParaRecusar(registrar(hs256("{\"alg\":\"none\"}", jsonDe(claimsValidas()), null))))
-			.isEqualTo("assinatura ou formato");
+				.isEqualTo("assinatura ou formato");
 	}
 
 	@Test

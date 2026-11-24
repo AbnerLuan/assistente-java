@@ -24,8 +24,8 @@ class SemAcentoTest extends TesteDeIntegracao {
 	}
 
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = { "São Paulo|sao paulo", "SÃO PAULO|sao paulo", "Straße|strasse", "STRAẞE|strasse", "ﬁnal|final",
-			"ＡＢＣ|abc", "Ⅻ|xii", "ç ñ ü|c n u", "İstanbul|istanbul", "ΣΑΣ|σασ", "σας|σασ", "ǅ|dz", "ﬃ|ffi", "Ω|ω", "①|1", "½|1⁄2" })
+	@CsvSource(delimiter = '|', value = {"São Paulo|sao paulo", "SÃO PAULO|sao paulo", "Straße|strasse", "STRAẞE|strasse", "ﬁnal|final",
+			"ＡＢＣ|abc", "Ⅻ|xii", "ç ñ ü|c n u", "İstanbul|istanbul", "ΣΑΣ|σασ", "σας|σασ", "ǅ|dz", "ﬃ|ffi", "Ω|ω", "①|1", "½|1⁄2"})
 	void ca10_7_nfkd_sem_combinantes_e_casefold(String entrada, String esperado) {
 		assertThat(semAcento(entrada)).isEqualTo(esperado);
 	}
@@ -74,7 +74,7 @@ class SemAcentoTest extends TesteDeIntegracao {
 		jdbc.sql("CREATE TEMP TABLE t_sem_acento (x TEXT)").update();
 		jdbc.sql("INSERT INTO t_sem_acento VALUES ('Fui a São Paulo'), ('nada')").update();
 		var achados = jdbc.sql("SELECT x FROM t_sem_acento WHERE sem_acento(x) LIKE ? ESCAPE '\\'").param("%sao paulo%")
-			.query(String.class).list();
+				.query(String.class).list();
 		assertThat(achados).containsExactly("Fui a São Paulo");
 	}
 }

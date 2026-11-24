@@ -22,7 +22,7 @@ class PerfisDaConexaoPessoalTest extends BaseDeConexao {
 		long id = semearNumero("atend-b");
 		evo.instancia("atend-b", "close", null);
 		assertThatThrownBy(() -> maquina.iniciarConexao(num(id), "manual", "close", "iniciar"))
-			.isInstanceOf(InstanciaDeOutroPerfil.class);
+				.isInstanceOf(InstanciaDeOutroPerfil.class);
 		assertThat(evo.pedidos()).isEmpty();
 		assertThat(estado.pareamentoDe(id)).as("lanca antes de mexer no estado").isEmpty();
 		assertThat(estado.ultimoConnect("atend-b")).isEmpty();
@@ -71,8 +71,8 @@ class PerfisDaConexaoPessoalTest extends BaseDeConexao {
 
 	// port: test_ca35b_5_status_no_pessoal_devolve_o_estado (parte da conferencia de perfil)
 	@ParameterizedTest
-	@CsvSource({ "GET,/api/numeros/999999/qr", "POST,/api/numeros/999999/reconectar", "POST,/api/numeros/999999/desconectar",
-			"GET,/api/numeros/999999/status", "POST,/api/numeros/999999/sincronizar-webhook" })
+	@CsvSource({"GET,/api/numeros/999999/qr", "POST,/api/numeros/999999/reconectar", "POST,/api/numeros/999999/desconectar",
+			"GET,/api/numeros/999999/status", "POST,/api/numeros/999999/sincronizar-webhook"})
 	void ca07_20_numero_inexistente_da_404_sem_evolution_em_todas_as_rotas(String metodo, String url) {
 		var r = enviar(metodo, url, tokenDoDono(), null);
 		espera(r, 404, "Número não encontrado");

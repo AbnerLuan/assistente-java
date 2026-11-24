@@ -51,7 +51,7 @@ public class VerificacaoDosNumeros {
 	private static final int CICLOS_SEM_RESPOSTA_PARA_ALERTA = 3;
 	private static final Duration TIMEOUT_PING = Duration.ofSeconds(10);
 	/** D3: espera entre tentativas de reconexão automática, em segundos (1, 2, 5, 10 e depois 30 min). */
-	private static final long[] ESPERAS_RECONEXAO = { 60, 120, 300, 600, 1800 };
+	private static final long[] ESPERAS_RECONEXAO = {60, 120, 300, 600, 1800};
 	/** 35c D2: reconexões automáticas seguidas, respondidas e sem open, que valem sessão perdida. */
 	private static final int LIMITE_RECONEXOES_RESPONDIDAS = 6;
 	private static final long SEGUNDO = 1_000_000_000L;

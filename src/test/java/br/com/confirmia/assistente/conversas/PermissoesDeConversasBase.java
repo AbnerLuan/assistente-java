@@ -139,7 +139,7 @@ abstract class PermissoesDeConversasBase extends BaseDeConversas {
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-10))), SEGREDO);
 		String outroSegredo = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofHours(1))),
 				"outro-segredo-qualquer-com-mais-de-32-bytes");
-		for (String token : new String[] { "lixo", "a.b.c", expirado, outroSegredo }) {
+		for (String token : new String[]{"lixo", "a.b.c", expirado, outroSegredo}) {
 			espera(chamar(rota, token), 401, INVALIDO);
 		}
 		assertThat(auditoriaTodas()).isEmpty();
@@ -160,7 +160,7 @@ abstract class PermissoesDeConversasBase extends BaseDeConversas {
 		String semNada = usuario("sem-nada");
 		String outra = usuario("so-logs", Map.of("logs", "ver"));
 		String antes = estado();
-		for (String token : new String[] { semNada, outra }) {
+		for (String token : new String[]{semNada, outra}) {
 			espera(chamar(rota, token), 403, rota.funcao());
 		}
 		assertThat(estado()).isEqualTo(antes);
@@ -243,7 +243,7 @@ abstract class PermissoesDeConversasBase extends BaseDeConversas {
 		espera(obter("/api/custos", usuario("so-conversas", Map.of("conversas", "editar"))), 403, "custos");
 		// o custo da conversa é de conversas ver, não de custos
 		assertThat(status(obter("/api/conversas/" + alvo + "/custos", usuario("so-conv", Map.of("conversas", "ver")))))
-			.isEqualTo(200);
+				.isEqualTo(200);
 		espera(obter("/api/conversas/" + alvo + "/custos", usuario("so-custos2", Map.of("custos", "ver"))), 403, "conversas");
 	}
 

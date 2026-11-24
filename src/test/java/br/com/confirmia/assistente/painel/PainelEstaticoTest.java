@@ -213,7 +213,7 @@ class PainelEstaticoTest extends TesteBase {
 	// --- CA18.5 ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "agentes", "main.js" })
+	@ValueSource(strings = {"", "agentes", "main.js"})
 	void ca18_5_pasta_sem_index_html_da_503_mesmo_com_outros_arquivos(String caminho) throws IOException {
 		Files.delete(PASTA.resolve("index.html"));
 		escrever(PASTA.resolve("main.js"), "x");
@@ -308,7 +308,7 @@ class PainelEstaticoTest extends TesteBase {
 	// --- CA18.7 ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "POST", "PUT", "DELETE" })
+	@ValueSource(strings = {"POST", "PUT", "DELETE"})
 	void ca18_7_metodos_de_escrita_no_arquivo_dao_405(String metodo) {
 		assertThat(pedir(HttpMethod.valueOf(metodo), uri("main-abc.js")).status()).isEqualTo(405);
 	}
@@ -327,7 +327,7 @@ class PainelEstaticoTest extends TesteBase {
 		jdbc.sql("INSERT INTO numero (instancia, apelido, status, principal, ativo, criado_em) VALUES ('teste', 'Principal', "
 				+ "'conectado', 1, 1, '2026-10-01T00:00:00')").update();
 		MvcResult hook = mvc.perform(MockMvcRequestBuilders.post("/webhook/evolution/teste/" + webhook.token("teste"))
-			.contentType("application/json").content("{}")).andReturn();
+				.contentType("application/json").content("{}")).andReturn();
 		assertThat(status(hook)).isEqualTo(200);
 		assertThat(corpo(hook).toString()).isEqualTo("{\"ok\":true}");
 	}

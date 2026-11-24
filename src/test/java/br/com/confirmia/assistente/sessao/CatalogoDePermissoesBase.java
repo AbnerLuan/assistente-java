@@ -42,7 +42,7 @@ abstract class CatalogoDePermissoesBase extends BaseDeSessao {
 			if (soDoPerfil && !doPerfil) {
 				continue;
 			}
-			for (String nivel : new String[] { "ver", "editar" }) {
+			for (String nivel : new String[]{"ver", "editar"}) {
 				for (JsonNode par : f.get(nivel)) {
 					saida.add(new Rota(f.get("funcao").asString(), nivel, par.get(0).asString(), par.get(1).asString()));
 				}
@@ -102,12 +102,12 @@ abstract class CatalogoDePermissoesBase extends BaseDeSessao {
 		for (JsonNode f : CAT.get("catalogo_do_perfil").get(perfil())) {
 			String funcao = f.get("funcao").asString();
 			var permitidos = niveisDe(funcao);
-			for (String nivel : new String[] { "ver", "editar" }) {
+			for (String nivel : new String[]{"ver", "editar"}) {
 				var r = json("PUT", "/api/usuarios/" + id, tokenDoDono(), mapa("permissoes", mapa(funcao, nivel)));
 				assertThat(status(r)).as(funcao + "/" + nivel).isEqualTo(permitidos.contains(nivel) ? 200 : 422);
 			}
 			assertThat(status(json("PUT", "/api/usuarios/" + id, tokenDoDono(), mapa("permissoes", mapa(funcao, "nenhum")))))
-				.isEqualTo(200);
+					.isEqualTo(200);
 		}
 	}
 
@@ -150,7 +150,7 @@ abstract class CatalogoDePermissoesBase extends BaseDeSessao {
 		assertThat(eu.get("permissoes")).isEqualTo(CAT.get("do_master").get(perfil()));
 		for (Rota r : rotasDeFuncao(false)) {
 			boolean doPerfil = stream(CAT.get("catalogo_do_perfil").get(perfil())).stream()
-				.anyMatch(f -> f.get("funcao").asString().equals(r.funcao()));
+					.anyMatch(f -> f.get("funcao").asString().equals(r.funcao()));
 			if (!doPerfil && PORTADAS.contains(r.metodo() + " " + r.caminho())) {
 				assertThat(status(pedir(r.metodo(), r.caminho(), tokenDoUsuarioComIat(id, 1)))).isEqualTo(403);
 			}
@@ -167,7 +167,7 @@ abstract class CatalogoDePermissoesBase extends BaseDeSessao {
 			if (!PORTADAS.contains(r.metodo() + " " + r.caminho())) {
 				continue;
 			}
-			for (String nivelUsuario : new String[] { "nenhum", "ver", "editar" }) {
+			for (String nivelUsuario : new String[]{"nenhum", "ver", "editar"}) {
 				if (!nivelUsuario.equals("nenhum") && !niveisDe(r.funcao()).contains(nivelUsuario)) {
 					continue;
 				}
@@ -205,7 +205,7 @@ abstract class CatalogoDePermissoesBase extends BaseDeSessao {
 		for (Rota r : rotasDeFuncao(true)) {
 			if (PORTADAS.contains(r.metodo() + " " + r.caminho())) {
 				assertThat(status(pedir(r.metodo(), r.caminho(), tokenDoDonoComIat()))).as(r.metodo() + r.caminho())
-					.isNotIn(401, 403);
+						.isNotIn(401, 403);
 			}
 		}
 	}
@@ -281,11 +281,11 @@ abstract class CatalogoDePermissoesBase extends BaseDeSessao {
 		var todas = new ArrayList<String[]>();
 		for (Rota r : rotasDeFuncao(false)) {
 			if (PORTADAS.contains(r.metodo() + " " + r.caminho())) {
-				todas.add(new String[] { r.metodo(), r.caminho() });
+				todas.add(new String[]{r.metodo(), r.caminho()});
 			}
 		}
-		for (String chave : new String[] { "so_master", "livres" }) {
-			CAT.get(chave).forEach(p -> todas.add(new String[] { p.get(0).asString(), p.get(1).asString() }));
+		for (String chave : new String[]{"so_master", "livres"}) {
+			CAT.get(chave).forEach(p -> todas.add(new String[]{p.get(0).asString(), p.get(1).asString()}));
 		}
 		int conferidas = 0;
 		for (String[] rota : todas) {

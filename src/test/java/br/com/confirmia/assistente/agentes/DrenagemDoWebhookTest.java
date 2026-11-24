@@ -82,17 +82,17 @@ class DrenagemDoWebhookTest {
 		evo.zerar();
 		String urlDoBanco = "jdbc:sqlite:file:drenagem" + System.nanoTime() + "?mode=memory&cache=shared";
 		contexto = new SpringApplicationBuilder(AssistenteApplication.class, BaseDoCerebro.Duplos.class).profiles("test")
-			.web(WebApplicationType.SERVLET)
-			.run("--spring.datasource.url=" + urlDoBanco, "--spring.main.banner-mode=off", "--server.port=0",
-					"--assistente.lembretes.tarefas-de-fundo=false", "--assistente.evolution-url=" + evo.url(),
-					"--assistente.anthropic.url=" + claude.url(), "--assistente.anthropic-api-key=" + AnthropicFalsa.CHAVE,
-					"--assistente.anthropic.timeout=120s");
+				.web(WebApplicationType.SERVLET)
+				.run("--spring.datasource.url=" + urlDoBanco, "--spring.main.banner-mode=off", "--server.port=0",
+						"--assistente.lembretes.tarefas-de-fundo=false", "--assistente.evolution-url=" + evo.url(),
+						"--assistente.anthropic.url=" + claude.url(), "--assistente.anthropic-api-key=" + AnthropicFalsa.CHAVE,
+						"--assistente.anthropic.timeout=120s");
 		// um segundo handle mantem o banco em memoria vivo depois do close (o assert le depois do fechamento)
 		viva = DriverManager.getConnection(urlDoBanco);
 		new ResourceDatabasePopulator(new ClassPathResource("banco/schema.sql")).execute(contexto.getBean(DataSource.class));
 		jdbc = contexto.getBean(JdbcClient.class);
 		mvc = MockMvcBuilders.webAppContextSetup((WebApplicationContext) contexto).apply(SecurityMockMvcConfigurers.springSecurity())
-			.build();
+				.build();
 		evo.instancia("teste", "open", TEL1 + "@s.whatsapp.net");
 		jdbc.sql("INSERT INTO numero (instancia, apelido, principal, ativo, status, telefone, criado_em) "
 				+ "VALUES ('teste', 'Principal', 1, 1, 'conectado', ?, '2026-10-01T00:00:00')").param(TEL1).update();
@@ -119,12 +119,12 @@ class DrenagemDoWebhookTest {
 	private void autorizada(String jid) {
 		jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ativo, criado_em, atualizado_em) "
 				+ "VALUES (?, 'prompt sintetico', 'modelo-falso', 1, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
-			.param("agente-" + System.nanoTime()).update();
+				.param("agente-" + System.nanoTime()).update();
 		long agente = jdbc.sql("SELECT max(id) FROM agente").query(Long.class).single();
 		long numero = jdbc.sql("SELECT id FROM numero WHERE instancia = 'teste'").query(Long.class).single();
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, destino_tipo, destino_id, autorizada, responder_sempre, "
 				+ "limite_diario_usd, criada_em) VALUES (?, ?, 'individual', 'AGENTE', ?, 1, 0, NULL, '2026-10-01T00:00:00')")
-			.params(numero, jid, agente).update();
+				.params(numero, jid, agente).update();
 	}
 
 	private static String token(String instancia) throws Exception {
@@ -146,7 +146,7 @@ class DrenagemDoWebhookTest {
 		data.put("messageTimestamp", 1_700_000_000);
 		var corpo = Map.of("event", "messages.upsert", "data", data);
 		var r = mvc.perform(MockMvcRequestBuilders.post("/webhook/evolution/teste/" + token("teste")).contentType(MediaType.APPLICATION_JSON)
-			.content(JSON.writeValueAsString(corpo).getBytes(StandardCharsets.UTF_8))).andReturn();
+				.content(JSON.writeValueAsString(corpo).getBytes(StandardCharsets.UTF_8))).andReturn();
 		assertThat(r.getResponse().getContentAsString().replace(" ", "")).isEqualTo("{\"ok\":true}");
 		return r.getResponse().getStatus();
 	}
@@ -165,9 +165,9 @@ class DrenagemDoWebhookTest {
 	/** Os WARN da drenagem: os do TabelaDePrecos ("Modelo 'modelo-falso' sem preco") sao do custo, nao do desligamento. */
 	private List<String> avisosDaDrenagem() {
 		return eventos.list.stream()
-			.filter(e -> e.getLevel() == Level.WARN && !e.getLoggerName().endsWith("TabelaDePrecos"))
-			.map(ILoggingEvent::getFormattedMessage)
-			.toList();
+				.filter(e -> e.getLevel() == Level.WARN && !e.getLoggerName().endsWith("TabelaDePrecos"))
+				.map(ILoggingEvent::getFormattedMessage)
+				.toList();
 	}
 
 	private static Thread liberarDepois(AnthropicFalsa.Retencao retencao, long ms) {
@@ -213,7 +213,7 @@ class DrenagemDoWebhookTest {
 		Duration demorou = Duration.ofNanos(System.nanoTime() - inicio);
 		assertThat(demorou).isLessThanOrEqualTo(Duration.ofSeconds(26)).isGreaterThanOrEqualTo(Duration.ofSeconds(24));
 		assertThat(avisosDaDrenagem()).as("um WARNING com a contagem de tarefas interrompidas")
-			.anyMatch(m -> m.toLowerCase().contains("interromp") && m.matches("(?s).*\\b1\\b.*"));
+				.anyMatch(m -> m.toLowerCase().contains("interromp") && m.matches("(?s).*\\b1\\b.*"));
 	}
 
 	@Test

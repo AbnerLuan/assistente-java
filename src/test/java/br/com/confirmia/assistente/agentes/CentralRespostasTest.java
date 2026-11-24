@@ -77,7 +77,7 @@ class CentralRespostasTest extends BaseDaCentral {
 
 	// port: test_redirecionamento_nao_confirma_lancamento
 	@ParameterizedTest
-	@ValueSource(ints = { 301, 302, 307 })
+	@ValueSource(ints = {301, 302, 307})
 	void ca11a_6_redirect_em_escrita_e_leitura_nao_confirma_nao_e_incerto_e_nao_e_seguido(int status) {
 		central.roteiro(Resp.vazio(status).com("Location", "https://servico.exemplo.test/"), Resp.vazio(status).com("Location", "/x"));
 		String texto = "A Central respondeu com redirecionamento (HTTP " + status + "); nada foi feito. Confira CENTRAL_URL.";
@@ -136,18 +136,18 @@ class CentralRespostasTest extends BaseDaCentral {
 		return Stream.of(
 				Arguments.of("utf-8", utf8Bom(json)),
 				Arguments.of("utf-8 sem BOM", json.getBytes(StandardCharsets.UTF_8)),
-				Arguments.of("utf-16 LE com BOM", concat(new byte[] { (byte) 0xFF, (byte) 0xFE }, json.getBytes(StandardCharsets.UTF_16LE))),
-				Arguments.of("utf-16 BE com BOM", concat(new byte[] { (byte) 0xFE, (byte) 0xFF }, json.getBytes(StandardCharsets.UTF_16BE))),
+				Arguments.of("utf-16 LE com BOM", concat(new byte[]{(byte) 0xFF, (byte) 0xFE}, json.getBytes(StandardCharsets.UTF_16LE))),
+				Arguments.of("utf-16 BE com BOM", concat(new byte[]{(byte) 0xFE, (byte) 0xFF}, json.getBytes(StandardCharsets.UTF_16BE))),
 				Arguments.of("utf-16 LE sem BOM", json.getBytes(StandardCharsets.UTF_16LE)),
 				Arguments.of("utf-16 BE sem BOM", json.getBytes(StandardCharsets.UTF_16BE)),
-				Arguments.of("utf-32 LE com BOM", concat(new byte[] { (byte) 0xFF, (byte) 0xFE, 0, 0 }, json.getBytes(Charset.forName("UTF-32LE")))),
-				Arguments.of("utf-32 BE com BOM", concat(new byte[] { 0, 0, (byte) 0xFE, (byte) 0xFF }, json.getBytes(Charset.forName("UTF-32BE")))),
+				Arguments.of("utf-32 LE com BOM", concat(new byte[]{(byte) 0xFF, (byte) 0xFE, 0, 0}, json.getBytes(Charset.forName("UTF-32LE")))),
+				Arguments.of("utf-32 BE com BOM", concat(new byte[]{0, 0, (byte) 0xFE, (byte) 0xFF}, json.getBytes(Charset.forName("UTF-32BE")))),
 				Arguments.of("utf-32 LE sem BOM", json.getBytes(Charset.forName("UTF-32LE"))),
 				Arguments.of("utf-32 BE sem BOM", json.getBytes(Charset.forName("UTF-32BE"))));
 	}
 
 	private static byte[] utf8Bom(String s) {
-		return concat(new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF }, s.getBytes(StandardCharsets.UTF_8));
+		return concat(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF}, s.getBytes(StandardCharsets.UTF_8));
 	}
 
 	private static byte[] concat(byte[] a, byte[] b) {
@@ -160,7 +160,7 @@ class CentralRespostasTest extends BaseDaCentral {
 	void ca11a_6_corpo_em_cada_codificacao_do_json_detect_encoding_e_lido(String rotulo, byte[] corpo) throws Exception {
 		central.roteiro(Resp.jsonCru(200, corpo));
 		assertThat(exec("central_lancar", args("central_lancar")))
-			.isEqualTo("Lan\u00e7ado na Central: P\u00e3o \u00e7. Chave (para central_desfazer): k");
+				.isEqualTo("Lan\u00e7ado na Central: P\u00e3o \u00e7. Chave (para central_desfazer): k");
 	}
 
 	static Stream<byte[]> corposComByteInvalido() {
@@ -195,7 +195,7 @@ class CentralRespostasTest extends BaseDaCentral {
 
 	@Test
 	void ca11a_6_so_o_bom_sem_json_depois_dele_e_ilegivel() {
-		central.roteiro(Resp.jsonCru(200, new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF }));
+		central.roteiro(Resp.jsonCru(200, new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF}));
 		assertThat(ehIncerto(falha("central_lancar", args("central_lancar")))).isTrue();
 	}
 
@@ -225,16 +225,18 @@ class CentralRespostasTest extends BaseDaCentral {
 	@ParameterizedTest
 	@MethodSource("errosComSugestoes")
 	void ca11a_7_422_com_sugestoes_chega_ao_modelo_so_com_os_textos_e_a_ordem_de_perguntar(String erro) {
-		central.roteiro(Resp.json(422, "{\"erro\":\"" + erro + "\",\"mensagem\":\"Nome n\u00e3o encontrado.\",\"sugestoes\":[\"Alimenta\u00e7\u00e3o\",\"Mercado \u2713\",7,null,\"  \",\" Sa\u00fade \"]}"));
+		central.roteiro(Resp.json(422, "{\"erro\":\"" + erro
+				+ "\",\"mensagem\":\"Nome n\u00e3o encontrado.\",\"sugestoes\":[\"Alimenta\u00e7\u00e3o\",\"Mercado \u2713\",7,null,\"  \",\" Sa\u00fade \"]}"));
 		var res = rodarPelaConversa(DONO, mid("SUG"), chamada("central_lancar", args("central_lancar")));
 		assertThat(ehErro(res.getFirst())).isTrue();
-		assertThat(conteudo(res.getFirst())).isEqualTo("Erro: Nome n\u00e3o encontrado. Sugest\u00f5es da Central: Alimenta\u00e7\u00e3o, Mercado \u2713, Sa\u00fade. Pergunte ao usu\u00e1rio qual usar; n\u00e3o escolha sozinho.");
+		assertThat(conteudo(res.getFirst())).isEqualTo(
+				"Erro: Nome n\u00e3o encontrado. Sugest\u00f5es da Central: Alimenta\u00e7\u00e3o, Mercado \u2713, Sa\u00fade. Pergunte ao usu\u00e1rio qual usar; n\u00e3o escolha sozinho.");
 		assertThat(ultimaResposta()).isEqualTo("pronto");
 	}
 
 	// port: test_422_com_sugestoes_de_tipo_errado_nao_quebra, test_ca16_5_422_sem_sugestoes_ou_malformadas
 	@ParameterizedTest
-	@ValueSource(strings = { "null", "[]", "\"Alimenta\u00e7\u00e3o\"", "{\"a\":1}", "42", "[1,null,\"  \"]", "[{\"a\":1}]" })
+	@ValueSource(strings = {"null", "[]", "\"Alimenta\u00e7\u00e3o\"", "{\"a\":1}", "42", "[1,null,\"  \"]", "[{\"a\":1}]"})
 	void ca11a_7_sugestoes_que_nao_sao_lista_de_texto_dao_nenhuma(String sugestoes) {
 		central.roteiro(Resp.json(422, "{\"erro\":\"categoria_desconhecida\",\"mensagem\":\"Sem categoria.\",\"sugestoes\":" + sugestoes + "}"));
 		assertThat(falha("central_lancar", args("central_lancar")).getMessage()).isEqualTo(
@@ -266,12 +268,13 @@ class CentralRespostasTest extends BaseDaCentral {
 	void ca11a_7_401_ou_token_invalido_diz_que_o_token_foi_recusado_com_e_sem_corpo(Resp resposta) {
 		central.roteiro(resposta);
 		assertThat(falha("central_lancar", args("central_lancar")).getMessage())
-			.isEqualTo("A Central recusou o token do assistente (confira CENTRAL_TOKEN). Nada foi gravado.");
+				.isEqualTo("A Central recusou o token do assistente (confira CENTRAL_TOKEN). Nada foi gravado.");
 	}
 
 	@Test
 	void ca11a_7_429_e_limite_excedido_pedem_para_tentar_depois() {
-		central.roteiro(Resp.json(429, "{\"erro\":\"limite_excedido\",\"mensagem\":\"Calma.\"}"), Resp.json(422, "{\"erro\":\"limite_excedido\",\"mensagem\":\"Muito.\"}"),
+		central.roteiro(Resp.json(429, "{\"erro\":\"limite_excedido\",\"mensagem\":\"Calma.\"}"),
+				Resp.json(422, "{\"erro\":\"limite_excedido\",\"mensagem\":\"Muito.\"}"),
 				Resp.vazio(429));
 		String sufixo = " Muitas chamadas seguidas \u00e0 Central: tente de novo daqui a pouco.";
 		assertThat(falha("central_lancar", args("central_lancar")).getMessage()).isEqualTo("Calma." + sufixo);

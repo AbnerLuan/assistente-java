@@ -30,7 +30,7 @@ class FiosDaAssistenteTest extends BaseDaAssistente {
 		assertThat(campo(ok(getComo(tec.token(), R_FIOS)), "fio_id")).containsExactly(fTec);
 		assertThat(campo(ok(getComo(outro.token(), R_FIOS)), "fio_id")).containsExactly(fOut);
 		assertThat(ok(getComo(tec.token(), R_FIOS)).get(0).path("titulo").asString()).isEqualTo("do tecnico");
-		String[][] pares = { { fMaster, tec.token() }, { fTec, tokenDoDono }, { fTec, outro.token() }, { fOut, tec.token() } };
+		String[][] pares = {{fMaster, tec.token()}, {fTec, tokenDoDono}, {fTec, outro.token()}, {fOut, tec.token()}};
 		for (String[] par : pares) {
 			var r = getComo(par[1], R_FIOS + "/" + par[0]);
 			assertThat(r.status()).isEqualTo(404);
@@ -167,6 +167,7 @@ class FiosDaAssistenteTest extends BaseDaAssistente {
 	void ca17_13_o_gravado_em_json_vai_com_ensure_ascii_false_e_separadores_do_python() {
 		roteiro(PonteDaAssistente.ferramenta("buscar_logs", mapa("busca", "ação")), resposta("ok\nFontes: x"));
 		perguntarOk("oi");
-		assertThat((String) linhas().get(1).get("fontes_json")).startsWith("[{\"ferramenta\": \"buscar_logs\", \"argumentos\": {\"busca\": \"ação\"}, \"tamanho_saida\": ");
+		assertThat((String) linhas().get(1).get("fontes_json"))
+				.startsWith("[{\"ferramenta\": \"buscar_logs\", \"argumentos\": {\"busca\": \"ação\"}, \"tamanho_saida\": ");
 	}
 }

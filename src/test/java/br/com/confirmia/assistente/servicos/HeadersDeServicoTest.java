@@ -39,7 +39,7 @@ class HeadersDeServicoTest {
 
 	private static void recusa(Map<String, String> headers, String mensagem) {
 		assertThatThrownBy(() -> HeadersDeServico.validar(headers)).isInstanceOf(IllegalArgumentException.class)
-			.hasMessage(mensagem);
+				.hasMessage(mensagem);
 	}
 
 	// --- nome ---
@@ -55,11 +55,11 @@ class HeadersDeServicoTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", " ", " X-A", "X-A ", "X-A\n", "X-A\r\n", "X:A", "X-A:", "João", "X-🚀", "X\u0000A",
-			"X\tA", "(X)", "X/A", "X@A", "X,A", "X;A", "X=A", "\"X\"", "X[A]", "X{A}", "X\\A", "X?A", "ＡＢ", "X-٣" })
+	@ValueSource(strings = {"", " ", " X-A", "X-A ", "X-A\n", "X-A\r\n", "X:A", "X-A:", "João", "X-🚀", "X\u0000A",
+			"X\tA", "(X)", "X/A", "X@A", "X,A", "X;A", "X=A", "\"X\"", "X[A]", "X{A}", "X\\A", "X?A", "ＡＢ", "X-٣"})
 	void ca05_9_nome_fora_dos_tchar_da_rfc_7230_e_recusado(String nome) {
 		assertThatThrownBy(() -> HeadersDeServico.validar(h(nome, "v"))).isInstanceOf(IllegalArgumentException.class)
-			.hasMessageStartingWith("Nome de header inválido: ");
+				.hasMessageStartingWith("Nome de header inválido: ");
 	}
 
 	@Test
@@ -71,8 +71,8 @@ class HeadersDeServicoTest {
 	// --- controlados pelo cliente ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { "Host", "host", "HOST", "Content-Length", "content-length", "Transfer-Encoding", "Connection",
-			"Keep-Alive", "Upgrade", "TE", "Trailer", "Proxy-Connection" })
+	@ValueSource(strings = {"Host", "host", "HOST", "Content-Length", "content-length", "Transfer-Encoding", "Connection",
+			"Keep-Alive", "Upgrade", "TE", "Trailer", "Proxy-Connection"})
 	void ca05_9_cabecalho_controlado_pelo_cliente_http_e_recusado_sem_diferenciar_caixa(String nome) {
 		recusa(h(nome, "x"), "O header '" + nome + "' é controlado pelo cliente HTTP e não pode ser definido");
 	}
@@ -101,7 +101,7 @@ class HeadersDeServicoTest {
 	// --- valor ---
 
 	@ParameterizedTest
-	@ValueSource(strings = { " ", "   ", "\t", " \t ", "\t\t" })
+	@ValueSource(strings = {" ", "   ", "\t", " \t ", "\t\t"})
 	void ca05_9_valor_so_com_espacos_e_tabs_e_recusado(String valor) {
 		recusa(h("X-A", valor), "O valor do header 'X-A' só tem espaços");
 	}
@@ -112,14 +112,14 @@ class HeadersDeServicoTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "João", "🚀", "​", " ", "\u0085", "a b", "ção", "é\u0000" })
+	@ValueSource(strings = {"João", "🚀", "​", " ", "\u0085", "a b", "ção", "é\u0000"})
 	void ca05_9_valor_nao_ascii_e_recusado_antes_do_controle(String valor) {
 		recusa(h("X-A", valor), "O valor do header 'X-A' " + ASCII);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "a\r\nX-Evil: 1", "a\nb", "a\rb", "\u0000", "a\u0000", "\u007f", "a\u001bb", "\u000b", "\u000c",
-			"\u001f", "a\u0001" })
+	@ValueSource(strings = {"a\r\nX-Evil: 1", "a\nb", "a\rb", "\u0000", "a\u0000", "\u007f", "a\u001bb", "\u000b", "\u000c",
+			"\u001f", "a\u0001"})
 	void ca05_9_valor_com_caractere_de_controle_e_recusado(String valor) {
 		recusa(h("X-A", valor), "O valor do header 'X-A' " + CONTROLE);
 	}

@@ -69,7 +69,8 @@ public class RepositorioDeNumeros {
 					.param(destino == null ? null : destino.id())
 					.param(destino == null ? null : destino.modulo())
 					.param(agora(relogio)).update();
-		} catch (DataAccessException e) {
+		}
+		catch (DataAccessException e) {
 			if (violaConstraint(e)) {
 				throw new InstanciaDuplicada(e);
 			}
@@ -89,7 +90,8 @@ public class RepositorioDeNumeros {
 					.param(destino == null ? null : destino.id())
 					.param(destino == null ? null : destino.modulo())
 					.param(momento).update();
-		} catch (DataAccessException e) {
+		}
+		catch (DataAccessException e) {
 			if (violaConstraint(e)) {
 				throw new InstanciaDuplicada(e);
 			}
@@ -154,7 +156,8 @@ public class RepositorioDeNumeros {
 	public void excluir(long id) {
 		try {
 			jdbc.sql("DELETE FROM numero WHERE id = ?").param(id).update();
-		} catch (DataAccessException e) {
+		}
+		catch (DataAccessException e) {
 			if (violaConstraint(e)) {
 				throw new NumeroComConversas(e);
 			}

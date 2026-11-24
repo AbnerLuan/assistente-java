@@ -68,10 +68,10 @@ class DocsController {
 		String texto;
 		try {
 			texto = StandardCharsets.UTF_8.newDecoder()
-				.onMalformedInput(CodingErrorAction.REPORT)
-				.onUnmappableCharacter(CodingErrorAction.REPORT)
-				.decode(ByteBuffer.wrap(bytes))
-				.toString();
+					.onMalformedInput(CodingErrorAction.REPORT)
+					.onUnmappableCharacter(CodingErrorAction.REPORT)
+					.decode(ByteBuffer.wrap(bytes))
+					.toString();
 		}
 		catch (CharacterCodingException naoUtf8) {
 			throw new ErroHttp(422, nome + " não está em UTF-8: salve o arquivo como UTF-8");

@@ -29,7 +29,7 @@ final class PendenciasDaCentral {
 	private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 	private static final DateTimeFormatter SEGUNDOS_COM_FUSO = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx");
 	private static final Pattern DATA_HORA = Pattern
-		.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?");
+			.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,6})?)?(Z|[+-][0-9]{2}:[0-9]{2})?");
 	private static final BigInteger MAIOR_ID = BigInteger.valueOf(Long.MAX_VALUE);
 
 	private final GravacaoNaCentral gravacao;

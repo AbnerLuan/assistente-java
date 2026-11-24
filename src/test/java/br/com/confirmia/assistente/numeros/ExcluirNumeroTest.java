@@ -18,16 +18,16 @@ class ExcluirNumeroTest extends NumerosComEvolution {
 
 	private void filhas(long numeroId, String sufixo) {
 		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (?, ?, '2026-10-12T09:00:00')")
-			.params(numeroId, "X-" + sufixo).update();
+				.params(numeroId, "X-" + sufixo).update();
 		jdbc.sql("INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (?, ?, '2026-10-12T09:00:00')")
-			.params(numeroId, "BOT-" + sufixo).update();
+				.params(numeroId, "BOT-" + sufixo).update();
 		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-12T09:00:00')")
-			.params(numeroId).update();
+				.params(numeroId).update();
 	}
 
 	private int contar(String tabela, long numeroId) {
 		return jdbc.sql("SELECT count(*) FROM " + tabela + " WHERE numero_id = ?").param(numeroId).query(Integer.class)
-			.single();
+				.single();
 	}
 
 	@Test
@@ -84,7 +84,7 @@ class ExcluirNumeroTest extends NumerosComEvolution {
 		assertThat(exclusao.getFirst().header("apikey")).isEqualTo(EvolutionFalsa.CHAVE);
 		assertThat(evo.instancias()).doesNotContainKey("b").containsKey("outro");
 		assertThat(linha(id)).isNull();
-		for (String tabela : new String[] { "webhook_evento", "mensagem_enviada", "atendimento_config" }) {
+		for (String tabela : new String[]{"webhook_evento", "mensagem_enviada", "atendimento_config"}) {
 			assertThat(contar(tabela, id)).as(tabela + " do excluído").isZero();
 			assertThat(contar(tabela, outro)).as(tabela + " do outro").isEqualTo(1);
 		}
@@ -104,7 +104,7 @@ class ExcluirNumeroTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "404", "nao_json", "vazio" })
+	@ValueSource(strings = {"404", "nao_json", "vazio"})
 	void ca02_11_404_da_evolution_conta_como_sucesso_e_2xx_sem_corpo_tambem(String modo) {
 		long id = semearNumero("b");
 		evo.falhar("delete", modo);
@@ -121,8 +121,8 @@ class ExcluirNumeroTest extends NumerosComEvolution {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "500,evolution_indisponivel", "403,evolution_indisponivel", "inesperado,evolution_indisponivel",
-			"licenca,evolution_licenca", "licenca200,evolution_licenca", "licenca500,evolution_licenca" })
+	@CsvSource({"500,evolution_indisponivel", "403,evolution_indisponivel", "inesperado,evolution_indisponivel",
+			"licenca,evolution_licenca", "licenca200,evolution_licenca", "licenca500,evolution_licenca"})
 	void ca02_11_evolution_fora_da_502_e_o_numero_fica_com_as_filhas(String modo, String erro) {
 		long id = semearNumero("b");
 		evo.instancia("b", "close", null);

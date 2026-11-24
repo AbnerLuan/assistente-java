@@ -29,15 +29,15 @@ class ExplicacaoDoErroTest {
 	@Test
 	void ca13_30_o_endpoint_explica_cada_codigo_e_nunca_traz_o_valor_da_credencial() {
 		assertThat(explicacao.doEndpoint(com("conexao", null), Duration.ofSeconds(30)))
-			.isEqualTo("não foi possível conectar ao endpoint (conexão recusada, endereço que não responde ou certificado inválido)");
+				.isEqualTo("não foi possível conectar ao endpoint (conexão recusada, endereço que não responde ou certificado inválido)");
 		assertThat(explicacao.doEndpoint(com("timeout", null), Duration.ofSeconds(30))).isEqualTo("o endpoint não respondeu em 30 segundos");
 		assertThat(explicacao.doEndpoint(com("http_4xx", 401), Duration.ofSeconds(30)))
-			.isEqualTo("o endpoint respondeu HTTP 401: a credencial foi recusada; confira o valor do cabeçalho X-Chave no servidor");
+				.isEqualTo("o endpoint respondeu HTTP 401: a credencial foi recusada; confira o valor do cabeçalho X-Chave no servidor");
 		assertThat(explicacao.doEndpoint(com("http_4xx", 403), Duration.ofSeconds(30))).contains("X-Chave").doesNotContain(SEGREDO);
 		assertThat(explicacao.doEndpoint(com("http_4xx", 422), Duration.ofSeconds(30))).isEqualTo("o endpoint respondeu HTTP 422: recusou o pedido");
 		assertThat(explicacao.doEndpoint(com("http_5xx", 502), Duration.ofSeconds(30))).isEqualTo("o endpoint respondeu HTTP 502: erro no servidor da empresa");
 		assertThat(explicacao.doEndpoint(com("http_inesperado", 301), Duration.ofSeconds(30)))
-			.isEqualTo("o endpoint respondeu HTTP 301; o contrato espera 200 (redirecionamento não é seguido)");
+				.isEqualTo("o endpoint respondeu HTTP 301; o contrato espera 200 (redirecionamento não é seguido)");
 		assertThat(explicacao.doEndpoint(com("resposta_grande", 200), Duration.ofSeconds(30))).isEqualTo("a resposta passou de 256 KB");
 		assertThat(explicacao.doEndpoint(com("interno", null), Duration.ofSeconds(30))).isEqualTo("falha inesperada ao chamar o endpoint");
 		assertThat(explicacao.doEndpoint(com(null, null), Duration.ofSeconds(30))).isNull();
@@ -65,7 +65,8 @@ class ExplicacaoDoErroTest {
 	void ca13_31_o_gateway_explica_cada_codigo() {
 		var e = explicacao;
 		var trinta = Duration.ofSeconds(30);
-		assertThat(e.doGateway("auth_4xx", 401, trinta)).isEqualTo("o login no gateway foi recusado (HTTP 401): confira o client id e o client secret no servidor");
+		assertThat(e.doGateway("auth_4xx", 401, trinta))
+				.isEqualTo("o login no gateway foi recusado (HTTP 401): confira o client id e o client secret no servidor");
 		assertThat(e.doGateway("auth_5xx", 502, trinta)).isEqualTo("o login no gateway respondeu HTTP 502: erro no servidor da empresa");
 		assertThat(e.doGateway("auth_timeout", null, trinta)).isEqualTo("o login no gateway não respondeu em 15 segundos");
 		assertThat(e.doGateway("auth_fora_do_contrato", 200, trinta)).isEqualTo("a resposta do login está fora do contrato (token ou segundosParaExpiracao)");
@@ -74,7 +75,8 @@ class ExplicacaoDoErroTest {
 		assertThat(e.doGateway("timeout", null, trinta)).isEqualTo("o gateway não respondeu em 30 segundos");
 		assertThat(e.doGateway("http_4xx", 404, trinta)).isEqualTo("o gateway respondeu HTTP 404: recusou o pedido");
 		assertThat(e.doGateway("http_5xx", 500, trinta)).isEqualTo("o gateway respondeu HTTP 500: erro no servidor da empresa");
-		assertThat(e.doGateway("http_inesperado", 302, trinta)).isEqualTo("o gateway respondeu HTTP 302; o contrato espera 200 (redirecionamento não é seguido)");
+		assertThat(e.doGateway("http_inesperado", 302, trinta))
+				.isEqualTo("o gateway respondeu HTTP 302; o contrato espera 200 (redirecionamento não é seguido)");
 		assertThat(e.doGateway("resposta_grande", 200, trinta)).isEqualTo("a resposta passou de 256 KB");
 		assertThat(e.doGateway("cifra_invalida", 200, trinta)).isEqualTo("o recibo não decifra com a chave AES configurada");
 		assertThat(e.doGateway("recibo_invalido", 200, trinta)).isEqualTo("o recibo está fora do contrato (status, mensagemId ou idPedido)");

@@ -139,9 +139,9 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 		assertOkSemProcessar(postarMensagem(b, payload(OUTRO_JID, "IN1", "oi")));
 		assertOkSemProcessar(postarMensagem(b, Map.of("event", "connection.update", "data", Map.of("state", "open"))));
 		assertThat(jdbc.sql("SELECT count(*) FROM conversa WHERE numero_id = ?").param(n2).query(Integer.class)
-			.single()).isZero();
+				.single()).isZero();
 		assertThat(jdbc.sql("SELECT status FROM numero WHERE id = ?").param(n2).query(String.class).single())
-			.isEqualTo("desconhecido");
+				.isEqualTo("desconhecido");
 	}
 
 	@Test
@@ -153,7 +153,7 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 				"{\"event\": \"messages.upsert\", \"data\": ", "\uFEFF{", "{\"a\":1}x}")) {
 			corpos.add(s.getBytes(StandardCharsets.UTF_8));
 		}
-		corpos.add(new byte[] { (byte) 0xff, (byte) 0xfe, 0 });
+		corpos.add(new byte[]{(byte) 0xff, (byte) 0xfe, 0});
 		corpos.add("\u00ff\u00fe nao e json {".getBytes(StandardCharsets.ISO_8859_1));
 		corpos.add(("[".repeat(100_000) + "]".repeat(100_000)).getBytes(StandardCharsets.UTF_8));
 		corpos.add(("{\"a\":".repeat(50_000) + "1" + "}".repeat(50_000)).getBytes(StandardCharsets.UTF_8));
@@ -206,7 +206,7 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 			assertThat(status(r)).as("instance=" + instance).isEqualTo(200);
 			assertThat(corpo(r).toString()).isEqualTo("{\"ok\":true}");
 			assertThat(saida.getAll().substring(antes)).as("WARNING para instance=" + instance)
-				.containsIgnoringCase("WARN");
+					.containsIgnoringCase("WARN");
 		}
 		nadaProcessado();
 		assertThat(contar("webhook_evento")).isZero();
@@ -232,8 +232,8 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 		// port: test_webhook_content_type_errado_200_e_processa
 		prepararEntrega(JID);
 		int n = 0;
-		for (String ct : new String[] { "text/plain", "application/x-www-form-urlencoded", null,
-				"application/json; charset=latin-1", "multipart/form-data" }) {
+		for (String ct : new String[]{"text/plain", "application/x-www-form-urlencoded", null,
+				"application/json; charset=latin-1", "multipart/form-data"}) {
 			n++;
 			MvcResult r = postar(url(principal()), json(payload(JID, "CT" + n, "oi")).getBytes(StandardCharsets.UTF_8),
 					ct);
@@ -287,7 +287,7 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 		assertThat(ok(r, true)).isTrue();
 		assertThat(aguardar(() -> destino().recebidas.size() == 1, 5000)).isTrue();
 		assertThat(aguardar(() -> saida.getAll().contains("destino quebrou (sintetico)"), 5000))
-			.as("a exceção vai para o log").isTrue();
+				.as("a exceção vai para o log").isTrue();
 		destino().explosao = null;
 		assertThat(ok(postarMensagem(principal(), payload(JID, "EX2", "de novo")), true)).isTrue();
 		assertThat(aguardar(() -> destino().recebidas.size() == 2, 5000)).as("o receptor segue funcionando").isTrue();
@@ -341,8 +341,8 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 			tarefas.add(() -> {
 				long inicio = System.nanoTime();
 				MvcResult r = postarMensagem(principal(), payload(jid, id, "oi"));
-				return new long[] { status(r), (System.nanoTime() - inicio) / 1_000_000,
-						corpo(r).path("ok").asBoolean() ? 1 : 0 };
+				return new long[]{status(r), (System.nanoTime() - inicio) / 1_000_000,
+						corpo(r).path("ok").asBoolean() ? 1 : 0};
 			});
 		}
 		for (long[] resultado : emParalelo(tarefas)) {
@@ -351,7 +351,7 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 			assertThat(resultado[1]).as("tempo da resposta (ms)").isLessThan(1000);
 		}
 		assertThat(destino().entrou.await(10, java.util.concurrent.TimeUnit.SECONDS))
-			.as("os %d destinos estão rodando ao mesmo tempo, bloqueados".formatted(n)).isTrue();
+				.as("os %d destinos estão rodando ao mesmo tempo, bloqueados".formatted(n)).isTrue();
 		assertThat(destino().recebidas).hasSize(n);
 		assertThat(destino().threads).allMatch(Thread::isVirtual);
 		destino().liberar();

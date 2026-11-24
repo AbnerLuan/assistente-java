@@ -38,7 +38,7 @@ class SugestoesTest extends BaseDasSugestoes {
 		assertThat(r.status()).isEqualTo(200);
 		assertThat(r.corpo()).isEqualTo(comIds(recurso("sug-lista.json"), ids));
 		assertThat(ids(""))
-			.containsExactly(id(ids, "P4"), id(ids, "P3"), id(ids, "P2"), id(ids, "P1"));
+				.containsExactly(id(ids, "P4"), id(ids, "P3"), id(ids, "P2"), id(ids, "P1"));
 		assertThat(r.json().get(0).propertyNames()).containsExactly("id", "conversa_id", "numero_id", "numero_apelido", "nome_cliente", "telefone",
 				"mensagens_cliente", "acao", "mensagens", "motivo", "mensagem_cliente", "erro", "http_status", "duracao_ms", "provedor",
 				"iniciado_em", "concluido_em", "resposta_atendente", "respondida_em", "avaliacao", "avaliacao_nota");
@@ -216,7 +216,7 @@ class SugestoesTest extends BaseDasSugestoes {
 
 	// port: test_spec41_servidor.py::test_ca41_3_desde_invalido_da_422_igual_ao_resumo e test_qa_resumo_desde_invalido_422
 	@ParameterizedTest
-	@ValueSource(strings = { "ontem", "2026-13-01", "2026-13-45", "2026-02-30", "16/10/2026", "9999999-01-01" })
+	@ValueSource(strings = {"ontem", "2026-13-01", "2026-13-45", "2026-02-30", "16/10/2026", "9999999-01-01"})
 	void ca15_16_desde_invalido_da_o_texto_nas_sugestoes_e_no_resumo(String desde) {
 		tresPedidos();
 		for (String rota : List.of(SUG, SUG + "/resumo")) {
@@ -292,9 +292,9 @@ class SugestoesTest extends BaseDasSugestoes {
 
 	// port: test_qa_spec05_sombra.py::test_qa_sugestoes_parametros_invalidos_422 e test_spec05_endpoint_sombra.py::test_sugestoes_filtros_e_paginacao
 	@ParameterizedTest
-	@ValueSource(strings = { "limite=0", "limite=201", "limite=abc", "limite=-1", "antes_de=-1", "antes_de=abc", "antes_de=x", "antes_de=0",
+	@ValueSource(strings = {"limite=0", "limite=201", "limite=abc", "limite=-1", "antes_de=-1", "antes_de=abc", "antes_de=x", "antes_de=0",
 			"acao=RESPONDER", "acao=responder%20", "avaliacao=otima", "avaliacao=BOA", "numero_id=0", "numero_id=abc", "numero_id=1.5",
-			"sem_avaliacao=talvez", "com_erro=2" })
+			"sem_avaliacao=talvez", "com_erro=2"})
 	void ca15_16_parametros_invalidos_dao_422_no_formato_do_pydantic(String q) {
 		var r = get(SUG + "?" + q);
 		assertThat(r.status()).as(q).isEqualTo(422);
@@ -345,7 +345,7 @@ class SugestoesTest extends BaseDasSugestoes {
 		var s = semearSugestoes();
 		assertThat(get(SUG + "/resumo").corpo()).isEqualTo(recurso("sug-resumo-0.json"));
 		assertThat(post(SUG + "/" + id(s, "P1") + "/avaliacao", "{\"avaliacao\":\"aceitavel\",\"nota\":\"  faltou perguntar o CEP \uD83D\uDCEE  \"}")
-			.status()).isEqualTo(200);
+				.status()).isEqualTo(200);
 		assertThat(post(SUG + "/" + id(s, "P2") + "/avaliacao", "{\"avaliacao\":\"ruim\",\"nota\":\" \"}").status()).isEqualTo(200);
 		assertThat(get(SUG + "/resumo").corpo()).isEqualTo(recurso("sug-resumo-1.json"));
 		assertThat(get(SUG + "/resumo").json().path("duracao_media_ms").isIntegralNumber()).isTrue();
@@ -392,11 +392,11 @@ class SugestoesTest extends BaseDasSugestoes {
 		assertThat(r.json().path("transferencias").propertyNames()).containsExactly("empresa", "limite_hora", "erro_ia", "muitos_turnos");
 		// por numero: o B nao tem nenhuma; desde depois dos eventos zera
 		assertThat(get(SUG + "/resumo?numero_id=" + numB).json().path("transferencias").toString())
-			.isEqualTo("{\"empresa\":0,\"limite_hora\":0,\"erro_ia\":0,\"muitos_turnos\":0}");
+				.isEqualTo("{\"empresa\":0,\"limite_hora\":0,\"erro_ia\":0,\"muitos_turnos\":0}");
 		assertThat(get(SUG + "/resumo?desde=2026-10-16T14:03:30").json().path("transferencias").toString())
-			.isEqualTo("{\"empresa\":0,\"limite_hora\":0,\"erro_ia\":0,\"muitos_turnos\":0}");
+				.isEqualTo("{\"empresa\":0,\"limite_hora\":0,\"erro_ia\":0,\"muitos_turnos\":0}");
 		assertThat(get(SUG + "/resumo?desde=2026-10-16T14:02:00").json().path("transferencias").toString())
-			.isEqualTo("{\"empresa\":0,\"limite_hora\":0,\"erro_ia\":1,\"muitos_turnos\":1}");
+				.isEqualTo("{\"empresa\":0,\"limite_hora\":0,\"erro_ia\":1,\"muitos_turnos\":1}");
 	}
 
 	// port: test_qa_spec07_volta1.py::test_qa_v1_marca_nao_aparece_na_fila_nem_no_aviso_durante_o_envio (o resumo)

@@ -154,12 +154,12 @@ public abstract class BaseDaCentral extends BaseDoCerebro {
 	void prepararCentral() {
 		for (String variavel : List.of("CENTRAL_URL", "CENTRAL_TOKEN", "CENTRAL_NUMERO")) {
 			assertThat(System.getenv(variavel)).as(variavel + " no ambiente venceria a propriedade sintética do teste: rode sem ela")
-				.isNull();
+					.isNull();
 		}
 		String url = env.getProperty("assistente.central.url", "");
 		if (!url.isBlank()) {
 			assertThat(URI.create(url.strip()).getHost()).as("TRAVA ABSOLUTA: assistente.central.url é só o loopback")
-				.isIn("127.0.0.1", "localhost");
+					.isIn("127.0.0.1", "localhost");
 		}
 		assertThat(URI.create(central.url()).getHost()).as("TRAVA ABSOLUTA: a Central falsa é só o loopback").isEqualTo("127.0.0.1");
 		central.zerar();
@@ -186,7 +186,7 @@ public abstract class BaseDaCentral extends BaseDoCerebro {
 			}
 			assertThat(log.tudo()).as("token da Central no log cru (garantia 5)").doesNotContain(t);
 			assertThat(logCompleto.tudo()).as("token da Central no log do console, com o DEBUG do org.apache.hc (garantia 5)")
-				.doesNotContain(t);
+					.doesNotContain(t);
 		}
 	}
 
@@ -204,7 +204,7 @@ public abstract class BaseDaCentral extends BaseDoCerebro {
 	/** A conversa sem destino (como o conv() do Python) no número principal; devolve os dados que o executor recebe. */
 	protected synchronized DadosDaConversa conv(String jid) {
 		Long id = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(idPrincipal, jid).query(Long.class)
-			.optional().orElse(null);
+				.optional().orElse(null);
 		if (id == null) {
 			id = conversa(idPrincipal, jid, jid.endsWith("@g.us") ? "grupo" : "individual", 1, null, null, 0, null);
 		}
@@ -218,7 +218,7 @@ public abstract class BaseDaCentral extends BaseDoCerebro {
 	/** A conversa do jid no número dado (para o dono falando por outro número do bot). */
 	protected synchronized DadosDaConversa convNoNumero(long numeroId, String jid) {
 		Long id = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid).query(Long.class)
-			.optional().orElse(null);
+				.optional().orElse(null);
 		if (id == null) {
 			id = conversa(numeroId, jid, "individual", 1, null, null, 0, null);
 		}
@@ -383,7 +383,7 @@ public abstract class BaseDaCentral extends BaseDoCerebro {
 	 */
 	protected List<JsonNode> rodarPelaConversa(String jid, String mensagemId, Chamada... chamadas) {
 		Long existente = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(idPrincipal, jid)
-			.query(Long.class).optional().orElse(null);
+				.query(Long.class).optional().orElse(null);
 		boolean grupo = jid.endsWith("@g.us");
 		if (existente == null) {
 			// em grupo o bot so responde com responder_sempre (ou mencionado): o teste quer a resposta sempre
@@ -391,7 +391,7 @@ public abstract class BaseDaCentral extends BaseDoCerebro {
 		}
 		else {
 			jdbc.sql("UPDATE conversa SET destino_tipo = 'AGENTE', destino_id = ? WHERE id = ?").params(agenteCentral(), existente)
-				.update();
+					.update();
 		}
 		var respostas = new ArrayList<Resposta>();
 		for (int i = 0; i < chamadas.length; i++) {

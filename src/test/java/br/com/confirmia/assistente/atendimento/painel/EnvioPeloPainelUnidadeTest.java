@@ -20,9 +20,9 @@ class EnvioPeloPainelUnidadeTest {
 
 	@Test
 	void ca14_6_tipos_errados_e_vazio_dao_escreva_a_mensagem() {
-		for (Object t : new Object[] { null, 5, 1.5, true, java.util.List.of("a"), java.util.Map.of(), "", "  ", "\n\t \u00a0" }) {
+		for (Object t : new Object[]{null, 5, 1.5, true, java.util.List.of("a"), java.util.Map.of(), "", "  ", "\n\t \u00a0"}) {
 			assertThatThrownBy(() -> EnvioPeloPainel.validarTexto(t)).isInstanceOf(IllegalArgumentException.class)
-				.hasMessage("escreva a mensagem");
+					.hasMessage("escreva a mensagem");
 		}
 	}
 
@@ -55,7 +55,7 @@ class EnvioPeloPainelUnidadeTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = { 0, 1, 7, 8, 11, 12, 13, 14, 27, 31, 127, 128, 133, 159 })
+	@ValueSource(ints = {0, 1, 7, 8, 11, 12, 13, 14, 27, 31, 127, 128, 133, 159})
 	void ca14_6_cada_controle_cc_que_nao_e_n_nem_t_da_caractere_de_controle(int ponto) {
 		assertThatThrownBy(() -> EnvioPeloPainel.validarTexto("a" + (char) ponto + "b")).hasMessage("texto com caractere de controle");
 	}
@@ -76,21 +76,21 @@ class EnvioPeloPainelUnidadeTest {
 
 	@Test
 	void ca14_6_chave_v1_sem_hifen_com_chaves_urn_e_tipos_errados_dao_chave_invalida() {
-		for (Object c : new Object[] { "11111111-1111-1111-8111-111111111111", "11111111111141118111111111111111",
+		for (Object c : new Object[]{"11111111-1111-1111-8111-111111111111", "11111111111141118111111111111111",
 				"{11111111-1111-4111-8111-111111111111}", "urn:uuid:11111111-1111-4111-8111-111111111111", "", null, 5,
 				"11111111-1111-4111-8111-11111111111", " 11111111-1111-4111-8111-111111111111", "11111111-1111-4111-c111-111111111111",
-				"11111111-1111-4111-8111-11111111111g" }) {
+				"11111111-1111-4111-8111-11111111111g"}) {
 			assertThatThrownBy(() -> EnvioPeloPainel.validarChave(c)).isInstanceOf(IllegalArgumentException.class)
-				.hasMessage("chave inválida: use um UUID v4");
+					.hasMessage("chave inválida: use um UUID v4");
 		}
 	}
 
 	@Test
 	void ca14_6_status_das_recusas_igual_ao_python() {
 		assertThat(EnvioPeloPainel.STATUS).containsEntry("conversa_ocupada", 409).containsEntry("em_andamento", 409)
-			.containsEntry("chave_reutilizada", 409).containsEntry("numero_indisponivel", 409)
-			.containsEntry("conversa_nao_autorizada", 409).containsEntry("limite", 429).containsEntry("nao_enviada", 502)
-			.hasSize(7);
+				.containsEntry("chave_reutilizada", 409).containsEntry("numero_indisponivel", 409)
+				.containsEntry("conversa_nao_autorizada", 409).containsEntry("limite", 429).containsEntry("nao_enviada", 502)
+				.hasSize(7);
 		assertThat(new EnvioPeloPainel.Recusa("limite").codigo()).isEqualTo("limite");
 	}
 }

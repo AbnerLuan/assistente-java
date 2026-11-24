@@ -74,9 +74,9 @@ class CentralResumoCarteiraTest extends BaseDaCentral {
 				+ "\"atualizacao\":{\"falhas\":[\"PETR4\"],\"semTokenBrapi\":true}}"));
 		String saida = exec("central_carteira");
 		assertThat(saida).contains("R$ 1.234,50").contains("custo ?").contains("(25,0%)").contains("R$ -0,00")
-			.contains("[cotação desatualizada]").contains("cotação desatualizada em BTC")
-			.contains("falhou a atualização de PETR4").contains("a Central está sem token da Brapi para buscar cotações")
-			.contains("Atenção, avise o usuário: ");
+				.contains("[cotação desatualizada]").contains("cotação desatualizada em BTC")
+				.contains("falhou a atualização de PETR4").contains("a Central está sem token da Brapi para buscar cotações")
+				.contains("Atenção, avise o usuário: ");
 	}
 
 	@Test
@@ -101,7 +101,7 @@ class CentralResumoCarteiraTest extends BaseDaCentral {
 
 	// port: test_carteira_parametro_atualizar (false/"False" mandam a query, o resto nao)
 	@ParameterizedTest
-	@ValueSource(strings = { "false", "False", " FALSE ", "FaLsE" })
+	@ValueSource(strings = {"false", "False", " FALSE ", "FaLsE"})
 	void ca11a_13_atualizar_false_em_texto_manda_a_query(String valor) throws Exception {
 		exec("central_carteira", entrada("atualizar", valor));
 		assertThat(primeiroPedido().alvo()).isEqualTo(PREFIXO + "/carteira?atualizar=false");
@@ -161,7 +161,8 @@ class CentralResumoCarteiraTest extends BaseDaCentral {
 				+ "{\"id\":9,\"texto\":\"Ligar pro dentista (hoje)\"}]}}"));
 		String saida = exec("central_resumo");
 		assertThat(saida).startsWith("Saldo R$ 10,00. Tarefas: 2 atrasadas, 1 para hoje.");
-		assertThat(saida).contains("\n\nTarefas atrasadas e de hoje (o id serve para central_pendencia_concluir, central_pendencia_reabrir e central_pendencia_editar):\n");
+		assertThat(saida).contains(
+				"\n\nTarefas atrasadas e de hoje (o id serve para central_pendencia_concluir, central_pendencia_reabrir e central_pendencia_editar):\n");
 		assertThat(saida).contains("- id 5: Pagar IPVA (atrasada, alta); lembrete: 25/05/2036 08:00").contains("- id 9: Ligar pro dentista (hoje)");
 	}
 

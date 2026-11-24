@@ -56,7 +56,7 @@ class CustosGeraisTest extends BaseDeConversas {
 		assertThat(c.get("por_agente").size()).isZero();
 		assertThat(c.get("por_modelo").size()).isZero();
 		assertThat(compacto(r)).contains("\"hoje\":0.0,\"ultimos_7_dias\":0.0,\"mes_atual\":0.0")
-			.contains("\"total\":0.0}").contains("{\"dia\":\"2026-10-15\",\"custo\":0.0}");
+				.contains("\"total\":0.0}").contains("{\"dia\":\"2026-10-15\",\"custo\":0.0}");
 		// port: test_custos_banco_vazio
 	}
 
@@ -64,7 +64,7 @@ class CustosGeraisTest extends BaseDeConversas {
 	void ca06_14_nenhuma_soma_da_nan_nem_infinito_com_ou_sem_dados() {
 		relogio.definir(HOJE);
 		var vazio = custos("");
-		for (String chave : new String[] { "hoje", "ultimos_7_dias", "mes_atual" }) {
+		for (String chave : new String[]{"hoje", "ultimos_7_dias", "mes_atual"}) {
 			assertThat(vazio.get(chave).isFloatingPointNumber()).as(chave).isTrue();
 			assertThat(Double.isFinite(vazio.get(chave).asDouble())).as(chave).isTrue();
 		}
@@ -78,7 +78,7 @@ class CustosGeraisTest extends BaseDeConversas {
 	// --- dias ---
 
 	@ParameterizedTest(name = "dias={0}")
-	@ValueSource(ints = { 1, 7, 30, 366 })
+	@ValueSource(ints = {1, 7, 30, 366})
 	void ca06_14_por_dia_tem_todos_os_dias_em_ordem_sem_repetir_e_termina_hoje(int dias) {
 		relogio.definir(HOJE);
 		var c = custos("?dias=" + dias);
@@ -99,7 +99,7 @@ class CustosGeraisTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "dias={0}")
-	@ValueSource(strings = { "0", "-1", "367", "abc", "1.5", "", "1e2" })
+	@ValueSource(strings = {"0", "-1", "367", "abc", "1.5", "", "1e2"})
 	void ca06_14_dias_invalido_da_422_no_formato_do_pydantic(String dias) {
 		var r = leitura("/api/custos?dias=" + dias);
 		switch (dias) {

@@ -37,6 +37,9 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 ## Comandos
 
 - Testes e build: `./mvnw.cmd -q -B test` (Windows) ou `./mvnw -q -B test`.
+- Formatação (Spotless + Eclipse, `config/eclipse-formatter.xml`): `./mvnw spotless:apply` formata e
+  `./mvnw -q -B spotless:check` confere (a esteira roda o `check` no shard 1 do `backend`). Formatação só por
+  `spotless:apply`, nunca à mão nem misturada com mudança de lógica.
 - Só um módulo: `./mvnw.cmd -q -B test -Dtest=br.com.confirmia.assistente.<modulo>.**.*Test -Dsurefire.failIfNoSpecifiedTests=false`.
 - Suíte completa: `python scripts/suite.py [backend|tudo]` (mutex com os outros projetos: suítes pesadas nunca em
   paralelo).

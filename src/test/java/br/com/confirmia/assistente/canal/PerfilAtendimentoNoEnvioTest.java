@@ -17,8 +17,8 @@ import br.com.confirmia.assistente.webhook.TratadorDeMensagem;
  * CA08.29 (garantia 8) no ATENDIMENTO: não há laço de lembretes nem TratadorDoPessoal; nenhum envio sai pelo PESSOAL, e o
  * AfterEach da base confere que nenhum pedido chegou a instância fora de atend-*.
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste",
-		"assistente.lembretes.tarefas-de-fundo=true" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste",
+		"assistente.lembretes.tarefas-de-fundo=true"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(90)
 class PerfilAtendimentoNoEnvioTest extends BaseDoTratador {

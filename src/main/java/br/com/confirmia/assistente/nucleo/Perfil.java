@@ -52,9 +52,9 @@ public class Perfil {
 			return;
 		}
 		var centrais = configuravel.getSystemEnvironment().keySet().stream()
-			.filter(n -> n.toUpperCase(Locale.ROOT).startsWith("CENTRAL_"))
-			.sorted()
-			.collect(Collectors.joining(", "));
+				.filter(n -> n.toUpperCase(Locale.ROOT).startsWith("CENTRAL_"))
+				.sorted()
+				.collect(Collectors.joining(", "));
 		if (!centrais.isEmpty()) {
 			throw new IllegalStateException("PERFIL=ATENDIMENTO não pode ter variáveis da Central no ambiente: tire "
 					+ centrais + " do .env (e do ambiente do container) e suba de novo");

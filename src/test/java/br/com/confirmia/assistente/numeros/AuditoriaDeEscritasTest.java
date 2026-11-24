@@ -24,9 +24,9 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 
 	private List<Linha> linhas() {
 		return auditoriaDeNumeros().stream()
-			.map(m -> new Linha(m.get("usuario_id"), (String) m.get("login"), (String) m.get("metodo"),
-					(String) m.get("rota"), (String) m.get("alvo"), (Long) m.get("status")))
-			.toList();
+				.map(m -> new Linha(m.get("usuario_id"), (String) m.get("login"), (String) m.get("metodo"),
+						(String) m.get("rota"), (String) m.get("alvo"), (Long) m.get("status")))
+				.toList();
 	}
 
 	@Test
@@ -119,7 +119,7 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 		assertThat(auditoriaDeNumeros()).hasSize(1);
 		jdbc.sql("DELETE FROM painel_auditoria").update();
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-10))), SEGREDO);
-		for (String token : new String[] { null, "lixo", "a.b.c", expirado }) {
+		for (String token : new String[]{null, "lixo", "a.b.c", expirado}) {
 			enviar("POST", "/api/numeros", token, corpoJson("instancia", "b", "apelido", "A"));
 			enviar("POST", "/api/numeros", token, corpoJson("instancia", "INVALIDA", "apelido", ""));
 			enviar("PATCH", "/api/numeros/" + id, token, corpoJson("principal", true));
@@ -140,7 +140,7 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 		long bom = criarUsuario("bom", Map.of("numeros", "editar"));
 		// controle: o usuário válido É auditado
 		assertThat(status(enviar("PATCH", "/api/numeros/" + id, tokenDoUsuario(bom), corpoJson("apelido", "ok"))))
-			.isEqualTo(200);
+				.isEqualTo(200);
 		assertThat(auditoriaDeNumeros()).hasSize(1);
 		jdbc.sql("DELETE FROM painel_auditoria").update();
 		enviar("PATCH", "/api/numeros/" + id, tokenDoUsuario(inativo), corpoJson("apelido", "x"));
@@ -206,7 +206,7 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 		});
 		assertThat((String) linha(id).get("apelido")).matches("n\\d+");
 		assertThat(jdbc.sql("SELECT count(*) FROM painel_auditoria WHERE status = 500").query(Integer.class).single())
-			.isZero();
+				.isZero();
 	}
 
 	@Test

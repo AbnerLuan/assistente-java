@@ -52,7 +52,7 @@ class PasseDoisPaineisTest {
 
 	@AfterAll
 	static void fechar() {
-		for (Painel p : new Painel[] { pessoal, atendimento }) {
+		for (Painel p : new Painel[]{pessoal, atendimento}) {
 			if (p != null) {
 				p.close();
 			}
@@ -188,7 +188,7 @@ class PasseDoisPaineisTest {
 		assertThat(status(trocar(atendimento, p))).isEqualTo(200);
 		assertThat(linhas(atendimento, "painel_passe_usado")).isEqualTo(antesA + 1);
 		assertThat(linhas(pessoal, "painel_passe_usado")).isEqualTo(antesP);
-		for (Painel painel : new Painel[] { pessoal, atendimento }) {
+		for (Painel painel : new Painel[]{pessoal, atendimento}) {
 			String despejo = PaineisDeTeste.despejo(painel.arquivo());
 			assertThat(despejo).doesNotContain(p).doesNotContain(MASTER).doesNotContain(p.split("\\.")[2]);
 		}
@@ -271,7 +271,7 @@ class PasseDoisPaineisTest {
 		// no relógio compartilhado, podem sumir; o que não pode é o jti deste passe ter sido gravado
 		String jti = JSON.readTree(java.util.Base64.getUrlDecoder().decode(p.split("\\.")[1])).get("jti").asString();
 		assertThat(atendimento.jdbc().sql("SELECT count(*) FROM painel_passe_usado WHERE jti = ?").param(jti).query(Long.class)
-			.single()).isZero();
+				.single()).isZero();
 		assertThat(linhas(atendimento, "painel_passe_usado")).isLessThanOrEqualTo(antes);
 		Map<String, Object> vazio = Map.of();
 		assertThat(vazio).isEmpty();

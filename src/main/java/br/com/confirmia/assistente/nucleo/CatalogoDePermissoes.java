@@ -175,18 +175,18 @@ public final class CatalogoDePermissoes {
 				rotas());
 		FUNCOES = Collections.unmodifiableMap(funcoes);
 		LIVRES = conjunto(
-			"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
-			"POST /api/auth/senha");
+				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
+				"POST /api/auth/senha");
 		SO_MASTER = conjunto(
-			"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
-			"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
+				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
+				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
-			"POST /api/conversas", "PUT /api/conversas/{id}/destino");
+				"POST /api/conversas", "PUT /api/conversas/{id}/destino");
 		DURANTE_TROCA_DE_SENHA = conjunto(
-			"GET /api/eu", "POST /api/auth/senha");
+				"GET /api/eu", "POST /api/auth/senha");
 		SEM_SESSAO = conjunto(
-			"GET /", "GET /admin", "GET /admin/{caminho:path}", "POST /api/auth/login", "POST /api/auth/passe/trocar",
-			"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
+				"GET /", "GET /admin", "GET /admin/{caminho:path}", "POST /api/auth/login", "POST /api/auth/passe/trocar",
+				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));
 			f.editar().forEach(rota -> incluir(rota, f.nome(), EDITAR));
@@ -217,7 +217,7 @@ public final class CatalogoDePermissoes {
 	}
 
 	private static void incluir(Rota rota, String funcao, String nivel) {
-		if (INDICE.put(rota, new String[] { funcao, nivel }) != null) {
+		if (INDICE.put(rota, new String[]{funcao, nivel}) != null) {
 			throw new IllegalStateException(rota + " aparece duas vezes no catálogo de permissões");
 		}
 	}

@@ -78,7 +78,7 @@ class EnvelopeEPedidoDeTesteTest {
 	@Test
 	void ca13_36_o_enviada_em_cai_em_agora_se_o_timestamp_falta_ou_e_invalido() {
 		String agora = "2026-10-16T14:30:00-03:00";
-		for (Object invalido : new Object[] { null, true, "123", 1.5, BigInteger.TWO.pow(80), Long.MAX_VALUE, -62_135_596_801L - 86400L * 365 * 100 }) {
+		for (Object invalido : new Object[]{null, true, "123", 1.5, BigInteger.TWO.pow(80), Long.MAX_VALUE, -62_135_596_801L - 86400L * 365 * 100}) {
 			assertThat(EnvelopeDoComando.enviadaEm(invalido, RELOGIO)).as(String.valueOf(invalido)).isEqualTo(agora);
 		}
 		assertThat(EnvelopeDoComando.enviadaEm(0L, RELOGIO)).isEqualTo("1969-12-31T21:00:00-03:00");
@@ -87,11 +87,11 @@ class EnvelopeEPedidoDeTesteTest {
 	@Test
 	void ca13_37_decidir_cada_resultado() {
 		assertThat(ComandosDoColaborador.decidir(resultado("responder", List.of("a", "b"), null, null, null, null)))
-			.isEqualTo(new ComandosDoColaborador.Decisao("responder", List.of("a", "b")));
+				.isEqualTo(new ComandosDoColaborador.Decisao("responder", List.of("a", "b")));
 		assertThat(ComandosDoColaborador.decidir(resultado("transferir", null, "m", "Mensagem", null, null)).mensagens()).containsExactly("Mensagem");
 		assertThat(ComandosDoColaborador.decidir(resultado("transferir", null, "m", null, null, null)).mensagens()).isEmpty();
 		assertThat(ComandosDoColaborador.decidir(resultado("nao_responder", null, "m", null, null, null)))
-			.isEqualTo(new ComandosDoColaborador.Decisao("nao_responder", List.of()));
+				.isEqualTo(new ComandosDoColaborador.Decisao("nao_responder", List.of()));
 		assertThat(ComandosDoColaborador.decidir(resultado(null, null, null, null, "http_5xx", null)).desfecho()).isEqualTo("falha");
 		assertThat(ComandosDoColaborador.decidir(resultado(null, null, null, null, null, null)).desfecho()).as("sem ação e sem erro").isEqualTo("falha");
 		for (String silencioso : List.of("NAO_ASSOCIADO", "FALHA_CADASTRO")) {

@@ -42,7 +42,7 @@ class CentralSoNoDonoTest extends BaseDaCentral {
 
 	// port: test_ca16_4_recusa_vem_antes_da_validacao
 	@ParameterizedTest
-	@ValueSource(strings = { OUTRO, GRUPO_CENTRAL })
+	@ValueSource(strings = {OUTRO, GRUPO_CENTRAL})
 	void ca11a_3_a_recusa_vem_antes_da_validacao_do_argumento(String jid) {
 		var invalidos = Map.of("central_fluxo_mes", Map.<String, Object>of("competencia", "2026-13"), "central_lancamentos",
 				Map.<String, Object>of("limite", 51), "central_metas", Map.<String, Object>of("ano", 1999), "central_saude",
@@ -85,8 +85,8 @@ class CentralSoNoDonoTest extends BaseDaCentral {
 	void ca11a_3_regra_completa_com_central_numero_vazio_oferta_e_execucao() {
 		long n2 = numeroBeta();
 		long agente = agenteCentral();
-		var casos = List.of(new Object[] { convDoDono(), true }, new Object[] { convNoNumero(n2, DONO), false },
-				new Object[] { conv(GRUPO_CENTRAL), false }, new Object[] { conv(OUTRO), false });
+		var casos = List.of(new Object[]{convDoDono(), true}, new Object[]{convNoNumero(n2, DONO), false},
+				new Object[]{conv(GRUPO_CENTRAL), false}, new Object[]{conv(OUTRO), false});
 		for (Object[] caso : casos) {
 			var c = (DadosDaConversa) caso[0];
 			boolean permitida = (boolean) caso[1];
@@ -237,11 +237,11 @@ class CentralSoNoDonoTest extends BaseDaCentral {
 
 	// port: test_cn_variacoes_de_jid_recusadas (as do dono padrao)
 	@ParameterizedTest
-	@ValueSource(strings = { "5500000000001@g.us", "5500000000001@lid", "5500000000001@c.us", "5500000000001@broadcast",
+	@ValueSource(strings = {"5500000000001@g.us", "5500000000001@lid", "5500000000001@c.us", "5500000000001@broadcast",
 			"5500000000001", "+5500000000001@s.whatsapp.net", "5500000000001:12@s.whatsapp.net", "5500000000001@S.WHATSAPP.NET",
 			" 5500000000001@s.whatsapp.net", "5500000000001@s.whatsapp.net\n", "0550000000000" + "1@s.whatsapp.net",
 			"55000000" + "0001@s.whatsapp.net", "5500000000001@s.whatsapp.net@s.whatsapp.net",
-			"５５０００００００００００１@s.whatsapp.net" })
+			"５５０００００００００００１@s.whatsapp.net"})
 	void ca11a_3_variacoes_do_jid_do_dono_sao_recusadas(String jid) {
 		var c = conv(jid);
 		assertThat(falha("central_lancar", c, args("central_lancar")).getMessage()).isEqualTo(RECUSA);

@@ -35,7 +35,7 @@ class ContagensDeUsoTest {
 
 	// port: test_campos_ruins_no_usage_viram_zero
 	@ParameterizedTest
-	@ValueSource(strings = { "null", "true", "false", "1.5", "2.0", "\"7\"", "-3", "0", "[]", "{}", "[1]" })
+	@ValueSource(strings = {"null", "true", "false", "1.5", "2.0", "\"7\"", "-3", "0", "[]", "{}", "[1]"})
 	void ca10_12_valor_que_nao_e_inteiro_positivo_conta_zero(String valor) {
 		var c = ContagensDeUso.de(j("{\"input_tokens\":" + valor + ",\"cache_read_input_tokens\":" + valor
 				+ ",\"cache_creation_input_tokens\":" + valor + ",\"output_tokens\":" + valor
@@ -49,8 +49,8 @@ class ContagensDeUsoTest {
 
 	// port: test_usage_sem_atributos_e_none
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "null", "\"x\"", "[]", "5", "{\"server_tool_use\":null}", "{\"server_tool_use\":\"x\"}",
-			"{\"server_tool_use\":[]}", "{\"server_tool_use\":{}}" })
+	@ValueSource(strings = {"{}", "null", "\"x\"", "[]", "5", "{\"server_tool_use\":null}", "{\"server_tool_use\":\"x\"}",
+			"{\"server_tool_use\":[]}", "{\"server_tool_use\":{}}"})
 	void ca10_12_usage_ausente_ou_sem_campos_da_tudo_zero(String usage) {
 		var c = ContagensDeUso.de(j(usage));
 		assertThat(n(c.tokensEntrada()) + n(c.tokensCacheLido()) + n(c.tokensCacheGravado()) + n(c.tokensSaida())

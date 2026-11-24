@@ -1,6 +1,6 @@
 # ADR-011 — Autenticação e JWT
 
-- **Status:** Proposta (spec 21, 2026-11-23). Aguarda o dono.
+- **Status:** Aceita (dono, 2026-11-23, com as recomendações; proposta na spec 21).
 - **Decide:** como o token do painel e o passe entre painéis são emitidos e conferidos.
 
 ## Contexto

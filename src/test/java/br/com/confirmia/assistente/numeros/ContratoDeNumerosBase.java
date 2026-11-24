@@ -25,13 +25,13 @@ import tools.jackson.databind.JsonNode;
 abstract class ContratoDeNumerosBase extends NumerosComEvolution {
 
 	private static final List<String[]> ROTAS = List.of(
-			new String[] { "/api/numeros", "get" },
-			new String[] { "/api/numeros", "post" },
-			new String[] { "/api/numeros/{id}", "patch" },
-			new String[] { "/api/numeros/{id}", "delete" },
-			new String[] { "/api/numeros/{id}/sincronizar-webhook", "post" },
-			new String[] { "/api/numeros/{id}/status", "get" },
-			new String[] { "/api/numeros/{id}/desconectar", "post" });
+			new String[]{"/api/numeros", "get"},
+			new String[]{"/api/numeros", "post"},
+			new String[]{"/api/numeros/{id}", "patch"},
+			new String[]{"/api/numeros/{id}", "delete"},
+			new String[]{"/api/numeros/{id}/sincronizar-webhook", "post"},
+			new String[]{"/api/numeros/{id}/status", "get"},
+			new String[]{"/api/numeros/{id}/desconectar", "post"});
 	private static final List<String> METODOS = List.of("get", "post", "put", "patch", "delete");
 
 	private final AtomicInteger seq = new AtomicInteger();
@@ -207,14 +207,14 @@ abstract class ContratoDeNumerosBase extends NumerosComEvolution {
 		int minimo = apelido.get("minLength").asInt();
 		int maximo = apelido.get("maxLength").asInt();
 		assertThat(status(post("/api/numeros", corpoJson("instancia", novaInstancia(), "apelido", "a".repeat(minimo)))))
-			.isEqualTo(201);
+				.isEqualTo(201);
 		assertThat(status(post("/api/numeros", corpoJson("instancia", novaInstancia(), "apelido", "a".repeat(maximo)))))
-			.isEqualTo(201);
+				.isEqualTo(201);
 		assertThat(status(post("/api/numeros",
 				corpoJson("instancia", novaInstancia(), "apelido", "a".repeat(Math.max(0, minimo - 1))))))
-			.isEqualTo(422);
+				.isEqualTo(422);
 		assertThat(status(post("/api/numeros", corpoJson("instancia", novaInstancia(), "apelido", "a".repeat(maximo + 1)))))
-			.isEqualTo(422);
+				.isEqualTo(422);
 
 		// instancia: o padrão do contrato (o mesmo regex, sem as âncoras ^$ ... ainda assim valendo o texto todo)
 		var instancia = propriedades.get("instancia");
@@ -235,7 +235,7 @@ abstract class ContratoDeNumerosBase extends NumerosComEvolution {
 		// NumeroIn não proíbe campos extras: o Java os ignora
 		assertThat(esquema.has("additionalProperties") && !esquema.get("additionalProperties").asBoolean(true)).isFalse();
 		assertThat(status(post("/api/numeros", corpoJson("instancia", novaInstancia(), "apelido", "A", "extra", 1))))
-			.isEqualTo(201);
+				.isEqualTo(201);
 	}
 
 	@Test
@@ -336,7 +336,7 @@ abstract class ContratoDeNumerosBase extends NumerosComEvolution {
 		var obrigatoriosDoErro = new ArrayList<String>();
 		erro.get("required").forEach(n -> obrigatoriosDoErro.add(n.asString()));
 		assertThat(validacao.get("properties").get("detail").get("items").get("$ref").asString())
-			.endsWith("/ValidationError");
+				.endsWith("/ValidationError");
 
 		for (String[] rota : ROTAS) {
 			var respostas = raiz.get("paths").get(rota[0]).get(rota[1]).get("responses");

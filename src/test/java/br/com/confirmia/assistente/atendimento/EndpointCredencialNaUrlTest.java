@@ -50,7 +50,7 @@ class EndpointCredencialNaUrlTest extends BaseDaEmpresa {
 		chamar(PedidosDaEmpresa.pedidoV1());
 		String basic = Base64.getEncoder().encodeToString("usér:s@nhá/?#".getBytes(StandardCharsets.UTF_8));
 		assertThat(log.tudo()).doesNotContain(SENHA_LITERAL).doesNotContain("s@nhá").doesNotContain(USUARIO_LITERAL).doesNotContain(basic)
-			.doesNotContain(AUTH_VALOR).contains("Endpoint da empresa (127.0.0.1)");
+				.doesNotContain(AUTH_VALOR).contains("Endpoint da empresa (127.0.0.1)");
 	}
 
 	@Test

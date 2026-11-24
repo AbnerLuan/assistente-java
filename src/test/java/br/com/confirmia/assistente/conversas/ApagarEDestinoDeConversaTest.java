@@ -35,7 +35,7 @@ class ApagarEDestinoDeConversaTest extends BaseDeConversas {
 		assertThat(status(r)).isEqualTo(204);
 		assertThat(texto(r)).isEmpty();
 		assertThat(contar("SELECT count(*) FROM conversa WHERE id = " + c)).isZero();
-		for (String tabela : new String[] { "mensagem", "fato", "perfil", "lembrete" }) {
+		for (String tabela : new String[]{"mensagem", "fato", "perfil", "lembrete"}) {
 			assertThat(contar("SELECT count(*) FROM " + tabela + " WHERE conversa_id = " + c)).as(tabela).isZero();
 		}
 		// a outra conversa fica inteira
@@ -86,7 +86,7 @@ class ApagarEDestinoDeConversaTest extends BaseDeConversas {
 		var l = auditoriaTodas();
 		assertThat(l).hasSize(1);
 		assertThat(l.getFirst()).containsEntry("metodo", "DELETE").containsEntry("rota", "/api/conversas/{id}")
-			.containsEntry("alvo", "{\"id\": " + c + "}").containsEntry("status", 204L);
+				.containsEntry("alvo", "{\"id\": " + c + "}").containsEntry("status", 204L);
 	}
 
 	// --- CA06.7 ---
@@ -102,7 +102,7 @@ class ApagarEDestinoDeConversaTest extends BaseDeConversas {
 		assertThat(d.get("destino_id").asLong()).isEqualTo(servico);
 		assertThat(d.get("destino_nome").asString()).isEqualTo("Servico Teste");
 		assertThat(conversaNoBanco(c)).containsEntry("destino_tipo", "SERVICO").containsEntry("destino_id", servico)
-			.containsEntry("destino_modulo", null);
+				.containsEntry("destino_modulo", null);
 		// port: test_mudar_destino
 	}
 
@@ -131,7 +131,7 @@ class ApagarEDestinoDeConversaTest extends BaseDeConversas {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = { "AGENTE", "SERVICO" })
+	@ValueSource(strings = {"AGENTE", "SERVICO"})
 	void ca06_7_destino_inativo_da_409_e_o_antigo_fica_como_estava(String tipo) {
 		long ativo = agente("Ativo");
 		long c = conversa(n1, JID_A, "AGENTE", ativo, 1, null);
@@ -200,6 +200,6 @@ class ApagarEDestinoDeConversaTest extends BaseDeConversas {
 		var l = auditoriaTodas();
 		assertThat(l).hasSize(1);
 		assertThat(l.getFirst()).containsEntry("rota", "/api/conversas/{id}/destino").containsEntry("status", 409L)
-			.containsEntry("alvo", "{\"id\": " + c + "}");
+				.containsEntry("alvo", "{\"id\": " + c + "}");
 	}
 }

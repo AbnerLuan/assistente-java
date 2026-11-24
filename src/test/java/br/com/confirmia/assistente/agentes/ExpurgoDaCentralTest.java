@@ -59,7 +59,7 @@ class ExpurgoDaCentralTest extends BaseDaRotina {
 		semearReservaRev("2026-09", GERADA, dias(1), dias(1), dias(1));
 		assertThat(n(repo.expurgarRevisoes())).isEqualTo(1);
 		assertThat(jdbc.sql("SELECT competencia FROM central_revisao ORDER BY competencia").query(String.class).list())
-			.containsExactly("2024-02", "2024-03", "2024-04", "2026-09");
+				.containsExactly("2024-02", "2024-03", "2024-04", "2026-09");
 	}
 
 	@Test

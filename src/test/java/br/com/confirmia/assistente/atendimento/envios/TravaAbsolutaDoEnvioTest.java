@@ -38,25 +38,25 @@ class TravaAbsolutaDoEnvioTest {
 
 	private static ConfigurableApplicationContext subir(String url, boolean tarefasDeFundo) {
 		return new SpringApplicationBuilder(AssistenteApplication.class).profiles("test").web(WebApplicationType.SERVLET)
-			.run("--assistente.perfil=ATENDIMENTO", "--assistente.evolution-instance=atend-teste", "--assistente.evolution-url=" + url,
-					"--spring.datasource.url=jdbc:sqlite:file:trava_envio_massa?mode=memory&cache=shared", "--spring.main.banner-mode=off",
-					"--server.port=0", "--assistente.lembretes.tarefas-de-fundo=false",
-					"--assistente.atendimento.tarefas-de-fundo=" + tarefasDeFundo);
+				.run("--assistente.perfil=ATENDIMENTO", "--assistente.evolution-instance=atend-teste", "--assistente.evolution-url=" + url,
+						"--spring.datasource.url=jdbc:sqlite:file:trava_envio_massa?mode=memory&cache=shared", "--spring.main.banner-mode=off",
+						"--server.port=0", "--assistente.lembretes.tarefas-de-fundo=false",
+						"--assistente.atendimento.tarefas-de-fundo=" + tarefasDeFundo);
 	}
 
 	@ParameterizedTest
-	@ValueSource(booleans = { false, true })
+	@ValueSource(booleans = {false, true})
 	void ca16_1_o_contexto_atendimento_com_a_evolution_fora_do_loopback_nao_sobe_nem_com_o_laco_ligado(boolean tarefasDeFundo) {
 		ConfigurableApplicationContext[] contexto = new ConfigurableApplicationContext[1];
 		try {
 			assertThatThrownBy(() -> contexto[0] = subir(URL_PROIBIDA, tarefasDeFundo)).as("a subida precisa falhar")
-				.hasStackTraceContaining("assistente.evolution-url").satisfies(erro -> {
-					var pilha = new StringBuilder();
-					for (Throwable t = erro; t != null; t = t.getCause()) {
-						pilha.append(t.getMessage()).append('\n');
-					}
-					assertThat(pilha.toString()).as("a mensagem nunca traz o valor da URL").doesNotContain("evolution.exemplo.invalid");
-				});
+					.hasStackTraceContaining("assistente.evolution-url").satisfies(erro -> {
+						var pilha = new StringBuilder();
+						for (Throwable t = erro; t != null; t = t.getCause()) {
+							pilha.append(t.getMessage()).append('\n');
+						}
+						assertThat(pilha.toString()).as("a mensagem nunca traz o valor da URL").doesNotContain("evolution.exemplo.invalid");
+					});
 		}
 		finally {
 			if (contexto[0] != null) {
@@ -66,19 +66,19 @@ class TravaAbsolutaDoEnvioTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://exemplo.invalid", "https://evolution.exemplo.invalid", "http://10.0.0.5:8080", "http://127.0.0.1.exemplo.invalid",
-			"http://localhost@exemplo.invalid", "http://[::2]:8080", "" })
+	@ValueSource(strings = {"http://exemplo.invalid", "https://evolution.exemplo.invalid", "http://10.0.0.5:8080", "http://127.0.0.1.exemplo.invalid",
+			"http://localhost@exemplo.invalid", "http://[::2]:8080", ""})
 	void ca16_1_a_trava_do_trabalhador_recusa_url_fora_do_loopback_com_sem_rede_com_a_mensagem_da_d4(String url) {
 		assertThatThrownBy(() -> TrabalhadorDoEnvioEmMassa.conferirTrava(url, true)).isInstanceOf(IllegalStateException.class)
-			.hasMessage(MENSAGEM_D4).satisfies(e -> {
-				if (!url.isEmpty()) {
-					assertThat(e.getMessage()).doesNotContain(url);
-				}
-			});
+				.hasMessage(MENSAGEM_D4).satisfies(e -> {
+					if (!url.isEmpty()) {
+						assertThat(e.getMessage()).doesNotContain(url);
+					}
+				});
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://127.0.0.1:1", "http://localhost:19601", "http://127.0.0.1:19601/" })
+	@ValueSource(strings = {"http://127.0.0.1:1", "http://localhost:19601", "http://127.0.0.1:19601/"})
 	void ca16_1_loopback_passa_e_sem_a_chave_sem_rede_qualquer_url_passa(String url) {
 		assertThatCode(() -> TrabalhadorDoEnvioEmMassa.conferirTrava(url, true)).doesNotThrowAnyException();
 		assertThatCode(() -> TrabalhadorDoEnvioEmMassa.conferirTrava("https://evolution.exemplo.invalid", false)).doesNotThrowAnyException();

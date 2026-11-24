@@ -47,7 +47,7 @@ public final class AnthropicFalsa {
 
 	/** URL de uma porta em que ninguém escuta: conexão recusada. */
 	public static String urlFechada() {
-		try (var s = new ServerSocket(0, 1, InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }))) {
+		try (var s = new ServerSocket(0, 1, InetAddress.getByAddress(new byte[]{127, 0, 0, 1}))) {
 			return "http://127.0.0.1:" + s.getLocalPort();
 		}
 		catch (IOException erro) {
@@ -106,7 +106,7 @@ public final class AnthropicFalsa {
 
 	private AnthropicFalsa() {
 		try {
-			servidor = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[] { 127, 0, 0, 1 }), 0), 0);
+			servidor = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), 0), 0);
 		}
 		catch (IOException erro) {
 			throw new IllegalStateException(erro);

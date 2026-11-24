@@ -34,8 +34,8 @@ class ReceptorDoWebhook {
 	// Como o json.loads: documento inteiro, sem sobra depois do valor
 	// Aceita NaN, Infinity e -Infinity crus, como o json.loads (spec 08, D15); só vale para o webhook
 	private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-		.enable(tools.jackson.core.json.JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
-		.build();
+			.enable(tools.jackson.core.json.JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
+			.build();
 
 	private final WebhookDosNumeros webhook;
 	private final Perfil perfil;

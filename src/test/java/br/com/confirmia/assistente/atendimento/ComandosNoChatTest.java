@@ -75,9 +75,9 @@ class ComandosNoChatTest extends BaseDoAtendimento {
 
 	// port: test_qa_spec06_comandos.py::test_qa_formatos_de_telefone_validos
 	@ParameterizedTest
-	@ValueSource(strings = { "#ia\t+55 (42) 9 9999-0001", "#ia 55 42 9 9999 0001", "#ia   5542999990001   ", "#ia\n5542999990001",
+	@ValueSource(strings = {"#ia\t+55 (42) 9 9999-0001", "#ia 55 42 9 9999 0001", "#ia   5542999990001   ", "#ia\n5542999990001",
 			"#Ia 55-42-99999-0001", "#ia\u00a05542999990001", "#ia (42)99999-0001", "  #ia 5542999990001", "#IA 5542999990001",
-			"#ia 42 99999 0001" })
+			"#ia 42 99999 0001"})
 	void ca12_8_formatos_de_telefone_validos(String texto) {
 		long c = humano(CLI, "Maria");
 		assertThat(comando(texto)).isEqualTo("✅ IA reativada para Maria");
@@ -125,9 +125,9 @@ class ComandosNoChatTest extends BaseDoAtendimento {
 
 	// port: test_qa_spec06_comandos.py::test_qa_texto_hostil_mostra_ajuda_e_nao_muda_nada
 	@ParameterizedTest
-	@ValueSource(strings = { "#ia 99999999999999999999999", "#ia 🙂", "#ia ٥٥٤٢٩٩٩٩٩٠٠٠١", "#ia 5542999990001\u0000", "#ia 5542999990001 e mais texto",
+	@ValueSource(strings = {"#ia 99999999999999999999999", "#ia 🙂", "#ia ٥٥٤٢٩٩٩٩٩٠٠٠١", "#ia 5542999990001\u0000", "#ia 5542999990001 e mais texto",
 			"#ia 5542999990001@s.whatsapp.net", "#ia ++--()", "#ia\u202e1000999992455", "#xyz", "#", "#ia", "#ia 123", "#silenciar", "#iá 5542999990001",
-			"#ia_ 5542999990001", "#ia5542999990001" })
+			"#ia_ 5542999990001", "#ia5542999990001"})
 	void ca12_8_comando_desconhecido_ou_telefone_invalido_mostra_a_ajuda_e_nao_muda_nada(String texto) {
 		long c = humano(CLI, "Maria");
 		assertThat(comando(texto)).isEqualTo(AJUDA);
@@ -362,7 +362,7 @@ class ComandosNoChatTest extends BaseDoAtendimento {
 		esperarEnvios(2);
 		aquietarAtendimento();
 		assertThat(envios().stream().map(Enviado::text).sorted().toList())
-			.isEqualTo(List.of("✅ IA reativada para Maria", "🔇 IA silenciada para Maria").stream().sorted().toList());
+				.isEqualTo(List.of("✅ IA reativada para Maria", "🔇 IA silenciada para Maria").stream().sorted().toList());
 		String ultimo = (String) eventos(c).getLast().get("para");
 		assertThat(ultimo).isEqualTo(estadoDaConversa(c));
 	}

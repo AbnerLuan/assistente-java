@@ -131,7 +131,7 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec48.py::test_ca48_1_com_uma_grandeza_so_e_recusado_sem_chamar
 	@ParameterizedTest
-	@ValueSource(strings = { "quantidade", "precoUnitario", "valor" })
+	@ValueSource(strings = {"quantidade", "precoUnitario", "valor"})
 	void ca11c_12_com_uma_grandeza_so_e_recusado_sem_chamar(String so) {
 		recusaLocal("central_movimentacao_lancar", "duas destas três", lancar(so, "10"));
 	}
@@ -190,7 +190,7 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec48.py::test_ca48_1_subtipo_fora_de_provento_e_recusado
 	@ParameterizedTest
-	@ValueSource(strings = { "COMPRA", "VENDA", "APLICACAO", "RESGATE" })
+	@ValueSource(strings = {"COMPRA", "VENDA", "APLICACAO", "RESGATE"})
 	void ca11c_12_subtipo_fora_de_provento_e_recusado(String tipo) {
 		var a = entrada("tipo", tipo, "ativo", "X", "valor", "10", "subtipo", "DIVIDENDO");
 		if (tipo.equals("COMPRA") || tipo.equals("VENDA")) {
@@ -305,7 +305,7 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 		rodar("central_movimentacao_lancar", lancar("quantidade", "1", "valor", "10", "taxas", "0,05"));
 		assertThat(corpo(unicoPedido()).get("taxas").asString()).isEqualTo("0.05");
 		assertThat(recusa("central_movimentacao_lancar", lancar("quantidade", "1", "valor", "10", "taxas", "0,055")).getMessage())
-			.contains("casas decimais");
+				.contains("casas decimais");
 		assertThat(central.pedidos()).hasSize(1);
 	}
 
@@ -635,7 +635,8 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 				Arguments.of(List.of("obs"), entrada("obs", "novo"), "em limpar e também com valor"),
 				Arguments.of(List.of("taxas"), entrada("taxas", "0,5"), "em limpar e também com valor"),
 				Arguments.of(List.of("taxas"), entrada("taxas", "0"), "em limpar e também com valor"),
-				Arguments.of(Map.of("obs", 1), entrada(), "limpar inválido"), Arguments.of(java.util.Arrays.asList((Object) null), entrada(), "limpar inválido"),
+				Arguments.of(Map.of("obs", 1), entrada(), "limpar inválido"),
+				Arguments.of(java.util.Arrays.asList((Object) null), entrada(), "limpar inválido"),
 				Arguments.of(5, entrada(), "limpar inválido"), Arguments.of(List.of(List.of("obs")), entrada(), "limpar inválido"));
 	}
 
@@ -701,7 +702,7 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 
 	// port: test_qa_spec48.py::test_ca48_4_excluir_recusa_argumentos_a_mais_sem_chamar
 	@ParameterizedTest
-	@ValueSource(strings = { "tipo", "valor", "obs", "inventado" })
+	@ValueSource(strings = {"tipo", "valor", "obs", "inventado"})
 	void ca11c_13_excluir_recusa_argumentos_a_mais_sem_chamar(String campo) {
 		var e = falha("central_movimentacao_excluir", convDoDono(), entrada("id", 31, campo, 1));
 		assertThat(e.getMessage()).isEqualTo("central_movimentacao_excluir() got an unexpected keyword argument '" + campo + "'");
@@ -1212,7 +1213,8 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 		record Chamada48(String nome, Map<String, Object> args, String modelo, String metodo) {
 		}
 		var chamadas = List.of(
-				new Chamada48("central_movimentacao_lancar", entrada("tipo", "PROVENTO", "ativo", "X", "valor", "1", "subtipo", "JCP", "obs", "o", "data", HOJE),
+				new Chamada48("central_movimentacao_lancar",
+						entrada("tipo", "PROVENTO", "ativo", "X", "valor", "1", "subtipo", "JCP", "obs", "o", "data", HOJE),
 						"/movimentacoes", "post"),
 				new Chamada48("central_movimentacao_editar", entrada("id", 3, "ativo", "X", "data", HOJE, "quantidade", "1", "precoUnitario", "1", "valor", "1",
 						"taxas", "1", "subtipo", "JCP", "obs", "o"), "/movimentacoes/{id}", "patch"),
@@ -1251,9 +1253,9 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 	void ca11c_2_campos_obrigatorios_do_openapi_sempre_vao_no_corpo() throws Exception {
 		JsonNode spec = CentralContratoTest.doc();
 		var obrigatorias = new LinkedHashMap<String, String[]>();
-		obrigatorias.put("central_movimentacao_lancar", new String[] { "/movimentacoes", "post" });
-		obrigatorias.put("central_saldo_manual", new String[] { "/saldos-manuais", "put" });
-		obrigatorias.put("central_snapshot", new String[] { "/snapshots", "post" });
+		obrigatorias.put("central_movimentacao_lancar", new String[]{"/movimentacoes", "post"});
+		obrigatorias.put("central_saldo_manual", new String[]{"/saldos-manuais", "put"});
+		obrigatorias.put("central_snapshot", new String[]{"/snapshots", "post"});
 		for (var e : obrigatorias.entrySet()) {
 			rodar(e.getKey(), args48(e.getKey()));
 			var enviado = nomes(corpo(central.pedidos().getLast()));
@@ -1268,7 +1270,7 @@ class CentralInvestimentosQaTest extends BaseDaCentral11c {
 	void ca11c_2_catalogo_do_openapi_tem_ativos() throws Exception {
 		JsonNode spec = CentralContratoTest.doc();
 		String ref = spec.get("paths").get(PREFIXO + "/catalogo").get("get").get("responses").get("200").get("content").get("*/*").get("schema")
-			.get("$ref").asString();
+				.get("$ref").asString();
 		JsonNode props = spec.get("components").get("schemas").get(ref.substring(ref.lastIndexOf('/') + 1)).get("properties");
 		assertThat(props.has("ativos")).isTrue();
 	}

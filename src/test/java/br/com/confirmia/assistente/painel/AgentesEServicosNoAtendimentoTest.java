@@ -15,7 +15,7 @@ import br.com.confirmia.assistente.servicos.ServicoFalso;
  * ferramentas do perfil ({@code web_search}, {@code historico}); o usuário nunca (403, ver
  * {@code PermissoesDoPainelAtendimentoTest}). A conversa de destino MODULO não conta como uso de agente.
  */
-@TestPropertySource(properties = { "assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste" })
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class AgentesEServicosNoAtendimentoTest extends BaseDePainel {
 
 	private static final String EXISTEM = "Existem: ['web_search', 'historico']";
@@ -58,9 +58,9 @@ class AgentesEServicosNoAtendimentoTest extends BaseDePainel {
 		long a = agente("A");
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) "
 				+ "VALUES (?, '5500000000001@s.whatsapp.net', 'individual', 'MODULO', 'atendimento', 1, '2026-10-01T00:00:00')")
-			.param(n).update();
+				.param(n).update();
 		assertThat(status(put("/api/agentes/" + a, tokenDoDono(), mapa("nome", "A", "system_prompt", "p", "ativo", false))))
-			.isEqualTo(200);
+				.isEqualTo(200);
 		long b = agente("B");
 		conversa(n, "5500000000002@s.whatsapp.net", "AGENTE", b, 1, null);
 		espera(apagar("/api/agentes/" + b, tokenDoDono()), 409,

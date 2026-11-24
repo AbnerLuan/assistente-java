@@ -20,8 +20,8 @@ import br.com.confirmia.assistente.webhook.ProcessadorDoAtendimento;
  * laços, nem ConfigDoAtendimento), e ATENDIMENTO_PROVEDOR=xyz (e os dias de retenção inválidos, e as tarefas ligadas) não
  * derrubam a subida: no PESSOAL essas variáveis nem são lidas, como o módulo nem é importado no Python.
  */
-@TestPropertySource(properties = { "assistente.atendimento.provedor=xyz", "assistente.atendimento.retencao-mensagens-dias=0",
-		"assistente.atendimento.retencao-pedidos-dias=abc", "assistente.atendimento.tarefas-de-fundo=true" })
+@TestPropertySource(properties = {"assistente.atendimento.provedor=xyz", "assistente.atendimento.retencao-mensagens-dias=0",
+		"assistente.atendimento.retencao-pedidos-dias=abc", "assistente.atendimento.tarefas-de-fundo=true"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(120)
 class SeparacaoNoPessoalTest extends BaseDoTratador {
@@ -46,8 +46,8 @@ class SeparacaoNoPessoalTest extends BaseDoTratador {
 			}
 		}
 		assertThat(achados).isEmpty();
-		for (Class<?> c : new Class<?>[] { ConfigDoAtendimento.class, ProcessadorDoModulo.class, TarefasDoAtendimento.class, Realertas.class,
-				Retencao.class, EscolhaDoProvedor.class, ModuloAtendimento.class, EstadoDaConversa.class, EmpresaDoAtendimento.class }) {
+		for (Class<?> c : new Class<?>[]{ConfigDoAtendimento.class, ProcessadorDoModulo.class, TarefasDoAtendimento.class, Realertas.class,
+				Retencao.class, EscolhaDoProvedor.class, ModuloAtendimento.class, EstadoDaConversa.class, EmpresaDoAtendimento.class}) {
 			assertThat(contexto.getBeansOfType(c)).as(c.getSimpleName()).isEmpty();
 		}
 	}

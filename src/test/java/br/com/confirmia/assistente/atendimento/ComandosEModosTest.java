@@ -97,7 +97,7 @@ class ComandosEModosTest extends BaseDosPortesFinais {
 
 	// port: test_spec06_ia_respondendo.py::test_bloqueio_enquanto_a_trava_de_envio_espera_outro_numero
 	@ParameterizedTest
-	@ValueSource(strings = { "responder", "transferir" })
+	@ValueSource(strings = {"responder", "transferir"})
 	void ca12_34_bloqueio_enquanto_a_trava_de_envio_espera_outro_numero_nada_sai(String acao) {
 		empresa.responder(acao, Map.of());
 		ligar("ia_primeiro");
@@ -142,7 +142,7 @@ class ComandosEModosTest extends BaseDosPortesFinais {
 
 	// port: test_spec06_ia_respondendo.py::test_comando_telefone_em_varios_formatos
 	@ParameterizedTest
-	@ValueSource(strings = { "5542999990001", "+55 42 99999-0001", "(42) 99999-0001", "42999990001", "55 (42) 99999 0001", "+55.42.99999.0001" })
+	@ValueSource(strings = {"5542999990001", "+55 42 99999-0001", "(42) 99999-0001", "42999990001", "55 (42) 99999 0001", "+55.42.99999.0001"})
 	void ca12_28_o_comando_ia_aceita_o_telefone_em_varios_formatos(String telefone) {
 		long c = humano(CLI, "Maria");
 		comando("#ia " + telefone);
