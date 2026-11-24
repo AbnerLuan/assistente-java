@@ -13,7 +13,7 @@ antes de cada merge que mexa no banco de produção.
 | Decisão 2 na ADR-009 | **mergeada** 2026-11-24 | PR #43 | uma instância; código novo não cria estado em memória que impeça escalar |
 | F1 — PostgreSQL e Flyway | 3 pontos **aprovados** pelo dono 2026-11-24; dividida em F1a, F1b, F1c | — | |
 | F1a — base do PostgreSQL (schema Flyway, Testcontainers, migrador, script do servidor, fim do v1) | implementada, PR #46 | `spec-f1a-postgres-base` | produção segue no SQLite; só o v1 saiu |
-| F1b — SQL portável, `@Transactional`, `infra/` | fila | — | ainda no SQLite, comportamento idêntico |
+| F1b — SQL portável, `@Transactional`, `infra/` | spec escrita, em implementação | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico |
 | F1c — a troca (datasource PG, conversão na borda, migração em produção) | fila | — | produção só com novo ok do dono |
 | F2 — cliente (`tenant`) e RLS | fila | — | |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
@@ -115,3 +115,17 @@ Tabelas com linhas, ATENDIMENTO:
 | `painel_permissao` | 11 | `3f68e290205882b4` |
 | `uso` | 35 | `6be6cb934f38fe10` |
 | `webhook_evento` | 398 | `f2b7366c6a474cac` |
+
+## F1b: inventário do SQL (2026-11-24, só leitura, sobre a F1a)
+
+350 chamadas `jdbc.sql(`. Próprio do SQLite: `INSERT OR IGNORE` (`admins/AdminsController:75`), `last_insert_rowid()`
+(`sessao/RepositorioDeUsuarios:114`), `total(` 14 (`agentes/LimiteDiario:40`, `atendimento/painel/ResumoDosNumeros:149-150`,
+`custos/RelatorioDeCustos`), `min`/`max` escalares 3 (`conversas/RepositorioDoHistorico:32`, `RelatorioDeCustos:95,112`),
+`IS ?`/`IS NOT ?` 9 (`LimiteDiario:46`, `atendimento/assistente/HistoricoDaAssistente:77,89,105,123,141`,
+`auditoria/Auditoria:69`, `RepositorioDeUsuarios:96`), `sum(bool)` 2 (`painel/StatusController:58`,
+`atendimento/ComandosDoColaborador:316`), `LIMIT -1` (`RepositorioDoHistorico:54`), coluna solta no `GROUP BY` 2
+(`RelatorioDeCustos:106-112,128-130`). Booleanos: ~17 literais `= 1`/`= 0`, ~12 `? 1 : 0`, ~20 `getInt != 0`, 3 de mapa.
+Já portáveis: 19 `ON CONFLICT`, 6 `RETURNING id`. Para a F1c (D2 da F1b): `substr` sobre data
+(`RelatorioDeCustos:64`), 7 `LIKE`, `sem_acento` (2), `DELETE … WHERE 0` (2), `ReentrantLock` (3), pool de 1, conexões
+próprias (`GravadorDeLogs`, `RegistroDoServidor`, `ConferenciaDoSchema`), ~61 comparações e ~51 leituras de data como
+texto, mappers genéricos e ~28 `SELECT *`.

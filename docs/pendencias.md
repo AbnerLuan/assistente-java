@@ -4,6 +4,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 ## Decisões
 <!-- - AAAA-MM-DD · spec NN · decisão · motivo -->
+- 2026-11-24 · spec F1b · fica para a F1c tudo o que depende do tipo novo ou do pool maior que 1 (datas como texto, mappers genéricos, `LIKE`/`sem_acento`, travas `DELETE … WHERE 0`/`ReentrantLock`, conexões próprias); `total(x)` vira `CAST(coalesce(sum(x),0) AS DOUBLE PRECISION)` para o JSON não trocar `12.0` por `12`; `@Transactional` só onde não muda a ordem trava → transação · recomendação
 - 2026-11-24 · spec F1a · Testcontainers 2.x renomeou os módulos: a dependência é `org.testcontainers:testcontainers-postgresql` (a spec cita `postgresql`), e o `junit-jupiter` não entrou: a base de teste (`PostgresDeTeste`) controla o container à mão, um por JVM, sem a extensão · implementador
 - 2026-11-24 · spec F1a · a spec manda FK de `painel_passe_usado` para `painel_usuario`, mas a tabela só tem `jti` e `usado_em` (não há usuário nela, nem no v17): ficou sem FK, com o comentário no V1 · implementador
 - 2026-11-24 · spec F1a · o ciclo `mensagem.pedido_id` <-> `atendimento_pedido.ultima_msg_cliente_id`/`novas_a_partir_de_id`: só a FK de `mensagem` para o pedido é `DEFERRABLE INITIALLY IMMEDIATE` (comporta-se como as outras; o migrador a adia dentro da transação e confere no fim). As demais FKs mantêm os `ON DELETE` do v17 · recomendação
