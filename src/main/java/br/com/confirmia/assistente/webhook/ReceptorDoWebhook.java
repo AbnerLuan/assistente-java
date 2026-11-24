@@ -25,15 +25,14 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Entrada do webhook da Evolution (roteamento.py:299-332), sem sessão do painel: quem autentica é o token da URL.
+ * Entrada do webhook da Evolution, sem sessão do painel: quem autentica é o token da URL.
  * Autenticado, responde sempre 200 {"ok": true} e processa depois, no executor de threads virtuais.
  */
 @RestController
 class ReceptorDoWebhook {
 
 	private static final Logger log = LoggerFactory.getLogger(ReceptorDoWebhook.class);
-	// Como o json.loads: documento inteiro, sem sobra depois do valor
-	// Aceita NaN, Infinity e -Infinity crus, como o json.loads (spec 08, D15); só vale para o webhook
+	// Documento inteiro, sem sobra depois do valor; aceita NaN, Infinity e -Infinity crus (só vale para o webhook)
 	private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
 			.enable(tools.jackson.core.json.JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
 			.build();
@@ -106,11 +105,11 @@ class ReceptorDoWebhook {
 		// Ausente (ou nula), segue: quem diz a instância é a URL autenticada
 		JsonNode doCorpo = corpo.get("instance");
 		if (doCorpo != null && !doCorpo.isNull() && !(doCorpo.isString() && doCorpo.asString().equals(instancia))) {
-			log.warn("Webhook da instância {} com instance={} no corpo: ignorado", instancia, resumo(doCorpo));
+			log.warn("Webhook da instância {} com instance={} no corpo: ignorado", instancia, LeituraDoPayload.resumo(doCorpo));
 			return resposta(200, true);
 		}
 		try {
-			// Mensagem de conversa entra na fila dela (ordem de chegada, spec 08 D7); o resto roda direto
+			// Mensagem de conversa entra na fila dela (ordem de chegada); o resto roda direto
 			String jidDaFila = processador.jidDaFila(corpo);
 			if (jidDaFila == null) {
 				executor.execute(() -> processador.processar(numero, corpo));
@@ -139,12 +138,6 @@ class ReceptorDoWebhook {
 			resto.abandonar();
 			log.error("Falha ao agendar o tratamento do webhook da instância {}", numero.instancia(), erro);
 		}
-	}
-
-	/** O "%.60r" do Python: no máximo 60 caracteres do valor. */
-	private static String resumo(JsonNode valor) {
-		String texto = valor.toString();
-		return texto.length() > 60 ? texto.substring(0, 60) : texto;
 	}
 
 	private static ResponseEntity<Map<String, Boolean>> resposta(int status, boolean ok) {

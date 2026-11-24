@@ -550,7 +550,6 @@ atendimento/painel/EnvioPeloPainel.java | NullAway | returning @Nullable express
 atendimento/painel/EnvioPeloPainel.java | ReturnValueIgnored | Return value of 'apply' must be used
 atendimento/painel/FilaController.java | NullAway | dereferenced expression '((Number) linha.get("conversa_id"))' is @Nullable
 atendimento/painel/FilaController.java | NullAway | passing @Nullable parameter '(String) linha.get("motivo_transferencia")' where @NonNull is required
-atendimento/painel/FilaController.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
 atendimento/painel/GravacaoDaConfig.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
 atendimento/painel/GravacaoDaConfig.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
 atendimento/painel/ImagemDaMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -608,7 +607,6 @@ atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable para
 atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
-atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
 atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'p.get("conversa_id")' where @NonNull is required
 atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'p.get("novas_a_partir_de_id")' where @NonNull is required
 atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'p.get("ultima_msg_cliente_id")' where @NonNull is required
@@ -703,10 +701,6 @@ base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method 
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
-canal/CanalEvolution.java | ArrayRecordComponent | Record components should not be arrays.
-canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
-canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
-canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -716,6 +710,8 @@ canal/CanalEvolution.java | NullAway | returning @Nullable expression from metho
 canal/CanalEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
 canal/CanalEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
 canal/EnviosEmDuvida.java | CanonicalDuration | Duration can be expressed more clearly with different units
+canal/PedidosDaEvolution.java | ArrayRecordComponent | Record components should not be arrays.
+canal/PedidosDaEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/ClienteDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ClienteDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ConfigDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -1131,10 +1127,6 @@ numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from me
 numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
-numeros/NumerosController.java | NullAway | passing @Nullable parameter 'lid' where @NonNull is required
-numeros/NumerosController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/NumerosController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/NumerosController.java | NullAway | passing @Nullable parameter 'telefone' where @NonNull is required
 numeros/banco/Campo.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 numeros/banco/ErroDeRegra.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/banco/Lids.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -1168,18 +1160,12 @@ numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter '
 numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 numeros/conexao/MaquinaDeConexao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/conexao/MaquinaDeConexao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/conexao/MaquinaDeConexao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/conexao/MaquinaDeConexao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 numeros/conexao/TarefasDeFundo.java | FutureReturnValueIgnored | Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
 numeros/conexao/TarefasDeFundo.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 33) is initialized along all control-flow paths (remember to check for exceptions or early returns).
-numeros/conexao/VerificacaoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/conexao/VerificacaoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 numeros/conexao/VerificacaoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 numeros/conexao/VerificacaoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 numeros/conexao/VerificacaoDosNumeros.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -1308,12 +1294,11 @@ sessao/UsuariosController.java | NullAway | passing @Nullable parameter 'null' w
 webhook/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
 webhook/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'limiteUsd' where @NonNull is required
 webhook/CanalDaMensagem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-webhook/CanalDaMensagem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 webhook/CanalDaMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/DrenagemDoWebhook.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
 webhook/FilaDaConversa.java | NullAway | dereferenced expression 'fila' is @Nullable
 webhook/FilaDaConversa.java | NullAway | dereferenced expression 'fila' is @Nullable
-webhook/JsonPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/LeituraDoPayload.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'grupo || pushName.isEmpty() ? null : pushName' where @NonNull is required
 webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -1340,8 +1325,6 @@ webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression fr
 webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/ProcessadorDoWebhook.java | UnusedVariable | The field 'travas' is never read.
 webhook/TratadorDoPessoal.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 webhook/TratadorDoPessoal.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/TratadorDoPessoal.java | NullAway | returning @Nullable expression from method with @NonNull return type

@@ -31,7 +31,7 @@ import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
-import br.com.confirmia.assistente.webhook.JsonPython;
+import br.com.confirmia.assistente.webhook.LeituraDoPayload;
 import br.com.confirmia.assistente.webhook.MensagemRecebida;
 import tools.jackson.databind.JsonNode;
 
@@ -203,7 +203,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 		}
 		// Só aqui o áudio é baixado e transcrito; imagem e outras mídias, nunca
 		JsonNode data = m.data();
-		Entrada entrada = entradas.entradaDoModulo(numero, data, JsonPython.objeto(data.get("key")), jid, Set.of(), false);
+		Entrada entrada = entradas.entradaDoModulo(numero, data, m.key(), jid, Set.of(), false);
 		if (entrada == null) {
 			return;
 		}
@@ -216,7 +216,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 	}
 
 	private boolean ecoDeEnvioEmCurso(Numero numero, MensagemRecebida m) {
-		String texto = JsonPython.textoSimples(m.data());
+		String texto = m.textoSimples();
 		if (texto.isEmpty()) {
 			return false;
 		}

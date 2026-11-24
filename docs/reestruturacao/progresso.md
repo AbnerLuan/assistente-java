@@ -119,3 +119,29 @@ Spec `docs/specs/fi1-validacao-e-erros.md`; testes alterados e a regra de cada u
 5. Passe lido pelo Jackson: saem `JsonDoJiter`, `JsonDoJiterTest`, `jiter-casos.json` e os 137 casos da tabela.
 6. 405 pelo caminho normal do Spring (`ResponseEntity<Map>`), sem `Content-Length` explícito.
 Linha de base do ArchUnit 307 -> 306 (regra 6: sai `JsonDoJiter`; o resto só mudou número de linha); avisos (Error Prone/NullAway) 1370 -> 1347.
+## 24: webhook e canal (comportamento idêntico)
+
+Entrou: `CanalEvolution` 518 -> 313 linhas (`PedidosDaEvolution`, `DigitandoEmLaco`, `Base64Tolerante`); `CanalProperties` e `TranscritorProperties`
+(`@ConfigurationProperties`, mesmas chaves e padrões; os quatro prazos do canal viraram `assistente.canal.prazos.{envio,midia,presenca,instancias}`
+com 15/30/13/10 s); `JsonPython` -> `LeituraDoPayload`; `MensagemRecebida` com acessores (`key()`, `tipo()`, `nomeBruto()`, `idNoPayload()`,
+`textoSimples()`); `TratadorDoPessoal.tratar` (133 linhas) em etapas; `CanalDaMensagem` sem o corpo duplicado; `base.whatsapp.Telefones.soDigitos`
+no lugar de três cópias; sai a `TravasDeEnvio` não usada do processador e o `NumeroDoWebhook.status`; comentários e Javadocs sem citar o Python.
+Ficou de fora (e por quê) na spec: tipo 2 que muda algo observável, tipo 1, concorrência (ADR-009), `receber()` em etapas, tudo que um teste atual
+exige (construtor de 9 argumentos de `Canais`, `enviarTextoSemLock`, `Envio.equals`, `quantos()`, `TranscricaoIndisponivel`).
+ArchUnit: regra 6 12 -> 11 (o `JsonPython` sumiu), regra 2 247 -> 247 (só mudaram os números de linha), demais iguais; total 307 -> 306.
+Avisos (Error Prone/NullAway): 1370 -> 1367 (`webhook` 40 -> 37, `canal` 13 -> 13: os 2 do canal só mudaram de classe).
+Pendente para o QA: `TelefonesTest` e um teste dos prazos padrão de `CanalProperties` (CA24.3, CA24.6).
+
+## 25: numeros (comportamento idêntico)
+
+Entrou: `NumerosController` 330 -> 175 linhas, só valida, confere permissão e traduz; casos de uso `CadastroDeNumero` (cadastrar, conectar-novo, atualizar),
+`StatusDoNumero`, `DesconexaoDoNumero`, `ExclusaoDoNumero` e `SaidaDosNumeros` no pacote do módulo (a divisão em `api/application/infra` fica para a spec de
+estrutura); records de saída (`NumeroSaida`, `NumeroCadastrado`, `QrCodigo`, `QrSaida`, `StatusSaida`, `ConexaoNova`, `Falha502`, `Confirmacao`) no lugar dos `Map`;
+`StatusDaConexao` no lugar de três mapas do status da Evolution; `Jids.telefoneDoJid/lidDoJid` no lugar das duas regex do controller; `NumerosProperties`
+(`@ConfigurationProperties`, mesmas chaves e padrões; recusa `${` não resolvido em `evolution-url`/`-key` para a subida sem `EVOLUTION_URL`/`KEY` continuar falhando);
+`EstadoDasConexoes.naCriacao/naCriacaoCom` no lugar do campo público `criacao` (mesmo monitor); fora `apagarQr`, `contarConversas` e `SaidaDoNumero`.
+Ficou de fora (e por quê): `EstadoDasConexoes` em record por instância e `monitoresDoStatus` (mudam a semântica de concorrência, ADR-009), `definirWebhook` no cliente
+(o webhook passaria a lançar `Licenca`), logs nas exceções engolidas (log novo), `@Scheduled`, `ClienteHttp`/`ObjectMapper` injetados, tipo 1, tipo 2 observável, BANCO.
+ArchUnit: 306 -> 306 (as violações de `numeros` são de outros módulos que leem os subpacotes dele; só mudaram números de linha). Avisos (Error Prone/NullAway):
+1367 -> 1353 (`numeros` 107 -> 97; `@Nullable` em `Jids.telefoneDoJid/lidDoJid/identidade` e `RepositorioDeNumeros.atualizarStatus`).
+Pendente para o QA: `StatusDaConexaoTest` e `NumerosPropertiesTest` (padrões, normalização da URL, recusa de `${...}`), teste de que a subida sem `EVOLUTION_URL` falha.

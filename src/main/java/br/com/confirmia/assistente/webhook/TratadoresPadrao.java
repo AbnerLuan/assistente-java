@@ -9,10 +9,10 @@ import org.springframework.context.annotation.Configuration;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
 /**
- * Implementações padrão: só registram em DEBUG. No PESSOAL o tratador é o {@link TratadorDoPessoal} (spec 08); o padrão da
- * spec 03 do ATENDIMENTO deu lugar ao {@code atendimento/ProcessadorDoModulo} (spec 12a) e sobrou só no PESSOAL. Os ganchos da spec 10 (cérebro, serviço e
- * transcrição) não têm mais padrão aqui: são {@code RespostaComLlm}, {@code EncaminhamentoHttp} e {@link TranscritorHttp}; os
- * doubles dos testes entram como {@code @Primary}.
+ * Os beans do perfil que não os usa, só para a injeção fechar (só registram em DEBUG e nunca são chamados): o PESSOAL não
+ * tem {@link ProcessadorDoAtendimento} (é o {@code atendimento/ProcessadorDoModulo}) e o ATENDIMENTO não tem
+ * {@link TratadorDeMensagem} (é o {@link TratadorDoPessoal}). Os outros destinos são {@code RespostaComLlm},
+ * {@code EncaminhamentoHttp} e {@link TranscritorHttp}; os doubles dos testes entram como {@code @Primary}.
  */
 @Configuration
 class TratadoresPadrao {
@@ -25,7 +25,7 @@ class TratadoresPadrao {
 		return m -> log.debug("Mensagem {} da conversa {} entregue (sem tratador nesta versão)", m.waMsgId(), m.conversaId());
 	}
 
-	/** No ATENDIMENTO o processador é o do módulo (spec 12a, D9); este só existe no PESSOAL, onde nunca é chamado. */
+	/** No ATENDIMENTO o processador é o do módulo; este só existe no PESSOAL, onde nunca é chamado. */
 	@Bean
 	@Conditional(SoNoPerfil.Pessoal.class)
 	ProcessadorDoAtendimento processadorDoAtendimento() {

@@ -4,7 +4,6 @@ import java.math.BigInteger;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +14,8 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.config.Perfil;
+import br.com.confirmia.assistente.numeros.QrCodigo;
+import br.com.confirmia.assistente.numeros.QrSaida;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
@@ -31,8 +32,6 @@ public class MaquinaDeConexao {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 
-	private static final Map<String, String> STATUS_DA_EVOLUTION = Map.of("open", "conectado", "connecting",
-			"conectando", "close", "desconectado");
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	private static final long SEGUNDO = 1_000_000_000L;
 	/** s entre dois connect da mesma instância. */
@@ -184,8 +183,7 @@ public class MaquinaDeConexao {
 		String instancia = numero.instancia();
 		JsonNode corpo = dados != null && dados.isObject() ? dados : null;
 		String estadoDaEvolution = texto(corpo, "state");
-		String status = estadoDaEvolution == null ? "desconhecido"
-				: STATUS_DA_EVOLUTION.getOrDefault(estadoDaEvolution, "desconhecido");
+		String status = StatusDaConexao.daEvolution(estadoDaEvolution).map(StatusDaConexao::valor).orElse("desconhecido");
 		String motivo = motivoDaQueda(corpo);
 		String wuid = texto(corpo, "wuid");
 		synchronized (monitoresDoStatus.computeIfAbsent(instancia, chave -> new Object())) {
@@ -232,23 +230,23 @@ public class MaquinaDeConexao {
 	 * Estado do pareamento: conectado (sem QR), conectando (com o QR atual, ou null enquanto a Evolution não gera) ou
 	 * desconectado depois de 5 min sem conectar. O connect só sai por {@link #iniciarConexao}.
 	 */
-	public Map<String, Object> qrDoNumero(Numero numero) {
+	public QrSaida qrDoNumero(Numero numero) {
 		exigirDoPerfil(numero.instancia(), "pedir o QR");
 		String estadoDaEvolution = evolution.estado(numero.instancia());
-		if ("conectado".equals(STATUS_DA_EVOLUTION.get(estadoDaEvolution))) {
+		if (StatusDaConexao.daEvolution(estadoDaEvolution).orElse(null) == StatusDaConexao.CONECTADO) {
 			marcarConectado(numero);
-			return resposta("conectado", null);
+			return resposta(StatusDaConexao.CONECTADO, null);
 		}
 		long inicio = estado.pareamentoOuAgora(numero.id());
 		if (relogio.nanos() - inicio > EstadoDasConexoes.PRAZO_PAREAMENTO) {
-			return resposta("desconectado", null);
+			return resposta(StatusDaConexao.DESCONECTADO, null);
 		}
 		var r = iniciarConexao(numero, "qr", estadoDaEvolution, "manter");
 		return depoisDoConnect(numero, r);
 	}
 
 	/** Pede um QR novo e reinicia o prazo do pareamento. */
-	public Map<String, Object> reconectar(Numero numero) {
+	public QrSaida reconectar(Numero numero) {
 		exigirDoPerfil(numero.instancia(), "reconectar");
 		// 35b: o pareamento é registrado dentro do lock, antes do connect: o qrcode.updated pode chegar antes de o
 		// connect responder e não pode passar por QR sem pareamento
@@ -256,20 +254,17 @@ public class MaquinaDeConexao {
 		return depoisDoConnect(numero, r);
 	}
 
-	private Map<String, Object> depoisDoConnect(Numero numero, ResultadoDaConexao r) {
+	private QrSaida depoisDoConnect(Numero numero, ResultadoDaConexao r) {
 		if ("open".equals(r.estado())) {
 			marcarConectado(numero);
-			return resposta("conectado", null);
+			return resposta(StatusDaConexao.CONECTADO, null);
 		}
 		repositorio.atualizarStatus(numero.id(), "conectando", null, null);
-		return resposta("conectando", qrSaida(r.qr()));
+		return resposta(StatusDaConexao.CONECTANDO, qrSaida(r.qr()));
 	}
 
-	private static Map<String, Object> resposta(String status, Object qr) {
-		var corpo = new LinkedHashMap<String, Object>();
-		corpo.put("status", status);
-		corpo.put("qr", qr);
-		return corpo;
+	private static QrSaida resposta(StatusDaConexao status, QrCodigo qr) {
+		return new QrSaida(status.valor(), qr);
 	}
 
 	void marcarConectado(Numero numero) {
@@ -277,15 +272,12 @@ public class MaquinaDeConexao {
 		estado.removerPareamento(numero.id());
 	}
 
-	/** {"base64", "expira_em"} (20 s depois, sem fuso, em segundos) ou null sem QR. */
-	public Map<String, Object> qrSaida(String dataUrl) {
+	/** O QR com o vencimento 20 s depois (sem fuso, em segundos), ou null sem QR. */
+	public QrCodigo qrSaida(String dataUrl) {
 		if (dataUrl == null || dataUrl.isEmpty()) {
 			return null;
 		}
-		var qr = new LinkedHashMap<String, Object>();
-		qr.put("base64", dataUrl);
-		qr.put("expira_em", LocalDateTime.now(calendario).plusSeconds(VALIDADE_QR_SEGUNDOS).format(SEGUNDOS));
-		return qr;
+		return new QrCodigo(dataUrl, LocalDateTime.now(calendario).plusSeconds(VALIDADE_QR_SEGUNDOS).format(SEGUNDOS));
 	}
 
 	/** motivo, proxima_tentativa e aviso de /api/numeros (numeros.situacao). */

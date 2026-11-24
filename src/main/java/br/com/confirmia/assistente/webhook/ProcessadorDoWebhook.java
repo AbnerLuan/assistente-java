@@ -7,17 +7,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
-import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.conexao.MaquinaDeConexao;
 import br.com.confirmia.assistente.base.config.Perfil;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * O {@code processar} de roteamento.py:335-424, em segundo plano depois da resposta (spec 03). Para no ponto em que a
+ * O tratamento do evento da Evolution, em segundo plano depois da resposta. Para no ponto em que a
  * mensagem seria tratada: o {@link TratadorDeMensagem} (PESSOAL) e o {@link ProcessadorDoAtendimento} (ATENDIMENTO).
  * Nenhuma exceção sai daqui.
  */
@@ -25,7 +23,6 @@ import tools.jackson.databind.json.JsonMapper;
 class ProcessadorDoWebhook {
 
 	private static final Logger log = LoggerFactory.getLogger(ProcessadorDoWebhook.class);
-	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final BancoDoWebhook banco;
 	private final MaquinaDeConexao conexao;
@@ -33,13 +30,11 @@ class ProcessadorDoWebhook {
 	private final Perfil perfil;
 	private final TratadorDeMensagem tratador;
 	private final ProcessadorDoAtendimento atendimento;
-	private final TravasDeEnvio travas;
 	private final OrigemDaMensagem origem;
 
 	ProcessadorDoWebhook(BancoDoWebhook banco, MaquinaDeConexao conexao,
 			LocksDeConversa locks, Perfil perfil, TratadorDeMensagem tratador, ProcessadorDoAtendimento atendimento,
-			TravasDeEnvio travas, OrigemDaMensagem origem) {
-		this.travas = travas;
+			OrigemDaMensagem origem) {
 		this.origem = origem;
 		this.banco = banco;
 		this.conexao = conexao;
@@ -68,14 +63,14 @@ class ProcessadorDoWebhook {
 	}
 
 	/**
-	 * A chave da fila da conversa (spec 08, D7): o jid do messages.upsert, calculado sem banco. Null para o que não entra
+	 * A chave da fila da conversa: o jid do messages.upsert, calculado sem banco. Null para o que não entra
 	 * em fila (outros eventos, evento sem jid válido).
 	 */
 	String jidDaFila(JsonNode payload) {
 		if (!"messages.upsert".equals(evento(payload))) {
 			return null;
 		}
-		JsonNode key = objeto(objeto(payload.get("data")).get("key"));
+		JsonNode key = LeituraDoPayload.objeto(LeituraDoPayload.objeto(payload.get("data")).get("key"));
 		String jid = Jids.resolverJid(key);
 		return jid.isEmpty() ? null : jid;
 	}
@@ -108,13 +103,9 @@ class ProcessadorDoWebhook {
 		return evento.asString().toLowerCase(Locale.ROOT).replace('_', '.');
 	}
 
-	private static JsonNode objeto(JsonNode no) {
-		return no != null && no.isObject() ? no : JSON.createObjectNode();
-	}
-
 	private Fase2 prepararEvento(BancoDoWebhook.NumeroDoWebhook numero, JsonNode payload) {
 		String evento = evento(payload);
-		JsonNode data = objeto(payload.get("data"));
+		JsonNode data = LeituraDoPayload.objeto(payload.get("data"));
 		if ("connection.update".equals(evento)) {
 			conexao.atualizarStatus(numeroDaMaquina(numero), data);
 			return null;
@@ -124,16 +115,16 @@ class ProcessadorDoWebhook {
 			return null;
 		}
 		if (evento == null) {
-			log.warn("Evento inválido ({}) da instância {}: ignorado", resumo(payload.get("event")), numero.instancia());
+			log.warn("Evento inválido ({}) da instância {}: ignorado", LeituraDoPayload.resumo(payload.get("event")), numero.instancia());
 			return null;
 		}
 		if (!"messages.upsert".equals(evento)) {
-			log.debug("Evento {} da instância {} ignorado", resumo(payload.get("event")), numero.instancia());
+			log.debug("Evento {} da instância {} ignorado", LeituraDoPayload.resumo(payload.get("event")), numero.instancia());
 			return null;
 		}
 
-		JsonNode key = objeto(data.get("key"));
-		String waMsgId = texto(key.get("id")) != null && !texto(key.get("id")).isEmpty() ? texto(key.get("id")) : null;
+		JsonNode key = LeituraDoPayload.objeto(data.get("key"));
+		String waMsgId = LeituraDoPayload.idDaMensagem(key);
 		if (waMsgId == null) {
 			log.warn("Mensagem sem key.id na instância {}: segue sem dedupe", numero.instancia());
 		}
@@ -149,7 +140,7 @@ class ProcessadorDoWebhook {
 		boolean deMim = verdadeiro(key.get("fromMe"));
 		String autor = Jids.resolverAutor(key, jid);
 		if (perfil.atendimento()) {
-			// Quem classifica grupo, fromMe, eco e envio de outro número é o módulo (roteamento.py:372-380)
+			// Quem classifica grupo, fromMe, eco e envio de outro número é o módulo (grupo, fromMe, eco, envio de outro número)
 			atendimento.processar(new MensagemRecebida(numero.id(), numero.instancia(), null, jid, autor, waMsgId, deMim,
 					data));
 			return null;
@@ -173,7 +164,8 @@ class ProcessadorDoWebhook {
 				return null;
 			}
 			boolean grupo = jid.endsWith("@g.us");
-			String pushName = texto(data.get("pushName")) == null ? "" : Jids.limparNome(texto(data.get("pushName")));
+			String pushBruto = LeituraDoPayload.texto(data.get("pushName"));
+			String pushName = pushBruto == null ? "" : Jids.limparNome(pushBruto);
 			// Em grupo, o pushName é de quem mandou, não do grupo: o apelido fica para o admin definir
 			banco.registrarPendente(numero.id(), jid, grupo ? "grupo" : "individual",
 					grupo || pushName.isEmpty() ? null : pushName);
@@ -181,7 +173,7 @@ class ProcessadorDoWebhook {
 					numero.instancia());
 			return null;
 		}
-		// Entra na fila do lock agora, na ordem de chegada; quem espera a vez é a fase 2 (spec 08, D7)
+		// Entra na fila do lock agora, na ordem de chegada; quem espera a vez é a fase 2
 		var reserva = locks.reservar(numero.id(), jid);
 		return new Fase2() {
 
@@ -228,22 +220,21 @@ class ProcessadorDoWebhook {
 		tratador.tratar(new MensagemRecebida(numero.id(), numero.instancia(), conversaId, jid, autor, waMsgId, false, data));
 	}
 
-	/** Delegada à {@link OrigemDaMensagem}, que o módulo do atendimento também usa (spec 12a). */
+	/** Delegada à {@link OrigemDaMensagem}, que o módulo do atendimento também usa . */
 	private boolean ecoDeEnvioEmCurso(BancoDoWebhook.NumeroDoWebhook numero, String jid, JsonNode data) {
 		return origem.ecoDeEnvioEmCurso(numero.id(), numero.telefone(), numero.botLid(), jid, data);
 	}
 
-	/** A máquina da conexão (spec 07) só usa o id e a instância: o resto do número é dela (estado) e do banco. */
+	/** A máquina da conexão só usa o id e a instância: o resto do número é dela (estado) e do banco. */
 	private static Numero numeroDaMaquina(BancoDoWebhook.NumeroDoWebhook numero) {
 		return new Numero(numero.id(), numero.instancia(), null, null, null, null, null, false, numero.ativo(), null, null,
 				null, 0);
 	}
 
-	private static String texto(JsonNode no) {
-		return no != null && no.isString() ? no.asString() : null;
-	}
-
-	/** O bool() do Python sobre o JSON. */
+	/**
+	 * "Verdadeiro" do JSON (número diferente de zero, texto e coleção não vazios). Difere de {@link LeituraDoPayload#verdadeiro} só
+	 * para NaN e infinito, que aqui lançam (o evento é descartado com log de erro): fica assim até a spec que tira a coerção.
+	 */
 	private static boolean verdadeiro(JsonNode no) {
 		if (no == null || no.isNull()) {
 			return false;
@@ -260,9 +251,4 @@ class ProcessadorDoWebhook {
 		return no.size() > 0;
 	}
 
-	/** O "%.60r" do Python: no máximo 60 caracteres do valor. */
-	private static String resumo(JsonNode valor) {
-		String texto = valor == null ? "None" : valor.toString();
-		return texto.length() > 60 ? texto.substring(0, 60) : texto;
-	}
 }

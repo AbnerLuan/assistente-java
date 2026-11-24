@@ -20,10 +20,11 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.numeros.NumerosProperties;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.numeros.evolution.ClienteEvolution;
@@ -36,6 +37,7 @@ import jakarta.annotation.PreDestroy;
  * pinga o HC_NUMEROS_URL. A URL do check é o próprio segredo de quem pinga: nunca vai para log, nem no erro.
  */
 @Component
+@EnableConfigurationProperties(NumerosProperties.class)
 public class VerificacaoDosNumeros {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
@@ -55,8 +57,6 @@ public class VerificacaoDosNumeros {
 	/** 35c D2: reconexões automáticas seguidas, respondidas e sem open, que valem sessão perdida. */
 	private static final int LIMITE_RECONEXOES_RESPONDIDAS = 6;
 	private static final long SEGUNDO = 1_000_000_000L;
-	private static final Map<String, String> STATUS_DA_EVOLUTION = Map.of("open", "conectado", "connecting",
-			"conectando", "close", "desconectado");
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -71,14 +71,14 @@ public class VerificacaoDosNumeros {
 
 	VerificacaoDosNumeros(RepositorioDeNumeros repositorio, ClienteEvolution evolution, EstadoDasConexoes estado,
 			MaquinaDeConexao maquina, Monotonico relogio, Clock calendario,
-			@Value("${assistente.hc-numeros-url:}") String hcUrl) {
+			NumerosProperties propriedades) {
 		this.repositorio = repositorio;
 		this.evolution = evolution;
 		this.estado = estado;
 		this.maquina = maquina;
 		this.relogio = relogio;
 		this.calendario = calendario;
-		this.hcUrl = hcUrl == null ? "" : hcUrl.strip().replaceAll("/+$", "");
+		this.hcUrl = propriedades.urlDoHealthchecks();
 	}
 
 	@PreDestroy
@@ -133,7 +133,7 @@ public class VerificacaoDosNumeros {
 				continue;
 			}
 			estado.zerarCicloSemResposta(id);
-			String status = STATUS_DA_EVOLUTION.get(estadoDaEvolution);
+			String status = StatusDaConexao.daEvolution(estadoDaEvolution).map(StatusDaConexao::valor).orElse(null);
 			if ("open".equals(estadoDaEvolution)) {
 				estado.limparReconexao(id);
 			}

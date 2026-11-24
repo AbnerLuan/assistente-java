@@ -12,23 +12,24 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.canal.ConversaDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Telefones;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 
 /**
- * O que o receptor lê e grava no banco do Python (spec 03, D7): numero, webhook_evento, conversa, mensagem_enviada.
- * Cada comando pega e devolve a conexão sozinho: o processamento é concorrente e o pool é de 1.
+ * O que o receptor lê e grava no banco: numero, webhook_evento, conversa, mensagem_enviada. Cada comando pega e devolve a
+ * conexão sozinho: o processamento é concorrente e o pool é de 1.
  */
 @Component
 public class BancoDoWebhook {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
-	/** O que o expurgo diário apagou (spec 18b, D7): eventos do webhook com mais de 7 dias e envios com mais de 30. */
+	/** O que o expurgo diário apagou (eventos do webhook com mais de 7 dias e envios com mais de 30. */
 	public record Expurgados(int eventos, int envios) {
 	}
 
-	/** db.expurgar_dedupe: apaga os eventos com mais de 7 dias e os envios com mais de 30 (pelo relógio). */
+	/** Apaga os eventos com mais de 7 dias e os envios com mais de 30 (pelo relógio). */
 	public Expurgados expurgarDedupe() {
 		LocalDateTime momento = LocalDateTime.now(relogio);
 		int eventos = jdbc.sql("DELETE FROM webhook_evento WHERE recebido_em < ?")
@@ -39,7 +40,7 @@ public class BancoDoWebhook {
 	}
 
 	/** O número da instância, só com o que o receptor usa. */
-	record NumeroDoWebhook(long id, String instancia, boolean ativo, String status, String telefone, String botLid) {
+	record NumeroDoWebhook(long id, String instancia, boolean ativo, String telefone, String botLid) {
 	}
 
 	private final JdbcClient jdbc;
@@ -50,16 +51,16 @@ public class BancoDoWebhook {
 		this.relogio = relogio;
 	}
 
-	/** db.agora(): hora local, sem fuso, em segundos. */
+	/** Hora local, sem fuso, em segundos. */
 	private String agora() {
 		return LocalDateTime.now(relogio).format(SEGUNDOS);
 	}
 
 	Optional<NumeroDoWebhook> numeroPorInstancia(String instancia) {
-		return jdbc.sql("SELECT id, instancia, ativo, status, telefone, bot_lid FROM numero WHERE instancia = ?")
+		return jdbc.sql("SELECT id, instancia, ativo, telefone, bot_lid FROM numero WHERE instancia = ?")
 				.param(instancia)
 				.query((rs, i) -> new NumeroDoWebhook(rs.getLong("id"), rs.getString("instancia"), rs.getInt("ativo") != 0,
-						rs.getString("status"), rs.getString("telefone"), rs.getString("bot_lid")))
+						rs.getString("telefone"), rs.getString("bot_lid")))
 				.optional();
 	}
 
@@ -71,7 +72,7 @@ public class BancoDoWebhook {
 				.optional();
 	}
 
-	/** db.conversa_por_jid já com o id: relida sob o lock. */
+	/** A conversa pelo id, relida sob o lock. */
 	Optional<ConversaDaMensagem> conversaPorId(long id) {
 		return jdbc.sql("SELECT id, jid, tipo_jid, autorizada, responder_sempre, destino_tipo, destino_id, "
 				+ "limite_diario_usd, limite_avisado_em FROM conversa WHERE id = ?").param(id)
@@ -91,7 +92,7 @@ public class BancoDoWebhook {
 		jdbc.sql("UPDATE conversa SET ultima_mensagem_em = ? WHERE id = ?").param(agora()).param(id).update();
 	}
 
-	/** db.registrar_evento: true se o evento é novo. Um único INSERT: dois iguais ao mesmo tempo não passam os dois. */
+	/** True se o evento é novo. Um único INSERT: dois iguais ao mesmo tempo não passam os dois. */
 	boolean registrarEvento(long numeroId, String waMsgId) {
 		return jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (?, ?, ?) "
 				+ "ON CONFLICT(numero_id, wa_msg_id) DO NOTHING")
@@ -132,7 +133,7 @@ public class BancoDoWebhook {
 		jdbc.sql("SELECT telefone, bot_lid FROM numero").query((rs, i) -> new String[]{rs.getString(1), rs.getString(2)})
 				.list()
 				.forEach(n -> {
-					String telefone = n[0] == null ? "" : n[0].replaceAll("[^0-9]", "");
+					String telefone = Telefones.soDigitos(n[0]);
 					String doTelefone = telefone.isEmpty() ? null : Jids.identidade(telefone + "@s.whatsapp.net");
 					String doLid = Jids.identidade(Lids.normalizarLid(n[1]));
 					if (doTelefone != null) {

@@ -3,8 +3,8 @@ package br.com.confirmia.assistente.canal;
 import java.util.Objects;
 
 /**
- * O resultado de um envio (canal.py:99-112). {@code incerto} (falha sem desfecho: a mensagem pode ter saído) e
- * {@code recusado} (a Evolution recusou, não saiu) ficam fora do equals, como o {@code field(compare=False)} do Python.
+ * O resultado de um envio. {@code incerto} (falha sem desfecho: a mensagem pode ter saído) e {@code recusado} (a Evolution
+ * recusou, não saiu) ficam fora do equals.
  */
 public record Envio(boolean ok, String waMsgId, boolean incerto, boolean recusado) {
 

@@ -6,7 +6,7 @@ import java.util.Set;
 
 import tools.jackson.databind.JsonNode;
 
-/** O canal de envio de um número: cada conversa fala pela instância da Evolution do número dela (canal.py:115-129). */
+/** O canal de envio de um número: cada conversa fala pela instância da Evolution do número dela. */
 public interface CanalDoNumero {
 
 	/** O "digitando…" em andamento; fechar para o laço. */

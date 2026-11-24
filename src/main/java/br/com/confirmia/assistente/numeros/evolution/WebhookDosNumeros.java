@@ -18,14 +18,16 @@ import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PreDestroy;
 
 import tools.jackson.databind.ObjectMapper;
 
+import br.com.confirmia.assistente.base.config.Segredos;
 import br.com.confirmia.assistente.base.http.ClienteHttp;
+import br.com.confirmia.assistente.numeros.NumerosProperties;
 import br.com.confirmia.assistente.base.seguranca.TokensDoWebhook;
 
 /**
@@ -33,6 +35,7 @@ import br.com.confirmia.assistente.base.seguranca.TokensDoWebhook;
  * sincronizar_webhook). O controller checa o perfil antes de chamar.
  */
 @Component
+@EnableConfigurationProperties(NumerosProperties.class)
 public class WebhookDosNumeros implements TokensDoWebhook {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
@@ -48,10 +51,7 @@ public class WebhookDosNumeros implements TokensDoWebhook {
 	private final CloseableHttpClient http = ClienteHttp.criar(TIMEOUT);
 	private final ObjectMapper json = new ObjectMapper();
 
-	WebhookDosNumeros(br.com.confirmia.assistente.base.config.Segredos segredos,
-			@Value("${assistente.evolution-url:}") String evolutionUrl,
-			@Value("${assistente.evolution-key:}") String evolutionKey,
-			@Value("${assistente.bot-url-interna-url:}") String botUrl) {
+	WebhookDosNumeros(Segredos segredos, NumerosProperties propriedades) {
 		// Derruba a subida; o valor nunca entra na mensagem
 		String segredo = segredos.webhookSecret();
 		if (segredo == null || segredo.isEmpty()) {
@@ -63,9 +63,9 @@ public class WebhookDosNumeros implements TokensDoWebhook {
 			throw new IllegalStateException(
 					"WEBHOOK_SECRET curto demais: precisa de pelo menos " + MINIMO_BYTES + " bytes");
 		}
-		this.evolutionUrl = evolutionUrl.replaceAll("/+$", "");
-		this.evolutionKey = evolutionKey;
-		this.botUrl = botUrl == null ? "" : botUrl.strip().replaceAll("/+$", "");
+		this.evolutionUrl = propriedades.urlDaEvolution();
+		this.evolutionKey = propriedades.evolutionKey();
+		this.botUrl = propriedades.urlDoBot();
 	}
 
 	@PreDestroy

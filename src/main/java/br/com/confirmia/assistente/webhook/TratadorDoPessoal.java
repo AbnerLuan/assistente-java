@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.webhook;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -21,9 +22,8 @@ import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import tools.jackson.databind.JsonNode;
 
 /**
- * O {@code _tratar_mensagem} do PESSOAL (roteamento.py:426-520), chamado dentro do lock da conversa: autorização, grupo,
- * áudio e imagem, e o destino. Tudo o que pede LLM fica atrás dos ganchos da spec 10. Todo envio daqui sai pelo
- * {@link CanalDaMensagem}.
+ * O tratamento da mensagem no PESSOAL, dentro do lock da conversa: autorização, grupo, áudio e imagem, e o destino (agente ou
+ * serviço externo). Todo envio daqui sai pelo {@link CanalDaMensagem}.
  */
 @Component
 @Conditional(SoNoPerfil.Pessoal.class)
@@ -56,7 +56,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 	@Override
 	public void tratar(MensagemRecebida m) {
 		JsonNode data = m.data();
-		JsonNode key = JsonPython.objeto(data.get("key"));
+		JsonNode key = m.key();
 		String jid = m.jid();
 		var conversa = banco.conversaPorId(m.conversaId()).orElse(null);
 		var numero = banco.numeroDoCanal(m.numeroId()).orElse(null);
@@ -69,10 +69,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		boolean grupo = jid.endsWith("@g.us");
 		String tipoJid = grupo ? "grupo" : "individual";
 		String autorJid = Jids.resolverAutor(key, jid);
-		String pushBruto = JsonPython.texto(data.get("pushName"));
-		String pushName = Jids.limparNome(pushBruto == null ? "" : pushBruto);
-		String parteLocal = autorJid.split("@", -1)[0];
-		String autorNome = !pushName.isEmpty() ? pushName : !parteLocal.isEmpty() ? parteLocal : "Participante";
+		String autorNome = nomeDoAutor(m, autorJid);
 
 		banco.tocarConversa(conversa.id());
 		if (!conversa.autorizada()) {
@@ -84,100 +81,145 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		// antes de qualquer envio. Com o telefone gravado, não consulta
 		Set<String> idsDoBot = numero.telefone() == null || numero.telefone().isEmpty() ? canal.idsDoBot() : null;
 
-		JsonNode message = JsonPython.objeto(data.get("message"));
-		String tipo = JsonPython.texto(data.get("messageType")) == null ? "" : JsonPython.texto(data.get("messageType"));
-
-		String texto = "";
-		if (tipo.equals("conversation") || tipo.equals("extendedTextMessage")) {
-			texto = JsonPython.textoSimples(data);
-		}
-		else if (tipo.equals("imageMessage")) {
-			texto = JsonPython.primeiroVerdadeiroComoTexto(JsonPython.objeto(message.get("imageMessage")).get("caption"));
-		}
+		JsonNode message = LeituraDoPayload.objeto(data.get("message"));
+		String tipo = m.tipo();
+		String texto = textoDoTipo(m, message, tipo);
 
 		if (grupo && !conversa.responderSempre()) {
 			// Os ids deste número: menção ao outro número do bot não conta
 			if (idsDoBot == null) {
 				idsDoBot = canal.idsDoBot();
 			}
-			JsonNode info = contextoDaMensagem(data, message, tipo);
-			Set<String> mencoes = new HashSet<>();
-			JsonNode listaDeMencoes = info.get("mentionedJid");
-			if (listaDeMencoes != null && listaDeMencoes.isArray()) {
-				for (JsonNode mencao : listaDeMencoes) {
-					if (mencao.isString()) {
-						mencoes.add(mencao.asString());
-					}
-				}
-			}
-			boolean chamou = idsDoBot.stream().anyMatch(mencoes::contains);
-			String participante = JsonPython.texto(info.get("participant"));
-			boolean respondeu = participante != null && idsDoBot.contains(participante);
-			if (!(chamou || respondeu)) {
-				if (!mencoes.isEmpty()) {
-					log.debug("Grupo {}: menções {} não incluem o bot {}", jid, mencoes, idsDoBot);
-				}
+			var semAMencao = textoSeChamouOBot(m, message, tipo, texto, idsDoBot);
+			if (semAMencao.isEmpty()) {
 				return;
 			}
-			// A menção vira "@<número>" no texto: tira a do bot para não confundir comando nem o agente
-			for (String idBot : idsDoBot) {
-				texto = texto.replace("@" + idBot.split("@", -1)[0], "");
-			}
-			// O buraco deixado pela menção vira espaço duplo; as quebras ficam para recuarLinhas
-			texto = String.join("\n", PythonTexto.linhas(texto).stream()
-					.map(linha -> PythonTexto.strip(ESPACOS.matcher(linha).replaceAll(" ")))
-					.toList());
+			texto = semAMencao.get();
 		}
 		if (grupo) {
 			texto = PythonTexto.recuarLinhas(texto);
 		}
 
-		String mensagemId = JsonPython.texto(key.get("id")) == null ? "" : JsonPython.texto(key.get("id"));
+		String mensagemId = m.idNoPayload();
 		var entrada = new Entrada(jid, tipoJid, autorJid, autorNome, "texto", PythonTexto.strip(texto), mensagemId,
 				timestamp(data.get("messageTimestamp")), key, null, false);
 
 		if (tipo.equals("imageMessage")) {
-			JsonNode imagem = JsonPython.objeto(message.get("imageMessage"));
-			String mimetype = JsonPython.verdadeiro(imagem.get("mimetype")) ? comoTexto(imagem.get("mimetype")) : "image/jpeg";
-			int ponto = mimetype.indexOf(';');
-			entrada = new Entrada(jid, tipoJid, autorJid, autorNome, "imagem", entrada.texto(), mensagemId,
-					entrada.timestamp(), key, ponto >= 0 ? mimetype.substring(0, ponto) : mimetype, false);
+			entrada = entradaDeImagem(entrada, message);
 		}
 		else if (tipo.equals("audioMessage")) {
-			// A duração vem no payload: recusa sem baixar nada. Sem duração não dá para garantir o limite
-			JsonNode segundos = JsonPython.objeto(message.get("audioMessage")).get("seconds");
-			if (segundos == null || !segundos.isNumber() || !(0 <= segundos.doubleValue())) {
-				canal.enviarTexto(jid, NAO_ENTENDI, conversa.id());
+			var comAudio = entradaDeAudio(entrada, message, canal, conversa.id(), grupo);
+			if (comAudio.isEmpty()) {
 				return;
 			}
-			if (segundos.doubleValue() > LIMITE_AUDIO_SEGUNDOS) {
-				canal.enviarTexto(jid, "Áudio longo demais: o máximo é 2 minutos. Manda um mais curto ou escreve.",
-						conversa.id());
-				return;
-			}
-			String transcricao = entrada.texto();
-			try {
-				byte[] audio = canal.baixarMidia(key);
-				// Vazio: o canal recusou (instância do outro perfil); o transcritor nem é chamado
-				transcricao = audio.length > 0 ? transcritor.transcrever(audio) : "";
-			}
-			catch (Exception erro) {
-				log.error("Falha ao baixar ou transcrever o áudio", erro);
-			}
-			if (grupo) {
-				transcricao = PythonTexto.recuarLinhas(transcricao);
-			}
-			if (transcricao.isEmpty()) {
-				canal.enviarTexto(jid, NAO_ENTENDI, conversa.id());
-				return;
-			}
-			entrada = entrada.comTexto(transcricao, "audio");
+			entrada = comAudio.get();
 		}
 		else if (entrada.texto().isEmpty()) {
 			return; // figurinha, vídeo, documento, só uma menção sem texto...
 		}
+		entregar(ctx, entrada, conversa.destinoTipo(), jid);
+	}
 
-		String destino = conversa.destinoTipo();
+	/** O nome do autor para o prompt: o pushName limpo, ou a parte local do jid, ou "Participante". */
+	private static String nomeDoAutor(MensagemRecebida m, String autorJid) {
+		String pushBruto = m.nomeBruto();
+		String pushName = Jids.limparNome(pushBruto == null ? "" : pushBruto);
+		String parteLocal = autorJid.split("@", -1)[0];
+		return !pushName.isEmpty() ? pushName : !parteLocal.isEmpty() ? parteLocal : "Participante";
+	}
+
+	/** O texto que o tipo da mensagem carrega: o da conversa ou a legenda da imagem; vazio nos demais. */
+	private static String textoDoTipo(MensagemRecebida m, JsonNode message, String tipo) {
+		if (tipo.equals("conversation") || tipo.equals("extendedTextMessage")) {
+			return m.textoSimples();
+		}
+		if (tipo.equals("imageMessage")) {
+			return LeituraDoPayload
+					.primeiroVerdadeiroComoTexto(LeituraDoPayload.objeto(message.get("imageMessage")).get("caption"));
+		}
+		return "";
+	}
+
+	/**
+	 * Em grupo sem "responder sempre": o texto sem a menção ao bot, ou vazio se a mensagem não chamou o bot (nem foi resposta
+	 * a ele) e deve ser ignorada.
+	 */
+	private static Optional<String> textoSeChamouOBot(MensagemRecebida m, JsonNode message, String tipo, String texto,
+			Set<String> idsDoBot) {
+		JsonNode info = contextoDaMensagem(m.data(), message, tipo);
+		Set<String> mencoes = new HashSet<>();
+		JsonNode listaDeMencoes = info.get("mentionedJid");
+		if (listaDeMencoes != null && listaDeMencoes.isArray()) {
+			for (JsonNode mencao : listaDeMencoes) {
+				if (mencao.isString()) {
+					mencoes.add(mencao.asString());
+				}
+			}
+		}
+		boolean chamou = idsDoBot.stream().anyMatch(mencoes::contains);
+		String participante = LeituraDoPayload.texto(info.get("participant"));
+		boolean respondeu = participante != null && idsDoBot.contains(participante);
+		if (!(chamou || respondeu)) {
+			if (!mencoes.isEmpty()) {
+				log.debug("Grupo {}: menções {} não incluem o bot {}", m.jid(), mencoes, idsDoBot);
+			}
+			return Optional.empty();
+		}
+		// A menção vira "@<número>" no texto: tira a do bot para não confundir comando nem o agente
+		for (String idBot : idsDoBot) {
+			texto = texto.replace("@" + idBot.split("@", -1)[0], "");
+		}
+		// O buraco deixado pela menção vira espaço duplo; as quebras ficam para recuarLinhas
+		return Optional.of(String.join("\n", PythonTexto.linhas(texto).stream()
+				.map(linha -> PythonTexto.strip(ESPACOS.matcher(linha).replaceAll(" ")))
+				.toList()));
+	}
+
+	/** A entrada de imagem: o texto é a legenda e o tipo de mídia é o mimetype sem parâmetros (padrão image/jpeg). */
+	private static Entrada entradaDeImagem(Entrada texto, JsonNode message) {
+		JsonNode imagem = LeituraDoPayload.objeto(message.get("imageMessage"));
+		String mimetype = LeituraDoPayload.verdadeiro(imagem.get("mimetype")) ? comoTexto(imagem.get("mimetype")) : "image/jpeg";
+		int ponto = mimetype.indexOf(';');
+		return new Entrada(texto.jid(), texto.tipoJid(), texto.autorJid(), texto.autorNome(), "imagem", texto.texto(),
+				texto.mensagemId(), texto.timestamp(), texto.key(), ponto >= 0 ? mimetype.substring(0, ponto) : mimetype, false);
+	}
+
+	/**
+	 * A entrada de áudio com a transcrição, ou vazio depois de avisar o usuário (áudio longo, sem duração ou sem transcrição).
+	 * A duração vem no payload: recusa sem baixar nada.
+	 */
+	private Optional<Entrada> entradaDeAudio(Entrada base, JsonNode message, CanalDaMensagem canal, long conversaId, boolean grupo) {
+		String jid = base.jid();
+		JsonNode segundos = LeituraDoPayload.objeto(message.get("audioMessage")).get("seconds");
+		if (segundos == null || !segundos.isNumber() || !(0 <= segundos.doubleValue())) {
+			canal.enviarTexto(jid, NAO_ENTENDI, conversaId);
+			return Optional.empty();
+		}
+		if (segundos.doubleValue() > LIMITE_AUDIO_SEGUNDOS) {
+			canal.enviarTexto(jid, "Áudio longo demais: o máximo é 2 minutos. Manda um mais curto ou escreve.", conversaId);
+			return Optional.empty();
+		}
+		String transcricao = base.texto();
+		try {
+			byte[] audio = canal.baixarMidia(base.key());
+			// Vazio: o canal recusou (instância do outro perfil); o transcritor nem é chamado
+			transcricao = audio.length > 0 ? transcritor.transcrever(audio) : "";
+		}
+		catch (Exception erro) {
+			log.error("Falha ao baixar ou transcrever o áudio", erro);
+		}
+		if (grupo) {
+			transcricao = PythonTexto.recuarLinhas(transcricao);
+		}
+		if (transcricao.isEmpty()) {
+			canal.enviarTexto(jid, NAO_ENTENDI, conversaId);
+			return Optional.empty();
+		}
+		return Optional.of(base.comTexto(transcricao, "audio"));
+	}
+
+	/** Entrega ao destino da conversa: o agente, o serviço externo, ou só o aviso se o destino não é válido. */
+	private void entregar(ContextoDaMensagem ctx, Entrada entrada, String destino, String jid) {
 		if ("AGENTE".equals(destino)) {
 			agente.responder(ctx, entrada);
 		}
@@ -189,7 +231,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		}
 	}
 
-	/** O {@code str(...)} de um valor do JSON, para o mimetype. */
+	/** O valor do JSON como texto, para o mimetype (booleano vira "True"/"False", como o mimetype sempre foi gravado). */
 	private static String comoTexto(JsonNode no) {
 		if (no.isString()) {
 			return no.asString();
@@ -200,7 +242,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		return no.toString();
 	}
 
-	/** {@code isinstance(x, int)} do Python (bool incluso): inteiro do JSON, Boolean ou null. */
+	/** O {@code messageTimestamp} como o serviço externo o recebe: inteiro (Long ou BigInteger), Boolean tal qual, ou null. */
 	private static Object timestamp(JsonNode no) {
 		if (no == null) {
 			return null;
@@ -214,9 +256,9 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		return null;
 	}
 
-	/** roteamento.contexto_da_mensagem: o contextInfo da mensagem do tipo, ou o do nível de data. */
+	/** O contextInfo da mensagem do tipo, ou o do nível de data. */
 	private static JsonNode contextoDaMensagem(JsonNode data, JsonNode message, String tipo) {
-		JsonNode doTipo = JsonPython.objeto(JsonPython.objeto(message.get(tipo)).get("contextInfo"));
-		return doTipo.size() > 0 ? doTipo : JsonPython.objeto(data.get("contextInfo"));
+		JsonNode doTipo = LeituraDoPayload.objeto(LeituraDoPayload.objeto(message.get(tipo)).get("contextInfo"));
+		return doTipo.size() > 0 ? doTipo : LeituraDoPayload.objeto(data.get("contextInfo"));
 	}
 }

@@ -3,6 +3,8 @@ package br.com.confirmia.assistente.base.whatsapp;
 import java.text.Normalizer;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
+
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import tools.jackson.databind.JsonNode;
@@ -82,7 +84,7 @@ public final class Jids {
 	}
 
 	/** canal.identidade: a forma comparável de um jid (null se não houver); grupo, broadcast e lixo viram null. */
-	public static String identidade(String jid) {
+	public static String identidade(@Nullable String jid) {
 		if (jid == null) {
 			return null;
 		}
@@ -95,7 +97,7 @@ public final class Jids {
 	}
 
 	/** Só os dígitos de "5511...@s.whatsapp.net" (ou com o aparelho, ":12"); "<id>@lid", grupo e lixo viram null. */
-	public static String telefoneDoJid(String jid) {
+	public static String telefoneDoJid(@Nullable String jid) {
 		if (jid == null) {
 			return null;
 		}
@@ -104,7 +106,7 @@ public final class Jids {
 	}
 
 	/** "<id>@lid" de um wuid que venha na forma de LID; telefone e lixo viram null. */
-	public static String lidDoJid(String jid) {
+	public static String lidDoJid(@Nullable String jid) {
 		String id = identidade(jid);
 		return id != null && id.endsWith("@lid") ? id : null;
 	}
