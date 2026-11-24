@@ -37,16 +37,15 @@ class TratadorDeErros {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON).body("{\"detail\":\"Not Found\"}");
 	}
 
-	/** O FastAPI responde 405 com {"detail": "Method Not Allowed"}, o header Allow e o Content-Length (por isso os bytes, e não o Map). */
+	/** 405 com {"detail": "Method Not Allowed"} e o header Allow. */
 	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-	ResponseEntity<byte[]> tratar(HttpRequestMethodNotSupportedException erro) {
+	ResponseEntity<Map<String, String>> tratar(HttpRequestMethodNotSupportedException erro) {
 		var resposta = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).contentType(MediaType.APPLICATION_JSON);
 		var permitidos = erro.getSupportedHttpMethods();
 		if (permitidos != null && !permitidos.isEmpty()) {
 			resposta.allow(permitidos.toArray(new HttpMethod[0]));
 		}
-		byte[] corpo = "{\"detail\":\"Method Not Allowed\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
-		return resposta.contentLength(corpo.length).body(corpo);
+		return resposta.body(Map.of("detail", "Method Not Allowed"));
 	}
 
 	/**
