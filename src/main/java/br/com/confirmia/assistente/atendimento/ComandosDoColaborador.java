@@ -203,7 +203,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 		}
 		// Só aqui o áudio é baixado e transcrito; imagem e outras mídias, nunca
 		JsonNode data = m.data();
-		Entrada entrada = entradas.entradaDoModulo(numero, data, LeituraDoPayload.objeto(data.get("key")), jid, Set.of(), false);
+		Entrada entrada = entradas.entradaDoModulo(numero, data, m.key(), jid, Set.of(), false);
 		if (entrada == null) {
 			return;
 		}
@@ -216,7 +216,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 	}
 
 	private boolean ecoDeEnvioEmCurso(Numero numero, MensagemRecebida m) {
-		String texto = LeituraDoPayload.textoSimples(m.data());
+		String texto = m.textoSimples();
 		if (texto.isEmpty()) {
 			return false;
 		}

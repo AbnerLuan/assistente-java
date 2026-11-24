@@ -7,10 +7,11 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
+import br.com.confirmia.assistente.base.whatsapp.Telefones;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 import tools.jackson.databind.JsonNode;
 
-/** A mensagem foi escrita por um número do bot? (roteamento._de_outro_numero_do_bot e numeros.autor_e_do_bot) */
+/** A mensagem foi escrita por um número do bot (o próprio ou outro)? Base do filtro anti-loop entre números do bot. */
 @Component
 public class OrigemDaMensagem {
 
@@ -49,7 +50,7 @@ public class OrigemDaMensagem {
 	/**
 	 * A mensagem é o texto que outro número do bot está enviando agora para cá (o POST ainda não voltou, então o key.id dele ainda
 	 * não está em mensagem_enviada)? Em grupo, o destino do envio é o próprio grupo; em individual, o telefone ou o LID deste
-	 * número (roteamento._eco_de_envio_em_curso). Usado pelo PESSOAL e pelo módulo do atendimento (spec 12a).
+	 * número. Usado pelo PESSOAL e pelo módulo do atendimento.
 	 */
 	public boolean ecoDeEnvioEmCurso(long numeroId, String telefoneDoNumero, String botLid, String jid, JsonNode data) {
 		String texto = LeituraDoPayload.textoSimples(data);
@@ -61,7 +62,7 @@ public class OrigemDaMensagem {
 			destinos.add(jid);
 		}
 		else {
-			String telefone = telefoneDoNumero == null ? "" : telefoneDoNumero.replaceAll("[^0-9]", "");
+			String telefone = Telefones.soDigitos(telefoneDoNumero);
 			if (!telefone.isEmpty()) {
 				destinos.add(Jids.identidade(telefone + "@s.whatsapp.net"));
 			}

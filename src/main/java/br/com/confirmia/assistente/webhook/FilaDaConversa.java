@@ -11,9 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Ordem de chegada por conversa (spec 08, D7). O Python não tem {@code await} antes do lock da conversa, então dois webhooks da
- * mesma conversa entram no lock na ordem em que chegaram; no Java, as consultas antes do lock disputam a conexão e poderiam
- * inverter a ordem. Uma fila FIFO por (numero_id, jid) e uma thread por fila, um evento por vez; a entrada some do mapa
+ * Ordem de chegada por conversa: dois webhooks da mesma conversa entram no lock na ordem em que chegaram. Sem a fila, as
+ * consultas antes do lock disputam a conexão e poderiam inverter a ordem. Uma fila FIFO por (numero_id, jid) e uma thread por fila, um evento por vez; a entrada some do mapa
  * quando a fila esvazia. Uma exceção num evento não pára a fila.
  */
 final class FilaDaConversa {

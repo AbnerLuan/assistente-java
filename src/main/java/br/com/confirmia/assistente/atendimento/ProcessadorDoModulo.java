@@ -87,10 +87,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 		if (jid.endsWith("@g.us")) {
 			return; // o módulo ignora grupos: nem pendente vira
 		}
-		String tipo = LeituraDoPayload.texto(m.data().get("messageType"));
-		if (tipo == null) {
-			tipo = "";
-		}
+		String tipo = m.tipo();
 		if (!TIPOS_DO_MODULO.contains(tipo)) {
 			String repr = PythonTexto.repr(tipo);
 			log.debug("Mensagem {} do tipo {} ignorada no atendimento", m.waMsgId(), cortar(repr, 60));
@@ -114,7 +111,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			return;
 		}
 		JsonNode data = m.data();
-		JsonNode key = LeituraDoPayload.objeto(data.get("key"));
+		JsonNode key = m.key();
 		String jid = m.jid();
 		String waMsgId = m.waMsgId();
 		boolean deMim = m.deMim();
@@ -139,7 +136,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 				return;
 			}
 			// Envio que deu timeout ou voltou sem key.id: o eco chega sem registro, pelo texto
-			if (emDuvida.ecoEmDuvida(numero.id(), jid, LeituraDoPayload.textoSimples(data))) {
+			if (emDuvida.ecoEmDuvida(numero.id(), jid, m.textoSimples())) {
 				log.info("Eco de um envio sem confirmação da Evolution ({}) ignorado", waMsgId);
 				return;
 			}
@@ -163,7 +160,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			// Chat consigo mesmo: só o texto do próprio número, no chat do telefone dele (o jid já vem resolvido do @lid), é
 			// comando do atendente (spec 06). Nunca vira conversa
 			if (deMim && doTelefone.contains(identidade)) {
-				modulo.comandoConsigoMesmo(numero, jid, LeituraDoPayload.textoSimples(data));
+				modulo.comandoConsigoMesmo(numero, jid, m.textoSimples());
 			}
 			return;
 		}
