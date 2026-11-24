@@ -37,8 +37,9 @@ corta essas classes, **sem mudar nada observável**.
   D11, `executar`, ganchos de teste, mesma API pública e constantes); cada uma das sete ferramentas vira uma classe do mesmo
   pacote (`FerramentaDaAssistente` interface com `nome`, `descricao`, `propriedades`, `obrigatorios`, `executar(args)`), com o
   SQL e a saída que tinha. O esquema continua `LinkedHashMap` na mesma ordem (é o que vai à Anthropic).
-- **D8 (indicadores, audit indicadores #8):** só se couber sem mudar a ordem das operações (D11 da spec 15): avaliado no fim; o
-  que não couber fica nos "Fora".
+- **D8 (indicadores, audit indicadores #8):** só a leitura sai: `LeiturasDosIndicadores` (conversas, mensagens, eventos e o papel
+  anterior ao período; SQL idêntico, o `numero_id` vira argumento) e os records `Msg`, `Evento`, `ConversaLinha` vão junto. O
+  `Calculo` as chama na mesma ordem de antes. O cálculo puro sobre records e a `SaidaDosIndicadores` ficam de fora.
 
 ## Escopo
 1. D2 e D3 (movimentos, em commits separados de qualquer mudança de lógica).
@@ -59,17 +60,24 @@ corta essas classes, **sem mudar nada observável**.
   onde está.
 - Máquina do lote/item em classe própria (`MaquinaDoLote`, `EnvioDeUmItem`; envios #1): pede a transação exposta; spec própria.
 - Acesso a banco por tabela (`infra/`), SQLite, tempo em texto: BANCO, fundação multi-cliente.
-- Controllers de `indicadores` e `envios` (já sem SQL), `SaidaDosIndicadores` e a classe `Calculo` (ver D8).
+- `SaidaDosIndicadores` e o cálculo puro sobre records (indicadores #8, o resto): o `Calculo` guarda estado mutável em células e a
+  ordem das operações é contrato (D11 da spec 15); só a leitura saiu (D8).
+- `SELECT *` de `config_numero` na assistente (`FerramentaConfigNumero`, assistente #9): a linha vai ao modelo e tirar coluna muda o que
+  ele vê; e os `SELECT *` internos do lote e do item no `RepositorioDoEnvioEmMassa` (não viram resposta).
+- `Canais.doNumero` (#16) e `Telefones` (#17) da raiz, e as dependências de `numeros.banco` que só mudam de classe (a regra 2 do
+  ArchUnit segue com 243 linhas: as de `EnvioPeloPainel` foram para `EnvioNaConversa`).
 - Mover ou renomear testes e oráculos além de `package`/`import`.
 
 ## Arquivos e interfaces
 - Criar na raiz de `atendimento/`: `EnvioNaConversa`, `EsperaDoLockDoEnvio`, `EsperaDoLockReal` (movidos de `painel/`),
   `ContagemDeTransferencias` (movida de `indicadores/`), `LinhaDoBanco`.
 - Criar em `envios/`: `RepositorioDoEnvioEmMassa`, `LoteDoEnvio`, `ItemDoEnvio`. Em `assistente/`: `FerramentaDaAssistente` e
-  as sete ferramentas.
+  as sete ferramentas (`FerramentaBuscarLogs`, `FerramentaEstadoNumeros`, `FerramentaSituacaoIntegracao`, `FerramentaPedidosRecentes`,
+  `FerramentaConfigNumero`, `FerramentaMensagensConversa`, `FerramentaLerDocumento`).
 - Alterar: `EnvioPeloPainel`, `EnvioEmMassa`, `TrabalhadorDoEnvioEmMassa`, `ConversasDoAtendimentoController`,
   `ConfigDoNumeroController`, `GravacaoDaConfig`, `ConsultaDoPainel`, `ResumoDosNumeros`, `SugestoesController`,
-  `SaidaDaSugestao`, `CalculoDosIndicadores`, `FerramentasDaAssistente`.
+  `SaidaDaSugestao`, `CalculoDosIndicadores`, `FerramentasDaAssistente`, `CalculoDosIndicadores`.
+- Criar em `indicadores/`: `LeiturasDosIndicadores`.
 - Sem rota, tabela, migração, propriedade nem dependência nova; beans no mesmo perfil (`@NoPerfilAtendimento`).
 
 ## Critérios de aceite
@@ -83,7 +91,7 @@ corta essas classes, **sem mudar nada observável**.
 - **CA29.4** Dados os controllers do atendimento, quando lidos, então nenhum tem `JdbcClient`; o mapper `ResultSet -> Map` existe numa
   só classe.
 - **CA29.5** Dado o `TrabalhadorDoEnvioEmMassa`, quando lido, então não tem `jdbc.sql`/`JdbcClient` (só o `RepositorioDoEnvioEmMassa`
-  tem), não usa `Map<String, Object>` para lote nem item e tem menos de 450 linhas; a suíte `envios/*` (limite diário, janela, recusa,
+  tem), não usa `Map<String, Object>` para lote nem item e tem menos de 600 linhas (de 628 para ~570: a máquina do lote e do item, o laço e o ciclo de vida ficam nele, ver "Fora do escopo"); a suíte `envios/*` (limite diário, janela, recusa,
   incerto, recuperação, desligamento) passa sem alteração.
 - **CA29.6** Dadas as ferramentas da assistente, quando o modelo lista e chama as sete, então os esquemas (ordem de chaves
   incluída), as permissões (D11), as saídas e os textos de erro são os de antes (`LacoDaAssistenteTest` e família sem alteração).
