@@ -1,5 +1,7 @@
 package br.com.confirmia.assistente.numeros;
 
+import java.util.Optional;
+
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.whatsapp.Jids;
@@ -31,7 +33,7 @@ class StatusDoNumero {
 		String telefone = null;
 		String lid = null;
 		if (status == StatusDaConexao.CONECTADO && (numero.telefone() == null || numero.telefone().isEmpty())) {
-			String dono = donoDaInstancia(numero.instancia());
+			String dono = donoDaInstancia(numero.instancia()).orElse(null);
 			telefone = Jids.telefoneDoJid(dono);
 			lid = Jids.lidDoJid(dono);
 		}
@@ -46,17 +48,17 @@ class StatusDoNumero {
 		return new StatusSaida(atual.status(), atual.telefone(), atual.statusEm());
 	}
 
-	/** O {@code ownerJid} que a Evolution informa, ou null; sem ele o status ainda vale. */
-	private String donoDaInstancia(String instancia) {
+	/** O {@code ownerJid} que a Evolution informa; sem ele o status ainda vale. */
+	private Optional<String> donoDaInstancia(String instancia) {
 		try {
 			var item = evolution.buscar(instancia);
 			if (item.isPresent() && item.get().get("ownerJid") != null && item.get().get("ownerJid").isString()) {
-				return item.get().get("ownerJid").asString();
+				return Optional.of(item.get().get("ownerJid").asString());
 			}
 		}
 		catch (ErroEvolution erro) {
 			// Sem o telefone, o status ainda vale
 		}
-		return null;
+		return Optional.empty();
 	}
 }

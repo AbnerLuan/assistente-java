@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.RowMapper;
@@ -140,7 +141,7 @@ public class RepositorioDeNumeros {
 	 * db.atualizar_status_numero: telefone e LID só quando vierem (coalesce); status_em só renova ao cruzar a
 	 * fronteira conectado/não conectado ou se era nulo.
 	 */
-	public void atualizarStatus(long id, String status, String telefone, String botLid) {
+	public void atualizarStatus(long id, String status, @Nullable String telefone, @Nullable String botLid) {
 		jdbc.sql("UPDATE numero SET "
 				+ "status_em = CASE WHEN status_em IS NOT NULL AND (status = 'conectado') = (? = 'conectado') "
 				+ "THEN status_em ELSE ? END, "

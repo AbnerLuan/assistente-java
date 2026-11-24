@@ -16,10 +16,8 @@ import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 import jakarta.annotation.PreDestroy;
 
 /**
- * As duas tarefas de fundo dos Números (D9, main.py:135-139): a sincronização do webhook de todos os números ativos
- * logo depois da subida (sem segurá-la) e o laço da verificação periódica, cada uma numa thread virtual. A chave
- * {@code assistente.numeros.tarefas-de-fundo} liga as duas; desligada (como a fixture sem_loop_de_lembretes do Python),
- * quem testa chama os ciclos direto.
+ * As duas tarefas de fundo dos Números: a sincronização do webhook dos números ativos logo depois da subida (sem segurá-la) e o laço da
+ * verificação periódica, cada uma numa thread virtual. {@code assistente.numeros.tarefas-de-fundo=false} desliga as duas (nos testes).
  */
 @Component
 @EnableConfigurationProperties(NumerosProperties.class)
