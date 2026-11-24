@@ -320,7 +320,7 @@ jobs:
           JWT=$(openssl rand -hex 32); WEBHOOK=$(openssl rand -hex 32); ADMIN=$(openssl rand -hex 32); EVO=$(openssl rand -hex 32)
           for v in "$JWT" "$WEBHOOK" "$ADMIN" "$EVO"; do echo "::add-mask::$v"; done
           mkdir -p prova/dados
-          python3 -c 'import sqlite3; c = sqlite3.connect("prova/dados/memoria.db"); c.executescript(open("src/test/resources/banco/schema-python.sql", encoding="utf-8").read()); c.executemany("INSERT INTO schema_migracao VALUES (?, ?, ?)", [(v, "m%d" % v, "2026-10-01T00:00:00") for v in range(1, 18)]); c.commit()'
+          python3 -c 'import sqlite3; c = sqlite3.connect("prova/dados/memoria.db"); c.executescript(open("src/test/resources/banco/schema.sql", encoding="utf-8").read()); c.executemany("INSERT INTO schema_migracao VALUES (?, ?, ?)", [(v, "m%d" % v, "2026-10-01T00:00:00") for v in range(1, 18)]); c.commit()'
           chmod -R a+rwX prova/dados
           docker network create --internal "$REDE" >/dev/null
           docker create --name "$J" --network "$REDE" --cpus 1 --memory 512m \

@@ -89,7 +89,7 @@ class CA18_70_FiltroDoBackend(unittest.TestCase):
             self.assertFalse(dispara("backend", c), c)
 
     def test_CA18_70_2_o_que_os_testes_java_leem_e_o_codigo_continuam_disparando(self):
-        for c in ("src/main/java/X.java", "src/test/java/XTest.java", "src/test/resources/banco/schema-python.sql", "pom.xml",
+        for c in ("src/main/java/X.java", "src/test/java/XTest.java", "src/test/resources/banco/schema.sql", "pom.xml",
                   "mvnw", ".mvn/wrapper/maven-wrapper.properties", "scripts/outro/x.py", "docs/contrato/openapi-pessoal.json",
                   ".github/workflows/deploy.yml", "docs/outro-doc.md", "scripts/novo_script.py"):
             self.assertTrue(dispara("backend", c), c)

@@ -62,7 +62,7 @@ public abstract class TesteBase {
 		jdbc.sql("PRAGMA foreign_keys = OFF").update();
 		try {
 			tabelas.forEach(t -> jdbc.sql("DROP TABLE \"" + t + "\"").update());
-			new ResourceDatabasePopulator(new ClassPathResource("banco/schema-python.sql")).execute(dataSource);
+			new ResourceDatabasePopulator(new ClassPathResource("banco/schema.sql")).execute(dataSource);
 		}
 		finally {
 			jdbc.sql("PRAGMA foreign_keys = ON").update();

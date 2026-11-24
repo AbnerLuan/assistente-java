@@ -28,7 +28,7 @@ class BancoDeTesteTest extends TesteBase {
 
 	@Test
 	void ca01_8_todas_as_tabelas_do_schema_do_python_existem_e_so_elas() throws Exception {
-		String ddl = Files.readString(Path.of("src/test/resources/banco/schema-python.sql"));
+		String ddl = Files.readString(Path.of("src/test/resources/banco/schema.sql"));
 		var m = Pattern.compile("CREATE TABLE \"?(\\w+)\"? \\(").matcher(ddl);
 		var esperadas = new java.util.TreeSet<String>();
 		while (m.find()) {

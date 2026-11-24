@@ -89,7 +89,7 @@ class DrenagemDoWebhookTest {
 					"--assistente.anthropic.timeout=120s");
 		// um segundo handle mantem o banco em memoria vivo depois do close (o assert le depois do fechamento)
 		viva = DriverManager.getConnection(urlDoBanco);
-		new ResourceDatabasePopulator(new ClassPathResource("banco/schema-python.sql")).execute(contexto.getBean(DataSource.class));
+		new ResourceDatabasePopulator(new ClassPathResource("banco/schema.sql")).execute(contexto.getBean(DataSource.class));
 		jdbc = contexto.getBean(JdbcClient.class);
 		mvc = MockMvcBuilders.webAppContextSetup((WebApplicationContext) contexto).apply(SecurityMockMvcConfigurers.springSecurity())
 			.build();

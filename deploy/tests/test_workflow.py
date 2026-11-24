@@ -119,7 +119,7 @@ class CA18_21_Publicar(unittest.TestCase):
         b = job("publicar")
         for trecho in ("--assistente.numeros.tarefas-de-fundo=false", "--assistente.lembretes.tarefas-de-fundo=false",
                        "--assistente.central.tarefas-de-fundo=false", "--assistente.expurgo.tarefas-de-fundo=false",
-                       "schema-python.sql", "healthy", "120", '{"status":"ok"}', "/admin/", "/api/eu", "401",
+                       "schema.sql", "healthy", "120", '{"status":"ok"}', "/admin/", "/api/eu", "401",
                        "137", "/saude"):
             self.assertIn(trecho, b)
         self.assertRegex(b, r"(--internal|--network[ =]none)")

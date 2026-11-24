@@ -80,7 +80,7 @@ final class PaineisDeTeste {
 			Path arquivo = Files.createTempDirectory("passe-painel-" + SEQ.incrementAndGet()).resolve("teste.db");
 			try (var conexao = DriverManager.getConnection("jdbc:sqlite:" + url(arquivo))) {
 				var dados = new org.springframework.jdbc.datasource.SingleConnectionDataSource(conexao, true);
-				new ResourceDatabasePopulator(new ClassPathResource("banco/schema-python.sql")).execute(dados);
+				new ResourceDatabasePopulator(new ClassPathResource("banco/schema.sql")).execute(dados);
 			}
 			return arquivo;
 		}
