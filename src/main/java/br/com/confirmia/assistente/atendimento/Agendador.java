@@ -250,7 +250,7 @@ public class Agendador implements SmartLifecycle {
 	}
 
 	/**
-	 * O desligamento : os pedidos em curso viram "interrompido" e a conversa volta a ser agendada. A tarefa que já
+	 * O desligamento: os pedidos em curso viram "interrompido" e a conversa volta a ser agendada. A tarefa que já
 	 * está enviando ao cliente tem até a espera configurada (o prazo do sendText) para terminar; cancelada no meio, o pedido não é
 	 * refeito. O batimento é gravado no fim.
 	 */
