@@ -20,3 +20,6 @@ src/test/resources/archunit_store/** text eol=lf
 
 # 22b: linha de base de avisos sempre LF
 config/linha-de-base/** text eol=lf
+
+# F1a: migrações do Flyway sempre LF (o checksum não pode depender de quem fez o checkout)
+src/main/resources/db/migration/*.sql text eol=lf
