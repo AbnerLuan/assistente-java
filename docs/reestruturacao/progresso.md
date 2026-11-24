@@ -173,3 +173,9 @@ Ficou de fora (e por quê): os três clientes HTTP (já usam `ClienteHttp`/`Praz
 ArchUnit: 314 -> 311 linhas no store (`AuditoriaController` deixou de usar `JdbcClient`; as demais só mudaram números de linha). Avisos (Error Prone/NullAway): 1288 -> 1286
 (`@Nullable` em `Exibicao.autor`, `ExibicaoDeMensagem.marcadorDe` e `BuscaNoHistorico.naoVazio`).
 Pendente para o QA: teste de que as colunas de `conversa` (menos `resumo`) são os campos de `ConversaSaida` (CA27.2).
+
+## 30: fuso do log (só o carimbo)
+
+`LOG_DATEFORMAT_PATTERN` com America/Sao_Paulo no `logback-spring.xml`: o log do PESSOAL (container em UTC) passa a sair
+com `-03:00`, igual ao do ATENDIMENTO; `TZ` e `Clock` intactos. `FusoDoLogTest` passa com a JVM em UTC e falha sem a
+mudança.
