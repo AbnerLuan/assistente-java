@@ -26,7 +26,7 @@ import br.com.confirmia.assistente.base.json.JsonDoPython;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
-import br.com.confirmia.assistente.nucleo.TextoParaBanco;
+import br.com.confirmia.assistente.base.banco.TextoParaBanco;
 import br.com.confirmia.assistente.servicos.ModelosDeServico.ServicoIn;
 import br.com.confirmia.assistente.servicos.ModelosDeServico.ServicoTesteIn;
 import br.com.confirmia.assistente.servicos.RepositorioDeServicos.Servico;

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.banco;
 
 import java.sql.Connection;
 import java.sql.ResultSet;

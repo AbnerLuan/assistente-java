@@ -29,7 +29,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.json.JsonDoPython;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
-import br.com.confirmia.assistente.nucleo.TextoParaBanco;
+import br.com.confirmia.assistente.base.banco.TextoParaBanco;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

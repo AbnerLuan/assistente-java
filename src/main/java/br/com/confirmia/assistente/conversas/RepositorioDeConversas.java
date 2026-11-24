@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.com.confirmia.assistente.nucleo.SemAcento;
+import br.com.confirmia.assistente.base.banco.SemAcento;
 import br.com.confirmia.assistente.numeros.banco.Destino;
 
 /**

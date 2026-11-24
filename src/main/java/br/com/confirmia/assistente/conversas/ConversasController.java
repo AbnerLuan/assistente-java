@@ -26,7 +26,7 @@ import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.erro.Pydantic;
-import br.com.confirmia.assistente.nucleo.TextoParaBanco;
+import br.com.confirmia.assistente.base.banco.TextoParaBanco;
 import br.com.confirmia.assistente.numeros.banco.DestinosDeNumero;
 import br.com.confirmia.assistente.numeros.banco.Destino;
 import br.com.confirmia.assistente.numeros.banco.ErroDeRegra;
