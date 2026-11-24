@@ -8,7 +8,7 @@ import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
@@ -20,27 +20,27 @@ import jakarta.annotation.PreDestroy;
 import tools.jackson.databind.JsonNode;
 
 /**
- * O {@link Transcritor} real (D12, whatsapp.transcrever): chama o {@code transcritor/} lateral, que roda o mesmo faster-whisper do
- * Python. {@code POST {assistente.transcritor.url}/transcrever} com os bytes em {@code application/octet-stream}, resposta
- * {@code {"texto": "..."}}. Sem redirecionamento e sem retry, com prazo TOTAL (180 s: o Python não tem prazo, mas sem ele o lock
+ * O {@link Transcritor} real: chama o {@code transcritor/} lateral, que roda o faster-whisper. {@code POST {assistente.transcritor.url}/transcrever} com os bytes em {@code application/octet-stream}, resposta
+ * {@code {"texto": "..."}}. Sem redirecionamento e sem retry, com prazo TOTAL (180 s: sem prazo o lock
  * da conversa ficaria preso para sempre). Qualquer falha (sem URL, recusa, timeout, status fora de 2xx, JSON sem {@code texto} em
  * texto) lança, e o tratador responde "Não consegui entender o áudio". Nada do corpo da resposta vai nas mensagens.
  */
 @Component
+@EnableConfigurationProperties(TranscritorProperties.class)
 public class TranscritorHttp implements Transcritor {
 
-	/** O Python não tem teto; 1 MiB é folgado para um texto de áudio de até 2 minutos. */
+	/** 1 MiB é folgado para um texto de áudio de até 2 minutos. */
 	static final int TETO_DO_CORPO = 1024 * 1024;
 
 	private final String url;
 	private final Duration prazo;
 	private final CloseableHttpClient http;
 
-	TranscritorHttp(@Value("${assistente.transcritor.url:}") String url, @Value("${assistente.transcritor.timeout:180s}") Duration prazo,
-			Environment ambiente) {
-		TravaDeRede.conferir("assistente.transcritor.url", url, ambiente);
-		this.url = url == null ? "" : url.strip().replaceAll("/+$", "");
-		this.prazo = prazo;
+	TranscritorHttp(TranscritorProperties propriedades, Environment ambiente) {
+		String urlConfigurada = propriedades.url();
+		TravaDeRede.conferir("assistente.transcritor.url", urlConfigurada, ambiente);
+		this.url = urlConfigurada == null ? "" : urlConfigurada.strip().replaceAll("/+$", "");
+		this.prazo = propriedades.timeout();
 		// Os tempos por etapa ficam acima do prazo total: quem vence é sempre o prazo
 		this.http = ClienteHttp.criar(prazo.plusSeconds(2), 1000);
 	}
