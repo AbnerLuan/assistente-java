@@ -12,7 +12,7 @@ import br.com.confirmia.assistente.atendimento.ClienteDoEndpoint;
 import br.com.confirmia.assistente.atendimento.ClienteDoGateway;
 import br.com.confirmia.assistente.base.config.AmbienteDoProcesso;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.MascaraDoRegistro;
+import br.com.confirmia.assistente.logs.MascaraDoRegistro;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.logs;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -17,6 +17,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.sqlite.SQLiteDataSource;
 
 import br.com.confirmia.assistente.nucleo.OraculoDa18b.CasoDeMascara;
+import br.com.confirmia.assistente.nucleo.OraculoDa18b;
+import br.com.confirmia.assistente.nucleo.TesteBase;
 
 /**
  * Spec 18b, D6 (CA18.16): a máscara do registro, porte do {@code mascarar_segredos} de {@code py:registro_logs.py} e dos casos CA30.2

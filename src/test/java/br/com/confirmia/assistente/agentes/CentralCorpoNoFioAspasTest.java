@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
-import br.com.confirmia.assistente.nucleo.TokenNoLog;
+import br.com.confirmia.assistente.logs.TokenNoLog;
 
 /**
  * CA11c.19 (D15): continuação do corpo do fio que começa com aspas (o corte do buffer do Apache HC cai antes de uma aspa do JSON)

@@ -12,7 +12,7 @@ import br.com.confirmia.assistente.agentes.TravaDeRede;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.Segredos;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
-import br.com.confirmia.assistente.nucleo.TokenNoLog;
+import br.com.confirmia.assistente.logs.TokenNoLog;
 
 /**
  * CENTRAL_URL, CENTRAL_TOKEN e CENTRAL_NUMERO (central.py:35-42), lidos crus na subida pelo {@link Segredos} com o {@code strip()}

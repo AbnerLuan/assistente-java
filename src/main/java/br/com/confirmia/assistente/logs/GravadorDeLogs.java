@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.logs;
 
 import java.sql.Connection;
 import java.sql.DriverManager;

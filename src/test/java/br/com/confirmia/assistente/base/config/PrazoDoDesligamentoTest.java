@@ -12,7 +12,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.support.DefaultLifecycleProcessor;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import br.com.confirmia.assistente.nucleo.GravadorDeLogs;
+import br.com.confirmia.assistente.logs.GravadorDeLogs;
 import br.com.confirmia.assistente.nucleo.PropriedadesDoMain;
 import br.com.confirmia.assistente.nucleo.TesteBase;
 

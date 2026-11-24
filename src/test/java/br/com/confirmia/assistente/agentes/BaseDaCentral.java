@@ -19,7 +19,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
 import br.com.confirmia.assistente.central.CentralFalsa;
 import br.com.confirmia.assistente.central.ConfigDaCentral;
-import br.com.confirmia.assistente.nucleo.TokenNoLog;
+import br.com.confirmia.assistente.logs.TokenNoLog;
 import tools.jackson.databind.JsonNode;
 
 /**
