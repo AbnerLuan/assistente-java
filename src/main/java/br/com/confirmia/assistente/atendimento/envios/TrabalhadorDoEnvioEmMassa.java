@@ -8,6 +8,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
@@ -166,7 +167,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	}
 
 	/** Transição do item guardada pelo estado de origem: nunca volta nem repete. */
-	private int fimDoItem(long itemId, String novo, @Nullable String motivo, String de, boolean enviado) {
+	private int fimDoItem(long itemId, String novo, String motivo, String de, boolean enviado) {
 		return repositorio.fimDoItem(itemId, novo, motivo, de, enviado);
 	}
 
@@ -202,7 +203,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	}
 
 	/** Compare-and-set em {@code proximo_envio_em}: de dois trabalhadores, só um fica com o lote. */
-	public boolean tomar(long loteId, @Nullable String proximoEnvioEmLido) {
+	public boolean tomar(long loteId, String proximoEnvioEmLido) {
 		return repositorio.tomar(loteId, proximoEnvioEmLido, depois(TOMADO_POR_S));
 	}
 
@@ -213,6 +214,8 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		var prontos = new ArrayList<Long>();
 		for (var lote : candidatos) {
 			long loteId = lote.id();
+			// O filtro de candidatos ({@code proximo_envio_em <= ?}) só devolve lote com o momento preenchido
+			String proximoLido = Objects.requireNonNull(lote.proximoEnvioEm());
 			boolean tomado = emTransacao(() -> {
 				if (!repositorio.temPendente(loteId)) {
 					concluirSeAcabou(loteId);
@@ -223,10 +226,10 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 					espera = proximaAbertura(lote, momento).plusSeconds(sorteio.randint(0, lote.intervaloMinS()));
 				}
 				if (espera != null) {
-					repositorio.adiar(loteId, TempoDoEnvio.formatar(espera), lote.proximoEnvioEm());
+					repositorio.adiar(loteId, TempoDoEnvio.formatar(espera), proximoLido);
 					return false;
 				}
-				return tomar(loteId, lote.proximoEnvioEm());
+				return tomar(loteId, proximoLido);
 			});
 			if (tomado) {
 				prontos.add(loteId);

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -204,6 +205,7 @@ public class ConsultaDoPainel {
 	}
 
 	/** A conversa do atendimento para o envio pelo painel (id, número, jid, apelido, autorizada, destino), ou nulo. */
+	@Nullable
 	ConversaDoModulo conversaParaEnvio(long conversaId) {
 		return jdbc.sql("SELECT c.id, c.numero_id, c.jid, c.apelido, c.autorizada, c.destino_tipo, "
 				+ "c.destino_modulo FROM conversa c JOIN atendimento_conversa a ON a.conversa_id = c.id WHERE c.id = ?")

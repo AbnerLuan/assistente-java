@@ -95,6 +95,7 @@ class LeiturasDosIndicadores {
 	}
 
 	/** Papel da mensagem logo antes da primeira do período (null no começo da conversa). */
+	@Nullable
 	String anteriorAoPeriodo(long conversaId, long primeiroId) {
 		return jdbc.sql("SELECT papel FROM mensagem WHERE conversa_id = ? AND id < ? ORDER BY id DESC LIMIT 1")
 				.params(conversaId, primeiroId).query(String.class).optional().orElse(null);

@@ -92,7 +92,7 @@ class RepositorioDoEnvioEmMassa {
 	}
 
 	/** Adia o lote para {@code quando} se ninguém o mexeu desde a leitura ({@code proximo_envio_em} igual ao lido). */
-	void adiar(long loteId, String quando, @Nullable String proximoEnvioEmLido) {
+	void adiar(long loteId, String quando, String proximoEnvioEmLido) {
 		jdbc.sql("UPDATE atendimento_envio_lote SET proximo_envio_em = ?, atualizado_em = ? "
 				+ "WHERE id = ? AND estado = 'em_andamento' AND proximo_envio_em = ?").params(quando, agora(), loteId, proximoEnvioEmLido)
 				.update();
@@ -108,7 +108,7 @@ class RepositorioDoEnvioEmMassa {
 	// --- item ---
 
 	/** Transição do item guardada pelo estado de origem: nunca volta nem repete. */
-	int fimDoItem(long itemId, String novo, @Nullable String motivo, String de, boolean enviado) {
+	int fimDoItem(long itemId, String novo, String motivo, String de, boolean enviado) {
 		String momento = agora();
 		return jdbc.sql("UPDATE atendimento_envio_item SET estado = ?, motivo = ?, atualizado_em = ?, "
 				+ "enviado_em = CASE WHEN ? THEN ? ELSE enviado_em END WHERE id = ? AND estado = ?")
@@ -151,13 +151,13 @@ class RepositorioDoEnvioEmMassa {
 	}
 
 	/** O envio saiu e o histórico foi gravado: o item fica {@code enviado} com a mensagem. */
-	void gravarEnviado(long itemId, Long mensagemId, @Nullable String waMsgId) {
+	void gravarEnviado(long itemId, Long mensagemId, String waMsgId) {
 		jdbc.sql("UPDATE atendimento_envio_item SET estado = 'enviado', motivo = NULL, mensagem_id = ?, wa_msg_id = ?, "
 				+ "enviado_em = ?, atualizado_em = ? WHERE id = ? AND estado = 'enviando'")
 				.params(mensagemId, waMsgId, agora(), agora(), itemId).update();
 	}
 
-	void completarWaMsgId(long itemId, @Nullable String waMsgId) {
+	void completarWaMsgId(long itemId, String waMsgId) {
 		jdbc.sql("UPDATE atendimento_envio_item SET wa_msg_id = coalesce(wa_msg_id, ?) WHERE id = ?").params(waMsgId, itemId).update();
 	}
 
