@@ -77,6 +77,21 @@
 			<version>3.54.1.0</version>
 		</dependency>
 
+		<!-- Spec F1a: PostgreSQL e Flyway. A aplicação segue no SQLite até a F1c; o Flyway só roda nos testes e no migrador (sem o starter do
+		     Boot, nada se autoconfigura) -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-jdbc-test</artifactId>
@@ -100,6 +115,13 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- PostgreSQL real nos testes da F1a (Testcontainers 2.x: os módulos ganharam o prefixo testcontainers-) -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
 
