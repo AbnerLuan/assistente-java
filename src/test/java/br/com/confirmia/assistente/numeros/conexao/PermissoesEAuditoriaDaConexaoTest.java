@@ -142,7 +142,7 @@ class PermissoesEAuditoriaDaConexaoTest extends BaseDeConexao {
 		var r = chamar(MockMvcRequestBuilders.post("/api/numeros/conectar-novo")
 				.header("Authorization", "Bearer " + tokenDoUsuario(ver)).contentType(MediaType.APPLICATION_JSON)
 				.content("{".getBytes(StandardCharsets.UTF_8)));
-		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body", 1);
+		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body");
 		assertThat(auditoriaDeNumeros()).hasSize(1);
 		assertThat(auditoriaDeNumeros().getFirst().get("status")).isEqualTo(422L);
 		assertThat(evo.pedidos()).isEmpty();
@@ -154,7 +154,7 @@ class PermissoesEAuditoriaDaConexaoTest extends BaseDeConexao {
 	void ca07_23_json_invalido_sem_token_no_conectar_novo_da_422_antes_do_401_e_sem_auditoria() {
 		var r = chamar(MockMvcRequestBuilders.post("/api/numeros/conectar-novo").contentType(MediaType.APPLICATION_JSON)
 				.content("{".getBytes(StandardCharsets.UTF_8)));
-		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body", 1);
+		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body");
 		assertThat(auditoriaDeNumeros()).isEmpty();
 	}
 

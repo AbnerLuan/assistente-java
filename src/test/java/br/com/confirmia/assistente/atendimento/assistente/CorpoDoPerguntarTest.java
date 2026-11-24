@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * CA17.3: o corpo do POST (ra.py:28-35). Cada caso inválido dá 422 sem pedido à falsa e sem linha no histórico; 422 só com
- * loc/msg/type (02-06). Portes de test_pergunta_vazia_ou_so_espaco_da_422, test_corpo_malformado_da_422_sem_chamar_a_api,
+ * loc e msg (ADR-004). Portes de test_pergunta_vazia_ou_so_espaco_da_422, test_corpo_malformado_da_422_sem_chamar_a_api,
  * test_corpo_que_nao_e_json_da_422, test_pergunta_de_4000_passa_e_de_4001_nao, test_ca42_10_fio_id_fora_do_formato_da_422 e os
  * ataques de caractere nulo e surrogate solto.
  */
@@ -18,7 +18,7 @@ class CorpoDoPerguntarTest extends BaseDaAssistente {
 	private void ruim(String corpo, String tipo) {
 		var r = perguntarComCorpo(corpo);
 		assertThat(r.status()).as(corpo).isEqualTo(422);
-		assertThat(r.json().path("detail").get(0).propertyNames()).containsExactlyInAnyOrder("type", "loc", "msg");
+		assertThat(r.json().path("detail").get(0).propertyNames()).containsExactlyInAnyOrder("loc", "msg");
 		if (tipo != null) {
 			assertThat(r.tipos422()).as(corpo).contains(tipo);
 		}

@@ -106,7 +106,7 @@ class UsuariosCrudTest extends BaseDeSessao {
 		// port: test_campos_internos_nao_entram_pelo_cadastro_nem_pela_edicao
 		var r = criar("{\"login\": \"fulano\", \"nome\": \"F\", \"" + campo + "\": " + valor + "}");
 		assertThat(status(r)).isEqualTo(422);
-		assertThat(corpo(r).get("detail").get(0).get("type").asString()).isEqualTo("extra_forbidden");
+		assertThat(corpo(r).get("detail").get(0).get("msg").asString()).isEqualTo("Extra inputs are not permitted");
 		var criado = criarPelaApi("beltrano", Map.of());
 		assertThat(status(atualizar(criado.id(), "{\"" + campo + "\": " + valor + "}"))).isEqualTo(422);
 		assertThat(linhaDoUsuario(criado.id()).get("trocar_senha")).isEqualTo(1L);
@@ -142,7 +142,7 @@ class UsuariosCrudTest extends BaseDeSessao {
 	@Test
 	void ca04_9_faltando_campos_obrigatorios_ou_corpo_nao_objeto_da_422() {
 		assertThat(status(criar("{}"))).isEqualTo(422);
-		assertThat(corpo(criar("{\"nome\": \"X\"}")).get("detail").get(0).get("type").asString()).isEqualTo("missing");
+		assertThat(corpo(criar("{\"nome\": \"X\"}")).get("detail").get(0).get("msg").asString()).isEqualTo("Field required");
 		assertThat(status(criar("[]"))).isEqualTo(422);
 		assertThat(status(criar("{\"login\": \"fulano\", \"nome\": \"F\", \"ativo\": null}"))).isEqualTo(422);
 		assertThat(status(criar("{\"login\": \"fulano\", \"nome\": \"F\", \"permissoes\": null}"))).isEqualTo(422);
@@ -446,7 +446,7 @@ class UsuariosCrudTest extends BaseDeSessao {
 		assertThat(status(json("POST", "/api/usuarios", tok, "{}"))).isEqualTo(403);
 		var ruim = json("POST", "/api/usuarios", tok, "{");
 		assertThat(status(ruim)).isEqualTo(422);
-		assertThat(corpo(ruim).get("detail").get(0).get("type").asString()).isEqualTo("json_invalid");
+		assertThat(corpo(ruim).get("detail").get(0).get("msg").asString()).isEqualTo("JSON decode error");
 	}
 
 	@Test

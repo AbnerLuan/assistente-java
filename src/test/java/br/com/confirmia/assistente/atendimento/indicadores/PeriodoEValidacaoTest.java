@@ -98,7 +98,6 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 			var e = r.json().path("detail").get(0);
 			assertThat(e.path("loc").toString()).isEqualTo("[\"query\",\"" + campo + "\"]");
 			assertThat(e.path("msg").asString()).isEqualTo("String should have at most 40 characters");
-			assertThat(e.path("type").asString()).isEqualTo("string_too_long");
 			assertThat(obter(CSV, campo, "9".repeat(41)).status()).isEqualTo(422);
 		}
 		assertThat(obter(IND, "desde", "9".repeat(40)).status()).isEqualTo(422);

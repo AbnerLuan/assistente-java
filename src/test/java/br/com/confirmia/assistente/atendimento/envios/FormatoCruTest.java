@@ -78,6 +78,6 @@ class FormatoCruTest extends BaseDoEnvioEmMassa {
 	void ca16_22_422_do_pydantic_so_com_loc_msg_e_type_sem_input() {
 		Resp r = post(URL, json(Map.of("chave", "x")));
 		assertThat(r.status()).isEqualTo(422);
-		r.json().path("detail").forEach(e -> assertThat(chaves(e)).containsExactlyInAnyOrder("type", "loc", "msg"));
+		r.json().path("detail").forEach(e -> assertThat(chaves(e)).containsExactlyInAnyOrder("loc", "msg"));
 	}
 }

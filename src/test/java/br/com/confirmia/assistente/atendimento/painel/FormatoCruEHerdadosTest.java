@@ -120,7 +120,7 @@ class FormatoCruEHerdadosTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.status()).isEqualTo(422);
 		assertThat(r.corpo()).doesNotContain("SEGREDO-ECO").doesNotContain("\"input\"");
 		for (var e : r.json().get("detail")) {
-			assertThat(chaves(e)).containsExactlyInAnyOrder("loc", "msg", "type");
+			assertThat(chaves(e)).containsExactlyInAnyOrder("loc", "msg");
 		}
 	}
 

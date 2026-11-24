@@ -146,15 +146,15 @@ class HerdadosDoPainelTest extends BaseDePainel {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("rotasComCorpo")
 	void ca05_14_json_invalido_da_422_json_invalid_com_a_posicao(Alvo a) {
-		espera422(enviarJson(a, tokenDoDono(), "{"), "json_invalid", "JSON decode error", "body", 1);
-		espera422(enviarJson(a, tokenDoDono(), "{\"nome\": }"), "json_invalid", "JSON decode error", "body", 9);
+		espera422(enviarJson(a, tokenDoDono(), "{"), "json_invalid", "JSON decode error", "body");
+		espera422(enviarJson(a, tokenDoDono(), "{\"nome\": }"), "json_invalid", "JSON decode error", "body");
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("rotasComCorpo")
 	void ca05_14_json_invalido_sem_token_ou_com_token_ruim_da_422_nao_401_e_nao_grava_auditoria(Alvo a) {
 		for (String token : new String[]{null, "lixo"}) {
-			espera422(enviarJson(a, token, "{"), "json_invalid", "JSON decode error", "body", 1);
+			espera422(enviarJson(a, token, "{"), "json_invalid", "JSON decode error", "body");
 		}
 		assertThat(auditoriaTodas()).isEmpty();
 	}
@@ -163,7 +163,7 @@ class HerdadosDoPainelTest extends BaseDePainel {
 	@MethodSource("rotasComCorpo")
 	void ca05_14_json_invalido_com_usuario_so_ver_da_422_nao_403_e_audita_422(Alvo a) {
 		var r = enviarJson(a, usuario("so-ver", Map.of("agentes", "ver", "servicos", "ver")), "{");
-		espera422(r, "json_invalid", "JSON decode error", "body", 1);
+		espera422(r, "json_invalid", "JSON decode error", "body");
 		var l = auditoriaTodas();
 		assertThat(l).hasSize(1);
 		assertThat(l.getFirst().get("status")).isEqualTo(422L);

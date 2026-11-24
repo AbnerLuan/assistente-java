@@ -103,6 +103,6 @@ abstract class ContratoDaConexaoBase extends BaseDeConexao {
 		assertThat(status(post("/api/numeros/conectar-novo", corpoJson("instancia", nome, "apelido", "A")))).isEqualTo(201);
 		var r = post("/api/numeros/conectar-novo", corpoJson("instancia", nome + "a", "apelido", "A"));
 		assertThat(status(r)).isEqualTo(422);
-		assertThat(corpo(r).get("detail").get(0).get("type").asString()).isEqualTo("string_pattern_mismatch");
+		assertThat(corpo(r).get("detail").get(0).get("msg").asString()).startsWith("String should match pattern");
 	}
 }

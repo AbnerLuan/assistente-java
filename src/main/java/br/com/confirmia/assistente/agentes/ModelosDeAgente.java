@@ -36,14 +36,14 @@ final class ModelosDeAgente {
 		boolean ativo = true;
 		JsonNode no = obj.get("nome");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "nome"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "nome"));
 		}
 		else if (!Pydantic.surrogateSolto(erros, Pydantic.loc(base, "nome"), no)) {
 			nome = Pydantic.texto(erros, Pydantic.loc(base, "nome"), no, true, 1, 100, null);
 		}
 		no = obj.get("system_prompt");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "system_prompt"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "system_prompt"));
 		}
 		else if (!Pydantic.surrogateSolto(erros, Pydantic.loc(base, "system_prompt"), no)) {
 			prompt = Pydantic.texto(erros, Pydantic.loc(base, "system_prompt"), no, true, 1, null, null);
@@ -55,7 +55,7 @@ final class ModelosDeAgente {
 		no = obj.get("ferramentas");
 		if (no != null) {
 			if (!no.isArray()) {
-				erros.adicionar("list_type", Pydantic.loc(base, "ferramentas"), "Input should be a valid list", no);
+				erros.adicionar(Pydantic.loc(base, "ferramentas"), "Input should be a valid list");
 			}
 			else {
 				var loc = Pydantic.loc(base, "ferramentas");

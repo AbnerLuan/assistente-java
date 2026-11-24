@@ -44,7 +44,7 @@ class CorpoAntesDoTokenTest extends NumerosComEvolution {
 	}
 
 	private void jsonInvalido(MvcResult r) {
-		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body", 1);
+		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body");
 	}
 
 	@Test
@@ -265,7 +265,7 @@ class CorpoAntesDoTokenTest extends NumerosComEvolution {
 		for (Alvo a : rotasDeEscrita()) {
 			var r = enviarComTipo(a.metodo(), a.url(), tokenDoDono(), exato, "application/json");
 			assertThat(status(r)).as(texto(r)).isEqualTo(422);
-			assertThat(texto(r)).contains("json_invalid");
+			assertThat(texto(r)).contains("JSON decode error");
 		}
 		// e válido no teto: passa do limite (o que vier é regra de negócio, nunca 413)
 		String valido = "{\"instancia\":\"teto-1\",\"apelido\":\"T\"" + " ".repeat(TETO - 1 - "{\"instancia\":\"teto-1\",\"apelido\":\"T\"".length()) + "}";

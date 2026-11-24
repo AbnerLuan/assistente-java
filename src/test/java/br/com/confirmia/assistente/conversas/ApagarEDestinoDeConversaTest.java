@@ -177,12 +177,17 @@ class ApagarEDestinoDeConversaTest extends BaseDeConversas {
 	}
 
 	@Test
-	void ca06_7_id_do_destino_aceita_texto_numerico_lax_e_recusa_float_com_fracao() {
+	void ca06_7_id_do_destino_so_aceita_inteiro_do_json() {
+		// FI-1, regra 1: texto e real não viram inteiro
 		long agente = agente("A");
 		long c = conversa(n1, JID_A, "AGENTE", agente("Outro"), 1, null);
-		ok(trocarDestino(c, "{\"tipo\": \"AGENTE\", \"id\": \"" + agente + "\"}"));
-		espera422(trocarDestino(c, "{\"tipo\": \"AGENTE\", \"id\": 1.5}"), "int_from_float",
-				"Input should be a valid integer, got a number with a fractional part", "body", "id");
+		espera422(trocarDestino(c, "{\"tipo\": \"AGENTE\", \"id\": \"" + agente + "\"}"), "int_type",
+				"Input should be a valid integer", "body", "id");
+		espera422(trocarDestino(c, "{\"tipo\": \"AGENTE\", \"id\": " + agente + ".0}"), "int_type",
+				"Input should be a valid integer", "body", "id");
+		ok(trocarDestino(c, "{\"tipo\": \"AGENTE\", \"id\": " + agente + "}"));
+		espera422(trocarDestino(c, "{\"tipo\": \"AGENTE\", \"id\": 1.5}"), "int_type",
+				"Input should be a valid integer", "body", "id");
 	}
 
 	@Test

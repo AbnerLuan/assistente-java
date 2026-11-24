@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.numeros;
 
+import br.com.confirmia.assistente.base.teste.CategoriaDoErro422;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
@@ -104,7 +105,7 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 			var r = post("/api/numeros", c);
 			assertThat(status(r)).as(c).isEqualTo(422);
 			for (var item : corpo(r).path("detail")) {
-				assertThat(item.propertyNames()).as(c).containsExactly("loc", "msg", "type");
+				assertThat(item.propertyNames()).as(c).containsExactly("loc", "msg");
 			}
 		}
 	}
@@ -115,18 +116,18 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 		assertThat(status(r)).isEqualTo(422);
 		var lista = corpo(r).get("detail");
 		assertThat(lista.size()).isEqualTo(2);
-		assertThat(lista.get(0).get("type").asString()).isEqualTo("string_pattern_mismatch");
+		assertThat(CategoriaDoErro422.de(lista.get(0).get("msg").asString())).isEqualTo("string_pattern_mismatch");
 		assertThat(lista.get(0).get("loc").get(1).asString()).isEqualTo("instancia");
-		assertThat(lista.get(1).get("type").asString()).isEqualTo("string_too_short");
+		assertThat(CategoriaDoErro422.de(lista.get(1).get("msg").asString())).isEqualTo("string_too_short");
 		assertThat(lista.get(1).get("loc").get(1).asString()).isEqualTo("apelido");
 	}
 
-	/** Posição = e.pos do json.loads do Python (fastapi/routing.py:456, loc = ("body", e.pos)). */
-	@ParameterizedTest(name = "{0} -> pos {1}")
-	@CsvSource(delimiter = '|', value = {"{|1", "{\"a\":|5", "x|0", "nao e json|0", "{\"instancia\": \"a\",}|17"})
-	void ca02_4_corpo_que_nao_e_json_da_422_json_invalid_com_a_posicao_do_python_e_nao_grava(String corpo, int pos) {
+	/** FI-1, regra 3: o loc do JSON malformado é só ["body"], sem a posição do Python. */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = {"{", "{\"a\":", "x", "nao e json", "{\"instancia\": \"a\",}"})
+	void ca02_4_corpo_que_nao_e_json_da_422_json_invalid_com_loc_so_body_e_nao_grava(String corpo) {
 		var r = post("/api/numeros", corpo);
-		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body", pos);
+		espera422Pydantic(r, "json_invalid", "JSON decode error", null, "body");
 		assertThat(contarNumeros()).isEqualTo(1);
 	}
 
@@ -208,10 +209,10 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 				caso("apelido nulo", corpoJson("apelido", null), "string_type", STRING, null, "body,apelido"),
 				caso("ativo nulo", corpoJson("ativo", null), "bool_type", "Input should be a valid boolean", null,
 						"body,ativo"),
-				caso("ativo sim", corpoJson("ativo", "sim"), "bool_parsing",
-						"Input should be a valid boolean, unable to interpret input", null, "body,ativo"),
-				caso("ativo 2", corpoJson("ativo", 2), "bool_parsing",
-						"Input should be a valid boolean, unable to interpret input", null, "body,ativo"),
+				caso("ativo sim", corpoJson("ativo", "sim"), "bool_type",
+						"Input should be a valid boolean", null, "body,ativo"),
+				caso("ativo 2", corpoJson("ativo", 2), "bool_type",
+						"Input should be a valid boolean", null, "body,ativo"),
 				caso("apelido vazio", corpoJson("apelido", "   "), "string_too_short", CURTO, "{\"min_length\":1}",
 						"body,apelido"),
 				caso("apelido longo", corpoJson("apelido", "x".repeat(101)), "string_too_long", LONGO,
@@ -316,22 +317,19 @@ class ValidacaoDeNumerosTest extends NumerosComEvolution {
 	}
 
 	@Test
-	void ca02_4_ativo_aceita_as_formas_do_pydantic_lax_true_false_yes_no_on_off_1_0() {
+	void ca02_4_ativo_so_aceita_true_e_false_do_json() {
+		// FI-1, regra 1: texto e número não viram booleano
 		long id = semearNumero("b");
 		var esperado = new java.util.LinkedHashMap<Object, Boolean>();
-		for (Object v : new Object[]{"true", "TRUE", "yes", "on", "1", 1}) {
-			esperado.put(v, true);
-		}
-		for (Object v : new Object[]{"false", "no", "off", "0", 0}) {
-			esperado.put(v, false);
-		}
+		esperado.put(true, true);
+		esperado.put(false, false);
 		esperado.forEach((valor, ativo) -> {
 			var r = patch(id, corpoJson("ativo", valor));
 			assertThat(status(r)).as(String.valueOf(valor)).isEqualTo(200);
 			assertThat(corpo(r).get("ativo").asBoolean()).as(String.valueOf(valor)).isEqualTo(ativo);
 			assertThat(linha(id).get("ativo")).isEqualTo(ativo ? 1 : 0);
 		});
-		for (Object invalido : new Object[]{"sim", " true", 2, ""}) {
+		for (Object invalido : new Object[]{"sim", " true", 2, "", "true", "TRUE", "yes", "on", "1", 1, "false", "no", "off", "0", 0}) {
 			assertThat(status(patch(id, corpoJson("ativo", invalido)))).as(String.valueOf(invalido)).isEqualTo(422);
 		}
 	}

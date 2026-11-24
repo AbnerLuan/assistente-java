@@ -75,7 +75,7 @@ final class ModelosDeConversa {
 		boolean responderSempre = false;
 		JsonNode no = obj.get("jid");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "jid"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "jid"));
 		}
 		else {
 			jid = Pydantic.texto(erros, Pydantic.loc(base, "jid"), no, false, null, null, null);
@@ -88,7 +88,7 @@ final class ModelosDeConversa {
 		}
 		no = obj.get("destino_tipo");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "destino_tipo"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "destino_tipo"));
 		}
 		else {
 			tipo = Pydantic.texto(erros, Pydantic.loc(base, "destino_tipo"), no, false, null, null, null);
@@ -151,7 +151,7 @@ final class ModelosDeConversa {
 		String modulo = null;
 		JsonNode no = obj.get("tipo");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "tipo"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "tipo"));
 		}
 		else {
 			tipo = Pydantic.texto(erros, Pydantic.loc(base, "tipo"), no, false, null, null, null);
@@ -174,7 +174,7 @@ final class ModelosDeConversa {
 		var loc = Pydantic.loc("body", campo);
 		JsonNode no = obj.get(campo);
 		if (no == null) {
-			Pydantic.faltando(erros, loc, obj);
+			Pydantic.faltando(erros, loc);
 			return null;
 		}
 		if ((strip || minimo != null || maximo != null) && Pydantic.surrogateSolto(erros, loc, no)) {

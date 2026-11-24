@@ -50,8 +50,7 @@ class TratadorDeErros {
 	}
 
 	/**
-	 * 422 de corpo e de caminho como o handler erro_de_validacao do Python (main.py:235-244): cada item só com
-	 * loc, msg e type, nessa ordem (sem input, ctx nem url), e sem surrogate solto em loc e msg.
+	 * 422 de corpo e de caminho (ADR-004): cada item só com loc e msg, nessa ordem, e sem surrogate solto em loc e msg.
 	 */
 	@ExceptionHandler(ErroDeValidacao.class)
 	ResponseEntity<Map<String, List<Map<String, Object>>>> tratar(ErroDeValidacao erro) {
@@ -60,7 +59,6 @@ class TratadorDeErros {
 			var item = new LinkedHashMap<String, Object>();
 			item.put("loc", e.loc().stream().map(p -> p instanceof String texto ? semSurrogate(texto) : p).toList());
 			item.put("msg", semSurrogate(e.msg()));
-			item.put("type", e.tipo());
 			itens.add(item);
 		}
 		return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)

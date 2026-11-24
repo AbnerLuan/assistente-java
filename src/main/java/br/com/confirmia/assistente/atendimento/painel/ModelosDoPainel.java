@@ -51,7 +51,7 @@ final class ModelosDoPainel {
 		if (no != null && no.isString() && valores.contains(no.asString())) {
 			return no.asString();
 		}
-		erros.adicionar("literal_error", loc, "Input should be " + descrever(valores), no);
+		erros.adicionar(loc, "Input should be " + descrever(valores));
 		return null;
 	}
 
@@ -80,7 +80,7 @@ final class ModelosDoPainel {
 		var loc = Pydantic.loc("body", "estado");
 		JsonNode no = obj.get("estado");
 		if (no == null) {
-			Pydantic.faltando(erros, loc, obj);
+			Pydantic.faltando(erros, loc);
 			return null;
 		}
 		return literal(erros, loc, no, ESTADOS);
@@ -101,7 +101,7 @@ final class ModelosDoPainel {
 		var loc = Pydantic.loc("body", campo);
 		JsonNode no = obj.get(campo);
 		if (no == null) {
-			Pydantic.faltando(erros, loc, obj);
+			Pydantic.faltando(erros, loc);
 			return null;
 		}
 		return texto(erros, loc, no, false, null, maximo, null);
@@ -117,7 +117,7 @@ final class ModelosDoPainel {
 		String motivo = null;
 		JsonNode no = obj.get("jid");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc("body", "jid"), obj);
+			Pydantic.faltando(erros, Pydantic.loc("body", "jid"));
 		}
 		else {
 			// str simples: aceita qualquer texto (o jid inválido é do normalizar_jid, depois do 404 do número)
@@ -135,26 +135,19 @@ final class ModelosDoPainel {
 	/** {@code StrictInt} com ge/le: só inteiro do JSON (nada de texto, real ou booleano). */
 	private static Integer inteiroEstrito(Erros erros, List<Object> loc, JsonNode no, int minimo, int maximo) {
 		if (no == null || !no.isIntegralNumber()) {
-			erros.adicionar("int_type", loc, "Input should be a valid integer", no);
+			erros.adicionar(loc, "Input should be a valid integer");
 			return null;
 		}
 		BigInteger valor = no.bigIntegerValue();
 		if (valor.compareTo(BigInteger.valueOf(minimo)) < 0) {
-			erros.adicionar("greater_than_equal", loc, "Input should be greater than or equal to " + minimo, no,
-					mapa("ge", minimo));
+			erros.adicionar(loc, "Input should be greater than or equal to " + minimo);
 			return null;
 		}
 		if (valor.compareTo(BigInteger.valueOf(maximo)) > 0) {
-			erros.adicionar("less_than_equal", loc, "Input should be less than or equal to " + maximo, no, mapa("le", maximo));
+			erros.adicionar(loc, "Input should be less than or equal to " + maximo);
 			return null;
 		}
 		return valor.intValue();
-	}
-
-	private static Map<String, Object> mapa(String chave, Object valor) {
-		var m = new LinkedHashMap<String, Object>();
-		m.put(chave, valor);
-		return m;
 	}
 
 	private static final Set<String> CAMPOS = Set.of("modo", "limite_diario_usd", "agrupamento_s", "horario_json", "fuso",
@@ -186,7 +179,7 @@ final class ModelosDoPainel {
 				campos.put("horario_json", JsonDoPythonLido.ler(no.toString()));
 			}
 			else {
-				erros.adicionar("dict_type", loc, "Input should be a valid dictionary", no);
+				erros.adicionar(loc, "Input should be a valid dictionary");
 			}
 		}
 		if ((no = obj.get("fuso")) != null) {
@@ -240,7 +233,7 @@ final class ModelosDoPainel {
 	/** {@code list[Annotated[str, max_length=40]]} com no máximo 200 itens (conferido depois dos itens). */
 	private static List<String> autorizados(Erros erros, List<Object> loc, JsonNode no) {
 		if (!no.isArray()) {
-			erros.adicionar("list_type", loc, "Input should be a valid list", no);
+			erros.adicionar(loc, "Input should be a valid list");
 			return null;
 		}
 		int antes = erros.tamanho();
@@ -251,11 +244,7 @@ final class ModelosDoPainel {
 			i++;
 		}
 		if (erros.tamanho() == antes && itens.size() > 200) {
-			var ctx = new LinkedHashMap<String, Object>();
-			ctx.put("field_type", "List");
-			ctx.put("max_length", 200);
-			ctx.put("actual_length", itens.size());
-			erros.adicionar("too_long", loc, "List should have at most 200 items after validation, not " + itens.size(), no, ctx);
+			erros.adicionar(loc, "List should have at most 200 items after validation, not " + itens.size());
 		}
 		return itens;
 	}

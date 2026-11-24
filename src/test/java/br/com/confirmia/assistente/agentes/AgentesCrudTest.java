@@ -152,20 +152,21 @@ class AgentesCrudTest extends BaseDePainel {
 				"ferramentas");
 		espera422(criar(com(corpo("x"), "ferramentas", List.of(1))), "string_type", "Input should be a valid string", "body",
 				"ferramentas", 0);
-		espera422(criar(com(corpo("x"), "ativo", "talvez")), "bool_parsing",
-				"Input should be a valid boolean, unable to interpret input", "body", "ativo");
-		espera422(criar(com(corpo("x"), "ativo", 7)), "bool_parsing",
-				"Input should be a valid boolean, unable to interpret input", "body", "ativo");
+		espera422(criar(com(corpo("x"), "ativo", "talvez")), "bool_type", "Input should be a valid boolean", "body", "ativo");
+		espera422(criar(com(corpo("x"), "ativo", 7)), "bool_type", "Input should be a valid boolean", "body", "ativo");
 		assertThat(contarAgentes()).isZero();
 		// port: test_agente_invalido_422
 	}
 
 	@Test
-	void ca05_5_ativo_aceita_texto_e_numero_como_o_pydantic_em_modo_lax() {
-		assertThat(corpo(criar(com(corpo("A1"), "ativo", "false"))).get("ativo").asBoolean()).isFalse();
-		assertThat(corpo(criar(com(corpo("A2"), "ativo", 0))).get("ativo").asBoolean()).isFalse();
-		assertThat(corpo(criar(com(corpo("A3"), "ativo", 1))).get("ativo").asBoolean()).isTrue();
-		assertThat(corpo(criar(com(corpo("A4"), "ativo", "yes"))).get("ativo").asBoolean()).isTrue();
+	void ca05_5_ativo_so_aceita_true_ou_false_do_json() {
+		// FI-1, regra 1: texto e número não viram booleano
+		for (Object ativo : List.of("false", "yes", 0, 1)) {
+			espera422(criar(com(corpo("A1"), "ativo", ativo)), "bool_type", "Input should be a valid boolean", "body", "ativo");
+		}
+		assertThat(corpo(criar(com(corpo("A3"), "ativo", true))).get("ativo").asBoolean()).isTrue();
+		assertThat(corpo(criar(com(corpo("A2"), "ativo", false))).get("ativo").asBoolean()).isFalse();
+		assertThat(contarAgentes()).isEqualTo(2);
 	}
 
 	@Test

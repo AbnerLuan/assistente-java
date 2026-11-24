@@ -99,13 +99,13 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 	}
 
 	@Test
-	void ca06_5_booleano_com_texto_estranho_da_bool_parsing_e_lax_aceita_yes_e_1() {
-		espera422(editar("{\"autorizada\": \"talvez\"}"), "bool_parsing",
-				"Input should be a valid boolean, unable to interpret input", "body", "autorizada");
-		assertThat(erros(editar("{\"autorizada\": \"talvez\", \"responder_sempre\": []}"))).containsExactly(
-				erro("bool_parsing", "Input should be a valid boolean, unable to interpret input", "body", "autorizada"),
+	void ca06_5_booleano_so_aceita_true_e_false_do_json() {
+		// FI-1, regra 1: texto e número não viram booleano
+		espera422(editar("{\"autorizada\": \"talvez\"}"), "bool_type", "Input should be a valid boolean", "body", "autorizada");
+		assertThat(erros(editar("{\"autorizada\": \"no\", \"responder_sempre\": 1}"))).containsExactly(
+				erro("bool_type", "Input should be a valid boolean", "body", "autorizada"),
 				erro("bool_type", "Input should be a valid boolean", "body", "responder_sempre"));
-		ok(editar("{\"autorizada\": \"no\", \"responder_sempre\": 1}"));
+		ok(editar("{\"autorizada\": false, \"responder_sempre\": true}"));
 		assertThat(conversaNoBanco(id)).containsEntry("autorizada", 0L).containsEntry("responder_sempre", 1L);
 	}
 
@@ -249,7 +249,7 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 
 	@Test
 	void ca06_5_tipos_de_corpo_no_formato_do_pydantic() {
-		espera422(editar("nao é json"), "json_invalid", "JSON decode error", "body", 0);
+		espera422(editar("nao é json"), "json_invalid", "JSON decode error", "body");
 		espera422(editar("[1]"), "model_attributes_type", "Input should be a valid dictionary or object to extract fields from",
 				"body");
 		espera422(editar("null"), "missing", "Field required", "body");

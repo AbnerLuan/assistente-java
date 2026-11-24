@@ -64,7 +64,7 @@ final class ModelosDeSessao {
 		String usuario = null;
 		JsonNode no = obj.get("senha");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "senha"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "senha"));
 		}
 		else {
 			senha = Pydantic.texto(erros, Pydantic.loc(base, "senha"), no, false, null, null, null);
@@ -91,7 +91,7 @@ final class ModelosDeSessao {
 	private static String textoLimitado(JsonNode obj, String nome, List<Object> base, Erros erros) {
 		JsonNode no = obj.get(nome);
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, nome), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, nome));
 			return null;
 		}
 		return Pydantic.texto(erros, Pydantic.loc(base, nome), no, false, null, LIMITE_SENHA_RECEBIDA, null);
@@ -124,14 +124,14 @@ final class ModelosDeSessao {
 			login = lerLogin(obj.get("login"), Pydantic.loc(base, "login"), erros);
 		}
 		else if (criacao) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "login"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "login"));
 		}
 		if (obj.has("nome")) {
 			enviados.add("nome");
 			nome = Pydantic.texto(erros, Pydantic.loc(base, "nome"), obj.get("nome"), true, 1, LIMITE_NOME, null);
 		}
 		else if (criacao) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "nome"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "nome"));
 		}
 		if (obj.has("ativo")) {
 			enviados.add("ativo");
@@ -154,13 +154,11 @@ final class ModelosDeSessao {
 		}
 		String login = normalizarLogin(texto);
 		if (login == null) {
-			erros.adicionar("value_error", loc,
-					"Value error, o login tem de 3 a 60 caracteres: letras sem acento, dígitos e . _ @ -", no);
+			erros.adicionar(loc, "Value error, o login tem de 3 a 60 caracteres: letras sem acento, dígitos e . _ @ -");
 			return null;
 		}
 		if (login.equals(LOGIN_MASTER)) {
-			erros.adicionar("value_error", loc, "Value error, o login '" + LOGIN_MASTER + "' é reservado ao administrador",
-					no);
+			erros.adicionar(loc, "Value error, o login '" + LOGIN_MASTER + "' é reservado ao administrador");
 			return null;
 		}
 		return login;
@@ -169,7 +167,7 @@ final class ModelosDeSessao {
 	/** dict[str, Nivel]: cada valor tem de ser exatamente nenhum, ver ou editar (loc leva a chave). */
 	private static Map<String, String> lerGrade(JsonNode no, List<Object> loc, Erros erros) {
 		if (!no.isObject()) {
-			erros.adicionar("dict_type", loc, "Input should be a valid dictionary", no);
+			erros.adicionar(loc, "Input should be a valid dictionary");
 			return Map.of();
 		}
 		var grade = new LinkedHashMap<String, String>();
@@ -179,8 +177,7 @@ final class ModelosDeSessao {
 				grade.put(funcao, nivel.asString());
 			}
 			else {
-				erros.adicionar("literal_error", Pydantic.loc(loc, funcao), "Input should be 'nenhum', 'ver' or 'editar'",
-						nivel, Map.of("expected", "'nenhum', 'ver' or 'editar'"));
+				erros.adicionar(Pydantic.loc(loc, funcao), "Input should be 'nenhum', 'ver' or 'editar'");
 			}
 		}
 		return grade;
@@ -206,27 +203,27 @@ final class ModelosDeSessao {
 			lido = br.com.confirmia.assistente.sessao.JsonDoJiter.ler(corpo);
 		}
 		catch (br.com.confirmia.assistente.sessao.JsonDoJiter.JsonInvalido invalido) {
-			erros.adicionar("json_invalid", base, invalido.getMessage(), null);
+			erros.adicionar(base, invalido.getMessage());
 			erros.lancarSeHouver();
 			return null;
 		}
 		if (!(lido instanceof Map<?, ?> objeto)) {
-			erros.adicionar("model_type", base, "Input should be an object", null);
+			erros.adicionar(base, "Input should be an object");
 			erros.lancarSeHouver();
 			return null;
 		}
 		var local = Pydantic.loc(base, "passe");
 		if (!objeto.containsKey("passe")) {
-			erros.adicionar("missing", local, "Field required", null);
+			erros.adicionar(local, "Field required");
 		}
 		else if (!(objeto.get("passe") instanceof String passe)) {
-			erros.adicionar("string_type", local, "Input should be a valid string", null);
+			erros.adicionar(local, "Input should be a valid string");
 		}
 		else if (PythonTexto.tamanho(passe) < 1) {
-			erros.adicionar("string_too_short", local, "String should have at least 1 character", null);
+			erros.adicionar(local, "String should have at least 1 character");
 		}
 		else if (PythonTexto.tamanho(passe) > LIMITE_DO_PASSE) {
-			erros.adicionar("string_too_long", local, "String should have at most " + LIMITE_DO_PASSE + " characters", null);
+			erros.adicionar(local, "String should have at most " + LIMITE_DO_PASSE + " characters");
 		}
 		else {
 			return passe;

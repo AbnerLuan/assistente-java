@@ -41,14 +41,14 @@ final class ModelosDeNumero {
 		Destino destino = null;
 		JsonNode no = obj.get("instancia");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "instancia"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "instancia"));
 		}
 		else {
 			instancia = Pydantic.texto(erros, Pydantic.loc(base, "instancia"), no, false, null, null, PADRAO_INSTANCIA);
 		}
 		no = obj.get("apelido");
 		if (no == null) {
-			Pydantic.faltando(erros, Pydantic.loc(base, "apelido"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(base, "apelido"));
 		}
 		else {
 			apelido = Pydantic.texto(erros, Pydantic.loc(base, "apelido"), no, true, 1, LIMITE_NOME, null);
@@ -108,7 +108,7 @@ final class ModelosDeNumero {
 		String modulo = null;
 		JsonNode campo = obj.get("tipo");
 		if (campo == null) {
-			Pydantic.faltando(erros, Pydantic.loc(loc, "tipo"), obj);
+			Pydantic.faltando(erros, Pydantic.loc(loc, "tipo"));
 		}
 		else {
 			tipo = Pydantic.texto(erros, Pydantic.loc(loc, "tipo"), campo, false, null, null, null);
