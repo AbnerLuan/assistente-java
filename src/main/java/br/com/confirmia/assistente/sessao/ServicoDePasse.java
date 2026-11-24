@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.Segredos;
 import br.com.confirmia.assistente.painel.OutroPainel;
+import br.com.confirmia.assistente.sessao.infra.RepositorioDePasses;
 
 /**
  * O passe entre painéis (rotas.py:413-616): emite um JWT HS256 curto e de uso único, assinado com o PAINEL_MASTER_SECRET, e

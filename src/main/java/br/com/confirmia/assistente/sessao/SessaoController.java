@@ -26,6 +26,7 @@ import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
+import br.com.confirmia.assistente.sessao.infra.RepositorioDeUsuarios;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 

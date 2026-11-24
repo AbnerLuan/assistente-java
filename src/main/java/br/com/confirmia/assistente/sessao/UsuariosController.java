@@ -24,6 +24,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.sessao.infra.RepositorioDeUsuarios;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**

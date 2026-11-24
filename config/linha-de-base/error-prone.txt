@@ -1153,7 +1153,7 @@ sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' wher
 sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/RepositorioDeUsuarios.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/infra/RepositorioDeUsuarios.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type

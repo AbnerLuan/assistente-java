@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.sessao;
+package br.com.confirmia.assistente.sessao.infra;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -16,7 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** painel_usuario e painel_permissao (db.py:874-915). O hash da senha só sai por {@link #paraLogin} e {@link #senhaDe}. */
 @Component
-class RepositorioDeUsuarios {
+public class RepositorioDeUsuarios {
 
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	/** Sem senha_hash: é o que a sessão e as rotas leem. */
@@ -27,7 +27,7 @@ class RepositorioDeUsuarios {
 			rs.getString("criado_em"), rs.getString("atualizado_em"), rs.getString("ultimo_login_em"), null);
 
 	/** {@code senhaHash} só vem preenchido na leitura do login. */
-	record Usuario(long id, String login, String nome, boolean ativo, boolean trocarSenha, long versaoSessao,
+	public record Usuario(long id, String login, String nome, boolean ativo, boolean trocarSenha, long versaoSessao,
 			String criadoEm, String atualizadoEm, String ultimoLoginEm, String senhaHash) {
 	}
 
@@ -35,27 +35,27 @@ class RepositorioDeUsuarios {
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
 
-	RepositorioDeUsuarios(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao) {
+	public RepositorioDeUsuarios(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.transacao = transacao;
 	}
 
 	/** O db.agora() do Python: hora local do processo, em segundos. */
-	String agora() {
+	public String agora() {
 		return LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS);
 	}
 
-	Optional<Usuario> obter(long id) {
+	public Optional<Usuario> obter(long id) {
 		return jdbc.sql("SELECT " + COLUNAS + " FROM painel_usuario WHERE id = ?").param(id).query(MAPEADOR).optional();
 	}
 
-	List<Usuario> listar() {
+	public List<Usuario> listar() {
 		return jdbc.sql("SELECT " + COLUNAS + " FROM painel_usuario ORDER BY login").query(MAPEADOR).list();
 	}
 
 	/** O usuário com o hash da senha, só para conferir a senha no login. */
-	Optional<Usuario> paraLogin(String login) {
+	public Optional<Usuario> paraLogin(String login) {
 		return jdbc.sql("SELECT " + COLUNAS + ", senha_hash FROM painel_usuario WHERE login = ?")
 				.param(login)
 				.query((rs, i) -> {
@@ -70,14 +70,14 @@ class RepositorioDeUsuarios {
 	 * O hash do usuário só se a sessão ainda é a da versão dada: no Python a leitura do token e a do hash são do mesmo
 	 * turno do laço de eventos, e aqui, com pedidos em paralelo, uma troca no meio não pode virar "senha atual errada".
 	 */
-	Optional<String> senhaDe(long id, long versaoSessao) {
+	public Optional<String> senhaDe(long id, long versaoSessao) {
 		return jdbc.sql("SELECT senha_hash FROM painel_usuario WHERE id = ? AND versao_sessao = ?")
 				.params(id, versaoSessao)
 				.query(String.class)
 				.optional();
 	}
 
-	Map<String, String> permissoesGravadas(long id) {
+	public Map<String, String> permissoesGravadas(long id) {
 		var mapa = new java.util.LinkedHashMap<String, String>();
 		jdbc.sql("SELECT funcao, nivel FROM painel_permissao WHERE usuario_id = ? ORDER BY funcao")
 				.param(id)
@@ -87,11 +87,11 @@ class RepositorioDeUsuarios {
 		return mapa;
 	}
 
-	void registrarLogin(long id) {
+	public void registrarLogin(long id) {
 		jdbc.sql("UPDATE painel_usuario SET ultimo_login_em = ? WHERE id = ?").params(agora(), id).update();
 	}
 
-	boolean loginExiste(String login, Long exceto) {
+	public boolean loginExiste(String login, Long exceto) {
 		// IS DISTINCT FROM: com exceto null, nenhum id é excluído da conferência
 		return jdbc.sql("SELECT 1 FROM painel_usuario WHERE login = ? AND id IS DISTINCT FROM ?")
 				.params(login, exceto)
@@ -101,7 +101,7 @@ class RepositorioDeUsuarios {
 	}
 
 	/** Cria com a grade, numa transação; 0 se outro pedido criou o mesmo login no meio (ON CONFLICT). */
-	long criar(String login, String nome, String senhaHash, boolean ativo, Map<String, String> grade) {
+	public long criar(String login, String nome, String senhaHash, boolean ativo, Map<String, String> grade) {
 		String momento = agora();
 		Long id = transacao.execute(status -> {
 			Long novo = jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, criado_em, atualizado_em) "
@@ -120,7 +120,7 @@ class RepositorioDeUsuarios {
 	}
 
 	/** Atualiza só os campos enviados (nomes de coluna vêm do código, nunca do usuário) e, se vier, a grade inteira. */
-	void atualizar(long id, Map<String, Object> campos, boolean derrubarSessao, Map<String, String> grade) {
+	public void atualizar(long id, Map<String, Object> campos, boolean derrubarSessao, Map<String, String> grade) {
 		transacao.executeWithoutResult(status -> {
 			if (!campos.isEmpty() || grade != null) {
 				var sql = new StringBuilder("UPDATE painel_usuario SET ");
@@ -151,12 +151,12 @@ class RepositorioDeUsuarios {
 	}
 
 	/** As permissões vão junto (ON DELETE CASCADE); a auditoria fica, com o login gravado. */
-	void excluir(long id) {
+	public void excluir(long id) {
 		jdbc.sql("DELETE FROM painel_usuario WHERE id = ?").param(id).update();
 	}
 
 	/** Senha provisória: troca no próximo login e derruba as sessões abertas. Falso se o usuário sumiu. */
-	boolean redefinirSenha(long id, String senhaHash) {
+	public boolean redefinirSenha(long id, String senhaHash) {
 		return jdbc.sql("UPDATE painel_usuario SET senha_hash = ?, trocar_senha = TRUE, versao_sessao = versao_sessao + 1, "
 				+ "atualizado_em = ? WHERE id = ?")
 				.params(senhaHash, agora(), id)
@@ -164,7 +164,7 @@ class RepositorioDeUsuarios {
 	}
 
 	/** A troca da própria senha, só se a sessão ainda é a atual (uma redefinição no meio ganha). */
-	boolean trocarSenha(long id, long versaoDaSessao, String senhaHash) {
+	public boolean trocarSenha(long id, long versaoDaSessao, String senhaHash) {
 		return jdbc.sql("UPDATE painel_usuario SET senha_hash = ?, trocar_senha = FALSE, versao_sessao = versao_sessao + 1, "
 				+ "atualizado_em = ? WHERE id = ? AND ativo AND versao_sessao = ?")
 				.params(senhaHash, agora(), id, versaoDaSessao)

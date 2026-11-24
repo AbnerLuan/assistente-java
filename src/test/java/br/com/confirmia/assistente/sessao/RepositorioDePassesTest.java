@@ -12,6 +12,8 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import br.com.confirmia.assistente.sessao.infra.RepositorioDePasses;
+
 /**
  * CA09.13 / D5: o anti-replay no banco. Interface de produção esperada: {@code sessao.RepositorioDePasses}
  * ({@code @Component}) com {@code boolean registrarUsado(String jti)} ({@code INSERT ... ON CONFLICT(jti) DO NOTHING},
