@@ -26,13 +26,14 @@ import jakarta.annotation.PreDestroy;
 import tools.jackson.databind.ObjectMapper;
 
 import br.com.confirmia.assistente.base.http.ClienteHttp;
+import br.com.confirmia.assistente.base.seguranca.TokensDoWebhook;
 
 /**
  * Token HMAC por instância e a sincronização do webhook da Evolution (numeros.py: validar_segredo, token,
  * sincronizar_webhook). O controller checa o perfil antes de chamar.
  */
 @Component
-public class WebhookDosNumeros {
+public class WebhookDosNumeros implements TokensDoWebhook {
 
 	private static final Logger log = LoggerFactory.getLogger("assistente");
 	static final int MINIMO_BYTES = 32;
@@ -72,6 +73,7 @@ public class WebhookDosNumeros {
 		http.close();
 	}
 
+	@Override
 	public String token(String instancia) {
 		try {
 			Mac mac = Mac.getInstance("HmacSHA256");

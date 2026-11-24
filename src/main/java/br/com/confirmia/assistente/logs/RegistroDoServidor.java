@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 import org.sqlite.SQLiteDataSource;
 
 import br.com.confirmia.assistente.base.config.PrazosDoDesligamento;
+import br.com.confirmia.assistente.base.seguranca.TokensDoWebhook;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
-import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 
@@ -30,7 +30,7 @@ class RegistroDoServidor implements SmartLifecycle {
 	private final Logger raiz;
 	private volatile boolean ligado;
 
-	RegistroDoServidor(Environment ambiente, WebhookDosNumeros webhook, Clock relogio, Monotonico monotonico) {
+	RegistroDoServidor(Environment ambiente, TokensDoWebhook webhook, Clock relogio, Monotonico monotonico) {
 		String url = ambiente.getRequiredProperty("spring.datasource.url");
 		var dados = new SQLiteDataSource();
 		dados.setUrl(url);
