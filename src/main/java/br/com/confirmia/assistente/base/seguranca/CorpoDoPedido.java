@@ -11,7 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * tipo, o corpo segue como bytes e a validação do modelo reclama (model_attributes_type). JSON malformado já é
  * barrado pelo {@link SessaoInterceptor} com o 422 json_invalid, antes de token e permissão.
  */
-final class CorpoDoPedido {
+public final class CorpoDoPedido {
 
 	static final String ATRIBUTO = "assistente.corpo";
 
@@ -30,7 +30,7 @@ final class CorpoDoPedido {
 		this.json = json;
 	}
 
-	byte[] bytes() {
+	public byte[] bytes() {
 		return bytes;
 	}
 
@@ -38,14 +38,14 @@ final class CorpoDoPedido {
 	 * O corpo decodificado como o {@code json.loads(bytes)} do Python (D7 da spec 04): UTF-8 estrito, com BOM aparado e
 	 * surrogate solto aceito (surrogatepass). Bytes que não decodificam são o 400 do FastAPI (routing.py:469-473).
 	 */
-	String texto() {
+	public String texto() {
 		if (texto == null) {
 			texto = decodificar(bytes);
 		}
 		return texto;
 	}
 
-	static String decodificar(byte[] b) {
+	public static String decodificar(byte[] b) {
 		var saida = new StringBuilder(b.length);
 		int i = b.length >= 3 && (b[0] & 0xFF) == 0xEF && (b[1] & 0xFF) == 0xBB && (b[2] & 0xFF) == 0xBF ? 3 : 0;
 		while (i < b.length) {
@@ -96,7 +96,7 @@ final class CorpoDoPedido {
 	}
 
 	/** O corpo é para ser lido como JSON (há bytes e o Content-Type é de JSON). */
-	boolean json() {
+	public boolean json() {
 		return json && bytes.length > 0;
 	}
 
@@ -125,7 +125,7 @@ final class CorpoDoPedido {
 		return new CorpoDoPedido(lido, contentTypeDeJson(request.getContentType()));
 	}
 
-	static CorpoDoPedido doAtributo(HttpServletRequest request) {
+	public static CorpoDoPedido doAtributo(HttpServletRequest request) {
 		return request.getAttribute(ATRIBUTO) instanceof CorpoDoPedido c ? c : null;
 	}
 }

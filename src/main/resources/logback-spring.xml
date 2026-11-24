@@ -5,11 +5,11 @@ Igual ao padrão do Spring Boot (só o console), com o token do webhook mascarad
 -->
 <configuration>
 	<include resource="org/springframework/boot/logging/logback/defaults.xml"/>
-	<conversionRule conversionWord="m" class="br.com.confirmia.assistente.nucleo.TokenNoLog$Mensagem"/>
-	<conversionRule conversionWord="msg" class="br.com.confirmia.assistente.nucleo.TokenNoLog$Mensagem"/>
-	<conversionRule conversionWord="message" class="br.com.confirmia.assistente.nucleo.TokenNoLog$Mensagem"/>
-	<conversionRule conversionWord="wex" class="br.com.confirmia.assistente.nucleo.TokenNoLog$Excecao"/>
-	<conversionRule conversionWord="wEx" class="br.com.confirmia.assistente.nucleo.TokenNoLog$ExcecaoEstendida"/>
+	<conversionRule conversionWord="m" class="br.com.confirmia.assistente.logs.TokenNoLog$Mensagem"/>
+	<conversionRule conversionWord="msg" class="br.com.confirmia.assistente.logs.TokenNoLog$Mensagem"/>
+	<conversionRule conversionWord="message" class="br.com.confirmia.assistente.logs.TokenNoLog$Mensagem"/>
+	<conversionRule conversionWord="wex" class="br.com.confirmia.assistente.logs.TokenNoLog$Excecao"/>
+	<conversionRule conversionWord="wEx" class="br.com.confirmia.assistente.logs.TokenNoLog$ExcecaoEstendida"/>
 	<include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 	<root level="INFO">
 		<appender-ref ref="CONSOLE"/>

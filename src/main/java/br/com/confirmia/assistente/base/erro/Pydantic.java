@@ -92,7 +92,7 @@ public final class Pydantic {
 	}
 
 	/** O corpo já decodificado (CorpoDoPedido#texto): o 400 de bytes que não são UTF-8 sai antes, na decodificação. */
-	static JsonNode corpoJson(String corpo, Erros erros) {
+	public static JsonNode corpoJson(String corpo, Erros erros) {
 		var erro = DecodificadorJson.validar(corpo);
 		if (erro == null) {
 			try {
