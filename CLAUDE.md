@@ -16,7 +16,7 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 - Java 25, Spring Boot 4.1, Spring MVC (sem WebFlux), JDBC com `JdbcClient` (sem JPA), Maven Wrapper. Pacote
   `br.com.confirmia.assistente`, um subpacote por módulo.
 - Banco: SQLite (`MEMORIA_DB`) até a fundação multi-cliente. O schema é o da versão 17 (`src/test/resources/banco/schema.sql`,
-  congelado, nos testes e na prova da imagem); o Java não migra, e `nucleo/ConferenciaDoSchema` recusa subir com outra
+  congelado, nos testes e na prova da imagem); o Java não migra, e `base/banco/ConferenciaDoSchema` recusa subir com outra
   versão. Não há dado de cliente em produção: o banco pode ser reestruturado, mas só por spec (na fundação multi-cliente).
 - Painel Angular: mora em `frontend/` (copiado byte a byte do Python em `2615734`, spec 20b) e os guias servidos pela
   API em `docs/guias/`. A esteira tem o job `painel` (`npm ci`, `npx ng test --watch=false`, `npx ng build`) e a imagem
@@ -65,7 +65,7 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
   com o `pronto` verde. Push na `main` é bloqueado pelo hook.
 - Spec de refatoração não muda comportamento: suíte e teste de contrato verdes do começo ao fim. Mover e
   renomear em commits separados de mudar lógica.
-- Testes de integração estendem `nucleo/TesteBase` (profile `test`, banco recriado por teste) ou `TesteDeIntegracao`
+- Testes de integração estendem `base/teste/TesteBase` (profile `test`, banco recriado por teste) ou `TesteDeIntegracao`
   (profile `test`, sem banco recriado); `SemRedeTest` garante que toda URL externa configurável aponta para o loopback
   em `application-test.yml`.
 - **Golden por rota** (spec 22c): `src/test/java/.../golden/` e `src/test/resources/golden/{pessoal,atendimento}/`. O
