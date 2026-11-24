@@ -2,6 +2,10 @@ admins/AdminsController.java | NullAway | passing @Nullable parameter 'bruto' wh
 admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ArgumentosDoPython.java | AssignmentExpression | The use of an assignment expression can be surprising and hard to read; consider factoring out the assignment to a separate statement.
+agentes/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
+agentes/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
+agentes/ArgumentosDoPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'args.get("termos")' where @NonNull is required
 agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'limites' where @NonNull is required
 agentes/CentralVazia.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -629,6 +633,85 @@ auditoria/AuditoriaController.java | NullAway | returning @Nullable expression f
 auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+auditoria/AuditoriaDeEscritas.java | NullAway | returning @Nullable expression from method with @NonNull return type
+auditoria/AuditoriaDeEscritas.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/concorrencia/LocksDeConversa.java | NullAway | @NonNull field 'LocksDeConversa$Vaga.dono' not initialized
+base/concorrencia/LocksDeConversa.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 49) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+base/concorrencia/LocksDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/concorrencia/TravasDeEnvio.java | NullAway | @NonNull field 'TravasDeEnvio$Vaga.emCurso' not initialized
+base/concorrencia/TravasDeEnvio.java | NullAway | assigning @Nullable expression to @NonNull field
+base/config/PrazosDoDesligamento.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
+base/config/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/config/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Erros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/json/DecodificadorJson.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/json/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+base/json/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+base/json/JsonDoPythonLido.java | IfChainToSwitch | This if-chain may be converted into a switch
+base/json/JsonDoPythonLido.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/rede/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/rede/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/rede/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/rede/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/rede/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/rede/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/rede/RedeSegura.java | OperatorPrecedence | Use grouping parenthesis to make the operator precedence explicit
+base/rede/UrlDoPython.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | dereferenced expression 'FUNCOES.get(funcao)' is @Nullable
+base/seguranca/CatalogoDePermissoes.java | NullAway | dereferenced expression 'FUNCOES.get(nome)' is @Nullable
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/CatalogoDePermissoes.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/seguranca/CorpoDoPedido.java | NullAway | initializer method does not guarantee @NonNull field 'texto' (line 26) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+base/seguranca/CorpoDoPedido.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/seguranca/Permissoes.java | NullAway | dereferenced expression 'CatalogoDePermissoes.FUNCOES.get(linha[0])' is @Nullable
+base/seguranca/Permissoes.java | NullAway | passing @Nullable parameter 'efetivas(sessao.usuarioId()).get(funcao)' where @NonNull is required
+base/seguranca/ServicoDeToken.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/ServicoDeToken.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/Sessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/Sessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+base/seguranca/ValidadorDoCatalogo.java | NullAway | passing @Nullable parameter 'daClasse' where @NonNull is required
+base/tempo/FromIsoFormat.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
+base/tempo/FromIsoFormat.java | NullAway | returning @Nullable expression from method with @NonNull return type
+base/tempo/IsoDoPython.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
+base/tempo/RelogioConfig.java | JavaTimeDefaultTimeZone | Clock.systemDefaultZone() is not allowed because it silently uses the system default time-zone. You must pass an explicit time-zone (e.g., ZoneId.of("America/Los_Angeles")) to this method.
 canal/CanalEvolution.java | ArrayRecordComponent | Record components should not be arrays.
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
@@ -1004,107 +1087,20 @@ custos/RelatorioDeCustos.java | NullAway | passing @Nullable parameter 'null' wh
 custos/TabelaDePrecos.java | NullAway | returning @Nullable expression from method with @NonNull return type
 logs/ConsultaDeLogs.java | NullAway | enhanced-for expression 'NIVEIS_A_PARTIR_DE.get(p.nivel())' is @Nullable
 logs/ConsultaDeLogs.java | NullAway | returning @Nullable expression from method with @NonNull return type
+logs/GravadorDeLogs.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 78) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
+logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
+logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'detalhe == null || detalhe.isEmpty() ? null : preparar(detalhe, MAX_TRACEBACK)' where @NonNull is required
+logs/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 logs/Instantes.java | NullAway | returning @Nullable expression from method with @NonNull return type
 logs/LogsController.java | NullAway | passing @Nullable parameter 'pagina.mais() ? itens.getLast().id() : null' where @NonNull is required
+logs/MascaraDoRegistro.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBanco' (line 50) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 logs/ParametrosDeLogs.java | NullAway | passing @Nullable parameter 'antesDe' where @NonNull is required
 logs/ParametrosDeLogs.java | NullAway | returning @Nullable expression from method with @NonNull return type
 logs/ParametrosDeLogs.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
-nucleo/ArgumentosDoPython.java | AssignmentExpression | The use of an assignment expression can be surprising and hard to read; consider factoring out the assignment to a separate statement.
-nucleo/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
-nucleo/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
-nucleo/ArgumentosDoPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/AuditoriaDeEscritas.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/AuditoriaDeEscritas.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/CatalogoDePermissoes.java | NullAway | dereferenced expression 'FUNCOES.get(funcao)' is @Nullable
-nucleo/CatalogoDePermissoes.java | NullAway | dereferenced expression 'FUNCOES.get(nome)' is @Nullable
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/CatalogoDePermissoes.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/CorpoDoPedido.java | NullAway | initializer method does not guarantee @NonNull field 'texto' (line 25) is initialized along all control-flow paths (remember to check for exceptions or early returns).
-nucleo/CorpoDoPedido.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/DecodificadorJson.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Erros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+logs/TokenNoLog.java | NullAway | returning @Nullable expression from method with @NonNull return type
 nucleo/ExpurgoDiario.java | NullAway | assigning @Nullable expression to @NonNull field
-nucleo/ExpurgoDiario.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 34) is initialized along all control-flow paths (remember to check for exceptions or early returns).
-nucleo/FromIsoFormat.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
-nucleo/FromIsoFormat.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/GravadorDeLogs.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 78) is initialized along all control-flow paths (remember to check for exceptions or early returns).
-nucleo/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
-nucleo/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
-nucleo/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'detalhe == null || detalhe.isEmpty() ? null : preparar(detalhe, MAX_TRACEBACK)' where @NonNull is required
-nucleo/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/IsoDoPython.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
-nucleo/JsonDoJiter.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
-nucleo/JsonDoJiter.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
-nucleo/JsonDoJiter.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/JsonDoJiter.java | StatementSwitchToExpressionSwitch | This statement switch can be converted to a new-style arrow switch
-nucleo/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
-nucleo/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
-nucleo/JsonDoPythonLido.java | IfChainToSwitch | This if-chain may be converted into a switch
-nucleo/JsonDoPythonLido.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/LocksDeConversa.java | NullAway | @NonNull field 'LocksDeConversa$Vaga.dono' not initialized
-nucleo/LocksDeConversa.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 49) is initialized along all control-flow paths (remember to check for exceptions or early returns).
-nucleo/LocksDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/MascaraDoRegistro.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBanco' (line 47) is initialized along all control-flow paths (remember to check for exceptions or early returns).
-nucleo/Permissoes.java | NullAway | dereferenced expression 'CatalogoDePermissoes.FUNCOES.get(linha[0])' is @Nullable
-nucleo/Permissoes.java | NullAway | passing @Nullable parameter 'efetivas(sessao.usuarioId()).get(funcao)' where @NonNull is required
-nucleo/PrazosDoDesligamento.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
-nucleo/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/RedeSegura.java | OperatorPrecedence | Use grouping parenthesis to make the operator precedence explicit
-nucleo/RelogioConfig.java | JavaTimeDefaultTimeZone | Clock.systemDefaultZone() is not allowed because it silently uses the system default time-zone. You must pass an explicit time-zone (e.g., ZoneId.of("America/Los_Angeles")) to this method.
-nucleo/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/ServicoDeToken.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/ServicoDeToken.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/Sessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/Sessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/TokenNoLog.java | NullAway | returning @Nullable expression from method with @NonNull return type
-nucleo/TravasDeEnvio.java | NullAway | @NonNull field 'TravasDeEnvio$Vaga.emCurso' not initialized
-nucleo/TravasDeEnvio.java | NullAway | assigning @Nullable expression to @NonNull field
-nucleo/UrlDoPython.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-nucleo/ValidadorDoCatalogo.java | NullAway | passing @Nullable parameter 'daClasse' where @NonNull is required
+nucleo/ExpurgoDiario.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 35) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'apelido' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'id' where @NonNull is required
@@ -1256,6 +1252,10 @@ servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' 
 servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/TestadorDeServico.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+sessao/JsonDoJiter.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+sessao/JsonDoJiter.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+sessao/JsonDoJiter.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/JsonDoJiter.java | StatementSwitchToExpressionSwitch | This statement switch can be converted to a new-style arrow switch
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'login' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
