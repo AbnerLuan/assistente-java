@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.assistente.AssistenteTecnica;
 import br.com.confirmia.assistente.central.RepositorioDaCentral;
 import br.com.confirmia.assistente.logs.RepositorioDeLogs;
 import br.com.confirmia.assistente.webhook.BancoDoWebhook;
@@ -16,7 +17,7 @@ import br.com.confirmia.assistente.webhook.BancoDoWebhook;
 /**
  * O expurgo diário (expurgar_diariamente, py:main.py:68-112, spec 18b D7): roda na subida e depois a cada 24 h (pelo
  * {@link Monotonico}). Cada parte vai no seu try: uma que falha loga o ERROR dela e não impede as outras. As reservas da Central só
- * existem no PESSOAL (o repositório é do perfil). A parte da assistente técnica vem com a spec 17.
+ * existem no PESSOAL (o repositório é do perfil); a assistente técnica, só no ATENDIMENTO (spec 21b, o bean é do perfil).
  */
 @Component
 public class ExpurgoDiario implements SmartLifecycle {
@@ -27,20 +28,26 @@ public class ExpurgoDiario implements SmartLifecycle {
 	private final BancoDoWebhook webhook;
 	private final RepositorioDeLogs logs;
 	private final ObjectProvider<RepositorioDaCentral> central;
+	private final ObjectProvider<AssistenteTecnica> assistente;
 	private final Monotonico monotonico;
 	private final boolean ligado;
 	private volatile Thread laco;
 
-	ExpurgoDiario(BancoDoWebhook webhook, RepositorioDeLogs logs, ObjectProvider<RepositorioDaCentral> central, Monotonico monotonico,
+	ExpurgoDiario(BancoDoWebhook webhook, RepositorioDeLogs logs, ObjectProvider<RepositorioDaCentral> central,
+			ObjectProvider<AssistenteTecnica> assistente, Monotonico monotonico,
 			@Value("${assistente.expurgo.tarefas-de-fundo:true}") boolean ligado) {
 		this.webhook = webhook;
 		this.logs = logs;
 		this.central = central;
+		this.assistente = assistente;
 		this.monotonico = monotonico;
 		this.ligado = ligado;
 	}
 
-	/** Um ciclo: dedupe do webhook, lembretes e revisões da Central (só PESSOAL) e log_servidor, cada parte no seu try. */
+	/**
+	 * Um ciclo: dedupe do webhook, lembretes e revisões da Central (só PESSOAL), log_servidor e o histórico da assistente técnica
+	 * (só ATENDIMENTO, 90 dias), cada parte no seu try.
+	 */
 	public void ciclo() {
 		try {
 			var apagados = webhook.expurgarDedupe();
@@ -78,6 +85,18 @@ public class ExpurgoDiario implements SmartLifecycle {
 		}
 		catch (Exception erro) {
 			log.error("Falha no expurgo diário dos logs do servidor", erro);
+		}
+		AssistenteTecnica tecnica = assistente.getIfAvailable();
+		if (tecnica != null) {
+			try {
+				int perguntas = tecnica.expurgar();
+				if (perguntas > 0) {
+					log.info("Expurgo: {} mensagem(ns) da assistente técnica antigas apagadas", perguntas);
+				}
+			}
+			catch (Exception erro) {
+				log.error("Falha no expurgo diário da assistente técnica", erro);
+			}
 		}
 	}
 

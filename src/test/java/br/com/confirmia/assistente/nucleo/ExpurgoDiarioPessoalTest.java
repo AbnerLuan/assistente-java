@@ -28,6 +28,19 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 	@MockitoSpyBean
 	private RepositorioDaCentral central;
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private org.springframework.context.ApplicationContext contexto;
+
+	@Test
+	void ca21b_4_no_pessoal_nao_ha_assistente_tecnica_e_o_historico_nao_e_tocado() {
+		jdbc.sql("INSERT INTO assistente_tecnica_mensagem (fio_id, usuario_id, login, papel, texto, criado_em) "
+				+ "VALUES ('f', NULL, 'master', 'user', 'velha', ?)").param(ha(120, SEGUNDOS)).update();
+		expurgo.ciclo();
+		assertThat(contexto.getBeanNamesForType(br.com.confirmia.assistente.atendimento.assistente.AssistenteTecnica.class)).isEmpty();
+		assertThat(contar("assistente_tecnica_mensagem")).isEqualTo(1);
+		assertThat(mensagensDoLog(Level.INFO)).noneMatch(m -> m.contains("assistente técnica"));
+	}
+
 	private void eventoHa(String id, Duration idade) {
 		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (?, ?, ?)")
 			.params(numeroId(), id, LocalDateTime.now(relogio).minus(idade).format(SEGUNDOS)).update();
