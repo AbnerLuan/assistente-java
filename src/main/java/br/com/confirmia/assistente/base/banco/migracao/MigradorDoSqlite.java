@@ -234,7 +234,7 @@ public final class MigradorDoSqlite {
 		var hash = new FormaCanonica.HashDaTabela();
 		var tipos = tabela.colunas().stream().map(Coluna::tipo).toList();
 		String insert = "INSERT INTO " + tabela.citado() + " (" + colunas(tabela) + ") VALUES ("
-				+ tabela.colunas().stream().map(c -> c.tipo() == TipoDaColuna.JSON ? "?::jsonb" : "?").collect(Collectors.joining(", ")) + ")";
+				+ tabela.colunas().stream().map(CatalogoDoDestino.Coluna::marcador).collect(Collectors.joining(", ")) + ")";
 		try (Statement leitura = origem.createStatement();
 				var rs = leitura.executeQuery("SELECT rowid, " + colunas(tabela) + " FROM " + tabela.citado() + filtro(tabela) + " ORDER BY rowid");
 				PreparedStatement gravacao = pg.prepareStatement(insert)) {
@@ -274,11 +274,12 @@ public final class MigradorDoSqlite {
 		}
 		switch (tipo) {
 			case TEXTO -> ps.setString(posicao, (String) valor);
+			case DATA -> ps.setObject(posicao, java.time.LocalDate.parse((String) valor));
 			case INTEIRO -> ps.setLong(posicao, (Long) valor);
 			case BOOLEANO -> ps.setBoolean(posicao, (Boolean) valor);
 			case REAL -> ps.setDouble(posicao, (Double) valor);
 			case INSTANTE -> ps.setObject(posicao, OffsetDateTime.ofInstant((Instant) valor, ZoneOffset.UTC));
-			case JSON -> ps.setString(posicao, ((ConversaoDeValor.Json) valor).texto());
+			case JSON, JSONB -> ps.setString(posicao, ((ConversaoDeValor.Json) valor).texto());
 		}
 	}
 
@@ -413,7 +414,7 @@ public final class MigradorDoSqlite {
 
 	private static @Nullable Object valorDoDestino(java.sql.ResultSet rs, int posicao, TipoDaColuna tipo) throws SQLException {
 		Object valor = switch (tipo) {
-			case TEXTO, JSON -> rs.getString(posicao);
+			case TEXTO, DATA, JSON, JSONB -> rs.getString(posicao);
 			case INTEIRO -> rs.getLong(posicao);
 			case BOOLEANO -> rs.getBoolean(posicao);
 			case REAL -> rs.getDouble(posicao);
@@ -425,6 +426,6 @@ public final class MigradorDoSqlite {
 		if (rs.wasNull() || valor == null) {
 			return null;
 		}
-		return tipo == TipoDaColuna.JSON ? ConversaoDeValor.canonicoDoJson((String) valor) : valor;
+		return tipo.ehJson() ? ConversaoDeValor.canonicoDoJson((String) valor) : valor;
 	}
 }

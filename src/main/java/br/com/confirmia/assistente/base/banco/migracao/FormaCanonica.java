@@ -60,11 +60,11 @@ final class FormaCanonica {
 			return;
 		}
 		String texto = switch (tipo) {
-			case TEXTO -> (String) valor;
+			case TEXTO, DATA -> (String) valor;
 			case INTEIRO, BOOLEANO -> valor.toString();
 			case REAL -> Double.toString((Double) valor);
 			case INSTANTE -> ((Instant) valor).toString();
-			case JSON -> valor instanceof ConversaoDeValor.Json json ? json.canonico() : (String) valor;
+			case JSON, JSONB -> valor instanceof ConversaoDeValor.Json json ? json.canonico() : (String) valor;
 		};
 		saida.append(tipo.name().charAt(0)).append(texto.getBytes(StandardCharsets.UTF_8).length).append(':').append(texto);
 	}

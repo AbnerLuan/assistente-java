@@ -17,6 +17,11 @@ import java.util.TreeSet;
 record CatalogoDoDestino(Map<String, Tabela> tabelas, List<Tabela> ordem) {
 
 	record Coluna(String nome, TipoDaColuna tipo, boolean identity) {
+
+		/** O cast do parâmetro de texto para o tipo da coluna (json e jsonb não aceitam texto sem cast). */
+		String marcador() {
+			return tipo == TipoDaColuna.JSON ? "?::json" : tipo == TipoDaColuna.JSONB ? "?::jsonb" : "?";
+		}
 	}
 
 	record Tabela(String nome, List<Coluna> colunas) {

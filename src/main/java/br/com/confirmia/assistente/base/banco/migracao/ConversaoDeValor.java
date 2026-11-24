@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.base.banco.migracao;
 
 import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -45,6 +46,8 @@ final class ConversaoDeValor {
 	private static final Pattern DATA = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,9}))?)?"
 			+ "(Z|[+-]\\d{2}:?\\d{2})?");
 
+	private static final Pattern DIA = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})(?:[T ].*)?");
+
 	private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
 			.enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build();
 
@@ -62,7 +65,9 @@ final class ConversaoDeValor {
 			case BOOLEANO -> booleano(cru);
 			case REAL -> real(cru);
 			case INSTANTE -> instante(cru, fuso);
-			case JSON -> json(cru);
+			case DATA -> data(cru);
+			case JSON -> json(cru, false);
+			case JSONB -> json(cru, true);
 		};
 	}
 
@@ -115,6 +120,23 @@ final class ConversaoDeValor {
 		throw new ForaDoTipo("esperava número e veio " + tipoDoSqlite(cru));
 	}
 
+	/** Só o dia (conversa.limite_avisado_em): AAAA-MM-DD, ou uma data com hora, da qual vale o dia como foi escrito. */
+	private static String data(Object cru) throws ForaDoTipo {
+		if (!(cru instanceof String texto)) {
+			throw new ForaDoTipo("esperava data em texto e veio " + tipoDoSqlite(cru));
+		}
+		Matcher m = DIA.matcher(texto);
+		if (!m.matches()) {
+			throw new ForaDoTipo("dia fora do formato AAAA-MM-DD");
+		}
+		try {
+			return LocalDate.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))).toString();
+		}
+		catch (DateTimeException invalida) {
+			throw new ForaDoTipo("data que não existe no calendário");
+		}
+	}
+
 	private static Instant instante(Object cru, ZoneId fuso) throws ForaDoTipo {
 		if (!(cru instanceof String texto)) {
 			throw new ForaDoTipo("esperava data em texto e veio " + tipoDoSqlite(cru));
@@ -146,7 +168,8 @@ final class ConversaoDeValor {
 		}
 	}
 
-	private static Json json(Object cru) throws ForaDoTipo {
+	/** A coluna json guarda o texto como veio (aceita o escape de NUL, barra-u-0000); o jsonb não grava o NUL. */
+	private static Json json(Object cru, boolean jsonb) throws ForaDoTipo {
 		if (!(cru instanceof String texto)) {
 			throw new ForaDoTipo("esperava JSON em texto e veio " + tipoDoSqlite(cru));
 		}
@@ -161,7 +184,7 @@ final class ConversaoDeValor {
 		if (no == null || no.isMissingNode()) {
 			throw new ForaDoTipo("JSON vazio");
 		}
-		if (comNul(no)) {
+		if (jsonb && comNul(no)) {
 			throw new ForaDoTipo("JSON com o caractere NUL, que o jsonb não grava");
 		}
 		return new Json(texto, FormaCanonica.json(no));

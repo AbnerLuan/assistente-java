@@ -43,7 +43,7 @@ class ConversaoDeValorTest {
 	@Test
 	void caf1a_5_a_razao_do_erro_nunca_cita_o_valor() {
 		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.INSTANTE, "SEGREDO-123", SAO_PAULO)).hasMessageNotContaining("SEGREDO");
-		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSON, "{\"a\": SEGREDO-123", SAO_PAULO)).hasMessageNotContaining("SEGREDO");
+		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSONB, "{\"a\": SEGREDO-123", SAO_PAULO)).hasMessageNotContaining("SEGREDO");
 		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.BOOLEANO, 12345L, SAO_PAULO)).hasMessageNotContaining("12345");
 		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.INTEIRO, "SEGREDO-123", SAO_PAULO)).hasMessageNotContaining("SEGREDO");
 	}
@@ -87,12 +87,12 @@ class ConversaoDeValorTest {
 
 	@Test
 	void caf1a_4_json_valido_vira_forma_canonica_igual_para_a_mesma_informacao() throws Exception {
-		var a = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSON, "{\"b\": 1.50, \"a\": [1, 2, {\"c\": null}], \"u\": \"\\u00e7\"}",
+		var a = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSONB, "{\"b\": 1.50, \"a\": [1, 2, {\"c\": null}], \"u\": \"\\u00e7\"}",
 				SAO_PAULO);
-		var b = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSON, "{\"u\":\"ç\",\"a\":[1,2,{\"c\":null}],\"b\":1.5}", SAO_PAULO);
+		var b = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSONB, "{\"u\":\"ç\",\"a\":[1,2,{\"c\":null}],\"b\":1.5}", SAO_PAULO);
 		assertThat(a.canonico()).isEqualTo(b.canonico());
 		// o que muda de informação muda a forma
-		var c = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSON, "{\"u\":\"ç\",\"a\":[2,1,{\"c\":null}],\"b\":1.5}", SAO_PAULO);
+		var c = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSONB, "{\"u\":\"ç\",\"a\":[2,1,{\"c\":null}],\"b\":1.5}", SAO_PAULO);
 		assertThat(c.canonico()).isNotEqualTo(a.canonico());
 		// o texto que vai ao jsonb é o original
 		assertThat(a.texto()).contains("1.50");
@@ -106,13 +106,13 @@ class ConversaoDeValorTest {
 			"{\"a\": \"\\u0000\"}",
 			"{\"\\u0000\": 1}", "[\"x\\u0000\"]"})
 	void caf1a_5_json_quebrado_ou_que_o_jsonb_nao_grava_falha(String texto) {
-		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSON, texto, SAO_PAULO)).isInstanceOf(ForaDoTipo.class);
+		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSONB, texto, SAO_PAULO)).isInstanceOf(ForaDoTipo.class);
 	}
 
 	@Test
 	void caf1a_4_json_escalar_e_aceito_como_o_jsonb_aceita() throws Exception {
 		for (String texto : new String[]{"1", "\"texto\"", "true", "null", "[]", "{}"}) {
-			assertThat(ConversaoDeValor.converter(TipoDaColuna.JSON, texto, SAO_PAULO)).isInstanceOf(ConversaoDeValor.Json.class);
+			assertThat(ConversaoDeValor.converter(TipoDaColuna.JSONB, texto, SAO_PAULO)).isInstanceOf(ConversaoDeValor.Json.class);
 		}
 	}
 }
