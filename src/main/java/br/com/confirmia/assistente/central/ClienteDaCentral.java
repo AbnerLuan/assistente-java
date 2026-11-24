@@ -21,6 +21,7 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Conditional;
@@ -105,70 +106,93 @@ public class ClienteDaCentral {
 		}
 	}
 
+	/** O que veio da rede, antes de ler o corpo: status, cabeçalhos (nomes em minúsculas) e os bytes. */
+	private record Bruta(int status, byte[] bytes, Map<String, String> cabecalhos) {
+	}
+
 	/**
 	 * Uma chamada. {@code corpo} é o objeto a mandar (null: sem corpo), {@code query} os parâmetros já validados, {@code chave}
 	 * a Idempotency-Key e {@code acao} ("gravado", "desfeito") marca a chamada que muda dados: sem desfecho, o modelo é avisado
 	 * de que pode ter acontecido.
 	 */
-	Resposta chamar(String metodo, String caminho, String rotulo, Object corpo, Map<String, String> query, String chave, String acao,
-			boolean aceitaLista) {
+	Resposta chamar(String metodo, String caminho, String rotulo, @Nullable Object corpo, @Nullable Map<String, String> query,
+			@Nullable String chave, @Nullable String acao, boolean aceitaLista) {
 		String talvez = acao != null ? "pode ter sido " + acao + "; " + NAO_REPITA : "";
-		long segundos = config.timeout().toSeconds();
-		int status;
-		byte[] bytes;
-		Map<String, String> cabecalhos = new HashMap<>();
+		Bruta bruta;
 		try {
-			var pedido = new HttpUriRequestBase(metodo, montarUri(caminho, query));
-			pedido.setHeader("Authorization", "Bearer " + config.token());
-			if (chave != null && !chave.isEmpty()) {
-				pedido.setHeader("Idempotency-Key", chave);
-			}
-			if (corpo != null) {
-				pedido.setEntity(new ByteArrayEntity(corpoEmBytes(corpo), ContentType.create("application/json")));
-			}
-			try (var resposta = http.executeOpen(null, pedido, null)) {
-				status = resposta.getCode();
-				for (Header h : resposta.getHeaders()) {
-					cabecalhos.putIfAbsent(h.getName().toLowerCase(Locale.ROOT), h.getValue());
-				}
-				bytes = new byte[0];
-				if (resposta.getEntity() != null) {
-					try (var conteudo = resposta.getEntity().getContent()) {
-						bytes = conteudo.readNBytes(TETO_DO_CORPO + 1);
-					}
-					if (bytes.length > TETO_DO_CORPO) {
-						throw new IOException("corpo acima do teto");
-					}
-				}
-			}
+			bruta = enviar(metodo, caminho, corpo, query, chave);
 		}
 		catch (Exception erro) {
-			String nome = erro instanceof PyValor.ErroDeCorpo corpoInvalido ? corpoInvalido.nomePython : NomesDeExcecaoHttpx.de(erro);
-			if (nome.equals("ConnectTimeout") || nome.equals("ReadTimeout")) {
-				log.warn("Central {} {}: sem resposta em {} s", metodo, rotulo, segundos);
-				if (acao != null) {
-					throw new ErroIncerto("A Central não respondeu em " + segundos + " s: " + talvez);
-				}
-				throw new ErroCentral("A Central não respondeu em " + segundos + " s. Tente de novo daqui a pouco.");
-			}
-			// Só o nome: a mensagem pode trazer a URL e os cabeçalhos
-			log.warn("Central {} {}: falha de conexão ({})", metodo, rotulo, nome);
-			if (nome.equals("ConnectError")) {
-				throw new ErroCentral("Não consegui conectar à Central agora; nada foi enviado. Tente daqui a pouco.");
-			}
-			if (acao != null) {
-				throw new ErroIncerto("A conexão com a Central caiu no meio do pedido: " + talvez);
-			}
-			throw new ErroCentral("Não consegui falar com a Central agora. Tente de novo daqui a pouco.");
+			throw traduzirFalha(erro, metodo, rotulo, acao, talvez);
 		}
+		int status = bruta.status();
 		log.info("Central {} {}: {}", metodo, rotulo, status);
 		if (status >= 300 && status < 400) {
 			// Não seguimos redirect: um 302 (http -> https, página de login) não é resposta da Central
 			throw new ErroCentral("A Central respondeu com redirecionamento (HTTP " + status + "); nada foi feito. Confira CENTRAL_URL.");
 		}
-		Object lido = lerCorpo(bytes);
+		return interpretar(bruta, aceitaLista, acao, talvez);
+	}
+
+	private Bruta enviar(String metodo, String caminho, @Nullable Object corpo, @Nullable Map<String, String> query,
+			@Nullable String chave) throws IOException {
+		var pedido = new HttpUriRequestBase(metodo, montarUri(caminho, query));
+		pedido.setHeader("Authorization", "Bearer " + config.token());
+		if (chave != null && !chave.isEmpty()) {
+			pedido.setHeader("Idempotency-Key", chave);
+		}
+		if (corpo != null) {
+			pedido.setEntity(new ByteArrayEntity(corpoEmBytes(corpo), ContentType.create("application/json")));
+		}
+		Map<String, String> cabecalhos = new HashMap<>();
+		try (var resposta = http.executeOpen(null, pedido, null)) {
+			int status = resposta.getCode();
+			for (Header h : resposta.getHeaders()) {
+				cabecalhos.putIfAbsent(h.getName().toLowerCase(Locale.ROOT), h.getValue());
+			}
+			byte[] bytes = new byte[0];
+			if (resposta.getEntity() != null) {
+				try (var conteudo = resposta.getEntity().getContent()) {
+					bytes = conteudo.readNBytes(TETO_DO_CORPO + 1);
+				}
+				if (bytes.length > TETO_DO_CORPO) {
+					throw new IOException("corpo acima do teto");
+				}
+			}
+			return new Bruta(status, bytes, cabecalhos);
+		}
+	}
+
+	/**
+	 * Timeout, conexão recusada e queda viram o texto ao modelo; em chamada que muda dados, só "pode ter sido feito". No log vai só
+	 * o nome da exceção: a mensagem pode trazer a URL e os cabeçalhos.
+	 */
+	private RuntimeException traduzirFalha(Exception erro, String metodo, String rotulo, @Nullable String acao, String talvez) {
+		long segundos = config.timeout().toSeconds();
+		String nome = erro instanceof PyValor.ErroDeCorpo corpoInvalido ? corpoInvalido.nomePython : NomesDeExcecaoHttpx.de(erro);
+		if (nome.equals("ConnectTimeout") || nome.equals("ReadTimeout")) {
+			log.warn("Central {} {}: sem resposta em {} s", metodo, rotulo, segundos);
+			if (acao != null) {
+				return new ErroIncerto("A Central não respondeu em " + segundos + " s: " + talvez);
+			}
+			return new ErroCentral("A Central não respondeu em " + segundos + " s. Tente de novo daqui a pouco.");
+		}
+		log.warn("Central {} {}: falha de conexão ({})", metodo, rotulo, nome);
+		if (nome.equals("ConnectError")) {
+			return new ErroCentral("Não consegui conectar à Central agora; nada foi enviado. Tente daqui a pouco.");
+		}
+		if (acao != null) {
+			return new ErroIncerto("A conexão com a Central caiu no meio do pedido: " + talvez);
+		}
+		return new ErroCentral("Não consegui falar com a Central agora. Tente de novo daqui a pouco.");
+	}
+
+	/** Corpo ilegível com 2xx não confirma nada; 5xx em chamada que muda dados não diz se o pedido chegou a ser feito. */
+	private static Resposta interpretar(Bruta bruta, boolean aceitaLista, @Nullable String acao, String talvez) {
+		int status = bruta.status();
+		Object lido = lerCorpo(bruta.bytes());
 		if (aceitaLista && lido instanceof List<?> && status < 300) {
-			return new Resposta(status, lido, cabecalhos);
+			return new Resposta(status, lido, bruta.cabecalhos());
 		}
 		if (!(lido instanceof Map<?, ?>)) {
 			if (status < 300) {
@@ -186,10 +210,10 @@ public class ClienteDaCentral {
 			var erro = (Map<String, Object>) lido;
 			throw new ErroIncerto(TextoDoErro.de(erro, status) + " A Central falhou (HTTP " + status + "): " + talvez);
 		}
-		return new Resposta(status, lido, cabecalhos);
+		return new Resposta(status, lido, bruta.cabecalhos());
 	}
 
-	private URI montarUri(String caminho, Map<String, String> query) {
+	private URI montarUri(String caminho, @Nullable Map<String, String> query) {
 		var url = new StringBuilder(config.url()).append(PREFIXO).append(caminho);
 		if (query != null && !query.isEmpty()) {
 			char separador = '?';
