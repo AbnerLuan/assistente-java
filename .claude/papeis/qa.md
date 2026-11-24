@@ -9,7 +9,7 @@
 - Banco: SQLite temporário criado de `src/test/resources/banco/schema.sql` até a fundação multi-cliente
   (depois, PostgreSQL com Testcontainers); nunca o `memoria.db` real.
 - Integração estende `nucleo/TesteBase` ou `TesteDeIntegracao` (os dois com o profile `test`; URLs externas no loopback
-  pelo `src/test/resources/application-test.yml`); Evolution,
+  pelo `src/test/resources/application-test.yml` e `application.properties`); Evolution,
   Anthropic e Central sempre mockados no processo. JIDs/números sintéticos (ex.: `5500000000001@s.whatsapp.net`).
 - Fixtures e oráculos gerados do Python (`src/test/resources/**/*python*`, `oraculo-*.json`) são dado de teste
   congelado: não há mais gerador; mudam só por spec.

@@ -39,3 +39,13 @@ mudança de contrato. Frentes independentes rodam em paralelo, cada uma no seu w
 ## Próximo passo
 
 Mergear 20b e 21 com a esteira verde; abrir a 21b; depois da aprovação das ADRs, a 22.
+
+## Pendência da 22c (base única, D4)
+
+`TesteBase` agora ativa o profile `test` (amostra de ~12 mil testes em vários módulos sem mudança de resultado). A junção
+de `src/test/resources/application.properties` em `application-test.yml` ficou de fora: `TravaDoCerebroTest` e
+`LembretesTarefasDeFundoDesligadasTest` leem o arquivo `application.properties` direto, então removê-lo mudaria o
+resultado deles, e teste não se altera para passar. Decisão do dono: mudar esses dois testes (spec própria) e então
+juntar os arquivos. Para as duas bases terem o mesmo `bot-url-interna-url`, o yml passou a usar o valor com barra final.
+`ReceptorDoWebhookAtendimentoTest.ca03_3` falhou uma vez na amostra (mensagem sobrando de outro teste) e passou 2 de 2
+isolado: a intermitência já registrada (auditoria #33), não da unificação.
