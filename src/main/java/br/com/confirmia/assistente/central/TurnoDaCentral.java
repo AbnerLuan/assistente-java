@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * Um turno por resposta do agente (central.py:104-158): a base da {@code Idempotency-Key} ({@code <id da mensagem>:<n>}) e o

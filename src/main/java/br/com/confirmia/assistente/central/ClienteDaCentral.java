@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.rede.ResolvedorDeNomes;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.rede.UrlDoPython;

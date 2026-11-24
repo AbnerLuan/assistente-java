@@ -16,7 +16,7 @@ import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;

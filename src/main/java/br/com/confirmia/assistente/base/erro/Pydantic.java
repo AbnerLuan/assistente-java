@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 import br.com.confirmia.assistente.base.seguranca.CorpoDoPedido;
 import br.com.confirmia.assistente.base.json.DecodificadorJson;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.json.ReprDeFloat;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.json.JsonReadFeature;

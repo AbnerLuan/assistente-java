@@ -30,7 +30,7 @@ class AgentesDestinoTest extends BaseDePainel {
 	}
 
 	private static String em_uso(String... jids) {
-		return "Ainda é destino de: " + br.com.confirmia.assistente.nucleo.PythonTexto.reprDaLista(List.of(jids))
+		return "Ainda é destino de: " + br.com.confirmia.assistente.base.texto.PythonTexto.reprDaLista(List.of(jids))
 				+ ". Mude o destino delas antes.";
 	}
 

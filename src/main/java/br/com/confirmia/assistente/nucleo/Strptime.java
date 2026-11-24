@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+
 /**
  * O {@code datetime.strptime(x, "%Y-%m-%dT%H:%M")} do Python 3.13 (agentes.py:57-61): o mesmo regex do {@code _strptime}
  * (campos de 1 ou 2 dígitos, espaço antes do dia, {@code T} sem diferenciar a caixa, dígito Unicode só onde o regex tem

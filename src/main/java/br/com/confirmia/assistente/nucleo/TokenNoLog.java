@@ -8,6 +8,8 @@ import ch.qos.logback.classic.spi.IThrowableProxy;
 import org.springframework.boot.logging.logback.ExtendedWhitespaceThrowableProxyConverter;
 import org.springframework.boot.logging.logback.WhitespaceThrowableProxyConverter;
 
+import br.com.confirmia.assistente.base.texto.PythonTexto;
+
 /**
  * Token do webhook fora do log (spec 03, D6; main.py:35-57). Qualquer texto com
  * {@code /webhook/evolution/<instancia>/<token>} sai com {@code [token]}, e {@code Bearer <valor>} vira

@@ -133,7 +133,7 @@ public class LembretesDaCentral {
 			// O sqlite3 do Python estoura no 64 bits; o Java confere o limite e falha o item com o mesmo nome
 			throw new EnvioDaRotina.OverflowError("Python int too large to convert to SQLite INTEGER");
 		}
-		if (br.com.confirmia.assistente.nucleo.PythonTexto.temSurrogateSolto(lembrarEm)) {
+		if (br.com.confirmia.assistente.base.texto.PythonTexto.temSurrogateSolto(lembrarEm)) {
 			// O sqlite3 do Python não grava texto com surrogate solto: o item falha, como lá
 			throw new EnvioDaRotina.UnicodeEncodeError();
 		}

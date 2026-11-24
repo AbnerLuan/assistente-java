@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import tools.jackson.databind.JsonNode;
 
 /** Resumo, catálogo, carteira e as sete consultas da RN-97 (central.py:569-850, e as linhas das tarefas, :986-1016). */

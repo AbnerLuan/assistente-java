@@ -650,7 +650,7 @@ public class Agendador implements SmartLifecycle {
 		CanalDoNumero canal = canalDo(numero);
 		if ("responder".equals(resultado.acao()) && !jaDescartada(pedidoDbId, conversaId, numeroId, resultado.mensagens().size())) {
 			String primeira = resultado.mensagens().get(0);
-			double segundos = Math.min(DIGITANDO_BASE_S + br.com.confirmia.assistente.nucleo.PythonTexto.tamanho(primeira)
+			double segundos = Math.min(DIGITANDO_BASE_S + br.com.confirmia.assistente.base.texto.PythonTexto.tamanho(primeira)
 					/ (double) DIGITANDO_CARACTERES_POR_S, DIGITANDO_MAX_S);
 			// A saída do bloco desliga o "digitando" (inclusive em erro), antes de tomar o lock
 			try (var digitando = canal.digitando(jid)) {

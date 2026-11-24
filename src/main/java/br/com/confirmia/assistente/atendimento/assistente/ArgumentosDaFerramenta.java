@@ -9,7 +9,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 import br.com.confirmia.assistente.base.tempo.FromIsoFormat;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * A validação dos argumentos das ferramentas (at.py:199-251), com os textos do Python: o modelo recebe o erro legível e tenta de

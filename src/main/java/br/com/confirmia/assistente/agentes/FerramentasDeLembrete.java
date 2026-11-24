@@ -15,7 +15,7 @@ import br.com.confirmia.assistente.nucleo.ArgumentosDoPython;
 import br.com.confirmia.assistente.nucleo.ArgumentosDoPython.Parametro;
 import br.com.confirmia.assistente.nucleo.PythonInt;
 import br.com.confirmia.assistente.nucleo.PythonStr;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.nucleo.Strptime;
 import tools.jackson.databind.JsonNode;
 

@@ -3,7 +3,7 @@ package br.com.confirmia.assistente.agentes;
 import java.util.Map;
 
 import br.com.confirmia.assistente.conversas.ExibicaoDeMensagem;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.webhook.Entrada;
 import br.com.confirmia.assistente.webhook.Jids;
 

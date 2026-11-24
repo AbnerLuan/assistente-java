@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.nucleo;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import tools.jackson.databind.JsonNode;
 
 /**

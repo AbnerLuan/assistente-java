@@ -7,7 +7,7 @@ import java.time.Year;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * O {@code datetime.fromisoformat} do Python 3.13 (porte do {@code _pydatetime}): formato básico, frações de 1 a 6 dígitos,

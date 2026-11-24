@@ -21,7 +21,7 @@ import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;

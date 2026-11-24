@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 import br.com.confirmia.assistente.base.tempo.Monotonico;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.rede.UrlDoPython;
 import tools.jackson.databind.JsonNode;
 

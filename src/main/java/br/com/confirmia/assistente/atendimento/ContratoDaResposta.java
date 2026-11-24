@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * O que a decisão do provedor precisa cumprir (endpoint.py:118-130 e 238-339): {@link Resultado}, {@link #validar}, {@link #motivo}

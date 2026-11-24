@@ -6,7 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /** {@code recusar_se_em_uso} (rotas.py:1141): agente ou serviço que ainda é destino de conversa não sai nem desativa. */
 @Component

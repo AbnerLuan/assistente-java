@@ -110,7 +110,7 @@ class ConversasDoAtendimentoController {
 			filtros.add("a.estado = ?");
 			params.add(estadoPedido);
 		}
-		String termo = busca == null ? "" : br.com.confirmia.assistente.nucleo.PythonTexto.strip(busca);
+		String termo = busca == null ? "" : br.com.confirmia.assistente.base.texto.PythonTexto.strip(busca);
 		if (!termo.isEmpty()) {
 			filtros.add("(sem_acento(coalesce(c.apelido, '')) LIKE ? ESCAPE '\\' OR c.jid LIKE ? ESCAPE '\\')");
 			params.add("%" + escaparLike(SemAcento.de(termo)) + "%");

@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.nucleo;
 import java.util.ArrayList;
 
 import br.com.confirmia.assistente.base.json.ReprDeFloat;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 import tools.jackson.databind.JsonNode;
 
 /**

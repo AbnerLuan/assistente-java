@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * Horário comercial por número (horario.py): {@code atendimento_config.horario_json} e {@code fuso}. O contrato com a empresa e o

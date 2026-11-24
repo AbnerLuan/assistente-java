@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import br.com.confirmia.assistente.nucleo.PythonTexto;
+import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /** O {@code validar_headers} do rotas.py (:1206-1228): cada regra com a mensagem do Python. */
 public final class HeadersDeServico {
