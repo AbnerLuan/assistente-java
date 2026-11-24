@@ -44,11 +44,12 @@ class SessaoInterceptor implements HandlerInterceptor {
 		}
 		if (metodo.hasMethodAnnotation(SemSessao.class)) {
 			// O login não tem sessão, mas o corpo é lido, decodificado e limitado como nas outras escritas (D7 e D8)
-			validarCorpo(lerCorpo(request, metodo));
+			lerCorpo(request, metodo);
+			validarCorpo(request);
 			return true;
 		}
 		// O teto de 1 MiB (413) segue valendo antes do token: é só o limite do que se lê, sem decodificar nada
-		CorpoDoPedido corpo = lerCorpo(request, metodo);
+		lerCorpo(request, metodo);
 		Sessao sessao = token.sessaoDoCabecalho(request.getHeader("Authorization"));
 		request.setAttribute(Sessao.ATRIBUTO, sessao);
 		ExigePermissao exigida = metodo.getMethodAnnotation(ExigePermissao.class);
@@ -59,14 +60,14 @@ class SessaoInterceptor implements HandlerInterceptor {
 		permissoes.conferir(sessao, request.getMethod(),
 				String.valueOf(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)), exigida.funcao(),
 				exigida.nivel());
-		validarCorpo(corpo);
+		validarCorpo(request);
 		return true;
 	}
 
-	/** Lê o corpo de escrita (até o teto, senão 413) e o guarda no pedido; null se a rota não tem corpo JSON. */
-	private static CorpoDoPedido lerCorpo(HttpServletRequest request, HandlerMethod metodo) {
+	/** Lê o corpo de escrita (até o teto, senão 413) e o guarda no pedido; as rotas sem corpo JSON não leem nada. */
+	private static void lerCorpo(HttpServletRequest request, HandlerMethod metodo) {
 		if (!ESCRITAS_COM_CORPO.contains(request.getMethod()) || !temCorpo(metodo)) {
-			return null;
+			return;
 		}
 		CorpoDoPedido corpo;
 		try {
@@ -76,7 +77,6 @@ class SessaoInterceptor implements HandlerInterceptor {
 			throw new java.io.UncheckedIOException(erro);
 		}
 		request.setAttribute(CorpoDoPedido.ATRIBUTO, corpo);
-		return corpo;
 	}
 
 	/**
@@ -84,7 +84,8 @@ class SessaoInterceptor implements HandlerInterceptor {
 	 * "There was an error parsing the body" e JSON malformado dá o 422, antes da validação do modelo (que fica para o
 	 * controller). Sem token válido ou sem permissão, o pedido nunca chega aqui.
 	 */
-	private static void validarCorpo(CorpoDoPedido corpo) {
+	private static void validarCorpo(HttpServletRequest request) {
+		CorpoDoPedido corpo = CorpoDoPedido.doAtributo(request);
 		if (corpo == null || !corpo.json()) {
 			return;
 		}

@@ -20,6 +20,11 @@ public final class Erros {
 		return lista.size();
 	}
 
+	/** O 422 com os erros registrados, para quem vai lançá-lo ({@code throw erros.excecao()}). */
+	public ErroDeValidacao excecao() {
+		return new ErroDeValidacao(lista);
+	}
+
 	/** Lança o 422 se algum erro foi registrado. */
 	public void lancarSeHouver() {
 		if (!lista.isEmpty()) {

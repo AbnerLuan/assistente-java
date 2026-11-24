@@ -1,9 +1,9 @@
 package br.com.confirmia.assistente.base.json;
 
 /**
- * Só valida: acha o primeiro erro de um texto JSON no mesmo ponto em que o `json.loads` do Python 3.13 o acha
- * (json/decoder.py), em índice de ponto de código. O FastAPI devolve esse `e.pos` no `loc` do `json_invalid`, e o
- * Jackson localiza o erro em outro lugar (vírgula final, por exemplo). Aceita o que o Python aceita (NaN, Infinity).
+ * Só valida: diz se um texto é JSON válido no mesmo critério do `json.loads` do Python 3.13 (json/decoder.py): aceita NaN e
+ * Infinity, recusa vírgula final e aninhamento acima do teto. O erro não vai mais para o `loc` do 422 (FI-1, regra 3), mas
+ * aceitar e recusar não muda; sai quando a validação do corpo passar para Bean Validation.
  */
 public final class DecodificadorJson {
 

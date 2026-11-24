@@ -29,7 +29,9 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 - Dado com forma fixa é `record`. `Map<String, Object>` e `JsonNode` só na borda (JSON de terceiros).
 - Dinheiro em `BigDecimal`, nunca `double`/`float`.
 - Erros da API: o formato atual (`{"detail": ...}`) pelo tratador central `base/erro/TratadorDeErros`. Não crie outro
-  formato sem ADR.
+  formato sem ADR. O 422 de validação é `{"detail": [{"loc": [...], "msg": "..."}]}`: só `loc` e `msg` (sem `type`, `input`,
+  `ctx`, `url`). Campo `int`/`bool` do corpo JSON é estrito (só inteiro e só `true`/`false`); JSON malformado dá `loc` `["body"]`
+  e `msg` `JSON decode error`. Nas escritas com JSON a ordem é token, permissão e só então o corpo (o teto de 1 MiB, 413, vale antes).
 - Rota nova ou removida muda `docs/contrato/openapi-<perfil>.json` junto (`ContratoDasRotas*Test` cobra).
 - Tempo por `Clock` injetado, nunca `Instant.now()` direto.
 - Configuração: nada de `@Value` novo espalhado; agrupe por módulo.

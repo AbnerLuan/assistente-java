@@ -207,19 +207,15 @@ final class ModelosDeSessao {
 			lido = LEITOR.readTree(corpo);
 		}
 		catch (JacksonException invalido) {
-			erros.adicionar(base, "JSON decode error");
-			erros.lancarSeHouver();
-			return null;
+			lido = null;
 		}
 		if (lido == null || lido.isMissingNode()) {
 			erros.adicionar(base, "JSON decode error");
-			erros.lancarSeHouver();
-			return null;
+			throw erros.excecao();
 		}
 		if (!lido.isObject()) {
 			erros.adicionar(base, "Input should be an object");
-			erros.lancarSeHouver();
-			return null;
+			throw erros.excecao();
 		}
 		var local = Pydantic.loc(base, "passe");
 		JsonNode no = lido.get("passe");
@@ -238,7 +234,6 @@ final class ModelosDeSessao {
 		else {
 			return no.asString();
 		}
-		erros.lancarSeHouver();
-		return null;
+		throw erros.excecao();
 	}
 }

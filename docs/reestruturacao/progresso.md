@@ -107,3 +107,15 @@ Linha de base do ArchUnit (violações congeladas): regra 1 (ciclos) 249 -> 0; r
 (a mudança de texto das violações restantes é só o pacote novo de `Entrada`); regras 3 e 4 0 -> 0 (a regra 4 passou a listar `ia` entre
 os módulos de negócio); regra 5 23 -> 23; regra 6 12 -> 12; regra 7 25 -> 25. Total 571 -> 307. Ciclos que sobram: nenhum.
 Avisos (Error Prone/NullAway): 1370 -> 1370 (só caminhos e números de linha mudaram).
+
+## FI-1: fim das imitações na validação e nos erros de borda (6 mudanças de comportamento aprovadas)
+
+Spec `docs/specs/fi1-validacao-e-erros.md`; testes alterados e a regra de cada um em `docs/specs/fi1-testes-alterados.md`.
+1. Corpo JSON estrito: `int` só inteiro, `bool` só `true`/`false` (`Pydantic.inteiro` e `booleano`); caminho e consulta seguem convertidos.
+2. 422 só com `loc` e `msg` (`ErroDeCampo(loc, msg)`, `Erros.adicionar(loc, msg)`); contrato (`ValidationError`) e 50 goldens de 422 regravados
+   (48 só perdem o `type`; 2, `put-api-conversas-id`, mudam a `msg` do bool). Nenhum golden de leitura mudou.
+3. JSON malformado: `loc` `["body"]`, `msg` `JSON decode error`.
+4. Token, permissão e só então o corpo (400 de UTF-8, 422 de JSON); o 413 continua antes.
+5. Passe lido pelo Jackson: saem `JsonDoJiter`, `JsonDoJiterTest`, `jiter-casos.json` e os 137 casos da tabela.
+6. 405 pelo caminho normal do Spring (`ResponseEntity<Map>`), sem `Content-Length` explícito.
+Linha de base do ArchUnit 307 -> 306 (regra 6: sai `JsonDoJiter`; o resto só mudou número de linha); avisos (Error Prone/NullAway) 1370 -> 1347.

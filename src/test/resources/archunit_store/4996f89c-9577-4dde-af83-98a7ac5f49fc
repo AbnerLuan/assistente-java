@@ -8,5 +8,4 @@ Class <br.com.confirmia.assistente.base.tempo.IsoDoPython> has name matching '.*
 Class <br.com.confirmia.assistente.central.PyValor$ErroDeCorpo> has name matching '.*[.][^.]*(Python|Pydantic|Jiter|Py([A-Z0-9_$][^.]*)?)' in (PyValor.java:0)
 Class <br.com.confirmia.assistente.central.PyValor> has name matching '.*[.][^.]*(Python|Pydantic|Jiter|Py([A-Z0-9_$][^.]*)?)' in (PyValor.java:0)
 Class <br.com.confirmia.assistente.nucleo.ArredondamentoDoPython> has name matching '.*[.][^.]*(Python|Pydantic|Jiter|Py([A-Z0-9_$][^.]*)?)' in (ArredondamentoDoPython.java:0)
-Class <br.com.confirmia.assistente.sessao.JsonDoJiter> has name matching '.*[.][^.]*(Python|Pydantic|Jiter|Py([A-Z0-9_$][^.]*)?)' in (JsonDoJiter.java:0)
 Class <br.com.confirmia.assistente.webhook.JsonPython> has name matching '.*[.][^.]*(Python|Pydantic|Jiter|Py([A-Z0-9_$][^.]*)?)' in (JsonPython.java:0)
