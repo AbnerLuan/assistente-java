@@ -40,7 +40,7 @@ o `type` virou a categoria deduzida da `msg` (`base/teste/CategoriaDoErro422`, n
   `ca02_17_teto_corpo_exatamente_no_teto...`: procura `JSON decode error`), `numeros/ValidacaoDeNumerosTest.ca02_4_corpo_que_nao_e_json_da_422_json_invalid_com_a_posicao_do_python_e_nao_grava`
   (5 corpos, sem a posição; virou `..._com_loc_so_body_...`), `sessao/UsuariosCrudTest`: `loc` `["body"]` em vez de `["body", <pos>]`.
 
-## Regra 4 (token e permissão antes do corpo): 14 testes (com parâmetros, 31 casos)
+## Regra 4 (token e permissão antes do corpo): 17 testes (com parâmetros, 34 casos)
 - `conversas/HerdadosDeConversasTest` (7 rotas) e `painel/HerdadosDoPainelTest` (5 rotas): `..._json_invalido_sem_token_ou_com_token_ruim_da_401_antes_do_corpo...`,
   `..._json_invalido_com_usuario_so_ver_da_403_antes_do_corpo_e_audita_403` e `..._utf8_invalido_da_400_so_com_token_valido_e_401_sem_ele`.
 - `numeros/CorpoAntesDoTokenTest`: `ca02_17_json_invalido_sem_token_da_401...`, `..._com_token_ruim_da_401...`, `..._com_usuario_so_ver_da_403...`.
@@ -48,6 +48,9 @@ o `type` virou a categoria deduzida da `msg` (`base/teste/CategoriaDoErro422`, n
 - `sessao/CorpoJsonUtf8InvalidoTest`: `ca04_13_so_com_token_valido_em_toda_rota_com_corpo_json_e_401_sem_ele` e `ca04_13_usuario_sem_permissao_recebe_o_403_e_nao_o_400`.
 - `sessao/AuditoriaDasEscritasNovasTest.ca04_14_corpo_json_invalido_com_token_valido_vira_linha_422_e_com_token_ruim_da_401_sem_linha`,
   `sessao/UsuariosCrudTest.ca04_9_para_o_nao_dono_o_403_vem_antes_da_validacao_do_modelo_e_do_json_invalido`.
+- `atendimento/envios/PermissoesELeituraTest.ca16_21_413_acima_de_1_mib_e_400_para_utf8_invalido_so_com_token_valido_nas_5_rotas_post`,
+  `atendimento/painel/AuditoriaDoPainelDoAtendimentoTest.ca14_21_o_403_vem_antes_do_corpo_malformado_e_ganha_linha_pelo_token`,
+  `atendimento/painel/FormatoCruEHerdadosTest.ca14_23_utf8_invalido_da_400_so_com_token_valido_e_401_sem_ele` (4 rotas).
 - Não mudaram: os testes do teto de 1 MiB (413). Decisão: o 413 só limita o que se lê e continua antes do token; o que passa para depois é a
   decodificação (400 de UTF-8 inválido) e o JSON (422), como diz a auditoria `nucleo #5` ("422/400 antes do 401/403").
 

@@ -111,17 +111,16 @@ class AuditoriaDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@Test
-	void ca14_21_o_422_do_pydantic_antes_da_permissao_ganha_linha_pelo_token() {
+	void ca14_21_o_403_vem_antes_do_corpo_malformado_e_ganha_linha_pelo_token() {
 		long u = criarUsuario("sem-permissao", Map.of("logs", "ver"));
-		// JSON malformado: o 422 sai antes das dependencias (o FastAPI le o corpo antes do token e da permissao); o literal errado
-		// de um JSON valido so aparece depois da permissao (403)
+		// FI-1, regra 4: token e permissao vem antes do corpo; o JSON malformado so dá 422 depois delas
 		var r = http("POST", API + "/conversas/" + conv + "/estado", tokenDoUsuario(u), "{\"estado\":");
-		assertThat(r.status()).isEqualTo(422);
+		assertThat(r.status()).isEqualTo(403);
 		var l = ultima();
 		assertThat(l).isNotNull();
 		assertThat(((Number) l.get("usuario_id")).longValue()).isEqualTo(u);
 		assertThat(l.get("login")).isEqualTo("sem-permissao");
-		assertThat(((Number) l.get("status")).intValue()).isEqualTo(422);
+		assertThat(((Number) l.get("status")).intValue()).isEqualTo(403);
 	}
 
 	@Test
