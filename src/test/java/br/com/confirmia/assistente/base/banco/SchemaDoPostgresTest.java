@@ -201,7 +201,8 @@ class SchemaDoPostgresTest {
 					tabelas++;
 				}
 			}
-			assertThat(tabelas).isGreaterThan(30);
+			// as 30 do schema v17 (sem schema_migracao) mais o histórico do Flyway, que também é do dono
+			assertThat(tabelas).isEqualTo(31);
 			assertThat(donos).containsExactly(PostgresDeTeste.DONO);
 			try (var rs = s.executeQuery("SELECT rolname, rolbypassrls, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname IN ('"
 					+ PostgresDeTeste.APP + "', '" + PostgresDeTeste.DONO + "')")) {
