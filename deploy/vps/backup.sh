@@ -12,6 +12,11 @@
 #   atendimento-AAAAMMDD-HHMMSS.tar.gz.age : memoria.db do assistente-java-atendimento (sqlite3 .backup dentro dele)
 #   e a Evolution passa a ser obrigatoriamente cifrada: sem BACKUP_AGE_RECIPIENT ou sem o age, falha e pinga /fail em vez de
 #   gravar qualquer um dos dois abertos. Sem o marcador, o banco do atendimento fica parado no volume dele, intocado.
+# Depois da troca para o PostgreSQL (spec F1c, D10; marcador .banco-pg, uma linha por instalação) o banco de cada instalação sai por pg_dump,
+# no mesmo padrão de cifra da Evolution (e sempre cifrado com o atendimento ligado):
+#   assistente-pg-AAAAMMDD-HHMMSS.sql.gz[.age]  : pg_dump do assistente_pessoal (superusuário do postgres, --clean --if-exists)
+#   atendimento-pg-AAAAMMDD-HHMMSS.sql.gz.age   : pg_dump do assistente_atendimento (só com o atendimento ligado)
+#   e o assistente-*.tar.gz / atendimento-*.tar.gz.age passam a levar só memoria/ (o SQLite parado no volume não é backup: ficou da troca).
 # Mesmo destino, mesmo formato de nome e mesmos 14 dias do Python: o deploy/baixar-backup.ps1 segue servindo.
 # -E: o trap de ERR vale também dentro das funções
 set -Eeuo pipefail
@@ -59,16 +64,38 @@ gravar_cifrado() {
     mv "$DESTINO/$nome.parcial" "$DESTINO/$nome"
 }
 
-# O backup online do sqlite3 é seguro com o Java rodando (respeita o WAL e as escritas em andamento)
+# O backup online do sqlite3 é seguro com o Java rodando (respeita o WAL e as escritas em andamento). Com a instalação já no PostgreSQL
+# (marcador .banco-pg) o banco sai pelo pg_dump e aqui só vai a pasta memoria/
 copia_do_banco() {
-    compose exec -T "${1:-assistente-java}" sh -euc '
+    local servico=${1:-assistente-java} inst=pessoal modo=sqlite
+    [[ $servico == assistente-java-atendimento ]] && inst=atendimento
+    if banco_pg_tem "$inst"; then modo=pg; fi
+    # O modo entra no texto do script (e não como argumento): o script segue sendo o último argumento do comando
+    compose exec -T "$servico" sh -euc "modo=$modo
+"'
         # A cópia aberta do banco nunca fica na camada gravável do container, nem quando o tar falha
         trap "rm -rf /tmp/backup" EXIT
         rm -rf /tmp/backup && mkdir -p /tmp/backup
-        sqlite3 /dados/memoria.db ".backup /tmp/backup/memoria.db"
+        if [ "$modo" = sqlite ]; then sqlite3 /dados/memoria.db ".backup /tmp/backup/memoria.db"; fi
         if [ -d /dados/memoria ]; then cp -a /dados/memoria /tmp/backup/; fi
         tar -C /tmp/backup -czf - .
     '
+}
+
+# O banco de uma instalação no PostgreSQL: superusuário do container (o mesmo da Evolution), sem senha em argumento
+dump_assistente() {
+    compose exec -T postgres pg_dump -U evolution --clean --if-exists "assistente_$1" | gzip
+}
+
+# Mesmo padrão da Evolution: cifrado se há chave; sem ela, aberto com aviso (o atendimento ligado já exigiu a chave acima)
+gravar_dump_assistente() {
+    local base=$1 inst=$2
+    if [[ -n $RECIPIENTE ]]; then
+        gravar_cifrado "$base-$QUANDO.sql.gz.age" dump_assistente "$inst"
+    else
+        echo "$(date '+%F %T') WARNING: BACKUP_AGE_RECIPIENT vazio no .env: o dump de $inst foi gravado ABERTO" >&2
+        gravar "$base-$QUANDO.sql.gz" dump_assistente "$inst"
+    fi
 }
 
 dump_evolution() {
@@ -95,6 +122,15 @@ elif [[ -n $RECIPIENTE ]]; then
 else
     echo "$(date '+%F %T') WARNING: BACKUP_AGE_RECIPIENT vazio no .env: o dump da Evolution (mensagens dos clientes) foi gravado ABERTO" >&2
     gravar "evolution-$QUANDO.sql.gz" dump_evolution
+fi
+
+if banco_pg_tem pessoal; then
+    ETAPA="dump do PESSOAL (PostgreSQL)"
+    gravar_dump_assistente assistente-pg pessoal
+fi
+if ((ATENDIMENTO)) && banco_pg_tem atendimento; then
+    ETAPA="dump do ATENDIMENTO (PostgreSQL)"
+    gravar_dump_assistente atendimento-pg atendimento
 fi
 
 ETAPA="limpeza dos backups antigos"
