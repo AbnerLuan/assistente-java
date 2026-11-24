@@ -29,8 +29,8 @@ final class TurnoDaCentral {
 	private int desfazeres;
 	/** Um desfazer-último sem desfecho conhecido: nenhum outro roda neste turno. */
 	private boolean desfazerIncerto;
-	/** Escrita sem desfecho conhecido (assinatura para chave): a nova tentativa idêntica reusa a chave. */
-	private final Map<String, String> pendentes = new LinkedHashMap<>();
+	/** Escrita sem desfecho conhecido (assinatura para chave): a nova tentativa idêntica reusa a chave. Só os testes leem direto. */
+	final Map<String, String> pendentes = new LinkedHashMap<>();
 	/** "Hoje" em São Paulo, congelado no início do turno: uma retentativa depois da meia-noite mantém a data e a chave. */
 	final LocalDate hoje;
 

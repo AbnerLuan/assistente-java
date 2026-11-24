@@ -51,8 +51,8 @@ injetada. Esta spec resolve o que cabe **sem mudar nada observável**.
    (o mapa nome → executor numa tabela de uma linha por ferramenta, no lugar do método de ~97 linhas), mantendo a mesma ordem de
    registro, a mesma ordem vincular → conferir → executar e o mesmo troca-token no sucesso e no erro. `FerramentasDaCentral`
    fica só com o encaixe (`ferramentas.json`, `conversaPermitida`, turno).
-7. **`TurnoDaCentral`:** `escritas`, `desfazeres`, `desfazerIncerto` e `pendentes` privados, com métodos nomeados (central #19);
-   `base`, `deterministico` e `hoje` seguem visíveis (testes leem).
+7. **`TurnoDaCentral`:** `escritas`, `desfazeres` e `desfazerIncerto` privados, com métodos nomeados (central #19);
+   `base`, `deterministico`, `hoje` e `pendentes` seguem visíveis (`TurnoHojeTest` e `GravacaoComMetodoTest` leem; esta por reflexão).
 8. **Fuso:** um `ZoneId` `America/Sao_Paulo` em `central` no lugar das cinco cópias (central #29), mesmo valor.
 9. **`ClienteDaCentral.chamar`:** quebrado em passos privados (enviar, traduzir falha de rede, interpretar a resposta), mesma ordem
    de logs e de exceções (central #30). Assinatura e corpo enviado intocados.
