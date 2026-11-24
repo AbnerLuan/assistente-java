@@ -86,7 +86,8 @@ public class HistoricoDaAssistente {
 
 	List<Map<String, Object>> listarFios(Long usuarioId) {
 		var linhas = jdbc.sql("SELECT fio_id, count(*) AS mensagens, max(criado_em) AS ultima_em, min(id) AS primeira FROM assistente_tecnica_mensagem "
-				+ "WHERE usuario_id IS NOT DISTINCT FROM ? GROUP BY fio_id ORDER BY max(id) DESC LIMIT ?").params(parametros(usuarioId, MAX_FIOS)).query().listOfRows();
+				+ "WHERE usuario_id IS NOT DISTINCT FROM ? GROUP BY fio_id ORDER BY max(id) DESC LIMIT ?").params(parametros(usuarioId, MAX_FIOS)).query()
+				.listOfRows();
 		var saida = new ArrayList<Map<String, Object>>();
 		for (var linha : linhas) {
 			String primeira = jdbc.sql("SELECT texto FROM assistente_tecnica_mensagem WHERE id = ?").params(parametros(linha.get("primeira")))
@@ -102,8 +103,10 @@ public class HistoricoDaAssistente {
 	}
 
 	List<Map<String, Object>> mensagensDoFio(String fioId, Long usuarioId) {
-		var linhas = jdbc.sql("SELECT id, papel, texto, fontes_json, criado_em FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS NOT DISTINCT FROM ? "
-				+ "ORDER BY id LIMIT ?").params(parametros(fioId, usuarioId, MAX_MENSAGENS_DO_FIO)).query().listOfRows();
+		var linhas = jdbc
+				.sql("SELECT id, papel, texto, fontes_json, criado_em FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS NOT DISTINCT FROM ? "
+						+ "ORDER BY id LIMIT ?")
+				.params(parametros(fioId, usuarioId, MAX_MENSAGENS_DO_FIO)).query().listOfRows();
 		var saida = new ArrayList<Map<String, Object>>();
 		for (var m : linhas) {
 			var item = new LinkedHashMap<String, Object>();
@@ -120,8 +123,9 @@ public class HistoricoDaAssistente {
 
 	/** As últimas {@code limite} mensagens do fio, em ordem; a conversa com o modelo começa com a pessoa. */
 	List<Map<String, Object>> historicoDoFio(String fioId, Long usuarioId, int limite) {
-		var linhas = new ArrayList<>(jdbc.sql("SELECT papel, texto FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS NOT DISTINCT FROM ? ORDER BY id DESC "
-				+ "LIMIT ?").params(parametros(fioId, usuarioId, limite)).query().listOfRows());
+		var linhas = new ArrayList<>(
+				jdbc.sql("SELECT papel, texto FROM assistente_tecnica_mensagem WHERE fio_id = ? AND usuario_id IS NOT DISTINCT FROM ? ORDER BY id DESC "
+						+ "LIMIT ?").params(parametros(fioId, usuarioId, limite)).query().listOfRows());
 		Collections.reverse(linhas);
 		var historico = new ArrayList<Map<String, Object>>();
 		for (var m : linhas) {
