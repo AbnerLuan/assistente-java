@@ -87,8 +87,10 @@ As 68 classes de D2 saíram do `nucleo` para `base.{seguranca,erro,json,tempo,co
 
 ## 23b: ciclos entre módulos desfeitos (comportamento idêntico)
 
-Mover (commits só de `git mv` + package/import): `Jids`, `Entrada`, `ContextoDaMensagem` e os tipos que ele carrega
-(`ConversaDaMensagem`, `CanalDoNumero`, `NumeroDoCanal`, `Envio`) para `base.whatsapp`; `ClienteHttp` para `base.http`;
+Mover (commits só de `git mv` + package/import): `Jids` e `Entrada` para `base.whatsapp`; `ContextoDaMensagem` e os tipos que ele carrega
+(`ConversaDaMensagem`, `CanalDoNumero`, `NumeroDoCanal`, `Envio`) foram para `base.whatsapp` e voltaram para o `canal` (a base não pode
+depender do `canal`, e o canal sem eles ficaria com menos dos 4 arquivos que `IsolamentoDoEnvioTest` cobra; o ciclo
+`agentes`/`webhook` some do mesmo jeito, pois os dois dependem do `canal`); `ClienteHttp` para `base.http`;
 `ClienteAnthropic`, `Espera`, `EsperaReal`, `OpcoesDoCliente`, `ErroDaAnthropic` e `TravaDeRede` para o módulo `ia`.
 Visibilidade subida: `ClienteAnthropic.TETO_DO_CORPO` (`public`, lido por `PoolsEHTTPTest`). Ligação (commits à parte):
 - D5: `base.seguranca.TokensDoWebhook`, implementada por `WebhookDosNumeros`; `RegistroDoServidor` depende só dela.

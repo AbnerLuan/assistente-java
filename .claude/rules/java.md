@@ -18,7 +18,7 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
   (JSpecify) e zera os avisos dele; não use `null` com significado novo.
 - Java 25, Spring Boot 4, Spring MVC, JDBC com `JdbcClient`. Sem JPA, sem WebFlux, sem Lombok.
 - Código comum fica em `base.<fatia>` (spec 23a): `seguranca`, `erro`, `json`, `tempo`, `config`, `concorrencia`, `rede`, `texto`,
-  `banco`, `whatsapp` (`Jids`, `Entrada`, `ContextoDaMensagem`, `CanalDoNumero`...), `http` (`ClienteHttp`), `expurgo`
+  `banco`, `whatsapp` (`Jids`, `Entrada`), `http` (`ClienteHttp`), `expurgo`
   (`ParteDoExpurgo`, 23b) e `base.teste` em `src/test` (`TesteBase`, `RelogioDeTeste`, `ConfigDeTeste`...). `base` não depende de módulo de
   negócio. `nucleo` só guarda `ExpurgoDiario` (o laço das
   `ParteDoExpurgo` dos módulos) e `ArredondamentoDoPython` até o `compat`. O cliente da Anthropic mora no módulo `ia`.
