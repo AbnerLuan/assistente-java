@@ -189,37 +189,8 @@ class PeriodoEValidacaoTest extends BaseDosIndicadores {
 
 	// --- CA15.10 ---
 
-	// port: test_spec14_indicadores.py::test_criado_em_nulo_ou_malformado_e_ignorado_sem_500
-	@ParameterizedTest
-	@ValueSource(strings = {"", "lixo", "2026-10-12Tquebrado", "2026-10-12 25:00:00", "2026-10-1"})
-	void ca15_10_data_malformada_no_banco_e_ignorada_sem_500_nas_tres_rotas(String ruim) {
-		long c = conv(numA, J1, ruim);
-		msg(c, "user", "2026-10-12T09:00:00");
-		msg(c, "user", ruim);
-		msg(c, "assistant", "2026-10-12T09:00:10");
-		evento(c, ruim, "ia");
-		ped(c, ruim, null);
-		long c2 = conv(numA, J2, "2026-10-12T08:00:00", "humano", "Cliente", "aguardando_humano_desde", ruim);
-		msg(c2, "user", ruim);
-		assertThat(obter(IND, "desde", "2026-10-12", "ate", "2026-10-12").status()).isEqualTo(200);
-		assertThat(obter(SR).status()).isEqualTo(200);
-		assertThat(csv("2026-10-12", "2026-10-12").status()).isEqualTo(200);
-		var d = ind("2026-10-12", "2026-10-12");
-		assertThat(d.path("volume").path("mensagens_recebidas").asInt()).isEqualTo(1);
-		assertThat(d.path("tempos").path("primeira_resposta").path("amostras").asInt()).isEqualTo(1);
-	}
-
-	@Test
-	void ca15_10_datas_nulas_no_banco_tambem_sao_ignoradas() {
-		long c = conv(numA, J1, "2026-10-12x");
-		msg(c, "user", "2026-10-12T09:00:00");
-		// conversa.criada_em e NOT NULL no schema: so o aguardando_humano_desde pode ser nulo
-		long c2 = conv(numA, J2, "2026-10-12T08:00:00", "humano", "Cliente", "aguardando_humano_desde", null);
-		msg(c2, "user", "2026-10-12T09:00:00");
-		assertThat(obter(IND, "desde", "2026-10-12", "ate", "2026-10-12").status()).isEqualTo(200);
-		assertThat(obter(SR).status()).isEqualTo(200);
-		assertThat(csv("2026-10-12", "2026-10-12").status()).isEqualTo(200);
-	}
+	// ca15_10_data_malformada_no_banco_e_ignorada_sem_500_nas_tres_rotas e ca15_10_datas_nulas_no_banco_tambem_sao_ignoradas: saíram na F1c. Data
+	// malformada ou vazia não existe em coluna timestamptz (o PostgreSQL a recusa) e conversa.criada_em é NOT NULL.
 
 	@Test
 	void ca15_10_hora_com_fuso_conta_como_09h_local_sem_converter() {

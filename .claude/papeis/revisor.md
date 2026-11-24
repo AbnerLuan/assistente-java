@@ -12,8 +12,8 @@
       (confira o diff; linha nova ali é reprovação, salvo spec que mande congelar). Em spec que mexe num módulo, o PR mostra o
       antes e o depois dos totais dele.
 - [ ] Código novo sem `Python` no nome e sem imitação do Python fora do pacote de compatibilidade.
-- [ ] Schema: congelado na versão 17 até a fundação multi-cliente; nenhuma mudança de tabela fora de uma spec que a
-      peça (com `ConferenciaDoSchema` e `src/test/resources/banco/schema.sql` mudando juntos).
+- [ ] Schema: só por migração do Flyway (V3 é a última da F1c); nenhuma mudança de tabela fora de uma spec que a
+      peça (migração nova do Flyway em `src/main/resources/db/migration`, o migrador e a referência `src/test/resources/migracao/schema.sql` junto).
 
 ## Garantias do Assistente
 - [ ] Isolamento por conversa (`conversa_id`; por número, `numero_id`): nenhuma query filtra só por `jid`.

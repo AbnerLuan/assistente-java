@@ -259,7 +259,7 @@ class EcoEOutrosNumerosTest extends BaseDoAtendimento {
 		clienteDiz("oi");
 		esperarMensagens(numA, CLI, 1);
 		long c = conversaId(numA, CLI);
-		jdbc.sql("UPDATE conversa SET autorizada = 0 WHERE id = ?").param(c).update();
+		jdbc.sql("UPDATE conversa SET autorizada = FALSE WHERE id = ?").param(c).update();
 		clienteDiz("de novo");
 		atendenteDiz("resposta");
 		aquietarAtendimento();

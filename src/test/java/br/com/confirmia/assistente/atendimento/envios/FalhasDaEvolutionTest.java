@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA16.12 (falha da Evolution no meio do lote), com a EvolutionFalsa roteirizada a cada sendText (D17): 2xx com key.id, 4xx (recusado),
@@ -157,8 +158,7 @@ class FalhasDaEvolutionTest extends BaseDoEnvioEmMassa {
 
 	@Test
 	void ca16_12_falha_ao_gravar_o_historico_nao_reenvia_e_o_item_fica_enviado() { // port: test_ca26_10_falha_ao_gravar_o_historico_...
-		jdbc.sql("CREATE TRIGGER sem_historico BEFORE INSERT ON mensagem WHEN NEW.papel = 'atendente' "
-				+ "BEGIN SELECT RAISE(ABORT, 'disco cheio'); END").update();
+		PostgresDeTeste.gatilho("sem_historico", "BEFORE INSERT", "mensagem", "NEW.papel = 'atendente'", "disco cheio");
 		long id = novoLote("numeros", List.of(tel(1)));
 		ciclo();
 		var i = itens(id).get(0);
@@ -171,7 +171,7 @@ class FalhasDaEvolutionTest extends BaseDoEnvioEmMassa {
 		}
 		assertThat(totalDeEnvios()).isEqualTo(1);
 		assertThat(log.tudo()).doesNotContain(TEXTO).doesNotContain(tel(1));
-		jdbc.sql("DROP TRIGGER sem_historico").update();
+		PostgresDeTeste.removerGatilho("sem_historico");
 	}
 
 	@Test

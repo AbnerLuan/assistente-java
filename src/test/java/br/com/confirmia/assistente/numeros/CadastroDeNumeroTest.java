@@ -122,7 +122,7 @@ class CadastroDeNumeroTest extends NumerosComEvolution {
 		assertThat(linha.get("telefone")).isNull();
 		assertThat(linha.get("bot_lid")).isNull();
 		assertThat(linha.get("status")).isEqualTo("desconhecido");
-		assertThat(jdbc.sql("SELECT instancia FROM numero WHERE principal = 1").query(String.class).list())
+		assertThat(jdbc.sql("SELECT instancia FROM numero WHERE principal = TRUE").query(String.class).list())
 				.containsExactly("teste");
 		// port: test_post_numero_ignora_principal_e_ativo_no_corpo
 	}
@@ -160,7 +160,7 @@ class CadastroDeNumeroTest extends NumerosComEvolution {
 		for (String apelido : List.of("Atendimento 🛎️", "João 📱 Vendas ção ñ", "مرحبا بالعالم",
 				"👨‍👩‍👧‍👦".repeat(10))) {
 			evo.zerar();
-			jdbc.sql("DELETE FROM numero WHERE principal = 0").update();
+			jdbc.sql("DELETE FROM numero WHERE principal = FALSE").update();
 			var r = cadastrar("b", "  " + apelido + "  ");
 			assertThat(status(r)).as(apelido).isEqualTo(201);
 			assertThat(corpo(r).get("apelido").asString()).isEqualTo(apelido);

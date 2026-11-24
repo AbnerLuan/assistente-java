@@ -64,7 +64,7 @@ class TravaEMudancasTest extends BaseDosPortesFinais {
 					// O postar volta antes de o comando correr (no Python o _webhook só volta com ele aplicado): espera o efeito.
 					esperarAte(() -> "silenciada".equals(linhaDe(c).get("estado")), 15);
 				}
-				case "desativar" -> jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+				case "desativar" -> jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 				case "painel_humano" -> estado.mudarEstado(c, "humano", "painel");
 				default -> config(numA, "modo", "desligado");
 			}

@@ -234,7 +234,7 @@ class Passo1ECicloTest extends BaseDoAgendador {
 		cliente("oi");
 		vencer();
 		if ("ativo".equals(como)) {
-			jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+			jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 		}
 		else {
 			jdbc.sql("UPDATE numero SET status = 'desconectado' WHERE id = ?").param(numA).update();

@@ -7,7 +7,6 @@ import static br.com.confirmia.assistente.sessao.PasseBase.URL_PESSOAL;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -221,7 +220,7 @@ class PasseDoisPaineisTest {
 		}
 	}
 
-	// --- CA09.4: reinício no mesmo arquivo SQLite ---
+	// --- CA09.4: reinício no mesmo banco ---
 
 	private static String passeParaAtendimento(String jti) {
 		return PasseBase.hs256(PasseBase.CABECALHO_HS256, "{\"sub\":\"admin\",\"iss\":\"PESSOAL\",\"aud\":\"ATENDIMENTO\",\"iat\":" + agora() + ",\"exp\":"
@@ -231,7 +230,7 @@ class PasseDoisPaineisTest {
 	@Test
 	void ca09_4_passe_usado_continua_401_depois_de_reiniciar_o_contexto_e_um_novo_da_200() {
 		// port: test_spec09_passe.py::test_ca09_4_replay_depois_de_reinicio
-		Path banco = PaineisDeTeste.novoBanco();
+		var banco = PaineisDeTeste.novoBanco();
 		String usado = PasseBase.hs256(PasseBase.CABECALHO_HS256, "{\"sub\":\"admin\",\"iss\":\"PESSOAL\",\"aud\":\"ATENDIMENTO\","
 				+ "\"iat\":" + agora() + ",\"exp\":" + (agora() + 60) + ",\"jti\":\"jtiReinicio00000000001\"}", MASTER);
 		try (var antes = PaineisDeTeste.painel("ATENDIMENTO", JWT_ATENDIMENTO, banco, MASTER, URL_PESSOAL)) {
@@ -251,7 +250,7 @@ class PasseDoisPaineisTest {
 	@Test
 	void ca09_4_dois_contextos_no_mesmo_arquivo_dividem_o_anti_replay() {
 		// o Python e o Java no mesmo SQLite (D5): aqui, dois contextos Java no mesmo arquivo
-		Path banco = PaineisDeTeste.novoBanco();
+		var banco = PaineisDeTeste.novoBanco();
 		String p = passeParaAtendimento("jtiDivididoNoArquivo001");
 		try (var a = PaineisDeTeste.painel("ATENDIMENTO", JWT_ATENDIMENTO, banco, MASTER, URL_PESSOAL);
 				var b = PaineisDeTeste.painel("ATENDIMENTO", JWT_ATENDIMENTO, banco, MASTER, URL_PESSOAL)) {

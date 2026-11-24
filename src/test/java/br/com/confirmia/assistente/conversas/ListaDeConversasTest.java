@@ -26,7 +26,7 @@ class ListaDeConversasTest extends BaseDeConversas {
 	void ca06_1_formato_de_conversa_saida_sem_resumo_com_apelido_do_numero_nome_do_destino_e_bools() {
 		semear();
 		long c = conversa(n1, JID_A, "AGENTE", agente, 1, "2026-10-12T09:00:00");
-		sql("UPDATE conversa SET apelido = 'Ana', responder_sempre = 1, limite_diario_usd = 1.5, resumo = 'texto do resumo', "
+		sql("UPDATE conversa SET apelido = 'Ana', responder_sempre = TRUE, limite_diario_usd = 1.5, resumo = 'texto do resumo', "
 				+ "resumo_versao = 3, resumo_atualizado_em = '2026-10-12T08:00:00' WHERE id = ?", c);
 		var lista = ok(leitura("/api/conversas"));
 		assertThat(lista.size()).isEqualTo(1);

@@ -24,7 +24,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
-import br.com.confirmia.assistente.base.banco.SemAcento;
+import br.com.confirmia.assistente.base.banco.SqlPortavel;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
@@ -106,8 +106,9 @@ class ConversasDoAtendimentoController {
 		}
 		String termo = busca == null ? "" : br.com.confirmia.assistente.base.texto.PythonTexto.strip(busca);
 		if (!termo.isEmpty()) {
-			filtros.add("(sem_acento(coalesce(c.apelido, '')) LIKE ? ESCAPE '\\' OR c.jid LIKE ? ESCAPE '\\')");
-			params.add("%" + escaparLike(SemAcento.de(termo)) + "%");
+			filtros.add("(" + SqlPortavel.semAcento("coalesce(c.apelido, '')") + " LIKE " + SqlPortavel.contemSemAcento("?")
+					+ " ESCAPE '\\' OR c.jid ILIKE ? ESCAPE '\\')");
+			params.add(termo);
 			params.add("%" + escaparLike(termo) + "%");
 		}
 		if (antesDe != null) {

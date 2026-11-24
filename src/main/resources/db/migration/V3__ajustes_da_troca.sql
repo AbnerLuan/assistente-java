@@ -28,3 +28,23 @@ ALTER TABLE central_lembrete ALTER COLUMN lembrar_em TYPE text
   USING to_char(lembrar_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"');
 ALTER TABLE central_revisao ALTER COLUMN gerada_em TYPE text
   USING to_char(gerada_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');
+
+-- D3 (contrato): o total() do SQLite soma os reais com compensação (Kahan-Babuska-Neumaier, desde o SQLite 3.43) e o sum() do PostgreSQL soma na
+-- ordem, o que muda o último dígito de um custo somado (3.3 e 3.3000000000000003). soma_real repete a conta do SQLite passo a passo, em ponto
+-- flutuante igual, e vale 0 sem linha ou sem valor (como o total()); valor nulo não entra (SFUNC STRICT).
+CREATE FUNCTION soma_real_passo(estado double precision[], valor double precision) RETURNS double precision[]
+LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+DECLARE
+  s double precision := estado[1];
+  t double precision := estado[1] + valor;
+BEGIN
+  IF abs(s) > abs(valor) THEN
+    RETURN ARRAY[t, estado[2] + ((s - t) + valor)];
+  END IF;
+  RETURN ARRAY[t, estado[2] + ((valor - t) + s)];
+END $$;
+
+CREATE FUNCTION soma_real_final(estado double precision[]) RETURNS double precision
+LANGUAGE sql IMMUTABLE AS 'SELECT $1[1] + $1[2]';
+
+CREATE AGGREGATE soma_real(double precision) (SFUNC = soma_real_passo, STYPE = double precision[], INITCOND = '{0,0}', FINALFUNC = soma_real_final);

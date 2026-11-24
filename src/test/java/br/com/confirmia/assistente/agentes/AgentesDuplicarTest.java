@@ -57,10 +57,11 @@ class AgentesDuplicarTest extends BaseDePainel {
 
 	@Test
 	void ca05_7_a_copia_leva_o_json_das_ferramentas_do_banco_como_esta() {
+		// o jsonb do PostgreSQL guarda o JSON normalizado (com espaço depois da vírgula); a cópia leva o que a coluna tem
 		long id = agente("Cru", "p", "m", "[\"web_search\",\"rm_rf\"]", 1);
 		var r = duplicar(id);
 		assertThat(status(r)).isEqualTo(201);
-		assertThat(linhaDoAgente(inteiro(r, "id"))).containsEntry("ferramentas_json", "[\"web_search\",\"rm_rf\"]");
+		assertThat(linhaDoAgente(inteiro(r, "id"))).containsEntry("ferramentas_json", "[\"web_search\", \"rm_rf\"]");
 		assertThat(textos(corpo(r).get("ferramentas"))).containsExactly("web_search");
 	}
 
@@ -95,7 +96,7 @@ class AgentesDuplicarTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"مرحبا (cópia)", "a\u0000b", "(cópia)", "D (cópia 2)"})
+	@ValueSource(strings = {"مرحبا (cópia)", "(cópia)", "D (cópia 2)"})
 	void ca05_7_nomes_estranhos_ganham_o_sufixo(String nome) {
 		long id = agente(nome);
 		assertThat(nomeDaCopia(id)).isEqualTo(nome + " (cópia)");

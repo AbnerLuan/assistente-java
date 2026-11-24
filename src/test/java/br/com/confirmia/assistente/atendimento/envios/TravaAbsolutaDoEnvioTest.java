@@ -18,6 +18,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import br.com.confirmia.assistente.AssistenteApplication;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA16.1, TRAVA ABSOLUTA (D4): o envio em massa e o pior caso de WhatsApp indevido (um lote de 500 telefones). Sem Spring (a subida e
@@ -39,7 +40,7 @@ class TravaAbsolutaDoEnvioTest {
 	private static ConfigurableApplicationContext subir(String url, boolean tarefasDeFundo) {
 		return new SpringApplicationBuilder(AssistenteApplication.class).profiles("test").web(WebApplicationType.SERVLET)
 				.run("--assistente.perfil=ATENDIMENTO", "--assistente.evolution-instance=atend-teste", "--assistente.evolution-url=" + url,
-						"--spring.datasource.url=jdbc:sqlite:file:trava_envio_massa?mode=memory&cache=shared", "--spring.main.banner-mode=off",
+						"--spring.datasource.url=" + PostgresDeTeste.migrado().url(), "--spring.main.banner-mode=off",
 						"--server.port=0", "--assistente.lembretes.tarefas-de-fundo=false",
 						"--assistente.atendimento.tarefas-de-fundo=" + tarefasDeFundo);
 	}

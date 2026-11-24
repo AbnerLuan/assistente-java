@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA05.13 (D10): toda escrita autenticada das rotas novas (inclusive os dois {@code testar}) grava uma linha em
@@ -186,7 +187,7 @@ class AuditoriaDoPainelTest extends BaseDePainel {
 	@Test
 	void ca05_13_falha_ao_gravar_a_auditoria_nao_muda_a_resposta() {
 		long a = agente("A");
-		jdbc.sql("DROP TABLE painel_auditoria").update();
+		PostgresDeTeste.tirarTabela("painel_auditoria");
 		var r = put("/api/agentes/" + a, tokenDoDono(), corpoDoAgente("A", "Mesmo assim"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(corpo(r).get("system_prompt").asString()).isEqualTo("Mesmo assim");

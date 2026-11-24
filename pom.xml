@@ -64,21 +64,15 @@
 			<version>1.85.2</version>
 		</dependency>
 
-		<!-- casefold completo e classe combinatória do sem_acento (spec 10, D7): o JDK não tem nenhum dos dois -->
-		<dependency>
-			<groupId>com.ibm.icu</groupId>
-			<artifactId>icu4j</artifactId>
-			<version>76.1</version>
-		</dependency>
-
+		<!-- Só o migrador (base/banco/migracao) lê o SQLite antigo (spec F1c, D8): a aplicação não o usa -->
 		<dependency>
 			<groupId>org.xerial</groupId>
 			<artifactId>sqlite-jdbc</artifactId>
 			<version>3.54.1.0</version>
 		</dependency>
 
-		<!-- Spec F1a: PostgreSQL e Flyway. A aplicação segue no SQLite até a F1c; o Flyway só roda nos testes e no migrador (sem o starter do
-		     Boot, nada se autoconfigura) -->
+		<!-- Spec F1a/F1c: PostgreSQL e Flyway. O Flyway roda na subida (base/banco/ConfiguracaoDoBanco, como o dono do schema) e no migrador;
+		     sem o starter do Boot, nada se autoconfigura -->
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>

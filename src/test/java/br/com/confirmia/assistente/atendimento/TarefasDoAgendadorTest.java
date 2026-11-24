@@ -17,6 +17,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import br.com.confirmia.assistente.agentes.PonteDasFalsas.Nuvem;
 import br.com.confirmia.assistente.agentes.PonteDasFalsas;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * D9 (subida) e CA12.27/CA12.35 com as tarefas de fundo LIGADAS (assistente.atendimento.tarefas-de-fundo=true): a subida recupera e o
@@ -66,12 +67,12 @@ class TarefasDoAgendadorTest extends BaseDaNuvem {
 		ligarSombra();
 		cliente("oi");
 		vencer();
-		jdbc.sql("ALTER TABLE atendimento_conversa RENAME TO atendimento_conversa_fora").update();
+		PostgresDeTeste.tirarTabela("atendimento_conversa");
 		try {
 			esperarAte(() -> log.tem("ERROR", "Atendimento: falha no ciclo do agendador"), 20);
 		}
 		finally {
-			jdbc.sql("ALTER TABLE atendimento_conversa_fora RENAME TO atendimento_conversa").update();
+			PostgresDeTeste.devolverTabela("atendimento_conversa");
 		}
 		esperarAte(() -> !pedidos().isEmpty(), 20);
 	}

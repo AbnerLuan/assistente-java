@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA12.28 a CA12.35: a revisão final das specs 05 a 07 (itens A a F): o eco "em dúvida", a marca da automática, a transferência
@@ -180,14 +181,13 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 			cliente(texto);
 			vencer();
 			if ("2".equals(texto)) {
-				jdbc.sql("CREATE TRIGGER falha_transferir BEFORE UPDATE OF estado ON atendimento_conversa WHEN NEW.estado = 'humano' "
-						+ "BEGIN SELECT RAISE(ABORT, 'banco travou'); END").update();
+				PostgresDeTeste.gatilho("falha_transferir", "BEFORE UPDATE OF estado", "atendimento_conversa", "NEW.estado = 'humano'", "banco travou");
 			}
 			try {
 				rodarAgendador();
 			}
 			finally {
-				jdbc.sql("DROP TRIGGER IF EXISTS falha_transferir").update();
+				PostgresDeTeste.removerGatilho("falha_transferir");
 			}
 		}
 		var l = linhaDe(c);
@@ -558,7 +558,7 @@ class RevisaoFinalTest extends BaseDosPortesFinais {
 				case "painel_humano" -> estado.mudarEstado(c, "humano", "painel");
 				case "modo_desligado" -> config(numA, "modo", "desligado");
 				case "limite" -> semearMensagem(c, "assistant", "outra", agora());
-				default -> jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+				default -> jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 			}
 			return responder.apply(pedido);
 		};

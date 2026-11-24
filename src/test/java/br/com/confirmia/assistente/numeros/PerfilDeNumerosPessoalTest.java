@@ -48,8 +48,8 @@ class PerfilDeNumerosPessoalTest extends NumerosComEvolution {
 		semearConversa(id, JID_DO_BOT);
 		espera(delete(id), 409, OUTRO_PERFIL);
 		assertThat(linha(id)).isNotNull();
-		jdbc.sql("UPDATE numero SET principal = 0 WHERE id = ?").param(idDoPrincipal).update();
-		jdbc.sql("UPDATE numero SET principal = 1, instancia = 'atend-p' WHERE id = ?").param(id).update();
+		jdbc.sql("UPDATE numero SET principal = FALSE WHERE id = ?").param(idDoPrincipal).update();
+		jdbc.sql("UPDATE numero SET principal = TRUE, instancia = 'atend-p' WHERE id = ?").param(id).update();
 		espera(delete(id), 409, OUTRO_PERFIL);
 		assertThat(evo.pedidos()).isEmpty();
 	}

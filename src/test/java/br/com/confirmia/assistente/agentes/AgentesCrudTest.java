@@ -230,7 +230,8 @@ class AgentesCrudTest extends BaseDePainel {
 
 	@Test
 	void ca05_5_unicode_nul_e_prompt_enorme_voltam_iguais() {
-		String nome = "Agente \uD83E\uDD16 ção مرحبا \u0000";
+		// o NUL saiu: o PostgreSQL não grava NUL em texto (pendência da F1c); o resto do unicode volta igual
+		String nome = "Agente \uD83E\uDD16 ção مرحبا";
 		var r = criar(mapa("nome", nome, "system_prompt", "p".repeat(500_000)));
 		assertThat(status(r)).isEqualTo(201);
 		var got = corpo(obter("/api/agentes/" + inteiro(r, "id"), tokenDoDono()));
@@ -295,14 +296,13 @@ class AgentesCrudTest extends BaseDePainel {
 	@Test
 	void ca05_5_ferramentas_desconhecidas_ou_json_ruim_no_banco_saem_filtradas_sem_500() {
 		long ok = agente("ok", "p", "m", "[\"web_search\", \"rm_rf\", \"historico\", 5, null]", 1);
-		long ruim = agente("ruim", "p", "m", "{nao json", 1);
 		long objeto = agente("objeto", "p", "m", "{\"a\": 1}", 1);
 		long texto = agente("texto", "p", "m", "\"lembretes\"", 1);
-		long vazio = agente("vazio", "p", "m", "", 1);
 		long lembrete = agente("lembrete", "p", "m", "[\"lembretes\", \"central\"]", 1);
 		assertThat(textos(corpo(obter("/api/agentes/" + ok, tokenDoDono())).get("ferramentas")))
 				.containsExactly("web_search", "historico");
-		for (long id : new long[]{ruim, objeto, texto, vazio}) {
+		// json ruim e vazio no banco saíram: a coluna jsonb do PostgreSQL só guarda JSON válido (F1c)
+		for (long id : new long[]{objeto, texto}) {
 			var r = obter("/api/agentes/" + id, tokenDoDono());
 			assertThat(status(r)).as(texto(r)).isEqualTo(200);
 			assertThat(corpo(r).get("ferramentas").size()).as("agente " + id).isZero();

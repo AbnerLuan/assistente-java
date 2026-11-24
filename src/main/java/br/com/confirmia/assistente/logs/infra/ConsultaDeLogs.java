@@ -72,12 +72,16 @@ public class ConsultaDeLogs {
 				params.add(maior);
 			}
 		}
-		if (p.origem() != null && !p.origem().isEmpty()) {
-			filtros.add("origem LIKE ? ESCAPE '\\'");
+		// O PostgreSQL não guarda NUL em texto (o gravador o escreve como barra-u-0000): um termo com NUL não casa com nada
+		if (p.origem() != null && p.origem().indexOf('\0') >= 0 || p.busca() != null && p.busca().indexOf('\0') >= 0) {
+			semRegistros = true;
+		}
+		if (p.origem() != null && !p.origem().isEmpty() && !semRegistros) {
+			filtros.add("origem ILIKE ? ESCAPE '\\'");
 			params.add(escaparLike(p.origem()) + "%");
 		}
-		if (p.busca() != null && !p.busca().isEmpty()) {
-			filtros.add("(mensagem LIKE ? ESCAPE '\\' OR traceback LIKE ? ESCAPE '\\')");
+		if (p.busca() != null && !p.busca().isEmpty() && !semRegistros) {
+			filtros.add("(mensagem ILIKE ? ESCAPE '\\' OR traceback ILIKE ? ESCAPE '\\')");
 			String padrao = "%" + escaparLike(p.busca()) + "%";
 			params.add(padrao);
 			params.add(padrao);
@@ -99,7 +103,7 @@ public class ConsultaDeLogs {
 			// período sem nenhum registro: vazio, sem consultar
 		}
 		else if (p.nivel().equals("INFO")) {
-			var onde = String.join(" AND ", filtros.isEmpty() ? List.of("1") : filtros);
+			var onde = String.join(" AND ", filtros.isEmpty() ? List.of("TRUE") : filtros);
 			linhas = consultar(COLUNAS + onde + FIM_SQL, params, p.limite() + 1);
 		}
 		else {

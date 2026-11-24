@@ -9,7 +9,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.com.confirmia.assistente.base.banco.SemAcento;
 import br.com.confirmia.assistente.base.banco.SqlPortavel;
 
 /**
@@ -73,19 +72,19 @@ public class RepositorioDoHistorico {
 				.params(mensagemId, conversaId, conteudo).query(Integer.class).optional().isPresent();
 	}
 
-	private static String escaparLike(String termo) {
-		return termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-	}
-
 	/** db.buscar_mensagens: depois do último LIMPAR e antes de {@code antesDe}, com todos os termos, as mais novas primeiro. */
 	public List<Mensagem> buscarMensagens(long conversaId, List<String> termos, long antesDe, int limite) {
+		// O PostgreSQL não guarda NUL em texto: um termo com NUL não casa com nada (e o parâmetro com NUL daria erro)
+		if (termos.stream().anyMatch(t -> t.indexOf('\0') >= 0)) {
+			return List.of();
+		}
 		var sql = new StringBuilder("SELECT * FROM mensagem WHERE conversa_id = ? "
 				+ "AND id > (SELECT contexto_desde_id FROM conversa WHERE id = ?) AND id < ?");
-		termos.forEach(t -> sql.append(" AND sem_acento(conteudo) LIKE ? ESCAPE '\\'"));
+		termos.forEach(t -> sql.append(" AND " + SqlPortavel.semAcento("conteudo") + " LIKE " + SqlPortavel.contemSemAcento("?") + " ESCAPE '\\'"));
 		sql.append(" ORDER BY id DESC LIMIT ?");
 		var consulta = jdbc.sql(sql.toString()).param(conversaId).param(conversaId).param(antesDe);
 		for (String termo : termos) {
-			consulta = consulta.param("%" + escaparLike(SemAcento.de(termo)) + "%");
+			consulta = consulta.param(termo);
 		}
 		return consulta.param(limite).query(MENSAGEM).list();
 	}

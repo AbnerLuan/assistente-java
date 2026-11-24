@@ -3,14 +3,10 @@ package br.com.confirmia.assistente.sessao;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.sql.DriverManager;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -18,19 +14,18 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.StandardEnvironment;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import br.com.confirmia.assistente.AssistenteApplication;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 
 /**
- * Sobe a aplicação inteira (um contexto Spring) com um perfil, um JWT_SECRET e um SQLite em arquivo próprios, para os
+ * Sobe a aplicação inteira (um contexto Spring) com um perfil, um JWT_SECRET e um banco PostgreSQL (cópia do modelo de teste) próprios, para os
  * testes de "dois perfis no mesmo processo" (D15), de reinício e de subida com configuração inválida (CA09.10). Tudo no
  * loopback ({@code server.address=127.0.0.1}, porta 0), sem Evolution nem Anthropic reais. O tempo vem de um
  * {@link RelogioDeTeste} único, compartilhado pelos contextos (a "hora" dos dois lados é a mesma).
@@ -42,7 +37,6 @@ import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
 final class PaineisDeTeste {
 
 	static final RelogioDeTeste RELOGIO = new RelogioDeTeste();
-	private static final AtomicInteger SEQ = new AtomicInteger();
 
 	private PaineisDeTeste() {
 	}
@@ -66,7 +60,7 @@ final class PaineisDeTeste {
 		}
 	}
 
-	record Painel(ConfigurableApplicationContext ctx, MockMvc mvc, JdbcClient jdbc, Path arquivo, String perfil,
+	record Painel(ConfigurableApplicationContext ctx, MockMvc mvc, JdbcClient jdbc, PostgresDeTeste.Banco arquivo, String perfil,
 			String jwtSecret) implements AutoCloseable {
 
 		@Override
@@ -75,28 +69,15 @@ final class PaineisDeTeste {
 		}
 	}
 
-	static Path novoBanco() {
-		try {
-			Path arquivo = Files.createTempDirectory("passe-painel-" + SEQ.incrementAndGet()).resolve("teste.db");
-			try (var conexao = DriverManager.getConnection("jdbc:sqlite:" + url(arquivo))) {
-				var dados = new org.springframework.jdbc.datasource.SingleConnectionDataSource(conexao, true);
-				new ResourceDatabasePopulator(new ClassPathResource("banco/schema.sql")).execute(dados);
-			}
-			return arquivo;
-		}
-		catch (IOException | java.sql.SQLException erro) {
-			throw new IllegalStateException(erro);
-		}
-	}
-
-	private static String url(Path arquivo) {
-		return arquivo.toString().replace('\\', '/');
+	/** Um banco novo e migrado (cópia do modelo do PostgreSQL de teste), só deste painel. */
+	static PostgresDeTeste.Banco novoBanco() {
+		return PostgresDeTeste.migrado();
 	}
 
 	/** Sobe o contexto; lança o que a subida lançar. */
-	static ConfigurableApplicationContext subir(String perfil, String jwtSecret, Path banco, String master, String url) {
+	static ConfigurableApplicationContext subir(String perfil, String jwtSecret, PostgresDeTeste.Banco banco, String master, String url) {
 		var args = new ArrayList<String>();
-		args.add("--spring.datasource.url=jdbc:sqlite:" + url(banco));
+		args.add("--spring.datasource.url=" + banco.url());
 		args.add("--spring.profiles.active=test");
 		args.add("--server.port=0");
 		args.add("--server.address=127.0.0.1");
@@ -123,26 +104,26 @@ final class PaineisDeTeste {
 				.run(args.toArray(String[]::new));
 	}
 
-	static Painel painel(String perfil, String jwtSecret, Path banco, String master, String url) {
+	static Painel painel(String perfil, String jwtSecret, PostgresDeTeste.Banco banco, String master, String url) {
 		var ctx = subir(perfil, jwtSecret, banco, master, url);
 		return new Painel(ctx, MockMvcBuilders.webAppContextSetup((WebApplicationContext) ctx).build(),
 				ctx.getBean(JdbcClient.class), banco, perfil, jwtSecret);
 	}
 
 	/** Todas as tabelas e linhas do arquivo, em texto: para provar "banco intacto" e procurar segredo. */
-	static String despejo(Path banco) {
+	static String despejo(PostgresDeTeste.Banco banco) {
 		var partes = new ArrayList<String>();
-		try (var conexao = DriverManager.getConnection("jdbc:sqlite:" + url(banco))) {
+		try (var conexao = banco.comoDono().getConnection()) {
 			var tabelas = new ArrayList<String>();
 			try (var rs = conexao.createStatement()
-					.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")) {
+					.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}
 			}
 			for (String t : tabelas) {
 				partes.add("## " + t);
-				try (var rs = conexao.createStatement().executeQuery("SELECT * FROM \"" + t + "\"")) {
+				try (var rs = conexao.createStatement().executeQuery("SELECT * FROM \"" + t + "\" ORDER BY ctid")) {
 					int n = rs.getMetaData().getColumnCount();
 					while (rs.next()) {
 						var linha = new ArrayList<String>();

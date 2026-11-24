@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA14.6 e CA14.7 (spec 14, garantias 7 e 9): {@code POST /api/atendimento/conversas/{id}/mensagens}, o envio pela conversa.
@@ -214,7 +215,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	@Test
 	void ca14_6_o_desfecho_da_chave_vem_antes_de_qualquer_conferencia() {
 		assertThat(enviarMensagem(conv, CH1, "oi").status()).isEqualTo(201);
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 		assertThat(enviarMensagem(conv, CH1, "oi").status()).as("chave com desfecho nao confere o numero").isEqualTo(200);
 	}
 
@@ -247,18 +248,18 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	@Test
 	void ca14_6_conferencias_grupo_nao_autorizada_outro_destino_numero_inativo_ou_desconectado_409() {
 		// CA25.9 / port: test_ca25_9_numero_inativo_desconectado_e_conversa_nao_autorizada, ..._grupo_recusado
-		jdbc.sql("UPDATE conversa SET autorizada = 0 WHERE id = ?").param(conv).update();
+		jdbc.sql("UPDATE conversa SET autorizada = FALSE WHERE id = ?").param(conv).update();
 		assertThat(enviarMensagem(conv, CH1, "oi").detail()).isEqualTo("conversa_nao_autorizada");
-		jdbc.sql("UPDATE conversa SET autorizada = 1, tipo_jid = 'grupo' WHERE id = ?").param(conv).update();
+		jdbc.sql("UPDATE conversa SET autorizada = TRUE, tipo_jid = 'grupo' WHERE id = ?").param(conv).update();
 		assertThat(enviarMensagem(conv, CH1, "oi").detail()).isEqualTo("conversa_nao_autorizada");
 		jdbc.sql("UPDATE conversa SET tipo_jid = 'individual', destino_modulo = 'outro' WHERE id = ?").param(conv).update();
 		assertThat(enviarMensagem(conv, CH1, "oi").detail()).isEqualTo("conversa_nao_autorizada");
 		jdbc.sql("UPDATE conversa SET destino_modulo = 'atendimento' WHERE id = ?").param(conv).update();
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 		var inativo = enviarMensagem(conv, CH1, "oi");
 		assertThat(inativo.status()).isEqualTo(409);
 		assertThat(inativo.detail()).isEqualTo("numero_indisponivel");
-		jdbc.sql("UPDATE numero SET ativo = 1, status = 'desconectado' WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = TRUE, status = 'desconectado' WHERE id = ?").param(numA).update();
 		assertThat(enviarMensagem(conv, CH1, "oi").detail()).isEqualTo("numero_indisponivel");
 		assertThat(envios()).isEmpty();
 		assertThat(reserva(CH1)).as("numero desconectado nao deixa reserva presa").isNull();
@@ -301,7 +302,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		assertThat(r.status()).isEqualTo(429);
 		assertThat(r.detail()).isEqualTo("limite");
 		assertThat(envios()).isEmpty();
-		jdbc.sql("UPDATE atendimento_envio_painel SET criado_em = ? WHERE chave LIKE '00000000-%' AND rowid <= 1").param(agoraMais(-61))
+		jdbc.sql("UPDATE atendimento_envio_painel SET criado_em = ? WHERE ctid = (SELECT ctid FROM atendimento_envio_painel WHERE chave LIKE '00000000-%' ORDER BY ctid LIMIT 1)").param(agoraMais(-61))
 				.update();
 		assertThat(enviarMensagem(conv, CH1, "oi").status()).as("19 no minuto: passa").isEqualTo(201);
 	}
@@ -408,8 +409,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 	@Test
 	void ca14_7_falha_ao_gravar_o_historico_nao_reenvia_marca_enviado_sem_mensagem_e_loga_error() {
 		// CA25.5 / port: test_ca25_5_falha_ao_gravar_historico_nao_reenvia_e_marca_enviado
-		jdbc.sql("CREATE TRIGGER falha_hist BEFORE INSERT ON mensagem WHEN NEW.papel = 'atendente' BEGIN SELECT RAISE(ABORT, 'x'); "
-				+ "END").update();
+		PostgresDeTeste.gatilho("falha_hist", "BEFORE INSERT", "mensagem", "NEW.papel = 'atendente'", "x");
 		try {
 			enviarMensagem(conv, CH1, "oi");
 			assertThat(envios()).hasSize(1);
@@ -418,7 +418,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 			assertThat(log.tem("ERROR", "Atendimento: falha ao registrar o envio pelo painel na conversa " + conv)).isTrue();
 		}
 		finally {
-			jdbc.sql("DROP TRIGGER falha_hist").update();
+			PostgresDeTeste.removerGatilho("falha_hist");
 		}
 		assertThat(enviarMensagem(conv, CH1, "oi").status()).isEqualTo(200);
 		assertThat(envios()).hasSize(1);

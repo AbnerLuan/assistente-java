@@ -104,7 +104,7 @@ class GatewayPeloAgendadorTest extends BaseDoGateway {
 				case "cliente" -> clienteDiz("mais uma coisa");
 				case "modo" -> ligar("sombra");
 				case "silenciar" -> jdbc.sql("UPDATE atendimento_conversa SET estado = 'silenciada' WHERE conversa_id = ?").param(convA()).update();
-				default -> jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+				default -> jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 			}
 			aquietarAtendimento();
 			retornar(id);

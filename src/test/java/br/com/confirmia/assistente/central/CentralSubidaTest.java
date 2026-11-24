@@ -15,6 +15,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.StandardEnvironment;
 
 import br.com.confirmia.assistente.AssistenteApplication;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA11a.1 e CA11a.2 (D3, D15): a subida da aplicação de verdade (SpringApplicationBuilder, banco em memória próprio, como a
@@ -28,7 +29,7 @@ class CentralSubidaTest {
 
 	static ConfigurableApplicationContext subir(Map<String, String> propriedades, Map<String, String> ambiente) {
 		var args = new ArrayList<String>();
-		args.add("--spring.datasource.url=jdbc:sqlite:file:subidacentral" + SEQ.incrementAndGet() + "?mode=memory&cache=shared");
+		args.add("--spring.datasource.url=" + PostgresDeTeste.migrado().url());
 		args.add("--server.port=0");
 		args.add("--spring.main.banner-mode=off");
 		propriedades.forEach((k, v) -> args.add("--" + k + "=" + v));

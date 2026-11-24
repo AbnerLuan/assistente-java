@@ -361,7 +361,7 @@ class VerificacaoEEnvioTest extends BaseDoEnvioEmMassa {
 	@Test
 	void ca16_11_conversa_nao_autorizada_falha_sem_enviar_e_conta_uma_falha() { // port: test_ca26_9_conversa_nao_autorizada_...
 		long c = semearConversa(numA, jidDe(tel(1)), "Cliente", "ia");
-		jdbc.sql("UPDATE conversa SET autorizada = 0 WHERE id = ?").param(c).update();
+		jdbc.sql("UPDATE conversa SET autorizada = FALSE WHERE id = ?").param(c).update();
 		long id = novoLote("numeros", List.of(tel(1)));
 		ciclo();
 		assertThat(item(id, 0).get("estado")).isEqualTo("falhou");

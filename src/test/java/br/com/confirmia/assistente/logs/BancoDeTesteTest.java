@@ -13,29 +13,32 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.base.teste.TesteBase;
 
-/** CA01.8: sem rede e sem banco real; o banco de cada teste nasce do schema do Python. */
+/** CA01.8: sem rede e sem banco real; o banco de cada teste nasce do schema do Flyway (PostgreSQL do Testcontainers, esvaziado por TRUNCATE). */
 class BancoDeTesteTest extends TesteBase {
+
+	private static final String SNAPSHOT = "SELECT table_name || '.' || column_name || ':' || data_type || ':' || is_nullable AS c FROM information_schema.columns "
+			+ "WHERE table_schema = 'public' ORDER BY table_name, ordinal_position";
 
 	@Autowired
 	private Environment ambiente;
 
 	@Test
-	void ca01_8_o_banco_dos_testes_e_sqlite_em_memoria_e_nunca_um_arquivo() {
+	void ca01_8_o_banco_dos_testes_e_o_postgresql_do_container_e_nunca_o_real() {
 		String url = ambiente.getProperty("spring.datasource.url");
-		assertThat(url).startsWith("jdbc:sqlite:file:").contains("mode=memory");
-		assertThat(url).doesNotContain("MEMORIA_DB").doesNotContain(".db");
+		assertThat(url).startsWith("jdbc:postgresql://").doesNotContain("sqlite");
+		assertThat(ambiente.getProperty("spring.datasource.username")).isEqualTo("assistente_app");
 	}
 
 	@Test
-	void ca01_8_todas_as_tabelas_do_schema_do_python_existem_e_so_elas() throws Exception {
-		String ddl = Files.readString(Path.of("src/test/resources/banco/schema.sql"));
-		var m = Pattern.compile("CREATE TABLE \"?(\\w+)\"? \\(").matcher(ddl);
+	void ca01_8_todas_as_tabelas_do_schema_existem_e_so_elas() throws Exception {
+		String ddl = Files.readString(Path.of("src/main/resources/db/migration/V1__schema.sql"));
+		var m = Pattern.compile("CREATE TABLE (\\w+) \\(").matcher(ddl);
 		var esperadas = new java.util.TreeSet<String>();
 		while (m.find()) {
 			esperadas.add(m.group(1));
 		}
-		var existentes = jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
-				.query(String.class).list();
+		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
+				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);
 		assertThat(existentes).contains("log_servidor", "painel_usuario", "painel_permissao", "painel_auditoria");
 	}
@@ -43,7 +46,7 @@ class BancoDeTesteTest extends TesteBase {
 	@Test
 	void ca01_8_cada_teste_comeca_com_o_banco_vazio_a_partir_do_schema_1() {
 		semear(momento(0), "INFO", "o", "deixa lixo");
-		jdbc.sql("INSERT INTO painel_auditoria (login, metodo, rota, status, criado_em) VALUES ('x','GET','/y',200,'z')")
+		jdbc.sql("INSERT INTO painel_auditoria (login, metodo, rota, status, criado_em) VALUES ('x','GET','/y',200,'2026-10-12T10:00:00')")
 				.update();
 		assertThat(jdbc.sql("SELECT count(*) FROM log_servidor").query(Long.class).single()).isEqualTo(1L);
 	}
@@ -57,10 +60,10 @@ class BancoDeTesteTest extends TesteBase {
 
 	@Test
 	void ca01_8_o_java_nao_cria_nem_altera_tabela() {
-		var antes = jdbc.sql("SELECT sql FROM sqlite_master ORDER BY name").query(String.class).list();
+		var antes = jdbc.sql(SNAPSHOT).query(String.class).list();
 		pegarComoDono("nivel", "ERROR", "busca", "x");
 		chamar(pedido("/api/logs/origens", tokenDoDono()));
-		var depois = jdbc.sql("SELECT sql FROM sqlite_master ORDER BY name").query(String.class).list();
+		var depois = jdbc.sql(SNAPSHOT).query(String.class).list();
 		assertThat(depois).isEqualTo(antes);
 	}
 }

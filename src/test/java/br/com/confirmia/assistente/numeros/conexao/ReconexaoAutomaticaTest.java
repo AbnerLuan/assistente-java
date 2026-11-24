@@ -163,7 +163,7 @@ class ReconexaoAutomaticaTest extends BaseDeConexao {
 	@Test
 	void ca07_14_numero_inativo_nao_e_reconectado() {
 		long id = fechado();
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(id).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(id).update();
 		verificacao.verificarNumeros();
 		assertThat(connects()).isZero();
 		assertThat(evo.chamadas("state").stream().filter(p -> p.caminho().endsWith("/b"))).isEmpty();

@@ -58,7 +58,7 @@ class ListaDeNumerosTest extends NumerosComEvolution {
 		semearConversa(idDoPrincipal, JID_DO_BOT);
 		semearConversa(b, JID_DO_BOT);
 		semearConversa(b, OUTRO_JID);
-		jdbc.sql("UPDATE conversa SET autorizada = 0 WHERE numero_id = ?").param(b).update();
+		jdbc.sql("UPDATE conversa SET autorizada = FALSE WHERE numero_id = ?").param(b).update();
 		var resposta = get("/api/numeros");
 		assertThat(status(resposta)).as(texto(resposta)).isEqualTo(200);
 		var lista = corpo(resposta);

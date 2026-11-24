@@ -10,6 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA08.22 (D13): LIMPAR, ANOTAR, MEMORIA/MEMÓRIA e ESQUECER, com as respostas exatas de agentes.py:762-791, entrando pelo
@@ -39,7 +40,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (?, ?, 'assistant', 'b', '2026-10-01T00:00:01')")
 				.params(c, CLIENTE).update();
 		long ultima = jdbc.sql("SELECT max(id) FROM mensagem").query(Long.class).single();
-		jdbc.sql("UPDATE conversa SET janela_desde_id = 1, resumo = 'r', resumo_atualizado_em = 'x', resumo_versao = 3 WHERE id = ?")
+		jdbc.sql("UPDATE conversa SET janela_desde_id = 1, resumo = 'r', resumo_atualizado_em = '2026-10-01T00:00:00', resumo_versao = 3 WHERE id = ?")
 				.param(c).update();
 		assertThat(comando("LIMPAR")).isEqualTo("Histórico limpo. Começando do zero.");
 		var l = conversaDe(c);
@@ -260,7 +261,7 @@ class ComandosNoWebhookTest extends BaseDoTratador {
 	@Test
 	void ca08_22_excecao_no_comando_responde_deu_problema_e_loga_error() {
 		prepara();
-		jdbc.sql("DROP TABLE fato").update();
+		PostgresDeTeste.tirarTabela("fato");
 		assertThat(comando("MEMORIA")).isEqualTo("Deu problema ao executar o comando.");
 		assertThat(log.tem("ERROR", "Falha no comando")).as(log.tudo()).isTrue();
 		assertThat(cerebro.chamadas()).isEmpty();

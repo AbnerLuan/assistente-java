@@ -470,7 +470,7 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"{quebrado", "[]", "{\"motivo\": []}", "{\"motivo\": {}}"})
+	@ValueSource(strings = {"[]", "{\"motivo\": []}", "{\"motivo\": {}}"})
 	void ca15_7_dados_json_ilegivel_de_transferencia_do_sistema_da_500_nos_indicadores_no_csv_e_no_resumo(String dados) {
 		long c = conv(numA, J1);
 		msg(c, "user", "2026-10-13T08:00:00");
@@ -533,7 +533,8 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 		assertThat(ind("2026-10-13", "2026-10-13").path("fora_do_horario").toString()).isEqualTo("{\"rodadas\":1,\"respondidas\":0}");
 		cfg(numA, "horario_json", "{}");
 		assertThat(ind("2026-10-13", "2026-10-13").path("fora_do_horario").path("rodadas").asInt()).isEqualTo(1);
-		cfg(numA, "horario_json", "{quebrado", "fuso", "Marte/Olympus");
+		// horario_json quebrado saiu (coluna json); fica o formato inesperado e o fuso desconhecido
+		cfg(numA, "horario_json", "[]", "fuso", "Marte/Olympus");
 		assertThat(obter(IND, "desde", "2026-10-13", "ate", "2026-10-13").status()).isEqualTo(200);
 		assertThat(ind("2026-10-13", "2026-10-13").path("fora_do_horario").path("rodadas").asInt()).isEqualTo(1);
 		assertThat(log.tudo()).contains("WARNING");
@@ -573,17 +574,17 @@ class CenarioDosIndicadoresTest extends BaseDosIndicadores {
 	// port: test_spec32_modos.py::test_ca32_7_inativo_fora_da_lista_e_filtro_por_numero_isola
 	@Test
 	void ca15_9_inativo_fora_da_lista_filtro_isola_e_conectados_conta_so_status_conectado() {
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numB).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numB).update();
 		var lista = ind("2026-10-12", "2026-10-14").path("saude").path("numeros").path("lista");
 		assertThat(linhaDoNumero(lista, numA)).isNotNull();
 		assertThat(linhaDoNumero(lista, numB)).isNull();
-		jdbc.sql("UPDATE numero SET ativo = 1 WHERE id = ?").param(numB).update();
+		jdbc.sql("UPDATE numero SET ativo = TRUE WHERE id = ?").param(numB).update();
 		var so = ind("2026-10-12", "2026-10-14", "numero_id", String.valueOf(numA)).path("saude").path("numeros").path("lista");
 		assertThat(so.size()).isEqualTo(1);
 		assertThat(so.get(0).path("numero_id").asLong()).isEqualTo(numA);
 		jdbc.sql("UPDATE numero SET status = 'desconectado' WHERE id = ?").param(numB).update();
 		var n = ind("2026-10-12", "2026-10-14").path("saude").path("numeros");
-		long esperados = jdbc.sql("SELECT count(*) FROM numero WHERE ativo = 1 AND status = 'conectado'").query(Long.class).single();
+		long esperados = jdbc.sql("SELECT count(*) FROM numero WHERE ativo = TRUE AND status = 'conectado'").query(Long.class).single();
 		assertThat(n.path("conectados").asLong()).isEqualTo(esperados);
 	}
 

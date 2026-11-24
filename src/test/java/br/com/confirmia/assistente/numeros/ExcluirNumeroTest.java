@@ -60,7 +60,7 @@ class ExcluirNumeroTest extends NumerosComEvolution {
 	void ca02_11_numero_inativo_com_conversa_tambem_da_409() {
 		long id = semearNumero("b", "B", 0, 0, "desconhecido", null, null);
 		semearConversa(id, OUTRO_JID);
-		jdbc.sql("UPDATE conversa SET autorizada = 0").update();
+		jdbc.sql("UPDATE conversa SET autorizada = FALSE").update();
 		espera(delete(id), 409, TEM_CONVERSAS);
 		assertThat(linha(id)).isNotNull();
 		// port: test_ca03_4_delete_com_conversa_inativo_tambem_409

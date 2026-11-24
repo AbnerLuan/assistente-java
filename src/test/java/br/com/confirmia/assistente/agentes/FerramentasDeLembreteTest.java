@@ -186,7 +186,7 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 		semearLembrete(a, "segundo", "2026-10-14T09:30:00");
 		semearLembrete(a, "primeiro", "2026-10-13T08:05:00");
 		long cancelado = semearLembrete(a, "cancelado", "2026-10-13T07:00:00");
-		jdbc.sql("UPDATE lembrete SET cancelado = 1 WHERE id = ?").param(cancelado).update();
+		jdbc.sql("UPDATE lembrete SET cancelado = TRUE WHERE id = ?").param(cancelado).update();
 		long disparado = semearLembrete(a, "disparado", "2026-10-13T06:00:00");
 		jdbc.sql("UPDATE lembrete SET disparado_em = '2026-10-13T06:00:01' WHERE id = ?").param(disparado).update();
 		semearLembrete(b, "segredo do outro", "2026-10-13T05:00:00");
@@ -221,7 +221,7 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 		var r = usar("cancelar_lembrete", entrada("id", id));
 		assertThat(r.erro()).isFalse();
 		assertThat(r.texto()).isEqualTo("Lembrete " + id + " cancelado.");
-		assertThat(contar("lembrete", "id = ? AND cancelado = 1", id)).isEqualTo(1);
+		assertThat(contar("lembrete", "id = ? AND cancelado = TRUE", id)).isEqualTo(1);
 	}
 
 	// port: test_ferramenta_cancelar_lembrete_de_outro_jid
@@ -280,7 +280,7 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 		var r = usar("cancelar_lembrete", entrada("id", 1.9));
 		assertThat(r.erro()).isFalse();
 		assertThat(r.texto()).isEqualTo("Lembrete 1.9 cancelado.");
-		assertThat(contar("lembrete", "id = 1 AND cancelado = 1")).isEqualTo(1);
+		assertThat(contar("lembrete", "id = 1 AND cancelado = TRUE")).isEqualTo(1);
 	}
 
 	@Test
@@ -316,7 +316,7 @@ class FerramentasDeLembreteTest extends BaseDoCerebro {
 		var r = usar("cancelar_lembrete", entrada("id", " 1_0 "));
 		assertThat(r.erro()).isFalse();
 		assertThat(r.texto()).isEqualTo("Lembrete  1_0  cancelado.");
-		assertThat(contar("lembrete", "id = 10 AND cancelado = 1")).isEqualTo(1);
+		assertThat(contar("lembrete", "id = 10 AND cancelado = TRUE")).isEqualTo(1);
 	}
 
 	@Test

@@ -75,9 +75,9 @@ class TravaESegredosTest extends BaseDoAtendimento {
 			assertThat(p.corpo() == null ? "" : p.corpo()).doesNotContain(SEGREDO_SENTINELA);
 		}
 		// nenhuma tabela
-		var tabelas = jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").query(String.class).list();
+		var tabelas = jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename").query(String.class).list();
 		for (String t : tabelas) {
-			for (Map<String, Object> coluna : jdbc.sql("PRAGMA table_info(\"" + t + "\")").query().listOfRows()) {
+			for (Map<String, Object> coluna : jdbc.sql("SELECT column_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '" + t + "' ORDER BY ordinal_position").query().listOfRows()) {
 				String nome = (String) coluna.get("name");
 				long achados = jdbc.sql("SELECT count(*) FROM \"" + t + "\" WHERE CAST(\"" + nome + "\" AS TEXT) LIKE ?").param("%" + SEGREDO_SENTINELA + "%")
 						.query(Long.class).single();

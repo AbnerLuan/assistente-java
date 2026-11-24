@@ -170,7 +170,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 	@Test
 	void ca12_17_numero_inativo_nao_avisa_e_grava_o_info() {
 		long c = transferida("oi", MOTIVO, "ia");
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 		assertThat(transferencias.avisar(c, semMin, semDesde)).isFalse();
 		assertThat(aoGrupo()).isEmpty();
 		assertThat(log.tem("INFO", "Atendimento: número " + numA + " desativado: equipe não avisada sobre a conversa " + c)).as(log.tudo()).isTrue();

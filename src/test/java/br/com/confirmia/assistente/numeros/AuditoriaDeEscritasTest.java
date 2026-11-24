@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA02.13 (D5): todo POST/PUT/PATCH/DELETE autenticado grava uma linha em painel_auditoria depois da resposta, com o
@@ -100,7 +101,7 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 
 	@Test
 	void ca02_13_o_status_500_tambem_e_auditado() {
-		jdbc.sql("DROP TABLE numero").update(); // qualquer acesso a número estoura: erro não tratado
+		PostgresDeTeste.tirarTabela("numero"); // qualquer acesso a número estoura: erro não tratado
 		int status = statusOuErro500("PATCH", "/api/numeros/1", tokenDoDono(), corpoJson("apelido", "x"));
 		assertThat(status).isEqualTo(500);
 		var l = linhas();
@@ -179,7 +180,7 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 	@Test
 	void ca02_13_falha_ao_gravar_a_auditoria_nao_muda_a_resposta() {
 		long id = semearNumero("b");
-		jdbc.sql("DROP TABLE painel_auditoria").update();
+		PostgresDeTeste.tirarTabela("painel_auditoria");
 		var r = patch(id, corpoJson("apelido", "Mesmo assim"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(corpo(r).get("apelido").asString()).isEqualTo("Mesmo assim");

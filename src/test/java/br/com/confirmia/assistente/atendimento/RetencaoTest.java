@@ -10,6 +10,7 @@ import java.util.concurrent.Callable;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA12.19: retenção diária e exclusão por titular (retencao.py:405-540), com o Clock em 2026-11-20 04:00. Padrões 180 dias
@@ -83,7 +84,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		Map<String, ?> r = retencao.expurgar(AGORA);
 		assertThat(n(r, "mensagens")).isEqualTo(2);
 		assertThat(ids("mensagem", "conversa_id", c)).containsExactly(fronteira, depois, hoje).doesNotContain(antiga, muitoAntiga);
-		assertThat(jdbc.sql("PRAGMA foreign_key_check").query().listOfRows()).isEmpty();
+		assertThat(PostgresDeTeste.chavesEstrangeirasSemValidar()).isEmpty();
 	}
 
 	// port: test_spec08_retencao_titular.py::test_ca08_4_so_conversas_modulo_atendimento
@@ -162,7 +163,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		assertThat(l.get("novas_a_partir_de_id")).isNull();
 		assertThat(num(jdbc.sql("SELECT ultima_msg_cliente_id FROM atendimento_pedido WHERE id = ?").param(p2).query().singleRow()
 				.get("ultima_msg_cliente_id"))).isEqualTo(nova);
-		assertThat(jdbc.sql("PRAGMA foreign_key_check").query().listOfRows()).isEmpty();
+		assertThat(PostgresDeTeste.chavesEstrangeirasSemValidar()).isEmpty();
 	}
 
 	@Test
@@ -302,7 +303,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		assertThat(conversaId(numB, CLI)).isEqualTo(c[1]);
 		assertThat(conversaId(numA, CLI2)).isEqualTo(c[2]);
 		assertThat(contar("mensagem", "conteudo = 'oi' AND conversa_id = ?", c[0])).isZero();
-		assertThat(jdbc.sql("PRAGMA foreign_key_check").query().listOfRows()).isEmpty();
+		assertThat(PostgresDeTeste.chavesEstrangeirasSemValidar()).isEmpty();
 	}
 
 	// port: test_spec08_retencao_titular.py::test_ca08_5_uso_vira_apagado_e_outros_usos_intactos
@@ -326,7 +327,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		assertThat(bloqueios.bloqueado(numA, CLI)).isTrue();
 		var enviada = jdbc.sql("SELECT * FROM mensagem_enviada WHERE wa_msg_id = 'BOT-QA08-1'").query().listOfRows();
 		assertThat(enviada.isEmpty() || enviada.getFirst().get("conversa_id") == null).isTrue();
-		assertThat(jdbc.sql("PRAGMA foreign_key_check").query().listOfRows()).isEmpty();
+		assertThat(PostgresDeTeste.chavesEstrangeirasSemValidar()).isEmpty();
 	}
 
 	// port: test_spec08_retencao_titular.py::test_ca08_5_segunda_chamada_zerada_e_jid_inexistente / test_ca08_5_apagar_titular_direto_sem_conversa
@@ -380,8 +381,8 @@ class RetencaoTest extends BaseDoAtendimento {
 		long loteA = lote("lA", "em_andamento", null, numA);
 		long loteB = lote("lB", "em_andamento", null, numB);
 		jdbc.sql("INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, atualizado_em) VALUES (?, 1, '5542999990001', NULL, "
-				+ "'pendente', 'x'), (?, 2, '554299990001', NULL, 'pendente', 'x'), (?, 3, '5542999990002', NULL, 'pendente', 'x'), "
-				+ "(?, 4, '5542999990001', NULL, 'pendente', 'x')").params(loteA, loteA, loteA, loteB).update();
+				+ "'pendente', '2026-10-01T00:00:00'), (?, 2, '554299990001', NULL, 'pendente', '2026-10-01T00:00:00'), (?, 3, '5542999990002', NULL, 'pendente', '2026-10-01T00:00:00'), "
+				+ "(?, 4, '5542999990001', NULL, 'pendente', '2026-10-01T00:00:00')").params(loteA, loteA, loteA, loteB).update();
 		retencao.apagarTitular(numA, CLI);
 		assertThat(jdbc.sql("SELECT telefone FROM atendimento_envio_item WHERE lote_id = ?").param(loteA).query(String.class).list())
 				.containsExactly("5542999990002");
@@ -411,7 +412,7 @@ class RetencaoTest extends BaseDoAtendimento {
 		fio("citado", "pergunta", fonte(alvo));
 		fio("neutro", "pergunta", "[{\"ferramenta\":\"estado_numeros\",\"argumentos\":{}}]");
 		fio("misto", "x", "[{\"ferramenta\":\"estado_numeros\",\"argumentos\":{}},{\"ferramenta\":\"m\",\"argumentos\":{\"conversa_id\":" + alvo + "}}]");
-		jdbc.sql("INSERT INTO assistente_tecnica_mensagem (fio_id, login, papel, texto, criado_em) VALUES ('citado', 'tec', 'user', 'mais', 'x')").update();
+		jdbc.sql("INSERT INTO assistente_tecnica_mensagem (fio_id, login, papel, texto, criado_em) VALUES ('citado', 'tec', 'user', 'mais', '2026-10-01T00:00:00')").update();
 		Map<String, ?> r = retencao.apagarTitular(numA, CLI);
 		assertThat(n(r, "assistente_fios")).isEqualTo(2);
 		assertThat(fiosQueRestam()).containsExactly("neutro");
@@ -487,10 +488,11 @@ class RetencaoTest extends BaseDoAtendimento {
 	@Test
 	void ca12_19_fontes_json_malformado_ou_estranho_nao_derruba_e_nao_conta() {
 		long alvo = semearConversa(numA, CLI, "Maria", "ia");
-		String[] estranhos = {"{nao e json", "", "null", "5", "\"texto\"", "{\"argumentos\": {\"conversa_id\": 1}}", "[[1,2],[3]]",
+		// JSON quebrado e vazio saíram (a coluna json do PostgreSQL só guarda JSON válido, F1c); ficam os válidos de forma estranha
+		String[] estranhos = {"null", "5", "\"texto\"", "{\"argumentos\": {\"conversa_id\": 1}}", "[[1,2],[3]]",
 				"[1, 2, null, \"x\"]", "[{\"argumentos\": [1]}]", "[{\"argumentos\": null}]", "[{}]",
 				"[{\"ferramenta\": \"ação ✓\", \"argumentos\": {\"conversa_id\": null}}]",
-				"[{\"argumentos\": {\"conversa_id\": " + "9".repeat(40) + "}}]", "[{\"argumentos\": {\"conversa_id\": NaN}}]",
+				"[{\"argumentos\": {\"conversa_id\": " + "9".repeat(40) + "}}]",
 				"[".repeat(5000) + "]".repeat(5000)};
 		for (int i = 0; i < estranhos.length; i++) {
 			fio("estranho" + i, "sem telefone", estranhos[i]);
@@ -506,7 +508,7 @@ class RetencaoTest extends BaseDoAtendimento {
 	void ca12_19_texto_com_caracteres_estranhos_e_fontes_nulas_nao_derrubam() {
 		semearConversa(numA, CLI, "Maria", "ia");
 		fio("nulo", "sem telefone 😀 ação", null);
-		fio("nul", "\u0000 5542999990001 \u0000", null);
+		fio("nul", "\u0001 5542999990001 \u0001", null);
 		assertThat(n(retencao.apagarTitular(numA, CLI), "assistente_fios")).isEqualTo(1);
 		assertThat(fiosQueRestam()).containsExactly("nulo");
 	}

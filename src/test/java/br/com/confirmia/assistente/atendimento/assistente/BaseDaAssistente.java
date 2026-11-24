@@ -291,7 +291,7 @@ public abstract class BaseDaAssistente extends BaseDoPainelDoAtendimento {
 	/** {nome da tabela -> quantas linhas}, menos as de {@code excluir} (o {@code contagens} do Python). */
 	protected Map<String, Long> contagens(Set<String> excluir) {
 		var r = new TreeMap<String, Long>();
-		for (String nome : jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+		for (String nome : jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename")
 				.query(String.class).list()) {
 			if (!excluir.contains(nome)) {
 				r.put(nome, jdbc.sql("SELECT count(*) FROM \"" + nome + "\"").query(Long.class).single());

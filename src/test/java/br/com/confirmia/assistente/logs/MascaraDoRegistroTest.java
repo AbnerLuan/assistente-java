@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.sqlite.SQLiteDataSource;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import br.com.confirmia.assistente.base.teste.OraculoDa18b.CasoDeMascara;
 import br.com.confirmia.assistente.base.teste.OraculoDa18b;
@@ -48,7 +48,7 @@ class MascaraDoRegistroTest extends TesteBase {
 	}
 
 	private void numero(String instancia) {
-		jdbc.sql("INSERT INTO numero (instancia, apelido, status, principal, ativo, criado_em) VALUES (?, ?, 'conectado', 0, 1, "
+		jdbc.sql("INSERT INTO numero (instancia, apelido, status, principal, ativo, criado_em) VALUES (?, ?, 'conectado', FALSE, TRUE, "
 				+ "'2026-10-01T00:00:00')").params(instancia, instancia).update();
 	}
 
@@ -184,10 +184,9 @@ class MascaraDoRegistroTest extends TesteBase {
 		assertThatCode(() -> mascara(ambiente()).recarregarTokens(JdbcClient.create(semBanco()))).doesNotThrowAnyException();
 	}
 
-	private static SQLiteDataSource semBanco() {
-		var ds = new SQLiteDataSource();
-		ds.setUrl("jdbc:sqlite:/diretorio-que-nao-existe-18b/x.db");
-		return ds;
+	/** Um banco que não responde (porta fechada do loopback). */
+	private static DriverManagerDataSource semBanco() {
+		return new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:1/nao-existe", "u", "p");
 	}
 
 	@Test

@@ -93,7 +93,7 @@ class SegredosDaAssistenteTest extends BaseDaAssistente {
 		long m = mensagem(c, "user", "meu código é " + s.get(1) + " e " + s.get(6), agoraMenos(30, false), null);
 		logServidor(20, "ERROR", "assistente.gateway", "falha: " + junto, "Traceback ... " + junto);
 		pedido(c, 10, 1, "ultima_msg_cliente_id", m, "erro", "HTTP 401 com " + junto, "motivo", junto);
-		jdbc.sql("INSERT OR IGNORE INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00')").param(numA).update();
+		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00') ON CONFLICT DO NOTHING").param(numA).update();
 		jdbc.sql("UPDATE atendimento_config SET mensagem_transferencia = ? WHERE numero_id = ?").params(junto, numA).update();
 		return new Plantado(c, junto);
 	}

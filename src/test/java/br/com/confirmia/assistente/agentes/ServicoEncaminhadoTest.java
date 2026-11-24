@@ -244,7 +244,7 @@ class ServicoEncaminhadoTest extends BaseDoCerebro {
 
 	// port: test_headers_json_corrompido_no_banco
 	@ParameterizedTest
-	@ValueSource(strings = {"nao json", "{\"a\":", "[1,2]", "42", "\"texto\""})
+	@ValueSource(strings = {"[1,2]", "42", "\"texto\""})
 	void ca10_15_headers_json_corrompido_da_falha_sem_pedido_e_sem_quebrar(String headers) {
 		jdbc.sql("UPDATE servico SET headers_json = ? WHERE id = ?").params(headers, servicoId).update();
 		servico.responder(200, "{\"reply\":\"nao deve sair\"}");
@@ -268,7 +268,7 @@ class ServicoEncaminhadoTest extends BaseDoCerebro {
 	@Test
 	void ca10_15_servico_inativo_ou_inexistente_da_o_warning_do_roteamento_e_nenhum_pedido() {
 		long inativo = servicoEm(servico.hook(), "{}", 1);
-		jdbc.sql("UPDATE servico SET ativo = 0 WHERE id = ?").param(inativo).update();
+		jdbc.sql("UPDATE servico SET ativo = FALSE WHERE id = ?").param(inativo).update();
 		long c1 = conversaDeServico(TERCEIRO, inativo);
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, destino_tipo, destino_id, autorizada, criada_em) "
 				+ "VALUES (?, ?, 'individual', 'SERVICO', 4242, 1, '2026-10-01T00:00:00')").params(idPrincipal, HUMANO).update();

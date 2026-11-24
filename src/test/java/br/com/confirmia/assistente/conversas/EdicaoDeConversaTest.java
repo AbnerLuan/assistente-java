@@ -48,7 +48,7 @@ class EdicaoDeConversaTest extends BaseDeConversas {
 
 	@Test
 	void ca06_5_so_os_campos_enviados_mudam_apelido_autorizada_responder_sempre() {
-		sql("UPDATE conversa SET limite_diario_usd = 3, responder_sempre = 1 WHERE id = ?", id);
+		sql("UPDATE conversa SET limite_diario_usd = 3, responder_sempre = TRUE WHERE id = ?", id);
 		var c = ok(editar("{\"autorizada\": false}"));
 		assertThat(c.get("autorizada").asBoolean()).isFalse();
 		assertThat(conversaNoBanco(id)).containsEntry("autorizada", 0L).containsEntry("responder_sempre", 1L)

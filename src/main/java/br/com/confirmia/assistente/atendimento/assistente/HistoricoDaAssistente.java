@@ -68,9 +68,12 @@ public class HistoricoDaAssistente {
 				+ "criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").params(params).update();
 	}
 
-	/** Escrita inócua: pede o lock de escrita do SQLite já no primeiro comando da transação. */
+	/**
+	 * No SQLite isto era um {@code DELETE ... WHERE 0}, que pedia o lock de escrita já no primeiro comando da transação. No PostgreSQL não
+	 * há lock de arquivo: com uma instância e o pool de uma conexão só (F1c, D6), duas perguntas nunca têm transação aberta ao mesmo tempo,
+	 * e é isso que mantém o limite exato. Fica sem efeito, no mesmo ponto, para a spec do pool maior (que precisa de trava do banco aqui).
+	 */
 	void pedirLockDeEscrita() {
-		jdbc.sql("DELETE FROM assistente_tecnica_mensagem WHERE 0").update();
 	}
 
 	boolean fioEDaPessoa(String fioId, Long usuarioId) {

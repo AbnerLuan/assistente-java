@@ -205,7 +205,7 @@ class TurnoEGravacaoTest extends BaseDoCerebro {
 
 	// port: test_unicode_no_texto
 	@ParameterizedTest
-	@ValueSource(strings = {"ação çãõ é", "🎉🔥👨‍👩‍👧", "مرحبا بالعالم", "nul\u0000no meio", "‮RTL override",
+	@ValueSource(strings = {"ação çãõ é", "🎉🔥👨‍👩‍👧", "مرحبا بالعالم", "‮RTL override",
 			"日本語 עברית ไทย"})
 	void ca10_9_unicode_no_texto(String texto) {
 		falar(CLIENTE, texto);

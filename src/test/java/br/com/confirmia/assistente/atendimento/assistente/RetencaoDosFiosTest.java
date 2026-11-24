@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.atendimento.Retencao;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA17.27: a regressão da exclusão por titular (retencao.py:118-158, CA42.17 do Python), sem código novo. A 12a já portou parte de
@@ -94,7 +95,7 @@ class RetencaoDosFiosTest extends BaseDaAssistente {
 	void ca17_27_fontes_json_nulo_e_texto_com_nul_e_emoji() {
 		semearConversa(numA, CLI, "Cliente", "ia");
 		fio("nulo", "sem telefone " + pontoDeCodigo(0x1F600) + " ação", null);
-		fio("com_nul", "\u0000 5542999990001 \u0000", null);
+		fio("com_nul", "\u0001 5542999990001 \u0001", null);
 		assertThat(apaga(CLI)).isEqualTo(1);
 		assertThat(fiosQueRestam()).containsExactly("nulo");
 	}
@@ -122,7 +123,7 @@ class RetencaoDosFiosTest extends BaseDaAssistente {
 		assertThat(fiosQueRestam()).containsExactlyInAnyOrder("do_outro_numero", "do_vizinho");
 		assertThat(jdbc.sql("SELECT count(*) FROM mensagem WHERE conversa_id = ?").param(vizinho).query(Long.class).single()).isEqualTo(1);
 		assertThat(jdbc.sql("SELECT count(*) FROM mensagem WHERE conversa_id = ?").param(outroNumero).query(Long.class).single()).isEqualTo(1);
-		assertThat(jdbc.sql("PRAGMA foreign_key_check").query().listOfRows()).isEmpty();
+		assertThat(PostgresDeTeste.chavesEstrangeirasSemValidar()).isEmpty();
 	}
 
 	// port: test_spec42_retencao_fios.py::test_ca42_17_sem_autenticacao_a_rota_nao_apaga_nada

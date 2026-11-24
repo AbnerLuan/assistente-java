@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA08.32 (garantia 5): com o log capturado em DEBUG (como o caplog do Python, texto cru), a apikey, o token do webhook e o texto
@@ -51,7 +52,7 @@ class SegredosNoEnvioTest extends BaseDoTratador {
 
 	@Test
 	void ca08_32_registro_que_falha_e_origem_descartada_nao_vazam() {
-		jdbc.sql("CREATE TRIGGER registro_falha BEFORE INSERT ON mensagem_enviada BEGIN SELECT RAISE(ABORT, 'falha'); END").update();
+		PostgresDeTeste.gatilho("registro_falha", "BEFORE INSERT", "mensagem_enviada", null, "falha");
 		enviar(canal(idPrincipal), idPrincipal, CLIENTE, TEXTO_ENVIADO, null);
 		assertThat(log.tem("ERROR", "Falha ao registrar o envio")).isTrue();
 		semSegredoNoLog();

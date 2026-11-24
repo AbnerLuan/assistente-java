@@ -79,7 +79,7 @@ class CentralNumeroDefinidoTest extends BaseDaCentral {
 		assertThat(centralDoCerebro.conversaPermitida(conv(GRUPO_CENTRAL))).isFalse();
 		assertThat(centralDoCerebro.conversaPermitida(conv(OUTRO))).isFalse();
 		assertThat(centralDoCerebro.conversaPermitida(conv(DONO))).isFalse();
-		jdbc.sql("UPDATE numero SET principal = 0").update();
+		jdbc.sql("UPDATE numero SET principal = FALSE").update();
 		assertThat(centralDoCerebro.conversaPermitida(conv(JID_CENTRAL))).isFalse();
 	}
 

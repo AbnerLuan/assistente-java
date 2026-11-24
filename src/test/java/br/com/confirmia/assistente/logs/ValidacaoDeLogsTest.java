@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.MvcResult;
 
 import br.com.confirmia.assistente.base.teste.TesteBase;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA01.4: parâmetro inválido é 422 com {"detail": ...}, sem eco do valor e sem tocar o banco (a tabela de logs é
@@ -16,7 +17,7 @@ import br.com.confirmia.assistente.base.teste.TesteBase;
 class ValidacaoDeLogsTest extends TesteBase {
 
 	private MvcResult sem422(String nome, String valor) {
-		jdbc.sql("DROP TABLE log_servidor").update();
+		PostgresDeTeste.tirarTabela("log_servidor");
 		var r = pegarComoDono(nome, valor);
 		assertThat(status(r)).as(nome + "=" + valor).isEqualTo(422);
 		assertThat(corpo(r).has("detail")).isTrue();

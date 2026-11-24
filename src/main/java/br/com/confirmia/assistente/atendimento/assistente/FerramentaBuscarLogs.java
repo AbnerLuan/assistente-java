@@ -71,17 +71,22 @@ final class FerramentaBuscarLogs implements FerramentaDaAssistente {
 		String origem = ArgumentosDaFerramenta.texto(args, "origem", 200);
 		String busca = ArgumentosDaFerramenta.texto(args, "busca", 200);
 		Long limite = ArgumentosDaFerramenta.inteiro(args, "limite", 1, FerramentasDaAssistente.LIMITE_LOGS, 50L);
+		// limite nulo (a chave presente com null): no SQLite o LIMIT NULL dava erro de tipo e a ferramenta devolvia o erro genérico; no PostgreSQL seria
+		// sem limite. O erro genérico fica, para a ferramenta nunca devolver o banco inteiro.
+		if (limite == null) {
+			throw new IllegalStateException("limite nulo");
+		}
 		List<String> niveis = NIVEIS.subList(NIVEIS.indexOf(nivel), NIVEIS.size());
 		var filtros = new ArrayList<String>(
 				List.of("criado_em >= ?", "criado_em <= ?", "nivel IN (" + String.join(",", Collections.nCopies(niveis.size(), "?")) + ")"));
 		var params = new ArrayList<Object>(List.of(p.desde(), p.ate()));
 		params.addAll(niveis);
 		if (origem != null) {
-			filtros.add("origem LIKE ? ESCAPE '\\'");
+			filtros.add("origem ILIKE ? ESCAPE '\\'");
 			params.add(escaparLike(origem) + "%");
 		}
 		if (busca != null) {
-			filtros.add("(mensagem LIKE ? ESCAPE '\\' OR traceback LIKE ? ESCAPE '\\')");
+			filtros.add("(mensagem ILIKE ? ESCAPE '\\' OR traceback ILIKE ? ESCAPE '\\')");
 			params.add("%" + escaparLike(busca) + "%");
 			params.add("%" + escaparLike(busca) + "%");
 		}

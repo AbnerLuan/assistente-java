@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import br.com.confirmia.assistente.auditoria.Auditoria;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.teste.TesteBase;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /** CA01.5: a auditoria da leitura (D6). Porta os casos de ca30_8 sobre a auditoria. */
 class AuditoriaDeLogsTest extends TesteBase {
@@ -85,7 +86,7 @@ class AuditoriaDeLogsTest extends TesteBase {
 	@Test
 	void ca01_5_falha_ao_auditar_nao_derruba_a_leitura() {
 		semear(momento(0), "INFO", "o", "m");
-		jdbc.sql("DROP TABLE painel_auditoria").update();
+		PostgresDeTeste.tirarTabela("painel_auditoria");
 		var r = pegarComoDono();
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(ids(r)).hasSize(1);

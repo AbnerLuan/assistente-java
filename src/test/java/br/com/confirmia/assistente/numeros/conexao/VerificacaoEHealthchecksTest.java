@@ -18,6 +18,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import br.com.confirmia.assistente.numeros.HealthchecksFalso;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /** CA07.16: a verificacao periodica e o ping do healthchecks (D10, numeros.py:727-818). */
 @ExtendWith(OutputCaptureExtension.class)
@@ -111,9 +112,9 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 		evo.falhar("state", "derrubar");
 		verificacao.verificarNumeros();
 		verificacao.verificarNumeros();
-		jdbc.sql("UPDATE numero SET ativo = 0").update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE").update();
 		verificacao.verificarNumeros();
-		jdbc.sql("UPDATE numero SET ativo = 1").update();
+		jdbc.sql("UPDATE numero SET ativo = TRUE").update();
 		assertThat(verificacao.verificarNumeros()).as("recomecou em 1").isEmpty();
 		assertThat(estado.ciclosSemResposta(idDoPrincipal)).isEqualTo(1);
 	}
@@ -129,14 +130,8 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 		assertThat(estado.ciclosSemResposta(idDoPrincipal)).isZero();
 	}
 
-	// port: test_verificacao_status_em_ilegivel_alerta
-	@Test
-	void ca07_16_status_em_ilegivel_da_desde_horario_desconhecido() {
-		evo.zerar();
-		evo.instancia(principal(), "close", null);
-		jdbc.sql("UPDATE numero SET status = 'desconectado', status_em = 'lixo' WHERE id = ?").param(idDoPrincipal).update();
-		assertThat(verificacao.verificarNumeros()).containsExactly("Principal (desde horário desconhecido)");
-	}
+	// ca07_16_status_em_ilegivel_da_desde_horario_desconhecido: saiu na F1c. No SQLite o status_em podia ser texto ilegível; em timestamptz o
+	// PostgreSQL o recusa, e com NULL a verificação grava o instante do primeiro ciclo (não há mais "horário desconhecido" a alertar).
 
 	// port: test_verificacao_com_zero_numeros
 	@Test
@@ -150,9 +145,9 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 	// port: test_verificacao_com_zero_ativos_nao_consulta
 	@Test
 	void ca07_16_zero_ativos_nao_consulta_e_nao_da_post() {
-		jdbc.sql("UPDATE numero SET ativo = 0").update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE").update();
 		semearNumero("inativo", "desconectado", ha(60));
-		jdbc.sql("UPDATE numero SET ativo = 0").update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE").update();
 		assertThat(verificacao.verificarNumeros()).isEmpty();
 		assertThat(evo.chamadas("state")).isEmpty();
 		assertThat(hc.pings()).allSatisfy(p -> assertThat(p.metodo()).isEqualTo("GET"));
@@ -256,10 +251,10 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 		VerificacaoDosNumeros.Esperador esperador = d -> {
 			esperas.add(d);
 			if (esperas.size() == 1) {
-				jdbc.sql("ALTER TABLE numero RENAME TO numero_fora").update(); // o 1o ciclo falha ao listar
+				PostgresDeTeste.tirarTabela("numero"); // o 1o ciclo falha ao listar
 			}
 			if (esperas.size() == 2) {
-				jdbc.sql("ALTER TABLE numero_fora RENAME TO numero").update();
+				PostgresDeTeste.devolverTabela("numero");
 			}
 			if (esperas.size() > 3) {
 				throw new InterruptedException();

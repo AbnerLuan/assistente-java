@@ -83,7 +83,7 @@ class AgentesConversasTest extends BaseDePainel {
 	void ca05_8_formato_c_estrela_sem_resumo_com_numero_apelido_e_destino_nome_e_bools() {
 		long a = agente("G");
 		long c = conversa(numero, JID1, "AGENTE", a, 1, "2026-10-12T09:00:00");
-		jdbc.sql("UPDATE conversa SET apelido = 'Ana', responder_sempre = 1, limite_diario_usd = 1.5, resumo = 'texto longo', "
+		jdbc.sql("UPDATE conversa SET apelido = 'Ana', responder_sempre = TRUE, limite_diario_usd = 1.5, resumo = 'texto longo', "
 				+ "resumo_versao = 3, resumo_atualizado_em = '2026-10-12T08:00:00' WHERE id = ?").param(c).update();
 		var item = conversas(a).get(0);
 		assertThat(chaves(item)).containsExactlyInAnyOrder("id", "numero_id", "jid", "apelido", "tipo_jid", "destino_tipo",

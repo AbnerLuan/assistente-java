@@ -447,7 +447,7 @@ class Envio06Test extends BaseDosPortesFinais {
 	void ca12_34_numero_desativado_com_responder_em_pendente_nao_envia() {
 		ligar("ia_primeiro");
 		cliente("oi");
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 		vencer();
 		rodarAgendador();
 		assertThat(envios()).as("número desativado respondeu ao cliente").isEmpty();
@@ -460,7 +460,7 @@ class Envio06Test extends BaseDosPortesFinais {
 		cliente("oi");
 		vencer();
 		var tarefas = penduradas();
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 		terminar(tarefas);
 		assertThat(envios()).as("número desativado durante o pedido respondeu ao cliente").isEmpty();
 	}

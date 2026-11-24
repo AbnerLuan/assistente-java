@@ -23,7 +23,7 @@ class ConversaSaidaTest extends BaseDeConversas {
 
 	private Set<String> colunasDeConversa() {
 		var colunas = new TreeSet<String>();
-		for (var linha : jdbc.sql("PRAGMA table_info(conversa)").query().listOfRows()) {
+		for (var linha : jdbc.sql("SELECT column_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'conversa' ORDER BY ordinal_position").query().listOfRows()) {
 			colunas.add((String) linha.get("name"));
 		}
 		return colunas;

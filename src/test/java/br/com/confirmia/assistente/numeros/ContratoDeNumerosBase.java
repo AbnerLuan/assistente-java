@@ -284,7 +284,7 @@ abstract class ContratoDeNumerosBase extends NumerosComEvolution {
 		assertThat(propriedades.get("ativo").get("type").asString()).isEqualTo("boolean");
 		assertThat(propriedades.get("ativo").get("default").asBoolean()).isTrue();
 		assertThat(status(patch(id, corpoJson("ativo", "sim")))).isEqualTo(422);
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(id).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(id).update();
 		assertThat(status(patch(id, corpoJson("apelido", "Sem ativo")))).isEqualTo(200);
 		assertThat(linha(id).get("ativo")).as("o default true do contrato não é gravado").isEqualTo(0);
 

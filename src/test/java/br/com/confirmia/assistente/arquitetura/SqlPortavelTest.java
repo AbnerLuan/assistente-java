@@ -16,14 +16,13 @@ import org.junit.jupiter.api.Test;
  * Spec F1b, CAF1b.1 (Escopo 5): o SQL de {@code src/main} fica no subconjunto que o SQLite e o PostgreSQL executam com o mesmo resultado.
  * Nada de {@code INSERT OR}, {@code last_insert_rowid}, {@code total(}, {@code IS ?}/{@code IS NOT ?}, {@code sum} de comparação,
  * {@code LIMIT -1}, {@code = 1}/{@code = 0} em coluna booleana, {@code ? 1 : 0} ao lado do JDBC nem {@code getInt(...) != 0}.
- * Fora da varredura: {@code base/banco/migracao/} (lê o SQLite de propósito) e as classes que a D2 deixa para a F1c
- * ({@code GravadorDeLogs}, {@code RegistroDoServidor}, {@code ConferenciaDoSchema}, {@code PragmasDoSqlite}).
+ * Fora da varredura: só {@code base/banco/migracao/} (lê o SQLite de propósito). Desde a F1c as classes que a D2 da F1b deixava de fora
+ * ({@code GravadorDeLogs}, {@code RegistroDoServidor}) são portáveis e entram na varredura; as do SQLite saíram.
  */
 class SqlPortavelTest {
 
 	private static final Path MAIN = Path.of("src/main/java");
-	private static final List<String> FORA = List.of("/base/banco/migracao/", "/GravadorDeLogs.java", "/RegistroDoServidor.java",
-			"/ConferenciaDoSchema.java", "/PragmasDoSqlite.java");
+	private static final List<String> FORA = List.of("/base/banco/migracao/");
 	private static final String BOOLEANAS = "ativo|principal|autorizada|responder_sempre|cancelado|permite_rede_interna|trocar_senha";
 
 	/** Dentro dos literais de texto (o SQL). */

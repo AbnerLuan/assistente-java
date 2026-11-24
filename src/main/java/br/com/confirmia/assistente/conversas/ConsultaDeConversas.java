@@ -51,7 +51,7 @@ public class ConsultaDeConversas {
 	}
 
 	public List<ConversaSaida> consultar(String filtro, Object... parametros) {
-		var sql = jdbc.sql(select() + " " + filtro + " ORDER BY c.ultima_mensagem_em DESC");
+		var sql = jdbc.sql(select() + " " + filtro + " ORDER BY c.ultima_mensagem_em DESC NULLS LAST");
 		for (Object p : parametros) {
 			sql = sql.param(p);
 		}

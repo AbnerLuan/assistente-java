@@ -60,6 +60,10 @@ interface FerramentaDaAssistente {
 		if (valor == null) {
 			return false;
 		}
+		if (valor instanceof Boolean b) {
+			// a borda (AdaptadorDaBorda) entrega 0/1, mas um Boolean nunca pode cair no "true" de qualquer objeto
+			return b;
+		}
 		if (valor instanceof Number n) {
 			return n.doubleValue() != 0;
 		}

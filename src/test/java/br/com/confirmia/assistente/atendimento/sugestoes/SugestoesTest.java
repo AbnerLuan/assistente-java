@@ -149,15 +149,12 @@ class SugestoesTest extends BaseDasSugestoes {
 		}
 	}
 
+	// ca15_15_mensagens_json_ilegivel_ou_com_nan_da_500: a parte do JSON ilegível e do NaN saiu na F1c (a coluna json só guarda JSON válido);
+	// fica a leitura do JSON válido com unicode
 	@Test
-	void ca15_15_mensagens_json_ilegivel_ou_com_nan_da_500() {
+	void ca15_15_mensagens_json_valido_com_unicode_sai_inteiro() {
 		long c = conv(numA, J1);
-		ped(c, "2026-10-16T13:00:10").sombra().mensagens("{quebrado").salvar();
-		var r = get(SUG);
-		assertThat(r.status()).isEqualTo(500);
-		assertThat(r.corpo()).isEqualTo("Internal Server Error");
-		jdbc.sql("UPDATE atendimento_pedido SET mensagens_json = '[NaN]'").update();
-		assertThat(get(SUG).status()).isEqualTo(500);
+		ped(c, "2026-10-16T13:00:10").sombra().mensagens("[]").salvar();
 		jdbc.sql("UPDATE atendimento_pedido SET mensagens_json = '[\"olá 😀 \\u00e7\"]'").update();
 		assertThat(get(SUG).json().get(0).path("mensagens").toString()).isEqualTo("[\"olá \uD83D\uDE00 ç\"]");
 	}

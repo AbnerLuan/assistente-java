@@ -25,12 +25,12 @@ class IdempotenciaESoDecidirTest extends BaseDaNuvem {
 
 	private Map<String, String> fotoDasTabelas() {
 		var foto = new TreeMap<String, String>();
-		var tabelas = jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").query(String.class).list();
+		var tabelas = jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename").query(String.class).list();
 		for (String t : tabelas) {
 			if (List.of("atendimento_pedido", "uso", "atendimento_conversa").contains(t)) {
 				continue;
 			}
-			foto.put(t, jdbc.sql("SELECT * FROM \"" + t + "\" ORDER BY rowid").query().listOfRows().toString());
+			foto.put(t, jdbc.sql("SELECT * FROM \"" + t + "\" ORDER BY ctid").query().listOfRows().toString());
 		}
 		return foto;
 	}

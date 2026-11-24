@@ -14,7 +14,7 @@ antes de cada merge que mexa no banco de produção.
 | F1 — PostgreSQL e Flyway | 3 pontos **aprovados** pelo dono 2026-11-24; dividida em F1a, F1b, F1c | — | |
 | F1a — base do PostgreSQL (schema Flyway, Testcontainers, migrador, script do servidor, fim do v1) | implementada, PR #46 | `spec-f1a-postgres-base` | produção segue no SQLite; só o v1 saiu |
 | F1b — SQL portável, `@Transactional`, `infra/` | implementada, aguardando revisão (sem PR) | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico; ver "F1b" abaixo |
-| F1c — a troca (datasource PG, conversão na borda, migração em produção) | spec escrita, em implementação | `spec-f1c-troca-postgres` (empilhada na F1b) | produção só com novo ok do dono |
+| F1c — a troca (datasource PG, conversão na borda, migração em produção) | aplicação implementada (deploy em outra frente); aguardando revisão e o ok do dono para o merge | `spec-f1c-troca-postgres` (empilhada na F1b) | produção só com novo ok do dono |
 | F2 — cliente (`tenant`) e RLS | fila | — | |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
 | F4 — equipe e acesso entre clientes | fila | — | |
@@ -186,3 +186,20 @@ só o que faltava); o resultado final é o mesmo.
 - **Booleanos em mapper genérico:** `bloqueado`/`pelo_painel` (`ConsultaDoPainel`) com cast `(Number)`;
   `FerramentaDaAssistente.verdadeiro` trataria `false` como verdadeiro.
 - Daí as decisões D2-D7 da spec `f1c-troca-postgres.md` (borda num adaptador só, `json` onde o texto aparece).
+
+## F1c (aplicação)
+
+Spec `docs/specs/f1c-troca-postgres.md`, branch `spec-f1c-troca-postgres` (sobre a F1b). Escopo 1 a 6 e 8 (a aplicação). O Escopo 7 (deploy: `atualizar-java.sh`, compose, backup, `voltar-para-sqlite.sh`, prova da imagem) é de outra frente, em outro worktree. **Não foi mergeado nem publicado**; o merge dispara a troca e pede o ok do dono.
+
+**O que entrou** (commits `refactor(f1c)` / `feat(f1c)` / `test(f1c)` / `docs(f1c)`)
+
+- `V3__ajustes_da_troca.sql` (D4, D5): `json` (texto e ordem das chaves preservados) em `horario_json`, `alvo`, `fontes_json`, `headers_json`, `dados_json` e `mensagens_json`; `ferramentas_json` e `comandos_autorizados_json` seguem `jsonb`; `conversa.limite_avisado_em` em `date`; `central_lembrete.lembrar_em` e `central_revisao.gerada_em` em `text`. O migrador aprendeu os tipos novos (`JSON`, `JSONB`, `DATA`, cast por tipo no INSERT).
+- `base/banco/AdaptadorDaBorda` (D3), **um lugar só**: proxy do `DataSource`, da `Connection`, do `Statement` e do `ResultSet`. `timestamptz` sai como `uuuu-MM-dd'T'HH:mm:ss` no fuso da instalação (`.SSS` só em `log_servidor.criado_em`, pela origem da coluna que o driver informa), `date` como `AAAA-MM-DD`, `json`/`jsonb` como `String`, `boolean` como `Integer` 0/1 em `getObject`/`getInt`/`getLong`/`getShort`/`getString` (`getBoolean` segue boolean). `lembrar_em`/`gerada_em` são texto e não passam por regra.
+- `base/banco/ConfiguracaoDoBanco`: pool de **1** conexão (D6), `stringtype=unspecified` e `SET TIME ZONE` do fuso (D2) em todo pool; o Flyway roda como o **dono** num `BeanFactoryPostProcessor` antes de qualquer bean (`spring.flyway.enabled|user|password`), a aplicação conecta como **app**. `FusoDaInstalacao`: `assistente.fuso` (padrão: o fuso da JVM) alimenta o `Clock` (`RelogioConfig`), a sessão do banco e a borda.
+- SQL (D7): `ILIKE`, `SqlPortavel.semAcento`/`contemSemAcento` (`unaccent(lower(...))`, escapa depois de normalizar), `to_char` no lugar de `substr` de data, `NULLS FIRST/LAST` nos três `ORDER BY` com coluna anulável, `WHERE TRUE` no lugar de `WHERE 1`, `gastoDesde(id, "")` sem filtro. `DELETE ... WHERE 0` virou no-op documentado (D6). `GravadorDeLogs` e `RegistroDoServidor` com pool próprio de uma conexão (e um segundo, sob demanda, para os tokens).
+- Saíram (Escopo 6, CAF1c.6): `PragmasDoSqlite`, `ConferenciaDoSchema`, `SemAcento` (e o `icu4j`), `MEMORIA_DB`, `SCHEMA_ESPERADO`; `TextoParaBanco` virou `base.texto.TextoGravavel` (o 422 do surrogate é contrato). `src/test/resources/banco/schema.sql` virou `src/test/resources/migracao/schema.sql` (referência só do migrador). O driver do SQLite fica só para o migrador.
+- Testes no PostgreSQL (Escopo 5): `PostgresDeTeste` (um container por JVM, `unaccent` no `template1`, schema do Flyway aplicado uma vez num banco-modelo e copiado por `CREATE DATABASE ... TEMPLATE`; banco único da suíte esvaziado por `TRUNCATE ... RESTART IDENTITY`; `tirarTabela`/`gatilho` para as falhas injetadas), `TesteBase`, `TesteDeIntegracao`, `PaineisDeTeste` e as classes que subiam contexto próprio. Novos: `AdaptadorDaBordaTest` (CAF1c.2), `FusoEBancoDaAplicacaoTest` (CAF1c.3 e .7), `FimDoSqliteNoFonteTest` (CAF1c.6) e os casos do migrador.
+
+**Variáveis de ambiente novas** (a frente de deploy precisa delas): `ASSISTENTE_DB_URL`, `ASSISTENTE_DB_USUARIO`, `ASSISTENTE_DB_SENHA` (app), `ASSISTENTE_DB_DONO_USUARIO`, `ASSISTENTE_DB_DONO_SENHA` (Flyway), `ASSISTENTE_FUSO` (opcional). Saiu `MEMORIA_DB`. O padrão do fuso é o da JVM (`TZ` da imagem): PESSOAL em UTC, ATENDIMENTO em `America/Sao_Paulo`, como hoje.
+
+**Mudanças observáveis e desvios** (todos em `docs/pendencias.md`): NUL em texto de entrada (nome de agente, mensagem) o PostgreSQL não grava (a API já não o aceitava no migrador; na rota de agentes vira 409/500 em vez de 201: **precisa de decisão** se vira 422 como o surrogate); busca por acento e `LIKE` mudam só nos casos raros do `unaccent` (ß, ligaduras); a ordem de texto segue a collation do banco (a frente de deploy deve criar os bancos em `C`); testes impossíveis em coluna tipada (JSON quebrado, `status_em = 'lixo'`) saíram.

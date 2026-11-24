@@ -98,10 +98,10 @@ class VisaoDosNumerosTest extends BaseDoPainelDoAtendimento {
 
 	@Test
 	void ca14_13_motivo_na_prioridade_inativo_comandos_desligado_sombra_sem_provedor_modos_fixos_e_horario() {
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numB).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numB).update();
 		config(numB, "papel", "comandos");
 		assertThat(linha(numB).get("motivo").asString()).isEqualTo("inativo");
-		jdbc.sql("UPDATE numero SET ativo = 1 WHERE id = ?").param(numB).update();
+		jdbc.sql("UPDATE numero SET ativo = TRUE WHERE id = ?").param(numB).update();
 		assertThat(linha(numB).get("motivo").asString()).isEqualTo("comandos");
 		config(numB, "papel", "atendimento");
 		assertThat(linha(numB).get("motivo").asString()).isEqualTo("desligado");
@@ -130,8 +130,6 @@ class VisaoDosNumerosTest extends BaseDoPainelDoAtendimento {
 		relogio.definir(LocalDateTime.of(2026, 10, 13, 9, 0, 0)); // terca sem faixa
 		assertThat(linha(numA).get("horario").asString()).isEqualTo("fora");
 		config(numA, "horario_json", "{\"feriados\":[\"2026-12-25\"]}");
-		assertThat(linha(numA).get("horario").asString()).isEqualTo("sem_horario");
-		config(numA, "horario_json", "{corrompido");
 		assertThat(linha(numA).get("horario").asString()).isEqualTo("sem_horario");
 	}
 

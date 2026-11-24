@@ -25,7 +25,8 @@ import br.com.confirmia.assistente.base.teste.PropriedadesDoMain;
 class MapaDeVariaveisTest {
 
 	/** Lidas pelo Java (mesmo nome do Python), exceto as "novas" da 18b/18c (TRANSCRITOR_URL, DOCS_DIR, PAINEL_DIR). */
-	private static final Set<String> LIDAS = Set.of("PERFIL", "MEMORIA_DB", "EVOLUTION_URL", "EVOLUTION_KEY", "EVOLUTION_INSTANCE",
+	private static final Set<String> LIDAS = Set.of("PERFIL", "ASSISTENTE_DB_URL", "ASSISTENTE_DB_USUARIO", "ASSISTENTE_DB_SENHA", "ASSISTENTE_DB_DONO_USUARIO",
+			"ASSISTENTE_DB_DONO_SENHA", "ASSISTENTE_FUSO", "EVOLUTION_URL", "EVOLUTION_KEY", "EVOLUTION_INSTANCE",
 			"BOT_URL_INTERNA", "WEBHOOK_SECRET", "JWT_SECRET", "ADMIN_PASSWORD", "PAINEL_MASTER_SECRET", "PAINEL_OUTRO_URL", "MEU_NUMERO",
 			"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CENTRAL_URL", "CENTRAL_TOKEN", "CENTRAL_NUMERO", "HC_NUMEROS_URL",
 			"TRANSCRITOR_URL", "DOCS_DIR", "PAINEL_DIR");
@@ -115,6 +116,12 @@ class MapaDeVariaveisTest {
 	@Test
 	void ca18_13_a_unica_variavel_nova_do_pessoal_e_transcritor_url_e_o_perfil_padrao_e_pessoal() {
 		assertThat(PropriedadesDoMain.ler("assistente.perfil")).isEqualTo("${PERFIL:PESSOAL}");
-		assertThat(PropriedadesDoMain.ler("spring.datasource.url")).isEqualTo("jdbc:sqlite:${MEMORIA_DB}");
+		// F1c: o banco é o PostgreSQL de cada instalação (a variável do arquivo SQLite saiu); sem padrão, a subida falha sem as variáveis
+		assertThat(PropriedadesDoMain.ler("spring.datasource.url")).isEqualTo("${ASSISTENTE_DB_URL}");
+		assertThat(PropriedadesDoMain.ler("spring.datasource.username")).isEqualTo("${ASSISTENTE_DB_USUARIO}");
+		assertThat(PropriedadesDoMain.ler("spring.datasource.password")).isEqualTo("${ASSISTENTE_DB_SENHA}");
+		assertThat(PropriedadesDoMain.ler("spring.flyway.user")).isEqualTo("${ASSISTENTE_DB_DONO_USUARIO}");
+		assertThat(PropriedadesDoMain.ler("spring.flyway.password")).isEqualTo("${ASSISTENTE_DB_DONO_SENHA}");
+		assertThat(PropriedadesDoMain.ler("assistente.fuso")).isEqualTo("${ASSISTENTE_FUSO:}");
 	}
 }

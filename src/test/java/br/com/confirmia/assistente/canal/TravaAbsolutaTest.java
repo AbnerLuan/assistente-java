@@ -18,6 +18,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import br.com.confirmia.assistente.AssistenteApplication;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA08.1, TRAVA ABSOLUTA (D16): nenhum envio real de WhatsApp. O canal no profile test recusa subir com a URL da Evolution fora
@@ -32,7 +33,7 @@ class TravaAbsolutaTest {
 		return new SpringApplicationBuilder(AssistenteApplication.class).profiles("test")
 				.web(WebApplicationType.SERVLET)
 				.run("--assistente.evolution-url=" + urlDaEvolution,
-						"--spring.datasource.url=jdbc:sqlite:file:trava_absoluta?mode=memory&cache=shared",
+						"--spring.datasource.url=" + PostgresDeTeste.migrado().url(),
 						"--spring.main.banner-mode=off", "--server.port=0", "--assistente.lembretes.tarefas-de-fundo=false");
 	}
 

@@ -147,7 +147,7 @@ class IntegracaoSincronaTest extends BaseDaIntegracao {
 	@Test
 	void ca13_27_unicode_estranho_no_erro_nao_derruba_a_rota() {
 		long conversa = semearConversa(numA, CLI, "Maria", "ia");
-		semearErro(conversa, "p-u", "empresa", "sincrono", "erro \u0000 \u202e \uFFFD 日本語 \u200b", 500, 5, null, "2026-10-01T10:00:00", null);
+		semearErro(conversa, "p-u", "empresa", "sincrono", "erro \u0001 \u202e \uFFFD 日本語 \u200b", 500, 5, null, "2026-10-01T10:00:00", null);
 		var r = lerSituacao(tokenDoDono());
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(corpo(r).get("erros").size()).isEqualTo(1);

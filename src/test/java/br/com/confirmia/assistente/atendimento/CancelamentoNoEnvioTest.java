@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.test.context.TestPropertySource;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA12.35 e CA12.36 (D6): o desligamento no meio do envio e a marca {@code enviando} (agendador.py, ESPERA_ENVIO_NO_DESLIGAMENTO_S).
@@ -174,13 +175,12 @@ class CancelamentoNoEnvioTest extends BaseDosPortesFinais {
 	void ca12_35_excecao_ao_gravar_depois_da_evolution_aceitar_a_segunda_nao_sai_e_nada_e_refeito() {
 		long c = prepararDuas();
 		// o "disco cheio": o banco recusa a gravação da mensagem da IA (um gatilho no SQLite temporário do teste)
-		jdbc.sql("CREATE TRIGGER falha_gravar_ia BEFORE INSERT ON mensagem WHEN NEW.papel = 'assistant' BEGIN SELECT RAISE(ABORT, "
-				+ "'disco cheio'); END").update();
+		PostgresDeTeste.gatilho("falha_gravar_ia", "BEFORE INSERT", "mensagem", "NEW.papel = 'assistant'", "disco cheio");
 		try {
 			rodarAgendador();
 		}
 		finally {
-			jdbc.sql("DROP TRIGGER IF EXISTS falha_gravar_ia").update();
+			PostgresDeTeste.removerGatilho("falha_gravar_ia");
 		}
 		assertThat(enviadasAo(CLI)).containsExactly(DUAS.get(0));
 		depois();

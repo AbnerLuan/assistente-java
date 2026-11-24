@@ -5,7 +5,6 @@ import static br.com.confirmia.assistente.sessao.PasseBase.URL_ATENDIMENTO;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.nio.file.Path;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -64,7 +63,7 @@ class PasseSubidaTest {
 		// port: test_spec09_passe.py::test_ca09_7_subida_falha_e_cita_a_variavel_nunca_o_valor (20 casos)
 		// port: test_spec09_passe.py::test_ca09_7_segredo_de_31_bytes_com_acento_falha (o último)
 		// port: test_spec09_passe.py::test_ca09_7_lifespan_chama_a_validacao_antes_do_bootstrap
-		Path banco = PaineisDeTeste.novoBanco();
+		var banco = PaineisDeTeste.novoBanco();
 		String antes = PaineisDeTeste.despejo(banco);
 		assertThatThrownBy(() -> PaineisDeTeste.subir("PESSOAL", JWT, banco, segredo, url)).satisfies(erro -> {
 			var causas = PaineisDeTeste.mensagensDaCausa(erro);

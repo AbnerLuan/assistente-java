@@ -179,10 +179,10 @@ class SubidaEProvedorTest extends BaseDoAtendimento {
 		assertThat(linha.get("papel")).isEqualTo("atendimento");
 		assertThat(((Number) linha.get("limite_diario_usd")).doubleValue()).isEqualTo(1.0);
 		// segunda leitura não reescreve
-		jdbc.sql("UPDATE atendimento_config SET atualizado_em = 'marca' WHERE numero_id = ?").param(numA).update();
+		jdbc.sql("UPDATE atendimento_config SET atualizado_em = '2026-01-01T00:00:00' WHERE numero_id = ?").param(numA).update();
 		configs.config(numA);
 		assertThat(jdbc.sql("SELECT atualizado_em FROM atendimento_config WHERE numero_id = ?").param(numA).query(String.class)
-				.single()).isEqualTo("marca");
+				.single()).isEqualTo("2026-01-01T00:00:00");
 	}
 
 	// port: test_spec04_atendimento.py::test_ca04_3_gancho (GanchoNumeroCriado passa por garantirConfig)

@@ -11,17 +11,16 @@ import java.util.Map;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import javax.sql.DataSource;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -31,8 +30,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Base dos testes: SQLite em memória, recriado a cada teste a partir do schema do Python (nada de banco real),
- * relógio parado e tokens assinados aqui. Nenhuma rede. Profile {@code test} (spec 22c, D4 e D7): sobe o
+ * Base dos testes: o PostgreSQL do Testcontainers (um banco por JVM, schema do Flyway, esvaziado a cada teste por TRUNCATE; nada de banco
+ * real), relógio parado e tokens assinados aqui. Nenhuma rede. Profile {@code test} (spec 22c, D4 e D7): sobe o
  * {@code application-test.yml} por cima do {@code src/test/resources/application.properties}.
  */
 @SpringBootTest
@@ -52,24 +51,16 @@ public abstract class TesteBase {
 	protected JdbcClient jdbc;
 	@Autowired
 	protected RelogioDeTeste relogio;
-	@Autowired
-	private DataSource dataSource;
+	@DynamicPropertySource
+	static void banco(DynamicPropertyRegistry registro) {
+		PostgresDeTeste.propriedades(registro);
+	}
 
 	@BeforeEach
 	void recriarBanco() {
 		relogio.definir(RelogioDeTeste.INICIO);
-		var tabelas = jdbc.sql("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
-				.query(String.class).list();
-		// Com foreign_keys=ON (D4 da spec 02), o DROP faz um DELETE implícito que consulta as tabelas filhas já
-		// apagadas; a recriação do banco de teste roda sem as FKs e as religa no fim (pool de 1 conexão).
-		jdbc.sql("PRAGMA foreign_keys = OFF").update();
-		try {
-			tabelas.forEach(t -> jdbc.sql("DROP TABLE \"" + t + "\"").update());
-			new ResourceDatabasePopulator(new ClassPathResource("banco/schema.sql")).execute(dataSource);
-		}
-		finally {
-			jdbc.sql("PRAGMA foreign_keys = ON").update();
-		}
+		// TRUNCATE ... RESTART IDENTITY no banco compartilhado da JVM (o schema do Flyway já está lá): nunca DDL por teste
+		PostgresDeTeste.limpar();
 	}
 
 	// --- dados ---
@@ -91,7 +82,7 @@ public abstract class TesteBase {
 	protected long criarUsuario(String login, Map<String, String> permissoes, long versao, int ativo, int trocarSenha) {
 		jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, versao_sessao, trocar_senha, criado_em, "
 				+ "atualizado_em) VALUES (?, ?, 'x', ?, ?, ?, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
-				.params(login, login, ativo, versao, trocarSenha).update();
+				.params(login, login, ativo != 0, versao, trocarSenha != 0).update();
 		long id = jdbc.sql("SELECT id FROM painel_usuario WHERE login = ?").param(login).query(Long.class).single();
 		permissoes.forEach((funcao, nivel) -> jdbc
 				.sql("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (?, ?, ?)")

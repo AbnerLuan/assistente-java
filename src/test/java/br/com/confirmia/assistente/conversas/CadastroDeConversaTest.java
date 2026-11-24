@@ -250,7 +250,7 @@ class CadastroDeConversaTest extends BaseDeConversas {
 
 	@Test
 	void ca06_4_sem_numero_id_e_sem_principal_da_409_com_a_mensagem_do_env() {
-		sql("UPDATE numero SET principal = 0");
+		sql("UPDATE numero SET principal = FALSE");
 		var corpo = corpoDeConversa(JID_A);
 		espera(cadastrar(corpo), 409, MSG_SEM_PRINCIPAL);
 		assertThat(contarConversas()).isZero();
@@ -273,7 +273,7 @@ class CadastroDeConversaTest extends BaseDeConversas {
 		tudo = mapa("jid", JID_A, "numero_id", 987654, "destino_tipo", "XPTO");
 		espera(cadastrar(tudo), 422, "Número 987654 não existe");
 		// sem principal (409) e destino ruim: o 409 do número vem antes do destino
-		sql("UPDATE numero SET principal = 0");
+		sql("UPDATE numero SET principal = FALSE");
 		espera(cadastrar(mapa("jid", JID_A, "destino_tipo", "XPTO")), 409, MSG_SEM_PRINCIPAL);
 		// jid ruim e sem principal: o jid
 		espera(cadastrar(mapa("jid", "lixo", "destino_tipo", "XPTO")), 422, MSG_JID);
@@ -388,7 +388,7 @@ class CadastroDeConversaTest extends BaseDeConversas {
 		long agente = agente("Volta", "p", "m", "[]", 0);
 		var corpo = mapa("jid", JID_A, "destino_tipo", "AGENTE", "destino_id", agente);
 		assertThat(status(cadastrar(corpo))).isEqualTo(409);
-		sql("UPDATE agente SET ativo = 1 WHERE id = ?", agente);
+		sql("UPDATE agente SET ativo = TRUE WHERE id = ?", agente);
 		assertThat(status(cadastrar(corpo))).isEqualTo(201);
 		// port: test_reativar_destino_e_depois_apontar_funciona
 	}

@@ -220,7 +220,7 @@ public abstract class BaseDoCerebro extends BaseComEvolution {
 	}
 
 	protected List<String> lembretesPendentes(long conversaId) {
-		return jdbc.sql("SELECT texto FROM lembrete WHERE conversa_id = ? AND cancelado = 0 AND disparado_em IS NULL "
+		return jdbc.sql("SELECT texto FROM lembrete WHERE conversa_id = ? AND cancelado = FALSE AND disparado_em IS NULL "
 				+ "ORDER BY disparar_em").param(conversaId).query(String.class).list();
 	}
 

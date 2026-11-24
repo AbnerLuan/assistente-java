@@ -47,7 +47,8 @@ class FiltrosDeLogsTest extends TesteBase {
 		assertThat(ids(r)).containsExactly(b, a);
 		var antigo = corpo(r).get("itens").get(1);
 		assertThat(antigo.get("id").asLong()).isEqualTo(a);
-		assertThat(antigo.get("criado_em").asString()).isEqualTo(momento(0));
+		// milissegundo zero: a linha volta com os segundos exatos, como o golden (a borda só mostra o .SSS quando ele existe)
+		assertThat(antigo.get("criado_em").asString()).isEqualTo(momento(0).replace(".000", ""));
 		assertThat(antigo.get("nivel").asString()).isEqualTo("INFO");
 		assertThat(antigo.get("origem").asString()).isEqualTo("x.a");
 		assertThat(antigo.get("mensagem").asString()).isEqualTo("primeiro");
