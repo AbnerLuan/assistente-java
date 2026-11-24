@@ -7,7 +7,7 @@ import re
 import shutil
 import unittest
 
-from falsos import Ambiente, TesteComBash, _escrever, ler
+from falsos import Ambiente, TesteComBash, _escrever, jobs_do_workflow, ler, WORKFLOW
 
 SENHAS = {
     "PG_PESSOAL_DONO_SENHA": "sintetica-pessoal-dono-aaaa1111",
@@ -259,6 +259,33 @@ class CAF1a_10_OPostgresNaoEMexidoPeloDeploy(Base):
         from pathlib import Path
         dockerfile = ler(Path(__file__).resolve().parents[2] / "Dockerfile")
         self.assertNotIn("deploy/", dockerfile)
+
+
+class CAF1a_10_TestcontainersNosRunners(unittest.TestCase):
+    """O job `backend` roda dentro do container do runner do PC: a porta do PostgreSQL de teste so e alcancavel pelo host.docker.internal."""
+
+    def backend(self):
+        return jobs_do_workflow(ler(WORKFLOW))["backend"]
+
+    def test_o_passo_vem_antes_dos_testes_e_so_age_dentro_de_container(self):
+        backend = self.backend()
+        inicio = backend.index("name: Testcontainers (host do daemon")
+        self.assertLess(inicio, backend.index("name: Testes do shard"))
+        passo = backend[inicio:backend.index("name: Testes do shard")]
+        # so quando o job roda num container (/.dockerenv) E o nome do host resolve: o runner hospedado nao muda
+        self.assertIn("[ -f /.dockerenv ]", passo)
+        self.assertIn("getent hosts host.docker.internal", passo)
+        self.assertIn('echo "TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal" >> "$GITHUB_ENV"', passo)
+
+    def test_nao_ha_override_fixo_nem_ryuk_desligado_em_lugar_nenhum(self):
+        texto = ler(WORKFLOW)
+        # uma unica ocorrencia: a do passo condicional (nada em env: do job nem do workflow)
+        self.assertEqual(texto.count("TESTCONTAINERS_HOST_OVERRIDE"), 1)
+        self.assertNotIn("RYUK_DISABLED", texto)
+
+    def test_o_job_de_testes_nao_depende_de_services_do_workflow(self):
+        # o Postgres de teste e do Testcontainers, nao um `services:` do job (que o runner do PC nao tem)
+        self.assertNotIn("services:", self.backend())
 
 
 if __name__ == "__main__":
