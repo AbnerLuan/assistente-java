@@ -708,10 +708,8 @@ base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method 
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/whatsapp/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
-canal/CanalEvolution.java | ArrayRecordComponent | Record components should not be arrays.
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
-canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -721,6 +719,8 @@ canal/CanalEvolution.java | NullAway | returning @Nullable expression from metho
 canal/CanalEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
 canal/CanalEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
 canal/EnviosEmDuvida.java | CanonicalDuration | Duration can be expressed more clearly with different units
+canal/PedidosDaEvolution.java | ArrayRecordComponent | Record components should not be arrays.
+canal/PedidosDaEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 central/ClienteDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ClienteDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
 central/ConfigDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -1331,12 +1331,11 @@ sessao/UsuariosController.java | NullAway | passing @Nullable parameter 'null' w
 webhook/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
 webhook/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'limiteUsd' where @NonNull is required
 webhook/CanalDaMensagem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-webhook/CanalDaMensagem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 webhook/CanalDaMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/DrenagemDoWebhook.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
 webhook/FilaDaConversa.java | NullAway | dereferenced expression 'fila' is @Nullable
 webhook/FilaDaConversa.java | NullAway | dereferenced expression 'fila' is @Nullable
-webhook/JsonPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/LeituraDoPayload.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'grupo || pushName.isEmpty() ? null : pushName' where @NonNull is required
 webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -1363,8 +1362,6 @@ webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression fr
 webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
-webhook/ProcessadorDoWebhook.java | UnusedVariable | The field 'travas' is never read.
 webhook/TratadorDoPessoal.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 webhook/TratadorDoPessoal.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/TratadorDoPessoal.java | NullAway | returning @Nullable expression from method with @NonNull return type

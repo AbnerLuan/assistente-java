@@ -107,3 +107,16 @@ Linha de base do ArchUnit (violações congeladas): regra 1 (ciclos) 249 -> 0; r
 (a mudança de texto das violações restantes é só o pacote novo de `Entrada`); regras 3 e 4 0 -> 0 (a regra 4 passou a listar `ia` entre
 os módulos de negócio); regra 5 23 -> 23; regra 6 12 -> 12; regra 7 25 -> 25. Total 571 -> 307. Ciclos que sobram: nenhum.
 Avisos (Error Prone/NullAway): 1370 -> 1370 (só caminhos e números de linha mudaram).
+
+## 24: webhook e canal (comportamento idêntico)
+
+Entrou: `CanalEvolution` 518 -> 313 linhas (`PedidosDaEvolution`, `DigitandoEmLaco`, `Base64Tolerante`); `CanalProperties` e `TranscritorProperties`
+(`@ConfigurationProperties`, mesmas chaves e padrões; os quatro prazos do canal viraram `assistente.canal.prazos.{envio,midia,presenca,instancias}`
+com 15/30/13/10 s); `JsonPython` -> `LeituraDoPayload`; `MensagemRecebida` com acessores (`key()`, `tipo()`, `nomeBruto()`, `idNoPayload()`,
+`textoSimples()`); `TratadorDoPessoal.tratar` (133 linhas) em etapas; `CanalDaMensagem` sem o corpo duplicado; `base.whatsapp.Telefones.soDigitos`
+no lugar de três cópias; sai a `TravasDeEnvio` não usada do processador e o `NumeroDoWebhook.status`; comentários e Javadocs sem citar o Python.
+Ficou de fora (e por quê) na spec: tipo 2 que muda algo observável, tipo 1, concorrência (ADR-009), `receber()` em etapas, tudo que um teste atual
+exige (construtor de 9 argumentos de `Canais`, `enviarTextoSemLock`, `Envio.equals`, `quantos()`, `TranscricaoIndisponivel`).
+ArchUnit: regra 6 12 -> 11 (o `JsonPython` sumiu), regra 2 247 -> 247 (só mudaram os números de linha), demais iguais; total 307 -> 306.
+Avisos (Error Prone/NullAway): 1370 -> 1367 (`webhook` 40 -> 37, `canal` 13 -> 13: os 2 do canal só mudaram de classe).
+Pendente para o QA: `TelefonesTest` e um teste dos prazos padrão de `CanalProperties` (CA24.3, CA24.6).

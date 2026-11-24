@@ -20,7 +20,7 @@ import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
-import br.com.confirmia.assistente.webhook.JsonPython;
+import br.com.confirmia.assistente.webhook.LeituraDoPayload;
 import br.com.confirmia.assistente.webhook.MensagemRecebida;
 import br.com.confirmia.assistente.webhook.OrigemDaMensagem;
 import br.com.confirmia.assistente.webhook.ProcessadorDoAtendimento;
@@ -87,10 +87,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 		if (jid.endsWith("@g.us")) {
 			return; // o módulo ignora grupos: nem pendente vira
 		}
-		String tipo = JsonPython.texto(m.data().get("messageType"));
-		if (tipo == null) {
-			tipo = "";
-		}
+		String tipo = m.tipo();
 		if (!TIPOS_DO_MODULO.contains(tipo)) {
 			String repr = PythonTexto.repr(tipo);
 			log.debug("Mensagem {} do tipo {} ignorada no atendimento", m.waMsgId(), cortar(repr, 60));
@@ -114,7 +111,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			return;
 		}
 		JsonNode data = m.data();
-		JsonNode key = JsonPython.objeto(data.get("key"));
+		JsonNode key = m.key();
 		String jid = m.jid();
 		String waMsgId = m.waMsgId();
 		boolean deMim = m.deMim();
@@ -139,7 +136,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 				return;
 			}
 			// Envio que deu timeout ou voltou sem key.id: o eco chega sem registro, pelo texto
-			if (emDuvida.ecoEmDuvida(numero.id(), jid, JsonPython.textoSimples(data))) {
+			if (emDuvida.ecoEmDuvida(numero.id(), jid, m.textoSimples())) {
 				log.info("Eco de um envio sem confirmação da Evolution ({}) ignorado", waMsgId);
 				return;
 			}
@@ -163,7 +160,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			// Chat consigo mesmo: só o texto do próprio número, no chat do telefone dele (o jid já vem resolvido do @lid), é
 			// comando do atendente (spec 06). Nunca vira conversa
 			if (deMim && doTelefone.contains(identidade)) {
-				modulo.comandoConsigoMesmo(numero, jid, JsonPython.textoSimples(data));
+				modulo.comandoConsigoMesmo(numero, jid, m.textoSimples());
 			}
 			return;
 		}
@@ -229,11 +226,11 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 	}
 
 	private static String legenda(JsonNode message, String tipo) {
-		JsonNode corpo = JsonPython.objeto(message.get(tipo));
+		JsonNode corpo = LeituraDoPayload.objeto(message.get(tipo));
 		if (tipo.equals("documentWithCaptionMessage")) {
-			corpo = JsonPython.objeto(JsonPython.objeto(corpo.get("message")).get("documentMessage"));
+			corpo = LeituraDoPayload.objeto(LeituraDoPayload.objeto(corpo.get("message")).get("documentMessage"));
 		}
-		return JsonPython.primeiroVerdadeiroComoTexto(corpo.get("caption"));
+		return LeituraDoPayload.primeiroVerdadeiroComoTexto(corpo.get("caption"));
 	}
 
 	/**
@@ -243,8 +240,8 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 	 */
 	@Override
 	public Entrada entradaDoModulo(Numero numero, JsonNode data, JsonNode key, String jid, Set<String> ids, boolean deMim) {
-		JsonNode message = JsonPython.objeto(data.get("message"));
-		String tipo = JsonPython.texto(data.get("messageType")) == null ? "" : JsonPython.texto(data.get("messageType"));
+		JsonNode message = LeituraDoPayload.objeto(data.get("message"));
+		String tipo = LeituraDoPayload.texto(data.get("messageType")) == null ? "" : LeituraDoPayload.texto(data.get("messageType"));
 		String autorJid;
 		String autorNome;
 		if (deMim) {
@@ -253,26 +250,26 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			autorNome = "";
 		}
 		else {
-			String pushName = JsonPython.texto(data.get("pushName"));
+			String pushName = LeituraDoPayload.texto(data.get("pushName"));
 			autorJid = jid;
 			autorNome = Jids.limparNome(pushName == null ? "" : pushName);
 		}
-		String mensagemId = JsonPython.texto(key.get("id")) == null ? "" : JsonPython.texto(key.get("id"));
+		String mensagemId = LeituraDoPayload.texto(key.get("id")) == null ? "" : LeituraDoPayload.texto(key.get("id"));
 		if (TIPOS_DE_TEXTO.contains(tipo)) {
-			String texto = PythonTexto.strip(JsonPython.textoSimples(data));
+			String texto = PythonTexto.strip(LeituraDoPayload.textoSimples(data));
 			return texto.isEmpty() ? null : nova(data, jid, autorJid, autorNome, "texto", texto, mensagemId, key, null, deMim);
 		}
 		if (tipo.equals("imageMessage")) {
-			JsonNode imagem = JsonPython.objeto(message.get("imageMessage"));
+			JsonNode imagem = LeituraDoPayload.objeto(message.get("imageMessage"));
 			JsonNode tipoDoArquivo = imagem.get("mimetype");
-			String mimetype = JsonPython.verdadeiro(tipoDoArquivo)
+			String mimetype = LeituraDoPayload.verdadeiro(tipoDoArquivo)
 					? tipoDoArquivo.isString() ? tipoDoArquivo.asString() : tipoDoArquivo.toString() : "image/jpeg";
 			return nova(data, jid, autorJid, autorNome, "imagem", PythonTexto.strip(legenda(message, tipo)), mensagemId, key,
 					mimetype.split(";", -1)[0], deMim);
 		}
 		if (tipo.equals("audioMessage")) {
 			String texto = "";
-			JsonNode segundos = JsonPython.objeto(message.get("audioMessage")).get("seconds");
+			JsonNode segundos = LeituraDoPayload.objeto(message.get("audioMessage")).get("seconds");
 			// Sem duração ou longo demais: não transcreve (o limite segura a CPU do Whisper)
 			boolean duracaoOk = segundos != null && segundos.isNumber();
 			if (duracaoOk && 0 <= segundos.doubleValue() && segundos.doubleValue() <= LIMITE_AUDIO_SEGUNDOS) {

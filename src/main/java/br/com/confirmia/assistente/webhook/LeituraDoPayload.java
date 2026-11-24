@@ -1,17 +1,19 @@
 package br.com.confirmia.assistente.webhook;
 
+import org.jspecify.annotations.Nullable;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Leituras do JSON do webhook com a semântica do Python ({@code _dict}, {@code isinstance(str)}, {@code bool()}). */
-public final class JsonPython {
+/** Leituras tolerantes do JSON que a Evolution manda: objeto ausente vira vazio, só texto é texto, valor "vazio" é falso. */
+public final class LeituraDoPayload {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
-	private JsonPython() {
+	private LeituraDoPayload() {
 	}
 
-	/** O {@code _dict}: o próprio objeto, ou um vazio. */
+	/** O próprio objeto, ou um vazio. */
 	public static JsonNode objeto(JsonNode no) {
 		return no != null && no.isObject() ? no : JSON.createObjectNode();
 	}
@@ -21,7 +23,7 @@ public final class JsonPython {
 		return no != null && no.isString() ? no.asString() : null;
 	}
 
-	/** O {@code bool()} do Python sobre o JSON. */
+	/** "Verdadeiro" do JSON: booleano true, número diferente de zero (NaN conta), texto ou coleção não vazios. */
 	public static boolean verdadeiro(JsonNode no) {
 		if (no == null || no.isNull() || no.isMissingNode()) {
 			return false;
@@ -39,7 +41,7 @@ public final class JsonPython {
 		return no.size() > 0;
 	}
 
-	/** {@code a.get(x) or b.get(y) or ""} sobre texto: o primeiro verdadeiro; se não for texto, vira "". */
+	/** O primeiro candidato verdadeiro, como texto; se ele não for texto, ou se nenhum for, vira "". */
 	public static String primeiroVerdadeiroComoTexto(JsonNode... candidatos) {
 		for (JsonNode c : candidatos) {
 			if (verdadeiro(c)) {
@@ -49,7 +51,19 @@ public final class JsonPython {
 		return "";
 	}
 
-	/** O {@code _texto_simples} do roteamento: conversation ou extendedTextMessage.text, só se for texto. */
+	/** O {@code key.id}, só se for texto não vazio; senão null. */
+	public static @Nullable String idDaMensagem(JsonNode key) {
+		String id = texto(key.get("id"));
+		return id != null && !id.isEmpty() ? id : null;
+	}
+
+	/** Até 60 caracteres do valor, para o log; "None" quando não há valor. */
+	public static String resumo(JsonNode valor) {
+		String texto = valor == null ? "None" : valor.toString();
+		return texto.length() > 60 ? texto.substring(0, 60) : texto;
+	}
+
+	/** O texto simples da mensagem: conversation ou extendedTextMessage.text, só se for texto. */
 	public static String textoSimples(JsonNode data) {
 		JsonNode message = objeto(data.get("message"));
 		return primeiroVerdadeiroComoTexto(message.get("conversation"), objeto(message.get("extendedTextMessage")).get("text"));

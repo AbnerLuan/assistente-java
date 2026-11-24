@@ -32,7 +32,10 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
   formato sem ADR.
 - Rota nova ou removida muda `docs/contrato/openapi-<perfil>.json` junto (`ContratoDasRotas*Test` cobra).
 - Tempo por `Clock` injetado, nunca `Instant.now()` direto.
-- Configuração: nada de `@Value` novo espalhado; agrupe por módulo.
+- Configuração: nada de `@Value` novo espalhado; agrupe por módulo num `record` com `@ConfigurationProperties` (com `@DefaultValue`
+  igual ao valor antigo) e `@EnableConfigurationProperties` no componente que o usa (modelo: `canal/CanalProperties`,
+  `webhook/TranscritorProperties`). O payload da Evolution é lido por `MensagemRecebida` (acessores `key()`, `tipo()`,
+  `textoSimples()`...) e `webhook/LeituraDoPayload`, não com `data.get(...)` repetido.
 - Toda query filtra por `conversa_id` ou `numero_id`; nunca só por `jid`.
 - Segredo nunca em log, resposta, prompt, mensagem ou banco.
 - Chamada externa sempre com timeout e erro tratado.
