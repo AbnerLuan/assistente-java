@@ -11,6 +11,7 @@ import br.com.confirmia.assistente.base.whatsapp.Jids;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.conexao.MaquinaDeConexao;
 import br.com.confirmia.assistente.base.config.Perfil;
+import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
 
 import tools.jackson.databind.JsonNode;
 

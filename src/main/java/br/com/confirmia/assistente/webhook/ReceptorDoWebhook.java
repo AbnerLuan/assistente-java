@@ -17,6 +17,7 @@ import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
+import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
 
 import jakarta.servlet.http.HttpServletRequest;
 

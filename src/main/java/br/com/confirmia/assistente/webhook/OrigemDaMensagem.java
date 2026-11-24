@@ -9,6 +9,7 @@ import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 import br.com.confirmia.assistente.base.whatsapp.Telefones;
 import br.com.confirmia.assistente.numeros.banco.Lids;
+import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
 import tools.jackson.databind.JsonNode;
 
 /** A mensagem foi escrita por um número do bot (o próprio ou outro)? Base do filtro anti-loop entre números do bot. */

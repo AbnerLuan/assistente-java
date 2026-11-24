@@ -1172,8 +1172,8 @@ sessao/UsuariosController.java | NullAway | dereferenced expression 'corpo' is @
 sessao/UsuariosController.java | NullAway | dereferenced expression 'corpo' is @Nullable
 sessao/UsuariosController.java | NullAway | passing @Nullable parameter 'grade' where @NonNull is required
 sessao/UsuariosController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-webhook/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
-webhook/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'limiteUsd' where @NonNull is required
+webhook/infra/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
+webhook/infra/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'limiteUsd' where @NonNull is required
 webhook/CanalDaMensagem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 webhook/CanalDaMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
 webhook/DrenagemDoWebhook.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
