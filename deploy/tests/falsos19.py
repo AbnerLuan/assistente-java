@@ -245,9 +245,9 @@ class Ambiente19(Ambiente18d):
         self.estado_caddy = self.pasta / "deploy" / "vps" / "caddy" / "estado" / "atendimento.caddy"
 
     # ---- arquivos -----------------------------------------------------------------------------------------
-    def preparar(self, trocado=True, env_atend=ENV_ATEND, modo_atend=0o600):
-        """O estado de hoje (depois da 18c/18d): trocado, .env do Java com a chave do age, .env.atendimento 600."""
-        self.preparar_troca(marcador=trocado)
+    def preparar(self, env_atend=ENV_ATEND, modo_atend=0o600):
+        """O estado de hoje (depois da 18c/18d): .env do Java com a chave do age, .env.atendimento 600."""
+        self.preparar_troca()
         self.escrever_env(ENV_PESSOAL_19)
         if env_atend is not None:
             arq = self.pasta / ".env.atendimento"

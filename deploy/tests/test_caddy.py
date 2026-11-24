@@ -9,28 +9,9 @@ from pathlib import Path
 from falsos import VPS, ler, posix, sha256
 
 CADDYFILE = VPS / "caddy" / "Caddyfile"
-REF = VPS / "referencia" / "Caddyfile.python"
 SITE = VPS / "caddy" / "site" / "index.html"
-# SHA-256 dos arquivos do commit 2615734 do Python (py:deploy/Caddyfile e py:deploy/site/index.html)
-SHA_CADDYFILE_PY = "0dbbd800a91d6c4e3e61c697de29c3be2f8c530b0bd4ba628cfc21dcf272cc20"
+# SHA-256 do site (copia do index.html do commit 2615734 do Python)
 SHA_SITE_PY = "39ccd0e22f95f044b61b534f7f10430741ed18aca78c7f81c88112da062fbe05"
-
-
-def sem_bloco_do_atendimento(texto: str) -> str:
-    """Tira o bloco `{$ATENDIMENTO_ENDERECO...} { ... }` e os comentarios."""
-    linhas, saida, dentro = texto.splitlines(), [], False
-    for l in linhas:
-        if not dentro and re.match(r"^\{\$ATENDIMENTO_ENDERECO[^}]*\}\s*\{\s*$", l):
-            dentro = True
-            continue
-        if dentro:
-            if l.rstrip() == "}":
-                dentro = False
-            continue
-        if l.lstrip().startswith("#"):
-            continue
-        saida.append(l.rstrip())
-    return "\n".join(x for x in saida if x.strip())
 
 
 def bloco_do_atendimento(texto: str) -> str:
@@ -61,18 +42,11 @@ def caddy_validate(caso, tmp):
 class CA18_23_Caddy(unittest.TestCase):
     def setUp(self):
         self.assertTrue(CADDYFILE.exists(), "deploy/vps/caddy/Caddyfile ainda nao existe (spec 18c, D6)")
-        self.assertTrue(REF.exists(), "deploy/vps/referencia/Caddyfile.python ainda nao existe")
-
-    def test_CA18_23_1_referencia_e_o_caddyfile_do_python_2615734(self):
-        self.assertEqual(sha256(REF), SHA_CADDYFILE_PY)
-
-    def test_CA18_23_2_difere_da_referencia_so_no_bloco_do_atendimento(self):
-        self.assertEqual(sem_bloco_do_atendimento(ler(CADDYFILE)), sem_bloco_do_atendimento(ler(REF)))
-        self.assertTrue(bloco_do_atendimento(ler(CADDYFILE)), "o bloco do ATENDIMENTO_ENDERECO sumiu")
 
     def test_CA18_23_3_bloco_do_atendimento_so_importa_o_estado(self):
         # 19a (D4): o 503 de manutencao mora em atendimento-fechado.caddy; o Caddyfile so importa o estado
         b = bloco_do_atendimento(ler(CADDYFILE))
+        self.assertTrue(b, "o bloco do ATENDIMENTO_ENDERECO sumiu")
         self.assertIn("import /etc/caddy/deploy/estado/atendimento*.caddy", b)
         self.assertNotIn("reverse_proxy", b)
         self.assertNotIn("atendimento:8000", b)

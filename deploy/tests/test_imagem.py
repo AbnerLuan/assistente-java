@@ -1,7 +1,7 @@
 """Spec 18c, CA18.20 (imagem), CA18.24 (memoria na imagem) e a parte de arquivo do CA18.25 (imagem do transcritor).
 
 O que exige construir a imagem (`command -v javac`, `id -u app`, SHA-256 dos guias, label no `docker inspect`) so se prova
-no runner (job `publicar`) ou na homologacao (18e): aqui o Dockerfile e lido como texto.
+no runner (job `publicar`): aqui o Dockerfile e lido como texto.
 """
 import re
 import subprocess

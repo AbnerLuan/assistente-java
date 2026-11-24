@@ -2,7 +2,7 @@
 
 Interface exigida do script (a que estes testes assumem):
 - le o SHA de $SSH_ORIGINAL_COMMAND ("deploy <40 hex>") ou, a mao, de $1; o SSH_ORIGINAL_COMMAND, quando existe, manda;
-- ASSISTENTE_JAVA_PASTA (padrao /opt/assistente-java), DEPLOY_TENTATIVAS, DEPLOY_INTERVALO; marcador $PASTA/.trocado;
+- ASSISTENTE_JAVA_PASTA (padrao /opt/assistente-java), DEPLOY_TENTATIVAS, DEPLOY_INTERVALO;
 - git: `fetch`, `merge-base --is-ancestor <sha> origin/main` e `reset --hard <sha>` (nessa ordem);
 - docker: `pull`, `tag`/`image tag`, `image inspect` (label br.com.confirmia.schema), `inspect -f '{{.State.Health.Status}}'`
   sobre `docker compose ps -q <servico>`, `compose config`, `compose up`, `compose logs`, `image prune`.
@@ -10,7 +10,7 @@ Interface exigida do script (a que estes testes assumem):
 import re
 import unittest
 
-from falsos import (IMG_JAVA, IMG_TRANSCRITOR, SHA, VPS, TesteComBash, ler, posix, sem_comentarios, sha256)
+from falsos import (IMG_JAVA, IMG_TRANSCRITOR, SHA, VPS, TesteComBash, ler, posix, sem_comentarios)
 
 SCRIPT = VPS / "atualizar-java.sh"
 COMUM = VPS / "comum.sh"
@@ -20,12 +20,10 @@ SEGREDO = "segredo-sintetico-do-env-0123456789"
 
 
 class Base(TesteComBash):
-    def preparar(self, marcador=False, atual=True, anterior=True, **kw):
+    def preparar(self, atual=True, anterior=True, **kw):
         a = self.ambiente(**kw)
         a.instalar_scripts()
         (a.pasta / ".env").write_text(f"JWT_SECRET={SEGREDO}\nWEBHOOK_SECRET={SEGREDO}\n", encoding="utf-8")
-        if marcador:
-            (a.pasta / ".trocado").write_text("2026-11-21 deadbeef\n", encoding="utf-8")
         if atual:
             a.imagem("assistente-java:atual", "JAVA-ATUAL-ANTIGA")
             a.imagem("assistente-transcritor:atual", "TR-ATUAL-ANTIGA")
@@ -45,42 +43,7 @@ class Base(TesteComBash):
         self.assertTrue(SCRIPT.exists(), "deploy/vps/atualizar-java.sh ainda nao existe (spec 18c, D10)")
 
 
-class CA18_26_AntesDaTroca(Base):
-    def test_CA18_26_1_sem_marcador_so_baixa_e_prepara(self):
-        self.disponiveis()
-        a = self.preparar()
-        env_antes = sha256(a.pasta / ".env")
-        r = self.rodar(a)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("ESTADO=preparado", r.stdout)
-        self.assertIn("imagens prontas; o PESSOAL segue no Python", r.stdout)
-        self.assertEqual(a.identidade("assistente-java:atual"), JAVA_SHA)
-        self.assertEqual(a.identidade("assistente-transcritor:atual"), TR_SHA)
-        self.assertEqual(a.identidade("assistente-java:anterior"), "JAVA-ATUAL-ANTIGA")
-        self.assertEqual(a.identidade("assistente-transcritor:anterior"), "TR-ATUAL-ANTIGA")
-        self.assertEqual(sha256(a.pasta / ".env"), env_antes)
-
-    def test_CA18_26_2_registro_do_docker_e_do_git_so_tem_o_permitido(self):
-        self.disponiveis()
-        a = self.preparar()
-        self.assertEqual(self.rodar(a).returncode, 0)
-        for l in a.chamadas("docker"):
-            args = l.split(" docker ", 1)[1].split()
-            if args[0] == "compose":  # pula as opcoes globais (com valor ou --opcao=valor) ate o subcomando
-                i = 1
-                while args[i].startswith("-"):
-                    i += 1 if "=" in args[i] else 2
-                args = ["compose", args[i]]
-            chave = " ".join(args[:2]) if args[0] in ("image", "compose") else args[0]
-            self.assertIn(chave, {"pull", "tag", "image inspect", "image tag", "compose config"}, l)
-        for l in a.chamadas("git"):
-            args = l.split(" git ", 1)[1].split()
-            self.assertIn(args[0], {"fetch", "reset", "merge-base"}, l)
-        self.assertTrue(any(" git fetch" in l for l in a.chamadas("git")))
-        self.assertTrue(any(f" git reset --hard {SHA}" in l for l in a.chamadas("git")))
-        for l in a.chamadas():
-            self.assertNotRegex(l, r"compose (up|down|stop|restart|rm|run)\b")
-
+class CA18_26_Preparacao(Base):
     def test_CA18_26_3_nenhum_comando_roda_na_pasta_do_python(self):
         self.disponiveis()
         a = self.preparar()
@@ -116,11 +79,11 @@ class CA18_26_AntesDaTroca(Base):
                 self.assertEqual(r.returncode, 1, r.stdout)
                 self.assertEqual([l for l in a.chamadas("docker") if re.search(r" docker (image )?tag ", l)], [])
                 self.assertEqual(a.identidade("assistente-java:atual"), "JAVA-ATUAL-ANTIGA")
-                self.assertNotIn("ESTADO=preparado", r.stdout)
+                self.assertNotIn("ESTADO=", r.stdout)
 
-    def test_CA18_26_7_com_marcador_e_schema_errado_tambem_nao_sobe_nada(self):
+    def test_CA18_26_7_schema_errado_nao_sobe_nada(self):
         self.disponiveis()
-        a = self.preparar(marcador=True)
+        a = self.preparar()
         r = self.rodar(a, FAKE_SCHEMA="18")
         self.assertEqual(r.returncode, 1)
         self.assertEqual([l for l in a.chamadas("docker") if re.search(r"compose up", l)], [])
@@ -148,10 +111,67 @@ class CA18_26_AntesDaTroca(Base):
         self.assertIsNone(a.identidade("assistente-java:anterior"))
 
 
-class CA18_27_DepoisDaTroca(Base):
+class CA20c_SemModoDaTroca(Base):
+    """Spec 20c, D3: o deploy sempre sobe e confere o Java; o .trocado (se sobrar na pasta) nao tem efeito."""
+
+    def conferir_sobe(self, a):
+        r = self.rodar(a)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("ESTADO=trocado", r.stdout)
+        self.assertNotIn("preparado", r.stdout)
+        self.assertEqual(a.identidade("assistente-java:atual"), JAVA_SHA)
+        ups = [l for l in a.chamadas("docker") if "compose" in l and " up " in l + " "]
+        self.assertEqual(len(ups), 1, ups)
+
+    def test_CA20c_2_sobe_e_confere_a_saude_sem_o_trocado(self):
+        self.disponiveis()
+        a = self.preparar()
+        self.assertFalse((a.pasta / ".trocado").exists())
+        self.conferir_sobe(a)
+
+    def test_CA20c_2_com_um_trocado_antigo_na_pasta_e_igual(self):
+        self.disponiveis()
+        a = self.preparar()
+        (a.pasta / ".trocado").write_text("2026-11-22 abc\n", encoding="utf-8")
+        self.conferir_sobe(a)
+
+    def test_CA20c_2_saude_reprovada_volta_para_o_anterior_mesmo_com_o_trocado_antigo(self):
+        self.disponiveis()
+        a = self.preparar()
+        (a.pasta / ".trocado").write_text("2026-11-22 abc\n", encoding="utf-8")
+        r = self.rodar(a, FAKE_SAUDE_ANTES_DO_RECREATE="unhealthy")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertEqual(a.identidade("assistente-java:atual"), "JAVA-ATUAL-ANTIGA")
+
+    def test_CA20c_3_compose_config_invalido_recusa_sem_mexer_nas_imagens(self):
+        self.disponiveis()
+        for trocado in (False, True):
+            with self.subTest(trocado=trocado):
+                a = self.preparar()
+                if trocado:
+                    (a.pasta / ".trocado").write_text("x\n", encoding="utf-8")
+                r = self.rodar(a, FAKE_COMPOSE_CONFIG_FALHA="1")
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn("docker compose config", r.stdout)
+                self.assertNotIn("AVISO", r.stdout)
+                self.assertEqual([l for l in a.chamadas("docker") if re.search(r" docker (image )?tag ", l)], [])
+                self.assertEqual(a.identidade("assistente-java:atual"), "JAVA-ATUAL-ANTIGA")
+                self.assertEqual([l for l in a.chamadas("docker") if re.search(r"compose up", l)], [])
+
+    def test_git_so_fetch_reset_e_merge_base(self):
+        self.disponiveis()
+        a = self.preparar()
+        self.assertEqual(self.rodar(a).returncode, 0)
+        for l in a.chamadas("git"):
+            args = l.split(" git ", 1)[1].split()
+            self.assertIn(args[0], {"fetch", "reset", "merge-base"}, l)
+        self.assertTrue(any(f" git reset --hard {SHA}" in l for l in a.chamadas("git")))
+
+
+class CA18_27_Deploy(Base):
     def test_CA18_27_1_saudavel_promove_tags_sobe_so_os_dois_servicos_e_diz_trocado(self):
         self.disponiveis()
-        a = self.preparar(marcador=True)
+        a = self.preparar()
         r = self.rodar(a)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("ESTADO=trocado", r.stdout)
@@ -167,7 +187,7 @@ class CA18_27_DepoisDaTroca(Base):
 
     def test_CA18_27_2_doente_volta_o_anterior_recria_so_os_dois_e_sai_com_1(self):
         self.disponiveis()
-        a = self.preparar(marcador=True)
+        a = self.preparar()
         r = self.rodar(a, FAKE_SAUDE_ANTES_DO_RECREATE="unhealthy")
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertNotIn("ESTADO=trocado", r.stdout)
@@ -182,7 +202,7 @@ class CA18_27_DepoisDaTroca(Base):
 
     def test_CA18_27_3_sem_anterior_sai_com_1_e_aponta_o_runbook(self):
         self.disponiveis()
-        a = self.preparar(marcador=True, atual=False, anterior=False)
+        a = self.preparar(atual=False, anterior=False)
         r = self.rodar(a, FAKE_SAUDE="unhealthy")
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertRegex(r.stdout + r.stderr, r"(?i)runbook|README")
@@ -192,7 +212,7 @@ class CA18_27_DepoisDaTroca(Base):
         self.disponiveis()
         for env in ({}, {"FAKE_SAUDE_ANTES_DO_RECREATE": "unhealthy"}, {"FAKE_SAUDE": "unhealthy"}):
             with self.subTest(env=env):
-                a = self.preparar(marcador=True)
+                a = self.preparar()
                 self.rodar(a, **env)
                 for l in a.chamadas("docker"):
                     self.assertNotRegex(l, r"\bdown\b")
@@ -202,13 +222,13 @@ class CA18_27_DepoisDaTroca(Base):
 
     def test_CA18_27_5_java_que_nunca_fica_saudavel_termina_dentro_do_prazo_e_sai_com_1(self):
         self.disponiveis()
-        a = self.preparar(marcador=True)
+        a = self.preparar()
         r = self.rodar(a, FAKE_SAUDE="starting", timeout=30)
         self.assertEqual(r.returncode, 1)
 
     def test_CA18_27_6_falha_do_up_nao_deixa_promocao_sem_rollback(self):
         self.disponiveis()
-        a = self.preparar(marcador=True)
+        a = self.preparar()
         r = self.rodar(a, FAKE_UP_FALHA="1")
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertNotIn("ESTADO=trocado", r.stdout)
@@ -300,9 +320,6 @@ class CA18_28_ShaETrava(Base):
         fontes = ler(SCRIPT) + (ler(COMUM) if COMUM.exists() else "")
         self.assertIn("exec 9>/tmp/assistente-deploy.lock", fontes)
         self.assertRegex(fontes, r"flock -w 600 9")
-        trocar = VPS / "trocar.sh"
-        if trocar.exists():  # nasce na 18d
-            self.assertIn("/tmp/assistente-deploy.lock", ler(trocar) + (ler(COMUM) if COMUM.exists() else ""))
 
     def test_CA18_28_10_reset_que_troca_o_script_no_meio_nao_injeta_nada(self):
         self.disponiveis()

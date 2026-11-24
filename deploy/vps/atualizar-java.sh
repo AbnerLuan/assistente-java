@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Deploy do Assistente em Java (spec 18c, D10): baixa do GHCR exatamente a imagem testada pelo CI e, depois da troca,
-# sobe o Java com conferência de saúde e rollback. Antes da troca (sem /opt/assistente-java/.trocado) só baixa e
-# retagueia: o PESSOAL segue no Python. Com o atendimento ligado (/opt/assistente-java/.atendimento, spec 19a) sobe, espera e
-# reverte também o assistente-java-atendimento, junto.
+# Deploy do Assistente em Java (spec 18c, D10): baixa do GHCR exatamente a imagem testada pelo CI, sobe o Java com
+# conferência de saúde e rollback para :anterior. Com o atendimento ligado (/opt/assistente-java/.atendimento, spec 19a)
+# sobe, espera e reverte também o assistente-java-atendimento, junto.
 # O CI chama por SSH (a chave dele só pode rodar isto): ssh ... "deploy <sha>", que chega em SSH_ORIGINAL_COMMAND.
-# À mão: ./atualizar-java.sh <sha>. Nunca toca em /opt/assistente, nem em evolution, postgres, redis ou caddy.
+# À mão: ./atualizar-java.sh <sha>. Nunca toca em evolution, postgres, redis ou caddy.
 set -euo pipefail
 export LC_ALL=C
 
@@ -53,13 +52,7 @@ principal() {
     [[ $schema == "$SCHEMA_ESPERADO" ]] \
         || { recusar "a imagem tem schema '${schema:-ausente}', esperado $SCHEMA_ESPERADO: nada foi trocado"; return 1; }
 
-    if ! compose config -q; then
-        if trocado; then
-            recusar "o docker compose config do Java falhou"
-            return 1
-        fi
-        echo "AVISO: o docker compose config falhou (o .env do Java ainda não existe?): confira antes da troca"
-    fi
+    compose config -q || { recusar "o docker compose config do Java falhou"; return 1; }
 
     # A imagem de agora vira a de rollback; só então o <sha> vira a atual
     local nome
@@ -70,12 +63,6 @@ principal() {
     done
     docker image tag "$IMG_JAVA_GHCR:$sha" "$IMG_JAVA_LOCAL:atual"
     docker image tag "$IMG_TRANSCRITOR_GHCR:$sha" "$IMG_TRANSCRITOR_LOCAL:atual"
-
-    if ! trocado; then
-        echo "ESTADO=preparado"
-        echo "imagens prontas; o PESSOAL segue no Python"
-        return 0
-    fi
 
     echo "==> up"
     # Com o atendimento ligado (marcador .atendimento) ele sobe, espera e volta junto: a imagem é uma só (spec 19a, D9)

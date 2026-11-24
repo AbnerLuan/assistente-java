@@ -43,11 +43,10 @@ fi
 # Sem pipe: com pipefail, o grep -q sai cedo e o SIGPIPE no tar faria a checagem falhar
 grep -qx './memoria.db' <(tar -tzf "$ARQUIVO") || { echo "$ARQUIVO não tem ./memoria.db"; exit 1; }
 
-# Só com a pilha do Java dona dos volumes: com o Python de pé, o Java não pode ser o alvo (e vice-versa)
+# Só com a pilha do Java dona dos volumes
 while IFS= read -r projeto; do
     if [[ $projeto != assistente-java ]]; then
         echo "RECUSADO: o volume $VOLUME está em uso por container rodando do projeto '${projeto:-sem projeto}', não do assistente-java."
-        echo "Se a pilha ativa é a do Python (a volta falhou), restaure por ela: /opt/assistente/deploy/restaurar.sh. Veja o README.md."
         exit 1
     fi
 done < <(docker ps --filter volume="$VOLUME" --format '{{.Label "com.docker.compose.project"}}')

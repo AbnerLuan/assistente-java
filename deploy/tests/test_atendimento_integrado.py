@@ -1,6 +1,6 @@
 """Spec 19a, CA19.9 a CA19.13: os scripts da 18c/18d cobrem o atendimento SO com o marcador `.atendimento`.
 
-CA19.9: sem o marcador, o registro de docker/git/curl/crontab de cada script e IGUAL ao de antes da 19a. O "antes" e um
+CA19.9: sem o marcador, o registro de docker/git/curl de cada script e IGUAL ao de antes da 19a. O "antes" e um
 registro dourado (deploy/tests/golden19/), gerado com os scripts da 18c/18d (GERAR_GOLDEN19=1) e normalizado (a pasta
 temporaria vira <TMP>). O backup.sh fica de fora: a regra dele (dump da Evolution cifrado, CA19.12) espera a correcao do
 backup da Evolution em outra branch.
@@ -14,14 +14,13 @@ import tarfile
 import unittest
 from pathlib import Path
 
-from falsos import SHA, Ambiente, VPS, ler, posix
+from falsos import SHA, Ambiente, posix
 from falsos18d import Ambiente18d, HC_MONITOR, TesteComBash
 from falsos19 import (CABECALHO_AGE, FAKE_CURL19, ENDERECOS, ENV_JAVA, SERVICO, VOLUME, Ambiente19, TesteAtendimento,
                       _escrever, marcar)
 from test_operacao import contagem_do_python, criar_banco
 
 GOLDEN = Path(__file__).resolve().parent / "golden19"
-ATENDIMENTO_VOLUME = "assistente_dados_atendimento"
 
 
 def normalizado(a) -> str:
@@ -47,27 +46,22 @@ class CA19_9_SemMarcadorNadaMuda(TesteComBash):
         self.assertTrue(arq.exists(), f"registro dourado {arq.name} ausente (GERAR_GOLDEN19=1 com os scripts da 18c/18d)")
         self.assertEqual(texto, arq.read_text(encoding="utf-8"), f"o registro de {nome} mudou sem o marcador (CA19.9)")
 
-    def deploy(self, marcador, **env):
+    def deploy(self, **env):
         a = Ambiente()
         self.addCleanup(a.limpar)
         a.instalar_scripts()
         (a.pasta / ".env").write_text("JWT_SECRET=x\n", encoding="utf-8")
-        if marcador:
-            (a.pasta / ".trocado").write_text("2026-11-21 deadbeef\n", encoding="utf-8")
         for n, i in (("assistente-java:atual", "JAVA-ATUAL-ANTIGA"), ("assistente-transcritor:atual", "TR-ATUAL-ANTIGA"),
                      ("assistente-java:anterior", "JAVA-ANTERIOR"), ("assistente-transcritor:anterior", "TR-ANTERIOR")):
             a.imagem(n, i)
         a.rodar(a.pasta / "deploy" / "vps" / "atualizar-java.sh", env={"SSH_ORIGINAL_COMMAND": f"deploy {SHA}", **env})
         return a
 
-    def test_CA19_9_1_atualizar_java_antes_da_troca(self):
-        self.conferir("atualizar_preparado", self.deploy(False))
-
     def test_CA19_9_2_atualizar_java_trocado_saudavel(self):
-        self.conferir("atualizar_trocado", self.deploy(True))
+        self.conferir("atualizar_trocado", self.deploy())
 
     def test_CA19_9_3_atualizar_java_trocado_com_rollback(self):
-        self.conferir("atualizar_rollback", self.deploy(True, FAKE_SAUDE_ANTES_DO_RECREATE="unhealthy"))
+        self.conferir("atualizar_rollback", self.deploy(FAKE_SAUDE_ANTES_DO_RECREATE="unhealthy"))
 
     def monitor(self, **env):
         a = Ambiente18d()
@@ -82,31 +76,12 @@ class CA19_9_SemMarcadorNadaMuda(TesteComBash):
     def test_CA19_9_5_monitorar_com_problemas(self):
         self.conferir("monitorar_problemas", self.monitor(FAKE_UNHEALTHY="assistente-java/redis", FAKE_CONEXAO="close"))
 
-    def test_CA19_9_6_trocar_ida_e_volta(self):
-        a = Ambiente18d()
-        self.addCleanup(a.limpar)
-        a.preparar_troca()
-        a.rodar(a.vps("trocar.sh"), "ida")
-        marca = len(a.chamadas())
-        a.rodar(a.vps("trocar.sh"), "volta")
-        self.conferir("trocar_ida_volta", a)
-        self.assertGreater(len(a.chamadas()), marca)
-
-    def test_CA19_9_7_trocar_ida_recusada(self):
-        a = Ambiente18d()
-        self.addCleanup(a.limpar)
-        a.preparar_troca(marcador=True)
-        a.rodar(a.vps("trocar.sh"), "ida")
-        self.conferir("trocar_ida_recusada", a)
-
-
 class CA19_10_DeployComOAtendimentoLigado(TesteComBash):
     def preparar(self, estado="ligado"):
         a = Ambiente()
         self.addCleanup(a.limpar)
         a.instalar_scripts()
         (a.pasta / ".env").write_text("JWT_SECRET=x\n", encoding="utf-8")
-        (a.pasta / ".trocado").write_text("2026-11-21 deadbeef\n", encoding="utf-8")
         marcar(a.pasta, estado)
         (a.pasta / "deploy" / "vps" / "caddy").mkdir(parents=True, exist_ok=True)
         for n, i in (("assistente-java:atual", "JAVA-ATUAL-ANTIGA"), ("assistente-transcritor:atual", "TR-ATUAL-ANTIGA"),
@@ -151,76 +126,6 @@ class CA19_10_DeployComOAtendimentoLigado(TesteComBash):
     def test_CA19_10_4_marcador_ligado_garante_o_estado_do_caddy(self):
         a = self.preparar()
         self.assertEqual(self.rodar(a).returncode, 0)
-        self.assertTrue((a.pasta / "deploy" / "vps" / "caddy" / "estado" / "atendimento.caddy").exists())
-
-
-class CA19_11_TrocarComOAtendimento(TesteComBash):
-    def preparar(self, estado="ligado", trocado=True):
-        a = Ambiente18d()
-        self.addCleanup(a.limpar)
-        a.preparar_troca(marcador=trocado)
-        if estado:
-            marcar(a.pasta, estado)
-        return a
-
-    def test_CA19_11_1_ida_recusa_com_o_atendimento_presente(self):
-        a = self.preparar(trocado=False)
-        antes = a.snapshot()
-        r = a.rodar(a.vps("trocar.sh"), "ida")
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertIn(".atendimento", r.stdout)
-        self.assertFalse(any(" down" in l for l in a.chamadas("docker")))
-        self.assertEqual(a.snapshot(), antes)
-
-    def test_CA19_11_2_volta_com_o_atendimento_ligado(self):
-        a = self.preparar()
-        r = a.rodar(a.vps("trocar.sh"), "volta")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        log = a.chamadas("docker")
-        down = [l for l in log if f"--project-directory {a.java} " in l and re.search(r" down\b", l)]
-        self.assertEqual(len(down), 1, down)
-        self.assertIn("--profile atendimento-java", down[0])
-        self.assertTrue(any(f"volume={ATENDIMENTO_VOLUME}" in l for l in log), "confere o volume do atendimento livre")
-        self.assertFalse((a.pasta / ".atendimento").exists())
-        self.assertFalse((a.pasta / ".trocado").exists())
-        i_down = max(i for i, l in enumerate(log) if f"--project-directory {a.java} " in l and " down" in l)
-        i_up_py = max(i for i, l in enumerate(log) if f"--project-directory {a.py} " in l and " up -d" in l)
-        self.assertLess(i_down, i_up_py)
-        for l in a.chamadas():
-            self.assertNotRegex(l, r"\bdown\b.*(\s-v\b|--volumes)")
-            self.assertNotIn("volume rm", l)
-
-    def test_CA19_11_2b_volta_repoe_o_fechado_no_caddy(self):
-        a = self.preparar("aberto")
-        estado = a.pasta / "deploy" / "vps" / "caddy" / "estado"
-        estado.mkdir(parents=True)
-        (estado / "atendimento.caddy").write_bytes((VPS / "caddy" / "atendimento-aberto.caddy").read_bytes())
-        r = a.rodar(a.vps("trocar.sh"), "volta")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual((estado / "atendimento.caddy").read_bytes(), (VPS / "caddy" / "atendimento-fechado.caddy").read_bytes())
-        self.assertEqual([p.name for p in estado.iterdir()], ["atendimento.caddy"])
-
-    def test_CA19_11_3_volume_do_atendimento_ainda_em_uso_para_antes_do_up_do_python(self):
-        a = self.preparar()
-        r = a.rodar(a.vps("trocar.sh"), "volta", env={"FAKE_EM_USO_SEMPRE": ATENDIMENTO_VOLUME})
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn(ATENDIMENTO_VOLUME, r.stdout)
-        self.assertNotIn("up:assistente", [m.group(1) for l in a.chamadas() if (m := re.match(r"SNAP (\S+)", l))])
-        self.assertTrue((a.pasta / ".atendimento").exists())
-
-    def test_CA19_11_4_volta_sem_o_atendimento_nao_olha_o_volume_dele(self):
-        a = self.preparar(estado=None)
-        r = a.rodar(a.vps("trocar.sh"), "volta")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertFalse(any(ATENDIMENTO_VOLUME in l for l in a.chamadas()))
-
-    def test_CA19_11_5_a_ida_garante_o_estado_do_caddy_antes_do_up(self):
-        a = self.preparar(estado=None, trocado=False)
-        (a.pasta / "deploy" / "vps" / "caddy").mkdir(parents=True, exist_ok=True)
-        for f in (VPS / "caddy").glob("atendimento-*.caddy"):
-            (a.pasta / "deploy" / "vps" / "caddy" / f.name).write_bytes(f.read_bytes())
-        r = a.rodar(a.vps("trocar.sh"), "ida")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertTrue((a.pasta / "deploy" / "vps" / "caddy" / "estado" / "atendimento.caddy").exists())
 
 

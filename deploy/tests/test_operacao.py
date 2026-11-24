@@ -218,22 +218,22 @@ class CA18_36_Runbook(unittest.TestCase):
         self.assertTrue(readme.exists(), "deploy/vps/README.md ainda nao existe (spec 18d)")
         t = readme.read_text(encoding="utf-8")
         obrigatorios = [
-            "trocar.sh ida", "trocar.sh volta",                                  # a ida e a volta
             "down -v", "volume rm", "volume prune",                              # a proibicao
-            "install -m 600", "/opt/assistente/.env",                           # a copia do .env
+            "install -m 600", "/opt/assistente-java/.env",                           # a criacao do .env
             'command="/opt/assistente-java/deploy/vps/atualizar-java.sh"',      # a linha do authorized_keys
             "docker login ghcr.io", "read:packages",
             "id_ed25519_java", "github-assistente-java", "git clone",
             "docker volume ls --filter name=assistente_", "docker network ls",
             "VPS_HOST", "VPS_USER", "VPS_SSH_KEY", "VPS_KNOWN_HOSTS", "SMOKE_USUARIO", "SMOKE_SENHA",
             "SMOKE_URL",                                                     # a variavel dos secrets
-            "ESTADO=preparado", "baixar-backup.ps1", "docker stats",
+            "ESTADO=trocado", "baixar-backup.ps1", "docker stats",
             "restaurar.sh", "monitorar.sh", "backup.sh", "contar.sh",
-            "systemctl disable assistente", "systemctl enable assistente", "pilha",
+            "pilha",
         ]
         faltando = [o for o in obrigatorios if o not in t]
         self.assertEqual(faltando, [])
-        self.assertGreaterEqual(t.count("- [ ]"), 7, "o checklist pre-troca tem 7 itens")
+        self.assertNotIn("trocar.sh", t)
+        self.assertNotRegex(t, r"/opt/assistente(?!-java)")
 
 
 if __name__ == "__main__":

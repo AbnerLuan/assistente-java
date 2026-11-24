@@ -4,9 +4,8 @@
 #   atendimento.sh conferir                   só leitura: saúde, GET /, Evolution, contagens, ERROR do log, estado do Caddy
 #   atendimento.sh abrir                      exige `ligado` e um conferir verde; troca o Caddy para o proxy (validate + reload)
 #   atendimento.sh desligar                   fecha o Caddy (503) e para e remove SÓ o serviço do atendimento; o volume fica
-# O estado é o arquivo /opt/assistente-java/.atendimento (`<ligado|aberto> <data> <sha>`): só este script o cria, troca e remove (e a
-# volta do trocar.sh). O estado do Caddy é o deploy/vps/caddy/estado/atendimento.caddy, cópia de atendimento-fechado.caddy ou -aberto.caddy.
-# Nunca faz: parar ou recriar a pilha inteira, apagar volume, tocar no Python, nos outros serviços ou em arquivos de acesso, nem
+# O estado é o arquivo /opt/assistente-java/.atendimento (`<ligado|aberto> <data> <sha>`): só este script o cria, troca e remove. O estado do Caddy é o deploy/vps/caddy/estado/atendimento.caddy, cópia de atendimento-fechado.caddy ou -aberto.caddy.
+# Nunca faz: parar ou recriar a pilha inteira, apagar volume, tocar nos outros serviços ou em arquivos de acesso, nem
 # imprimir valor de .env. Mesma trava do deploy (/tmp/assistente-deploy.lock).
 # Saída: 0 ok; 1 recusa ou desfeito; 2 o `desligar` não conseguiu parar o container.
 set -uo pipefail
@@ -179,12 +178,11 @@ verificar_dominio() {
 # Pré-condições: só lê. Cada falha diz o motivo (nunca o valor); nada é mudado
 conferir_precondicoes() {
     local falhas=() v modo estado schema livre ids com_ia projeto
-    trocado || falhas+=("o marcador $PASTA/.trocado não existe: o PESSOAL ainda está no Python (use: trocar.sh ida)")
     [[ -f $PASTA/.atendimento ]] && falhas+=("o marcador $PASTA/.atendimento existe: o atendimento já está $(atendimento_estado) (use: atendimento.sh desligar para recomeçar)")
     docker image inspect "$IMAGEM" >/dev/null 2>&1 || falhas+=("imagem $IMAGEM ausente (rode o deploy)")
 
     if [[ ! -f $ENV_ATEND ]]; then
-        falhas+=("$ENV_ATEND ausente (cópia do .env.atendimento do Python, com install -m 600; veja o README)")
+        falhas+=("$ENV_ATEND ausente (com install -m 600; veja o README)")
     else
         modo=$(stat -c %a "$ENV_ATEND" 2>/dev/null || echo ?)
         [[ $modo == 600 ]] || falhas+=(".env.atendimento com modo $modo, esperado 600")
