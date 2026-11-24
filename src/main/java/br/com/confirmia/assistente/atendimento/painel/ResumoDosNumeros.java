@@ -158,4 +158,18 @@ public class ResumoDosNumeros {
 		saida.put("desde", desde);
 		return saida;
 	}
+
+	/** O modo e o papel de todos os números (spec 32). Número sem linha é desligado/atendimento, sem escrever nada. */
+	List<Map<String, Object>> modos() {
+		return jdbc.sql("SELECT n.id AS numero_id, coalesce(c.modo, 'desligado') AS modo, "
+				+ "coalesce(c.papel, 'atendimento') AS papel FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id "
+				+ "ORDER BY n.id")
+				.query((rs, i) -> {
+					var m = new LinkedHashMap<String, Object>();
+					m.put("numero_id", rs.getLong("numero_id"));
+					m.put("modo", rs.getString("modo"));
+					m.put("papel", rs.getString("papel"));
+					return (Map<String, Object>) m;
+				}).list();
+	}
 }
