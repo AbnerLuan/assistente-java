@@ -14,7 +14,8 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
-import br.com.confirmia.assistente.conversas.RepositorioDeConversas.Mensagem;
+import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
+import br.com.confirmia.assistente.conversas.RepositorioDoHistorico.Mensagem;
 import br.com.confirmia.assistente.custos.RegistroDeUso;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
@@ -68,14 +69,17 @@ public class ExtracaoDeFatos {
 
 	private final ClienteAnthropic cliente;
 	private final RepositorioDeConversas conversas;
+	private final RepositorioDoHistorico historico;
 	private final SystemPromptDoAgente prompt;
 	private final RegistroDeUso uso;
 	private final Clock relogio;
 
-	ExtracaoDeFatos(ClienteAnthropic cliente, RepositorioDeConversas conversas, SystemPromptDoAgente prompt, RegistroDeUso uso,
+	ExtracaoDeFatos(ClienteAnthropic cliente, RepositorioDeConversas conversas, RepositorioDoHistorico historico, SystemPromptDoAgente prompt,
+			RegistroDeUso uso,
 			Clock relogio) {
 		this.cliente = cliente;
 		this.conversas = conversas;
+		this.historico = historico;
 		this.prompt = prompt;
 		this.uso = uso;
 		this.relogio = relogio;
@@ -130,7 +134,7 @@ public class ExtracaoDeFatos {
 			var atual = conversas.obter(id);
 			Mensagem ultima = bloco.getLast();
 			if (atual.isEmpty() || !Objects.equals(atual.get().get("criada_em"), conversa.criadaEm())
-					|| !conversas.mensagemContinua(id, ultima.id(), ultima.conteudo())) {
+					|| !historico.mensagemContinua(id, ultima.id(), ultima.conteudo())) {
 				log.info("Fatos de {} descartados: a conversa foi apagada enquanto eram extraídos", jid);
 				return;
 			}

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
+import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.canal.ContextoDaMensagem;
@@ -39,6 +40,7 @@ public class RespostaComLlm implements CerebroDoAgente {
 	private static final int TETO_DA_JANELA = BuscaNoHistorico.TETO_DA_JANELA;
 
 	private final RepositorioDeConversas conversas;
+	private final RepositorioDoHistorico historico;
 	private final RepositorioDeAgentes agentes;
 	private final SystemPromptDoAgente prompt;
 	private final LacoDoAgente laco;
@@ -46,9 +48,11 @@ public class RespostaComLlm implements CerebroDoAgente {
 	private final ResumoDoHistorico resumo;
 	private final TarefasDepoisDaMensagem tarefas;
 
-	RespostaComLlm(RepositorioDeConversas conversas, RepositorioDeAgentes agentes, SystemPromptDoAgente prompt, LacoDoAgente laco,
+	RespostaComLlm(RepositorioDeConversas conversas, RepositorioDoHistorico historico, RepositorioDeAgentes agentes, SystemPromptDoAgente prompt,
+			LacoDoAgente laco,
 			ExtracaoDeFatos extracao, ResumoDoHistorico resumo, TarefasDepoisDaMensagem tarefas) {
 		this.conversas = conversas;
+		this.historico = historico;
 		this.agentes = agentes;
 		this.prompt = prompt;
 		this.laco = laco;
@@ -114,11 +118,11 @@ public class RespostaComLlm implements CerebroDoAgente {
 		// e começa por user
 		if (canal.enviarTexto(jid, textoResposta, id).ok()) {
 			conversas.emTransacao(() -> {
-				conversas.gravarMensagem(id, "user", textoUsuario, entrada.autorJid(), entrada.autorNome());
-				conversas.gravarMensagem(id, "assistant", EscritaDoHistorico.conteudoDoAssistente(textoResposta, grupo), null, null);
+				historico.gravarMensagem(id, "user", textoUsuario, entrada.autorJid(), entrada.autorNome());
+				historico.gravarMensagem(id, "assistant", EscritaDoHistorico.conteudoDoAssistente(textoResposta, grupo), null, null);
 			});
-			var bloco = conversas.separarParaExtracao(id, EXTRAIR_A_CADA, BLOCO_EXTRACAO);
-			boolean resumir = conversas.tamanhoDaJanela(id) > ResumoDoHistorico.JANELA_MAX && !resumo.emAndamento(id);
+			var bloco = historico.separarParaExtracao(id, EXTRAIR_A_CADA, BLOCO_EXTRACAO);
+			boolean resumir = historico.tamanhoDaJanela(id) > ResumoDoHistorico.JANELA_MAX && !resumo.emAndamento(id);
 			if (!bloco.isEmpty() || resumir) {
 				// Roda depois desta mensagem, fora do lock: não atrasa nada. Extração e resumo em sequência
 				tarefas.agendar(() -> {
@@ -136,7 +140,7 @@ public class RespostaComLlm implements CerebroDoAgente {
 	/** db.contexto: a janela no formato da API; papel fora de user/assistant lança (mandar à API daria erro). */
 	private List<JsonNode> contexto(long conversaId) {
 		var saida = new ArrayList<JsonNode>();
-		for (var m : conversas.janela(conversaId, TETO_DA_JANELA)) {
+		for (var m : historico.janela(conversaId, TETO_DA_JANELA)) {
 			if (!m.papel().equals("user") && !m.papel().equals("assistant")) {
 				throw new IllegalArgumentException("Conversa " + conversaId + ": mensagem " + m.id() + " com papel "
 						+ PythonTexto.repr(m.papel()) + ", fora de user/assistant");

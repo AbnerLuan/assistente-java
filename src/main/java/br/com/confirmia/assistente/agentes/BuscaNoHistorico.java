@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.conversas.HistoricoMigrado;
-import br.com.confirmia.assistente.conversas.RepositorioDeConversas;
+import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 import tools.jackson.databind.JsonNode;
@@ -31,10 +31,10 @@ public class BuscaNoHistorico {
 	static final int TETO_DA_JANELA = 80;
 	private static final DateTimeFormatter EXIBICAO = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm");
 
-	private final RepositorioDeConversas conversas;
+	private final RepositorioDoHistorico conversas;
 	private final HistoricoMigrado historico;
 
-	BuscaNoHistorico(RepositorioDeConversas conversas, HistoricoMigrado historico) {
+	BuscaNoHistorico(RepositorioDoHistorico conversas, HistoricoMigrado historico) {
 		this.conversas = conversas;
 		this.historico = historico;
 	}
@@ -53,7 +53,7 @@ public class BuscaNoHistorico {
 		long id = conversa.id();
 		// Só o que já saiu da janela: o que está nela o Claude já está vendo
 		var atual = conversas.janela(id, TETO_DA_JANELA);
-		long antesDe = atual.isEmpty() ? RepositorioDeConversas.MAIOR_ID : atual.getFirst().id();
+		long antesDe = atual.isEmpty() ? RepositorioDoHistorico.MAIOR_ID : atual.getFirst().id();
 		var achadas = conversas.buscarMensagens(id, palavras, antesDe, limite);
 		if (achadas.isEmpty()) {
 			return "Nenhuma mensagem antiga desta conversa tem todos estes termos: " + String.join(" ", palavras) + ".";
