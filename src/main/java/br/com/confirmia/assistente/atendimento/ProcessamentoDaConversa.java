@@ -59,7 +59,8 @@ public class ProcessamentoDaConversa {
 
 	/** false se o pedido não está mais em aberto (a conversa foi apagada). */
 	private boolean gravar(long pedidoDbId, Resultado r) {
-		String mensagens = r.mensagens() != null ? JsonDoPythonLido.dumps(new ArrayList<Object>(r.mensagens()), false) : null;
+		var lista = r.mensagens();
+		String mensagens = lista != null ? JsonDoPythonLido.dumps(new ArrayList<Object>(lista), false) : null;
 		if (!pedidos.concluir(pedidoDbId, r, agora(), mensagens)) {
 			log.warn("Atendimento: pedido {} não está mais em aberto (conversa apagada?): resultado descartado", pedidoDbId);
 			return false;

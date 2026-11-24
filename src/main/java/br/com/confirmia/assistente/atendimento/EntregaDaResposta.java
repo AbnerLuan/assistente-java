@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.function.Supplier;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -15,11 +16,7 @@ import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
-import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
-import br.com.confirmia.assistente.canal.NumeroDoCanal;
-import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 
 import static br.com.confirmia.assistente.atendimento.Agendador.DIGITANDO_BASE_S;
 import static br.com.confirmia.assistente.atendimento.Agendador.DIGITANDO_CARACTERES_POR_S;
@@ -46,15 +43,14 @@ public class EntregaDaResposta {
 	private final ConfigDoAtendimento configs;
 	private final LocksDeConversa locks;
 	private final TravasDeEnvio travas;
-	private final Canais canais;
-	private final RepositorioDeNumeros numeros;
+	private final NumerosDoAgendador numeros;
 	private final EstadoDoAgendador memoria;
 	private final ReservasDaHora reservas;
 	private final EsperaDoDigitando espera;
 	private final ConferenciaDoEnvio conferencia;
 
 	EntregaDaResposta(RepositorioDePedidos pedidos, Clock relogio, EstadoDaConversa estado, ConfigDoAtendimento configs,
-			LocksDeConversa locks, TravasDeEnvio travas, Canais canais, RepositorioDeNumeros numeros, EstadoDoAgendador memoria,
+			LocksDeConversa locks, TravasDeEnvio travas, NumerosDoAgendador numeros, EstadoDoAgendador memoria,
 			ReservasDaHora reservas, EsperaDoDigitando espera, ConferenciaDoEnvio conferencia) {
 		this.pedidos = pedidos;
 		this.relogio = relogio;
@@ -62,7 +58,6 @@ public class EntregaDaResposta {
 		this.configs = configs;
 		this.locks = locks;
 		this.travas = travas;
-		this.canais = canais;
 		this.numeros = numeros;
 		this.memoria = memoria;
 		this.reservas = reservas;
@@ -74,12 +69,8 @@ public class EntregaDaResposta {
 		return Tempo.agora(relogio);
 	}
 
-	private void marcar(long pedidoDbId, int enviadas, String descartadaMotivo) {
+	private void marcar(long pedidoDbId, int enviadas, @Nullable String descartadaMotivo) {
 		pedidos.marcar(pedidoDbId, enviadas, descartadaMotivo);
-	}
-
-	CanalDoNumero canalDo(Numero n) {
-		return canais.doNumero(new NumeroDoCanal(n.id(), n.instancia(), n.telefone(), n.botLid(), n.ativo(), n.status()));
 	}
 
 	/**
@@ -88,8 +79,9 @@ public class EntregaDaResposta {
 	 * até o registro em mensagem_enviada. Ela pode esperar outro número enviando ao mesmo cliente: por isso a conferência roda depois
 	 * de obtê-la, sem nenhuma espera até o enviarTexto.
 	 */
+	@Nullable
 	String enviarUma(CanalDoNumero canal, long conversaId, long numeroId, String jid, String texto, Supplier<String> conferir,
-			Long pedidoDbId, ReservasDaHora.Reserva reserva) {
+			@Nullable Long pedidoDbId, ReservasDaHora.@Nullable Reserva reserva) {
 		record Saida(String motivo, Envio envio) {
 		}
 		Saida saida;
@@ -134,14 +126,13 @@ public class EntregaDaResposta {
 
 	/** Passos 5 a 7 dos modos reais. True se a conversa foi transferida (a equipe é avisada depois, fora do lock). */
 	boolean entregar(long pedidoDbId, Resultado resultado, long conversaId, long numeroId, String jid) {
-		Numero numero = numeros.achar(numeroId).orElse(null);
-		if (numero == null) {
+		CanalDoNumero canal = numeros.canal(numeroId);
+		if (canal == null) {
 			return false;
 		}
 		if (resultado.silenciosa()) {
 			return transferirSilenciosa(pedidoDbId, resultado, conversaId, numeroId, jid);
 		}
-		CanalDoNumero canal = canalDo(numero);
 		if ("responder".equals(resultado.acao()) && !conferencia.jaDescartada(pedidoDbId, conversaId, numeroId, resultado.mensagens().size())) {
 			String primeira = resultado.mensagens().get(0);
 			double segundos = Math.min(DIGITANDO_BASE_S + br.com.confirmia.assistente.base.texto.PythonTexto.tamanho(primeira)
@@ -240,7 +231,7 @@ public class EntregaDaResposta {
 		return false;
 	}
 
-	record MensagemETransferencia(boolean transferiu, boolean enviou, String descarte) {
+	record MensagemETransferencia(boolean transferiu, boolean enviou, @Nullable String descarte) {
 	}
 
 	/**
@@ -249,7 +240,7 @@ public class EntregaDaResposta {
 	 * jeito). Descartada na conferência, nada é enviado nem transferido.
 	 */
 	MensagemETransferencia mensagemETransferencia(CanalDoNumero canal, long conversaId, long numeroId, String jid, String texto,
-			String motivo, String origem, Supplier<String> conferir, Long pedidoDbId) {
+			String motivo, String origem, Supplier<String> conferir, @Nullable Long pedidoDbId) {
 		String descarte = enviarUma(canal, conversaId, numeroId, jid, texto, conferir, pedidoDbId, null);
 		if (descarte != null && !"erro_envio".equals(descarte)) {
 			return new MensagemETransferencia(false, false, descarte);

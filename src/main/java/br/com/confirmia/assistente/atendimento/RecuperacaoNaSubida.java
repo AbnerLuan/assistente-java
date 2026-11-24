@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -75,7 +76,7 @@ public class RecuperacaoNaSubida {
 	// --- batimento ---
 
 	/** Grava que o agendador está vivo agora (ou em {@code momento}). */
-	void bater(String momento) {
+	void bater(@Nullable String momento) {
 		String em = momento == null ? agora() : momento;
 		pedidos.gravarBatimento(em);
 		memoria.ultimoBatimento(em);

@@ -3,13 +3,13 @@ package br.com.confirmia.assistente.atendimento;
 import java.time.Clock;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 
 /**
  * Passo 1 do agendador, sob o lock da conversa: relê a config e o estado, zera {@code responder_em} e, se há o que pedir, abre o pedido
@@ -32,12 +32,12 @@ public class PreparacaoDoPedido {
 	private final ProvedorDoAtendimento provedor;
 	private final MontagemDoPedido montagem;
 	private final Transferencias transferencias;
-	private final RepositorioDeNumeros numeros;
+	private final NumerosDoAgendador numeros;
 	private final ConferenciaDoEnvio conferencia;
 
 	PreparacaoDoPedido(RepositorioDePedidos pedidos, Clock relogio, EstadoDaConversa estado, ConfigDoAtendimento configs, Modos modos,
 			HorarioComercial horario, EscolhaDoProvedor escolha, ProvedorDoAtendimento provedor, MontagemDoPedido montagem,
-			Transferencias transferencias, RepositorioDeNumeros numeros, ConferenciaDoEnvio conferencia) {
+			Transferencias transferencias, NumerosDoAgendador numeros, ConferenciaDoEnvio conferencia) {
 		this.pedidos = pedidos;
 		this.relogio = relogio;
 		this.estado = estado;
@@ -56,7 +56,7 @@ public class PreparacaoDoPedido {
 		return Tempo.agora(relogio);
 	}
 
-	private Preparado abrirPedido(long conversaId, long numeroId, ConfigDoAtendimento.Config cfg, String modo, long ultima,
+	private Preparado abrirPedido(long conversaId, ConfigDoAtendimento.Config cfg, String modo, long ultima,
 			String momento) {
 		String pedidoId = UUID.randomUUID().toString();
 		MontagemDoPedido.Montado montado = montagem.montar(conversaId, cfg, pedidoId, modo, ultima);
@@ -77,7 +77,7 @@ public class PreparacaoDoPedido {
 		return true;
 	}
 
-	private Preparado prepararSombra(long conversaId, String jid, long numeroId, EstadoDaConversa.LinhaDeEstado atual,
+	private @Nullable Preparado prepararSombra(long conversaId, String jid, EstadoDaConversa.LinhaDeEstado atual,
 			ConfigDoAtendimento.Config cfg, String momento) {
 		if ("silenciada".equals(atual.estado())) {
 			return null;
@@ -95,16 +95,16 @@ public class PreparacaoDoPedido {
 			log.info("Atendimento: conversa {} atingiu o limite de custo do dia: pedido sombra pulado", conversaId);
 			return null;
 		}
-		return abrirPedido(conversaId, numeroId, cfg, "sombra", ultima, momento);
+		return abrirPedido(conversaId, cfg, "sombra", ultima, momento);
 	}
 
 	/** Preparado, Automatica ou null. */
-	private Preparacao prepararReal(long conversaId, String jid, long numeroId, EstadoDaConversa.LinhaDeEstado atual,
+	private @Nullable Preparacao prepararReal(long conversaId, String jid, long numeroId, EstadoDaConversa.LinhaDeEstado atual,
 			ConfigDoAtendimento.Config cfg, String momento) {
 		if (!"ia".equals(atual.estado())) {
 			return null;
 		}
-		if (ConferenciaDoEnvio.numeroParado(numeros.achar(numeroId).orElse(null))) {
+		if (numeros.parado(numeroId)) {
 			log.info("Atendimento: número {} desativado ou desconectado: nenhum pedido para a conversa {}", numeroId, conversaId);
 			return null;
 		}
@@ -143,13 +143,14 @@ public class PreparacaoDoPedido {
 			log.warn("Atendimento: conversa {} atingiu o limite de custo do dia: passa para o atendente", conversaId);
 			return new Automatica("limite_custo", ultima, false);
 		}
-		return abrirPedido(conversaId, numeroId, cfg, "real", ultima, momento);
+		return abrirPedido(conversaId, cfg, "real", ultima, momento);
 	}
 
 	/**
 	 * Passo 1, sob o lock da conversa: relê a config e o estado, zera responder_em e, se há o que pedir, abre o pedido e monta o
 	 * pedido. null = nada a pedir; Automatica = transferir em vez de pedir.
 	 */
+	@Nullable
 	Preparacao preparar(long conversaId) {
 		return estado.emTransacao(() -> {
 			RepositorioDePedidos.DaConversa conversa = pedidos.daConversa(conversaId);
@@ -169,7 +170,7 @@ public class PreparacaoDoPedido {
 				return null;
 			}
 			if ("sombra".equals(cfg.modo())) {
-				return prepararSombra(conversaId, conversa.jid(), conversa.numeroId(), atual, cfg, momento);
+				return prepararSombra(conversaId, conversa.jid(), atual, cfg, momento);
 			}
 			return prepararReal(conversaId, conversa.jid(), conversa.numeroId(), atual, cfg, momento);
 		});

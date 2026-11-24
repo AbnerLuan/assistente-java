@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -105,7 +106,7 @@ public class Agendador implements SmartLifecycle {
 	// --- o que o laço e os testes chamam ---
 
 	/** Grava que o agendador está vivo agora (ou em {@code momento}). */
-	public void bater(String momento) {
+	public void bater(@Nullable String momento) {
 		recuperacao.bater(momento);
 	}
 

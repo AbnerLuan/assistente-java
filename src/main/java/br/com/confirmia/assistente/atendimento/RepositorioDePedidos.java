@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.atendimento;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -32,7 +33,7 @@ public class RepositorioDePedidos {
 	}
 
 	/** O pedido real respondido que não chegou ao envio. */
-	record Pendente(long id, long conversaId, String concluidoEm, String acao, String motivo, Long ultimaMsgClienteId, long numeroId) {
+	record Pendente(long id, long conversaId, String concluidoEm, String acao, String motivo, @Nullable Long ultimaMsgClienteId, long numeroId) {
 	}
 
 	/** A conversa com a transferência que estava saindo quando o processo caiu. */
@@ -52,7 +53,7 @@ public class RepositorioDePedidos {
 	}
 
 	/** A última mensagem do cliente que o pedido responde (pode ser nula na coluna). */
-	record UltimaDoPedido(Long id) {
+	record UltimaDoPedido(@Nullable Long id) {
 	}
 
 	private final JdbcClient jdbc;
@@ -61,7 +62,7 @@ public class RepositorioDePedidos {
 		this.jdbc = jdbc;
 	}
 
-	private static Long longOuNulo(java.sql.ResultSet rs, String coluna) throws java.sql.SQLException {
+	private static @Nullable Long longOuNulo(java.sql.ResultSet rs, String coluna) throws java.sql.SQLException {
 		long v = rs.getLong(coluna);
 		return rs.wasNull() ? null : v;
 	}
@@ -73,6 +74,7 @@ public class RepositorioDePedidos {
 				.params(CHAVE_VIVO, em).update();
 	}
 
+	@Nullable
 	String batimento() {
 		return jdbc.sql("SELECT valor FROM meta WHERE chave = ?").param(CHAVE_VIVO).query(String.class).optional().orElse(null);
 	}
@@ -131,7 +133,7 @@ public class RepositorioDePedidos {
 		jdbc.sql("UPDATE atendimento_conversa SET motivo_transferencia = ? WHERE conversa_id = ?").params(marca, conversaId).update();
 	}
 
-	void desmarcarAutomatica(long conversaId, String marca, String anterior) {
+	void desmarcarAutomatica(long conversaId, String marca, @Nullable String anterior) {
 		jdbc.sql("UPDATE atendimento_conversa SET motivo_transferencia = ? WHERE conversa_id = ? AND motivo_transferencia = ?")
 				.params(anterior, conversaId, marca).update();
 	}
@@ -174,6 +176,7 @@ public class RepositorioDePedidos {
 				.params(conversaId, ultima).query(Integer.class).optional().isPresent();
 	}
 
+	@Nullable
 	DaConversa daConversa(long conversaId) {
 		return jdbc.sql("SELECT numero_id, jid FROM conversa WHERE id = ?").param(conversaId)
 				.query((rs, i) -> new DaConversa(rs.getLong("numero_id"), rs.getString("jid"))).optional().orElse(null);
@@ -185,7 +188,7 @@ public class RepositorioDePedidos {
 	}
 
 	/** false se o pedido não está mais em aberto (a conversa foi apagada). */
-	boolean concluir(long pedidoDbId, Resultado r, String concluidoEm, String mensagensJson) {
+	boolean concluir(long pedidoDbId, Resultado r, String concluidoEm, @Nullable String mensagensJson) {
 		int linhas = jdbc.sql("UPDATE atendimento_pedido SET concluido_em = ?, duracao_ms = ?, http_status = ?, acao = ?, "
 				+ "mensagens_json = ?, motivo = ?, mensagem_cliente = ?, erro = ?, gateway_mensagem_id = ?, gateway_status = ?, "
 				+ "aceito_em = ?, retorno_em = ? WHERE id = ? AND concluido_em IS NULL")
@@ -207,7 +210,7 @@ public class RepositorioDePedidos {
 				.params(conversaId, depoisDe).query(Integer.class).optional().isPresent();
 	}
 
-	void marcar(long pedidoDbId, int enviadas, String descartadaMotivo) {
+	void marcar(long pedidoDbId, int enviadas, @Nullable String descartadaMotivo) {
 		jdbc.sql("UPDATE atendimento_pedido SET enviadas = ?, descartada_motivo = ? WHERE id = ?")
 				.params(enviadas, descartadaMotivo, pedidoDbId).update();
 	}
@@ -218,7 +221,7 @@ public class RepositorioDePedidos {
 				.query((rs, i) -> new UltimaDoPedido(longOuNulo(rs, "ultima_msg_cliente_id"))).optional();
 	}
 
-	void gravarMensagemDaIa(long conversaId, String texto, String momento, String waMsgId, Long pedidoDbId) {
+	void gravarMensagemDaIa(long conversaId, String texto, String momento, @Nullable String waMsgId, Long pedidoDbId) {
 		jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em, wa_msg_id, pedido_id) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), 'assistant', NULL, NULL, ?, ?, ?, ?)")
 				.params(conversaId, conversaId, texto, momento, waMsgId == null || waMsgId.isEmpty() ? null : waMsgId, pedidoDbId).update();

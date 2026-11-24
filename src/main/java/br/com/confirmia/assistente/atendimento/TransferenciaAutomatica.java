@@ -3,14 +3,14 @@ package br.com.confirmia.assistente.atendimento;
 import java.util.concurrent.CancellationException;
 import java.util.function.Supplier;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
-import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
+import br.com.confirmia.assistente.canal.CanalDoNumero;
 
 import static br.com.confirmia.assistente.atendimento.Agendador.MARCA_AUTOMATICA;
 
@@ -29,7 +29,7 @@ public class TransferenciaAutomatica {
 	private final RepositorioDePedidos pedidos;
 	private final EstadoDaConversa estado;
 	private final ConfigDoAtendimento configs;
-	private final RepositorioDeNumeros numeros;
+	private final NumerosDoAgendador numeros;
 	private final EstadoDoAgendador memoria;
 	private final LocksDeConversa locks;
 	private final Transferencias transferencias;
@@ -37,7 +37,7 @@ public class TransferenciaAutomatica {
 	private final ConferenciaDoEnvio conferencia;
 
 	TransferenciaAutomatica(RepositorioDePedidos pedidos, EstadoDaConversa estado, ConfigDoAtendimento configs,
-			RepositorioDeNumeros numeros, EstadoDoAgendador memoria, LocksDeConversa locks, Transferencias transferencias,
+			NumerosDoAgendador numeros, EstadoDoAgendador memoria, LocksDeConversa locks, Transferencias transferencias,
 			EntregaDaResposta entrega, ConferenciaDoEnvio conferencia) {
 		this.pedidos = pedidos;
 		this.estado = estado;
@@ -51,7 +51,7 @@ public class TransferenciaAutomatica {
 	}
 
 	/** Tira a marca da transferência em curso e devolve o motivo de antes. */
-	void desmarcarAutomatica(long conversaId, String marca, String anterior) {
+	void desmarcarAutomatica(long conversaId, String marca, @Nullable String anterior) {
 		pedidos.desmarcarAutomatica(conversaId, marca, anterior);
 	}
 
@@ -59,9 +59,9 @@ public class TransferenciaAutomatica {
 	 * Automáticas com mensagem ao cliente (erro_ia, muitos_turnos, limite_custo), sob o lock: as mesmas conferências do envio e a
 	 * mensagem de transferência configurada. Sem pedido para marcar: nada refaz uma automática na subida. True se transferiu.
 	 */
-	private boolean transferirAutomatica(long conversaId, long numeroId, String jid, String motivo, Long ultimaMsgClienteId) {
-		Numero numero = numeros.achar(numeroId).orElse(null);
-		if (numero == null) {
+	private boolean transferirAutomatica(long conversaId, long numeroId, String jid, String motivo, @Nullable Long ultimaMsgClienteId) {
+		CanalDoNumero canal = numeros.canal(numeroId);
+		if (canal == null) {
 			return false;
 		}
 		Supplier<String> conferir = () -> estado.emTransacao(() -> conferencia.motivoDoDescarte(conversaId, numeroId, ultimaMsgClienteId, 0));
@@ -80,7 +80,7 @@ public class TransferenciaAutomatica {
 		boolean cancelada = false;
 		EntregaDaResposta.MensagemETransferencia r = null;
 		try {
-			r = entrega.mensagemETransferencia(entrega.canalDo(numero), conversaId, numeroId, jid,
+			r = entrega.mensagemETransferencia(canal, conversaId, numeroId, jid,
 					configs.config(numeroId).mensagemTransferencia(), motivo, "sistema", conferir, null);
 			transferiu = r.transferiu();
 		}
