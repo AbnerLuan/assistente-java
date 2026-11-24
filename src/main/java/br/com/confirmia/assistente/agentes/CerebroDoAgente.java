@@ -1,6 +1,6 @@
 package br.com.confirmia.assistente.agentes;
 
-import br.com.confirmia.assistente.base.whatsapp.ContextoDaMensagem;
+import br.com.confirmia.assistente.canal.ContextoDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 
 /**

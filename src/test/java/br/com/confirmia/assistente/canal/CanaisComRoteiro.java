@@ -18,9 +18,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.config.Perfil;
-import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
-import br.com.confirmia.assistente.base.whatsapp.Envio;
-import br.com.confirmia.assistente.base.whatsapp.NumeroDoCanal;
 
 /**
  * Spec 16, D17: o unico desvio de teste do "troca a Evolution, nunca o canal". Um {@code @Primary} so de teste que delega ao canal real

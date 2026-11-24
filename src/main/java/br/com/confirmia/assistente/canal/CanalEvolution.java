@@ -25,9 +25,6 @@ import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
-import br.com.confirmia.assistente.base.whatsapp.Envio;
-import br.com.confirmia.assistente.base.whatsapp.NumeroDoCanal;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 import tools.jackson.databind.JsonNode;

@@ -5,8 +5,8 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
-import br.com.confirmia.assistente.base.whatsapp.Envio;
+import br.com.confirmia.assistente.canal.CanalDoNumero;
+import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
 import tools.jackson.databind.JsonNode;
 

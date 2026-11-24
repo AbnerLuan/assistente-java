@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import br.com.confirmia.assistente.base.whatsapp.Envio;
-
 /**
  * CA08.31 (garantia 4, D15): o webhook nunca falha para a Evolution. Envio que falha, exceção no tratador, cérebro que lança e
  * Evolution fora nunca mudam o 200 {"ok": true}; o lock e a fila são soltos. NaN, Infinity e -Infinity crus no corpo são

@@ -20,10 +20,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
-import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
+import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
-import br.com.confirmia.assistente.base.whatsapp.Envio;
-import br.com.confirmia.assistente.base.whatsapp.NumeroDoCanal;
+import br.com.confirmia.assistente.canal.Envio;
+import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;

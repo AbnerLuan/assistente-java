@@ -16,8 +16,6 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-import br.com.confirmia.assistente.base.whatsapp.Envio;
-
 /**
  * CA08.11 (D9), a trava de envio por destino (locks.py:59-109): uma trava justa por jid do destino, comum a todos os números;
  * enquanto segura, guarda (numero_id, texto) do envio em curso; a entrada sai do mapa quando ninguém segura nem espera.

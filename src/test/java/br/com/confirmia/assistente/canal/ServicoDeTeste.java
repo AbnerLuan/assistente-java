@@ -3,7 +3,6 @@ package br.com.confirmia.assistente.canal;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import br.com.confirmia.assistente.base.whatsapp.ContextoDaMensagem;
 import br.com.confirmia.assistente.webhook.EncaminhamentoAoServico;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 

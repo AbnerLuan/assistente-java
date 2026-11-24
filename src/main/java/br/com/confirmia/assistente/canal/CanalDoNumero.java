@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.base.whatsapp;
+package br.com.confirmia.assistente.canal;
 
 import java.util.List;
 import java.util.Map;

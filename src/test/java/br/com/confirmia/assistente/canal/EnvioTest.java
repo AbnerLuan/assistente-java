@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.confirmia.assistente.base.whatsapp.Envio;
-
 /** D4: o Envio compara só ok e waMsgId; incerto e recusado ficam fora do equals (field(compare=False) do Python). */
 class EnvioTest {
 

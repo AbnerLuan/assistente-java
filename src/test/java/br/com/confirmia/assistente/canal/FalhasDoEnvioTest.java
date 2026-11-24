@@ -8,8 +8,6 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import br.com.confirmia.assistente.base.whatsapp.Envio;
-
 /**
  * CA08.3 (D4): nenhuma falha do sendText lança; todas gravam o ERROR de canal.py:209 e nada em mensagem_enviada. A
  * classificação: 4xx e 3xx são "recusado" (certeza de que não saiu); 5xx, timeout de leitura e queda depois de conectar são

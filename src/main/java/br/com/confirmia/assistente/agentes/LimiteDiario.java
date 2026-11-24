@@ -9,8 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.base.whatsapp.CanalDoNumero;
-import br.com.confirmia.assistente.base.whatsapp.ConversaDaMensagem;
+import br.com.confirmia.assistente.canal.CanalDoNumero;
+import br.com.confirmia.assistente.canal.ConversaDaMensagem;
 
 /** O limite diário de custo (agentes.limite_atingido, agentes.py:798-821). O aviso vai uma vez por dia. */
 @Component
