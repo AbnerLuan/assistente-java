@@ -14,3 +14,9 @@ docs/guias/* -text
 
 # 22a: fonte Java sempre LF (Spotless)
 *.java text eol=lf
+
+# 22b: store do ArchUnit sempre LF (igual em Windows e no runner)
+src/test/resources/archunit_store/** text eol=lf
+
+# 22b: linha de base de avisos sempre LF
+config/linha-de-base/** text eol=lf

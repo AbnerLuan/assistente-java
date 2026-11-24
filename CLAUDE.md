@@ -40,6 +40,15 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 - Formatação (Spotless + Eclipse, `config/eclipse-formatter.xml`): `./mvnw spotless:apply` formata e
   `./mvnw -q -B spotless:check` confere (a esteira roda o `check` no shard 1 do `backend`). Formatação só por
   `spotless:apply`, nunca à mão nem misturada com mudança de lógica.
+- Arquitetura (ArchUnit, `src/test/java/.../arquitetura/Regra*Test`): 7 regras congeladas com `FreezingArchRule`; as violações
+  de hoje estão em `src/test/resources/archunit_store/` (versionado) e **só violação nova reprova**. Rodam com os testes
+  (`-Dtest='br.com.confirmia.assistente.arquitetura.*Test'`). A linha de base não cresce: uma spec que mexe num módulo encolhe o
+  store dele (rode os testes: o store encolhe sozinho; commite o diff). Criar entradas novas no store é proibido sem decisão
+  (`archunit.properties` tem `allowStoreCreation=false`; só local, com `-Darchunit.freeze.store.default.allowStoreCreation=true`).
+- Avisos (Error Prone + NullAway, modo aviso, perfil `avisos`; não entra no build padrão nem na imagem):
+  `./mvnw -B compile -Pavisos | tee avisos.log` e `python scripts/ci_avisos.py avisos.log`. A base é
+  `config/linha-de-base/error-prone.txt` (uma linha por aviso, sem número de linha). Aviso novo reprova na esteira (job
+  `avisos`); aviso a menos pede `python scripts/ci_avisos.py avisos.log --atualizar` e o arquivo no commit.
 - Só um módulo: `./mvnw.cmd -q -B test -Dtest=br.com.confirmia.assistente.<modulo>.**.*Test -Dsurefire.failIfNoSpecifiedTests=false`.
 - Suíte completa: `python scripts/suite.py [backend|tudo]` (mutex com os outros projetos: suítes pesadas nunca em
   paralelo).

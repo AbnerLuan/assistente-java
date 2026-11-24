@@ -1,0 +1,1370 @@
+admins/AdminsController.java | NullAway | passing @Nullable parameter 'bruto' where @NonNull is required
+admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'args.get("termos")' where @NonNull is required
+agentes/BuscaNoHistorico.java | NullAway | passing @Nullable parameter 'limites' where @NonNull is required
+agentes/CentralVazia.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ClienteAnthropic.java | ArrayRecordComponent | Record components should not be arrays.
+agentes/ClienteAnthropic.java | NullAway | @NonNull field 'ClienteAnthropic$Cancelavel.atual' not initialized
+agentes/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'cabecalhos.get("retry-after-ms")' where @NonNull is required
+agentes/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ClienteAnthropic.java | NullAway | passing @Nullable parameter 'retry' where @NonNull is required
+agentes/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ClienteAnthropic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ComandosDoWhatsapp.java | NullAway | dereferenced expression '((Number) fato.get("id"))' is @Nullable
+agentes/ComandosDoWhatsapp.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/DadosDaConversa.java | NullAway | dereferenced expression '((Number) linha.get("id"))' is @Nullable
+agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) linha.get("apelido")' where @NonNull is required
+agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) linha.get("criada_em")' where @NonNull is required
+agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) linha.get("destino_tipo")' where @NonNull is required
+agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) linha.get("jid")' where @NonNull is required
+agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) linha.get("resumo")' where @NonNull is required
+agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) linha.get("tipo_jid")' where @NonNull is required
+agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter 'destino instanceof Number n ? n.longValue() : null' where @NonNull is required
+agentes/DisparoDeLembretes.java | NullAway | assigning @Nullable expression to @NonNull field
+agentes/DisparoDeLembretes.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 72) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ExtracaoDeFatos.java | InlineFormatString | Prefer to create format strings inline, instead of extracting them to a single-use constant
+agentes/ExtracaoDeFatos.java | NullAway | dereferenced expression '((String) f.get("texto"))' is @Nullable
+agentes/ExtracaoDeFatos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/FerramentasDeLembrete.java | NullAway | dereferenced expression 'quando' is @Nullable
+agentes/FerramentasDeLembrete.java | NullAway | passing @Nullable parameter 'args.get("texto")' where @NonNull is required
+agentes/FerramentasDeLembrete.java | NullAway | passing @Nullable parameter 'idDoModelo' where @NonNull is required
+agentes/FerramentasDeLembrete.java | NullAway | passing @Nullable parameter 'idDoModelo' where @NonNull is required
+agentes/FerramentasDeLembrete.java | NullAway | passing @Nullable parameter 'idDoModelo' where @NonNull is required
+agentes/LacoDoAgente.java | NullAway | assigning @Nullable expression to @NonNull field
+agentes/LacoDoAgente.java | NullAway | dereferenced expression 'ferramentas.executores().get(nome)' is @Nullable
+agentes/LacoDoAgente.java | NullAway | dereferenced expression 'resposta' is @Nullable
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'prompt' where @NonNull is required
+agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
+agentes/OpcoesDoCliente.java | CanonicalDuration | Duration can be expressed more clearly with different units
+agentes/RegistroDeFerramentas.java | NullAway | assigning @Nullable expression to @NonNull field
+agentes/RepositorioDeAgentes.java | ReferenceEquality | Comparison using reference equality instead of value equality
+agentes/RepositorioDeAgentes.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+agentes/RespostaComLlm.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/RespostaComLlm.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/RespostaComLlm.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/RespostaComLlm.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/RespostaComLlm.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+agentes/RespostaDoAgente.java | NullAway | passing @Nullable parameter 'imagem' where @NonNull is required
+agentes/ResumoDoHistorico.java | InlineFormatString | Prefer to create format strings inline, instead of extracting them to a single-use constant
+agentes/ResumoDoHistorico.java | NullAway | passing @Nullable parameter 'antes' where @NonNull is required
+agentes/ResumoDoHistorico.java | NullAway | passing @Nullable parameter 'antes' where @NonNull is required
+agentes/ResumoDoHistorico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+agentes/ResumoDoHistorico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/Agendador.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/Agendador.java | NullAway | initializer method does not guarantee @NonNull fields 'laco' (line 98), 'lacoDeRealertas' (line 99) are initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'envio.waMsgId() == null || envio.waMsgId().isEmpty() ? null : envio.waMsgId()' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'mensagens' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'numeros.achar(numeroId).orElse(null)' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'numeros.achar(numeroId).orElse(null)' where @NonNull is required
+atendimento/Agendador.java | NullAway | passing @Nullable parameter 'transferido ? null : "estado_mudou"' where @NonNull is required
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Agendador.java | UnnecessaryParentheses | These parentheses are unnecessary; it is unlikely the code will be misinterpreted without them
+atendimento/Agendador.java | UnusedVariable | The parameter 'numeroId' is never read.
+atendimento/BloqueiosDeContato.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/BloqueiosDeContato.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/BloqueiosDeContato.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/CifraDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/CifraDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ClienteDoEndpoint.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/ClienteDoEndpoint.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/ClienteDoEndpoint.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.acao' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.aceitoEm' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.detalhe' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.erro' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.gatewayMensagemId' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.gatewayStatus' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.httpStatus' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.mensagemCliente' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.mensagens' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.motivo' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$Acumulado.retornoEm' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$EtapasDoTeste.envioHttp' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$EtapasDoTeste.envioMensagemId' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$EtapasDoTeste.envioStatus' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$EtapasDoTeste.erroDeAutenticacao' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$EtapasDoTeste.erroDeEnvio' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$EtapasDoTeste.retornoAcao' not initialized
+atendimento/ClienteDoGateway.java | NullAway | @NonNull field 'ClienteDoGateway$EtapasDoTeste.retornoStatus' not initialized
+atendimento/ClienteDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/ClienteDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/ClienteDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/ClienteDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter '(String) idPedido' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter '(String) idPedido' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter '(String) idPedido' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter '(String) idPedido' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'dados.get("mensagemCliente")' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'dados.get("mensagens")' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'dados.get("motivo")' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'dados.get("motivo")' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'idPedido' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'idPedido' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'idPedido' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'mensagemId' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'mensagemId' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'mensagemId' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'mensagemId' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | passing @Nullable parameter 'recibo.get("motivo")' where @NonNull is required
+atendimento/ClienteDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ClienteDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ClienteDoGateway.java | NullAway | switch selector expression 'fase.get()' is @Nullable
+atendimento/ComandosDoAtendente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoAtendente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoAtendente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoAtendente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoAtendente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoAtendente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoAtendente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoAtendente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoAtendente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoColaborador.java | NullAway | dereferenced expression '((Number) c.get("id"))' is @Nullable
+atendimento/ComandosDoColaborador.java | NullAway | dereferenced expression '((Number) c.get("id"))' is @Nullable
+atendimento/ComandosDoColaborador.java | NullAway | dereferenced expression '((Number) comando.get("id"))' is @Nullable
+atendimento/ComandosDoColaborador.java | NullAway | dereferenced expression '((Number) comando.get("numero_id"))' is @Nullable
+atendimento/ComandosDoColaborador.java | NullAway | dereferenced expression '((Number) comando.get("numero_id"))' is @Nullable
+atendimento/ComandosDoColaborador.java | NullAway | dereferenced expression '((Number) linha.get("avisados"))' is @Nullable
+atendimento/ComandosDoColaborador.java | NullAway | dereferenced expression '((Number) linha.get("n"))' is @Nullable
+atendimento/ComandosDoColaborador.java | NullAway | dereferenced expression '((String) c.get("criado_em"))' is @Nullable
+atendimento/ComandosDoColaborador.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
+atendimento/ComandosDoColaborador.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
+atendimento/ComandosDoColaborador.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
+atendimento/ComandosDoColaborador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoColaborador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoColaborador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoColaborador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoColaborador.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ComandosDoColaborador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoColaborador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoColaborador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoColaborador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ComandosDoColaborador.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ConfigDaEmpresa.java | ArrayRecordComponent | Record components should not be arrays.
+atendimento/ConfigDoAtendimento.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ConfigDoAtendimento.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ConfigDoAtendimento.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ConfigDoAtendimento.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ContratoDaResposta.java | CanonicalDuration | Duration can be expressed more clearly with different units
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'corpo.get("mensagens")' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'corpo.get("motivo")' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'mensagemCliente' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ContratoDaResposta.java | UnusedMethod | Method 'vazio' is never used.
+atendimento/ControleDoTesteDaEmpresa.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/ControleDoTesteDaEmpresa.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoInicio' (line 22) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/EnvelopeDoComando.java | NullAway | passing @Nullable parameter 'comando.get("remetente")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | enhanced-for expression '(List<Object>) pedido.get("mensagens")' is @Nullable
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'atendente.get("nome")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'atendente.get("telefone")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'atendente.get("telefone")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'cliente.get("nome_whatsapp")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'cliente.get("telefone")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'm.get("texto")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'pedido.get("atendente")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'pedido.get("cliente")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'pedido.get("contexto")' where @NonNull is required
+atendimento/EnvelopeDoGateway.java | NullAway | passing @Nullable parameter 'pedido.get("conversa")' where @NonNull is required
+atendimento/EscolhaDoProvedor.java | NullAway | passing @Nullable parameter 'PythonTexto.strip(valor == null ? "" : valor).isEmpty() ? doAmbiente : valor' where @NonNull is required
+atendimento/EsperasDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/EsperasDoGateway.java | NullAway | initializer method does not guarantee @NonNull fields 'mensagemId' (line 43), 'retorno' (line 45) are initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/EsperasDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EsperasDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EsperasDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EsperasDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EsperasDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EsperasDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EstadoDaConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/EstadoDaConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/EstadoDaConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/EstadoDaConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/EstadoDaConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/EstadoDaConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/EstadoDaConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/EstadoDoAgendador.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/EstadoDoAgendador.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBatimento' (line 26) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/ExplicacaoDoErro.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ExplicacaoDoErro.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/HorarioComercial.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/HorarioComercial.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/HttpDaEmpresa.java | ArrayRecordComponent | Record components should not be arrays.
+atendimento/HttpDaEmpresa.java | NullAway | @NonNull field 'HttpDaEmpresa$Cancelavel.atual' not initialized
+atendimento/HttpDaEmpresa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'contexto.get("dentro_do_horario")' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'contexto.get("fuso")' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'm.get("enviada_em")' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'm.get("texto")' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("cliente")' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("contexto")' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("enviado_em")' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedidoId' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedidoId' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedidoId' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'usage' where @NonNull is required
+atendimento/IaNaNuvem.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/IntegracaoDoPainel.java | NullAway | passing @Nullable parameter '(String) linha.get("erro")' where @NonNull is required
+atendimento/LeituraDaConfigDaEmpresa.java | NullAway | dereferenced expression 'partes' is @Nullable
+atendimento/LeituraDaConfigDaEmpresa.java | NullAway | passing @Nullable parameter 'ambiente.get("ATENDIMENTO_LLM_CONCORRENCIA")' where @NonNull is required
+atendimento/LeituraDaConfigDaEmpresa.java | NullAway | passing @Nullable parameter 'ambiente.get("ATENDIMENTO_LLM_URL")' where @NonNull is required
+atendimento/LeituraDaConfigDaEmpresa.java | NullAway | passing @Nullable parameter 'host' where @NonNull is required
+atendimento/Modos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Modos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/MontagemDoPedido.java | NullAway | passing @Nullable parameter 'conteudo' where @NonNull is required
+atendimento/MontagemDoPedido.java | NullAway | passing @Nullable parameter 'papel' where @NonNull is required
+atendimento/MontagemDoPedido.java | NullAway | passing @Nullable parameter 'texto' where @NonNull is required
+atendimento/MontagemDoPedido.java | NullAway | passing @Nullable parameter 'texto' where @NonNull is required
+atendimento/MontagemDoPedido.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ProcessadorDoModulo.java | NullAway | passing @Nullable parameter 'apelido' where @NonNull is required
+atendimento/ProcessadorDoModulo.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ProcessadorDoModulo.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ProcessadorDoModulo.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/ProcessadorDoModulo.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ProcessadorDoModulo.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ProcessadorDoModulo.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/ProcessadorDoModulo.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Retencao.java | NullAway | passing @Nullable parameter 'conversaId' where @NonNull is required
+atendimento/RetornoDoGatewayController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/RetornoDoGatewayController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/RetornoDoGatewayController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/RetornoDoGatewayController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/RetornoDoGatewayController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/RetornoDoGatewayController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/TarefasDoAtendimento.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/TarefasDoAtendimento.java | NullAway | initializer method does not guarantee @NonNull field 'lacoDaRetencao' (line 37) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/TokenDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/TokenDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/TokenDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/TokenDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/TokenDoGateway.java | NullAway | initializer method does not guarantee @NonNull fields 'token' (line 52), 'bloqueio' (line 53) are initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/TokenDoGateway.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/TokenDoGateway.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/TokenDoGateway.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Transferencias.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/Transferencias.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Transferencias.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Transferencias.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Transferencias.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/Transferencias.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/ArgumentosDaFerramenta.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/ArgumentosDaFerramenta.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/ArgumentosDaFerramenta.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/ArgumentosDaFerramenta.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/AssistenteController.java | NullAway | passing @Nullable parameter 'fioId' where @NonNull is required
+atendimento/assistente/AssistenteController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/AssistenteController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/AssistenteController.java | NullAway | passing @Nullable parameter 'pergunta' where @NonNull is required
+atendimento/assistente/AssistenteController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/AssistenteController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/AssistenteController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/AssistenteController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/AssistenteTecnica.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/AssistenteTecnica.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | dereferenced expression '((Number) linha.get("n"))' is @Nullable
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | dereferenced expression '((Number) linha.get("numero_id"))' is @Nullable
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | dereferenced expression '((Number) linha.get("numero_id"))' is @Nullable
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | dereferenced expression '((Number) n.get("id"))' is @Nullable
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | enhanced-for expression '(List<Object>) dados.get("pedidos")' is @Nullable
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter '(String) conversa.get("jid")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter '(String) n.get("telefone")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter '(String) n.get("telefone")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'cfg.get("comandos_autorizados_json")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'cfg.get("grupo_interno_jid")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'linha.get("mensagem")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'linha.get("mensagem_cliente")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'linha.get("motivo")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'linha.get("traceback")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'm.get("conteudo")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'n.get("ativo")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'n.get("ativo")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'n.get("grupo_interno_jid")' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/assistente/FerramentasDaAssistente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/HistoricoDaAssistente.java | NullAway | dereferenced expression '((Number) linha.get("e"))' is @Nullable
+atendimento/assistente/HistoricoDaAssistente.java | NullAway | dereferenced expression '((Number) linha.get("s"))' is @Nullable
+atendimento/assistente/HistoricoDaAssistente.java | NullAway | passing @Nullable parameter 'linha.get("primeira")' where @NonNull is required
+atendimento/assistente/LacoDaAssistente.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
+atendimento/assistente/LacoDaAssistente.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
+atendimento/assistente/LacoDaAssistente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/LacoDaAssistente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/MascaraDaAssistente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/assistente/PromptDaAssistente.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression '((Number) linha.get("id"))' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression '((Number) linha.get("lote_id"))' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression '((Number) linha.get("n"))' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression '((Number) linha.get("numero_id"))' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression '((Number) lote.get("id"))' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression '((Number) lote.get("intervalo_min_s"))' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression '((Number) lote.get("numero_id"))' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression '((Number) x.get("id"))' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression 'invalido.getMessage()' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | dereferenced expression 'saida.get(((Number) linha.get("lote_id")).longValue())' is @Nullable
+atendimento/envios/EnvioEmMassa.java | NullAway | passing @Nullable parameter 'contagens(List.of(loteId)).get(loteId)' where @NonNull is required
+atendimento/envios/EnvioEmMassa.java | NullAway | passing @Nullable parameter 'contagens.get(((Number) lote.get("id")).longValue())' where @NonNull is required
+atendimento/envios/EnvioEmMassa.java | NullAway | passing @Nullable parameter 'numeros.achar(numeroId).orElse(null)' where @NonNull is required
+atendimento/envios/EnvioEmMassa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/EnvioEmMassa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/EnvioEmMassa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/EnviosController.java | NullAway | passing @Nullable parameter 'numeros.achar(corpo.numeroId()).orElse(null)' where @NonNull is required
+atendimento/envios/EnviosController.java | NullAway | passing @Nullable parameter 'usuarioId' where @NonNull is required
+atendimento/envios/EnviosController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
+atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | assigning @Nullable expression to @NonNull field
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 86) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter '(String) c.get("apelido")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter '(String) c.get("destino_modulo")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter '(String) c.get("destino_tipo")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter '(String) c.get("jid")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter '(String) lote.get("proximo_envio_em")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'c.get("autorizada")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'c.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'c.get("numero_id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'item.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'item.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'item.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'item.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'item.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'item.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'item.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'item.get("lote_id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'itemId' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("falhas_seguidas")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("intervalo_max_s")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("intervalo_min_s")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("intervalo_min_s")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("janela_fim")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("janela_inicio")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("janela_inicio")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("numero_id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("numero_id")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'lote.get("proximo_envio_em")' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'texto' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'texto' where @NonNull is required
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/CalculoDosIndicadores.java | ExposedPrivateType | Signature of non-private member 'celulas' should not reference private classes: Cel
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | passing @Nullable parameter 'dentro' where @NonNull is required
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | passing @Nullable parameter 'dentro' where @NonNull is required
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | passing @Nullable parameter 'primeira' where @NonNull is required
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | passing @Nullable parameter 'primeira' where @NonNull is required
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/CalculoDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/CalculoDosIndicadores.java | UnusedVariable | The field 'ate' is never read.
+atendimento/indicadores/Estatistica.java | NullAway | passing @Nullable parameter 'mediana == null ? null : ArredondamentoDoPython.inteiro(mediana)' where @NonNull is required
+atendimento/indicadores/Estatistica.java | NullAway | passing @Nullable parameter 'mediana == null ? null : ArredondamentoDoPython.round(mediana, 1)' where @NonNull is required
+atendimento/indicadores/Estatistica.java | NullAway | passing @Nullable parameter 'p90 == null ? null : ArredondamentoDoPython.inteiro(p90)' where @NonNull is required
+atendimento/indicadores/Estatistica.java | NullAway | passing @Nullable parameter 'p90 == null ? null : ArredondamentoDoPython.round(p90, 1)' where @NonNull is required
+atendimento/indicadores/Estatistica.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/Estatistica.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/IndicadoresController.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
+atendimento/indicadores/MomentoDoBanco.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/MomentoDoBanco.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/PeriodoDosIndicadores.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/indicadores/SaudeESombra.java | InvalidParam | `numero` is very close to the parameter `numeros`. Did you mean to reference the parameter?
+atendimento/indicadores/SaudeESombra.java | NullAway | passing @Nullable parameter 'duracaoMs' where @NonNull is required
+atendimento/indicadores/SaudeESombra.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/indicadores/SaudeESombra.java | NullAway | passing @Nullable parameter 'ultimaId' where @NonNull is required
+atendimento/indicadores/SemRespostaAgora.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/BloqueiosController.java | NullAway | passing @Nullable parameter 'motivo' where @NonNull is required
+atendimento/painel/ConsultaDoPainel.java | NullAway | dereferenced expression '((Number) linha.get("bloqueado"))' is @Nullable
+atendimento/painel/ConsultaDoPainel.java | NullAway | dereferenced expression '((Number) m.get("pelo_painel"))' is @Nullable
+atendimento/painel/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("conteudo")' where @NonNull is required
+atendimento/painel/ConsultaDoPainel.java | NullAway | passing @Nullable parameter '(String) m.get("papel")' where @NonNull is required
+atendimento/painel/ConsultaDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
+atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'recusado.getMessage()' where @NonNull is required
+atendimento/painel/ConversasDoAtendimentoController.java | NullAway | passing @Nullable parameter 'usuarioId' where @NonNull is required
+atendimento/painel/ConversasDoAtendimentoController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ConversasDoAtendimentoController.java | NullAway | unboxing of a @Nullable expression 'EnvioPeloPainel.STATUS.get(recusa.codigo())'
+atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'gravado[0] < 0 ? null : gravado[0]' where @NonNull is required
+atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'rs.getObject("mensagem_id") == null ? null : rs.getLong("mensagem_id")' where @NonNull is required
+atendimento/painel/EnvioPeloPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/EnvioPeloPainel.java | ReturnValueIgnored | Return value of 'apply' must be used
+atendimento/painel/FilaController.java | NullAway | dereferenced expression '((Number) linha.get("conversa_id"))' is @Nullable
+atendimento/painel/FilaController.java | NullAway | passing @Nullable parameter '(String) linha.get("motivo_transferencia")' where @NonNull is required
+atendimento/painel/FilaController.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
+atendimento/painel/GravacaoDaConfig.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
+atendimento/painel/GravacaoDaConfig.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
+atendimento/painel/ImagemDaMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'motivo' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'dias.get(dia)' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/painel/ResumoDosNumeros.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/sugestoes/DesdeDaSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable parameter 'avaliacao' where @NonNull is required
+atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable parameter 'nota' where @NonNull is required
+atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
+atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'p.get("conversa_id")' where @NonNull is required
+atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'p.get("novas_a_partir_de_id")' where @NonNull is required
+atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'p.get("ultima_msg_cliente_id")' where @NonNull is required
+atendimento/sugestoes/SaidaDaSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+atendimento/sugestoes/SugestoesController.java | NullAway | passing @Nullable parameter 'nota' where @NonNull is required
+auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+auditoria/AuditoriaController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+canal/CanalEvolution.java | ArrayRecordComponent | Record components should not be arrays.
+canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
+canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'dono' where @NonNull is required
+canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+canal/CanalEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+canal/CanalEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+canal/CanalEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+canal/CanalEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+canal/CanalEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+canal/EnviosEmDuvida.java | CanonicalDuration | Duration can be expressed more clearly with different units
+central/ClienteDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ClienteDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ConfigDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ConsultasDaCentral.java | NullAway | enhanced-for expression 'itens' is @Nullable
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter '(String) ativo.get("codigo")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'PyValor.mapa(a).get("codigo")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'PyValor.mapa(c).get("nome")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'PyValor.mapa(c).get("nome")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'ativo.get("classe")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'ativo.get("nome")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'ativo.get("precificacao")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'c.get("grupo")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'conta.get("categoria")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'conta.get("tipo")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("ativos")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("categorias")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("contas")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("tarefas")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("texto")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("texto")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get(lista[0])' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("lembrarEm")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("observacao")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("observacao")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("texto")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'p.get("titulo")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'params == null || params.isEmpty() ? null : params' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'params' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | passing @Nullable parameter 'tarefas.get("itens")' where @NonNull is required
+central/ConsultasDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("aPartirDe")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("aPartirDe")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("aPartirDe")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("aPartirDe")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("conta")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("conta")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("diaVencimento")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("diaVencimento")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("escopo")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("escopo")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/ContasDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("descricao")' where @NonNull is required
+central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/DesfazerNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/DestinoDaRotina.java | NullAway | dereferenced expression '((Number) linha.get("id"))' is @Nullable
+central/DestinoDaRotina.java | NullAway | passing @Nullable parameter '(String) linha.get("apelido")' where @NonNull is required
+central/DestinoDaRotina.java | NullAway | passing @Nullable parameter '(String) linha.get("criada_em")' where @NonNull is required
+central/DestinoDaRotina.java | NullAway | passing @Nullable parameter '(String) linha.get("destino_tipo")' where @NonNull is required
+central/DestinoDaRotina.java | NullAway | passing @Nullable parameter '(String) linha.get("jid")' where @NonNull is required
+central/DestinoDaRotina.java | NullAway | passing @Nullable parameter '(String) linha.get("resumo")' where @NonNull is required
+central/DestinoDaRotina.java | NullAway | passing @Nullable parameter '(String) linha.get("tipo_jid")' where @NonNull is required
+central/DestinoDaRotina.java | NullAway | passing @Nullable parameter 'destinoId instanceof Number n ? n.longValue() : null' where @NonNull is required
+central/DestinoDaRotina.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/DestinoDaRotina.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/DestinoDaRotina.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/DestinoDaRotina.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/EdicoesDaCentral.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("aPartirDe")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("aPartirDe")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("ateMes")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("ateMes")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("categoria")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("categoria")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("categoria")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("categoria")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("categoria")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("competencia")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("competencia")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("conta")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("conta")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("conta")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("data")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("data")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("dataCompra")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("dataCompra")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("descricao")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("descricao")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("diaVencimento")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("diaVencimento")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("formaPagamento")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("formaPagamento")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("lembrarEm")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("lembrarEm")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("limpar")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("limpar")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("loja")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("loja")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("nome")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("nome")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("obs")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("obs")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("obs")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("obs")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("observacao")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("observacao")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("observacao")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("prazo")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("prazo")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("prioridade")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("prioridade")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("titulo")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("titulo")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valorPago")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valorPago")' where @NonNull is required
+central/EdicoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/EdicoesDaCentral.java | OperatorPrecedence | Use grouping parenthesis to make the operator precedence explicit
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("chave")' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("competencia")' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("data")' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("id")' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("valor")' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
+central/FerramentasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/FerramentasDaCentral.java | ThreadLocalUsage | ThreadLocals should be stored in static fields
+central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'corpoDaResposta.get("chave")' where @NonNull is required
+central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'corpoDaResposta.get("descricao")' where @NonNull is required
+central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'corpoDaResposta.get("original")' where @NonNull is required
+central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'id' where @NonNull is required
+central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'original.get("chave")' where @NonNull is required
+central/GravacaoNaCentral.java | NullAway | passing @Nullable parameter 'original.get("descricao")' where @NonNull is required
+central/GravacaoNaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/InvestimentosDaCentral.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("ate")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("ate")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("ativo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("ativo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("desde")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("desde")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("limite")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("limite")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("tipo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'args.get("tipo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("ativo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("ativo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("ativo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("ativo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("data")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("data")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("data")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("data")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("data")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("limpar")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("obs")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("obs")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("subtipo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("subtipo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("tipo")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get("valor")' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get(nome)' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'campos.get(nome)' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/InvestimentosDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/InvestimentosDaCentral.java | OperatorPrecedence | Use grouping parenthesis to make the operator precedence explicit
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'mapa.get("lembrarEm")' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'mapa.get("observacao")' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'mapa.get("texto")' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'mapa.get("titulo")' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | passing @Nullable parameter 'resposta.mapa().get("itens")' where @NonNull is required
+central/LembretesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/LembretesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("ate")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("ate")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("lembrar_em")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("lembrar_em")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("observacao")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("prazo")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("prazo")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("prioridade")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("prioridade")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("status")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("status")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'args.get("titulo")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("itens")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'corpo.get("texto")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'params.isEmpty() ? null : params' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | passing @Nullable parameter 'resposta.mapa().get("texto")' where @NonNull is required
+central/PendenciasDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/PendenciasDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/PyValor.java | IfChainToSwitch | This if-chain may be converted into a switch
+central/PyValor.java | IfChainToSwitch | This if-chain may be converted into a switch
+central/PyValor.java | NullAway | passing @Nullable parameter '((Map<String, Object>) mapa).get(chave)' where @NonNull is required
+central/PyValor.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/RepositorioDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/RepositorioDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/RevisoesDaCentral.java | NullAway | initializer method does not guarantee @NonNull field 'ultimaConsulta' (line 46) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'erro.getMessage()' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+central/RevisoesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/RevisoesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/RevisoesDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/RotinaDaCentral.java | NullAway | assigning @Nullable expression to @NonNull field
+central/RotinaDaCentral.java | NullAway | assigning @Nullable expression to @NonNull field
+central/RotinaDaCentral.java | NullAway | initializer method does not guarantee @NonNull fields 'laco' (line 72), 'voltaEmCurso' (line 73) are initialized along all control-flow paths (remember to check for exceptions or early returns).
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("classe")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("codigo")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("dataPreco")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("dataPreco")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("nome")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("preco")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("preco")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("resultado")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("resultadoPct")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'a.get("valor")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'atualizacao.get("falhas")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'c.get("classe")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'c.get("desvio")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'c.get("meta")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'c.get("percentual")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'c.get("valor")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("ativos")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("atualizacao")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("classes")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("custo")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("data")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("dataUltimoSnapshot")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("desatualizados")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("desdeUltimoSnapshot")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("desdeUltimoSnapshot")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("patrimonio")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("patrimonio")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("resultado")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("resultadoPct")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | passing @Nullable parameter 'corpo.get("texto")' where @NonNull is required
+central/TextoDaCarteira.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/TextoDoErro.java | NullAway | passing @Nullable parameter 'corpo.get("campo")' where @NonNull is required
+central/TextoDoErro.java | NullAway | passing @Nullable parameter 'corpo.get("codigo")' where @NonNull is required
+central/TextoDoErro.java | NullAway | passing @Nullable parameter 'corpo.get("mensagem")' where @NonNull is required
+central/TextoDoErro.java | NullAway | passing @Nullable parameter 'corpo.get("sugestoes")' where @NonNull is required
+central/ValidadoresDaCentral.java | NullAway | dereferenced expression 'erro.getMessage()' is @Nullable
+central/ValidadoresDaCentral.java | NullAway | passing @Nullable parameter 'campos.get(nome)' where @NonNull is required
+central/ValidadoresDaCentral.java | NullAway | passing @Nullable parameter 'rotulo' where @NonNull is required
+central/ValidadoresDaCentral.java | NullAway | passing @Nullable parameter 'rotulo' where @NonNull is required
+central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ValidadoresDaCentral.java | NullAway | returning @Nullable expression from method with @NonNull return type
+central/ValidadoresDaCentral.java | NullAway | unboxing of a @Nullable expression 'CASAS_DA_GRANDEZA.get(nome)'
+conversas/ConversasController.java | NullAway | dereferenced expression '((Number) m.get("conversa_id"))' is @Nullable
+conversas/ConversasController.java | NullAway | dereferenced expression '((Number) m.get("id"))' is @Nullable
+conversas/ConversasController.java | NullAway | dereferenced expression 'conversa.get("jid")' is @Nullable
+conversas/ConversasController.java | NullAway | passing @Nullable parameter '(String) m.get("conteudo")' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter '(String) m.get("criado_em")' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter '(String) m.get("papel")' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter 'conversa.get("limite_diario_usd")' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter 'limite == null ? null : ((Number) limite).doubleValue()' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter 'limites' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ConversasController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ExibicaoDeMensagem.java | NullAway | passing @Nullable parameter 'autor' where @NonNull is required
+conversas/ExibicaoDeMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/HistoricoMigrado.java | NullAway | assigning @Nullable expression to @NonNull field
+conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/HistoricoMigrado.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'apelido' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'autorizada' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'destinoId' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'id' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'modulo' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'modulo' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'no.isNull() ? null
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'numeroId' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'responderSempre' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'tipo' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'tipo' where @NonNull is required
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/ModelosDeConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
+conversas/RepositorioDeConversas.java | NullAway | passing @Nullable parameter 'resumo != null ? agora() : null' where @NonNull is required
+custos/ContagensDeUso.java | NullAway | returning @Nullable expression from method with @NonNull return type
+custos/RelatorioDeCustos.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+custos/TabelaDePrecos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+logs/ConsultaDeLogs.java | NullAway | enhanced-for expression 'NIVEIS_A_PARTIR_DE.get(p.nivel())' is @Nullable
+logs/ConsultaDeLogs.java | NullAway | returning @Nullable expression from method with @NonNull return type
+logs/Instantes.java | NullAway | returning @Nullable expression from method with @NonNull return type
+logs/LogsController.java | NullAway | passing @Nullable parameter 'pagina.mais() ? itens.getLast().id() : null' where @NonNull is required
+logs/ParametrosDeLogs.java | NullAway | passing @Nullable parameter 'antesDe' where @NonNull is required
+logs/ParametrosDeLogs.java | NullAway | returning @Nullable expression from method with @NonNull return type
+logs/ParametrosDeLogs.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+nucleo/ArgumentosDoPython.java | AssignmentExpression | The use of an assignment expression can be surprising and hard to read; consider factoring out the assignment to a separate statement.
+nucleo/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
+nucleo/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
+nucleo/ArgumentosDoPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/AuditoriaDeEscritas.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/AuditoriaDeEscritas.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/CatalogoDePermissoes.java | NullAway | dereferenced expression 'FUNCOES.get(funcao)' is @Nullable
+nucleo/CatalogoDePermissoes.java | NullAway | dereferenced expression 'FUNCOES.get(nome)' is @Nullable
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/CatalogoDePermissoes.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/CorpoDoPedido.java | NullAway | initializer method does not guarantee @NonNull field 'texto' (line 25) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+nucleo/CorpoDoPedido.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/DecodificadorJson.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Erros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/ExpurgoDiario.java | NullAway | assigning @Nullable expression to @NonNull field
+nucleo/ExpurgoDiario.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 34) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+nucleo/FromIsoFormat.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
+nucleo/FromIsoFormat.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/GravadorDeLogs.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 78) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+nucleo/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
+nucleo/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'conexao' where @NonNull is required
+nucleo/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'detalhe == null || detalhe.isEmpty() ? null : preparar(detalhe, MAX_TRACEBACK)' where @NonNull is required
+nucleo/GravadorDeLogs.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/IsoDoPython.java | NullAway | passing @Nullable parameter 'deslocamento' where @NonNull is required
+nucleo/JsonDoJiter.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+nucleo/JsonDoJiter.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+nucleo/JsonDoJiter.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/JsonDoJiter.java | StatementSwitchToExpressionSwitch | This statement switch can be converted to a new-style arrow switch
+nucleo/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+nucleo/JsonDoPythonLido.java | BooleanLiteral | This expression can be written more clearly with a boolean literal.
+nucleo/JsonDoPythonLido.java | IfChainToSwitch | This if-chain may be converted into a switch
+nucleo/JsonDoPythonLido.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/LocksDeConversa.java | NullAway | @NonNull field 'LocksDeConversa$Vaga.dono' not initialized
+nucleo/LocksDeConversa.java | NullAway | initializer method does not guarantee @NonNull field 'thread' (line 49) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+nucleo/LocksDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/MascaraDoRegistro.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBanco' (line 47) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+nucleo/Permissoes.java | NullAway | dereferenced expression 'CatalogoDePermissoes.FUNCOES.get(linha[0])' is @Nullable
+nucleo/Permissoes.java | NullAway | passing @Nullable parameter 'efetivas(sessao.usuarioId()).get(funcao)' where @NonNull is required
+nucleo/PrazosDoDesligamento.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
+nucleo/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/RedeSegura.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/RedeSegura.java | OperatorPrecedence | Use grouping parenthesis to make the operator precedence explicit
+nucleo/RelogioConfig.java | JavaTimeDefaultTimeZone | Clock.systemDefaultZone() is not allowed because it silently uses the system default time-zone. You must pass an explicit time-zone (e.g., ZoneId.of("America/Los_Angeles")) to this method.
+nucleo/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/ServicoDeToken.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/ServicoDeToken.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/Sessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/Sessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/TokenNoLog.java | NullAway | returning @Nullable expression from method with @NonNull return type
+nucleo/TravasDeEnvio.java | NullAway | @NonNull field 'TravasDeEnvio$Vaga.emCurso' not initialized
+nucleo/TravasDeEnvio.java | NullAway | assigning @Nullable expression to @NonNull field
+nucleo/UrlDoPython.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+nucleo/ValidadorDoCatalogo.java | NullAway | passing @Nullable parameter 'daClasse' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'apelido' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'id' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'instancia' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'modulo' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'no.isNull() ? null : lerDestino(no, Pydantic.loc(base, "destino_padrao"), erros)' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'tipo' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'v' where @NonNull is required
+numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/NumerosController.java | NullAway | passing @Nullable parameter 'lid' where @NonNull is required
+numeros/NumerosController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/NumerosController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/NumerosController.java | NullAway | passing @Nullable parameter 'telefone' where @NonNull is required
+numeros/banco/Campo.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/banco/ErroDeRegra.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/banco/Lids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/banco/RepositorioDeNumeros.java | NullAway | passing @Nullable parameter 'destinoIdOuNulo' where @NonNull is required
+numeros/banco/RepositorioDeNumeros.java | ReferenceEquality | Comparison using reference equality instead of value equality
+numeros/banco/RepositorioDeNumeros.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+numeros/conexao/CriacaoDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/CriacaoDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/CriacaoDeNumero.java | NullAway | passing @Nullable parameter 'qr' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | passing @Nullable parameter 'avisos.get(instancia)' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | passing @Nullable parameter 'motivo' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | passing @Nullable parameter 'motivoDaQueda.get(instancia)' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | passing @Nullable parameter 'pareamentos.get(numeroId)' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | passing @Nullable parameter 'proxima' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | passing @Nullable parameter 'ultimoAtivo.get(instancia)' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | passing @Nullable parameter 'ultimoConnect.get(instancia)' where @NonNull is required
+numeros/conexao/EstadoDasConexoes.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/conexao/EstadoDasConexoes.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'corpo' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'corpo' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'corpo' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'dataUrl != null ? dataUrl : estado.qrAtual(instancia).orElse(null)' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'estado.qrAtual(instancia).orElse(null)' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'estado.qrAtual(instancia).orElse(null)' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/MaquinaDeConexao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/conexao/MaquinaDeConexao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/conexao/MaquinaDeConexao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/conexao/MaquinaDeConexao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/conexao/TarefasDeFundo.java | FutureReturnValueIgnored | Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
+numeros/conexao/TarefasDeFundo.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 33) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+numeros/conexao/VerificacaoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/VerificacaoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/VerificacaoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/VerificacaoDosNumeros.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/conexao/VerificacaoDosNumeros.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/conexao/VerificacaoDosNumeros.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter '(String) a.get("jid")' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter '(String) a.get("nome")' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter '(String) b.get("jid")' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter '(String) b.get("nome")' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'item.get("instance") != null && item.get("instance").isObject() ? item.get("instance").get("instanceName") : null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | NullAway | returning @Nullable expression from method with @NonNull return type
+numeros/evolution/ClienteEvolution.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+numeros/evolution/ClienteHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+painel/ClienteAnthropicModelos.java | NullAway | initializer method does not guarantee @NonNull field 'cache' (line 60) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+painel/ClienteAnthropicModelos.java | NullAway | passing @Nullable parameter 'depois' where @NonNull is required
+painel/ClienteAnthropicModelos.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+painel/PainelEstatico.java | DoNotCallSuggester | Methods that always throw an exception should be annotated with @DoNotCall to prevent calls at compilation time vs. at runtime (note that adding @DoNotCall will break any existing callers of this API)
+painel/PainelEstatico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+painel/StatusController.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/EncaminhamentoHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/EncaminhamentoHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/EncaminhamentoHttp.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/NomesDeExcecaoHttpx.java | NullAway | returning @Nullable expression from method with @NonNull return type
+servicos/NomesDeExcecaoHttpx.java | OperatorPrecedence | Use grouping parenthesis to make the operator precedence explicit
+servicos/NomesDeExcecaoHttpx.java | ReferenceEquality | Comparison using reference equality instead of value equality
+servicos/RepositorioDeServicos.java | ReferenceEquality | Comparison using reference equality instead of value equality
+servicos/RepositorioDeServicos.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/TestadorDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+servicos/TestadorDeServico.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'login' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'senha' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'usuario' where @NonNull is required
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/RepositorioDeUsuarios.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
+sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+sessao/SessaoController.java | NullAway | passing @Nullable parameter 'versao' where @NonNull is required
+sessao/UsuariosController.java | NullAway | dereferenced expression 'CatalogoDePermissoes.FUNCOES.get(funcao)' is @Nullable
+sessao/UsuariosController.java | NullAway | dereferenced expression 'corpo' is @Nullable
+sessao/UsuariosController.java | NullAway | dereferenced expression 'corpo' is @Nullable
+sessao/UsuariosController.java | NullAway | passing @Nullable parameter 'grade' where @NonNull is required
+sessao/UsuariosController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
+webhook/BancoDoWebhook.java | NullAway | passing @Nullable parameter 'limiteUsd' where @NonNull is required
+webhook/CanalDaMensagem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/CanalDaMensagem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/CanalDaMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/DrenagemDoWebhook.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
+webhook/FilaDaConversa.java | NullAway | dereferenced expression 'fila' is @Nullable
+webhook/FilaDaConversa.java | NullAway | dereferenced expression 'fila' is @Nullable
+webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/Jids.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/JsonPython.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'grupo || pushName.isEmpty() ? null : pushName' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'waMsgId' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | passing @Nullable parameter 'waMsgId' where @NonNull is required
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/ProcessadorDoWebhook.java | UnusedVariable | The field 'travas' is never read.
+webhook/TratadorDoPessoal.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
+webhook/TratadorDoPessoal.java | NullAway | returning @Nullable expression from method with @NonNull return type
+webhook/TratadorDoPessoal.java | NullAway | returning @Nullable expression from method with @NonNull return type
