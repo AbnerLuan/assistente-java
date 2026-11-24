@@ -14,7 +14,7 @@ antes de cada merge que mexa no banco de produção.
 | F1 — PostgreSQL e Flyway | 3 pontos **aprovados** pelo dono 2026-11-24; dividida em F1a, F1b, F1c | — | |
 | F1a — base do PostgreSQL (schema Flyway, Testcontainers, migrador, script do servidor, fim do v1) | implementada, PR #46 | `spec-f1a-postgres-base` | produção segue no SQLite; só o v1 saiu |
 | F1b — SQL portável, `@Transactional`, `infra/` | implementada, aguardando revisão (sem PR) | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico; ver "F1b" abaixo |
-| F1c — a troca (datasource PG, conversão na borda, migração em produção) | fila | — | produção só com novo ok do dono |
+| F1c — a troca (datasource PG, conversão na borda, migração em produção) | spec escrita, em implementação | `spec-f1c-troca-postgres` (empilhada na F1b) | produção só com novo ok do dono |
 | F2 — cliente (`tenant`) e RLS | fila | — | |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
 | F4 — equipe e acesso entre clientes | fila | — | |
@@ -170,3 +170,19 @@ só o que faltava); o resultado final é o mesmo.
 - Testes (um Maven por vez, no fim): todos os pacotes de `src/test` rodaram em três execuções, 14118 (tudo menos `atendimento`; contrato das rotas e golden
   dos dois perfis, `arquitetura` 32, `DialetoTest` 18, `SqlPortavelTest` 11) + 4041 (`atendimento`) + 6 (raiz: `AssistenteApplicationTests`, `SemRedeTest`) =
   18165 testes, 0 falhas, 0 erros, 19 ignorados. `spotless:check` verde. A suíte completa pelo `scripts/suite.py` fica para a esteira.
+
+## F1c: levantamento de datas, JSON e booleanos (2026-11-24, só leitura)
+
+- **Escrita de data:** quase tudo `uuuu-MM-dd'T'HH:mm:ss` no fuso do `Clock`; `.SSS` só em `log_servidor.criado_em`;
+  só a data em `conversa.limite_avisado_em`; `+00:00` em `central_lembrete.lembrar_em` (texto cru da Central se
+  ilegível) e texto cru em `central_revisao.gerada_em` (os dois são chave). Nenhum `DEFAULT`/`CURRENT_TIMESTAMP`.
+- **Leitura de data:** ~25 `getString` direto para a API; mappers genéricos (`LinhaDoBanco`, `RepositorioDeConversas.linha`,
+  `listOfRows`) e casts `(String)`; parse (`LocalDateTime.parse`, `Tempo.minutos`, `MomentoDoBanco`) e `compareTo` de texto
+  contra `Tempo.agora` (com o espaço do PG compararia errado em silêncio).
+- **SQL de data:** só `substr(criado_em,1,10)` em `custos/RelatorioDeCustos`.
+- **JSON que chega à API como texto ou com a ordem das chaves:** `horario_json` (string), `alvo`, `fontes_json`,
+  `headers_json`, `dados_json`; `mensagens_json` recebe texto de fora (`\u0000`). Só parse: `ferramentas_json`,
+  `comandos_autorizados_json`.
+- **Booleanos em mapper genérico:** `bloqueado`/`pelo_painel` (`ConsultaDoPainel`) com cast `(Number)`;
+  `FerramentaDaAssistente.verdadeiro` trataria `false` como verdadeiro.
+- Daí as decisões D2-D7 da spec `f1c-troca-postgres.md` (borda num adaptador só, `json` onde o texto aparece).
