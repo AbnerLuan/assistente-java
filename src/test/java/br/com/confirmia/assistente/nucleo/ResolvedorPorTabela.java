@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import br.com.confirmia.assistente.base.rede.ResolvedorDeNomes;
+
 /**
  * O {@link ResolvedorDeNomes} dos testes (D7 da spec 05): resolve por tabela, nunca pela rede. Como o {@code dns_falso}
  * do conftest do Python: o que está na tabela vale; um literal de IP (inclusive as formas decimal, hexa, octal e

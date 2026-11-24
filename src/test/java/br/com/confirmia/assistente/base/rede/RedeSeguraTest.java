@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.rede;
 
 import static br.com.confirmia.assistente.nucleo.FaixasInternas.MSG_INTERNO;
 import static br.com.confirmia.assistente.nucleo.FaixasInternas.MSG_NAO_RESOLVE;
@@ -17,7 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import br.com.confirmia.assistente.nucleo.RedeSegura.Motivo;
+import br.com.confirmia.assistente.base.rede.RedeSegura.Motivo;
 
 /**
  * CA05.11 / D7 da spec 05: a guarda de rede interna (rede_segura.py), unitária. O DNS é sempre por tabela

@@ -4,7 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import br.com.confirmia.assistente.nucleo.PythonTexto;
-import br.com.confirmia.assistente.nucleo.UrlDoPython;
+import br.com.confirmia.assistente.base.rede.UrlDoPython;
 
 /**
  * A conferência booleana do {@code validar_outro_painel}/{@code outro_painel_ligado} (rotas.py:416-490): as duas variáveis

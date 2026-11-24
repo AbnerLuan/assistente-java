@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.rede;
 
 /**
  * Só o que a rede segura lê do {@code urlsplit} do Python 3.13: esquema, {@code hostname} (minúsculo, sem colchetes nem

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.rede;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -6,7 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import br.com.confirmia.assistente.nucleo.RedeSegura.Motivo;
+import br.com.confirmia.assistente.base.rede.RedeSegura.Motivo;
+import br.com.confirmia.assistente.nucleo.ResolvedorPorTabela;
 
 /**
  * Revisão de segurança da spec 05: o endereço conferido e o que o cliente HTTP conecta têm de ser o mesmo. Userinfo com

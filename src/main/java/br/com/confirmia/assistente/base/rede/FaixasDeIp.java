@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.nucleo;
+package br.com.confirmia.assistente.base.rede;
 
 /**
  * O {@code _interno} do rede_segura.py sobre o {@code ipaddress} do Python 3.13: is_loopback, is_private, is_link_local,
