@@ -10,6 +10,8 @@
 # Spec 18f (esteira rápida): o `backend` (Maven) é uma matriz de 4 shards (scripts/ci_shards.py) e só roda se a mudança
 #   toca algo que um teste Java lê; os testes Python (scripts/tests, deploy/tests, transcritor) ficam no job `python`,
 #   que roda em qualquer mudança que não seja só documentação. `pronto` exige todos.
+# Spec 22b: o job `avisos` compila com Error Prone + NullAway (perfil `avisos`) e compara os avisos com a linha de base
+#   (config/linha-de-base/error-prone.txt, scripts/ci_avisos.py); as regras de arquitetura (ArchUnit) são testes e rodam nos shards.
 # Spec 20b: o painel Angular mora em frontend/ e os guias em docs/guias/; o job `painel` testa e constrói o Angular, e a
 #   imagem sai só com este repo (sem checkout do repo Python, sem secret de leitura dele).
 # Runner: ubuntu-24.04 hospedado por padrão; com a variável RUNNER_LINUX (JSON, ex. ["self-hosted","linux","pc-abner"]) os jobs
@@ -99,6 +101,7 @@ jobs:
               - '!scripts/ci_conferir.py'
               - '!scripts/ci_shards.py'
               - '!scripts/ci_afeta_producao.py'
+              - '!scripts/ci_avisos.py'
               - '!scripts/suite.py'
               - '!Dockerfile'
               - '!.dockerignore'
@@ -203,6 +206,35 @@ jobs:
       - name: Todas as classes do shard rodaram
         run: python3 scripts/ci_shards.py conferir 4 ${{ matrix.shard }}
 
+  # Spec 22b (ADR-003, D6): Error Prone + NullAway em modo aviso. Job próprio e não passo dos shards: a compilação com Error Prone
+  # mede ~2,5x a sem (medido na 22b), então rodá-la nos 4 shards custaria 4x. Mesma condição do `backend` (src/**, pom.xml, .mvn/**).
+  # Aviso novo (fora de config/linha-de-base/error-prone.txt) reprova; aviso a menos só pede para encolher a base.
+  avisos:
+    name: avisos (Error Prone + NullAway)
+    needs: [mudancas, conferir]
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.testado != 'true')
+        || (github.event_name != 'push' && needs.mudancas.outputs.backend == 'true')
+      )
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      # Sem -q: os avisos saem no log do Maven, que o script lê. O perfil `avisos` liga o Error Prone (pom.xml, .mvn/jvm.config)
+      - name: Compilação com Error Prone (perfil avisos)
+        run: ./mvnw -B compile -Pavisos > avisos.log 2>&1 || { tail -80 avisos.log; exit 1; }
+      - name: Avisos contra a linha de base
+        run: python3 scripts/ci_avisos.py avisos.log
+
   # Testes Python (scripts, deploy, transcritor): rápidos, rodam em qualquer mudança que não seja só documentação
   python:
     needs: [mudancas, conferir]
@@ -279,10 +311,10 @@ jobs:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && (
         (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'
-          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success')))
-        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success'))
+          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.avisos.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success')))
+        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.avisos.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success'))
       )
-    needs: [conferir, backend, python, painel]
+    needs: [conferir, backend, avisos, python, painel]
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     timeout-minutes: 40
     permissions:
@@ -405,10 +437,10 @@ jobs:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.publicar.result == 'success' && (
         (github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.afeta_producao == 'true'
-          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success')))
-        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success'))
+          && (needs.conferir.outputs.testado == 'true' || (needs.backend.result == 'success' && needs.avisos.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success')))
+        || (github.event_name == 'workflow_dispatch' && (needs.backend.result == 'success' && needs.avisos.result == 'success' && needs.python.result == 'success' && needs.painel.result == 'success'))
       )
-    needs: [conferir, backend, python, painel, publicar]
+    needs: [conferir, backend, avisos, python, painel, publicar]
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     environment: producao
     concurrency:
@@ -468,7 +500,7 @@ jobs:
   # que não foi testado não pula os testes no push.
   pronto:
     if: always() && github.event_name == 'pull_request' && !github.event.pull_request.draft
-    needs: [mudancas, backend, python, painel, imagem]
+    needs: [mudancas, backend, avisos, python, painel, imagem]
     runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.RUNNER_LINUX || '"ubuntu-24.04"') }}
     permissions: {}
     steps:

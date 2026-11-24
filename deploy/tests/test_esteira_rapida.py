@@ -260,6 +260,50 @@ class CA18_72_Workflow(unittest.TestCase):
         self.assertIn("cache: maven", JOBS["backend"])
 
 
+class CA22b_5_ArquiteturaEAvisos(unittest.TestCase):
+    """Spec 22b, CA22b.5: ArchUnit roda nos shards do backend; a conferencia de avisos e um job proprio e o `pronto` depende dele."""
+
+    def test_CA22b_5_1_os_testes_do_archunit_estao_nos_shards_do_backend(self):
+        classes = {c[0] for c in shards.descobrir()}
+        regras = {c for c in classes if c.startswith("br.com.confirmia.assistente.arquitetura.Regra")}
+        self.assertEqual(len(regras), 7, regras)
+        nos_shards = {c for p in shards.repartir(shards.descobrir(), 4) for c in p}
+        self.assertLessEqual(regras, nos_shards)
+
+    def test_CA22b_5_2_avisos_compila_com_o_perfil_e_roda_o_script_sem_silenciar(self):
+        a = JOBS["avisos"]
+        self.assertIn("./mvnw -B compile -Pavisos", a)
+        self.assertIn("python3 scripts/ci_avisos.py avisos.log", a)
+        self.assertLess(a.index("-Pavisos"), a.index("ci_avisos.py"))
+        for proibido in ("continue-on-error", "|| true", "-DskipTests", "--atualizar"):
+            self.assertNotIn(proibido, a)
+
+    def test_CA22b_5_3_avisos_tem_as_mesmas_condicoes_do_backend(self):
+        a, b = JOBS["avisos"], JOBS["backend"]
+        self.assertIn("needs.mudancas.outputs.backend == 'true'", a)
+        self.assertIn("github.event_name == 'push' && needs.conferir.result == 'success' && needs.conferir.outputs.testado != 'true'", a)
+        self.assertEqual(re.search(r"runs-on: .*", a).group(0), re.search(r"runs-on: .*", b).group(0))
+
+    def test_CA22b_5_4_o_error_prone_nao_roda_nos_shards(self):
+        self.assertNotIn("-Pavisos", JOBS["backend"])
+        self.assertNotIn("ci_avisos", JOBS["backend"])
+
+    def test_CA22b_5_5_pronto_publicar_e_deploy_dependem_dos_avisos(self):
+        for nome in ("pronto", "publicar", "deploy"):
+            m = re.search(r"^    needs:\s*\[([^\]]*)\]", JOBS[nome], re.M)
+            self.assertIn("avisos", {x.strip() for x in m.group(1).split(",")}, nome)
+        for nome in ("publicar", "deploy"):
+            self.assertIn("needs.avisos.result == 'success'", JOBS[nome], nome)
+
+    def test_CA22b_5_6_linha_de_base_e_pom_disparam_os_avisos_e_so_o_script_nao(self):
+        for c in ("config/linha-de-base/error-prone.txt", "pom.xml", ".mvn/jvm.config", "src/main/java/X.java"):
+            self.assertTrue(dispara("backend", c), c)
+        # o script e o teste dele rodam no job `python`; nao reabrem o Maven
+        for c in ("scripts/ci_avisos.py", "scripts/tests/test_ci_avisos.py"):
+            self.assertFalse(dispara("backend", c), c)
+            self.assertTrue(dispara("python", c), c)
+
+
 _spec2 = importlib.util.spec_from_file_location("ci_afeta", RAIZ / "scripts" / "ci_afeta_producao.py")
 afeta = importlib.util.module_from_spec(_spec2)
 _spec2.loader.exec_module(afeta)
