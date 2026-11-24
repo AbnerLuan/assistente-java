@@ -115,7 +115,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-    mem_limit: 512m
+    # Evolution + os dois bancos do Assistente (spec F1c, D10): era 512m só com a Evolution
+    mem_limit: 1g
 
   redis:
     image: redis:7-alpine
@@ -142,6 +143,20 @@ services:
       - EVOLUTION_URL=http://evolution:8080
       - BOT_URL_INTERNA=http://assistente:8000
       - TRANSCRITOR_URL=http://transcritor:9000
+      # O banco (spec F1c): PostgreSQL, a aplicação como `app` e o Flyway como `dono`; as senhas vêm do .env do projeto. O fuso é o da
+      # instalação (o do Clock e o da sessão do banco); o PESSOAL sempre rodou em UTC
+      - ASSISTENTE_DB_URL=jdbc:postgresql://postgres:5432/assistente_pessoal
+      - ASSISTENTE_DB_USUARIO=assistente_pessoal_app
+      - ASSISTENTE_DB_SENHA=${PG_PESSOAL_APP_SENHA:-}
+      - ASSISTENTE_DB_DONO=assistente_pessoal_dono
+      - ASSISTENTE_DB_DONO_SENHA=${PG_PESSOAL_DONO_SENHA:-}
+      - ASSISTENTE_FUSO=UTC
+      # O env_file acima é o .env do projeto inteiro e traz as quatro senhas do banco (as dos dois perfis): aqui elas entram só pelos
+      # ASSISTENTE_DB_* deste perfil, e as cruas ficam vazias (a do ATENDIMENTO nunca chega ao PESSOAL)
+      - PG_PESSOAL_DONO_SENHA=
+      - PG_PESSOAL_APP_SENHA=
+      - PG_ATENDIMENTO_DONO_SENHA=
+      - PG_ATENDIMENTO_APP_SENHA=
       - JAVA_TOOL_OPTIONS=-Xmx320m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
     volumes:
       - dados:/dados
@@ -153,8 +168,12 @@ services:
         max-size: 10m
         max-file: "5"
     depends_on:
-      - evolution
-      - transcritor
+      postgres:
+        condition: service_healthy
+      evolution:
+        condition: service_started
+      transcritor:
+        condition: service_started
     # Alias: o Caddyfile, o BOT_URL_INTERNA e a URL dos webhooks na Evolution seguem apontando para "assistente".
     # Sem "ports": só o Caddy fala com ele
     networks:
@@ -182,6 +201,14 @@ services:
       - TRANSCRITOR_URL=http://transcritor:9000
       # Como o Python: a hora local gravada depende do fuso do processo
       - TZ=America/Sao_Paulo
+      # O banco (spec F1c): PostgreSQL, a aplicação como `app` e o Flyway como `dono`; as senhas vêm do .env do projeto. O fuso é o da
+      # instalação (o do Clock e o da sessão do banco); o ATENDIMENTO sempre rodou em UTC
+      - ASSISTENTE_DB_URL=jdbc:postgresql://postgres:5432/assistente_atendimento
+      - ASSISTENTE_DB_USUARIO=assistente_atendimento_app
+      - ASSISTENTE_DB_SENHA=${PG_ATENDIMENTO_APP_SENHA:-}
+      - ASSISTENTE_DB_DONO=assistente_atendimento_dono
+      - ASSISTENTE_DB_DONO_SENHA=${PG_ATENDIMENTO_DONO_SENHA:-}
+      - ASSISTENTE_FUSO=America/Sao_Paulo
       - JAVA_TOOL_OPTIONS=-Xmx320m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
     volumes:
       - dados_atendimento:/dados
@@ -193,8 +220,12 @@ services:
         max-size: 10m
         max-file: "5"
     depends_on:
-      - evolution
-      - transcritor
+      postgres:
+        condition: service_healthy
+      evolution:
+        condition: service_started
+      transcritor:
+        condition: service_started
     # Alias: a URL dos webhooks das instâncias atend-* na Evolution e o Caddyfile do Python seguem apontando para "atendimento".
     # Sem "ports" e fora da rede proxy: só o Caddy fala com ele
     networks:

@@ -9,7 +9,9 @@ IMG_JAVA_GHCR=ghcr.io/abnerluan/assistente-java
 IMG_TRANSCRITOR_GHCR=ghcr.io/abnerluan/assistente-java-transcritor
 IMG_JAVA_LOCAL=assistente-java
 IMG_TRANSCRITOR_LOCAL=assistente-transcritor
+# Só das imagens anteriores à F1c (SQLite, label br.com.confirmia.schema); a imagem nova leva br.com.confirmia.banco=pg1 (spec F1c, D8)
 SCHEMA_ESPERADO=17
+BANCO_ESPERADO=pg1
 
 PASTA=${ASSISTENTE_JAVA_PASTA:-/opt/assistente-java}
 # 45 x 4 s = 3 min para cada serviço ficar healthy
@@ -87,4 +89,40 @@ esperar_saude() {
 # Retagueia origem -> destino das duas imagens locais (nomes sem o registro)
 retaguear() {
     docker tag "$1" "$2"
+}
+
+# --- O banco das instalações (spec F1c, D8 e D9) ---------------------------------------------------------------------------------
+# O marcador /opt/assistente-java/.banco-pg tem uma linha por instalação já no PostgreSQL: `<instalação> <data> <sha> <cópia do SQLite>`.
+# Sem a linha, a instalação ainda é do SQLite (que o atualizar-java.sh migra na primeira imagem pg1). Só o atualizar-java.sh e o
+# voltar-para-sqlite.sh o mexem.
+ARQUIVO_DO_BANCO_PG=$PASTA/.banco-pg
+
+banco_pg_tem() {
+    [[ -f $ARQUIVO_DO_BANCO_PG ]] && grep -q "^$1 " "$ARQUIVO_DO_BANCO_PG"
+}
+
+banco_pg_marcar() {
+    printf '%s %s %s %s\n' "$1" "$(date +%Y-%m-%dT%H:%M:%S)" "$2" "$3" >> "$ARQUIVO_DO_BANCO_PG"
+}
+
+# O serviço do compose de cada instalação
+servico_da_instalacao() {
+    case $1 in
+        pessoal) echo assistente-java ;;
+        atendimento) echo assistente-java-atendimento ;;
+        *) return 1 ;;
+    esac
+}
+
+# Valor de uma variável do .env, sem CR e sem as aspas que cercam o valor inteiro. Nunca vai para a saída nem para um argumento
+valor_do_env() {
+    local v
+    v=$({ grep -E "^$1=" "$PASTA/.env" | tail -1 | cut -d= -f2- | tr -d '\r'; } 2>/dev/null || true)
+    if [[ ${#v} -ge 2 && ( ( $v == \"*\" ) || ( $v == \'*\' ) ) ]]; then v=${v:1:${#v}-2}; fi
+    printf '%s' "$v"
+}
+
+# O rótulo br.com.confirmia.banco de uma imagem ("" se não tem)
+rotulo_do_banco() {
+    docker image inspect -f '{{index .Config.Labels "br.com.confirmia.banco"}}' "$1" 2>/dev/null || true
 }

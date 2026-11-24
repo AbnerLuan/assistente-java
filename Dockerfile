@@ -21,7 +21,6 @@ RUN --mount=type=cache,target=/root/.m2 \
 # --- 3. Final: só JRE, usuário não-root (uid 1000, o mesmo do Python: o volume assistente_dados serve sem chown) ---
 FROM eclipse-temurin:25-jre
 ARG REVISION=desconhecida
-ENV MEMORIA_DB=/dados/memoria.db
 ENV DOCS_DIR=/app/docs
 ENV PAINEL_DIR=/app/static
 ENV SERVER_PORT=8000
@@ -36,7 +35,9 @@ COPY --from=build /app/assistente.jar /app/assistente.jar
 COPY --from=angular /app/static/ /app/static/
 COPY docs/guias/guia.md docs/guias/guia-atendimento.md docs/guias/contrato-gateway-empresa.md /app/docs/
 LABEL org.opencontainers.image.revision=$REVISION
-LABEL br.com.confirmia.schema="17"
+# Spec F1c, D8: a imagem fala com o PostgreSQL (o SQLite só existe no migrador). O atualizar-java.sh migra a instalação que ainda
+# está no SQLite quando vê este label; a imagem anterior (sem ele) segue sendo a da volta
+LABEL br.com.confirmia.banco="pg1"
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD curl -fsS -m 4 http://127.0.0.1:8000/

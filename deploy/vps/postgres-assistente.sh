@@ -7,7 +7,9 @@
 # RLS (as permissões dela vêm da V2 do Flyway). As senhas vêm do .env da VPS (nunca do repo, nunca de argumento, nunca da saída):
 #   PG_PESSOAL_DONO_SENHA, PG_PESSOAL_APP_SENHA, PG_ATENDIMENTO_DONO_SENHA, PG_ATENDIMENTO_APP_SENHA
 # Sem uma delas (ausente, vazia ou com menos de 16 caracteres), para com erro ANTES de criar qualquer coisa.
-# NÃO é chamado pelo deploy nem pelo cron: roda à mão, na F1c, com o ok do dono. Só toca nos bancos assistente_*; a Evolution fica como está.
+# Em cada banco cria também a extensão `unaccent` (a busca sem acento da F1c, D7), como superusuário: o dono do schema não precisa disso.
+# Quem chama é o atualizar-java.sh, na troca do SQLite para o PostgreSQL (spec F1c, D8); à mão serve igual. Não está no cron. Só toca nos bancos
+# assistente_*; a Evolution fica como está.
 # Saída: 0 ok (criou o que faltava ou nada); 1 recusa ou falha.
 set -uo pipefail
 export LC_ALL=C
@@ -30,14 +32,14 @@ valor_env() {
 
 # O que o psql do container devolve para uma consulta (sem cabeçalho); falha se o container ou o psql falham
 consultar() {
-    compose exec -T postgres psql -U "$SUPERUSUARIO" -d postgres -v ON_ERROR_STOP=1 -tA -c "$1"
+    compose exec -T postgres psql -U "$SUPERUSUARIO" -d "${2:-postgres}" -v ON_ERROR_STOP=1 -tA -c "$1"
 }
 
 # Roda o SQL de stdin. A senha só passa por aqui (stdin), nunca por argumento. A saída do psql NÃO é mostrada: um erro de sintaxe cita o
 # comando, e o comando tem a senha
 executar() {
     local saida
-    saida=$(compose exec -T postgres psql -q -U "$SUPERUSUARIO" -d postgres -v ON_ERROR_STOP=1 -f - 2>&1) || {
+    saida=$(compose exec -T postgres psql -q -U "$SUPERUSUARIO" -d "${2:-postgres}" -v ON_ERROR_STOP=1 -f - 2>&1) || {
         echo "ERRO: o psql falhou ao $1 (a saída dele não é mostrada: pode citar a senha)"
         return 1
     }
@@ -50,6 +52,7 @@ literal() {
 }
 
 existe_usuario() { [[ $(consultar "SELECT 1 FROM pg_roles WHERE rolname = '$1'") == 1 ]]; }
+existe_extensao() { [[ $(consultar "SELECT 1 FROM pg_extension WHERE extname = '$2'" "$1") == 1 ]]; }
 existe_banco() { [[ $(consultar "SELECT 1 FROM pg_database WHERE datname = '$1'") == 1 ]]; }
 
 criar_usuario() {
@@ -59,6 +62,13 @@ criar_usuario() {
     printf "SET log_statement = 'none';\nSET log_min_error_statement = 'panic';\nCREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %s;\n" \
         "$nome" "$(literal "$senha")" | executar "criar o usuário $nome" || return 1
     echo "criado: usuário $nome"
+}
+
+# A extensão da busca sem acento (D7): precisa de superusuário, por isso é aqui e não no Flyway
+criar_extensao() {
+    local banco=$1
+    printf 'CREATE EXTENSION IF NOT EXISTS unaccent;\n' | executar "criar a extensão unaccent em $banco" "$banco" || return 1
+    echo "criada: extensão unaccent em $banco"
 }
 
 criar_banco() {
@@ -112,6 +122,11 @@ for inst in "${INSTALACOES[@]}"; do
         echo "já existe: banco $banco"
     else
         criar_banco "$banco" "$dono" "$app" || exit 1
+    fi
+    if existe_extensao "$banco" unaccent; then
+        echo "já existe: extensão unaccent em $banco"
+    else
+        criar_extensao "$banco" || exit 1
     fi
 done
 echo "ok"
