@@ -185,6 +185,16 @@ jobs:
       - name: Formato do Java (spotless:check)
         if: matrix.shard == 1
         run: ./mvnw -q -B spotless:check
+      # Spec F1a: os testes do PostgreSQL sobem um container pelo Testcontainers. Nos runners do PC o job roda dentro de um container
+      # (deploy/runner/, daemon do host pelo docker.sock) e a porta publicada do container irmão não está em `localhost` nem o runner tem
+      # `ip route` para o Testcontainers achar o gateway: o host do daemon é o host.docker.internal. No runner hospedado, o job roda no
+      # próprio host (sem /.dockerenv e sem esse nome) e nada muda.
+      - name: Testcontainers (host do daemon quando o job roda num container)
+        run: |
+          if [ -f /.dockerenv ] && getent hosts host.docker.internal > /dev/null; then
+            echo "TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal" >> "$GITHUB_ENV"
+            echo "Testcontainers: host do daemon = host.docker.internal"
+          fi
       - name: Testes do shard
         run: ./mvnw -q -B test -Dtest="$(python3 scripts/ci_shards.py classes 4 ${{ matrix.shard }})"
       - name: Resumo dos testes

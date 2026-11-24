@@ -12,3 +12,10 @@ Os minutos hospedados acabaram; os jobs rodam em 4 containers Linux no Docker De
 
 Segurança: os containers montam `/var/run/docker.sock`, ou seja, quem controla um job controla o Docker do PC. Por isso o repo é
 privado e o CI não deve rodar PR de fork. Os runners não são efêmeros (o workspace é reaproveitado entre jobs).
+
+Testcontainers (spec F1a): os testes do PostgreSQL sobem um container pelo daemon do host (`docker.sock`). Dentro do container do runner a porta
+publicada do container irmão não está em `localhost` (e a imagem do runner não tem `ip route` para o Testcontainers achar o gateway), então o
+passo "Testcontainers" do job `backend` (`.github/workflows/deploy.yml`) aponta `TESTCONTAINERS_HOST_OVERRIDE` para `host.docker.internal` quando
+o job roda num container; no runner hospedado ele não faz nada. Conferido no Docker Desktop do PC: dentro do runner `host.docker.internal:<porta
+publicada>` conecta e `localhost` recusa. O `postgres:16-alpine` e o `testcontainers/ryuk` ficam no cache de imagens do Docker do PC depois da
+primeira vez; o Ryuk recolhe os containers de teste no fim de cada JVM.

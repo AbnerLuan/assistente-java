@@ -54,7 +54,8 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 - Só um módulo: `./mvnw.cmd -q -B test -Dtest=br.com.confirmia.assistente.<modulo>.**.*Test -Dsurefire.failIfNoSpecifiedTests=false`.
 - Suíte completa: `python scripts/suite.py [backend|tudo]` (mutex com os outros projetos: suítes pesadas nunca em
   paralelo).
-- Sem Docker nos testes: SQLite temporário e mocks no próprio processo.
+- Sem Docker nos testes, exceto o PostgreSQL do Testcontainers (`base/teste/PostgresDeTeste`, só nos testes da F1a: schema do Flyway e
+  migrador; o resto usa SQLite temporário e mocks no próprio processo até a F1c). Esses testes precisam do Docker ligado.
 - Plugin `abner`: guarda e verificação leve no Stop (`.claude/guarda.json`); agentes
   `abner:implementador|revisor|qa` (complementos em `.claude/papeis/`); skills `/abner:spec`, `/abner:entrega`,
   `/abner:esteira`, `/abner:pr` (pastas em `.claude/fluxo.json`).

@@ -50,16 +50,14 @@ class ConversasController {
 	private final RepositorioDeConversas repositorio;
 	private final ConsultaDeConversas consulta;
 	private final DestinosDeNumero destinos;
-	private final HistoricoMigrado historico;
 	private final RelatorioDeCustos custos;
 	private final Perfil perfil;
 
 	ConversasController(RepositorioDeConversas repositorio, ConsultaDeConversas consulta, DestinosDeNumero destinos,
-			HistoricoMigrado historico, RelatorioDeCustos custos, Perfil perfil) {
+			RelatorioDeCustos custos, Perfil perfil) {
 		this.repositorio = repositorio;
 		this.consulta = consulta;
 		this.destinos = destinos;
-		this.historico = historico;
 		this.custos = custos;
 		this.perfil = perfil;
 	}
@@ -220,12 +218,8 @@ class ConversasController {
 		List<Map<String, Object>> mensagens = repositorio.mensagens(id, antesDe != null ? antesDe : Long.MAX_VALUE, limite);
 		Object proximo = mensagens.size() == limite ? mensagens.getLast().get("id") : null;
 		boolean grupo = "grupo".equals(conversa.get("tipo_jid"));
-		// Só o histórico importado de MEU_JID pode ter blocos JSON (foiMigrada confere a conversa); resposta gravada depois é texto
-		var limites = conversa.get("jid").equals(historico.meuJid()) ? historico.limitesDaMigracao() : null;
 		for (Map<String, Object> m : mensagens) {
-			boolean migrada = historico.foiMigrada(((Number) m.get("id")).longValue(), ((Number) m.get("conversa_id")).longValue(),
-					(String) m.get("criado_em"), limites);
-			var exibicao = ExibicaoDeMensagem.paraExibicao((String) m.get("conteudo"), (String) m.get("papel"), grupo, migrada);
+			var exibicao = ExibicaoDeMensagem.paraExibicao((String) m.get("conteudo"), (String) m.get("papel"), grupo);
 			m.put("tipo", exibicao.tipo());
 			m.put("autor", exibicao.autor());
 			m.put("texto", exibicao.texto());

@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Os bancos e os usuários do PostgreSQL do Assistente (spec F1a, D2 e D6). Idempotente: o que já existe fica como está.
+#   postgres-assistente.sh
+# Cria, no container `postgres` (o mesmo da Evolution), um banco por instalação e dois usuários por banco:
+#   assistente_pessoal / assistente_pessoal_dono, assistente_pessoal_app  e  assistente_atendimento / ..._dono, ..._app
+# O DONO é quem tem o schema (só o Flyway e o migrador usam); a APLICAÇÃO não é dona, não cria nem altera tabela e não passa por cima de
+# RLS (as permissões dela vêm da V2 do Flyway). As senhas vêm do .env da VPS (nunca do repo, nunca de argumento, nunca da saída):
+#   PG_PESSOAL_DONO_SENHA, PG_PESSOAL_APP_SENHA, PG_ATENDIMENTO_DONO_SENHA, PG_ATENDIMENTO_APP_SENHA
+# Sem uma delas (ausente, vazia ou com menos de 16 caracteres), para com erro ANTES de criar qualquer coisa.
+# NÃO é chamado pelo deploy nem pelo cron: roda à mão, na F1c, com o ok do dono. Só toca nos bancos assistente_*; a Evolution fica como está.
+# Saída: 0 ok (criou o que faltava ou nada); 1 recusa ou falha.
+set -uo pipefail
+export LC_ALL=C
+
+AQUI=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+source "$AQUI/comum.sh"
+
+ARQUIVO_ENV=$PASTA/.env
+SUPERUSUARIO=${PG_SUPERUSUARIO:-evolution}
+SENHA_MINIMA=16
+INSTALACOES=(pessoal atendimento)
+
+# Valor de uma variável do .env, sem CR e sem as aspas que cercam o valor inteiro. Nunca vai para a saída
+valor_env() {
+    local v
+    v=$({ grep -E "^$1=" "$ARQUIVO_ENV" | tail -1 | cut -d= -f2- | tr -d '\r'; } 2>/dev/null || true)
+    if [[ ${#v} -ge 2 && ( ( $v == \"*\" ) || ( $v == \'*\' ) ) ]]; then v=${v:1:${#v}-2}; fi
+    printf '%s' "$v"
+}
+
+# O que o psql do container devolve para uma consulta (sem cabeçalho); falha se o container ou o psql falham
+consultar() {
+    compose exec -T postgres psql -U "$SUPERUSUARIO" -d postgres -v ON_ERROR_STOP=1 -tA -c "$1"
+}
+
+# Roda o SQL de stdin. A senha só passa por aqui (stdin), nunca por argumento. A saída do psql NÃO é mostrada: um erro de sintaxe cita o
+# comando, e o comando tem a senha
+executar() {
+    local saida
+    saida=$(compose exec -T postgres psql -q -U "$SUPERUSUARIO" -d postgres -v ON_ERROR_STOP=1 -f - 2>&1) || {
+        echo "ERRO: o psql falhou ao $1 (a saída dele não é mostrada: pode citar a senha)"
+        return 1
+    }
+}
+
+# Literal SQL: aspas simples dobradas (standard_conforming_strings é on no PostgreSQL 16, então a barra invertida não escapa nada)
+literal() {
+    local aspa="'"
+    printf "'%s'" "${1//$aspa/$aspa$aspa}"
+}
+
+existe_usuario() { [[ $(consultar "SELECT 1 FROM pg_roles WHERE rolname = '$1'") == 1 ]]; }
+existe_banco() { [[ $(consultar "SELECT 1 FROM pg_database WHERE datname = '$1'") == 1 ]]; }
+
+criar_usuario() {
+    local nome=$1 senha=$2
+    # log_statement=none e log_min_error_statement=panic: o servidor não grava o comando (com a senha) no log dele,
+    # nem com log_statement=ddl/all configurado nem quando o CREATE falha
+    printf "SET log_statement = 'none';\nSET log_min_error_statement = 'panic';\nCREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %s;\n" \
+        "$nome" "$(literal "$senha")" | executar "criar o usuário $nome" || return 1
+    echo "criado: usuário $nome"
+}
+
+criar_banco() {
+    local banco=$1 dono=$2 app=$3
+    # UTF8 explícito (template0); só o dono e a aplicação conectam
+    printf "CREATE DATABASE %s OWNER %s ENCODING 'UTF8' TEMPLATE template0;\nREVOKE ALL ON DATABASE %s FROM PUBLIC;\nGRANT CONNECT ON DATABASE %s TO %s, %s;\n" \
+        "$banco" "$dono" "$banco" "$banco" "$dono" "$app" | executar "criar o banco $banco" || return 1
+    echo "criado: banco $banco (dono $dono, conexão do $app)"
+}
+
+[[ -f $ARQUIVO_ENV ]] || { echo "ERRO: falta o $ARQUIVO_ENV"; exit 1; }
+
+# 1. Todas as senhas, antes de criar qualquer coisa
+problemas=()
+declare -A senhas=()
+for inst in "${INSTALACOES[@]}"; do
+    for papel in dono app; do
+        variavel=$(printf 'PG_%s_%s_SENHA' "${inst^^}" "${papel^^}")
+        valor=$(valor_env "$variavel")
+        if [[ -z $valor ]]; then
+            problemas+=("$variavel: ausente ou vazia")
+        elif ((${#valor} < SENHA_MINIMA)); then
+            problemas+=("$variavel: curta (mínimo $SENHA_MINIMA caracteres)")
+        else
+            senhas[$inst.$papel]=$valor
+        fi
+    done
+done
+if ((${#problemas[@]} > 0)); then
+    echo "ERRO: nada foi criado; corrija no .env:"
+    printf '  %s\n' "${problemas[@]}"
+    exit 1
+fi
+
+# 2. O PostgreSQL responde (a pilha está de pé)
+[[ $(consultar "SELECT 1" 2>/dev/null) == 1 ]] || { echo "ERRO: o container postgres não respondeu; nada foi criado"; exit 1; }
+
+# 3. Usuários e bancos: só o que falta
+for inst in "${INSTALACOES[@]}"; do
+    banco=assistente_$inst
+    dono=${banco}_dono
+    app=${banco}_app
+    for usuario in "$dono:dono" "$app:app"; do
+        if existe_usuario "${usuario%%:*}"; then
+            echo "já existe: usuário ${usuario%%:*}"
+        else
+            criar_usuario "${usuario%%:*}" "${senhas[$inst.${usuario##*:}]}" || exit 1
+        fi
+    done
+    if existe_banco "$banco"; then
+        echo "já existe: banco $banco"
+    else
+        criar_banco "$banco" "$dono" "$app" || exit 1
+    fi
+done
+echo "ok"

@@ -61,7 +61,8 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 - Segredo nunca em log, resposta, prompt, mensagem ou banco.
 - Chamada externa sempre com timeout e erro tratado.
 - Teste de integração estende `base/teste/TesteBase` (profile `test`) ou `TesteDeIntegracao` (profile `test`): banco
-  temporário, sem rede, sem Docker. URL externa nova precisa de
+  temporário, sem rede, sem Docker (exceção: o PostgreSQL do Testcontainers, `base/teste/PostgresDeTeste`, nos testes de schema e do
+  migrador da F1a). URL externa nova precisa de
   entrada em `application-test.yml` apontando para o loopback (`SemRedeTest` cobra).
 - Resposta de rota do painel: `golden/` (`assertJsonIgual`, sem ordem de chaves); gravar com `-Dgolden.gravar=true`
   só com o motivo no PR. Não crie asserção nova que trave a ordem das chaves de um JSON.

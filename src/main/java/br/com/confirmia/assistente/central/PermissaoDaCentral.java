@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agentes.DadosDaConversa;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
-import br.com.confirmia.assistente.conversas.HistoricoMigrado;
+import br.com.confirmia.assistente.conversas.MeuNumero;
 
 /**
  * Em que conversa as ferramentas da Central valem: individual, do dono da Central (CENTRAL_NUMERO, ou o número do próprio bot se
@@ -19,12 +19,12 @@ class PermissaoDaCentral {
 
 	private final ConfigDaCentral config;
 	private final JdbcClient jdbc;
-	private final HistoricoMigrado historico;
+	private final MeuNumero meuNumero;
 
-	PermissaoDaCentral(ConfigDaCentral config, JdbcClient jdbc, HistoricoMigrado historico) {
+	PermissaoDaCentral(ConfigDaCentral config, JdbcClient jdbc, MeuNumero meuNumero) {
 		this.config = config;
 		this.jdbc = jdbc;
-		this.historico = historico;
+		this.meuNumero = meuNumero;
 	}
 
 	/** Individual, do dono, no número principal. */
@@ -50,7 +50,7 @@ class PermissaoDaCentral {
 	}
 
 	private @Nullable String jidDoDono() {
-		return ConfigDaCentral.jidDoDono(config.numero(), historico.meuJid());
+		return ConfigDaCentral.jidDoDono(config.numero(), meuNumero.meuJid());
 	}
 
 	/** O número da conversa é o principal ({@code numero WHERE principal = 1}), lido a cada chamada. */

@@ -11,7 +11,10 @@ antes de cada merge que mexa no banco de produção.
 | Spec | Situação | Branch / PR | Observação |
 |---|---|---|---|
 | Decisão 2 na ADR-009 | **mergeada** 2026-11-24 | PR #43 | uma instância; código novo não cria estado em memória que impeça escalar |
-| F1 — PostgreSQL e Flyway | levantamento entregue ao dono 2026-11-24 | — | espera a aprovação (abaixo) antes da spec |
+| F1 — PostgreSQL e Flyway | 3 pontos **aprovados** pelo dono 2026-11-24; dividida em F1a, F1b, F1c | — | |
+| F1a — base do PostgreSQL (schema Flyway, Testcontainers, migrador, script do servidor, fim do v1) | implementada, PR #46 | `spec-f1a-postgres-base` | produção segue no SQLite; só o v1 saiu |
+| F1b — SQL portável, `@Transactional`, `infra/` | fila | — | ainda no SQLite, comportamento idêntico |
+| F1c — a troca (datasource PG, conversão na borda, migração em produção) | fila | — | produção só com novo ok do dono |
 | F2 — cliente (`tenant`) e RLS | fila | — | |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
 | F4 — equipe e acesso entre clientes | fila | — | |
@@ -32,3 +35,83 @@ guarda o `meuJid()` usado pela Central (realocar, não só apagar); faltam na li
 pode mudar com `unaccent`), o `SQLiteDataSource` do `RegistroDoServidor`, a conexão própria do `GravadorDeLogs` e o
 `SCHEMA_ESPERADO=17` do deploy; o backup não faz `pg_dump` do banco novo; a decisão 5 fica na F3 (webhook igual na
 F1); 355 `jdbc.sql(` em 64 arquivos deixam o prazo de 2 semanas apertado (plano B da decisão 6).
+
+## F1a
+
+Spec `docs/specs/f1a-postgres-base.md`, branch `spec-f1a-postgres-base`. A aplicação **continua no SQLite** (Flyway desligado, `spring.flyway.enabled=false`); entrou só o que a troca vai precisar.
+
+**O que entrou**
+
+- `pom.xml`: driver do PostgreSQL e Flyway (12.4.0, `flyway-core` + `flyway-database-postgresql`, sem o starter do Boot: nada se autoconfigura) e `testcontainers-postgresql` 2.0.5 em `test`.
+- `db/migration/V1__schema.sql` (30 tabelas do v17, sem `schema_migracao` e `historico_migrado`; `timestamptz`, `jsonb`, `boolean`, `bigint ... identity`, `double precision`; FKs com os `ON DELETE` de hoje; `CHECK` do destino da conversa com `IS NOT DISTINCT FROM`) e `V2__permissoes.sql` (a aplicação só `SELECT/INSERT/UPDATE/DELETE` e sequências, inclusive tabelas futuras).
+- `base/teste/PostgresDeTeste` (`postgres:16-alpine` por JVM, dono e aplicação, um banco por teste) e `base/banco/migracao/` (`SchemaDoPostgres`, `MigradorDoSqlite`, `MigradorCli`, conversão e forma canônica da conferência).
+- `deploy/vps/postgres-assistente.sh` (idempotente, não é chamado pelo deploy) com `deploy/tests/test_postgres_assistente.py`.
+- Fim do v1 (D4): `HistoricoMigrado` saiu, `meuJid()` está em `conversas/MeuNumero`, `paraExibicao` perdeu o argumento `migrada`.
+- Esteira: passo "Testcontainers" no job `backend` (`TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` só quando o job roda num container); regra "sem Docker, exceto o PostgreSQL do Testcontainers" no `CLAUDE.md`, `java.md` e `qa.md`; runbook do migrador e das quatro senhas (`PG_*_SENHA`, só os nomes) em `deploy/vps/README.md`.
+
+**Desvios da spec** (todos em `docs/pendencias.md`): módulo `testcontainers-postgresql` (2.x renomeou) e sem `junit-jupiter`; `painel_passe_usado` sem FK (a tabela não tem usuário); FK `mensagem.pedido_id` `DEFERRABLE INITIALLY IMMEDIATE` por causa do ciclo com o pedido; CAF1a.8 confere `src/main` fora do migrador (que nomeia o que pula); a conferência faz o hash de todas as linhas, não de uma amostra; `--aplicar-schema` no CLI; nenhum `.env.exemplo` existe (nomes no README da VPS).
+
+**Mudança de comportamento observável** (além do v1, que o dono aceitou na D4): nenhuma na API nem no contrato. Dentro da D4: no PESSOAL, a resposta do assistente (e do atendente) gravada como lista de blocos JSON aparece como texto cru na tela de mensagens e na busca do histórico (antes, só na conversa de `MEU_NUMERO`, era lida como blocos); a fala do usuário segue lendo blocos em qualquer conversa.
+
+**Números**
+
+- Linha de base do ArchUnit: 298 linhas no store antes e depois (a violação do `ConversasController` só acompanhou a assinatura nova do construtor). Avisos do Error Prone/NullAway: 1227 -> 1211 (16 a menos, nenhum novo).
+- Testes Java da F1a: schema 11, migrador 36, conversão 45, CLI 5, `MeuNumero` 11, fim do v1 3, sem Flyway na aplicação 3; os pacotes `arquitetura`, `base`, `contrato`, `golden`, `conversas`, `central`, `historico`, `agentes`, `nucleo`, `canal`, `atendimento.painel` e `atendimento.sugestoes` e os testes da raiz: 10624 testes, 0 falhas, 0 erros, 17 pulados (os que já eram). Python: `deploy/tests` 297 e `scripts/tests` 79 passam (a F1a acrescentou 21 em `test_postgres_assistente.py`).
+- Verificado à mão: a jar da imagem roda o migrador com `PropertiesLauncher` (Flyway acha as migrações dentro da jar) contra um PostgreSQL local descartável, com banco sintético.
+
+**Ensaio:** feito em 2026-11-24 (seção abaixo). **Esteira:** os 4 shards com o Testcontainers nos runners do PC se conferem no `pronto` do PR #46.
+
+### Ensaio da migração (2026-11-24)
+
+Cópia consistente (`sqlite3 .backup`, só leitura) dos dois bancos de produção em `C:\Temp\ensaio-f1` (fora do repo),
+PostgreSQL 16 descartável no PC com os bancos e usuários da D6, jar desta branch com `--aplicar-schema`. As cópias e o
+container foram apagados depois; aqui só contagens e hashes.
+
+- **PESSOAL** (`--fuso UTC`): Migrado e conferido: 30 tabelas, 8522 linhas. Todas as tabelas com contagem e hash iguais; a `meta` foi com
+  0 linhas (a única era `migracao_v1`, D4). Conferência de instante: a última `mensagem` gravada `2026-11-24T11:08:49` no
+  SQLite chegou como `2026-11-24 11:08:49 UTC`.
+- **ATENDIMENTO** (`--fuso America/Sao_Paulo`): Migrado e conferido: 30 tabelas, 2772 linhas. Todas iguais. A última `mensagem`
+  `2026-11-24T13:36:02` chegou como `2026-11-24 16:36:02 UTC` (13:36:02 em São Paulo).
+
+Tabelas com linhas, PESSOAL:
+
+| Tabela | Linhas (origem = destino) | Hash (origem = destino) |
+|---|---|---|
+| `admin` | 1 | `cb5580e5d5c9ab9b` |
+| `agente` | 3 | `7e3b3583a0cd0f28` |
+| `log_servidor` | 7602 | `069d6caeb9973170` |
+| `numero` | 1 | `bba3d67e54477f58` |
+| `conversa` | 20 | `d7080c324536394b` |
+| `fato` | 148 | `d00ef76cc7deaba2` |
+| `lembrete` | 2 | `43571fe8c0ad0f4f` |
+| `mensagem` | 280 | `977dee805e77a376` |
+| `mensagem_enviada` | 93 | `a529988c473fc776` |
+| `painel_auditoria` | 57 | `b89abf49172ccba0` |
+| `painel_passe_usado` | 5 | `7eb3e06a35b59920` |
+| `painel_usuario` | 2 | `8634e9c7f9d76183` |
+| `painel_permissao` | 1 | `a0fdccc87758b7d2` |
+| `perfil` | 1 | `f54061a94f8e4d26` |
+| `uso` | 271 | `5b639bea96d21034` |
+| `webhook_evento` | 35 | `e0b449aba2c96fed` |
+
+Tabelas com linhas, ATENDIMENTO:
+
+| Tabela | Linhas (origem = destino) | Hash (origem = destino) |
+|---|---|---|
+| `assistente_tecnica_mensagem` | 8 | `0b436fd4191ebe2c` |
+| `log_servidor` | 1976 | `6acaffbd1406eed5` |
+| `meta` | 1 | `c13bb64a76463f10` |
+| `numero` | 2 | `2102eaac3cae5b7e` |
+| `atendimento_config` | 2 | `6891838996fa341a` |
+| `conversa` | 7 | `76de189a5acbc34a` |
+| `atendimento_conversa` | 7 | `94bab393b1dcce27` |
+| `atendimento_evento` | 10 | `4480ddf1c0b83940` |
+| `mensagem` | 104 | `7b2ec515348d0d90` |
+| `atendimento_pedido` | 38 | `a7370511273ecbb1` |
+| `mensagem_enviada` | 1 | `fa34e7df83f2c108` |
+| `painel_auditoria` | 168 | `424ac0ba2de052b0` |
+| `painel_passe_usado` | 3 | `6e2ad795862e2872` |
+| `painel_usuario` | 1 | `990df52cb15ecafc` |
+| `painel_permissao` | 11 | `3f68e290205882b4` |
+| `uso` | 35 | `6be6cb934f38fe10` |
+| `webhook_evento` | 398 | `f2b7366c6a474cac` |

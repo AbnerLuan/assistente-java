@@ -93,7 +93,7 @@ public class MontagemDoPedido {
 		String tipo = "texto";
 		String texto = conteudo;
 		if ("user".equals(papel) || "atendente".equals(papel)) {
-			var exibicao = ExibicaoDeMensagem.paraExibicao(conteudo, papel, false, false);
+			var exibicao = ExibicaoDeMensagem.paraExibicao(conteudo, papel, false);
 			tipo = exibicao.tipo();
 			texto = exibicao.texto();
 		}

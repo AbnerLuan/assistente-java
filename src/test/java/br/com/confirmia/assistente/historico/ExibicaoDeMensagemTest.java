@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  *
  * <p>
  * Interface esperada ({@code conversas/ExibicaoDeMensagem}, final, estática):
- * {@code Exibicao paraExibicao(String conteudo, String papel, boolean grupo, boolean migrada)} com
+ * {@code Exibicao paraExibicao(String conteudo, String papel, boolean grupo)} com
  * {@code record Exibicao(String tipo, String autor, String texto)};
  * {@code String desescaparDigitado(String texto, boolean primeira)};
  * {@code Optional<Blocos> textoDosBlocos(String conteudo)} com {@code record Blocos(String texto, boolean temImagem)};
@@ -31,9 +31,9 @@ class ExibicaoDeMensagemTest {
 	private static final String C = "[segunda-feira, 02/10/2026 10:00]";
 	private static final String PROFUNDO = "[{\"type\":\"text\",\"text\":" + "[".repeat(100_000) + "]".repeat(100_000) + "}]";
 
-	private static Arguments caso(String conteudo, String papel, boolean grupo, boolean migrada, String tipo, String autor,
+	private static Arguments caso(String conteudo, String papel, boolean grupo, String tipo, String autor,
 			String texto) {
-		return Arguments.of(conteudo, papel, grupo, migrada, tipo, autor, texto);
+		return Arguments.of(conteudo, papel, grupo, tipo, autor, texto);
 	}
 
 	private static String blocoTexto(String escapado) {
@@ -43,126 +43,130 @@ class ExibicaoDeMensagemTest {
 	static Stream<Arguments> paraExibicao() {
 		return Stream.of(
 				// carimbo, marcadores e escape (papel user)
-				caso(C + " oi", "user", false, true, "texto", null, "oi"),
-				caso(C + " [imagem] um gato", "user", false, true, "imagem", null, "um gato"),
-				caso(C + " [imagem]", "user", false, true, "imagem", null, ""),
-				caso(C + " [áudio] me lembra", "user", false, true, "audio", null, "me lembra"),
-				caso(C + " [imagem]x", "user", false, true, "texto", null, "[imagem]x"),
-				caso(C + " " + B + "[áudio] x", "user", false, true, "texto", null, "[áudio] x"),
-				caso(C + " [áudio] " + B + "[x", "user", false, true, "audio", null, B + "[x"),
-				caso(C + " [áudio] a\n" + B + "[b", "user", false, true, "audio", null, "a\n[b"),
-				caso(C + " " + B + "oi", "user", false, true, "texto", null, B + "oi"),
-				caso(C + " " + B + B + "[x", "user", false, true, "texto", null, B + "[x"),
-				caso(C + " " + B + " [x", "user", false, true, "texto", null, " [x"),
-				caso(C + " ＼[x", "user", false, true, "texto", null, "＼[x"),
-				caso(C + " " + B + "（x", "user", false, true, "texto", null, "（x"),
-				caso(C + " oi\n" + B + "[áudio] x\n" + B + "oi", "user", false, true, "texto", null,
+				caso(C + " oi", "user", false, "texto", null, "oi"),
+				caso(C + " [imagem] um gato", "user", false, "imagem", null, "um gato"),
+				caso(C + " [imagem]", "user", false, "imagem", null, ""),
+				caso(C + " [áudio] me lembra", "user", false, "audio", null, "me lembra"),
+				caso(C + " [imagem]x", "user", false, "texto", null, "[imagem]x"),
+				caso(C + " " + B + "[áudio] x", "user", false, "texto", null, "[áudio] x"),
+				caso(C + " [áudio] " + B + "[x", "user", false, "audio", null, B + "[x"),
+				caso(C + " [áudio] a\n" + B + "[b", "user", false, "audio", null, "a\n[b"),
+				caso(C + " " + B + "oi", "user", false, "texto", null, B + "oi"),
+				caso(C + " " + B + B + "[x", "user", false, "texto", null, B + "[x"),
+				caso(C + " " + B + " [x", "user", false, "texto", null, " [x"),
+				caso(C + " ＼[x", "user", false, "texto", null, "＼[x"),
+				caso(C + " " + B + "（x", "user", false, "texto", null, "（x"),
+				caso(C + " oi\n" + B + "[áudio] x\n" + B + "oi", "user", false, "texto", null,
 						"oi\n[áudio] x\n" + B + "oi"),
-				caso(C + " ​" + B + "[x", "user", false, true, "texto", null, "​[x"),
-				caso(C + " " + B + "​[x", "user", false, true, "texto", null, "​[x"),
-				caso(C + " [terça-feira, 03/10/2026 09:00] " + B + "[x", "user", false, true, "texto", null,
+				caso(C + " ​" + B + "[x", "user", false, "texto", null, "​[x"),
+				caso(C + " " + B + "​[x", "user", false, "texto", null, "​[x"),
+				caso(C + " [terça-feira, 03/10/2026 09:00] " + B + "[x", "user", false, "texto", null,
 						"[terça-feira, 03/10/2026 09:00] [x"),
-				caso(C + " [imagem]\nlegenda", "user", false, true, "imagem", null, "\nlegenda"),
-				caso(C + " [imagem]\r\nx", "user", false, true, "texto", null, "[imagem]\r\nx"),
-				caso(C + " [mídia] doc", "user", false, true, "midia", null, "doc"),
-				caso(C + " [mídia]", "user", false, true, "midia", null, ""),
-				caso(C + " [Mídia] x", "user", false, true, "texto", null, "[Mídia] x"),
-				caso(C + " [imagem] " + B + "[x", "user", false, true, "imagem", null, B + "[x"),
-				caso("[24/10/2026 10:00] [imagem] olha", "user", false, true, "imagem", null, "olha"),
-				caso("[24/10/2026 10:00] " + B + "[imagem] olha", "user", false, true, "texto", null, "[imagem] olha"),
-				caso("oi sem carimbo", "user", false, true, "texto", null, "oi sem carimbo"),
-				caso("", "user", false, true, "texto", null, ""),
+				caso(C + " [imagem]\nlegenda", "user", false, "imagem", null, "\nlegenda"),
+				caso(C + " [imagem]\r\nx", "user", false, "texto", null, "[imagem]\r\nx"),
+				caso(C + " [mídia] doc", "user", false, "midia", null, "doc"),
+				caso(C + " [mídia]", "user", false, "midia", null, ""),
+				caso(C + " [Mídia] x", "user", false, "texto", null, "[Mídia] x"),
+				caso(C + " [imagem] " + B + "[x", "user", false, "imagem", null, B + "[x"),
+				caso("[24/10/2026 10:00] [imagem] olha", "user", false, "imagem", null, "olha"),
+				caso("[24/10/2026 10:00] " + B + "[imagem] olha", "user", false, "texto", null, "[imagem] olha"),
+				caso("oi sem carimbo", "user", false, "texto", null, "oi sem carimbo"),
+				caso("", "user", false, "texto", null, ""),
 				// o carimbo sem dia da semana, colado, e só no começo
-				caso("[x 02/10/2026 10:00]oi", "user", false, true, "texto", null, "oi"),
-				caso("[x 02/10/2026 10:00]  oi", "user", false, true, "texto", null, " oi"),
-				caso("[a]\n 02/10/2026 10:00] oi", "user", false, true, "texto", null, "[a]\n 02/10/2026 10:00] oi"),
+				caso("[x 02/10/2026 10:00]oi", "user", false, "texto", null, "oi"),
+				caso("[x 02/10/2026 10:00]  oi", "user", false, "texto", null, " oi"),
+				caso("[a]\n 02/10/2026 10:00] oi", "user", false, "texto", null, "[a]\n 02/10/2026 10:00] oi"),
 				// o \d do Python é Unicode: dígitos arábicos casam
-				caso("[sexta-feira, ٠٢/١٠/٢٠٢٦ ١٠:٠٠] oi", "user", false, true, "texto", null, "oi"),
+				caso("[sexta-feira, ٠٢/١٠/٢٠٢٦ ١٠:٠٠] oi", "user", false, "texto", null, "oi"),
 				// cabeçalho de grupo e recuo
-				caso(C + " (…1234) Ana: oi", "user", true, true, "texto", "Ana", "oi"),
-				caso(C + " (…1234) Ana: oi", "user", false, true, "texto", null, "(…1234) Ana: oi"),
-				caso(C + " (…1234)  Ana : oi", "user", true, true, "texto", "Ana", "oi"),
-				caso(C + " (…1234) : oi", "user", true, true, "texto", null, "oi"),
-				caso(C + "(…1234) Ana: oi", "user", true, true, "texto", "Ana", "oi"),
-				caso(C + " (…12345) Ana: oi", "user", true, true, "texto", null, "(…12345) Ana: oi"),
-				caso(C + " (…????) Participante: [áudio] a\n  b", "user", true, true, "audio", "Participante", "a\nb"),
-				caso(C + " (…1234) Ana: [imagem] x\n  y\n   z", "user", true, true, "imagem", "Ana", "x\ny\n z"),
-				caso(C + " (…1234) Ana:\n  a", "user", true, true, "texto", "Ana", "\na"),
-				caso(C + " (…1234) Ana: " + B + "[x", "user", true, true, "texto", "Ana", "[x"),
-				caso(C + " (…1234) Ana: oi\n  segunda\n  terceira", "user", true, true, "texto", "Ana", "oi\nsegunda\nterceira"),
-				caso(C + " (…1234) Bel: [imagem]", "user", true, true, "imagem", "Bel", ""),
-				caso(C + " (…1234) Bel: a\n  [segunda-feira, 02/10/2026 10:01] (…9999) Rei: b", "user", true, true, "texto", "Bel",
+				caso(C + " (…1234) Ana: oi", "user", true, "texto", "Ana", "oi"),
+				caso(C + " (…1234) Ana: oi", "user", false, "texto", null, "(…1234) Ana: oi"),
+				caso(C + " (…1234)  Ana : oi", "user", true, "texto", "Ana", "oi"),
+				caso(C + " (…1234) : oi", "user", true, "texto", null, "oi"),
+				caso(C + "(…1234) Ana: oi", "user", true, "texto", "Ana", "oi"),
+				caso(C + " (…12345) Ana: oi", "user", true, "texto", null, "(…12345) Ana: oi"),
+				caso(C + " (…????) Participante: [áudio] a\n  b", "user", true, "audio", "Participante", "a\nb"),
+				caso(C + " (…1234) Ana: [imagem] x\n  y\n   z", "user", true, "imagem", "Ana", "x\ny\n z"),
+				caso(C + " (…1234) Ana:\n  a", "user", true, "texto", "Ana", "\na"),
+				caso(C + " (…1234) Ana: " + B + "[x", "user", true, "texto", "Ana", "[x"),
+				caso(C + " (…1234) Ana: oi\n  segunda\n  terceira", "user", true, "texto", "Ana", "oi\nsegunda\nterceira"),
+				caso(C + " (…1234) Bel: [imagem]", "user", true, "imagem", "Bel", ""),
+				caso(C + " (…1234) Bel: a\n  [segunda-feira, 02/10/2026 10:01] (…9999) Rei: b", "user", true, "texto", "Bel",
 						"a\n[segunda-feira, 02/10/2026 10:01] (…9999) Rei: b"),
 				// resposta do assistente: recuada em grupo, crua em individual, nunca vira mídia
-				caso("  Resposta.\n  Outra linha.", "assistant", true, true, "texto", null, "Resposta.\nOutra linha."),
-				caso("  recuo do próprio texto", "assistant", false, true, "texto", null, "  recuo do próprio texto"),
-				caso(B + "[x", "assistant", false, true, "texto", null, B + "[x"),
-				caso("[imagem] x", "assistant", false, true, "texto", null, "[imagem] x"),
-				caso("  \n  x", "assistant", true, true, "texto", null, "\nx"),
-				caso("a\r\n  b", "assistant", true, true, "texto", null, "a\r\nb"),
-				caso("a   b", "assistant", true, true, "texto", null, "a   b"),
+				caso("  Resposta.\n  Outra linha.", "assistant", true, "texto", null, "Resposta.\nOutra linha."),
+				caso("  recuo do próprio texto", "assistant", false, "texto", null, "  recuo do próprio texto"),
+				caso(B + "[x", "assistant", false, "texto", null, B + "[x"),
+				caso("[imagem] x", "assistant", false, "texto", null, "[imagem] x"),
+				caso("  \n  x", "assistant", true, "texto", null, "\nx"),
+				caso("a\r\n  b", "assistant", true, "texto", null, "a\r\nb"),
+				caso("a   b", "assistant", true, "texto", null, "a   b"),
 				// atendente: texto puro, mídia do celular leva marcador, digitado leva o escape
-				caso("[imagem] x", "atendente", false, true, "imagem", null, "x"),
-				caso(B + "[imagem] x", "atendente", false, true, "texto", null, "[imagem] x"),
-				caso("[áudio]", "atendente", false, true, "audio", null, ""),
-				caso("  oi", "atendente", true, true, "texto", null, "oi"),
-				caso("[mídia] x\n" + B + "[y", "atendente", false, true, "midia", null, "x\n[y"),
+				caso("[imagem] x", "atendente", false, "imagem", null, "x"),
+				caso(B + "[imagem] x", "atendente", false, "texto", null, "[imagem] x"),
+				caso("[áudio]", "atendente", false, "audio", null, ""),
+				caso("  oi", "atendente", true, "texto", null, "oi"),
+				caso("[mídia] x\n" + B + "[y", "atendente", false, "midia", null, "x\n[y"),
 				// blocos JSON do histórico antigo
-				caso(blocoTexto("ação"), "assistant", false, true, "texto", null, "ação"),
-				caso(blocoTexto("a\\u00e7\\u00e3o"), "assistant", false, true, "texto", null, "ação"),
-				caso(blocoTexto("a\\u00E7\\u00e3o"), "assistant", false, true, "texto", null, blocoTexto("a\\u00E7\\u00e3o")),
-				caso(blocoTexto("x\\u007f"), "assistant", false, true, "texto", null, "x\u007f"),
-				caso(blocoTexto("x\u007f"), "assistant", false, true, "texto", null, "x\u007f"),
-				caso(blocoTexto("\\ud83d\\ude00"), "assistant", false, true, "texto", null, "😀"),
-				caso(blocoTexto("\\uD83D\\uDE00"), "assistant", false, true, "texto", null, blocoTexto("\\uD83D\\uDE00")),
-				caso(blocoTexto("😀"), "assistant", false, true, "texto", null, "😀"),
-				caso("[{\"type\":\"text\",\"text\":\"a\"}]", "assistant", false, true, "texto", null,
+				caso(blocoTexto("ação"), "user", false, "texto", null, "ação"),
+				caso(blocoTexto("a\\u00e7\\u00e3o"), "user", false, "texto", null, "ação"),
+				caso(blocoTexto("a\\u00E7\\u00e3o"), "user", false, "texto", null, blocoTexto("a\\u00E7\\u00e3o")),
+				caso(blocoTexto("x\\u007f"), "user", false, "texto", null, "x\u007f"),
+				caso(blocoTexto("x\u007f"), "user", false, "texto", null, "x\u007f"),
+				caso(blocoTexto("\\ud83d\\ude00"), "user", false, "texto", null, "😀"),
+				caso(blocoTexto("\\uD83D\\uDE00"), "user", false, "texto", null, blocoTexto("\\uD83D\\uDE00")),
+				caso(blocoTexto("😀"), "user", false, "texto", null, "😀"),
+				caso("[{\"type\":\"text\",\"text\":\"a\"}]", "user", false, "texto", null,
 						"[{\"type\":\"text\",\"text\":\"a\"}]"),
-				caso("[{\"type\": \"text\",\"text\": \"a\"}]", "assistant", false, true, "texto", null,
+				caso("[{\"type\": \"text\",\"text\": \"a\"}]", "user", false, "texto", null,
 						"[{\"type\": \"text\",\"text\": \"a\"}]"),
-				caso(blocoTexto("a") + " ", "assistant", false, true, "texto", null, blocoTexto("a") + " "),
-				caso("[{\"type\": \"text\", \"text\": \"a\"}, {\"type\": \"text\", \"text\": \"b\"}]", "assistant", false, true,
+				caso(blocoTexto("a") + " ", "user", false, "texto", null, blocoTexto("a") + " "),
+				caso("[{\"type\": \"text\", \"text\": \"a\"}, {\"type\": \"text\", \"text\": \"b\"}]", "user", false,
 						"texto", null, "a\nb"),
-				caso(blocoTexto("a"), "assistant", false, false, "texto", null, blocoTexto("a")),
-				caso(blocoTexto("a"), "atendente", false, true, "texto", null, "a"),
-				caso(blocoTexto("a"), "user", false, false, "texto", null, "a"),
-				caso("[{\"type\": \"image\", \"source\": {}}]", "user", false, true, "imagem", null, ""),
+				caso(blocoTexto("a"), "assistant", false, "texto", null, blocoTexto("a")),
+				caso(blocoTexto("a"), "atendente", false, "texto", null, blocoTexto("a")),
+				caso(blocoTexto("a"), "user", false, "texto", null, "a"),
+				caso("[{\"type\": \"image\", \"source\": {}}]", "user", false, "imagem", null, ""),
 				caso("[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"data\": \"AAA\"}}, {\"type\": \"text\", \"text\": \"foto\"}]",
-						"user", false, true, "imagem", null, "foto"),
+						"user", false, "imagem", null, "foto"),
 				caso("[{\"type\": \"image\", \"source\": {}}, {\"type\": \"text\", \"text\": \"[terça-feira, 02/09/2025 11:15] olha\"}]",
-						"user", false, true, "imagem", null, "olha"),
-				caso("[{\"type\": \"tool_use\", \"id\": \"t1\", \"name\": \"x\", \"input\": {}}]", "assistant", false, true,
+						"user", false, "imagem", null, "olha"),
+				caso("[{\"type\": \"tool_use\", \"id\": \"t1\", \"name\": \"x\", \"input\": {}}]", "user", false,
 						"texto", null, ""),
-				caso("[{\"type\": \"text\", \"text\": \"a\", \"n\": 1.0}]", "assistant", false, true, "texto", null, "a"),
-				caso("[{\"type\": \"text\", \"text\": \"a\", \"n\": 1e2}]", "assistant", false, true, "texto", null,
+				caso("[{\"type\": \"text\", \"text\": \"a\", \"n\": 1.0}]", "user", false, "texto", null, "a"),
+				caso("[{\"type\": \"text\", \"text\": \"a\", \"n\": 1e2}]", "user", false, "texto", null,
 						"[{\"type\": \"text\", \"text\": \"a\", \"n\": 1e2}]"),
-				caso("[{\"type\": \"text\", \"text\": \"a\", \"n\": [{\"type\": \"text\"}]}]", "assistant", false, true,
+				caso("[{\"type\": \"text\", \"text\": \"a\", \"n\": [{\"type\": \"text\"}]}]", "user", false,
 						"texto", null, "a"),
-				caso("[{\"type\": \"text\", \"type\": \"text\", \"text\": \"a\"}]", "assistant", false, true, "texto", null,
+				caso("[{\"type\": \"text\", \"type\": \"text\", \"text\": \"a\"}]", "user", false, "texto", null,
 						"[{\"type\": \"text\", \"type\": \"text\", \"text\": \"a\"}]"),
-				caso("[{\"text\": \"a\", \"type\": \"text\"}]", "assistant", false, true, "texto", null, "a"),
-				caso(blocoTexto("a\\nb\\\"c\\\\d\\/e"), "assistant", false, true, "texto", null, blocoTexto("a\\nb\\\"c\\\\d\\/e")),
-				caso(blocoTexto("a\\u0000b"), "assistant", false, true, "texto", null, "a\u0000b"),
-				caso(blocoTexto("\\ud800"), "assistant", false, true, "texto", null, blocoTexto("\\ud800")),
-				caso("[{\"type\": \"text\", \"text\": null}]", "assistant", false, true, "texto", null,
+				caso("[{\"text\": \"a\", \"type\": \"text\"}]", "user", false, "texto", null, "a"),
+				caso(blocoTexto("a\\nb\\\"c\\\\d\\/e"), "user", false, "texto", null, blocoTexto("a\\nb\\\"c\\\\d\\/e")),
+				caso(blocoTexto("a\\u0000b"), "user", false, "texto", null, "a\u0000b"),
+				caso(blocoTexto("\\ud800"), "user", false, "texto", null, blocoTexto("\\ud800")),
+				caso("[{\"type\": \"text\", \"text\": null}]", "user", false, "texto", null,
 						"[{\"type\": \"text\", \"text\": null}]"),
-				caso("[]", "assistant", false, true, "texto", null, "[]"),
-				caso("[{\"type\": \"text\", \"text\": \"a\"}", "assistant", false, true, "texto", null,
+				caso("[]", "user", false, "texto", null, "[]"),
+				caso("[{\"type\": \"text\", \"text\": \"a\"}", "user", false, "texto", null,
 						"[{\"type\": \"text\", \"text\": \"a\"}"),
-				caso(blocoTexto("a") + " x", "assistant", false, true, "texto", null, blocoTexto("a") + " x"),
-				caso(blocoTexto("a"), "assistant", true, true, "texto", null, "a"),
-				caso(blocoTexto("  a\\n  b"), "assistant", true, true, "texto", null, "a\nb"),
-				caso(blocoTexto(C + " [áudio] oi"), "user", false, true, "audio", null, "oi"),
-				caso(blocoTexto(C + " [áudio] oi"), "assistant", false, true, "texto", null, C + " [áudio] oi"),
-				caso(PROFUNDO, "assistant", false, true, "texto", null, PROFUNDO),
-				caso(PROFUNDO, "user", false, true, "texto", null, PROFUNDO));
+				caso(blocoTexto("a") + " x", "user", false, "texto", null, blocoTexto("a") + " x"),
+				caso(blocoTexto("a"), "user", true, "texto", null, "a"),
+				caso(blocoTexto("  a\\n  b"), "user", true, "texto", null, "a\nb"),
+				caso(blocoTexto(C + " [áudio] oi"), "user", false, "audio", null, "oi"),
+				caso(blocoTexto(C + " [áudio] oi"), "assistant", false, "texto", null, blocoTexto(C + " [áudio] oi")),
+				// D4 (F1a): sem o histórico do v1, a resposta do assistente com cara de blocos é texto cru
+				caso(blocoTexto("ação"), "assistant", false, "texto", null, blocoTexto("ação")),
+				caso("[{\"type\": \"image\", \"source\": {}}, {\"type\": \"text\", \"text\": \"foto\"}]", "assistant", false, "texto", null,
+						"[{\"type\": \"image\", \"source\": {}}, {\"type\": \"text\", \"text\": \"foto\"}]"),
+				caso(PROFUNDO, "assistant", false, "texto", null, PROFUNDO),
+				caso(PROFUNDO, "user", false, "texto", null, PROFUNDO));
 	}
 
-	@ParameterizedTest(name = "{index}: {1} grupo={2} migrada={3}")
+	@ParameterizedTest(name = "{index}: {1} grupo={2}")
 	@MethodSource("paraExibicao")
-	void ca06_10_para_exibicao_como_o_python(String conteudo, String papel, boolean grupo, boolean migrada, String tipo,
+	void ca06_10_para_exibicao_como_o_python(String conteudo, String papel, boolean grupo, String tipo,
 			String autor, String texto) {
-		var e = ExibicaoDeMensagem.paraExibicao(conteudo, papel, grupo, migrada);
+		var e = ExibicaoDeMensagem.paraExibicao(conteudo, papel, grupo);
 		assertThat(e.tipo()).as("tipo").isEqualTo(tipo);
 		assertThat(e.autor()).as("autor").isEqualTo(autor);
 		assertThat(e.texto()).as("texto").isEqualTo(texto);
@@ -171,9 +175,9 @@ class ExibicaoDeMensagemTest {
 
 	@Test
 	void ca06_10_so_o_carimbo_e_so_o_carimbo_com_espaco_viram_texto_vazio() {
-		assertThat(ExibicaoDeMensagem.paraExibicao(C, "user", false, true).texto()).isEmpty();
-		assertThat(ExibicaoDeMensagem.paraExibicao(C + " ", "user", false, true).texto()).isEmpty();
-		assertThat(ExibicaoDeMensagem.paraExibicao(C + " [áudio]", "user", false, true).tipo()).isEqualTo("audio");
+		assertThat(ExibicaoDeMensagem.paraExibicao(C, "user", false).texto()).isEmpty();
+		assertThat(ExibicaoDeMensagem.paraExibicao(C + " ", "user", false).texto()).isEmpty();
+		assertThat(ExibicaoDeMensagem.paraExibicao(C + " [áudio]", "user", false).tipo()).isEqualTo("audio");
 	}
 
 	// --- desescapar_digitado ---
@@ -223,7 +227,7 @@ class ExibicaoDeMensagemTest {
 		String texto = ("​".repeat(2000) + "[" + "a".repeat(5000) + " 01/01/2020\n" + B.repeat(30000) + "[\n").repeat(10);
 		long inicio = System.nanoTime();
 		ExibicaoDeMensagem.desescaparDigitado(texto, true);
-		ExibicaoDeMensagem.paraExibicao(C + " " + texto, "user", true, true);
+		ExibicaoDeMensagem.paraExibicao(C + " " + texto, "user", true);
 		assertThat((System.nanoTime() - inicio) / 1_000_000_000.0).isLessThan(10.0);
 	}
 

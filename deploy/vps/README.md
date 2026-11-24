@@ -14,6 +14,7 @@ o deploy é do CI (merge na `main`) e a volta de um deploy ruim é o rollback da
 | `atendimento.sh ligar\|conferir\|abrir\|desligar` | o ATENDIMENTO do Java (spec 19a, seção "Atendimento" abaixo): liga sem tráfego público, confere, abre o domínio e desliga |
 | `restaurar.sh` | restaura um backup (`.age` com `AGE_IDENTIDADE=<chave privada>`); o que estava em `/dados` vai para `/dados/anterior-<data>/` |
 | `contar.sh` | conta as linhas das tabelas, para comparar antes e depois |
+| `postgres-assistente.sh` | cria os bancos e usuários do Assistente no Postgres da Evolution (spec F1a, seção "PostgreSQL do Assistente" abaixo). **Não é chamado pelo deploy**: roda à mão, na F1c, com o ok do dono |
 
 ## 1. Chave de leitura do repo Java
 
@@ -188,3 +189,47 @@ Com o marcador, o `backup.sh` gera, além do `assistente-<data>.tar.gz`, o `aten
 `assistente-java-atendimento`) e o `evolution-<data>.sql.gz.age`, sempre cifrados com o `BACKUP_AGE_RECIPIENT` do `.env`. Sem a chave ou
 sem o `age`, falha e pinga `/fail` sem gravar nada aberto. Sem o marcador, só a Evolution sai cifrada (se houver a chave). Mesmo destino e
 14 dias; o `baixar-backup.ps1` segue servindo.
+
+## PostgreSQL do Assistente (spec F1a e F1c)
+
+A aplicação **segue no SQLite** até a F1c; o que a F1a traz para a VPS são só o script que cria os bancos e a ferramenta que migra os dados.
+Nada aqui roda no deploy nem no cron.
+
+### Senhas no `.env`
+
+Quatro variáveis novas (nomes aqui; os valores ficam só no `.env` da VPS, modo 600, e nunca no repo, em log ou em argumento de comando):
+`PG_PESSOAL_DONO_SENHA`, `PG_PESSOAL_APP_SENHA`, `PG_ATENDIMENTO_DONO_SENHA` e `PG_ATENDIMENTO_APP_SENHA` (16 caracteres ou mais cada uma).
+O **dono** é o usuário do schema (só o Flyway e o migrador usam); a **aplicação** conecta com o outro, que não é dono das tabelas, não cria nem
+altera nada e não passa por cima de RLS.
+
+### Criar os bancos e usuários (uma vez, na F1c)
+
+```bash
+cd /opt/assistente-java && ./deploy/vps/postgres-assistente.sh
+```
+
+Cria `assistente_pessoal` e `assistente_atendimento`, cada um com `_dono` e `_app`, dentro do container `postgres` (o da Evolution, que não é
+tocado). Idempotente: o que já existe fica como está, e a segunda rodada não manda SQL nenhum. Sem uma das senhas (ausente, vazia ou curta),
+para com erro **antes** de criar qualquer coisa. Nenhuma senha vai para a saída.
+
+### Migrar os dados do SQLite (ensaio em cópia; produção só com o ok do dono)
+
+O migrador roda a partir da imagem do Java, sem subir a aplicação, e **só lê** o SQLite (versão 17 do schema):
+
+```bash
+# Na VPS, a partir da imagem (sem subir a aplicação). A senha do DONO do schema vai só pelo ambiente, lida do .env
+# (nunca digitada na linha de comando nem passada como argumento); o SQLite é a CÓPIA, vista de dentro do container.
+docker compose run --rm --no-deps --entrypoint java     -e PG_MIGRADOR_SENHA="$(grep '^PG_PESSOAL_DONO_SENHA=' .env | cut -d= -f2-)" assistente-java     -cp /app/assistente.jar -Dloader.main=br.com.confirmia.assistente.base.banco.migracao.MigradorCli     org.springframework.boot.loader.launch.PropertiesLauncher     --sqlite /dados/copia.db --url jdbc:postgresql://postgres:5432/assistente_pessoal     --usuario assistente_pessoal_dono --fuso UTC --aplicar-schema --usuario-app assistente_pessoal_app
+```
+
+O comando exato da troca (serviço, rede, caminho da cópia) é da F1c e roda só com o ok do dono.
+
+- `--fuso`: o fuso em que a instalação gravou as datas sem deslocamento (**PESSOAL: `UTC`**, container sem `TZ`; **ATENDIMENTO:
+  `America/Sao_Paulo`**). Datas com `+00:00` ou `Z` valem pelo próprio deslocamento.
+- `--aplicar-schema --usuario-app`: roda antes o Flyway (V1 e V2) como o dono. Sem elas, o destino já precisa estar migrado pelo Flyway.
+- Recusa destino com dados e valor fora do tipo (data inválida, boolean fora de 0 e 1, JSON quebrado): diz tabela, linha (rowid) e coluna,
+  nunca o conteúdo, e desfaz tudo (uma transação só).
+- Pula `historico_migrado`, `schema_migracao` e as chaves `migracao_v1*` da `meta` (o histórico do Python v1 saiu).
+- Ao fim imprime a **conferência**: por tabela, a contagem na origem e no destino e o hash de todas as linhas em forma canônica, calculado
+  igual dos dois lados. Só contagens e hashes; divergência desfaz a transação. Saída 0 migrou e conferiu; 1 recusou ou falhou; 2 uso incorreto.
+- O ensaio é numa **cópia** do banco, num PostgreSQL de teste, fora do repo; a cópia se apaga depois e só a conferência é guardada.

@@ -15,7 +15,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Base dos testes da spec 06 (conversas, fatos, perfil, resumo, custos e admins), de caixa-preta: HTTP por MockMvc, o
- * estado semeado direto no banco (conversas, mensagens, {@code uso}, {@code meta}, {@code historico_migrado}), nenhuma
+ * estado semeado direto no banco (conversas, mensagens, {@code uso}), nenhuma
  * rota da Evolution, da Anthropic ou da Central (a {@link BaseDePainel} confere que nada saiu). Dado sintético: jids
  * {@code 55119000000NN@s.whatsapp.net}, grupos {@code 1203630000000000NN@g.us} e {@code MEU_NUMERO=5500000000001}
  * (o {@code application-test.yml}). Perfil padrão PESSOAL; as subclasses de ATENDIMENTO usam
@@ -160,18 +160,6 @@ public abstract class BaseDeConversas extends BaseDePainel {
 		sql("INSERT INTO perfil (conversa_id, jid, conteudo_md, atualizado_em) "
 				+ "VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, '2026-10-01T08:00:00')", conversaId, conversaId,
 				conteudoMd);
-	}
-
-	protected void meta(String chave, String valor) {
-		sql("INSERT OR REPLACE INTO meta (chave, valor) VALUES (?, ?)", chave, valor);
-	}
-
-	/** A tabela opcional que a migração do Python deixa: o histórico antigo de MEU_NUMERO (lista de mensagens em JSON). */
-	protected void historicoMigrado(String remetente, String mensagensJson) {
-		sql("CREATE TABLE IF NOT EXISTS historico_migrado (remetente TEXT PRIMARY KEY, mensagens TEXT NOT NULL, "
-				+ "novas INTEGER NOT NULL DEFAULT 0)");
-		sql("INSERT OR REPLACE INTO historico_migrado (remetente, mensagens, novas) VALUES (?, ?, 0)", remetente,
-				mensagensJson);
 	}
 
 	// --- tempo ---

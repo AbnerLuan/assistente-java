@@ -75,7 +75,7 @@ public class ConsultaDoPainel {
 		if (conteudoGravado == null) {
 			return null;
 		}
-		var exibicao = ExibicaoDeMensagem.paraExibicao(conteudoGravado, papel, false, false);
+		var exibicao = ExibicaoDeMensagem.paraExibicao(conteudoGravado, papel, false);
 		String marcador = ExibicaoDeMensagem.marcadorDe(exibicao.tipo());
 		String texto = umaLinha(exibicao.texto());
 		if (marcador != null && "user".equals(papel)) {
@@ -113,7 +113,7 @@ public class ConsultaDoPainel {
 
 	/** {@code _mensagem_saida}. */
 	Map<String, Object> mensagemSaida(Map<String, Object> m) {
-		var exibicao = ExibicaoDeMensagem.paraExibicao((String) m.get("conteudo"), (String) m.get("papel"), false, false);
+		var exibicao = ExibicaoDeMensagem.paraExibicao((String) m.get("conteudo"), (String) m.get("papel"), false);
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("id", m.get("id"));
 		saida.put("papel", m.get("papel"));
