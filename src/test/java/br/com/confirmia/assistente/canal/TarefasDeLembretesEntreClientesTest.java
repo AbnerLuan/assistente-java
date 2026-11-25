@@ -43,7 +43,7 @@ class TarefasDeLembretesEntreClientesTest extends BaseDoTratador {
 		banco.semearComoDono(2,
 				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (301, 'cliente-b', 'B', false, true, 'conectado', now())",
 				"INSERT INTO conversa (id, numero_id, jid, tipo_jid, autorizada, criada_em) VALUES (301, 301, '" + CLIENTE + "', 'individual', true, now())",
-				"INSERT INTO lembrete (id, conversa_id, jid, texto, disparar_em) VALUES (301, 301, '" + CLIENTE + "', 'lembrete de B', '2020-01-01T00:00:00')");
+				"INSERT INTO lembrete (id, conversa_id, jid, texto, disparar_em) VALUES (301, 301, '" + CLIENTE + "', 'lembrete de B', '" + agoraMais(-60) + "')");
 		evo.instancia("cliente-b", "open", null);
 	}
 
