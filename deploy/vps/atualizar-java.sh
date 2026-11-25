@@ -346,6 +346,8 @@ rollback_para_anterior() {
 # (sem isto o healthcheck estático dava "Rollback ok" com a aplicação lendo vazio e perdendo mensagem). $@ = os serviços que vão subir.
 volta_do_schema() {
     local inst servico s sobe alvo aplicada
+    # Nenhuma instalação no PostgreSQL (sem .banco-pg): não há schema do Flyway a desfazer, e nada é consultado
+    banco_pg_tem pessoal || banco_pg_tem atendimento || return 0
     # A :anterior do SQLite (antes da F1c) não fala com este banco: é o caso do reverter_troca, que não passa por aqui
     [[ $(rotulo_do_banco "$IMG_JAVA_LOCAL:anterior") == "$BANCO_ESPERADO" ]] || return 0
     alvo=$(rotulo_do_flyway "$IMG_JAVA_LOCAL:anterior")

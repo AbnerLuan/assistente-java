@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.atendimento.indicadores.infra;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -96,10 +97,29 @@ public class LeiturasDosIndicadores {
 		return porConversa;
 	}
 
-	/** Papel da mensagem logo antes da primeira do período (null no começo da conversa). */
-	@Nullable
-	public String anteriorAoPeriodo(long conversaId, long primeiroId) {
-		return jdbc.sql("SELECT papel FROM mensagem WHERE conversa_id = ? AND id < ? ORDER BY id DESC LIMIT 1")
-				.params(conversaId, primeiroId).query(String.class).optional().orElse(null);
+	/**
+	 * Para cada conversa, o papel da mensagem logo antes da primeira do período ({@code primeiros}: conversa -> id da primeira); conversa no começo não aparece.
+	 * Uma consulta só (era uma por conversa: com o cliente posto na retirada da conexão, cada uma custa idas ao banco a mais).
+	 */
+	public Map<Long, String> anterioresAoPeriodo(Map<Long, Long> primeiros) {
+		var saida = new HashMap<Long, String>();
+		if (primeiros.isEmpty()) {
+			return saida;
+		}
+		Long[] conversas = primeiros.keySet().toArray(Long[]::new);
+		Long[] ids = new Long[conversas.length];
+		for (int i = 0; i < conversas.length; i++) {
+			ids[i] = primeiros.get(conversas[i]);
+		}
+		jdbc.sql(
+				"SELECT x.conversa_id, (SELECT m.papel FROM mensagem m WHERE m.conversa_id = x.conversa_id AND m.id < x.primeiro ORDER BY m.id DESC LIMIT 1) AS papel "
+						+ "FROM unnest(?::bigint[], ?::bigint[]) AS x(conversa_id, primeiro)")
+				.params((Object) conversas, (Object) ids).query((org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+					String papel = rs.getString("papel");
+					if (papel != null) {
+						saida.put(rs.getLong("conversa_id"), papel);
+					}
+				});
+		return saida;
 	}
 }

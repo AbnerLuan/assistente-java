@@ -174,3 +174,9 @@ DROP INDEX ux_config_um_comandos;
 CREATE UNIQUE INDEX ux_config_um_comandos ON atendimento_config(tenant_id, papel) WHERE papel = 'comandos';
 DROP INDEX ux_numero_principal;
 CREATE UNIQUE INDEX ux_numero_principal ON numero(tenant_id, principal) WHERE principal;
+
+-- (7) Índices de leitura com tenant_id na frente: a política soma `tenant_id = app_cliente_atual()` a toda consulta; com o índice só por conversa_id o
+-- planejador (sem estatística, logo depois de uma carga grande) combinava um bitmap do índice (tenant_id, id) inteiro a cada conversa. Com
+-- (tenant_id, conversa_id, id) as duas igualdades entram no mesmo índice e a ordem por id continua servida (spec F2a, achado de desempenho).
+DROP INDEX ix_mensagem_conversa;
+CREATE INDEX ix_mensagem_conversa ON mensagem(tenant_id, conversa_id, id);

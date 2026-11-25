@@ -39,7 +39,7 @@ LABEL org.opencontainers.image.revision=$REVISION
 # está no SQLite quando vê este label; a imagem anterior (sem ele) segue sendo a da volta
 LABEL br.com.confirmia.banco="pg1"
 # Spec F2a: a maior versão do Flyway que a imagem traz (db/migration). O rollback do atualizar-java.sh compara com a do banco; sem o label, conta como 3
-# (a F1c). Quem cria migração nova atualiza aqui (deploy/tests/test_flyway_no_rollback.py confere)
+# (a F1c). Quem cria migração nova atualiza aqui (o test_flyway_no_rollback.py dos testes de deploy confere)
 LABEL br.com.confirmia.flyway="5"
 USER app
 EXPOSE 8000
