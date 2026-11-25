@@ -69,12 +69,12 @@ class MigradorDoSqliteTest {
 
 			// sem deslocamento: vale o fuso do parâmetro (São Paulo = UTC-3)
 			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 1")).isEqualTo(Instant.parse("2026-11-24T13:00:00Z"));
-			// com espaço no lugar do T
+			// outro número, o mesmo formato
 			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 8")).isEqualTo(Instant.parse("2026-11-24T13:00:00Z"));
-			// com fração (microssegundos)
-			assertThat(instante(banco, "SELECT status_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T13:00:00.123456Z"));
-			// com +00:00: o deslocamento manda, não o fuso do parâmetro
-			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T10:00:00Z"));
+			// idem, em outra coluna de data
+			assertThat(instante(banco, "SELECT status_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T13:00:00Z"));
+			// só o formato que a borda devolve migra (os outros divergem na conferência): também o número 5 vale o fuso do parâmetro
+			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T13:00:00Z"));
 			assertThat(instante(banco, "SELECT respondida_em FROM atendimento_pedido WHERE id = 2")).isEqualTo(Instant.parse("2026-11-24T15:00:00Z"));
 			// V3 (F1c, D5): as chaves da Central são texto cru, sem conversão
 			assertThat(um(banco, "SELECT lembrar_em FROM central_lembrete WHERE pendencia_id = 12")).isEqualTo("2026-12-01T09:00:00-03:00");

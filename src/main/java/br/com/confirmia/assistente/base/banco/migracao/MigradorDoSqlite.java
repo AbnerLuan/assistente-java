@@ -1,5 +1,9 @@
 package br.com.confirmia.assistente.base.banco.migracao;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -28,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 import org.postgresql.util.PSQLException;
 import org.sqlite.SQLiteConfig;
 
+import br.com.confirmia.assistente.base.banco.AdaptadorDaBorda;
 import br.com.confirmia.assistente.base.banco.migracao.CatalogoDoDestino.Coluna;
 import br.com.confirmia.assistente.base.banco.migracao.CatalogoDoDestino.Tabela;
 import br.com.confirmia.assistente.base.banco.migracao.ConversaoDeValor.ForaDoTipo;
@@ -138,7 +143,7 @@ public final class MigradorDoSqlite {
 
 		var linhas = new ArrayList<LinhaDaConferencia>();
 		for (DaOrigem lida : daOrigem) {
-			var doDestino = lerDoDestino(pg, lida.tabela());
+			var doDestino = lerDoDestino(pg, lida.tabela(), fuso);
 			linhas.add(new LinhaDaConferencia(lida.tabela().nome(), lida.contagem(), doDestino.linhas(), lida.hash().hex(), doDestino.hash().hex()));
 		}
 		return new Conferencia(List.copyOf(linhas));
@@ -242,10 +247,18 @@ public final class MigradorDoSqlite {
 			while (rs.next()) {
 				long rowid = rs.getLong(1);
 				var valores = new @Nullable Object[tipos.size()];
+				var paraOHash = new @Nullable Object[tipos.size()];
 				for (int i = 0; i < valores.length; i++) {
 					Coluna coluna = tabela.colunas().get(i);
+					Object cru = rs.getObject(i + 2);
+					if (cru instanceof String texto && texto.indexOf('�') >= 0) {
+						// o driver troca byte inválido por U+FFFD em silêncio: só os bytes dizem se o U+FFFD estava lá
+						conferirUtf8(rs.getBytes(i + 2), tabela, rowid, coluna);
+					}
 					try {
-						valores[i] = ConversaoDeValor.converter(coluna.tipo(), rs.getObject(i + 2), fuso);
+						valores[i] = ConversaoDeValor.converter(coluna.tipo(), cru, fuso);
+						// a data entra no hash como o texto da origem mais o instante: o texto tem de voltar igual pela borda e o instante (em microssegundos), também
+						paraOHash[i] = coluna.tipo() == TipoDaColuna.INSTANTE && cru != null ? cru + "|" + valores[i] : valores[i];
 					}
 					catch (ForaDoTipo fora) {
 						throw new ErroDeMigracao(
@@ -253,7 +266,7 @@ public final class MigradorDoSqlite {
 										+ fora.getMessage() + " (o conteúdo não é mostrado)");
 					}
 				}
-				hash.somar(tipos, valores);
+				hash.somar(tipos, paraOHash);
 				lote.add(new Linha(rowid, Arrays.asList(valores)));
 				if (lote.size() == LOTE) {
 					gravar(pg, gravacao, tabela, lote);
@@ -265,6 +278,20 @@ public final class MigradorDoSqlite {
 			}
 		}
 		return hash;
+	}
+
+	private static void conferirUtf8(byte @Nullable [] bytes, Tabela tabela, long rowid, Coluna coluna) {
+		if (bytes == null) {
+			return;
+		}
+		try {
+			StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+					.decode(ByteBuffer.wrap(bytes));
+		}
+		catch (CharacterCodingException invalido) {
+			throw new ErroDeMigracao("Texto com bytes UTF-8 inválidos na tabela " + tabela.nome() + ", linha (rowid) " + rowid + ", coluna "
+					+ coluna.nome() + " (o conteúdo não é mostrado)");
+		}
 	}
 
 	private static void ligar(PreparedStatement ps, int posicao, TipoDaColuna tipo, @Nullable Object valor) throws SQLException {
@@ -389,7 +416,7 @@ public final class MigradorDoSqlite {
 	}
 
 	/** Lê a tabela de volta do PostgreSQL e calcula a mesma forma canônica da origem. */
-	private static DoDestino lerDoDestino(Connection pg, Tabela tabela) throws SQLException {
+	private static DoDestino lerDoDestino(Connection pg, Tabela tabela, ZoneId fuso) throws SQLException {
 		var hash = new FormaCanonica.HashDaTabela();
 		var tipos = tabela.colunas().stream().map(Coluna::tipo).toList();
 		long contagem;
@@ -403,7 +430,7 @@ public final class MigradorDoSqlite {
 				while (rs.next()) {
 					var valores = new @Nullable Object[tipos.size()];
 					for (int i = 0; i < valores.length; i++) {
-						valores[i] = valorDoDestino(rs, i + 1, tipos.get(i));
+						valores[i] = valorDoDestino(rs, i + 1, tabela.nome(), tabela.colunas().get(i), fuso);
 					}
 					hash.somar(tipos, valores);
 				}
@@ -412,7 +439,8 @@ public final class MigradorDoSqlite {
 		return new DoDestino(contagem, hash);
 	}
 
-	private static @Nullable Object valorDoDestino(java.sql.ResultSet rs, int posicao, TipoDaColuna tipo) throws SQLException {
+	private static @Nullable Object valorDoDestino(java.sql.ResultSet rs, int posicao, String tabela, Coluna coluna, ZoneId fuso) throws SQLException {
+		TipoDaColuna tipo = coluna.tipo();
 		Object valor = switch (tipo) {
 			case TEXTO, DATA, JSON, JSONB -> rs.getString(posicao);
 			case INTEIRO -> rs.getLong(posicao);
@@ -420,12 +448,13 @@ public final class MigradorDoSqlite {
 			case REAL -> rs.getDouble(posicao);
 			case INSTANTE -> {
 				OffsetDateTime data = rs.getObject(posicao, OffsetDateTime.class);
-				yield data == null ? null : data.toInstant();
+				yield data == null ? null
+						: AdaptadorDaBorda.textoDaData(tabela, coluna.nome(), data.toInstant(), fuso) + "|" + data.toInstant();
 			}
 		};
 		if (rs.wasNull() || valor == null) {
 			return null;
 		}
-		return tipo.ehJson() ? ConversaoDeValor.canonicoDoJson((String) valor) : valor;
+		return tipo == TipoDaColuna.JSONB ? ConversaoDeValor.canonicoDoJson((String) valor) : valor;
 	}
 }

@@ -5,7 +5,6 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
 import java.util.List;
 import java.util.TreeMap;
 
@@ -63,8 +62,12 @@ final class FormaCanonica {
 			case TEXTO, DATA -> (String) valor;
 			case INTEIRO, BOOLEANO -> valor.toString();
 			case REAL -> Double.toString((Double) valor);
-			case INSTANTE -> ((Instant) valor).toString();
-			case JSON, JSONB -> valor instanceof ConversaoDeValor.Json json ? json.canonico() : (String) valor;
+			// a data entra como o TEXTO que a API mostra (origem: o texto cru; destino: o que a borda devolveria), então um texto
+			// que a borda não reproduz diverge
+			case INSTANTE -> (String) valor;
+			// json guarda o texto (a ordem das chaves chega à API): hash do texto cru; jsonb, da forma canônica
+			case JSON -> valor instanceof ConversaoDeValor.Json json ? json.texto() : (String) valor;
+			case JSONB -> valor instanceof ConversaoDeValor.Json json ? json.canonico() : (String) valor;
 		};
 		saida.append(tipo.name().charAt(0)).append(texto.getBytes(StandardCharsets.UTF_8).length).append(':').append(texto);
 	}

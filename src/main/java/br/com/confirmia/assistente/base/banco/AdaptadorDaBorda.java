@@ -100,6 +100,15 @@ public final class AdaptadorDaBorda {
 		}
 	}
 
+	/**
+	 * O texto que a borda devolve para uma data da coluna {@code tabela.coluna} no fuso da instalação. É a regra da leitura e também a da
+	 * conferência do migrador: o texto da origem só migra se voltar igual por aqui.
+	 */
+	public static String textoDaData(String tabela, String coluna, java.time.Instant instante, ZoneId fuso) {
+		boolean comMilissegundos = COM_MILISSEGUNDOS.contains(tabela + "." + coluna) && instante.getNano() / 1_000_000 != 0;
+		return instante.atZone(fuso).toLocalDateTime().format(comMilissegundos ? MILISSEGUNDOS : SEGUNDOS);
+	}
+
 	// --- proxies ---
 
 	private static Connection conexao(Connection alvo, ZoneId fuso) {
