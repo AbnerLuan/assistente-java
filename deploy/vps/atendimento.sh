@@ -238,7 +238,7 @@ precondicoes_do_banco_pg() {
     [[ -n $esperado ]] || falhas+=("não achei as migrações do Flyway em $MIGRACOES: sem elas não há como conferir o schema")
     existe=$(consulta_pg "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'flyway_schema_history'" 2>/dev/null || true)
     if [[ ! $existe =~ ^[01]$ ]]; then
-        falhas+=("não consegui ler o banco $BANCO_PG no PostgreSQL (o container postgres está de pé? o postgres-assistente.sh rodou?)")
+        falhas+=("não consegui ler o banco $BANCO_PG no PostgreSQL (o container postgres está de pé? os bancos foram criados na troca do deploy?)")
         return 0
     fi
     if [[ $existe == 1 ]]; then
