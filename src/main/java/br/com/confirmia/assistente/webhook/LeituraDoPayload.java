@@ -13,6 +13,37 @@ public final class LeituraDoPayload {
 	private LeituraDoPayload() {
 	}
 
+	/**
+	 * O mesmo documento sem U+0000 em nenhum texto (valor ou nome de chave): o PostgreSQL não grava NUL em texto, e o
+	 * webhook nunca falha para a Evolution, então o NUL do WhatsApp é removido num ponto só, antes de qualquer leitura.
+	 */
+	public static JsonNode semNul(JsonNode no) {
+		if (no == null) {
+			return null;
+		}
+		if (no.isString()) {
+			String texto = no.asString();
+			return texto.indexOf(0) >= 0 ? JSON.getNodeFactory().stringNode(texto.replace("\0", "")) : no;
+		}
+		if (no.isObject()) {
+			var novo = JSON.createObjectNode();
+			for (var campo : no.properties()) {
+				// o pushName já passa por Jids.limparNome, que trata o NUL como controle (vira espaço): fica cru
+				boolean pushName = "pushName".equals(campo.getKey()) && campo.getValue().isString();
+				novo.set(campo.getKey().replace("\0", ""), pushName ? campo.getValue() : semNul(campo.getValue()));
+			}
+			return novo;
+		}
+		if (no.isArray()) {
+			var novo = JSON.createArrayNode();
+			for (JsonNode item : no) {
+				novo.add(semNul(item));
+			}
+			return novo;
+		}
+		return no;
+	}
+
 	/** O próprio objeto, ou um vazio. */
 	public static JsonNode objeto(JsonNode no) {
 		return no != null && no.isObject() ? no : JSON.createObjectNode();
