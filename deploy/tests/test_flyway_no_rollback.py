@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from falsos import SHA, Ambiente, _escrever  # noqa: F401
-from falsos_f1c import JAVA_SHA, Troca
+from falsos_f1c import ANTIGA, JAVA_SHA, Troca
 
 RAIZ = Path(__file__).resolve().parents[2]
 ANTERIOR_V3 = "ghcr.io/abnerluan/assistente-java:antes-fw3"
@@ -81,6 +81,71 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("restaure o backup", r.stdout.lower().replace("restaure", "restaure"))
         self.assertNotIn(f"UP assistente-java {ANTERIOR_V3}", self.eventos(a))
         self.assertNotIn("Rollback ok", r.stdout)
+
+    # --- F2b: a V6 so acrescenta as funcoes de resolucao do cliente (e um papel); a imagem da F2a (V5) roda igual sobre ela ---
+
+    def test_banco_na_v6_e_anterior_na_v5_nao_mexe_no_schema(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="6")
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("Schema de pessoal na versão 6", r.stdout)
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V5)
+
+    def test_banco_na_v6_e_anterior_na_v3_roda_a_volta_da_f2a_antes_de_subir_a_anterior(self):
+        a = self.cenario(ANTERIOR_V3, FAKE_FLYWAY_APLICADA="6")
+        r = self.deploy(a)
+        ev = self.eventos(a)
+        self.assertIn("VOLTA_F2A assistente_pessoal", ev, r.stdout)
+        self.assertIn("voltar-f2a.sql aplicado em pessoal", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V3)
+
+    def test_banco_na_v7_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="7")
+        r = self.deploy(a)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("não há script de volta", r.stdout)
+        self.assertNotIn(f"UP assistente-java {ANTERIOR_V5}", self.eventos(a))
+        self.assertNotIn("Rollback ok", r.stdout)
+
+
+class PapelDoResolvedorAntesDeSubir(Troca):
+    """Spec F2b: a imagem com a V6 precisa do papel assistente_resolvedor; sem a troca do banco, o atualizar-java.sh o garante ANTES de trocar qualquer tag."""
+
+    def cenario(self, **env):
+        a = self.preparar(sqlite=False, **env)
+        (a.pasta / ".banco-pg").write_text("pessoal 2026-11-25T10:00:00 abc pre-pg-x.db\n", encoding="utf-8", newline="\n")
+        return a
+
+    def test_imagem_com_a_v6_cria_o_papel_antes_de_subir(self):
+        a = self.cenario(FAKE_FLYWAY_ROTULO="6")
+        r = self.deploy(a)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("papel assistente_resolvedor", r.stdout)
+        self.assertIn("CREATE ROLE assistente_resolvedor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;", self.sql(a))
+        self.assertIn("GRANT assistente_resolvedor TO assistente_pessoal_dono;", self.sql(a))
+        # antes de subir a imagem nova
+        chamadas = a.chamadas()
+        psql = next(i for i, c in enumerate(chamadas) if " psql " in c)
+        subida = next(i for i, c in enumerate(chamadas) if " up " in c and "assistente-java" in c)
+        self.assertLess(psql, subida)
+
+    def test_imagem_sem_a_v6_nao_mexe_no_papel(self):
+        a = self.cenario(FAKE_FLYWAY_ROTULO="5")
+        r = self.deploy(a)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn("assistente_resolvedor", self.sql(a))
+        self.assertNotIn("papel assistente_resolvedor", r.stdout)
+
+    def test_falha_ao_criar_o_papel_recusa_o_deploy_sem_trocar_nenhuma_tag(self):
+        a = self.cenario(FAKE_FLYWAY_ROTULO="6", FAKE_PG_FORA="1")
+        r = self.deploy(a)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("postgres-assistente.sh falhou", r.stdout)
+        self.assertEqual(a.identidade("assistente-java:atual"), ANTIGA, "nenhuma tag foi trocada")
+        self.assertNotIn(f"UP assistente-java {JAVA_SHA}", self.eventos(a))
 
 
 if __name__ == "__main__":

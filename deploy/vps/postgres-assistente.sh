@@ -75,6 +75,10 @@ existe_resolvedor_conforme() {
     [[ $(consultar "SELECT 1 FROM pg_roles WHERE rolname = '$RESOLVEDOR' AND NOT rolcanlogin AND rolbypassrls AND NOT rolsuper") == 1 ]]
 }
 
+dono_no_resolvedor() {
+    [[ $(consultar "SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid JOIN pg_roles u ON u.oid = m.member WHERE r.rolname = '$RESOLVEDOR' AND u.rolname = '$1'") == 1 ]]
+}
+
 criar_resolvedor() {
     printf "CREATE ROLE %s NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;\n" "$RESOLVEDOR" | executar "criar o papel $RESOLVEDOR" || return 1
     echo "criado: papel $RESOLVEDOR (sem login)"
@@ -145,11 +149,6 @@ if existe_usuario "$RESOLVEDOR" && ! existe_resolvedor_conforme; then
 fi
 
 # 3. Usuários e bancos: só o que falta
-if existe_usuario "$RESOLVEDOR"; then
-    echo "já existe: papel $RESOLVEDOR"
-else
-    criar_resolvedor || exit 1
-fi
 for inst in "${INSTALACOES[@]}"; do
     banco=assistente_$inst
     dono=${banco}_dono
@@ -161,8 +160,6 @@ for inst in "${INSTALACOES[@]}"; do
             criar_usuario "${usuario%%:*}" "${senhas[$inst.${usuario##*:}]}" || exit 1
         fi
     done
-    # O dono do schema pode passar a posse das funções de resolução ao papel (V6). Repetir não muda nada
-    printf 'GRANT %s TO %s;\n' "$RESOLVEDOR" "$dono" | executar "dar o papel $RESOLVEDOR ao $dono" || exit 1
     if existe_banco "$banco"; then
         echo "já existe: banco $banco"
     else
@@ -172,6 +169,23 @@ for inst in "${INSTALACOES[@]}"; do
         echo "já existe: extensão unaccent em $banco"
     else
         criar_extensao "$banco" || exit 1
+    fi
+done
+
+# 4. O papel dono das funções de resolução do cliente (F2b) e a entrada de cada dono do schema nele: a V6 passa a posse das funções ao papel, e só quem
+# pode virar o papel consegue (a aplicação não entra). Depois dos usuários e bancos: quem falhar antes não deixa papel solto
+if existe_usuario "$RESOLVEDOR"; then
+    echo "já existe: papel $RESOLVEDOR"
+else
+    criar_resolvedor || exit 1
+fi
+for inst in "${INSTALACOES[@]}"; do
+    dono=assistente_${inst}_dono
+    if dono_no_resolvedor "$dono"; then
+        echo "já existe: $dono no papel $RESOLVEDOR"
+    else
+        printf 'GRANT %s TO %s;\n' "$RESOLVEDOR" "$dono" | executar "dar o papel $RESOLVEDOR ao $dono" || exit 1
+        echo "concedido: papel $RESOLVEDOR ao $dono"
     fi
 done
 echo "ok"
