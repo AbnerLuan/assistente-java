@@ -76,6 +76,16 @@ class VolumeEConcorrenciaDosIndicadoresTest extends BaseDosIndicadores {
 			c.commit();
 			c.setAutoCommit(auto);
 		}
+		// Em produção o autovacuum já analisou as tabelas grandes; aqui a carga é de um instante antes, e se o autoanalyze chega antes ou depois da primeira
+		// consulta o planejador escolhe planos diferentes (com o mesmo código, o tempo varia). ANALYZE é do dono da tabela; fica fora da janela medida
+		try (Connection dono = br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().comoDonoSemCliente().getConnection();
+				var s = dono.createStatement()) {
+			s.execute("ANALYZE mensagem, conversa, atendimento_pedido, atendimento_evento, numero, atendimento_conversa");
+		}
+		// Aquecimento fora da janela medida: a primeira chamada paga o carregamento das classes e o JIT (constante: ~0,2 s medidos aqui, 0,49 s a primeira chamada contra 0,29 s a
+		// segunda; sob disputa de CPU, como nos 4 shards da esteira, a constante também incha), que não cresce com o volume; o que o teste mede é a consulta de 90 dias, não a JVM fria. Limite de 2 s intacto.
+		ind("2026-07-19", "2026-07-19");
+		csv("2026-07-19", "2026-07-19");
 		long t0 = System.nanoTime();
 		var d = ind("2026-07-19", "2026-10-16");
 		double s = (System.nanoTime() - t0) / 1e9;
