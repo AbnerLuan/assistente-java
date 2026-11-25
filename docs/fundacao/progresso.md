@@ -213,50 +213,49 @@ Spec `docs/specs/f1c-troca-postgres.md`, branch `spec-f1c-troca-postgres` (sobre
 - `ExpurgoDiario`: o prazo da próxima rodada passou a contar do começo do ciclo (corrida com o relógio de teste no PostgreSQL).
 - Fora desta frente (Escopo 7): deploy, compose, backup e `voltar-para-sqlite.sh`. Não mergeado nem publicado.
 
-### Ensaio final da F1c (2026-11-24, branch junta aplicação + deploy)
+### Ensaio final da F1c (2026-11-24, conferência rígida: texto das datas pela regra da borda, json cru, UTF-8 válido)
 
-Cópia consistente (`sqlite3 .backup`) dos dois bancos de produção em `C:\Temp\ensaio-f1c` (fora do repo), PostgreSQL 16 alpine descartável com bancos em `LC_COLLATE 'C'`, dono + app (D6) e `unaccent`; jar da branch (merge 3ba9d4c + main) com `--aplicar-schema` (V1–V3). Saída 0, nenhum `DIVERGE`. Cópias e container apagados depois.
+Cópia consistente (`sqlite3 .backup`) dos dois bancos de produção em `C:\Temp\ensaio-f1c` (fora do repo), PostgreSQL 16 alpine descartável com bancos em `LC_COLLATE 'C'`, dono + app (D6) e `unaccent`; jar do commit 96587a0 com `--aplicar-schema` (V1–V3). A primeira rodada da conferência rígida divergiu em `log_servidor` (11 linhas com `.000` voltariam sem fração; corrigido em 96587a0: `.SSS` sempre). Segunda rodada: saída 0, nenhum `DIVERGE`. Cópias e container apagados depois.
 
-- **PESSOAL**: Migrado e conferido: 30 tabelas, 8995 linhas. Tabelas com linhas (contagem e hash iguais):
+- **PESSOAL**: Migrado e conferido: 30 tabelas, 9129 linhas. Tabelas com linhas (contagem e hash iguais):
 
 | Tabela | Linhas | Hash |
 |---|---|---|
-| `admin` | 1 | `cb5580e5d5c9ab9b` |
-| `agente` | 3 | `7e3b3583a0cd0f28` |
-| `log_servidor` | 8069 | `b91ae95450f16160` |
-| `numero` | 1 | `bffed2b41c3f7e45` |
-| `conversa` | 20 | `77830cc142af793f` |
-| `fato` | 148 | `d00ef76cc7deaba2` |
-| `lembrete` | 2 | `43571fe8c0ad0f4f` |
-| `mensagem` | 282 | `dc1232a603248e8b` |
-| `mensagem_enviada` | 94 | `35f5f592fc537a03` |
-| `painel_auditoria` | 57 | `b89abf49172ccba0` |
-| `painel_passe_usado` | 5 | `7eb3e06a35b59920` |
-| `painel_usuario` | 2 | `ac83f0f219fffed1` |
+| `admin` | 1 | `7b1ffad7ea848a77` |
+| `agente` | 3 | `fa5c83b0c6806f5f` |
+| `log_servidor` | 8203 | `3bfe5bbd1aace334` |
+| `numero` | 1 | `77381b4c40f3e5fa` |
+| `conversa` | 20 | `e90905fb48a2b376` |
+| `fato` | 148 | `fb132b207d77fb1b` |
+| `lembrete` | 2 | `65f144f25e625c36` |
+| `mensagem` | 282 | `a75e287acd21aed9` |
+| `mensagem_enviada` | 94 | `374ed038bfbae4bf` |
+| `painel_auditoria` | 57 | `7b1b6e171b3355f9` |
+| `painel_passe_usado` | 5 | `3b2f7a69dc31da8d` |
+| `painel_usuario` | 2 | `a7e1cabdece73ad3` |
 | `painel_permissao` | 1 | `a0fdccc87758b7d2` |
-| `perfil` | 1 | `f54061a94f8e4d26` |
-| `uso` | 273 | `bb009ed35db87b1e` |
-| `webhook_evento` | 36 | `930efd0c535feb47` |
+| `perfil` | 1 | `ae2e235cad6eb8d3` |
+| `uso` | 273 | `fe64759cab55a2b5` |
+| `webhook_evento` | 36 | `160771c7d841df98` |
 
-- **ATENDIMENTO**: Migrado e conferido: 30 tabelas, 3076 linhas. Tabelas com linhas (contagem e hash iguais):
+- **ATENDIMENTO**: Migrado e conferido: 30 tabelas, 3123 linhas. Tabelas com linhas (contagem e hash iguais):
 
 | Tabela | Linhas | Hash |
 |---|---|---|
-| `assistente_tecnica_mensagem` | 8 | `0b436fd4191ebe2c` |
-| `log_servidor` | 2002 | `751ae42d7cda6295` |
-| `meta` | 1 | `27c0037fbee52764` |
-| `numero` | 2 | `dd2f97eebd5d9f61` |
-| `atendimento_config` | 2 | `6891838996fa341a` |
-| `conversa` | 9 | `1ff8193f8b9d30a8` |
-| `atendimento_conversa` | 9 | `4b8115ab6e42464a` |
-| `atendimento_evento` | 14 | `9f924ccdd7c30562` |
-| `mensagem` | 129 | `11245ef4a191c5cc` |
-| `atendimento_pedido` | 48 | `e48ac8d881cd8d04` |
-| `mensagem_enviada` | 1 | `fa34e7df83f2c108` |
-| `painel_auditoria` | 168 | `424ac0ba2de052b0` |
-| `painel_passe_usado` | 3 | `6e2ad795862e2872` |
-| `painel_usuario` | 1 | `990df52cb15ecafc` |
+| `assistente_tecnica_mensagem` | 8 | `554e93d406943ded` |
+| `log_servidor` | 2008 | `9296912acd6ac006` |
+| `meta` | 1 | `9e43cbd353bfebd0` |
+| `numero` | 2 | `fd353fa084aa2ea7` |
+| `atendimento_config` | 2 | `d29a939f638ab7db` |
+| `conversa` | 9 | `e10810c8e155b24a` |
+| `atendimento_conversa` | 9 | `dcaf7a32a8457425` |
+| `atendimento_evento` | 14 | `64a86835a1109cf9` |
+| `mensagem` | 129 | `0d8107bc5259790f` |
+| `atendimento_pedido` | 48 | `07d6c12c60069fa6` |
+| `mensagem_enviada` | 1 | `06667e5dc8d384ca` |
+| `painel_auditoria` | 168 | `68321b24ebad175b` |
+| `painel_passe_usado` | 3 | `15a9586703489815` |
+| `painel_usuario` | 1 | `6574ee5118c5f130` |
 | `painel_permissao` | 11 | `3f68e290205882b4` |
-| `uso` | 45 | `ab5140693f05208b` |
-| `webhook_evento` | 623 | `82de5cd5f28e5553` |
-
+| `uso` | 45 | `4b94b8046cbd73bb` |
+| `webhook_evento` | 664 | `8499f60faed25ab3` |
