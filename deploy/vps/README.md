@@ -94,6 +94,10 @@ Verificação depois de um deploy (`/abner:pos-deploy` faz o mesmo):
 5. `docker stats --no-stream`: o Java abaixo de 80% de 512m.
 6. `deploy/vps/contar.sh` (via `docker compose exec`, ver o cabeçalho dele).
 
+O `atualizar-java.sh` troca os próprios arquivos com o `git reset`; se o reset mudou ele ou o `comum.sh`, ele re-executa o script novo uma vez
+(mesmo sha, mesma trava herdada, linha "os scripts do deploy mudaram" na saída), para a lógica nova decidir (spec F1e). O deploy que implanta
+essa mudança ainda roda a versão antiga uma vez: se ele recusar uma imagem nova por regra velha, rode o deploy de novo.
+
 Deploy ruim não precisa de volta manual: o `atualizar-java.sh` volta sozinho para `assistente-java:anterior`, e um revert na
 `main` implanta a versão de antes.
 

@@ -127,6 +127,16 @@ case "$1" in
     if [[ -n "${FAKE_GIT_RESET_TROCA_SCRIPT:-}" ]]; then
       printf '\necho INJETADO-PELO-RESET\nexit 9\n' >> "$FAKE_GIT_RESET_TROCA_SCRIPT"
     fi
+    # Spec F1e: o reset troca o conteudo do arquivo (a cada reset): quem le o comum.sh depois imprime a linha, com o PID e a marca de re-execucao
+    if [[ -n "${FAKE_GIT_RESET_MUDA_SCRIPT:-}" ]]; then
+      printf '\necho "VERSAO-NOVA pid=$$ marca=${ATUALIZAR_JAVA_REEXEC-}"\n' >> "$FAKE_GIT_RESET_MUDA_SCRIPT"
+    fi
+    # Idem, com uma linha de bash qualquer (uma regra nova do comum.sh)
+    if [[ -n "${FAKE_GIT_RESET_MUDA_SCRIPT:-}" && -n "${FAKE_GIT_RESET_APENDA:-}" ]]; then
+      printf '
+%s
+' "$FAKE_GIT_RESET_APENDA" >> "$FAKE_GIT_RESET_MUDA_SCRIPT"
+    fi
     exit 0 ;;
   rev-parse) echo "${FAKE_GIT_HEAD:-0123456789abcdef0123456789abcdef01234567}"; exit 0 ;;
   *) exit 0 ;;
