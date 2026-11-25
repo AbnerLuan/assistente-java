@@ -5,7 +5,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -79,6 +78,7 @@ public class Agendador implements SmartLifecycle {
 	private final Duration esperaNoDesligamento;
 	private final br.com.confirmia.assistente.base.tempo.Monotonico monotonico;
 	private final PercursoDosClientes percurso;
+	private final DivisaoDasVagas divisao;
 	private volatile boolean rodando;
 	private volatile Thread laco;
 	private volatile Thread lacoDeRealertas;
@@ -87,7 +87,7 @@ public class Agendador implements SmartLifecycle {
 			RecuperacaoDosComandos recuperacaoDosComandos, RepositorioDePedidos pedidos, ProcessamentoDaConversa processamento,
 			RecuperacaoNaSubida recuperacao, @Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado,
 			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento,
-			br.com.confirmia.assistente.base.tempo.Monotonico monotonico, PercursoDosClientes percurso) {
+			br.com.confirmia.assistente.base.tempo.Monotonico monotonico, PercursoDosClientes percurso, DivisaoDasVagas divisao) {
 		this.relogio = relogio;
 		this.provedor = provedor;
 		this.memoria = memoria;
@@ -100,6 +100,7 @@ public class Agendador implements SmartLifecycle {
 		this.esperaNoDesligamento = esperaNoDesligamento;
 		this.monotonico = monotonico;
 		this.percurso = percurso;
+		this.divisao = divisao;
 	}
 
 	private String agora() {
@@ -147,7 +148,7 @@ public class Agendador implements SmartLifecycle {
 
 	/**
 	 * Cria as threads virtuais das conversas vencidas, até as vagas livres, e devolve as criadas. A volta lê as vencidas de cada cliente ativo (cada
-	 * leitura no contexto dele) e as intercala (A1, B1, A2, B2, ...) até preencher as vagas: um cliente com muita fila não toma as vagas dos outros
+	 * leitura no contexto dele) e as intercala pela {@link DivisaoDasVagas} (cota por cliente e rodízio de quem começa): um cliente com muita fila não toma as vagas dos outros
 	 * (F3, D6). Cada thread de conversa roda no cliente dela.
 	 */
 	public List<Thread> ciclo() {
@@ -158,21 +159,8 @@ public class Agendador implements SmartLifecycle {
 		var porCliente = new LinkedHashMap<IdDoCliente, List<RepositorioDePedidos.Vencida>>();
 		percurso.paraCada(Alcance.ATIVOS, "agendador", cliente -> porCliente.put(cliente, pedidos.vencidas(agora(), livres + memoria.ocupadas())));
 		var criadas = new ArrayList<Thread>();
-		int maior = porCliente.values().stream().mapToInt(List::size).max().orElse(0);
-		for (int i = 0; i < maior && criadas.size() < livres; i++) {
-			for (Map.Entry<IdDoCliente, List<RepositorioDePedidos.Vencida>> entrada : porCliente.entrySet()) {
-				if (criadas.size() >= livres) {
-					break;
-				}
-				if (i >= entrada.getValue().size()) {
-					continue;
-				}
-				RepositorioDePedidos.Vencida linha = entrada.getValue().get(i);
-				if (!memoria.ocupar(linha.conversaId())) {
-					continue;
-				}
-				criadas.add(iniciar(entrada.getKey(), linha));
-			}
+		for (DivisaoDasVagas.Escolha escolha : divisao.escolher(porCliente, livres, provedor.concorrencia())) {
+			criadas.add(iniciar(escolha.cliente(), escolha.conversa()));
 		}
 		return criadas;
 	}

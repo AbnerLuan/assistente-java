@@ -89,7 +89,7 @@ class TarefasDeLembretesEntreClientesTest extends BaseDoTratador {
 			Mockito.reset(relogioEspiao);
 		}
 		assertThat(envios().stream().map(e -> e.text()).toList()).as("B tratado na mesma volta, A não").containsExactly("⏰ Lembrete: lembrete de B");
-		assertThat(saida.getAll()).contains("Tarefa lembretes: falha no cliente 1").doesNotContain("falha forçada no cliente A");
+		assertThat(saida.getAll()).contains("Tarefa lembretes: falha no cliente 1").doesNotContain("falha forçada no cliente");
 		assertThat(jdbc.sql("SELECT disparado_em IS NOT NULL FROM lembrete WHERE id = ?").param(l).query(Boolean.class).single()).isFalse();
 		ForaDoContexto.executar(lembretes::verificarUmaVez);
 		assertThat(textosEnviados()).as("sem a falha, A é tratado na volta seguinte").contains("⏰ Lembrete: lembrete de A");

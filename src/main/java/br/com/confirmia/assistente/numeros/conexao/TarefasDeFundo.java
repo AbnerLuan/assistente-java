@@ -92,6 +92,11 @@ public class TarefasDeFundo {
 			try {
 				percurso.paraCada(Alcance.ATIVOS, "sincronização do webhook na subida", cliente -> sincronizarTodos());
 			}
+			catch (RuntimeException erro) {
+				// Ao listar os clientes: sem isto a exceção iria só para o stderr da thread
+				log.error("Falha na sincronização do webhook na subida (ao listar os clientes)",
+						br.com.confirmia.assistente.base.cliente.PercursoDosClientes.semMensagem(erro));
+			}
 			finally {
 				futuro.complete(null);
 			}

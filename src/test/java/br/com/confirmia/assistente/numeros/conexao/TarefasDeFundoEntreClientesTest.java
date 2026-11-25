@@ -132,7 +132,7 @@ class TarefasDeFundoEntreClientesTest extends BaseDeConexao {
 		falharNoClienteA();
 		var problemas = ForaDoContexto.chamar(verificacao::verificarNumeros);
 		assertThat(deB("SELECT status FROM numero WHERE id = 701")).as("B tratado na mesma volta").isEqualTo("conectado");
-		assertThat(saida.getAll()).contains("Tarefa verificação dos números: falha no cliente 1").doesNotContain("falha forçada no cliente A");
+		assertThat(saida.getAll()).contains("Tarefa verificação dos números: falha no cliente 1").doesNotContain("falha forçada no cliente");
 		assertThat(problemas).as("o cliente que falhou conta como falha").hasSize(1);
 		assertThat(hc.pings()).hasSize(1);
 		assertThat(hc.pings().getFirst().caminho()).isEqualTo(FAIL);
@@ -152,6 +152,6 @@ class TarefasDeFundoEntreClientesTest extends BaseDeConexao {
 		tarefas.sincronizacaoDaSubida().get(30, TimeUnit.SECONDS);
 		var caminhos = evo.chamadas("webhook").stream().map(c -> c.caminho()).toList();
 		assertThat(caminhos).contains("/webhook/set/numero-do-cliente-b");
-		assertThat(saida.getAll()).contains("Tarefa sincronização do webhook na subida: falha no cliente 1");
+		assertThat(saida.getAll()).contains("Tarefa sincronização do webhook na subida: falha no cliente 1").doesNotContain("falha forçada no cliente");
 	}
 }

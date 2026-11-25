@@ -25,7 +25,7 @@ import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 class VoltaDaV7ParaV6Test {
 
 	@Test
-	void o_flyway_da_imagem_anterior_ignora_a_v6_ja_aplicada_e_nao_acha_o_schema_estranho() {
+	void o_flyway_da_imagem_anterior_ignora_a_v7_ja_aplicada_e_nao_acha_o_schema_estranho() {
 		var banco = PostgresDeTeste.migrado();
 		var aplicadas = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("6")
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();

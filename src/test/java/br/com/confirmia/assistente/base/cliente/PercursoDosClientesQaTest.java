@@ -13,7 +13,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -187,10 +186,10 @@ class PercursoDosClientesQaTest {
 	}
 
 	@Test
-	void caf3_13_qa_cliente_que_falha_em_todas_as_voltas_nao_impede_os_outros_e_cada_volta_loga_uma_linha_so_por_falha() {
+	void caf3_13_qa_cliente_que_falha_em_todas_as_voltas_nao_impede_os_outros_e_so_a_primeira_falha_loga_dentro_de_10_min() {
 		var tratados = new ArrayList<Long>();
 		for (int volta = 0; volta < 5; volta++) {
-			percurso.paraCada(Alcance.ATIVOS, "qa", c -> {
+			percurso.paraCada(Alcance.ATIVOS, "qa-repetida", c -> {
 				if (c.valor() == 1) {
 					throw new IllegalStateException("sempre");
 				}
@@ -198,8 +197,9 @@ class PercursoDosClientesQaTest {
 			});
 		}
 		assertThat(tratados).hasSize(10);
-		assertThat(eventos.list.stream().filter(e -> e.getLevel().toInt() >= ch.qos.logback.classic.Level.ERROR_INT)).as("uma por falha por volta, sem estado")
-				.hasSize(5);
+		assertThat(eventos.list.stream().filter(e -> e.getLevel().toInt() >= ch.qos.logback.classic.Level.ERROR_INT))
+				.as("a 1ª falha loga a pilha; as outras 4 voltas, dentro de 10 min, ficam só na contagem")
+				.hasSize(1);
 	}
 
 	@Test
@@ -218,9 +218,6 @@ class PercursoDosClientesQaTest {
 		assertThat(ContextoDoCliente.atual()).as("o contexto desliga mesmo com Error").isEmpty();
 	}
 
-	@Disabled("achado QA (menor): com a thread interrompida e uma unidade que volta normalmente (restaura a flag e retorna), o percurso começa a unidade de "
-			+ "todos os clientes seguintes; no desligamento a volta não para entre clientes. PercursoDosClientes.paraCada só olha a interrupção depois de uma "
-			+ "RuntimeException")
 	@Test
 	void caf3_13_qa_thread_interrompida_nao_comeca_a_unidade_do_cliente_seguinte() {
 		var tratados = new ArrayList<Long>();

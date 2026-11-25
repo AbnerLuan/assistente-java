@@ -267,7 +267,7 @@ atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression fr
 atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/EstadoDoAgendador.java | NullAway | assigning @Nullable expression to @NonNull field
-atendimento/EstadoDoAgendador.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBatimento' (line 27) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/EstadoDoAgendador.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBatimento' (line 30) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 atendimento/ExplicacaoDoErro.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/ExplicacaoDoErro.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/HorarioComercial.java | NullAway | returning @Nullable expression from method with @NonNull return type

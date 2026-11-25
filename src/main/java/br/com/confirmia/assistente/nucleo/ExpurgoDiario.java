@@ -48,13 +48,22 @@ public class ExpurgoDiario implements SmartLifecycle {
 	 * (com o cliente) sem impedir as outras.
 	 */
 	public void ciclo() {
-		percurso.paraCada(Alcance.TODOS, "expurgo diário", cliente -> {
-			for (ParteDoExpurgo parte : partes) {
-				if (!parte.global()) {
-					executar(parte, " (cliente " + cliente + ")");
+		try {
+			percurso.paraCada(Alcance.TODOS, "expurgo diário", cliente -> {
+				for (ParteDoExpurgo parte : partes) {
+					if (!parte.global()) {
+						executar(parte, " (cliente " + cliente + ")");
+					}
 				}
-			}
-		});
+			});
+		}
+		catch (CancellationException desligando) {
+			throw desligando;
+		}
+		catch (RuntimeException erro) {
+			// Falhou ao listar os clientes: as partes globais não dependem da lista e rodam mesmo assim
+			log.error("Falha no expurgo diário (ao listar os clientes)", PercursoDosClientes.semMensagem(erro));
+		}
 		for (ParteDoExpurgo parte : partes) {
 			if (parte.global()) {
 				ContextoDoCliente.global(() -> {
@@ -70,7 +79,7 @@ public class ExpurgoDiario implements SmartLifecycle {
 			parte.expurgar().ifPresent(mensagem -> log.info(mensagem + deQuem));
 		}
 		catch (Exception erro) {
-			log.error(parte.mensagemDeFalha() + deQuem, erro);
+			log.error(parte.mensagemDeFalha() + deQuem, PercursoDosClientes.semMensagem(erro));
 		}
 	}
 
@@ -86,7 +95,7 @@ public class ExpurgoDiario implements SmartLifecycle {
 					return;
 				}
 				catch (RuntimeException erro) {
-					log.error("Falha no expurgo diário (ao listar os clientes)", erro);
+					log.error("Falha no expurgo diário", PercursoDosClientes.semMensagem(erro));
 				}
 				while (monotonico.nanos() < proximo) {
 					Thread.sleep(100);

@@ -130,7 +130,7 @@ class TarefasDoEnvioEntreClientesTest extends BaseDoEnvioEmMassa {
 		PostgresDeTeste.gatilho("falha_envio_a", "BEFORE UPDATE", "atendimento_envio_lote", "NEW.tenant_id = 1", "falha forçada no cliente 1");
 		cicloSemCliente();
 		assertThat(enviados()).as("B tratado na mesma volta").contains(TEL_B1).doesNotContain(tel(1));
-		assertThat(saida.getAll()).contains("Tarefa envio em massa: falha no cliente 1").doesNotContain("falha forçada no cliente A");
+		assertThat(saida.getAll()).contains("Tarefa envio em massa: falha no cliente 1").doesNotContain("falha forçada no cliente");
 		PostgresDeTeste.removerGatilho("falha_envio_a");
 		relogio.avancar(java.time.Duration.ofSeconds(300));
 		cicloSemCliente();

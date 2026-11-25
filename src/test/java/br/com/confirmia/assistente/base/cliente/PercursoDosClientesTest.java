@@ -213,4 +213,54 @@ class PercursoDosClientesTest {
 		assertThat(resultado.falhas()).isEqualTo(1);
 		assertThat(resultado.tratados()).isEqualTo(1);
 	}
+
+	/** Um relógio que o teste avança. */
+	private static final class RelogioManual extends java.time.Clock {
+
+		java.time.Instant agora = java.time.Instant.parse("2026-11-25T10:00:00Z");
+
+		@Override
+		public ZoneId getZone() {
+			return UTC;
+		}
+
+		@Override
+		public java.time.Clock withZone(ZoneId zona) {
+			return this;
+		}
+
+		@Override
+		public java.time.Instant instant() {
+			return agora;
+		}
+	}
+
+	@Test
+	void a_falha_que_se_repete_loga_a_pilha_uma_vez_depois_uma_linha_por_10_min_e_avisa_quando_recupera() {
+		var relogio = new RelogioManual();
+		var limitado = new PercursoDosClientes(JdbcClient.create(ClienteNaConexao.envolver(AdaptadorDaBorda.envolver(pool, UTC))), relogio);
+		boolean[] falha = {true};
+		Runnable volta = () -> limitado.paraCada(Alcance.ATIVOS, "repetida", c -> {
+			if (c.valor() == 2 && falha[0]) {
+				throw new IllegalStateException("dado do cliente 2", new IllegalArgumentException("Detail: Key (x)=(segredo)"));
+			}
+		});
+		for (int i = 0; i < 3; i++) {
+			volta.run();
+		}
+		var erros = eventos.list.stream().filter(e -> e.getLevel() == Level.ERROR).toList();
+		assertThat(erros).as("3 falhas seguidas, 1 só ERROR").hasSize(1);
+		assertThat(erros.getFirst().getThrowableProxy()).isNotNull();
+		assertThat(ch.qos.logback.classic.spi.ThrowableProxyUtil.asString(erros.getFirst().getThrowableProxy())).doesNotContain("segredo")
+				.doesNotContain("dado do cliente");
+		relogio.agora = relogio.agora.plus(java.time.Duration.ofMinutes(10));
+		volta.run();
+		erros = eventos.list.stream().filter(e -> e.getLevel() == Level.ERROR).toList();
+		assertThat(erros).hasSize(2);
+		assertThat(erros.getLast().getFormattedMessage()).contains("repetida").contains("cliente 2").contains("3 falha(s)");
+		falha[0] = false;
+		volta.run();
+		assertThat(eventos.list.stream().filter(e -> e.getLevel() == Level.INFO).map(ILoggingEvent::getFormattedMessage).toList())
+				.contains("Tarefa repetida: cliente 2 recuperado");
+	}
 }

@@ -95,6 +95,9 @@ class ExpurgoEntreClientesTest extends ExpurgoDiarioBase {
 		assertThat(restantes("webhook_evento", "wa_msg_id")).as("B e o encerrado foram tratados; A não").isEqualTo("1:VELHO-1,2:NOVO-2,3:NOVO-3");
 		assertThat(doBanco("SELECT count(*) FROM log_servidor WHERE mensagem = 'log velho global'")).as("os logs também").isEqualTo("0");
 		assertThat(mensagensDoLog(Level.ERROR)).contains("Falha no expurgo diário (cliente 1)");
+		assertThat(eventos.list.stream().filter(ev -> ev.getThrowableProxy() != null)
+				.map(ev -> ch.qos.logback.classic.spi.ThrowableProxyUtil.asString(ev.getThrowableProxy())).toList())
+				.as("a mensagem real do gatilho não vai para o log").isNotEmpty().noneMatch(t -> t.contains("falha forçada no cliente"));
 		assertThat(mensagensDoLog(Level.ERROR)).noneMatch(m -> m.contains("(cliente 2)") || m.contains("(cliente 3)"));
 
 		PostgresDeTeste.removerGatilho("falha_expurgo_a");

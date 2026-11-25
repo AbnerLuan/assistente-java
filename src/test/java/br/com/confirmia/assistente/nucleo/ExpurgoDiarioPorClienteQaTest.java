@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
@@ -117,9 +116,6 @@ class ExpurgoDiarioPorClienteQaTest {
 		assertThat(chamadas).containsExactly("logs@global");
 	}
 
-	@Disabled("achado QA (menor): se clientes_do_percurso() falha, ExpurgoDiario.ciclo() lança em percurso.paraCada antes do laço das partes globais e o "
-			+ "log_servidor não é expurgado nesse dia; com a função quebrada de forma persistente (ex.: EXECUTE revogado) o log nunca é expurgado, embora a "
-			+ "parte global não dependa da lista. Nasce em ExpurgoDiario.ciclo: as globais deviam rodar mesmo com a falha da listagem")
 	@Test
 	void caf3_13_qa_falha_ao_listar_os_clientes_ainda_expurga_o_log_global() {
 		var chamadas = new ArrayList<String>();

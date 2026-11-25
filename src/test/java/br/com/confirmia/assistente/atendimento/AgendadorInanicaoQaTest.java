@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.test.context.TestPropertySource;
@@ -26,9 +25,6 @@ class AgendadorInanicaoQaTest extends AgendadorEntreClientesBase {
 		semearB();
 	}
 
-	@Disabled("achado QA: com 1 vaga e 3 conversas vencidas em A e 1 em B, as voltas atendem A, A, A e só então B (a intercalação recomeça por A a cada volta, "
-			+ "sem estado). Agendador.ciclo percorre o LinkedHashMap sempre na ordem de id do cliente; B só entra quando A esvazia. Com fila permanente em "
-			+ "A, B nunca recebe vaga")
 	@Test
 	void caf3_2_qa_com_uma_vaga_e_fila_em_a_o_b_nao_espera_a_fila_inteira_de_a() {
 		ligarSombra();

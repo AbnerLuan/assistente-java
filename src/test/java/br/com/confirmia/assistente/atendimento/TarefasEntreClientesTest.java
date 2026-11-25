@@ -143,7 +143,7 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 		falharNaLeituraDoClienteA();
 		ForaDoContexto.chamar(this::rodarAgendador);
 		assertThat(empresa.conversas()).as("B tratado na mesma volta, A não").containsExactly(CONVERSA_DE_B);
-		assertThat(saida.getAll()).contains("Tarefa agendador: falha no cliente 1").doesNotContain("falha forçada no cliente A");
+		assertThat(saida.getAll()).contains("Tarefa agendador: falha no cliente 1").doesNotContain("falha forçada no cliente");
 		Mockito.reset(repositorioDePedidos);
 		ForaDoContexto.chamar(this::rodarAgendador);
 		assertThat(empresa.conversas()).as("sem a falha, A é tratado na volta seguinte").containsExactlyInAnyOrder(conversaId(numA, CLI), CONVERSA_DE_B);
@@ -175,7 +175,7 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 				"NEW.tenant_id = 1 AND NEW.alertas_enviados > OLD.alertas_enviados", "falha forçada no cliente 1");
 		assertThat(ForaDoContexto.chamar(agendador::realertarEmCadaCliente)).as("só o de B").isEqualTo(1);
 		assertThat(envios().stream().map(e -> e.instancia()).toList()).containsExactly("atend-cliente-b");
-		assertThat(saida.getAll()).contains("Tarefa realertas: falha no cliente 1");
+		assertThat(saida.getAll()).contains("Tarefa realertas: falha no cliente 1").doesNotContain("falha forçada no cliente");
 		assertThat(num(linhaDe(c).get("alertas_enviados"))).isZero();
 		PostgresDeTeste.removerGatilho("falha_realerta_a");
 		assertThat(ForaDoContexto.chamar(agendador::realertarEmCadaCliente)).isEqualTo(1);
@@ -221,7 +221,7 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 		ForaDoContexto.executar(agendador::recuperarNaSubida);
 		assertThat(doBanco("SELECT erro FROM atendimento_pedido WHERE pedido_id = 'ped-aberto-b'")).as("B tratado").isEqualTo("interrompido");
 		assertThat(doBanco("SELECT erro IS NULL FROM atendimento_pedido WHERE pedido_id = 'ped-aberto-a'")).as("A não").isEqualTo("t");
-		assertThat(saida.getAll()).contains("Tarefa recuperação do agendador: falha no cliente 1").doesNotContain("falha forçada no cliente A");
+		assertThat(saida.getAll()).contains("Tarefa recuperação do agendador: falha no cliente 1").doesNotContain("falha forçada no cliente");
 		verify(repositorioDePedidos, Mockito.never()).gravarBatimento(Mockito.anyString());
 		PostgresDeTeste.removerGatilho("falha_recuperacao_a");
 		ForaDoContexto.executar(agendador::recuperarNaSubida);
@@ -253,7 +253,7 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 		PostgresDeTeste.gatilho("falha_config_a", "BEFORE INSERT", "atendimento_config", "NEW.tenant_id = 1", "falha forçada no cliente 1");
 		ForaDoContexto.executar(tarefas::aoSubirEmCadaCliente);
 		assertThat(doBanco("SELECT string_agg(numero_id || ':' || tenant_id, ',' ORDER BY numero_id) FROM atendimento_config")).isEqualTo(NUMERO_DE_B + ":2");
-		assertThat(saida.getAll()).contains("Tarefa configuração dos números na subida: falha no cliente 1");
+		assertThat(saida.getAll()).contains("Tarefa configuração dos números na subida: falha no cliente 1").doesNotContain("falha forçada no cliente");
 		PostgresDeTeste.removerGatilho("falha_config_a");
 		ForaDoContexto.executar(tarefas::aoSubirEmCadaCliente);
 		assertThat(doBanco("SELECT count(*) FROM atendimento_config WHERE tenant_id = 1")).as("A na volta seguinte").isNotEqualTo("0");
@@ -289,7 +289,7 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 		PostgresDeTeste.gatilho("falha_retencao_a", "BEFORE DELETE", "mensagem", "OLD.tenant_id = 1", "falha forçada no cliente 1");
 		ForaDoContexto.executar(() -> tarefas.expurgarEmCadaCliente(LocalDateTime.of(2026, 10, 16, 14, 30)));
 		assertThat(doBanco("SELECT string_agg(DISTINCT tenant_id::text, ',') FROM mensagem WHERE criado_em = '" + ANTIGO + "'")).isEqualTo("1");
-		assertThat(saida.getAll()).contains("Tarefa retenção do atendimento: falha no cliente 1").doesNotContain("falha forçada no cliente A");
+		assertThat(saida.getAll()).contains("Tarefa retenção do atendimento: falha no cliente 1").doesNotContain("falha forçada no cliente");
 		PostgresDeTeste.removerGatilho("falha_retencao_a");
 		ForaDoContexto.executar(() -> tarefas.expurgarEmCadaCliente(LocalDateTime.of(2026, 10, 16, 14, 30)));
 		assertThat(doBanco("SELECT count(*) FROM mensagem WHERE criado_em = '" + ANTIGO + "'")).isEqualTo("0");
