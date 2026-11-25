@@ -206,7 +206,7 @@ Spec `docs/specs/f1c-troca-postgres.md`, branch `spec-f1c-troca-postgres` (sobre
 
 **Fechamento da aplicação (2026-11-24)**
 
-- NUL (` `) em texto vindo da API vira 422 `{"detail": ...}` em `TextoGravavel`, como o surrogate (decisão do dono); as rotas de agentes, fatos/conversas e serviços já declaravam o 422 em `docs/contrato/`. O teste por rota fica com o QA.
+- NUL (`\u0000`) em texto vindo da API vira 422 `{"detail": ...}` em `TextoGravavel`, como o surrogate (decisão do dono); Valia para as rotas que chamavam `TextoGravavel` (agentes, serviços e perfil); fatos, resumo, apelidos, usuários, números e as rotas do ATENDIMENTO não tinham o 422 e davam 500, corrigido na F1c por checagem central do corpo JSON (`Pydantic.corpoJson`).
 - Avisos (`-Pavisos`, `ci_avisos.py`): 1210 -> 1207, 0 novos (a base foi encolhida). `spotless:check` verde.
 - Ajuste de teste sem enfraquecer: `GatewayTokenTest.ca13_11_20...` dependia de tempo e, com o pool de 1 conexão, falhava sempre; o `GatewayFalso` ganhou `recusasAntesDoPrimeiro401`.
 - O cast `int4 -> boolean` (contexto de atribuição) existe só no template do PostgreSQL de teste; o código de produção grava boolean de verdade (ver `docs/pendencias.md`).
