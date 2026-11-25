@@ -21,7 +21,7 @@ import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
  * com os dois usuários da D2 criados uma vez: o dono do schema (só o Flyway e o migrador) e a aplicação (sem CREATE, sem BYPASSRLS), e a
  * extensão {@code unaccent} no {@code template1} (na produção, o script do servidor a cria como superusuário).
  * <p>
- * O schema (V1 a V5 do Flyway) é aplicado uma vez, num banco-modelo (a V3 antes, para o migrador do SQLite); {@link #migrado()} e o banco compartilhado da suíte são cópias dele
+ * O schema (V1 a V6 do Flyway) é aplicado uma vez, num banco-modelo (a V3 antes, para o migrador do SQLite); {@link #migrado()} e o banco compartilhado da suíte são cópias dele
  * ({@code CREATE DATABASE ... TEMPLATE}), então nenhum teste roda DDL. Os testes de integração do Spring usam <b>um</b> banco por JVM
  * ({@link #compartilhado()}), limpo a cada teste por {@link #limpar()} ({@code TRUNCATE ... RESTART IDENTITY}). O container roda sem
  * {@code fsync}: é descartável. Senhas sintéticas, só para ele.
@@ -193,6 +193,10 @@ public final class PostgresDeTeste {
 			try (Connection c = superusuario(novo).getConnection(); Statement s = c.createStatement()) {
 				s.execute("CREATE ROLE " + DONO + " LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD '" + SENHA_DONO + "'");
 				s.execute("CREATE ROLE " + APP + " LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD '" + SENHA_APP + "'");
+				// F2b: o dono das funções de resolução do cliente (o postgres-assistente.sh o cria na produção); o dono do schema precisa poder trocar
+				// o dono da função para ele (a V6)
+				s.execute("CREATE ROLE " + SchemaDoPostgres.PAPEL_RESOLVEDOR + " NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS");
+				s.execute("GRANT " + SchemaDoPostgres.PAPEL_RESOLVEDOR + " TO " + DONO);
 			}
 			catch (SQLException erro) {
 				novo.stop();
@@ -277,7 +281,7 @@ public final class PostgresDeTeste {
 		return fim < 0 ? url.substring(inicio) : url.substring(inicio, fim);
 	}
 
-	/** Um banco novo com o Flyway já aplicado (V1 a V5) como dono: uma cópia do banco-modelo, sem rodar o Flyway de novo. */
+	/** Um banco novo com o Flyway já aplicado (V1 a V6) como dono: uma cópia do banco-modelo, sem rodar o Flyway de novo. */
 	public static Banco migrado() {
 		return criar(nomeDoBanco(modelo()));
 	}
