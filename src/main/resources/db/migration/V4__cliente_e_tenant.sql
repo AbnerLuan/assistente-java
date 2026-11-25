@@ -29,6 +29,8 @@ SELECT setval(pg_get_serial_sequence('cliente', 'id'), 1);
 REVOKE ALL ON TABLE parceiro FROM ${usuario_app};
 REVOKE ALL ON TABLE cliente FROM ${usuario_app};
 GRANT SELECT ON TABLE cliente TO ${usuario_app};
+-- As sequências das duas também vieram do ALTER DEFAULT PRIVILEGES da V2: a aplicação não cria cliente nem parceiro
+REVOKE ALL ON SEQUENCE cliente_id_seq, parceiro_id_seq FROM ${usuario_app};
 
 -- O cliente da conexão, posto por app.tenant_id (set_config na retirada da conexão, ClienteNaConexao). Sem valor ou vazio: NULL, e nada casa.
 CREATE FUNCTION app_cliente_atual() RETURNS bigint LANGUAGE sql STABLE

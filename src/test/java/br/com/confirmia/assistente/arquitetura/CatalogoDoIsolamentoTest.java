@@ -308,6 +308,14 @@ class CatalogoDoIsolamentoTest {
 			assertThat(privilegios(s, "parceiro")).isEmpty();
 			assertThat(privilegios(s, "flyway_schema_history")).isEmpty();
 			assertThat(privilegios(s, "cliente")).containsExactly("SELECT");
+			for (String sequencia : List.of("cliente_id_seq", "parceiro_id_seq")) {
+				try (ResultSet rs = s.executeQuery(
+						"SELECT has_sequence_privilege('" + PostgresDeTeste.APP + "', 'public." + sequencia + "', 'USAGE') OR has_sequence_privilege('"
+								+ PostgresDeTeste.APP + "', 'public." + sequencia + "', 'SELECT')")) {
+					rs.next();
+					assertThat(rs.getBoolean(1)).as("a aplicação não usa a sequência " + sequencia).isFalse();
+				}
+			}
 			for (String tabela : tabelasDeNegocio(c)) {
 				assertThat(privilegios(s, tabela)).as(tabela).containsExactly("DELETE", "INSERT", "SELECT", "UPDATE");
 			}
