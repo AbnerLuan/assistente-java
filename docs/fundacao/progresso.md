@@ -14,8 +14,8 @@ antes de cada merge que mexa no banco de produção.
 | F1 — PostgreSQL e Flyway | 3 pontos **aprovados** pelo dono 2026-11-24; dividida em F1a, F1b, F1c | — | |
 | F1a — base do PostgreSQL (schema Flyway, Testcontainers, migrador, script do servidor, fim do v1) | implementada, PR #46 | `spec-f1a-postgres-base` | produção segue no SQLite; só o v1 saiu |
 | F1b — SQL portável, `@Transactional`, `infra/` | implementada, aguardando revisão (sem PR) | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico; ver "F1b" abaixo |
-| F1c — a troca (datasource PG, conversão na borda, migração em produção) | aplicação implementada (deploy em outra frente); aguardando revisão e o ok do dono para o merge | `spec-f1c-troca-postgres` (empilhada na F1b) | produção só com novo ok do dono |
-| F2 — cliente (`tenant`) e RLS | fila | — | |
+| F1c — a troca (datasource PG, conversão na borda, migração em produção) + F1d (`atendimento.sh` no PG) | mergeada 2026-11-25, PR #48 | `spec-f1c-troca-postgres` | troca em produção no deploy do merge |
+| F2 — cliente (`tenant`) e RLS | spec escrita 2026-11-24 (`docs/specs/f2-tenant-rls.md`), fatiada em F2a (schema, RLS, contexto) e F2b (resolução e testes entre clientes); D1 (mesmo schema no PESSOAL) leva ao dono antes do merge da F2a | `spec-f2-tenant-rls` | V4–V6 reservadas |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
 | F4 — equipe e acesso entre clientes | fila | — | |
 
