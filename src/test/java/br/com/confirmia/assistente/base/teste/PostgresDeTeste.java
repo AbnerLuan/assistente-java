@@ -386,6 +386,25 @@ public final class PostgresDeTeste {
 		return conexaoDeLimpeza;
 	}
 
+	/**
+	 * Devolve o que a falha do teste tirou do lugar (tabela renomeada, gatilho). Roda ao fim de cada teste ({@link ClienteDoTeste}): o contexto do Spring do
+	 * PRÓXIMO teste sobe antes do {@link #limpar()} dele, e a conferência de subida (ConferenciaDoIsolamento) leria uma tabela fora do lugar.
+	 */
+	public static synchronized void restaurarFalhas() {
+		if (GATILHOS.isEmpty() && TABELAS_FORA.isEmpty()) {
+			return;
+		}
+		for (String[] gatilho : GATILHOS) {
+			comoDono("DROP TRIGGER IF EXISTS " + gatilho[0] + " ON " + gatilho[1]);
+			comoDono("DROP FUNCTION IF EXISTS f1c_" + gatilho[0] + "()");
+		}
+		GATILHOS.clear();
+		for (String tabela : TABELAS_FORA) {
+			comoDono("ALTER TABLE " + tabela + "__fora RENAME TO " + tabela);
+		}
+		TABELAS_FORA.clear();
+	}
+
 	/** Esvazia todas as tabelas do banco compartilhado e reinicia os ids ({@code TRUNCATE ... RESTART IDENTITY}), como o dono. */
 	public static synchronized void limpar() {
 		try {

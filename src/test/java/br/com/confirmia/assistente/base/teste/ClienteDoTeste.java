@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.base.teste;
 import java.lang.reflect.Method;
 import java.util.Optional;
 
+import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.DynamicTestInvocationContext;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.InvocationInterceptor;
@@ -18,7 +19,12 @@ import br.com.confirmia.assistente.base.cliente.IdDoCliente;
  * {@link ComoCliente} na classe ou no método. A thread que o teste cria para a aplicação não herda o contexto: quem entrega trabalho a outra thread
  * usa {@code ContextoDoCliente.propagar} (é o que a produção faz).
  */
-public class ClienteDoTeste implements InvocationInterceptor {
+public class ClienteDoTeste implements InvocationInterceptor, AfterEachCallback {
+
+	@Override
+	public void afterEach(ExtensionContext extensao) {
+		PostgresDeTeste.restaurarFalhas();
+	}
 
 	@Override
 	public void interceptBeforeAllMethod(Invocation<Void> invocation, ReflectiveInvocationContext<Method> contexto, ExtensionContext extensao)
