@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.f1c;
+package br.com.confirmia.assistente.conversas;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -6,8 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.MvcResult;
-
-import br.com.confirmia.assistente.conversas.BaseDeConversas;
 
 /**
  * QA da F1c: o PostgreSQL não grava NUL em texto, então a borda responde 422 com {"detail": ...} (TextoGravavel). Cobre toda rota onde

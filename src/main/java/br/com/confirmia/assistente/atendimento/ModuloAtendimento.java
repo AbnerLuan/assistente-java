@@ -6,6 +6,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import br.com.confirmia.assistente.numeros.banco.Lids;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
@@ -47,7 +48,9 @@ public class ModuloAtendimento {
 	}
 
 	/** Roda sob o lock da conversa (processador). */
-	public void tratar(ConversaDoModulo conversa, Numero numero, Entrada entrada) {
+	public void tratar(ConversaDoModulo conversa, Numero numero, Entrada recebida) {
+		// o PostgreSQL não grava NUL em texto: sai antes de registrar (os comandos já leram o texto cru)
+		Entrada entrada = recebida.comTexto(TextoGravavel.semNul(recebida.texto()), recebida.tipo());
 		if (entrada.deMim()) {
 			estado.registrarAtendente(conversa, numero.instancia(), entrada);
 		}

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.f1c;
+package br.com.confirmia.assistente.conversas;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -7,8 +7,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
-
-import br.com.confirmia.assistente.conversas.BaseDeConversas;
 
 /**
  * QA da F1c, perfil ATENDIMENTO: toda rota que grava texto livre vindo da API responde 422 com o detail exato do NUL, e não grava. O NUL

@@ -24,6 +24,14 @@ public final class TextoGravavel {
 		}
 	}
 
+	/**
+	 * O texto do WhatsApp sem U+0000: o webhook nunca falha para a Evolution, então o NUL sai (em vez de 422) no ponto único onde o texto
+	 * da mensagem vira entrada do módulo, depois que os comandos já o leram cru.
+	 */
+	public static String semNul(String texto) {
+		return texto != null && texto.indexOf(0) >= 0 ? texto.replace(String.valueOf((char) 0), "") : texto;
+	}
+
 	public static void exigirSemNul(String texto) {
 		if (texto.indexOf(0) >= 0) {
 			throw new ErroHttp(422, "texto com caractere inválido (NUL)");

@@ -93,7 +93,7 @@ class ReceptorDoWebhook {
 		}
 		JsonNode corpo;
 		try {
-			corpo = LeituraDoPayload.semNul(JSON.readTree(pedido.getInputStream().readAllBytes()));
+			corpo = JSON.readTree(pedido.getInputStream().readAllBytes());
 		}
 		catch (IOException | RuntimeException erro) {
 			log.warn("Corpo do webhook da instância {} não é JSON válido", instancia);

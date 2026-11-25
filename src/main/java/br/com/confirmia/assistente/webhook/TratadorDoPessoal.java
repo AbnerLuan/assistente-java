@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.agentes.RespostaDoAgente;
 import br.com.confirmia.assistente.canal.ContextoDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
+import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
@@ -102,7 +103,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		}
 
 		String mensagemId = m.idNoPayload();
-		var entrada = new Entrada(jid, tipoJid, autorJid, autorNome, "texto", PythonTexto.strip(texto), mensagemId,
+		var entrada = new Entrada(jid, tipoJid, autorJid, autorNome, "texto", PythonTexto.strip(TextoGravavel.semNul(texto)), mensagemId,
 				timestamp(data.get("messageTimestamp")), key, null, false);
 
 		if (tipo.equals("imageMessage")) {

@@ -97,7 +97,7 @@ public final class Pydantic {
 		}
 		JsonNode no = corpoJson(lido.texto(), erros);
 		if (no != null && recusarNul) {
-			recusarNul(no);
+			erros.vigiarNul(no);
 		}
 		return no;
 	}
@@ -125,10 +125,11 @@ public final class Pydantic {
 	}
 
 	/**
-	 * O PostgreSQL não grava NUL em texto: qualquer texto do corpo (valor ou nome de chave) com U+0000 vira 422 antes de
-	 * chegar a um controller, sem gravar nada (decisão do dono, 2026-11-24, estendida a todo texto livre da API).
+	 * O PostgreSQL não grava NUL em texto: qualquer texto do corpo (valor ou nome de chave) com U+0000 vira 422, sem gravar nada
+	 * (decisão do dono, 2026-11-24, estendida a todo texto livre da API). Conferido em {@link Erros#lancarSeHouver()}, depois da
+	 * validação do modelo: o erro de campo com mensagem própria (header, por exemplo) vence.
 	 */
-	private static void recusarNul(JsonNode no) {
+	static void recusarNul(JsonNode no) {
 		if (no.isString()) {
 			TextoGravavel.exigirSemNul(no.asString());
 		}
