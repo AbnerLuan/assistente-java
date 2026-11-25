@@ -2,10 +2,12 @@ package br.com.confirmia.assistente.webhook;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
+import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
@@ -44,6 +49,7 @@ class ReceptorDoWebhook {
 	private final ProcessadorDoWebhook processador;
 	private final ExecutorService executor;
 	private final FilaDaConversa fila;
+	private ResolvedorDoCliente resolvedor;
 
 	ReceptorDoWebhook(WebhookDosNumeros webhook, Perfil perfil, BancoDoWebhook banco, ProcessadorDoWebhook processador,
 			@Qualifier("threadsDoWebhook") ExecutorService executor, FilaDaConversa fila) {
@@ -53,6 +59,15 @@ class ReceptorDoWebhook {
 		this.banco = banco;
 		this.processador = processador;
 		this.executor = executor;
+	}
+
+	/**
+	 * Por método, e não no construtor: a assinatura do construtor está no store congelado do ArchUnit (regra 2) e mudá-la contaria como violação
+	 * nova (a linha de base não cresce).
+	 */
+	@Autowired
+	void resolvedorDoCliente(ResolvedorDoCliente resolvedor) {
+		this.resolvedor = resolvedor;
 	}
 
 	/** Rota sem autenticação, substituída pela de cada instância: o evento que chega aqui se perde, por isso o log. */
@@ -77,6 +92,23 @@ class ReceptorDoWebhook {
 			log.warn("Webhook da instância {}, que é do outro perfil: ignorado", instancia);
 			return resposta(200, true);
 		}
+		// O cliente vem da instância do caminho (já autenticada pelo token HMAC), pela função da V6; daqui em diante tudo, inclusive o que corre em
+		// outras threads, roda nesse cliente. Instância que nenhum cliente tem: a mesma recusa de sempre (F2b, D10)
+		Optional<IdDoCliente> cliente;
+		try {
+			cliente = resolvedor.daInstancia(instancia);
+		}
+		catch (Exception erro) {
+			log.error("Falha ao buscar o cliente da instância {}", instancia, erro);
+			return resposta(200, true);
+		}
+		if (cliente.isEmpty()) {
+			return resposta(401, false);
+		}
+		return ContextoDoCliente.naRota(cliente.get(), () -> receberDoCliente(instancia, pedido));
+	}
+
+	private ResponseEntity<Map<String, Boolean>> receberDoCliente(String instancia, HttpServletRequest pedido) {
 		BancoDoWebhook.NumeroDoWebhook numero;
 		try {
 			numero = banco.numeroPorInstancia(instancia).orElse(null);

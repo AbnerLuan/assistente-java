@@ -1,8 +1,6 @@
 package br.com.confirmia.assistente.atendimento;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -14,6 +12,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
+import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
@@ -36,10 +37,12 @@ class RetornoDoGatewayController {
 
 	private final ConfigDaEmpresa config;
 	private final EsperasDoGateway esperas;
+	private final ResolvedorDoCliente resolvedor;
 
-	RetornoDoGatewayController(ConfigDaEmpresa config, EsperasDoGateway esperas) {
+	RetornoDoGatewayController(ConfigDaEmpresa config, EsperasDoGateway esperas, ResolvedorDoCliente resolvedor) {
 		this.config = config;
 		this.esperas = esperas;
+		this.resolvedor = resolvedor;
 	}
 
 	/** O corpo como texto, com o Content-Length (o Starlette sempre manda; o Jackson em Map sairia em chunked). */
@@ -64,13 +67,14 @@ class RetornoDoGatewayController {
 		if (!config.gateway()) {
 			return json(404, NAO_ENCONTRADO);
 		}
-		// Antes de ler o corpo: sem o token certo, nada do que veio é lido
-		if (!autorizado(Collections.list(pedido.getHeaders("Authorization")))) {
+		// Antes de ler o corpo: sem o token certo, nada do que veio é lido. O cliente vem da chave de retorno (F2b, D10)
+		var cliente = clienteDaChave(Collections.list(pedido.getHeaders("Authorization")));
+		if (cliente.isEmpty()) {
 			return json(401, NAO_OK);
 		}
 		// Autenticado: sempre 200, e nenhuma exceção sai daqui
 		try {
-			tratar(lerCorpo(pedido));
+			ContextoDoCliente.naRota(cliente.get(), () -> tratar(lerCorpo(pedido)));
 		}
 		catch (Exception erro) {
 			log.error("Gateway da empresa: falha ao tratar um retorno ({})", erro.getClass().getSimpleName());
@@ -127,21 +131,17 @@ class RetornoDoGatewayController {
 	 * Um único {@code Authorization}, no esquema Bearer (sem diferenciar maiúsculas no esquema) e com o token de retorno. Mais de um
 	 * cabeçalho, outro esquema ou token vazio: recusado. Em bytes e em tempo constante.
 	 */
-	private boolean autorizado(List<String> cabecalhos) {
+	private java.util.Optional<IdDoCliente> clienteDaChave(List<String> cabecalhos) {
 		if (cabecalhos.size() != 1) {
-			return false;
+			return java.util.Optional.empty();
 		}
 		String valor = cabecalhos.getFirst();
 		int espaco = valor.indexOf(' ');
 		String esquema = espaco < 0 ? valor : valor.substring(0, espaco);
 		String token = espaco < 0 ? "" : valor.substring(espaco + 1);
 		if (!esquema.toLowerCase(Locale.ROOT).equals("bearer") || token.isEmpty()) {
-			return false;
+			return java.util.Optional.empty();
 		}
-		String esperado = config.retornoToken();
-		if (esperado.isEmpty()) {
-			return false;
-		}
-		return MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8), esperado.getBytes(StandardCharsets.UTF_8));
+		return resolvedor.doTokenDoGateway(token, config.retornoToken());
 	}
 }

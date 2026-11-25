@@ -21,6 +21,8 @@ public final class CatalogoDePermissoes {
 	public static final String VER = "ver";
 	public static final String EDITAR = "editar";
 	public static final String LIVRE = "livre";
+	/** A função dos logs do servidor: mistura clientes e só o cliente da instalação a usa (F2b, D11). */
+	public static final String FUNCAO_LOGS = "logs";
 	public static final String MASTER = "master";
 	/** Do menor para o maior: editar inclui ver. */
 	public static final List<String> NIVEIS = List.of(VER, EDITAR);
