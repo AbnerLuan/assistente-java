@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * O cliente da instalação (spec F2, D12): {@code assistente.cliente-da-instalacao}, padrão 1. No PESSOAL é o dono; no ATENDIMENTO, o cliente da
- * operação. É onde correm o pedido sem outra fonte de cliente e as tarefas de fundo até a F3 percorrer os clientes. A existência e a situação
+ * operação. É onde correm o pedido sem outra fonte de cliente e a rotina da Central; as demais tarefas de fundo percorrem os clientes ({@link PercursoDosClientes}). A existência e a situação
  * dele são conferidas na subida ({@link ConferenciaDoClienteDaInstalacao}).
  */
 @Component

@@ -23,8 +23,9 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
@@ -68,7 +69,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	private final TravasDeEnvio travas;
 	private final Canais canais;
 	private final boolean ligadas;
-	private final ClienteDaInstalacao instalacao;
+	private final PercursoDosClientes percurso;
 	// id do lembrete -> disparo: um ciclo novo não dispara de novo o que ainda espera o lock (ou o envio) do anterior
 	private final Map<Long, Disparo> emAndamento = new ConcurrentHashMap<>();
 	// Lembretes de número do outro perfil já avisados no log: o ciclo roda a cada 30 s
@@ -77,7 +78,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	private volatile boolean rodando;
 
 	DisparoDeLembretes(JdbcClient jdbc, Clock relogio, Perfil perfil, LocksDeConversa locks, TravasDeEnvio travas,
-			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas, ClienteDaInstalacao instalacao) {
+			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas, PercursoDosClientes percurso) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.perfil = perfil;
@@ -85,46 +86,49 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		this.travas = travas;
 		this.canais = canais;
 		this.ligadas = ligadas;
-		this.instalacao = instalacao;
+		this.percurso = percurso;
 	}
 
 	// --- um ciclo ---
 
-	/** Dispara os vencidos que ainda não estão em andamento e espera o ciclo até 30 s. Nunca lança. */
+	/**
+	 * Uma volta: dispara os vencidos de cada cliente ativo (cada um pelo número do seu cliente, F3 D3). Um cliente que falha não impede os
+	 * outros (o {@link PercursoDosClientes} loga a falha com o id dele). Só lança o cancelamento do desligamento.
+	 */
 	public void verificarUmaVez() {
 		if (perfil.atendimento()) {
 			return;
 		}
-		try {
-			LocalDateTime agora = LocalDateTime.now(relogio);
-			var novos = new ArrayList<CompletableFuture<Void>>();
-			for (Vencido lembrete : vencidos(agora)) {
-				if (emAndamento.containsKey(lembrete.id())) {
-					continue;
-				}
-				var disparo = iniciar(lembrete, agora);
-				if (disparo != null) {
-					novos.add(disparo);
-				}
+		percurso.paraCada(Alcance.ATIVOS, "lembretes", cliente -> verificarDoCliente());
+	}
+
+	/** Dispara os vencidos do cliente do contexto que ainda não estão em andamento e espera o ciclo até 30 s. */
+	private void verificarDoCliente() {
+		LocalDateTime agora = LocalDateTime.now(relogio);
+		var novos = new ArrayList<CompletableFuture<Void>>();
+		for (Vencido lembrete : vencidos(agora)) {
+			if (emAndamento.containsKey(lembrete.id())) {
+				continue;
 			}
-			// Espera o ciclo terminar, mas não além do intervalo: o que ficar preso segue sozinho
-			if (!novos.isEmpty()) {
-				try {
-					CompletableFuture.allOf(novos.toArray(CompletableFuture[]::new)).get(PRAZO_DO_CICLO_S, TimeUnit.SECONDS);
-				}
-				catch (TimeoutException preso) {
-					// segue sozinho
-				}
-				catch (InterruptedException interrompido) {
-					Thread.currentThread().interrupt();
-				}
-				catch (ExecutionException impossivel) {
-					log.error("Falha ao verificar lembretes", impossivel);
-				}
+			var disparo = iniciar(lembrete, agora);
+			if (disparo != null) {
+				novos.add(disparo);
 			}
 		}
-		catch (Exception erro) {
-			log.error("Falha ao verificar lembretes", erro);
+		// Espera o ciclo terminar, mas não além do intervalo: o que ficar preso segue sozinho
+		if (!novos.isEmpty()) {
+			try {
+				CompletableFuture.allOf(novos.toArray(CompletableFuture[]::new)).get(PRAZO_DO_CICLO_S, TimeUnit.SECONDS);
+			}
+			catch (TimeoutException preso) {
+				// segue sozinho
+			}
+			catch (InterruptedException interrompido) {
+				Thread.currentThread().interrupt();
+			}
+			catch (ExecutionException impossivel) {
+				log.error("Falha ao verificar lembretes", impossivel);
+			}
 		}
 	}
 
@@ -245,8 +249,15 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		rodando = true;
 		laco = Thread.ofVirtual().name("laco-de-lembretes").start(() -> {
 			while (rodando) {
-				// F3: percorrer os clientes (até lá, só o cliente da instalação)
-				ContextoDoCliente.executar(instalacao.id(), this::verificarUmaVez);
+				try {
+					verificarUmaVez();
+				}
+				catch (CancellationException parando) {
+					return;
+				}
+				catch (RuntimeException erro) {
+					log.error("Falha ao verificar lembretes", erro);
+				}
 				try {
 					Thread.sleep(30_000);
 				}

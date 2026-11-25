@@ -26,6 +26,11 @@ class ExpurgoDosLogs implements ParteDoExpurgo {
 	}
 
 	@Override
+	public boolean global() {
+		return true;
+	}
+
+	@Override
 	public String mensagemDeFalha() {
 		return "Falha no expurgo diário dos logs do servidor";
 	}

@@ -22,7 +22,8 @@ public class EstadoDoAgendador {
 	private final Set<Long> emProcesso = new HashSet<>();
 	private final Set<Thread> tarefas = new HashSet<>();
 	private final Set<Thread> enviando = new HashSet<>();
-	private final List<Long> avisosDaSubida = new ArrayList<>();
+	/** Os avisos da subida de cada cliente (a recuperação e o aviso rodam no contexto dele): {@code cliente -> conversas}. */
+	private final java.util.Map<Long, List<Long>> avisosDaSubida = new java.util.HashMap<>();
 	private String ultimoBatimento;
 
 	EstadoDoAgendador(ReservasDaHora reservas) {
@@ -92,18 +93,20 @@ public class EstadoDoAgendador {
 		ultimoBatimento = momento;
 	}
 
+	private static long clienteAtual() {
+		return br.com.confirmia.assistente.base.cliente.ContextoDoCliente.atual().map(c -> c.valor()).orElse(0L);
+	}
+
 	synchronized void avisosDaSubida(List<Long> conversas) {
-		avisosDaSubida.clear();
-		avisosDaSubida.addAll(conversas);
+		avisosDaSubida.put(clienteAtual(), new ArrayList<>(conversas));
 	}
 
 	synchronized List<Long> tirarAvisosDaSubida() {
-		var copia = new ArrayList<>(avisosDaSubida);
-		avisosDaSubida.clear();
-		return copia;
+		List<Long> copia = avisosDaSubida.remove(clienteAtual());
+		return copia == null ? new ArrayList<>() : copia;
 	}
 
 	synchronized void aviso(long conversaId) {
-		avisosDaSubida.add(conversaId);
+		avisosDaSubida.computeIfAbsent(clienteAtual(), k -> new ArrayList<>()).add(conversaId);
 	}
 }

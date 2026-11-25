@@ -9,8 +9,8 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
-import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.numeros.NumerosProperties;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
@@ -32,17 +32,17 @@ public class TarefasDeFundo {
 	private final MaquinaDeConexao maquina;
 	private final WebhookDosNumeros webhook;
 	private final VerificacaoDosNumeros verificacao;
-	private final ClienteDaInstalacao instalacao;
+	private final PercursoDosClientes percurso;
 	private volatile Thread laco;
 
 	TarefasDeFundo(NumerosProperties propriedades, RepositorioDeNumeros repositorio,
-			MaquinaDeConexao maquina, WebhookDosNumeros webhook, VerificacaoDosNumeros verificacao, ClienteDaInstalacao instalacao) {
+			MaquinaDeConexao maquina, WebhookDosNumeros webhook, VerificacaoDosNumeros verificacao, PercursoDosClientes percurso) {
 		this.ligadas = propriedades.tarefasDeFundo();
 		this.repositorio = repositorio;
 		this.maquina = maquina;
 		this.webhook = webhook;
 		this.verificacao = verificacao;
-		this.instalacao = instalacao;
+		this.percurso = percurso;
 	}
 
 	public boolean ativas() {
@@ -60,16 +60,14 @@ public class TarefasDeFundo {
 			return;
 		}
 		sincronizacaoDaSubida();
+		// O laço fica fora de qualquer contexto: a espera não segura cliente, e cada volta percorre os ativos (F3, D8)
 		laco = Thread.ofVirtual().name("verificacao-dos-numeros").start(() -> {
-			// F3: percorrer os clientes (até lá, só o cliente da instalação, spec F2, D14)
-			ContextoDoCliente.executar(instalacao.id(), () -> {
-				try {
-					verificacao.laco(d -> Thread.sleep(d));
-				}
-				catch (InterruptedException e) {
-					Thread.currentThread().interrupt();
-				}
-			});
+			try {
+				verificacao.laco(d -> Thread.sleep(d));
+			}
+			catch (InterruptedException | java.util.concurrent.CancellationException e) {
+				Thread.currentThread().interrupt();
+			}
 		});
 	}
 
@@ -92,8 +90,7 @@ public class TarefasDeFundo {
 		var futuro = new CompletableFuture<Void>();
 		Thread.ofVirtual().name("sincronizacao-da-subida").start(() -> {
 			try {
-				// F3: percorrer os clientes
-				ContextoDoCliente.executar(instalacao.id(), this::sincronizarTodos);
+				percurso.paraCada(Alcance.ATIVOS, "sincronização do webhook na subida", cliente -> sincronizarTodos());
 			}
 			finally {
 				futuro.complete(null);
@@ -103,14 +100,8 @@ public class TarefasDeFundo {
 	}
 
 	private void sincronizarTodos() {
-		java.util.List<Numero> numeros;
-		try {
-			numeros = repositorio.listar().stream().filter(Numero::ativo).toList();
-		}
-		catch (Exception e) {
-			log.error("Falha ao listar os números para sincronizar os webhooks", e);
-			return;
-		}
+		// Falha ao listar sobe para o percurso, que loga com a tarefa e o id do cliente e segue para o próximo
+		java.util.List<Numero> numeros = repositorio.listar().stream().filter(Numero::ativo).toList();
 		for (Numero numero : numeros) {
 			if (!maquina.doPerfil(numero.instancia(), "sincronizar o webhook na subida")) {
 				continue;

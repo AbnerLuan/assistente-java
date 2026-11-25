@@ -107,12 +107,16 @@ public class MascaraDoRegistro {
 		}
 	}
 
-	/** Recarrega os tokens de webhook dos números (SELECT instancia FROM numero); falha mantém a lista anterior. */
+	/**
+	 * Recarrega os tokens de webhook dos números de <b>todos</b> os clientes, pela função {@code instancias_do_webhook()} da V7 ({@code SECURITY DEFINER}:
+	 * a tabela {@code numero} só mostra o cliente da conexão); um token de outro cliente num log seria segredo exposto (garantia 4, spec F3 D5). Falha
+	 * mantém a lista anterior.
+	 */
 	public void recarregarTokens(JdbcClient jdbc) {
 		ultimoBanco = jdbc;
 		proximaRecarga = monotonico.nanos() + RECARGA_DOS_TOKENS.toNanos();
 		try {
-			var instancias = jdbc.sql("SELECT instancia FROM numero").query(String.class).list();
+			var instancias = jdbc.sql("SELECT instancias_do_webhook()").query(String.class).list();
 			tokensDosNumeros = instancias.stream().filter(i -> i != null && !i.isEmpty()).map(tokenDaInstancia).toList();
 		}
 		catch (RuntimeException tabelaSemMigrar) {

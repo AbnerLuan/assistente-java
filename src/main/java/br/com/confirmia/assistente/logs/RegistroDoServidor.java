@@ -43,7 +43,8 @@ class RegistroDoServidor implements SmartLifecycle {
 		// A recarga dos tokens roda na thread de quem loga e não pode esperar a conexão que o gravador segura: pool próprio, aberto sob demanda
 		dadosDosTokens = pool(ambiente, "registro-logs-tokens");
 		dadosDosTokens.setMinimumIdle(0);
-		// Lê numero (RLS): sem contexto nesta thread, o pool nasce no cliente da instalação. F3: os tokens dos outros clientes (spec F2, docs/pendencias.md)
+		// Sem contexto nesta thread, o pool nasce no cliente da instalação (a conexão sem cliente falha fechada); os tokens de todos os clientes vêm
+		// da função instancias_do_webhook() (V7), que atravessa o RLS só para devolver os nomes das instâncias (spec F3, D5)
 		ClienteNaConexao.fixarNoPool(dadosDosTokens, new ClienteDaInstalacao(ambiente).id());
 		var mascara = new MascaraDoRegistro(System.getenv(), webhook::token, monotonico);
 		mascara.recarregarTokens(JdbcClient.create(dadosDosTokens));

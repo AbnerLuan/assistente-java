@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.numeros.NumerosProperties;
 import br.com.confirmia.assistente.numeros.banco.Numero;
@@ -67,11 +69,12 @@ public class VerificacaoDosNumeros {
 	private final Monotonico relogio;
 	private final Clock calendario;
 	private final String hcUrl;
+	private final PercursoDosClientes percurso;
 	private final CloseableHttpClient http = ClienteHttp.criar(TIMEOUT_PING);
 
 	VerificacaoDosNumeros(RepositorioDeNumeros repositorio, ClienteEvolution evolution, EstadoDasConexoes estado,
 			MaquinaDeConexao maquina, Monotonico relogio, Clock calendario,
-			NumerosProperties propriedades) {
+			NumerosProperties propriedades, PercursoDosClientes percurso) {
 		this.repositorio = repositorio;
 		this.evolution = evolution;
 		this.estado = estado;
@@ -79,6 +82,7 @@ public class VerificacaoDosNumeros {
 		this.relogio = relogio;
 		this.calendario = calendario;
 		this.hcUrl = propriedades.urlDoHealthchecks();
+		this.percurso = percurso;
 	}
 
 	@PreDestroy
@@ -97,18 +101,49 @@ public class VerificacaoDosNumeros {
 			try {
 				verificarNumeros();
 			}
+			catch (java.util.concurrent.CancellationException parando) {
+				throw new InterruptedException("verificação dos números cancelada");
+			}
 			catch (Exception e) {
 				log.error("Falha na verificação periódica dos números", e);
 			}
 		}
 	}
 
+	/** O resultado da verificação de um cliente: os números com problema e se todos estão conectados. */
+	private record Verificado(List<String> problemas, boolean todosConectados) {
+	}
+
 	/**
-	 * Um ciclo: consulta o estado de cada número ativo, atualiza o status e pinga o healthchecks (sucesso se todos
-	 * conectados, /fail se algum fora do ar há mais de 5 min). Devolve a descrição dos números com problema (apelido e
-	 * horário, nunca o telefone).
+	 * Uma volta (F3, D8): percorre os clientes ativos e pinga o healthchecks <b>uma vez</b>, com o resultado somado de todos: sucesso só se todos os
+	 * números de todos os clientes estão conectados; {@code /fail} se algum está fora há mais de 5 min; um cliente cuja verificação falhou conta como
+	 * falha. Devolve a descrição dos números com problema (apelido e horário, nunca o telefone nem o nome do cliente).
 	 */
 	public List<String> verificarNumeros() {
+		var problemas = new ArrayList<String>();
+		var todosConectados = new boolean[]{true};
+		var resultado = percurso.paraCada(Alcance.ATIVOS, "verificação dos números", cliente -> {
+			Verificado verificado = verificarDoCliente();
+			problemas.addAll(verificado.problemas());
+			todosConectados[0] &= verificado.todosConectados();
+		});
+		if (resultado.falhas() > 0) {
+			todosConectados[0] = false;
+			problemas.add("verificação de um cliente falhou");
+		}
+		if (!problemas.isEmpty()) {
+			String lista = String.join(", ", problemas);
+			log.warn("Números fora do ar: {}", lista);
+			pingar("/fail", "Desconectados: " + lista);
+		}
+		else if (todosConectados[0]) {
+			pingar("", null);
+		}
+		return problemas;
+	}
+
+	/** Um cliente (no contexto dele): consulta o estado de cada número ativo e atualiza o status. Não pinga: quem pinga é a volta. */
+	private Verificado verificarDoCliente() {
 		List<Numero> ativos = repositorio.listar().stream().filter(Numero::ativo).toList();
 		LocalDateTime agora = LocalDateTime.now(calendario);
 		List<String> problemas = new ArrayList<>();
@@ -179,15 +214,7 @@ public class VerificacaoDosNumeros {
 		numeros.forEach(n -> idsAtivos.add(n.id()));
 		estado.zerarCiclosFora(idsAtivos);
 		verificarPareamentoDuplicado(conectados);
-		if (!problemas.isEmpty()) {
-			String lista = String.join(", ", problemas);
-			log.warn("Números fora do ar: {}", lista);
-			pingar("/fail", "Desconectados: " + lista);
-		}
-		else if (todosConectados) {
-			pingar("", null);
-		}
-		return problemas;
+		return new Verificado(problemas, todosConectados);
 	}
 
 	private static LocalDateTime momento(String texto) {
