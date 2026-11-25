@@ -162,10 +162,12 @@ class LimitesDosClientesTest {
 		assertThat(tentarComoApp(A, "DELETE FROM limite_do_cliente")).isEqualTo("42501");
 		assertThat(tentarComoApp(A, "UPDATE aviso_de_limite SET valor = 1")).isEqualTo("42501");
 		assertThat(tentarComoApp(A, "DELETE FROM aviso_de_limite")).isEqualTo("42501");
-		assertThat(tentarComoApp(A, "INSERT INTO aviso_de_limite (tipo, periodo, limiar, valor, limite, criado_em) VALUES ('custo_ia_mes', 'x', 80, 1, 2, now())"))
+		assertThat(
+				tentarComoApp(A, "INSERT INTO aviso_de_limite (tipo, periodo, limiar, valor, limite, criado_em) VALUES ('custo_ia_mes', 'x', 80, 1, 2, now())"))
 				.isEqualTo("afetou 1");
 		// a recusa do cliente de outro dono: a política (WITH CHECK) barra o tenant_id alheio
-		assertThat(tentarComoApp(A, "INSERT INTO aviso_de_limite (tenant_id, tipo, periodo, limiar, valor, limite, criado_em) VALUES (2, 'custo_ia_mes', 'x', 80, 1, 2, now())"))
+		assertThat(tentarComoApp(A,
+				"INSERT INTO aviso_de_limite (tenant_id, tipo, periodo, limiar, valor, limite, criado_em) VALUES (2, 'custo_ia_mes', 'x', 80, 1, 2, now())"))
 				.isEqualTo("42501");
 	}
 
@@ -275,7 +277,8 @@ class LimitesDosClientesTest {
 		assertThat(como(B, portao::proativoBloqueado)).isFalse();
 		enviou(B, "w3", "2026-11-25T09:50:00");
 		assertThat(como(B, portao::proativoBloqueado)).isTrue();
-		assertThat(contar("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND tipo = 'mensagens_por_hora' AND periodo = '2026-11-25T10' AND limiar = 100"))
+		assertThat(contar(
+				"SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND tipo = 'mensagens_por_hora' AND periodo = '2026-11-25T10' AND limiar = 100"))
 				.isEqualTo(1);
 		assertThat(como(B, portao::proativoBloqueado)).isTrue();
 		assertThat(contar("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2")).isEqualTo(1);
@@ -299,15 +302,17 @@ class LimitesDosClientesTest {
 		itemReservado(B, 201, 3, "enviado", "2026-11-24T23:00:00");
 		assertThat(como(B, consumo::envioEmMassaHoje)).as("o de ontem não conta").isEqualTo(2);
 		assertThat(como(B, portao::envioEmMassaBloqueado)).isTrue();
-		assertThat(contar("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND tipo = 'envio_em_massa_dia' AND periodo = '2026-11-25' AND limiar = 100"))
+		assertThat(
+				contar("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND tipo = 'envio_em_massa_dia' AND periodo = '2026-11-25' AND limiar = 100"))
 				.isEqualTo(1);
 		relogio.definir(LocalDateTime.of(2026, 11, 26, 8, 0, 0));
 		assertThat(como(B, portao::envioEmMassaBloqueado)).as("dia seguinte").isFalse();
 	}
 
 	private static void itemReservado(long cliente, long lote, int ordem, String estado, String reservadoEm) {
-		como(cliente, () -> jdbc.sql("INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, estado, reservado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?)")
-				.params(lote, ordem, "t" + ordem, estado, reservadoEm, reservadoEm).update());
+		como(cliente,
+				() -> jdbc.sql("INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, estado, reservado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?)")
+						.params(lote, ordem, "t" + ordem, estado, reservadoEm, reservadoEm).update());
 	}
 
 	// --- CAF3.21 ---

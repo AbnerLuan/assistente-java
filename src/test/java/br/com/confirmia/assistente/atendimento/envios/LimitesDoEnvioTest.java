@@ -70,9 +70,11 @@ class LimitesDoEnvioTest extends BaseDoEnvioEmMassa {
 		assertThat(cicloSemCliente()).as("só o lote de A está devido").isEqualTo(1);
 		assertThat(enviados()).containsExactly(tel(1));
 		assertThat(estados(loteDeA)).containsExactly("enviado");
-		assertThat(doBanco("SELECT estado || ' ' || to_char(proximo_envio_em, 'YYYY-MM-DD\"T\"HH24:MI:SS') FROM atendimento_envio_lote WHERE id = 201")).as("adiado até a 1ª sair da janela")
+		assertThat(doBanco("SELECT estado || ' ' || to_char(proximo_envio_em, 'YYYY-MM-DD\"T\"HH24:MI:SS') FROM atendimento_envio_lote WHERE id = 201"))
+				.as("adiado até a 1ª sair da janela")
 				.startsWith("em_andamento 2026-10-16T14:50:01");
-		assertThat(doBanco("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND tipo = 'mensagens_por_hora' AND periodo = '2026-10-16T14' AND limiar = 100"))
+		assertThat(doBanco(
+				"SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND tipo = 'mensagens_por_hora' AND periodo = '2026-10-16T14' AND limiar = 100"))
 				.isEqualTo("1");
 		assertThat(doBanco("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 1")).isEqualTo("0");
 		// a janela abre: B sai
@@ -97,7 +99,8 @@ class LimitesDoEnvioTest extends BaseDoEnvioEmMassa {
 		assertThat(doBanco("SELECT estado FROM atendimento_envio_lote WHERE id = 201")).isEqualTo("em_andamento");
 		assertThat(doBanco("SELECT proximo_envio_em >= '2026-10-17T00:00:00' FROM atendimento_envio_lote WHERE id = 201")).as("próxima abertura, amanhã")
 				.isEqualTo("t");
-		assertThat(doBanco("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND tipo = 'envio_em_massa_dia' AND periodo = '2026-10-16' AND limiar = 100"))
+		assertThat(
+				doBanco("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND tipo = 'envio_em_massa_dia' AND periodo = '2026-10-16' AND limiar = 100"))
 				.isEqualTo("1");
 	}
 
