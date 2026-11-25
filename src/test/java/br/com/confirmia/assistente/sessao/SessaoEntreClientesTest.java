@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.isolamento;
+package br.com.confirmia.assistente.sessao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,7 +15,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import br.com.confirmia.assistente.base.teste.ForaDoContexto;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
-import br.com.confirmia.assistente.sessao.BaseDeSessao;
 
 /**
  * CAF2.18, CAF2.19 e CAF2.20 (spec F2, F2b): a sessão fica no cliente do login e do token; login inexistente, token ausente ou inválido dão o 401

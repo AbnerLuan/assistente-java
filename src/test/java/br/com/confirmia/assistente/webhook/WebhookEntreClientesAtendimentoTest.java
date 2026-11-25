@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.isolamento;
+package br.com.confirmia.assistente.webhook;
 
 import org.springframework.test.context.TestPropertySource;
 

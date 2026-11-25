@@ -53,7 +53,7 @@
   },
   "POST /api/auth/passe/trocar": {
    "classe": "sem_sessao",
-   "coberta_por": "SessaoEntreClientesTest"
+   "coberta_por": "SessaoEntreClientesTest (login com Authorization de outro cliente) e os testes do passe"
   },
   "POST /api/auth/renovar": {
    "classe": "global",
@@ -231,11 +231,11 @@
   },
   "POST /webhook": {
    "classe": "sem_sessao",
-   "coberta_por": "WebhookEntreClientesTest"
+   "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
   },
   "POST /webhook/evolution/{instancia}/{token}": {
    "classe": "sem_sessao",
-   "coberta_por": "WebhookEntreClientesTest"
+   "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
   }
  },
  "atendimento": {
@@ -407,7 +407,7 @@
   },
   "POST /api/auth/passe/trocar": {
    "classe": "sem_sessao",
-   "coberta_por": "SessaoEntreClientesTest"
+   "coberta_por": "SessaoEntreClientesTest (login com Authorization de outro cliente) e os testes do passe"
   },
   "POST /api/auth/renovar": {
    "classe": "global",
@@ -585,11 +585,11 @@
   },
   "POST /webhook": {
    "classe": "sem_sessao",
-   "coberta_por": "WebhookEntreClientesTest"
+   "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
   },
   "POST /webhook/evolution/{instancia}/{token}": {
    "classe": "sem_sessao",
-   "coberta_por": "WebhookEntreClientesTest"
+   "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
   }
  }
 }

@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.isolamento;
+package br.com.confirmia.assistente.webhook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,7 +14,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.base.teste.ForaDoContexto;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
-import br.com.confirmia.assistente.webhook.BaseDoReceptor;
 
 /**
  * CAF2.16 (spec F2, F2b): o webhook da instância de B grava no cliente B, nada de A muda, e a resposta é a de sempre; o de A grava em A; a instância

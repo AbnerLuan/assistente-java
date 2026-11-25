@@ -52,6 +52,9 @@ class SemCastDeBooleanQaTest {
 		try (Connection c = PG.createConnection(""); Statement s = c.createStatement()) {
 			s.execute("CREATE ROLE " + PostgresDeTeste.DONO + " LOGIN PASSWORD 'senha-sintetica-dono'");
 			s.execute("CREATE ROLE " + PostgresDeTeste.APP + " LOGIN PASSWORD 'senha-sintetica-app'");
+			// F2b: o papel dono das funções de resolução do cliente (V6) e a entrada do dono nele, como o postgres-assistente.sh faz
+			s.execute("CREATE ROLE " + SchemaDoPostgres.PAPEL_RESOLVEDOR + " NOLOGIN BYPASSRLS");
+			s.execute("GRANT " + SchemaDoPostgres.PAPEL_RESOLVEDOR + " TO " + PostgresDeTeste.DONO);
 			s.execute("CREATE DATABASE semcast OWNER " + PostgresDeTeste.DONO);
 		}
 		catch (Exception erro) {
