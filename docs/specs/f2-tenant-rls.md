@@ -93,7 +93,7 @@ usuários por banco). A entrega da F2a só começa com a F1c mergeada e as duas 
 - **D10 (decisão da sessão): fontes confiáveis.** Painel: o `sub` do JWT já conferido (assinatura e tempo) passa por
   `cliente_do_usuario`; o login, por `cliente_do_login` antes de conferir a senha (login inexistente dá o mesmo 401 de
   hoje). O formato do token não muda (sem claim nova). Webhook: a instância do caminho, depois do token HMAC, por
-  `cliente_da_instancia` (instância desconhecida: `200 {"ok": true}` e log, garantia 3). Gateway (`POST
+  `cliente_da_instancia` (instância desconhecida: a recusa de hoje, `401 {"ok": false}` idêntica à de token errado — revisto na entrega, ver pendências 2026-11-25 F2b). Gateway (`POST
   /gateway/retorno`): a chave de retorno é hoje uma por instalação (`ConfigDaEmpresa`), então resolve para o cliente da
   instalação; chave por cliente no banco é da conta/provisionamento. Central (PESSOAL): o token da Central resolve para o
   cliente da instalação. Sessão `master` (`ADMIN_PASSWORD`): cliente da instalação até a F4. **O cliente nunca vem do
@@ -265,7 +265,7 @@ F2b
   de A respondem como id inexistente (o mesmo status e corpo de hoje), escritas com ids de A não alteram nada de A, e
   rotas globais não expõem dado de A; uma rota do contrato sem classificação faz o teste falhar.
 - **CAF2.16** Dado o webhook da instância de B, quando chega uma mensagem, então ela é gravada no cliente B, nada de A
-  muda e a resposta é `200 {"ok": true}`; instância desconhecida também responde `200 {"ok": true}` sem gravar.
+  muda e a resposta é `200 {"ok": true}`; instância desconhecida responde a recusa de hoje (`401 {"ok": false}`, idêntica à de token errado, CA03.1) sem gravar.
 - **CAF2.17** Dados A (o cliente da instalação) e B com trabalho vencido (resposta agendada, realerta, lote em
   andamento, lembrete, retenção), quando cada tarefa de fundo dá uma volta, então só o de A é tratado e nada de B é lido
   nem alterado (o de B fica para a F3).
