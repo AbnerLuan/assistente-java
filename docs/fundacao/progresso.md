@@ -16,6 +16,7 @@ antes de cada merge que mexa no banco de produção.
 | F1b — SQL portável, `@Transactional`, `infra/` | implementada, aguardando revisão (sem PR) | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico; ver "F1b" abaixo |
 | F1c — a troca (datasource PG, conversão na borda, migração em produção) + F1d (`atendimento.sh` no PG) | mergeada 2026-11-25, PR #48 | `spec-f1c-troca-postgres` | troca em produção no deploy do merge |
 | F2 — cliente (`tenant`) e RLS | spec escrita 2026-11-24 (`docs/specs/f2-tenant-rls.md`), fatiada em F2a (schema, RLS, contexto) e F2b (resolução e testes entre clientes); D1 (mesmo schema no PESSOAL) leva ao dono antes do merge da F2a | `spec-f2-tenant-rls` | V4–V6 reservadas |
+| F2a — schema, RLS, contexto, conexão e testes de catálogo/banco (V4, V5, `base/cliente/`) | implementada em 2026-11-25, aguardando suíte inteira, revisão e o ok do dono (mexe nos dois bancos de produção e confirma a D1); detalhes na seção "F2a" abaixo | `spec-f2-tenant-rls` (worktree `C:\Temp\wtf2`) | produção idêntica (um cliente só) |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
 | F4 — equipe e acesso entre clientes | fila | — | |
 
@@ -259,3 +260,11 @@ Cópia consistente (`sqlite3 .backup`) dos dois bancos de produção em `C:\Temp
 | `painel_permissao` | 11 | `3f68e290205882b4` |
 | `uso` | 45 | `4b94b8046cbd73bb` |
 | `webhook_evento` | 664 | `8499f60faed25ab3` |
+
+## F2a
+
+Spec `docs/specs/f2-tenant-rls.md`, fatia F2a. Entrou: `V4__cliente_e_tenant.sql` (parceiro, cliente 1, `tenant_id` nas 27 tabelas, 25 FKs compostas, chaves por cliente), `V5__rls.sql` (RLS ligada e forçada), `base/cliente/` (`IdDoCliente`, `ContextoDoCliente` com `ScopedValue`, `SemClienteNoContexto`, `ClienteNaConexao`, `ClienteDaInstalacao`, `ConferenciaDoClienteDaInstalacao`, `FiltroDoCliente`, `LinhaSemCliente`), propagação entre threads e laços de fundo no cliente da instalação, `ON CONFLICT (tenant_id, ...)` nas chaves por cliente, `deploy/vps/voltar-f2a.sql`, ADR-014, garantia 9, regras em `.claude/rules/java.md`.
+
+Testes novos: `arquitetura/CatalogoDoIsolamentoTest` (+ `TabelasGlobais`, `ChavesGlobais`), `arquitetura/IsolamentoPorClienteNoFonteTest`, `base/cliente/{ContextoDoCliente,ClienteNaConexao,IsolamentoNoBanco,MigracaoDaV4eV5,ChavesPorCliente,VoltaDaF2a}Test`, `deploy/tests/test_voltar_f2a.py`; infraestrutura `ClienteDoTeste`/`@ComoCliente`, `SementeDeTodasAsTabelas`.
+
+Falta: suíte inteira (`python scripts/suite.py backend`), spotless, avisos, revisão, homologação local com a imagem anterior, ok do dono. Desvios e decisões: `docs/pendencias.md` (2026-11-25 F2a). F2b não começou.
