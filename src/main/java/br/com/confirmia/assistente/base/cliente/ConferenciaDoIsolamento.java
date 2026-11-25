@@ -1,20 +1,40 @@
 package br.com.confirmia.assistente.base.cliente;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Na subida, recusa rodar sem o isolamento que a V5 liga (spec F2a): toda tabela de negócio (e {@code cliente}) com RLS ligada <b>e forçada</b>, e nenhum
- * índice {@code volta_f2a_*}. O Flyway não ajuda aqui: depois do {@code voltar-f2a.sql} o histórico segue na V5, a migração não roda de novo e a imagem
- * pós-F2a subiria sem RLS e com chaves únicas globais. Lê só o catálogo (global, sem cliente).
+ * Na subida, recusa rodar sem o isolamento que a V4 e a V5 montam (spec F2a). O Flyway não ajuda: depois do {@code voltar-f2a.sql} o histórico segue na V5,
+ * a migração não roda de novo, e um banco mexido à mão passa despercebido. Confere pelo catálogo (global, sem cliente):
+ * <ol>
+ * <li>o usuário da aplicação não é superusuário nem tem {@code BYPASSRLS} (senão o RLS é decoração);</li>
+ * <li>toda tabela de {@code public} fora das globais conhecidas tem {@code tenant_id}, RLS ligada <b>e forçada</b> e <b>exatamente uma</b> política, a
+ * {@code isolamento_por_cliente}, permissiva, para todos os comandos e papéis, com {@code USING} e {@code WITH CHECK} iguais a
+ * {@code tenant_id = app_cliente_atual()} ({@code id = ...} em {@code cliente}): política a mais soma por OR e anula o isolamento;</li>
+ * <li>{@code app_cliente_atual()} tem a definição da V4 e não é {@code SECURITY DEFINER};</li>
+ * <li>nenhum índice {@code volta_f2a_*} (a marca do {@code voltar-f2a.sql}).</li>
+ * </ol>
  */
 @Component
 final class ConferenciaDoIsolamento implements SmartInitializingSingleton {
 
+	/** As tabelas de {@code public} sem {@code tenant_id}, de propósito (D5); {@code cliente} tem a política por {@code id}. */
+	static final Set<String> GLOBAIS = Set.of("flyway_schema_history", "parceiro", "meta", "log_servidor", "painel_passe_usado", "cliente");
+	/** O corpo de {@code app_cliente_atual()} na V4, sem espaços sobrando. */
+	static final String DEFINICAO = "SELECT nullif(current_setting('app.tenant_id', true), '')::bigint";
+	private static final String POLITICA = "isolamento_por_cliente";
 	private static final String CAMINHO = "Para reaplicar a F2a restaure o backup anterior à V4 (deploy/vps/restaurar.sh; docs/pendencias.md, voltar-f2a.sql) e suba de novo.";
+
+	private record Tabela(String nome, boolean temCliente, boolean rls, boolean forcada) {
+	}
+
+	private record Politica(String nome, boolean permissiva, String comando, String papeis, String usando, String comCheck) {
+	}
 
 	private final JdbcClient jdbc;
 
@@ -28,20 +48,107 @@ final class ConferenciaDoIsolamento implements SmartInitializingSingleton {
 	}
 
 	void conferir() {
-		List<String> semRls = ContextoDoCliente.global(() -> jdbc.sql("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
-				+ "WHERE n.nspname = 'public' AND c.relkind = 'r' AND (c.relname = 'cliente' OR EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid "
-				+ "AND a.attname = 'tenant_id' AND NOT a.attisdropped)) AND NOT (c.relrowsecurity AND c.relforcerowsecurity) ORDER BY c.relname")
-				.query(String.class).list());
-		if (!semRls.isEmpty()) {
-			throw new IllegalStateException("O isolamento por cliente está desligado no banco: tabela(s) sem RLS ligada e forçada: " + String.join(", ", semRls)
-					+ ". " + CAMINHO);
+		ContextoDoCliente.global(() -> {
+			conferirOUsuario();
+			conferirAsTabelas();
+			conferirAFuncao();
+			conferirAsMarcasDaVolta();
+			return null;
+		});
+	}
+
+	private void conferirOUsuario() {
+		var papel = jdbc.sql("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
+				.query((rs, i) -> new boolean[]{rs.getBoolean(1), rs.getBoolean(2)})
+				.optional();
+		if (papel.isPresent() && papel.get()[0]) {
+			throw new IllegalStateException(
+					"A aplicação conectou como superusuário do banco: o RLS não vale para ele. Use o usuário da aplicação (sem superusuário). " + CAMINHO);
 		}
-		List<String> volta = ContextoDoCliente.global(() -> jdbc.sql("SELECT indexname FROM pg_indexes WHERE schemaname = 'public' "
-				+ "AND indexname LIKE 'volta\\_f2a\\_%' ORDER BY indexname").query(String.class).list());
+		if (papel.isPresent() && papel.get()[1]) {
+			throw new IllegalStateException(
+					"O usuário da aplicação tem BYPASSRLS: o RLS não vale para ele. Tire o atributo ou use o usuário da aplicação. " + CAMINHO);
+		}
+	}
+
+	private void conferirAsTabelas() {
+		List<Tabela> tabelas = jdbc
+				.sql("SELECT c.relname, EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped), "
+						+ "c.relrowsecurity, c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') "
+						+ "ORDER BY c.relname")
+				.query((rs, i) -> new Tabela(rs.getString(1), rs.getBoolean(2), rs.getBoolean(3), rs.getBoolean(4))).list();
+		var semRls = new ArrayList<String>();
+		for (Tabela t : tabelas) {
+			boolean global = GLOBAIS.contains(t.nome()) && !t.nome().equals("cliente");
+			if (global) {
+				continue;
+			}
+			if (!t.nome().equals("cliente") && !t.temCliente()) {
+				throw new IllegalStateException(
+						"A tabela " + t.nome() + " não tem tenant_id e não está entre as globais conhecidas: os dados de todos os clientes ficariam juntos. "
+								+ CAMINHO);
+			}
+			if (!(t.rls() && t.forcada())) {
+				semRls.add(t.nome());
+			}
+		}
+		if (!semRls.isEmpty()) {
+			throw new IllegalStateException(
+					"O isolamento por cliente está desligado no banco: tabela(s) sem RLS ligada e forçada: " + String.join(", ", semRls) + ". " + CAMINHO);
+		}
+		for (Tabela t : tabelas) {
+			if (GLOBAIS.contains(t.nome()) && !t.nome().equals("cliente")) {
+				continue;
+			}
+			conferirAPolitica(t.nome(), t.nome().equals("cliente") ? "id=app_cliente_atual" : "tenant_id=app_cliente_atual");
+		}
+	}
+
+	private void conferirAPolitica(String tabela, String esperada) {
+		List<Politica> politicas = jdbc.sql("SELECT polname::text, polpermissive, polcmd::text, polroles::text, coalesce(pg_get_expr(polqual, polrelid), ''), "
+				+ "coalesce(pg_get_expr(polwithcheck, polrelid), '') FROM pg_policy WHERE polrelid = ?::regclass ORDER BY polname")
+				.param("public." + tabela)
+				.query((rs, i) -> new Politica(rs.getString(1), rs.getBoolean(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6)))
+				.list();
+		boolean certa = politicas.size() == 1;
+		if (certa) {
+			Politica p = politicas.getFirst();
+			certa = POLITICA.equals(p.nome()) && p.permissiva() && "*".equals(p.comando()) && "{0}".equals(p.papeis()) && esperada.equals(sem(p.usando()))
+					&& esperada.equals(sem(p.comCheck()));
+		}
+		if (!certa) {
+			throw new IllegalStateException(
+					"A tabela " + tabela + " não tem exatamente a política " + POLITICA + " (permissiva, para todos os comandos, USING e WITH CHECK por "
+							+ esperada.replace("=", " = ") + "()); políticas encontradas: " + politicas.stream().map(Politica::nome).toList() + ". " + CAMINHO);
+		}
+	}
+
+	private void conferirAFuncao() {
+		var funcao = jdbc
+				.sql("SELECT prosrc, prosecdef FROM pg_proc WHERE proname = 'app_cliente_atual' AND pronamespace = 'public'::regnamespace AND pronargs = 0")
+				.query((rs, i) -> new Object[]{rs.getString(1), rs.getBoolean(2)}).optional();
+		if (funcao.isEmpty()) {
+			throw new IllegalStateException("A função app_cliente_atual() não existe: as políticas não têm de onde ler o cliente. " + CAMINHO);
+		}
+		if ((boolean) funcao.get()[1] || !DEFINICAO.equals(((String) funcao.get()[0]).replaceAll("\\s+", " ").strip())) {
+			throw new IllegalStateException(
+					"A função app_cliente_atual() foi alterada (definição diferente da V4 ou SECURITY DEFINER): o cliente da conexão não é mais o que vale. "
+							+ CAMINHO);
+		}
+	}
+
+	private void conferirAsMarcasDaVolta() {
+		List<String> volta = jdbc.sql("SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname LIKE 'volta\\_f2a\\_%' ORDER BY indexname")
+				.query(String.class)
+				.list();
 		if (!volta.isEmpty()) {
 			throw new IllegalStateException(
 					"O banco passou pelo voltar-f2a.sql (índice(s) " + String.join(", ", volta) + "): as chaves únicas globais da volta "
 							+ "valem só com um cliente. " + CAMINHO);
 		}
+	}
+
+	private static String sem(String expressao) {
+		return expressao.replaceAll("[\\s()]", "");
 	}
 }
