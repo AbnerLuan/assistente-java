@@ -69,7 +69,7 @@ class TarefasDoAgendadorTest extends BaseDaNuvem {
 		vencer();
 		PostgresDeTeste.tirarTabela("atendimento_conversa");
 		try {
-			esperarAte(() -> log.tem("ERROR", "Atendimento: falha no ciclo do agendador"), 20);
+			esperarAte(() -> log.tem("ERROR", "Tarefa agendador: falha no cliente 1"), 20);
 		}
 		finally {
 			PostgresDeTeste.devolverTabela("atendimento_conversa");

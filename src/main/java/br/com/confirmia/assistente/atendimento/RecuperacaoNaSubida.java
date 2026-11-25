@@ -85,7 +85,11 @@ public class RecuperacaoNaSubida {
 	/** Grava que o agendador está vivo agora (ou em {@code momento}). */
 	void bater(@Nullable String momento) {
 		String em = momento == null ? agora() : momento;
-		pedidos.gravarBatimento(em);
+		// O batimento é do processo, não de um cliente: meta é global (F3, D7)
+		ContextoDoCliente.global(() -> {
+			pedidos.gravarBatimento(em);
+			return null;
+		});
 		memoria.ultimoBatimento(em);
 	}
 
@@ -161,8 +165,14 @@ public class RecuperacaoNaSubida {
 		return transferidas;
 	}
 
-	/** Avisa a equipe das transferências aplicadas pela recuperação (uma vez cada). Devolve quantas avisou. */
+	/** Avisa a equipe das transferências aplicadas pela recuperação (uma vez cada), em cada cliente ativo. Devolve quantas avisou. */
 	int avisarRecuperadas() {
+		var avisadas = new AtomicInteger();
+		percurso.paraCada(Alcance.ATIVOS, "avisos das transferências recuperadas", cliente -> avisadas.addAndGet(avisarDoCliente()));
+		return avisadas.get();
+	}
+
+	private int avisarDoCliente() {
 		int avisadas = 0;
 		for (long conversaId : memoria.tirarAvisosDaSubida()) {
 			if (transferencias.avisar(conversaId, null, null)) {
@@ -209,10 +219,7 @@ public class RecuperacaoNaSubida {
 		var total = new AtomicInteger();
 		var resultado = percurso.paraCada(Alcance.ATIVOS, "recuperação do agendador", cliente -> total.addAndGet(recuperarDoCliente(momento, vivoEm)));
 		if (resultado.falhas() == 0) {
-			ContextoDoCliente.global(() -> {
-				bater(momento);
-				return null;
-			});
+			bater(momento);
 		}
 		return total.get();
 	}

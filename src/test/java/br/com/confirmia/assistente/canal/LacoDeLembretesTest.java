@@ -161,7 +161,7 @@ class LacoDeLembretesTest extends BaseDoTratador {
 		autorizada(CLIENTE);
 		PostgresDeTeste.tirarTabela("lembrete");
 		assertThatCode(lembretes::verificarUmaVez).doesNotThrowAnyException();
-		assertThat(log.tem("ERROR", "Falha ao verificar lembretes")).as(log.tudo()).isTrue();
+		assertThat(log.tem("ERROR", "Tarefa lembretes: falha no cliente 1")).as(log.tudo()).isTrue();
 		assertThat(envios()).isEmpty();
 	}
 

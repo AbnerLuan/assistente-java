@@ -41,7 +41,7 @@ class ExpurgoEntreClientesTest extends ExpurgoDiarioBase {
 					"INSERT INTO central_lembrete (pendencia_id, lembrar_em, conversa_id, reservado_em, enviado_em, marcado_em) VALUES (" + cliente
 							+ ", 'A', NULL, '" + ha(400, SEGUNDOS) + "', '" + ha(400, SEGUNDOS) + "', '" + ha(400, SEGUNDOS) + "')",
 					"INSERT INTO central_revisao (competencia, gerada_em, conversa_id, reservado_em, enviado_em, marcado_em) VALUES ('2025-0" + cliente
-							+ "', 'G', NULL, '" + ha(400, SEGUNDOS) + "', '" + ha(400, SEGUNDOS) + "', '" + ha(400, SEGUNDOS) + "')");
+							+ "', 'G', NULL, '" + ha(500, SEGUNDOS) + "', '" + ha(500, SEGUNDOS) + "', '" + ha(500, SEGUNDOS) + "')");
 		}
 	}
 
@@ -65,7 +65,7 @@ class ExpurgoEntreClientesTest extends ExpurgoDiarioBase {
 		evento("NOVO-1", 0);
 		enviada("ENV-VELHO-1", 400);
 		lembreteDaCentral(1, 400);
-		revisaoDaCentral("2025-01", 400);
+		revisaoDaCentral("2025-01", 500);
 		logAntigo("log velho global 1", 400);
 		logAntigo("log velho global 2", 400);
 

@@ -117,25 +117,17 @@ public class Agendador implements SmartLifecycle {
 
 	/** Grava que o agendador está vivo agora (ou em {@code momento}): o batimento é do processo, não de um cliente (F3, D7). */
 	public void bater(@Nullable String momento) {
-		ContextoDoCliente.global(() -> {
-			recuperacao.bater(momento);
-			return null;
-		});
+		recuperacao.bater(momento);
 	}
 
 	/** No laço: no primeiro ciclo e depois a cada BATIMENTO_S, no máximo (não escreve a cada 2 s), uma vez por volta (D7). */
 	public void baterSePreciso() {
-		ContextoDoCliente.global(() -> {
-			recuperacao.baterSePreciso();
-			return null;
-		});
+		recuperacao.baterSePreciso();
 	}
 
 	/** Avisa a equipe das transferências aplicadas pela recuperação (uma vez cada), em cada cliente ativo. Devolve quantas avisou. */
 	public int avisarRecuperadas() {
-		var avisadas = new AtomicInteger();
-		percurso.paraCada(Alcance.ATIVOS, "avisos das transferências recuperadas", cliente -> avisadas.addAndGet(recuperacao.avisarRecuperadas()));
-		return avisadas.get();
+		return recuperacao.avisarRecuperadas();
 	}
 
 	/** Na subida, antes do primeiro ciclo. Devolve quantos pedidos estavam em aberto ou respondidos sem envio (somando os clientes ativos). */
@@ -220,10 +212,7 @@ public class Agendador implements SmartLifecycle {
 		laco = Thread.ofVirtual().name("laco-do-agendador").start(this::rodar);
 	}
 
-	/**
-	 * A recuperação da subida, em cada cliente ativo: os pedidos interrompidos (com o "vivo em" do processo lido uma vez) e os comandos do colaborador
-	 * em aberto (nunca reenviados ao gateway). Cada passo com falha só vai para o log.
-	 */
+	/** A recuperação da subida em cada cliente ativo: pedidos interrompidos e comandos do colaborador em aberto; cada passo com falha só vai para o log. */
 	void recuperarNaSubida() {
 		try {
 			recuperarInterrompidos();

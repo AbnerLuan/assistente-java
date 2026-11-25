@@ -15,7 +15,7 @@ public interface ParteDoExpurgo {
 	String mensagemDeFalha();
 
 	/**
-	 * {@code true} para a parte que só mexe em tabela global (sem {@code tenant_id}, como {@code log_servidor}): roda uma vez por ciclo, fora de
+	 * {@code true} para a parte que só mexe em tabela global (sem a coluna do cliente, como {@code log_servidor}): roda uma vez por ciclo, fora de
 	 * qualquer cliente. As outras rodam em cada cliente, inclusive suspenso e encerrado (spec F3, D9).
 	 */
 	default boolean global() {

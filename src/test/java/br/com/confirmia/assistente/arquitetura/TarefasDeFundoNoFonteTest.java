@@ -41,13 +41,13 @@ class TarefasDeFundoNoFonteTest {
 	}
 
 	private static String caminho(Path arquivo) {
-		return FONTES.relativize(arquivo).toString().replace('\', '/');
+		return FONTES.relativize(arquivo).toString().replace('\\', '/');
 	}
 
 	@Test
 	void caf3_12_nenhuma_marca_f3_sobra_no_fonte() throws IOException {
 		var marcas = new ArrayList<String>();
-		var padrao = Pattern.compile("//\s*F3\b");
+		var padrao = Pattern.compile("//\\s*F3\\b");
 		for (Path arquivo : arquivos()) {
 			List<String> linhas = Files.readAllLines(arquivo);
 			for (int i = 0; i < linhas.size(); i++) {
@@ -73,7 +73,7 @@ class TarefasDeFundoNoFonteTest {
 	@Test
 	void caf3_12_nenhum_laco_de_fundo_liga_um_cliente_fixo_fora_da_rotina_da_central() throws IOException {
 		var fixos = new ArrayList<String>();
-		var padrao = Pattern.compile("ContextoDoCliente\.executar\(\s*\w*[iI]nstalacao");
+		var padrao = Pattern.compile("ContextoDoCliente\\.executar\\(\\s*\\w*[iI]nstalacao");
 		for (Path arquivo : arquivos()) {
 			String texto = Files.readString(arquivo);
 			if (padrao.matcher(texto).find() && !caminho(arquivo).equals(RAIZ + "central/RotinaDaCentral.java")) {

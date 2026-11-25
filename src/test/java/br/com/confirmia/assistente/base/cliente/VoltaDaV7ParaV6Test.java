@@ -48,7 +48,7 @@ class VoltaDaV7ParaV6Test {
 			ContextoDoCliente.executar(new IdDoCliente(1), () -> {
 				jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, criado_em, atualizado_em) VALUES ('f2b-sobre-v7', 'p', 'm', now(), now())").update();
 				assertThat(jdbc.sql("SELECT count(*) FROM agente WHERE nome = 'f2b-sobre-v7'").query(Long.class).single()).isEqualTo(1L);
-				assertThat(jdbc.sql("SELECT cliente_da_instancia('nao-existe')").query((rs, i) -> rs.getObject(1)).single()).isNull();
+				assertThat(jdbc.sql("SELECT cliente_da_instancia('nao-existe') IS NULL").query(Boolean.class).single()).isTrue();
 			});
 		}
 		finally {
