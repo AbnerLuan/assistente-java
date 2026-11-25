@@ -159,6 +159,26 @@ O deploy automático da 19a não exige nenhum passo manual no `caddy`: o Caddyfi
    mensagem a um número do atendimento em `sombra`; a conversa no painel do atendimento, a sugestão (se o provedor estiver configurado) e
    o `/admin/logs`; "Testar integração"; e o mesmo depois de um `desligar` seguido de `ligar` e `abrir`.
 
+### O banco que o `atendimento.sh` lê (spec F1d)
+
+O modo vem do label da imagem `assistente-java:atual`: com `br.com.confirmia.banco=pg1` o script lê o **PostgreSQL** (`assistente_atendimento`, pelo
+container `postgres`: `compose exec -T postgres psql`, em transação somente leitura, `PGOPTIONS=-c default_transaction_read_only=on`, com o
+superusuário pelo socket local: nenhuma senha em argumento, ambiente ou saída; o usuário `_app` não enxerga `flyway_schema_history`); com a imagem do
+SQLite segue lendo o `memoria.db` do volume, como antes (`schema_migracao`).
+
+- **Schema:** a versão máxima bem-sucedida de `flyway_schema_history` contra a maior `V<n>__*.sql` do checkout (`src/main/resources/db/migration`). Igual passa;
+  mais nova recusa; mais antiga só avisa (o Flyway aplica o que falta ao subir); migração com `success = false` recusa; sem as migrações no checkout recusa.
+  No `conferir` (aplicação no ar) tem de ser igual.
+- **Backup frio do `ligar`:** `atendimento-pg-pre-ligar-<data>.sql.gz.age` (`pg_dump --clean --if-exists`, cifrado por pipe) e
+  `atendimento-pre-ligar-<data>.tar.gz.age` só com `memoria/` (o `memoria.db` parado no volume é sobra da troca).
+- **`conferir`:** os números e modos e as linhas `ERROR` do `log_servidor` (desde a subida) saem do PostgreSQL; a contagem é a do `contar.sh` (PostgreSQL).
+- **Recusa:** só o estado impossível, a imagem do SQLite com o ATENDIMENTO já no `.banco-pg` (ela abriria um banco parado): `ligar`, `conferir` e
+  `abrir` dizem `RECUSADO` e não tocam em nada; o `desligar` segue valendo.
+- **ATENDIMENTO desligado na troca:** a troca só migra o ATENDIMENTO se ele estava ligado. Com a imagem `pg1`, sem a linha dele no `.banco-pg` e com SQLite com
+  dados no volume, o `ligar` **recusa**: migre primeiro (subir criaria um banco vazio e os dados ficariam de fora). O `atendimento.sh` não migra; esse
+  caminho está em `docs/pendencias.md`. Sem SQLite com dados (instalação nova), o `ligar` sobe e grava a linha `atendimento <data> <sha> -` no `.banco-pg`
+  (sem ela o `backup.sh`, o `contar.sh` e o `restaurar.sh` tratariam o banco como SQLite).
+
 ### Voltas
 
 - **Só o atendimento** (`conferir` vermelho, resposta errada, decisão do dono): `atendimento.sh desligar`. Fecha o Caddy (o domínio volta ao
@@ -326,6 +346,5 @@ docker compose run --rm --no-deps -T -e PG_MIGRADOR_SENHA --entrypoint java assi
 
 ### Pendências que ficam fora desta troca
 
-`atendimento.sh` (ligar, conferir, abrir, desligar) ainda lê o SQLite (`schema_migracao`, `sqlite3` dentro do container) e `monitorar.sh` não
-conhece o banco novo. Por isso `ligar`, `conferir` e `abrir` **recusam** (`RECUSADO: ... PostgreSQL`) quando a imagem `assistente-java:atual` é a do
-PostgreSQL (`banco=pg1`) ou o ATENDIMENTO está no `.banco-pg`; só o `desligar` segue valendo (registrado em `docs/pendencias.md`).
+`monitorar.sh` não conhece o banco novo. O `atendimento.sh` foi adaptado ao PostgreSQL na F1d (seção "O banco que o `atendimento.sh` lê", acima): só recusa o estado
+impossível (imagem do SQLite com o ATENDIMENTO no `.banco-pg`).

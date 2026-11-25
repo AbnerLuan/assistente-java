@@ -5,6 +5,8 @@
 #   atendimento.sh abrir                      exige `ligado` e um conferir verde; troca o Caddy para o proxy (validate + reload)
 #   atendimento.sh desligar                   fecha o Caddy (503) e para e remove SÓ o serviço do atendimento; o volume fica
 # O estado é o arquivo /opt/assistente-java/.atendimento (`<ligado|aberto> <data> <sha>`): só este script o cria, troca e remove. O estado do Caddy é o deploy/vps/caddy/estado/atendimento.caddy, cópia de atendimento-fechado.caddy ou -aberto.caddy.
+# O banco que ele lê (spec F1d): com a imagem do PostgreSQL (label br.com.confirmia.banco=pg1) o do assistente_atendimento no container postgres
+# (psql, só leitura, sem senha); com a imagem do SQLite, o memoria.db do volume, como na spec 19a. Veja decidir_modo.
 # Nunca faz: parar ou recriar a pilha inteira, apagar volume, tocar nos outros serviços ou em arquivos de acesso, nem
 # imprimir valor de .env. Mesma trava do deploy (/tmp/assistente-deploy.lock).
 # Saída: 0 ok; 1 recusa ou desfeito; 2 o `desligar` não conseguiu parar o container.
@@ -24,6 +26,10 @@ MEMORIA_MIN_MB=${ATENDIMENTO_MEMORIA_MIN_MB:-768}
 MEMINFO=${ATENDIMENTO_MEMINFO:-/proc/meminfo}
 URL_DO_WEBHOOK=http://atendimento:8000/webhook/evolution/
 CADDY_CONFIG=(--config /etc/caddy/deploy/Caddyfile --adapter caddyfile)
+BANCO_PG=assistente_atendimento
+MIGRACOES=$PASTA/src/main/resources/db/migration
+PG_SUPER=${PG_SUPERUSUARIO:-evolution}
+MODO_BANCO=sqlite
 PROBLEMAS=()
 INSTANCIAS=()
 MODOS=()
@@ -55,27 +61,52 @@ estado_do_segredo() {
     fi
 }
 
-# Lê o banco do atendimento parado: container descartável, sem rede, volume só leitura, sem tocar no WAL (immutable)
-consulta_fria() {
+# Spec F1d, D1: pg quando a imagem é a do PostgreSQL (é o banco que a aplicação vai abrir); senão sqlite
+decidir_modo() {
+    if [[ $(rotulo_do_banco "$IMAGEM") == "$BANCO_ESPERADO" ]]; then MODO_BANCO=pg; else MODO_BANCO=sqlite; fi
+}
+
+# Lê o banco do atendimento no PostgreSQL (F1d, D3): o container postgres da pilha, banco do atendimento, transação somente leitura. O
+# superusuário pelo socket local não pede senha: nenhuma senha em argumento, ambiente ou saída
+consulta_pg() {
+    compose_atend exec -T -e PGOPTIONS="-c default_transaction_read_only=on" postgres \
+        psql -q -U "$PG_SUPER" -d "$BANCO_PG" -v ON_ERROR_STOP=1 -tA -c "$1" </dev/null | tr -d '\r'
+}
+
+# Lê o SQLite do atendimento parado: container descartável, sem rede, volume só leitura, sem tocar no WAL (immutable)
+consulta_sqlite_fria() {
     docker run --rm --network none -v "$VOLUME:/dados:ro" --entrypoint sqlite3 "$IMAGEM" \
         "file:/dados/memoria.db?immutable=1" "$1" | tr -d '\r'
 }
 
-# Lê o banco do atendimento no ar, só leitura
-consulta_viva() {
-    compose_atend exec -T "$SERVICO" sqlite3 -readonly /dados/memoria.db "$1" | tr -d '\r'
+# Lê o banco do atendimento parado (PostgreSQL ou SQLite, conforme o modo)
+consulta_fria() {
+    if [[ $MODO_BANCO == pg ]]; then consulta_pg "$1"; else consulta_sqlite_fria "$1"; fi
 }
 
-SQL_INSTANCIAS="SELECT instancia FROM numero WHERE instancia LIKE 'atend-%' AND ativo = 1 ORDER BY id"
-SQL_MODOS="SELECT coalesce(c.modo, 'desligado'), count(*) FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id WHERE n.instancia LIKE 'atend-%' AND n.ativo = 1 GROUP BY 1 ORDER BY 1"
+# Lê o banco do atendimento no ar, só leitura
+consulta_viva() {
+    if [[ $MODO_BANCO == pg ]]; then
+        consulta_pg "$1"
+    else
+        compose_atend exec -T "$SERVICO" sqlite3 -readonly /dados/memoria.db "$1" | tr -d '\r'
+    fi
+}
+
+# `ativo` é inteiro no SQLite e boolean no PostgreSQL
+sql_ativo() { if [[ $MODO_BANCO == pg ]]; then echo "ativo"; else echo "ativo = 1"; fi; }
+sql_instancias() { echo "SELECT instancia FROM numero WHERE instancia LIKE 'atend-%' AND $(sql_ativo) ORDER BY id"; }
+sql_modos() {
+    echo "SELECT coalesce(c.modo, 'desligado'), count(*) FROM numero n LEFT JOIN atendimento_config c ON c.numero_id = n.id WHERE n.instancia LIKE 'atend-%' AND n.$(sql_ativo) GROUP BY 1 ORDER BY 1"
+}
 
 # Preenche INSTANCIAS e MODOS (uma linha `modo|n` cada) com o leitor dado (consulta_fria ou consulta_viva)
 ler_numeros() {
     local leitor=$1 linha
     INSTANCIAS=()
     MODOS=()
-    while IFS= read -r linha; do [[ -n $linha ]] && INSTANCIAS+=("$linha"); done < <("$leitor" "$SQL_INSTANCIAS" 2>/dev/null)
-    while IFS= read -r linha; do [[ -n $linha ]] && MODOS+=("$linha"); done < <("$leitor" "$SQL_MODOS" 2>/dev/null)
+    while IFS= read -r linha; do [[ -n $linha ]] && INSTANCIAS+=("$linha"); done < <("$leitor" "$(sql_instancias)" 2>/dev/null)
+    while IFS= read -r linha; do [[ -n $linha ]] && MODOS+=("$linha"); done < <("$leitor" "$(sql_modos)" 2>/dev/null)
     return 0
 }
 
@@ -175,6 +206,71 @@ verificar_dominio() {
 
 # ---- ligar -----------------------------------------------------------------------------------------------------------
 
+# A maior versão das migrações do Flyway no checkout (o deploy o resetou para o SHA da imagem); vazio se não achou nenhuma
+flyway_esperado() {
+    local f n max=
+    for f in "$MIGRACOES"/V*__*.sql; do
+        [[ -e $f ]] || continue
+        n=${f##*/V}
+        n=${n%%__*}
+        [[ $n =~ ^[0-9]+$ ]] || continue
+        if [[ -z $max ]] || ((10#$n > 10#$max)); then max=$((10#$n)); fi
+    done
+    printf '%s' "$max"
+}
+
+# "sim", "nao" ou "ilegivel": o volume do atendimento tem um SQLite com dados (conversa, mensagem ou número atend-*)? Parado, sem rede, só leitura
+sqlite_com_dados() {
+    local n
+    docker run --rm --network none -v "$VOLUME:/dados:ro" --entrypoint test "$IMAGEM" -f /dados/memoria.db >/dev/null 2>&1 || { echo nao; return 0; }
+    n=$(consulta_sqlite_fria "SELECT (SELECT count(*) FROM conversa) + (SELECT count(*) FROM mensagem) + (SELECT count(*) FROM numero WHERE instancia LIKE 'atend-%')" 2>/dev/null || true)
+    if [[ ! $n =~ ^[0-9]+$ ]]; then echo ilegivel
+    elif ((n > 0)); then echo sim
+    else echo nao
+    fi
+}
+
+# Pré-condições do banco no PostgreSQL (F1d, D4 e D5). Acrescenta a `falhas` do conferir_precondicoes (variável local dele, visível aqui);
+# $1 = 1 se o volume está livre (só então o SQLite dele pode ser lido)
+precondicoes_do_banco_pg() {
+    local volume_ok=$1 esperado existe versao ruins sqlite
+    esperado=$(flyway_esperado)
+    [[ -n $esperado ]] || falhas+=("não achei as migrações do Flyway em $MIGRACOES: sem elas não há como conferir o schema")
+    existe=$(consulta_pg "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'flyway_schema_history'" 2>/dev/null || true)
+    if [[ ! $existe =~ ^[01]$ ]]; then
+        falhas+=("não consegui ler o banco $BANCO_PG no PostgreSQL (o container postgres está de pé? o postgres-assistente.sh rodou?)")
+        return 0
+    fi
+    if [[ $existe == 1 ]]; then
+        versao=$(consulta_pg "SELECT coalesce(max(version::int), 0) FROM flyway_schema_history WHERE success" 2>/dev/null || true)
+        ruins=$(consulta_pg "SELECT count(*) FROM flyway_schema_history WHERE NOT success" 2>/dev/null || true)
+        if [[ ! $versao =~ ^[0-9]+$ || ! $ruins =~ ^[0-9]+$ ]]; then
+            falhas+=("não consegui ler a versão do Flyway de $BANCO_PG")
+        elif ((ruins > 0)); then
+            falhas+=("o Flyway de $BANCO_PG tem $ruins migração(ões) com falha (success = false)")
+        elif [[ -n $esperado ]]; then
+            if ((versao > esperado)); then
+                falhas+=("schema do atendimento no PostgreSQL é a versão $versao do Flyway, mais nova que a esperada $esperado (a imagem é mais antiga que o banco)")
+            else
+                ((versao == esperado)) || echo "AVISO: schema do atendimento no PostgreSQL está na versão $versao do Flyway, esperada $esperado: o Flyway aplica o que falta ao subir"
+                ler_numeros consulta_fria
+            fi
+        fi
+    elif banco_pg_tem atendimento; then
+        falhas+=("o ATENDIMENTO consta no $ARQUIVO_DO_BANCO_PG mas $BANCO_PG não tem o histórico do Flyway (banco vazio?)")
+    fi
+    # D5: sem a linha no .banco-pg o atendimento não foi migrado; um SQLite com dados ficaria de fora de um banco vazio
+    if ! banco_pg_tem atendimento; then
+        if ((volume_ok)); then
+            sqlite=$(sqlite_com_dados)
+            case $sqlite in
+                sim) falhas+=("o SQLite do atendimento (volume $VOLUME) tem dados e o ATENDIMENTO ainda não foi migrado para o PostgreSQL (sem linha em $ARQUIVO_DO_BANCO_PG): migre primeiro; subir agora criaria um banco vazio e os dados ficariam de fora") ;;
+                ilegivel) falhas+=("o SQLite do atendimento (volume $VOLUME) existe e não consegui ler: sem saber se tem dados a migrar, o ligar recusa") ;;
+            esac
+        fi
+    fi
+}
+
 # Pré-condições: só lê. Cada falha diz o motivo (nunca o valor); nada é mudado
 conferir_precondicoes() {
     local falhas=() v modo estado schema livre ids com_ia projeto
@@ -213,7 +309,10 @@ conferir_precondicoes() {
         ids=$(docker ps -a -q --filter "volume=$VOLUME" 2>/dev/null)
         if [[ -n $ids ]]; then falhas+=("volume $VOLUME em uso por container(s): ${ids//$'\n'/ }"); else volume_ok=1; fi
     fi
-    if ((volume_ok)) && docker image inspect "$IMAGEM" >/dev/null 2>&1; then
+    if [[ $MODO_BANCO == pg ]]; then
+        # PostgreSQL (F1d): o banco não está no volume; o SQLite que sobrou nele só interessa se tiver dados não migrados
+        docker image inspect "$IMAGEM" >/dev/null 2>&1 && precondicoes_do_banco_pg "$volume_ok"
+    elif ((volume_ok)) && docker image inspect "$IMAGEM" >/dev/null 2>&1; then
         schema=$(consulta_fria "SELECT max(versao) FROM schema_migracao" 2>/dev/null || true)
         if [[ $schema == "$SCHEMA_ESPERADO" ]]; then
             ler_numeros consulta_fria
@@ -255,18 +354,39 @@ SCRIPT_BACKUP='
     if [ -d /dados/memoria ]; then cp -a /dados/memoria /tmp/backup/; fi
     tar -C /tmp/backup -czf - .
 '
+# O mesmo, só com a pasta memoria/ (o PostgreSQL tem o banco; o memoria.db parado no volume é sobra da troca e não é backup)
+SCRIPT_BACKUP_MEMORIA='
+    trap "rm -rf /tmp/backup" EXIT
+    rm -rf /tmp/backup && mkdir -p /tmp/backup
+    if [ -d /dados/memoria ]; then cp -a /dados/memoria /tmp/backup/; fi
+    tar -C /tmp/backup -czf - .
+'
 backup_frio() {
-    local nome recipiente
-    nome=atendimento-pre-ligar-$(date +%Y%m%d-%H%M%S).tar.gz.age
+    local nome recipiente script=$SCRIPT_BACKUP quando dump=
+    quando=$(date +%Y%m%d-%H%M%S)
+    nome=atendimento-pre-ligar-$quando.tar.gz.age
     recipiente=$(valor_env BACKUP_AGE_RECIPIENT)
     umask 077
     mkdir -p "$DESTINO" || return 1
-    if ! docker run --rm --network none -v "$VOLUME:/dados:ro" --entrypoint sh "$IMAGEM" -euc "$SCRIPT_BACKUP" \
+    if [[ $MODO_BANCO == pg ]]; then
+        script=$SCRIPT_BACKUP_MEMORIA
+        # O dump cifrado no caminho (o claro nunca chega ao disco), como o backup.sh
+        dump=atendimento-pg-pre-ligar-$quando.sql.gz.age
+        if ! compose_atend exec -T postgres pg_dump -U "$PG_SUPER" --clean --if-exists "$BANCO_PG" </dev/null | gzip \
+            | age -r "$recipiente" > "$DESTINO/$dump.parcial"; then
+            rm -f "$DESTINO/$dump.parcial"
+            return 1
+        fi
+        mv "$DESTINO/$dump.parcial" "$DESTINO/$dump" || { rm -f "$DESTINO/$dump.parcial"; return 1; }
+        echo "dump cifrado do PostgreSQL: $DESTINO/$dump"
+    fi
+    if ! docker run --rm --network none -v "$VOLUME:/dados:ro" --entrypoint sh "$IMAGEM" -euc "$script" \
         | age -r "$recipiente" > "$DESTINO/$nome.parcial"; then
         rm -f "$DESTINO/$nome.parcial"
+        [[ -z $dump ]] || rm -f "$DESTINO/$dump"
         return 1
     fi
-    mv "$DESTINO/$nome.parcial" "$DESTINO/$nome" || { rm -f "$DESTINO/$nome.parcial"; return 1; }
+    mv "$DESTINO/$nome.parcial" "$DESTINO/$nome" || { rm -f "$DESTINO/$nome.parcial"; [[ -z $dump ]] || rm -f "$DESTINO/$dump"; return 1; }
     echo "backup frio cifrado: $DESTINO/$nome"
 }
 
@@ -320,11 +440,35 @@ ligar() {
     fi
 
     gravar_marcador ligado || { desfazer_ligar "não consegui gravar o marcador"; return 1; }
+    # F1d, D6: no PostgreSQL sem a linha (instalação nova ou banco migrado à mão) o backup.sh, o contar.sh e o restaurar.sh só reconhecem o banco com ela
+    if [[ $MODO_BANCO == pg ]] && ! banco_pg_tem atendimento; then
+        local sha
+        sha=$(git -C "$PASTA" rev-parse HEAD 2>/dev/null || true)
+        if ! banco_pg_marcar atendimento "${sha:-desconhecido}" -; then
+            rm -f "$PASTA/.atendimento"
+            desfazer_ligar "não consegui gravar a linha do atendimento em $ARQUIVO_DO_BANCO_PG"
+            return 1
+        fi
+    fi
     echo "ESTADO=ligado"
     echo "atendimento ligado; o domínio segue em 503. Rode: atendimento.sh conferir e, com tudo verde, atendimento.sh abrir"
 }
 
 # ---- conferir --------------------------------------------------------------------------------------------------------
+
+# A versão do Flyway do banco do atendimento no PostgreSQL, com a aplicação no ar, tem de ser a esperada (F1d, D4). Preenche PROBLEMAS
+conferir_banco_pg() {
+    local esperado versao ruins
+    esperado=$(flyway_esperado)
+    versao=$(consulta_pg "SELECT coalesce(max(version::int), 0) FROM flyway_schema_history WHERE success" 2>/dev/null || true)
+    ruins=$(consulta_pg "SELECT count(*) FROM flyway_schema_history WHERE NOT success" 2>/dev/null || true)
+    echo "schema do Flyway no PostgreSQL: ${versao:-ilegível} (esperado ${esperado:-?})"
+    if [[ ! $versao =~ ^[0-9]+$ || ! $ruins =~ ^[0-9]+$ ]]; then PROBLEMAS+=("não consegui ler a versão do Flyway de $BANCO_PG")
+    elif [[ -z $esperado ]]; then PROBLEMAS+=("não achei as migrações do Flyway em $MIGRACOES")
+    elif ((versao != esperado)); then PROBLEMAS+=("schema do atendimento no PostgreSQL é a versão $versao do Flyway, esperada $esperado")
+    fi
+    if [[ $ruins =~ ^[0-9]+$ ]] && ((ruins > 0)); then PROBLEMAS+=("o Flyway de $BANCO_PG tem $ruins migração(ões) com falha"); fi
+}
 
 # Só leitura. Preenche PROBLEMAS; imprime o relatório (contagens e estados, nunca valores)
 conferir_tudo() {
@@ -351,10 +495,23 @@ conferir_tudo() {
         verificar_webhooks
         imprimir_modos
         echo "contagem do banco do atendimento:"
-        compose_atend exec -T "$SERVICO" sh -s -- /dados/memoria.db < "$AQUI/contar.sh" || PROBLEMAS+=("contar.sh falhou")
         inicio=$(docker inspect -f '{{.State.StartedAt}}' "$cid" 2>/dev/null || true)
-        desde=$(TZ=America/Sao_Paulo date -d "${inicio:-1970-01-01}" +%Y-%m-%dT%H:%M:%S 2>/dev/null || echo 1970-01-01T00:00:00)
-        erros=$(consulta_viva "SELECT count(*) FROM log_servidor WHERE nivel = 'ERROR' AND criado_em >= '$desde'" 2>/dev/null || true)
+        if [[ $MODO_BANCO == pg ]]; then
+            conferir_banco_pg
+            # O contar.sh lê o PostgreSQL pelo compose do host (só reconhece o banco com a linha do .banco-pg)
+            if banco_pg_tem atendimento; then
+                ASSISTENTE_JAVA_PASTA=$PASTA sh "$AQUI/contar.sh" "$SERVICO" || PROBLEMAS+=("contar.sh falhou")
+            else
+                PROBLEMAS+=("o atendimento está no ar no PostgreSQL mas sem a linha em $ARQUIVO_DO_BANCO_PG (o contar.sh, o backup.sh e o restaurar.sh não o reconhecem)")
+            fi
+            # A subida em UTC com fração: o PostgreSQL lê direto como timestamptz
+            [[ $inicio =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$ ]] || inicio=1970-01-01T00:00:00Z
+            erros=$(consulta_viva "SELECT count(*) FROM log_servidor WHERE nivel = 'ERROR' AND criado_em >= '$inicio'::timestamptz" 2>/dev/null || true)
+        else
+            compose_atend exec -T "$SERVICO" sh -s -- /dados/memoria.db < "$AQUI/contar.sh" || PROBLEMAS+=("contar.sh falhou")
+            desde=$(TZ=America/Sao_Paulo date -d "${inicio:-1970-01-01}" +%Y-%m-%dT%H:%M:%S 2>/dev/null || echo 1970-01-01T00:00:00)
+            erros=$(consulta_viva "SELECT count(*) FROM log_servidor WHERE nivel = 'ERROR' AND criado_em >= '$desde'" 2>/dev/null || true)
+        fi
         echo "linhas ERROR no log_servidor desde a subida: ${erros:-?}"
         [[ $erros == 0 ]] || PROBLEMAS+=("${erros:-?} linha(s) ERROR no log_servidor desde a subida")
     fi
@@ -412,19 +569,13 @@ desligar() {
     echo "atendimento desligado: o domínio dá 503 e o volume $VOLUME ficou intacto"
 }
 
-# Spec F1c: este script ainda lê o banco do atendimento pelo SQLite (sqlite3, schema_migracao). Com a imagem do PostgreSQL (label banco=pg1) ou o
-# ATENDIMENTO já no PostgreSQL (.banco-pg), ligar, conferir e abrir recusam até serem adaptados; desligar segue valendo (não lê o banco)
-recusar_enquanto_no_postgres() {
-    local motivo=
-    if [[ $(rotulo_do_banco "$IMAGEM") == "$BANCO_ESPERADO" ]]; then
-        motivo="a imagem $IMAGEM é a do PostgreSQL (banco=$BANCO_ESPERADO)"
-    elif banco_pg_tem atendimento; then
-        motivo="o ATENDIMENTO já está no PostgreSQL ($ARQUIVO_DO_BANCO_PG)"
-    else
-        return 0
+# Spec F1d, D2: o único estado impossível é a imagem do SQLite com o ATENDIMENTO já no PostgreSQL (.banco-pg): ela abriria um banco parado.
+# Ligar, conferir e abrir recusam sem tocar em nada; desligar segue valendo (não lê o banco). Todo o resto lê o banco que a imagem abre (decidir_modo)
+recusar_estado_impossivel() {
+    if [[ $MODO_BANCO == sqlite ]] && banco_pg_tem atendimento; then
+        echo "RECUSADO: o ATENDIMENTO está no PostgreSQL ($ARQUIVO_DO_BANCO_PG) mas a imagem $IMAGEM é a do SQLite (sem o label banco=$BANCO_ESPERADO): ela abriria um banco parado. Rode o deploy com a imagem do PostgreSQL ou o voltar-para-sqlite.sh (deploy/vps/README.md). O desligar segue valendo"
+        return 1
     fi
-    echo "RECUSADO: $motivo e o atendimento.sh ainda lê o banco pelo SQLite: ligar, conferir e abrir ficam recusados até serem adaptados ao PostgreSQL (deploy/vps/README.md). O desligar segue valendo"
-    return 1
 }
 
 # Tudo dentro de uma função: o git reset troca este arquivo no meio da execução, e o bash lê scripts aos pedaços
@@ -432,9 +583,9 @@ principal() {
     local sub=${1-}
     shift || true
     case $sub in
-        ligar) pegar_trava || return 1; recusar_enquanto_no_postgres || return 1; ligar "$@" ;;
-        conferir) recusar_enquanto_no_postgres || return 1; conferir ;;
-        abrir) pegar_trava || return 1; recusar_enquanto_no_postgres || return 1; abrir ;;
+        ligar) pegar_trava || return 1; decidir_modo; recusar_estado_impossivel || return 1; ligar "$@" ;;
+        conferir) decidir_modo; recusar_estado_impossivel || return 1; conferir ;;
+        abrir) pegar_trava || return 1; decidir_modo; recusar_estado_impossivel || return 1; abrir ;;
         desligar) pegar_trava || return 1; desligar ;;
         *) echo "uso: atendimento.sh ligar [--confirmo-modos] | conferir | abrir | desligar" >&2; return 1 ;;
     esac
