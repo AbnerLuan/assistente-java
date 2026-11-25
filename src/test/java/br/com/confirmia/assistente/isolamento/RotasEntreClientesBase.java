@@ -303,7 +303,8 @@ abstract class RotasEntreClientesBase extends TesteBase {
 
 		assertThat(falhas).as("rotas que deixaram B ver ou alterar algo de A").isEmpty();
 		assertThat(fotografiaDeA()).as("nenhuma linha de A mudou depois de todas as chamadas de B").isEqualTo(antes);
-		assertThat(listasQueMostramAAoDonoDeA).as("o controle: listas em que o dono de A vê as próprias sementes").hasSizeGreaterThanOrEqualTo(minimoDeListasComDado());
+		assertThat(listasQueMostramAAoDonoDeA).as("o controle: listas em que o dono de A vê as próprias sementes")
+				.hasSizeGreaterThanOrEqualTo(minimoDeListasComDado());
 	}
 
 	/** Quantas listas, no mínimo, mostram dado de A ao dono de A (o controle de que a busca pela marca funciona). */

@@ -32,10 +32,13 @@ abstract class WebhookEntreClientesBase extends BaseDoReceptor {
 		var banco = PostgresDeTeste.compartilhado();
 		banco.semearComoDono(B, "INSERT INTO cliente (id, nome) VALUES (2, 'B')");
 		banco.semearComoDono(B,
-				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (" + NUMERO_DE_B + ", '" + inst("b") + "', 'B', false, true, 'desconhecido', now())");
+				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (" + NUMERO_DE_B + ", '" + inst("b")
+						+ "', 'B', false, true, 'desconhecido', now())");
 		if (!ehAtendimento()) {
-			banco.semearComoDono(B, "INSERT INTO conversa (id, numero_id, jid, tipo_jid, criada_em) VALUES (201, " + NUMERO_DE_B + ", '" + JID + "', 'individual', now())");
-			banco.semearComoDono(B, "INSERT INTO conversa (id, numero_id, jid, tipo_jid, criada_em) VALUES (202, " + NUMERO_DE_B + ", '" + JID_DE_B + "', 'individual', now())");
+			banco.semearComoDono(B,
+					"INSERT INTO conversa (id, numero_id, jid, tipo_jid, criada_em) VALUES (201, " + NUMERO_DE_B + ", '" + JID + "', 'individual', now())");
+			banco.semearComoDono(B, "INSERT INTO conversa (id, numero_id, jid, tipo_jid, criada_em) VALUES (202, " + NUMERO_DE_B + ", '" + JID_DE_B
+					+ "', 'individual', now())");
 			prepararEntrega(JID);
 		}
 	}
@@ -94,7 +97,8 @@ abstract class WebhookEntreClientesBase extends BaseDoReceptor {
 	void caf2_16_instancia_que_nenhum_cliente_tem_da_a_recusa_de_hoje_e_nao_grava_nada() {
 		// o token HMAC é de quem conhece o segredo; sem número em cliente nenhum é a mesma recusa de sempre (CA03.1), sem detalhe
 		for (String instancia : List.of(inst("fantasma"), inst("b") + "x", inst("b") + "/")) {
-			var r = ForaDoContexto.chamar(() -> postar("/webhook/evolution/" + instancia.replace("/", "%2F") + "/" + token(instancia), json(payload(JID, "K-X", "oi"))));
+			var r = ForaDoContexto
+					.chamar(() -> postar("/webhook/evolution/" + instancia.replace("/", "%2F") + "/" + token(instancia), json(payload(JID, "K-X", "oi"))));
 			assertThat(ok(r, false)).as(instancia).isTrue();
 		}
 		nadaProcessado();

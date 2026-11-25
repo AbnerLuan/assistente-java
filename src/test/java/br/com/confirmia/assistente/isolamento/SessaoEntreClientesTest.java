@@ -101,9 +101,11 @@ class SessaoEntreClientesTest extends BaseDeSessao {
 	void caf2_18_token_ausente_ou_invalido_ou_de_usuario_que_nao_existe_da_o_401_de_hoje_sem_erro_de_contexto() {
 		var ausente = fora("GET", "/api/eu", null, null);
 		var lixo = fora("GET", "/api/eu", "isto.nao.e.um.token", null);
-		var assinadoPorOutro = fora("GET", "/api/eu", assinar(CABECALHO, payload("\"u:" + USUARIO_DE_B + "\"", "1", expiraEm(java.time.Duration.ofHours(1))), "outro-segredo-sintetico-bem-diferente-e-longo"), null);
+		var assinadoPorOutro = fora("GET", "/api/eu", assinar(CABECALHO, payload("\"u:" + USUARIO_DE_B + "\"", "1", expiraEm(java.time.Duration.ofHours(1))),
+				"outro-segredo-sintetico-bem-diferente-e-longo"), null);
 		var usuarioInexistente = fora("GET", "/api/eu", tokenDoUsuario(777), null);
-		var vencido = fora("GET", "/api/eu", assinar(CABECALHO, payload("\"u:" + USUARIO_DE_B + "\"", "1", expiraEm(java.time.Duration.ofHours(-1))), SEGREDO), null);
+		var vencido = fora("GET", "/api/eu", assinar(CABECALHO, payload("\"u:" + USUARIO_DE_B + "\"", "1", expiraEm(java.time.Duration.ofHours(-1))), SEGREDO),
+				null);
 		var versaoVelha = fora("GET", "/api/eu", tokenDoUsuario(USUARIO_DE_B, 99), null);
 		for (var r : List.of(ausente, lixo, assinadoPorOutro, usuarioInexistente, vencido, versaoVelha)) {
 			assertThat(status(r)).isEqualTo(401);

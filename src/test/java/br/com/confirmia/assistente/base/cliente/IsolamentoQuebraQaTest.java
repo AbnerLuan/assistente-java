@@ -289,8 +289,10 @@ class IsolamentoQuebraQaTest {
 		assertThat(texto("SELECT count(*) FROM pg_views WHERE schemaname = 'public'")).isEqualTo("0");
 		assertThat(texto("SELECT count(*) FROM pg_matviews WHERE schemaname = 'public'")).isEqualTo("0");
 		// F2b (D9): as únicas SECURITY DEFINER são as três de resolução do cliente, do papel resolvedor e com search_path fixo
-		assertThat(texto("SELECT string_agg(p.proname || ':' || pg_get_userbyid(p.proowner) || ':' || coalesce(array_to_string(p.proconfig, ','), ''), ';' ORDER BY p.proname) "
-				+ "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosecdef")).isEqualTo(
+		assertThat(texto(
+				"SELECT string_agg(p.proname || ':' || pg_get_userbyid(p.proowner) || ':' || coalesce(array_to_string(p.proconfig, ','), ''), ';' ORDER BY p.proname) "
+						+ "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosecdef"))
+				.isEqualTo(
 						"cliente_da_instancia:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "cliente_do_login:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "cliente_do_usuario:assistente_resolvedor:search_path=pg_catalog, pg_temp");

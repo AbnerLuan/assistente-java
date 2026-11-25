@@ -35,12 +35,16 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 				"INSERT INTO atendimento_config (numero_id, modo, grupo_interno_jid, alerta_sem_resposta_min, atualizado_em) VALUES (" + NUMERO_DE_B
 						+ ", 'ia_primeiro', '" + GRUPO_INTERNO + "', 10, now())",
 				// uma resposta vencida (com a mensagem do cliente)
-				"INSERT INTO conversa (id, numero_id, jid, apelido, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) VALUES (" + CONVERSA_DE_B + ", "
+				"INSERT INTO conversa (id, numero_id, jid, apelido, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) VALUES (" + CONVERSA_DE_B
+						+ ", "
 						+ NUMERO_DE_B + ", '" + CLI + "', 'B', 'individual', 'MODULO', 'atendimento', true, now())",
-				"INSERT INTO atendimento_conversa (conversa_id, estado, responder_em, atualizado_em) VALUES (" + CONVERSA_DE_B + ", 'ia', '" + ANTIGO + "', now())",
-				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + CONVERSA_DE_B + ", '" + CLI + "', 'user', 'oi de B', '" + ANTIGO + "')",
+				"INSERT INTO atendimento_conversa (conversa_id, estado, responder_em, atualizado_em) VALUES (" + CONVERSA_DE_B + ", 'ia', '" + ANTIGO
+						+ "', now())",
+				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + CONVERSA_DE_B + ", '" + CLI + "', 'user', 'oi de B', '"
+						+ ANTIGO + "')",
 				// uma conversa esperando o atendente há muito tempo (o realerta vence)
-				"INSERT INTO conversa (id, numero_id, jid, apelido, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) VALUES (" + CONVERSA_HUMANA_DE_B
+				"INSERT INTO conversa (id, numero_id, jid, apelido, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) VALUES ("
+						+ CONVERSA_HUMANA_DE_B
 						+ ", " + NUMERO_DE_B + ", '" + CLI2 + "', 'B2', 'individual', 'MODULO', 'atendimento', true, now())",
 				"INSERT INTO atendimento_conversa (conversa_id, estado, aguardando_humano_desde, alertas_enviados, motivo_transferencia, atualizado_em) VALUES ("
 						+ CONVERSA_HUMANA_DE_B + ", 'humano', '" + ANTIGO + "', 0, 'cliente de B', now())");
@@ -74,7 +78,8 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 		assertThat(empresa.conversas()).containsExactly(conversaId(numA, CLI));
 		assertThat(contar("atendimento_pedido", "conversa_id = " + conversaId(numA, CLI))).isEqualTo(1);
 		assertThat(fotografiaDeB()).as("nada de B foi lido nem alterado").isEqualTo(antes);
-		assertThat(linhaB("SELECT responder_em IS NOT NULL FROM atendimento_conversa WHERE conversa_id = " + CONVERSA_DE_B)).as("a resposta de B segue vencida, para a F3").isEqualTo("t");
+		assertThat(linhaB("SELECT responder_em IS NOT NULL FROM atendimento_conversa WHERE conversa_id = " + CONVERSA_DE_B))
+				.as("a resposta de B segue vencida, para a F3").isEqualTo("t");
 	}
 
 	@Test

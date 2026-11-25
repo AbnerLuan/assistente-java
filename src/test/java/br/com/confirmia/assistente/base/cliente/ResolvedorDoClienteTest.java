@@ -101,7 +101,8 @@ class ResolvedorDoClienteTest {
 	@Test
 	void caf2_21_a_aplicacao_nao_vira_o_papel_resolvedor_nem_le_outra_coluna() throws SQLException {
 		for (String comando : List.of("SET ROLE " + SchemaDoPostgres.PAPEL_RESOLVEDOR, "SET SESSION AUTHORIZATION " + SchemaDoPostgres.PAPEL_RESOLVEDOR,
-				"GRANT " + SchemaDoPostgres.PAPEL_RESOLVEDOR + " TO " + PostgresDeTeste.APP, "ALTER FUNCTION cliente_do_login(text) OWNER TO " + PostgresDeTeste.APP,
+				"GRANT " + SchemaDoPostgres.PAPEL_RESOLVEDOR + " TO " + PostgresDeTeste.APP,
+				"ALTER FUNCTION cliente_do_login(text) OWNER TO " + PostgresDeTeste.APP,
 				"CREATE OR REPLACE FUNCTION cliente_do_login(p_login text) RETURNS bigint LANGUAGE sql AS $$ SELECT 1::bigint $$",
 				"CREATE FUNCTION public.roubar() RETURNS text LANGUAGE sql SECURITY DEFINER AS $$ SELECT senha_hash FROM painel_usuario LIMIT 1 $$")) {
 			assertThat(recusa(comando)).as(comando).isIn("42501", "0LP01");
@@ -120,7 +121,8 @@ class ResolvedorDoClienteTest {
 			var acl = s.executeQuery("SELECT string_agg(proname || '=' || coalesce(proacl::text, 'NULL'), ' | ' ORDER BY proname) FROM pg_proc "
 					+ "WHERE proname IN ('cliente_do_login', 'cliente_do_usuario', 'cliente_da_instancia')");
 			acl.next();
-			assertThat(acl.getString(1)).doesNotContain("NULL").doesNotContainPattern("[{,]=X/").contains(PostgresDeTeste.APP + "=X/" + SchemaDoPostgres.PAPEL_RESOLVEDOR);
+			assertThat(acl.getString(1)).doesNotContain("NULL").doesNotContainPattern("[{,]=X/")
+					.contains(PostgresDeTeste.APP + "=X/" + SchemaDoPostgres.PAPEL_RESOLVEDOR);
 		}
 	}
 
