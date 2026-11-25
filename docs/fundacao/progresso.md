@@ -267,4 +267,4 @@ Spec `docs/specs/f2-tenant-rls.md`, fatia F2a. Entrou: `V4__cliente_e_tenant.sql
 
 Testes novos: `arquitetura/CatalogoDoIsolamentoTest` (+ `TabelasGlobais`, `ChavesGlobais`), `arquitetura/IsolamentoPorClienteNoFonteTest`, `base/cliente/{ContextoDoCliente,ClienteNaConexao,IsolamentoNoBanco,MigracaoDaV4eV5,ChavesPorCliente,VoltaDaF2a}Test`, `deploy/tests/test_voltar_f2a.py`; infraestrutura `ClienteDoTeste`/`@ComoCliente`, `SementeDeTodasAsTabelas`.
 
-Falta: suíte inteira (`python scripts/suite.py backend`), spotless, avisos, revisão, homologação local com a imagem anterior, ok do dono. Desvios e decisões: `docs/pendencias.md` (2026-11-25 F2a). F2b não começou.
+Verificado: suíte inteira 18445 testes, 0 falhas, 1 erro (corrida do banco de teste, passou isolado), 19 pulados; spotless limpo; avisos 1207 (= base); `archunit_store` intacto; golden e contrato sem regravar. Falta: revisão, homologação local com a imagem anterior, ok do dono. Desvios e decisões: `docs/pendencias.md` (2026-11-25 F2a). F2b não começou.
