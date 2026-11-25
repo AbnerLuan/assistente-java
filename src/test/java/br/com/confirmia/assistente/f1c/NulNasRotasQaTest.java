@@ -16,7 +16,7 @@ import br.com.confirmia.assistente.conversas.BaseDeConversas;
  */
 class NulNasRotasQaTest extends BaseDeConversas {
 
-	private static final String NUL = "\u0000";
+	private static final String NUL = "\\u0000";
 
 	private static String comNul(String posicao) {
 		return switch (posicao) {
@@ -26,9 +26,12 @@ class NulNasRotasQaTest extends BaseDeConversas {
 		};
 	}
 
+	static final String DETAIL_NUL = "texto com caractere inválido (NUL)";
+
+	/** 422 com o detail EXATO do NUL (e não o "JSON decode error" do corpo cru, nem um 500 do driver). */
 	private void detailPresente(MvcResult r) {
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);
-		assertThat(corpo(r).has("detail")).as(texto(r)).isTrue();
+		assertThat(corpo(r).path("detail").asString()).as(texto(r)).isEqualTo(DETAIL_NUL);
 		assertThat(texto(r)).doesNotContain("PSQL").doesNotContain("org.postgresql");
 	}
 
@@ -66,6 +69,7 @@ class NulNasRotasQaTest extends BaseDeConversas {
 	void rn_f1c_nul_em_ferramentas_de_agente_nao_da_500() {
 		var r = json("POST", "/api/agentes", tokenDoDono(), "{\"nome\": \"x\", \"system_prompt\": \"p\", \"ferramentas\": [\"" + NUL + "\"]}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(422);
+		assertThat(texto(r)).doesNotContain("PSQL");
 	}
 
 	// --- serviços ---
@@ -124,7 +128,6 @@ class NulNasRotasQaTest extends BaseDeConversas {
 	void sonda_nul_em_fato_nao_da_500(String pos) {
 		long c = novaConversa(JID_A);
 		var r = json("POST", url(c, "/fatos"), tokenDoDono(), "{\"texto\": \"" + comNul(pos) + "\"}");
-		assertThat(status(r)).as("fato com NUL: " + texto(r)).isEqualTo(422);
 		detailPresente(r);
 	}
 
@@ -133,13 +136,56 @@ class NulNasRotasQaTest extends BaseDeConversas {
 	void sonda_nul_em_resumo_nao_da_500(String pos) {
 		long c = novaConversa(JID_A);
 		var r = json("PUT", url(c, "/resumo"), tokenDoDono(), "{\"resumo\": \"" + comNul(pos) + "\"}");
-		assertThat(status(r)).as("resumo com NUL: " + texto(r)).isEqualTo(422);
+		detailPresente(r);
 	}
 
 	@Test
-	void sonda_nul_em_apelido_de_conversa_nao_da_500() {
+	void rn_f1c_nul_em_apelido_de_conversa_put_da_422() {
 		long c = novaConversa(JID_A);
-		var r = json("PUT", url(c), tokenDoDono(), "{\"apelido\": \"a" + NUL + "b\"}");
-		assertThat(status(r)).as("apelido com NUL: " + texto(r)).isLessThan(500);
+		detailPresente(json("PUT", url(c), tokenDoDono(), "{\"apelido\": \"a" + NUL + "b\"}"));
+	}
+
+	@Test
+	void rn_f1c_nul_em_apelido_de_conversa_post_da_422() {
+		detailPresente(json("POST", "/api/conversas", tokenDoDono(), "{\"jid\": \"5511900000055@s.whatsapp.net\", \"apelido\": \"a" + NUL
+				+ "b\", \"destino_tipo\": \"AGENTE\", \"destino_id\": " + agente("DestinoNul") + "}"));
+		assertThat(contarConversas()).isZero();
+	}
+
+	@Test
+	void rn_f1c_nul_em_header_de_servico_nao_da_500_no_valor_e_na_chave() {
+		for (String h : new String[]{"{\"X-A\": \"a" + NUL + "b\"}", "{\"X" + NUL + "A\": \"v\"}"}) {
+			var r = json("POST", "/api/servicos", tokenDoDono(), "{\"nome\": \"h\", \"webhook_url\": \"https://servico.example.com/h\", \"headers\": " + h + "}");
+			assertThat(status(r)).as(texto(r)).isLessThan(500);
+		}
+	}
+
+	@Test
+	void rn_f1c_nul_em_numero_apelido_da_422_no_post_e_no_patch() {
+		long id = numero("zz", "Z", 0, 1, "conectado");
+		detailPresente(json("PATCH", "/api/numeros/" + id, tokenDoDono(), "{\"apelido\": \"a" + NUL + "b\"}"));
+		detailPresente(json("POST", "/api/numeros", tokenDoDono(), "{\"instancia\": \"novo1\", \"apelido\": \"a" + NUL + "b\"}"));
+		detailPresente(json("POST", "/api/numeros/conectar-novo", tokenDoDono(), "{\"instancia\": \"novo2\", \"apelido\": \"a" + NUL + "b\"}"));
+	}
+
+	@Test
+	void rn_f1c_nul_em_usuario_nome_da_422_no_post_e_no_put() {
+		detailPresente(json("POST", "/api/usuarios", tokenDoDono(), "{\"login\": \"fulano\", \"nome\": \"a" + NUL + "b\", \"permissoes\": {}}"));
+		long id = criarUsuario("ciclano", java.util.Map.of("agentes", "ver"), 1, 1, 0);
+		detailPresente(json("PUT", "/api/usuarios/" + id, tokenDoDono(), "{\"nome\": \"a" + NUL + "b\"}"));
+	}
+
+	@Test
+	void rn_f1c_nul_no_login_e_na_senha_nao_da_500() {
+		for (String corpo : new String[]{"{\"usuario\": \"a" + NUL + "b\", \"senha\": \"x\"}", "{\"usuario\": \"ciclano\", \"senha\": \"a" + NUL + "b\"}"}) {
+			var r = json("POST", "/api/auth/login", null, corpo);
+			assertThat(status(r)).as(texto(r)).isLessThan(500);
+		}
+	}
+
+	@Test
+	void rn_f1c_nul_na_busca_de_logs_nao_da_500() {
+		var r = pegar(tokenDoDono(), "busca", "a" + (char) 0 + "b");
+		assertThat(status(r)).as(texto(r)).isLessThan(500);
 	}
 }
