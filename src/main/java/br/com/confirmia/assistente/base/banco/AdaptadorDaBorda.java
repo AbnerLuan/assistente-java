@@ -27,7 +27,7 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
  * adaptador do {@code DataSource} (um proxy de conexão, comando e {@code ResultSet}) devolve, <b>num lugar só</b>:
  * <ul>
  * <li>data ({@code timestamptz}) como o texto de hoje, no fuso da instalação: {@code uuuu-MM-dd'T'HH:mm:ss} em geral e
- * {@code .SSS} em {@code log_servidor.criado_em} (quando o milissegundo não é zero: a linha de segundos exatos volta como foi escrita);</li>
+ * {@code .SSS} em {@code log_servidor.criado_em} (sempre, inclusive {@code .000}: é o que o gravador escreve);</li>
  * <li>{@code date} como {@code uuuu-MM-dd} (só {@code conversa.limite_avisado_em});</li>
  * <li>{@code json} e {@code jsonb} como {@code String} (o texto guardado);</li>
  * <li>{@code bigint} em {@code getObject} como {@code Integer} quando cabe e {@code Long} quando não (o que o SQLite devolvia);</li>
@@ -105,7 +105,7 @@ public final class AdaptadorDaBorda {
 	 * conferência do migrador: o texto da origem só migra se voltar igual por aqui.
 	 */
 	public static String textoDaData(String tabela, String coluna, java.time.Instant instante, ZoneId fuso) {
-		boolean comMilissegundos = COM_MILISSEGUNDOS.contains(tabela + "." + coluna) && instante.get(java.time.temporal.ChronoField.MILLI_OF_SECOND) != 0;
+		boolean comMilissegundos = COM_MILISSEGUNDOS.contains(tabela + "." + coluna);
 		return instante.atZone(fuso).toLocalDateTime().format(comMilissegundos ? MILISSEGUNDOS : SEGUNDOS);
 	}
 
@@ -217,9 +217,8 @@ public final class AdaptadorDaBorda {
 					if (data == null) {
 						yield null;
 					}
-					// log_servidor.criado_em: o gravador sempre escreve .SSS, mas a linha semeada com segundos exatos volta como foi escrita (golden);
-					// o milissegundo zero sai sem fração, o resto com .SSS
-					boolean comMilissegundos = tipo == Tipo.DATA_COM_MILISSEGUNDOS && data.getNano() / 1_000_000 != 0;
+					// log_servidor.criado_em: o gravador sempre escreve .SSS (a produção também tem .000), então sai sempre com .SSS
+					boolean comMilissegundos = tipo == Tipo.DATA_COM_MILISSEGUNDOS;
 					yield data.atZoneSameInstant(fuso).toLocalDateTime().format(comMilissegundos ? MILISSEGUNDOS : SEGUNDOS);
 				}
 				case DIA, JSON -> alvo.getString(coluna);

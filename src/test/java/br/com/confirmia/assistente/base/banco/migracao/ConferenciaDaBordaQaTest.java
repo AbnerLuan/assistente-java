@@ -62,4 +62,28 @@ class ConferenciaDaBordaQaTest {
 			assertThat(MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP).ok()).isTrue();
 		}
 	}
+
+	/** O gravador sempre escreve .SSS, e 11 linhas da produção terminam em .000: elas migram sem DIVERGE e a API devolve o mesmo texto. */
+	@Test
+	void qa_f1c_log_com_milissegundo_zero_migra_sem_divergir_e_volta_com_000() throws Exception {
+		try (var origem = SqliteSintetico.vazio()) {
+			origem.sql("INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem) VALUES (1, '2026-10-01T10:00:00.000', 'INFO', 'o', 'm')");
+			origem.sql("INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem) VALUES (2, '2026-10-01T10:00:01.250', 'INFO', 'o', 'm')");
+			var banco = PostgresDeTeste.migrado();
+			assertThat(MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP).ok()).isTrue();
+			assertThat(br.com.confirmia.assistente.base.banco.AdaptadorDaBorda.textoDaData("log_servidor", "criado_em",
+					java.time.Instant.parse("2026-10-01T13:00:00Z"), SP)).isEqualTo("2026-10-01T10:00:00.000");
+		}
+	}
+
+	/** Sem .SSS no log o migrador recusa: a API passaria a mostrar o .000. */
+	@Test
+	void qa_f1c_log_sem_fracao_na_origem_diverge() throws Exception {
+		try (var origem = SqliteSintetico.vazio()) {
+			origem.sql("INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem) VALUES (1, '2026-10-01T10:00:00', 'INFO', 'o', 'm')");
+			var banco = PostgresDeTeste.migrado();
+			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP)).isInstanceOf(ErroDeMigracao.class)
+					.hasMessageContaining("log_servidor").hasMessageContaining("DIVERGE");
+		}
+	}
 }

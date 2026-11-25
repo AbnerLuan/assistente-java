@@ -3,21 +3,21 @@
   "corpo" : {
     "itens" : [ {
       "id" : 3,
-      "criado_em" : "2026-10-12T09:45:00",
+      "criado_em" : "2026-10-12T09:45:00.000",
       "nivel" : "ERROR",
       "origem" : "br.sintetico.Um",
       "mensagem" : "Erro sintético.",
       "traceback" : "trace sintético linha 1\ntrace sintético linha 2"
     }, {
       "id" : 2,
-      "criado_em" : "2026-10-12T09:30:00",
+      "criado_em" : "2026-10-12T09:30:00.000",
       "nivel" : "WARNING",
       "origem" : "br.sintetico.Dois",
       "mensagem" : "Aviso sintético.",
       "traceback" : null
     }, {
       "id" : 1,
-      "criado_em" : "2026-10-12T09:00:00",
+      "criado_em" : "2026-10-12T09:00:00.000",
       "nivel" : "INFO",
       "origem" : "br.sintetico.Um",
       "mensagem" : "Subiu o serviço sintético.",

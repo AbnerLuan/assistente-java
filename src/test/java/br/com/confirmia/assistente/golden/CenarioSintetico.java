@@ -52,9 +52,9 @@ final class CenarioSintetico {
 				+ "(3, '" + CLIENTE + "', 1, 'modelo-sintetico', 'atendimento_resposta', 700, 0, 0, 150, 0, 0.0075, '" + t2 + "', 1)");
 		sql(jdbc, "INSERT INTO admin (jid, criado_em) VALUES ('" + DONO + "', '" + t0 + "'), ('5500000000005@s.whatsapp.net', '" + t1 + "')");
 		sql(jdbc, "INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem, traceback) VALUES "
-				+ "(1, '" + t0 + "', 'INFO', 'br.sintetico.Um', 'Subiu o serviço sintético.', NULL), "
-				+ "(2, '" + t1 + "', 'WARNING', 'br.sintetico.Dois', 'Aviso sintético.', NULL), "
-				+ "(3, '" + t2 + "', 'ERROR', 'br.sintetico.Um', 'Erro sintético.', 'trace sintético linha 1\ntrace sintético linha 2')");
+				+ "(1, '" + t0 + ".000', 'INFO', 'br.sintetico.Um', 'Subiu o serviço sintético.', NULL), "
+				+ "(2, '" + t1 + ".000', 'WARNING', 'br.sintetico.Dois', 'Aviso sintético.', NULL), "
+				+ "(3, '" + t2 + ".000', 'ERROR', 'br.sintetico.Um', 'Erro sintético.', 'trace sintético linha 1\ntrace sintético linha 2')");
 		sql(jdbc,
 				"INSERT INTO painel_usuario (id, login, nome, senha_hash, ativo, versao_sessao, trocar_senha, criado_em, atualizado_em, ultimo_login_em) VALUES "
 						+ "(1, 'ana', 'Ana Sintética', 'x', 1, 1, 0, '" + t0 + "', '" + t1 + "', '" + t2 + "'), "

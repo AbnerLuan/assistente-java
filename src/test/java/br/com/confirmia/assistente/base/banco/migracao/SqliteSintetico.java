@@ -123,7 +123,7 @@ final class SqliteSintetico implements AutoCloseable {
 				"INSERT INTO assistente_tecnica_mensagem (id, fio_id, login, papel, texto, fontes_json, criado_em) VALUES (1, 'fio', 'admin', 'user', 'pergunta', "
 						+ "'[\"a.md\"]', '2026-11-24T08:34:00')");
 		banco.sql(
-				"INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem, traceback) VALUES (1, '2026-11-24T08:35:00', 'ERROR', 'origem', 'mensagem', NULL)");
+				"INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem, traceback) VALUES (1, '2026-11-24T08:35:00.000', 'ERROR', 'origem', 'mensagem', NULL)");
 		banco.sql("INSERT INTO admin (jid, criado_em) VALUES ('5500000000001@s.whatsapp.net', '2026-11-24T08:00:00')");
 		banco.sql("INSERT INTO central_lembrete (pendencia_id, lembrar_em, conversa_id, reservado_em, enviado_em) VALUES (12, '2026-12-01T09:00:00-03:00', 3, "
 				+ "'2026-11-24T08:00:00', NULL)");

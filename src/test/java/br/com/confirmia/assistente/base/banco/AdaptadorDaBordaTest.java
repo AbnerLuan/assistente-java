@@ -102,18 +102,18 @@ class AdaptadorDaBordaTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"UTC", "America/Sao_Paulo"})
-	void caf1c_2_o_log_do_servidor_leva_os_milissegundos_quando_ha_e_so_ele(String zona) throws Exception {
+	void caf1c_2_o_log_do_servidor_leva_sempre_os_milissegundos_e_so_ele(String zona) throws Exception {
 		var jdbc = jdbc(ZoneId.of(zona));
 		jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem) VALUES (?, 'INFO', 'o', ?)")
 				.params("2026-10-12T10:00:00.123", "ms-" + zona.length())
 				.update();
 		jdbc.sql("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem) VALUES (?, 'INFO', 'o', ?)")
-				.params("2026-10-12T10:00:00", "seg-" + zona.length())
+				.params("2026-10-12T10:00:00.000", "seg-" + zona.length())
 				.update();
 		assertThat(jdbc.sql("SELECT criado_em FROM log_servidor WHERE mensagem = ?").param("ms-" + zona.length()).query(String.class).single())
 				.isEqualTo("2026-10-12T10:00:00.123");
 		assertThat(jdbc.sql("SELECT criado_em FROM log_servidor WHERE mensagem = ?").param("seg-" + zona.length()).query(String.class).single())
-				.isEqualTo("2026-10-12T10:00:00");
+				.isEqualTo("2026-10-12T10:00:00.000");
 		// coluna calculada não tem origem: formato geral, sem milissegundos
 		assertThat(jdbc.sql("SELECT max(criado_em) FROM log_servidor").query(String.class).single()).isEqualTo("2026-10-12T10:00:00");
 	}
