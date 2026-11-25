@@ -16,7 +16,7 @@
 --   * Só vale com UM cliente (o 1, o da instalação): é o caso dos dois bancos de produção. Com um segundo cliente com dados, as chaves da etapa 3
 --     podem falhar (nome de agente repetido, por exemplo) e a transação inteira volta atrás: nada muda.
 --   * Para ir de novo à F2a depois desta volta, restaure o backup anterior à V4 ou desfaça o schema por uma spec: a V4 não roda sobre este estado.
---   * Não apaga dado nenhum.
+--   * Não apaga dado nenhum. Pode rodar de novo (idempotente). Os índices volta_f2a_* são a marca: a aplicação nova recusa subir com eles (ConferenciaDoIsolamento).
 
 BEGIN;
 
@@ -110,14 +110,14 @@ ALTER TABLE atendimento_envio_painel ALTER COLUMN tenant_id SET DEFAULT 1;
 
 -- 3. As chaves únicas de antes (alvos do ON CONFLICT e regras da imagem anterior), só válidas com um cliente. Se um deles falhar (dado de um segundo
 --    cliente), a transação inteira volta atrás.
-CREATE UNIQUE INDEX volta_f2a_admin_jid ON admin (jid);
-CREATE UNIQUE INDEX volta_f2a_agente_nome ON agente (nome);
-CREATE UNIQUE INDEX volta_f2a_servico_nome ON servico (nome);
-CREATE UNIQUE INDEX volta_f2a_central_lembrete ON central_lembrete (pendencia_id, lembrar_em);
-CREATE UNIQUE INDEX volta_f2a_central_revisao ON central_revisao (competencia, gerada_em);
-CREATE UNIQUE INDEX volta_f2a_envio_lote_chave ON atendimento_envio_lote (chave);
-CREATE UNIQUE INDEX volta_f2a_envio_painel_chave ON atendimento_envio_painel (chave);
-CREATE UNIQUE INDEX volta_f2a_config_um_comandos ON atendimento_config (papel) WHERE papel = 'comandos';
-CREATE UNIQUE INDEX volta_f2a_numero_principal ON numero (principal) WHERE principal;
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_admin_jid ON admin (jid);
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_agente_nome ON agente (nome);
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_servico_nome ON servico (nome);
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_central_lembrete ON central_lembrete (pendencia_id, lembrar_em);
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_central_revisao ON central_revisao (competencia, gerada_em);
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_envio_lote_chave ON atendimento_envio_lote (chave);
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_envio_painel_chave ON atendimento_envio_painel (chave);
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_config_um_comandos ON atendimento_config (papel) WHERE papel = 'comandos';
+CREATE UNIQUE INDEX IF NOT EXISTS volta_f2a_numero_principal ON numero (principal) WHERE principal;
 
 COMMIT;

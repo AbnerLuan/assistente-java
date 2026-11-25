@@ -307,6 +307,15 @@ vazio, e **nunca apaga nada** (para olhar ou aproveitar o que ficou: `docker com
 seguinte, com imagem `pg1`, trocaria de novo, a volta só se sustenta com um commit `pg1` fora da `main` ou com o código revertido: **pare os
 merges** enquanto estiver no SQLite.
 
+### Voltar da F2a (rollback automático e à mão)
+
+A F2a (V4 e V5: `tenant_id` e RLS) é a imagem com o label `br.com.confirmia.flyway=5`. No rollback automático o `atualizar-java.sh` compara a versão do
+schema do banco (`max(version)` em `flyway_schema_history`, lida como superusuário) com o label da `:anterior` (sem label, 3): banco na 5 e anterior abaixo
+de 5, roda `deploy/vps/voltar-f2a.sql` numa transação **antes** de subir a anterior; qualquer outra diferença não tem script, a anterior **não sobe** e o
+log manda restaurar o backup anterior à migração. À mão: `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U evolution -d assistente_<instalação> -f - < deploy/vps/voltar-f2a.sql`.
+Durante a volta a imagem anterior devolve `tenant_id` nos `SELECT *` (o contrato muda enquanto ela durar). A imagem da F2a **recusa subir** num banco
+sem RLS forçada ou com índice `volta_f2a_*`: reaplicar a F2a exige restaurar o backup anterior à V4.
+
 ### Backup, restaurar e contar no PostgreSQL
 
 - `backup.sh`: com a linha da instalação em `.banco-pg`, faz `pg_dump` (`--clean --if-exists`, pelo superusuário do container) do banco novo em
