@@ -12,7 +12,8 @@ set -euo pipefail
 export LC_ALL=C
 
 # Lido inteiro agora: o git reset troca os arquivos da pasta no meio da execução
-source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/comum.sh"
+SCRIPT=$(readlink -f "${BASH_SOURCE[0]}")
+source "$(dirname "$SCRIPT")/comum.sh"
 
 recusar() {
     echo "ERRO: $*"
@@ -34,17 +35,40 @@ sha_pedido() {
     printf '%s' "$sha"
 }
 
+# Impressão digital dos dois arquivos que o bash tem na memória (este e o comum.sh). Vazia = não deu para calcular
+hash_dos_scripts() {
+    local pasta
+    pasta=$(dirname "$SCRIPT")
+    cat "$pasta/atualizar-java.sh" "$pasta/comum.sh" | sha256sum | cut -d' ' -f1
+}
+
 # Tudo dentro de uma função: o git reset troca este arquivo no meio da execução, e o bash lê scripts aos pedaços
 principal() {
-    local sha
+    local sha antes depois
     sha=$(sha_pedido "$@") || return 1
     cd "$PASTA"
-    pegar_trava || return 1
+    # Re-execução (spec F1e): a marca é o PID, que o exec preserva. Quem foi re-executado herdou o fd 9 com a trava, que nunca foi solta
+    # (pegar de novo abriria outro arquivo aberto e deixaria uma brecha entre soltar e pegar). Uma marca que não é o PID (a mão, ambiente
+    # sujo) não herda nada: pega a trava como sempre, e nunca re-executa
+    if [[ ${ATUALIZAR_JAVA_REEXEC-} != "$$" ]]; then
+        pegar_trava || return 1
+    fi
+    antes=$(hash_dos_scripts)
+    [[ -n $antes ]] || { recusar "não consegui calcular o hash dos scripts do deploy"; return 1; }
 
     echo "==> git ($sha)"
     git fetch --quiet origin main
     git merge-base --is-ancestor "$sha" origin/main || { recusar "o commit $sha não está na origin/main"; return 1; }
     git reset --hard "$sha"
+
+    # O reset pode ter trocado este script e o comum.sh, e o bash segue com a versão ANTIGA na memória (incidente de 2026-11-25: a lógica antiga
+    # recusou a imagem nova). Mudou: passa o comando para a versão nova, uma vez só (qualquer marca já presente impede o laço), com a trava herdada
+    depois=$(hash_dos_scripts)
+    if [[ -z ${ATUALIZAR_JAVA_REEXEC-} && $depois != "$antes" ]]; then
+        echo "==> os scripts do deploy mudaram no reset: continuando com a versão nova"
+        export ATUALIZAR_JAVA_REEXEC=$$
+        exec bash "$SCRIPT" "$sha"
+    fi
 
     echo "==> imagens"
     # Um pull que falha não muda nenhuma tag: as duas são baixadas antes de qualquer retag
