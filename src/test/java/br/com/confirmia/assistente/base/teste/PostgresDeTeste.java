@@ -246,11 +246,25 @@ public final class PostgresDeTeste {
 	private static Banco criar(String molde) {
 		var c = postgres();
 		String nome = nomeNovo();
-		try (Connection conexao = superusuario(c).getConnection(); Statement s = conexao.createStatement()) {
-			s.execute("CREATE DATABASE " + nome + " OWNER " + DONO + (molde == null ? "" : " TEMPLATE " + molde));
-		}
-		catch (SQLException erro) {
-			throw new IllegalStateException("Não criou o banco de teste", erro);
+		// CREATE DATABASE ... TEMPLATE só roda com o modelo SEM nenhuma outra sessão: com várias JVMs ou threads criando cópias ao mesmo tempo, uma delas pode
+		// pegar o modelo "em uso" (55006) por um instante, e o PostgreSQL manda tentar de novo. Só esse erro é repetido (até ~10 s); qualquer outro falha na hora
+		for (int tentativa = 1;; tentativa++) {
+			try (Connection conexao = superusuario(c).getConnection(); Statement s = conexao.createStatement()) {
+				s.execute("CREATE DATABASE " + nome + " OWNER " + DONO + (molde == null ? "" : " TEMPLATE " + molde));
+				break;
+			}
+			catch (SQLException erro) {
+				if (!"55006".equals(erro.getSQLState()) || tentativa >= 100) {
+					throw new IllegalStateException("Não criou o banco de teste", erro);
+				}
+				try {
+					Thread.sleep(100);
+				}
+				catch (InterruptedException interrompido) {
+					Thread.currentThread().interrupt();
+					throw new IllegalStateException("Não criou o banco de teste (interrompido)", interrompido);
+				}
+			}
 		}
 		return new Banco(urlDoBanco(c.getJdbcUrl(), nome));
 	}
