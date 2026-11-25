@@ -330,6 +330,125 @@ class CA18_28_ShaETrava(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+class CAF1e_ReexecucaoDepoisDoReset(Base):
+    """Spec F1e: o reset que troca atualizar-java.sh/comum.sh faz o deploy seguir com a versao nova (uma unica vez), com a mesma trava."""
+
+    def comum(self, a):
+        return posix(a.pasta / "deploy" / "vps" / "comum.sh")
+
+    def versoes_novas(self, r):
+        return re.findall(r"^VERSAO-NOVA pid=(\d+) marca=(\S*)$", r.stdout, re.M)
+
+    def test_CAF1e_1_script_mudou_reexecuta_uma_vez_e_a_versao_nova_decide(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        novas = self.versoes_novas(r)
+        # So a execucao nova leu o comum.sh novo; a marca e o proprio PID (o exec o preserva)
+        self.assertEqual(len(novas), 1, r.stdout)
+        self.assertEqual(novas[0][0], novas[0][1])
+        self.assertEqual(r.stdout.count("ESTADO=trocado"), 1, r.stdout)
+        self.assertEqual(r.stdout.count("os scripts do deploy mudaram"), 1, r.stdout)
+        self.assertEqual(a.identidade("assistente-java:atual"), JAVA_SHA)
+
+    def test_CAF1e_1_o_proprio_atualizar_java_mudou_tambem_reexecuta(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, FAKE_GIT_RESET_MUDA_SCRIPT=posix(a.pasta / "deploy" / "vps" / "atualizar-java.sh"))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.count("os scripts do deploy mudaram"), 1, r.stdout)
+        self.assertEqual(r.stdout.count("ESTADO=trocado"), 1, r.stdout)
+
+    def test_CAF1e_1_a_versao_nova_recusa_a_imagem_que_a_antiga_aceitaria(self):
+        """O incidente: a regra nova do comum.sh (aqui, outro schema/banco esperado) decide, nao a que estava na memoria."""
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a), FAKE_GIT_RESET_APENDA="SCHEMA_ESPERADO=99; BANCO_ESPERADO=zz")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("esperado schema 99 ou banco zz", r.stdout)
+        self.assertNotIn("ESTADO=", r.stdout)
+        self.assertEqual(a.identidade("assistente-java:atual"), "JAVA-ATUAL-ANTIGA")
+
+    def test_CAF1e_1_decisao_da_versao_nova_vale_no_codigo_de_saida(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a), FAKE_SCHEMA="18")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertNotIn("ESTADO=", r.stdout)
+        self.assertEqual(a.identidade("assistente-java:atual"), "JAVA-ATUAL-ANTIGA")
+        self.assertEqual(len(self.versoes_novas(r)), 1)
+
+    def test_CAF1e_2_script_igual_nao_reexecuta(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("os scripts do deploy mudaram", r.stdout)
+        self.assertEqual(len([l for l in a.chamadas("git") if " git reset " in l]), 1)
+
+    def test_CAF1e_3_com_a_marca_nunca_reexecuta_mesmo_que_o_reset_troque_o_script(self):
+        self.disponiveis()
+        a = self.preparar()
+        # Marca "de fora" (nao e o PID): pega a trava como sempre e, mesmo com o script mudando, nao re-executa
+        r = self.rodar(a, FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a), ATUALIZAR_JAVA_REEXEC="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("os scripts do deploy mudaram", r.stdout)
+        self.assertEqual(self.versoes_novas(r), [])
+        self.assertEqual(len([l for l in a.chamadas("git") if " git reset " in l]), 1)
+        self.assertEqual(len(a.chamadas("flock")), 1)
+
+    def test_CAF1e_3_sem_laco_a_execucao_nova_que_muda_o_script_de_novo_nao_reexecuta(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        # O fake muda o script a CADA reset: houve dois (um por execucao) e so um re-exec
+        self.assertEqual(len([l for l in a.chamadas("git") if " git reset " in l]), 2)
+        self.assertEqual(r.stdout.count("os scripts do deploy mudaram"), 1)
+
+    def test_CAF1e_4_a_trava_e_pega_uma_unica_vez_e_herdada_pela_execucao_nova(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(a.chamadas("flock")), 1, a.chamadas("flock"))
+
+    def test_CAF1e_4_marca_com_o_pid_de_outro_processo_nao_herda_a_trava(self):
+        """Quem nao e o dono da marca (o PID e outro) pega a trava: a marca nao pode abrir a brecha de rodar sem trava."""
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, ATUALIZAR_JAVA_REEXEC="999999")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(a.chamadas("flock")), 1)
+
+    def test_CAF1e_4_trava_ocupada_continua_sem_rodar_nada_com_o_script_mudando(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, FAKE_FLOCK_OCUPADO="1", FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a))
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(a.chamadas("git"), [])
+        self.assertEqual(a.chamadas("docker"), [])
+
+    def test_CAF1e_5_a_saida_e_os_codigos_sao_os_de_hoje_com_a_reexecucao(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a), FAKE_UP_FALHA="1")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertNotIn("ESTADO=trocado", r.stdout)
+        self.assertEqual(a.identidade("assistente-java:atual"), "JAVA-ATUAL-ANTIGA")  # rollback: a :anterior e a atual de antes
+
+    def test_CAF1e_6_pelo_argumento_a_mao_tambem_reexecuta_com_o_mesmo_sha(self):
+        self.disponiveis()
+        a = self.preparar()
+        r = self.rodar(a, ssh=False, FAKE_GIT_RESET_MUDA_SCRIPT=self.comum(a))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.count("ESTADO=trocado"), 1)
+        resets = [l for l in a.chamadas("git") if " git reset " in l]
+        self.assertEqual(resets, [l for l in resets if l.endswith(f"--hard {SHA}")])
+        self.assertEqual(len(resets), 2)
+
+
 class EstruturaDoScript(Base):
     def test_tudo_dentro_de_principal_e_termina_em_exit(self):
         self.disponiveis()
