@@ -194,7 +194,7 @@ public class EstadoDaConversa {
 			String waMsgId) {
 		return jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em, wa_msg_id, "
 				+ "pedido_id) VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?, ?, ?, ?, ?, NULL) "
-				+ "ON CONFLICT (tenant_id, conversa_id, papel, wa_msg_id) WHERE wa_msg_id IS NOT NULL AND papel IN ('user', 'atendente') "
+				+ "ON CONFLICT(tenant_id, conversa_id, papel, wa_msg_id) WHERE wa_msg_id IS NOT NULL AND papel IN ('user', 'atendente') "
 				+ "DO NOTHING RETURNING id")
 				.params(conversaId, conversaId, papel, vazioViraNulo(autorJid), vazioViraNulo(autorNome), conteudo, agora(),
 						vazioViraNulo(waMsgId))

@@ -90,7 +90,9 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 4. **Segredos nunca expostos** (`JWT_SECRET`, `WEBHOOK_SECRET`, tokens de webhook, token da Central,
    `ATENDIMENTO_LLM_AUTH_VALOR`) em log, resposta, prompt, mensagem ou banco.
 5. **Só ferramentas habilitadas executam** (agente ∩ módulo ∩ perfil/número).
-6. **Idempotência pelo `wa_msg_id`** em escritas externas e efeitos no WhatsApp.
+6. **Idempotência pelo `wa_msg_id`** em escritas externas e efeitos no WhatsApp. O evento de mensagem do webhook é gravado antes do `200` e
+   marcado tratado só depois de tratado (pelo menos uma vez, `webhook_evento` e o reprocesso); a mensagem recebida do ATENDIMENTO não grava duas vezes
+   (`ux_mensagem_wa_msg_id`) e o PESSOAL não repete um turno cuja resposta já saiu.
 7. **Separação dos perfis** (PESSOAL e ATENDIMENTO).
 8. **Envio sob o lock da conversa**, com `mensagem_enviada` gravada antes de soltar.
 9. **Isolamento por cliente:** RLS em toda tabela de negócio; o cliente vem do login, da instância ou da chave, nunca do pedido (ADR-014).
