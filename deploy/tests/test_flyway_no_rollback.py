@@ -13,6 +13,7 @@ from falsos_f1c import ANTIGA, JAVA_SHA, Troca
 RAIZ = Path(__file__).resolve().parents[2]
 ANTERIOR_V3 = "ghcr.io/abnerluan/assistente-java:antes-fw3"
 ANTERIOR_V5 = "ghcr.io/abnerluan/assistente-java:antes-fw5"
+ANTERIOR_V6 = "ghcr.io/abnerluan/assistente-java:antes-fw6"
 
 
 class Label(unittest.TestCase):
@@ -102,13 +103,62 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v7_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="7")
+    def test_banco_na_v8_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="8")
         r = self.deploy(a)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("não há script de volta", r.stdout)
         self.assertNotIn(f"UP assistente-java {ANTERIOR_V5}", self.eventos(a))
         self.assertNotIn("Rollback ok", r.stdout)
+
+
+    # --- F3a: a V7 so acrescenta as funcoes do percurso (clientes_do_percurso, instancias_do_webhook); cadeia de compatibilidade 7 -> 6 -> 5 ---
+
+    def test_banco_na_v7_e_anterior_na_v6_nao_mexe_no_schema(self):
+        a = self.cenario(ANTERIOR_V6, FAKE_FLYWAY_APLICADA="7")
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("Schema de pessoal na versão 7", r.stdout)
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V6)
+
+    def test_banco_na_v7_e_anterior_na_v5_nao_mexe_no_schema(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="7")
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V5)
+
+    def test_banco_na_v7_e_anterior_na_v3_leva_ao_voltar_f2a_pela_cadeia(self):
+        a = self.cenario(ANTERIOR_V3, FAKE_FLYWAY_APLICADA="7")
+        r = self.deploy(a)
+        self.assertIn("VOLTA_F2A assistente_pessoal", self.eventos(a), r.stdout)
+        self.assertIn("voltar-f2a.sql aplicado em pessoal", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V3)
+
+
+class TabelaDeCompatibilidade(unittest.TestCase):
+    """A tabela versao_compativel_com do atualizar-java.sh confere com db/migration: cada elo aponta para a migracao anterior e so existe para
+    migracao que o script conhece (aditiva); a maior versao do Flyway e a do rotulo do Dockerfile."""
+
+    def tabela(self):
+        script = (RAIZ / "deploy/vps/atualizar-java.sh").read_text(encoding="utf-8")
+        corpo = re.search(r"versao_compativel_com\(\) \{\s+case \$1 in(.*?)esac", script, re.S)
+        self.assertIsNotNone(corpo, "o atualizar-java.sh precisa da tabela versao_compativel_com")
+        return {int(m.group(1)): int(m.group(2)) for m in re.finditer(r"^\s+(\d+)\) echo (\d+) ;;", corpo.group(1), re.M)}
+
+    def test_cada_elo_aponta_para_a_migracao_anterior_e_a_cadeia_chega_a_f2a(self):
+        versoes = {int(m.group(1)) for f in (RAIZ / "src/main/resources/db/migration").glob("V*__*.sql") if (m := re.match(r"V(\d+)__", f.name))}
+        tabela = self.tabela()
+        self.assertTrue(tabela, "tabela vazia")
+        for versao, anterior in tabela.items():
+            self.assertIn(versao, versoes, f"V{versao} nao existe em db/migration")
+            self.assertEqual(anterior, versao - 1)
+        self.assertEqual(min(tabela.values()), 5, "a cadeia termina na F2a (V5)")
+        self.assertEqual(max(tabela), max(versoes), "a maior migracao precisa estar na tabela (ou ser tratada de outro jeito)")
 
 
 class PapelDoResolvedorAntesDeSubir(Troca):
