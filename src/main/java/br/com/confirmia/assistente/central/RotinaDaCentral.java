@@ -15,6 +15,8 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
@@ -67,6 +69,7 @@ public class RotinaDaCentral implements SmartLifecycle {
 	private final boolean ligadas;
 	private final Duration intervalo;
 	private final Duration prazoNoDesligamento;
+	private final ClienteDaInstalacao instalacao;
 	private volatile boolean rodando;
 	private volatile AtomicBoolean parar = new AtomicBoolean();
 	private volatile Thread laco;
@@ -75,12 +78,13 @@ public class RotinaDaCentral implements SmartLifecycle {
 	RotinaDaCentral(LembretesDaCentral lembretes, RevisoesDaCentral revisoes,
 			@Value("${assistente.central.tarefas-de-fundo:true}") boolean ligadas,
 			@Value("${assistente.central.intervalo-das-voltas:60s}") Duration intervalo,
-			@Value("${assistente.central.prazo-no-desligamento:20s}") Duration prazoNoDesligamento) {
+			@Value("${assistente.central.prazo-no-desligamento:20s}") Duration prazoNoDesligamento, ClienteDaInstalacao instalacao) {
 		this.lembretes = lembretes;
 		this.revisoes = revisoes;
 		this.ligadas = ligadas;
 		this.intervalo = intervalo;
 		this.prazoNoDesligamento = prazoNoDesligamento;
+		this.instalacao = instalacao;
 	}
 
 	/** Uma volta: os lembretes e, se for a hora, as revisões. Um lado com erro não impede o outro. */
@@ -132,7 +136,7 @@ public class RotinaDaCentral implements SmartLifecycle {
 			if (sinal.get()) {
 				return;
 			}
-			var volta = Thread.ofVirtual().name("volta-da-central").unstarted(() -> executar(sinal));
+			var volta = Thread.ofVirtual().name("volta-da-central").unstarted(() -> ContextoDoCliente.executar(instalacao.id(), () -> executar(sinal))); // F3: percorrer os clientes (spec F2, D14)
 			voltaEmCurso = volta;
 			volta.start();
 			try {

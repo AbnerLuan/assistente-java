@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 
 /**
@@ -30,7 +31,7 @@ public class TarefasDepoisDaMensagem {
 	public void agendar(Runnable tarefa) {
 		pendentes.incrementAndGet();
 		try {
-			Thread.ofVirtual().name("depois-da-mensagem").start(() -> {
+			Thread.ofVirtual().name("depois-da-mensagem").start(ContextoDoCliente.propagar(() -> {
 				try {
 					tarefa.run();
 				}
@@ -40,7 +41,7 @@ public class TarefasDepoisDaMensagem {
 				finally {
 					terminou();
 				}
-			});
+			}));
 		}
 		catch (RuntimeException recusada) {
 			terminou();

@@ -10,6 +10,8 @@ import java.util.concurrent.RejectedExecutionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+
 /**
  * Ordem de chegada por conversa: dois webhooks da mesma conversa entram no lock na ordem em que chegaram. Sem a fila, as
  * consultas antes do lock disputam a conexão e poderiam inverter a ordem. Uma fila FIFO por (numero_id, jid) e uma thread por fila, um evento por vez; a entrada some do mapa
@@ -53,7 +55,8 @@ final class FilaDaConversa {
 				fila = new ArrayDeque<>();
 				filas.put(chave, fila);
 			}
-			fila.add(evento);
+			// Cada evento roda no cliente de quem o enfileirou, seja qual for a thread da fila (spec F2, D3)
+			fila.add(ContextoDoCliente.propagar(evento));
 		}
 		if (iniciar) {
 			try {

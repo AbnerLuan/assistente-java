@@ -23,6 +23,8 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
@@ -66,6 +68,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	private final TravasDeEnvio travas;
 	private final Canais canais;
 	private final boolean ligadas;
+	private final ClienteDaInstalacao instalacao;
 	// id do lembrete -> disparo: um ciclo novo não dispara de novo o que ainda espera o lock (ou o envio) do anterior
 	private final Map<Long, Disparo> emAndamento = new ConcurrentHashMap<>();
 	// Lembretes de número do outro perfil já avisados no log: o ciclo roda a cada 30 s
@@ -74,7 +77,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	private volatile boolean rodando;
 
 	DisparoDeLembretes(JdbcClient jdbc, Clock relogio, Perfil perfil, LocksDeConversa locks, TravasDeEnvio travas,
-			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas) {
+			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas, ClienteDaInstalacao instalacao) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.perfil = perfil;
@@ -82,6 +85,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		this.travas = travas;
 		this.canais = canais;
 		this.ligadas = ligadas;
+		this.instalacao = instalacao;
 	}
 
 	// --- um ciclo ---
@@ -172,7 +176,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 			var terminou = new CompletableFuture<Void>();
 			String texto = aviso;
 			try {
-				Thread thread = Thread.ofVirtual().name("lembrete-" + lembrete.id()).unstarted(() -> {
+				Thread thread = Thread.ofVirtual().name("lembrete-" + lembrete.id()).unstarted(ContextoDoCliente.propagar(() -> {
 					try {
 						disparar(lembrete, numero, texto, reserva);
 					}
@@ -180,7 +184,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 						emAndamento.remove(lembrete.id());
 						terminou.complete(null);
 					}
-				});
+				}));
 				emAndamento.put(lembrete.id(), new Disparo(thread, terminou));
 				thread.start();
 			}
@@ -241,7 +245,8 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		rodando = true;
 		laco = Thread.ofVirtual().name("laco-de-lembretes").start(() -> {
 			while (rodando) {
-				verificarUmaVez();
+				// F3: percorrer os clientes (até lá, só o cliente da instalação)
+				ContextoDoCliente.executar(instalacao.id(), this::verificarUmaVez);
 				try {
 					Thread.sleep(30_000);
 				}

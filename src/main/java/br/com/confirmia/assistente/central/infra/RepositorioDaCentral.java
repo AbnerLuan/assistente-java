@@ -63,7 +63,7 @@ public class RepositorioDaCentral {
 	/** True se a reserva é nova. Um único INSERT: o mesmo lembrete nunca é reservado duas vezes. */
 	public boolean reservarLembrete(long pendenciaId, String lembrarEm, long conversaId) {
 		return jdbc.sql("INSERT INTO central_lembrete (pendencia_id, lembrar_em, conversa_id, reservado_em) VALUES (?, ?, ?, ?) "
-				+ "ON CONFLICT(pendencia_id, lembrar_em) DO NOTHING")
+				+ "ON CONFLICT(tenant_id, pendencia_id, lembrar_em) DO NOTHING")
 				.params(pendenciaId, lembrarEm, conversaId, agora()).update() > 0;
 	}
 
@@ -105,7 +105,7 @@ public class RepositorioDaCentral {
 	/** True se a reserva é nova. Um único INSERT: a mesma geração nunca é reservada duas vezes. */
 	public boolean reservarRevisao(String competencia, String geradaEm, long conversaId) {
 		return jdbc.sql("INSERT INTO central_revisao (competencia, gerada_em, conversa_id, reservado_em) VALUES (?, ?, ?, ?) "
-				+ "ON CONFLICT(competencia, gerada_em) DO NOTHING")
+				+ "ON CONFLICT(tenant_id, competencia, gerada_em) DO NOTHING")
 				.params(competencia, geradaEm, conversaId, agora()).update() > 0;
 	}
 

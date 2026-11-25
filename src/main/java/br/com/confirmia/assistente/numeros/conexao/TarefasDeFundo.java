@@ -9,6 +9,8 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.numeros.NumerosProperties;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
@@ -30,15 +32,17 @@ public class TarefasDeFundo {
 	private final MaquinaDeConexao maquina;
 	private final WebhookDosNumeros webhook;
 	private final VerificacaoDosNumeros verificacao;
+	private final ClienteDaInstalacao instalacao;
 	private volatile Thread laco;
 
 	TarefasDeFundo(NumerosProperties propriedades, RepositorioDeNumeros repositorio,
-			MaquinaDeConexao maquina, WebhookDosNumeros webhook, VerificacaoDosNumeros verificacao) {
+			MaquinaDeConexao maquina, WebhookDosNumeros webhook, VerificacaoDosNumeros verificacao, ClienteDaInstalacao instalacao) {
 		this.ligadas = propriedades.tarefasDeFundo();
 		this.repositorio = repositorio;
 		this.maquina = maquina;
 		this.webhook = webhook;
 		this.verificacao = verificacao;
+		this.instalacao = instalacao;
 	}
 
 	public boolean ativas() {
@@ -57,12 +61,15 @@ public class TarefasDeFundo {
 		}
 		sincronizacaoDaSubida();
 		laco = Thread.ofVirtual().name("verificacao-dos-numeros").start(() -> {
-			try {
-				verificacao.laco(d -> Thread.sleep(d));
-			}
-			catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-			}
+			// F3: percorrer os clientes (até lá, só o cliente da instalação, spec F2, D14)
+			ContextoDoCliente.executar(instalacao.id(), () -> {
+				try {
+					verificacao.laco(d -> Thread.sleep(d));
+				}
+				catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			});
 		});
 	}
 
@@ -85,7 +92,8 @@ public class TarefasDeFundo {
 		var futuro = new CompletableFuture<Void>();
 		Thread.ofVirtual().name("sincronizacao-da-subida").start(() -> {
 			try {
-				sincronizarTodos();
+				// F3: percorrer os clientes
+				ContextoDoCliente.executar(instalacao.id(), this::sincronizarTodos);
 			}
 			finally {
 				futuro.complete(null);

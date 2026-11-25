@@ -13,6 +13,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.atendimento.infra.RepositorioDePedidos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -71,6 +73,7 @@ public class Agendador implements SmartLifecycle {
 	private final boolean ligado;
 	private final Duration esperaNoDesligamento;
 	private final br.com.confirmia.assistente.base.tempo.Monotonico monotonico;
+	private final ClienteDaInstalacao instalacao;
 	private volatile boolean rodando;
 	private volatile Thread laco;
 	private volatile Thread lacoDeRealertas;
@@ -79,7 +82,7 @@ public class Agendador implements SmartLifecycle {
 			RecuperacaoDosComandos recuperacaoDosComandos, RepositorioDePedidos pedidos, ProcessamentoDaConversa processamento,
 			RecuperacaoNaSubida recuperacao, @Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado,
 			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento,
-			br.com.confirmia.assistente.base.tempo.Monotonico monotonico) {
+			br.com.confirmia.assistente.base.tempo.Monotonico monotonico, ClienteDaInstalacao instalacao) {
 		this.relogio = relogio;
 		this.provedor = provedor;
 		this.memoria = memoria;
@@ -91,6 +94,12 @@ public class Agendador implements SmartLifecycle {
 		this.ligado = ligado;
 		this.esperaNoDesligamento = esperaNoDesligamento;
 		this.monotonico = monotonico;
+		this.instalacao = instalacao;
+	}
+
+	/** F3: percorrer os clientes. Até lá, cada volta dos laços de fundo roda no cliente da instalação (spec F2, D14). */
+	private void noClienteDaInstalacao(Runnable volta) {
+		ContextoDoCliente.executar(instalacao.id(), volta);
 	}
 
 	private String agora() {
@@ -151,7 +160,7 @@ public class Agendador implements SmartLifecycle {
 			if (!memoria.ocupar(linha.conversaId())) {
 				continue;
 			}
-			Thread tarefa = Thread.ofVirtual().name("agendador-" + linha.conversaId()).unstarted(() -> {
+			Thread tarefa = Thread.ofVirtual().name("agendador-" + linha.conversaId()).unstarted(ContextoDoCliente.propagar(() -> {
 				try {
 					processamento.processar(linha.conversaId(), linha.numeroId(), linha.jid());
 				}
@@ -164,7 +173,7 @@ public class Agendador implements SmartLifecycle {
 				finally {
 					memoria.terminou(Thread.currentThread(), linha.conversaId());
 				}
-			});
+			}));
 			memoria.registrarTarefa(tarefa);
 			tarefa.start();
 			criadas.add(tarefa);
@@ -182,14 +191,14 @@ public class Agendador implements SmartLifecycle {
 		rodando = true;
 		// A recuperação roda antes de qualquer ciclo (e antes do contexto ficar pronto): cada passo com falha só vai para o log
 		try {
-			recuperarInterrompidos();
+			noClienteDaInstalacao(this::recuperarInterrompidos);
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao recuperar os pedidos interrompidos", erro);
 		}
 		try {
 			// Os comandos dos colaboradores em aberto (nunca reenviados ao gateway)
-			recuperacaoDosComandos.recuperar();
+			noClienteDaInstalacao(recuperacaoDosComandos::recuperar);
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao recuperar os comandos interrompidos", erro);
@@ -199,7 +208,7 @@ public class Agendador implements SmartLifecycle {
 
 	private void rodar() {
 		try {
-			avisarRecuperadas();
+			noClienteDaInstalacao(this::avisarRecuperadas);
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao avisar a equipe das transferências recuperadas", erro);
@@ -208,13 +217,13 @@ public class Agendador implements SmartLifecycle {
 		lacoDeRealertas = Thread.ofVirtual().name("laco-de-realertas").start(this::rodarRealertas);
 		while (rodando) {
 			try {
-				baterSePreciso();
+				noClienteDaInstalacao(this::baterSePreciso);
 			}
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha ao gravar o batimento do agendador", erro);
 			}
 			try {
-				ciclo();
+				noClienteDaInstalacao(this::ciclo);
 			}
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha no ciclo do agendador", erro);
@@ -228,7 +237,7 @@ public class Agendador implements SmartLifecycle {
 	private void rodarRealertas() {
 		while (rodando) {
 			try {
-				realertas.realertar();
+				noClienteDaInstalacao(realertas::realertar);
 			}
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha no laço de realertas", erro);
@@ -293,7 +302,7 @@ public class Agendador implements SmartLifecycle {
 		}
 		// Desligamento limpo: vivo até aqui (a próxima subida mede a queda a partir deste momento)
 		try {
-			recuperacao.bater(null);
+			noClienteDaInstalacao(() -> recuperacao.bater(null));
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao gravar o batimento no desligamento", erro);

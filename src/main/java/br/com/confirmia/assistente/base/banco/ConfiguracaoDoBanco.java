@@ -14,6 +14,7 @@ import org.springframework.core.env.Environment;
 import com.zaxxer.hikari.HikariDataSource;
 
 import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
+import br.com.confirmia.assistente.base.cliente.ClienteNaConexao;
 
 /**
  * O banco da aplicação (spec F1c): PostgreSQL, com o usuário <b>app</b> (sem ser dono do schema) e o schema aplicado na subida pelo Flyway
@@ -23,6 +24,8 @@ import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
  * <li>{@code stringtype=unspecified} e o fuso da sessão igual ao do {@code Clock} (D2, {@code assistente.fuso}): o texto de data sem fuso
  * que o código manda é lido pelo servidor como o mesmo instante.</li>
  * <li>A leitura volta ao formato de hoje pelo {@link AdaptadorDaBorda} (D3).</li>
+ * <li>Por fora da borda, o {@link ClienteNaConexao} põe o cliente do contexto em cada conexão retirada (spec F2, D2). O pool do gravador de logs
+ * (conexão própria, só {@code log_servidor}, global) não passa por ele.</li>
  * </ul>
  * O autoconfigure do Flyway do Boot não está no classpath: o Flyway roda aqui, num {@code BeanFactoryPostProcessor}, antes de qualquer bean
  * (o gravador de logs e o resto já encontram o schema). As chaves {@code spring.flyway.*} são desta classe: {@code enabled} (ligada em
@@ -56,7 +59,7 @@ public class ConfiguracaoDoBanco {
 			@Override
 			public Object postProcessAfterInitialization(Object bean, String nome) {
 				if (bean instanceof HikariDataSource pool) {
-					return AdaptadorDaBorda.envolver(pool, fuso);
+					return ClienteNaConexao.envolver(AdaptadorDaBorda.envolver(pool, fuso));
 				}
 				return bean;
 			}
