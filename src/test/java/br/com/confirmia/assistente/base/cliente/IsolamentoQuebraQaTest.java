@@ -139,15 +139,19 @@ class IsolamentoQuebraQaTest {
 
 	@Test
 	void qa_insert_select_de_tabela_de_outro_cliente_copia_zero_linhas() throws SQLException {
-		assertThat(tentar(comoA(), "INSERT INTO fato (conversa_id, jid, texto, origem, criado_em) SELECT conversa_id, jid, 'copiado', origem, criado_em FROM fato "
-				+ "WHERE tenant_id = 2")).isEqualTo("afetou 0");
+		assertThat(
+				tentar(comoA(), "INSERT INTO fato (conversa_id, jid, texto, origem, criado_em) SELECT conversa_id, jid, 'copiado', origem, criado_em FROM fato "
+						+ "WHERE tenant_id = 2"))
+				.isEqualTo("afetou 0");
 	}
 
 	@Test
 	void qa_insert_select_com_tenant_id_de_b_e_recusado() throws SQLException {
 		// copia a linha de A pondo B de dono: o WITH CHECK recusa
-		assertThat(tentar(comoA(), "INSERT INTO fato (tenant_id, conversa_id, jid, texto, origem, criado_em) SELECT 2, conversa_id, jid, 'plantado', origem, criado_em "
-				+ "FROM fato")).isEqualTo("42501");
+		assertThat(tentar(comoA(),
+				"INSERT INTO fato (tenant_id, conversa_id, jid, texto, origem, criado_em) SELECT 2, conversa_id, jid, 'plantado', origem, criado_em "
+						+ "FROM fato"))
+				.isEqualTo("42501");
 	}
 
 	@Test
@@ -284,7 +288,8 @@ class IsolamentoQuebraQaTest {
 	void qa_catalogo_sem_view_nem_funcao_security_definer_que_fure_o_rls() throws SQLException {
 		assertThat(texto("SELECT count(*) FROM pg_views WHERE schemaname = 'public'")).isEqualTo("0");
 		assertThat(texto("SELECT count(*) FROM pg_matviews WHERE schemaname = 'public'")).isEqualTo("0");
-		assertThat(texto("SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosecdef")).isEqualTo("0");
+		assertThat(texto("SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosecdef"))
+				.isEqualTo("0");
 		assertThat(texto("SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
 				+ "WHERE n.nspname = 'public' AND NOT t.tgisinternal")).isEqualTo("0");
 	}
@@ -372,9 +377,9 @@ class IsolamentoQuebraQaTest {
 				List<String> vistos = new ArrayList<>();
 				for (int volta = 0; volta < 14; volta++) {
 					String cliente = switch (volta % 3) {
-					case 0 -> "1";
-					case 1 -> "2";
-					default -> "";
+						case 0 -> "1";
+						case 1 -> "2";
+						default -> "";
 					};
 					troca.setString(1, cliente);
 					troca.execute();
@@ -386,9 +391,9 @@ class IsolamentoQuebraQaTest {
 				}
 				for (String visto : vistos) {
 					String esperado = switch (visto.substring(0, visto.indexOf("->"))) {
-					case "1" -> "1->1/1";
-					case "2" -> "2->1/2";
-					default -> "->0/0";
+						case "1" -> "1->1/1";
+						case "2" -> "2->1/2";
+						default -> "->0/0";
 					};
 					assertThat(visto).isEqualTo(esperado);
 				}

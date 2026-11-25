@@ -219,7 +219,8 @@ class ContextoQuebraQaTest {
 	@Test
 	void qa_abrir_transacao_do_spring_antes_de_ligar_o_cliente_falha_fechado_ja_na_abertura() {
 		// a transação abre a conexão ao começar: sem cliente, a retirada recusa antes de o cliente poder ser ligado dentro dela
-		assertThatThrownBy(() -> transacao.execute(status -> ContextoDoCliente.executar(A, () -> apelidos()))).hasRootCauseInstanceOf(SemClienteNoContexto.class);
+		assertThatThrownBy(() -> transacao.execute(status -> ContextoDoCliente.executar(A, () -> apelidos())))
+				.hasRootCauseInstanceOf(SemClienteNoContexto.class);
 		assertThat(ContextoDoCliente.executar(A, () -> apelidos())).containsExactly("da-a");
 	}
 
@@ -229,7 +230,8 @@ class ContextoQuebraQaTest {
 	void qa_completable_future_supply_async_sem_executor_falha_fechado() {
 		ContextoDoCliente.executar(A, () -> {
 			var futuro = CompletableFuture.supplyAsync(() -> apelidos());
-			assertThatThrownBy(() -> futuro.get(10, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class).hasRootCauseInstanceOf(SemClienteNoContexto.class);
+			assertThatThrownBy(() -> futuro.get(10, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class)
+					.hasRootCauseInstanceOf(SemClienteNoContexto.class);
 			return null;
 		});
 	}

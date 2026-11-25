@@ -127,7 +127,15 @@ FLYWAY_SEM_ROTULO=3
 rotulo_do_flyway() {
     local v
     v=$(docker image inspect -f '{{index .Config.Labels "br.com.confirmia.flyway"}}' "$1" 2>/dev/null) || v=
-    echo "${v:-$FLYWAY_SEM_ROTULO}"
+    if [[ -z $v ]]; then
+        echo "$FLYWAY_SEM_ROTULO"
+    elif [[ $v =~ ^[0-9]+$ ]]; then
+        echo $((10#$v))
+    else
+        # Nunca entra em aritmética do bash: um label ilegível vale como "sem label" e fica no log
+        echo "AVISO: o label br.com.confirmia.flyway de $1 não é um número; tratado como $FLYWAY_SEM_ROTULO (sem label)" >&2
+        echo "$FLYWAY_SEM_ROTULO"
+    fi
 }
 
 # A versão do schema aplicada no banco da instalação (max(version) com sucesso em flyway_schema_history), lida como superusuário; vazio se falhar

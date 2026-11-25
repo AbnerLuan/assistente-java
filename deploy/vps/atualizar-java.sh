@@ -336,6 +336,7 @@ volta_do_schema() {
             echo "ERRO: não consegui ler a versão do schema de $inst (assistente_$inst): a imagem anterior NÃO foi subida. Veja o runbook (deploy/vps/README.md)"
             return 1
         fi
+        aplicada=$((10#$aplicada))
         if ((aplicada <= alvo)); then
             echo "Schema de $inst na versão $aplicada, a imagem anterior traz $alvo: nada a desfazer"
         elif ((aplicada == 5 && alvo < 5)); then

@@ -37,6 +37,13 @@ A fundação multi-cliente (`docs/fundacao/README.md`) põe vários clientes no 
    registrada, se o dono mantiver "sem `tenant_id` no PESSOAL", é `db/migration/comum` + `db/migration/atendimento` e `ContextoDoCliente` sem efeito
    no PESSOAL.
 
+## Risco aceito
+
+A role da aplicação pode trocar `app.tenant_id` com `set_config` (ela precisa de `set_config` para o `ClienteNaConexao`), então, **se houvesse injeção de SQL**,
+o atacante poderia assumir outro cliente. É um limite conhecido do desenho D2/D8, aceito: a mitigação é o `JdbcClient` com parâmetros em todo o código (nenhum SQL é
+montado com texto vindo do pedido) e a regra de que o cliente nunca vem do pedido. A subida confere o resto do desenho (`ConferenciaDoIsolamento`: usuário sem
+superusuário nem BYPASSRLS, uma só política por tabela com a expressão da V5, `app_cliente_atual()` como na V4, nenhuma marca da volta).
+
 ## Consequências
 
 - Esquecer o cliente num caminho novo (thread, tarefa, agendador) quebra alto (`SemClienteNoContexto`) e não em silêncio.

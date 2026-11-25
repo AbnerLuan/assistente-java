@@ -67,8 +67,44 @@ class CatalogoDoIsolamentoTest {
 			for (String tabela : tabelasDeNegocio(c)) {
 				violacoes.addAll(violacoesDaTabela(s, tabela));
 			}
+			violacoes.addAll(violacoesDaFuncao(s));
 		}
 		return violacoes;
+	}
+
+	/** A definição de {@code app_cliente_atual()} é a da V4 e a função não é SECURITY DEFINER (uma constante ou outra regra desfaria o isolamento). */
+	private static List<String> violacoesDaFuncao(Statement s) throws SQLException {
+		var v = new ArrayList<String>();
+		try (ResultSet rs = s
+				.executeQuery("SELECT prosrc, prosecdef FROM pg_proc WHERE proname = 'app_cliente_atual' AND pronamespace = 'public'::regnamespace")) {
+			if (!rs.next()) {
+				v.add("app_cliente_atual(): não existe");
+				return v;
+			}
+			if (!normalizado(rs.getString(1)).equals(corpoDaV4())) {
+				v.add("app_cliente_atual(): definição diferente da V4");
+			}
+			if (rs.getBoolean(2)) {
+				v.add("app_cliente_atual(): é SECURITY DEFINER");
+			}
+		}
+		return v;
+	}
+
+	private static String normalizado(String texto) {
+		return texto.replaceAll("\\s+", " ").strip();
+	}
+
+	/** O corpo de app_cliente_atual() como a V4 o escreve (entre os $$). */
+	private static String corpoDaV4() {
+		try {
+			String v4 = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V4__cliente_e_tenant.sql"));
+			int inicio = v4.indexOf("AS $$", v4.indexOf("FUNCTION app_cliente_atual")) + "AS $$".length();
+			return normalizado(v4.substring(inicio, v4.indexOf("$$", inicio)));
+		}
+		catch (java.io.IOException erro) {
+			throw new IllegalStateException(erro);
+		}
 	}
 
 	private static boolean colunaTenant(Statement s, String tabela) throws SQLException {
@@ -116,6 +152,13 @@ class CatalogoDoIsolamentoTest {
 			}
 			if (!rs.getBoolean(2)) {
 				v.add(tabela + ": RLS sem FORCE");
+			}
+		}
+		// exatamente uma política: as permissivas se somam por OR, então uma a mais (USING (true)) anula o isolamento
+		try (ResultSet rs = s.executeQuery("SELECT count(*) FROM pg_policy WHERE polrelid = 'public." + tabela + "'::regclass")) {
+			rs.next();
+			if (rs.getLong(1) != 1) {
+				v.add(tabela + ": " + rs.getLong(1) + " políticas (exatamente uma, " + POLITICA + ")");
 			}
 		}
 		try (ResultSet rs = s.executeQuery("SELECT pg_get_expr(polqual, polrelid), pg_get_expr(polwithcheck, polrelid), polcmd, polroles::text FROM pg_policy "
@@ -175,7 +218,8 @@ class CatalogoDoIsolamentoTest {
 					if (!negocio.contains(tabela)) {
 						continue;
 					}
-					var colunas = List.of((String[]) rs.getArray(3).getArray());
+					// índice único só por expressão (lower(texto)) não tem coluna: array_agg é NULL e nada prova o tenant_id
+					var colunas = rs.getArray(3) == null ? List.<String>of() : List.of((String[]) rs.getArray(3).getArray());
 					boolean temTenant = colunas.contains("tenant_id");
 					boolean eId = colunas.equals(List.of("id"));
 					boolean derivada = colunas.stream().anyMatch(col -> derivadas.getOrDefault(tabela, new TreeSet<>()).contains(col));

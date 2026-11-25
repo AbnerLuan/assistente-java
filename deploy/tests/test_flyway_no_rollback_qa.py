@@ -22,15 +22,13 @@ class RotuloEBancoHostis(Troca):
         (a.pasta / ".banco-pg").write_text("pessoal 2026-11-25T10:00:00 abc pre-pg-x.db" + chr(10), encoding="utf-8", newline=chr(10))
         return a
 
-    @unittest.skip("achado QA (baixo): label ilegivel ('abc') aborta o rollback com 'abc: unbound variable' (set -u + aritmetica do bash) em vez de "
-                   "tratar como sem label (3); falha fechada, a :anterior nao sobe, mas a mensagem nao orienta. Nasce em rotulo_do_flyway/volta_do_schema "
-                   "(deploy/vps/comum.sh, atualizar-java.sh): falta validar o label contra ^[0-9]+$")
     def test_qa_label_com_lixo_e_banco_na_v3_nao_pode_derrubar_um_rollback_valido(self):
         # banco na V3 (nada a desfazer) e label ilegivel: o certo e tratar como "sem label" (3) e subir a :anterior; o que nao pode e
         # a aritmetica do bash tratar "abc" como variavel (vale 0) e recusar um rollback sem risco nenhum
         a = self.cenario(ANTERIOR_V3, FAKE_FLYWAY_APLICADA="3", FAKE_FLYWAY_ROTULO="abc")
         r = self.deploy(a)
         self.assertIn("nada a desfazer", r.stdout + r.stderr)
+        self.assertIn("não é um número", r.stdout + r.stderr)
         self.assertIn("Rollback ok", r.stdout)
 
     def test_qa_label_com_lixo_e_banco_na_v5_nao_roda_a_volta_com_base_em_lixo(self):
@@ -65,11 +63,12 @@ class RotuloEBancoHostis(Troca):
         self.assertIn("Rollback ok", r.stdout)
 
     def test_qa_label_com_zeros_a_esquerda_nao_vira_octal(self):
-        # bash: 08 e 09 sao invalidos em aritmetica (octal): "((5 <= 08))" da erro. Label "05" = 5 em octal tambem
+        # bash: 08 seria invalido em aritmetica (octal); o script le sempre em decimal (10#): 08 = 8, o banco na V5 esta abaixo, nada a desfazer
         a = self.cenario(ANTERIOR_V3, FAKE_FLYWAY_APLICADA="5", FAKE_FLYWAY_ROTULO="08")
         r = self.deploy(a)
-        ev = self.eventos(a)
-        self.assertTrue("VOLTA_F2A assistente_pessoal" in ev or f"UP assistente-java {ANTERIOR_V3}" not in ev, r.stdout + r.stderr)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("a imagem anterior traz 8: nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
 
     def test_qa_banco_sem_flyway_schema_history_nao_sobe_a_anterior(self):
         a = self.cenario(ANTERIOR_V3, FAKE_FLYWAY_LEITURA_FALHA="1")

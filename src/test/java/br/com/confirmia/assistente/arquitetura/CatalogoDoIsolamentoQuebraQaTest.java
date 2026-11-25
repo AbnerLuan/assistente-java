@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.sql.Connection;
 import java.sql.Statement;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
@@ -33,9 +32,6 @@ class CatalogoDoIsolamentoQuebraQaTest {
 	}
 
 	@Test
-	@Disabled("achado QA (medio): a regra só lê a política de nome isolamento_por_cliente; uma SEGUNDA política permissiva (USING (true)), de outro nome, "
-			+ "soma por OR e anula o isolamento sem que violacoesDeIsolamento acuse. Nasce em CatalogoDoIsolamentoTest.violacoesDaTabela: falta exigir que "
-			+ "pg_policy tenha exatamente uma política por tabela")
 	void qa_segunda_politica_permissiva_de_outro_nome_reprova() throws Exception {
 		var banco = PostgresDeTeste.migrado();
 		comoDono(banco.comoDonoSemCliente(), "CREATE POLICY liberar_geral ON mensagem USING (true)");
@@ -43,8 +39,6 @@ class CatalogoDoIsolamentoQuebraQaTest {
 	}
 
 	@Test
-	@Disabled("achado QA (baixo): a regra não confere app_cliente_atual(); redefinida como constante a regra segue verde. Falta comparar pg_get_functiondef "
-			+ "com o texto da V4 em CatalogoDoIsolamentoTest")
 	void qa_funcao_app_cliente_atual_redefinida_reprova() throws Exception {
 		var banco = PostgresDeTeste.migrado();
 		comoDono(banco.comoDonoSemCliente(), "CREATE OR REPLACE FUNCTION app_cliente_atual() RETURNS bigint LANGUAGE sql STABLE AS $$ SELECT 1::bigint $$");
@@ -75,8 +69,6 @@ class CatalogoDoIsolamentoQuebraQaTest {
 	}
 
 	@Test
-	@Disabled("achado QA (baixo): índice único por expressão (lower(texto)) tem indkey = 0 e array_agg devolve NULL: violacoesDeChaves lança NullPointerException "
-			+ "em vez de listar a violação (CatalogoDoIsolamentoTest.java:178, rs.getArray(3).getArray()). O build reprova, mas sem dizer qual índice")
 	void qa_a_regra_de_chaves_pega_unica_por_expressao_sem_tenant_id() throws Exception {
 		var banco = PostgresDeTeste.migrado();
 		comoDono(banco.comoDonoSemCliente(), "CREATE UNIQUE INDEX qa_expressao ON lembrete (lower(texto))");
