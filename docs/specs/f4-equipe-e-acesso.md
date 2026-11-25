@@ -184,7 +184,7 @@ reservadas: `V10` (F4a), `V11` e `V12` (F4b). A `V8` e a `V9` são da F3.
   token assinado que só uma rota da equipe, auditada, emite: o cliente continua não vindo de parâmetro, cabeçalho ou
   corpo do pedido que o usa (F2 D10). Como o painel guarda o token no `localStorage` (uma sessão por navegador), abrir
   o "ver como" numa aba separada, a faixa "você está vendo como" e a confirmação de editar são do bloco de suporte.
-- **D10 (decisão da sessão, confirmar com o dono por causa do acordo de tratamento de dados): o que fica na auditoria
+- **D10 (confirmada pelo dono em 2026-11-25): o que fica na auditoria
   do cliente acessado.** (1) A abertura: `usuario_id NULL`, `login 'equipe:<login>'`, `metodo 'POST'`, `rota
   '/api/equipe/clientes/{id}/acesso'`, `alvo {"acesso_id": N}`, `status 201`. (2) Toda escrita durante o acesso, pelo
   mecanismo de hoje (`AuditoriaDeEscritas`), já no contexto do cliente, com o mesmo `login`; inclusive as recusadas
@@ -212,18 +212,35 @@ reservadas: `V10` (F4a), `V11` e `V12` (F4b). A `V8` e a `V9` são da F3.
   usuário do cliente da instalação **com** a função `logs` continua lendo (no PESSOAL e na operação do ATENDIMENTO há
   usuários com permissões gravadas; tirar seria regressão). Usuário de outro cliente continua recebendo o `403` de
   hoje. Vale igual para a `FerramentaBuscarLogs`.
-- **D14 (decisão da sessão, confirmar com o dono): situação do cliente na resolução (F4b).** Função nova
+- **D14 (confirmada pelo dono em 2026-11-25; o destino das mensagens gravadas na suspensão é decisão da sessão): situação do
+  cliente na resolução (F4b).** Função nova
   `situacao_do_cliente(bigint) RETURNS text`, `SECURITY DEFINER` do resolvedor (que já lê `cliente (id, situacao)`,
   V7). O `ResolvedorDoCliente` devolve o cliente com a situação, e:
   - **login** de usuário de cliente `encerrado`: o `401 "Usuário ou senha errados"` de hoje, contando no bloqueio, com o
     mesmo custo de scrypt; de `suspenso`: entra (o bloco de cobrança vai mostrar o aviso de pagamento no painel);
   - **sessão** (token) de usuário de cliente `encerrado`: o `401` de hoje (`FiltroDoCliente` não liga cliente); de
     `suspenso`: continua;
-  - **webhook** de instância de cliente `suspenso` ou `encerrado`: `200 {"ok": true}` (garantia 3), sem gravar nem
-    tratar nada (nem `webhook_evento`), com um `INFO` "webhook de cliente <id> (<situacao>) ignorado" (só id e
-    situação, nunca telefone nem texto). A IA para de
-    responder, como o cofre §4.3 pede para a suspensão; as mensagens do período não ficam guardadas (alternativa, se o
-    dono preferir: gravar sem responder, que exige um modo novo no processamento; registrada nas pendências);
+  - **webhook** de instância de cliente `encerrado`: `200 {"ok": true}` (garantia 3), sem gravar nem tratar nada (nem
+    `webhook_evento`), com um `INFO` "webhook de cliente <id> (encerrado) ignorado" (só id e situação, nunca telefone
+    nem texto);
+  - **webhook** de instância de cliente `suspenso`: **grava e não responde** (pedido do dono: nada se perde e, se o
+    cliente regularizar, o histórico está lá). O evento passa pelo caminho de hoje até a gravação, no contexto do
+    cliente: `webhook_evento` (a idempotência pelo `wa_msg_id`, garantia 6, e a caixa da F3c, se já existir, com o
+    evento terminando `tratado`), a conversa pelas regras de hoje (só onde hoje se grava: conversa cadastrada, número
+    do cliente, sem eco) e a `mensagem` recebida. **Para aí:** não roda turno de agente nem IA, não cria
+    `atendimento_pedido` nem resposta agendada, não transcreve áudio, não marca "digitando", não envia nada, não
+    dispara realerta nem aviso à equipe e não grava `uso` (custo zero). Um `INFO` por evento: "webhook de cliente <id>
+    (suspenso): gravado sem responder". O ponto da decisão é um só, logo depois da gravação da mensagem, no
+    processamento do webhook (`webhook/` e o processador do ATENDIMENTO e do PESSOAL), conferindo a situação que o
+    `ResolvedorDoCliente` devolveu na chegada; `connection.update` e `qrcode.updated` seguem como hoje (a verificação
+    dos números já não percorre suspensos, F3 D3).
+  - **quando o cliente volta a `ativo`** (decisão da sessão): **nada é respondido retroativamente.** As mensagens
+    gravadas na suspensão ficam só como histórico: não há marca nova nem fila de pendentes, e como nenhum
+    `atendimento_pedido` nem resposta agendada nasceu na suspensão, o agendador, as retomadas e os realertas da F3 não
+    têm o que pegar quando o percurso volta a incluir o cliente. A próxima mensagem do contato depois da reativação
+    segue o fluxo normal e o turno lê o histórico de hoje (que já inclui as mensagens da suspensão como contexto).
+    Justificativa: responder dias depois a quem escreveu durante a suspensão seria mensagem fora de contexto, com risco
+    de banimento na Evolution; quem quiser retomar esses contatos faz pela tela, que é do bloco de suporte/atendimento.
   - **retorno do gateway** e **Central**: um por instalação; o cliente da instalação já é exigido `ativo` na subida
     (CAF2.14), nada muda;
   - **acesso da equipe**: vale em qualquer situação (D9);
@@ -301,7 +318,8 @@ reservadas: `V10` (F4a), `V11` e `V12` (F4b). A `V8` e a `V9` são da F3.
 3. `base/equipe/AcessosDaEquipe` (abrir, conferir, encerrar; D9, D10) e o módulo `equipe/` com o `EquipeController`
    (as três rotas da D12), a função `equipe` no `CatalogoDePermissoes` e o `somente_leitura` no `SessaoInterceptor`
    (D11).
-4. `ResolvedorDoCliente` com a situação (D14): login, sessão, webhook (`ReceptorDoWebhook`).
+4. `ResolvedorDoCliente` com a situação (D14): login, sessão, webhook (`ReceptorDoWebhook`: `encerrado` ignorado na
+   chegada; `suspenso` grava e para depois da gravação da mensagem, no processamento do webhook).
 5. `docs/contrato/openapi-{pessoal,atendimento}.json` com as três rotas; `rotas-entre-clientes.json` classificando-as
    (`equipe`).
 6. Testes da seção "Testes exigidos" da F4b, inclusive o do "pronto" (`isolamento/EquipeEntreClientesTest`).
@@ -350,6 +368,7 @@ reservadas: `V10` (F4a), `V11` e `V12` (F4b). A `V8` e a `V9` são da F3.
   `ConfiguracaoDaSubidaTest`, `TrocaDaPropriaSenhaTest`, `deploy/tests` (`equipe.sh`, `atualizar-java.sh`).
 - Testes novos (F4b): `isolamento/EquipeEntreClientesTest` (o "pronto"), `equipe/EquipeControllerTest`,
   `base/equipe/AcessosDaEquipeTest`, `base/cliente/SituacaoDoClienteTest`, `webhook/WebhookDeClienteNaoAtivoTest`,
+  `webhook/WebhookDeClienteSuspensoTest`,
   `base/equipe/ModeloComercialNoBancoTest`, `base/cliente/VoltaDaV12ParaV10Test`.
 
 ## Critérios de aceite
@@ -426,8 +445,17 @@ F4b
   situação, com `id`, `nome` e `situacao`, ordenada por `id`; no PESSOAL, só o cliente 1.
 - **CAF4.22** Dado um cliente `encerrado`, quando um usuário dele faz login, então o `401` de hoje (com scrypt e
   contando no bloqueio); quando um token dele chega, então `401`; quando chega webhook da instância dele, então `200
-  {"ok": true}` e nada é gravado (nem `webhook_evento`). Dado um cliente `suspenso`: login e sessão funcionam, webhook
-  `200` sem gravar. Dado um acesso da equipe a cliente suspenso ou encerrado, então funciona.
+  {"ok": true}` e nada é gravado (nem `webhook_evento`). Dado um cliente `suspenso`: login e sessão funcionam. Dado um
+  acesso da equipe a cliente suspenso ou encerrado, então funciona.
+- **CAF4.22a** Dado um cliente `suspenso` com conversa cadastrada, quando chega webhook de mensagem (texto e áudio) da
+  instância dele, então `200 {"ok": true}`, o `webhook_evento` e a `mensagem` recebida ficam gravados no cliente dele,
+  e nada mais acontece: nenhuma chamada à IA nem ao transcritor (falsos sem nenhum pedido), nenhum envio nem
+  "digitando" na Evolution falsa, nenhuma linha nova em `atendimento_pedido`, `mensagem_enviada`, `uso` ou
+  `atendimento_evento` de aviso; a mesma mensagem reentregue não grava de novo (garantia 6).
+- **CAF4.22b** Dado esse cliente voltando a `ativo`, quando o agendador, as retomadas, os realertas e o envio em massa
+  dão uma volta (`Clock` fixo), então nenhuma mensagem sai para as conversas da suspensão; quando chega uma mensagem
+  nova do mesmo contato, então ela é respondida uma vez pelo fluxo normal e o histórico do turno contém as mensagens
+  gravadas na suspensão.
 - **CAF4.23** Dado o schema na V12, quando o catálogo é lido, então as tabelas `conta`, `plano`, `assinatura` e
   `pagamento` existem no schema `equipe` com a política da camada; a aplicação não consegue `DELETE` nelas; um
   `pagamento` de assinatura de outro cliente é recusado pela FK composta; `forma = 'manual'` sem motivo é recusada; duas
@@ -470,6 +498,9 @@ F4b
   no `INSERT` de `painel_auditoria`).
 - CAF4.21 → `EquipeControllerTest` com quatro clientes (ativo, suspenso, encerrado, outro ativo).
 - CAF4.22 → `SituacaoDoClienteTest` e `WebhookDeClienteNaoAtivoTest` (canal e Evolution falsos, sem rede).
+- CAF4.22a/4.22b → `WebhookDeClienteSuspensoTest` nos dois perfis (Evolution, Anthropic e transcritor falsos, sem
+  rede; contagem de pedidos nos falsos e de linhas por tabela antes e depois; troca para `ativo` por SQL como dono e
+  uma volta de cada tarefa da F3 com `Clock` fixo).
 - CAF4.23 → `ModeloComercialNoBancoTest`; CAF4.24 → `VoltaDaV12ParaV10Test` e `test_flyway_no_rollback.py`.
 - CAF4.25 → esteira e `ContratoSemClienteTest` (as rotas novas não têm parâmetro de cliente além do `{id}` da rota
   da equipe, que só a sessão da equipe alcança).
