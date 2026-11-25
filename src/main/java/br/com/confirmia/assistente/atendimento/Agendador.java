@@ -216,6 +216,15 @@ public class Agendador implements SmartLifecycle {
 		}
 		rodando = true;
 		// A recuperação roda antes de qualquer ciclo (e antes do contexto ficar pronto): cada passo com falha só vai para o log
+		recuperarNaSubida();
+		laco = Thread.ofVirtual().name("laco-do-agendador").start(this::rodar);
+	}
+
+	/**
+	 * A recuperação da subida, em cada cliente ativo: os pedidos interrompidos (com o "vivo em" do processo lido uma vez) e os comandos do colaborador
+	 * em aberto (nunca reenviados ao gateway). Cada passo com falha só vai para o log.
+	 */
+	void recuperarNaSubida() {
 		try {
 			recuperarInterrompidos();
 		}
@@ -223,13 +232,11 @@ public class Agendador implements SmartLifecycle {
 			log.error("Atendimento: falha ao recuperar os pedidos interrompidos", erro);
 		}
 		try {
-			// Os comandos dos colaboradores em aberto (nunca reenviados ao gateway)
 			percurso.paraCada(Alcance.ATIVOS, "recuperação dos comandos do colaborador", cliente -> recuperacaoDosComandos.recuperar());
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao recuperar os comandos interrompidos", erro);
 		}
-		laco = Thread.ofVirtual().name("laco-do-agendador").start(this::rodar);
 	}
 
 	private void rodar() {
@@ -263,10 +270,17 @@ public class Agendador implements SmartLifecycle {
 		}
 	}
 
+	/** Uma volta dos realertas em cada cliente ativo. Devolve quantos saíram. */
+	int realertarEmCadaCliente() {
+		var enviados = new AtomicInteger();
+		percurso.paraCada(Alcance.ATIVOS, "realertas", cliente -> enviados.addAndGet(realertas.realertar()));
+		return enviados.get();
+	}
+
 	private void rodarRealertas() {
 		while (rodando) {
 			try {
-				percurso.paraCada(Alcance.ATIVOS, "realertas", cliente -> realertas.realertar());
+				realertarEmCadaCliente();
 			}
 			catch (CancellationException parando) {
 				return;

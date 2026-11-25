@@ -56,13 +56,27 @@ public class TarefasDoAtendimento implements SmartLifecycle {
 		}
 		// modulos.ao_subir() do lifespan: uma linha de configuração para cada número. Falha só vira log (o schema é do Python)
 		try {
-			percurso.paraCada(Alcance.ATIVOS, "configuração dos números na subida", cliente -> modulo.aoSubir());
+			aoSubirEmCadaCliente();
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao garantir a configuração dos números na subida", erro);
 		}
 		rodando = true;
 		lacoDaRetencao = Thread.ofVirtual().name("laco-da-retencao").start(this::rodarRetencao);
+	}
+
+	/** A configuração dos números na subida, em cada cliente ativo. */
+	void aoSubirEmCadaCliente() {
+		percurso.paraCada(Alcance.ATIVOS, "configuração dos números na subida", cliente -> modulo.aoSubir());
+	}
+
+	/** Retenção percorre todos os clientes, inclusive suspensos e encerrados: o prazo de guarda vale para quem saiu (F3, D3). */
+	void expurgarEmCadaCliente(LocalDateTime momento) {
+		percurso.paraCada(Alcance.TODOS, "retenção do atendimento", cliente -> {
+			Map<String, Long> apagados = retencao.expurgar(momento);
+			log.info("Retenção do atendimento (cliente {}): {} mensagem(ns), {} pedido(s) e {} comando(s) apagados", cliente, apagados.get("mensagens"),
+					apagados.get("pedidos"), apagados.getOrDefault("comandos", 0L));
+		});
 	}
 
 	/** Dorme até as 04:00 antes do primeiro expurgo: nos testes, que nunca esperam até lá, ele não faz nada. */
@@ -73,12 +87,7 @@ public class TarefasDoAtendimento implements SmartLifecycle {
 				return;
 			}
 			try {
-				// Retenção percorre todos os clientes, inclusive suspensos e encerrados: o prazo de guarda vale para quem saiu (F3, D3)
-				percurso.paraCada(Alcance.TODOS, "retenção do atendimento", cliente -> {
-					Map<String, Long> apagados = retencao.expurgar(LocalDateTime.now(relogio));
-					log.info("Retenção do atendimento (cliente {}): {} mensagem(ns), {} pedido(s) e {} comando(s) apagados", cliente,
-							apagados.get("mensagens"), apagados.get("pedidos"), apagados.getOrDefault("comandos", 0L));
-				});
+				expurgarEmCadaCliente(LocalDateTime.now(relogio));
 			}
 			catch (CancellationException parando) {
 				return;

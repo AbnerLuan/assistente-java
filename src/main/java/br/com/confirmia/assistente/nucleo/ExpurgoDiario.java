@@ -48,6 +48,13 @@ public class ExpurgoDiario implements SmartLifecycle {
 	 * (com o cliente) sem impedir as outras.
 	 */
 	public void ciclo() {
+		percurso.paraCada(Alcance.TODOS, "expurgo diário", cliente -> {
+			for (ParteDoExpurgo parte : partes) {
+				if (!parte.global()) {
+					executar(parte, " (cliente " + cliente + ")");
+				}
+			}
+		});
 		for (ParteDoExpurgo parte : partes) {
 			if (parte.global()) {
 				ContextoDoCliente.global(() -> {
@@ -56,13 +63,6 @@ public class ExpurgoDiario implements SmartLifecycle {
 				});
 			}
 		}
-		percurso.paraCada(Alcance.TODOS, "expurgo diário", cliente -> {
-			for (ParteDoExpurgo parte : partes) {
-				if (!parte.global()) {
-					executar(parte, " (cliente " + cliente + ")");
-				}
-			}
-		});
 	}
 
 	private static void executar(ParteDoExpurgo parte, String deQuem) {

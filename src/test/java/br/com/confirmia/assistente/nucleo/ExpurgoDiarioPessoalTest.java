@@ -60,13 +60,13 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		expurgo.ciclo();
 		assertThat(ids("SELECT wa_msg_id FROM webhook_evento")).containsExactly("e6");
 		assertThat(ids("SELECT wa_msg_id FROM mensagem_enviada")).containsExactly("m29");
-		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 evento(s) do webhook e 1 envio(s) antigos apagados");
+		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 evento(s) do webhook e 1 envio(s) antigos apagados (cliente 1)");
 	}
 
 	@Test
 	void ca18_10_loga_o_info_com_as_duas_contagens_mesmo_quando_sao_zero() {
 		expurgo.ciclo();
-		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados");
+		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados (cliente 1)");
 	}
 
 	@Test
@@ -85,8 +85,8 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		evento("e8", 8);
 		expurgo.ciclo();
 		expurgo.ciclo();
-		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 evento(s) do webhook e 0 envio(s) antigos apagados")
-				.contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados");
+		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 evento(s) do webhook e 0 envio(s) antigos apagados (cliente 1)")
+				.contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados (cliente 1)");
 		evento("novo", 0);
 		relogio.avancar(Duration.ofDays(8));
 		expurgo.ciclo();
@@ -113,8 +113,8 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		verify(central).expurgarRevisoes();
 		assertThat(ids("SELECT pendencia_id FROM central_lembrete")).containsExactly("2");
 		assertThat(ids("SELECT competencia FROM central_revisao")).containsExactly("2026-09");
-		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 lembrete(s) da Central antigos apagados")
-				.contains("Expurgo: 1 revisão(ões) da Central antigas apagadas");
+		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 lembrete(s) da Central antigos apagados (cliente 1)")
+				.contains("Expurgo: 1 revisão(ões) da Central antigas apagadas (cliente 1)");
 	}
 
 	@Test
@@ -149,7 +149,7 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		logAntigo("de 8 dias", 8);
 		doThrow(new IllegalStateException("banco travado")).when(bancoDoWebhook).expurgarDedupe();
 		expurgo.ciclo();
-		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário");
+		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário (cliente 1)");
 		assertThat(contar("central_lembrete")).isZero();
 		assertThat(contar("central_revisao")).isZero();
 		assertThat(ids("SELECT mensagem FROM log_servidor WHERE mensagem LIKE 'de %'")).isEmpty();
@@ -162,7 +162,7 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		evento("e8", 8);
 		doThrow(new IllegalStateException("tabela trancada")).when(central).expurgarLembretes();
 		expurgo.ciclo();
-		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário dos lembretes da Central");
+		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário dos lembretes da Central (cliente 1)");
 		assertThat(contar("central_revisao")).isZero();
 		assertThat(contar("webhook_evento")).isZero();
 		assertThat(ids("SELECT mensagem FROM log_servidor WHERE mensagem LIKE 'de %'")).isEmpty();
@@ -173,7 +173,7 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		logAntigo("de 8 dias", 8);
 		doThrow(new IllegalStateException("tabela trancada")).when(central).expurgarRevisoes();
 		expurgo.ciclo();
-		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário das revisões da Central");
+		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário das revisões da Central (cliente 1)");
 		assertThat(ids("SELECT mensagem FROM log_servidor WHERE mensagem LIKE 'de %'")).isEmpty();
 	}
 
@@ -195,8 +195,8 @@ class ExpurgoDiarioPessoalTest extends ExpurgoDiarioBase {
 		doThrow(new IllegalStateException("3")).when(central).expurgarRevisoes();
 		doThrow(new IllegalStateException("4")).when(repositorioDeLogs).expurgar();
 		expurgo.ciclo();
-		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário",
-				"Falha no expurgo diário dos lembretes da Central", "Falha no expurgo diário das revisões da Central",
+		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário (cliente 1)",
+				"Falha no expurgo diário dos lembretes da Central (cliente 1)", "Falha no expurgo diário das revisões da Central (cliente 1)",
 				"Falha no expurgo diário dos logs do servidor");
 	}
 

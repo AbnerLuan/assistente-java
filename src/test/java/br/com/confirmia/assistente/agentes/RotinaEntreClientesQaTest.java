@@ -14,7 +14,7 @@ import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * QA da F2b (CAF2.17, D14): o laço REAL da {@code RotinaDaCentral} (thread própria, sem o cliente do teste) roda no cliente da instalação. O cliente B
+ * CAF3.8 (spec F3, F3a, D4; era o CAF2.17 da F2b): a rotina da Central fica no cliente da instalação, de propósito, e continua provando que o de B fica intacto. O laço REAL da {@code RotinaDaCentral} (thread própria, sem o cliente do teste) roda no cliente da instalação. O cliente B
  * tem uma reserva de lembrete e uma de revisão com a mesma chave natural da Central (pendência 7 / competência 2026-09) e pendentes: a volta reserva
  * e envia só para A (a chave é por cliente), e a linha de B segue idêntica.
  */

@@ -39,7 +39,7 @@ class ExpurgoDiarioAtendimentoTest extends ExpurgoDiarioBase {
 		mensagemDaAssistente("hoje", 0);
 		expurgo.ciclo();
 		assertThat(ids("SELECT texto FROM assistente_tecnica_mensagem ORDER BY id")).containsExactly("recente", "hoje");
-		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 2 mensagem(ns) da assistente técnica antigas apagadas");
+		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 2 mensagem(ns) da assistente técnica antigas apagadas (cliente 1)");
 		assertSemExpurgoDeLixo();
 	}
 
@@ -58,7 +58,7 @@ class ExpurgoDiarioAtendimentoTest extends ExpurgoDiarioBase {
 		logAntigo("de 8 dias", 8);
 		org.mockito.Mockito.doThrow(new IllegalStateException("x")).when(assistente).expurgar();
 		expurgo.ciclo();
-		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário da assistente técnica");
+		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário da assistente técnica (cliente 1)");
 		assertThat(ids("SELECT wa_msg_id FROM webhook_evento")).isEmpty();
 		assertThat(ids("SELECT mensagem FROM log_servidor WHERE mensagem LIKE 'de %'")).isEmpty();
 	}
@@ -73,7 +73,7 @@ class ExpurgoDiarioAtendimentoTest extends ExpurgoDiarioBase {
 		assertThat(ids("SELECT wa_msg_id FROM webhook_evento")).containsExactly("e6");
 		assertThat(contar("mensagem_enviada")).isZero();
 		assertThat(ids("SELECT mensagem FROM log_servidor WHERE mensagem LIKE 'de %'")).isEmpty();
-		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 evento(s) do webhook e 1 envio(s) antigos apagados");
+		assertThat(mensagensDoLog(Level.INFO)).contains("Expurgo: 1 evento(s) do webhook e 1 envio(s) antigos apagados (cliente 1)");
 		assertSemExpurgoDeLixo();
 	}
 
@@ -94,7 +94,7 @@ class ExpurgoDiarioAtendimentoTest extends ExpurgoDiarioBase {
 		logAntigo("de 8 dias", 8);
 		org.mockito.Mockito.doThrow(new IllegalStateException("x")).when(bancoDoWebhook).expurgarDedupe();
 		expurgo.ciclo();
-		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário");
+		assertThat(mensagensDoLog(Level.ERROR)).containsExactly("Falha no expurgo diário (cliente 1)");
 		assertThat(ids("SELECT mensagem FROM log_servidor WHERE mensagem LIKE 'de %'")).isEmpty();
 	}
 }

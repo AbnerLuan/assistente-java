@@ -115,11 +115,11 @@ class ResolvedorDoClienteTest {
 			while (rs.next()) {
 				colunas.add(rs.getString(1));
 			}
-			assertThat(colunas).containsExactly("numero.instancia", "numero.tenant_id", "painel_usuario.id", "painel_usuario.login",
-					"painel_usuario.tenant_id");
+			assertThat(colunas).containsExactly("cliente.id", "cliente.situacao", "numero.instancia", "numero.tenant_id",
+					"painel_usuario.id", "painel_usuario.login", "painel_usuario.tenant_id");
 			// quem pode executar: a aplicação e o dono do papel; PUBLIC não
 			var acl = s.executeQuery("SELECT string_agg(proname || '=' || coalesce(proacl::text, 'NULL'), ' | ' ORDER BY proname) FROM pg_proc "
-					+ "WHERE proname IN ('cliente_do_login', 'cliente_do_usuario', 'cliente_da_instancia')");
+					+ "WHERE proname IN ('cliente_do_login', 'cliente_do_usuario', 'cliente_da_instancia', 'clientes_do_percurso', 'instancias_do_webhook')");
 			acl.next();
 			assertThat(acl.getString(1)).doesNotContain("NULL").doesNotContainPattern("[{,]=X/")
 					.contains(PostgresDeTeste.APP + "=X/" + SchemaDoPostgres.PAPEL_RESOLVEDOR);
