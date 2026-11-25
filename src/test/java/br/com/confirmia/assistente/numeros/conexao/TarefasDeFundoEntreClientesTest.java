@@ -146,6 +146,8 @@ class TarefasDeFundoEntreClientesTest extends BaseDeConexao {
 
 	@Test
 	void caf3_13_a_falha_do_cliente_a_na_sincronizacao_da_subida_nao_impede_o_b(CapturedOutput saida) throws Exception {
+		// o percurso limita o log de uma falha que se repete (10 min por tarefa e cliente): o relógio de teste anda para esta falha não ser a repetição de uma anterior
+		relogio.avancar(java.time.Duration.ofMinutes(11));
 		falharNoClienteA();
 		evo.zerar();
 		evo.instancia("numero-do-cliente-b", "open", JID_B);
