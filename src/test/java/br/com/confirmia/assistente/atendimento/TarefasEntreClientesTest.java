@@ -191,7 +191,8 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 		ForaDoContexto.executar(agendador::recuperarNaSubida);
 		assertThat(doBanco("SELECT string_agg(pedido_id || ':' || tenant_id || ':' || coalesce(erro, ''), ',' ORDER BY pedido_id) FROM atendimento_pedido"))
 				.isEqualTo("ped-aberto-a:1:interrompido,ped-aberto-b:2:interrompido");
-		assertThat(doBanco("SELECT string_agg(wa_msg_id || ':' || tenant_id || ':' || (concluido_em IS NOT NULL), ',' ORDER BY wa_msg_id) FROM atendimento_comando"))
+		assertThat(doBanco(
+				"SELECT string_agg(wa_msg_id || ':' || tenant_id || ':' || (concluido_em IS NOT NULL), ',' ORDER BY wa_msg_id) FROM atendimento_comando"))
 				.as("os comandos em aberto dos dois foram concluídos").isEqualTo("cmd-a:1:true,cmd-b:2:true");
 		assertThat(doBanco("SELECT string_agg(tenant_id || ':' || estado, ',' ORDER BY tenant_id) FROM atendimento_conversa "
 				+ "WHERE estado = 'humano' AND motivo_transferencia = 'limite_custo'"))
@@ -266,7 +267,8 @@ class TarefasEntreClientesTest extends BaseDoAgendador {
 				"INSERT INTO conversa (id, numero_id, jid, apelido, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) VALUES (301, 301, '" + CLI
 						+ "', 'S', 'individual', 'MODULO', 'atendimento', true, now())",
 				"INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) VALUES (301, 'ia', now())",
-				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (301, '" + CLI + "', 'user', 'velha do suspenso', '" + ANTIGO + "')");
+				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (301, '" + CLI + "', 'user', 'velha do suspenso', '" + ANTIGO
+						+ "')");
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		semearMensagem(c, "user", "velha de A", ANTIGO);
 	}

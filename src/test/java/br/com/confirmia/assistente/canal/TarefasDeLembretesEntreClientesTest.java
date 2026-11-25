@@ -43,7 +43,8 @@ class TarefasDeLembretesEntreClientesTest extends BaseDoTratador {
 		banco.semearComoDono(2,
 				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (301, 'cliente-b', 'B', false, true, 'conectado', now())",
 				"INSERT INTO conversa (id, numero_id, jid, tipo_jid, autorizada, criada_em) VALUES (301, 301, '" + CLIENTE + "', 'individual', true, now())",
-				"INSERT INTO lembrete (id, conversa_id, jid, texto, disparar_em) VALUES (301, 301, '" + CLIENTE + "', 'lembrete de B', '" + agoraMais(-60) + "')");
+				"INSERT INTO lembrete (id, conversa_id, jid, texto, disparar_em) VALUES (301, 301, '" + CLIENTE + "', 'lembrete de B', '" + agoraMais(-60)
+						+ "')");
 		evo.instancia("cliente-b", "open", null);
 	}
 
@@ -66,7 +67,8 @@ class TarefasDeLembretesEntreClientesTest extends BaseDoTratador {
 				.containsExactlyInAnyOrder(principal() + ":⏰ Lembrete: lembrete de A", "cliente-b:⏰ Lembrete: lembrete de B");
 		assertThat(deB("SELECT string_agg(id || ':' || tenant_id || ':' || (disparado_em IS NOT NULL), ',' ORDER BY id) FROM lembrete"))
 				.isEqualTo(l + ":1:true,301:2:true");
-		assertThat(deB("SELECT string_agg(DISTINCT tenant_id::text, ',') FROM mensagem_enviada")).as("a mensagem enviada de B no cliente de B").isEqualTo("1,2");
+		assertThat(deB("SELECT string_agg(DISTINCT tenant_id::text, ',') FROM mensagem_enviada")).as("a mensagem enviada de B no cliente de B")
+				.isEqualTo("1,2");
 	}
 
 	@Test

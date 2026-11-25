@@ -82,10 +82,13 @@ class TarefasDoEnvioEntreClientesTest extends BaseDoEnvioEmMassa {
 		assertThat(cicloSemCliente()).as("os lotes devidos: o de A e o de B (o desconectado foi pausado)").isEqualTo(2);
 		assertThat(enviados()).containsExactlyInAnyOrder(tel(1), TEL_B1);
 		assertThat(instanciasDosEnvios()).containsExactlyInAnyOrder("atend-a", "atend-cliente-b");
-		assertThat(doBanco("SELECT string_agg(telefone || ':' || tenant_id || ':' || estado, ',' ORDER BY telefone) FROM atendimento_envio_item WHERE estado <> 'pendente'"))
+		assertThat(doBanco(
+				"SELECT string_agg(telefone || ':' || tenant_id || ':' || estado, ',' ORDER BY telefone) FROM atendimento_envio_item WHERE estado <> 'pendente'"))
 				.isEqualTo(tel(1) + ":1:enviado," + TEL_B1 + ":2:enviado," + TEL_B2 + ":2:incerto");
-		assertThat(doBanco("SELECT estado FROM atendimento_envio_lote WHERE id = 202")).as("o lote do número desconectado de B foi pausado").isEqualTo("pausado");
-		assertThat(doBanco("SELECT string_agg(DISTINCT tenant_id::text, ',') FROM mensagem_enviada")).as("o registro do envio no cliente certo").isEqualTo("1,2");
+		assertThat(doBanco("SELECT estado FROM atendimento_envio_lote WHERE id = 202")).as("o lote do número desconectado de B foi pausado")
+				.isEqualTo("pausado");
+		assertThat(doBanco("SELECT string_agg(DISTINCT tenant_id::text, ',') FROM mensagem_enviada")).as("o registro do envio no cliente certo")
+				.isEqualTo("1,2");
 		assertThat(estados(loteDeA)).containsExactly("enviado", "pendente");
 	}
 
