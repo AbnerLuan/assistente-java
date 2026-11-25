@@ -37,7 +37,7 @@ class TarefasDoAgendadorTest extends BaseDaNuvem {
 		@Bean
 		@Primary
 		RecuperacaoDosComandos recuperacaoDeTeste() {
-			return () -> CHAMADAS.add("recuperar");
+			return () -> CHAMADAS.add("recuperar@" + br.com.confirmia.assistente.base.cliente.ContextoDoCliente.exigir());
 		}
 	}
 
@@ -45,7 +45,7 @@ class TarefasDoAgendadorTest extends BaseDaNuvem {
 	@Test
 	void ca12_35_a_subida_chama_a_recuperacao_dos_comandos_uma_vez_e_o_laco_esta_de_pe() {
 		// F3a: uma vez por cliente ativo (o banco compartilhado ainda pode ter o cliente B de uma classe de teste anterior: a subida sobe antes da limpeza)
-		assertThat(CHAMADAS).isNotEmpty().containsOnly("recuperar").hasSizeLessThanOrEqualTo(2);
+		assertThat(CHAMADAS).contains("recuperar@1").doesNotHaveDuplicates().allMatch(c -> c.startsWith("recuperar@"));
 		assertThat(agendador).isNotNull();
 	}
 
