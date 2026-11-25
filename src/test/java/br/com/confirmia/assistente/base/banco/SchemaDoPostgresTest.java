@@ -92,8 +92,8 @@ class SchemaDoPostgresTest {
 	@Test
 	void caf1a_1_todas_as_tabelas_e_colunas_do_v17_existem_com_os_tipos_da_regra() throws Exception {
 		var banco = PostgresDeTeste.vazio();
-		// Dado um PG vazio, o Flyway roda V1, V2 e V3 como dono
-		assertThat(SchemaDoPostgres.aplicar(banco.comoDono(), PostgresDeTeste.APP)).isEqualTo(3);
+		// Dado um PG vazio, o Flyway roda V1, V2 e V3 como dono (o schema do v17; a V4 e a V5, cliente e RLS, são da F2)
+		assertThat(SchemaDoPostgres.aplicarAte(banco.comoDono(), PostgresDeTeste.APP, "3")).isEqualTo(3);
 
 		var esperado = colunasDoSqlite();
 		var obtido = new TreeMap<String, Map<String, String>>();
@@ -143,6 +143,8 @@ class SchemaDoPostgresTest {
 				esperadas.add(tabela.getKey() + ".id");
 			}
 		}
+		// V4 (spec F2a): o cadastro de parceiros e de clientes
+		esperadas.addAll(List.of("parceiro.id", "cliente.id"));
 		assertThat(identidades).isEqualTo(esperadas);
 	}
 
@@ -211,8 +213,8 @@ class SchemaDoPostgresTest {
 					tabelas++;
 				}
 			}
-			// as 30 do schema v17 (sem schema_migracao) mais o histórico do Flyway, que também é do dono
-			assertThat(tabelas).isEqualTo(31);
+			// as 30 do schema v17 (sem schema_migracao), parceiro e cliente (V4) e o histórico do Flyway, que também é do dono
+			assertThat(tabelas).isEqualTo(33);
 			assertThat(donos).containsExactly(PostgresDeTeste.DONO);
 			try (var rs = s.executeQuery("SELECT rolname, rolbypassrls, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname IN ('"
 					+ PostgresDeTeste.APP + "', '" + PostgresDeTeste.DONO + "')")) {

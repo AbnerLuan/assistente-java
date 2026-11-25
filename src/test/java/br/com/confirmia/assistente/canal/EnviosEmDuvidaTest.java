@@ -13,6 +13,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA08.10 (D8): envios em dúvida, em memória por (numero_id, identidade(jid) ou jid), com o texto e o instante monotônico;
  * vencem em 600 s (agora - t < 600). ecoEmDuvida consome um registro por eco e nunca casa texto vazio. Fonte: canal.py:43-96,
@@ -143,7 +145,7 @@ class EnviosEmDuvidaTest extends BaseComEvolution {
 		try {
 			var registros = new ArrayList<Future<?>>();
 			for (int i = 0; i < n; i++) {
-				registros.add(pool.submit(() -> emDuvida.registrar(idPrincipal, CHAT, "igual")));
+				registros.add(pool.submit(Propaga.run(() -> emDuvida.registrar(idPrincipal, CHAT, "igual"))));
 			}
 			for (var f : registros) {
 				f.get(20, TimeUnit.SECONDS);
@@ -153,13 +155,13 @@ class EnviosEmDuvidaTest extends BaseComEvolution {
 			var largada = new CountDownLatch(1);
 			var consumos = new ArrayList<Future<?>>();
 			for (int i = 0; i < n + 50; i++) {
-				consumos.add(pool.submit(() -> {
+				consumos.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					if (emDuvida.ecoEmDuvida(idPrincipal, CHAT, "igual")) {
 						casaram.incrementAndGet();
 					}
 					return null;
-				}));
+				})));
 			}
 			largada.countDown();
 			for (var f : consumos) {

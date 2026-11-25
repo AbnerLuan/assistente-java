@@ -16,6 +16,8 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA08.11 (D9), a trava de envio por destino (locks.py:59-109): uma trava justa por jid do destino, comum a todos os números;
  * enquanto segura, guarda (numero_id, texto) do envio em curso; a entrada sai do mapa quando ninguém segura nem espera.
@@ -67,12 +69,12 @@ class TravasDeEnvioTest extends BaseComEvolution {
 			var futuros = new ArrayList<Future<?>>();
 			for (int i = 0; i < 8; i++) {
 				long numero = 1 + (i % 2);
-				futuros.add(pool.submit(() -> travas.comTrava(JID, numero, "t" + numero, () -> {
+				futuros.add(pool.submit(Propaga.call(() -> travas.comTrava(JID, numero, "t" + numero, () -> {
 					maximo.accumulateAndGet(dentro.incrementAndGet(), Math::max);
 					dormir(30);
 					dentro.decrementAndGet();
 					return null;
-				})));
+				}))));
 			}
 			for (var f : futuros) {
 				f.get(20, TimeUnit.SECONDS);
@@ -93,7 +95,7 @@ class TravasDeEnvioTest extends BaseComEvolution {
 			var futuros = new ArrayList<Future<Boolean>>();
 			for (int i = 0; i < 5; i++) {
 				String jid = jidN(30 + i);
-				futuros.add(pool.submit(() -> travas.comTrava(jid, 1, "t", () -> {
+				futuros.add(pool.submit(Propaga.call(() -> travas.comTrava(jid, 1, "t", () -> {
 					todosDentro.countDown();
 					try {
 						// só passa se os 5 estiverem segurando ao mesmo tempo
@@ -102,7 +104,7 @@ class TravasDeEnvioTest extends BaseComEvolution {
 					catch (InterruptedException erro) {
 						return false;
 					}
-				})));
+				}))));
 			}
 			for (var f : futuros) {
 				assertThat(f.get(20, TimeUnit.SECONDS)).isTrue();
@@ -121,7 +123,7 @@ class TravasDeEnvioTest extends BaseComEvolution {
 		var soltar = new CountDownLatch(1);
 		var pool = Executors.newFixedThreadPool(6);
 		try {
-			var primeiro = pool.submit(() -> travas.comTrava(JID, 0, "t0", () -> {
+			var primeiro = pool.submit(Propaga.call(() -> travas.comTrava(JID, 0, "t0", () -> {
 				segurando.countDown();
 				try {
 					soltar.await(20, TimeUnit.SECONDS);
@@ -130,12 +132,12 @@ class TravasDeEnvioTest extends BaseComEvolution {
 					Thread.currentThread().interrupt();
 				}
 				return null;
-			}));
+			})));
 			assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
 			var esperas = new ArrayList<Future<?>>();
 			for (int i = 1; i <= 5; i++) {
 				int n = i;
-				esperas.add(pool.submit(() -> travas.comTrava(JID, n, "t" + n, () -> ordem.add(n))));
+				esperas.add(pool.submit(Propaga.call(() -> travas.comTrava(JID, n, "t" + n, () -> ordem.add(n)))));
 				dormir(150); // cada um entra na fila antes do seguinte
 			}
 			dormir(200);
@@ -160,7 +162,7 @@ class TravasDeEnvioTest extends BaseComEvolution {
 			for (int i = 0; i < 400; i++) {
 				String jid = jidN(30 + (i % 20));
 				long numero = i % 3;
-				futuros.add(pool.submit(() -> travas.comTrava(jid, numero, "t", () -> null)));
+				futuros.add(pool.submit(Propaga.call(() -> travas.comTrava(jid, numero, "t", () -> null))));
 			}
 			for (var f : futuros) {
 				f.get(30, TimeUnit.SECONDS);
@@ -184,8 +186,8 @@ class TravasDeEnvioTest extends BaseComEvolution {
 		try {
 			var futuros = new ArrayList<Future<Envio>>();
 			for (int i = 0; i < 3; i++) {
-				futuros.add(pool.submit(() -> enviarComTrava(a, idPrincipal, JID, "de A", null)));
-				futuros.add(pool.submit(() -> enviarComTrava(b, beta, JID, "de B", null)));
+				futuros.add(pool.submit(Propaga.call(() -> enviarComTrava(a, idPrincipal, JID, "de A", null))));
+				futuros.add(pool.submit(Propaga.call(() -> enviarComTrava(b, beta, JID, "de B", null))));
 			}
 			for (var f : futuros) {
 				assertThat(f.get(30, TimeUnit.SECONDS).ok()).isTrue();
@@ -210,8 +212,8 @@ class TravasDeEnvioTest extends BaseComEvolution {
 		var pool = Executors.newFixedThreadPool(2);
 		try {
 			List<Future<Envio>> futuros = List.of(
-					pool.submit(() -> locks.comLock(idPrincipal, JID, () -> a.enviarTexto(JID, "de A", null))),
-					pool.submit(() -> locks.comLock(beta, JID, () -> b.enviarTexto(JID, "de B", null))));
+					pool.submit(Propaga.call(() -> locks.comLock(idPrincipal, JID, () -> a.enviarTexto(JID, "de A", null)))),
+					pool.submit(Propaga.call(() -> locks.comLock(beta, JID, () -> b.enviarTexto(JID, "de B", null)))));
 			for (var f : futuros) {
 				f.get(30, TimeUnit.SECONDS);
 			}

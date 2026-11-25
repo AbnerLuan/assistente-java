@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * Com strict_content_type, só application/json e *+json viram JSON; senão o corpo vai como bytes e a validação do
  * modelo dá model_attributes_type em ["body"] (depois do token). Auditoria: main.py:190-216 e rotas.py:169-208.
  */
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class CorpoAntesDoTokenTest extends NumerosComEvolution {
 
 	private static final String VALIDO = "{\"instancia\":\"nova-1\",\"apelido\":\"Novo\"}";

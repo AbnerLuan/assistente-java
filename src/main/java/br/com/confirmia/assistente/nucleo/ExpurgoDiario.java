@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.expurgo.ParteDoExpurgo;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 
@@ -26,12 +28,15 @@ public class ExpurgoDiario implements SmartLifecycle {
 	private final List<ParteDoExpurgo> partes;
 	private final Monotonico monotonico;
 	private final boolean ligado;
+	private final ClienteDaInstalacao instalacao;
 	private volatile Thread laco;
 
-	ExpurgoDiario(List<ParteDoExpurgo> partes, Monotonico monotonico, @Value("${assistente.expurgo.tarefas-de-fundo:true}") boolean ligado) {
+	ExpurgoDiario(List<ParteDoExpurgo> partes, Monotonico monotonico, @Value("${assistente.expurgo.tarefas-de-fundo:true}") boolean ligado,
+			ClienteDaInstalacao instalacao) {
 		this.partes = partes;
 		this.monotonico = monotonico;
 		this.ligado = ligado;
+		this.instalacao = instalacao;
 	}
 
 	/**
@@ -54,7 +59,8 @@ public class ExpurgoDiario implements SmartLifecycle {
 			while (!Thread.currentThread().isInterrupted()) {
 				// O prazo conta do começo do ciclo: no PostgreSQL as partes levam milissegundos e o relógio podia andar no meio delas
 				long proximo = monotonico.nanos() + INTERVALO.toNanos();
-				ciclo();
+				// F3: percorrer os clientes (até lá, só o cliente da instalação, spec F2, D14)
+				ContextoDoCliente.executar(instalacao.id(), this::ciclo);
 				while (monotonico.nanos() < proximo) {
 					Thread.sleep(100);
 				}

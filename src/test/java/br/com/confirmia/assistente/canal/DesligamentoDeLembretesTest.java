@@ -12,6 +12,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 
 import br.com.confirmia.assistente.agentes.DisparoDeLembretes;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA08.28 (D14, main.py:157-170), o desligamento: para o laço primeiro, espera os disparos em andamento até 20 s e interrompe o
@@ -39,7 +40,7 @@ class DesligamentoDeLembretesTest extends BaseDoTratador {
 			noEnvio.countDown();
 			dormir(1500);
 		});
-		var ciclo = Thread.ofVirtual().start(lembretes::verificarUmaVez);
+		var ciclo = Thread.ofVirtual().start(Propaga.run(lembretes::verificarUmaVez));
 		assertThat(noEnvio.await(10, TimeUnit.SECONDS)).isTrue();
 		long inicio = System.nanoTime();
 		lembretes.stop();
@@ -60,19 +61,19 @@ class DesligamentoDeLembretesTest extends BaseDoTratador {
 		long esperandoTrava = semearLembrete(c2, "espera a trava", agoraMais(-60));
 		var segurando = new CountDownLatch(2);
 		var soltar = new CountDownLatch(1);
-		var donoDoLock = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
+		var donoDoLock = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
 			segurando.countDown();
 			await(soltar);
 			return null;
-		}));
+		})));
 		// a trava de envio do destino também presa (o lock da conversa C2 está livre; o disparo chega à trava e espera)
-		var donoDaTrava = Thread.ofVirtual().start(() -> travas.comTrava(TERCEIRO, 999, "outro envio", () -> {
+		var donoDaTrava = Thread.ofVirtual().start(Propaga.run(() -> travas.comTrava(TERCEIRO, 999, "outro envio", () -> {
 			segurando.countDown();
 			await(soltar);
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
-		var ciclo = Thread.ofVirtual().start(lembretes::verificarUmaVez);
+		var ciclo = Thread.ofVirtual().start(Propaga.run(lembretes::verificarUmaVez));
 		dormir(800);
 		long inicio = System.nanoTime();
 		lembretes.stop();

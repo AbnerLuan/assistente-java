@@ -38,6 +38,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.json.JsonMapper;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * Spec 18b, D9 (CA18.17): a drenagem do webhook no desligamento. Anthropic e Evolution falsas, nada de rede; o fechamento e cronometrado
@@ -54,6 +55,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * em curso ate 25 s e depois interrompe o que sobrou, com um WARNING que traz quantas foram interrompidas.
  */
 @Timeout(180)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class DrenagemDoWebhookTest {
 
 	private static final String SEGREDO_DO_WEBHOOK = "segredo-webhook-sintetico-dos-testes-0123456789";
@@ -164,7 +166,7 @@ class DrenagemDoWebhookTest {
 	}
 
 	private static Thread liberarDepois(AnthropicFalsa.Retencao retencao, long ms) {
-		var t = new Thread(() -> {
+		var t = new Thread(Propaga.run(() -> {
 			try {
 				Thread.sleep(ms);
 			}
@@ -172,7 +174,7 @@ class DrenagemDoWebhookTest {
 				return;
 			}
 			retencao.liberar();
-		});
+		}));
 		t.setDaemon(true);
 		t.start();
 		return t;
@@ -217,11 +219,11 @@ class DrenagemDoWebhookTest {
 		assertThat(postarTexto(CLIENTE, "primeira")).isEqualTo(200);
 		assertThat(retencao.aguardarEntradas(1)).isTrue();
 		var fechou = new AtomicLong();
-		var fechamento = new Thread(() -> {
+		var fechamento = new Thread(Propaga.run(() -> {
 			long inicio = System.nanoTime();
 			contexto.close();
 			fechou.set(System.nanoTime() - inicio);
-		});
+		}));
 		fechamento.start();
 		Thread.sleep(1_500);
 		assertThat(postarTexto(TERCEIRO, "segunda, durante a drenagem")).as("o webhook continua 200 para a Evolution").isEqualTo(200);

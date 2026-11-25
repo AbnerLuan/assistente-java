@@ -38,6 +38,9 @@ LABEL org.opencontainers.image.revision=$REVISION
 # Spec F1c, D8: a imagem fala com o PostgreSQL (o SQLite só existe no migrador). O atualizar-java.sh migra a instalação que ainda
 # está no SQLite quando vê este label; a imagem anterior (sem ele) segue sendo a da volta
 LABEL br.com.confirmia.banco="pg1"
+# Spec F2a: a maior versão do Flyway que a imagem traz (db/migration). O rollback do atualizar-java.sh compara com a do banco; sem o label, conta como 3
+# (a F1c). Quem cria migração nova atualiza aqui (o test_flyway_no_rollback.py dos testes de deploy confere)
+LABEL br.com.confirmia.flyway="5"
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD curl -fsS -m 4 http://127.0.0.1:8000/

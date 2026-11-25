@@ -24,7 +24,7 @@ import org.postgresql.ds.PGSimpleDataSource;
  * </pre>
  *
  * A senha do dono do schema vem só da variável de ambiente {@code PG_MIGRADOR_SENHA} (nunca de argumento: apareceria na lista de processos).
- * {@code --aplicar-schema} roda antes o Flyway (V1 e V2) como o mesmo usuário. Imprime a conferência (contagens e hashes, sem conteúdo de
+ * {@code --aplicar-schema} roda antes o Flyway até a V3 (a V4 e a V5, cliente e RLS, rodam na subida da aplicação, F2) como o mesmo usuário. Imprime a conferência (contagens e hashes, sem conteúdo de
  * linha). Saída: 0 migrou e conferiu; 1 recusou ou falhou (nada gravado); 2 uso incorreto.
  */
 public final class MigradorCli {
@@ -83,7 +83,7 @@ public final class MigradorCli {
 		destino.setPassword(senha);
 		try {
 			if (aplicarSchema) {
-				int aplicadas = SchemaDoPostgres.aplicar(destino, requireNonNull(opcoes.get("--usuario-app")));
+				int aplicadas = SchemaDoPostgres.aplicarAte(destino, requireNonNull(opcoes.get("--usuario-app")), "3");
 				saida.println("Schema: " + aplicadas + " migração(ões) do Flyway aplicada(s)");
 			}
 			var conferencia = MigradorDoSqlite.migrar(Path.of(requireNonNull(opcoes.get("--sqlite"))), destino, fuso);

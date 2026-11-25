@@ -12,6 +12,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA12.34, CA12.35 e CA12.28: a conferência dentro da trava de envio por destinatário (outro número enviando ao mesmo cliente),
  * responder_em zerado ao ir para humano nos modos reais (mantido no sombra), a regra de subida "cliente escreveu há mais de 10 min" e o
@@ -106,8 +108,8 @@ class TravaEMudancasTest extends BaseDosPortesFinais {
 		long c = preparar(null);
 		responderCom("uma");
 		comTravaOcupada(() -> {
-			fios.add(Thread.ofVirtual().start(() -> postar("atend-a", msg(CLI).deMim().texto("eu falo").push("Atendente Zé"))));
-			fios.add(Thread.ofVirtual().start(() -> postar("atend-a", msg(CLI).texto("mais uma coisa"))));
+			fios.add(Thread.ofVirtual().start(Propaga.run(() -> postar("atend-a", msg(CLI).deMim().texto("eu falo").push("Atendente Zé")))));
+			fios.add(Thread.ofVirtual().start(Propaga.run(() -> postar("atend-a", msg(CLI).texto("mais uma coisa")))));
 			dormir(150);
 		});
 		aquietarAtendimento();

@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.base.teste.TesteBase;
 import br.com.confirmia.assistente.numeros.evolution.WebhookDosNumeros;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * Base dos testes do receptor do webhook (spec 03), de caixa-preta: HTTP por MockMvc, o banco por SQL, o tratamento
@@ -308,11 +309,11 @@ public abstract class BaseDoReceptor extends TesteBase {
 		var futuros = new ArrayList<Future<T>>();
 		try {
 			for (var tarefa : tarefas) {
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					prontos.countDown();
 					largada.await();
 					return tarefa.get();
-				}));
+				})));
 			}
 			assertThat(prontos.await(10, TimeUnit.SECONDS)).isTrue();
 			largada.countDown();

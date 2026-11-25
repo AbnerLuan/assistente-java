@@ -14,6 +14,7 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.test.web.servlet.MvcResult;
 
 import br.com.confirmia.assistente.base.teste.TesteBase;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /** CA01.5 sob concorrência: auto=1 simultâneos do mesmo usuário gravam uma única linha (no Python não há await entre o par). */
 class ConcorrenciaDeAuditoriaTest extends TesteBase {
@@ -27,11 +28,11 @@ class ConcorrenciaDeAuditoriaTest extends TesteBase {
 		var futuros = new ArrayList<Future<MvcResult>>();
 		try {
 			for (var p : pedidos) {
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					pronto.countDown();
 					largada.await();
 					return p.get();
-				}));
+				})));
 			}
 			assertThat(pronto.await(10, TimeUnit.SECONDS)).isTrue();
 			largada.countDown();

@@ -23,6 +23,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * (por propriedade ou pela variável de ambiente); a URL vazia é permitida; a leitura é CRUA, com strip e rstrip("/"), e a variável
  * de ambiente vale antes da propriedade. Nenhum pedido sai: só se sobe e se desliga a aplicação.
  */
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class CentralSubidaTest {
 
 	private static final AtomicInteger SEQ = new AtomicInteger();

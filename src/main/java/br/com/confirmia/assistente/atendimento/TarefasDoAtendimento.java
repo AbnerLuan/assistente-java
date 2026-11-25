@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
@@ -33,15 +35,17 @@ public class TarefasDoAtendimento implements SmartLifecycle {
 	private final ModuloAtendimento modulo;
 	private final Clock relogio;
 	private final boolean ligadas;
+	private final ClienteDaInstalacao instalacao;
 	private volatile boolean rodando;
 	private volatile Thread lacoDaRetencao;
 
 	TarefasDoAtendimento(Retencao retencao, ModuloAtendimento modulo, Clock relogio,
-			@Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligadas) {
+			@Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligadas, ClienteDaInstalacao instalacao) {
 		this.retencao = retencao;
 		this.modulo = modulo;
 		this.relogio = relogio;
 		this.ligadas = ligadas;
+		this.instalacao = instalacao;
 	}
 
 	@Override
@@ -51,7 +55,8 @@ public class TarefasDoAtendimento implements SmartLifecycle {
 		}
 		// modulos.ao_subir() do lifespan: uma linha de configuração para cada número. Falha só vira log (o schema é do Python)
 		try {
-			modulo.aoSubir();
+			// F3: percorrer os clientes (até lá, só o cliente da instalação, spec F2, D14)
+			ContextoDoCliente.executar(instalacao.id(), modulo::aoSubir);
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao garantir a configuração dos números na subida", erro);
@@ -68,7 +73,8 @@ public class TarefasDoAtendimento implements SmartLifecycle {
 				return;
 			}
 			try {
-				Map<String, Long> apagados = retencao.expurgar(LocalDateTime.now(relogio));
+				// F3: percorrer os clientes
+				Map<String, Long> apagados = ContextoDoCliente.executar(instalacao.id(), () -> retencao.expurgar(LocalDateTime.now(relogio)));
 				log.info("Retenção do atendimento: {} mensagem(ns), {} pedido(s) e {} comando(s) apagados", apagados.get("mensagens"),
 						apagados.get("pedidos"), apagados.getOrDefault("comandos", 0L));
 			}

@@ -78,7 +78,7 @@ class MigradorQuebraQaTest {
 	void qa_f1c_data_chega_no_instante_certo_e_a_conferencia_fecha(String caso, String texto, String fuso, String esperado) throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("INSERT INTO numero (id, instancia, apelido, criado_em, status_em) VALUES (1, 'i', 'a', ?, ?)", texto, texto);
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), ZoneId.of(fuso));
 			assertThat(conferencia.ok()).as(conferencia.texto()).isTrue();
 			assertThat(instante(banco, "SELECT criado_em FROM numero")).isEqualTo(Instant.parse(esperado));
@@ -91,7 +91,7 @@ class MigradorQuebraQaTest {
 	void qa_f1c_data_malformada_e_recusada_com_erro_de_migracao_e_nada_gravado(String caso, String texto) throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (1, 'i', 'a', ?)", texto);
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP)).isInstanceOf(ErroDeMigracao.class)
 					.hasMessageContaining("coluna criado_em");
 			assertThat(um(banco, "SELECT count(*) FROM numero")).isEqualTo("0");
@@ -127,7 +127,7 @@ class MigradorQuebraQaTest {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("INSERT INTO mensagem (id, conversa_id, jid, papel, conteudo, criado_em) VALUES (100, 3, 'j', 'user', ?, '2026-11-24T09:01:00')", valor);
 			origem.sql("UPDATE conversa SET apelido = ? WHERE id = 10", valor);
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP);
 			assertThat(conferencia.ok()).as(conferencia.texto()).isTrue();
 			assertThat(um(banco, "SELECT conteudo FROM mensagem WHERE id = 100")).isEqualTo(valor);
@@ -141,7 +141,7 @@ class MigradorQuebraQaTest {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("INSERT INTO mensagem (id, conversa_id, jid, papel, conteudo, criado_em) VALUES (100, 3, 'j', 'user', ?, '2026-11-24T09:01:00')",
 					"abc\ud800def");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			// o driver do SQLite grava surrogate solto como "?" ou o lança como erro; qualquer das duas é aceita, desde que nunca um 500 cru
 			try {
 				var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP);
@@ -159,7 +159,7 @@ class MigradorQuebraQaTest {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("INSERT INTO mensagem (id, conversa_id, jid, papel, conteudo, criado_em) VALUES (100, 3, 'j', 'user', CAST(x'61ff62' AS TEXT), "
 					+ "'2026-11-24T09:01:00')");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			// Corrupção silenciosa seria: migrar "ok" gravando U+FFFD no lugar do byte inválido. O aceitável é recusar ou, no mínimo, não passar calado.
 			try {
 				var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP);
@@ -185,7 +185,7 @@ class MigradorQuebraQaTest {
 			origem.sql("UPDATE atendimento_config SET horario_json = ?", horario);
 			origem.sql("UPDATE atendimento_evento SET dados_json = ?", dados);
 			origem.sql("UPDATE painel_auditoria SET alvo = ? WHERE id = 1", "[]");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP);
 			assertThat(conferencia.ok()).as(conferencia.texto()).isTrue();
 			assertThat(um(banco, "SELECT headers_json::text FROM servico")).isEqualTo(headers);
@@ -201,7 +201,7 @@ class MigradorQuebraQaTest {
 			origem.sql("UPDATE agente SET ferramentas_json = ?",
 					"[{\"z\": 1.50, \"a\": 1e2, \"a\": 7, \"m\": 12345678901234567890.123456789}, 0.0, -0, 1E-7, \"\\u00e7\", null, true]");
 			origem.sql("UPDATE atendimento_config SET comandos_autorizados_json = ?", "{\"b\":[1,2,{\"y\":0.10,\"x\":1e400}],\"a\":\"\\ud83d\\ude00\"}");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP);
 			assertThat(conferencia.ok()).as(conferencia.texto()).isTrue();
 			assertThat(um(banco, "SELECT (ferramentas_json->0->>'a')::text FROM agente WHERE id = 2")).isEqualTo("7");
@@ -216,7 +216,7 @@ class MigradorQuebraQaTest {
 			try (var origem = SqliteSintetico.comCasosDeBorda()) {
 				String[] partes = coluna.split("\\.");
 				origem.sql("UPDATE " + partes[0] + " SET " + partes[1] + " = ?", "[\"\\ud800\"]");
-				var banco = PostgresDeTeste.migrado();
+				var banco = PostgresDeTeste.migradoNaV3();
 				try {
 					assertThat(MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP).ok()).as(coluna).isTrue();
 				}
@@ -233,7 +233,7 @@ class MigradorQuebraQaTest {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("UPDATE agente SET ferramentas_json = ?", "[".repeat(400) + "]".repeat(400));
 			origem.sql("UPDATE servico SET headers_json = ?", "\"so uma string\"");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThat(MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP).ok()).isTrue();
 		}
 	}
@@ -248,7 +248,7 @@ class MigradorQuebraQaTest {
 			origem.sql("UPDATE servico SET ativo = 0, permite_rede_interna = 0");
 			origem.sql("UPDATE painel_usuario SET ativo = 0, trocar_senha = 1");
 			origem.sql("UPDATE lembrete SET cancelado = 0");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThat(MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP).ok()).isTrue();
 			assertThat(um(banco, "SELECT autorizada::text || responder_sempre::text FROM conversa WHERE id = 3")).isEqualTo("falsetrue");
 			assertThat(um(banco, "SELECT autorizada::text || responder_sempre::text FROM conversa WHERE id = 10")).isEqualTo("truetrue");
@@ -270,7 +270,7 @@ class MigradorQuebraQaTest {
 					"INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (5, 'j', 'm', 'resposta', 123456789012345678, '2026-11-24T09:00:00')");
 			origem.sql("INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em, tokens_entrada, tokens_saida) VALUES (6, 'j', 'm', 'resposta', 0, "
 					+ "'2026-11-24T09:00:00', 9223372036854775807, -9223372036854775808)");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP);
 			assertThat(conferencia.ok()).as(conferencia.texto()).isTrue();
 			assertThat(um(banco, "SELECT custo_usd::text FROM uso WHERE id = 1")).isEqualTo("1.7976931348623157e+308");
@@ -284,7 +284,7 @@ class MigradorQuebraQaTest {
 	void qa_f1c_real_infinito_no_sqlite_nao_estoura_excecao_crua() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (1, 'j', 'm', 'resposta', 9e999, '2026-11-24T09:00:00')");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			try {
 				assertThat(MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP).ok()).isTrue();
 			}
@@ -299,7 +299,7 @@ class MigradorQuebraQaTest {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("DELETE FROM fato");
 			origem.sql("DELETE FROM perfil");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP);
 			assertThat(conferencia.ok()).isTrue();
 			var fato = conferencia.tabelas().stream().filter(l -> l.tabela().equals("fato")).findFirst().orElseThrow();
@@ -328,7 +328,7 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_conferencia_acusa_texto_adulterado_no_destino() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			gatilho(banco, "fato", "NEW.texto := NEW.texto || ' '; RETURN NEW;");
 			esperaDivergencia(origem.arquivo(), banco, "fato");
 		}
@@ -337,7 +337,7 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_conferencia_acusa_linha_perdida_no_destino_pela_contagem() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			gatilho(banco, "fato", "RETURN NULL;");
 			esperaDivergencia(origem.arquivo(), banco, "fato");
 		}
@@ -346,7 +346,7 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_conferencia_acusa_data_deslocada_em_um_microssegundo() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			gatilho(banco, "numero", "NEW.criado_em := NEW.criado_em + interval '1 microsecond'; RETURN NEW;");
 			esperaDivergencia(origem.arquivo(), banco, "numero");
 		}
@@ -355,7 +355,7 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_conferencia_acusa_boolean_invertido() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			gatilho(banco, "painel_usuario", "NEW.ativo := NOT NEW.ativo; RETURN NEW;");
 			esperaDivergencia(origem.arquivo(), banco, "painel_usuario");
 		}
@@ -364,7 +364,7 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_conferencia_acusa_real_com_um_bit_de_diferenca() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			gatilho(banco, "uso", "NEW.custo_usd := NEW.custo_usd * (1 + 1e-15); RETURN NEW;");
 			// custo 0 não muda com o fator: o 0.0123456789 da linha 2 muda
 			esperaDivergencia(origem.arquivo(), banco, "uso");
@@ -376,7 +376,7 @@ class MigradorQuebraQaTest {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("INSERT INTO fato (id, conversa_id, jid, texto, origem, criado_em) VALUES (5, 3, 'j', 'B', 'auto', '2026-11-24T09:03:00')");
 			origem.sql("UPDATE fato SET texto = 'A' WHERE id = 4");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			// texto de cada linha trocado pelo da outra: o conjunto de textos é o mesmo, as linhas não
 			gatilho(banco, "fato", "NEW.texto := CASE WHEN NEW.texto = 'A' THEN 'B' ELSE 'A' END; RETURN NEW;");
 			esperaDivergencia(origem.arquivo(), banco, "fato");
@@ -386,7 +386,7 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_conferencia_acusa_json_com_valor_diferente_e_numero_diferente() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			gatilho(banco, "servico", "NEW.headers_json := '{\"b\": 1.51, \"a\": [1, 2, {\"c\": null}], \"u\": \"ç\"}'::json; RETURN NEW;");
 			esperaDivergencia(origem.arquivo(), banco, "servico");
 		}
@@ -399,7 +399,7 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_sondagem_conferencia_acusa_json_so_reordenado_na_coluna_que_preserva_o_texto() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			gatilho(banco, "servico", "NEW.headers_json := '{\"u\": \"ç\", \"b\": 1.50, \"a\": [1, 2, {\"c\": null}]}'::json; RETURN NEW;");
 			esperaDivergencia(origem.arquivo(), banco, "servico");
 		}

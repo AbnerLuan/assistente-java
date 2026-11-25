@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /** CA04.7: POST /api/auth/senha; portado de test_spec13_usuarios.py. */
 class TrocaDaPropriaSenhaTest extends BaseDeSessao {
 
@@ -196,10 +198,10 @@ class TrocaDaPropriaSenhaTest extends BaseDeSessao {
 		var futuros = new ArrayList<Future<Integer>>();
 		for (int i = 0; i < 6; i++) {
 			String nova = "Senha-Concorrente-" + i + "-xyz";
-			futuros.add(pool.submit(() -> {
+			futuros.add(pool.submit(Propaga.call(() -> {
 				largada.await();
 				return status(trocar(p.token(), p.senha(), nova));
-			}));
+			})));
 		}
 		largada.countDown();
 		List<Integer> codigos = new ArrayList<>();

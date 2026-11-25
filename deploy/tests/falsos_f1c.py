@@ -72,6 +72,9 @@ psql_falso() {
       [[ -f "$FAKE_DIR/pg_dados/$de" ]] && mv "$FAKE_DIR/pg_dados/$de" "$FAKE_DIR/pg_dados/$para"
       [[ -f "$FAKE_DIR/pg_ext_$de" ]] && mv "$FAKE_DIR/pg_ext_$de" "$FAKE_DIR/pg_ext_$para"
       echo "RENAME $de $para" >> "$FAKE_DIR/pg_eventos"
+    elif [[ $consulta == *flyway_schema_history* ]]; then
+      [[ -z "${FAKE_FLYWAY_LEITURA_FALHA:-}" ]] || { echo "ERROR: relation flyway_schema_history does not exist" >&2; return 1; }
+      cat "$FAKE_DIR/flyway_$banco" 2>/dev/null || echo "${FAKE_FLYWAY_APLICADA:-3}"
     elif [[ $consulta == *query_to_xml* ]]; then printf 'conversa 3\nmensagem 12\nlog_servidor 40\n'
     fi
     return 0
@@ -79,6 +82,10 @@ psql_falso() {
   if [[ $arquivo == - ]]; then
     sql=$(cat)
     printf '%s\n---\n' "$sql" >> "$FAKE_DIR/sql.log"
+    if [[ $sql == *"A volta da F2a"* ]]; then
+      [[ -z "${FAKE_VOLTA_FALHA:-}" ]] || { echo "ERROR: falha sintetica na volta" >&2; return 1; }
+      echo "VOLTA_F2A $banco" >> "$FAKE_DIR/eventos"
+    fi
     if [[ $banco != postgres ]]; then echo "SQL em $banco" >> "$FAKE_DIR/sql.log"; fi
     while IFS= read -r linha; do
       if [[ $linha =~ ^CREATE\ ROLE\ ([a-z_]+)\  ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_roles"; fi
@@ -174,6 +181,12 @@ case "$1" in
         ident=$(cat "$imagens/$(chave "$alvo")")
         if [[ "$*" == *br.com.confirmia.banco* ]]; then
           [[ $ident == ghcr* ]] && echo "${FAKE_BANCO-}"
+        elif [[ "$*" == *br.com.confirmia.flyway* ]]; then
+          # o label do Flyway so existe nas imagens puxadas cuja identidade termina em -fwN (a F1c nao tem o label)
+          # FAKE_FLYWAY_ROTULO (QA): devolve este texto cru como label (lixo, vazio, injecao), qualquer que seja a imagem
+          if [[ -n "${FAKE_FLYWAY_ROTULO+x}" ]]; then printf '%s
+' "$FAKE_FLYWAY_ROTULO"
+          else [[ $ident =~ -fw([0-9]+)$ ]] && echo "${BASH_REMATCH[1]}"; fi
         elif [[ "$*" == *br.com.confirmia.schema* ]]; then
           if [[ $ident == ghcr* && -z "${FAKE_BANCO-}" ]]; then echo "${FAKE_SCHEMA-17}"; fi
         fi

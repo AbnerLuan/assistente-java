@@ -26,6 +26,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * sobre o script de paridade saíram com ele). O SemRedeTest continua exigindo o loopback.
  */
 @Timeout(180)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class TravaAbsolutaTest {
 
 	/** Os argumentos de linha de comando têm a maior precedência: valem sobre application.properties e application-test.yml. */

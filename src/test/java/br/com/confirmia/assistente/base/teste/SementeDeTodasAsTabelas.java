@@ -1,0 +1,119 @@
+package br.com.confirmia.assistente.base.teste;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * Uma linha sintética em cada uma das 27 tabelas de negócio, para os testes de isolamento e de migração (spec F2a). O SQL não escreve
+ * {@code tenant_id}: vale o DEFAULT da coluna (V4) ou, no schema da V3, a ausência dela. {@code n} é o "dono" da linha (a base dos ids e o sufixo
+ * dos textos únicos), {@code p} o dono dos pais a que ela aponta (as chaves estrangeiras), {@code v} desloca os ids explícitos e os textos únicos
+ * (a linha da semente é a 0). Nenhum dado real: tudo sintético.
+ */
+public final class SementeDeTodasAsTabelas {
+
+	private record Modelo(String tabela, Function<Argumentos, String> sql, boolean temFkDeNegocio) {
+	}
+
+	private record Argumentos(long n, long p, int v) {
+
+		long id() {
+			return n * 100 + 1 + v * 10L;
+		}
+
+		long pai() {
+			return p * 100 + 1;
+		}
+
+		String sufixo() {
+			return n + "-" + v;
+		}
+	}
+
+	private static final Map<String, Modelo> MODELOS = new LinkedHashMap<>();
+
+	private static void modelo(String tabela, boolean temFk, Function<Argumentos, String> sql) {
+		MODELOS.put(tabela, new Modelo(tabela, sql, temFk));
+	}
+
+	static {
+		modelo("admin", false, a -> "INSERT INTO admin (jid, criado_em) VALUES ('admin-" + a.sufixo() + "', now())");
+		modelo("agente", false, a -> "INSERT INTO agente (id, nome, system_prompt, modelo, criado_em, atualizado_em) VALUES (" + a.id() + ", 'ag-" + a.sufixo()
+				+ "', 'p', 'm', now(), now())");
+		modelo("numero", false, a -> "INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (" + a.id() + ", 'inst-" + a.sufixo() + "', 'n', now())");
+		modelo("conversa", true, a -> "INSERT INTO conversa (id, numero_id, jid, tipo_jid, criada_em) VALUES (" + a.id() + ", " + a.pai() + ", 'j-" + a.sufixo()
+				+ "', 'individual', now())");
+		modelo("atendimento_pedido", true, a -> "INSERT INTO atendimento_pedido (id, pedido_id, conversa_id, modo, iniciado_em, concluido_em) VALUES (" + a.id()
+				+ ", 'ped-" + a.sufixo() + "', " + a.pai() + ", 'real', now(), now())");
+		modelo("mensagem", true,
+				a -> "INSERT INTO mensagem (id, conversa_id, jid, papel, conteudo) VALUES (" + a.id() + ", " + a.pai() + ", 'j', 'user', 'c')");
+		modelo("fato", true,
+				a -> "INSERT INTO fato (conversa_id, jid, texto, origem, criado_em) VALUES (" + a.pai() + ", 'j', 't-" + a.sufixo() + "', 'auto', now())");
+		modelo("perfil", true, a -> "INSERT INTO perfil (conversa_id, jid, conteudo_md, atualizado_em) VALUES (" + a.pai() + ", 'j', 'm', now())");
+		modelo("lembrete", true,
+				a -> "INSERT INTO lembrete (conversa_id, jid, texto, disparar_em) VALUES (" + a.pai() + ", 'j', 't-" + a.sufixo() + "', now())");
+		modelo("servico", false, a -> "INSERT INTO servico (nome, webhook_url, criado_em) VALUES ('sv-" + a.sufixo() + "', 'http://x', now())");
+		modelo("uso", false, a -> "INSERT INTO uso (jid, modelo, tipo, custo_usd, criado_em) VALUES ('j-" + a.sufixo() + "', 'm', 'resposta', 0.5, now())");
+		modelo("mensagem_enviada", true,
+				a -> "INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (" + a.pai() + ", 'w-" + a.sufixo() + "', now())");
+		modelo("webhook_evento", true,
+				a -> "INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (" + a.pai() + ", 'w-" + a.sufixo() + "', now())");
+		modelo("bloqueio_contato", true,
+				a -> "INSERT INTO bloqueio_contato (numero_id, jid, criado_em) VALUES (" + a.pai() + ", 'j-" + a.sufixo() + "', now())");
+		modelo("central_lembrete", false,
+				a -> "INSERT INTO central_lembrete (pendencia_id, lembrar_em, reservado_em) VALUES (" + a.id() + ", '2026-11-25T10:00:00+00:00', now())");
+		modelo("central_revisao", false,
+				a -> "INSERT INTO central_revisao (competencia, gerada_em, reservado_em) VALUES ('c-" + a.sufixo() + "', '2026-11-25T10:00:00Z', now())");
+		modelo("painel_usuario", false,
+				a -> "INSERT INTO painel_usuario (id, login, nome, senha_hash, criado_em, atualizado_em) VALUES (" + a.id() + ", 'login-"
+						+ a.sufixo() + "', 'n', 'h', now(), now())");
+		modelo("painel_permissao", true, a -> "INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + a.pai() + ", 'logs', 'ver')");
+		modelo("painel_auditoria", false, a -> "INSERT INTO painel_auditoria (login, metodo, rota, status, criado_em) VALUES ('l-" + a.sufixo()
+				+ "', 'GET', '/r', 200, now())");
+		modelo("assistente_tecnica_mensagem", false, a -> "INSERT INTO assistente_tecnica_mensagem (fio_id, login, papel, texto, criado_em) VALUES ('f-"
+				+ a.sufixo() + "', 'l', 'user', 't', now())");
+		modelo("atendimento_config", true, a -> "INSERT INTO atendimento_config (numero_id, atualizado_em) VALUES (" + a.pai() + ", now())");
+		modelo("atendimento_conversa", true, a -> "INSERT INTO atendimento_conversa (conversa_id, atualizado_em) VALUES (" + a.pai() + ", now())");
+		modelo("atendimento_evento", true,
+				a -> "INSERT INTO atendimento_evento (conversa_id, tipo, origem, criado_em) VALUES (" + a.pai() + ", 't-" + a.sufixo()
+						+ "', 'o', now())");
+		modelo("atendimento_comando", true,
+				a -> "INSERT INTO atendimento_comando (numero_id, wa_msg_id, jid, remetente, origem, tipo, id_pedido, criado_em) VALUES ("
+						+ a.pai() + ", 'w-" + a.sufixo() + "', 'j', 'r', 'corporativo', 'texto', 'cmd-" + a.sufixo() + "', now())");
+		modelo("atendimento_envio_lote", true,
+				a -> "INSERT INTO atendimento_envio_lote (id, chave, numero_id, texto, intervalo_min_s, intervalo_max_s, janela_inicio, "
+						+ "janela_fim, estado, login, aceite_em, criado_em, atualizado_em) VALUES (" + a.id() + ", 'lote-" + a.sufixo() + "', " + a.pai()
+						+ ", 't', 1, 2, '08:00', '18:00', 'pausado', 'l', now(), now(), now())");
+		modelo("atendimento_envio_item", true,
+				a -> "INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, atualizado_em) VALUES (" + a.pai() + ", 1, 't-"
+						+ a.sufixo() + "', now())");
+		modelo("atendimento_envio_painel", true,
+				a -> "INSERT INTO atendimento_envio_painel (chave, conversa_id, numero_id, texto_sha256, login, estado, criado_em) "
+						+ "VALUES ('painel-" + a.sufixo() + "', " + a.pai() + ", 1, 's', 'l', 'enviando', now())");
+	}
+
+	private SementeDeTodasAsTabelas() {
+	}
+
+	/** As tabelas que a semente cobre, na ordem das dependências. */
+	public static List<String> tabelas() {
+		return new ArrayList<>(MODELOS.keySet());
+	}
+
+	/** A tabela tem chave estrangeira para outra tabela de negócio (a linha pode apontar para um pai de outro cliente). */
+	public static boolean temFkDeNegocio(String tabela) {
+		return MODELOS.get(tabela).temFkDeNegocio();
+	}
+
+	/** Todas as linhas do dono {@code n}, apontando para os próprios pais: a semente de um cliente. */
+	public static String[] doCliente(long n) {
+		return MODELOS.values().stream().map(m -> m.sql().apply(new Argumentos(n, n, 0))).toArray(String[]::new);
+	}
+
+	/** Uma linha nova da tabela de {@code n}, com os pais de {@code p} e deslocamento {@code v}. */
+	public static String linha(String tabela, long n, long p, int v) {
+		return MODELOS.get(tabela).sql().apply(new Argumentos(n, p, v));
+	}
+}

@@ -9,6 +9,8 @@ import java.util.concurrent.ThreadFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+
 /**
  * Onde o processamento do webhook roda depois da resposta (spec 03, D3): uma thread virtual por evento, para
  * esperar o lock da conversa e o banco sem ocupar thread de plataforma. Quem desliga é a {@link DrenagemDoWebhook}, que espera as
@@ -26,9 +28,11 @@ class ExecutorDoWebhook {
 		@Override
 		public Thread newThread(Runnable tarefa) {
 			Thread[] thread = new Thread[1];
+			// O executor cria a thread na thread de quem entrega: o cliente dele vai junto (spec F2, D3)
+			Runnable noCliente = ContextoDoCliente.propagar(tarefa);
 			thread[0] = base.newThread(() -> {
 				try {
-					tarefa.run();
+					noCliente.run();
 				}
 				finally {
 					vivas.remove(thread[0]);

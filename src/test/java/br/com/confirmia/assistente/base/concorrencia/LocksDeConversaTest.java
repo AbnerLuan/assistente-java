@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA03.10, unitário do {@link LocksDeConversa} (spec 03, D3): justo (FIFO), não reentrante, o mapa volta a zero e, com
  * espera máxima, {@link ConversaOcupada} no prazo sem deixar a vaga presa. Fonte: locks.py:1-58 e
@@ -40,7 +42,7 @@ class LocksDeConversaTest {
 
 	private ExecutorService pool() {
 		var p = Executors.newCachedThreadPool(r -> {
-			var t = new Thread(r);
+			var t = new Thread(Propaga.run(r));
 			t.setDaemon(true); // uma thread presa (não reentrância) não segura a JVM
 			return t;
 		});
@@ -72,7 +74,7 @@ class LocksDeConversaTest {
 	/** Pega o lock numa thread e o segura até {@code soltar}; devolve o futuro, depois de a thread já estar dentro. */
 	private Future<?> segurar(long numero, String jid, CountDownLatch soltar) throws Exception {
 		var dentro = new CountDownLatch(1);
-		Future<?> f = pool().submit(() -> locks.comLock(numero, jid, () -> {
+		Future<?> f = pool().submit(Propaga.call(() -> locks.comLock(numero, jid, () -> {
 			dentro.countDown();
 			try {
 				soltar.await(20, TimeUnit.SECONDS);
@@ -81,7 +83,7 @@ class LocksDeConversaTest {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		assertThat(dentro.await(5, TimeUnit.SECONDS)).as("o segurador entrou").isTrue();
 		return f;
 	}
@@ -137,7 +139,7 @@ class LocksDeConversaTest {
 		var threads = new ArrayList<Thread>();
 		for (int i = 0; i < n; i++) {
 			int idx = i;
-			var t = new Thread(() -> locks.comLock(1, "a", () -> ordem.add(idx)), "espera-" + i);
+			var t = new Thread(Propaga.run(() -> locks.comLock(1, "a", () -> ordem.add(idx))), "espera-" + i);
 			t.setDaemon(true);
 			threads.add(t);
 			t.start();
@@ -171,7 +173,7 @@ class LocksDeConversaTest {
 		var futuros = new ArrayList<Future<?>>();
 		var p = pool();
 		for (int i = 0; i < n; i++) {
-			futuros.add(p.submit(() -> {
+			futuros.add(p.submit(Propaga.call(() -> {
 				pronto.countDown();
 				largada.await();
 				return locks.comLock(7, "x", () -> {
@@ -182,7 +184,7 @@ class LocksDeConversaTest {
 					dentro.decrementAndGet();
 					return null;
 				});
-			}));
+			})));
 		}
 		assertThat(pronto.await(10, TimeUnit.SECONDS)).isTrue();
 		largada.countDown();
@@ -211,13 +213,13 @@ class LocksDeConversaTest {
 		var dentro = new CountDownLatch(1);
 		var interno = new AtomicBoolean();
 		var pool = pool();
-		Future<?> f = pool.submit(() -> locks.comLock(1, "a", () -> {
+		Future<?> f = pool.submit(Propaga.call(() -> locks.comLock(1, "a", () -> {
 			dentro.countDown();
 			return locks.comLock(1, "a", () -> {
 				interno.set(true);
 				return null;
 			});
-		}));
+		})));
 		assertThat(dentro.await(5, TimeUnit.SECONDS)).isTrue();
 		// reentrante terminaria na hora; não reentrante fica esperando a si mesma
 		assertThatThrownBy(() -> f.get(700, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
@@ -277,18 +279,18 @@ class LocksDeConversaTest {
 		var pool = pool();
 		var ordem = Collections.synchronizedList(new ArrayList<String>());
 		// A espera sem prazo (fica na frente), B tem prazo curto e desiste, C espera sem prazo (atrás)
-		Future<?> a = pool.submit(() -> locks.comLock(1, "a", () -> ordem.add("A")));
+		Future<?> a = pool.submit(Propaga.call(() -> locks.comLock(1, "a", () -> ordem.add("A"))));
 		dormir(100);
-		Future<?> b = pool.submit(() -> {
+		Future<?> b = pool.submit(Propaga.call(() -> {
 			try {
 				return locks.comLock(1, "a", Duration.ofMillis(200), () -> ordem.add("B"));
 			}
 			catch (ConversaOcupada erro) {
 				return ordem.add("B-desistiu");
 			}
-		});
+		}));
 		dormir(50);
-		Future<?> c = pool.submit(() -> locks.comLock(1, "a", () -> ordem.add("C")));
+		Future<?> c = pool.submit(Propaga.call(() -> locks.comLock(1, "a", () -> ordem.add("C"))));
 		b.get(5, TimeUnit.SECONDS);
 		assertThat(ordem).containsExactly("B-desistiu");
 		soltar.countDown();
@@ -317,7 +319,7 @@ class LocksDeConversaTest {
 		var soltar = new CountDownLatch(1);
 		var f = segurar(1, "a", soltar);
 		var pool = pool();
-		Future<String> espera = pool.submit(() -> locks.comLock(1, "a", Duration.ofSeconds(10), () -> "peguei"));
+		Future<String> espera = pool.submit(Propaga.call(() -> locks.comLock(1, "a", Duration.ofSeconds(10), () -> "peguei")));
 		dormir(200);
 		soltar.countDown();
 		assertThat(espera.get(5, TimeUnit.SECONDS)).isEqualTo("peguei");
@@ -345,12 +347,12 @@ class LocksDeConversaTest {
 		var futuros = new ArrayList<Future<?>>();
 		for (int i = 0; i < 200; i++) {
 			int k = i;
-			futuros.add(p.submit(() -> locks.comLock(k % 5, "j" + (k % 7), () -> {
+			futuros.add(p.submit(Propaga.call(() -> locks.comLock(k % 5, "j" + (k % 7), () -> {
 				if (k % 11 == 0) {
 					throw new IllegalStateException("falha " + k);
 				}
 				return k;
-			})));
+			}))));
 		}
 		for (var f : futuros) {
 			try {
@@ -372,14 +374,14 @@ class LocksDeConversaTest {
 		var executadas = new AtomicInteger();
 		var threads = new ArrayList<Thread>();
 		for (int i = 0; i < n; i++) {
-			var t = new Thread(() -> {
+			var t = new Thread(Propaga.run(() -> {
 				try {
 					locks.comLock(1, "a", () -> executadas.incrementAndGet());
 				}
 				catch (RuntimeException interrompida) {
 					// aceitável: a interrupção pode virar exceção; o que importa é não prender a vaga
 				}
-			});
+			}));
 			t.setDaemon(true);
 			threads.add(t);
 			t.start();

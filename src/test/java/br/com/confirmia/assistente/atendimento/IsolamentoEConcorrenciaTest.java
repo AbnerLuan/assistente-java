@@ -16,6 +16,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA12.15 (isolamento por conversa_id e numero_id, garantia 3) e CA12.16 (concorrência na mesma conversa, com threads reais:
  * o webhook sempre responde 200, nenhuma exceção de banco trancado, ordem de chegada, uma transição só).
@@ -257,7 +259,7 @@ class IsolamentoEConcorrenciaTest extends BaseDoAtendimento {
 	void ca12_16_a_rajada_em_jids_diferentes_nao_espera_um_pelo_outro() throws Exception {
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var t = new Thread(() -> locks.comLock(numA, CLI, () -> {
+		var t = new Thread(Propaga.run(() -> locks.comLock(numA, CLI, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(20, TimeUnit.SECONDS);
@@ -266,7 +268,7 @@ class IsolamentoEConcorrenciaTest extends BaseDoAtendimento {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		t.start();
 		assertThat(segurando.await(10, TimeUnit.SECONDS)).isTrue();
 		postar("atend-a", msg(CLI).texto("espera o lock"));

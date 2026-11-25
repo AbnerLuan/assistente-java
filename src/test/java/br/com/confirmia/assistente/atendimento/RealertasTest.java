@@ -13,6 +13,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA12.18: realertas (transferencia.py:250-342). Cadência por alerta_sem_resposta_min, no máximo 2, nunca colados;
  * alertas_enviados sobe ANTES do envio com o evento aviso_equipe; o atendente cancela; retomar_depois_da_queda.
@@ -147,7 +149,7 @@ class RealertasTest extends BaseDoAtendimento {
 		passar(10, 0);
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var t = new Thread(() -> locks.comLock(numA, GRUPO_INTERNO, () -> {
+		var t = new Thread(Propaga.run(() -> locks.comLock(numA, GRUPO_INTERNO, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(20, TimeUnit.SECONDS);
@@ -156,11 +158,11 @@ class RealertasTest extends BaseDoAtendimento {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		t.start();
 		assertThat(segurando.await(10, TimeUnit.SECONDS)).isTrue();
 		var resultado = new java.util.concurrent.atomic.AtomicReference<Object>();
-		var passada = new Thread(() -> resultado.set(realertas.realertar()));
+		var passada = new Thread(Propaga.run(() -> resultado.set(realertas.realertar())));
 		passada.start();
 		esperarAte(() -> num(linhaDe(c).get("alertas_enviados")) == 1, 10);
 		atendenteDiz("cheguei");

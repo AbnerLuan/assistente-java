@@ -242,7 +242,7 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 		var a = ferramenta("config_numero", "numero_id", numA);
 		var esperadas = new ArrayList<>(List.of("numero_id", "apelido", "telefone_final", "estado_conexao", "ativo", "configuracao_gravada"));
 		for (var linha : jdbc.sql(
-				"SELECT column_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'atendimento_config' ORDER BY ordinal_position")
+				"SELECT column_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'atendimento_config' AND column_name <> 'tenant_id' ORDER BY ordinal_position")
 				.query().listOfRows()) {
 			String nome = (String) linha.get("name");
 			if (!List.of("numero_id", "comandos_autorizados_json", "grupo_interno_jid").contains(nome)) {

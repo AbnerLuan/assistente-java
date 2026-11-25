@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA08.16 (D10, roteamento.py:63-102): o CanalDaMensagem confere a origem da mensagem imediatamente antes de cada envio. Se,
@@ -160,10 +161,10 @@ class OrigemConferidaTest extends BaseDoTratador {
 				dormir(300);
 			}
 			else {
-				entregas.add(Thread.ofVirtual().start(() -> {
+				entregas.add(Thread.ofVirtual().start(Propaga.run(() -> {
 					dormir(500);
 					entregar.run();
-				}));
+				})));
 			}
 		});
 	}

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import br.com.confirmia.assistente.atendimento.EmpresaDeTeste.Saida;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA12.31 (transferência pedida) e CA12.32 (automáticas: erro_ia, muitos_turnos, limite_hora, marca enviando:): agendador.py:654-753 e
@@ -391,7 +392,7 @@ class Transferencia07Test extends BaseDoAgendador {
 		vencer();
 		long c = convA();
 		jdbc.sql("UPDATE atendimento_conversa SET motivo_transferencia = 'antigo' WHERE conversa_id = ?").param(c).update();
-		evo.antesDeResponderSendText((pedido, id) -> Thread.ofVirtual().start(() -> bloqueios.bloquear(numA, CLI, "colega")));
+		evo.antesDeResponderSendText((pedido, id) -> Thread.ofVirtual().start(Propaga.run(() -> bloqueios.bloquear(numA, CLI, "colega"))));
 		rodarAgendador();
 		aquietarAtendimento();
 		var l = linhaDe(c);

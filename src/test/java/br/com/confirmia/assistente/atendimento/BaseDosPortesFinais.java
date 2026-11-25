@@ -10,6 +10,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * Ajudantes dos portes restantes da 12b (test_qa_spec06_*, test_qa_spec07_*, test_qa_revisao_final, test_revisao_final_05_07): a subida
  * ({@code _reiniciar}), as sementes de pedido, o gancho "no meio do envio" ({@code _gancho_no_envio} do Python) e o pedido pendurado
@@ -65,7 +67,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 
 	/** Roda a ação num fio virtual e espera até 1,5 s (se ela espera o lock da conversa, segue; o fio fica em {@link #fios}). */
 	protected void emFio(Runnable acao) {
-		var fio = Thread.ofVirtual().start(acao);
+		var fio = Thread.ofVirtual().start(Propaga.run(acao));
 		fios.add(fio);
 		try {
 			fio.join(1500);
@@ -182,7 +184,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 	protected void comTravaOcupada(Runnable acao) {
 		var segurando = new java.util.concurrent.CountDownLatch(1);
 		var fim = new java.util.concurrent.CountDownLatch(1);
-		var b = Thread.ofVirtual().start(() -> travas.comTrava(CLI, numB, "mensagem de B ao mesmo cliente", () -> {
+		var b = Thread.ofVirtual().start(Propaga.run(() -> travas.comTrava(CLI, numB, "mensagem de B ao mesmo cliente", () -> {
 			segurando.countDown();
 			try {
 				fim.await(30, java.util.concurrent.TimeUnit.SECONDS);
@@ -191,7 +193,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		esperarLatch(segurando);
 		var tarefas = agendador.ciclo();
 		esperarAte(() -> locks.ocupado(numA, CLI), 15);
@@ -312,7 +314,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 		long c = convA();
 		var segurando = new java.util.concurrent.CountDownLatch(1);
 		var fim = new java.util.concurrent.CountDownLatch(1);
-		var dono = Thread.ofVirtual().start(() -> locks.comLock(numA, GRUPO_INTERNO, () -> {
+		var dono = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(numA, GRUPO_INTERNO, () -> {
 			segurando.countDown();
 			try {
 				fim.await(30, java.util.concurrent.TimeUnit.SECONDS);
@@ -321,7 +323,7 @@ public abstract class BaseDosPortesFinais extends BaseDoAgendador {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		esperarLatch(segurando);
 		var tarefas = agendador.ciclo();
 		esperarAte(() -> "humano".equals(estadoDaConversa()), 15);

@@ -30,7 +30,7 @@ class ConferenciaDaBordaQaTest {
 	void qa_f1c_texto_de_data_que_a_borda_nao_devolveria_igual_faz_a_conferencia_divergir(String texto) throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (1, 'i', 'a', ?)", texto);
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP)).isInstanceOf(ErroDeMigracao.class)
 					.hasMessageContaining("numero").hasMessageContaining("DIVERGE");
 		}
@@ -40,7 +40,7 @@ class ConferenciaDaBordaQaTest {
 	void qa_f1c_cli_sai_com_1_quando_a_data_da_origem_nao_sobrevive_a_borda() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (1, 'i', 'a', '2026-10-01 10:00')");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var saida = new ByteArrayOutputStream();
 			var erro = new ByteArrayOutputStream();
 			int codigo = MigradorCli.executar(new String[]{"--sqlite", origem.arquivo().toString(), "--url", banco.url(), "--usuario", PostgresDeTeste.DONO,
@@ -58,7 +58,7 @@ class ConferenciaDaBordaQaTest {
 			origem.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (1, 'i', 'a', '2026-10-01T10:00:00')");
 			// as duas colunas que a borda devolve em outro formato (log com .SSS, lembrete com deslocamento) seguem a regra delas
 			origem.sql("INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem) VALUES (1, '2026-10-01T10:00:00.123', 'INFO', 'o', 'm')");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThat(MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP).ok()).isTrue();
 		}
 	}
@@ -69,7 +69,7 @@ class ConferenciaDaBordaQaTest {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem) VALUES (1, '2026-10-01T10:00:00.000', 'INFO', 'o', 'm')");
 			origem.sql("INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem) VALUES (2, '2026-10-01T10:00:01.250', 'INFO', 'o', 'm')");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThat(MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP).ok()).isTrue();
 			assertThat(br.com.confirmia.assistente.base.banco.AdaptadorDaBorda.textoDaData("log_servidor", "criado_em",
 					java.time.Instant.parse("2026-10-01T13:00:00Z"), SP)).isEqualTo("2026-10-01T10:00:00.000");
@@ -81,7 +81,7 @@ class ConferenciaDaBordaQaTest {
 	void qa_f1c_log_sem_fracao_na_origem_diverge() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem) VALUES (1, '2026-10-01T10:00:00', 'INFO', 'o', 'm')");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP)).isInstanceOf(ErroDeMigracao.class)
 					.hasMessageContaining("log_servidor").hasMessageContaining("DIVERGE");
 		}

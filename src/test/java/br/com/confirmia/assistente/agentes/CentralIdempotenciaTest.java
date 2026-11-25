@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA11a.8 (D6, D7, garantia 7): a {@code Idempotency-Key} {@code <wa_msg_id>:<n>}: numeração por resposta, reprocessar repete,
@@ -233,10 +234,10 @@ class CentralIdempotenciaTest extends BaseDaCentral {
 		try {
 			var futuros = new ArrayList<Future<Object>>();
 			for (var t : tarefas) {
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					return t.call();
-				}));
+				})));
 			}
 			largada.countDown();
 			var saidas = new ArrayList<Object>();

@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.confirmia.assistente.base.cliente.LinhaSemCliente;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
@@ -308,7 +309,7 @@ public class EnvioEmMassa {
 		}
 		String onde = filtros.isEmpty() ? "" : "WHERE " + String.join(" AND ", filtros) + " ";
 		params.add(limite);
-		var lotes = jdbc.sql(LOTE_COM_APELIDO + onde + "ORDER BY l.id DESC LIMIT ?").params(params.toArray()).query().listOfRows();
+		var lotes = jdbc.sql(LOTE_COM_APELIDO + onde + "ORDER BY l.id DESC LIMIT ?").params(params.toArray()).query(LinhaSemCliente::comoListOfRows).list();
 		var contagens = contagens(lotes.stream().map(x -> ((Number) x.get("id")).longValue()).toList());
 		var saida = new ArrayList<Map<String, Object>>();
 		for (var lote : lotes) {
@@ -319,7 +320,7 @@ public class EnvioEmMassa {
 
 	/** O lote com o texto e uma página de itens; null se o lote não existe. */
 	public Map<String, Object> detalhe(long loteId, int limite, long depoisDe) {
-		var lotes = jdbc.sql(LOTE_COM_APELIDO + "WHERE l.id = ?").param(loteId).query().listOfRows();
+		var lotes = jdbc.sql(LOTE_COM_APELIDO + "WHERE l.id = ?").param(loteId).query(LinhaSemCliente::comoListOfRows).list();
 		if (lotes.isEmpty()) {
 			return null;
 		}
@@ -336,7 +337,7 @@ public class EnvioEmMassa {
 	// --- pausar, retomar, cancelar ---
 
 	private Map<String, Object> ativo(long loteId) {
-		var lotes = jdbc.sql("SELECT * FROM atendimento_envio_lote WHERE id = ?").param(loteId).query().listOfRows();
+		var lotes = jdbc.sql("SELECT * FROM atendimento_envio_lote WHERE id = ?").param(loteId).query(LinhaSemCliente::comoListOfRows).list();
 		if (lotes.isEmpty()) {
 			throw new ErroEnvio("lote_nao_encontrado", 404);
 		}

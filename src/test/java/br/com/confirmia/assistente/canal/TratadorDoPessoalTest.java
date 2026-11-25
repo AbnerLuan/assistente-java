@@ -11,6 +11,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA08.17, CA08.20, CA08.21 e CA08.26 (D10, D11, D12): o tratador do PESSOAL chamado dentro do lock com a conversa relida:
  * autorização, destino, tipos sem texto, agente inexistente ou inativo e os ganchos de teste. Entra pelo receptor do webhook.
@@ -438,7 +440,7 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 		// o lock da conversa fica preso pelo teste; a conversa é apagada enquanto o webhook espera
 		var segurando = new java.util.concurrent.CountDownLatch(1);
 		var soltar = new java.util.concurrent.CountDownLatch(1);
-		var t = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
+		var t = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(20, java.util.concurrent.TimeUnit.SECONDS);
@@ -447,7 +449,7 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		try {
 			org.assertj.core.api.Assertions.assertThat(await(segurando)).isTrue();
 			postar(msg(CLIENTE).texto("oi"));

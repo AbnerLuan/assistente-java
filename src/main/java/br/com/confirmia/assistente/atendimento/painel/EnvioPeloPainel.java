@@ -152,7 +152,7 @@ public class EnvioPeloPainel {
 			}
 			limiteDoMinuto(numero.id());
 			jdbc.sql("INSERT INTO atendimento_envio_painel (chave, conversa_id, numero_id, texto_sha256, usuario_id, login, "
-					+ "estado, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'enviando', ?) ON CONFLICT(chave) DO NOTHING")
+					+ "estado, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'enviando', ?) ON CONFLICT(tenant_id, chave) DO NOTHING")
 					.params(chave, conversa.id(), numero.id(), sha, usuarioId, login, agora()).update();
 		});
 

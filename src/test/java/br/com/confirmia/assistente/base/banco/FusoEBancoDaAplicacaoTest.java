@@ -18,6 +18,8 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.context.TestPropertySource;
 
 import br.com.confirmia.assistente.AssistenteApplication;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.TesteDeIntegracao;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
@@ -89,15 +91,18 @@ class FusoEBancoDaAplicacaoTest extends TesteDeIntegracao {
 						"--assistente.lembretes.tarefas-de-fundo=false");
 		try {
 			var jdbcDaSubida = contexto.getBean(JdbcClient.class);
-			assertThat(jdbcDaSubida.sql("SELECT current_user").query(String.class).single()).isEqualTo(PostgresDeTeste.APP);
-			assertThat(jdbcDaSubida.sql("SELECT count(*) FROM numero").query(Long.class).single()).isZero();
+			// F2a: toda retirada de conexão da aplicação tem cliente no contexto
+			ContextoDoCliente.executar(new IdDoCliente(1), () -> {
+				assertThat(jdbcDaSubida.sql("SELECT current_user").query(String.class).single()).isEqualTo(PostgresDeTeste.APP);
+				assertThat(jdbcDaSubida.sql("SELECT count(*) FROM numero").query(Long.class).single()).isZero();
+			});
 			try (var c = banco.comoDono().getConnection(); var s = c.createStatement();
 					var rs = s.executeQuery("SELECT count(*), min(installed_by), max(installed_by), max(version) FROM flyway_schema_history WHERE success")) {
 				rs.next();
-				assertThat(rs.getLong(1)).isEqualTo(3);
+				assertThat(rs.getLong(1)).isEqualTo(5);
 				assertThat(rs.getString(2)).isEqualTo(PostgresDeTeste.DONO);
 				assertThat(rs.getString(3)).isEqualTo(PostgresDeTeste.DONO);
-				assertThat(rs.getString(4)).isEqualTo("3");
+				assertThat(rs.getString(4)).isEqualTo("5");
 			}
 		}
 		finally {

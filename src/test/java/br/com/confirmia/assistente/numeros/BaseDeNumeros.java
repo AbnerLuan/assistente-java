@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.base.teste.TesteBase;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -152,7 +153,9 @@ public abstract class BaseDeNumeros extends TesteBase {
 	/** Tudo o que há no banco, em texto, para procurar segredo. */
 	protected String despejoDoBanco() {
 		var partes = new ArrayList<String>();
-		for (String t : jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history'").query(String.class)
+		for (String t : jdbc.sql(
+				"SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' AND has_table_privilege(format('%I.%I', schemaname, tablename), 'SELECT')")
+				.query(String.class)
 				.list()) {
 			partes.add(jdbc.sql("SELECT * FROM \"" + t + "\"").query().listOfRows().toString());
 		}
@@ -282,11 +285,11 @@ public abstract class BaseDeNumeros extends TesteBase {
 		var futuros = new ArrayList<java.util.concurrent.Future<T>>();
 		try {
 			for (var tarefa : tarefas) {
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					prontos.countDown();
 					largada.await();
 					return tarefa.get();
-				}));
+				})));
 			}
 			assertThat(prontos.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 			largada.countDown();

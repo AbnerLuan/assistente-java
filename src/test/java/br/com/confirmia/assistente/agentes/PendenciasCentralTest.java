@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -232,7 +233,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 		var largada = new CountDownLatch(1);
 		var fios = new ArrayList<Thread>();
 		for (String m : List.of(a, b)) {
-			fios.add(Thread.ofVirtual().start(() -> {
+			fios.add(Thread.ofVirtual().start(Propaga.run(() -> {
 				try {
 					largada.await();
 				}
@@ -240,7 +241,7 @@ class PendenciasCentralTest extends BaseDaRotina {
 					return;
 				}
 				emTurno(m, () -> exec("central_pendencia_criar", entrada("titulo", "Pagar IPVA")));
-			}));
+			})));
 		}
 		largada.countDown();
 		for (Thread t : fios) {

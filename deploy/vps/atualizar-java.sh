@@ -321,6 +321,10 @@ rollback_para_anterior() {
         echo "Sem :anterior para voltar (primeiro deploy?): corrija e rode de novo; veja o runbook (deploy/vps/README.md)"
         return 1
     fi
+    # Antes de qualquer tag ou up: a :anterior só sobe sobre um schema que ela entende (spec F2a)
+    if ((recriar != 0)); then
+        volta_do_schema "${servicos[@]}" || return 1
+    fi
     echo "==> rollback para :anterior"
     docker image tag "$IMG_JAVA_LOCAL:anterior" "$IMG_JAVA_LOCAL:atual"
     docker image tag "$IMG_TRANSCRITOR_LOCAL:anterior" "$IMG_TRANSCRITOR_LOCAL:atual"
@@ -334,6 +338,45 @@ rollback_para_anterior() {
         echo "A versão anterior também não subiu: siga o runbook (deploy/vps/README.md)"
         compose logs --tail 40 "${servicos[@]}" || true
     fi
+}
+
+# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4 e a V5 e não ficou saudável). Para cada instalação no PostgreSQL que
+# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
+# transação, ANTES de subir a :anterior); qualquer outra diferença não tem script: falha alto e a :anterior NÃO sobe sobre um schema que não entende
+# (sem isto o healthcheck estático dava "Rollback ok" com a aplicação lendo vazio e perdendo mensagem). $@ = os serviços que vão subir.
+volta_do_schema() {
+    local inst servico s sobe alvo aplicada
+    # Nenhuma instalação no PostgreSQL (sem .banco-pg): não há schema do Flyway a desfazer, e nada é consultado
+    banco_pg_tem pessoal || banco_pg_tem atendimento || return 0
+    # A :anterior do SQLite (antes da F1c) não fala com este banco: é o caso do reverter_troca, que não passa por aqui
+    [[ $(rotulo_do_banco "$IMG_JAVA_LOCAL:anterior") == "$BANCO_ESPERADO" ]] || return 0
+    alvo=$(rotulo_do_flyway "$IMG_JAVA_LOCAL:anterior")
+    for inst in pessoal atendimento; do
+        banco_pg_tem "$inst" || continue
+        servico=$(servico_da_instalacao "$inst")
+        sobe=0
+        for s in "$@"; do [[ $s == "$servico" ]] && sobe=1; done
+        ((sobe)) || continue
+        aplicada=$(versao_flyway_do_banco "$inst") || aplicada=
+        if [[ ! $aplicada =~ ^[0-9]+$ ]]; then
+            echo "ERRO: não consegui ler a versão do schema de $inst (assistente_$inst): a imagem anterior NÃO foi subida. Veja o runbook (deploy/vps/README.md)"
+            return 1
+        fi
+        aplicada=$((10#$aplicada))
+        if ((aplicada <= alvo)); then
+            echo "Schema de $inst na versão $aplicada, a imagem anterior traz $alvo: nada a desfazer"
+        elif ((aplicada == 5 && alvo < 5)); then
+            echo "==> schema de $inst na versão $aplicada e a imagem anterior traz $alvo: voltar-f2a.sql (desliga o RLS, tenant_id volta a ter DEFAULT 1) antes de subi-la"
+            if ! compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U "${PG_SUPERUSUARIO:-evolution}" -d "assistente_$inst" -f -                 < "$PASTA/deploy/vps/voltar-f2a.sql"; then
+                echo "ERRO: o voltar-f2a.sql falhou em $inst (a transação desfez tudo): a imagem anterior NÃO foi subida. Restaure o backup anterior à V4 (deploy/vps/restaurar.sh)"
+                return 1
+            fi
+            echo "voltar-f2a.sql aplicado em $inst. Enquanto a volta durar, a imagem anterior devolve tenant_id nos SELECT * (o contrato muda até a F2a voltar); reaplicar a F2a exige restaurar o backup anterior à V4"
+        else
+            echo "ERRO: o banco de $inst está na versão $aplicada do schema e a imagem anterior traz $alvo; não há script de volta para isso. A imagem anterior NÃO foi subida (ela leria o banco vazio ou perderia mensagem). Restaure o backup anterior à migração (deploy/vps/restaurar.sh; runbook em deploy/vps/README.md)"
+            return 1
+        fi
+    done
 }
 
 # "exit" na mesma linha: depois da função o bash não volta a ler o arquivo, que o git reset trocou

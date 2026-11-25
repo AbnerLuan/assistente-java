@@ -71,7 +71,7 @@ jobs:
               - '!HELP.md'
               - '!DESIGN.md'
       # Backend (Maven, o job lento) = o filtro acima menos o que só os testes Python e o build da imagem leem. Lista
-      # explícita do que sai (spec 18f, D2): deploy/**, transcritor/**, os scripts com testes próprios em Python
+      # explícita do que sai (spec 18f, D2): deploy/** (menos deploy/vps/voltar-f2a.sql, que o VoltaDaF2aTest lê), transcritor/**, os scripts com testes próprios em Python
       # (scripts/tests/**, ci_conferir.py, ci_shards.py, suite.py), Dockerfile, .dockerignore e docker-compose*.yml.
       # Ficam disparando o Maven, porque testes Java leem: docs/contrato/**, pom.xml, .mvn/**, mvnw*, src/** e este
       # workflow.
@@ -95,7 +95,12 @@ jobs:
               - '!CLAUDE.md'
               - '!HELP.md'
               - '!DESIGN.md'
-              - '!deploy/**'
+              - '!deploy/tests/**'
+              - '!deploy/runner/**'
+              - '!deploy/vps/*.sh'
+              - '!deploy/vps/*.md'
+              - '!deploy/vps/*.yml'
+              - '!deploy/vps/caddy/**'
               - '!transcritor/**'
               - '!scripts/tests/**'
               - '!scripts/ci_conferir.py'

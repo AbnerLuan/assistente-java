@@ -19,6 +19,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.confirmia.assistente.base.cliente.LinhaSemCliente;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
@@ -239,7 +241,8 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 	// --- O comando ---
 
 	private Map<String, Object> comando(long comandoId) {
-		return jdbc.sql("SELECT * FROM atendimento_comando WHERE id = ?").param(comandoId).query().listOfRows().stream().findFirst().orElse(null);
+		return jdbc.sql("SELECT * FROM atendimento_comando WHERE id = ?").param(comandoId).query(LinhaSemCliente::comoListOfRows).list().stream().findFirst()
+				.orElse(null);
 	}
 
 	private String agora() {
@@ -437,7 +440,7 @@ public class ComandosDoColaborador implements ComandoDoColaborador, RecuperacaoD
 		Numero atual = numeros.achar(numero.id()).orElse(numero);
 		Map<String, Object> envelope = EnvelopeDoComando.montar(comando, atual.telefone(), entrada.autorNome(), entrada.texto(),
 				entrada.timestamp(), configs.config(numero.id()).fuso(), relogio);
-		var thread = Thread.ofVirtual().name("comando-" + comandoId).unstarted(() -> processar(comandoId, envelope));
+		var thread = Thread.ofVirtual().name("comando-" + comandoId).unstarted(ContextoDoCliente.propagar(() -> processar(comandoId, envelope)));
 		synchronized (registro) {
 			tarefas.add(thread);
 			desteProcesso.add(comandoId);

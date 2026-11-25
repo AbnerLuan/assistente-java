@@ -20,6 +20,7 @@ import tools.jackson.databind.JsonNode;
  * CA13.1 e CA13.2 em unidade: {@code ler_url} (endpoint.py:48-91), o {@code ler_config} do gateway (gateway.py:135-196) e a ordem da D3,
  * contra o que o Python devolve (oraculo-13a.json: 49 URLs e 37 configurações inválidas). A mensagem nunca leva o valor lido.
  */
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class LeituraDaConfigDaEmpresaTest {
 
 	private static final String MARCA = Oraculo13a.MARCA;

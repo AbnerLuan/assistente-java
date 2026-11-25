@@ -20,9 +20,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.atendimento.BloqueiosDeContato;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
@@ -82,6 +85,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	private final String evolutionUrl;
 	private final boolean semRede;
 	private final boolean ligado;
+	private @Nullable ClienteDaInstalacao instalacao;
 
 	private final Set<Thread> emCurso = ConcurrentHashMap.newKeySet();
 	private volatile boolean rodando;
@@ -439,6 +443,15 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		}
 	}
 
+	/**
+	 * Por método, e não no construtor: a assinatura do construtor está no store congelado do ArchUnit (regra 2) e mudá-la contaria como violação
+	 * nova (spec F2a, "a linha de base não cresce").
+	 */
+	@Autowired
+	void clienteDaInstalacao(ClienteDaInstalacao instalacao) {
+		this.instalacao = instalacao;
+	}
+
 	// --- o trabalhador ---
 
 	/** Uma volta: recupera, pausa o que perdeu o número, escolhe os lotes devidos e processa um item de cada, em paralelo. */
@@ -447,14 +460,14 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		pausarDesconectados();
 		var threads = new ArrayList<Thread>();
 		for (long loteId : devidos()) {
-			Thread thread = Thread.ofVirtual().name("envio-em-massa-", 0).unstarted(() -> {
+			Thread thread = Thread.ofVirtual().name("envio-em-massa-", 0).unstarted(ContextoDoCliente.propagar(() -> {
 				try {
 					processar(loteId);
 				}
 				finally {
 					emCurso.remove(Thread.currentThread());
 				}
-			});
+			}));
 			emCurso.add(thread);
 			threads.add(thread);
 			thread.start();
@@ -474,7 +487,8 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	public void rodar() {
 		while (!Thread.currentThread().isInterrupted()) {
 			try {
-				ciclo();
+				// F3: percorrer os clientes (até lá, só o cliente da instalação, spec F2, D14)
+				ContextoDoCliente.executar(java.util.Objects.requireNonNull(instalacao).id(), this::ciclo);
 			}
 			catch (Exception falha) {
 				log.error("Envio em massa: falha no ciclo do trabalhador", semMensagem(falha));

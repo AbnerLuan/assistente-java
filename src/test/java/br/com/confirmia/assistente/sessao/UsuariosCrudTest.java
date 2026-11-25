@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import tools.jackson.databind.JsonNode;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /** CA04.9: GET/POST /api/usuarios, GET/PUT/DELETE /api/usuarios/{id}, POST /api/usuarios/{id}/senha. */
 class UsuariosCrudTest extends BaseDeSessao {
 
@@ -209,10 +211,10 @@ class UsuariosCrudTest extends BaseDeSessao {
 		var futuros = new ArrayList<Future<Integer>>();
 		String dono = tokenDoDono();
 		for (int i = 0; i < 5; i++) {
-			futuros.add(pool.submit(() -> {
+			futuros.add(pool.submit(Propaga.call(() -> {
 				largada.await();
 				return status(json("POST", "/api/usuarios", dono, mapa("login", "duplo", "nome", "D")));
-			}));
+			})));
 		}
 		largada.countDown();
 		List<Integer> codigos = new ArrayList<>();

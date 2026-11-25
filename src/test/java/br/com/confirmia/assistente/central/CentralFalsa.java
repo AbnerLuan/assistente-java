@@ -24,6 +24,8 @@ import java.util.function.Function;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * A Central falsa da spec 11a (D15/CA11a.1): um servidor HTTP de verdade no loopback, em porta efêmera, feito de ServerSocket
  * (e não do HttpServer do JDK) porque os testes precisam de coisas que ele não deixa fazer: linha de status inválida, fechar a
@@ -219,11 +221,11 @@ public final class CentralFalsa {
 		}
 		url = "http://127.0.0.1:" + servidor.getLocalPort();
 		trabalhadores = Executors.newCachedThreadPool(r -> {
-			var t = new Thread(r, "central-falsa");
+			var t = new Thread(Propaga.run(r), "central-falsa");
 			t.setDaemon(true);
 			return t;
 		});
-		var aceitar = new Thread(this::aceitar, "central-falsa-aceita");
+		var aceitar = new Thread(Propaga.run(this::aceitar), "central-falsa-aceita");
 		aceitar.setDaemon(true);
 		aceitar.start();
 	}
@@ -479,7 +481,9 @@ public final class CentralFalsa {
 	private Resp escolher(Pedido p) {
 		Resp r = roteiro.pollFirst();
 		if (r == null && regra != null) {
-			r = regra.apply(p);
+			var daRegra = regra;
+			r = br.com.confirmia.assistente.base.cliente.ContextoDoCliente.executar(new br.com.confirmia.assistente.base.cliente.IdDoCliente(1),
+					() -> daRegra.apply(p));
 		}
 		if (r == null) {
 			r = padrao(p);

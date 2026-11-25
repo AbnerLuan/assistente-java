@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import tools.jackson.databind.JsonNode;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /** CA13.28, CA13.31 e CA13.32 no transporte gateway: a situação sem segredo e o teste do painel contra o {@link GatewayFalso}. */
 @Timeout(240)
 class IntegracaoNoGatewayTest extends BaseDaIntegracao {
@@ -79,7 +81,7 @@ class IntegracaoNoGatewayTest extends BaseDaIntegracao {
 	// port: test_spec28_gateway.py::test_ca28_21_testar_com_retorno
 	@Test
 	void ca13_31_com_enviada_ia_e_retorno_no_prazo_o_retorno_e_recebido_com_status_e_acao() throws Exception {
-		var futuro = CompletableFuture.supplyAsync(() -> testarEEsperar(), c -> Thread.ofVirtual().start(c));
+		var futuro = CompletableFuture.supplyAsync(Propaga.supply(() -> testarEEsperar()), c -> Thread.ofVirtual().start(Propaga.run(c)));
 		String id = esperarIntegracoes(1);
 		esperarRecibo(id);
 		enviarRetorno(id, Map.of("status", "CONCLUIDO", "acao", "nao_responder"));

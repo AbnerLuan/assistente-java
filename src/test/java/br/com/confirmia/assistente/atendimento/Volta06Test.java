@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA12.34, CA12.35, CA12.28, CA12.31 e CA12.30: os ataques às correções da volta 1 da spec 06 (marca enviando, recuperação até 10 min,
  * transferência condicional, limite reconferido no envio, número inativo, "+" e o DDI, humano_primeiro com responder_em vencido).
@@ -147,7 +149,7 @@ class Volta06Test extends BaseDosPortesFinais {
 		vencer();
 		long c = convA();
 		aposEnvio(1, id -> {
-			fios.add(Thread.ofVirtual().start(() -> postar("atend-a", msg(CLI).deMim().texto("oi, sou a Ana").push("Atendente Zé"))));
+			fios.add(Thread.ofVirtual().start(Propaga.run(() -> postar("atend-a", msg(CLI).deMim().texto("oi, sou a Ana").push("Atendente Zé")))));
 			dormir(150);
 		});
 		rodarAgendador();

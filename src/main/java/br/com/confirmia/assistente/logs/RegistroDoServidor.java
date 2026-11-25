@@ -10,6 +10,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.banco.ConfiguracaoDoBanco;
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ClienteNaConexao;
 import br.com.confirmia.assistente.base.banco.FusoDaInstalacao;
 import br.com.confirmia.assistente.base.config.PrazosDoDesligamento;
 import br.com.confirmia.assistente.base.seguranca.TokensDoWebhook;
@@ -41,6 +43,8 @@ class RegistroDoServidor implements SmartLifecycle {
 		// A recarga dos tokens roda na thread de quem loga e não pode esperar a conexão que o gravador segura: pool próprio, aberto sob demanda
 		dadosDosTokens = pool(ambiente, "registro-logs-tokens");
 		dadosDosTokens.setMinimumIdle(0);
+		// Lê numero (RLS): sem contexto nesta thread, o pool nasce no cliente da instalação. F3: os tokens dos outros clientes (spec F2, docs/pendencias.md)
+		ClienteNaConexao.fixarNoPool(dadosDosTokens, new ClienteDaInstalacao(ambiente).id());
 		var mascara = new MascaraDoRegistro(System.getenv(), webhook::token, monotonico);
 		mascara.recarregarTokens(JdbcClient.create(dadosDosTokens));
 		this.gravador = new GravadorDeLogs(dados, mascara, relogio, GravadorDeLogs.Config.PADRAO);

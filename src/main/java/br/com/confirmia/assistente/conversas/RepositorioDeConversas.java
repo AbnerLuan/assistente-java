@@ -1,11 +1,9 @@
 package br.com.confirmia.assistente.conversas;
 
 import java.sql.ResultSet;
-import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.confirmia.assistente.base.cliente.LinhaSemCliente;
 import br.com.confirmia.assistente.numeros.banco.Destino;
 
 /**
@@ -59,12 +58,7 @@ public class RepositorioDeConversas {
 	}
 
 	private static Map<String, Object> linha(ResultSet rs, int n) throws SQLException {
-		ResultSetMetaData colunas = rs.getMetaData();
-		var saida = new LinkedHashMap<String, Object>();
-		for (int i = 1; i <= colunas.getColumnCount(); i++) {
-			saida.put(colunas.getColumnLabel(i), rs.getObject(i));
-		}
-		return saida;
+		return LinhaSemCliente.ordenada(rs);
 	}
 
 	// --- conversa ---

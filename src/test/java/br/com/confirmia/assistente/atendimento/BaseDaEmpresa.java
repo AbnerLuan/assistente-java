@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.base.config.AmbienteDoProcesso;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * Base dos testes da spec 13a: a EMPRESA REAL do Java ({@link EmpresaDoAtendimentoReal}, nada de EmpresaDeTeste) contra a
@@ -131,7 +132,7 @@ public abstract class BaseDaEmpresa extends BaseDoAgendador {
 	}
 
 	protected CompletableFuture<Resultado> chamarEmSegundoPlano(Map<String, Object> pedido, long conversaId) {
-		return CompletableFuture.supplyAsync(() -> real.chamar(pedido, conversaId), command -> Thread.ofVirtual().start(command));
+		return CompletableFuture.supplyAsync(Propaga.supply(() -> real.chamar(pedido, conversaId)), command -> Thread.ofVirtual().start(Propaga.run(command)));
 	}
 
 	protected static Resultado esperarResultado(CompletableFuture<Resultado> f) {

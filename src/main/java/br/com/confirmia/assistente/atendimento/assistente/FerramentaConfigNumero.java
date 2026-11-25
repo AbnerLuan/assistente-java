@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import br.com.confirmia.assistente.base.cliente.LinhaSemCliente;
 import br.com.confirmia.assistente.atendimento.assistente.ArgumentosDaFerramenta.ArgumentoInvalido;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 
@@ -53,7 +54,7 @@ final class FerramentaConfigNumero implements FerramentaDaAssistente {
 			throw new ArgumentoInvalido("não existe número com id " + numeroId);
 		}
 		// Leitura pura: criar a linha de configuração que falta seria escrita
-		var cfgs = jdbc.sql("SELECT * FROM atendimento_config WHERE numero_id = ?").param(numeroId).query().listOfRows();
+		var cfgs = jdbc.sql("SELECT * FROM atendimento_config WHERE numero_id = ?").param(numeroId).query(LinhaSemCliente::comoListOfRows).list();
 		Map<String, Object> cfg = cfgs.isEmpty() ? null : cfgs.get(0);
 		var n = numero.get(0);
 		var saida = new LinkedHashMap<String, Object>();

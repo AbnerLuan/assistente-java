@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.agentes.DisparoDeLembretes;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA08.28 (D14), o ciclo: 50 lembretes de 50 conversas saem num ciclo; com o lock de uma conversa preso, os outros 49 saem e o
@@ -68,7 +69,7 @@ class LacoDeLembretesTest extends BaseDoTratador {
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
 		String presoNoLock = presoJid;
-		var dono = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, presoNoLock, () -> {
+		var dono = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, presoNoLock, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(60, TimeUnit.SECONDS);
@@ -77,9 +78,9 @@ class LacoDeLembretesTest extends BaseDoTratador {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
-		var ciclo1 = Thread.ofVirtual().start(lembretes::verificarUmaVez);
+		var ciclo1 = Thread.ofVirtual().start(Propaga.run(lembretes::verificarUmaVez));
 		try {
 			esperarAte(() -> envios().size() == 49, 30);
 			// o envio é registrado quando a Evolution falsa recebe; o disparado_em é gravado depois da resposta
@@ -172,7 +173,7 @@ class LacoDeLembretesTest extends BaseDoTratador {
 		long livre = semearLembrete(c2, "livre", agoraMais(-60));
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var dono = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
+		var dono = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(60, TimeUnit.SECONDS);
@@ -181,9 +182,9 @@ class LacoDeLembretesTest extends BaseDoTratador {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
-		var ciclo = Thread.ofVirtual().start(lembretes::verificarUmaVez);
+		var ciclo = Thread.ofVirtual().start(Propaga.run(lembretes::verificarUmaVez));
 		esperarAte(() -> disparado(livre), 10);
 		soltar.countDown();
 		dono.join(10_000);

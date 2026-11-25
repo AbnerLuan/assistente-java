@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.atendimento.EmpresaDeTeste.Saida;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA12.34 (corridas durante o envio e o pedido), CA12.30 (o que sai ao cliente), CA12.28 (limite por hora, horário, silenciada) e
@@ -78,8 +79,8 @@ class Envio06Test extends BaseDosPortesFinais {
 	void ca12_34_atendente_durante_o_envio_espera_o_lock_e_o_eco_da_ia_nunca_vira_atendente() {
 		long c = prepararDuas();
 		aposEnvio(1, id -> {
-			fios.add(Thread.ofVirtual().start(() -> postar("atend-a", msg(CLI, id).deMim().texto(DUAS.get(0)).push("Atendente Zé"))));
-			fios.add(Thread.ofVirtual().start(() -> postar("atend-a", msg(CLI).deMim().texto("deixa que eu falo").push("Atendente Zé"))));
+			fios.add(Thread.ofVirtual().start(Propaga.run(() -> postar("atend-a", msg(CLI, id).deMim().texto(DUAS.get(0)).push("Atendente Zé")))));
+			fios.add(Thread.ofVirtual().start(Propaga.run(() -> postar("atend-a", msg(CLI).deMim().texto("deixa que eu falo").push("Atendente Zé")))));
 			dormir(150);
 		});
 		rodarAgendador();
@@ -98,7 +99,7 @@ class Envio06Test extends BaseDosPortesFinais {
 	@Test
 	void ca12_34_cliente_durante_o_envio_gera_um_unico_pedido_novo() {
 		prepararDuas();
-		aposEnvio(1, id -> fios.add(Thread.ofVirtual().start(() -> postar("atend-a", msg(CLI).texto("e o prazo?")))));
+		aposEnvio(1, id -> fios.add(Thread.ofVirtual().start(Propaga.run(() -> postar("atend-a", msg(CLI).texto("e o prazo?"))))));
 		rodarAgendador();
 		esperarFios();
 		// O postar volta antes de o webhook gravar a mensagem (que espera o lock do envio): espera as 4 (user, 2 da IA, user).

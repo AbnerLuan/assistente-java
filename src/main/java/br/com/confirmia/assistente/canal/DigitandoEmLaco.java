@@ -9,6 +9,7 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,7 +41,7 @@ final class DigitandoEmLaco implements CanalDoNumero.Digitando {
 		this.http = http;
 		this.pedidos = pedidos;
 		this.monotonico = monotonico;
-		this.thread = Thread.ofVirtual().name("digitando-", 0).start(this::laco);
+		this.thread = Thread.ofVirtual().name("digitando-", 0).start(ContextoDoCliente.propagar(this::laco));
 	}
 
 	private void laco() {

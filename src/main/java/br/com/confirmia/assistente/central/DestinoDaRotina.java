@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.LinhaSemCliente;
 import br.com.confirmia.assistente.agentes.DadosDaConversa;
 import br.com.confirmia.assistente.base.banco.BooleanoDoBanco;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
@@ -89,7 +90,7 @@ class DestinoDaRotina {
 					"Lembretes da Central esperando: o número principal não existe, está inativo ou desconectado");
 			return null;
 		}
-		var linha = jdbc.sql("SELECT * FROM conversa WHERE numero_id = ? AND jid = ?").params(numero.id(), dono).query().listOfRows()
+		var linha = jdbc.sql("SELECT * FROM conversa WHERE numero_id = ? AND jid = ?").params(numero.id(), dono).query(LinhaSemCliente::comoListOfRows).list()
 				.stream().findFirst().orElse(null);
 		DadosDaConversa conversa = null;
 		boolean autorizada = false;

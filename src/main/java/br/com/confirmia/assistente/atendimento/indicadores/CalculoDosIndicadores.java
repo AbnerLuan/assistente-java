@@ -181,6 +181,7 @@ public class CalculoDosIndicadores {
 		private int resolvidas;
 		private int baseIa;
 		private boolean iaLigada;
+		private Map<Long, String> anterioresAoPeriodo = Map.of();
 
 		Calculo(Periodo periodo, Long numeroId) {
 			this.inicio = periodo.desde();
@@ -244,6 +245,14 @@ public class CalculoDosIndicadores {
 			var diasComIa = diasComIa();
 			iaLigada = diasComIa.values().stream().anyMatch(s -> !s.isEmpty());
 
+			// A mensagem anterior ao período das conversas que abrem com o cliente: uma consulta para todas
+			var primeirosDoCliente = new HashMap<Long, Long>();
+			mensagens.forEach((conversaId, lista) -> {
+				if (conversas.containsKey(conversaId) && !lista.isEmpty() && "user".equals(lista.getFirst().papel())) {
+					primeirosDoCliente.put(conversaId, lista.getFirst().id());
+				}
+			});
+			anterioresAoPeriodo = leituras.anterioresAoPeriodo(primeirosDoCliente);
 			mensagens.forEach((conversaId, lista) -> {
 				ConversaLinha conversa = conversas.get(conversaId);
 				if (conversa != null) {
@@ -297,10 +306,7 @@ public class CalculoDosIndicadores {
 			long ultimaId = 0;
 			boolean conta = false;
 			boolean aberta = false;
-			String anterior = null;
-			if (!lista.isEmpty() && "user".equals(lista.getFirst().papel())) {
-				anterior = leituras.anteriorAoPeriodo(conversa.id(), lista.getFirst().id());
-			}
+			String anterior = anterioresAoPeriodo.get(conversa.id());
 			for (Msg m : lista) {
 				if ("user".equals(m.papel())) {
 					if (!aberta) {

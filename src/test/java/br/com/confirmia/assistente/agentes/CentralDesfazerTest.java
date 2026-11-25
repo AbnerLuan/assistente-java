@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -394,7 +395,7 @@ class CentralDesfazerTest extends BaseDaCentral {
 	// --- concorrencia (threads reais) ---
 
 	private static <T> Future<T> emThread(ExecutorService pool, Callable<T> tarefa) {
-		return pool.submit(tarefa);
+		return pool.submit(Propaga.call(tarefa));
 	}
 
 	// port: test_v3_em_andamento_responde_sem_chamar_e_depois_libera
@@ -440,10 +441,10 @@ class CentralDesfazerTest extends BaseDaCentral {
 		try {
 			var futuros = new ArrayList<Future<Object>>();
 			for (int i = 0; i < 3; i++) {
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					return emTurno(m, desfazer()).getFirst();
-				}));
+				})));
 			}
 			largada.countDown();
 			var saidas = new ArrayList<Object>();
@@ -576,11 +577,11 @@ class CentralDesfazerTest extends BaseDaCentral {
 		try {
 			var futuros = new ArrayList<Future<Object>>();
 			for (int i = 0; i < 3; i++) {
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					postar(msg(DONO, id).texto("desfaz"));
 					return null;
-				}));
+				})));
 			}
 			largada.countDown();
 			for (var f : futuros) {
@@ -607,10 +608,10 @@ class CentralDesfazerTest extends BaseDaCentral {
 			var futuros = new ArrayList<Future<Object>>();
 			for (int i = 0; i < n; i++) {
 				String id = mid("MUITAS");
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					return emTurno(id, desfazer()).getFirst();
-				}));
+				})));
 			}
 			largada.countDown();
 			for (var f : futuros) {

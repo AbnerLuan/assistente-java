@@ -12,6 +12,8 @@ import java.util.concurrent.Executors;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * O healthchecks simulado no loopback (spec 07, D10): registra metodo, caminho, content-type e corpo de cada ping.
  * A URL tem um segredo no caminho ({@link #SEGREDO}), que nunca pode aparecer no log. Uma instancia por JVM.
@@ -47,7 +49,7 @@ public final class HealthchecksFalso {
 			throw new IllegalStateException(erro);
 		}
 		servidor.setExecutor(Executors.newCachedThreadPool(r -> {
-			var t = new Thread(r, "healthchecks-falso");
+			var t = new Thread(Propaga.run(r), "healthchecks-falso");
 			t.setDaemon(true);
 			return t;
 		}));

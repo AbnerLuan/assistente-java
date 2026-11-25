@@ -58,10 +58,17 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
   o placeholder sem valor como texto literal e a subida não cai; recuse `${` no construtor do record (como `NumerosProperties`). O payload da Evolution é lido por `MensagemRecebida` (acessores `key()`, `tipo()`,
   `textoSimples()`...) e `webhook/LeituraDoPayload`, não com `data.get(...)` repetido.
 - Toda query filtra por `conversa_id` ou `numero_id`; nunca só por `jid`.
+- Isolamento por cliente (ADR-014, garantia 9): o banco filtra, o código não. SQL novo **não escreve** `tenant_id` nem `app.tenant_id` (só migrações,
+  `base/cliente/` e o alvo de `ON CONFLICT (tenant_id, ...)` das chaves por cliente). Tabela nova de negócio nasce com `tenant_id bigint NOT NULL
+  DEFAULT app_cliente_atual() REFERENCES cliente(id)`, chave estrangeira composta `(tenant_id, x_id)` e a política `isolamento_por_cliente` (copie a V5),
+  ou entra em `arquitetura/TabelasGlobais` com o motivo; o `CatalogoDoIsolamentoTest` reprova o resto. Todo ponto que entrega trabalho a outra thread
+  (`Thread.ofVirtual`, executor) usa `ContextoDoCliente.propagar(...)`; laço de fundo roda cada volta em `ContextoDoCliente.executar(...)`; mapa genérico de
+  linha (`SELECT *`, `listOfRows`) passa por `LinhaSemCliente`. `ScopedValue` só em `base/cliente/`.
 - Segredo nunca em log, resposta, prompt, mensagem ou banco.
 - Chamada externa sempre com timeout e erro tratado.
 - Teste de integração estende `base/teste/TesteBase` (profile `test`) ou `TesteDeIntegracao` (profile `test`): PostgreSQL do
-  Testcontainers (`base/teste/PostgresDeTeste`; um banco por JVM, esvaziado por TRUNCATE a cada teste, nunca DDL por teste), sem rede.
+  Testcontainers (`base/teste/PostgresDeTeste`; um banco por JVM, esvaziado por TRUNCATE a cada teste, nunca DDL por teste), sem rede. A extensão `ClienteDoTeste` (já nas duas
+  bases) liga o cliente 1; `@ComoCliente(n)` troca; DML do dono e da aplicação no banco de teste usa `comoDono()`/`comoApp()` (cliente 1), `comoAppDoCliente(n)` ou `comoAppSemCliente()`.
   Falha de banco no teste: `PostgresDeTeste.tirarTabela/gatilho`. SQL de produção é do PostgreSQL (boolean de verdade, `ILIKE`,
   `SqlPortavel.semAcento`); a leitura volta ao formato do contrato pela borda `base/banco/AdaptadorDaBorda`. URL externa nova precisa de
   entrada em `application-test.yml` apontando para o loopback (`SemRedeTest` cobra).

@@ -24,6 +24,7 @@ import br.com.confirmia.assistente.painel.ErroConfiguracaoPainel;
  * e fica ligada; as duas vazias sobem desligadas.
  */
 @ExtendWith(OutputCaptureExtension.class)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class PasseSubidaTest {
 
 	static final String JWT = "segredo-sintetico-dos-testes-com-mais-de-32-caracteres";

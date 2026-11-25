@@ -30,6 +30,7 @@ import org.springframework.context.annotation.Primary;
 import br.com.confirmia.assistente.agentes.PonteDasFalsas;
 import br.com.confirmia.assistente.atendimento.BaseDoAtendimento;
 import br.com.confirmia.assistente.atendimento.painel.EsperaDoLockDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * Base dos testes da spec 16 (envio em massa do ATENDIMENTO). TRAVA ABSOLUTA (CA16.1): a Evolution e SEMPRE a EvolutionFalsa no loopback,
@@ -122,14 +123,14 @@ public abstract class BaseDoEnvioEmMassa extends BaseDoAtendimento {
 	 */
 	protected static <T> java.util.concurrent.CompletableFuture<T> emThread(java.util.function.Supplier<T> tarefa) {
 		var futuro = new java.util.concurrent.CompletableFuture<T>();
-		Thread.ofPlatform().daemon().name("teste-envio-em-massa-", 0).start(() -> {
+		Thread.ofPlatform().daemon().name("teste-envio-em-massa-", 0).start(Propaga.run(() -> {
 			try {
 				futuro.complete(tarefa.get());
 			}
 			catch (Throwable erro) {
 				futuro.completeExceptionally(erro);
 			}
-		});
+		}));
 		return futuro;
 	}
 

@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -276,7 +277,7 @@ class CentralConsultasTest extends BaseDaCentral {
 					largada.await();
 					return exec(nome, args(nome));
 				};
-				futuros.put(nome, pool.submit(tarefa));
+				futuros.put(nome, pool.submit(Propaga.call(tarefa)));
 			}
 			largada.countDown();
 			for (var e : futuros.entrySet()) {

@@ -16,6 +16,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.SmartLifecycle;
 
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA16.15 (reinicio do processo no meio, sem mandar duas vezes: garantia 7) e CA16.16 (concorrencia entre trabalhadores: D6, D10), com
@@ -243,8 +244,8 @@ class ReinicioEConcorrenciaTest extends BaseDoEnvioEmMassa {
 		long b = novoLote("numero_id", numB, "numeros", tels(1, 2));
 		pausa.paraDepoisDe = 4;
 		var segundo = novoTrabalhador();
-		var t1 = new Thread(trabalhador::rodar, "rodar-1");
-		var t2 = new Thread(segundo::rodar, "rodar-2");
+		var t1 = new Thread(Propaga.run(trabalhador::rodar), "rodar-1");
+		var t2 = new Thread(Propaga.run(segundo::rodar), "rodar-2");
 		t1.start();
 		t2.start();
 		t1.join(Duration.ofSeconds(60));

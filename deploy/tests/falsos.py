@@ -218,7 +218,7 @@ class Ambiente:
         """Copia deploy/vps/ do repo (so os scripts e o compose) para <pasta>/deploy/vps."""
         destino = self.pasta / "deploy" / "vps"
         destino.mkdir(parents=True, exist_ok=True)
-        for f in VPS.glob("*.sh"):
+        for f in [*VPS.glob("*.sh"), *VPS.glob("*.sql")]:
             shutil.copy(f, destino / f.name)
         # Os estados do Caddy do atendimento (spec 19a) vem no checkout: o garantir_estado_do_caddy copia o fechado
         caddy = destino / "caddy"

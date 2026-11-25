@@ -196,9 +196,9 @@ public abstract class BaseDeEventos extends NumerosComEvolution {
 	protected void esperarQuieto() {
 		String id = "sentinela-" + System.nanoTime();
 		postar(upsert(principal(), SENTINELA, id));
-		Awaitility.await().atMost(PRAZO).until(() -> entregas().stream().anyMatch(m -> id.equals(m.waMsgId())));
+		Awaitility.await().pollInSameThread().atMost(PRAZO).until(() -> entregas().stream().anyMatch(m -> id.equals(m.waMsgId())));
 		// quem ainda estivesse a caminho já teve a janela do assentamento
-		Awaitility.await().pollDelay(Duration.ofMillis(300)).atMost(PRAZO).until(() -> true);
+		Awaitility.await().pollInSameThread().pollDelay(Duration.ofMillis(300)).atMost(PRAZO).until(() -> true);
 		if (atendimento()) {
 			atendimento.descartar(id);
 		}
@@ -220,7 +220,7 @@ public abstract class BaseDeEventos extends NumerosComEvolution {
 
 	/** Espera n entregas (total) ao tratador ou ao processador. */
 	protected void esperarEntregas(int n) {
-		Awaitility.await().atMost(PRAZO).until(() -> entregas().size() >= n);
+		Awaitility.await().pollInSameThread().atMost(PRAZO).until(() -> entregas().size() >= n);
 	}
 
 	protected List<MensagemRecebida> recebidas() {

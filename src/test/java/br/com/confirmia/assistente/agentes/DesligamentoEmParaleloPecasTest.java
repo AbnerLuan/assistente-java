@@ -17,6 +17,8 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA11b.13 (D9, main.py:169-174, o asyncio.gather): o {@code stop(Runnable)} da RotinaDaCentral e do DisparoDeLembretes liga
  * parar/rodando na hora, espera o prazo numa thread propria e so depois chama o callback; o callback sai mesmo se o stop interno
@@ -49,7 +51,7 @@ class DesligamentoEmParaleloPecasTest extends BaseDaRotinaViva {
 
 	/** Segura o lock da conversa do dono ate o teste soltar: o disparo de lembrete dela fica preso esperando o lock. */
 	private Thread segurarLock(CountDownLatch segurando, CountDownLatch soltar) {
-		return Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, DONO, () -> {
+		return Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, DONO, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(60, TimeUnit.SECONDS);
@@ -58,7 +60,7 @@ class DesligamentoEmParaleloPecasTest extends BaseDaRotinaViva {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 	}
 
 	private void envioPreso(CountDownLatch noEnvio, long ms) {

@@ -11,6 +11,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA17.6 (D10) com o gravador de logs LIGADO (producao: assistente.registro.gravar=true), gravando por conexao propria em paralelo: a rajada de
@@ -34,13 +35,13 @@ class RajadaComGravadorDeLogsTest extends BaseDaAssistente {
 	@Test
 	void ca17_6_rajada_com_o_gravador_de_logs_gravando_em_paralelo_nao_da_500() throws Exception {
 		var parar = new AtomicBoolean();
-		var ruido = new Thread(() -> {
+		var ruido = new Thread(Propaga.run(() -> {
 			var log = LoggerFactory.getLogger("assistente.ruido");
 			int n = 0;
 			while (!parar.get()) {
 				log.info("ruido {}", n++);
 			}
-		});
+		}));
 		ruido.start();
 		try {
 			for (int rodada = 0; rodada < 10; rodada++) {

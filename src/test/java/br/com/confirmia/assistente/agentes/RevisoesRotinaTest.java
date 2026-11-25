@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA11b.11 (D8, central.py:1328-1491): a rotina das revisoes do mes, uma consulta por {@code RevisoesDaCentral#verificarUmaVez}.
@@ -315,7 +316,7 @@ class RevisoesRotinaTest extends BaseDaRotina {
 		var largada = new CountDownLatch(1);
 		var fios = new ArrayList<Thread>();
 		for (int i = 0; i < 4; i++) {
-			fios.add(Thread.ofVirtual().start(() -> {
+			fios.add(Thread.ofVirtual().start(Propaga.run(() -> {
 				try {
 					largada.await();
 				}
@@ -323,7 +324,7 @@ class RevisoesRotinaTest extends BaseDaRotina {
 					return;
 				}
 				voltaRev();
-			}));
+			})));
 		}
 		largada.countDown();
 		for (Thread t : fios) {

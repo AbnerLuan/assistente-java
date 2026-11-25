@@ -242,11 +242,11 @@ public abstract class BaseDeConexao extends NumerosComEvolution {
 
 	/** Da um prazo curto para o processamento em segundo plano do webhook assentar (para "nao aconteceu"). */
 	protected void assentar() {
-		Awaitility.await().pollDelay(Duration.ofMillis(400)).atMost(Duration.ofSeconds(5)).until(() -> true);
+		Awaitility.await().pollInSameThread().pollDelay(Duration.ofMillis(400)).atMost(Duration.ofSeconds(5)).until(() -> true);
 	}
 
 	protected static void esperar(java.util.function.BooleanSupplier condicao) {
-		Awaitility.await().atMost(Duration.ofSeconds(10)).until(condicao::getAsBoolean);
+		Awaitility.await().pollInSameThread().atMost(Duration.ofSeconds(10)).until(condicao::getAsBoolean);
 	}
 
 	protected void esperar200(MvcResult r) {

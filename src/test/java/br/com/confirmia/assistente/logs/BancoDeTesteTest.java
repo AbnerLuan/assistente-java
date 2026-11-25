@@ -37,6 +37,8 @@ class BancoDeTesteTest extends TesteBase {
 		while (m.find()) {
 			esperadas.add(m.group(1));
 		}
+		// V4 (spec F2a): cliente (a aplicação só o lê); parceiro nem aparece no information_schema para ela (sem nenhum privilégio)
+		esperadas.add("cliente");
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
 				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);

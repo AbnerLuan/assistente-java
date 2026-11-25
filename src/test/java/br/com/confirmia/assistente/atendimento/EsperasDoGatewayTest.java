@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * D9, CA13.17 e CA13.18 em unidade, com threads reais: o registro das esperas em memória sob um monitor, {@code resolver},
@@ -307,7 +308,7 @@ class EsperasDoGatewayTest {
 		try (ExecutorService pool = Executors.newFixedThreadPool(16)) {
 			var futuros = new ArrayList<Future<String>>();
 			for (String id : embaralhados) {
-				futuros.add(pool.submit(() -> esperas.resolver(id, retorno(id, "m-" + id.substring(4), "marca", id))));
+				futuros.add(pool.submit(Propaga.call(() -> esperas.resolver(id, retorno(id, "m-" + id.substring(4), "marca", id)))));
 			}
 			for (var f : futuros) {
 				assertThat(f.get(30, TimeUnit.SECONDS)).isNull();
@@ -352,10 +353,10 @@ class EsperasDoGatewayTest {
 		try (ExecutorService pool = Executors.newFixedThreadPool(n)) {
 			var fs = new ArrayList<Future<T>>();
 			for (int i = 0; i < n; i++) {
-				fs.add(pool.submit(() -> {
+				fs.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					return tarefa.call();
-				}));
+				})));
 			}
 			largada.countDown();
 			var r = new ArrayList<T>();

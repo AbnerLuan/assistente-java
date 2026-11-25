@@ -21,10 +21,12 @@ class ConversaSaidaTest extends BaseDeConversas {
 	private static final Set<String> CALCULADOS_DA_LISTA = Set.of("numero_apelido", "destino_nome");
 	private static final Set<String> NAO_SAEM = Set.of("resumo");
 
+	/** As colunas do contrato: a do cliente (V4) nunca sai pela API (spec F2, D15). */
 	private Set<String> colunasDeConversa() {
 		var colunas = new TreeSet<String>();
 		for (var linha : jdbc.sql(
-				"SELECT column_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'conversa' ORDER BY ordinal_position")
+				"SELECT column_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'conversa' "
+						+ "AND column_name <> 'tenant_id' ORDER BY ordinal_position")
 				.query().listOfRows()) {
 			colunas.add((String) linha.get("name"));
 		}

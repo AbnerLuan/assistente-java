@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA14.17 e CA14.18: bloqueios do numero e exclusao por titular (LGPD). Portado de test_spec04_atendimento.py (test_bloqueio_*,
  * test_path_traversal_no_desbloqueio, test_desbloqueio_jid_malformado_na_url_422) e test_spec08_retencao_titular.py
@@ -274,7 +276,7 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 		conversaDoAtendimento(numA, CLI, "ia", "A");
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var t = new Thread(() -> locks.comLock(numA, CLI, () -> {
+		var t = new Thread(Propaga.run(() -> locks.comLock(numA, CLI, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(10, TimeUnit.SECONDS);
@@ -283,12 +285,12 @@ class BloqueiosEExclusaoTest extends BaseDoPainelDoAtendimento {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		t.start();
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
 		var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
 		try {
-			var futuro = pool.submit(() -> delete("/contatos/" + numA + "/" + CLI_TEL));
+			var futuro = pool.submit(Propaga.call(() -> delete("/contatos/" + numA + "/" + CLI_TEL)));
 			Thread.sleep(500);
 			assertThat(futuro.isDone()).as("espera o lock").isFalse();
 			assertThat(conversaId(numA, CLI)).isNotNull();

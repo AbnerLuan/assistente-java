@@ -10,6 +10,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA16.10 (verificacao do WhatsApp e pulos) e CA16.11 (envio sob o lock, registro antes de soltar, conversa e eco). Portados de
  * test_spec26_envio_massa.py (CA26.7, CA26.8, CA26.9). A Evolution e so a EvolutionFalsa no loopback.
@@ -285,7 +287,7 @@ class VerificacaoEEnvioTest extends BaseDoEnvioEmMassa {
 	void ca16_11_eco_do_envio_durante_o_sendtext_nao_vira_mensagem_do_colaborador_nem_muda_o_estado() throws Exception { // port: test_ca26_7_eco_do_envio_em_massa_...
 		var ecos = new ArrayList<Thread>();
 		evo.antesDeResponderSendText((pedido, id) -> {
-			var t = new Thread(() -> postar("atend-a", msg(jidDe(tel(1))).deMim().texto(TEXTO).chave("id", id)));
+			var t = new Thread(Propaga.run(() -> postar("atend-a", msg(jidDe(tel(1))).deMim().texto(TEXTO).chave("id", id))));
 			ecos.add(t);
 			t.start();
 		});

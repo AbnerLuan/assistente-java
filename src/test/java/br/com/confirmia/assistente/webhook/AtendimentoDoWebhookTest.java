@@ -103,7 +103,7 @@ class AtendimentoDoWebhookTest extends BaseDeEventos {
 			"100000000000001@lid"})
 	void ca03_12_jid_invalido_para_antes_do_processador_mas_o_dedupe_ja_gravou(String jid) {
 		postar("atend-teste", upsert("atend-teste", jid, "AT5"));
-		Awaitility.await().atMost(PRAZO).until(() -> eventosGravados(idDoPrincipal, "AT5") == 1);
+		Awaitility.await().pollInSameThread().atMost(PRAZO).until(() -> eventosGravados(idDoPrincipal, "AT5") == 1);
 		esperarQuieto();
 		assertThat(atendimento.chamadas()).isZero();
 	}
@@ -159,7 +159,7 @@ class AtendimentoDoWebhookTest extends BaseDeEventos {
 	@Test
 	void ca03_12_connection_update_no_atendimento_grava_o_status_e_nao_chama_o_processador() {
 		postar("atend-teste", connectionUpdate("atend-teste", java.util.Map.of("state", "open")));
-		Awaitility.await().atMost(PRAZO).untilAsserted(() -> assertThat(linha(idDoPrincipal)).containsEntry("status", "conectado"));
+		Awaitility.await().pollInSameThread().atMost(PRAZO).untilAsserted(() -> assertThat(linha(idDoPrincipal)).containsEntry("status", "conectado"));
 		esperarQuieto();
 		assertThat(atendimento.chamadas()).isZero();
 	}

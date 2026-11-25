@@ -21,6 +21,8 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA11b.13 (D9, main.py:169-174): as duas pecas da mesma fase esperam o prazo em PARALELO no desligamento do Spring (o
  * asyncio.gather do Python). Com a Central presa (prazo de 12 s, envio de 40 s) e um disparo de lembrete preso no lock (prazo fixo de
@@ -30,6 +32,7 @@ import org.springframework.test.context.TestPropertySource;
 		"assistente.lembretes.tarefas-de-fundo=true", "spring.lifecycle.timeout-per-shutdown-phase=40s"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(180)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class DesligamentoDaFaseTest extends BaseDaRotinaViva {
 
 	@Autowired
@@ -45,7 +48,7 @@ class DesligamentoDaFaseTest extends BaseDaRotinaViva {
 		long preso = semearLembrete(outra, "preso", agoraMais(-60));
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var dono = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, OUTRO, () -> {
+		var dono = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, OUTRO, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(90, TimeUnit.SECONDS);
@@ -54,7 +57,7 @@ class DesligamentoDaFaseTest extends BaseDaRotinaViva {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
 		disparo.start();
 		// a Central presa no envio
@@ -121,14 +124,14 @@ class DesligamentoDaFaseTest extends BaseDaRotinaViva {
 				SmartLifecycle.super.stop(callback);
 				return;
 			}
-			Thread.ofPlatform().start(() -> {
+			Thread.ofPlatform().start(Propaga.run(() -> {
 				try {
 					stop();
 				}
 				finally {
 					callback.run();
 				}
-			});
+			}));
 		}
 
 		@Override

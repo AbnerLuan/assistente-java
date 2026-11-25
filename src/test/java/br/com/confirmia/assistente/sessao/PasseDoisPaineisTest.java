@@ -33,6 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
  * SQLite). Só loopback. O passe sai de um contexto pela rota e entra no outro.
  */
 @ExtendWith(OutputCaptureExtension.class)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class PasseDoisPaineisTest {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();

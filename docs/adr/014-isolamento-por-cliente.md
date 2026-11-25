@@ -1,0 +1,55 @@
+# ADR-014 — Isolamento por cliente: o banco é a trava
+
+- **Status:** Proposta (sessão, spec F2, 2026-11-25); a D1 (mesmo schema no PESSOAL) espera o ok do dono antes do merge da F2a.
+- **Decide:** como o dado de um cliente fica fora do alcance dos outros, no banco compartilhado do ATENDIMENTO e no código único dos dois perfis.
+
+## Contexto
+
+A fundação multi-cliente (`docs/fundacao/README.md`) põe vários clientes no mesmo PostgreSQL do ATENDIMENTO. Um filtro `WHERE tenant_id = ?` escrito
+à mão em ~355 consultas é uma falha esperando acontecer (basta uma esquecida), e um teste por consulta não prova nada sobre a próxima. A garantia 2
+(`conversa_id`/`numero_id`) isola conversas, não clientes.
+
+## Decisão
+
+1. **RLS ligada e forçada em toda tabela de negócio** (27 hoje), com uma política só, `isolamento_por_cliente`: `USING` e `WITH CHECK` por
+   `tenant_id = app_cliente_atual()`. O `FORCE` vale também para o dono do schema; a aplicação não é dona e não tem `BYPASSRLS`. A coluna é
+   `tenant_id bigint NOT NULL DEFAULT app_cliente_atual() REFERENCES cliente(id)`: os `INSERT` não mudam.
+2. **O código não filtra por cliente.** Fora das migrações, de `base/cliente/` e dos alvos `ON CONFLICT (tenant_id, ...)`, `src/main` não escreve
+   `tenant_id` nem `app.tenant_id`: o RLS é o mecanismo único (um filtro à mão esquecido em outro lugar seria falsa segurança).
+3. **O cliente vem de fonte confiável, nunca do pedido**: login, instância da Evolution, chave do gateway (resolução na F2b); até lá, o cliente da
+   instalação (`assistente.cliente-da-instalacao`, padrão 1). Nenhum parâmetro, cabeçalho ou campo de corpo escolhe o cliente.
+4. **O contexto é um `ScopedValue<IdDoCliente>`** (`base/cliente/ContextoDoCliente`), não `ThreadLocal`: não vaza entre pedidos de uma thread
+   reaproveitada e não se troca no meio. Ligar outro cliente com um já ligado, ou com uma transação do Spring aberta, é `IllegalStateException`. O
+   contexto não passa sozinho para thread virtual ou executor: cada ponto que entrega trabalho usa `ContextoDoCliente.propagar`.
+5. **O cliente é posto na retirada da conexão** (`ClienteNaConexao`): `select set_config('app.tenant_id', ?, false)` toda vez que o pool entrega
+   uma conexão e zerado na devolução. Como a retirada sempre sobrescreve, valor esquecido numa conexão nunca chega ao pedido seguinte. Dentro de
+   `@Transactional` o efeito é o de `SET LOCAL`. Custo: uma ida ao banco a mais por retirada.
+6. **Falha fechada em duas camadas:** sem cliente no contexto e fora de `ContextoDoCliente.global(...)`, retirar conexão lança
+   `SemClienteNoContexto` (barulho em vez de lista vazia); no banco, `app_cliente_atual()` sem valor é `NULL`: a política não devolve linha e o
+   `INSERT` falha no `NOT NULL`. Valor que não é número também falha.
+7. **Chaves estrangeiras compostas** `(tenant_id, x_id) REFERENCES t(tenant_id, id)`: o RLS não vale para a verificação de integridade
+   referencial, então só a chave composta impede uma linha de A apontar para uma de B. `ON DELETE SET NULL (x_id)` (PostgreSQL 15+) para não anular
+   o `tenant_id`. Chaves naturais que o cliente escolhe (nome de agente, `chave` de idempotência, `jid` de admin...) passam a ser por cliente.
+8. **Tabelas globais, cada uma com motivo** (`arquitetura/TabelasGlobais` e `ChavesGlobais`): `flyway_schema_history`, `parceiro`, `meta`,
+   `log_servidor`, `painel_passe_usado`, e `cliente` (política por `id`, só `SELECT`). Tabela nova ou tem `tenant_id` + política, ou entra na lista com
+   o motivo; o `CatalogoDoIsolamentoTest` lê o catálogo do banco e reprova o contrário.
+9. **Mesmo schema e mesmo código nos dois bancos** (D1): o PESSOAL é uma instalação separada, com um cliente só (o 1, o dono). A alternativa
+   registrada, se o dono mantiver "sem `tenant_id` no PESSOAL", é `db/migration/comum` + `db/migration/atendimento` e `ContextoDoCliente` sem efeito
+   no PESSOAL.
+
+## Risco aceito
+
+A role da aplicação pode trocar `app.tenant_id` com `set_config` (ela precisa de `set_config` para o `ClienteNaConexao`), então, **se houvesse injeção de SQL**,
+o atacante poderia assumir outro cliente. É um limite conhecido do desenho D2/D8, aceito: a mitigação é o `JdbcClient` com parâmetros em todo o código (nenhum SQL é
+montado com texto vindo do pedido) e a regra de que o cliente nunca vem do pedido. A subida confere o resto do desenho (`ConferenciaDoIsolamento`: usuário sem
+superusuário nem BYPASSRLS, uma só política por tabela com a expressão da V5, `app_cliente_atual()` como na V4, nenhuma marca da volta).
+
+## Consequências
+
+- Esquecer o cliente num caminho novo (thread, tarefa, agendador) quebra alto (`SemClienteNoContexto`) e não em silêncio.
+- A coluna `tenant_id` nunca sai pela API nem entra em prompt (`base/cliente/LinhaSemCliente`); o contrato fica idêntico.
+- Backup, restauração e `contar.sh` rodam como superusuário e atravessam o RLS; migração de dados depois da V5 define `app.tenant_id` antes.
+- O `log_servidor` mistura clientes (é da operação): as rotas de logs ficam restritas ao cliente da instalação na F2b.
+- A F3 troca o "cliente da instalação" nas tarefas de fundo pelo laço por cliente; a F4 cria o caminho explícito de equipe entre clientes.
+- Os tokens do webhook dos números que o gravador de logs mascara vêm da tabela `numero` (RLS): na F2a a recarga lê o cliente da instalação; os dos
+  outros clientes entram quando houver outro (F3).
