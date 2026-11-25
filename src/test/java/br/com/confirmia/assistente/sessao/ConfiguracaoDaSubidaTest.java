@@ -31,6 +31,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * test_spec13_permissoes.py::test_ca13_1_*.
  */
 @ExtendWith(OutputCaptureExtension.class)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class ConfiguracaoDaSubidaTest {
 
 	private static final AtomicInteger SEQ = new AtomicInteger();

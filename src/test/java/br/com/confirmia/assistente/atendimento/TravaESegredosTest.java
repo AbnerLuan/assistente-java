@@ -75,7 +75,8 @@ class TravaESegredosTest extends BaseDoAtendimento {
 			assertThat(p.corpo() == null ? "" : p.corpo()).doesNotContain(SEGREDO_SENTINELA);
 		}
 		// nenhuma tabela
-		var tabelas = jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename")
+		var tabelas = jdbc.sql(
+				"SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' AND has_table_privilege(format('%I.%I', schemaname, tablename), 'SELECT') ORDER BY tablename")
 				.query(String.class).list();
 		for (String t : tabelas) {
 			for (Map<String, Object> coluna : jdbc

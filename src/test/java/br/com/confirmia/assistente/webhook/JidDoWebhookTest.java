@@ -36,7 +36,7 @@ class JidDoWebhookTest extends BaseDeEventos {
 	void ca03_7_lid_com_alt_de_jid_novo_vira_pendente_no_jid_do_telefone() {
 		postar(principal(), corpo(principal(), "{\"remoteJid\":\"" + LID_A + "\",\"remoteJidAlt\":\"" + JID_B
 				+ "\",\"fromMe\":false,\"id\":\"L2\"}"));
-		org.awaitility.Awaitility.await().atMost(PRAZO).until(() -> contarConversas(idDoPrincipal, JID_B) == 1);
+		org.awaitility.Awaitility.await().pollInSameThread().atMost(PRAZO).until(() -> contarConversas(idDoPrincipal, JID_B) == 1);
 		esperarQuieto();
 		assertThat(contarConversas(idDoPrincipal, LID_A)).isZero();
 		assertThat(tratador.chamadas()).isZero();
@@ -147,7 +147,7 @@ class JidDoWebhookTest extends BaseDeEventos {
 	@Test
 	void ca03_7_grupo_novo_vira_pendente_como_grupo_mesmo_com_autor_invalido() {
 		postar(principal(), corpo(principal(), "{\"remoteJid\":\"" + GRUPO + "\",\"fromMe\":false,\"id\":\"G2\",\"participant\":\"lixo\"}"));
-		org.awaitility.Awaitility.await().atMost(PRAZO).until(() -> contarConversas(idDoPrincipal, GRUPO) == 1);
+		org.awaitility.Awaitility.await().pollInSameThread().atMost(PRAZO).until(() -> contarConversas(idDoPrincipal, GRUPO) == 1);
 		esperarQuieto();
 		assertThat(jdbc.sql("SELECT tipo_jid FROM conversa WHERE jid = ?").param(GRUPO).query(String.class).single())
 				.isEqualTo("grupo");

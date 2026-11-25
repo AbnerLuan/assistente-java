@@ -21,6 +21,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * Spec 18b, D11 (CA18.15): o {@code POST /api/conversas} e atomico (a leitura "ja existe?" e o upsert numa transacao
  * {@code BEGIN IMMEDIATE}, como o {@code db.transacao} do Python). O gancho de teste {@code GanchoDoCadastro} e chamado depois da
@@ -104,14 +106,14 @@ class CadastroAtomicoTest extends BaseDeConversas {
 		var largada = new CountDownLatch(1);
 		var pool = Executors.newFixedThreadPool(2);
 		try {
-			Future<MvcResult> post = pool.submit(() -> {
+			Future<MvcResult> post = pool.submit(Propaga.call(() -> {
 				largada.await();
 				return cadastrar(JID_A);
-			});
-			Future<MvcResult> delete = pool.submit(() -> {
+			}));
+			Future<MvcResult> delete = pool.submit(Propaga.call(() -> {
 				largada.await();
 				return semCorpo("DELETE", url(id), tokenDoDono());
-			});
+			}));
 			largada.countDown();
 			// 404: o DELETE venceu entre o upsert e a leitura do detalhe (igual ao Python); o que a D11 proibe e o 500
 			assertThat(status(post.get())).isIn(200, 201, 404);

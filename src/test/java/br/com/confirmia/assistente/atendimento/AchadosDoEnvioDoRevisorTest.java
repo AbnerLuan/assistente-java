@@ -12,6 +12,7 @@ import org.mockito.Mockito;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * Achados do revisor no envio da 12b (testes vermelhos, sem correção de produção). No Python não há {@code await} entre o sendText
@@ -58,11 +59,11 @@ class AchadosDoEnvioDoRevisorTest extends BaseDosPortesFinais {
 			chamada.callRealMethod();
 			boolean gravada = jdbc.sql("SELECT count(*) FROM mensagem WHERE papel = 'assistant'").query(Long.class).single() >= 1;
 			if (gravada && disparado.compareAndSet(false, true)) {
-				outra[0] = Thread.ofVirtual().start(() -> {
+				outra[0] = Thread.ofVirtual().start(Propaga.run(() -> {
 					clienteEm("atend-a", numA, CLI2, "oi");
 					vencer();
 					esperar(agendador.ciclo());
-				});
+				}));
 				outra[0].join(4000);
 			}
 			return null;

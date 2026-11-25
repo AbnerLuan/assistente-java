@@ -56,7 +56,7 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 			var r = postarMensagem(principal(), mensagemComEvento(evento, false));
 			assertThat(ok(r, true)).isTrue();
 			final int desde = antes;
-			Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
+			Awaitility.await().pollInSameThread().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
 					saida.getAll().substring(desde)).as("WARNING para event=" + evento).containsIgnoringCase("WARN"));
 		}
 		nadaProcessado();
@@ -85,7 +85,7 @@ class EventosDoWebhookTest extends BaseDoReceptor {
 			var r = postarMensagem(principal(), mensagemComEvento(evento, false));
 			assertThat(ok(r, true)).as("event=" + evento).isTrue();
 			final int desde = antes;
-			Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
+			Awaitility.await().pollInSameThread().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
 					saida.getAll().substring(desde)).as("WARNING para event=" + evento).containsIgnoringCase("WARN"));
 		}
 		nadaProcessado();

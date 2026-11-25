@@ -18,6 +18,10 @@ import java.util.function.Consumer;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -505,7 +509,8 @@ public final class EvolutionFalsa {
 		}
 		var acao = aoReceber.get(rota);
 		if (acao != null) {
-			acao.accept(pedido);
+			// lógica do teste que consulta o banco: no cliente do teste (spec F2a)
+			ContextoDoCliente.executar(new IdDoCliente(PostgresDeTeste.CLIENTE_DO_TESTE), () -> acao.accept(pedido));
 		}
 		int minhaEpoca = epoca;
 		Long atraso = atrasos.get(rota);
@@ -606,7 +611,7 @@ public final class EvolutionFalsa {
 						instancias.remove(nome);
 						var depois = aoExcluir;
 						if (depois != null) {
-							depois.accept(nome);
+							ContextoDoCliente.executar(new IdDoCliente(PostgresDeTeste.CLIENTE_DO_TESTE), () -> depois.accept(nome));
 						}
 						responder(ex, 200, "{\"status\":\"SUCCESS\"}", "application/json");
 					}
@@ -635,7 +640,11 @@ public final class EvolutionFalsa {
 			String id = "BOT" + botSeq.incrementAndGet();
 			var gancho = antesDeResponder;
 			if (gancho != null) {
-				gancho.antes(pedido, id);
+				// O gancho é lógica do teste, que consulta o banco da aplicação: a thread do servidor falso roda no cliente do teste (spec F2a)
+				ContextoDoCliente.executar(new IdDoCliente(PostgresDeTeste.CLIENTE_DO_TESTE), () -> {
+					gancho.antes(pedido, id);
+					return null;
+				});
 			}
 			String modo = falhas.get("sendtext");
 			if (modo == null) {
@@ -724,7 +733,7 @@ public final class EvolutionFalsa {
 		instancias.put(nome, inst);
 		var depois = aoCriar;
 		if (depois != null) {
-			depois.accept(nome);
+			ContextoDoCliente.executar(new IdDoCliente(PostgresDeTeste.CLIENTE_DO_TESTE), () -> depois.accept(nome));
 		}
 		if (criarECair) {
 			ex.close(); // criou, mas o cliente nao ve a resposta (timeout/queda)

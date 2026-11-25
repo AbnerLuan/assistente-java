@@ -15,6 +15,7 @@ import org.springframework.context.SmartLifecycle;
  * application.properties as resolve como resolveria a variável de ambiente), nunca pela propriedade interna.
  */
 @Timeout(240)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class AchadosDaSubidaDoRevisorTest {
 
 	// port: endpoint.py:94-113 (ler_concorrencia(os.environ["ATENDIMENTO_LLM_CONCORRENCIA"]) na importação: valor inválido derruba a subida)

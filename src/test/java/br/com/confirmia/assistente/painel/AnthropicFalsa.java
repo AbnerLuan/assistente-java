@@ -20,6 +20,8 @@ import com.sun.net.httpserver.HttpServer;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * A API de modelos da Anthropic simulada (D2 da spec 05): um servidor HTTP de verdade no loopback (porta aleatória),
  * só com {@code GET /v1/models}. Exige o cabeçalho {@code x-api-key} igual a {@link #CHAVE}; sem ele, 401 (e fica
@@ -112,7 +114,7 @@ public final class AnthropicFalsa {
 			throw new IllegalStateException(erro);
 		}
 		servidor.setExecutor(Executors.newCachedThreadPool(r -> {
-			var t = new Thread(r, "anthropic-falsa");
+			var t = new Thread(Propaga.run(r), "anthropic-falsa");
 			t.setDaemon(true);
 			return t;
 		}));

@@ -13,6 +13,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -38,6 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(ConfigDeTeste.class)
+@ExtendWith(ClienteDoTeste.class)
 public abstract class TesteBase {
 
 	public static final String SEGREDO = "segredo-sintetico-dos-testes-com-mais-de-32-caracteres";

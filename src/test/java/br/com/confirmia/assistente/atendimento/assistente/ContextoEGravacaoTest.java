@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 import br.com.confirmia.assistente.agentes.PonteDaAssistente;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA17.11 (histórico e contexto, at.py:689-697 e :709-720) e CA17.12 (gravação e resposta, at.py:551-558 e :709-734). Portes de
@@ -113,7 +114,7 @@ class ContextoEGravacaoTest extends BaseDaAssistente {
 	@Test
 	void ca17_12_duas_linhas_por_pergunta_a_do_user_gravada_antes_da_chamada_com_strip_e_limpar() {
 		PonteDaAssistente.padrao(PonteDaAssistente.texto("ok\nFontes: x").atrasada(200));
-		var f = java.util.concurrent.CompletableFuture.supplyAsync(() -> perguntar("   com espaços   "));
+		var f = java.util.concurrent.CompletableFuture.supplyAsync(Propaga.supply(() -> perguntar("   com espaços   ")));
 		esperarAte(() -> !chamadas().isEmpty(), 10);
 		var durante = linhas();
 		assertThat(durante).as("a pergunta já está gravada enquanto a API ainda não respondeu").hasSize(1);

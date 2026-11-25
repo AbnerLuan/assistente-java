@@ -30,6 +30,7 @@ import ch.qos.logback.core.read.ListAppender;
 
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**
@@ -398,7 +399,7 @@ class GravadorDeLogsTest {
 		var pool = new Thread[threads];
 		for (int t = 0; t < threads; t++) {
 			int n = t;
-			pool[t] = new Thread(() -> {
+			pool[t] = new Thread(Propaga.run(() -> {
 				try {
 					largada.await();
 				}
@@ -408,7 +409,7 @@ class GravadorDeLogsTest {
 				for (int i = 0; i < cada; i++) {
 					app().info("t" + n + "-" + i);
 				}
-			});
+			}));
 			pool[t].start();
 		}
 		largada.countDown();

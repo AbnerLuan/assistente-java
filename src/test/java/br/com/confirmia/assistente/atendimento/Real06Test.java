@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.atendimento.EmpresaDeTeste.Saida;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA12.28, CA12.30, CA12.31, CA12.34 pelo lado real: a IA responde, transfere ou não faz nada, com as conferências de corrida sob o
@@ -102,7 +103,7 @@ class Real06Test extends BaseDoAgendador {
 		evo.antesDeResponderSendText((pedido, id) -> {
 			ocupado.set(locks.ocupado(numA, CLI));
 			// o eco fromMe chega ANTES de o sendText voltar: o webhook espera o lock, que o envio segura
-			Thread.ofVirtual().start(() -> postar("atend-a", msg(CLI, id).deMim().texto("Olá! Já vejo isso para você.").push("Atendente Zé")));
+			Thread.ofVirtual().start(Propaga.run(() -> postar("atend-a", msg(CLI, id).deMim().texto("Olá! Já vejo isso para você.").push("Atendente Zé"))));
 			dormir(150);
 		});
 		rodarAgendador();
@@ -549,7 +550,7 @@ class Real06Test extends BaseDoAgendador {
 		vencer();
 		long c = convA();
 		var bloqueio = new java.util.concurrent.atomic.AtomicReference<Thread>();
-		evo.antesDeResponderSendText((pedido, id) -> bloqueio.set(Thread.ofVirtual().start(() -> bloqueios.bloquear(numA, CLI, "colega"))));
+		evo.antesDeResponderSendText((pedido, id) -> bloqueio.set(Thread.ofVirtual().start(Propaga.run(() -> bloqueios.bloquear(numA, CLI, "colega")))));
 		rodarAgendador();
 		aquietarAtendimento();
 		// O bloqueio corre num fio à parte, que pega o lock da conversa depois do envio: espera-o terminar antes de olhar o estado.

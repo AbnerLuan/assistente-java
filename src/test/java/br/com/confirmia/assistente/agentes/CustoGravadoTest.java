@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA10.12 (D9, custos.py:1-93): cada volta do laço grava uma linha em uso com o custo do Python; falha ao gravar nunca derruba
@@ -227,7 +228,7 @@ class CustoGravadoTest extends BaseDoCerebro {
 		var threads = new ArrayList<Thread>();
 		for (int i = 30; i < 40; i++) {
 			String jid = jidN(i);
-			var t = Thread.ofVirtual().unstarted(() -> {
+			var t = Thread.ofVirtual().unstarted(Propaga.run(() -> {
 				try {
 					largada.await();
 				}
@@ -235,7 +236,7 @@ class CustoGravadoTest extends BaseDoCerebro {
 					return;
 				}
 				postar(msg(jid).texto("oi"));
-			});
+			}));
 			threads.add(t);
 			t.start();
 		}

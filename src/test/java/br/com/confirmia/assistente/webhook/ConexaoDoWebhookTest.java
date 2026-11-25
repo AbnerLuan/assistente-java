@@ -29,7 +29,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	}
 
 	private void esperarStatus(long id, String status) {
-		Awaitility.await().atMost(PRAZO).untilAsserted(() -> assertThat(linha(id)).containsEntry("status", status));
+		Awaitility.await().pollInSameThread().atMost(PRAZO).untilAsserted(() -> assertThat(linha(id)).containsEntry("status", status));
 	}
 
 	private static Map<String, Object> dados(Object... pares) {
@@ -149,7 +149,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 		// depois, um wuid de telefone grava o telefone e não apaga o LID
 		postar(principal(), "{\"event\":\"connection.update\",\"data\":{\"state\":\"open\",\"wuid\":\"" + TEL2
 				+ "@s.whatsapp.net\"}}");
-		Awaitility.await().atMost(PRAZO).untilAsserted(() -> assertThat(linha(idDoPrincipal)).containsEntry("telefone", TEL2));
+		Awaitility.await().pollInSameThread().atMost(PRAZO).untilAsserted(() -> assertThat(linha(idDoPrincipal)).containsEntry("telefone", TEL2));
 		assertThat(linha(idDoPrincipal)).containsEntry("bot_lid", lid);
 		// e um update sem wuid não mexe em nenhum dos dois
 		postar(principal(), "{\"event\":\"connection.update\",\"data\":{\"state\":\"close\"}}");
@@ -239,7 +239,7 @@ class ConexaoDoWebhookTest extends BaseDeEventos {
 	// --- sessão encerrada (D4 desta spec; D8 da spec 02) ---
 
 	private void esperarMotivo(long id, String motivo) {
-		Awaitility.await().atMost(PRAZO).untilAsserted(() -> {
+		Awaitility.await().pollInSameThread().atMost(PRAZO).untilAsserted(() -> {
 			JsonNode n = numeroDaLista(id);
 			assertThat(n).isNotNull();
 			if (motivo == null) {

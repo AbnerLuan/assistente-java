@@ -64,7 +64,7 @@ class MigradorDoSqliteTest {
 	@Test
 	void caf1a_4_cada_valor_chega_com_o_tipo_certo_e_o_instante_certo_do_fuso_do_parametro() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 
 			// sem deslocamento: vale o fuso do parâmetro (São Paulo = UTC-3)
@@ -122,7 +122,7 @@ class MigradorDoSqliteTest {
 			origem.sql("UPDATE servico SET headers_json = '" + texto + "' WHERE id = 1");
 			origem.sql("UPDATE conversa SET limite_avisado_em = '2026-11-23' WHERE id = 3");
 			origem.sql("UPDATE conversa SET limite_avisado_em = '2026-11-22T10:00:00' WHERE id = 10");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 
 			assertThat(conferencia.ok()).isTrue();
@@ -137,7 +137,7 @@ class MigradorDoSqliteTest {
 	@Test
 	void caf1a_4_os_ids_sao_os_mesmos_e_o_proximo_insert_nao_colide() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 
 			assertThat(um(banco, "SELECT string_agg(id::text, ',' ORDER BY id) FROM numero")).isEqualTo("1,5,8");
@@ -172,7 +172,7 @@ class MigradorDoSqliteTest {
 	@Test
 	void caf1a_4_a_conferencia_mostra_contagens_e_hashes_iguais_nas_duas_pontas_e_nao_tem_conteudo() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 
 			assertThat(conferencia.ok()).isTrue();
@@ -195,7 +195,7 @@ class MigradorDoSqliteTest {
 	@Test
 	void caf1a_4_o_fuso_do_parametro_muda_so_as_datas_sem_deslocamento() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), ZoneId.of("UTC"));
 
 			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 1")).isEqualTo(Instant.parse("2026-11-24T10:00:00Z"));
@@ -208,7 +208,7 @@ class MigradorDoSqliteTest {
 	@Test
 	void caf1a_4_tabelas_sem_nenhuma_linha_migram_e_conferem() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 			assertThat(conferencia.ok()).isTrue();
 			assertThat(conferencia.totalDeLinhas()).isZero();
@@ -220,7 +220,7 @@ class MigradorDoSqliteTest {
 	void caf1a_4_o_sqlite_de_origem_nao_e_alterado() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			byte[] antes = java.nio.file.Files.readAllBytes(origem.arquivo());
-			MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migrado().comoDono(), SAO_PAULO);
+			MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migradoNaV3().comoDono(), SAO_PAULO);
 			assertThat(java.nio.file.Files.readAllBytes(origem.arquivo())).isEqualTo(antes);
 		}
 	}
@@ -258,7 +258,7 @@ class MigradorDoSqliteTest {
 			throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql(comando);
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 
 			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO)).isInstanceOf(ErroDeMigracao.class)
 					.hasMessageContaining("tabela " + tabela).hasMessageContaining("linha (rowid) ").hasMessageContaining("coluna " + coluna)
@@ -272,7 +272,7 @@ class MigradorDoSqliteTest {
 	void caf1a_5_a_mensagem_traz_o_id_da_linha_ruim() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("UPDATE painel_usuario SET ativo = 2");
-			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migrado().comoDono(), SAO_PAULO))
+			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migradoNaV3().comoDono(), SAO_PAULO))
 					.hasMessageContaining("tabela painel_usuario, linha (rowid) 1, coluna ativo");
 		}
 	}
@@ -283,7 +283,7 @@ class MigradorDoSqliteTest {
 			// o SQLite sem foreign_keys deixa gravar; o PostgreSQL não
 			origem.sql("INSERT INTO fato (id, conversa_id, jid, texto, origem, criado_em) VALUES (99, 12345, '" + SqliteSintetico.CONTEUDO_SECRETO
 					+ "', 'x', 'auto', '2026-11-24T09:03:00')");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO)).isInstanceOf(ErroDeMigracao.class)
 					.hasMessageContaining("tabela fato").hasMessageContaining("linha (rowid) 99").hasMessageContaining("fato_conversa_id_fkey")
 					.hasMessageContaining("23503").hasMessageNotContaining(SqliteSintetico.CONTEUDO_SECRETO);
@@ -295,7 +295,7 @@ class MigradorDoSqliteTest {
 	void caf1a_5_filha_sem_pai_numa_fk_adiada_tambem_falha() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("UPDATE mensagem SET pedido_id = 4040 WHERE id = 20");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO)).isInstanceOf(ErroDeMigracao.class)
 					.hasMessageContaining("mensagem_pedido_id_fkey").hasMessageContaining("23503");
 			assertThat(linhasNoDestino(banco)).isZero();
@@ -305,7 +305,7 @@ class MigradorDoSqliteTest {
 	@Test
 	void caf1a_6_destino_com_dados_e_recusado_antes_de_gravar() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			try (Connection c = banco.comoDono().getConnection(); Statement s = c.createStatement()) {
 				s.executeUpdate("INSERT INTO meta (chave, valor) VALUES ('ja-existia', 'x')");
 			}
@@ -319,7 +319,7 @@ class MigradorDoSqliteTest {
 	@Test
 	void caf1a_6_rodar_duas_vezes_recusa_a_segunda_e_nao_duplica() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var primeira = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 			long depoisDaPrimeira = linhasNoDestino(banco);
 			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO)).isInstanceOf(ErroDeMigracao.class)
@@ -339,7 +339,7 @@ class MigradorDoSqliteTest {
 	@Test
 	void caf1a_7_historico_migrado_schema_migracao_e_meta_do_v1_nao_vao_e_o_resto_da_meta_vai() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 
 			assertThat(um(banco, "SELECT string_agg(chave || '=' || valor, ',' ORDER BY chave) FROM meta")).isEqualTo("chave_normal=valor-normal");
@@ -355,7 +355,7 @@ class MigradorDoSqliteTest {
 	void caf1a_7_chave_que_so_parece_a_do_v1_vai() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("INSERT INTO meta (chave, valor) VALUES ('Migracao_V1', 'maiuscula'), ('outra_migracao_v1', 'no meio'), ('migracao_v2', 'v2')");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 			assertThat(um(banco, "SELECT count(*) FROM meta")).isEqualTo("3");
 		}
@@ -365,15 +365,15 @@ class MigradorDoSqliteTest {
 	void origem_em_outra_versao_do_schema_ou_com_tabela_desconhecida_e_recusada() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("UPDATE schema_migracao SET versao = 16");
-			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migrado().comoDono(), SAO_PAULO))
+			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migradoNaV3().comoDono(), SAO_PAULO))
 					.isInstanceOf(ErroDeMigracao.class).hasMessageContaining("versão 16");
 		}
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("CREATE TABLE tabela_nova_que_ninguem_migrou (x TEXT)");
-			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migrado().comoDono(), SAO_PAULO))
+			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migradoNaV3().comoDono(), SAO_PAULO))
 					.isInstanceOf(ErroDeMigracao.class).hasMessageContaining("tabela_nova_que_ninguem_migrou");
 		}
-		assertThatThrownBy(() -> MigradorDoSqlite.migrar(Path.of("nao-existe.db"), PostgresDeTeste.migrado().comoDono(), SAO_PAULO))
+		assertThatThrownBy(() -> MigradorDoSqlite.migrar(Path.of("nao-existe.db"), PostgresDeTeste.migradoNaV3().comoDono(), SAO_PAULO))
 				.isInstanceOf(ErroDeMigracao.class);
 	}
 
@@ -381,7 +381,7 @@ class MigradorDoSqliteTest {
 	void coluna_a_mais_na_origem_e_recusada() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
 			origem.sql("ALTER TABLE meta ADD COLUMN extra TEXT");
-			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migrado().comoDono(), SAO_PAULO))
+			assertThatThrownBy(() -> MigradorDoSqlite.migrar(origem.arquivo(), PostgresDeTeste.migradoNaV3().comoDono(), SAO_PAULO))
 					.isInstanceOf(ErroDeMigracao.class).hasMessageContaining("colunas de meta").hasMessageContaining("extra");
 		}
 	}
@@ -396,7 +396,7 @@ class MigradorDoSqliteTest {
 				linhas.add("(" + i + ", 1, 'j', 'user', 'texto " + i + "', '2026-11-24T10:00:00')");
 			}
 			origem.sql("INSERT INTO mensagem (id, conversa_id, jid, papel, conteudo, criado_em) VALUES " + String.join(",", linhas));
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
 			assertThat(conferencia.ok()).isTrue();
 			assertThat(um(banco, "SELECT count(*) FROM mensagem")).isEqualTo("1234");

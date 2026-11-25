@@ -13,6 +13,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /** CA07.11: qrcode.updated (D13, 35b D1): guardar o QR em memoria, QR sem pareamento = sessao perdida. */
 @ExtendWith(OutputCaptureExtension.class)
@@ -219,7 +220,7 @@ class QrcodeUpdatedTest extends BaseDeConexao {
 		evo.atrasar("connect", 500);
 		var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
 		try {
-			var automatico = pool.submit(() -> verificacao.verificarNumeros());
+			var automatico = pool.submit(Propaga.call(() -> verificacao.verificarNumeros()));
 			assertThat(emVoo.await(10, TimeUnit.SECONDS)).isTrue();
 			reconectar(id); // espera o lock do connect automatico (com QR: sessao perdida) e limpa a marca depois
 			automatico.get(30, TimeUnit.SECONDS);

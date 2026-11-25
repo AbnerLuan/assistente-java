@@ -59,7 +59,7 @@ class MigradorCliTest {
 	void valor_fora_do_tipo_sai_com_1_e_a_mensagem_nao_tem_o_conteudo() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
 			origem.sql("UPDATE servico SET headers_json = '{\"a\": " + SqliteSintetico.CONTEUDO_SECRETO + "'");
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var cli = new Saida().rodar(banco.senhaDoDono(), "--sqlite", origem.arquivo().toString(), "--url", banco.url(), "--usuario", PostgresDeTeste.DONO,
 					"--fuso", "UTC");
 			assertThat(cli.codigo).isEqualTo(1);
@@ -70,7 +70,7 @@ class MigradorCliTest {
 	@Test
 	void senha_errada_sai_com_1_sem_citar_a_senha_nem_a_mensagem_do_driver() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
-			var banco = PostgresDeTeste.migrado();
+			var banco = PostgresDeTeste.migradoNaV3();
 			var cli = new Saida().rodar("senha-errada-sintetica", "--sqlite", origem.arquivo().toString(), "--url", banco.url(), "--usuario",
 					PostgresDeTeste.DONO, "--fuso", "UTC");
 			assertThat(cli.codigo).isEqualTo(1);

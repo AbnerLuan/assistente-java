@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.test.web.servlet.MvcResult;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA08.14 (D6, garantia 7): a idempotência é o dedupe do evento antes de qualquer efeito: o mesmo key.id entregue de novo
  * produz no máximo um tratamento. CA08.15 (garantia 4): falha no meio do envio nunca muda o 200 e não é refeita pelo retry.
@@ -62,13 +64,13 @@ class RetryEFalhaNoMeioTest extends BaseDoTratador {
 			var fs = new ArrayList<Future<MvcResult>>();
 			for (int i = 0; i < 20; i++) {
 				int n = i;
-				fs.add(pool.submit(() -> {
+				fs.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					if (n >= 10) {
 						dormir(150); // parte chega com o primeiro já dentro do sendText
 					}
 					return postarJson(principal(), json("M1", "ANOTAR x"));
-				}));
+				})));
 			}
 			largada.countDown();
 			for (var f : fs) {

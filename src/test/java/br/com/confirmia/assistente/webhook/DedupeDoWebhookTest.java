@@ -78,7 +78,7 @@ class DedupeDoWebhookTest extends BaseDeEventos {
 			tarefas.add(() -> postar(evento));
 		}
 		emParalelo(tarefas);
-		Awaitility.await().atMost(PRAZO).until(() -> contarConversas(idDoPrincipal, JID_C) >= 1);
+		Awaitility.await().pollInSameThread().atMost(PRAZO).until(() -> contarConversas(idDoPrincipal, JID_C) >= 1);
 		esperarQuieto();
 		assertThat(contarConversas(idDoPrincipal, JID_C)).isEqualTo(1);
 		assertThat(eventosGravados(idDoPrincipal, "NOVO")).isEqualTo(1);
@@ -124,7 +124,7 @@ class DedupeDoWebhookTest extends BaseDeEventos {
 		for (int i = 0; i < 3; i++) {
 			postar(inst("b"), upsert(inst("b"), JID_B, "P1"));
 		}
-		Awaitility.await().atMost(PRAZO).until(() -> contarConversas(b, JID_B) >= 1);
+		Awaitility.await().pollInSameThread().atMost(PRAZO).until(() -> contarConversas(b, JID_B) >= 1);
 		esperarQuieto();
 		assertThat(contarConversas(b, JID_B)).isEqualTo(1);
 		assertThat(eventosGravados(b, "P1")).isEqualTo(1);
@@ -136,7 +136,7 @@ class DedupeDoWebhookTest extends BaseDeEventos {
 	@Test
 	void ca03_6_o_dedupe_acontece_antes_do_jid_e_grava_mesmo_quando_o_jid_e_invalido() {
 		postar(upsert(principal(), "status@broadcast", "BC1"));
-		Awaitility.await().atMost(PRAZO).until(() -> eventosGravados(idDoPrincipal, "BC1") == 1);
+		Awaitility.await().pollInSameThread().atMost(PRAZO).until(() -> eventosGravados(idDoPrincipal, "BC1") == 1);
 		esperarQuieto();
 		assertThat(tratador.chamadas()).isZero();
 		assertThat(contarConversas()).isZero();

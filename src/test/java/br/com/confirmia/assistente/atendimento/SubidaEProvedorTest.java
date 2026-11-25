@@ -16,6 +16,7 @@ import br.com.confirmia.assistente.agentes.PonteDasFalsas;
  * lerProvedor em unidade (provedor.py:262-278) e a subida por contexto (provedor, nuvem sem chave, retenção).
  */
 @Timeout(240)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class SubidaEProvedorTest extends BaseDoAtendimento {
 
 	private static final String MSG_PROVEDOR = "ATENDIMENTO_PROVEDOR precisa ser empresa ou nuvem (ou ficar vazia, que é empresa)";

@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA11b.7 a CA11b.10: a rotina dos lembretes das pendencias (D4 a D8, central.py:1081-1327), uma volta por chamada de
@@ -111,7 +112,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 			dormir(300);
 		});
 		falsa.lembretes.add(item());
-		var rotina = Thread.ofVirtual().start(() -> volta());
+		var rotina = Thread.ofVirtual().start(Propaga.run(() -> volta()));
 		assertThat(noEnvio.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 		// outro envio/resposta da mesma conversa espera o lembrete acabar e ja ve a mensagem_enviada
 		int vistas = locks.comLock(idPrincipal, DONO, () -> contar("mensagem_enviada", "conversa_id = ?", dono.id()));
@@ -125,14 +126,14 @@ class LembretesEnvioTest extends BaseDaRotina {
 		falsa.lembretes.add(item());
 		var segurando = new java.util.concurrent.CountDownLatch(1);
 		var soltar = new java.util.concurrent.CountDownLatch(1);
-		var dono_ = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, DONO, () -> {
+		var dono_ = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, DONO, () -> {
 			segurando.countDown();
 			await(soltar);
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 		var resultado = new java.util.concurrent.atomic.AtomicInteger(-1);
-		var volta = Thread.ofVirtual().start(() -> resultado.set(volta()));
+		var volta = Thread.ofVirtual().start(Propaga.run(() -> resultado.set(volta())));
 		dormir(400);
 		// nada reservado nem enviado enquanto a conversa esta ocupada
 		assertThat(tentativas()).isZero();
@@ -152,11 +153,11 @@ class LembretesEnvioTest extends BaseDaRotina {
 		conv(OUTRO);
 		var segurando = new java.util.concurrent.CountDownLatch(1);
 		var soltar = new java.util.concurrent.CountDownLatch(1);
-		var outro = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, OUTRO, () -> {
+		var outro = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, OUTRO, () -> {
 			segurando.countDown();
 			await(soltar);
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 		long inicio = System.nanoTime();
 		assertThat(volta()).isEqualTo(1);
@@ -171,14 +172,14 @@ class LembretesEnvioTest extends BaseDaRotina {
 		falsa.lembretes.add(item());
 		var segurando = new java.util.concurrent.CountDownLatch(1);
 		var soltar = new java.util.concurrent.CountDownLatch(1);
-		var outro = Thread.ofVirtual().start(() -> travas.comTrava(DONO, idPrincipal + 999, "resposta de outro numero", () -> {
+		var outro = Thread.ofVirtual().start(Propaga.run(() -> travas.comTrava(DONO, idPrincipal + 999, "resposta de outro numero", () -> {
 			segurando.countDown();
 			await(soltar);
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 		var resultado = new java.util.concurrent.atomic.AtomicInteger(-1);
-		var volta = Thread.ofVirtual().start(() -> resultado.set(volta()));
+		var volta = Thread.ofVirtual().start(Propaga.run(() -> resultado.set(volta())));
 		dormir(400);
 		assertThat(tentativas()).isZero();
 		soltar.countDown();
@@ -193,20 +194,20 @@ class LembretesEnvioTest extends BaseDaRotina {
 		falsa.lembretes.add(item());
 		var segurando = new java.util.concurrent.CountDownLatch(1);
 		var soltar = new java.util.concurrent.CountDownLatch(1);
-		var dono_ = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, DONO, () -> {
+		var dono_ = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, DONO, () -> {
 			segurando.countDown();
 			await(soltar);
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
-		var volta = Thread.ofVirtual().start(() -> {
+		var volta = Thread.ofVirtual().start(Propaga.run(() -> {
 			try {
 				volta();
 			}
 			catch (RuntimeException esperado) {
 				// a interrupcao pode subir como excecao: D5, nao e tratada como FALHOU
 			}
-		});
+		}));
 		dormir(300);
 		volta.interrupt();
 		volta.join(10_000);
@@ -829,14 +830,14 @@ class LembretesEnvioTest extends BaseDaRotina {
 		falsa.lembretes.add(item());
 		var segurando = new java.util.concurrent.CountDownLatch(1);
 		var soltar = new java.util.concurrent.CountDownLatch(1);
-		var donoDoLock = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, DONO, () -> {
+		var donoDoLock = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, DONO, () -> {
 			segurando.countDown();
 			await(soltar);
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 		var resultado = new java.util.concurrent.atomic.AtomicInteger(-1);
-		var volta = Thread.ofVirtual().start(() -> resultado.set(volta()));
+		var volta = Thread.ofVirtual().start(Propaga.run(() -> resultado.set(volta())));
 		aguardar(() -> consultasDeLembrete() == 1, 10);
 		dormir(300);
 		assertThat(reservas()).as("a volta esta esperando o lock, sem reservar").isZero();

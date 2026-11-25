@@ -10,6 +10,7 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA08.24 (D12): limite diário. NULL é ilimitado; 0 bloqueia desde a primeira; no limite, o primeiro do dia recebe o aviso e
@@ -227,11 +228,11 @@ class LimiteDiarioTest extends BaseDoTratador {
 			var fs = new ArrayList<java.util.concurrent.Future<?>>();
 			for (int i = 0; i < 10; i++) {
 				int n = i;
-				fs.add(pool.submit(() -> {
+				fs.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					postar(msg(CLIENTE, "SIM-" + n).texto("m" + n));
 					return null;
-				}));
+				})));
 			}
 			largada.countDown();
 			for (var f : fs) {

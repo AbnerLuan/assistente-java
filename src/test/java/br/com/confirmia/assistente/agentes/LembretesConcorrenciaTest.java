@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA11b.8 (D5, D6, garantias 7 e 9) com threads reais: duas ou mais voltas dos lembretes ao mesmo tempo nunca enviam o mesmo
  * lembrete duas vezes, nunca marcam na Central um envio em andamento ou que nao saiu, e nunca deixam lock ou trava presos.
@@ -39,7 +41,7 @@ class LembretesConcorrenciaTest extends BaseDaRotina {
 		var largada = new CountDownLatch(1);
 		var voltas = new ArrayList<Thread>();
 		for (int i = 0; i < 2; i++) {
-			voltas.add(Thread.ofVirtual().start(() -> {
+			voltas.add(Thread.ofVirtual().start(Propaga.run(() -> {
 				try {
 					largada.await();
 				}
@@ -47,7 +49,7 @@ class LembretesConcorrenciaTest extends BaseDaRotina {
 					return;
 				}
 				volta();
-			}));
+			})));
 		}
 		largada.countDown();
 		for (Thread t : voltas) {
@@ -83,7 +85,7 @@ class LembretesConcorrenciaTest extends BaseDaRotina {
 	void ca11b_8_volta_com_reserva_em_andamento_noutra_volta_pula_sem_marcar_nem_esperar() throws Exception {
 		falsa.lembretes.add(item());
 		resultadosDeEnvio("400@600");
-		var primeira = Thread.ofVirtual().start(() -> volta());
+		var primeira = Thread.ofVirtual().start(Propaga.run(() -> volta()));
 		aguardar(() -> falsa.ordem.contains("envio:400"), 15);
 		// a primeira esta no meio do envio: a segunda nao pode marcar nem reenviar
 		long inicio = System.nanoTime();
@@ -109,7 +111,7 @@ class LembretesConcorrenciaTest extends BaseDaRotina {
 		var voltas = new ArrayList<Thread>();
 		var total = new AtomicInteger();
 		for (int i = 0; i < 8; i++) {
-			voltas.add(Thread.ofVirtual().start(() -> {
+			voltas.add(Thread.ofVirtual().start(Propaga.run(() -> {
 				try {
 					largada.await();
 				}
@@ -117,7 +119,7 @@ class LembretesConcorrenciaTest extends BaseDaRotina {
 					return;
 				}
 				total.addAndGet(volta());
-			}));
+			})));
 		}
 		largada.countDown();
 		for (Thread t : voltas) {
@@ -142,7 +144,7 @@ class LembretesConcorrenciaTest extends BaseDaRotina {
 		var voltas = new ArrayList<Thread>();
 		var largada = new CountDownLatch(1);
 		for (int i = 0; i < 4; i++) {
-			voltas.add(Thread.ofVirtual().start(() -> {
+			voltas.add(Thread.ofVirtual().start(Propaga.run(() -> {
 				try {
 					largada.await();
 				}
@@ -150,7 +152,7 @@ class LembretesConcorrenciaTest extends BaseDaRotina {
 					return;
 				}
 				volta();
-			}));
+			})));
 		}
 		largada.countDown();
 		for (Thread t : voltas) {

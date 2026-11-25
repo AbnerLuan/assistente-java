@@ -21,7 +21,7 @@ import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
  * com os dois usuários da D2 criados uma vez: o dono do schema (só o Flyway e o migrador) e a aplicação (sem CREATE, sem BYPASSRLS), e a
  * extensão {@code unaccent} no {@code template1} (na produção, o script do servidor a cria como superusuário).
  * <p>
- * O schema (V1 a V3 do Flyway) é aplicado uma vez, num banco-modelo; {@link #migrado()} e o banco compartilhado da suíte são cópias dele
+ * O schema (V1 a V5 do Flyway) é aplicado uma vez, num banco-modelo (a V3 antes, para o migrador do SQLite); {@link #migrado()} e o banco compartilhado da suíte são cópias dele
  * ({@code CREATE DATABASE ... TEMPLATE}), então nenhum teste roda DDL. Os testes de integração do Spring usam <b>um</b> banco por JVM
  * ({@link #compartilhado()}), limpo a cada teste por {@link #limpar()} ({@code TRUNCATE ... RESTART IDENTITY}). O container roda sem
  * {@code fsync}: é descartável. Senhas sintéticas, só para ele.
@@ -30,11 +30,14 @@ public final class PostgresDeTeste {
 
 	public static final String DONO = "assistente_dono";
 	public static final String APP = "assistente_app";
+	/** O cliente da instalação nos testes (V4 o cria com o id 1). */
+	public static final long CLIENTE_DO_TESTE = 1;
 	private static final String SENHA_DONO = "senha-sintetica-dono";
 	private static final String SENHA_APP = "senha-sintetica-app";
 	private static final AtomicInteger SEQUENCIA = new AtomicInteger();
 
 	private static PostgreSQLContainer container;
+	private static Banco modeloNaV3;
 	private static Banco modelo;
 	private static Banco compartilhado;
 	private static Connection conexaoDeLimpeza;
@@ -46,12 +49,68 @@ public final class PostgresDeTeste {
 	/** Um banco do container: a URL e as duas conexões (dono e aplicação). */
 	public record Banco(String url) {
 
+		/**
+		 * O dono do schema no cliente 1 (spec F2a: a V5 força o RLS também para o dono, então DML precisa de {@code app.tenant_id}). O Flyway e o DDL
+		 * não se importam com o cliente; para o dono sem cliente nenhum, {@link #comoDonoSemCliente()}.
+		 */
 		public DataSource comoDono() {
+			return comoDonoDoCliente(CLIENTE_DO_TESTE);
+		}
+
+		public DataSource comoDonoDoCliente(long cliente) {
+			return comCliente(fonte(url, DONO, SENHA_DONO), Long.toString(cliente));
+		}
+
+		public DataSource comoDonoSemCliente() {
 			return fonte(url, DONO, SENHA_DONO);
 		}
 
+		/** A aplicação como o cliente 1 (o cliente da instalação, que os testes usam por padrão). */
 		public DataSource comoApp() {
+			return comoAppDoCliente(CLIENTE_DO_TESTE);
+		}
+
+		public DataSource comoAppDoCliente(long cliente) {
+			return comCliente(fonte(url, APP, SENHA_APP), Long.toString(cliente));
+		}
+
+		/** A aplicação sem {@code app.tenant_id}: o banco não devolve linha de negócio nem aceita inserção (CAF2.5). */
+		public DataSource comoAppSemCliente() {
 			return fonte(url, APP, SENHA_APP);
+		}
+
+		/** A aplicação com um valor cru em {@code app.tenant_id} (para os casos de quebra: {@code 'abc'}, {@code ' 1'}, {@code '0'}). */
+		public DataSource comoAppComValorCru(String valor) {
+			return comCliente(fonte(url, APP, SENHA_APP), valor);
+		}
+
+		/** O superusuário do container neste banco (passa pelo RLS): só para conferir contagem e {@code tenant_id} de todas as linhas. */
+		public DataSource comoSuperusuario() {
+			var c = postgres();
+			return fonte(url, c.getUsername(), c.getPassword());
+		}
+
+		/**
+		 * Roda os comandos como o dono, numa transação, com {@code app.tenant_id} do cliente só nela ({@code SET LOCAL}): a semente de um cliente
+		 * (o RLS forçado vale para o dono). {@code cliente} pode não existir ainda: para criá-lo, use o id dele.
+		 */
+		public void semearComoDono(long cliente, String... comandos) {
+			try (Connection c = comoDonoSemCliente().getConnection()) {
+				c.setAutoCommit(false);
+				try (var definir = c.prepareStatement("select set_config('app.tenant_id', ?, true)")) {
+					definir.setString(1, Long.toString(cliente));
+					definir.execute();
+				}
+				try (Statement s = c.createStatement()) {
+					for (String comando : comandos) {
+						s.execute(comando);
+					}
+				}
+				c.commit();
+			}
+			catch (SQLException erro) {
+				throw new IllegalStateException("Não semeou o cliente " + cliente + ": " + erro.getMessage(), erro);
+			}
 		}
 
 		public String senhaDoDono() {
@@ -67,8 +126,18 @@ public final class PostgresDeTeste {
 			return br.com.confirmia.assistente.base.banco.AdaptadorDaBorda.envolver(poolCruDaApp(fuso), fuso);
 		}
 
-		/** O mesmo pool, sem o adaptador da borda (o que o gravador de logs usa). */
+		/**
+		 * O mesmo pool, sem o adaptador da borda (o que o gravador de logs usa). Cada conexão física já nasce no cliente 1 (a retirada de produção, que
+		 * põe o cliente, é do {@code ClienteNaConexao}; aqui o teste não passa por ele).
+		 */
 		public com.zaxxer.hikari.HikariDataSource poolCruDaApp(java.time.ZoneId fuso) {
+			var pool = poolSemClienteDaApp(fuso);
+			pool.setConnectionInitSql(pool.getConnectionInitSql() + "; select set_config('app.tenant_id', '" + CLIENTE_DO_TESTE + "', false)");
+			return pool;
+		}
+
+		/** O pool de produção da aplicação (uma conexão, fuso da sessão), sem cliente nenhum: quem o envolve em {@code ClienteNaConexao} o põe. */
+		public com.zaxxer.hikari.HikariDataSource poolSemClienteDaApp(java.time.ZoneId fuso) {
 			var pool = new com.zaxxer.hikari.HikariDataSource();
 			pool.setJdbcUrl(url);
 			pool.setUsername(APP);
@@ -82,6 +151,29 @@ public final class PostgresDeTeste {
 			return new ArrayList<>(List.of("--spring.datasource.url=" + url, "--spring.datasource.username=" + APP,
 					"--spring.datasource.password=" + SENHA_APP));
 		}
+	}
+
+	/** Um {@code DataSource} que põe {@code app.tenant_id} a cada conexão entregue (a conexão é do teste; ela não zera ao fechar). */
+	private static DataSource comCliente(DataSource destino, String valor) {
+		return new org.springframework.jdbc.datasource.DelegatingDataSource(destino) {
+			@Override
+			public Connection getConnection() throws SQLException {
+				return definir(super.getConnection(), valor);
+			}
+
+			@Override
+			public Connection getConnection(String usuario, String senha) throws SQLException {
+				return definir(super.getConnection(usuario, senha), valor);
+			}
+		};
+	}
+
+	private static Connection definir(Connection conexao, String valor) throws SQLException {
+		try (var comando = conexao.prepareStatement("select set_config('app.tenant_id', ?, false)")) {
+			comando.setString(1, valor);
+			comando.execute();
+		}
+		return conexao;
 	}
 
 	private static DataSource fonte(String url, String usuario, String senha) {
@@ -159,10 +251,20 @@ public final class PostgresDeTeste {
 		return new Banco(urlDoBanco(c.getJdbcUrl(), nome));
 	}
 
+	/** O banco-modelo na V3 (o schema que o migrador do SQLite aplica, F2 D13): a V4 e a V5 vêm depois, sobre uma cópia dele. */
+	private static synchronized Banco modeloNaV3() {
+		if (modeloNaV3 == null) {
+			var banco = vazio();
+			SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), APP, "3");
+			modeloNaV3 = banco;
+		}
+		return modeloNaV3;
+	}
+
 	private static synchronized Banco modelo() {
 		if (modelo == null) {
-			var banco = vazio();
-			SchemaDoPostgres.aplicar(banco.comoDono(), APP);
+			var banco = criar(nomeDoBanco(modeloNaV3()));
+			SchemaDoPostgres.aplicar(banco.comoDonoSemCliente(), APP);
 			modelo = banco;
 		}
 		return modelo;
@@ -175,9 +277,14 @@ public final class PostgresDeTeste {
 		return fim < 0 ? url.substring(inicio) : url.substring(inicio, fim);
 	}
 
-	/** Um banco novo com o Flyway já aplicado (V1 a V3) como dono: uma cópia do banco-modelo, sem rodar o Flyway de novo. */
+	/** Um banco novo com o Flyway já aplicado (V1 a V5) como dono: uma cópia do banco-modelo, sem rodar o Flyway de novo. */
 	public static Banco migrado() {
 		return criar(nomeDoBanco(modelo()));
+	}
+
+	/** Um banco novo no schema da V3 (o de hoje antes da F2: sem cliente nem RLS), para o migrador do SQLite e o ensaio da V4 e da V5. */
+	public static Banco migradoNaV3() {
+		return criar(nomeDoBanco(modeloNaV3()));
 	}
 
 	/** O banco único dos testes de integração do Spring da JVM (migrado, limpo por {@link #limpar()}). */
@@ -272,6 +379,7 @@ public final class PostgresDeTeste {
 
 	private static Connection conexaoDoDono() throws SQLException {
 		if (conexaoDeLimpeza == null || conexaoDeLimpeza.isClosed()) {
+			// no cliente 1: o DML do dono (a V5 força o RLS para ele) é o do cliente da instalação
 			conexaoDeLimpeza = compartilhado().comoDono().getConnection();
 			truncar = null;
 		}
@@ -305,6 +413,9 @@ public final class PostgresDeTeste {
 			}
 			try (Statement s = dono.createStatement()) {
 				s.execute(truncar);
+				// O cliente da instalação (V4) volta com o banco limpo; o próximo id é o 2. O dono está no cliente 1 (a política do cliente é por id)
+				s.execute("INSERT INTO cliente (id, nome) VALUES (" + CLIENTE_DO_TESTE + ", 'Cliente da instalação')");
+				s.execute("SELECT setval(pg_get_serial_sequence('cliente', 'id'), " + CLIENTE_DO_TESTE + ")");
 			}
 		}
 		catch (SQLException erro) {

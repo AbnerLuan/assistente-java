@@ -32,6 +32,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * contexto so exige que a subida falhe citando {@code assistente.evolution-url} e sem o valor da URL.
  */
 @Timeout(180)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class TravaAbsolutaDoEnvioTest {
 
 	private static final String MENSAGEM_D4 = "Envio em massa: assistente.evolution-url fora do loopback com assistente.sem-rede=true; a subida foi recusada";

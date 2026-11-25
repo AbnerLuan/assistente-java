@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.agentes.DisparoDeLembretes;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA08.12 (garantia 9, D5): o eco do envio espera o lock, encontra o key.id em mensagem_enviada e é ignorado; todo sendText
@@ -160,7 +161,7 @@ class GarantiaDoLockTest extends BaseDoTratador {
 		var canal = canal(idPrincipal);
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var dono = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
+		var dono = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(20, TimeUnit.SECONDS);
@@ -169,7 +170,7 @@ class GarantiaDoLockTest extends BaseDoTratador {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		try {
 			assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
 			// a vaga é de quem a segura: esta thread não é a dona e não pode ficar esperando (nem enviar)

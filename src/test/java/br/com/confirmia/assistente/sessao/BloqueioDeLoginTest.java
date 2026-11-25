@@ -13,6 +13,8 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA04.4: bloqueio de força bruta em memória (5 por IP ou por login em 60 s, 20 no total dos IPs). O tempo vem do
  * {@code RelogioDeTeste} (D5: a produção precisa ler o tempo do bloqueio de um relógio que o teste controla; sugestão:
@@ -253,10 +255,10 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 		try {
 			for (int i = 0; i < n; i++) {
 				int k = i;
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					return status(tentativa.apply(k));
-				}));
+				})));
 			}
 			largada.countDown();
 			var saida = new ArrayList<Integer>();

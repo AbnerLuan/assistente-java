@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -131,22 +132,22 @@ class FalsasDoCerebroTest {
 	@Test
 	void anthropic_retencao_segura_o_pedido_ate_liberar_e_conta_a_simultaneidade() throws Exception {
 		var retencao = claude.segurar(p -> true);
-		var f1 = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+		var f1 = java.util.concurrent.CompletableFuture.supplyAsync(Propaga.supply(() -> {
 			try {
 				return mensagens("m", AnthropicFalsa.CHAVE).statusCode();
 			}
 			catch (Exception erro) {
 				throw new IllegalStateException(erro);
 			}
-		}, c -> Thread.ofVirtual().start(c));
-		var f2 = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+		}), c -> Thread.ofVirtual().start(Propaga.run(c)));
+		var f2 = java.util.concurrent.CompletableFuture.supplyAsync(Propaga.supply(() -> {
 			try {
 				return mensagens("m", AnthropicFalsa.CHAVE).statusCode();
 			}
 			catch (Exception erro) {
 				throw new IllegalStateException(erro);
 			}
-		}, c -> Thread.ofVirtual().start(c));
+		}), c -> Thread.ofVirtual().start(Propaga.run(c)));
 		assertThat(retencao.aguardarEntradas(2)).isTrue();
 		assertThat(f1.isDone()).isFalse();
 		assertThat(claude.maximoSimultaneo()).isGreaterThanOrEqualTo(2);
@@ -175,14 +176,14 @@ class FalsasDoCerebroTest {
 		servico.responderVazio(204);
 		assertThat(postar(servico.base(), "/hook", "{}", null, Duration.ofSeconds(3)).statusCode()).isEqualTo(204);
 		servico.segurar();
-		var f = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+		var f = java.util.concurrent.CompletableFuture.supplyAsync(Propaga.supply(() -> {
 			try {
 				return postar(servico.base(), "/hook", "{}", null, Duration.ofSeconds(20)).statusCode();
 			}
 			catch (Exception erro) {
 				throw new IllegalStateException(erro);
 			}
-		}, c -> Thread.ofVirtual().start(c));
+		}), c -> Thread.ofVirtual().start(Propaga.run(c)));
 		assertThat(servico.aguardarEntrada(4)).isTrue();
 		assertThat(f.isDone()).isFalse();
 		servico.liberar();

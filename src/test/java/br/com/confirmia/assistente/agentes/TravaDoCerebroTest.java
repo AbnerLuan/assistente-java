@@ -32,6 +32,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * nas fixtures desta spec (spec 20: os métodos sobre o script de paridade saíram com ele).
  */
 @Timeout(240)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class TravaDoCerebroTest {
 
 	private static ConfigurableApplicationContext subir(String... propriedades) {

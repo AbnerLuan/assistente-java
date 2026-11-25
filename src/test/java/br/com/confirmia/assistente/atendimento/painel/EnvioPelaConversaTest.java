@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA14.6 e CA14.7 (spec 14, garantias 7 e 9): {@code POST /api/atendimento/conversas/{id}/mensagens}, o envio pela conversa.
@@ -271,7 +272,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		espera.espera = Duration.ofMillis(300);
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var t = new Thread(() -> locks.comLock(numA, CLI, () -> {
+		var t = new Thread(Propaga.run(() -> locks.comLock(numA, CLI, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(10, TimeUnit.SECONDS);
@@ -280,7 +281,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		t.start();
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
 		var r = enviarMensagem(conv, CH1, "oi");
@@ -431,7 +432,7 @@ class EnvioPelaConversaTest extends BaseDoPainelDoAtendimento {
 		// CA25.5 / port: test_ca25_5_eco_durante_o_sendtext_nao_vira_mensagem_do_colaborador_nem_muda_estado_de_novo
 		var eco = new ArrayList<Thread>();
 		evo.antesDeResponderSendText((pedido, idDaResposta) -> {
-			var t = new Thread(() -> postar("atend-a", msg(CLI, idDaResposta).deMim().texto("oi")));
+			var t = new Thread(Propaga.run(() -> postar("atend-a", msg(CLI, idDaResposta).deMim().texto("oi"))));
 			eco.add(t);
 			t.start();
 			Thread.sleep(300); // o eco chega e espera o lock da conversa

@@ -8,6 +8,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA12.19 (a exclusão do titular espera o lock da conversa) e CA12.30 (a entrega do agendador só pela instância da tabela do perfil
  * ATENDIMENTO, spec 08 CA08.8). Portes de test_spec08_retencao_titular.py.
@@ -27,7 +29,7 @@ class RetencaoEEnvioTest extends BaseDosPortesFinais {
 		var soltar = new CountDownLatch(1);
 		var viu = new java.util.concurrent.atomic.AtomicReference<Long>();
 		var apagou = new java.util.concurrent.atomic.AtomicReference<java.util.Map<String, Long>>();
-		var chamador = Thread.ofVirtual().start(() -> locks.comLock(numA, CLI, () -> {
+		var chamador = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(numA, CLI, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(30, TimeUnit.SECONDS);
@@ -37,12 +39,12 @@ class RetencaoEEnvioTest extends BaseDosPortesFinais {
 			}
 			apagou.set(retencao.apagarTitular(numA, CLI));
 			return null;
-		}));
+		})));
 		esperarLatch(segurando);
-		var concorrente = Thread.ofVirtual().start(() -> locks.comLock(numA, CLI, () -> {
+		var concorrente = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(numA, CLI, () -> {
 			viu.set(conversaId(numA, CLI));
 			return null;
-		}));
+		})));
 		dormir(300);
 		assertThat(concorrente.isAlive()).as("entrou no lock da conversa enquanto o chamador o segurava").isTrue();
 		assertThat(conversaId(numA, CLI)).isNotNull();
@@ -64,7 +66,7 @@ class RetencaoEEnvioTest extends BaseDosPortesFinais {
 		semearConversa(numB, CLI, "Maria", "ia");
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var dono = Thread.ofVirtual().start(() -> locks.comLock(numB, CLI, () -> {
+		var dono = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(numB, CLI, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(30, TimeUnit.SECONDS);
@@ -73,10 +75,10 @@ class RetencaoEEnvioTest extends BaseDosPortesFinais {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		esperarLatch(segurando);
 		var r = new java.util.concurrent.atomic.AtomicReference<java.util.Map<String, Long>>();
-		var apagar = Thread.ofVirtual().start(() -> r.set(retencao.apagarTitular(numA, CLI)));
+		var apagar = Thread.ofVirtual().start(Propaga.run(() -> r.set(retencao.apagarTitular(numA, CLI))));
 		apagar.join(5000);
 		soltar.countDown();
 		dono.join(10_000);

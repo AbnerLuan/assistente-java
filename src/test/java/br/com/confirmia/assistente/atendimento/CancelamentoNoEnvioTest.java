@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.test.context.TestPropertySource;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA12.35 e CA12.36 (D6): o desligamento no meio do envio e a marca {@code enviando} (agendador.py, ESPERA_ENVIO_NO_DESLIGAMENTO_S).
@@ -132,7 +133,7 @@ class CancelamentoNoEnvioTest extends BaseDosPortesFinais {
 		evo.atrasar("sendtext", 100);
 		var tarefas = agendador.ciclo();
 		esperarAte(() -> !pedidosDe(c).isEmpty() && "enviando".equals(pedidosDe(c).getFirst().get("descartada_motivo")), 15);
-		var fim = new Thread(agendador::encerrar);
+		var fim = new Thread(Propaga.run(agendador::encerrar));
 		fim.start();
 		dormir(20);
 		fim.interrupt();

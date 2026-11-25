@@ -26,6 +26,7 @@ import tools.jackson.databind.JsonNode;
  * as variáveis válidas sobem, inclusive hosts de nome qualquer, IP privado e loopback, sem resolver DNS.
  */
 @Timeout(300)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class SubidaDaEmpresaTest {
 
 	private static final String SENTINELA = "SENTINELA-DA-SENHA-9f3a";

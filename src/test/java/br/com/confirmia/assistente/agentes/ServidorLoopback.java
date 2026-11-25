@@ -19,6 +19,8 @@ import com.sun.net.httpserver.HttpServer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * Base dos servidores falsos da spec 10 (Anthropic, serviço do cliente, transcritor): um HTTP de verdade no loopback, porta
  * efêmera, que registra todo pedido e responde pelo {@link Tratador}. TRAVA ABSOLUTA (D15): só escuta em 127.0.0.1.
@@ -104,7 +106,7 @@ final class ServidorLoopback {
 			throw new IllegalStateException(erro);
 		}
 		servidor.setExecutor(Executors.newCachedThreadPool(r -> {
-			var t = new Thread(r, nome);
+			var t = new Thread(Propaga.run(r), nome);
 			t.setDaemon(true);
 			return t;
 		}));

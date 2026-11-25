@@ -1,0 +1,113 @@
+package br.com.confirmia.assistente.base.cliente;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import javax.sql.DataSource;
+
+import org.junit.jupiter.api.Test;
+
+import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
+
+/**
+ * CAF2.9: um banco com os dados de hoje (cópia sintética do schema da V3, todas as tabelas preenchidas) recebe a V4 e a V5: todas as linhas ficam no
+ * cliente 1, as contagens não mudam, a aplicação lê tudo no cliente 1 e o próximo id de {@code cliente} é o 2.
+ */
+class MigracaoDaV4eV5Test {
+
+	private static Map<String, Long> contagens(DataSource fonte) throws SQLException {
+		var mapa = new LinkedHashMap<String, Long>();
+		try (Connection c = fonte.getConnection(); Statement s = c.createStatement()) {
+			var tabelas = new ArrayList<String>();
+			try (ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', "
+					+ "'cliente', 'parceiro') ORDER BY tablename")) {
+				while (rs.next()) {
+					tabelas.add(rs.getString(1));
+				}
+			}
+			for (String tabela : tabelas) {
+				try (ResultSet rs = s.executeQuery("SELECT count(*) FROM " + tabela)) {
+					rs.next();
+					mapa.put(tabela, rs.getLong(1));
+				}
+			}
+		}
+		return mapa;
+	}
+
+	@Test
+	void caf2_9_a_v4_e_a_v5_deixam_tudo_no_cliente_1_sem_mudar_as_contagens() throws Exception {
+		var banco = PostgresDeTeste.migradoNaV3();
+		var dono = banco.comoDonoSemCliente();
+		var comandos = new ArrayList<>(List.of(SementeDeTodasAsTabelas.doCliente(1)));
+		// uma segunda linha em algumas tabelas, e as globais
+		comandos.add(SementeDeTodasAsTabelas.linha("conversa", 1, 1, 1));
+		comandos.add(SementeDeTodasAsTabelas.linha("mensagem", 1, 1, 1));
+		comandos.add("INSERT INTO meta (chave, valor) VALUES ('k', 'v')");
+		comandos.add("INSERT INTO log_servidor (criado_em, nivel, origem, mensagem) VALUES (now(), 'INFO', 'o', 'm')");
+		comandos.add("INSERT INTO painel_passe_usado (jti, usado_em) VALUES ('jti', now())");
+		try (Connection c = dono.getConnection(); Statement s = c.createStatement()) {
+			for (String comando : comandos) {
+				s.execute(comando);
+			}
+		}
+		var antes = contagens(dono);
+		assertThat(antes.values()).as("todas as tabelas preenchidas").allMatch(n -> n > 0);
+		assertThat(antes).hasSize(30);
+
+		// a V4 e a V5 rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(2);
+
+		var superusuario = banco.comoSuperusuario();
+		assertThat(contagens(superusuario)).isEqualTo(antes);
+		try (Connection c = superusuario.getConnection(); Statement s = c.createStatement()) {
+			for (String tabela : SementeDeTodasAsTabelas.tabelas()) {
+				try (ResultSet rs = s.executeQuery("SELECT count(*), count(*) FILTER (WHERE tenant_id = 1) FROM " + tabela)) {
+					rs.next();
+					assertThat(rs.getLong(2)).as(tabela + " no cliente 1").isEqualTo(rs.getLong(1)).isPositive();
+				}
+			}
+			try (ResultSet rs = s.executeQuery("SELECT id, nome, situacao, parceiro_id FROM cliente")) {
+				assertThat(rs.next()).isTrue();
+				assertThat(rs.getLong(1)).isEqualTo(1);
+				assertThat(rs.getString(2)).isEqualTo("Cliente da instalação");
+				assertThat(rs.getString(3)).isEqualTo("ativo");
+				assertThat(rs.getObject(4)).isNull();
+				assertThat(rs.next()).isFalse();
+			}
+		}
+		// a aplicação, no cliente 1, lê o mesmo; sem cliente, nada
+		assertThat(contagens(banco.comoApp())).isEqualTo(antes);
+		var semCliente = contagens(banco.comoAppSemCliente());
+		SementeDeTodasAsTabelas.tabelas().forEach(t -> assertThat(semCliente.get(t)).as(t).isZero());
+		// o próximo id de cliente é o 2
+		try (Connection c = superusuario.getConnection(); Statement s = c.createStatement();
+				ResultSet rs = s.executeQuery("INSERT INTO cliente (nome) VALUES ('novo') RETURNING id")) {
+			rs.next();
+			assertThat(rs.getLong(1)).isEqualTo(2);
+		}
+	}
+
+	@Test
+	void caf2_9_a_v4_nao_roda_sem_o_cliente_1_e_as_fks_antigas_foram_trocadas_pelas_compostas() throws Exception {
+		var banco = PostgresDeTeste.migrado();
+		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
+				// nenhuma chave estrangeira simples sobrou entre tabelas de negócio; as 25 compostas estão lá
+				ResultSet rs = s.executeQuery("SELECT count(*) FILTER (WHERE cardinality(conkey) = 1), count(*) FILTER (WHERE cardinality(conkey) = 2) "
+						+ "FROM pg_constraint WHERE contype = 'f' AND confrelid <> 'public.cliente'::regclass AND confrelid <> 'public.parceiro'::regclass")) {
+			rs.next();
+			assertThat(rs.getLong(1)).as("FKs simples entre tabelas de negócio").isZero();
+			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(25);
+		}
+	}
+}

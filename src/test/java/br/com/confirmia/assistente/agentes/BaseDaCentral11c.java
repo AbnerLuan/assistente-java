@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import br.com.confirmia.assistente.central.CentralFalsa.Pedido;
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -181,10 +182,10 @@ abstract class BaseDaCentral11c extends BaseDaCentral {
 		try {
 			var futuros = new ArrayList<Future<Object>>();
 			for (var t : tarefas) {
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					return t.call();
-				}));
+				})));
 			}
 			largada.countDown();
 			var saidas = new ArrayList<Object>();

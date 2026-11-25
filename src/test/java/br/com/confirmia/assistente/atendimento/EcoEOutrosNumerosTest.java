@@ -9,6 +9,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA12.7 (eco e outros números, roteamento.py:668-691) e CA12.9 (conversas que não são do módulo, :703-718 e :232-238).
  */
@@ -202,7 +204,7 @@ class EcoEOutrosNumerosTest extends BaseDoAtendimento {
 		jdbc.sql("UPDATE numero SET telefone = NULL WHERE id = ?").param(numB).update();
 		var segurando = new CountDownLatch(1);
 		var fim = new CountDownLatch(1);
-		var t = new Thread(() -> locks.comLock(numB, A_JID, () -> travas.comTrava(A_JID, numB, "texto do bot B", () -> {
+		var t = new Thread(Propaga.run(() -> locks.comLock(numB, A_JID, () -> travas.comTrava(A_JID, numB, "texto do bot B", () -> {
 			segurando.countDown();
 			try {
 				fim.await(10, java.util.concurrent.TimeUnit.SECONDS);
@@ -211,7 +213,7 @@ class EcoEOutrosNumerosTest extends BaseDoAtendimento {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		})));
+		}))));
 		t.start();
 		assertThat(segurando.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
 		String desconhecido = "5500000000050" + SUFIXO;

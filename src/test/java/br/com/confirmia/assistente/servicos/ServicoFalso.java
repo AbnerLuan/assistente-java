@@ -17,6 +17,8 @@ import com.sun.net.httpserver.HttpServer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * O serviço do cliente simulado (CA05.12), um servidor HTTP de verdade no loopback (porta aleatória). O caminho escolhe
  * o comportamento:
@@ -80,7 +82,7 @@ public final class ServicoFalso {
 			throw new IllegalStateException(erro);
 		}
 		servidor.setExecutor(Executors.newCachedThreadPool(r -> {
-			var t = new Thread(r, "servico-falso");
+			var t = new Thread(Propaga.run(r), "servico-falso");
 			t.setDaemon(true);
 			return t;
 		}));

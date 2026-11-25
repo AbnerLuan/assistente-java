@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
 import br.com.confirmia.assistente.sessao.BaseDeSessao;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -242,7 +243,8 @@ public abstract class BaseDePainel extends BaseDeSessao {
 	/** Tudo o que há no banco, em texto, para procurar segredo. */
 	protected String despejoDoBanco() {
 		var partes = new ArrayList<String>();
-		for (String t : jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' ORDER BY tablename")
+		for (String t : jdbc.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'flyway_schema_history' "
+				+ "AND has_table_privilege(format('%I.%I', schemaname, tablename), 'SELECT') ORDER BY tablename")
 				.query(String.class).list()) {
 			partes.add(jdbc.sql("SELECT * FROM \"" + t + "\"").query().listOfRows().toString());
 		}
@@ -338,11 +340,11 @@ public abstract class BaseDePainel extends BaseDeSessao {
 		var futuros = new ArrayList<Future<T>>();
 		try {
 			for (var tarefa : tarefas) {
-				futuros.add(pool.submit(() -> {
+				futuros.add(pool.submit(Propaga.call(() -> {
 					prontos.countDown();
 					largada.await();
 					return tarefa.get();
-				}));
+				})));
 			}
 			assertThat(prontos.await(10, TimeUnit.SECONDS)).isTrue();
 			largada.countDown();

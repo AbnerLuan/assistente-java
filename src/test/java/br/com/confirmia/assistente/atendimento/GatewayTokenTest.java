@@ -20,6 +20,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA13.10 e CA13.11: o login em {@code /auth} (um por vez, cache, renovação a 60 s do fim ou a 20% da validade, bloqueio de 10 s depois de
  * erro) e o envio ao {@code /integracao} com o Bearer (401 invalida e repete uma vez com o mesmo idPedido, ConnectError repete uma vez
@@ -41,7 +43,7 @@ class GatewayTokenTest extends BaseDoGateway {
 		gwFalso.atrasoAuthMs = 50;
 		var futuros = new ArrayList<CompletableFuture<String>>();
 		for (int i = 0; i < 50; i++) {
-			futuros.add(CompletableFuture.supplyAsync(() -> tokenDoGateway.obterToken(), c -> Thread.ofVirtual().start(c)));
+			futuros.add(CompletableFuture.supplyAsync(Propaga.supply(() -> tokenDoGateway.obterToken()), c -> Thread.ofVirtual().start(Propaga.run(c))));
 		}
 		var tokens = new java.util.HashSet<String>();
 		for (var f : futuros) {

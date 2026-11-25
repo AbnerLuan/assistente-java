@@ -19,6 +19,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
+import br.com.confirmia.assistente.base.teste.Propaga;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -159,14 +160,14 @@ class EndpointSincronoTest extends BaseDaEmpresa {
 		falsa.silencio();
 		var erro = new AtomicReference<Throwable>();
 		var resultado = new AtomicReference<Resultado>();
-		var thread = Thread.ofVirtual().unstarted(() -> {
+		var thread = Thread.ofVirtual().unstarted(Propaga.run(() -> {
 			try {
 				resultado.set(chamar(PedidosDaEmpresa.pedidoV1()));
 			}
 			catch (Throwable t) {
 				erro.set(t);
 			}
-		});
+		}));
 		thread.start();
 		esperarAte(() -> falsa.quantos() >= 1, 15);
 		long inicio = System.nanoTime();

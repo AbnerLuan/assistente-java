@@ -1,5 +1,7 @@
 package br.com.confirmia.assistente.agentes;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -276,7 +278,9 @@ final class AnthropicFalsa {
 			r = fila.pollFirst();
 		}
 		if (r == null && regra != null) {
-			r = regra.apply(p);
+			// a regra é lógica do teste e pode consultar o banco: a thread do servidor falso roda no cliente do teste (spec F2a)
+			var daRegra = regra;
+			r = ContextoDoCliente.executar(new IdDoCliente(1), () -> daRegra.apply(p));
 		}
 		if (r == null) {
 			r = Resposta.texto(HAIKU.equals(modelo) ? "NADA" : "resposta do agente");

@@ -31,6 +31,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  * variáveis reais), então a produção precisa lê-las pelo Environment.
  */
 @ExtendWith(OutputCaptureExtension.class)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class SubidaDaAplicacaoTest {
 
 	private static final AtomicInteger SEQ = new AtomicInteger();

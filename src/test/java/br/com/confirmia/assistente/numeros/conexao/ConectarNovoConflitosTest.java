@@ -14,6 +14,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.MvcResult;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /** CA07.3 (409 e corridas) e CA07.7 (cadastro durante a criacao, D6): conectar-novo no PESSOAL. */
 class ConectarNovoConflitosTest extends BaseDeConexao {
 
@@ -169,7 +171,7 @@ class ConectarNovoConflitosTest extends BaseDeConexao {
 		evo.atrasar("create", 600);
 		var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
 		try {
-			var futuro = pool.submit(() -> conectarNovo("joao-vendas", "J"));
+			var futuro = pool.submit(Propaga.call(() -> conectarNovo("joao-vendas", "J")));
 			assertThat(criando.await(10, TimeUnit.SECONDS)).isTrue();
 			var cadastro = cadastrar("joao-vendas", "J");
 			espera(cadastro, 409, CRIANDO);

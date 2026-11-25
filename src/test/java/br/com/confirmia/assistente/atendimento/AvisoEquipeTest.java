@@ -10,6 +10,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA12.17: o aviso à equipe no grupo interno (transferencia.py:111-244). Texto exato linha a linha, formatação do telefone,
  * motivo, última mensagem, lock (numero_id, grupo), releitura sob o lock, mensagem_enviada com conversa_id nulo, falhas que
@@ -120,7 +122,7 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 		long c = transferida("oi", MOTIVO, "ia");
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var t = new Thread(() -> locks.comLock(numA, GRUPO_INTERNO, () -> {
+		var t = new Thread(Propaga.run(() -> locks.comLock(numA, GRUPO_INTERNO, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(20, TimeUnit.SECONDS);
@@ -129,11 +131,11 @@ class AvisoEquipeTest extends BaseDoAtendimento {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		t.start();
 		assertThat(segurando.await(10, TimeUnit.SECONDS)).isTrue();
 		var resultado = new java.util.concurrent.atomic.AtomicReference<Boolean>();
-		var avisando = new Thread(() -> resultado.set(transferencias.avisar(c, semMin, semDesde)));
+		var avisando = new Thread(Propaga.run(() -> resultado.set(transferencias.avisar(c, semMin, semDesde))));
 		avisando.start();
 		dormir(400);
 		assertThat(resultado.get()).as("espera o lock do grupo").isNull();

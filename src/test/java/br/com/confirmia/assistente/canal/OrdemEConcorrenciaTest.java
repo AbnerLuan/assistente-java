@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.agentes.DisparoDeLembretes;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA08.13 (D7): dois eventos da mesma conversa entram no lock na ordem de chegada (FilaDaConversa); conversas diferentes não
@@ -150,7 +151,7 @@ class OrdemEConcorrenciaTest extends BaseDoTratador {
 		postar(msg(CLIENTE).texto("oi"));
 		assertThat(retencao.aguardarEntrada()).isTrue();
 		semearLembrete(c, "água", agoraMais(-60));
-		var ciclo = Thread.ofVirtual().start(lembretes::verificarUmaVez);
+		var ciclo = Thread.ofVirtual().start(Propaga.run(lembretes::verificarUmaVez));
 		dormir(700);
 		assertThat(envios()).as("o lembrete espera o lock da conversa").isEmpty();
 		retencao.liberar();
@@ -173,11 +174,11 @@ class OrdemEConcorrenciaTest extends BaseDoTratador {
 		try {
 			var fs = new ArrayList<Future<?>>();
 			for (String jid : jids) {
-				fs.add(pool.submit(() -> {
+				fs.add(pool.submit(Propaga.call(() -> {
 					largada.await();
 					postar(msg(jid).texto("ANOTAR " + jid));
 					return null;
-				}));
+				})));
 			}
 			largada.countDown();
 			for (var f : fs) {

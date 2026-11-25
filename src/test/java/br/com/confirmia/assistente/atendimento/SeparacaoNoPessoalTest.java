@@ -24,6 +24,7 @@ import br.com.confirmia.assistente.webhook.ProcessadorDoAtendimento;
 		"assistente.atendimento.retencao-pedidos-dias=abc", "assistente.atendimento.tarefas-de-fundo=true"})
 @DirtiesContext(classMode = ClassMode.AFTER_CLASS)
 @Timeout(120)
+@org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
 class SeparacaoNoPessoalTest extends BaseDoTratador {
 
 	@Autowired

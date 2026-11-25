@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.agentes.DisparoDeLembretes;
+import br.com.confirmia.assistente.base.teste.Propaga;
 
 /**
  * CA08.27 (D14): o disparo dos lembretes, só no PESSOAL. verificarUmaVez() lista os vencidos de conversa autorizada e dispara
@@ -143,7 +144,7 @@ class LembretesDisparoTest extends BaseDoTratador {
 		semearLembrete(autorizada(TERCEIRO), "controle", agoraMais(-60));
 		var segurando = new CountDownLatch(1);
 		var soltar = new CountDownLatch(1);
-		var dono = Thread.ofVirtual().start(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
+		var dono = Thread.ofVirtual().start(Propaga.run(() -> locks.comLock(idPrincipal, CLIENTE, () -> {
 			segurando.countDown();
 			try {
 				soltar.await(20, TimeUnit.SECONDS);
@@ -152,9 +153,9 @@ class LembretesDisparoTest extends BaseDoTratador {
 				Thread.currentThread().interrupt();
 			}
 			return null;
-		}));
+		})));
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
-		var ciclo = Thread.ofVirtual().start(lembretes::verificarUmaVez);
+		var ciclo = Thread.ofVirtual().start(Propaga.run(lembretes::verificarUmaVez));
 		dormir(500);
 		jdbc.sql("UPDATE lembrete SET cancelado = TRUE WHERE id = ?").param(l).update();
 		soltar.countDown();

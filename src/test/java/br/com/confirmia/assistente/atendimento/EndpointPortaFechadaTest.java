@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import br.com.confirmia.assistente.base.teste.Propaga;
+
 /**
  * CA13.4 e CA13.5 com a empresa FORA DO AR: a URL do síncrono aponta para uma porta fechada do loopback. O ConnectError espera 5 s
  * (a {@link EsperaDaNovaTentativaDeTeste} registra sem dormir) e tenta UMA vez de novo com o mesmo pedido_id; o prazo total
@@ -78,14 +80,14 @@ class EndpointPortaFechadaTest extends BaseDaEmpresa {
 	void ca13_5_o_cancelamento_durante_a_espera_da_nova_tentativa_propaga_e_aborta_a_espera() throws Exception {
 		esperaDaNovaTentativa.dormirDeVerdade = true;
 		var erro = new AtomicReference<Throwable>();
-		var thread = Thread.ofVirtual().unstarted(() -> {
+		var thread = Thread.ofVirtual().unstarted(Propaga.run(() -> {
 			try {
 				chamar(PedidosDaEmpresa.pedidoV1());
 			}
 			catch (Throwable t) {
 				erro.set(t);
 			}
-		});
+		}));
 		thread.start();
 		esperarAte(() -> !esperaDaNovaTentativa.pedidas().isEmpty(), 15);
 		thread.interrupt();
