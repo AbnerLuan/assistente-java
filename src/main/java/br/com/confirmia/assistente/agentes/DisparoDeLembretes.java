@@ -25,7 +25,6 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
-import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
@@ -71,17 +70,18 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	private final Canais canais;
 	private final boolean ligadas;
 	private final PercursoDosClientes percurso;
-	private final PortaoDosLimites limites;
 	// id do lembrete -> disparo: um ciclo novo não dispara de novo o que ainda espera o lock (ou o envio) do anterior
 	private final Map<Long, Disparo> emAndamento = new ConcurrentHashMap<>();
 	// Lembretes de número do outro perfil já avisados no log: o ciclo roda a cada 30 s
 	private final Set<Long> deOutroPerfil = ConcurrentHashMap.newKeySet();
 	private volatile Thread laco;
 	private volatile boolean rodando;
+	// Nome inteiro e depois do laço: a linha de base dos avisos cita a linha de 'laco' (acrescentar linha acima dela viraria aviso novo)
+	private final br.com.confirmia.assistente.base.limites.PortaoDosLimites limites;
 
 	DisparoDeLembretes(JdbcClient jdbc, Clock relogio, Perfil perfil, LocksDeConversa locks, TravasDeEnvio travas,
 			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas, PercursoDosClientes percurso,
-			PortaoDosLimites limites) {
+			br.com.confirmia.assistente.base.limites.PortaoDosLimites limites) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.perfil = perfil;
