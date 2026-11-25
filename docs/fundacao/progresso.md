@@ -16,7 +16,7 @@ antes de cada merge que mexa no banco de produção.
 | F1b — SQL portável, `@Transactional`, `infra/` | implementada, aguardando revisão (sem PR) | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico; ver "F1b" abaixo |
 | F1c — a troca (datasource PG, conversão na borda, migração em produção) + F1d (`atendimento.sh` no PG) | mergeada 2026-11-25, PR #48 | `spec-f1c-troca-postgres` | troca em produção no deploy do merge |
 | F2 — cliente (`tenant`) e RLS | spec escrita 2026-11-24 (`docs/specs/f2-tenant-rls.md`), fatiada em F2a (schema, RLS, contexto) e F2b (resolução e testes entre clientes); D1 (mesmo schema no PESSOAL) leva ao dono antes do merge da F2a | `spec-f2-tenant-rls` | V4–V6 reservadas |
-| F2a — schema, RLS, contexto, conexão e testes de catálogo/banco (V4, V5, `base/cliente/`) | implementada em 2026-11-25, aguardando suíte inteira, revisão e o ok do dono (mexe nos dois bancos de produção e confirma a D1); detalhes na seção "F2a" abaixo | `spec-f2-tenant-rls` (worktree `C:\Temp\wtf2`) | produção idêntica (um cliente só) |
+| F2a — schema, RLS, contexto, conexão e testes de catálogo/banco (V4, V5, `base/cliente/`) | implementada em 2026-11-25, revisada, QA, CI verde e homologada (PR #50); aguarda só o ok do dono (mexe nos dois bancos de produção e confirma a D1); detalhes na seção "F2a" abaixo | `spec-f2-tenant-rls` (worktree `C:\Temp\wtf2`) | produção idêntica (um cliente só) |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
 | F4 — equipe e acesso entre clientes | fila | — | |
 
@@ -267,4 +267,15 @@ Spec `docs/specs/f2-tenant-rls.md`, fatia F2a. Entrou: `V4__cliente_e_tenant.sql
 
 Testes novos: `arquitetura/CatalogoDoIsolamentoTest` (+ `TabelasGlobais`, `ChavesGlobais`), `arquitetura/IsolamentoPorClienteNoFonteTest`, `base/cliente/{ContextoDoCliente,ClienteNaConexao,IsolamentoNoBanco,MigracaoDaV4eV5,ChavesPorCliente,VoltaDaF2a}Test`, `deploy/tests/test_voltar_f2a.py`; infraestrutura `ClienteDoTeste`/`@ComoCliente`, `SementeDeTodasAsTabelas`.
 
-Verificado: suíte inteira 18445 testes, 0 falhas, 1 erro (corrida do banco de teste, passou isolado), 19 pulados; spotless limpo; avisos 1207 (= base); `archunit_store` intacto; golden e contrato sem regravar. Volta: o rollback do `atualizar-java.sh` roda o `voltar-f2a.sql` quando o banco está na V5 e a `:anterior` traz menos (label `br.com.confirmia.flyway`), senão falha alto sem subir a anterior; a imagem pós-F2a recusa subir sem RLS ou com `volta_f2a_*` (`ConferenciaDoIsolamento`). Durante a volta, a imagem F1c devolve `tenant_id` nos `SELECT *` (o contrato muda enquanto durar). Falta: revisão, homologação local com a imagem anterior, ok do dono. Desvios e decisões: `docs/pendencias.md` (2026-11-25 F2a). F2b não começou.
+Verificado: suíte inteira 18445 testes, 0 falhas, 1 erro (corrida do banco de teste, passou isolado), 19 pulados; spotless limpo; avisos 1207 (= base); `archunit_store` intacto; golden e contrato sem regravar. Volta: o rollback do `atualizar-java.sh` roda o `voltar-f2a.sql` quando o banco está na V5 e a `:anterior` traz menos (label `br.com.confirmia.flyway`), senão falha alto sem subir a anterior; a imagem pós-F2a recusa subir sem RLS ou com `volta_f2a_*` (`ConferenciaDoIsolamento`). Durante a volta, a imagem F1c devolve `tenant_id` nos `SELECT *` (o contrato muda enquanto durar). Falta: ok do dono. Desvios e decisões: `docs/pendencias.md` (2026-11-25 F2a). F2b não começou.
+
+Depois da revisão e do QA: suíte inteira 18571 testes, 0 falhas, 0 erros, 19 pulados; `deploy/tests` 451 OK; CI do PR #50 verde. O CI pegou
+regressão de ~3x nos indicadores com RLS (N+1 em `anteriorAoPeriodo` + `ix_mensagem_conversa` sem `tenant_id`): corrigida, 0,65 s na
+main → ~0,3 s.
+
+Homologação local do CAF2.13 (2026-11-25, Docker local, dados e env sintéticos, nenhum WhatsApp): imagens construídas da main
+(F1c, sem label flyway) e da F2a (label 5); `postgres-assistente.sh` real num postgres:16-alpine local. Nos dois perfis:
+F1c cria V3 → semente (API + SQL) → F2a sobe (Flyway 1..5, contagens idênticas fora de `log_servidor`/tabelas novas, todas as
+linhas `tenant_id = 1`, 28 tabelas com RLS forçada, login e conversas 200) → `voltar-f2a.sql` (rc 0, COMMIT; idempotente) → F1c
+saudável sobre o banco voltado, login/listagem e escritas pela API (201) e INSERT como app com `tenant_id` pelo DEFAULT →
+F2a de novo recusa subir (`ConferenciaDoIsolamento`: RLS desligado, cita as tabelas e o caminho do backup pré-V4).
