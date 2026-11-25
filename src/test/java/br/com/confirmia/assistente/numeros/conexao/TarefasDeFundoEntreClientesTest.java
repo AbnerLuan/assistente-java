@@ -105,6 +105,29 @@ class TarefasDeFundoEntreClientesTest extends BaseDeConexao {
 	}
 
 	@Test
+	void caf3_9_o_ciclo_sem_resposta_de_a_nao_e_zerado_pela_volta_de_b() {
+		evo.zerar(); // o principal de A sumiu da Evolution: 404 em connectionState; o número de B responde
+		evo.instancia("numero-do-cliente-b", "open", JID_B);
+		assertThat(ForaDoContexto.chamar(verificacao::verificarNumeros)).isEmpty();
+		assertThat(ForaDoContexto.chamar(verificacao::verificarNumeros)).isEmpty();
+		assertThat(ForaDoContexto.chamar(verificacao::verificarNumeros)).as("o terceiro ciclo seguido de A entra no alerta, com B no meio de cada volta")
+				.containsExactly("Principal (Evolution sem resposta)");
+	}
+
+	@Test
+	void caf3_9_o_aviso_de_pareamento_duplicado_e_um_por_volta_e_nao_reaparece_a_cada_cliente(CapturedOutput saida) {
+		String dono = "5500000000088@s.whatsapp.net";
+		semearNumero("dup-a1");
+		semearNumero("dup-a2");
+		evo.instancia("dup-a1", "open", dono);
+		evo.instancia("dup-a2", "open", dono);
+		ForaDoContexto.executar(verificacao::verificarNumeros);
+		ForaDoContexto.executar(verificacao::verificarNumeros);
+		assertThat(saida.getAll().split("Este celular também está conectado na instância", -1).length - 1)
+				.as("os dois avisos saem na primeira volta e não se repetem na segunda (B não apaga os de A)").isEqualTo(2);
+	}
+
+	@Test
 	void caf3_13_a_falha_do_cliente_a_na_verificacao_nao_impede_o_b_o_laco_segue_e_o_ping_e_de_falha(CapturedOutput saida) {
 		falharNoClienteA();
 		var problemas = ForaDoContexto.chamar(verificacao::verificarNumeros);

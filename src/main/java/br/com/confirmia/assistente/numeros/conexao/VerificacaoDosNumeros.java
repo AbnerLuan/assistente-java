@@ -111,7 +111,7 @@ public class VerificacaoDosNumeros {
 	}
 
 	/** O resultado da verificação de um cliente: os números com problema e se todos estão conectados. */
-	private record Verificado(List<String> problemas, boolean todosConectados) {
+	private record Verificado(List<String> problemas, boolean todosConectados, List<Numero> conectados, Set<Long> idsAtivos) {
 	}
 
 	/**
@@ -122,14 +122,24 @@ public class VerificacaoDosNumeros {
 	public List<String> verificarNumeros() {
 		var problemas = new ArrayList<String>();
 		var todosConectados = new boolean[]{true};
+		var conectados = new ArrayList<Numero>();
+		Set<Long> idsAtivos = new HashSet<>();
 		var resultado = percurso.paraCada(Alcance.ATIVOS, "verificação dos números", cliente -> {
 			Verificado verificado = verificarDoCliente();
 			problemas.addAll(verificado.problemas());
 			todosConectados[0] &= verificado.todosConectados();
+			conectados.addAll(verificado.conectados());
+			idsAtivos.addAll(verificado.idsAtivos());
 		});
 		if (resultado.falhas() > 0) {
 			todosConectados[0] = false;
 			problemas.add("verificação de um cliente falhou");
+		}
+		else {
+			// O que é do estado em memória (global, por id de número e por instância da Evolution) é conferido uma vez por volta, com os números de todos
+			// os clientes: por cliente, a volta de um apagaria os ciclos e os avisos do outro. Com um cliente que falhou, fica como estava
+			estado.zerarCiclosFora(idsAtivos);
+			verificarPareamentoDuplicado(conectados);
 		}
 		if (!problemas.isEmpty()) {
 			String lista = String.join(", ", problemas);
@@ -209,12 +219,10 @@ public class VerificacaoDosNumeros {
 				problemas.add(atual.apelido() + " (desde " + desde.format(HORA) + ")");
 			}
 		}
-		// Número desativado ou excluído não acumula ciclos para quando voltar
+		// Número desativado ou excluído não acumula ciclos para quando voltar (conferido pela volta, com os ids de todos os clientes)
 		Set<Long> idsAtivos = new HashSet<>();
 		numeros.forEach(n -> idsAtivos.add(n.id()));
-		estado.zerarCiclosFora(idsAtivos);
-		verificarPareamentoDuplicado(conectados);
-		return new Verificado(problemas, todosConectados);
+		return new Verificado(problemas, todosConectados, conectados, idsAtivos);
 	}
 
 	private static LocalDateTime momento(String texto) {
