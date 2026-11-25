@@ -3,13 +3,15 @@ package br.com.confirmia.assistente.base.erro;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import tools.jackson.databind.JsonNode;
 
 /** Acumula os erros de uma validação (o pydantic reporta todos, na ordem: caminho, depois corpo, campo a campo). */
 public final class Erros {
 
 	private final List<ErroDeCampo> lista = new ArrayList<>();
-	private JsonNode corpoVigiado;
+	private @Nullable JsonNode corpoVigiado;
 
 	public void adicionar(List<Object> loc, String msg) {
 		lista.add(new ErroDeCampo(loc, msg));

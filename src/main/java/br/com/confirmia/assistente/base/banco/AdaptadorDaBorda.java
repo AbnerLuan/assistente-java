@@ -105,7 +105,7 @@ public final class AdaptadorDaBorda {
 	 * conferência do migrador: o texto da origem só migra se voltar igual por aqui.
 	 */
 	public static String textoDaData(String tabela, String coluna, java.time.Instant instante, ZoneId fuso) {
-		boolean comMilissegundos = COM_MILISSEGUNDOS.contains(tabela + "." + coluna) && instante.getNano() / 1_000_000 != 0;
+		boolean comMilissegundos = COM_MILISSEGUNDOS.contains(tabela + "." + coluna) && instante.get(java.time.temporal.ChronoField.MILLI_OF_SECOND) != 0;
 		return instante.atZone(fuso).toLocalDateTime().format(comMilissegundos ? MILISSEGUNDOS : SEGUNDOS);
 	}
 
