@@ -198,7 +198,8 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_jsonb_com_chaves_fora_de_ordem_numeros_equivalentes_e_chave_duplicada_confere() throws Exception {
 		try (var origem = SqliteSintetico.comCasosDeBorda()) {
-			origem.sql("UPDATE agente SET ferramentas_json = ?", "[{\"z\": 1.50, \"a\": 1e2, \"a\": 7, \"m\": 12345678901234567890.123456789}, 0.0, -0, 1E-7, \"\\u00e7\", null, true]");
+			origem.sql("UPDATE agente SET ferramentas_json = ?",
+					"[{\"z\": 1.50, \"a\": 1e2, \"a\": 7, \"m\": 12345678901234567890.123456789}, 0.0, -0, 1E-7, \"\\u00e7\", null, true]");
 			origem.sql("UPDATE atendimento_config SET comandos_autorizados_json = ?", "{\"b\":[1,2,{\"y\":0.10,\"x\":1e400}],\"a\":\"\\ud83d\\ude00\"}");
 			var banco = PostgresDeTeste.migrado();
 			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SP);
@@ -260,11 +261,13 @@ class MigradorQuebraQaTest {
 	@Test
 	void qa_f1c_reais_extremos_chegam_iguais_e_a_conferencia_fecha() throws Exception {
 		try (var origem = SqliteSintetico.vazio()) {
-			origem.sql("INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (1, 'j', 'm', 'resposta', 1.7976931348623157e308, '2026-11-24T09:00:00')");
+			origem.sql(
+					"INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (1, 'j', 'm', 'resposta', 1.7976931348623157e308, '2026-11-24T09:00:00')");
 			origem.sql("INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (2, 'j', 'm', 'resposta', 4.9e-324, '2026-11-24T09:00:00')");
 			origem.sql("INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (3, 'j', 'm', 'resposta', -0.0, '2026-11-24T09:00:00')");
 			origem.sql("INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (4, 'j', 'm', 'resposta', 0.1, '2026-11-24T09:00:00')");
-			origem.sql("INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (5, 'j', 'm', 'resposta', 123456789012345678, '2026-11-24T09:00:00')");
+			origem.sql(
+					"INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em) VALUES (5, 'j', 'm', 'resposta', 123456789012345678, '2026-11-24T09:00:00')");
 			origem.sql("INSERT INTO uso (id, jid, modelo, tipo, custo_usd, criado_em, tokens_entrada, tokens_saida) VALUES (6, 'j', 'm', 'resposta', 0, "
 					+ "'2026-11-24T09:00:00', 9223372036854775807, -9223372036854775808)");
 			var banco = PostgresDeTeste.migrado();
@@ -321,7 +324,6 @@ class MigradorQuebraQaTest {
 		// a transação foi desfeita: nada ficou gravado
 		assertThat(linhasNoDestino(banco)).isZero();
 	}
-
 
 	@Test
 	void qa_f1c_conferencia_acusa_texto_adulterado_no_destino() throws Exception {

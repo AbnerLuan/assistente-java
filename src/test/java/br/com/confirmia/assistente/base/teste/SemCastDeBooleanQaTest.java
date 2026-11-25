@@ -128,7 +128,8 @@ class SemCastDeBooleanQaTest {
 	void sonda_o_banco_do_experimento_nao_tem_o_cast_afrouxado() {
 		// Sem isto o experimento não prova nada: int em coluna boolean tem de ser recusado aqui
 		assertThatThrownBy(() -> jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ferramentas_json, ativo, criado_em, atualizado_em) "
-				+ "VALUES ('x', 'p', 'm', '[]', ?, '2026-10-01T00:00:00', '2026-10-01T00:00:00')").param(1).update()).rootCause().hasMessageContaining("is of type boolean but expression is of type integer");
+				+ "VALUES ('x', 'p', 'm', '[]', ?, '2026-10-01T00:00:00', '2026-10-01T00:00:00')").param(1).update()).rootCause()
+				.hasMessageContaining("is of type boolean but expression is of type integer");
 	}
 
 	@Test

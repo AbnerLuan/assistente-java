@@ -65,6 +65,7 @@ class NulNasRotasAtendimentoQaTest extends BaseDeConversas {
 	void rn_f1c_nul_no_apelido_da_conversa_do_atendimento_da_422() {
 		long c = novaConversa(JID_A);
 		exige422(put("/api/conversas/" + c, tokenDoDono(), mapa("apelido", NUL)));
-		exige422(post("/api/conversas", tokenDoDono(), mapa("jid", "5511900000066@s.whatsapp.net", "apelido", NUL, "destino_tipo", "MODULO", "destino_modulo", "atendimento")));
+		exige422(post("/api/conversas", tokenDoDono(),
+				mapa("jid", "5511900000066@s.whatsapp.net", "apelido", NUL, "destino_tipo", "MODULO", "destino_modulo", "atendimento")));
 	}
 }

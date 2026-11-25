@@ -155,7 +155,8 @@ class NulNasRotasQaTest extends BaseDeConversas {
 	@Test
 	void rn_f1c_nul_em_header_de_servico_nao_da_500_no_valor_e_na_chave() {
 		for (String h : new String[]{"{\"X-A\": \"a" + NUL + "b\"}", "{\"X" + NUL + "A\": \"v\"}"}) {
-			var r = json("POST", "/api/servicos", tokenDoDono(), "{\"nome\": \"h\", \"webhook_url\": \"https://servico.example.com/h\", \"headers\": " + h + "}");
+			var r = json("POST", "/api/servicos", tokenDoDono(),
+					"{\"nome\": \"h\", \"webhook_url\": \"https://servico.example.com/h\", \"headers\": " + h + "}");
 			assertThat(status(r)).as(texto(r)).isLessThan(500);
 		}
 	}
