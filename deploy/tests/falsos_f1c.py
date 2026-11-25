@@ -183,7 +183,10 @@ case "$1" in
           [[ $ident == ghcr* ]] && echo "${FAKE_BANCO-}"
         elif [[ "$*" == *br.com.confirmia.flyway* ]]; then
           # o label do Flyway so existe nas imagens puxadas cuja identidade termina em -fwN (a F1c nao tem o label)
-          [[ $ident =~ -fw([0-9]+)$ ]] && echo "${BASH_REMATCH[1]}"
+          # FAKE_FLYWAY_ROTULO (QA): devolve este texto cru como label (lixo, vazio, injecao), qualquer que seja a imagem
+          if [[ -n "${FAKE_FLYWAY_ROTULO+x}" ]]; then printf '%s
+' "$FAKE_FLYWAY_ROTULO"
+          else [[ $ident =~ -fw([0-9]+)$ ]] && echo "${BASH_REMATCH[1]}"; fi
         elif [[ "$*" == *br.com.confirmia.schema* ]]; then
           if [[ $ident == ghcr* && -z "${FAKE_BANCO-}" ]]; then echo "${FAKE_SCHEMA-17}"; fi
         fi
