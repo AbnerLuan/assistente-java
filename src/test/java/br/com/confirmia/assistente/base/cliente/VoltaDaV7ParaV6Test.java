@@ -31,7 +31,7 @@ class VoltaDaV7ParaV6Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(aplicadas.migrate().migrationsExecuted).as("nada a aplicar: a 7 é de versão futura para quem só conhece até a 6").isZero();
 		aplicadas.validate();
-		assertThat(aplicadas.info().current().getVersion().getVersion()).as("a V7 segue aplicada").isEqualTo("7");
+		assertThat(aplicadas.info().current().getVersion().getVersion()).as("a V7 e a V8 seguem aplicadas").isEqualTo("8");
 	}
 
 	@Test
@@ -54,12 +54,12 @@ class VoltaDaV7ParaV6Test {
 		finally {
 			pool.close();
 		}
-		// nada da V7 muda tabela, política nem coluna: as 27 tabelas continuam com RLS forçado e uma política
+		// nada da V7 muda tabela, política nem coluna: as tabelas de negócio (27 e as 2 da F3b) continuam com RLS forçado e uma política
 		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement();
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(28);
+			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(30);
 		}
 	}
 }

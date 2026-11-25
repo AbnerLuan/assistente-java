@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.custos.RelatorioDeCustos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
@@ -39,17 +40,20 @@ public class ProvedorDoAtendimento {
 	private final JdbcClient jdbc;
 	private final RelatorioDeCustos custos;
 	private final Clock relogio;
+	private final PortaoDosLimites portao;
 	private final int concorrencia;
 
 	ProvedorDoAtendimento(EscolhaDoProvedor escolha, EmpresaDoAtendimento empresa, IaNaNuvem nuvem, JdbcClient jdbc,
 			RelatorioDeCustos custos, Clock relogio, @Value("${assistente.atendimento.concorrencia:${ATENDIMENTO_LLM_CONCORRENCIA:}}") String concorrencia,
-			@Value("${assistente.atendimento.modo-llm:${ATENDIMENTO_LLM_MODO:}}") String modo, ConfigDaEmpresa config) {
+			@Value("${assistente.atendimento.modo-llm:${ATENDIMENTO_LLM_MODO:}}") String modo, ConfigDaEmpresa config,
+			PortaoDosLimites portao) {
 		this.escolha = escolha;
 		this.empresa = empresa;
 		this.nuvem = nuvem;
 		this.jdbc = jdbc;
 		this.custos = custos;
 		this.relogio = relogio;
+		this.portao = portao;
 		// A propriedade manda (a 12b e os testes dela); sem ela, a leitura das variáveis do processo, feita na subida pela 13a (D3)
 		this.concorrencia = PythonTexto.strip(concorrencia == null ? "" : concorrencia).isEmpty()
 				&& PythonTexto.strip(modo == null ? "" : modo).isEmpty() ? config.concorrencia()
@@ -82,12 +86,15 @@ public class ProvedorDoAtendimento {
 	}
 
 	/**
-	 * Só no nuvem (no empresa não há custo registrado): a conversa tem limite_diario_usd e o gasto de hoje já chegou nele. O dia é o do
-	 * Clock, o mesmo que grava o uso.
+	 * Só no nuvem (no empresa não há custo registrado): o cliente chegou ao limite de custo de IA do mês (spec F3, D14; o portão registra o aviso de 80%
+	 * e o de 100%) ou a conversa tem limite_diario_usd e o gasto de hoje já chegou nele. O dia e o mês são os do Clock, o mesmo que grava o uso.
 	 */
 	public boolean limiteAtingido(long conversaId) {
 		if (!escolha.nuvemAtiva()) {
 			return false;
+		}
+		if (portao.custoEstourado()) {
+			return true;
 		}
 		Double limite = jdbc.sql("SELECT limite_diario_usd FROM conversa WHERE id = ?").param(conversaId).query(Double.class)
 				.optional().orElse(null);

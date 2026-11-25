@@ -99,10 +99,10 @@ class FusoEBancoDaAplicacaoTest extends TesteDeIntegracao {
 			try (var c = banco.comoDono().getConnection(); var s = c.createStatement();
 					var rs = s.executeQuery("SELECT count(*), min(installed_by), max(installed_by), max(version) FROM flyway_schema_history WHERE success")) {
 				rs.next();
-				assertThat(rs.getLong(1)).isEqualTo(7);
+				assertThat(rs.getLong(1)).isEqualTo(8);
 				assertThat(rs.getString(2)).isEqualTo(PostgresDeTeste.DONO);
 				assertThat(rs.getString(3)).isEqualTo(PostgresDeTeste.DONO);
-				assertThat(rs.getString(4)).isEqualTo("7");
+				assertThat(rs.getString(4)).isEqualTo("8");
 			}
 		}
 		finally {

@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.ia.ErroDaAnthropic;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.json.ReprDeFloat;
 
@@ -61,15 +62,17 @@ public class AssistenteTecnica {
 	private final MascaraDaAssistente mascara;
 	private final Clock relogio;
 	private final TransactionTemplate transacao;
+	private final PortaoDosLimites portao;
 
 	AssistenteTecnica(ConfigDaAssistente config, HistoricoDaAssistente historico, LacoDaAssistente laco, MascaraDaAssistente mascara, Clock relogio,
-			TransactionTemplate transacao) {
+			TransactionTemplate transacao, PortaoDosLimites portao) {
 		this.config = config;
 		this.historico = historico;
 		this.laco = laco;
 		this.mascara = mascara;
 		this.relogio = relogio;
 		this.transacao = transacao;
+		this.portao = portao;
 	}
 
 	// --- configuração ---
@@ -145,6 +148,10 @@ public class AssistenteTecnica {
 	public Resposta perguntar(Quem quem, String fioId, String texto) {
 		if (!configurada()) {
 			throw new ErroDaAssistente(409, TEXTO_NAO_CONFIGURADA);
+		}
+		// Custo de IA do mês do cliente estourado (spec F3, D14): o mesmo 429, sem chamar a IA. Fora da transação: o 429 desfaria o aviso gravado pelo portão
+		if (portao.custoEstourado()) {
+			throw new ErroDaAssistente(429, TEXTO_LIMITE);
 		}
 		Preparo preparo = transacao.execute(status -> {
 			// Sem efeito no PostgreSQL (pool de uma conexão só: as transações se enfileiram); ver HistoricoDaAssistente#pedirLockDeEscrita

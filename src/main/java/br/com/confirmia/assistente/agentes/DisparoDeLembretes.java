@@ -25,6 +25,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
+import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
@@ -70,6 +71,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	private final Canais canais;
 	private final boolean ligadas;
 	private final PercursoDosClientes percurso;
+	private final PortaoDosLimites limites;
 	// id do lembrete -> disparo: um ciclo novo não dispara de novo o que ainda espera o lock (ou o envio) do anterior
 	private final Map<Long, Disparo> emAndamento = new ConcurrentHashMap<>();
 	// Lembretes de número do outro perfil já avisados no log: o ciclo roda a cada 30 s
@@ -78,7 +80,8 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	private volatile boolean rodando;
 
 	DisparoDeLembretes(JdbcClient jdbc, Clock relogio, Perfil perfil, LocksDeConversa locks, TravasDeEnvio travas,
-			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas, PercursoDosClientes percurso) {
+			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas, PercursoDosClientes percurso,
+			PortaoDosLimites limites) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.perfil = perfil;
@@ -87,6 +90,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		this.canais = canais;
 		this.ligadas = ligadas;
 		this.percurso = percurso;
+		this.limites = limites;
 	}
 
 	// --- um ciclo ---
@@ -104,6 +108,10 @@ public class DisparoDeLembretes implements SmartLifecycle {
 
 	/** Dispara os vencidos do cliente do contexto que ainda não estão em andamento e espera o ciclo até 30 s. */
 	private void verificarDoCliente() {
+		// Mensagens por hora do cliente no teto (F3b, D14): o lembrete é proativo e fica pendente para a volta seguinte (nunca é cancelado por isso)
+		if (limites.proativoBloqueado()) {
+			return;
+		}
 		LocalDateTime agora = LocalDateTime.now(relogio);
 		var novos = new ArrayList<CompletableFuture<Void>>();
 		for (Vencido lembrete : vencidos(agora)) {

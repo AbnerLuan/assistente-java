@@ -30,7 +30,8 @@ class MigracaoDaV4eV5Test {
 		try (Connection c = fonte.getConnection(); Statement s = c.createStatement()) {
 			var tabelas = new ArrayList<String>();
 			try (ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', "
-					+ "'cliente', 'parceiro') ORDER BY tablename")) {
+					// as duas da V8 (F3b) são novas, sem dado migrado: o teste de privilégios e da semente do cliente 1 as cobre
+					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite') ORDER BY tablename")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}
@@ -65,8 +66,8 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes.values()).as("todas as tabelas preenchidas").allMatch(n -> n > 0);
 		assertThat(antes).hasSize(30);
 
-		// a V4, a V5, a V6 (F2b) e a V7 (F3a): as duas últimas só acrescentam funções SECURITY DEFINER, e rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(4);
+		// a V4, a V5, a V6 (F2b), a V7 (F3a) e a V8 (F3b): as duas primeiras só acrescentam funções SECURITY DEFINER e a última tabelas novas, e rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(5);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);

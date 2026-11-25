@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
+import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.canal.ContextoDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import java.util.Set;
@@ -28,12 +29,14 @@ public class RespostaDoAgente {
 	private final ComandosDoWhatsapp comandos;
 	private final LimiteDiario limite;
 	private final CerebroDoAgente cerebro;
+	private final PortaoDosLimites limites;
 
-	RespostaDoAgente(JdbcClient jdbc, ComandosDoWhatsapp comandos, LimiteDiario limite, CerebroDoAgente cerebro) {
+	RespostaDoAgente(JdbcClient jdbc, ComandosDoWhatsapp comandos, LimiteDiario limite, CerebroDoAgente cerebro, PortaoDosLimites limites) {
 		this.jdbc = jdbc;
 		this.comandos = comandos;
 		this.limite = limite;
 		this.cerebro = cerebro;
+		this.limites = limites;
 	}
 
 	public void responder(ContextoDaMensagem ctx, Entrada entrada) {
@@ -79,6 +82,14 @@ public class RespostaDoAgente {
 		}
 		if (bloqueada) {
 			return;
+		}
+
+		// Custo de IA do mês do cliente (spec F3, D14): no PESSOAL só registra o aviso; o turno responde mesmo estourado
+		try {
+			limites.custoEstourado();
+		}
+		catch (Exception erro) {
+			log.error("Falha ao conferir o limite de custo do mês de {}", jid, erro);
 		}
 
 		byte[] imagem = null;

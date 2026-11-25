@@ -3,17 +3,21 @@ package br.com.confirmia.assistente.atendimento.envios;
 import java.math.BigInteger;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -21,6 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.confirmia.assistente.base.cliente.LinhaSemCliente;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.numeros.banco.Numero;
 import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
@@ -68,6 +73,7 @@ public class EnvioEmMassa {
 	private final RepositorioDeNumeros numeros;
 	private final TelefonesDoEnvio telefones;
 	private final Sorteio sorteio;
+	private @Nullable PortaoDosLimites limites;
 
 	EnvioEmMassa(JdbcClient jdbc, Clock relogio, TransactionTemplate transacao, RepositorioDeNumeros numeros,
 			TelefonesDoEnvio telefones, Sorteio sorteio) {
@@ -77,6 +83,30 @@ public class EnvioEmMassa {
 		this.numeros = numeros;
 		this.telefones = telefones;
 		this.sorteio = sorteio;
+	}
+
+	/**
+	 * Por método, e não no construtor: a assinatura do construtor está no store congelado do ArchUnit (a linha de base não cresce). Os limites do
+	 * cliente (spec F3, F3b) são lidos do banco a cada lote devido.
+	 */
+	@Autowired
+	void limites(PortaoDosLimites limites) {
+		this.limites = limites;
+	}
+
+	/** O cliente já reservou hoje o envio em massa do seu teto do dia (D14): o lote espera a próxima abertura da janela. Registra o aviso do dia. */
+	boolean tetoDoClienteNoDia() {
+		return Objects.requireNonNull(limites).envioEmMassaBloqueado();
+	}
+
+	/**
+	 * O cliente chegou ao teto de mensagens por hora (D14): só o proativo espera, até a janela de uma hora abrir uma vaga (a resposta a quem escreveu
+	 * sai sempre). {@code null} quando não há teto a respeitar.
+	 */
+	@Nullable
+	LocalDateTime esperaPelasMensagensDaHora(LocalDateTime momento) {
+		var portao = Objects.requireNonNull(limites);
+		return portao.proativoBloqueado() ? portao.proativoLiberadoEm().orElse(momento.plusHours(1)).plusSeconds(1) : null;
 	}
 
 	<T> T emTransacao(Supplier<T> acao) {

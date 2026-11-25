@@ -14,6 +14,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 ANTERIOR_V3 = "ghcr.io/abnerluan/assistente-java:antes-fw3"
 ANTERIOR_V5 = "ghcr.io/abnerluan/assistente-java:antes-fw5"
 ANTERIOR_V6 = "ghcr.io/abnerluan/assistente-java:antes-fw6"
+ANTERIOR_V7 = "ghcr.io/abnerluan/assistente-java:antes-fw7"
 
 
 class Label(unittest.TestCase):
@@ -103,8 +104,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v8_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="8")
+    def test_banco_na_v10_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="10")
         r = self.deploy(a)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("não há script de volta", r.stdout)
@@ -133,6 +134,32 @@ class RollbackComSchemaAFrente(Troca):
 
     def test_banco_na_v7_e_anterior_na_v3_leva_ao_voltar_f2a_pela_cadeia(self):
         a = self.cenario(ANTERIOR_V3, FAKE_FLYWAY_APLICADA="7")
+        r = self.deploy(a)
+        self.assertIn("VOLTA_F2A assistente_pessoal", self.eventos(a), r.stdout)
+        self.assertIn("voltar-f2a.sql aplicado em pessoal", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V3)
+
+    # --- F3b: a V8 so acrescenta as tabelas de limite (limite_do_cliente, aviso_de_limite); cadeia 8 -> 7 -> 6 -> 5 ---
+
+    def test_banco_na_v8_e_anterior_na_v7_nao_mexe_no_schema(self):
+        a = self.cenario(ANTERIOR_V7, FAKE_FLYWAY_APLICADA="8")
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("Schema de pessoal na versão 8", r.stdout)
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V7)
+
+    def test_banco_na_v8_e_anterior_na_v5_nao_mexe_no_schema(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="8")
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+
+    def test_banco_na_v8_e_anterior_na_v3_leva_ao_voltar_f2a_pela_cadeia(self):
+        a = self.cenario(ANTERIOR_V3, FAKE_FLYWAY_APLICADA="8")
         r = self.deploy(a)
         self.assertIn("VOLTA_F2A assistente_pessoal", self.eventos(a), r.stdout)
         self.assertIn("voltar-f2a.sql aplicado em pessoal", r.stdout)

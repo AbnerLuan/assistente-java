@@ -453,6 +453,8 @@ public final class PostgresDeTeste {
 				// O cliente da instalação (V4) volta com o banco limpo; o próximo id é o 2. O dono está no cliente 1 (a política do cliente é por id)
 				s.execute("INSERT INTO cliente (id, nome) VALUES (" + CLIENTE_DO_TESTE + ", 'Cliente da instalação')");
 				s.execute("SELECT setval(pg_get_serial_sequence('cliente', 'id'), " + CLIENTE_DO_TESTE + ")");
+				// A V8 (F3b) semeia o cliente da instalação sem limite (os três NULL): produção idêntica, e nenhum teste esbarra nos padrões
+				s.execute("INSERT INTO limite_do_cliente (tenant_id) VALUES (" + CLIENTE_DO_TESTE + ")");
 			}
 		}
 		catch (SQLException erro) {
