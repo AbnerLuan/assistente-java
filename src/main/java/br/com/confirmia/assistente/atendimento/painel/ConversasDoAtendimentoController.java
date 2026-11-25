@@ -199,7 +199,7 @@ class ConversasDoAtendimentoController {
 	ResponseEntity<Map<String, Object>> enviar(@PathVariable("conversa_id") String idBruto, HttpServletRequest requisicao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "conversa_id", idBruto, 1, MAIOR_ID);
-		var corpo = ModelosDoPainel.lerMensagemIn(Pydantic.corpoJson(requisicao, erros), erros);
+		var corpo = ModelosDoPainel.lerMensagemIn(Pydantic.corpoJson(requisicao, erros, false), erros);
 		erros.lancarSeHouver();
 		String texto;
 		String chave;

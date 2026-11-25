@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 import br.com.confirmia.assistente.base.seguranca.CorpoDoPedido;
 import br.com.confirmia.assistente.base.json.DecodificadorJson;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
+import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import br.com.confirmia.assistente.base.json.ReprDeFloat;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.json.JsonReadFeature;
@@ -76,6 +77,14 @@ public final class Pydantic {
 	 * dois casos registra o erro e devolve null.
 	 */
 	public static JsonNode corpoJson(jakarta.servlet.http.HttpServletRequest request, Erros erros) {
+		return corpoJson(request, erros, true);
+	}
+
+	/**
+	 * Como {@link #corpoJson(jakarta.servlet.http.HttpServletRequest, Erros)}; {@code recusarNul} false só para a rota que já recusa o NUL
+	 * com a própria mensagem (controle) e a mantém.
+	 */
+	public static JsonNode corpoJson(jakarta.servlet.http.HttpServletRequest request, Erros erros, boolean recusarNul) {
 		CorpoDoPedido lido = CorpoDoPedido.doAtributo(request);
 		if (lido == null || lido.bytes().length == 0) {
 			erros.adicionar(loc("body"), "Field required");
@@ -86,7 +95,11 @@ public final class Pydantic {
 			erros.adicionar(loc("body"), "Input should be a valid dictionary or object to extract fields from");
 			return null;
 		}
-		return corpoJson(lido.texto(), erros);
+		JsonNode no = corpoJson(lido.texto(), erros);
+		if (no != null && recusarNul) {
+			recusarNul(no);
+		}
+		return no;
 	}
 
 	/** O corpo já decodificado (CorpoDoPedido#texto): o 400 de bytes que não são UTF-8 sai antes, na decodificação. */
@@ -109,6 +122,27 @@ public final class Pydantic {
 		}
 		erros.adicionar(loc("body"), "JSON decode error");
 		return null;
+	}
+
+	/**
+	 * O PostgreSQL não grava NUL em texto: qualquer texto do corpo (valor ou nome de chave) com U+0000 vira 422 antes de
+	 * chegar a um controller, sem gravar nada (decisão do dono, 2026-11-24, estendida a todo texto livre da API).
+	 */
+	private static void recusarNul(JsonNode no) {
+		if (no.isString()) {
+			TextoGravavel.exigirSemNul(no.asString());
+		}
+		else if (no.isObject()) {
+			for (var campo : no.properties()) {
+				TextoGravavel.exigirSemNul(campo.getKey());
+				recusarNul(campo.getValue());
+			}
+		}
+		else if (no.isArray()) {
+			for (JsonNode item : no) {
+				recusarNul(item);
+			}
+		}
 	}
 
 	/** O nó se for objeto JSON; senão registra o erro e devolve null. */

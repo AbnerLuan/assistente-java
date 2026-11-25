@@ -20,9 +20,13 @@ public final class TextoGravavel {
 			if (PythonTexto.temSurrogateSolto(texto)) {
 				throw new ErroHttp(422, "texto com caractere inválido (surrogate)");
 			}
-			if (texto.indexOf(0) >= 0) {
-				throw new ErroHttp(422, "texto com caractere inválido (NUL)");
-			}
+			exigirSemNul(texto);
+		}
+	}
+
+	public static void exigirSemNul(String texto) {
+		if (texto.indexOf(0) >= 0) {
+			throw new ErroHttp(422, "texto com caractere inválido (NUL)");
 		}
 	}
 }
