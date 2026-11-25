@@ -17,6 +17,7 @@ antes de cada merge que mexa no banco de produção.
 | F1c — a troca (datasource PG, conversão na borda, migração em produção) + F1d (`atendimento.sh` no PG) | mergeada 2026-11-25, PR #48 | `spec-f1c-troca-postgres` | troca em produção no deploy do merge |
 | F2 — cliente (`tenant`) e RLS | spec escrita 2026-11-24 (`docs/specs/f2-tenant-rls.md`), fatiada em F2a (schema, RLS, contexto) e F2b (resolução e testes entre clientes); D1 (mesmo schema no PESSOAL) leva ao dono antes do merge da F2a | `spec-f2-tenant-rls` | V4–V6 reservadas |
 | F2a — schema, RLS, contexto, conexão e testes de catálogo/banco (V4, V5, `base/cliente/`) | implementada em 2026-11-25, revisada, QA, CI verde e homologada (PR #50); aguarda só o ok do dono (mexe nos dois bancos de produção e confirma a D1); detalhes na seção "F2a" abaixo | `spec-f2-tenant-rls` (worktree `C:\Temp\wtf2`) | produção idêntica (um cliente só) |
+| F2b — resolução do cliente por fonte confiável (V6, `ResolvedorDoCliente`, filtro pelo token) e testes entre dois clientes | implementada em 2026-11-25 (branch `spec-f2b-resolucao-cliente`, worktree `C:\Temp\wtf2b`); detalhes na seção "F2b" abaixo | `spec-f2b-resolucao-cliente` | produção idêntica (um cliente só) |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
 | F4 — equipe e acesso entre clientes | fila | — | |
 
@@ -279,3 +280,10 @@ F1c cria V3 → semente (API + SQL) → F2a sobe (Flyway 1..5, contagens idênti
 linhas `tenant_id = 1`, 28 tabelas com RLS forçada, login e conversas 200) → `voltar-f2a.sql` (rc 0, COMMIT; idempotente) → F1c
 saudável sobre o banco voltado, login/listagem e escritas pela API (201) e INSERT como app com `tenant_id` pelo DEFAULT →
 F2a de novo recusa subir (`ConferenciaDoIsolamento`: RLS desligado, cita as tabelas e o caminho do backup pré-V4).
+
+## F2b
+
+Spec `docs/specs/f2-tenant-rls.md`, fatia F2b. Entrou: `V6__resolucao_do_cliente.sql` (três funções `cliente_do_login`, `cliente_do_usuario` e `cliente_da_instancia`, `SECURITY DEFINER`, dono `assistente_resolvedor`, `search_path` fixo, `EXECUTE` só para a aplicação, `SELECT` por coluna para o papel), `base/cliente/ResolvedorDoCliente`, `FiltroDoCliente` pelo `Authorization` (`ServicoDeToken.identificar`, sem banco), `ContextoDoCliente.doPedido`/`naRota`, rotas sem sessão com o próprio cliente (login, passe, webhook pela instância, retorno do gateway pela chave), logs só do cliente da instalação (`Permissoes` e `buscar_logs`), `postgres-assistente.sh` com o papel, `atualizar-java.sh` com o papel antes de subir e a volta de 6 para 5 (sem script), label do Dockerfile em 6.
+
+Testes novos: `base/cliente/{ResolvedorDoCliente,ContextoDaRota,VoltaDaV6ParaV5}Test`, `isolamento/{RotasEntreClientes{Pessoal,Atendimento},WebhookEntreClientes{Pessoal,Atendimento},SessaoEntreClientes,ContratoSemCliente,IdentificacaoDoToken}Test` (+ `rotas-entre-clientes.json`), `atendimento/{TarefasEntreClientes,GatewayEntreClientes}Test`, `atendimento/envios/TarefasDoEnvioEntreClientesTest`, `canal/TarefasDeLembretesEntreClientesTest`, `atendimento/assistente/BuscarLogsEntreClientesTest`; infraestrutura `ForaDoContexto`; `deploy/tests` (`test_postgres_assistente.py`, `test_flyway_no_rollback.py`). Produção idêntica (um cliente só). Desvios e decisões: `docs/pendencias.md` (2026-11-25 F2b); o principal: instância desconhecida segue `401` (a spec pede `200`).
+

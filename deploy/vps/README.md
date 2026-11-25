@@ -320,6 +320,17 @@ log manda restaurar o backup anterior à migração. À mão: `docker compose ex
 Durante a volta a imagem anterior devolve `tenant_id` nos `SELECT *` (o contrato muda enquanto ela durar). A imagem da F2a **recusa subir** num banco
 sem RLS forçada ou com índice `volta_f2a_*`: reaplicar a F2a exige restaurar o backup anterior à V4.
 
+### Papel `assistente_resolvedor` e a volta de 6 para 5 (F2b)
+
+A V6 (label `br.com.confirmia.flyway=6`) cria três funções `SECURITY DEFINER` que descobrem o cliente do login, do usuário e da instância (só devolvem o
+`tenant_id`). Elas pertencem ao papel `assistente_resolvedor` (`NOLOGIN BYPASSRLS`, sem senha, um por cluster, dos dois bancos), que o
+`postgres-assistente.sh` cria como superusuário e do qual faz membros os dois donos do schema (sem isso o Flyway não troca o dono das funções). O
+`atualizar-java.sh` o roda **antes** de trocar qualquer tag quando a imagem traz a V6 e as instalações já estão no PostgreSQL; falhou, o deploy é recusado sem
+mexer em nada. À mão: `bash deploy/vps/postgres-assistente.sh` (idempotente).
+**Voltar de 6 para 5 não tem script:** a V6 só acrescenta funções (nenhuma tabela, política ou coluna muda), e a imagem da F2a roda igual sobre ela; o rollback
+automático conta o banco na 6 como na 5. Para uma `:anterior` abaixo da 5, vale o `voltar-f2a.sql` acima (as funções ficam, inofensivas). Banco na 7 ou além, sem
+script. O dono do schema passa a poder `SET ROLE assistente_resolvedor` (ele já pode tudo no banco dele); a aplicação não.
+
 ### Backup, restaurar e contar no PostgreSQL
 
 - `backup.sh`: com a linha da instalação em `.banco-pg`, faz `pg_dump` (`--clean --if-exists`, pelo superusuário do container) do banco novo em
