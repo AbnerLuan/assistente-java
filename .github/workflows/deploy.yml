@@ -388,6 +388,8 @@ jobs:
           docker exec -i "$P" psql -q -U postgres -v ON_ERROR_STOP=1 >/dev/null <<SQL || falhou "não consegui criar o banco da prova"
           CREATE ROLE prova_dono LOGIN PASSWORD '$PG_DONO';
           CREATE ROLE prova_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD '$PG_APP';
+          CREATE ROLE assistente_resolvedor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;
+          GRANT assistente_resolvedor TO prova_dono;
           CREATE DATABASE assistente_prova OWNER prova_dono ENCODING 'UTF8' LC_COLLATE 'C' TEMPLATE template0;
           REVOKE ALL ON DATABASE assistente_prova FROM PUBLIC;
           GRANT CONNECT ON DATABASE assistente_prova TO prova_dono, prova_app;
