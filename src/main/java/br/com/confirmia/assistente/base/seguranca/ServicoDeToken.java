@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -96,7 +97,7 @@ public class ServicoDeToken {
 	}
 
 	/** Quem o cabeçalho diz ser, sem tocar no banco (spec F2b, D10): o dono, ou o id do usuário do painel. */
-	public record Identidade(Long usuarioId) {
+	public record Identidade(@Nullable Long usuarioId) {
 
 		public boolean dono() {
 			return usuarioId == null;
@@ -108,7 +109,7 @@ public class ServicoDeToken {
 	 * cliente para ler {@code painel_usuario}. Vazio para cabeçalho ausente, esquema errado, token malformado, assinado por outro, vencido, ou
 	 * {@code sub} que não é {@code admin} nem {@code u:<id>} com {@code v} inteiro: o 401 de sempre sai depois, de {@link #sessaoDoCabecalho}.
 	 */
-	public java.util.Optional<Identidade> identificar(String authorization) {
+	public java.util.Optional<Identidade> identificar(@Nullable String authorization) {
 		JsonNode claims;
 		try {
 			claims = claimsDoCabecalho(authorization);
@@ -158,7 +159,7 @@ public class ServicoDeToken {
 				(long) usuario.get()[2], claims);
 	}
 
-	private JsonNode claimsDoCabecalho(String authorization) {
+	private JsonNode claimsDoCabecalho(@Nullable String authorization) {
 		String cabecalho = authorization == null ? "" : authorization;
 		int espaco = cabecalho.indexOf(' ');
 		String esquema = espaco < 0 ? cabecalho : cabecalho.substring(0, espaco);

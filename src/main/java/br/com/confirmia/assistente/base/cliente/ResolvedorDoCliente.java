@@ -37,12 +37,18 @@ public final class ResolvedorDoCliente {
 
 	/** O cliente do usuário com este login (já normalizado), antes de conferir a senha. Login que não existe, nulo ou com NUL: vazio. */
 	public Optional<IdDoCliente> doLogin(@Nullable String login) {
-		return valido(login) ? consultar("select cliente_do_login(?)", login) : Optional.empty();
+		if (login == null || !valido(login)) {
+			return Optional.empty();
+		}
+		return consultar("select cliente_do_login(?)", login);
 	}
 
 	/** O cliente do número desta instância da Evolution (o nome é global). Instância desconhecida, nula ou com NUL: vazio. */
 	public Optional<IdDoCliente> daInstancia(@Nullable String instancia) {
-		return valido(instancia) ? consultar("select cliente_da_instancia(?)", instancia) : Optional.empty();
+		if (instancia == null || !valido(instancia)) {
+			return Optional.empty();
+		}
+		return consultar("select cliente_da_instancia(?)", instancia);
 	}
 
 	/**

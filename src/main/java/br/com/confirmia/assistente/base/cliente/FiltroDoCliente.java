@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.base.cliente;
 import java.io.IOException;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -51,11 +52,12 @@ public final class FiltroDoCliente extends OncePerRequestFilter {
 		});
 	}
 
-	private Optional<IdDoCliente> clienteDoToken(String authorization) {
+	private Optional<IdDoCliente> clienteDoToken(@Nullable String authorization) {
 		Optional<ServicoDeToken.Identidade> quem = token.identificar(authorization);
 		if (quem.isEmpty()) {
 			return Optional.empty();
 		}
-		return quem.get().dono() ? Optional.of(instalacao.id()) : resolvedor.doUsuario(quem.get().usuarioId());
+		Long usuario = quem.get().usuarioId();
+		return usuario == null ? Optional.of(instalacao.id()) : resolvedor.doUsuario(usuario);
 	}
 }
