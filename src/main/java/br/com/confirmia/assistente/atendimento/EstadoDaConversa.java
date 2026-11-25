@@ -185,13 +185,26 @@ public class EstadoDaConversa {
 		return entrada.texto();
 	}
 
-	private long gravarMensagem(long conversaId, String papel, String conteudo, String autorJid, String autorNome,
+	/**
+	 * Grava a mensagem e devolve o id, ou null se a conversa já tem esse {@code wa_msg_id} no papel (spec F3, D17: o índice único parcial
+	 * {@code ux_mensagem_wa_msg_id} é o ponto de idempotência do reprocesso do webhook, garantia 6): quem recebe null já tratou esta
+	 * mensagem e não repete o resto.
+	 */
+	private Long gravarMensagem(long conversaId, String papel, String conteudo, String autorJid, String autorNome,
 			String waMsgId) {
 		return jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em, wa_msg_id, "
-				+ "pedido_id) VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?, ?, ?, ?, ?, NULL) RETURNING id")
+				+ "pedido_id) VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?, ?, ?, ?, ?, NULL) "
+				+ "ON CONFLICT (tenant_id, conversa_id, papel, wa_msg_id) WHERE wa_msg_id IS NOT NULL AND papel IN ('user', 'atendente') "
+				+ "DO NOTHING RETURNING id")
 				.params(conversaId, conversaId, papel, vazioViraNulo(autorJid), vazioViraNulo(autorNome), conteudo, agora(),
 						vazioViraNulo(waMsgId))
-				.query(Long.class).single();
+				.query(Long.class).optional().orElse(null);
+	}
+
+	/** O id da mensagem que já ocupa o {@code wa_msg_id} (o INSERT acima perdeu para ela). */
+	private long mensagemExistente(long conversaId, String papel, String waMsgId) {
+		return jdbc.sql("SELECT id FROM mensagem WHERE conversa_id = ? AND papel = ? AND wa_msg_id = ?")
+				.params(conversaId, papel, waMsgId).query(Long.class).single();
 	}
 
 	/** O {@code x or None} do Python sobre texto. */
@@ -203,14 +216,19 @@ public class EstadoDaConversa {
 		jdbc.sql("UPDATE conversa SET ultima_mensagem_em = ? WHERE id = ?").params(agora(), conversaId).update();
 	}
 
-	public void registrarCliente(ConversaDoModulo conversa, Entrada entrada) {
+	/** True se gravou a mensagem do cliente; false se ela já existia (reprocesso do webhook): nada mais foi feito e o chamador não agenda a resposta. */
+	public boolean registrarCliente(ConversaDoModulo conversa, Entrada entrada) {
 		// O mesmo formato do assistente: carimbo + texto escapado (ou marcador + legenda/transcrição)
 		Entrada completa = entrada.comTexto(corpo(entrada), entrada.tipo());
 		String conteudo = EscritaDoHistorico.conteudoDoUsuario(completa, false, prompt.carimboAgora());
-		emTransacao(() -> {
+		return emTransacao(() -> {
 			String momento = agora();
 			garantirLinha(conversa);
-			gravarMensagem(conversa.id(), "user", conteudo, entrada.autorJid(), entrada.autorNome(), entrada.mensagemId());
+			if (gravarMensagem(conversa.id(), "user", conteudo, entrada.autorJid(), entrada.autorNome(), entrada.mensagemId()) == null) {
+				log.info("Atendimento: mensagem {} da conversa {} já registrada (reprocesso do webhook): nada a refazer", entrada.mensagemId(),
+						conversa.id());
+				return false;
+			}
 			jdbc.sql("UPDATE atendimento_conversa SET ultimo_cliente_em = ?, atualizado_em = ? WHERE conversa_id = ?")
 					.params(momento, momento, conversa.id()).update();
 			// Conversa aberta pelo atendente nasce sem apelido: fica o nome do cliente quando ele escrever
@@ -219,6 +237,7 @@ public class EstadoDaConversa {
 						.params(entrada.autorNome(), conversa.id()).update();
 			}
 			tocarConversa(conversa.id());
+			return true;
 		});
 	}
 
@@ -343,7 +362,14 @@ public class EstadoDaConversa {
 		long mensagemId = emTransacao(() -> {
 			String momento = agora();
 			garantirLinha(conversa);
-			long id = gravarMensagem(conversa.id(), "atendente", gravado, entrada.autorJid(), null, entrada.mensagemId());
+			Long gravada = gravarMensagem(conversa.id(), "atendente", gravado, entrada.autorJid(), null, entrada.mensagemId());
+			if (gravada == null) {
+				// Reprocesso do webhook (D17): o estado, o evento e a ligação ao pedido sombra já saíram da primeira vez
+				log.info("Atendimento: mensagem {} do atendente na conversa {} já registrada (reprocesso do webhook): nada a refazer",
+						entrada.mensagemId(), conversa.id());
+				return mensagemExistente(conversa.id(), "atendente", vazioViraNulo(entrada.mensagemId()));
+			}
+			long id = gravada;
 			// O humano respondeu: o cliente não está mais esperando por um (spec 06)
 			jdbc.sql("UPDATE atendimento_conversa SET ultimo_humano_em = ?, aguardando_humano_desde = NULL, "
 					+ "alertas_enviados = 0, atualizado_em = ? WHERE conversa_id = ?").params(momento, momento, conversa.id())
@@ -376,7 +402,8 @@ public class EstadoDaConversa {
 		String gravado = ExibicaoDeMensagem.escaparDigitado(texto, true);
 		long mensagemId = emTransacao(() -> {
 			garantirLinha(conversa);
-			long id = gravarMensagem(conversa.id(), "atendente", gravado, null, null, waMsgId);
+			Long gravada = gravarMensagem(conversa.id(), "atendente", gravado, null, null, waMsgId);
+			long id = gravada != null ? gravada : mensagemExistente(conversa.id(), "atendente", vazioViraNulo(waMsgId));
 			evento(conversa.id(), "envio_em_massa", null, null, "envio_em_massa",
 					mapa("lote_id", loteId, "wa_msg_id", vazioViraNulo(waMsgId)));
 			tocarConversa(conversa.id());

@@ -18,7 +18,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * O tratamento do evento da Evolution, em segundo plano depois da resposta. Para no ponto em que a
  * mensagem seria tratada: o {@link TratadorDeMensagem} (PESSOAL) e o {@link ProcessadorDoAtendimento} (ATENDIMENTO).
- * Nenhuma exceção sai daqui.
+ * Nenhuma exceção sai daqui: o fim do evento é o {@link Desfecho}, que quem o executa marca na {@link CaixaDoWebhook}. O dedupe
+ * do evento de mensagem não é mais daqui: a chegada o decide ao gravar na caixa (spec F3, F3c).
  */
 @Component
 class ProcessadorDoWebhook {
@@ -48,19 +49,35 @@ class ProcessadorDoWebhook {
 	/** O que falta de um evento de conversa depois da fila: o tratamento sob o lock, com a vaga já reservada. */
 	interface Fase2 {
 
-		/** Espera a vez no lock e trata. Nenhuma exceção sai daqui. */
-		void executar();
+		/**
+		 * Espera a vez no lock e trata. Nenhuma exceção sai daqui. {@code reprocesso}: o evento já foi tentado antes (o PESSOAL confere,
+		 * sob o lock, se a resposta já saiu).
+		 */
+		Desfecho executar(boolean reprocesso);
 
 		/** Devolve a vaga reservada, se a fase 2 nunca vai rodar. */
 		void abandonar();
 	}
 
+	/** O que a fase 1 deixou: o evento acabou ({@code desfecho}) ou falta a fase 2 ({@code resto}). */
+	record Preparo(Desfecho desfecho, Fase2 resto) {
+	}
+
 	/** Roda em segundo plano, depois de o webhook responder. Nenhuma exceção sai daqui. */
-	void processar(BancoDoWebhook.NumeroDoWebhook numero, JsonNode payload) {
-		Fase2 resto = preparar(numero, payload);
-		if (resto != null) {
-			resto.executar();
+	Desfecho processar(BancoDoWebhook.NumeroDoWebhook numero, JsonNode payload, boolean reprocesso) {
+		Preparo preparo = preparar(numero, payload);
+		return preparo.resto() == null ? preparo.desfecho() : preparo.resto().executar(reprocesso);
+	}
+
+	/**
+	 * O {@code key.id} do {@code messages.upsert}: o que põe o evento na caixa de entrada. Null para os outros eventos (conexão, QR, inválido)
+	 * e para mensagem sem id, que seguem "no máximo uma vez".
+	 */
+	String idDaCaixa(JsonNode payload) {
+		if (!"messages.upsert".equals(evento(payload))) {
+			return null;
 		}
+		return LeituraDoPayload.idDaMensagem(LeituraDoPayload.objeto(LeituraDoPayload.objeto(payload.get("data")).get("key")));
 	}
 
 	/**
@@ -77,16 +94,17 @@ class ProcessadorDoWebhook {
 	}
 
 	/**
-	 * Tudo até a vaga do lock (dedupe, conferências, pendente); devolve a fase 2, ou null se o evento acabou aqui. Na fila da
+	 * Tudo até a vaga do lock (conferências, pendente); devolve a fase 2, ou o desfecho se o evento acabou aqui. Na fila da
 	 * conversa, só este trecho é serializado: o lock em si é reservado na ordem de chegada e esperado fora dela.
 	 */
-	Fase2 preparar(BancoDoWebhook.NumeroDoWebhook numero, JsonNode payload) {
+	Preparo preparar(BancoDoWebhook.NumeroDoWebhook numero, JsonNode payload) {
 		try {
-			return prepararEvento(numero, payload);
+			Fase2 resto = prepararEvento(numero, payload);
+			return resto == null ? new Preparo(Desfecho.TRATADO, null) : new Preparo(null, resto);
 		}
 		catch (Exception erro) {
 			log.error("Falha ao processar o webhook da instância {}", numero.instancia(), erro);
-			return null;
+			return new Preparo(Desfecho.FALHOU, null);
 		}
 	}
 
@@ -128,10 +146,6 @@ class ProcessadorDoWebhook {
 		String waMsgId = LeituraDoPayload.idDaMensagem(key);
 		if (waMsgId == null) {
 			log.warn("Mensagem sem key.id na instância {}: segue sem dedupe", numero.instancia());
-		}
-		else if (!banco.registrarEvento(numero.id(), waMsgId)) {
-			log.info("Evento {} repetido na instância {}: ignorado", waMsgId, numero.instancia());
-			return null;
 		}
 
 		String jid = Jids.resolverJid(key);
@@ -179,15 +193,17 @@ class ProcessadorDoWebhook {
 		return new Fase2() {
 
 			@Override
-			public void executar() {
+			public Desfecho executar(boolean reprocesso) {
 				try {
 					reserva.executar(() -> {
-						tratarSobOLock(numero, data, key, jid, autor, waMsgId, deMim);
+						tratarSobOLock(numero, data, key, jid, autor, waMsgId, deMim, reprocesso);
 						return null;
 					});
+					return Desfecho.TRATADO;
 				}
 				catch (Exception erro) {
 					log.error("Falha ao processar o webhook da instância {}", numero.instancia(), erro);
+					return Desfecho.FALHOU;
 				}
 			}
 
@@ -199,7 +215,7 @@ class ProcessadorDoWebhook {
 	}
 
 	private void tratarSobOLock(BancoDoWebhook.NumeroDoWebhook numero, JsonNode data, JsonNode key, String jid,
-			String autor, String waMsgId, boolean deMim) {
+			String autor, String waMsgId, boolean deMim, boolean reprocesso) {
 		if (deMim) {
 			if (waMsgId != null && banco.foiEnviadaPeloBot(numero.id(), waMsgId)) {
 				log.debug("Eco do envio {} ignorado", waMsgId);
@@ -216,6 +232,13 @@ class ProcessadorDoWebhook {
 		// Relida já com o lock: pode ter mudado (ou sido apagada) enquanto outra mensagem dela era tratada
 		Long conversaId = banco.conversaPorJid(numero.id(), jid).orElse(null);
 		if (conversaId == null) {
+			return;
+		}
+		// Reprocesso (D17): o PESSOAL só grava a mensagem do usuário depois da resposta, sem wa_msg_id; a garantia 8 grava a mensagem_enviada antes
+		// de soltar o lock, então uma resposta enviada depois da chegada do evento é a deste turno (pode pular um evento cuja conversa recebeu outra
+		// resposta depois dele: aceito, nunca duplica resposta nem custo)
+		if (reprocesso && waMsgId != null && banco.respostaJaEnviada(numero.id(), waMsgId, conversaId)) {
+			log.warn("Evento {} reprocessado na conversa {}: a resposta já foi enviada, o turno não roda de novo", waMsgId, conversaId);
 			return;
 		}
 		tratador.tratar(new MensagemRecebida(numero.id(), numero.instancia(), conversaId, jid, autor, waMsgId, false, data));

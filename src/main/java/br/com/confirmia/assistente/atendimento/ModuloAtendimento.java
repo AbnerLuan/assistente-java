@@ -59,7 +59,10 @@ public class ModuloAtendimento {
 			// Uma falha no agendamento não desfaz a mensagem do cliente (no Python registrar_cliente já commitou): grava e depois repropaga
 			var falha = new RuntimeException[1];
 			estado.emTransacao(() -> {
-				estado.registrarCliente(conversa, entrada);
+				// Já registrada (reprocesso do webhook, D17): a resposta já foi agendada na primeira vez
+				if (!estado.registrarCliente(conversa, entrada)) {
+					return;
+				}
 				try {
 					estado.agendarResposta(conversa);
 				}
