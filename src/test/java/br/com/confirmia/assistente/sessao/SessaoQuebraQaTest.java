@@ -133,7 +133,8 @@ class SessaoQuebraQaTest extends BaseDeSessao {
 			}
 		}
 		// um cabeçalho com dois tokens numa linha só
-		var junto = ForaDoContexto.chamar(() -> chamar(MockMvcRequestBuilders.get("/api/agentes").header("Authorization", "Bearer " + deB + ", Bearer " + dono)));
+		var junto = ForaDoContexto
+				.chamar(() -> chamar(MockMvcRequestBuilders.get("/api/agentes").header("Authorization", "Bearer " + deB + ", Bearer " + dono)));
 		assertThat(status(junto)).isEqualTo(401);
 	}
 
@@ -171,7 +172,8 @@ class SessaoQuebraQaTest extends BaseDeSessao {
 	@Test
 	void caf2_20_qa_b_nao_chega_aos_logs_por_cabecalho_parametro_nem_pelo_nivel_da_funcao() {
 		semear(momento(0), "ERROR", "assistente", "registro-secreto-da-operacao", null);
-		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + USUARIO_DE_B + ", 'logs', 'editar')");
+		PostgresDeTeste.compartilhado().semearComoDono(2,
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + USUARIO_DE_B + ", 'logs', 'editar')");
 		String deB = tokenDoUsuario(USUARIO_DE_B);
 		for (String rota : List.of("/api/logs", "/api/logs?limite=1000&origem=assistente&q=registro", "/api/logs/origens", "/api/logs/")) {
 			var r = ForaDoContexto.chamar(() -> chamar(MockMvcRequestBuilders.get(rota).header("Authorization", "Bearer " + deB)

@@ -108,7 +108,8 @@ class ResolvedorHostilQaTest {
 			assertThat(escalar(s, "SELECT cliente_do_login('login-1-0')")).as("função global: o cliente da conexão não a limita nem a engana").isEqualTo("1");
 			assertThat(escalar(s, "SELECT cliente_do_login('login-2-0')")).isEqualTo("2");
 			assertThat(escalar(s, "SELECT count(*) FROM painel_usuario WHERE login = 'login-1-0'")).as("a tabela segue fechada para B").isEqualTo("0");
-			for (String comando : new String[]{"SET ROLE postgres", "RESET ROLE; SET ROLE assistente_resolvedor", "ALTER FUNCTION cliente_da_instancia(text) SET search_path = public",
+			for (String comando : new String[]{"SET ROLE postgres", "RESET ROLE; SET ROLE assistente_resolvedor",
+					"ALTER FUNCTION cliente_da_instancia(text) SET search_path = public",
 					"DROP FUNCTION cliente_do_login(text)"}) {
 				try {
 					s.execute(comando);

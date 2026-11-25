@@ -47,7 +47,8 @@ class RotinaEntreClientesQaTest extends BaseDaRotinaViva {
 
 	@Test
 	void caf2_17_qa_o_laco_real_da_rotina_trata_so_o_cliente_da_instalacao_e_deixa_a_linha_de_b_identica() {
-		var antes = deB("SELECT coalesce(string_agg(to_jsonb(l)::text, '|' ORDER BY to_jsonb(l)::text), '') FROM (SELECT * FROM central_lembrete WHERE tenant_id = 2) l")
+		var antes = deB(
+				"SELECT coalesce(string_agg(to_jsonb(l)::text, '|' ORDER BY to_jsonb(l)::text), '') FROM (SELECT * FROM central_lembrete WHERE tenant_id = 2) l")
 				+ deB("SELECT coalesce(string_agg(to_jsonb(r)::text, '|' ORDER BY to_jsonb(r)::text), '') FROM (SELECT * FROM central_revisao WHERE tenant_id = 2) r");
 		falsa.pendentes.add(rev());
 		falsa.lembretes.add(item());
@@ -58,7 +59,8 @@ class RotinaEntreClientesQaTest extends BaseDaRotinaViva {
 		assertThat(deB("SELECT count(*) FROM central_lembrete WHERE tenant_id = 1 AND pendencia_id = 7")).isEqualTo("1");
 		assertThat(deB("SELECT count(*) FROM central_revisao WHERE tenant_id = 1 AND competencia = '2026-09'")).isEqualTo("1");
 		rotina.stop();
-		var depois = deB("SELECT coalesce(string_agg(to_jsonb(l)::text, '|' ORDER BY to_jsonb(l)::text), '') FROM (SELECT * FROM central_lembrete WHERE tenant_id = 2) l")
+		var depois = deB(
+				"SELECT coalesce(string_agg(to_jsonb(l)::text, '|' ORDER BY to_jsonb(l)::text), '') FROM (SELECT * FROM central_lembrete WHERE tenant_id = 2) l")
 				+ deB("SELECT coalesce(string_agg(to_jsonb(r)::text, '|' ORDER BY to_jsonb(r)::text), '') FROM (SELECT * FROM central_revisao WHERE tenant_id = 2) r");
 		assertThat(depois).as("B intacto").isEqualTo(antes);
 		assertThat(deB("SELECT count(*) FROM mensagem_enviada WHERE tenant_id = 2")).isEqualTo("0");

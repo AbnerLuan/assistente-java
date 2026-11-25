@@ -30,8 +30,9 @@ class TarefasDeFundoEntreClientesQaTest extends BaseDeConexao {
 	void semearB() {
 		var banco = PostgresDeTeste.compartilhado();
 		banco.semearComoDono(2, "INSERT INTO cliente (id, nome) VALUES (2, 'B')");
-		banco.semearComoDono(2, "INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (701, 'numero-do-cliente-b', 'B', false, true, "
-				+ "'desconhecido', now())");
+		banco.semearComoDono(2,
+				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (701, 'numero-do-cliente-b', 'B', false, true, "
+						+ "'desconhecido', now())");
 	}
 
 	private String deB(String sql) {

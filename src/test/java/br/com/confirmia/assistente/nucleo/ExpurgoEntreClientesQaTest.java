@@ -25,7 +25,8 @@ class ExpurgoEntreClientesQaTest extends ExpurgoDiarioBase {
 		banco.semearComoDono(2,
 				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (801, 'qa-b', 'B', false, true, 'conectado', now())",
 				"INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em) VALUES (801, 'VELHO-DE-B', '" + ha(400, SEGUNDOS) + "')",
-				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (801, 'ENV-VELHO-DE-B', NULL, '" + ha(400, SEGUNDOS) + "')");
+				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (801, 'ENV-VELHO-DE-B', NULL, '" + ha(400, SEGUNDOS)
+						+ "')");
 	}
 
 	private String deB(String sql) {
@@ -43,7 +44,8 @@ class ExpurgoEntreClientesQaTest extends ExpurgoDiarioBase {
 		evento("VELHO-DE-A", 400);
 		enviada("ENV-VELHO-DE-A", 400);
 		logAntigo("log velho global", 400);
-		var antesB = deB("SELECT (SELECT count(*) FROM webhook_evento WHERE tenant_id = 2) || '/' || (SELECT count(*) FROM mensagem_enviada WHERE tenant_id = 2)");
+		var antesB = deB(
+				"SELECT (SELECT count(*) FROM webhook_evento WHERE tenant_id = 2) || '/' || (SELECT count(*) FROM mensagem_enviada WHERE tenant_id = 2)");
 		assertThat(antesB).isEqualTo("1/1");
 		expurgo.ciclo();
 		assertThat(ids("SELECT wa_msg_id FROM webhook_evento")).as("o do cliente da instalação sumiu").doesNotContain("VELHO-DE-A");
