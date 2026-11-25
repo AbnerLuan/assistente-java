@@ -257,6 +257,7 @@ abstract class RotasEntreClientesBase extends TesteBase {
 			if (e.getValue().path("chamar").asBoolean(true) == false || classe.equals("sem_sessao")) {
 				continue;
 			}
+			boolean pode401 = e.getValue().path("pode_401").asBoolean(false);
 			String metodo = rota.substring(0, rota.indexOf(' '));
 			String modelo = rota.substring(rota.indexOf(' ') + 1);
 			String corpo = corpoDe(doc, doc.path("paths").path(modelo).path(metodo.toLowerCase()));
@@ -264,7 +265,7 @@ abstract class RotasEntreClientesBase extends TesteBase {
 				switch (classe) {
 					case "lista" -> {
 						var r = chamarFora(metodo, modelo, tokenDeB, corpo);
-						confere(falhas, rota, r.getResponse().getStatus() < 500, "status " + r.getResponse().getStatus());
+						confere(falhas, rota, sucesso(r, pode401), "status " + r.getResponse().getStatus());
 						confere(falhas, rota, !texto(r).contains(MARCA_DE_A), "a lista de B trouxe dado de A: " + resumo(texto(r)));
 						// controle: o dono do cliente A, na mesma rota, enxerga as sementes dele (o teste enxerga o que procura)
 						if (texto(chamarFora(metodo, modelo, tokenDeA, corpo)).contains(MARCA_DE_A)) {
@@ -274,7 +275,7 @@ abstract class RotasEntreClientesBase extends TesteBase {
 					case "por_id" -> {
 						var comIdDeA = chamarFora(metodo, preencher(modelo, true), tokenDeB, corpo);
 						var inexistente = chamarFora(metodo, preencher(modelo, false), tokenDeB, corpo);
-						confere(falhas, rota, comIdDeA.getResponse().getStatus() < 500, "status " + comIdDeA.getResponse().getStatus());
+						confere(falhas, rota, sucesso(comIdDeA, pode401), "status " + comIdDeA.getResponse().getStatus());
 						confere(falhas, rota, comIdDeA.getResponse().getStatus() == inexistente.getResponse().getStatus(),
 								"status com id de A " + comIdDeA.getResponse().getStatus() + " e com id inexistente " + inexistente.getResponse().getStatus());
 						confere(falhas, rota,
@@ -285,7 +286,7 @@ abstract class RotasEntreClientesBase extends TesteBase {
 					}
 					case "escrita", "global" -> {
 						var r = chamarFora(metodo, preencher(modelo, true), tokenDeB, corpo);
-						confere(falhas, rota, r.getResponse().getStatus() < 500, "status " + r.getResponse().getStatus());
+						confere(falhas, rota, sucesso(r, pode401), "status " + r.getResponse().getStatus());
 						confere(falhas, rota, !texto(r).contains(MARCA_DE_A), "a resposta trouxe dado de A: " + resumo(texto(r)));
 					}
 					case "so_instalacao" -> {
@@ -307,6 +308,12 @@ abstract class RotasEntreClientesBase extends TesteBase {
 
 	/** Quantas listas, no mínimo, mostram dado de A ao dono de A (o controle de que a busca pela marca funciona). */
 	abstract int minimoDeListasComDado();
+
+	/** Autenticado (o cliente de B foi achado: nunca 401 por usuário que "não existe") e sem erro do servidor (nenhum SemClienteNoContexto). */
+	private static boolean sucesso(MvcResult r, boolean pode401) {
+		int status = r.getResponse().getStatus();
+		return status < 500 && (pode401 || status != 401);
+	}
 
 	private static void confere(List<String> falhas, String rota, boolean ok, String detalhe) {
 		if (!ok) {

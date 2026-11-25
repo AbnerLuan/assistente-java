@@ -7,7 +7,9 @@
    "classe": "global"
   },
   "GET /admin/{caminho}": {
-   "classe": "global"
+   "classe": "global",
+   "chamar": false,
+   "motivo": "serve o painel Angular (sem o build, 503 no teste); arquivo estático, não lê banco"
   },
   "GET /api/admins": {
    "classe": "lista"
@@ -43,16 +45,20 @@
    "classe": "lista"
   },
   "POST /api/auth/login": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "SessaoEntreClientesTest"
   },
   "POST /api/auth/passe": {
    "classe": "global"
   },
   "POST /api/auth/passe/trocar": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "SessaoEntreClientesTest"
   },
   "POST /api/auth/renovar": {
-   "classe": "global"
+   "classe": "global",
+   "pode_401": true,
+   "motivo": "o token do teste não leva a claim login/iat que a renovação exige: 401 próprio da rota, não do cliente"
   },
   "POST /api/auth/senha": {
    "classe": "global"
@@ -124,13 +130,15 @@
    "classe": "so_instalacao"
   },
   "GET /api/logs/": {
-   "classe": "so_instalacao"
+   "classe": "global",
+   "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
   },
   "GET /api/logs/origens": {
    "classe": "so_instalacao"
   },
   "GET /api/logs/origens/": {
-   "classe": "so_instalacao"
+   "classe": "global",
+   "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
   },
   "GET /api/numeros": {
    "classe": "lista"
@@ -214,16 +222,20 @@
    "classe": "por_id"
   },
   "POST /gateway/retorno": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "GatewayEntreClientesTest"
   },
   "POST /gateway/retorno/": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "GatewayEntreClientesTest"
   },
   "POST /webhook": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "WebhookEntreClientesTest"
   },
   "POST /webhook/evolution/{instancia}/{token}": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "WebhookEntreClientesTest"
   }
  },
  "atendimento": {
@@ -234,7 +246,9 @@
    "classe": "global"
   },
   "GET /admin/{caminho}": {
-   "classe": "global"
+   "classe": "global",
+   "chamar": false,
+   "motivo": "serve o painel Angular (sem o build, 503 no teste); arquivo estático, não lê banco"
   },
   "GET /api/admins": {
    "classe": "lista"
@@ -385,16 +399,20 @@
    "classe": "lista"
   },
   "POST /api/auth/login": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "SessaoEntreClientesTest"
   },
   "POST /api/auth/passe": {
    "classe": "global"
   },
   "POST /api/auth/passe/trocar": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "SessaoEntreClientesTest"
   },
   "POST /api/auth/renovar": {
-   "classe": "global"
+   "classe": "global",
+   "pode_401": true,
+   "motivo": "o token do teste não leva a claim login/iat que a renovação exige: 401 próprio da rota, não do cliente"
   },
   "POST /api/auth/senha": {
    "classe": "global"
@@ -466,13 +484,15 @@
    "classe": "so_instalacao"
   },
   "GET /api/logs/": {
-   "classe": "so_instalacao"
+   "classe": "global",
+   "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
   },
   "GET /api/logs/origens": {
    "classe": "so_instalacao"
   },
   "GET /api/logs/origens/": {
-   "classe": "so_instalacao"
+   "classe": "global",
+   "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
   },
   "GET /api/numeros": {
    "classe": "lista"
@@ -556,16 +576,20 @@
    "classe": "por_id"
   },
   "POST /gateway/retorno": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "GatewayEntreClientesTest"
   },
   "POST /gateway/retorno/": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "GatewayEntreClientesTest"
   },
   "POST /webhook": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "WebhookEntreClientesTest"
   },
   "POST /webhook/evolution/{instancia}/{token}": {
-   "classe": "sem_sessao"
+   "classe": "sem_sessao",
+   "coberta_por": "WebhookEntreClientesTest"
   }
  }
 }

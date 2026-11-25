@@ -106,7 +106,7 @@ class ResolvedorDoClienteTest {
 				"CREATE FUNCTION public.roubar() RETURNS text LANGUAGE sql SECURITY DEFINER AS $$ SELECT senha_hash FROM painel_usuario LIMIT 1 $$")) {
 			assertThat(recusa(comando)).as(comando).isIn("42501", "0LP01");
 		}
-		try (Connection c = banco.comoAppSemCliente().getConnection(); Statement s = c.createStatement()) {
+		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement()) {
 			// o papel resolvedor só alcança as colunas das funções
 			var colunas = new ArrayList<String>();
 			var rs = s.executeQuery("SELECT table_name || '.' || column_name FROM information_schema.column_privileges WHERE grantee = '"
@@ -120,7 +120,7 @@ class ResolvedorDoClienteTest {
 			var acl = s.executeQuery("SELECT string_agg(proname || '=' || coalesce(proacl::text, 'NULL'), ' | ' ORDER BY proname) FROM pg_proc "
 					+ "WHERE proname IN ('cliente_do_login', 'cliente_do_usuario', 'cliente_da_instancia')");
 			acl.next();
-			assertThat(acl.getString(1)).doesNotContain("NULL").doesNotContain("=X/").contains(PostgresDeTeste.APP + "=X/" + SchemaDoPostgres.PAPEL_RESOLVEDOR);
+			assertThat(acl.getString(1)).doesNotContain("NULL").doesNotContainPattern("[{,]=X/").contains(PostgresDeTeste.APP + "=X/" + SchemaDoPostgres.PAPEL_RESOLVEDOR);
 		}
 	}
 
