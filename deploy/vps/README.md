@@ -8,13 +8,14 @@ o deploy é do CI (merge na `main`) e a volta de um deploy ruim é o rollback da
 
 | Script | Para quê |
 |---|---|
-| `atualizar-java.sh` | deploy do CI (por SSH, `deploy <sha>`): baixa a imagem testada, sobe e confere a saúde, com rollback para `:anterior` |
+| `atualizar-java.sh` | deploy do CI (por SSH, `deploy <sha>`): baixa a imagem testada, sobe e confere a saúde, com rollback para `:anterior`; na primeira imagem `pg1` migra o SQLite para o PostgreSQL (seção "PostgreSQL do Assistente") |
 | `monitorar.sh` | cron de 5 em 5 min: saúde, WhatsApp, webhook, laço 440 e painel; avisa o `HC_MONITOR_URL` |
-| `backup.sh` | cron diário: `assistente-<data>.tar.gz` (banco consistente) e `evolution-<data>.sql.gz.age` (cifrado com `BACKUP_AGE_RECIPIENT` do `.env`; sem a variável sai `.sql.gz` aberto com WARNING no log) em `/var/backups/assistente`, 14 dias |
+| `backup.sh` | cron diário: `assistente-<data>.tar.gz` (banco consistente; no PostgreSQL só `memoria/`, e o `pg_dump` sai em `assistente-pg-<data>.sql.gz[.age]`) e `evolution-<data>.sql.gz.age` (cifrado com `BACKUP_AGE_RECIPIENT` do `.env`; sem a variável sai `.sql.gz` aberto com WARNING no log) em `/var/backups/assistente`, 14 dias |
 | `atendimento.sh ligar\|conferir\|abrir\|desligar` | o ATENDIMENTO do Java (spec 19a, seção "Atendimento" abaixo): liga sem tráfego público, confere, abre o domínio e desliga |
 | `restaurar.sh` | restaura um backup (`.age` com `AGE_IDENTIDADE=<chave privada>`); o que estava em `/dados` vai para `/dados/anterior-<data>/` |
 | `contar.sh` | conta as linhas das tabelas, para comparar antes e depois |
-| `postgres-assistente.sh` | cria os bancos e usuários do Assistente no Postgres da Evolution (spec F1a, seção "PostgreSQL do Assistente" abaixo). **Não é chamado pelo deploy**: roda à mão, na F1c, com o ok do dono |
+| `postgres-assistente.sh` | cria os bancos, usuários e a extensão `unaccent` do Assistente no Postgres da Evolution (spec F1a e F1c, seção "PostgreSQL do Assistente" abaixo); o `atualizar-java.sh` o chama na troca, e serve à mão |
+| `voltar-para-sqlite.sh --confirmo` | a volta da troca para o PostgreSQL (spec F1c, D9): imagem anterior no SQLite do momento da troca. Manual, com o ok do dono |
 
 ## 1. Chave de leitura do repo Java
 
@@ -158,6 +159,26 @@ O deploy automático da 19a não exige nenhum passo manual no `caddy`: o Caddyfi
    mensagem a um número do atendimento em `sombra`; a conversa no painel do atendimento, a sugestão (se o provedor estiver configurado) e
    o `/admin/logs`; "Testar integração"; e o mesmo depois de um `desligar` seguido de `ligar` e `abrir`.
 
+### O banco que o `atendimento.sh` lê (spec F1d)
+
+O modo vem do label da imagem `assistente-java:atual`: com `br.com.confirmia.banco=pg1` o script lê o **PostgreSQL** (`assistente_atendimento`, pelo
+container `postgres`: `compose exec -T postgres psql`, em transação somente leitura, `PGOPTIONS=-c default_transaction_read_only=on`, com o
+superusuário pelo socket local: nenhuma senha em argumento, ambiente ou saída; o usuário `_app` não enxerga `flyway_schema_history`); com a imagem do
+SQLite segue lendo o `memoria.db` do volume, como antes (`schema_migracao`).
+
+- **Schema:** a versão máxima bem-sucedida de `flyway_schema_history` contra a maior `V<n>__*.sql` do checkout (`src/main/resources/db/migration`). Igual passa;
+  mais nova recusa; mais antiga só avisa (o Flyway aplica o que falta ao subir); migração com `success = false` recusa; sem as migrações no checkout recusa.
+  No `conferir` (aplicação no ar) tem de ser igual.
+- **Backup frio do `ligar`:** `atendimento-pg-pre-ligar-<data>.sql.gz.age` (`pg_dump --clean --if-exists`, cifrado por pipe) e
+  `atendimento-pre-ligar-<data>.tar.gz.age` só com `memoria/` (o `memoria.db` parado no volume é sobra da troca).
+- **`conferir`:** os números e modos e as linhas `ERROR` do `log_servidor` (desde a subida) saem do PostgreSQL; a contagem é a do `contar.sh` (PostgreSQL).
+- **Recusa:** só o estado impossível, a imagem do SQLite com o ATENDIMENTO já no `.banco-pg` (ela abriria um banco parado): `ligar`, `conferir` e
+  `abrir` dizem `RECUSADO` e não tocam em nada; o `desligar` segue valendo.
+- **ATENDIMENTO desligado na troca:** a troca só migra o ATENDIMENTO se ele estava ligado. Com a imagem `pg1`, sem a linha dele no `.banco-pg` e com SQLite com
+  dados no volume, o `ligar` **recusa**: migre primeiro (subir criaria um banco vazio e os dados ficariam de fora). O `atendimento.sh` não migra; esse
+  caminho está em `docs/pendencias.md`. Sem SQLite com dados (instalação nova), o `ligar` sobe e grava a linha `atendimento <data> <sha> -` no `.banco-pg`
+  (sem ela o `backup.sh`, o `contar.sh` e o `restaurar.sh` tratariam o banco como SQLite).
+
 ### Voltas
 
 - **Só o atendimento** (`conferir` vermelho, resposta errada, decisão do dono): `atendimento.sh desligar`. Fecha o Caddy (o domínio volta ao
@@ -192,44 +213,138 @@ sem o `age`, falha e pinga `/fail` sem gravar nada aberto. Sem o marcador, só a
 
 ## PostgreSQL do Assistente (spec F1a e F1c)
 
-A aplicação **segue no SQLite** até a F1c; o que a F1a traz para a VPS são só o script que cria os bancos e a ferramenta que migra os dados.
-Nada aqui roda no deploy nem no cron.
+Desde a F1c a aplicação (PESSOAL e ATENDIMENTO) fala com o PostgreSQL. O deploy do CI faz a troca sozinho na primeira imagem `pg1`
+(seção "A troca" abaixo); o que o dono precisa fazer antes e observar depois está nas seções seguintes. O merge da F1c **dispara a troca**:
+só com o ok do dono.
 
-### Senhas no `.env`
+### Senhas no `.env` (antes do merge)
 
 Quatro variáveis novas (nomes aqui; os valores ficam só no `.env` da VPS, modo 600, e nunca no repo, em log ou em argumento de comando):
-`PG_PESSOAL_DONO_SENHA`, `PG_PESSOAL_APP_SENHA`, `PG_ATENDIMENTO_DONO_SENHA` e `PG_ATENDIMENTO_APP_SENHA` (16 caracteres ou mais cada uma).
-O **dono** é o usuário do schema (só o Flyway e o migrador usam); a **aplicação** conecta com o outro, que não é dono das tabelas, não cria nem
-altera nada e não passa por cima de RLS.
+`PG_PESSOAL_DONO_SENHA`, `PG_PESSOAL_APP_SENHA`, `PG_ATENDIMENTO_DONO_SENHA` e `PG_ATENDIMENTO_APP_SENHA` (16 caracteres ou mais cada uma;
+`openssl rand -hex 16` serve). O **dono** é o usuário do schema (só o Flyway e o migrador usam); a **aplicação** conecta com o outro, que não é
+dono das tabelas, não cria nem altera nada e não passa por cima de RLS. Todas as quatro são exigidas, mesmo com o ATENDIMENTO desligado: sem
+uma delas o deploy reprova **antes** de parar qualquer coisa.
 
-### Criar os bancos e usuários (uma vez, na F1c)
+O `docker-compose.yml` entrega à aplicação (nomes que a aplicação lê; o fuso é o da instalação e vale para o `Clock` e para a sessão do banco):
+
+| Variável | PESSOAL | ATENDIMENTO |
+|---|---|---|
+| `ASSISTENTE_DB_URL` | `jdbc:postgresql://postgres:5432/assistente_pessoal` | `jdbc:postgresql://postgres:5432/assistente_atendimento` |
+| `ASSISTENTE_DB_USUARIO` | `assistente_pessoal_app` | `assistente_atendimento_app` |
+| `ASSISTENTE_DB_SENHA` | `PG_PESSOAL_APP_SENHA` do `.env` | `PG_ATENDIMENTO_APP_SENHA` do `.env` |
+| `ASSISTENTE_DB_DONO_USUARIO` | `assistente_pessoal_dono` | `assistente_atendimento_dono` |
+| `ASSISTENTE_DB_DONO_SENHA` | `PG_PESSOAL_DONO_SENHA` do `.env` | `PG_ATENDIMENTO_DONO_SENHA` do `.env` |
+| `ASSISTENTE_FUSO` | `UTC` | `America/Sao_Paulo` |
+
+Os dois serviços passam a depender do `postgres` saudável (`service_healthy`) e continuam montando `/dados`, onde o SQLite fica intacto para a volta.
+O `postgres` sobe de 512m para **1g** (Evolution mais dois bancos); a soma dos `mem_limit` fica em 4992m sem o ATENDIMENTO e 5504m com ele,
+de 8192m da VPS: sobram mais de 2,5 GB para a Central e o sistema.
+
+### Criar os bancos e usuários (o deploy faz; à mão serve igual)
 
 ```bash
 cd /opt/assistente-java && ./deploy/vps/postgres-assistente.sh
 ```
 
-Cria `assistente_pessoal` e `assistente_atendimento`, cada um com `_dono` e `_app`, dentro do container `postgres` (o da Evolution, que não é
-tocado). Idempotente: o que já existe fica como está, e a segunda rodada não manda SQL nenhum. Sem uma das senhas (ausente, vazia ou curta),
-para com erro **antes** de criar qualquer coisa. Nenhuma senha vai para a saída.
+Cria `assistente_pessoal` e `assistente_atendimento` (UTF8 e `LC_COLLATE 'C'`, a ordenação do SQLite que o Java assume), cada um com `_dono` e
+`_app`, e a extensão `unaccent` (busca sem acento) em cada banco, como superusuário, dentro do container `postgres` (o da Evolution, que não é
+tocado). Idempotente: o que já existe fica como está, e a segunda rodada não manda SQL nenhum. Um banco que já existe com outro `LC_COLLATE` é
+**recusado** antes de criar qualquer coisa (renomeie-o e rode de novo). Sem uma das senhas (ausente, vazia, curta ou com algo além de letras e
+dígitos), para com erro **antes** de criar qualquer coisa. Nenhuma senha vai para a saída.
 
-### Migrar os dados do SQLite (ensaio em cópia; produção só com o ok do dono)
+### A troca (feita pelo `atualizar-java.sh`, uma vez)
 
-O migrador roda a partir da imagem do Java, sem subir a aplicação, e **só lê** o SQLite (versão 17 do schema):
+A imagem nova tem o label `br.com.confirmia.banco=pg1`. Quando o deploy a vê e uma instalação ainda está no SQLite (sem a linha dela em
+`/opt/assistente-java/.banco-pg`), ele, **depois** de puxar e conferir a imagem:
+
+1. guarda a imagem do SQLite como `assistente-java:pre-pg` (é a da volta; o `:anterior` é trocado a cada deploy);
+1b. confere o limite de memória do container `postgres` (tem de ser 1g). Se ainda for outro (era 512m), **recria só o postgres**
+   (`docker compose up -d --no-deps postgres`) e espera ficar saudável. **Isto reinicia o banco da Evolution por alguns segundos**: a Evolution perde
+   a conexão e a reabre sozinha; a janela é curta, mas é feita antes de qualquer migração. Se o postgres não voltar saudável, o deploy reprova sem
+   parar nada;
+2. cria os bancos, usuários e a extensão (`postgres-assistente.sh`), ainda com a aplicação no ar;
+3. **para** o PESSOAL (e o ATENDIMENTO, se ligado): a janela começa aqui, de um a dois minutos;
+4. faz o backup do SQLite com `sqlite3 .backup` para `/dados/pre-pg-<data>.db`, dentro do volume (o `memoria.db` original nunca é aberto para
+   escrita). Feita a cópia, as `pre-pg-*.db` de tentativas anteriores que falharam são apagadas do volume: ficam só a desta tentativa e as que
+   o `.banco-pg` já guarda (a da troca que deu certo);
+5. roda o migrador pela imagem nova (`docker compose run --rm --no-deps`, sem subir a aplicação) sobre a cópia, com o Flyway como dono e a
+   conferência de contagem e hash de todas as tabelas, **PESSOAL primeiro** (`--fuso UTC`), **depois o ATENDIMENTO** (`--fuso America/Sao_Paulo`).
+   A senha do dono vai só pelo ambiente do processo (`-e PG_MIGRADOR_SENHA`), lida do `.env`; nunca em argumento nem na saída;
+6. só com a conferência **igual** (saída 0, a linha `Migrado e conferido: N tabelas, M linhas` e nenhuma linha `DIVERGE`) sobe a imagem nova,
+   espera a saúde e **só então** grava `.banco-pg` (`<instalação> <data> <sha> <cópia>`, uma linha por instalação).
+
+A conferência aparece inteira no log do deploy (só contagens e hashes). **Falha em qualquer passo**: as aplicações são paradas, o banco que
+chegou a receber dados é **posto de lado** (renomeado para `assistente_<instalação>_descartado_<data>`, nunca apagado, para a próxima tentativa
+recomeçar num banco vazio), a imagem anterior sobe de novo no SQLite intacto e o deploy reprova (`Rollback ok`). Se a falha for antes de parar
+qualquer coisa (por exemplo, senha faltando no `.env`), nada é reiniciado. Exceção documentada: com uma instalação já no PostgreSQL e a outra
+falhando (o ATENDIMENTO ligado depois da troca do PESSOAL), a imagem do SQLite **não** volta (derrubaria a que já migrou). Se a falha foi antes de
+subir a imagem nova, a que roda segue rodando e a que falhou fica parada com o SQLite intacto. Se a imagem nova subiu e **não ficou saudável**,
+as tags voltam para a `:anterior` (também do PostgreSQL) e só o que já estava no PostgreSQL sobe de novo nela; a que ia migrar fica parada no SQLite
+intacto, e o deploy diz para seguir este runbook. Rodar o deploy de novo numa instalação já no PostgreSQL **não migra de
+novo** (o marcador manda).
+
+**Risco aceito: a janela "migrou, subiu e não ficou saudável".** Entre subir a imagem nova sobre o PostgreSQL e a saúde (até 3 minutos, o mesmo prazo
+do deploy) a aplicação já roda as tarefas de fundo (lembretes, envios). Se ela **não ficar saudável** e o deploy voltar a imagem anterior no
+SQLite, o que ela escreveu no PostgreSQL nessa janela (inclusive "lembrete enviado") **não volta**, e o SQLite, congelado na cópia da troca, pode
+repetir um lembrete que ela já mandou. Não há como subir a imagem sem as tarefas de fundo sem uma mudança no Java; por isso a janela fica como
+está e o risco é aceito (docs/pendencias.md). Se acontecer, confira os lembretes e envios do período no banco `_descartado_` antes de reenviar nada.
+
+**O que observar no log do deploy:** `==> troca do banco`, a conferência com todas as linhas `OK`, `ESTADO=trocado` e, depois, no painel de cada
+perfil (conversas, config do número, custos, logs), no `current_user` da aplicação (`assistente_*_app`, nunca o dono), em 0 ERROR/WARN no
+log, no webhook (200), num lembrete agendado disparando e no `pg_dump` do backup da noite.
+
+### Voltar para o SQLite (manual, com o ok do dono)
 
 ```bash
-# Na VPS, a partir da imagem (sem subir a aplicação). A senha do DONO do schema vai só pelo ambiente, lida do .env
-# (nunca digitada na linha de comando nem passada como argumento); o SQLite é a CÓPIA, vista de dentro do container.
-docker compose run --rm --no-deps --entrypoint java     -e PG_MIGRADOR_SENHA="$(grep '^PG_PESSOAL_DONO_SENHA=' .env | cut -d= -f2-)" assistente-java     -cp /app/assistente.jar -Dloader.main=br.com.confirmia.assistente.base.banco.migracao.MigradorCli     org.springframework.boot.loader.launch.PropertiesLauncher     --sqlite /dados/copia.db --url jdbc:postgresql://postgres:5432/assistente_pessoal     --usuario assistente_pessoal_dono --fuso UTC --aplicar-schema --usuario-app assistente_pessoal_app
+cd /opt/assistente-java && ./deploy/vps/voltar-para-sqlite.sh --confirmo
 ```
 
-O comando exato da troca (serviço, rede, caminho da cópia) é da F1c e roda só com o ok do dono.
+Sobe a imagem `assistente-java:pre-pg` (a anterior à troca) sobre o SQLite que ficou no volume no momento da troca, espera a saúde e só então
+tira o `.banco-pg`. Se a anterior **não ficar saudável**, o script devolve as tags (a imagem do PostgreSQL volta a ser a `:atual`) e sobe a imagem do
+PostgreSQL de novo, com o marcador e os bancos como estavam, e sai com erro. Antes de parar qualquer coisa confere que a imagem e o `/dados/memoria.db` existem. **O que foi escrito no PostgreSQL depois da
+troca não volta para o SQLite**: o script renomeia os bancos (`assistente_<instalação>_voltou_<data>`) para a próxima troca recomeçar num banco
+vazio, e **nunca apaga nada** (para olhar ou aproveitar o que ficou: `docker compose exec postgres psql -U evolution -l`). Como o deploy
+seguinte, com imagem `pg1`, trocaria de novo, a volta só se sustenta com um commit `pg1` fora da `main` ou com o código revertido: **pare os
+merges** enquanto estiver no SQLite.
+
+### Backup, restaurar e contar no PostgreSQL
+
+- `backup.sh`: com a linha da instalação em `.banco-pg`, faz `pg_dump` (`--clean --if-exists`, pelo superusuário do container) do banco novo em
+  `assistente-pg-<data>.sql.gz[.age]` (PESSOAL) e, com o ATENDIMENTO ligado, `atendimento-pg-<data>.sql.gz.age`; cifrado como a Evolution (sempre,
+  com o ATENDIMENTO ligado). O `assistente-<data>.tar.gz` passa a levar só a pasta `memoria/` (o SQLite parado do volume não é backup). 14 dias.
+- `restaurar.sh <dump>`: `assistente-pg-*.sql.gz[.age]` ou `atendimento-pg-*.sql.gz.age` (com `AGE_IDENTIDADE=<chave privada>` se `.age`) para
+  a aplicação, restaura dentro do banco existente e sobe de novo. O tar das instalações no PostgreSQL restaura só `memoria/`.
+- `contar.sh [serviço]`: conta **todas** as tabelas do schema `public` do banco da instalação mais os arquivos de `memoria/`; com um caminho de
+  SQLite, conta como antes.
+
+### Migrar os dados do SQLite à mão (ensaio em cópia)
+
+O migrador roda a partir da imagem do Java, sem subir a aplicação, e **só lê** o SQLite (versão 17 do schema). O deploy faz exatamente isto; à mão
+serve para o ensaio numa cópia:
+
+```bash
+# A senha do DONO do schema vai só pelo ambiente, lida do .env (nunca digitada na linha de comando nem passada como argumento);
+# o SQLite é a CÓPIA, vista de dentro do container.
+(export PG_MIGRADOR_SENHA="$(grep '^PG_PESSOAL_DONO_SENHA=' .env | cut -d= -f2-)"
+docker compose run --rm --no-deps -T -e PG_MIGRADOR_SENHA --entrypoint java assistente-java \
+    -cp /app/assistente.jar -Dloader.main=br.com.confirmia.assistente.base.banco.migracao.MigradorCli \
+    org.springframework.boot.loader.launch.PropertiesLauncher \
+    --sqlite /dados/copia.db --url jdbc:postgresql://postgres:5432/assistente_pessoal \
+    --usuario assistente_pessoal_dono --fuso UTC --aplicar-schema --usuario-app assistente_pessoal_app)
+```
 
 - `--fuso`: o fuso em que a instalação gravou as datas sem deslocamento (**PESSOAL: `UTC`**, container sem `TZ`; **ATENDIMENTO:
   `America/Sao_Paulo`**). Datas com `+00:00` ou `Z` valem pelo próprio deslocamento.
-- `--aplicar-schema --usuario-app`: roda antes o Flyway (V1 e V2) como o dono. Sem elas, o destino já precisa estar migrado pelo Flyway.
+- `--aplicar-schema --usuario-app`: roda antes o Flyway como o dono. Sem elas, o destino já precisa estar migrado pelo Flyway.
 - Recusa destino com dados e valor fora do tipo (data inválida, boolean fora de 0 e 1, JSON quebrado): diz tabela, linha (rowid) e coluna,
   nunca o conteúdo, e desfaz tudo (uma transação só).
 - Pula `historico_migrado`, `schema_migracao` e as chaves `migracao_v1*` da `meta` (o histórico do Python v1 saiu).
 - Ao fim imprime a **conferência**: por tabela, a contagem na origem e no destino e o hash de todas as linhas em forma canônica, calculado
-  igual dos dois lados. Só contagens e hashes; divergência desfaz a transação. Saída 0 migrou e conferiu; 1 recusou ou falhou; 2 uso incorreto.
+  igual dos dois lados (`OK` ou `DIVERGE`). Só contagens e hashes; divergência desfaz a transação. Saída 0 migrou e conferiu; 1 recusou ou falhou;
+  2 uso incorreto.
 - O ensaio é numa **cópia** do banco, num PostgreSQL de teste, fora do repo; a cópia se apaga depois e só a conferência é guardada.
+
+### Pendências que ficam fora desta troca
+
+`monitorar.sh` não conhece o banco novo. O `atendimento.sh` foi adaptado ao PostgreSQL na F1d (seção "O banco que o `atendimento.sh` lê", acima): só recusa o estado
+impossível (imagem do SQLite com o ATENDIMENTO no `.banco-pg`).

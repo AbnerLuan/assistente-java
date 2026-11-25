@@ -57,10 +57,11 @@ class AgentesDuplicarTest extends BaseDePainel {
 
 	@Test
 	void ca05_7_a_copia_leva_o_json_das_ferramentas_do_banco_como_esta() {
+		// o jsonb do PostgreSQL guarda o JSON normalizado (com espaço depois da vírgula); a cópia leva o que a coluna tem
 		long id = agente("Cru", "p", "m", "[\"web_search\",\"rm_rf\"]", 1);
 		var r = duplicar(id);
 		assertThat(status(r)).isEqualTo(201);
-		assertThat(linhaDoAgente(inteiro(r, "id"))).containsEntry("ferramentas_json", "[\"web_search\",\"rm_rf\"]");
+		assertThat(linhaDoAgente(inteiro(r, "id"))).containsEntry("ferramentas_json", "[\"web_search\", \"rm_rf\"]");
 		assertThat(textos(corpo(r).get("ferramentas"))).containsExactly("web_search");
 	}
 
@@ -95,12 +96,20 @@ class AgentesDuplicarTest extends BaseDePainel {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"مرحبا (cópia)", "a\u0000b", "(cópia)", "D (cópia 2)"})
+	@ValueSource(strings = {"مرحبا (cópia)", "(cópia)", "D (cópia 2)"})
 	void ca05_7_nomes_estranhos_ganham_o_sufixo(String nome) {
 		long id = agente(nome);
 		assertThat(nomeDaCopia(id)).isEqualTo(nome + " (cópia)");
 		assertThat(nomeDaCopia(id)).isEqualTo(nome + " (cópia 2)");
 		// port: test_duplicar_nomes_estranhos
+	}
+
+	@Test
+	void ca05_7_nome_com_nul_nao_chega_a_existir_para_duplicar_e_o_post_da_422() {
+		// o PostgreSQL não grava NUL em texto: o agente "a<NUL>b" que o teste do SQLite semeava agora é recusado já na criação
+		espera(post("/api/agentes", tokenDoDono(), mapa("nome", "a" + (char) 0 + "b", "system_prompt", "p")), 422,
+				"texto com caractere inválido (NUL)");
+		assertThat(contarAgentes()).isZero();
 	}
 
 	@ParameterizedTest

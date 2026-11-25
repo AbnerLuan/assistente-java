@@ -312,6 +312,54 @@ class CA19_5_LigarFelizEDesfeito(Base):
         self.assertFalse([l for l in a.chamadas("curl") if "/webhook/find/" in l])
 
 
+class CAF1d_2_RecusaSoDoImpossivel(Base):
+    """Spec F1d, D2 (no lugar da recusa geral da F1c): o unico estado impossivel e a imagem do SQLite com o ATENDIMENTO ja no PostgreSQL
+    (.banco-pg). Ligar, conferir e abrir recusam com mensagem clara, sem tocar em nada; o desligar segue valendo. O modo pg esta em
+    test_atendimento_pg.py."""
+
+    def no_pg(self, a):
+        (a.pasta / ".banco-pg").write_text("atendimento 2026-11-25T10:00:00 abc pre-pg-x.db\n", encoding="utf-8", newline="\n")
+
+    def recusado(self, a, r):
+        self.assertEqual(r.returncode, 1, self.saida(r))
+        self.assertIn("PostgreSQL", self.saida(r))
+        self.assertIn("RECUSADO", self.saida(r))
+        subs = a.subcomandos()
+        for proibido in ("compose up", "compose stop", "compose run"):
+            self.assertNotIn(proibido, subs)
+        self.assertEqual([l for l in a.chamadas() if l.startswith("age ") and "--version" not in l], [], "sem backup")
+
+    def test_CAF1d_2_1_ligar_com_a_imagem_do_sqlite_e_o_atendimento_no_postgres_recusa(self):
+        a = self.preparar()
+        self.no_pg(a)
+        self.recusado(a, self.ligar(a))
+        self.assertIsNone(a.estado_do_marcador())
+        self.assertEqual(a.gravados_em(a.destino), [])
+
+    def test_CAF1d_2_2_conferir_e_abrir_com_a_imagem_do_sqlite_e_o_atendimento_no_postgres_recusam(self):
+        a = self.preparar()
+        a.marcador("ligado")
+        self.no_pg(a)
+        self.recusado(a, self.conferir(a))
+        r = self.abrir(a)
+        self.recusado(a, r)
+        self.assertNotIn("compose exec", a.subcomandos())
+        self.assertEqual(a.estado_do_marcador(), "ligado")
+
+    def test_CAF1d_2_3_so_o_pessoal_no_postgres_com_imagem_do_sqlite_nao_recusa_por_isso(self):
+        a = self.preparar()
+        (a.pasta / ".banco-pg").write_text("pessoal 2026-11-25T10:00:00 abc pre-pg-x.db\n", encoding="utf-8", newline="\n")
+        self.assertNotIn("PostgreSQL", self.saida(self.conferir(a)))
+
+    def test_CAF1d_2_4_desligar_segue_valendo_com_o_atendimento_no_postgres(self):
+        a = self.preparar()
+        a.marcador("ligado")
+        self.no_pg(a)
+        r = self.desligar(a)
+        self.assertEqual(r.returncode, 0, self.saida(r))
+        self.assertIsNone(a.estado_do_marcador())
+
+
 class CA19_6_AbrirEDesligar(Base):
     def test_CA19_6_1_abrir_troca_valida_recarrega_e_grava(self):
         a = self.preparar()
@@ -445,7 +493,7 @@ class CA19_7_Conferir(Base):
         self.assertEqual(r.returncode, 0, self.saida(r))
         self.assertEqual(a.snapshot_envs(), antes)
         for sub in a.subcomandos():
-            self.assertIn(sub, {"inspect", "compose ps", "compose exec"}, sub)
+            self.assertIn(sub, {"inspect", "image inspect", "compose ps", "compose exec"}, sub)
         for l in a.chamadas("curl"):
             self.assertIn("127.0.0.1:8080", l)
         self.assertRegex(self.saida(r), r"sombra\D+1")
@@ -463,7 +511,7 @@ class CA19_7_Conferir(Base):
             self.assertEqual(r.returncode, 1, self.saida(r))
             self.assertIn(motivo, self.saida(r))
             for sub in a.subcomandos():
-                self.assertIn(sub, {"inspect", "compose ps", "compose exec"}, sub)
+                self.assertIn(sub, {"inspect", "image inspect", "compose ps", "compose exec"}, sub)
 
     def test_CA19_7_2_cada_problema_da_1_com_o_seu_motivo(self):
         self.casos("atend-a: close", FAKE_CONEXAO_POR="atend-a=close")

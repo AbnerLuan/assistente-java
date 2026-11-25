@@ -58,7 +58,7 @@ class EcoEmCursoTest extends BaseDoTratador {
 		aquietar();
 		assertThat(log.tem("INFO", "de outro número do bot na instância " + principal() + ": ignorada")).isFalse();
 		// jid desconhecido, sem ser eco: vira pendente (spec 03)
-		assertThat(contar("conversa", "numero_id = ? AND jid = ? AND autorizada = 0", idPrincipal, TELEFONE_DESCONHECIDO_DE_B)).isEqualTo(1);
+		assertThat(contar("conversa", "numero_id = ? AND jid = ? AND autorizada = FALSE", idPrincipal, TELEFONE_DESCONHECIDO_DE_B)).isEqualTo(1);
 	}
 
 	@Test

@@ -285,7 +285,8 @@ class ServicosCrudTest extends BaseDePainel {
 	void ca05_9_lista_vazia_e_array_vazio_e_headers_json_nulo_ou_vazio_no_banco_vira_objeto_vazio() {
 		var r = obter("/api/servicos", tokenDoDono());
 		assertThat(texto(r).replace(" ", "")).isEqualTo("[]");
-		long id = servico("S", URL, "", 1, 0);
+		// no SQLite o headers_json podia ficar vazio; a coluna json do PostgreSQL só guarda JSON válido, e o mínimo é o objeto vazio
+		long id = servico("S", URL, "{}", 1, 0);
 		var s = corpo(obter("/api/servicos/" + id, tokenDoDono()));
 		assertThat(s.get("headers").isObject()).isTrue();
 		assertThat(s.get("headers").size()).isZero();

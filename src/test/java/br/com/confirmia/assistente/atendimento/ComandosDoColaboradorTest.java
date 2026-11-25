@@ -162,14 +162,7 @@ class ComandosDoColaboradorTest extends BaseDaIntegracao {
 		assertThat(gwFalso.envelopes().getFirst().get("numeroRemetente")).as("telefone_para_empresa devolve o nono dígito").isEqualTo("5542999990011");
 	}
 
-	// port: test_qa_spec27_ataques.py::test_qa27_autorizados_json_corrompido_no_banco_nao_quebra
-	@Test
-	void ca13_33_o_autorizado_com_json_corrompido_no_banco_nao_quebra() {
-		jdbc.sql("UPDATE atendimento_config SET comandos_autorizados_json = '{nao e json' WHERE numero_id = ?").param(numA).update();
-		diz(AUTORIZADO_JID, "CMD-J1", "adiciona na lista: teste 12");
-		aquietarAtendimento();
-		nadaNoBancoDeComandos();
-	}
+	// ca13_33_o_autorizado_com_json_corrompido_no_banco_nao_quebra: saiu na F1c. A coluna comandos_autorizados_json é jsonb e recusa JSON quebrado.
 
 	// port: test_spec27_comandos.py::test_ca27_10_sem_telefone_do_numero_de_comandos
 	@Test

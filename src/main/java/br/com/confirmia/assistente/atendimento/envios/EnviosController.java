@@ -76,7 +76,7 @@ class EnviosController {
 	@ComCorpoJson
 	Map<String, Object> previa(HttpServletRequest requisicao) {
 		var erros = new Erros();
-		var corpo = ModelosDoEnvio.lerPreviaIn(Pydantic.corpoJson(requisicao, erros), erros);
+		var corpo = ModelosDoEnvio.lerPreviaIn(Pydantic.corpoJson(requisicao, erros, false), erros);
 		erros.lancarSeHouver();
 		try {
 			EnvioEmMassa.validarIntervalo(corpo.intervaloMinS(), corpo.intervaloMaxS());
@@ -109,7 +109,7 @@ class EnviosController {
 	@ComCorpoJson
 	ResponseEntity<Map<String, Object>> criar(HttpServletRequest requisicao) {
 		var erros = new Erros();
-		var corpo = ModelosDoEnvio.lerLoteIn(Pydantic.corpoJson(requisicao, erros), erros);
+		var corpo = ModelosDoEnvio.lerLoteIn(Pydantic.corpoJson(requisicao, erros, false), erros);
 		erros.lancarSeHouver();
 		var sessao = (Sessao) requisicao.getAttribute(Sessao.ATRIBUTO);
 		Long usuarioId = sessao == null ? null : sessao.usuarioId();

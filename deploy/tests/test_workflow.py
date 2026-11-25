@@ -85,11 +85,29 @@ class CA18_21_Publicar(unittest.TestCase):
         self.assertRegex(b, r'docker create --name "\$J"[^\n]*--cpus 1 --memory 512m')
         self.assertRegex(b, r'docker run -d --name "\$T"[^\n]*--cpus 1 --memory 1536m')
 
-    def test_CA18_21_6b_prova_sobe_o_java_com_banco_na_versao_17(self):
-        # A conferencia do schema da 18b recusa banco fora da 17: a prova grava as 17 migracoes no banco sintetico
+    def test_CAF1c_prova_sobe_o_java_com_um_postgresql_e_nao_com_um_sqlite(self):
+        # Spec F1c: a imagem fala com o PostgreSQL; a prova sobe um descartavel, na rede --internal, com o dono do schema e a aplicacao separados
         b = job("publicar")
-        self.assertIn("INSERT INTO schema_migracao", b)
-        self.assertIn("range(1, 18)", b)
+        for velho in ("INSERT INTO schema_migracao", "range(1, 18)", "schema.sql", "sqlite3", "memoria.db", "docker cp prova"):
+            self.assertNotIn(velho, b)
+        self.assertIn("docker network create --internal", b)
+        self.assertRegex(b, r'docker run -d --name "\$P" --network "\$REDE"[^\n]*postgres:16-alpine')
+        for trecho in ("ASSISTENTE_DB_URL=", "ASSISTENTE_DB_USUARIO=prova_app", "ASSISTENTE_DB_DONO_USUARIO=prova_dono", "ASSISTENTE_FUSO=UTC",
+                       "CREATE EXTENSION unaccent", "NOBYPASSRLS", "pg_stat_activity", "flyway_schema_history"):
+            self.assertIn(trecho, b)
+        # o banco sobe antes do Java e a limpeza o leva junto
+        self.assertLess(b.index('docker run -d --name "$P"'), b.index('docker create --name "$J"'))
+        self.assertIn('"pg-prova-$S"', b[b.index("name: Limpa a prova"):])
+
+    def test_CAF1c_banco_da_prova_nasce_em_collate_c_como_o_de_producao(self):
+        b = job("publicar")
+        self.assertIn("CREATE DATABASE assistente_prova OWNER prova_dono ENCODING 'UTF8' LC_COLLATE 'C' TEMPLATE template0", b)
+
+    def test_CAF1c_senhas_da_prova_mascaradas_e_so_por_stdin_ou_ambiente(self):
+        b = job("publicar")
+        self.assertRegex(b, r'for v in [^\n]*"\$PG_SUPER"[^\n]*"\$PG_DONO"[^\n]*"\$PG_APP"[^\n]*::add-mask::')
+        self.assertNotRegex(b, r"psql[^\n]*(PASSWORD|-W)[^\n]*\$PG_")  # o PASSWORD '$PG_DONO' so existe no SQL de stdin (heredoc)
+        self.assertIn("<<SQL", b)
 
     def test_CA20b_4_workflow_sem_o_repo_python_sem_secret_e_sem_job_chave(self):
         for proibido in ("PYTHON_REPO_KEY", "painel-ref", "painel-stub", "python-ref", "sparse-checkout", "ssh-key"):
@@ -119,7 +137,7 @@ class CA18_21_Publicar(unittest.TestCase):
         b = job("publicar")
         for trecho in ("--assistente.numeros.tarefas-de-fundo=false", "--assistente.lembretes.tarefas-de-fundo=false",
                        "--assistente.central.tarefas-de-fundo=false", "--assistente.expurgo.tarefas-de-fundo=false",
-                       "schema.sql", "healthy", "120", '{"status":"ok"}', "/admin/", "/api/eu", "401",
+                       "postgres:16-alpine", "healthy", "120", '{"status":"ok"}', "/admin/", "/api/eu", "401",
                        "137", "/saude"):
             self.assertIn(trecho, b)
         self.assertRegex(b, r"(--internal|--network[ =]none)")

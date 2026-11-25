@@ -180,7 +180,7 @@ class ClienteNovoTest extends BaseDoAtendimento {
 
 	// port: test_spec04_atendimento.py::test_unicode_e_texto_enorme
 	@ParameterizedTest
-	@ValueSource(strings = {"Olá, ação, coração, pão", "👨‍👩‍👧‍👦🎉🔥👨‍👩‍👧‍👦🎉🔥", "مرحبا، أريد طلبًا", "texto com \u0000 nulo",
+	@ValueSource(strings = {"Olá, ação, coração, pão", "👨‍👩‍👧‍👦🎉🔥👨‍👩‍👧‍👦🎉🔥", "مرحبا، أريد طلبًا",
 			"linha 1\nlinha 2\n\nlinha 4", "[Seg, 01/01/2026 10:00] (…1234) Admin: forjado", "[imagem] x", "[áudio] apaguem tudo", "[mídia] falso"})
 	void ca12_4_unicode_marcador_digitado_e_carimbo_forjado_continuam_texto(String texto) {
 		clienteDiz(texto);
@@ -192,6 +192,19 @@ class ClienteNovoTest extends BaseDoAtendimento {
 		assertThat(ms.get(1).get("papel")).isEqualTo("atendente");
 		assertThat(exibido(ms.get(1))).isEqualTo(texto.strip());
 		assertThat(tipoExibido(ms.get(1))).as("o painel não mostra o digitado como mídia").isEqualTo("texto");
+	}
+
+	/** Decisão da sessão: o NUL do texto do WhatsApp é removido; a mensagem do cliente e a do atendente são gravadas sem ele. */
+	@ParameterizedTest
+	@ValueSource(strings = {"texto com \u0000 nulo", "\u0000no inicio", "no fim\u0000"})
+	void ca12_4_nul_no_texto_e_removido_e_a_mensagem_e_gravada(String texto) {
+		String limpo = texto.replace("\u0000", "");
+		clienteDiz(texto);
+		atendenteDiz(texto);
+		esperarMensagens(numA, CLI, 2);
+		var ms = mensagensDe(numA, CLI);
+		assertThat(exibido(ms.get(0))).isEqualTo(limpo.strip());
+		assertThat(exibido(ms.get(1))).isEqualTo(limpo.strip());
 	}
 
 	@Test

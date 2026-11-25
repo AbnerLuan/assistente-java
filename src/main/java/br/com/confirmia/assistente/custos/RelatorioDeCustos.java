@@ -56,6 +56,11 @@ public class RelatorioDeCustos {
 
 	/** db.gasto_desde: custo da conversa a partir de {@code desde} ("" soma tudo). */
 	public double gastoDesde(long conversaId, String desde) {
+		// "" soma tudo: no PostgreSQL um texto vazio não é data (no SQLite era só o menor texto), então sem o filtro
+		if (desde.isEmpty()) {
+			return jdbc.sql("SELECT " + SqlPortavel.somaReal("custo_usd") + " FROM uso WHERE conversa_id = ?").param(conversaId)
+					.query(Double.class).single();
+		}
 		return jdbc.sql("SELECT " + SqlPortavel.somaReal("custo_usd") + " FROM uso WHERE conversa_id = ? AND criado_em >= ?")
 				.params(conversaId, desde)
 				.query(Double.class)
@@ -74,7 +79,7 @@ public class RelatorioDeCustos {
 	/** custo de cada dia de {@code dias} (em ordem), inclusive os zerados. */
 	private List<Map<String, Object>> porDia(List<String> dias, Long conversaId) {
 		String filtro = conversaId != null ? "AND conversa_id = ? " : "";
-		var consulta = jdbc.sql("SELECT substr(criado_em, 1, 10) AS dia, " + SqlPortavel.somaReal("custo_usd") + " AS custo FROM uso "
+		var consulta = jdbc.sql("SELECT to_char(criado_em, 'YYYY-MM-DD') AS dia, " + SqlPortavel.somaReal("custo_usd") + " AS custo FROM uso "
 				+ "WHERE criado_em >= ? " + filtro + "GROUP BY dia").param(dias.getFirst());
 		if (conversaId != null) {
 			consulta = consulta.param(conversaId);
@@ -123,7 +128,7 @@ public class RelatorioDeCustos {
 				+ "c.limite_diario_usd, c.id IS NULL AS apagada "
 				+ "FROM uso u LEFT JOIN conversa c ON c.id = u.conversa_id "
 				+ "WHERE u.criado_em >= :desde GROUP BY u.conversa_id, u.jid, c.id, c.apelido, c.limite_diario_usd "
-				+ "ORDER BY periodo DESC, mes DESC, u.jid, u.conversa_id")
+				+ "ORDER BY periodo DESC, mes DESC, u.jid, u.conversa_id NULLS FIRST")
 				.param("dia", dia).param("mes", mes).param("de", de).param("desde", primeiroDia(de, mes))
 				.query((rs, n) -> {
 					var linha = new LinkedHashMap<String, Object>();
@@ -140,7 +145,7 @@ public class RelatorioDeCustos {
 				}).list();
 		List<Map<String, Object>> porAgente = jdbc.sql("SELECT u.agente_id, a.nome, " + SqlPortavel.somaReal("u.custo_usd") + " AS periodo "
 				+ "FROM uso u LEFT JOIN agente a ON a.id = u.agente_id "
-				+ "WHERE u.criado_em >= ? GROUP BY u.agente_id, a.nome ORDER BY periodo DESC, u.agente_id")
+				+ "WHERE u.criado_em >= ? GROUP BY u.agente_id, a.nome ORDER BY periodo DESC, u.agente_id NULLS FIRST")
 				.param(de)
 				.query((rs, n) -> {
 					var linha = new LinkedHashMap<String, Object>();

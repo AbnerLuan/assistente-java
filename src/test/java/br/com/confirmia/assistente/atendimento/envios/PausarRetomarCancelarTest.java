@@ -286,7 +286,7 @@ class PausarRetomarCancelarTest extends BaseDoEnvioEmMassa {
 		ciclo();
 		assertThat(estadoDoLote(id)).isEqualTo("em_andamento");
 		assertThat(totalDeEnvios()).isEqualTo(1);
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 		em(300);
 		assertThat(estadoDoLote(id)).isEqualTo("pausado");
 		assertThat(lote(id).get("pausa_motivo")).isEqualTo("numero_desconectado");

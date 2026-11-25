@@ -30,13 +30,15 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste.Banco;
  */
 class SchemaDoPostgresTest {
 
-	private static final Path SCHEMA_V17 = Path.of("src/test/resources/banco/schema.sql");
+	private static final Path SCHEMA_V17 = Path.of("src/test/resources/migracao/schema.sql");
 	private static final Set<String> FORA = Set.of("schema_migracao", "historico_migrado");
 	/** Colunas 0/1 do v17 (as com CHECK IN (0, 1) e as duas do painel_usuario, que não tinham o CHECK). */
 	private static final Set<String> BOOLEANAS = Set.of("agente.ativo", "conversa.autorizada", "conversa.responder_sempre", "lembrete.cancelado",
 			"numero.principal", "numero.ativo", "servico.ativo", "servico.permite_rede_interna", "painel_usuario.ativo", "painel_usuario.trocar_senha");
 
 	/** tabela -> coluna -> tipo do SQLite (ex.: INTEGER, TEXT, REAL), lido do schema v17 num SQLite em memória. */
+	private static final java.util.Set<String> JSONB = java.util.Set.of("ferramentas_json", "comandos_autorizados_json");
+
 	private static Map<String, Map<String, String>> colunasDoSqlite() throws Exception {
 		var tabelas = new TreeMap<String, Map<String, String>>();
 		try (Connection c = DriverManager.getConnection("jdbc:sqlite::memory:"); Statement s = c.createStatement()) {
@@ -66,8 +68,16 @@ class SchemaDoPostgresTest {
 		if (BOOLEANAS.contains(tabela + "." + coluna)) {
 			return "boolean";
 		}
+		// V3 (F1c, D4): o texto chega à API, então json; só estas duas ficam jsonb (lidas só com parse)
 		if (coluna.endsWith("_json") || coluna.equals("alvo")) {
-			return "jsonb";
+			return JSONB.contains(coluna) ? "jsonb" : "json";
+		}
+		// V3 (F1c, D5): o dia do aviso e as chaves cruas da Central
+		if (tabela.equals("conversa") && coluna.equals("limite_avisado_em")) {
+			return "date";
+		}
+		if (tabela.equals("central_lembrete") && coluna.equals("lembrar_em") || tabela.equals("central_revisao") && coluna.equals("gerada_em")) {
+			return "text";
 		}
 		if (coluna.endsWith("_em") || coluna.endsWith("_desde")) {
 			return "timestamp with time zone";
@@ -82,8 +92,8 @@ class SchemaDoPostgresTest {
 	@Test
 	void caf1a_1_todas_as_tabelas_e_colunas_do_v17_existem_com_os_tipos_da_regra() throws Exception {
 		var banco = PostgresDeTeste.vazio();
-		// Dado um PG vazio, o Flyway roda V1 e V2 como dono
-		assertThat(SchemaDoPostgres.aplicar(banco.comoDono(), PostgresDeTeste.APP)).isEqualTo(2);
+		// Dado um PG vazio, o Flyway roda V1, V2 e V3 como dono
+		assertThat(SchemaDoPostgres.aplicar(banco.comoDono(), PostgresDeTeste.APP)).isEqualTo(3);
 
 		var esperado = colunasDoSqlite();
 		var obtido = new TreeMap<String, Map<String, String>>();
@@ -331,7 +341,7 @@ class SchemaDoPostgresTest {
 		assertThat(List.of(codigoDaRecusa(banco, "INSERT INTO numero (instancia, apelido, criado_em, principal) VALUES ('i2', 'a', now(), true)"),
 				codigoDaRecusa(banco, "INSERT INTO atendimento_pedido (pedido_id, conversa_id, modo, iniciado_em) VALUES ('p2', 1, 'real', now())"),
 				codigoDaRecusa(banco, "INSERT INTO conversa (numero_id, jid, tipo_jid, criada_em) VALUES (1, 'j', 'individual', now())"),
-				codigoDaRecusa(banco, "INSERT INTO central_lembrete (pendencia_id, lembrar_em, reservado_em) VALUES (1, '2026-11-24T13:00:00Z', now())")))
+				codigoDaRecusa(banco, "INSERT INTO central_lembrete (pendencia_id, lembrar_em, reservado_em) VALUES (1, '2026-11-24T10:00:00-03:00', now())")))
 				.containsOnly("23505");
 		// o que o índice parcial permite: segundo número não principal e pedido concluído
 		sql(banco, "INSERT INTO numero (instancia, apelido, criado_em) VALUES ('i3', 'a', now())",

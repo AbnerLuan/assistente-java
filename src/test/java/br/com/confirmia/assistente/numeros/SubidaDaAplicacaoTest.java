@@ -21,6 +21,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.StandardEnvironment;
 
 import br.com.confirmia.assistente.AssistenteApplication;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * A subida que falha (CA02.5 e CA02.14): perfil desconhecido, EVOLUTION_INSTANCE do outro perfil, CENTRAL_* no
@@ -38,8 +39,7 @@ class SubidaDaAplicacaoTest {
 	static ConfigurableApplicationContext subir(Map<String, String> propriedades, Map<String, String> ambiente) {
 		var args = new ArrayList<String>();
 		if (!propriedades.containsKey("spring.datasource.url")) {
-			args.add("--spring.datasource.url=jdbc:sqlite:file:subida" + SEQ.incrementAndGet()
-					+ "?mode=memory&cache=shared");
+			args.add("--spring.datasource.url=" + PostgresDeTeste.migrado().url());
 		}
 		args.add("--server.port=0");
 		args.add("--spring.main.banner-mode=off");

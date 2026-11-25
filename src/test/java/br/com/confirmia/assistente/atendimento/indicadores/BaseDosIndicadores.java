@@ -272,7 +272,7 @@ public abstract class BaseDosIndicadores extends BaseDoPainelDoAtendimento {
 
 	/** UPDATE em atendimento_config, criando a linha se nao houver (o config(...) do Python). */
 	protected void cfg(long numeroId, Object... colunas) {
-		jdbc.sql("INSERT OR IGNORE INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00')").param(numeroId)
+		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00') ON CONFLICT DO NOTHING").param(numeroId)
 				.update();
 		for (int i = 0; i < colunas.length; i += 2) {
 			jdbc.sql("UPDATE atendimento_config SET " + colunas[i] + " = ? WHERE numero_id = ?").params(colunas[i + 1], numeroId).update();

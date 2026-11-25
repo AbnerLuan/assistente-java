@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import br.com.confirmia.assistente.agentes.DisparoDeLembretes;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA08.28 (D14), o ciclo: 50 lembretes de 50 conversas saem num ciclo; com o lock de uma conversa preso, os outros 49 saem e o
@@ -137,11 +138,13 @@ class LacoDeLembretesTest extends BaseDoTratador {
 	void ca08_28_excecao_num_disparo_nao_derruba_o_laco_nem_os_outros() {
 		long c1 = autorizada(CLIENTE);
 		long c2 = autorizada(TERCEIRO);
-		// ordena antes do "agora" e não é uma data: o disparo dessa linha lança
-		long ruim = semearLembrete(c1, "ruim", "2026-10-12T0");
+		// No SQLite o disparo lançava por uma data ilegível; em timestamptz ela não existe, então a falha vem de um gatilho: marcar "ruim" como
+		// disparado lança (depois de enviar), e o laço e o "bom" seguem
+		long ruim = semearLembrete(c1, "ruim", agoraMais(-70));
+		PostgresDeTeste.gatilho("falha_marcar_ruim", "BEFORE UPDATE OF disparado_em", "lembrete", "NEW.texto = 'ruim'", "falha sintetica");
 		long bom = semearLembrete(c2, "bom", agoraMais(-60));
 		assertThatCode(lembretes::verificarUmaVez).doesNotThrowAnyException();
-		assertThat(textosEnviados()).containsExactly("⏰ Lembrete: bom");
+		assertThat(textosEnviados()).containsExactlyInAnyOrder("⏰ Lembrete: ruim", "⏰ Lembrete: bom");
 		assertThat(disparado(bom)).isTrue();
 		assertThat(disparado(ruim)).isFalse();
 		assertThat(log.tem("ERROR", "Falha ao disparar o lembrete " + ruim)).as(log.tudo()).isTrue();
@@ -155,7 +158,7 @@ class LacoDeLembretesTest extends BaseDoTratador {
 	@Test
 	void ca08_28_erro_ao_listar_os_vencidos_so_vai_para_o_log() {
 		autorizada(CLIENTE);
-		jdbc.sql("DROP TABLE lembrete").update();
+		PostgresDeTeste.tirarTabela("lembrete");
 		assertThatCode(lembretes::verificarUmaVez).doesNotThrowAnyException();
 		assertThat(log.tem("ERROR", "Falha ao verificar lembretes")).as(log.tudo()).isTrue();
 		assertThat(envios()).isEmpty();

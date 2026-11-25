@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * Spec F1b, CAF1b.4 (D5): a resposta do comando e a conclusão dele são uma transação só. Com a segunda gravação (o {@code concluido_em})
@@ -32,7 +33,7 @@ class ComandosDoColaboradorTransacaoTest extends BaseDaIntegracao {
 
 	@AfterEach
 	void soltarOGatilho() {
-		jdbc.sql("DROP TRIGGER IF EXISTS f1b_quebra_concluir").update();
+		PostgresDeTeste.removerGatilho("f1b_quebra_concluir");
 	}
 
 	private long semearComandoAberto(String waMsgId, String criadoEm) {
@@ -43,8 +44,7 @@ class ComandosDoColaboradorTransacaoTest extends BaseDaIntegracao {
 	}
 
 	private void quebrarAConclusao() {
-		jdbc.sql("CREATE TRIGGER f1b_quebra_concluir BEFORE UPDATE OF concluido_em ON atendimento_comando BEGIN "
-				+ "SELECT RAISE(ABORT, 'falha forçada da segunda gravação'); END").update();
+		PostgresDeTeste.gatilho("f1b_quebra_concluir", "BEFORE UPDATE OF concluido_em", "atendimento_comando", null, "falha forçada da segunda gravação");
 	}
 
 	private Map<String, Object> linha(long id) {
@@ -60,7 +60,7 @@ class ComandosDoColaboradorTransacaoTest extends BaseDaIntegracao {
 		assertThat(linha(id).get("resposta")).isNull();
 		assertThat(linha(id).get("concluido_em")).isNull();
 
-		jdbc.sql("DROP TRIGGER f1b_quebra_concluir").update();
+		PostgresDeTeste.removerGatilho("f1b_quebra_concluir");
 		comandos.gravarRespostaEConcluir(id, "enviada", false);
 		assertThat(linha(id).get("resposta")).isEqualTo("enviada");
 		assertThat(linha(id).get("concluido_em")).isNotNull();
@@ -98,7 +98,7 @@ class ComandosDoColaboradorTransacaoTest extends BaseDaIntegracao {
 		assertThat(depois.get("resposta")).isNull();
 		assertThat(depois.get("concluido_em")).isNull();
 
-		jdbc.sql("DROP TRIGGER f1b_quebra_concluir").update();
+		PostgresDeTeste.removerGatilho("f1b_quebra_concluir");
 		assertThat(comandos.recuperarContando()).isEqualTo(1);
 		var concluido = linha(id);
 		assertThat(concluido.get("desfecho")).isEqualTo("interrompido");

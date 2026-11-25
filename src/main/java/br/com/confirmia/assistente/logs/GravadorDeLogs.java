@@ -1,11 +1,9 @@
 package br.com.confirmia.assistente.logs;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -18,6 +16,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
+import javax.sql.DataSource;
+
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.ThrowableProxyUtil;
@@ -25,7 +25,7 @@ import ch.qos.logback.core.AppenderBase;
 
 /**
  * Grava o log_servidor (registro_logs.py, spec 18b D6): o appender só enfileira (fila limitada, nunca bloqueia, nunca loga) e uma
- * thread própria, com conexão própria, grava em lotes. Erro do gravador é contado e vai para o stderr, nunca para o próprio log.
+ * thread própria, com um {@code DataSource} próprio de uma conexão (F1c, D6), grava em lotes. Erro do gravador é contado e vai para o stderr, nunca para o próprio log.
  * Antes de enfileirar, os segredos saem ({@link MascaraDoRegistro}). Até o {@link #liberar()} (depois da conferência do schema) a fila
  * só acumula; {@link #encerrar} sem liberar descarta o que ficou.
  */
@@ -46,9 +46,9 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	private static final String AVISO_DO_TETO = "teto diário de logs atingido (" + TETO_DIARIO
 			+ " registros); o resto do dia só vai para o console";
 
-	/** As pausas e o busy_timeout, para os testes não esperarem os 0,2 s, 0,5 s e 2 s de produção. */
-	public record Config(Duration pausaEntreTentativas, Duration pausaTabelaAusente, Duration busyTimeout) {
-		public static final Config PADRAO = new Config(Duration.ofMillis(200), Duration.ofMillis(500), Duration.ofSeconds(2));
+	/** As pausas, para os testes não esperarem os 0,2 s e 0,5 s de produção. */
+	public record Config(Duration pausaEntreTentativas, Duration pausaTabelaAusente) {
+		public static final Config PADRAO = new Config(Duration.ofMillis(200), Duration.ofMillis(500));
 	}
 
 	public record Contadores(long descartadosFila, long descartadosTeto, long errosDeGravacao) {
@@ -57,7 +57,7 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	private record Item(String criadoEm, String nivel, String origem, String mensagem, String detalhe) {
 	}
 
-	private final String urlJdbc;
+	private final DataSource dados;
 	private final MascaraDoRegistro mascara;
 	private final Clock relogio;
 	private final Config config;
@@ -77,9 +77,9 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	private volatile boolean abandonar;
 	private volatile Thread thread;
 
-	/** @param urlJdbc o banco (conexão própria da thread de gravação) */
-	public GravadorDeLogs(String urlJdbc, MascaraDoRegistro mascara, Clock relogio, Config config) {
-		this.urlJdbc = urlJdbc;
+	/** @param dados o banco (um {@code DataSource} próprio de uma conexão, só da thread de gravação) */
+	public GravadorDeLogs(DataSource dados, MascaraDoRegistro mascara, Clock relogio, Config config) {
+		this.dados = dados;
 		this.mascara = mascara;
 		this.relogio = relogio;
 		this.config = config;
@@ -126,7 +126,7 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 		return nivel >= Level.WARN_INT ? "WARNING" : "INFO";
 	}
 
-	/** Token do webhook e segredos fora, surrogate solto escrito como o backslashreplace do Python, e o corte em pontos de código. */
+	/** Token do webhook e segredos fora, surrogate solto (e o NUL, que o PostgreSQL não grava) escrito como o backslashreplace do Python, e o corte em pontos de código. */
 	private String preparar(String texto, int limite) {
 		String limpo = semSurrogate(mascara.mascarar(TokenNoLog.mascarar(texto)));
 		return limpo.codePointCount(0, limpo.length()) <= limite ? limpo
@@ -143,7 +143,7 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 				}
 				i++;
 			}
-			else if (Character.isSurrogate(c)) {
+			else if (Character.isSurrogate(c) || c == 0) {
 				if (saida == null) {
 					saida = new StringBuilder(texto.length() + 8).append(texto, 0, i);
 				}
@@ -224,11 +224,10 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 		nova.start();
 	}
 
+	/** A conexão do gravador: cada lote é uma transação (commit ou rollback explícito). */
 	private Connection abrir() throws SQLException {
-		Connection conexao = DriverManager.getConnection(urlJdbc);
-		try (Statement s = conexao.createStatement()) {
-			s.execute("PRAGMA busy_timeout = " + config.busyTimeout().toMillis());
-		}
+		Connection conexao = dados.getConnection();
+		conexao.setAutoCommit(false);
 		return conexao;
 	}
 
@@ -242,6 +241,11 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 				r.next();
 				total = r.getLong(1);
 			}
+			conexao.commit();
+		}
+		catch (SQLException erro) {
+			conexao.rollback();
+			throw erro;
 		}
 		synchronized (estado) {
 			if (!hoje.equals(dia)) {
@@ -256,9 +260,6 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 	}
 
 	private void gravar(Connection conexao, List<Item> itens) throws SQLException {
-		try (Statement s = conexao.createStatement()) {
-			s.execute("BEGIN IMMEDIATE");
-		}
 		try (PreparedStatement p = conexao.prepareStatement(
 				"INSERT INTO log_servidor (criado_em, nivel, origem, mensagem, traceback) VALUES (?, ?, ?, ?, ?)")) {
 			for (Item item : itens) {
@@ -267,20 +268,19 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 				p.setString(3, item.origem());
 				p.setString(4, item.mensagem());
 				p.setString(5, item.detalhe());
-				p.executeUpdate();
+				p.addBatch();
 			}
+			p.executeBatch();
+			conexao.commit();
 		}
 		catch (SQLException | RuntimeException erro) {
-			try (Statement s = conexao.createStatement()) {
-				s.execute("ROLLBACK");
+			try {
+				conexao.rollback();
 			}
 			catch (SQLException semTransacao) {
-				// o SQLite já desfez sozinho
+				// a conexão caiu: o lote é tentado de novo numa conexão nova
 			}
 			throw erro;
-		}
-		try (Statement s = conexao.createStatement()) {
-			s.execute("COMMIT");
 		}
 	}
 
@@ -316,7 +316,7 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 				gravar(conexao, pendente);
 			}
 			catch (SQLException | RuntimeException erro) {
-				if (String.valueOf(erro.getMessage()).contains("no such table")) {
+				if (semTabela(erro)) {
 					// As migrações ainda não rodaram: segura o lote e tenta de novo
 					baseLida = false;
 					dormir(config.pausaTabelaAusente());
@@ -335,6 +335,11 @@ public class GravadorDeLogs extends AppenderBase<ILoggingEvent> {
 			pendente.clear();
 		}
 		fechar(conexao);
+	}
+
+	/** 42P01 (undefined_table): as migrações ainda não rodaram. */
+	private static boolean semTabela(Exception erro) {
+		return erro instanceof SQLException sql && "42P01".equals(sql.getSQLState());
 	}
 
 	private static void dormir(Duration tempo) {

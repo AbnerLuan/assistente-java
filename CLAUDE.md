@@ -15,9 +15,12 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 
 - Java 25, Spring Boot 4.1, Spring MVC (sem WebFlux), JDBC com `JdbcClient` (sem JPA), Maven Wrapper. Pacote
   `br.com.confirmia.assistente`, um subpacote por módulo.
-- Banco: SQLite (`MEMORIA_DB`) até a fundação multi-cliente. O schema é o da versão 17 (`src/test/resources/banco/schema.sql`,
-  congelado, nos testes e na prova da imagem); o Java não migra, e `base/banco/ConferenciaDoSchema` recusa subir com outra
-  versão. Não há dado de cliente em produção: o banco pode ser reestruturado, mas só por spec (na fundação multi-cliente).
+- Banco: PostgreSQL, um banco por instalação (`assistente_pessoal`, `assistente_atendimento`) no Postgres da Evolution, desde a F1c. A
+  aplicação conecta como o usuário **app** (`ASSISTENTE_DB_URL`, `ASSISTENTE_DB_USUARIO`, `ASSISTENTE_DB_SENHA`) e o Flyway roda na
+  subida como o **dono** do schema (`ASSISTENTE_DB_DONO_USUARIO`, `ASSISTENTE_DB_DONO_SENHA`); o schema é o de
+  `src/main/resources/db/migration` (V1 a V3). `ASSISTENTE_FUSO` (padrão: o fuso da JVM) é o fuso do `Clock`, da sessão do banco e da
+  borda `base/banco/AdaptadorDaBorda`, que devolve data, JSON e boolean no formato de hoje (o contrato da API não mudou). Pool de uma
+  conexão (uma instância). O SQLite só existe no migrador (`base/banco/migracao`, `src/test/resources/migracao/schema.sql`).
 - Painel Angular: mora em `frontend/` (copiado byte a byte do Python em `2615734`, spec 20b) e os guias servidos pela
   API em `docs/guias/`. A esteira tem o job `painel` (`npm ci`, `npx ng test --watch=false`, `npx ng build`) e a imagem
   sai só com este repo: não há mais `deploy/painel-ref`, checkout do repo Python nem secret `PYTHON_REPO_KEY`. O
@@ -54,8 +57,9 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 - Só um módulo: `./mvnw.cmd -q -B test -Dtest=br.com.confirmia.assistente.<modulo>.**.*Test -Dsurefire.failIfNoSpecifiedTests=false`.
 - Suíte completa: `python scripts/suite.py [backend|tudo]` (mutex com os outros projetos: suítes pesadas nunca em
   paralelo).
-- Sem Docker nos testes, exceto o PostgreSQL do Testcontainers (`base/teste/PostgresDeTeste`, só nos testes da F1a: schema do Flyway e
-  migrador; o resto usa SQLite temporário e mocks no próprio processo até a F1c). Esses testes precisam do Docker ligado.
+- Os testes de integração rodam no PostgreSQL do Testcontainers (`base/teste/PostgresDeTeste`: um container por JVM, schema do Flyway
+  aplicado uma vez, esvaziado por `TRUNCATE ... RESTART IDENTITY` a cada teste; nunca DDL por teste). Precisam do Docker ligado; o resto
+  (Evolution, Anthropic, Central) é mock no próprio processo.
 - Plugin `abner`: guarda e verificação leve no Stop (`.claude/guarda.json`); agentes
   `abner:implementador|revisor|qa` (complementos em `.claude/papeis/`); skills `/abner:spec`, `/abner:entrega`,
   `/abner:esteira`, `/abner:pr` (pastas em `.claude/fluxo.json`).
@@ -93,7 +97,7 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 ## Segurança operacional
 
 - Nenhum teste fala com rede ou serviço real (Evolution, Anthropic, Central, VPS). Nenhum dado real em fixture.
-- Nunca apontar `MEMORIA_DB` para o banco real de produção (o hook bloqueia `memoria.db*` neste repo).
+- Nunca apontar `ASSISTENTE_DB_URL` para o banco real de produção nos testes (eles só falam com o PostgreSQL do Testcontainers).
 - Tempo por um relógio injetável (`Clock`), nunca `Instant.now()` direto.
 
 ## Compactação

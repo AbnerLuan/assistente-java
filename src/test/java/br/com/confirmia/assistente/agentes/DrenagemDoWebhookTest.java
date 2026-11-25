@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -14,7 +13,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import javax.sql.DataSource;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,10 +22,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -41,6 +37,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.json.JsonMapper;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * Spec 18b, D9 (CA18.17): a drenagem do webhook no desligamento. Anthropic e Evolution falsas, nada de rede; o fechamento e cronometrado
@@ -68,7 +65,7 @@ class DrenagemDoWebhookTest {
 	private final AnthropicFalsa claude = AnthropicFalsa.compartilhada();
 	private final EvolutionFalsa evo = EvolutionFalsa.compartilhada();
 	private ConfigurableApplicationContext contexto;
-	private Connection viva;
+	private PostgresDeTeste.Banco banco;
 	private JdbcClient jdbc;
 	private MockMvc mvc;
 	private ListAppender<ILoggingEvent> eventos;
@@ -80,22 +77,19 @@ class DrenagemDoWebhookTest {
 	void subir() throws Exception {
 		claude.zerar();
 		evo.zerar();
-		String urlDoBanco = "jdbc:sqlite:file:drenagem" + System.nanoTime() + "?mode=memory&cache=shared";
+		banco = PostgresDeTeste.migrado();
 		contexto = new SpringApplicationBuilder(AssistenteApplication.class, BaseDoCerebro.Duplos.class).profiles("test")
 				.web(WebApplicationType.SERVLET)
-				.run("--spring.datasource.url=" + urlDoBanco, "--spring.main.banner-mode=off", "--server.port=0",
+				.run("--spring.datasource.url=" + banco.url(), "--spring.main.banner-mode=off", "--server.port=0",
 						"--assistente.lembretes.tarefas-de-fundo=false", "--assistente.evolution-url=" + evo.url(),
 						"--assistente.anthropic.url=" + claude.url(), "--assistente.anthropic-api-key=" + AnthropicFalsa.CHAVE,
 						"--assistente.anthropic.timeout=120s");
-		// um segundo handle mantem o banco em memoria vivo depois do close (o assert le depois do fechamento)
-		viva = DriverManager.getConnection(urlDoBanco);
-		new ResourceDatabasePopulator(new ClassPathResource("banco/schema.sql")).execute(contexto.getBean(DataSource.class));
 		jdbc = contexto.getBean(JdbcClient.class);
 		mvc = MockMvcBuilders.webAppContextSetup((WebApplicationContext) contexto).apply(SecurityMockMvcConfigurers.springSecurity())
 				.build();
 		evo.instancia("teste", "open", TEL1 + "@s.whatsapp.net");
 		jdbc.sql("INSERT INTO numero (instancia, apelido, principal, ativo, status, telefone, criado_em) "
-				+ "VALUES ('teste', 'Principal', 1, 1, 'conectado', ?, '2026-10-01T00:00:00')").param(TEL1).update();
+				+ "VALUES ('teste', 'Principal', TRUE, TRUE, 'conectado', ?, '2026-10-01T00:00:00')").param(TEL1).update();
 		// o Boot reinicia o Logback ao subir o contexto: o appender so entra depois
 		eventos = new ListAppender<>();
 		eventos.start();
@@ -113,17 +107,16 @@ class DrenagemDoWebhookTest {
 		if (contexto.isActive()) {
 			contexto.close();
 		}
-		viva.close();
 	}
 
 	private void autorizada(String jid) {
 		jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, ativo, criado_em, atualizado_em) "
-				+ "VALUES (?, 'prompt sintetico', 'modelo-falso', 1, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
+				+ "VALUES (?, 'prompt sintetico', 'modelo-falso', TRUE, '2026-10-01T00:00:00', '2026-10-01T00:00:00')")
 				.param("agente-" + System.nanoTime()).update();
 		long agente = jdbc.sql("SELECT max(id) FROM agente").query(Long.class).single();
 		long numero = jdbc.sql("SELECT id FROM numero WHERE instancia = 'teste'").query(Long.class).single();
 		jdbc.sql("INSERT INTO conversa (numero_id, jid, tipo_jid, destino_tipo, destino_id, autorizada, responder_sempre, "
-				+ "limite_diario_usd, criada_em) VALUES (?, ?, 'individual', 'AGENTE', ?, 1, 0, NULL, '2026-10-01T00:00:00')")
+				+ "limite_diario_usd, criada_em) VALUES (?, ?, 'individual', 'AGENTE', ?, TRUE, FALSE, NULL, '2026-10-01T00:00:00')")
 				.params(numero, jid, agente).update();
 	}
 
@@ -156,7 +149,7 @@ class DrenagemDoWebhookTest {
 	}
 
 	private long contar(String tabela) throws Exception {
-		try (var s = viva.createStatement(); var r = s.executeQuery("SELECT count(*) FROM " + tabela)) {
+		try (var c = banco.comoDono().getConnection(); var s = c.createStatement(); var r = s.executeQuery("SELECT count(*) FROM " + tabela)) {
 			r.next();
 			return r.getLong(1);
 		}

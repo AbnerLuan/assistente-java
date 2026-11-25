@@ -6,6 +6,7 @@ import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /** CA02.3 (gancho) e CA02.5 no ATENDIMENTO: só opera instâncias atend-*, e o cadastro cria a config do módulo. */
 @TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
@@ -70,7 +71,7 @@ class PerfilDeNumerosAtendimentoTest extends NumerosComEvolution {
 
 	@Test
 	void ca02_3_falha_no_gancho_so_vira_log_a_resposta_continua_201_e_o_webhook_sai() {
-		jdbc.sql("DROP TABLE atendimento_config").update();
+		PostgresDeTeste.tirarTabela("atendimento_config");
 		var r = cadastrar("atend-b", "B");
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		assertThat(corpo(r).get("webhook_sincronizado").asBoolean()).isTrue();

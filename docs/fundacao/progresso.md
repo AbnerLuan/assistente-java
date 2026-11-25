@@ -14,7 +14,7 @@ antes de cada merge que mexa no banco de produção.
 | F1 — PostgreSQL e Flyway | 3 pontos **aprovados** pelo dono 2026-11-24; dividida em F1a, F1b, F1c | — | |
 | F1a — base do PostgreSQL (schema Flyway, Testcontainers, migrador, script do servidor, fim do v1) | implementada, PR #46 | `spec-f1a-postgres-base` | produção segue no SQLite; só o v1 saiu |
 | F1b — SQL portável, `@Transactional`, `infra/` | implementada, aguardando revisão (sem PR) | `spec-f1b-sql-portavel` (empilhada na F1a) | ainda no SQLite, comportamento idêntico; ver "F1b" abaixo |
-| F1c — a troca (datasource PG, conversão na borda, migração em produção) | fila | — | produção só com novo ok do dono |
+| F1c — a troca (datasource PG, conversão na borda, migração em produção) | aplicação implementada (deploy em outra frente); aguardando revisão e o ok do dono para o merge | `spec-f1c-troca-postgres` (empilhada na F1b) | produção só com novo ok do dono |
 | F2 — cliente (`tenant`) e RLS | fila | — | |
 | F3 — tarefas de fundo e limites por cliente | fila | — | |
 | F4 — equipe e acesso entre clientes | fila | — | |
@@ -170,3 +170,92 @@ só o que faltava); o resultado final é o mesmo.
 - Testes (um Maven por vez, no fim): todos os pacotes de `src/test` rodaram em três execuções, 14118 (tudo menos `atendimento`; contrato das rotas e golden
   dos dois perfis, `arquitetura` 32, `DialetoTest` 18, `SqlPortavelTest` 11) + 4041 (`atendimento`) + 6 (raiz: `AssistenteApplicationTests`, `SemRedeTest`) =
   18165 testes, 0 falhas, 0 erros, 19 ignorados. `spotless:check` verde. A suíte completa pelo `scripts/suite.py` fica para a esteira.
+
+## F1c: levantamento de datas, JSON e booleanos (2026-11-24, só leitura)
+
+- **Escrita de data:** quase tudo `uuuu-MM-dd'T'HH:mm:ss` no fuso do `Clock`; `.SSS` só em `log_servidor.criado_em`;
+  só a data em `conversa.limite_avisado_em`; `+00:00` em `central_lembrete.lembrar_em` (texto cru da Central se
+  ilegível) e texto cru em `central_revisao.gerada_em` (os dois são chave). Nenhum `DEFAULT`/`CURRENT_TIMESTAMP`.
+- **Leitura de data:** ~25 `getString` direto para a API; mappers genéricos (`LinhaDoBanco`, `RepositorioDeConversas.linha`,
+  `listOfRows`) e casts `(String)`; parse (`LocalDateTime.parse`, `Tempo.minutos`, `MomentoDoBanco`) e `compareTo` de texto
+  contra `Tempo.agora` (com o espaço do PG compararia errado em silêncio).
+- **SQL de data:** só `substr(criado_em,1,10)` em `custos/RelatorioDeCustos`.
+- **JSON que chega à API como texto ou com a ordem das chaves:** `horario_json` (string), `alvo`, `fontes_json`,
+  `headers_json`, `dados_json`; `mensagens_json` recebe texto de fora (`\u0000`). Só parse: `ferramentas_json`,
+  `comandos_autorizados_json`.
+- **Booleanos em mapper genérico:** `bloqueado`/`pelo_painel` (`ConsultaDoPainel`) com cast `(Number)`;
+  `FerramentaDaAssistente.verdadeiro` trataria `false` como verdadeiro.
+- Daí as decisões D2-D7 da spec `f1c-troca-postgres.md` (borda num adaptador só, `json` onde o texto aparece).
+
+## F1c (aplicação)
+
+Spec `docs/specs/f1c-troca-postgres.md`, branch `spec-f1c-troca-postgres` (sobre a F1b). Escopo 1 a 6 e 8 (a aplicação). O Escopo 7 (deploy: `atualizar-java.sh`, compose, backup, `voltar-para-sqlite.sh`, prova da imagem) é de outra frente, em outro worktree. **Não foi mergeado nem publicado**; o merge dispara a troca e pede o ok do dono.
+
+**O que entrou** (commits `refactor(f1c)` / `feat(f1c)` / `test(f1c)` / `docs(f1c)`)
+
+- `V3__ajustes_da_troca.sql` (D4, D5): `json` (texto e ordem das chaves preservados) em `horario_json`, `alvo`, `fontes_json`, `headers_json`, `dados_json` e `mensagens_json`; `ferramentas_json` e `comandos_autorizados_json` seguem `jsonb`; `conversa.limite_avisado_em` em `date`; `central_lembrete.lembrar_em` e `central_revisao.gerada_em` em `text`. O migrador aprendeu os tipos novos (`JSON`, `JSONB`, `DATA`, cast por tipo no INSERT).
+- `base/banco/AdaptadorDaBorda` (D3), **um lugar só**: proxy do `DataSource`, da `Connection`, do `Statement` e do `ResultSet`. `timestamptz` sai como `uuuu-MM-dd'T'HH:mm:ss` no fuso da instalação (`.SSS` só em `log_servidor.criado_em`, pela origem da coluna que o driver informa), `date` como `AAAA-MM-DD`, `json`/`jsonb` como `String`, `boolean` como `Integer` 0/1 em `getObject`/`getInt`/`getLong`/`getShort`/`getString` (`getBoolean` segue boolean). `lembrar_em`/`gerada_em` são texto e não passam por regra.
+- `base/banco/ConfiguracaoDoBanco`: pool de **1** conexão (D6), `stringtype=unspecified` e `SET TIME ZONE` do fuso (D2) em todo pool; o Flyway roda como o **dono** num `BeanFactoryPostProcessor` antes de qualquer bean (`spring.flyway.enabled|user|password`), a aplicação conecta como **app**. `FusoDaInstalacao`: `assistente.fuso` (padrão: o fuso da JVM) alimenta o `Clock` (`RelogioConfig`), a sessão do banco e a borda.
+- SQL (D7): `ILIKE`, `SqlPortavel.semAcento`/`contemSemAcento` (`unaccent(lower(...))`, escapa depois de normalizar), `to_char` no lugar de `substr` de data, `NULLS FIRST/LAST` nos três `ORDER BY` com coluna anulável, `WHERE TRUE` no lugar de `WHERE 1`, `gastoDesde(id, "")` sem filtro. `DELETE ... WHERE 0` virou no-op documentado (D6). `GravadorDeLogs` e `RegistroDoServidor` com pool próprio de uma conexão (e um segundo, sob demanda, para os tokens).
+- Saíram (Escopo 6, CAF1c.6): `PragmasDoSqlite`, `ConferenciaDoSchema`, `SemAcento` (e o `icu4j`), `MEMORIA_DB`, `SCHEMA_ESPERADO`; `TextoParaBanco` virou `base.texto.TextoGravavel` (o 422 do surrogate é contrato). `src/test/resources/banco/schema.sql` virou `src/test/resources/migracao/schema.sql` (referência só do migrador). O driver do SQLite fica só para o migrador.
+- Testes no PostgreSQL (Escopo 5): `PostgresDeTeste` (um container por JVM, `unaccent` no `template1`, schema do Flyway aplicado uma vez num banco-modelo e copiado por `CREATE DATABASE ... TEMPLATE`; banco único da suíte esvaziado por `TRUNCATE ... RESTART IDENTITY`; `tirarTabela`/`gatilho` para as falhas injetadas), `TesteBase`, `TesteDeIntegracao`, `PaineisDeTeste` e as classes que subiam contexto próprio. Novos: `AdaptadorDaBordaTest` (CAF1c.2), `FusoEBancoDaAplicacaoTest` (CAF1c.3 e .7), `FimDoSqliteNoFonteTest` (CAF1c.6) e os casos do migrador.
+
+**Variáveis de ambiente novas** (a frente de deploy precisa delas): `ASSISTENTE_DB_URL`, `ASSISTENTE_DB_USUARIO`, `ASSISTENTE_DB_SENHA` (app), `ASSISTENTE_DB_DONO_USUARIO`, `ASSISTENTE_DB_DONO_SENHA` (Flyway), `ASSISTENTE_FUSO` (opcional). Saiu `MEMORIA_DB`. O padrão do fuso é o da JVM (`TZ` da imagem): PESSOAL em UTC, ATENDIMENTO em `America/Sao_Paulo`, como hoje.
+
+**Mudanças observáveis e desvios** (todos em `docs/pendencias.md`): NUL em texto de entrada (nome de agente, mensagem) o PostgreSQL não grava (a API já não o aceitava no migrador; na rota de agentes vira 409/500 em vez de 201: **precisa de decisão** se vira 422 como o surrogate); busca por acento e `LIKE` mudam só nos casos raros do `unaccent` (ß, ligaduras); a ordem de texto segue a collation do banco (a frente de deploy deve criar os bancos em `C`); testes impossíveis em coluna tipada (JSON quebrado, `status_em = 'lixo'`) saíram.
+
+**Fechamento da aplicação (2026-11-24)**
+
+- NUL (`\u0000`) em texto vindo da API vira 422 `{"detail": ...}` em `TextoGravavel`, como o surrogate (decisão do dono); Valia para as rotas que chamavam `TextoGravavel` (agentes, serviços e perfil); fatos, resumo, apelidos, usuários, números e as rotas do ATENDIMENTO não tinham o 422 e davam 500, corrigido na F1c por checagem central do corpo JSON (`Pydantic.corpoJson`).
+- Avisos (`-Pavisos`, `ci_avisos.py`): 1210 -> 1207, 0 novos (a base foi encolhida). `spotless:check` verde.
+- Ajuste de teste sem enfraquecer: `GatewayTokenTest.ca13_11_20...` dependia de tempo e, com o pool de 1 conexão, falhava sempre; o `GatewayFalso` ganhou `recusasAntesDoPrimeiro401`.
+- O cast `int4 -> boolean` (contexto de atribuição) existe só no template do PostgreSQL de teste; o código de produção grava boolean de verdade (ver `docs/pendencias.md`).
+- `ExpurgoDiario`: o prazo da próxima rodada passou a contar do começo do ciclo (corrida com o relógio de teste no PostgreSQL).
+- Fora desta frente (Escopo 7): deploy, compose, backup e `voltar-para-sqlite.sh`. Não mergeado nem publicado.
+
+### Ensaio final da F1c (2026-11-24, conferência rígida: texto das datas pela regra da borda, json cru, UTF-8 válido)
+
+Cópia consistente (`sqlite3 .backup`) dos dois bancos de produção em `C:\Temp\ensaio-f1c` (fora do repo), PostgreSQL 16 alpine descartável com bancos em `LC_COLLATE 'C'`, dono + app (D6) e `unaccent`; jar do commit 96587a0 com `--aplicar-schema` (V1–V3). A primeira rodada da conferência rígida divergiu em `log_servidor` (11 linhas com `.000` voltariam sem fração; corrigido em 96587a0: `.SSS` sempre). Segunda rodada: saída 0, nenhum `DIVERGE`. Cópias e container apagados depois.
+
+- **PESSOAL**: Migrado e conferido: 30 tabelas, 9129 linhas. Tabelas com linhas (contagem e hash iguais):
+
+| Tabela | Linhas | Hash |
+|---|---|---|
+| `admin` | 1 | `7b1ffad7ea848a77` |
+| `agente` | 3 | `fa5c83b0c6806f5f` |
+| `log_servidor` | 8203 | `3bfe5bbd1aace334` |
+| `numero` | 1 | `77381b4c40f3e5fa` |
+| `conversa` | 20 | `e90905fb48a2b376` |
+| `fato` | 148 | `fb132b207d77fb1b` |
+| `lembrete` | 2 | `65f144f25e625c36` |
+| `mensagem` | 282 | `a75e287acd21aed9` |
+| `mensagem_enviada` | 94 | `374ed038bfbae4bf` |
+| `painel_auditoria` | 57 | `7b1b6e171b3355f9` |
+| `painel_passe_usado` | 5 | `3b2f7a69dc31da8d` |
+| `painel_usuario` | 2 | `a7e1cabdece73ad3` |
+| `painel_permissao` | 1 | `a0fdccc87758b7d2` |
+| `perfil` | 1 | `ae2e235cad6eb8d3` |
+| `uso` | 273 | `fe64759cab55a2b5` |
+| `webhook_evento` | 36 | `160771c7d841df98` |
+
+- **ATENDIMENTO**: Migrado e conferido: 30 tabelas, 3123 linhas. Tabelas com linhas (contagem e hash iguais):
+
+| Tabela | Linhas | Hash |
+|---|---|---|
+| `assistente_tecnica_mensagem` | 8 | `554e93d406943ded` |
+| `log_servidor` | 2008 | `9296912acd6ac006` |
+| `meta` | 1 | `9e43cbd353bfebd0` |
+| `numero` | 2 | `fd353fa084aa2ea7` |
+| `atendimento_config` | 2 | `d29a939f638ab7db` |
+| `conversa` | 9 | `e10810c8e155b24a` |
+| `atendimento_conversa` | 9 | `dcaf7a32a8457425` |
+| `atendimento_evento` | 14 | `64a86835a1109cf9` |
+| `mensagem` | 129 | `0d8107bc5259790f` |
+| `atendimento_pedido` | 48 | `07d6c12c60069fa6` |
+| `mensagem_enviada` | 1 | `06667e5dc8d384ca` |
+| `painel_auditoria` | 168 | `68321b24ebad175b` |
+| `painel_passe_usado` | 3 | `15a9586703489815` |
+| `painel_usuario` | 1 | `6574ee5118c5f130` |
+| `painel_permissao` | 11 | `3f68e290205882b4` |
+| `uso` | 45 | `4b94b8046cbd73bb` |
+| `webhook_evento` | 664 | `8499f60faed25ab3` |

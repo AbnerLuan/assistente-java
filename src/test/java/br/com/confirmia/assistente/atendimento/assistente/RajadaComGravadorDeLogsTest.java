@@ -10,24 +10,25 @@ import org.slf4j.LoggerFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * CA17.6 (D10) com o gravador de logs LIGADO (producao: assistente.registro.gravar=true), gravando por conexao propria em paralelo: a transacao do
- * perguntar tem o lock de escrita desde o primeiro comando; senao o INSERT depois dos SELECTs leva SQLITE_BUSY_SNAPSHOT e vira 500.
+ * CA17.6 (D10) com o gravador de logs LIGADO (producao: assistente.registro.gravar=true), gravando por conexao propria em paralelo: a rajada de
+ * perguntas continua sem dar 500 (no SQLite, o INSERT depois dos SELECTs levava SQLITE_BUSY_SNAPSHOT; no PostgreSQL, o pool de uma conexão serializa).
  */
 @Timeout(180)
 @TestPropertySource(properties = "assistente.registro.gravar=true")
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class RajadaComGravadorDeLogsTest extends BaseDaAssistente {
 
 	/**
-	 * Banco em ARQUIVO (como a produção, com WAL e busy_timeout): o em memória compartilhado dos outros testes dá SQLITE_LOCKED na hora entre
-	 * a conexão do gravador e a do pool, o que nenhum arquivo faz.
+	 * Um banco só deste contexto (o gravador de logs e o pool da aplicação escrevem nele em paralelo, por conexões diferentes); o contexto é
+	 * descartado ao fim da classe para o gravador não ficar ligado no logger raiz durante os outros testes.
 	 */
 	@DynamicPropertySource
-	static void bancoEmArquivo(DynamicPropertyRegistry registro) throws java.io.IOException {
-		var arquivo = java.nio.file.Files.createTempFile("rajada-17-", ".db");
-		arquivo.toFile().deleteOnExit();
-		registro.add("spring.datasource.url", () -> "jdbc:sqlite:" + arquivo);
+	static void bancoProprio(DynamicPropertyRegistry registro) {
+		var banco = PostgresDeTeste.migrado();
+		registro.add("spring.datasource.url", banco::url);
 	}
 
 	@Test

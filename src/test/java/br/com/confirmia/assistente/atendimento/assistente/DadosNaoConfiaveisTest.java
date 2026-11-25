@@ -44,7 +44,7 @@ class DadosNaoConfiaveisTest extends BaseDaAssistente {
 		long m = mensagem(c, "user", INJECAO, agoraMenos(30, false), null);
 		logServidor(5, "ERROR", "x", INJECAO, INJECAO);
 		pedido(c, 3, 1, "ultima_msg_cliente_id", m, "erro", INJECAO, "motivo", INJECAO);
-		jdbc.sql("INSERT OR IGNORE INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00')").param(numA).update();
+		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00') ON CONFLICT DO NOTHING").param(numA).update();
 		jdbc.sql("UPDATE atendimento_config SET mensagem_transferencia = ? WHERE numero_id = ?").params(INJECAO, numA).update();
 		roteiro(varias(pede("buscar_logs", Map.of()), pede("pedidos_recentes", Map.of()), pede("config_numero", mapa("numero_id", numA)),
 				pede("situacao_integracao", Map.of())));

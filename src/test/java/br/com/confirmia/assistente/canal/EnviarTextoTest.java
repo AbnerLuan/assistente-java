@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA08.2, CA08.4 e CA08.5: o envio com sucesso, o 2xx sem key.id e o registro que falha. Tudo contra a EvolutionFalsa no
@@ -122,8 +123,7 @@ class EnviarTextoTest extends BaseComEvolution {
 	// port: test_envio_ok_mas_registro_falha_continua_valendo
 	@Test
 	void ca08_5_registro_que_falha_nao_derruba_o_envio() {
-		jdbc.sql("CREATE TRIGGER registro_falha BEFORE INSERT ON mensagem_enviada BEGIN SELECT RAISE(ABORT, 'falha sintetica'); END")
-				.update();
+		PostgresDeTeste.gatilho("registro_falha", "BEFORE INSERT", "mensagem_enviada", null, "falha sintetica");
 		var envio = enviar(canal(idPrincipal), idPrincipal, DESTINO, "oi", null);
 
 		assertThat(envio).isEqualTo(new Envio(true, "BOT1"));

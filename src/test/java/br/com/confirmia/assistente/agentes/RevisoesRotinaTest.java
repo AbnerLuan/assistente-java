@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA11b.11 (D8, central.py:1328-1491): a rotina das revisoes do mes, uma consulta por {@code RevisoesDaCentral#verificarUmaVez}.
@@ -786,15 +787,14 @@ class RevisoesRotinaTest extends BaseDaRotina {
 	// port: test_ca34_5_excecao_inesperada_numa_revisao_nao_segura_as_outras
 	@Test
 	void ca11b_11_excecao_numa_revisao_nao_segura_as_outras_e_o_warning_nao_leva_o_token() {
-		jdbc.sql("CREATE TRIGGER trava_rev_08 BEFORE INSERT ON central_revisao WHEN NEW.competencia = '2026-08' "
-				+ "BEGIN SELECT RAISE(ABORT, 'bug " + TOKEN + "'); END").update();
+		PostgresDeTeste.gatilho("trava_rev_08", "BEFORE INSERT", "central_revisao", "NEW.competencia = '2026-08'", "bug " + TOKEN);
 		try {
 			falsa.pendentes.add(rev("2026-08", "a"));
 			falsa.pendentes.add(rev("2026-09", "b"));
 			assertThat(voltaRev()).isEqualTo(1);
 		}
 		finally {
-			jdbc.sql("DROP TRIGGER IF EXISTS trava_rev_08").update();
+			PostgresDeTeste.removerGatilho("trava_rev_08");
 		}
 		assertThat(textos()).containsExactly("b");
 		assertThat(log.linhas().stream().filter(l -> l.startsWith("WARNING Revisão 2026-08: falha (")).count()).isEqualTo(1);

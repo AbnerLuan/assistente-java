@@ -75,7 +75,7 @@ class TratadorDoPessoalTest extends BaseDoTratador {
 		assertThat(evo.chamadas("midia")).isEmpty();
 		assertThat(transcritor.recebidos()).isEmpty();
 		// o jid desconhecido vira pendente (spec 03), sem resposta
-		assertThat(contar("conversa", "numero_id = ? AND jid = ? AND autorizada = 0", idPrincipal, TERCEIRO)).isEqualTo(1);
+		assertThat(contar("conversa", "numero_id = ? AND jid = ? AND autorizada = FALSE", idPrincipal, TERCEIRO)).isEqualTo(1);
 	}
 
 	@Test

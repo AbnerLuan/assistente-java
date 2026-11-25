@@ -81,7 +81,10 @@ case "$1" in
     case "$2" in
       inspect) alvo="${@: -1}"
         [[ -z "${FAKE_IMAGEM_AUSENTE:-}" ]] || exit 1
-        [[ "$alvo" == assistente-java:atual || -f "$imagens/$(chave "$alvo")" ]] || exit 1; exit 0 ;;
+        [[ "$alvo" == assistente-java:atual || -f "$imagens/$(chave "$alvo")" ]] || exit 1
+        # FAKE_BANCO=pg1: a imagem e a da F1c (label br.com.confirmia.banco); sem ele, o label nao existe (imagem do SQLite)
+        if [[ "$*" == *br.com.confirmia.banco* ]]; then echo "${FAKE_BANCO-}"; fi
+        exit 0 ;;
     esac; exit 0 ;;
   inspect)
     id="${@: -1}"; id="${id#cid:}"; [[ -n $id ]] || exit 1

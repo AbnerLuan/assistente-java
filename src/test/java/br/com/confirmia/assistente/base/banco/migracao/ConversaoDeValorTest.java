@@ -43,7 +43,7 @@ class ConversaoDeValorTest {
 	@Test
 	void caf1a_5_a_razao_do_erro_nunca_cita_o_valor() {
 		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.INSTANTE, "SEGREDO-123", SAO_PAULO)).hasMessageNotContaining("SEGREDO");
-		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSON, "{\"a\": SEGREDO-123", SAO_PAULO)).hasMessageNotContaining("SEGREDO");
+		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSONB, "{\"a\": SEGREDO-123", SAO_PAULO)).hasMessageNotContaining("SEGREDO");
 		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.BOOLEANO, 12345L, SAO_PAULO)).hasMessageNotContaining("12345");
 		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.INTEIRO, "SEGREDO-123", SAO_PAULO)).hasMessageNotContaining("SEGREDO");
 	}
@@ -87,12 +87,12 @@ class ConversaoDeValorTest {
 
 	@Test
 	void caf1a_4_json_valido_vira_forma_canonica_igual_para_a_mesma_informacao() throws Exception {
-		var a = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSON, "{\"b\": 1.50, \"a\": [1, 2, {\"c\": null}], \"u\": \"\\u00e7\"}",
+		var a = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSONB, "{\"b\": 1.50, \"a\": [1, 2, {\"c\": null}], \"u\": \"\\u00e7\"}",
 				SAO_PAULO);
-		var b = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSON, "{\"u\":\"ç\",\"a\":[1,2,{\"c\":null}],\"b\":1.5}", SAO_PAULO);
+		var b = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSONB, "{\"u\":\"ç\",\"a\":[1,2,{\"c\":null}],\"b\":1.5}", SAO_PAULO);
 		assertThat(a.canonico()).isEqualTo(b.canonico());
 		// o que muda de informação muda a forma
-		var c = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSON, "{\"u\":\"ç\",\"a\":[2,1,{\"c\":null}],\"b\":1.5}", SAO_PAULO);
+		var c = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSONB, "{\"u\":\"ç\",\"a\":[2,1,{\"c\":null}],\"b\":1.5}", SAO_PAULO);
 		assertThat(c.canonico()).isNotEqualTo(a.canonico());
 		// o texto que vai ao jsonb é o original
 		assertThat(a.texto()).contains("1.50");
@@ -106,13 +106,41 @@ class ConversaoDeValorTest {
 			"{\"a\": \"\\u0000\"}",
 			"{\"\\u0000\": 1}", "[\"x\\u0000\"]"})
 	void caf1a_5_json_quebrado_ou_que_o_jsonb_nao_grava_falha(String texto) {
-		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSON, texto, SAO_PAULO)).isInstanceOf(ForaDoTipo.class);
+		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSONB, texto, SAO_PAULO)).isInstanceOf(ForaDoTipo.class);
 	}
 
 	@Test
 	void caf1a_4_json_escalar_e_aceito_como_o_jsonb_aceita() throws Exception {
 		for (String texto : new String[]{"1", "\"texto\"", "true", "null", "[]", "{}"}) {
-			assertThat(ConversaoDeValor.converter(TipoDaColuna.JSON, texto, SAO_PAULO)).isInstanceOf(ConversaoDeValor.Json.class);
+			assertThat(ConversaoDeValor.converter(TipoDaColuna.JSONB, texto, SAO_PAULO)).isInstanceOf(ConversaoDeValor.Json.class);
 		}
+	}
+
+	/** F1c, D4: a coluna json guarda o texto e aceita o escape de NUL; o jsonb não. */
+	@Test
+	void caff1c_json_guarda_o_texto_e_aceita_o_escape_de_nul_que_o_jsonb_recusa() throws Exception {
+		String comNul = "{\"a\": \"x\\u0000y\",  \"b\": 1}";
+		var json = (ConversaoDeValor.Json) ConversaoDeValor.converter(TipoDaColuna.JSON, comNul, SAO_PAULO);
+		assertThat(json.texto()).isEqualTo(comNul);
+		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSONB, comNul, SAO_PAULO)).isInstanceOf(ForaDoTipo.class);
+		// o resto da validação vale nos dois: quebrado, vazio, NaN
+		for (String ruim : new String[]{"", "{", "[] lixo", "{\"a\": NaN}"}) {
+			assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.JSON, ruim, SAO_PAULO)).isInstanceOf(ForaDoTipo.class);
+		}
+	}
+
+	/** F1c, D5: conversa.limite_avisado_em guarda só o dia, como foi escrito. */
+	@ParameterizedTest
+	@CsvSource({"2026-11-24,2026-11-24", "2026-11-24T23:59:59,2026-11-24", "2026-11-24 00:00:00,2026-11-24", "2026-02-28T10:00:00+00:00,2026-02-28"})
+	void caff1c_data_so_com_o_dia(String texto, String esperado) throws Exception {
+		assertThat(ConversaoDeValor.converter(TipoDaColuna.DATA, texto, SAO_PAULO)).isEqualTo(esperado);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"", "ontem", "2026-02-30", "2026-13-01", "24/11/2026", "20261124"})
+	void caff1c_data_so_com_o_dia_invalida_falha_sem_o_conteudo(String texto) {
+		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.DATA, texto, SAO_PAULO)).isInstanceOf(ForaDoTipo.class)
+				.hasMessageNotContaining("ontem");
+		assertThatThrownBy(() -> ConversaoDeValor.converter(TipoDaColuna.DATA, 20261124L, SAO_PAULO)).isInstanceOf(ForaDoTipo.class);
 	}
 }

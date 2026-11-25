@@ -54,6 +54,11 @@ final class FerramentaPedidosRecentes implements FerramentaDaAssistente {
 	public Object executar(Map<String, Object> args) {
 		Periodo p = ArgumentosDaFerramenta.periodo(args, relogio);
 		Long limite = ArgumentosDaFerramenta.inteiro(args, "limite", 1, FerramentasDaAssistente.LIMITE_PEDIDOS, 20L);
+		// limite nulo (a chave presente com null): no SQLite o LIMIT NULL dava erro de tipo e a ferramenta devolvia o erro genérico; no PostgreSQL seria
+		// sem limite. O erro genérico fica, para a ferramenta nunca devolver o banco inteiro.
+		if (limite == null) {
+			throw new IllegalStateException("limite nulo");
+		}
 		Long numeroId = ArgumentosDaFerramenta.inteiro(args, "numero_id", 1, FerramentasDaAssistente.ID_MAXIMO, null);
 		Long conversaId = ArgumentosDaFerramenta.inteiro(args, "conversa_id", 1, FerramentasDaAssistente.ID_MAXIMO, null);
 		Object soErros = args.containsKey("so_erros") ? args.get("so_erros") : Boolean.FALSE;

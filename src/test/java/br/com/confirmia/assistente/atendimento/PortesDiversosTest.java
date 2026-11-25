@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /** Portes menores: mensagem.pedido_id (spec 41), o texto da passagem pela nuvem (spec 43) e o nono dígito no pedido (nono_digito_empresa). */
 @Timeout(240)
@@ -48,7 +49,7 @@ class PortesDiversosTest extends BaseDoAgendador {
 	@Test
 	void ca12_30_apagar_o_pedido_deixa_o_campo_nulo_e_o_banco_fica_consistente() {
 		saidaIa(Map.of());
-		assertThat(jdbc.sql("PRAGMA foreign_key_check").query().listOfRows()).isEmpty();
+		assertThat(PostgresDeTeste.chavesEstrangeirasSemValidar()).isEmpty();
 		int antes = mensagensDaConversa().size();
 		jdbc.sql("DELETE FROM atendimento_pedido").update();
 		var ms = mensagensDaConversa();

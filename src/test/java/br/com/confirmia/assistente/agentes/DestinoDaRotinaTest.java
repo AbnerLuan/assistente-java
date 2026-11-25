@@ -45,7 +45,7 @@ class DestinoDaRotinaTest extends BaseDaRotina {
 	// port: test_destino_indisponivel_nao_envia_nem_chama_a_central[nao_autorizada]
 	@Test
 	void ca11b_12_conversa_do_dono_nao_autorizada_nao_envia_nem_consulta() {
-		semDestino(() -> jdbc.sql("UPDATE conversa SET autorizada = 0 WHERE id = ?").param(dono.id()).update(), CONVERSA);
+		semDestino(() -> jdbc.sql("UPDATE conversa SET autorizada = FALSE WHERE id = ?").param(dono.id()).update(), CONVERSA);
 	}
 
 	// port: test_destino_indisponivel_nao_envia_nem_chama_a_central[sem_conversa]
@@ -57,18 +57,18 @@ class DestinoDaRotinaTest extends BaseDaRotina {
 	// port: test_destino_indisponivel_nao_envia_nem_chama_a_central[principal_inativo]
 	@Test
 	void ca11b_12_numero_principal_inativo_nao_envia_nem_consulta() {
-		semDestino(() -> jdbc.sql("UPDATE numero SET ativo = 0 WHERE principal = 1").update(), PRINCIPAL);
+		semDestino(() -> jdbc.sql("UPDATE numero SET ativo = FALSE WHERE principal = TRUE").update(), PRINCIPAL);
 	}
 
 	// port: test_destino_indisponivel_nao_envia_nem_chama_a_central[principal_desconectado], test_ca34_5_numero_principal_desconectado_nao_consulta
 	@Test
 	void ca11b_12_numero_principal_desconectado_nao_envia_nem_consulta() {
-		semDestino(() -> jdbc.sql("UPDATE numero SET status = 'desconectado' WHERE principal = 1").update(), PRINCIPAL);
+		semDestino(() -> jdbc.sql("UPDATE numero SET status = 'desconectado' WHERE principal = TRUE").update(), PRINCIPAL);
 	}
 
 	@Test
 	void ca11b_12_sem_numero_principal_nao_envia_nem_consulta() {
-		semDestino(() -> jdbc.sql("UPDATE numero SET principal = 0").update(), PRINCIPAL);
+		semDestino(() -> jdbc.sql("UPDATE numero SET principal = FALSE").update(), PRINCIPAL);
 	}
 
 	// port: test_destino_indisponivel_nao_envia_nem_chama_a_central[so_em_outro_numero], test_ca34_7_rotina_so_envia_para_a_conversa_do_dono_no_principal
@@ -92,11 +92,11 @@ class DestinoDaRotinaTest extends BaseDaRotina {
 	@ParameterizedTest
 	@MethodSource("estados")
 	void ca11b_12_o_destino_e_recalculado_a_cada_volta(String status, boolean envia) {
-		jdbc.sql("UPDATE numero SET status = ? WHERE principal = 1").param(status).update();
+		jdbc.sql("UPDATE numero SET status = ? WHERE principal = TRUE").param(status).update();
 		falsa.lembretes.add(item());
 		assertThat(volta()).isEqualTo(envia ? 1 : 0);
 		if (!envia) {
-			jdbc.sql("UPDATE numero SET status = 'conectado' WHERE principal = 1").update();
+			jdbc.sql("UPDATE numero SET status = 'conectado' WHERE principal = TRUE").update();
 			assertThat(volta()).isEqualTo(1);
 		}
 	}

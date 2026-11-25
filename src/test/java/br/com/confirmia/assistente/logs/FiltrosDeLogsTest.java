@@ -47,6 +47,7 @@ class FiltrosDeLogsTest extends TesteBase {
 		assertThat(ids(r)).containsExactly(b, a);
 		var antigo = corpo(r).get("itens").get(1);
 		assertThat(antigo.get("id").asLong()).isEqualTo(a);
+		// milissegundo zero: a linha volta com .000, o formato que o gravador escreve (a borda sempre mostra o .SSS do log)
 		assertThat(antigo.get("criado_em").asString()).isEqualTo(momento(0));
 		assertThat(antigo.get("nivel").asString()).isEqualTo("INFO");
 		assertThat(antigo.get("origem").asString()).isEqualTo("x.a");

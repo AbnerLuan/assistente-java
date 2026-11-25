@@ -205,7 +205,7 @@ class TurnoEGravacaoTest extends BaseDoCerebro {
 
 	// port: test_unicode_no_texto
 	@ParameterizedTest
-	@ValueSource(strings = {"ação çãõ é", "🎉🔥👨‍👩‍👧", "مرحبا بالعالم", "nul\u0000no meio", "‮RTL override",
+	@ValueSource(strings = {"ação çãõ é", "🎉🔥👨‍👩‍👧", "مرحبا بالعالم", "‮RTL override",
 			"日本語 עברית ไทย"})
 	void ca10_9_unicode_no_texto(String texto) {
 		falar(CLIENTE, texto);
@@ -213,6 +213,18 @@ class TurnoEGravacaoTest extends BaseDoCerebro {
 		assertThat(msgs).hasSize(2);
 		assertThat((String) msgs.get(0).get("conteudo")).endsWith(texto.strip());
 		assertThat(ultimaMensagem(claude.pedidos().getFirst()).get("content").asString()).endsWith(texto.strip());
+	}
+
+	/** Decisão da sessão: o NUL do texto do WhatsApp é removido (o PostgreSQL não o grava); a mensagem é gravada, respondida e o webhook dá 200. */
+	@ParameterizedTest
+	@ValueSource(strings = {"nul\u0000no meio", "\u0000no inicio", "no fim\u0000", "\u0000\u0000só nulos\u0000\u0000"})
+	void ca10_9_nul_no_texto_e_removido_antes_de_gravar_e_a_conversa_segue(String texto) {
+		String limpo = texto.replace("\u0000", "");
+		falar(CLIENTE, texto);
+		var msgs = mensagens(conversa);
+		assertThat(msgs).hasSize(2);
+		assertThat((String) msgs.get(0).get("conteudo")).endsWith(limpo.strip()).doesNotContain("\u0000");
+		assertThat(ultimaMensagem(claude.pedidos().getFirst()).get("content").asString()).endsWith(limpo.strip()).doesNotContain("\u0000");
 	}
 
 	@Test

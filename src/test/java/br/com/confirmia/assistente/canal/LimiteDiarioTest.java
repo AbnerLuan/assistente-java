@@ -9,6 +9,7 @@ import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA08.24 (D12): limite diário. NULL é ilimitado; 0 bloqueia desde a primeira; no limite, o primeiro do dia recebe o aviso e
@@ -206,7 +207,7 @@ class LimiteDiarioTest extends BaseDoTratador {
 	void ca08_24_falha_ao_somar_o_gasto_loga_error_e_segue_ao_cerebro() {
 		c = autorizada(CLIENTE);
 		limitar(CLIENTE, 0.0);
-		jdbc.sql("DROP TABLE uso").update();
+		PostgresDeTeste.tirarTabela("uso");
 		postar(msg(CLIENTE).texto("oi"));
 		esperarCerebro(1);
 		assertThat(log.tem("ERROR", "Falha ao conferir o limite diário de " + CLIENTE)).as(log.tudo()).isTrue();

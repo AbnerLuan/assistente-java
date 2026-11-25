@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import br.com.confirmia.assistente.numeros.EvolutionFalsa;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA08.9: idsDoBot (canal.py:294-322, 355-376). O cache é a própria coluna: com o telefone gravado a Evolution não é
@@ -127,8 +128,7 @@ class IdsDoBotTest extends BaseComEvolution {
 		botLid(LID2);
 		donoNaEvolution(LID2);
 		// qualquer UPDATE de bot_lid vira erro: o canal não pode nem tentar
-		jdbc.sql("CREATE TRIGGER sem_regravar_lid BEFORE UPDATE OF bot_lid ON numero BEGIN SELECT RAISE(ABORT, 'regravou'); END")
-				.update();
+		PostgresDeTeste.gatilho("sem_regravar_lid", "BEFORE UPDATE OF bot_lid", "numero", null, "regravou");
 		var ids = canal(idPrincipal).idsDoBot();
 		assertThat(ids).containsExactly(LID2);
 		assertThat(log.tem("ERROR", "Falha ao gravar o LID")).as(log.tudo()).isFalse();
@@ -182,7 +182,7 @@ class IdsDoBotTest extends BaseComEvolution {
 	void ca08_9_falha_ao_gravar_o_telefone_so_gera_log_e_o_id_continua_valendo() {
 		semTelefone();
 		donoNaEvolution(DONO + "@s.whatsapp.net");
-		jdbc.sql("CREATE TRIGGER sem_telefone BEFORE UPDATE OF telefone ON numero BEGIN SELECT RAISE(ABORT, 'falha'); END").update();
+		PostgresDeTeste.gatilho("sem_telefone", "BEFORE UPDATE OF telefone", "numero", null, "falha");
 		var ids = canal(idPrincipal).idsDoBot();
 		assertThat(ids).containsExactly(DONO + "@s.whatsapp.net");
 		assertThat(log.tem("ERROR", "Falha ao gravar o telefone do número " + principal())).isTrue();

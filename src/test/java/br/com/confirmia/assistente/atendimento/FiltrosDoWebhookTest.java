@@ -133,7 +133,7 @@ class FiltrosDoWebhookTest extends BaseDoAtendimento {
 	// port: test_spec04_atendimento.py::test_numero_inativo_ignora
 	@Test
 	void ca12_3_numero_inativo_ignora() {
-		jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update();
 		postarJson("atend-a", msg(CLI).texto("oi").json());
 		postarJson("atend-a", msg(CLI).deMim().texto("oi").json());
 		aquietarAtendimento();

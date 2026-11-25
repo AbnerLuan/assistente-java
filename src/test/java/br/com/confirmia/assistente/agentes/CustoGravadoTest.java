@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA10.12 (D9, custos.py:1-93): cada volta do laço grava uma linha em uso com o custo do Python; falha ao gravar nunca derruba
@@ -171,7 +172,7 @@ class CustoGravadoTest extends BaseDoCerebro {
 
 	@Test
 	void ca10_12_falha_ao_gravar_por_tabela_trancada_da_o_error_e_a_resposta_segue() {
-		jdbc.sql("ALTER TABLE uso RENAME TO uso_trancada").update();
+		PostgresDeTeste.tirarTabela("uso");
 		falar(CLIENTE, "oi");
 		assertThat(textosEnviados()).containsExactly("resposta do agente");
 		assertThat(log.tem("ERROR", "Falha ao registrar o custo da chamada (resposta, " + SONNET + ")")).isTrue();
@@ -264,7 +265,7 @@ class CustoGravadoTest extends BaseDoCerebro {
 		assertThat(usos(conversa, "resposta")).hasSize(1);
 		assertThat(usos(conversa, "extracao")).hasSize(1);
 		assertThat(usos(conversa, "resumo")).hasSize(1);
-		double soma = jdbc.sql("SELECT total(custo_usd) FROM uso").query(Double.class).single();
+		double soma = jdbc.sql("SELECT soma_real(custo_usd) FROM uso").query(Double.class).single();
 		var r = mvc.perform(MockMvcRequestBuilders.get("/api/custos?dias=1").header("Authorization", "Bearer " + tokenDoDono())
 				.accept(MediaType.APPLICATION_JSON)).andReturn();
 		assertThat(r.getResponse().getStatus()).isEqualTo(200);

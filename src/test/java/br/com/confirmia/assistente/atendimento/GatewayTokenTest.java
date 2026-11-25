@@ -240,6 +240,8 @@ class GatewayTokenTest extends BaseDoGateway {
 	void ca13_11_20_pedidos_simultaneos_com_401_fazem_um_login_so() throws Exception {
 		assertThat(tokenDoGateway.obterToken()).isEqualTo(BEARER + "1");
 		gwFalso.atrasoAuthMs = 100;
+		// com o banco em um pool de 1 conexão, os 20 pedidos saem em fila: o primeiro 401 espera os 20 chegarem, senão os últimos já pegariam o Bearer 2
+		gwFalso.recusasAntesDoPrimeiro401 = 20;
 		gwFalso.statusRecibo = "NAO_ASSOCIADO";
 		// o gateway só aceita o Bearer 2: os 20 pedidos que saíram com o Bearer 1 levam 401 e dividem UM login
 		gwFalso.bearerAceito = BEARER + "2";

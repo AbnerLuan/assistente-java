@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.confirmia.assistente.central.CentralFalsa.Resp;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA11b.7 a CA11b.10: a rotina dos lembretes das pendencias (D4 a D8, central.py:1081-1327), uma volta por chamada de
@@ -735,8 +736,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 	// port: test_excecao_num_item_nao_segura_os_outros_nem_perde_o_lembrete
 	@Test
 	void ca11b_10_excecao_num_item_nao_segura_os_outros_e_o_item_sai_na_proxima_volta() {
-		jdbc.sql("CREATE TRIGGER trava_item_7 BEFORE INSERT ON central_lembrete WHEN NEW.pendencia_id = 7 "
-				+ "BEGIN SELECT RAISE(ABORT, 'banco travou " + TOKEN + "'); END").update();
+		PostgresDeTeste.gatilho("trava_item_7", "BEFORE INSERT", "central_lembrete", "NEW.pendencia_id = 7", "banco travou " + TOKEN);
 		try {
 			falsa.lembretes.add(item(7, "Pagar IPVA", LEMB));
 			falsa.lembretes.add(item(8, "Renovar CNH", LEMB));
@@ -747,7 +747,7 @@ class LembretesEnvioTest extends BaseDaRotina {
 			assertThat(reserva(7, LEMB_RESERVA)).isNull();
 		}
 		finally {
-			jdbc.sql("DROP TRIGGER IF EXISTS trava_item_7").update();
+			PostgresDeTeste.removerGatilho("trava_item_7");
 		}
 		assertThat(volta()).isEqualTo(1);
 		assertThat(textos()).containsExactly("Lembrete: Renovar CNH", "Lembrete: Pagar IPVA");
@@ -756,14 +756,13 @@ class LembretesEnvioTest extends BaseDaRotina {
 	// port: test_excecao_ao_gravar_o_enviado_nao_reenvia
 	@Test
 	void ca11b_10_excecao_ao_gravar_o_enviado_nao_reenvia() {
-		jdbc.sql("CREATE TRIGGER trava_enviado BEFORE UPDATE OF enviado_em ON central_lembrete WHEN NEW.enviado_em IS NOT NULL "
-				+ "BEGIN SELECT RAISE(ABORT, 'disco cheio'); END").update();
+		PostgresDeTeste.gatilho("trava_enviado", "BEFORE UPDATE OF enviado_em", "central_lembrete", "NEW.enviado_em IS NOT NULL", "disco cheio");
 		try {
 			falsa.lembretes.add(item());
 			volta();
 		}
 		finally {
-			jdbc.sql("DROP TRIGGER IF EXISTS trava_enviado").update();
+			PostgresDeTeste.removerGatilho("trava_enviado");
 		}
 		for (int i = 0; i < 3; i++) {
 			volta();

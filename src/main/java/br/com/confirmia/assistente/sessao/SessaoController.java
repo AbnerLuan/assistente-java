@@ -79,7 +79,7 @@ class SessaoController {
 	@ComCorpoJson
 	Map<String, String> login(HttpServletRequest requisicao) {
 		var erros = new Erros();
-		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
+		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros, false);
 		var corpo = ModelosDeSessao.lerLoginIn(corpoJson, erros);
 		erros.lancarSeHouver();
 
@@ -172,7 +172,7 @@ class SessaoController {
 	ResponseEntity<Map<String, String>> trocarASenha(HttpServletRequest requisicao,
 			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		var erros = new Erros();
-		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
+		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros, false);
 		var corpo = ModelosDeSessao.lerTrocaDeSenha(corpoJson, erros);
 		erros.lancarSeHouver();
 

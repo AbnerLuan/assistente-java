@@ -101,17 +101,8 @@ class FerramentasHabilitadasTest extends BaseDoCerebro {
 		assertThat(lembretesPendentes(c)).containsExactly("pão");
 	}
 
-	// port: test_ferramentas_json_corrompido
-	@Test
-	void ca10_5_ferramentas_json_corrompido_da_o_error_sem_tools_e_a_resposta_normal() {
-		long agente = agenteCom(SONNET, "[]");
-		jdbc.sql("UPDATE agente SET ferramentas_json = '{nao json' WHERE id = ?").param(agente).update();
-		conversaCom(CLIENTE, agente);
-		falar(CLIENTE, "oi");
-		assertThat(log.tem("ERROR", "ferramentas_json inválido no agente " + agente)).isTrue();
-		assertThat(claude.pedidos().getFirst().json().has("tools")).isFalse();
-		assertThat(textosEnviados()).containsExactly("resposta do agente");
-	}
+	// ca10_5_ferramentas_json_corrompido_da_o_error_sem_tools_e_a_resposta_normal: saiu na F1c. A coluna jsonb recusa JSON quebrado (o "corrompido
+	// no banco" não existe mais); o código segue tratando o que a coluna aceita (ver o teste abaixo e PedidoNaAnthropicTest).
 
 	@Test
 	void ca10_5_ferramentas_json_que_nao_e_lista_nao_da_erro_e_nao_oferece_nada() {

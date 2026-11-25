@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.time.Duration;
@@ -19,11 +18,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Marker;
 import org.slf4j.MarkerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.sqlite.SQLiteDataSource;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -31,7 +28,9 @@ import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.RelogioDeTeste;
+import com.zaxxer.hikari.HikariDataSource;
 
 /**
  * Spec 18b, D6 (CA18.9): o appender do Logback que grava o {@code log_servidor}, porte de {@code py:tests/painel/test_spec30_registro.py}
@@ -48,16 +47,12 @@ class GravadorDeLogsTest {
 
 	private static final String PACOTE = "br.com.confirmia.assistente.teste18b";
 	private static final Marker FATAL = MarkerFactory.getMarker("FATAL");
-	private static final String DDL = "CREATE TABLE log_servidor (id INTEGER PRIMARY KEY, criado_em TEXT NOT NULL, nivel TEXT NOT NULL "
-			+ "CHECK (nivel IN ('INFO','WARNING','ERROR','CRITICAL')), origem TEXT NOT NULL, mensagem TEXT NOT NULL, traceback TEXT)";
-	private static final GravadorDeLogs.Config CURTO = new GravadorDeLogs.Config(Duration.ofMillis(10), Duration.ofMillis(50),
-			Duration.ofMillis(200));
-
-	@TempDir
-	Path pasta;
+	private static final GravadorDeLogs.Config CURTO = new GravadorDeLogs.Config(Duration.ofMillis(10), Duration.ofMillis(50));
 
 	private final RelogioDeTeste relogio = new RelogioDeTeste();
-	private SQLiteDataSource dados;
+	private PostgresDeTeste.Banco banco;
+	private javax.sql.DataSource dados;
+	private HikariDataSource dadosDoGravador;
 	private JdbcClient jdbc;
 	private LoggerContext contexto;
 	private GravadorDeLogs gravador;
@@ -67,10 +62,11 @@ class GravadorDeLogsTest {
 
 	@BeforeEach
 	void montar() throws Exception {
-		dados = new SQLiteDataSource();
-		dados.setUrl("jdbc:sqlite:" + pasta.resolve("log.db"));
+		// Um banco só deste teste (cópia do modelo migrado): o teste da tabela ausente e o da falta de permissão mexem nele
+		banco = PostgresDeTeste.migrado();
+		dados = banco.poolDaApp(RelogioDeTeste.ZONA);
+		dadosDoGravador = banco.poolCruDaApp(RelogioDeTeste.ZONA);
 		jdbc = JdbcClient.create(dados);
-		criarTabela();
 		stderrOriginal = System.err;
 		stderr = new ByteArrayOutputStream();
 		System.setErr(new PrintStream(stderr, true, StandardCharsets.UTF_8));
@@ -96,16 +92,19 @@ class GravadorDeLogsTest {
 		}
 		contexto.stop();
 		System.setErr(stderrOriginal);
-	}
-
-	private void criarTabela() throws Exception {
-		try (Connection c = dados.getConnection(); Statement s = c.createStatement()) {
-			s.execute(DDL);
+		dadosDoGravador.close();
+		if (dados instanceof AutoCloseable fechavel) {
+			try {
+				fechavel.close();
+			}
+			catch (Exception ignorado) {
+				// o pool do teste
+			}
 		}
 	}
 
 	private GravadorDeLogs novoGravador() {
-		var g = new GravadorDeLogs(dados.getUrl(), new MascaraDoRegistro(Map.of(), i -> "tok-" + i, relogio.monotonico()), relogio, CURTO);
+		var g = new GravadorDeLogs(dadosDoGravador, new MascaraDoRegistro(Map.of(), i -> "tok-" + i, relogio.monotonico()), relogio, CURTO);
 		g.setContext(contexto);
 		g.setName("gravador-18b");
 		g.start();
@@ -159,6 +158,8 @@ class GravadorDeLogsTest {
 	@Test
 	void ca18_9_info_do_pacote_da_aplicacao_vira_linha_com_origem_assistente() {
 		gravador.liberar();
+		// com milissegundo diferente de zero a borda devolve o .SSS (com segundos exatos, a linha volta como foi escrita)
+		relogio.avancar(Duration.ofMillis(123));
 		app().info("ola mundo");
 		aguardarLinhas(1);
 		var l = linhas().getFirst();
@@ -166,7 +167,7 @@ class GravadorDeLogsTest {
 		assertThat(l.get("origem")).isEqualTo("assistente");
 		assertThat(l.get("mensagem")).isEqualTo("ola mundo");
 		assertThat(l.get("traceback")).isNull();
-		assertThat((String) l.get("criado_em")).matches("2026-10-12T10:00:00\\.\\d{3}");
+		assertThat((String) l.get("criado_em")).isEqualTo("2026-10-12T10:00:00.123");
 	}
 
 	@Test
@@ -326,37 +327,30 @@ class GravadorDeLogsTest {
 
 	@Test
 	void ca18_9_com_a_tabela_ausente_os_itens_esperam_e_sao_gravados_quando_ela_aparece() throws Exception {
-		try (Connection c = dados.getConnection(); Statement s = c.createStatement()) {
-			s.execute("DROP TABLE log_servidor");
-		}
+		comoDono("ALTER TABLE log_servidor RENAME TO log_servidor_ausente");
 		gravador.liberar();
 		app().info("a");
 		app().info("b");
 		app().warn("c");
 		Thread.sleep(300);
 		assertThat(gravador.contadores().errosDeGravacao()).as("tabela ausente espera, nao conta como erro de gravacao").isZero();
-		criarTabela();
+		comoDono("ALTER TABLE log_servidor_ausente RENAME TO log_servidor");
 		aguardarLinhas(3);
 		assertThat(linhas()).extracting(l -> l.get("mensagem")).containsExactly("a", "b", "c");
 	}
 
+	/** O banco que recusa a gravação nas 3 tentativas (sem permissão de INSERT, como "banco travado" no SQLite); a F1c troca só o jeito de falhar. */
 	@Test
-	void ca18_9_banco_travado_nas_3_tentativas_vai_para_o_stderr_como_descartado_e_o_processo_segue() throws Exception {
+	void ca18_9_banco_recusando_nas_3_tentativas_vai_para_o_stderr_como_descartado_e_o_processo_segue() throws Exception {
 		gravador.liberar();
-		Connection trava = dados.getConnection();
-		try (Statement s = trava.createStatement()) {
-			s.execute("BEGIN EXCLUSIVE");
-		}
+		comoDono("REVOKE INSERT ON log_servidor FROM " + PostgresDeTeste.APP);
 		try {
 			app().info("durante a trava");
 			esperar("o erro de gravacao", () -> gravador.contadores().errosDeGravacao() >= 1);
 			esperar("o aviso no stderr", () -> stderr.toString(StandardCharsets.UTF_8).toLowerCase().contains("descart"));
 		}
 		finally {
-			try (Statement s = trava.createStatement()) {
-				s.execute("ROLLBACK");
-			}
-			trava.close();
+			comoDono("GRANT INSERT ON log_servidor TO " + PostgresDeTeste.APP);
 		}
 		assertThat(linhas()).extracting(l -> l.get("mensagem")).doesNotContain("durante a trava");
 		app().info("depois da trava");
@@ -378,21 +372,21 @@ class GravadorDeLogsTest {
 	@Test
 	void ca18_9_erro_de_gravacao_nao_gera_log_do_proprio_gravador() throws Exception {
 		gravador.liberar();
-		Connection trava = dados.getConnection();
-		try (Statement s = trava.createStatement()) {
-			s.execute("BEGIN EXCLUSIVE");
-		}
+		comoDono("REVOKE INSERT ON log_servidor FROM " + PostgresDeTeste.APP);
 		try {
 			app().info("x");
 			esperar("o erro de gravacao", () -> gravador.contadores().errosDeGravacao() >= 1);
 		}
 		finally {
-			try (Statement s = trava.createStatement()) {
-				s.execute("ROLLBACK");
-			}
-			trava.close();
+			comoDono("GRANT INSERT ON log_servidor TO " + PostgresDeTeste.APP);
 		}
 		assertThat(espiao.list).extracting(ILoggingEvent::getLoggerName).noneMatch(n -> n.contains("GravadorDeLogs"));
+	}
+
+	private void comoDono(String sql) throws Exception {
+		try (Connection c = banco.comoDono().getConnection(); Statement s = c.createStatement()) {
+			s.execute(sql);
+		}
 	}
 
 	@Test

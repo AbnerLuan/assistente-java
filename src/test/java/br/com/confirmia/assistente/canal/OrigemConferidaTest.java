@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA08.16 (D10, roteamento.py:63-102): o CanalDaMensagem confere a origem da mensagem imediatamente antes de cada envio. Se,
@@ -101,7 +102,7 @@ class OrigemConferidaTest extends BaseDoTratador {
 	@Test
 	void ca08_16_falha_na_conferencia_tambem_descarta_e_loga_error() {
 		autorizada(CLIENTE);
-		cerebroQue(() -> jdbc.sql("DROP TABLE mensagem_enviada").update(), "não pode sair");
+		cerebroQue(() -> PostgresDeTeste.tirarTabela("mensagem_enviada"), "não pode sair");
 		postar(msg(CLIENTE, "W-FALHA").texto("oi"));
 		esperarCerebro(1);
 		esperarAte(() -> resultado.get() != null, 10);

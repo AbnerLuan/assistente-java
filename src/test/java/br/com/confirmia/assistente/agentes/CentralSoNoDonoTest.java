@@ -74,7 +74,7 @@ class CentralSoNoDonoTest extends BaseDaCentral {
 	void ca11a_3_sem_numero_principal_ninguem_usa_a_central() {
 		var c = convDoDono();
 		assertThat(centralDoCerebro.conversaPermitida(c)).isTrue();
-		jdbc.sql("UPDATE numero SET principal = 0").update();
+		jdbc.sql("UPDATE numero SET principal = FALSE").update();
 		assertThat(centralDoCerebro.conversaPermitida(c)).isFalse();
 		assertThat(falha("central_resumo", c, Map.of()).getMessage()).isEqualTo(RECUSA);
 		semPedidos();
@@ -199,18 +199,7 @@ class CentralSoNoDonoTest extends BaseDaCentral {
 		semPedidos();
 	}
 
-	// port: test_filtro_ferramentas_json_corrompido_nao_habilita_nada
-	@Test
-	void ca11a_3_ferramentas_json_corrompido_nao_habilita_a_central() {
-		long agente = agenteCentral();
-		jdbc.sql("UPDATE agente SET ferramentas_json = '{quebrado' WHERE id = ?").param(agente).update();
-		conversa(idPrincipal, DONO, "individual", 1, "AGENTE", agente, 0, null);
-		claude.roteiro(SONNET, AnthropicFalsa.Resposta.ferramenta("t1", "central_lancar", args("central_lancar")),
-				AnthropicFalsa.Resposta.texto("ok"));
-		falar(DONO, "x");
-		assertThat(ehErro(resultadosDaUltimaVolta().getFirst())).isTrue();
-		semPedidos();
-	}
+	// ca11a_3_ferramentas_json_corrompido_nao_habilita_a_central: saiu na F1c (a coluna ferramentas_json é jsonb e recusa JSON quebrado).
 
 	// port: test_jid_injetado_nos_argumentos_nao_troca_a_conversa
 	@Test

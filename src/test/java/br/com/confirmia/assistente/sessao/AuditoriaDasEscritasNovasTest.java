@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /** CA04.14: o que o Python grava (e não grava) para login, renovar, senha e usuários, com o status real. */
 class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
@@ -163,7 +164,7 @@ class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
 	@Test
 	void ca04_14_falha_ao_gravar_a_auditoria_nao_muda_a_resposta() {
 		// port: test_ca13_9_falha_ao_gravar_a_auditoria_nao_muda_a_resposta (sem mock: a tabela some)
-		jdbc.sql("DROP TABLE painel_auditoria").update();
+		PostgresDeTeste.tirarTabela("painel_auditoria");
 		try {
 			var r = json("POST", "/api/usuarios", tokenDoDono(), mapa("login", "fulano", "nome", "F"));
 			assertThat(status(r)).isEqualTo(201);
@@ -172,9 +173,7 @@ class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
 			assertThat(status(semCorpo("DELETE", "/api/usuarios/999999", tokenDoDono()))).isEqualTo(404);
 		}
 		finally {
-			jdbc.sql("CREATE TABLE painel_auditoria (id INTEGER PRIMARY KEY, usuario_id INTEGER, login TEXT NOT NULL, "
-					+ "metodo TEXT NOT NULL, rota TEXT NOT NULL, alvo TEXT, status INTEGER NOT NULL, criado_em TEXT NOT NULL)")
-					.update();
+			PostgresDeTeste.devolverTabela("painel_auditoria");
 		}
 	}
 }

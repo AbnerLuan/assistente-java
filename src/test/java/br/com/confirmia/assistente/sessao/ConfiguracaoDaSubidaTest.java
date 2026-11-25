@@ -22,6 +22,7 @@ import org.springframework.core.env.StandardEnvironment;
 
 import br.com.confirmia.assistente.AssistenteApplication;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA04.12 (D3): sem ADMIN_PASSWORD a aplicação não sobe e a mensagem não leva valor algum (mesmo estilo de subida de
@@ -38,7 +39,7 @@ class ConfiguracaoDaSubidaTest {
 	static ConfigurableApplicationContext subir(Map<String, String> propriedades, Map<String, String> ambiente,
 			Class<?>... extras) {
 		var args = new ArrayList<String>();
-		args.add("--spring.datasource.url=jdbc:sqlite:file:subida04" + SEQ.incrementAndGet() + "?mode=memory&cache=shared");
+		args.add("--spring.datasource.url=" + PostgresDeTeste.migrado().url());
 		args.add("--server.port=0");
 		args.add("--spring.main.banner-mode=off");
 		propriedades.forEach((k, v) -> args.add("--" + k + "=" + v));

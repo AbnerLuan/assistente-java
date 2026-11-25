@@ -170,7 +170,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 		long id = criarUsuario("saiu", Map.of());
 		String token = tokenDoUsuarioComIat(id, 1);
 		assertThat(status(renovar(token))).isEqualTo(200);
-		jdbc.sql("UPDATE painel_usuario SET ativo = 0 WHERE id = ?").param(id).update();
+		jdbc.sql("UPDATE painel_usuario SET ativo = FALSE WHERE id = ?").param(id).update();
 		assertThat(status(renovar(token))).isEqualTo(401);
 	}
 

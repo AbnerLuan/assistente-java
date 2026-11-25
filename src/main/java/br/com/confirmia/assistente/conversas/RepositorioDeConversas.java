@@ -87,15 +87,15 @@ public class RepositorioDeConversas {
 
 	/**
 	 * Cadastra e autoriza um jid num número; se já existe (ex.: pendente), atualiza. Mantém criada_em, tipo_jid e o apelido antigo se o
-	 * novo é null. Atômico (spec 18b, D11): numa transação com o lock de escrita desde o primeiro comando (o BEGIN IMMEDIATE do
+	 * novo é null. Atômico (spec 18b, D11): numa transação (no Python, o BEGIN IMMEDIATE do
 	 * db.transacao), e o 201 ou 200 vem do próprio upsert: um webhook do mesmo jid que grave a conversa antes dele dá 200.
 	 */
 	Cadastro cadastrar(long numeroId, String jid, String apelido, Destino destino, boolean autorizada, boolean responderSempre) {
 		CADASTRO.lock();
 		try {
 			return emTransacao(() -> {
-				// Um DELETE que não apaga nada já pede o lock de escrita (o BEGIN do JDBC é deferido): ninguém grava entre aqui e o upsert
-				jdbc.sql("DELETE FROM conversa WHERE 0").update();
+				// No SQLite, um DELETE ... WHERE 0 aqui pedia o lock de escrita; no PostgreSQL o pool de uma conexão só (F1c, D6) e o CADASTRO
+				// enfileiram: ninguém grava entre a leitura e o upsert, e o próprio INSERT ... ON CONFLICT é atômico
 				ganchoDoCadastro.ifAvailable(gancho -> gancho.aposALeitura(numeroId, jid));
 				int nova = jdbc.sql("INSERT INTO conversa (numero_id, jid, apelido, tipo_jid, destino_tipo, destino_id, destino_modulo, "
 						+ "autorizada, responder_sempre, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(numero_id, jid) DO NOTHING")

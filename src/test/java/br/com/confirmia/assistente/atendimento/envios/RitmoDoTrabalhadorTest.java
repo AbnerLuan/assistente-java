@@ -9,6 +9,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import tools.jackson.databind.JsonNode;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA16.7 (um item por ciclo, na ordem, ate concluir), CA16.8 (ritmo pelo Clock e pelo Monotonico, sem sleeps) e CA16.9 (janela e teto do
@@ -186,9 +187,9 @@ class RitmoDoTrabalhadorTest extends BaseDoEnvioEmMassa {
 	@Test
 	void ca16_8_excecao_no_ciclo_grava_o_erro_e_o_laco_continua() { // port: test_ca26_10_o_ciclo_do_trabalhador_sobrevive_a_excecao
 		long id = novoLote("numeros", tels(1, 3));
-		jdbc.sql("CREATE TRIGGER quebra_lote BEFORE UPDATE ON atendimento_envio_lote BEGIN SELECT RAISE(ABORT, 'boom'); END").update();
+		PostgresDeTeste.gatilho("quebra_lote", "BEFORE UPDATE", "atendimento_envio_lote", null, "boom");
 		pausa.paraDepoisDe = 3;
-		pausa.aoEsperar = () -> jdbc.sql("DROP TRIGGER IF EXISTS quebra_lote").update();
+		pausa.aoEsperar = () -> PostgresDeTeste.removerGatilho("quebra_lote");
 		trabalhador.rodar();
 		assertThat(Thread.interrupted()).isTrue();
 		assertThat(log.quantos("ERROR", "Envio em massa: falha no ciclo do trabalhador")).isGreaterThanOrEqualTo(1);

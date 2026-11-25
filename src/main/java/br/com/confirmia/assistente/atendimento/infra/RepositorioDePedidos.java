@@ -124,7 +124,7 @@ public class RepositorioDePedidos {
 	}
 
 	public List<Marcado> automaticasEmEnvio(String prefixoDaMarca) {
-		return jdbc.sql("SELECT conversa_id, motivo_transferencia FROM atendimento_conversa WHERE motivo_transferencia LIKE ?")
+		return jdbc.sql("SELECT conversa_id, motivo_transferencia FROM atendimento_conversa WHERE motivo_transferencia ILIKE ?")
 				.param(prefixoDaMarca + "%")
 				.query((rs, i) -> new Marcado(rs.getLong("conversa_id"), rs.getString("motivo_transferencia"))).list();
 	}

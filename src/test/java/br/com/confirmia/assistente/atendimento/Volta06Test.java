@@ -243,7 +243,7 @@ class Volta06Test extends BaseDosPortesFinais {
 
 	// port: test_qa_spec06_volta1.py::test_qa_v1_numero_reativado_nao_ressuscita_a_resposta_velha
 	@ParameterizedTest
-	@CsvSource(delimiter = '|', value = {"UPDATE numero SET ativo = 0 WHERE id = ?|UPDATE numero SET ativo = 1 WHERE id = ?",
+	@CsvSource(delimiter = '|', value = {"UPDATE numero SET ativo = FALSE WHERE id = ?|UPDATE numero SET ativo = TRUE WHERE id = ?",
 			"UPDATE numero SET status = 'desconectado' WHERE id = ?|UPDATE numero SET status = 'conectado' WHERE id = ?"})
 	void ca12_34_numero_reativado_nao_ressuscita_a_resposta_velha(String parar, String voltar) {
 		ligar("ia_primeiro");
@@ -267,7 +267,7 @@ class Volta06Test extends BaseDosPortesFinais {
 	@Test
 	void ca12_34_numero_desativado_entre_a_primeira_e_a_segunda_para_com_numero_inativo() {
 		prepararDuas();
-		aposEnvio(1, id -> jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(numA).update());
+		aposEnvio(1, id -> jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(numA).update());
 		rodarAgendador();
 		assertThat(enviadasAo(CLI)).containsExactly(DUAS.get(0));
 		var p = pedidoUnico();

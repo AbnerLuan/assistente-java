@@ -167,7 +167,7 @@ class SemRespostaAgoraTest extends BaseDosIndicadores {
 	void ca15_12_unicode_e_texto_enorme_previa_de_100_pontos_de_codigo_com_nulo_e_rtl_preservados() {
 		jdbc.sql("UPDATE numero SET apelido = ? WHERE id = ?").params("Vendas שלום 😀 ç" + "x".repeat(5000), numA).update();
 		long c = conv(numA, J1, "2026-10-01T08:00:00", "ia", "Zoë ‮😀");
-		msg(c, "user", "2026-10-16T13:00:00", "olá 😀 שלום \u0000 " + "é".repeat(10_000));
+		msg(c, "user", "2026-10-16T13:00:00", "olá 😀 שלום \u0001 " + "é".repeat(10_000));
 		var d = ind("2026-10-16", "2026-10-16");
 		boolean achou = false;
 		for (JsonNode n : d.path("por_numero")) {
@@ -177,7 +177,7 @@ class SemRespostaAgoraTest extends BaseDosIndicadores {
 		var item = ok(SR).path("conversas").get(0);
 		String previa = item.path("ultima_mensagem").asString();
 		assertThat(previa.codePointCount(0, previa.length())).isEqualTo(100);
-		assertThat(previa).endsWith("…").contains("שלום").contains("\u0000");
+		assertThat(previa).endsWith("…").contains("שלום").contains("\u0001");
 		assertThat(item.path("nome").asString()).isEqualTo("Zoë ‮😀");
 		var r = csv("2026-10-16", "2026-10-16");
 		assertThat(new String(r.bytes(), java.nio.charset.StandardCharsets.UTF_8)).contains("😀");

@@ -31,7 +31,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.json.JsonDoPython;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
-import br.com.confirmia.assistente.base.banco.TextoParaBanco;
+import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -84,7 +84,7 @@ class AgentesController {
 		erros.lancarSeHouver();
 
 		String json = validarFerramentas(corpo.ferramentas());
-		TextoParaBanco.exigirGravavel(corpo.nome(), corpo.systemPrompt(), corpo.modelo());
+		TextoGravavel.exigirGravavel(corpo.nome(), corpo.systemPrompt(), corpo.modelo());
 		long id;
 		try {
 			id = repositorio.inserir(corpo.nome(), corpo.systemPrompt(), corpo.modelo(), json, corpo.ativo());
@@ -112,7 +112,7 @@ class AgentesController {
 		if (agente.ativo() && !corpo.ativo()) {
 			emUso.recusarSeEmUso("AGENTE", id);
 		}
-		TextoParaBanco.exigirGravavel(corpo.nome(), corpo.systemPrompt(), corpo.modelo());
+		TextoGravavel.exigirGravavel(corpo.nome(), corpo.systemPrompt(), corpo.modelo());
 		try {
 			repositorio.atualizar(id, corpo.nome(), corpo.systemPrompt(), corpo.modelo(), json, corpo.ativo());
 		}

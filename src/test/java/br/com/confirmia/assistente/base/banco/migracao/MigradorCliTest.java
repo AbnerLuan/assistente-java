@@ -38,7 +38,7 @@ class MigradorCliTest {
 
 			assertThat(cli.codigo).as(cli.texto()).isZero();
 			String texto = cli.texto();
-			assertThat(texto).contains("Schema: 2 migração(ões) do Flyway aplicada(s)").contains("Migrado e conferido: 30 tabelas").contains("mensagem ")
+			assertThat(texto).contains("Schema: 3 migração(ões) do Flyway aplicada(s)").contains("Migrado e conferido: 30 tabelas").contains("mensagem ")
 					.contains("hash_origem=").contains("OK").doesNotContain("DIVERGE");
 			assertThat(texto).doesNotContain(banco.senhaDoDono()).doesNotContain("日本語").doesNotContain("hash-sintetico").doesNotContain("chave_normal");
 		}

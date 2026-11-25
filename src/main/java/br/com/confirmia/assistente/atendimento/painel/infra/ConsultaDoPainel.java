@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.banco.BooleanoDoBanco;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.LinhaDoBanco;
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
@@ -101,7 +102,7 @@ public class ConsultaDoPainel {
 				.param(linha.get("conversa_id")).query((rs, i) -> new String[]{rs.getString("papel"), rs.getString("conteudo")})
 				.optional().orElse(null);
 		var saida = new LinkedHashMap<String, Object>(linha);
-		saida.put("bloqueado", ((Number) linha.get("bloqueado")).longValue() != 0);
+		saida.put("bloqueado", BooleanoDoBanco.de(linha.get("bloqueado")));
 		saida.put("ultima_mensagem", ultima == null ? null : trecho(ultima[1], ultima[0]));
 		return saida;
 	}
@@ -123,7 +124,7 @@ public class ConsultaDoPainel {
 		saida.put("criado_em", m.get("criado_em"));
 		String waMsgId = (String) m.get("wa_msg_id");
 		saida.put("imagem", "imagem".equals(exibicao.tipo()) && waMsgId != null && !waMsgId.isEmpty());
-		saida.put("origem_envio", ((Number) m.get("pelo_painel")).longValue() != 0 ? "painel" : null);
+		saida.put("origem_envio", BooleanoDoBanco.de(m.get("pelo_painel")) ? "painel" : null);
 		saida.put("pedido_id", m.get("pedido_id"));
 		return saida;
 	}

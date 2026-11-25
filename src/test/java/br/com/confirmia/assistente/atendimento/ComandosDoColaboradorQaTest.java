@@ -27,6 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import br.com.confirmia.assistente.canal.BaseDeEnvio.Msg;
 import br.com.confirmia.assistente.base.concorrencia.TravasDeEnvio;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * QA da 13b: o que sobrou do {@code test_qa_spec27_ataques.py} e do {@code test_spec27_comandos.py} mais os ataques de vazio, limite,
@@ -60,7 +61,7 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 
 	@AfterEach
 	void limpar() {
-		jdbc.sql("DROP TRIGGER IF EXISTS qa_quebra_abertura").update();
+		PostgresDeTeste.removerGatilho("qa_quebra_abertura");
 		evo.antesDeResponderSendText(null);
 		evo.curar("sendtext");
 		gwFalso.religar();
@@ -200,7 +201,7 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 		String id = enviarComando(B_JID, "LOOP-1", TEXTO);
 		enviarRetorno(id, Map.of("mensagens", List.of("feito mesmo")));
 		esperarConcluido("LOOP-1");
-		String idResposta = jdbc.sql("SELECT wa_msg_id FROM mensagem_enviada WHERE numero_id = ? ORDER BY rowid DESC LIMIT 1").param(numA)
+		String idResposta = jdbc.sql("SELECT wa_msg_id FROM mensagem_enviada WHERE numero_id = ? ORDER BY ctid DESC LIMIT 1").param(numA)
 				.query(String.class).single();
 		postar("atend-a", msg(B_JID, idResposta).deMim().texto("feito mesmo"));
 		postar("atend-a", msg(B_JID, idResposta).texto("feito mesmo"));
@@ -463,8 +464,7 @@ class ComandosDoColaboradorQaTest extends BaseDaIntegracao {
 	// port: test_spec27_comandos.py::test_v1_erro_ao_abrir_o_comando_responde_falha_uma_vez / test_qa_spec27_ataques.py::test_qa27_texto_nao_vaza_quando_estoura_excecao
 	@Test
 	void ca13_40_qa_excecao_ao_abrir_o_comando_responde_falha_uma_vez_sem_gateway_e_sem_texto_no_log() {
-		jdbc.sql("CREATE TRIGGER qa_quebra_abertura BEFORE UPDATE OF id_pedido ON atendimento_comando BEGIN "
-				+ "SELECT RAISE(ABORT, 'database is locked MARCA27'); END").update();
+		PostgresDeTeste.gatilho("qa_quebra_abertura", "BEFORE UPDATE OF id_pedido", "atendimento_comando", null, "database is locked MARCA27");
 		diz(B_JID, "ABRE-1", "faz isso MARCATEXTO27");
 		esperarConcluido("ABRE-1");
 		var linha = linhaDoComando("ABRE-1");

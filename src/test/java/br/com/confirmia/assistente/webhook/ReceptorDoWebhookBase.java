@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.web.servlet.MvcResult;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA03.1 (autenticação), CA03.2 (sempre 200 autenticado) e CA03.3 (resposta antes do processamento), nos dois perfis.
@@ -249,9 +250,8 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 		prepararEntrega(JID);
 		String instancia = principal();
 		String token = token(instancia);
-		jdbc.sql("PRAGMA foreign_keys = OFF").update();
 		try {
-			jdbc.sql("DROP TABLE numero").update();
+			PostgresDeTeste.tirarTabela("numero");
 			MvcResult r = postar("/webhook/evolution/" + instancia + "/" + token,
 					json(payload(JID, "FALHA1", "oi")));
 			assertThat(status(r)).as(texto(r)).isEqualTo(200);
@@ -259,7 +259,7 @@ abstract class ReceptorDoWebhookBase extends BaseDoReceptor {
 			nadaProcessado();
 		}
 		finally {
-			jdbc.sql("PRAGMA foreign_keys = ON").update(); // o próximo teste recria o schema inteiro
+			PostgresDeTeste.devolverTabela("numero");
 		}
 	}
 

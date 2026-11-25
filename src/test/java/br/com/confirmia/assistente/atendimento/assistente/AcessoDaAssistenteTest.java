@@ -114,7 +114,7 @@ class AcessoDaAssistenteTest extends BaseDaAssistente {
 		var t = usuario("tecnica", SO_ASSISTENTE);
 		jdbc.sql("UPDATE painel_usuario SET versao_sessao = 2 WHERE id = ?").param(t.id()).update();
 		assertThat(perguntar("oi", null, t.token()).status()).isEqualTo(401);
-		jdbc.sql("UPDATE painel_usuario SET versao_sessao = 1, ativo = 0 WHERE id = ?").param(t.id()).update();
+		jdbc.sql("UPDATE painel_usuario SET versao_sessao = 1, ativo = FALSE WHERE id = ?").param(t.id()).update();
 		assertThat(perguntar("oi", null, t.token()).status()).isEqualTo(401);
 		assertThat(chamadas()).isEmpty();
 		assertThat(linhas()).isEmpty();

@@ -85,7 +85,7 @@ class PermissoesDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 		String url = r.modelo().replace("{c}", "" + conv).replace("{m}", "" + msgImagem).replace("{n}", "" + numA)
 				.replace("{j}", CLI_TEL);
 		if (r.metodo().equals("DELETE") && r.modelo().contains("bloqueios")) {
-			jdbc.sql("INSERT OR IGNORE INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, NULL, '2026-10-01T00:00:00')")
+			jdbc.sql("INSERT INTO bloqueio_contato (numero_id, jid, motivo, criado_em) VALUES (?, ?, NULL, '2026-10-01T00:00:00') ON CONFLICT DO NOTHING")
 					.params(numA, CLI).update();
 		}
 		String corpo = switch (r.metodo() + " " + r.modelo()) {

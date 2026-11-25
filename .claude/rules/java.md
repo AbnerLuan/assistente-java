@@ -60,9 +60,10 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 - Toda query filtra por `conversa_id` ou `numero_id`; nunca só por `jid`.
 - Segredo nunca em log, resposta, prompt, mensagem ou banco.
 - Chamada externa sempre com timeout e erro tratado.
-- Teste de integração estende `base/teste/TesteBase` (profile `test`) ou `TesteDeIntegracao` (profile `test`): banco
-  temporário, sem rede, sem Docker (exceção: o PostgreSQL do Testcontainers, `base/teste/PostgresDeTeste`, nos testes de schema e do
-  migrador da F1a). URL externa nova precisa de
+- Teste de integração estende `base/teste/TesteBase` (profile `test`) ou `TesteDeIntegracao` (profile `test`): PostgreSQL do
+  Testcontainers (`base/teste/PostgresDeTeste`; um banco por JVM, esvaziado por TRUNCATE a cada teste, nunca DDL por teste), sem rede.
+  Falha de banco no teste: `PostgresDeTeste.tirarTabela/gatilho`. SQL de produção é do PostgreSQL (boolean de verdade, `ILIKE`,
+  `SqlPortavel.semAcento`); a leitura volta ao formato do contrato pela borda `base/banco/AdaptadorDaBorda`. URL externa nova precisa de
   entrada em `application-test.yml` apontando para o loopback (`SemRedeTest` cobra).
 - Resposta de rota do painel: `golden/` (`assertJsonIgual`, sem ordem de chaves); gravar com `-Dgolden.gravar=true`
   só com o motivo no PR. Não crie asserção nova que trave a ordem das chaves de um JSON.

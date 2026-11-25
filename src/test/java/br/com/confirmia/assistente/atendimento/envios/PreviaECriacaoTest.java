@@ -412,7 +412,7 @@ class PreviaECriacaoTest extends BaseDoEnvioEmMassa {
 			assertThat(r.status()).as(status).isEqualTo(409);
 			assertThat(r.detail()).isEqualTo("numero_indisponivel");
 		}
-		jdbc.sql("UPDATE numero SET status = 'conectado', ativo = 0 WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET status = 'conectado', ativo = FALSE WHERE id = ?").param(numA).update();
 		assertThat(criar().status()).isEqualTo(409);
 		Resp r = criar("numero_id", 999999);
 		assertThat(r.status()).isEqualTo(404);

@@ -23,6 +23,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import br.com.confirmia.assistente.AssistenteApplication;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA10.1, TRAVA ABSOLUTA (D15): nada sai para a Anthropic, o transcritor, a Evolution ou um serviço reais. O profile test recusa
@@ -34,7 +35,7 @@ import br.com.confirmia.assistente.AssistenteApplication;
 class TravaDoCerebroTest {
 
 	private static ConfigurableApplicationContext subir(String... propriedades) {
-		var args = new ArrayList<String>(List.of("--spring.datasource.url=jdbc:sqlite:file:trava_cerebro?mode=memory&cache=shared",
+		var args = new ArrayList<String>(List.of("--spring.datasource.url=" + PostgresDeTeste.migrado().url(),
 				"--spring.main.banner-mode=off", "--server.port=0", "--assistente.lembretes.tarefas-de-fundo=false",
 				"--assistente.evolution-url=http://127.0.0.1:1"));
 		args.addAll(List.of(propriedades));

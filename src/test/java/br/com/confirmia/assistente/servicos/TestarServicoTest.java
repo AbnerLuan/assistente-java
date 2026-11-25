@@ -266,16 +266,8 @@ class TestarServicoTest extends BaseDePainel {
 		assertThat(ms).as("1 byte a cada 0,5 s nunca estoura uma leitura; só o prazo total pega").isBetween(9_500L, 14_000L);
 	}
 
-	@Test
-	void ca05_12_headers_json_corrompido_no_banco_vira_erro_tratado_sem_500() {
-		long id = servico("Quebrado", falso.url("/ok"), "{nao json", 1, 1);
-		var c = resposta(semCorpo("POST", "/api/servicos/" + id + "/testar", tokenDoDono()));
-		assertThat(c.get("ok").asBoolean()).isFalse();
-		assertThat(c.get("status").isNull()).isTrue();
-		assertThat(c.get("erro").asString()).isNotBlank().doesNotContain(" ");
-		assertThat(falso.pedidos()).isEmpty();
-		// port: test_testar_headers_json_corrompido_no_banco
-	}
+	// ca05_12_headers_json_corrompido_no_banco_vira_erro_tratado_sem_500: saiu na F1c. A coluna headers_json é json no PostgreSQL e recusa texto
+	// que não seja JSON, então o "corrompido no banco" não existe mais (o tratamento no código segue valendo para o que a coluna aceitar).
 
 	// --- nada vaza ---
 

@@ -143,8 +143,7 @@ class NumeroDeComandosTest extends BaseDoAtendimento {
 	void ca12_10_comandos_autorizados_le_so_a_lista_de_strings_e_nunca_o_json_cru() {
 		config(numA, "comandos_autorizados_json", "[\"5542999990001\", 5, null, \"x\"]");
 		assertThat(configs.comandosAutorizados(configs.config(numA))).containsExactly("5542999990001", "x");
-		config(numA, "comandos_autorizados_json", "{nao e json");
-		assertThat(configs.comandosAutorizados(configs.config(numA))).isEmpty();
+		// "{nao e json" saiu: a coluna jsonb do PostgreSQL só guarda JSON válido (F1c)
 		config(numA, "comandos_autorizados_json", "{\"a\": 1}");
 		assertThat(configs.comandosAutorizados(configs.config(numA))).isEmpty();
 	}

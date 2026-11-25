@@ -118,7 +118,7 @@ abstract class PermissaoDeNumerosBase extends NumerosComEvolution {
 	void ca02_1_editar_e_o_dono_passam_nas_7_rotas() {
 		for (String quem : new String[]{"editar", "dono"}) {
 			evo.zerar();
-			jdbc.sql("DELETE FROM numero WHERE principal = 0").update();
+			jdbc.sql("DELETE FROM numero WHERE principal = FALSE").update();
 			prepararAlvo();
 			String token = quem.equals("dono") ? tokenDoDono()
 					: tokenDoUsuario(criarUsuario("editor-" + System.nanoTime(), Map.of("numeros", "editar")));

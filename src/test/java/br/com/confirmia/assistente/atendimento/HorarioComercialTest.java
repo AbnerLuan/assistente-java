@@ -148,17 +148,29 @@ class HorarioComercialTest extends BaseDoAtendimento {
 		assertThat(dentroEm(LocalDateTime.of(2026, 10, 16, 23, 59, 0))).isFalse();
 	}
 
+	private static boolean jsonValido(String texto) {
+		try {
+			return tools.jackson.databind.json.JsonMapper.builder().build().readTree(texto) != null && !texto.isBlank();
+		}
+		catch (RuntimeException invalido) {
+			return false;
+		}
+	}
+
 	// port: test_qa_spec05_horario.py::test_qa_vazio_ou_gravado_invalido_e_fora
 	@Test
 	void ca12_12_horario_gravado_invalido_e_fora_sem_excecao_e_com_warning() {
 		for (String h : strings("horarios")) {
+			if (!jsonValido(h)) {
+				continue; // a coluna json do PostgreSQL só guarda JSON válido (F1c): o texto quebrado do Python não existe mais no banco
+			}
 			config(numA, "horario_json", h, "fuso", "America/Sao_Paulo");
 			for (int hora = 0; hora < 24; hora += 5) {
 				assertThat(dentroEm(LocalDateTime.of(2026, 10, 19, hora, 0, 0))).as(h + " " + hora).isFalse();
 			}
 		}
-		// "{}" é válido e vazio: sem WARNING; os demais inválidos têm
-		config(numA, "horario_json", "nao e json", "fuso", "America/Sao_Paulo");
+		// "{}" é válido e vazio: sem WARNING; os demais inválidos têm ("nao e json" saiu: a coluna json só guarda JSON válido)
+		config(numA, "horario_json", "[]", "fuso", "America/Sao_Paulo");
 		assertThat(dentroEm(LocalDateTime.of(2026, 10, 19, 9, 0, 0))).isFalse();
 		assertThat(log.tem("WARNING", "Atendimento: horário ou fuso inválido na config do número " + numA + ": fora do horário"))
 				.as(log.tudo()).isTrue();

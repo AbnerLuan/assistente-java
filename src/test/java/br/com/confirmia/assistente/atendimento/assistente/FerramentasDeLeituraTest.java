@@ -27,7 +27,7 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 	}
 
 	private void garantirConfig(long numeroId) {
-		jdbc.sql("INSERT OR IGNORE INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00')").param(numeroId).update();
+		jdbc.sql("INSERT INTO atendimento_config (numero_id, atualizado_em) VALUES (?, '2026-10-01T00:00:00') ON CONFLICT DO NOTHING").param(numeroId).update();
 	}
 
 	/** O número da lista pelo id: o banco de teste já traz o número "Principal" antes dos semeados (o Python indexa por apelido). */
@@ -132,7 +132,7 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 	void ca17_15_os_alertas_na_ordem_do_python() {
 		long c = semearConversa(numA, CLI, "Cliente", "ia");
 		garantirConfig(numA);
-		jdbc.sql("UPDATE numero SET ativo = 0, status = 'desconectado' WHERE id = ?").param(numA).update();
+		jdbc.sql("UPDATE numero SET ativo = FALSE, status = 'desconectado' WHERE id = ?").param(numA).update();
 		jdbc.sql("UPDATE atendimento_config SET modo = 'sombra', grupo_interno_jid = NULL, horario_json = '{}' WHERE numero_id = ?").param(numA).update();
 		aguardando(c, "2026-10-16T14:00:00", "pediu humano", 0);
 		long c2 = semearConversa(numA, CLI2, "Outro", "ia");
@@ -241,7 +241,9 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 		jdbc.sql("UPDATE atendimento_config SET mensagem_transferencia = ? WHERE numero_id = ?").params("t".repeat(3000), numA).update();
 		var a = ferramenta("config_numero", "numero_id", numA);
 		var esperadas = new ArrayList<>(List.of("numero_id", "apelido", "telefone_final", "estado_conexao", "ativo", "configuracao_gravada"));
-		for (var linha : jdbc.sql("PRAGMA table_info(atendimento_config)").query().listOfRows()) {
+		for (var linha : jdbc.sql(
+				"SELECT column_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'atendimento_config' ORDER BY ordinal_position")
+				.query().listOfRows()) {
 			String nome = (String) linha.get("name");
 			if (!List.of("numero_id", "comandos_autorizados_json", "grupo_interno_jid").contains(nome)) {
 				esperadas.add(nome);
@@ -256,12 +258,7 @@ class FerramentasDeLeituraTest extends BaseDaAssistente {
 		assertThat(a.path("mensagem_transferencia").asString()).isEqualTo("t".repeat(1500) + CORTE);
 	}
 
-	@Test
-	void ca17_18_comandos_autorizados_json_invalido_da_quantidade_nula() {
-		garantirConfig(numA);
-		jdbc.sql("UPDATE atendimento_config SET comandos_autorizados_json = '{nao json' WHERE numero_id = ?").param(numA).update();
-		assertThat(ferramenta("config_numero", "numero_id", numA).path("comandos_autorizados_quantidade").isNull()).isTrue();
-	}
+	// ca17_18_comandos_autorizados_json_invalido_da_quantidade_nula: saiu na F1c. A coluna comandos_autorizados_json é jsonb e recusa JSON quebrado.
 
 	// ---------- CA17.19 mensagens_conversa ----------
 

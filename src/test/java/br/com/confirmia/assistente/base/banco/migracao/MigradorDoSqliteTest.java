@@ -69,15 +69,16 @@ class MigradorDoSqliteTest {
 
 			// sem deslocamento: vale o fuso do parâmetro (São Paulo = UTC-3)
 			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 1")).isEqualTo(Instant.parse("2026-11-24T13:00:00Z"));
-			// com espaço no lugar do T
+			// outro número, o mesmo formato
 			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 8")).isEqualTo(Instant.parse("2026-11-24T13:00:00Z"));
-			// com fração (microssegundos)
-			assertThat(instante(banco, "SELECT status_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T13:00:00.123456Z"));
-			// com +00:00: o deslocamento manda, não o fuso do parâmetro
-			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T10:00:00Z"));
+			// idem, em outra coluna de data
+			assertThat(instante(banco, "SELECT status_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T13:00:00Z"));
+			// só o formato que a borda devolve migra (os outros divergem na conferência): também o número 5 vale o fuso do parâmetro
+			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T13:00:00Z"));
 			assertThat(instante(banco, "SELECT respondida_em FROM atendimento_pedido WHERE id = 2")).isEqualTo(Instant.parse("2026-11-24T15:00:00Z"));
-			assertThat(instante(banco, "SELECT lembrar_em FROM central_lembrete WHERE pendencia_id = 12")).isEqualTo(Instant.parse("2026-12-01T12:00:00Z"));
-			assertThat(instante(banco, "SELECT gerada_em FROM central_revisao")).isEqualTo(Instant.parse("2026-11-01T03:00:00Z"));
+			// V3 (F1c, D5): as chaves da Central são texto cru, sem conversão
+			assertThat(um(banco, "SELECT lembrar_em FROM central_lembrete WHERE pendencia_id = 12")).isEqualTo("2026-12-01T09:00:00-03:00");
+			assertThat(um(banco, "SELECT gerada_em FROM central_revisao")).isEqualTo("2026-11-01T03:00:00+00:00");
 			// nulo continua nulo
 			assertThat(um(banco, "SELECT status_em FROM numero WHERE id = 1")).isNull();
 			assertThat(um(banco, "SELECT criado_em FROM mensagem WHERE id = 20")).isNull();
@@ -110,6 +111,26 @@ class MigradorDoSqliteTest {
 			assertThat(um(banco, "SELECT ultima_msg_cliente_id::text FROM atendimento_pedido WHERE id = 2")).isEqualTo("7");
 
 			assertThat(conferencia.ok()).isTrue();
+		}
+	}
+
+	/** F1c, D4 e D5: o texto do JSON das colunas json chega como estava (ordem, espaços, escape de NUL) e o dia do aviso vira date. */
+	@Test
+	void caff1c_o_json_guarda_o_texto_e_o_dia_do_aviso_vira_date() throws Exception {
+		try (var origem = SqliteSintetico.comCasosDeBorda()) {
+			String texto = "{\"b\": 1.50,  \"a\": \"\\u0000x\"}";
+			origem.sql("UPDATE servico SET headers_json = '" + texto + "' WHERE id = 1");
+			origem.sql("UPDATE conversa SET limite_avisado_em = '2026-11-23' WHERE id = 3");
+			origem.sql("UPDATE conversa SET limite_avisado_em = '2026-11-22T10:00:00' WHERE id = 10");
+			var banco = PostgresDeTeste.migrado();
+			var conferencia = MigradorDoSqlite.migrar(origem.arquivo(), banco.comoDono(), SAO_PAULO);
+
+			assertThat(conferencia.ok()).isTrue();
+			assertThat(um(banco, "SELECT headers_json::text FROM servico WHERE id = 1")).isEqualTo(texto);
+			assertThat(um(banco, "SELECT pg_typeof(headers_json)::text FROM servico WHERE id = 1")).isEqualTo("json");
+			assertThat(um(banco, "SELECT pg_typeof(ferramentas_json)::text FROM agente WHERE id = 2")).isEqualTo("jsonb");
+			assertThat(um(banco, "SELECT to_char(limite_avisado_em, 'YYYY-MM-DD') FROM conversa WHERE id = 3")).isEqualTo("2026-11-23");
+			assertThat(um(banco, "SELECT to_char(limite_avisado_em, 'YYYY-MM-DD') FROM conversa WHERE id = 10")).isEqualTo("2026-11-22");
 		}
 	}
 
@@ -179,7 +200,8 @@ class MigradorDoSqliteTest {
 
 			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 1")).isEqualTo(Instant.parse("2026-11-24T10:00:00Z"));
 			assertThat(instante(banco, "SELECT criado_em FROM numero WHERE id = 5")).isEqualTo(Instant.parse("2026-11-24T10:00:00Z"));
-			assertThat(instante(banco, "SELECT lembrar_em FROM central_lembrete WHERE pendencia_id = 12")).isEqualTo(Instant.parse("2026-12-01T12:00:00Z"));
+			// texto cru da Central: o fuso do parâmetro não o toca
+			assertThat(um(banco, "SELECT lembrar_em FROM central_lembrete WHERE pendencia_id = 12")).isEqualTo("2026-12-01T09:00:00-03:00");
 		}
 	}
 
@@ -221,7 +243,7 @@ class MigradorDoSqliteTest {
 						"ferramentas_json"),
 				Arguments.of("JSON vazio", "UPDATE agente SET ferramentas_json = ''", "agente", "ferramentas_json"),
 				Arguments.of("NaN do Python", "UPDATE servico SET headers_json = '{\"a\": NaN}'", "servico", "headers_json"),
-				Arguments.of("JSON com NUL", "UPDATE servico SET headers_json = '{\"a\": \"\\u0000\"}'", "servico", "headers_json"),
+				Arguments.of("JSON com NUL num jsonb", "UPDATE agente SET ferramentas_json = '[\"\\u0000\"]'", "agente", "ferramentas_json"),
 				Arguments.of("inteiro com texto", "UPDATE uso SET tokens_entrada = '" + SqliteSintetico.CONTEUDO_SECRETO + "' WHERE id = 1", "uso",
 						"tokens_entrada"),
 				Arguments.of("real com texto", "UPDATE uso SET custo_usd = '" + SqliteSintetico.CONTEUDO_SECRETO + "' WHERE id = 2", "uso", "custo_usd"),

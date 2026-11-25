@@ -31,7 +31,7 @@ final class SqliteSintetico implements AutoCloseable {
 		Path arquivo = Files.createTempFile("migracao-sintetica-", ".db");
 		Connection conexao = DriverManager.getConnection("jdbc:sqlite:" + arquivo);
 		try (Statement s = conexao.createStatement()) {
-			s.executeUpdate(Files.readString(Path.of("src/test/resources/banco/schema.sql")));
+			s.executeUpdate(Files.readString(Path.of("src/test/resources/migracao/schema.sql")));
 			s.executeUpdate("INSERT INTO schema_migracao (versao, nome, aplicada_em) VALUES (17, 'sintetica', '2026-01-01T00:00:00')");
 			// A tabela que o Python v1 deixou e que a migração pula
 			s.executeUpdate("CREATE TABLE historico_migrado (remetente TEXT PRIMARY KEY, mensagens TEXT NOT NULL, novas INTEGER NOT NULL DEFAULT 0)");
@@ -46,8 +46,8 @@ final class SqliteSintetico implements AutoCloseable {
 		banco.sql(
 				"INSERT INTO numero (id, instancia, apelido, status_em, principal, criado_em) VALUES (1, 'inst-1', 'Principal', NULL, 1, '2026-11-24T10:00:00')");
 		banco.sql("INSERT INTO numero (id, instancia, apelido, status_em, principal, ativo, criado_em, destino_padrao_tipo, destino_padrao_id) "
-				+ "VALUES (5, 'inst-5', 'Outro número', '2026-11-24T10:00:00.123456', 0, 0, '2026-11-24T10:00:00+00:00', 'AGENTE', 9999)");
-		banco.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (8, 'inst-8', 'Com espaço', '2026-11-24 10:00:00')");
+				+ "VALUES (5, 'inst-5', 'Outro número', '2026-11-24T10:00:00', 0, 0, '2026-11-24T10:00:00', 'AGENTE', 9999)");
+		banco.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (8, 'inst-8', 'Com espaço', '2026-11-24T10:00:00')");
 		banco.sql("INSERT INTO numero (id, instancia, apelido, criado_em) VALUES (9, 'inst-9', 'Fração curta e Z', '2026-11-24T10:00:00.5Z')");
 		banco.sql("DELETE FROM numero WHERE id = 9");
 		// conversa: ids 3 e 10, o AUTOINCREMENT já foi até 11 (id 11 apagado): o próximo tem de ser 12
@@ -67,7 +67,7 @@ final class SqliteSintetico implements AutoCloseable {
 				"INSERT INTO mensagem (id, conversa_id, jid, papel, conteudo, criado_em) VALUES (20, 3, '5500000000001@s.whatsapp.net', 'assistant', 'resposta', NULL)");
 		banco.sql("INSERT INTO atendimento_pedido (id, pedido_id, conversa_id, modo, ultima_msg_cliente_id, novas_a_partir_de_id, iniciado_em, concluido_em, "
 				+ "duracao_ms, mensagens_json, enviadas, respondida_em) VALUES (2, 'ped-1', 3, 'real', 7, 7, '2026-11-24T09:02:00', '2026-11-24T09:02:03', 3000, "
-				+ "'[{\"texto\": \"oi\", \"n\": 1.50}]', 1, '2026-11-24T12:00:00-03:00')");
+				+ "'[{\"texto\": \"oi\", \"n\": 1.50}]', 1, '2026-11-24T12:00:00')");
 		banco.sql("UPDATE mensagem SET pedido_id = 2 WHERE id = 20");
 		banco.sql(
 				"INSERT INTO fato (id, conversa_id, jid, texto, origem, criado_em) VALUES (4, 3, '5500000000001@s.whatsapp.net', 'gosta de café', 'manual', '2026-11-24T09:03:00')");
@@ -123,7 +123,7 @@ final class SqliteSintetico implements AutoCloseable {
 				"INSERT INTO assistente_tecnica_mensagem (id, fio_id, login, papel, texto, fontes_json, criado_em) VALUES (1, 'fio', 'admin', 'user', 'pergunta', "
 						+ "'[\"a.md\"]', '2026-11-24T08:34:00')");
 		banco.sql(
-				"INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem, traceback) VALUES (1, '2026-11-24T08:35:00', 'ERROR', 'origem', 'mensagem', NULL)");
+				"INSERT INTO log_servidor (id, criado_em, nivel, origem, mensagem, traceback) VALUES (1, '2026-11-24T08:35:00.000', 'ERROR', 'origem', 'mensagem', NULL)");
 		banco.sql("INSERT INTO admin (jid, criado_em) VALUES ('5500000000001@s.whatsapp.net', '2026-11-24T08:00:00')");
 		banco.sql("INSERT INTO central_lembrete (pendencia_id, lembrar_em, conversa_id, reservado_em, enviado_em) VALUES (12, '2026-12-01T09:00:00-03:00', 3, "
 				+ "'2026-11-24T08:00:00', NULL)");

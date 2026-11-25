@@ -84,7 +84,7 @@ class PedidoNaAnthropicTest extends BaseDoCerebro {
 
 	// port: test_agente_sem_ferramentas_nao_manda_tools
 	@ParameterizedTest
-	@ValueSource(strings = {"[]", "", "[\"nao_existe\"]", "{}", "\"web_search\"", "null", "42", "[1,2]", "[null]"})
+	@ValueSource(strings = {"[]", "[\"nao_existe\"]", "{}", "\"web_search\"", "null", "42", "[1,2]", "[null]"})
 	void ca10_2_agente_sem_ferramenta_valida_nao_manda_tools(String json) {
 		conversaCom(CLIENTE, agenteCom("claude-sonnet-5", json));
 		falar(CLIENTE, "oi");

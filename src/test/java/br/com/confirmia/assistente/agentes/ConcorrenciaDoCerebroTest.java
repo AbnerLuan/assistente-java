@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 import br.com.confirmia.assistente.agentes.AnthropicFalsa.Resposta;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CA10.20 (garantias 4 e 9): nenhuma falha desta spec muda o 200 {"ok": true}; dez conversas com a falsa segurando a resposta
@@ -172,7 +173,7 @@ class ConcorrenciaDoCerebroTest extends BaseDoCerebro {
 		evo.midia("a".getBytes());
 		postar(msg(TERCEIRO).audio(5));
 		esperarEnvios(4);
-		jdbc.sql("ALTER TABLE uso RENAME TO uso_x").update();
+		PostgresDeTeste.tirarTabela("uso");
 		postar(msg(TERCEIRO).texto("e"));
 		esperarEnvios(5);
 		aquietar();

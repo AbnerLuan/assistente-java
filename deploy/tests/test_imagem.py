@@ -62,7 +62,7 @@ class CA18_20_Dockerfile(unittest.TestCase):
         self.assertRegex(self.f, r"COPY --from=build[^\n]*/app/assistente\.jar")
 
     def test_CA18_20_7_ambiente(self):
-        for par in ("MEMORIA_DB=/dados/memoria.db", "DOCS_DIR=/app/docs", "PAINEL_DIR=/app/static", "SERVER_PORT=8000"):
+        for par in ("DOCS_DIR=/app/docs", "PAINEL_DIR=/app/static", "SERVER_PORT=8000"):
             self.assertIn(par, self.f)
         self.assertRegex(self.f, r"JAVA_TOOL_OPTIONS[= ]\"?" + re.escape(JTO))
 
@@ -78,7 +78,10 @@ class CA18_20_Dockerfile(unittest.TestCase):
     def test_CA18_20_10_labels(self):
         self.assertIn("org.opencontainers.image.revision", self.f)
         self.assertNotIn("painel-ref", self.f)  # spec 20b, D5: a revisao da imagem ja identifica o painel
-        self.assertRegex(self.f, r"br\.com\.confirmia\.schema[= \"]+17")
+        # Spec F1c: a imagem fala com o PostgreSQL; o label que o atualizar-java.sh procura e banco=pg1 (o schema=17 era do SQLite)
+        self.assertRegex(self.f, r"br\.com\.confirmia\.banco[= \"]+pg1")
+        self.assertNotIn("br.com.confirmia.schema", self.f)
+        self.assertNotIn("MEMORIA_DB", self.f)
 
     def test_CA18_20_11_sem_segredo_na_imagem(self):
         self.assertNotRegex(self.t, r"(?im)^(ENV|ARG)\s+\w*(SECRET|TOKEN|PASSWORD|API_KEY|SENHA)\w*=")

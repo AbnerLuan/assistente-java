@@ -73,7 +73,7 @@ class LembretesDisparoTest extends BaseDoTratador {
 		long c = autorizada(CLIENTE);
 		long futuro = semearLembrete(c, "futuro", agoraMais(60));
 		long cancelado = semearLembrete(c, "cancelado", agoraMais(-60));
-		jdbc.sql("UPDATE lembrete SET cancelado = 1 WHERE id = ?").param(cancelado).update();
+		jdbc.sql("UPDATE lembrete SET cancelado = TRUE WHERE id = ?").param(cancelado).update();
 		long feito = semearLembrete(c, "feito", agoraMais(-60));
 		jdbc.sql("UPDATE lembrete SET disparado_em = '2026-10-12T09:00:00' WHERE id = ?").param(feito).update();
 		lembretes.verificarUmaVez();
@@ -92,7 +92,7 @@ class LembretesDisparoTest extends BaseDoTratador {
 		assertThat(envios()).isEmpty();
 		assertThat(disparado(l)).isFalse();
 		assertThat(lembrete(l).get("cancelado")).isEqualTo(0);
-		jdbc.sql("UPDATE conversa SET autorizada = 1 WHERE id = ?").param(c).update();
+		jdbc.sql("UPDATE conversa SET autorizada = TRUE WHERE id = ?").param(c).update();
 		lembretes.verificarUmaVez();
 		assertThat(textosEnviados()).containsExactly("⏰ Lembrete: pendente");
 	}
@@ -103,7 +103,7 @@ class LembretesDisparoTest extends BaseDoTratador {
 	void ca08_27_numero_inativo_ou_desconectado_nao_envia_nem_marca_e_depois_de_24_h_cancela(String situacao) {
 		long beta = numeroBeta();
 		if (situacao.equals("inativo")) {
-			jdbc.sql("UPDATE numero SET ativo = 0 WHERE id = ?").param(beta).update();
+			jdbc.sql("UPDATE numero SET ativo = FALSE WHERE id = ?").param(beta).update();
 		}
 		else {
 			jdbc.sql("UPDATE numero SET status = 'desconectado' WHERE id = ?").param(beta).update();
@@ -156,7 +156,7 @@ class LembretesDisparoTest extends BaseDoTratador {
 		assertThat(segurando.await(5, TimeUnit.SECONDS)).isTrue();
 		var ciclo = Thread.ofVirtual().start(lembretes::verificarUmaVez);
 		dormir(500);
-		jdbc.sql("UPDATE lembrete SET cancelado = 1 WHERE id = ?").param(l).update();
+		jdbc.sql("UPDATE lembrete SET cancelado = TRUE WHERE id = ?").param(l).update();
 		soltar.countDown();
 		ciclo.join(35_000);
 		dono.join(10_000);
