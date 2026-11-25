@@ -10,7 +10,7 @@ Base: o código da F1c (`spec-f1c-troca-postgres`; schema em `V1`–`V3`, pool d
 usuários por banco). A entrega da F2a só começa com a F1c mergeada e as duas instalações já no PostgreSQL.
 
 ## Decisões
-- **D1 (decisão da sessão, diverge da letra da decisão 1 do dono — levar ao dono antes do merge da F2a):** o mesmo
+- **D1 (confirmada pelo dono em 2026-11-25: o PESSOAL também com `tenant_id`, pensando em oferecê-lo aos clientes no futuro):** o mesmo
   schema e o mesmo código nos dois bancos (`assistente_pessoal` e `assistente_atendimento`), com RLS ligada nos dois. O
   PESSOAL continua instalação separada, com banco próprio e **um cliente só** (o `cliente` 1, o dono); nunca recebe um
   segundo. Justificativa: a decisão 1 quer o PESSOAL fora do banco multi-cliente e com o mesmo código; schema sem

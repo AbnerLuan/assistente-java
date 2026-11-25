@@ -11,9 +11,11 @@ as ADRs em `docs/adr/` e o desenho do produto no cofre do Obsidian:
 
 ## Decisões do dono (2026-11-24)
 
-1. **O PESSOAL não entra no banco multi-cliente.** Continua instalação separada, com banco próprio e sem `tenant_id`.
-   O código é o mesmo; a diferença é configuração. (Ideia bem futura, fora deste plano: oferecer um assistente do tipo
-   PESSOAL ao dono da empresa cliente, para perguntar e receber respostas sobre o atendimento dele.)
+1. **O PESSOAL não entra no banco multi-cliente.** Continua instalação separada, com banco próprio. ~~Sem `tenant_id`~~:
+   **revisto pelo dono em 2026-11-25 (D1 da F2): o PESSOAL também tem `tenant_id` e RLS**, com um cliente só (o 1), porque
+   a ideia é oferecê-lo aos clientes no futuro. O código e o schema são os mesmos; a diferença é configuração. (Ideia
+   futura, fora deste plano: oferecer um assistente do tipo PESSOAL ao dono da empresa cliente, para perguntar e receber
+   respostas sobre o atendimento dele.)
 2. **Uma instância do backend por instalação.** Sem travas distribuídas agora. Escalar sozinho (ex.: Kubernetes) é
    possibilidade futura: **código novo não cria estado em memória que impeça duas instâncias** sem registrar o motivo
    (a lista do que hoje supõe instância única está no resumo da auditoria, achado transversal 19). Registrar na ADR-009.
