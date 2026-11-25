@@ -18,7 +18,7 @@ antes de cada merge que mexa no banco de produção.
 | F2 — cliente (`tenant`) e RLS | spec escrita 2026-11-24 (`docs/specs/f2-tenant-rls.md`), fatiada em F2a (schema, RLS, contexto) e F2b (resolução e testes entre clientes); D1 (mesmo schema no PESSOAL) leva ao dono antes do merge da F2a | `spec-f2-tenant-rls` | V4–V6 reservadas |
 | F2a — schema, RLS, contexto, conexão e testes de catálogo/banco (V4, V5, `base/cliente/`) | implementada em 2026-11-25, revisada, QA, CI verde e homologada (PR #50); aguarda só o ok do dono (mexe nos dois bancos de produção e confirma a D1); detalhes na seção "F2a" abaixo | `spec-f2-tenant-rls` (worktree `C:\Temp\wtf2`) | produção idêntica (um cliente só) |
 | F2b — resolução do cliente por fonte confiável (V6, `ResolvedorDoCliente`, filtro pelo token) e testes entre dois clientes | implementada em 2026-11-25 (branch `spec-f2b-resolucao-cliente`, worktree `C:\Temp\wtf2b`); detalhes na seção "F2b" abaixo | `spec-f2b-resolucao-cliente` | produção idêntica (um cliente só) |
-| F3 — tarefas de fundo e limites por cliente | fila | — | |
+| F3 — tarefas de fundo e limites por cliente | spec escrita 2026-11-25 (`docs/specs/f3-tarefas-por-cliente.md`), fatiada em F3a (percurso dos clientes, V7), F3b (limites por cliente, V8) e F3c (webhook "pelo menos uma vez", V9); F3a primeiro, F3b e F3c independentes; decisões da sessão a confirmar com o dono em `docs/pendencias.md` (2026-11-25 F3) | `spec-f3-tarefas-por-cliente` | V7–V9 reservadas; F3a e F3b sem mudança em produção (um cliente só, cliente 1 sem limite); F3c muda o webhook |
 | F4 — equipe e acesso entre clientes | fila | — | |
 
 ## F1: levantamento levado ao dono (2026-11-24)
