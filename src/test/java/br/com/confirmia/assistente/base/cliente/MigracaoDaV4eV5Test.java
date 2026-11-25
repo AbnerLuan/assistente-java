@@ -65,8 +65,8 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes.values()).as("todas as tabelas preenchidas").allMatch(n -> n > 0);
 		assertThat(antes).hasSize(30);
 
-		// a V4 e a V5 rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(2);
+		// a V4, a V5 e a V6 (F2b: só funções de resolução) rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(3);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);

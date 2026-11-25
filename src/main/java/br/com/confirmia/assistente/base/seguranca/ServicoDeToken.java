@@ -9,10 +9,12 @@ import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.config.Segredos;
 import tools.jackson.databind.JsonNode;
@@ -94,16 +96,42 @@ public class ServicoDeToken {
 		}
 	}
 
+	/** Quem o cabeçalho diz ser, sem tocar no banco (spec F2b, D10): o dono, ou o id do usuário do painel. */
+	public record Identidade(@Nullable Long usuarioId) {
+
+		public boolean dono() {
+			return usuarioId == null;
+		}
+	}
+
+	/**
+	 * Só a assinatura e o tempo do token são conferidos (nunca o banco): o filtro do cliente precisa saber de quem é o usuário ANTES de haver
+	 * cliente para ler {@code painel_usuario}. Vazio para cabeçalho ausente, esquema errado, token malformado, assinado por outro, vencido, ou
+	 * {@code sub} que não é {@code admin} nem {@code u:<id>} com {@code v} inteiro: o 401 de sempre sai depois, de {@link #sessaoDoCabecalho}.
+	 */
+	public java.util.Optional<Identidade> identificar(@Nullable String authorization) {
+		JsonNode claims;
+		try {
+			claims = claimsDoCabecalho(authorization);
+		}
+		catch (ErroHttp invalido) {
+			return java.util.Optional.empty();
+		}
+		JsonNode sub = claims.get("sub");
+		if (sub != null && sub.isString() && sub.asString().equals("admin")) {
+			return java.util.Optional.of(new Identidade(null));
+		}
+		var casou = sub != null && sub.isString() ? SUB_USUARIO.matcher(sub.asString()) : null;
+		JsonNode v = claims.get("v");
+		if (casou == null || !casou.matches() || v == null || !v.isIntegralNumber() || !v.canConvertToLong()) {
+			return java.util.Optional.empty();
+		}
+		return java.util.Optional.of(new Identidade(Long.parseLong(casou.group(1))));
+	}
+
 	/** O valor cru do header Authorization ("" se ausente). */
 	public Sessao sessaoDoCabecalho(String authorization) {
-		String cabecalho = authorization == null ? "" : authorization;
-		int espaco = cabecalho.indexOf(' ');
-		String esquema = espaco < 0 ? cabecalho : cabecalho.substring(0, espaco);
-		String token = espaco < 0 ? "" : cabecalho.substring(espaco + 1).strip();
-		if (!esquema.equalsIgnoreCase("bearer") || token.isEmpty()) {
-			throw ErroHttp.tokenAusente();
-		}
-		JsonNode claims = decodificar(token);
+		JsonNode claims = claimsDoCabecalho(authorization);
 		JsonNode sub = claims.get("sub");
 		if (sub != null && sub.isString() && sub.asString().equals("admin")) {
 			return new Sessao(null, Sessao.LOGIN_MASTER, false, null, 0, claims);
@@ -112,6 +140,10 @@ public class ServicoDeToken {
 		JsonNode v = claims.get("v");
 		// Só inteiro de verdade: booleano (e float) não vale
 		if (casou == null || !casou.matches() || v == null || !v.isIntegralNumber() || !v.canConvertToLong()) {
+			throw ErroHttp.tokenInvalido();
+		}
+		// Sem cliente no contexto o filtro não achou o usuário (apagado, ou de outro banco): o mesmo 401, sem tocar em tabela de negócio
+		if (ContextoDoCliente.atual().isEmpty()) {
 			throw ErroHttp.tokenInvalido();
 		}
 		long id = Long.parseLong(casou.group(1));
@@ -125,6 +157,17 @@ public class ServicoDeToken {
 		}
 		return new Sessao(id, (String) usuario.get()[0], (boolean) usuario.get()[3], (String) usuario.get()[4],
 				(long) usuario.get()[2], claims);
+	}
+
+	private JsonNode claimsDoCabecalho(@Nullable String authorization) {
+		String cabecalho = authorization == null ? "" : authorization;
+		int espaco = cabecalho.indexOf(' ');
+		String esquema = espaco < 0 ? cabecalho : cabecalho.substring(0, espaco);
+		String token = espaco < 0 ? "" : cabecalho.substring(espaco + 1).strip();
+		if (!esquema.equalsIgnoreCase("bearer") || token.isEmpty()) {
+			throw ErroHttp.tokenAusente();
+		}
+		return decodificar(token);
 	}
 
 	private JsonNode decodificar(String token) {

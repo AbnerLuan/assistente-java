@@ -19,6 +19,8 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.IntegracaoDoPainel;
 import br.com.confirmia.assistente.atendimento.assistente.ArgumentosDaFerramenta.ArgumentoInvalido;
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
@@ -61,10 +63,12 @@ public class FerramentasDaAssistente {
 	private final List<FerramentaDaAssistente> registro = new ArrayList<>();
 	private final Map<String, Function<Map<String, Object>, Object>> trocadas = new ConcurrentHashMap<>();
 	private final FerramentaLerDocumento lerDocumento;
+	private final ClienteDaInstalacao instalacao;
 
 	FerramentasDaAssistente(JdbcClient jdbc, Clock relogio, MascaraDaAssistente mascara, PromptDaAssistente prompt, IntegracaoDoPainel integracao,
-			Environment ambiente) {
+			Environment ambiente, ClienteDaInstalacao instalacao) {
 		this.mascara = mascara;
+		this.instalacao = instalacao;
 		this.noTeste = ambiente.acceptsProfiles(Profiles.of("test"));
 		this.lerDocumento = new FerramentaLerDocumento(prompt, mascara);
 		registro.add(new FerramentaBuscarLogs(jdbc, relogio, mascara));
@@ -86,7 +90,12 @@ public class FerramentasDaAssistente {
 	/** {@code permissoes}: {função: nível} de quem pergunta; nulo ou vazio não dá nenhuma função além das livres. */
 	public boolean ferramentaPermitida(String nome, Map<String, String> permissoes) {
 		String funcao = FUNCAO_DA_FERRAMENTA.get(nome);
-		return funcao == null || temFuncao(permissoes, funcao);
+		return (funcao == null || temFuncao(permissoes, funcao)) && doClienteDaFerramenta(nome);
+	}
+
+	/** {@code buscar_logs} lê o log do servidor, que mistura clientes (F2b, D11): só quem pergunta no cliente da instalação a tem. */
+	private boolean doClienteDaFerramenta(String nome) {
+		return !"buscar_logs".equals(nome) || ContextoDoCliente.atual().filter(instalacao.id()::equals).isPresent();
 	}
 
 	/** As definições para o modelo: as sete, na ordem, filtradas pela pessoa. */
@@ -135,7 +144,7 @@ public class FerramentasDaAssistente {
 		if (ferramenta == null) {
 			return new Resultado(mascara.serializarSaida("desconhecida", Map.of("erro", "ferramenta desconhecida")), true);
 		}
-		if (!todas && !ferramentaPermitida(nome, permissoes)) {
+		if (!doClienteDaFerramenta(nome) || (!todas && !ferramentaPermitida(nome, permissoes))) {
 			return new Resultado(mascara.serializarSaida(nome, Map.of("erro", "ferramenta não disponível: a pessoa que perguntou não tem "
 					+ "permissão para esses dados")), true);
 		}

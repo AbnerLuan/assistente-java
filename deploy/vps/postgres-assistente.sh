@@ -8,6 +8,9 @@
 #   PG_PESSOAL_DONO_SENHA, PG_PESSOAL_APP_SENHA, PG_ATENDIMENTO_DONO_SENHA, PG_ATENDIMENTO_APP_SENHA
 # Sem uma delas (ausente, vazia, com menos de 16 caracteres ou com algo além de letras e dígitos), para com erro ANTES de criar qualquer coisa.
 # Os bancos nascem em LC_COLLATE 'C'; um que já existe com outro collate é recusado, sem criar nada.
+# Cria também o papel assistente_resolvedor (spec F2b, D9): NOLOGIN BYPASSRLS, sem senha, dono das três funções que descobrem o cliente do login, do usuário
+# e da instância (V6 do Flyway). É um papel do cluster, um só para os dois bancos; cada dono do schema entra nele (GRANT) para a V6 poder lhe passar a posse
+# das funções. A aplicação NÃO entra: ela só executa as funções. Um papel de mesmo nome com LOGIN, superusuário ou sem BYPASSRLS é recusado.
 # Em cada banco cria também a extensão `unaccent` (a busca sem acento da F1c, D7), como superusuário: o dono do schema não precisa disso.
 # Quem chama é o atualizar-java.sh, na troca do SQLite para o PostgreSQL (spec F1c, D8); à mão serve igual. Não está no cron. Só toca nos bancos
 # assistente_*; a Evolution fica como está.
@@ -64,6 +67,21 @@ criar_usuario() {
     printf "SET log_statement = 'none';\nSET log_min_error_statement = 'panic';\nCREATE ROLE %s LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %s;\n" \
         "$nome" "$(literal "$senha")" | executar "criar o usuário $nome" || return 1
     echo "criado: usuário $nome"
+}
+
+# O papel dono das funções de resolução do cliente (F2b): sem login, sem senha. Só o BYPASSRLS o deixa atravessar o RLS forçado
+RESOLVEDOR=assistente_resolvedor
+existe_resolvedor_conforme() {
+    [[ $(consultar "SELECT 1 FROM pg_roles WHERE rolname = '$RESOLVEDOR' AND NOT rolcanlogin AND rolbypassrls AND NOT rolsuper") == 1 ]]
+}
+
+dono_no_resolvedor() {
+    [[ $(consultar "SELECT 1 FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid JOIN pg_roles u ON u.oid = m.member WHERE r.rolname = '$RESOLVEDOR' AND u.rolname = '$1'") == 1 ]]
+}
+
+criar_resolvedor() {
+    printf "CREATE ROLE %s NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;\n" "$RESOLVEDOR" | executar "criar o papel $RESOLVEDOR" || return 1
+    echo "criado: papel $RESOLVEDOR (sem login)"
 }
 
 # A extensão da busca sem acento (D7): precisa de superusuário, por isso é aqui e não no Flyway
@@ -124,6 +142,12 @@ for inst in "${INSTALACOES[@]}"; do
     fi
 done
 
+# 2c. O papel resolvedor que já existe com atributos errados é recusado antes de criar o que falta
+if existe_usuario "$RESOLVEDOR" && ! existe_resolvedor_conforme; then
+    echo "ERRO: o papel $RESOLVEDOR existe, mas com LOGIN, superusuário ou sem BYPASSRLS; nada foi criado. Corrija-o (ALTER ROLE $RESOLVEDOR NOLOGIN NOSUPERUSER BYPASSRLS) e rode de novo"
+    exit 1
+fi
+
 # 3. Usuários e bancos: só o que falta
 for inst in "${INSTALACOES[@]}"; do
     banco=assistente_$inst
@@ -145,6 +169,23 @@ for inst in "${INSTALACOES[@]}"; do
         echo "já existe: extensão unaccent em $banco"
     else
         criar_extensao "$banco" || exit 1
+    fi
+done
+
+# 4. O papel dono das funções de resolução do cliente (F2b) e a entrada de cada dono do schema nele: a V6 passa a posse das funções ao papel, e só quem
+# pode virar o papel consegue (a aplicação não entra). Depois dos usuários e bancos: quem falhar antes não deixa papel solto
+if existe_usuario "$RESOLVEDOR"; then
+    echo "já existe: papel $RESOLVEDOR"
+else
+    criar_resolvedor || exit 1
+fi
+for inst in "${INSTALACOES[@]}"; do
+    dono=assistente_${inst}_dono
+    if dono_no_resolvedor "$dono"; then
+        echo "já existe: $dono no papel $RESOLVEDOR"
+    else
+        printf 'GRANT %s TO %s;\n' "$RESOLVEDOR" "$dono" | executar "dar o papel $RESOLVEDOR ao $dono" || exit 1
+        echo "concedido: papel $RESOLVEDOR ao $dono"
     fi
 done
 echo "ok"

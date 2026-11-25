@@ -15,6 +15,9 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SchemaDoPostgres {
 
+	/** O papel dono das funções de resolução do cliente (V6, F2b): NOLOGIN BYPASSRLS, criado como superusuário pelo postgres-assistente.sh. */
+	public static final String PAPEL_RESOLVEDOR = "assistente_resolvedor";
+
 	private static final Pattern NOME_DE_USUARIO = Pattern.compile("[a-z_][a-z0-9_]{0,62}");
 
 	private SchemaDoPostgres() {
@@ -34,7 +37,8 @@ public final class SchemaDoPostgres {
 		if (!NOME_DE_USUARIO.matcher(usuarioApp).matches()) {
 			throw new IllegalArgumentException("Nome de usuário da aplicação inválido");
 		}
-		var configuracao = Flyway.configure().dataSource(comoDono).locations("classpath:db/migration").placeholders(Map.of("usuario_app", usuarioApp));
+		var configuracao = Flyway.configure().dataSource(comoDono).locations("classpath:db/migration")
+				.placeholders(Map.of("usuario_app", usuarioApp, "usuario_resolvedor", PAPEL_RESOLVEDOR));
 		if (ate != null) {
 			configuracao.target(ate);
 		}

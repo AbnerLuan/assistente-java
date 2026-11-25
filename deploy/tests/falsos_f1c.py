@@ -61,7 +61,8 @@ psql_falso() {
   [[ -z "${FAKE_PG_FORA:-}" ]] || { echo "Error response from daemon: container postgres is not running" >&2; return 1; }
   if [[ -n $consulta ]]; then
     if [[ $consulta == "SELECT 1" ]]; then echo 1
-    elif [[ $consulta =~ rolname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_roles" && echo 1
+    elif [[ $consulta == *pg_auth_members* && $consulta =~ r\.rolname\ =\ \'([a-z_]+)\'\ AND\ u\.rolname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}" "$FAKE_DIR/pg_membros" 2>/dev/null && echo 1
+  elif [[ $consulta =~ rolname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_roles" && echo 1
     elif [[ $consulta =~ extname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_ext_$banco" 2>/dev/null && echo 1
     elif [[ $consulta == *datcollate* && $consulta =~ datname\ =\ \'([a-z_]+)\' ]]; then cat "$FAKE_DIR/pg_collate_${BASH_REMATCH[1]}" 2>/dev/null || echo C
     elif [[ $consulta =~ datname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_dbs" && echo 1
@@ -93,7 +94,8 @@ psql_falso() {
         nome="${BASH_REMATCH[1]}"; echo "$nome" >> "$FAKE_DIR/pg_dbs"
         if [[ $linha =~ LC_COLLATE\ \'([A-Za-z_.0-9-]+)\' ]]; then echo "${BASH_REMATCH[1]}" > "$FAKE_DIR/pg_collate_$nome"; else echo en_US.utf8 > "$FAKE_DIR/pg_collate_$nome"; fi
       fi
-      if [[ $linha =~ ^CREATE\ EXTENSION\ IF\ NOT\ EXISTS\ ([a-z_]+) ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_ext_$banco"; fi
+  if [[ $linha =~ ^GRANT\ ([a-z_]+)\ TO\ ([a-z_]+)\; ]]; then echo "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}" >> "$FAKE_DIR/pg_membros"; fi
+    if [[ $linha =~ ^CREATE\ EXTENSION\ IF\ NOT\ EXISTS\ ([a-z_]+) ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_ext_$banco"; fi
     done <<< "$sql"
   fi
   return 0

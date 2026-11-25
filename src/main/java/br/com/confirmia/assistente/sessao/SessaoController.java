@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
@@ -53,10 +55,11 @@ class SessaoController {
 	private final Permissoes permissoes;
 	private final Perfil perfil;
 	private final Clock relogio;
+	private final ResolvedorDoCliente resolvedor;
 	private final byte[] senhaDoDono;
 
 	SessaoController(ServicoDeToken token, BloqueioDeLogin bloqueio, RepositorioDeUsuarios usuarios,
-			Permissoes permissoes, Perfil perfil, Clock relogio,
+			Permissoes permissoes, Perfil perfil, Clock relogio, ResolvedorDoCliente resolvedor,
 			br.com.confirmia.assistente.base.config.Segredos segredos) {
 		String senhaDoDono = segredos.adminPassword();
 		// Sem a senha do dono a API toda ficaria desligada (503 no Python): aqui a subida falha, sem o valor na mensagem (D3)
@@ -69,6 +72,7 @@ class SessaoController {
 		this.permissoes = permissoes;
 		this.perfil = perfil;
 		this.relogio = relogio;
+		this.resolvedor = resolvedor;
 		this.senhaDoDono = SenhaScrypt.bytesDaSenha(senhaDoDono);
 	}
 
@@ -100,7 +104,18 @@ class SessaoController {
 	private Map<String, String> loginDeUsuario(ModelosDeSessao.LoginIn corpo, String ip) {
 		String login = ModelosDeSessao.normalizarLogin(corpo.usuario());
 		bloqueio.recusarSeBloqueado(ip, login);
-		var usuario = login == null ? java.util.Optional.<RepositorioDeUsuarios.Usuario>empty() : usuarios.paraLogin(login);
+		// O cliente vem do login (função da V6), antes de conferir a senha. Login que não existe não tem cliente: segue sem tocar em tabela de
+		// negócio, com o mesmo scrypt e o mesmo 401 (F2b, D10)
+		var cliente = resolvedor.doLogin(login);
+		if (cliente.isEmpty()) {
+			return conferirLogin(corpo, ip, login, false);
+		}
+		return ContextoDoCliente.naRota(cliente.get(), () -> conferirLogin(corpo, ip, login, true));
+	}
+
+	/** {@code comCliente} falso: o login não tem usuário em cliente nenhum (o 401 de sempre, sem ler o banco, e a falha conta no bloqueio igual). */
+	private Map<String, String> conferirLogin(ModelosDeSessao.LoginIn corpo, String ip, String login, boolean comCliente) {
+		var usuario = login == null || !comCliente ? java.util.Optional.<RepositorioDeUsuarios.Usuario>empty() : usuarios.paraLogin(login);
 		boolean confere;
 		if (PythonTexto.tamanho(corpo.senha()) > MAXIMO_SENHA) {
 			// Nenhuma senha passa do máximo: não confere, sem o custo do scrypt (nos dois casos)
@@ -112,7 +127,7 @@ class SessaoController {
 		}
 		// De novo depois do scrypt: pedidos em paralelo passaram juntos pela primeira checagem. O usuário é relido
 		// (pode ter sido desativado no meio) e a checagem e a contagem da falha são uma operação só
-		var atual = login == null || usuario.isEmpty() ? java.util.Optional.<RepositorioDeUsuarios.Usuario>empty()
+		var atual = login == null || !comCliente || usuario.isEmpty() ? java.util.Optional.<RepositorioDeUsuarios.Usuario>empty()
 				: usuarios.paraLogin(login);
 		boolean falhou = atual.isEmpty() || !atual.get().ativo() || !confere;
 		bloqueio.conferirEContar(ip, login, () -> falhou);

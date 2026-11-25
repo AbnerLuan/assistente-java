@@ -16,8 +16,11 @@ A fundação multi-cliente (`docs/fundacao/README.md`) põe vários clientes no 
    `tenant_id bigint NOT NULL DEFAULT app_cliente_atual() REFERENCES cliente(id)`: os `INSERT` não mudam.
 2. **O código não filtra por cliente.** Fora das migrações, de `base/cliente/` e dos alvos `ON CONFLICT (tenant_id, ...)`, `src/main` não escreve
    `tenant_id` nem `app.tenant_id`: o RLS é o mecanismo único (um filtro à mão esquecido em outro lugar seria falsa segurança).
-3. **O cliente vem de fonte confiável, nunca do pedido**: login, instância da Evolution, chave do gateway (resolução na F2b); até lá, o cliente da
-   instalação (`assistente.cliente-da-instalacao`, padrão 1). Nenhum parâmetro, cabeçalho ou campo de corpo escolhe o cliente.
+3. **O cliente vem de fonte confiável, nunca do pedido**: o `Authorization` já conferido (usuário do painel; o `master` é o cliente da instalação), o login, a
+   instância da Evolution e a chave do gateway (F2b, `ResolvedorDoCliente`); a chave do gateway e a Central são uma por instalação e resolvem para o cliente da
+   instalação (`assistente.cliente-da-instalacao`, padrão 1). Login, usuário e instância passam por três funções `SECURITY DEFINER` mínimas (V6), que só
+   devolvem o `tenant_id`, do papel `assistente_resolvedor` (`NOLOGIN BYPASSRLS`, com `search_path` fixo e `EXECUTE` só para a aplicação): só um papel com
+   `BYPASSRLS` atravessa o RLS forçado, e nada mais o atravessa. Nenhum parâmetro, cabeçalho ou campo de corpo escolhe o cliente.
 4. **O contexto é um `ScopedValue<IdDoCliente>`** (`base/cliente/ContextoDoCliente`), não `ThreadLocal`: não vaza entre pedidos de uma thread
    reaproveitada e não se troca no meio. Ligar outro cliente com um já ligado, ou com uma transação do Spring aberta, é `IllegalStateException`. O
    contexto não passa sozinho para thread virtual ou executor: cada ponto que entrega trabalho usa `ContextoDoCliente.propagar`.

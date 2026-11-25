@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes.Rota;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.config.Perfil;
@@ -21,10 +23,12 @@ public class Permissoes {
 
 	private final JdbcClient jdbc;
 	private final Perfil perfil;
+	private final ClienteDaInstalacao instalacao;
 
-	Permissoes(JdbcClient jdbc, Perfil perfil) {
+	Permissoes(JdbcClient jdbc, Perfil perfil, ClienteDaInstalacao instalacao) {
 		this.jdbc = jdbc;
 		this.perfil = perfil;
+		this.instalacao = instalacao;
 	}
 
 	/**
@@ -42,6 +46,10 @@ public class Permissoes {
 		if (CatalogoDePermissoes.LIVRE.equals(funcao)) {
 			return;
 		}
+		// O log do servidor mistura clientes (D11): só a sessão do cliente da instalação o lê; para os outros, o 403 de quem não tem a função
+		if (CatalogoDePermissoes.FUNCAO_LOGS.equals(funcao) && !daInstalacao()) {
+			throw new ErroHttp(403, funcao);
+		}
 		if (CatalogoDePermissoes.MASTER.equals(funcao)
 				|| !basta(efetivas(sessao.usuarioId()).get(funcao), nivelExigido)) {
 			throw new ErroHttp(403, funcao);
@@ -49,6 +57,11 @@ public class Permissoes {
 		if (perfil.atendimento() && CatalogoDePermissoes.SO_MASTER_NO_ATENDIMENTO.contains(new Rota(metodo, rota))) {
 			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
 		}
+	}
+
+	/** A sessão é do cliente da instalação (a operação)? Sem cliente no contexto, não. */
+	public boolean daInstalacao() {
+		return ContextoDoCliente.atual().filter(instalacao.id()::equals).isPresent();
 	}
 
 	/** As permissões do usuário que valem neste perfil, na ordem da função (como o ORDER BY do Python). */

@@ -20,6 +20,8 @@ import br.com.confirmia.assistente.base.erro.ErroDeCampo;
 import br.com.confirmia.assistente.base.erro.ErroDeValidacao;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
@@ -43,8 +45,10 @@ class PasseController {
 	private final RepositorioDePasses passes;
 	private final BloqueioDeLogin bloqueio;
 	private final ServicoDeToken token;
+	private final ResolvedorDoCliente resolvedor;
 
-	PasseController(ServicoDePasse passe, RepositorioDePasses passes, BloqueioDeLogin bloqueio, ServicoDeToken token) {
+	PasseController(ServicoDePasse passe, RepositorioDePasses passes, BloqueioDeLogin bloqueio, ServicoDeToken token, ResolvedorDoCliente resolvedor) {
+		this.resolvedor = resolvedor;
 		this.passe = passe;
 		this.passes = passes;
 		this.bloqueio = bloqueio;
@@ -66,6 +70,11 @@ class PasseController {
 	@PostMapping("/api/auth/passe/trocar")
 	@SemSessao
 	ResponseEntity<Map<String, String>> trocar(HttpServletRequest requisicao) {
+		// O passe só emite o token do dono (sub "admin"): o cliente dele é o da instalação até a F4 (F2b, D10)
+		return ContextoDoCliente.naRota(resolvedor.doMaster(), () -> trocarComoDono(requisicao));
+	}
+
+	private ResponseEntity<Map<String, String>> trocarComoDono(HttpServletRequest requisicao) {
 		recusarSeDesligado();
 		String ip = requisicao.getRemoteAddr();
 		// Antes de ler: quem já está bloqueado nem manda o corpo

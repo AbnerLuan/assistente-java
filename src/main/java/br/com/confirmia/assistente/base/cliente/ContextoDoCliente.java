@@ -15,8 +15,20 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 public final class ContextoDoCliente {
 
-	/** O que está ligado: um cliente, ou {@code null} para a operação declaradamente global ({@code app.tenant_id} vazio). */
-	private record Escopo(@Nullable IdDoCliente cliente) {
+	/**
+	 * O que está ligado: um cliente, ou {@code null} para a operação declaradamente global ({@code app.tenant_id} vazio). {@code doPedido}: ligado
+	 * pelo filtro a partir do token, antes de a rota ser conhecida; uma rota sem sessão (login, webhook, retorno do gateway) resolve o próprio
+	 * cliente por fonte confiável e pode trocá-lo ({@link #naRota}).
+	 */
+	private record Escopo(@Nullable IdDoCliente cliente, boolean doPedido) {
+
+		Escopo(@Nullable IdDoCliente cliente) {
+			this(cliente, false);
+		}
+
+		boolean mesmoCliente(Escopo outro) {
+			return java.util.Objects.equals(cliente, outro.cliente);
+		}
 	}
 
 	private static final ScopedValue<Escopo> ESCOPO = ScopedValue.newInstance();
@@ -27,6 +39,34 @@ public final class ContextoDoCliente {
 
 	/** Roda a operação no cliente. Dentro do mesmo cliente é transparente; outro cliente, ou uma transação aberta sem contexto, é erro. */
 	public static <T> T executar(IdDoCliente cliente, Callable<T> operacao) {
+		return rodar(new Escopo(cliente), operacao);
+	}
+
+	/**
+	 * O cliente que o filtro tirou do token do pedido (F2b, D10): vale até a rota decidir outra coisa. Igual a {@link #executar} se já houver
+	 * cliente ligado.
+	 */
+	public static <T> T doPedido(IdDoCliente cliente, Callable<T> operacao) {
+		return rodar(new Escopo(cliente, true), operacao);
+	}
+
+	/**
+	 * Para a rota que não tem sessão do painel e descobre o próprio cliente por fonte confiável (login, instância da Evolution, chave do
+	 * gateway): liga o cliente resolvido. Se o filtro já ligou um cliente do token do pedido (um {@code Authorization} que a rota nem usa),
+	 * ele é trocado por este; um cliente ligado por {@link #executar} (de quem chamou, de propósito) continua sem troca.
+	 */
+	public static <T> T naRota(IdDoCliente cliente, Callable<T> operacao) {
+		if (ESCOPO.isBound() && ESCOPO.get().doPedido() && !ESCOPO.get().mesmoCliente(new Escopo(cliente))) {
+			try {
+				return ScopedValue.where(ESCOPO, new Escopo(cliente)).call(operacao::call);
+			}
+			catch (RuntimeException | Error erro) {
+				throw erro;
+			}
+			catch (Exception verificada) {
+				throw ContextoDoCliente.<RuntimeException>relancar(verificada);
+			}
+		}
 		return rodar(new Escopo(cliente), operacao);
 	}
 
@@ -84,7 +124,7 @@ public final class ContextoDoCliente {
 
 	private static <T> T rodar(Escopo escopo, Callable<T> operacao) {
 		if (ESCOPO.isBound()) {
-			if (!escopo.equals(ESCOPO.get())) {
+			if (!escopo.mesmoCliente(ESCOPO.get())) {
 				throw new IllegalStateException("Já há um cliente no contexto: não se troca nem se aninha outro cliente");
 			}
 			return chamar(operacao);

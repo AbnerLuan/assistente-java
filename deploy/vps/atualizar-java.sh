@@ -104,6 +104,13 @@ principal() {
         [[ $(atendimento_estado) == desligado ]] || banco_pg_tem atendimento || A_MIGRAR+=(atendimento)
     fi
 
+    # Imagem com a V6 (F2b): as funções de resolução do cliente passam a posse ao papel assistente_resolvedor, que o postgres-assistente.sh cria (como
+    # superusuário; o dono do schema não cria papel). Sem a troca do banco (que já o chama), roda aqui, ANTES de trocar qualquer tag: falhou, nada mudou
+    if ((pg1 && JA_NO_PG && ${#A_MIGRAR[@]} == 0)) && (($(rotulo_do_flyway "$IMG_JAVA_GHCR:$sha") >= 6)); then
+        echo "==> papel assistente_resolvedor (a imagem traz a V6 do schema)"
+        bash "$PASTA/deploy/vps/postgres-assistente.sh" || { recusar "postgres-assistente.sh falhou (papel assistente_resolvedor): nada foi trocado"; return 1; }
+    fi
+
     # A imagem do SQLite é guardada fora do :anterior (que o próximo deploy troca): é a da volta (voltar-para-sqlite.sh, D9)
     if ((${#A_MIGRAR[@]} > 0)) && [[ $(rotulo_do_banco "$IMG_JAVA_LOCAL:atual") != "$BANCO_ESPERADO" ]]; then
         docker image tag "$IMG_JAVA_LOCAL:atual" "$IMG_JAVA_LOCAL:pre-pg" 2>/dev/null || true
@@ -340,8 +347,8 @@ rollback_para_anterior() {
     fi
 }
 
-# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4 e a V5 e não ficou saudável). Para cada instalação no PostgreSQL que
-# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
+# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4, a V5 ou a V6 e não ficou saudável). Para cada instalação no PostgreSQL que
+# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 6 conta como na 5 (a V6 é compatível com a imagem da F2a); banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
 # transação, ANTES de subir a :anterior); qualquer outra diferença não tem script: falha alto e a :anterior NÃO sobe sobre um schema que não entende
 # (sem isto o healthcheck estático dava "Rollback ok" com a aplicação lendo vazio e perdendo mensagem). $@ = os serviços que vão subir.
 volta_do_schema() {
@@ -363,6 +370,12 @@ volta_do_schema() {
             return 1
         fi
         aplicada=$((10#$aplicada))
+        # A V6 (F2b) só acrescenta funções e permissões ao papel assistente_resolvedor: a imagem da F2a (V5) roda igual sobre ela, e as imagens mais
+        # antigas dependem só do que a V5 deixou. Para decidir a volta, o banco na 6 vale como na 5 (o Flyway da imagem anterior ignora a 6, "future")
+        if ((aplicada == 6)); then
+            echo "Schema de $inst na versão 6 (só funções de resolução do cliente, compatível com a 5): conta como 5 para a volta"
+            aplicada=5
+        fi
         if ((aplicada <= alvo)); then
             echo "Schema de $inst na versão $aplicada, a imagem anterior traz $alvo: nada a desfazer"
         elif ((aplicada == 5 && alvo < 5)); then

@@ -63,7 +63,9 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
   DEFAULT app_cliente_atual() REFERENCES cliente(id)`, chave estrangeira composta `(tenant_id, x_id)` e a política `isolamento_por_cliente` (copie a V5),
   ou entra em `arquitetura/TabelasGlobais` com o motivo; o `CatalogoDoIsolamentoTest` reprova o resto. Todo ponto que entrega trabalho a outra thread
   (`Thread.ofVirtual`, executor) usa `ContextoDoCliente.propagar(...)`; laço de fundo roda cada volta em `ContextoDoCliente.executar(...)`; mapa genérico de
-  linha (`SELECT *`, `listOfRows`) passa por `LinhaSemCliente`. `ScopedValue` só em `base/cliente/`.
+  linha (`SELECT *`, `listOfRows`) passa por `LinhaSemCliente`. `ScopedValue` só em `base/cliente/`. O cliente de um pedido vem do token (`FiltroDoCliente`) ou, em rota
+  `@SemSessao`, de `ResolvedorDoCliente` (login, instância, chave) com `ContextoDoCliente.naRota(...)`; nunca de parâmetro, cabeçalho ou corpo. Pedido HTTP de dois
+  clientes no teste corre numa thread sem cliente (`base/teste/ForaDoContexto`); rota nova entra em `isolamento/rotas-entre-clientes.json`.
 - Segredo nunca em log, resposta, prompt, mensagem ou banco.
 - Chamada externa sempre com timeout e erro tratado.
 - Teste de integração estende `base/teste/TesteBase` (profile `test`) ou `TesteDeIntegracao` (profile `test`): PostgreSQL do

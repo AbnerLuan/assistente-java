@@ -1,0 +1,595 @@
+{
+ "pessoal": {
+  "GET /": {
+   "classe": "global"
+  },
+  "GET /admin": {
+   "classe": "global"
+  },
+  "GET /admin/{caminho}": {
+   "classe": "global",
+   "chamar": false,
+   "motivo": "serve o painel Angular (sem o build, 503 no teste); arquivo estático, não lê banco"
+  },
+  "GET /api/admins": {
+   "classe": "lista"
+  },
+  "POST /api/admins": {
+   "classe": "escrita"
+  },
+  "DELETE /api/admins/{jid}": {
+   "classe": "por_id"
+  },
+  "GET /api/agentes": {
+   "classe": "lista"
+  },
+  "POST /api/agentes": {
+   "classe": "escrita"
+  },
+  "DELETE /api/agentes/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/agentes/{id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/agentes/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/agentes/{id}/conversas": {
+   "classe": "por_id"
+  },
+  "POST /api/agentes/{id}/duplicar": {
+   "classe": "por_id"
+  },
+  "GET /api/auditoria": {
+   "classe": "lista"
+  },
+  "POST /api/auth/login": {
+   "classe": "sem_sessao",
+   "coberta_por": "SessaoEntreClientesTest"
+  },
+  "POST /api/auth/passe": {
+   "classe": "global"
+  },
+  "POST /api/auth/passe/trocar": {
+   "classe": "sem_sessao",
+   "coberta_por": "SessaoEntreClientesTest (login com Authorization de outro cliente) e os testes do passe"
+  },
+  "POST /api/auth/renovar": {
+   "classe": "global",
+   "pode_401": true,
+   "motivo": "o token do teste não leva a claim login/iat que a renovação exige: 401 próprio da rota, não do cliente"
+  },
+  "POST /api/auth/senha": {
+   "classe": "global"
+  },
+  "GET /api/conversas": {
+   "classe": "lista"
+  },
+  "POST /api/conversas": {
+   "classe": "escrita"
+  },
+  "DELETE /api/conversas/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/conversas/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/custos": {
+   "classe": "por_id"
+  },
+  "PUT /api/conversas/{id}/destino": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/fatos": {
+   "classe": "por_id"
+  },
+  "POST /api/conversas/{id}/fatos": {
+   "classe": "por_id"
+  },
+  "DELETE /api/conversas/{id}/fatos/{fato_id}": {
+   "classe": "por_id"
+  },
+  "POST /api/conversas/{id}/limpar": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/mensagens": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/perfil": {
+   "classe": "por_id"
+  },
+  "PUT /api/conversas/{id}/perfil": {
+   "classe": "por_id"
+  },
+  "DELETE /api/conversas/{id}/resumo": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/resumo": {
+   "classe": "por_id"
+  },
+  "PUT /api/conversas/{id}/resumo": {
+   "classe": "por_id"
+  },
+  "GET /api/custos": {
+   "classe": "lista"
+  },
+  "GET /api/docs": {
+   "classe": "global"
+  },
+  "GET /api/docs/integracao": {
+   "classe": "global"
+  },
+  "GET /api/eu": {
+   "classe": "global"
+  },
+  "GET /api/logs": {
+   "classe": "so_instalacao"
+  },
+  "GET /api/logs/": {
+   "classe": "global",
+   "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
+  },
+  "GET /api/logs/origens": {
+   "classe": "so_instalacao"
+  },
+  "GET /api/logs/origens/": {
+   "classe": "global",
+   "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
+  },
+  "GET /api/numeros": {
+   "classe": "lista"
+  },
+  "POST /api/numeros": {
+   "classe": "escrita",
+   "chamar": false,
+   "motivo": "fala com a Evolution ou com o servico externo (rede): sem id de outro cliente no pedido"
+  },
+  "POST /api/numeros/conectar-novo": {
+   "classe": "escrita",
+   "chamar": false,
+   "motivo": "fala com a Evolution ou com o servico externo (rede): sem id de outro cliente no pedido"
+  },
+  "DELETE /api/numeros/{id}": {
+   "classe": "por_id"
+  },
+  "PATCH /api/numeros/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/numeros/{id}/desconectar": {
+   "classe": "por_id"
+  },
+  "GET /api/numeros/{id}/qr": {
+   "classe": "por_id"
+  },
+  "POST /api/numeros/{id}/reconectar": {
+   "classe": "por_id"
+  },
+  "POST /api/numeros/{id}/sincronizar-webhook": {
+   "classe": "por_id"
+  },
+  "GET /api/numeros/{id}/status": {
+   "classe": "por_id"
+  },
+  "GET /api/opcoes": {
+   "classe": "global"
+  },
+  "GET /api/servicos": {
+   "classe": "lista"
+  },
+  "POST /api/servicos": {
+   "classe": "escrita"
+  },
+  "POST /api/servicos/testar": {
+   "classe": "escrita",
+   "chamar": false,
+   "motivo": "fala com a Evolution ou com o servico externo (rede): sem id de outro cliente no pedido"
+  },
+  "DELETE /api/servicos/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/servicos/{id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/servicos/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/servicos/{id}/testar": {
+   "classe": "por_id"
+  },
+  "GET /api/status": {
+   "classe": "global"
+  },
+  "GET /api/usuarios": {
+   "classe": "lista"
+  },
+  "POST /api/usuarios": {
+   "classe": "escrita"
+  },
+  "DELETE /api/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/usuarios/{id}/senha": {
+   "classe": "por_id"
+  },
+  "POST /gateway/retorno": {
+   "classe": "sem_sessao",
+   "coberta_por": "GatewayEntreClientesTest"
+  },
+  "POST /gateway/retorno/": {
+   "classe": "sem_sessao",
+   "coberta_por": "GatewayEntreClientesTest"
+  },
+  "POST /webhook": {
+   "classe": "sem_sessao",
+   "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
+  },
+  "POST /webhook/evolution/{instancia}/{token}": {
+   "classe": "sem_sessao",
+   "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
+  }
+ },
+ "atendimento": {
+  "GET /": {
+   "classe": "global"
+  },
+  "GET /admin": {
+   "classe": "global"
+  },
+  "GET /admin/{caminho}": {
+   "classe": "global",
+   "chamar": false,
+   "motivo": "serve o painel Angular (sem o build, 503 no teste); arquivo estático, não lê banco"
+  },
+  "GET /api/admins": {
+   "classe": "lista"
+  },
+  "POST /api/admins": {
+   "classe": "escrita"
+  },
+  "DELETE /api/admins/{jid}": {
+   "classe": "por_id"
+  },
+  "GET /api/agentes": {
+   "classe": "lista"
+  },
+  "POST /api/agentes": {
+   "classe": "escrita"
+  },
+  "DELETE /api/agentes/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/agentes/{id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/agentes/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/agentes/{id}/conversas": {
+   "classe": "por_id"
+  },
+  "POST /api/agentes/{id}/duplicar": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/aguardando": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/assistente": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/assistente/fios": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/assistente/fios/{fio_id}": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/assistente/perguntar": {
+   "classe": "escrita",
+   "chamar": false,
+   "motivo": "fala com a Evolution ou com o servico externo (rede): sem id de outro cliente no pedido"
+  },
+  "GET /api/atendimento/comandos": {
+   "classe": "lista"
+  },
+  "DELETE /api/atendimento/contatos/{numero_id}/{jid}": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/conversas": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/conversas/{conversa_id}": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/conversas/{conversa_id}/estado": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/conversas/{conversa_id}/mensagens": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/conversas/{conversa_id}/mensagens": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/envios": {
+   "classe": "lista"
+  },
+  "POST /api/atendimento/envios": {
+   "classe": "escrita"
+  },
+  "POST /api/atendimento/envios/previa": {
+   "classe": "escrita"
+  },
+  "GET /api/atendimento/envios/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/envios/{id}/cancelar": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/envios/{id}/pausar": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/envios/{id}/retomar": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/indicadores": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/indicadores.csv": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/indicadores/sem-resposta": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/integracao": {
+   "classe": "global"
+  },
+  "POST /api/atendimento/integracao/testar": {
+   "classe": "escrita",
+   "chamar": false,
+   "motivo": "fala com a Evolution ou com o servico externo (rede): sem id de outro cliente no pedido"
+  },
+  "GET /api/atendimento/modos": {
+   "classe": "global"
+  },
+  "GET /api/atendimento/numeros/resumo": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/numeros/{numero_id}/bloqueios": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/numeros/{numero_id}/bloqueios": {
+   "classe": "por_id"
+  },
+  "DELETE /api/atendimento/numeros/{numero_id}/bloqueios/{jid}": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/numeros/{numero_id}/config": {
+   "classe": "por_id"
+  },
+  "PUT /api/atendimento/numeros/{numero_id}/config": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/numeros/{numero_id}/custos": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/numeros/{numero_id}/grupos": {
+   "classe": "por_id"
+  },
+  "GET /api/atendimento/sugestoes": {
+   "classe": "lista"
+  },
+  "GET /api/atendimento/sugestoes/resumo": {
+   "classe": "lista"
+  },
+  "POST /api/atendimento/sugestoes/{pedido_id}/avaliacao": {
+   "classe": "por_id"
+  },
+  "GET /api/auditoria": {
+   "classe": "lista"
+  },
+  "POST /api/auth/login": {
+   "classe": "sem_sessao",
+   "coberta_por": "SessaoEntreClientesTest"
+  },
+  "POST /api/auth/passe": {
+   "classe": "global"
+  },
+  "POST /api/auth/passe/trocar": {
+   "classe": "sem_sessao",
+   "coberta_por": "SessaoEntreClientesTest (login com Authorization de outro cliente) e os testes do passe"
+  },
+  "POST /api/auth/renovar": {
+   "classe": "global",
+   "pode_401": true,
+   "motivo": "o token do teste não leva a claim login/iat que a renovação exige: 401 próprio da rota, não do cliente"
+  },
+  "POST /api/auth/senha": {
+   "classe": "global"
+  },
+  "GET /api/conversas": {
+   "classe": "lista"
+  },
+  "POST /api/conversas": {
+   "classe": "escrita"
+  },
+  "DELETE /api/conversas/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/conversas/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/custos": {
+   "classe": "por_id"
+  },
+  "PUT /api/conversas/{id}/destino": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/fatos": {
+   "classe": "por_id"
+  },
+  "POST /api/conversas/{id}/fatos": {
+   "classe": "por_id"
+  },
+  "DELETE /api/conversas/{id}/fatos/{fato_id}": {
+   "classe": "por_id"
+  },
+  "POST /api/conversas/{id}/limpar": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/mensagens": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/perfil": {
+   "classe": "por_id"
+  },
+  "PUT /api/conversas/{id}/perfil": {
+   "classe": "por_id"
+  },
+  "DELETE /api/conversas/{id}/resumo": {
+   "classe": "por_id"
+  },
+  "GET /api/conversas/{id}/resumo": {
+   "classe": "por_id"
+  },
+  "PUT /api/conversas/{id}/resumo": {
+   "classe": "por_id"
+  },
+  "GET /api/custos": {
+   "classe": "lista"
+  },
+  "GET /api/docs": {
+   "classe": "global"
+  },
+  "GET /api/docs/integracao": {
+   "classe": "global"
+  },
+  "GET /api/eu": {
+   "classe": "global"
+  },
+  "GET /api/logs": {
+   "classe": "so_instalacao"
+  },
+  "GET /api/logs/": {
+   "classe": "global",
+   "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
+  },
+  "GET /api/logs/origens": {
+   "classe": "so_instalacao"
+  },
+  "GET /api/logs/origens/": {
+   "classe": "global",
+   "motivo": "redirect 307 de barra final (@SemSessao): não lê banco nem dado"
+  },
+  "GET /api/numeros": {
+   "classe": "lista"
+  },
+  "POST /api/numeros": {
+   "classe": "escrita",
+   "chamar": false,
+   "motivo": "fala com a Evolution ou com o servico externo (rede): sem id de outro cliente no pedido"
+  },
+  "POST /api/numeros/conectar-novo": {
+   "classe": "escrita",
+   "chamar": false,
+   "motivo": "fala com a Evolution ou com o servico externo (rede): sem id de outro cliente no pedido"
+  },
+  "DELETE /api/numeros/{id}": {
+   "classe": "por_id"
+  },
+  "PATCH /api/numeros/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/numeros/{id}/desconectar": {
+   "classe": "por_id"
+  },
+  "GET /api/numeros/{id}/qr": {
+   "classe": "por_id"
+  },
+  "POST /api/numeros/{id}/reconectar": {
+   "classe": "por_id"
+  },
+  "POST /api/numeros/{id}/sincronizar-webhook": {
+   "classe": "por_id"
+  },
+  "GET /api/numeros/{id}/status": {
+   "classe": "por_id"
+  },
+  "GET /api/opcoes": {
+   "classe": "global"
+  },
+  "GET /api/servicos": {
+   "classe": "lista"
+  },
+  "POST /api/servicos": {
+   "classe": "escrita"
+  },
+  "POST /api/servicos/testar": {
+   "classe": "escrita",
+   "chamar": false,
+   "motivo": "fala com a Evolution ou com o servico externo (rede): sem id de outro cliente no pedido"
+  },
+  "DELETE /api/servicos/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/servicos/{id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/servicos/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/servicos/{id}/testar": {
+   "classe": "por_id"
+  },
+  "GET /api/status": {
+   "classe": "global"
+  },
+  "GET /api/usuarios": {
+   "classe": "lista"
+  },
+  "POST /api/usuarios": {
+   "classe": "escrita"
+  },
+  "DELETE /api/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "GET /api/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/usuarios/{id}/senha": {
+   "classe": "por_id"
+  },
+  "POST /gateway/retorno": {
+   "classe": "sem_sessao",
+   "coberta_por": "GatewayEntreClientesTest"
+  },
+  "POST /gateway/retorno/": {
+   "classe": "sem_sessao",
+   "coberta_por": "GatewayEntreClientesTest"
+  },
+  "POST /webhook": {
+   "classe": "sem_sessao",
+   "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
+  },
+  "POST /webhook/evolution/{instancia}/{token}": {
+   "classe": "sem_sessao",
+   "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
+  }
+ }
+}

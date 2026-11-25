@@ -32,6 +32,8 @@ for a in "$@"; do
 done
 if [[ -n $consulta ]]; then
   if [[ $consulta == "SELECT 1" ]]; then echo 1
+  elif [[ $consulta == *rolcanlogin* && -n "${FAKE_RESOLVEDOR_RUIM:-}" ]]; then :
+  elif [[ $consulta == *pg_auth_members* && $consulta =~ r\.rolname\ =\ \'([a-z_]+)\'\ AND\ u\.rolname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}" "$FAKE_DIR/pg_membros" 2>/dev/null && echo 1
   elif [[ $consulta =~ rolname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_roles" && echo 1
   elif [[ $consulta =~ extname\ =\ \'([a-z_]+)\' ]]; then grep -qx "${BASH_REMATCH[1]}" "$FAKE_DIR/pg_ext_$banco" 2>/dev/null && echo 1
   elif [[ $consulta == *datcollate* && $consulta =~ datname\ =\ \'([a-z_]+)\' ]]; then cat "$FAKE_DIR/pg_collate_${BASH_REMATCH[1]}" 2>/dev/null || echo C
@@ -48,6 +50,7 @@ if [[ $arquivo == - ]]; then
   fi
   while IFS= read -r linha; do
     if [[ $linha =~ ^CREATE\ ROLE\ ([a-z_]+)\  ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_roles"; fi
+if [[ $linha =~ ^GRANT\ ([a-z_]+)\ TO\ ([a-z_]+)\; ]]; then echo "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}" >> "$FAKE_DIR/pg_membros"; fi
     if [[ $linha =~ ^CREATE\ EXTENSION\ IF\ NOT\ EXISTS\ ([a-z_]+) ]]; then echo "${BASH_REMATCH[1]}" >> "$FAKE_DIR/pg_ext_$banco"; fi
     if [[ $linha =~ ^CREATE\ DATABASE\ ([a-z_]+)\  ]]; then
       nome="${BASH_REMATCH[1]}"; echo "$nome" >> "$FAKE_DIR/pg_dbs"
@@ -101,7 +104,7 @@ class CAF1a_9_CriaOQueFalta(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         usuarios, bancos = self.estado(a)
         self.assertCountEqual(usuarios, ["assistente_pessoal_dono", "assistente_pessoal_app", "assistente_atendimento_dono",
-                                         "assistente_atendimento_app"])
+                                         "assistente_atendimento_app", "assistente_resolvedor"])
         self.assertCountEqual(bancos, ["assistente_pessoal", "assistente_atendimento"])
         sql = self.sql(a)
         # o dono e dono do banco; ninguem e superusuario nem passa por cima de RLS
@@ -214,19 +217,22 @@ class CAF1a_9_Idempotente(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.estado(a), estado)
         self.assertEqual(self.sql(a), sql_antes, "a segunda vez nao mandou SQL nenhum")
-        self.assertEqual(r.stdout.count("já existe"), 8)
+        # 2 usuários, o banco e a extensão de cada instalação (8), o papel resolvedor e a entrada de cada dono nele (F2b: 3)
+        self.assertEqual(r.stdout.count("já existe"), 11)
         self.assertNotIn("criado:", r.stdout)
         self.sem_senha(r.stdout + r.stderr)
 
     def test_com_parte_do_que_existe_cria_so_o_que_falta(self):
         a = self.preparar()
-        (a.dir / "pg_roles").write_text("assistente_pessoal_dono\nassistente_pessoal_app\n", encoding="utf-8")
+        (a.dir / "pg_roles").write_text("assistente_pessoal_dono\nassistente_pessoal_app\nassistente_resolvedor\n", encoding="utf-8")
+        (a.dir / "pg_membros").write_text("assistente_resolvedor:assistente_pessoal_dono\n", encoding="utf-8")
         (a.dir / "pg_dbs").write_text("assistente_pessoal\n", encoding="utf-8")
         r = self.rodar(a)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         sql = self.sql(a)
         self.assertNotIn("assistente_pessoal", sql)
         self.assertIn("CREATE ROLE assistente_atendimento_dono ", sql)
+        self.assertIn("GRANT assistente_resolvedor TO assistente_atendimento_dono;", sql)
         self.assertIn("CREATE DATABASE assistente_atendimento ", sql)
         self.assertEqual(len(re.findall(r"CREATE ROLE", sql)), 2)
         self.assertEqual(len(re.findall(r"CREATE DATABASE", sql)), 1)
@@ -343,3 +349,53 @@ class CAF1a_10_TestcontainersNosRunners(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CAF2b_PapelResolvedor(Base):
+    """Spec F2b, D9: o papel assistente_resolvedor (NOLOGIN BYPASSRLS, dono das funcoes de resolucao do cliente da V6) e criado aqui, como superusuario."""
+
+    def test_cria_o_papel_sem_login_sem_senha_e_o_da_aos_dois_donos(self):
+        a = self.preparar()
+        r = self.rodar(a)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        sql = self.sql(a)
+        self.assertIn("CREATE ROLE assistente_resolvedor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;", sql)
+        self.assertNotRegex(sql, r"CREATE ROLE assistente_resolvedor[^;]*PASSWORD")
+        # cada dono do schema entra no papel (a V6 passa a posse das funcoes a ele); a aplicacao NAO entra
+        self.assertIn("GRANT assistente_resolvedor TO assistente_pessoal_dono;", sql)
+        self.assertIn("GRANT assistente_resolvedor TO assistente_atendimento_dono;", sql)
+        self.assertNotIn("TO assistente_pessoal_app", sql.replace("GRANT CONNECT ON DATABASE assistente_pessoal TO assistente_pessoal_dono, assistente_pessoal_app", ""))
+        self.assertNotRegex(sql, r"GRANT assistente_resolvedor TO \w+_app")
+        self.assertIn("criado: papel assistente_resolvedor (sem login)", r.stdout)
+
+    def test_repetir_nao_cria_o_papel_de_novo_e_repete_so_o_grant(self):
+        a = self.preparar()
+        self.assertEqual(self.rodar(a).returncode, 0)
+        self.assertEqual(self.rodar(a).returncode, 0)
+        sql = self.sql(a)
+        self.assertEqual(sql.count("CREATE ROLE assistente_resolvedor "), 1)
+        r = self.rodar(a)
+        self.assertIn("já existe: papel assistente_resolvedor", r.stdout)
+        usuarios, _ = self.estado(a)
+        self.assertEqual(usuarios.count("assistente_resolvedor"), 1)
+
+    def test_papel_que_ja_existe_com_login_ou_sem_bypassrls_e_recusado_antes_de_criar_qualquer_coisa(self):
+        a = self.preparar()
+        (a.dir / "pg_roles").write_text("assistente_resolvedor\n", encoding="utf-8")
+        r = self.rodar(a, FAKE_RESOLVEDOR_RUIM="1")
+        saida = r.stdout + r.stderr
+        self.assertEqual(r.returncode, 1, saida)
+        self.assertIn("assistente_resolvedor", saida)
+        self.assertIn("LOGIN, superusuário ou sem BYPASSRLS", saida)
+        self.assertEqual(self.sql(a), "", "nao criou nada antes de recusar")
+
+    def test_a_senha_do_env_nunca_vai_para_o_papel(self):
+        a = self.preparar()
+        r = self.rodar(a)
+        self.sem_senha(r.stdout + r.stderr)
+        trecho = [l for l in self.sql(a).splitlines() if "assistente_resolvedor" in l]
+        self.assertTrue(trecho)
+        for linha in trecho:
+            for valor in SENHAS.values():
+                self.assertNotIn(valor, linha)
+
