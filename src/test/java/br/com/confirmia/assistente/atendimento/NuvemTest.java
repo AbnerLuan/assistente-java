@@ -106,6 +106,16 @@ class NuvemTest extends BaseDaNuvem {
 		assertThat(u).contains(escapado);
 	}
 
+	/** Decisão da sessão: o NUL da fala do cliente é removido antes de gravar; o prompt da nuvem leva o texto sem ele. */
+	@Test
+	void ca12_24_nul_na_fala_do_cliente_e_removido_e_o_pedido_vai_sem_ele() {
+		config(numA, "modo", "sombra", "ia_instrucoes", "INSTRUCOES", "ia_base", "BASE");
+		decide(Nuvem.naoResponder("x"));
+		cicloCom("‮RTL ‮ مرحبا 😀 \u0000 fim");
+		String u = unico().usuario();
+		assertThat(u).doesNotContain("\u0000").contains("‮RTL ‮ مرحبا 😀  fim");
+	}
+
 	// port: test_spec12_nuvem.py::test_injecao_no_nome_do_whatsapp_nao_vira_instrucao
 	@Test
 	void ca12_24_nome_do_whatsapp_com_tag_nao_vira_instrucao() {

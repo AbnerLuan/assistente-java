@@ -228,6 +228,23 @@ class AgentesCrudTest extends BaseDePainel {
 		assertThat(contarAgentes()).isEqualTo(1);
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"nome", "prompt", "modelo"})
+	void ca05_5_nul_em_campo_de_texto_da_422_e_nao_grava_no_post_e_no_put(String campo) {
+		String v = "Agente 🤖 ção مرحبا " + (char) 0;
+		var corpo = new java.util.LinkedHashMap<String, Object>(mapa("nome", "ok", "system_prompt", "p"));
+		corpo.put(switch (campo) {
+			case "nome" -> "nome";
+			case "prompt" -> "system_prompt";
+			default -> "modelo";
+		}, v);
+		espera(post("/api/agentes", tokenDoDono(), corpo), 422, "texto com caractere inválido (NUL)");
+		assertThat(contarAgentes()).isZero();
+		long id = agente("Existente");
+		espera(put("/api/agentes/" + id, tokenDoDono(), corpo), 422, "texto com caractere inválido (NUL)");
+		assertThat(linhaDoAgente(id).get("nome")).isEqualTo("Existente");
+	}
+
 	@Test
 	void ca05_5_unicode_nul_e_prompt_enorme_voltam_iguais() {
 		// o NUL saiu: o PostgreSQL não grava NUL em texto (pendência da F1c); o resto do unicode volta igual

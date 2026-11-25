@@ -194,6 +194,19 @@ class ClienteNovoTest extends BaseDoAtendimento {
 		assertThat(tipoExibido(ms.get(1))).as("o painel não mostra o digitado como mídia").isEqualTo("texto");
 	}
 
+	/** Decisão da sessão: o NUL do texto do WhatsApp é removido; a mensagem do cliente e a do atendente são gravadas sem ele. */
+	@ParameterizedTest
+	@ValueSource(strings = {"texto com \u0000 nulo", "\u0000no inicio", "no fim\u0000"})
+	void ca12_4_nul_no_texto_e_removido_e_a_mensagem_e_gravada(String texto) {
+		String limpo = texto.replace("\u0000", "");
+		clienteDiz(texto);
+		atendenteDiz(texto);
+		esperarMensagens(numA, CLI, 2);
+		var ms = mensagensDe(numA, CLI);
+		assertThat(exibido(ms.get(0))).isEqualTo(limpo.strip());
+		assertThat(exibido(ms.get(1))).isEqualTo(limpo.strip());
+	}
+
 	@Test
 	void ca12_4_texto_enorme_de_200_mil_caracteres_e_gravado_inteiro() {
 		String enorme = "x".repeat(200_000);

@@ -104,6 +104,14 @@ class AgentesDuplicarTest extends BaseDePainel {
 		// port: test_duplicar_nomes_estranhos
 	}
 
+	@Test
+	void ca05_7_nome_com_nul_nao_chega_a_existir_para_duplicar_e_o_post_da_422() {
+		// o PostgreSQL não grava NUL em texto: o agente "a<NUL>b" que o teste do SQLite semeava agora é recusado já na criação
+		espera(post("/api/agentes", tokenDoDono(), mapa("nome", "a" + (char) 0 + "b", "system_prompt", "p")), 422,
+				"texto com caractere inválido (NUL)");
+		assertThat(contarAgentes()).isZero();
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {"x10000", "emoji500", "espacos_no_corte", "x100"})
 	void ca05_7_nome_enorme_inserido_no_banco_cabe_em_100_e_as_copias_nao_colidem(String caso) {
