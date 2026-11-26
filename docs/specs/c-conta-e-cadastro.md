@@ -145,18 +145,19 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
   Rascunho salvo a cada passo (`PUT`), enviado uma vez (`POST .../enviar`, com os aceites da D8); depois de enviado,
   só a equipe muda. O critério de entrada (~10 conversas por dia) **não bloqueia**: aparece na fila para a equipe
   decidir. Os dados do formulário são a matéria-prima do modelo do nicho (bloco "atendimento que vende").
-- **D10 (decisão da sessão, confirmar com o dono): fila de aprovação pela equipe (C3).** `GET /api/equipe/cadastros`
+- **D10 (decisão da sessão, confirmar com o dono; "aprovar sem cobrança" confirmada pelo dono em 2026-11-25): fila de
+  aprovação pela equipe (C3).** `GET /api/equipe/cadastros`
   lista os clientes `pendente` (do mais antigo ao mais novo) com o resumo do formulário, se já foi enviado, os aceites
   em dia, o dia do cadastro e quantos clientes foram aprovados nos últimos 7 dias. Aprovar e recusar são rotas da
   equipe (`POST .../aprovar`, `POST .../recusar` com motivo de 3 a 500 caracteres), gravadas na auditoria do cliente.
   - O "no máximo 5 por semana" **só avisa** (a fila mostra o número; a rota não recusa). A equipe é quem controla o
     ritmo.
-  - A aprovação **não depende de cobrança** nesta entrega: o bloco do Asaas põe o passo "cartão cadastrado ou cortesia"
+  - **Confirmada pelo dono em 2026-11-25:** a aprovação **não depende de cobrança** nesta entrega: o bloco do Asaas põe o passo "cartão cadastrado ou cortesia"
     antes da aprovação. Até lá vale o "teste fundador" combinado por escrito.
   - Recusar: o cliente vira `encerrado`, `equipe.conta.motivo_recusa` guarda o motivo, a pessoa recebe um e-mail
     neutro ("não conseguimos ativar agora") sem o motivo interno.
-- **D11 (decisão da sessão; a instância e o modelo do nicho confirmar com o dono): o que o provisionamento faz
-  sozinho e o que fica manual.**
+- **D11 (a instância: confirmada pelo dono em 2026-11-25; o modelo do nicho: decisão da sessão, confirmar com o dono): o
+  que o provisionamento faz sozinho e o que fica manual.**
 
   | Passo | Quem | Quando |
   |---|---|---|
@@ -171,7 +172,8 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
   | Cartão no Asaas ou cortesia | bloco de cobrança | — |
   | Usuários a mais da clínica | **a equipe**, pelo "ver como" em modo editar (`/api/usuarios` já aceita sessão da equipe) | sob pedido |
 
-  Justificativa para **não** criar a instância na aprovação: o QR vale ~60 s e precisa do celular da clínica; uma
+  **Confirmada pelo dono em 2026-11-25:** a instância é criada pelo cliente no botão de conectar, com o prefixo
+  `atend-c<id>-` forçado (D14). Justificativa para **não** criar a instância na aprovação: o QR vale ~60 s e precisa do celular da clínica; uma
   instância criada sem ninguém para ler fica ociosa na Evolution compartilhada; e o `conectar-novo` já cria, sincroniza
   o webhook e desfaz com segurança. O provisionamento guarda o `nicho` em `equipe.conta`, para o bloco seguinte aplicar
   o modelo quando o número nascer (o `GanchoNumeroCriado` de `numeros/banco` é o ponto de extensão).
@@ -191,9 +193,11 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
   `atendimento_exclusao` editar. **Ficam de fora:** `conversas` (técnico), `atendimento_envio_massa` (o cofre proíbe
   envio em massa pela Evolution), `atendimento_integracao`, `atendimento_assistente` e `logs` (telas técnicas, só da
   equipe). O cliente ainda não gerencia os próprios usuários (D11; fica para o painel do cliente).
-- **D14 (decisão da sessão; o limite de números confirmar com o dono): o número de um cliente novo.** Para todo cliente
+- **D14 (o prefixo forçado: confirmada pelo dono em 2026-11-25; o limite de números: decisão da sessão, confirmar com o
+  dono): o número de um cliente novo.** Para todo cliente
   que não é o da instalação:
-  - o nome da instância **precisa** começar por `atend-c<id do cliente>-` (`422` com mensagem clara se não começar). A
+  - (confirmada pelo dono em 2026-11-25) o nome da instância **precisa** começar por `atend-c<id do cliente>-` (`422`
+    com mensagem clara se não começar). A
     tela do painel preenche o nome sozinha (`atend-c<id>-1`, `-2`...). Isso vale para `conectar-novo` e para
     `POST /api/numeros` (cadastrar instância existente): sem a regra, um cliente poderia cadastrar uma instância órfã da
     Evolution compartilhada que não é dele, ou descobrir pelo `409` que um nome já existe;
@@ -233,17 +237,32 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
     "Criar conta"; desligada, elas respondem `404` e a tela de login fica como hoje. `assistente.conta.google.ativo`
     (padrão `false`) faz o mesmo para o Google. Assim cada merge vai a produção sem mudar nada até o dono ligar.
   - Logs do cadastro: só ids e o evento ("pré-cadastro 42 verificado: cliente 7"), nunca e-mail, nome, IP ou token.
-- **D17 (decisão da sessão; o provedor confirmar com o dono): envio de e-mail por API HTTP de um provedor
-  transacional.** Interface `CarteiroDeEmail` em `base/email/` com um adaptador HTTP (ADR-008, URL configurável:
-  `assistente.email.url`, e o `SemRedeTest` passa a exigir o loopback nela) e um `CarteiroDesligado` quando não há
-  chave (o cadastro por e-mail responde `503 {"detail": "email_indisponivel"}`; a C1 funciona sem e-mail). Recomendado:
-  **Brevo** (plano grátis de 300 e-mails por dia, API simples, painel em português); alternativa: Amazon SES (mais barato
-  em volume, mais configuração). Remetente `nao-responda@deuretorno.com.br`, resposta para o e-mail de suporte da Ju,
-  com SPF, DKIM e DMARC no DNS do domínio. Envio **síncrono com prazo** (5 s) dentro da rota: se falhar, a rota responde
-  `503` e a pessoa tenta de novo; nada de fila em memória. E-mails: verificação, "já tem conta", redefinição, convite
-  (C1 com C2), cadastro recebido (para a equipe, D20), conta ativada, cadastro recusado. Textos simples, em HTML e
-  texto puro, com a marca (Sora/Inter caem para fontes do sistema no e-mail).
-- **D18 (decisão da sessão, confirmar com o dono): endereço do painel dos clientes `app.deuretorno.com.br`**, um nome a
+- **D17 (o provedor: confirmada pelo dono em 2026-11-25, Resend; o resto do desenho: decisão da sessão): envio de e-mail
+  pela API HTTP do Resend.** Interface `CarteiroDeEmail` em `base/email/` (`enviar(Email)`, com `para`, `assunto`,
+  `html`, `texto`, `chaveDeIdempotencia`), um adaptador `CarteiroResend` e um `CarteiroDesligado`:
+  - **Adaptador:** `POST {assistente.email.url}/emails` (padrão `https://api.resend.com`), `Authorization: Bearer
+    <EMAIL_API_KEY>`, corpo JSON `{from, to, subject, html, text, reply_to}` e cabeçalho `Idempotency-Key` com a chave do
+    envio (ex.: `verificacao:<id do código>`), para uma repetição depois de prazo estourado não mandar dois e-mails.
+    Cliente HTTP da ADR-008, prazo de 5 s, URL configurável (o `SemRedeTest` passa a exigir o loopback nela). `2xx` =
+    enviado (o `id` devolvido vai para o log, nunca o destinatário); `429` ou `5xx` = falha temporária; `4xx` de
+    validação = `ERROR` com o código, sem o corpo. Nenhuma biblioteca do Resend: o pedido é um POST simples.
+  - **Segredo genérico:** `EMAIL_API_KEY` (e `assistente.email.provedor=resend`), não `RESEND_API_KEY`: trocar de
+    provedor depois não muda o `.env` nem a máscara do log. Sem a chave, `CarteiroDesligado`: o cadastro por e-mail
+    responde `503 {"detail": "email_indisponivel"}`; a C1 funciona sem e-mail.
+  - **Cota do plano grátis (3.000 por mês, 100 por dia):** contagem dos envios no banco (`equipe.tentativa`, tipo
+    `email_enviado`, um contador global por dia e por mês do fuso do `Clock`), conferida **antes** de enviar:
+    `assistente.email.limite-diario=90` e `assistente.email.limite-mensal=2900` (margem para os e-mails manuais da equipe).
+    A 80% de cada um, um `WARN` e um aviso à equipe (D20) uma vez por período; no limite, os envios do cadastro (verificação,
+    "já tem conta", redefinição, convite) respondem `503 email_indisponivel`, e os avisos à equipe e os de "conta
+    ativada"/"recusado" usam uma reserva de 10 por dia (sem eles a operação para). O limite diário de cadastros da D16
+    (30) cabe na cota: cada cadastro gasta de 1 a 3 e-mails. O contador do mês fica no banco 35 dias, depois some.
+  - **Envio síncrono com prazo** dentro da rota: se falhar, a rota responde `503` e a pessoa tenta de novo; nada de fila
+    em memória. E-mails: verificação, "já tem conta", redefinição, convite (C1 com C2), cadastro recebido (para a equipe,
+    D20), conta ativada, cadastro recusado, cota a 80%. Textos simples, em HTML e texto puro, com a marca (Sora/Inter caem
+    para fontes do sistema no e-mail).
+  - Remetente `nao-responda@deuretorno.com.br` (domínio verificado no Resend, com os registros SPF e DKIM que ele
+    fornece e um DMARC), resposta para o e-mail de suporte da Ju.
+- **D18 (confirmada pelo dono em 2026-11-25): endereço do painel dos clientes `app.deuretorno.com.br`**, um nome a
   mais no `ATENDIMENTO_ENDERECO` do Caddy (o mesmo serviço `atendimento`), com DNS A para a VPS. Os links dos e-mails e
   o retorno do Google usam `assistente.conta.endereco-publico`. O `atendimento.confirmia.com.br` continua para a
   operação de hoje. O botão "Testar 30 dias grátis" da página de estética aponta para
@@ -385,7 +404,7 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
   Rotas da equipe: `403 "master"` para usuário do painel e sessão de acesso (como as da F4).
 - Configuração (ADR-010): `assistente.conta.cadastro-aberto` (false), `assistente.conta.endereco-publico`,
   `assistente.conta.email-da-equipe`, `assistente.conta.permissoes-do-responsavel`, `assistente.conta.google.{ativo,
-  client-id, url-autorizacao, url-token, url-jwks}`, `assistente.email.{url, remetente, responder-para}`,
+  client-id, url-autorizacao, url-token, url-jwks}`, `assistente.email.{provedor, url, remetente, responder-para, limite-diario, limite-mensal}`,
   `assistente.limites.padrao.numeros` (1), limites de taxa (`assistente.conta.taxa.*`). Segredos (`.env`):
   `GOOGLE_OAUTH_CLIENT_SECRET`, `EMAIL_API_KEY`.
 - Painel (`frontend/`): rotas `cadastro`, `conta/verificar`, `conta/senha`, `conta/google`, `conta/ativacao`,
@@ -441,6 +460,10 @@ C2
 - **CAC.15** Dado o carteiro desligado (sem `EMAIL_API_KEY`) ou o provedor falso respondendo erro ou demorando mais que
   o prazo, quando um cadastro chega, então `503 email_indisponivel` e nada fica gravado que impeça tentar de novo; a C1
   segue funcionando com senha temporária.
+- **CAC.15a** Dado o contador de e-mails no banco, quando os envios do dia chegam a 90 (ou os do mês a 2.900), então o
+  próximo e-mail de cadastro dá `503 email_indisponivel` sem chamar o Resend falso; o aviso à equipe e o "conta
+  ativada" ainda saem pela reserva de 10; a 80% sai um `WARN` e um aviso só por período; cada pedido ao Resend falso
+  leva `Authorization: Bearer` e `Idempotency-Key`, e a mesma chave repetida não gera segundo e-mail no falso.
 - **CAC.16** Dados `GOOGLE_OAUTH_CLIENT_SECRET`, `EMAIL_API_KEY`, tokens e códigos, então nenhum aparece em log
   (varredura do log da suíte), resposta, auditoria ou banco em claro.
 
@@ -500,6 +523,8 @@ Todas
   instâncias; contador do scrypt e do carteiro em zero depois do bloqueio).
 - CAC.15 → `base/email/CarteiroHttpTest` (servidor falso no loopback: erro 5xx, demora acima do prazo, conexão
   recusada; nenhuma rede real).
+- CAC.15a → `base/email/CotaDeEmailTest` (`Clock` fixo virando o dia e o mês; Resend falso no loopback conferindo
+  cabeçalhos e corpo).
 - CAC.16 → `conta/SegredosDoCadastroTest` (varredura de log, respostas e banco por valores sentinela).
 - CAC.17/18/19/20 → `conta/FormularioDeAtivacaoTest`, `equipe/FilaDeAprovacaoTest` (dois clientes pendentes e um
   ativo; usuário de B tentando ler o formulário de A; e-mails capturados).
@@ -533,7 +558,7 @@ Hoje produção tem um cliente só (o 1), ninguém se cadastra e o dono entra pe
   nada do cliente 1; webhook e login do cliente 1 iguais; 0 `ERROR` novo. Depois, deixar o cliente de teste
   `encerrado` (SQL como dono do schema, registrado no runbook). Voltar: `atualizar-java.sh` com a imagem anterior (roda
   sobre a V13; o cliente criado fica, sem número).
-- **C2.** Muda nada com `cadastro-aberto = false` (padrão). Antes de ligar: conta no provedor de e-mail, DNS (SPF,
+- **C2.** Muda nada com `cadastro-aberto = false` (padrão). Antes de ligar: conta no Resend, DNS (SPF,
   DKIM, DMARC) conferido, `EMAIL_API_KEY` no `.env` do ATENDIMENTO, `app.deuretorno.com.br` no Caddy. Smoke: ligar a
   chave, cadastrar com um e-mail do dono, receber o link, verificar, ver "aguardando"; recusar esse cadastro (C3) ou
   encerrá-lo por SQL; deixar a chave ligada só quando a página de estética for ao ar. Observar: os `INFO` só com ids;
@@ -565,10 +590,9 @@ Cada uma com as opções; a recomendada vem primeiro e marcada.
    horário, conversas por dia, serviços e preços, perguntas frequentes, como conheceu) e se o critério de ~10 conversas
    por dia (a) **só informa — recomendada** ou (b) bloqueia.
 8. **"5 por semana" (D10):** (a) **só aviso na fila — recomendada**; (b) a rota recusa a sexta aprovação.
-9. **Aprovar sem cobrança (D10):** (a) **sim nesta entrega; o bloco do Asaas põe o cartão/cortesia antes da aprovação —
-   recomendada**; (b) segurar a aprovação até a cobrança existir.
-10. **Instância da Evolution (D11):** (a) **o cliente cria ao clicar "Conectar meu WhatsApp", depois da aprovação —
-    recomendada**; (b) criada automaticamente na aprovação.
+9. ~~Aprovar sem cobrança (D10)~~ **respondida pelo dono em 2026-11-25: sim.**
+10. ~~Instância da Evolution (D11)~~ **respondida pelo dono em 2026-11-25: o cliente cria pelo botão conectar, com o
+    prefixo `atend-c<id>-` forçado.**
 11. **Modelo do nicho até o bloco "atendimento que vende" (D11):** (a) **a equipe aplica pelo "ver como" (editar) —
     recomendada**; (b) segurar a aprovação até existir o automático.
 12. **Ativação pela equipe (D12):** (a) **senha temporária mostrada uma vez, troca obrigatória; convite por e-mail quando a
@@ -581,16 +605,15 @@ Cada uma com as opções; a recomendada vem primeiro e marcada.
     (b) Cloudflare Turnstile desde já (mais uma credencial).
 16. **Limites de taxa (D16):** confirmar 5 cadastros por IP por hora, 3 e-mails por endereço por hora e 30 cadastros
     novos por dia.
-17. **Provedor de e-mail (D17):** (a) **Brevo — recomendada**; (b) Amazon SES; (c) Resend; (d) SMTP de outro serviço.
-18. **Endereço do painel dos clientes (D18):** (a) **`app.deuretorno.com.br` — recomendada**; (b) `painel.deuretorno.com.br`;
-    (c) manter `atendimento.confirmia.com.br`.
+17. ~~Provedor de e-mail (D17)~~ **respondida pelo dono em 2026-11-25: Resend.**
+18. ~~Endereço do painel dos clientes (D18)~~ **respondida pelo dono em 2026-11-25: `app.deuretorno.com.br`.**
 19. **Retenção (D19):** (a) **pré-cadastro 48 h, recusados 90 dias, aceites 5 anos — recomendada**; (b) outros prazos.
 20. **Aviso de cadastro novo à equipe (D20):** (a) **e-mail para um endereço da equipe — recomendada**; (b) WhatsApp da
     Ju; (c) só a fila, sem aviso.
 
 ## Credenciais e providências externas
-- **E-mail (C2):** conta no provedor escolhido, chave da API (`EMAIL_API_KEY`), domínio `deuretorno.com.br` verificado
-  no provedor com SPF, DKIM e DMARC no DNS; um e-mail da equipe para os avisos e um de suporte para "responder para".
+- **E-mail (C2):** conta no Resend (plano grátis: 3.000 por mês, 100 por dia), chave da API no `.env` como
+  `EMAIL_API_KEY`, domínio `deuretorno.com.br` verificado no Resend com os registros SPF e DKIM dele e um DMARC no DNS; um e-mail da equipe para os avisos e um de suporte para "responder para".
 - **Google (C4):** projeto no Google Cloud com tela de consentimento OAuth (nome Deu Retorno, logo, domínio
   `deuretorno.com.br` verificado, links de privacidade e termos públicos), cliente OAuth "aplicativo da Web" com o
   retorno `https://app.deuretorno.com.br/api/conta/google/retorno`; `client id` em configuração e
