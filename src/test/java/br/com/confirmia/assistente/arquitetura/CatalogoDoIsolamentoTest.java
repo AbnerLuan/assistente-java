@@ -318,7 +318,7 @@ class CatalogoDoIsolamentoTest {
 								+ "WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p')")) {
 			rs.next();
 			assertThat(rs.getString(1)).isEqualTo("membro");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 27 de public").hasSize(27).doesNotContain("membro");
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 29 de public").hasSize(29).doesNotContain("membro");
 		}
 	}
 

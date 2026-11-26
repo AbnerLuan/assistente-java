@@ -32,7 +32,7 @@ class MigracaoDaV9Test {
 	}
 
 	private static int aplicarV9(PostgresDeTeste.Banco banco) {
-		return SchemaDoPostgres.aplicar(banco.comoDonoSemCliente(), PostgresDeTeste.APP);
+		return SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), PostgresDeTeste.APP, "9");
 	}
 
 	private static String mensagem(long conversa, String papel, String waMsgId) {
