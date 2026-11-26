@@ -73,29 +73,51 @@ class ReprocessoDoWebhookQuedaTest extends BaseDaCaixa {
 	}
 
 	@Test
-	void caf3_28_o_executor_recusando_no_reprocesso_deixa_o_evento_recebido_e_a_volta_seguinte_o_toma_de_novo(CapturedOutput saida) {
+	void caf3_28_o_executor_recusando_no_reprocesso_nao_gasta_tentativa_e_a_volta_seguinte_o_toma_de_novo(CapturedOutput saida) {
 		prepararEntrega(JID);
 		semearRecebido(numeroId, "K28-RECUSA", 1, antes(60), corpoDe(JID, "K28-RECUSA", TEXTO_SECRETO));
 		assertThat(ciclo()).as("tomou e não conseguiu enfileirar").isZero();
 		assertThat(estadoDe("K28-RECUSA")).isEqualTo("recebido");
-		assertThat(tentativasDe("K28-RECUSA")).isEqualTo(2);
-		assertThat(saida.getAll()).contains("Falha ao reprocessar o evento K28-RECUSA").doesNotContain(TEXTO_SECRETO);
+		assertThat(tentativasDe("K28-RECUSA")).as("a recusa por desligamento devolve a tentativa").isEqualTo(1);
+		assertThat(saida.getAll()).contains("a tentativa 2 foi devolvida").doesNotContain(TEXTO_SECRETO);
 		executorVoltou();
-		vencer();
-		assertThat(ciclo()).isEqualTo(1);
+		assertThat(ciclo()).as("já vencido: a volta seguinte o toma").isEqualTo(1);
 		assertThat(esperarEntregas("K28-RECUSA", 1)).isTrue();
 		assertThat(esperarEstado("K28-RECUSA", "tratado")).isTrue();
 	}
 
 	@Test
-	void caf3_28_a_fila_recusando_tres_voltas_seguidas_esgota_as_tentativas_sem_tratar() {
+	void caf3_28_tres_recusas_por_fila_fechada_mantem_o_evento_recebido_e_ele_e_tratado_depois_que_a_fila_reabre() {
 		prepararEntrega(JID);
 		semearRecebido(numeroId, "K28-RECUSA-3", 1, antes(60), corpoDe(JID, "K28-RECUSA-3", "oi"));
 		for (int volta = 0; volta < 4; volta++) {
-			ciclo();
+			assertThat(ciclo()).isZero();
 			vencer();
 		}
-		assertThat(estadoDe("K28-RECUSA-3")).as("evento venenoso do ponto de vista da fila: não roda para sempre").isEqualTo("falhou");
+		assertThat(estadoDe("K28-RECUSA-3")).as("desligamento não é falha do evento").isEqualTo("recebido");
+		assertThat(tentativasDe("K28-RECUSA-3")).isEqualTo(1);
 		assertThat(destino().recebidas).isEmpty();
+		executorVoltou();
+		assertThat(ciclo()).isEqualTo(1);
+		assertThat(esperarEntregas("K28-RECUSA-3", 1)).isTrue();
+		assertThat(esperarEstado("K28-RECUSA-3", "tratado")).isTrue();
+	}
+
+	@Test
+	void caf3_28_tres_chegadas_recusadas_pela_fila_fechada_tambem_nao_gastam_tentativa() {
+		prepararEntrega(JID);
+		for (int i = 0; i < 3; i++) {
+			chegou(principal(), payload(JID, "K28-CHEGADA-" + i, "oi"));
+		}
+		assentar();
+		for (int i = 0; i < 3; i++) {
+			assertThat(estadoDe("K28-CHEGADA-" + i)).isEqualTo("recebido");
+		}
+		executorVoltou();
+		vencer();
+		assertThat(ciclo()).isEqualTo(3);
+		for (int i = 0; i < 3; i++) {
+			assertThat(esperarEstado("K28-CHEGADA-" + i, "tratado")).isTrue();
+		}
 	}
 }

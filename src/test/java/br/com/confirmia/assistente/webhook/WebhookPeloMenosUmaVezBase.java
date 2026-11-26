@@ -305,6 +305,19 @@ abstract class WebhookPeloMenosUmaVezBase extends BaseDaCaixa {
 	}
 
 	@Test
+	void caf3_32_depois_de_o_jsonb_recusar_a_reentrega_do_mesmo_key_id_nao_roda_o_turno_de_novo() {
+		prepararEntrega(JID);
+		var comNul = payload(JID, "K32-NUL-REE", TEXTO_SECRETO + " fim");
+		chegou(principal(), comNul);
+		assertThat(esperarEntregas("K32-NUL-REE", 1)).isTrue();
+		chegou(principal(), comNul);
+		chegou(principal(), comNul);
+		assentar();
+		assertThat(entregas("K32-NUL-REE")).as("o dedupe sem corpo segura a reentrega").isEqualTo(1);
+		assertThat(contar("webhook_evento")).isEqualTo(1);
+	}
+
+	@Test
 	void caf3_32_tabela_da_caixa_fora_do_lugar_responde_200_e_ainda_trata() {
 		prepararEntrega(JID);
 		PostgresDeTeste.tirarTabela("webhook_evento");
@@ -325,7 +338,10 @@ abstract class WebhookPeloMenosUmaVezBase extends BaseDaCaixa {
 		assertThat(esperarEntregas("K32-NUL", 1)).isTrue();
 		assertThat(esperarEntregas("K32-SUR", 1)).isTrue();
 		assentar();
-		assertThat(linha("K32-NUL")).as("o jsonb recusa o NUL: sem linha, sem reprocesso (aceito na pendência)").isNull();
+		var l = linha("K32-NUL");
+		assertThat(l).as("o jsonb recusa o NUL: fica só o dedupe").isNotNull();
+		assertThat(l.get("estado")).isEqualTo("tratado");
+		assertThat(l.get("sem_corpo")).isEqualTo(Boolean.TRUE);
 	}
 
 	@Test

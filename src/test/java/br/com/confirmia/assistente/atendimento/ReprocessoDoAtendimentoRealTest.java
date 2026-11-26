@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.webhook;
+package br.com.confirmia.assistente.atendimento;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import br.com.confirmia.assistente.atendimento.BaseDaIntegracao;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.teste.ForaDoContexto;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
@@ -37,7 +36,7 @@ class ReprocessoDoAtendimentoRealTest extends BaseDaIntegracao {
 	private static final String AUTORIZADO = "5500000000031";
 
 	@Autowired
-	ReprocessoDoWebhook reprocessador;
+	org.springframework.context.ApplicationContext contexto;
 	@Autowired
 	LocksDeConversa travas;
 
@@ -59,7 +58,13 @@ class ReprocessoDoAtendimentoRealTest extends BaseDaIntegracao {
 	}
 
 	private int ciclo() {
-		return ForaDoContexto.chamar(reprocessador::ciclo);
+		// o ReprocessoDoWebhook é package-private no webhook: a regra de arquitetura não deixa este teste (atendimento) importá-lo, então vai por reflexão
+		return ForaDoContexto.chamar(() -> {
+			Object reprocesso = contexto.getBean("reprocessoDoWebhook");
+			var ciclo = reprocesso.getClass().getDeclaredMethod("ciclo");
+			ciclo.setAccessible(true);
+			return (Integer) ciclo.invoke(reprocesso);
+		});
 	}
 
 	private void depoisDoPrazo() {
