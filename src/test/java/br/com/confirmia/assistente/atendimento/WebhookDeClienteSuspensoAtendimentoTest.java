@@ -112,4 +112,28 @@ class WebhookDeClienteSuspensoAtendimentoTest extends BaseDoAgendador {
 		vencer();
 		assertThat(rodarAgendador()).as("e só uma").isZero();
 	}
+
+	@Test
+	void caf4_22b_reentrega_depois_da_reativacao_do_evento_da_suspensao_que_ficou_recebido_so_grava() {
+		// E chegou com o cliente suspenso (marca gravada) e o tratamento não terminou: ficou "recebido"
+		var m = msg(CLI, "SUSP-REENTREGA").texto("escrita na suspensão, reentregue já ativo");
+		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em, estado, corpo, tentativas, tentativa_em, suspenso) "
+				+ "VALUES (?, ?, ?, 'recebido', CAST(? AS jsonb), 1, ?, true)")
+				.params(numA, "SUSP-REENTREGA", agoraMais(0), m.json(), agoraMais(0)).update();
+		situacao("ativo");
+		vencer(11 * 60);
+		postar("atend-a", m);
+		esperarMensagens(numA, CLI, 1);
+		assentar();
+		vencer(3600);
+		assertThat(rodarAgendador()).as("o agendador não tem o que pegar").isZero();
+		assertThat(empresa.quantos()).as("nenhum pedido à empresa").isZero();
+		assertThat(PonteDasFalsas.anthropicPedidos()).isZero();
+		assertThat(envios()).as("nenhum envio").isEmpty();
+		assertThat(pedidos()).as("nenhum atendimento_pedido").isEmpty();
+		assertThat(usos()).isEmpty();
+		assertThat(papeis(numA, CLI)).as("só gravada, uma vez").containsExactly("user");
+		assertThat(linhaDe(conversaId(numA, CLI)).get("responder_em")).as("nenhuma resposta agendada").isNull();
+		assertThat(contar("webhook_evento", "wa_msg_id = ? AND estado = 'tratado'", "SUSP-REENTREGA")).isEqualTo(1);
+	}
 }

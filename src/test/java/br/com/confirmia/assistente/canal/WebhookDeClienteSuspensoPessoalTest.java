@@ -2,12 +2,19 @@ package br.com.confirmia.assistente.canal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
 
 /**
  * O webhook de cliente suspenso no PESSOAL (spec F4, F4b, D14, CAF4.22a e CAF4.22b): na conversa de agente a mensagem (texto e áudio) fica gravada no histórico e o
@@ -16,6 +23,9 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
  */
 @Timeout(90)
 class WebhookDeClienteSuspensoPessoalTest extends BaseDoTratador {
+
+	@Autowired
+	RepositorioDoHistorico historico;
 
 	private long conversa;
 
@@ -115,12 +125,38 @@ class WebhookDeClienteSuspensoPessoalTest extends BaseDoTratador {
 		situacao("ativo");
 		dormir(300);
 		nadaAlemDaGravacao();
+		List<String> historicoDoTurno = new CopyOnWriteArrayList<>();
+		cerebro.aoReceber(c -> historico.janela(c.contexto().conversa().id(), 80).forEach(m -> historicoDoTurno.add(m.conteudo())));
 		postar(msg(CLIENTE, "ATIVO-1").texto("segunda, já ativo"));
 		esperarCerebro(1);
 		aquietar();
+		assertThat(historicoDoTurno).as("o histórico que o turno recebe traz a mensagem da suspensão (CAF4.22b)")
+				.anyMatch(c -> c.contains("primeira, na suspensão"));
 		assertThat(cerebro.chamadas()).as("tratada uma vez pelo fluxo normal").hasSize(1);
 		assertThat(cerebro.textos()).containsExactly("segunda, já ativo");
 		assertThat(contar("mensagem", "conversa_id = ? AND conteudo LIKE '%primeira, na suspensão%'", conversa)).as("a gravada na suspensão segue no histórico")
 				.isEqualTo(1);
+	}
+
+	@Test
+	void caf4_22b_reentrega_depois_da_reativacao_do_evento_da_suspensao_que_ficou_recebido_so_grava() {
+		// E chegou com o cliente suspenso (marca gravada) e o tratamento não terminou: ficou "recebido"
+		var m = msg(CLIENTE, "SUSP-REENTREGA").texto("escrita na suspensão, reentregue já ativo");
+		jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em, estado, corpo, tentativas, tentativa_em, suspenso) "
+				+ "VALUES (?, ?, ?, 'recebido', CAST(? AS jsonb), 1, ?, true)")
+				.params(idPrincipal, "SUSP-REENTREGA", agoraMais(0), m.json(), agoraMais(0)).update();
+		situacao("ativo");
+		avancar(11 * 60);
+		postar(m);
+		esperarAte(() -> contar("mensagem", "conversa_id = ? AND papel = 'user'", conversa) >= 1, 15);
+		dormir(400);
+		esperarAte(() -> locks.quantos() == 0, 15);
+		assertThat(cerebro.chamadas()).as("nenhum turno do cérebro").isEmpty();
+		assertThat(envios()).as("nenhum envio").isEmpty();
+		assertThat(contar("mensagem_enviada", "")).isZero();
+		assertThat(contar("uso", "")).isZero();
+		assertThat(contar("mensagem", "conversa_id = ? AND papel = 'user' AND conteudo LIKE '%escrita na suspensão%'", conversa)).as("só gravada, uma vez").isEqualTo(1);
+		assertThat(contar("mensagem", "papel = 'assistant'")).isZero();
+		assertThat(contar("webhook_evento", "wa_msg_id = ? AND estado = 'tratado'", "SUSP-REENTREGA")).isEqualTo(1);
 	}
 }
