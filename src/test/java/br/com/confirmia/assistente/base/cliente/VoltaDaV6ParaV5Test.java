@@ -30,9 +30,9 @@ class VoltaDaV6ParaV5Test {
 		var banco = PostgresDeTeste.migrado();
 		var aplicadas = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("5")
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
-		assertThat(aplicadas.migrate().migrationsExecuted).as("nada a aplicar: a 6 é de uma versão futura para quem só conhece até a 5").isZero();
+		assertThat(aplicadas.migrate().migrationsExecuted).as("nada a aplicar: a 6 e a 7 são de versão futura para quem só conhece até a 5").isZero();
 		aplicadas.validate();
-		assertThat(aplicadas.info().current().getVersion().getVersion()).isEqualTo("6");
+		assertThat(aplicadas.info().current().getVersion().getVersion()).as("a V6 e a V7 seguem aplicadas").isEqualTo("7");
 	}
 
 	@Test

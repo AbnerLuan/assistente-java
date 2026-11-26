@@ -192,7 +192,7 @@ class RitmoDoTrabalhadorTest extends BaseDoEnvioEmMassa {
 		pausa.aoEsperar = () -> PostgresDeTeste.removerGatilho("quebra_lote");
 		trabalhador.rodar();
 		assertThat(Thread.interrupted()).isTrue();
-		assertThat(log.quantos("ERROR", "Envio em massa: falha no ciclo do trabalhador")).isGreaterThanOrEqualTo(1);
+		assertThat(log.quantos("ERROR", "Tarefa envio em massa: falha no cliente 1")).isGreaterThanOrEqualTo(1);
 		assertThat(pausa.voltas.get()).isEqualTo(3);
 		assertThat(totalDeEnvios()).as("curado o banco, o laco seguiu e enviou").isEqualTo(1);
 		assertThat(estados(id).getFirst()).isEqualTo("enviado");

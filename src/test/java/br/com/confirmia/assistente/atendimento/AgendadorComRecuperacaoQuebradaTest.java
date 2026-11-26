@@ -31,7 +31,7 @@ class AgendadorComRecuperacaoQuebradaTest extends BaseDaNuvem {
 		@Primary
 		RecuperacaoDosComandos recuperacaoQuebrada() {
 			return () -> {
-				CHAMADAS.add("recuperar");
+				CHAMADAS.add("recuperar@" + br.com.confirmia.assistente.base.cliente.ContextoDoCliente.exigir());
 				throw new IllegalStateException("banco travado MARCA27");
 			};
 		}
@@ -41,7 +41,9 @@ class AgendadorComRecuperacaoQuebradaTest extends BaseDaNuvem {
 	@Test
 	void ca13_41_qa_a_recuperacao_que_lanca_e_chamada_uma_vez_e_o_agendador_segue_para_o_ciclo() {
 		esperarAte(() -> jdbc.sql("SELECT count(*) FROM meta WHERE chave = 'atendimento_vivo_em'").query(Long.class).single() == 1L, 30);
-		assertThat(CHAMADAS).containsExactly("recuperar");
+		// uma vez por cliente ativo, cada uma no contexto do seu cliente (o banco compartilhado pode ter clientes de classes anteriores da mesma JVM:
+		// a subida do contexto vem antes da limpeza; o total de clientes não é o que se confere)
+		assertThat(CHAMADAS).contains("recuperar@1").doesNotHaveDuplicates().allMatch(c -> c.startsWith("recuperar@"));
 		assertThat(log.tudo()).doesNotContain("MARCA27");
 	}
 }

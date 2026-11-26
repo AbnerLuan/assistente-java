@@ -69,3 +69,10 @@ contador, "em andamento", token, deduplicação) sem registrar o motivo na spec 
 supõe instância única (achado transversal 19 de `docs/auditoria/00-resumo.md`). Na dúvida, o estado vai para o banco
 (por exemplo, idempotência pelo `wa_msg_id`, garantia 6, e marcação de evento tratado do webhook, decisão 5). O revisor
 de cada spec da fundação confere esta regra.
+
+## F3a (percurso dos clientes): o que continua supondo instância única
+
+O batimento do agendador (`meta.atendimento_vivo_em`) é global: mede quanto tempo o **processo** ficou fora, não um cliente (D7 da spec F3). É gravado
+uma vez por volta, fora de qualquer cliente, e a recuperação da subida o lê uma vez e o usa em cada cliente; só com uma instância o "vivo em" quer dizer
+alguma coisa. Também seguem supondo instância única: `EstadoDoAgendador` (vagas e tarefas da instância), a fila por conversa e as travas. A F3a **não
+criou estado em memória novo**: a lista de clientes é lida do banco a cada volta e a intercalação das vagas é refeita a cada volta (D19).

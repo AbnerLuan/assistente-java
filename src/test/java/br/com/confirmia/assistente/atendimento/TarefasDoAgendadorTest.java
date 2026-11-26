@@ -37,14 +37,15 @@ class TarefasDoAgendadorTest extends BaseDaNuvem {
 		@Bean
 		@Primary
 		RecuperacaoDosComandos recuperacaoDeTeste() {
-			return () -> CHAMADAS.add("recuperar");
+			return () -> CHAMADAS.add("recuperar@" + br.com.confirmia.assistente.base.cliente.ContextoDoCliente.exigir());
 		}
 	}
 
 	// port: test_spec05_endpoint_sombra.py::test_lifespan_do_atendimento_cria_o_agendador, test_ca05_12_laco_real_recupera_antes_do_primeiro_ciclo
 	@Test
 	void ca12_35_a_subida_chama_a_recuperacao_dos_comandos_uma_vez_e_o_laco_esta_de_pe() {
-		assertThat(CHAMADAS).containsExactly("recuperar");
+		// F3a: uma vez por cliente ativo (o banco compartilhado ainda pode ter o cliente B de uma classe de teste anterior: a subida sobe antes da limpeza)
+		assertThat(CHAMADAS).contains("recuperar@1").doesNotHaveDuplicates().allMatch(c -> c.startsWith("recuperar@"));
 		assertThat(agendador).isNotNull();
 	}
 
@@ -69,7 +70,7 @@ class TarefasDoAgendadorTest extends BaseDaNuvem {
 		vencer();
 		PostgresDeTeste.tirarTabela("atendimento_conversa");
 		try {
-			esperarAte(() -> log.tem("ERROR", "Atendimento: falha no ciclo do agendador"), 20);
+			esperarAte(() -> log.tem("ERROR", "Tarefa agendador: falha no cliente 1"), 20);
 		}
 		finally {
 			PostgresDeTeste.devolverTabela("atendimento_conversa");

@@ -18,7 +18,7 @@ agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) 
 agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter '(String) linha.get("tipo_jid")' where @NonNull is required
 agentes/DadosDaConversa.java | NullAway | passing @Nullable parameter 'destino instanceof Number n ? n.longValue() : null' where @NonNull is required
 agentes/DisparoDeLembretes.java | NullAway | assigning @Nullable expression to @NonNull field
-agentes/DisparoDeLembretes.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 76) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+agentes/DisparoDeLembretes.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 77) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/DisparoDeLembretes.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -63,7 +63,7 @@ agentes/infra/RepositorioDeAgentes.java | ReferenceEquality | Comparison using r
 agentes/infra/RepositorioDeAgentes.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
 atendimento/Agendador.java | NullAway | assigning @Nullable expression to @NonNull field
 atendimento/Agendador.java | NullAway | assigning @Nullable expression to @NonNull field
-atendimento/Agendador.java | NullAway | initializer method does not guarantee @NonNull fields 'laco' (line 78), 'lacoDeRealertas' (line 79) are initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/Agendador.java | NullAway | initializer method does not guarantee @NonNull fields 'laco' (line 83), 'lacoDeRealertas' (line 84) are initialized along all control-flow paths (remember to check for exceptions or early returns).
 atendimento/Agendador.java | UnnecessaryParentheses | These parentheses are unnecessary; it is unlikely the code will be misinterpreted without them
 atendimento/BloqueiosDeContato.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/BloqueiosDeContato.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -267,7 +267,7 @@ atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression fr
 atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/EstadoDaConversa.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/EstadoDoAgendador.java | NullAway | assigning @Nullable expression to @NonNull field
-atendimento/EstadoDoAgendador.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBatimento' (line 26) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/EstadoDoAgendador.java | NullAway | initializer method does not guarantee @NonNull field 'ultimoBatimento' (line 30) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 atendimento/ExplicacaoDoErro.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/ExplicacaoDoErro.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/HorarioComercial.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -326,7 +326,7 @@ atendimento/RetornoDoGatewayController.java | NullAway | passing @Nullable param
 atendimento/RetornoDoGatewayController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/RetornoDoGatewayController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/TarefasDoAtendimento.java | NullAway | assigning @Nullable expression to @NonNull field
-atendimento/TarefasDoAtendimento.java | NullAway | initializer method does not guarantee @NonNull field 'lacoDaRetencao' (line 40) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/TarefasDoAtendimento.java | NullAway | initializer method does not guarantee @NonNull field 'lacoDaRetencao' (line 41) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 atendimento/TokenDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
 atendimento/TokenDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
 atendimento/TokenDoGateway.java | NullAway | assigning @Nullable expression to @NonNull field
@@ -433,7 +433,7 @@ atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable paramete
 atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/TelefonesDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | assigning @Nullable expression to @NonNull field
-atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 92) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 93) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/TrabalhadorDoEnvioEmMassa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -978,7 +978,7 @@ logs/TokenNoLog.java | NullAway | returning @Nullable expression from method wit
 logs/infra/ConsultaDeLogs.java | NullAway | enhanced-for expression 'NIVEIS_A_PARTIR_DE.get(p.nivel())' is @Nullable
 logs/infra/ConsultaDeLogs.java | NullAway | returning @Nullable expression from method with @NonNull return type
 nucleo/ExpurgoDiario.java | NullAway | assigning @Nullable expression to @NonNull field
-nucleo/ExpurgoDiario.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 32) is initialized along all control-flow paths (remember to check for exceptions or early returns).
+nucleo/ExpurgoDiario.java | NullAway | initializer method does not guarantee @NonNull field 'laco' (line 34) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'apelido' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'destino' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'id' where @NonNull is required

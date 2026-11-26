@@ -74,6 +74,6 @@ class ExpurgoDiarioAgendadoTest extends TesteBase {
 		relogio.avancar(Duration.ofHours(1).plusSeconds(1));
 		esperarRodadas(naSubida + 1);
 		assertThat(EVENTOS.list.stream().map(ILoggingEvent::getFormattedMessage))
-				.contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados");
+				.contains("Expurgo: 0 evento(s) do webhook e 0 envio(s) antigos apagados (cliente 1)");
 	}
 }

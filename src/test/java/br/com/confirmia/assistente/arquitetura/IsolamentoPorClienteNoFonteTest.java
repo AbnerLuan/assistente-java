@@ -76,5 +76,7 @@ class IsolamentoPorClienteNoFonteTest {
 	/** Threads que não tocam em tabela de negócio: a lista é fechada (arquivo novo com thread entra aqui só com motivo). */
 	private static final List<String> SEM_BANCO = List.of(
 			// espera o prazo do desligamento do Spring: só chama stop()
-			"br/com/confirmia/assistente/webhook/DrenagemDoWebhook.java");
+			"br/com/confirmia/assistente/webhook/DrenagemDoWebhook.java",
+			// F3a: o laço fica fora de qualquer cliente de propósito; cada volta liga o cliente pelo PercursoDosClientes
+			"br/com/confirmia/assistente/numeros/conexao/TarefasDeFundo.java", "br/com/confirmia/assistente/atendimento/TarefasDoAtendimento.java");
 }

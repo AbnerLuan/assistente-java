@@ -262,7 +262,7 @@ class VerificacaoEHealthchecksTest extends BaseDeConexao {
 		};
 		assertThatThrownBy(() -> verificacao.laco(esperador)).isInstanceOf(InterruptedException.class);
 		assertThat(esperas).hasSize(4).allMatch(d -> d.equals(Duration.ofMinutes(5)));
-		assertThat(saida.getAll()).contains("Falha na verificação periódica dos números");
+		assertThat(saida.getAll()).contains("Tarefa verificação dos números: falha no cliente 1");
 		// os ciclos 2 e 3 rodaram: o principal foi consultado duas vezes
 		assertThat(evo.chamadas("state")).hasSize(2);
 	}

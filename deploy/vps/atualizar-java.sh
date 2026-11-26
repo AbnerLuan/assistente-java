@@ -347,12 +347,20 @@ rollback_para_anterior() {
     fi
 }
 
-# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4, a V5 ou a V6 e não ficou saudável). Para cada instalação no PostgreSQL que
-# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 6 conta como na 5 (a V6 é compatível com a imagem da F2a); banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
+# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4, a V5, a V6 ou a V7 e não ficou saudável). Para cada instalação no PostgreSQL que
+# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 7 ou na 6 conta como o anterior compatível (versao_compativel_com: 7 como 6, 6 como 5); banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
 # transação, ANTES de subir a :anterior); qualquer outra diferença não tem script: falha alto e a :anterior NÃO sobe sobre um schema que não entende
 # (sem isto o healthcheck estático dava "Rollback ok" com a aplicação lendo vazio e perdendo mensagem). $@ = os serviços que vão subir.
+# A versão do schema com que a imagem da versão $1 é compatível (a migração $1 só acrescenta): vazio se a $1 não é compatível com nenhuma anterior
+versao_compativel_com() {
+    case $1 in
+        7) echo 6 ;;
+        6) echo 5 ;;
+    esac
+}
+
 volta_do_schema() {
-    local inst servico s sobe alvo aplicada
+    local inst servico s sobe alvo aplicada anterior_compativel
     # Nenhuma instalação no PostgreSQL (sem .banco-pg): não há schema do Flyway a desfazer, e nada é consultado
     banco_pg_tem pessoal || banco_pg_tem atendimento || return 0
     # A :anterior do SQLite (antes da F1c) não fala com este banco: é o caso do reverter_troca, que não passa por aqui
@@ -370,12 +378,14 @@ volta_do_schema() {
             return 1
         fi
         aplicada=$((10#$aplicada))
-        # A V6 (F2b) só acrescenta funções e permissões ao papel assistente_resolvedor: a imagem da F2a (V5) roda igual sobre ela, e as imagens mais
-        # antigas dependem só do que a V5 deixou. Para decidir a volta, o banco na 6 vale como na 5 (o Flyway da imagem anterior ignora a 6, "future")
-        if ((aplicada == 6)); then
-            echo "Schema de $inst na versão 6 (só funções de resolução do cliente, compatível com a 5): conta como 5 para a volta"
-            aplicada=5
-        fi
+        # Tabela de compatibilidade (spec F3, D18): a V6 (F2b) e a V7 (F3a) só acrescentam funções e permissões ao papel assistente_resolvedor, e o Flyway
+        # da imagem anterior ignora a migração futura ("future"): o banco na 7 vale como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
+        # acrescenta a linha em versao_compativel_com (o test_flyway_no_rollback.py confere a tabela contra db/migration)
+        while ((aplicada > alvo)) && [[ -n $(versao_compativel_com "$aplicada") ]]; do
+            anterior_compativel=$(versao_compativel_com "$aplicada")
+            echo "Schema de $inst na versão $aplicada (só acrescenta, compatível com a $anterior_compativel): conta como $anterior_compativel para a volta"
+            aplicada=$anterior_compativel
+        done
         if ((aplicada <= alvo)); then
             echo "Schema de $inst na versão $aplicada, a imagem anterior traz $alvo: nada a desfazer"
         elif ((aplicada == 5 && alvo < 5)); then

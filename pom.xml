@@ -134,6 +134,15 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<!-- Os testes semeiam e conferem como dono e superusuario (a sessao do pgjdbc usa o fuso da JVM) e a aplicacao usa o fuso da instalacao: com a JVM
+			     em outro fuso (o runner do CI e UTC) as horas gravadas por um lado nao batem com as lidas pelo outro. O fuso da JVM dos testes e o dos testes. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>-Duser.timezone=America/Sao_Paulo</argLine>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>com.diffplug.spotless</groupId>
 				<artifactId>spotless-maven-plugin</artifactId>

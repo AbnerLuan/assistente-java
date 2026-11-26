@@ -1,0 +1,139 @@
+package br.com.confirmia.assistente.base.cliente;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste.Banco;
+
+/**
+ * QA da F3a (V7, D2 e D5): as funções {@code clientes_do_percurso()} e {@code instancias_do_webhook()} sob ataque: chamada como PUBLIC, search_path
+ * hostil com tabela temporária que imita {@code cliente}/{@code numero}, SET ROLE, e o que o papel resolvedor pode (só SELECT nas colunas combinadas).
+ */
+class FuncoesDaV7QaTest {
+
+	private static final String SEM_GRANT = "qa_sem_grant_v7";
+	private static Banco banco;
+
+	@BeforeAll
+	static void semear() throws SQLException {
+		banco = PostgresDeTeste.migrado();
+		banco.semearComoDono(2, "INSERT INTO cliente (id, nome, situacao) VALUES (2, 'B', 'ativo')");
+		banco.semearComoDono(1, "INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (11, 'inst-a', 'A', false, true, "
+				+ "'conectado', now())");
+		banco.semearComoDono(2, "INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (21, 'inst-b', 'B', false, true, "
+				+ "'conectado', now())");
+		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement()) {
+			s.execute("CREATE ROLE " + SEM_GRANT + " NOLOGIN");
+		}
+	}
+
+	@AfterAll
+	static void limpar() throws SQLException {
+		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement()) {
+			s.execute("DROP ROLE IF EXISTS " + SEM_GRANT);
+		}
+	}
+
+	private static String um(Connection c, String sql) throws SQLException {
+		try (Statement s = c.createStatement(); var rs = s.executeQuery(sql)) {
+			rs.next();
+			return rs.getString(1);
+		}
+	}
+
+	@Test
+	void caf3_1_qa_nenhuma_das_duas_funcoes_e_executavel_por_public_e_so_a_aplicacao_e_o_dono_executam() throws SQLException {
+		try (Connection c = banco.comoSuperusuario().getConnection()) {
+			for (String funcao : List.of("clientes_do_percurso", "instancias_do_webhook")) {
+				String acl = um(c, "SELECT proacl::text FROM pg_proc WHERE proname = '" + funcao + "'");
+				assertThat(acl).as(funcao).doesNotContain("{=X").doesNotContain(",=X");
+				assertThat(acl).as(funcao).contains(PostgresDeTeste.APP + "=X");
+				assertThat(um(c, "SELECT prosecdef FROM pg_proc WHERE proname = '" + funcao + "'")).isEqualTo("t");
+				assertThat(um(c, "SELECT proconfig::text FROM pg_proc WHERE proname = '" + funcao + "'")).contains("search_path=pg_catalog, pg_temp");
+				assertThat(um(c, "SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE proname = '" + funcao + "'"))
+						.isEqualTo(SchemaDoPostgres.PAPEL_RESOLVEDOR);
+			}
+		}
+	}
+
+	@Test
+	void caf3_1_qa_um_papel_sem_grant_nao_chama_as_funcoes() throws SQLException {
+		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement()) {
+			s.execute("SET ROLE " + SEM_GRANT);
+			assertThatThrownBy(() -> s.executeQuery("SELECT * FROM clientes_do_percurso()")).isInstanceOf(SQLException.class)
+					.hasMessageContaining("permission");
+			s.execute("RESET ROLE");
+			s.execute("SET ROLE " + SEM_GRANT);
+			assertThatThrownBy(() -> s.executeQuery("SELECT * FROM instancias_do_webhook()")).isInstanceOf(SQLException.class)
+					.hasMessageContaining("permission");
+		}
+	}
+
+	@Test
+	void caf3_1_qa_search_path_hostil_com_tabela_temporaria_falsa_nao_muda_o_resultado() throws SQLException {
+		try (Connection c = banco.comoAppSemCliente().getConnection(); Statement s = c.createStatement()) {
+			s.execute("CREATE TEMP TABLE cliente (id bigint, situacao text, nome text)");
+			s.execute("INSERT INTO cliente VALUES (999, 'ativo', 'falso')");
+			s.execute("CREATE TEMP TABLE numero (instancia text)");
+			s.execute("INSERT INTO numero VALUES ('inst-falsa')");
+			s.execute("SET search_path = pg_temp, public");
+			var ids = new ArrayList<Long>();
+			try (var rs = s.executeQuery("SELECT id FROM clientes_do_percurso()")) {
+				while (rs.next()) {
+					ids.add(rs.getLong(1));
+				}
+			}
+			assertThat(ids).containsExactly(1L, 2L);
+			var instancias = new ArrayList<String>();
+			try (var rs = s.executeQuery("SELECT * FROM instancias_do_webhook()")) {
+				while (rs.next()) {
+					instancias.add(rs.getString(1));
+				}
+			}
+			assertThat(instancias).containsExactlyInAnyOrder("inst-a", "inst-b");
+		}
+	}
+
+	@Test
+	void caf3_11_qa_instancias_de_todos_os_clientes_com_qualquer_cliente_na_conexao_e_sem_nenhum() throws SQLException {
+		for (var fonte : List.of(banco.comoAppSemCliente(), banco.comoAppDoCliente(1), banco.comoAppDoCliente(2), banco.comoAppDoCliente(424242))) {
+			try (Connection c = fonte.getConnection(); Statement s = c.createStatement(); var rs = s.executeQuery("SELECT * FROM instancias_do_webhook()")) {
+				var instancias = new ArrayList<String>();
+				while (rs.next()) {
+					instancias.add(rs.getString(1));
+				}
+				assertThat(instancias).containsExactlyInAnyOrder("inst-a", "inst-b");
+			}
+		}
+		try (Connection c = banco.comoAppSemCliente().getConnection()) {
+			assertThat(um(c, "SELECT count(*) FROM numero")).as("a tabela segue fechada").isEqualTo("0");
+		}
+	}
+
+	@Test
+	void caf3_1_qa_o_resolvedor_so_le_o_combinado_e_nao_escreve_nem_cria_nada() throws SQLException {
+		try (Connection c = banco.comoSuperusuario().getConnection()) {
+			String r = SchemaDoPostgres.PAPEL_RESOLVEDOR;
+			assertThat(um(c, "SELECT count(*) FROM information_schema.column_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))
+					.isEqualTo("0");
+			assertThat(um(c, "SELECT count(*) FROM information_schema.table_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))
+					.isEqualTo("0");
+			assertThat(um(c, "SELECT has_schema_privilege('" + r + "', 'public', 'CREATE')")).isEqualTo("f");
+			assertThat(um(c, "SELECT has_column_privilege('" + r + "', 'numero', 'apelido', 'SELECT')")).isEqualTo("f");
+			assertThat(um(c, "SELECT has_column_privilege('" + r + "', 'cliente', 'nome', 'SELECT')")).isEqualTo("f");
+			assertThat(um(c, "SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolcanlogin FROM pg_roles WHERE rolname = '" + r + "'")).isEqualTo("f");
+		}
+	}
+}

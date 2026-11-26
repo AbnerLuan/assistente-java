@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -11,6 +12,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.infra.RepositorioDePedidos;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 import static br.com.confirmia.assistente.atendimento.Agendador.BATIMENTO_S;
@@ -40,10 +44,11 @@ public class RecuperacaoNaSubida {
 	private final EstadoDoAgendador memoria;
 	private final ConferenciaDoEnvio conferencia;
 	private final TransferenciaAutomatica automaticas;
+	private final PercursoDosClientes percurso;
 
 	RecuperacaoNaSubida(RepositorioDePedidos pedidos, Clock relogio, EstadoDaConversa estado, ConfigDoAtendimento configs, Modos modos,
 			Transferencias transferencias, Realertas realertas, EstadoDoAgendador memoria, ConferenciaDoEnvio conferencia,
-			TransferenciaAutomatica automaticas) {
+			TransferenciaAutomatica automaticas, PercursoDosClientes percurso) {
 		this.pedidos = pedidos;
 		this.relogio = relogio;
 		this.estado = estado;
@@ -54,6 +59,7 @@ public class RecuperacaoNaSubida {
 		this.memoria = memoria;
 		this.conferencia = conferencia;
 		this.automaticas = automaticas;
+		this.percurso = percurso;
 	}
 
 	private String agora() {
@@ -79,7 +85,11 @@ public class RecuperacaoNaSubida {
 	/** Grava que o agendador está vivo agora (ou em {@code momento}). */
 	void bater(@Nullable String momento) {
 		String em = momento == null ? agora() : momento;
-		pedidos.gravarBatimento(em);
+		// O batimento é do processo, não de um cliente: meta é global (F3, D7)
+		ContextoDoCliente.global(() -> {
+			pedidos.gravarBatimento(em);
+			return null;
+		});
 		memoria.ultimoBatimento(em);
 	}
 
@@ -155,8 +165,14 @@ public class RecuperacaoNaSubida {
 		return transferidas;
 	}
 
-	/** Avisa a equipe das transferências aplicadas pela recuperação (uma vez cada). Devolve quantas avisou. */
+	/** Avisa a equipe das transferências aplicadas pela recuperação (uma vez cada), em cada cliente ativo. Devolve quantas avisou. */
 	int avisarRecuperadas() {
+		var avisadas = new AtomicInteger();
+		percurso.paraCada(Alcance.ATIVOS, "avisos das transferências recuperadas", cliente -> avisadas.addAndGet(avisarDoCliente()));
+		return avisadas.get();
+	}
+
+	private int avisarDoCliente() {
 		int avisadas = 0;
 		for (long conversaId : memoria.tirarAvisosDaSubida()) {
 			if (transferencias.avisar(conversaId, null, null)) {
@@ -192,13 +208,27 @@ public class RecuperacaoNaSubida {
 		return descartadas;
 	}
 
-	/** Na subida, antes do primeiro ciclo. Devolve quantos pedidos estavam em aberto ou respondidos sem envio. */
+	/**
+	 * Na subida, antes do primeiro ciclo: percorre os clientes ativos. O "vivo em" é lido uma vez (é do processo, F3 D7) e vale para todos; o
+	 * batimento é gravado uma vez, no fim, e só se nenhum cliente falhou (uma subida que cai logo em seguida mede a queda a partir dele).
+	 * Devolve quantos pedidos estavam em aberto ou respondidos sem envio, somando os clientes.
+	 */
 	int recuperarInterrompidos() {
-		List<RepositorioDePedidos.Aberto> abertos = pedidos.emAberto();
 		String momento = agora();
+		String vivoEm = ContextoDoCliente.global(pedidos::batimento);
+		var total = new AtomicInteger();
+		var resultado = percurso.paraCada(Alcance.ATIVOS, "recuperação do agendador", cliente -> total.addAndGet(recuperarDoCliente(momento, vivoEm)));
+		if (resultado.falhas() == 0) {
+			bater(momento);
+		}
+		return total.get();
+	}
+
+	/** A recuperação de um cliente (no contexto dele), com o "vivo em" que o processo deixou. */
+	private int recuperarDoCliente(String momento, @Nullable String vivoEm) {
+		List<RepositorioDePedidos.Aberto> abertos = pedidos.emAberto();
 		// Queda longa (fora do ar há mais de RECUPERAR_ATE_MIN pelo batimento, ou sem batimento): nos modos reais nada do que estava
 		// agendado ou em curso é refeito. O sombra não envia nada: sem mudança
-		String vivoEm = pedidos.batimento();
 		boolean quedaLonga = vivoEm == null || vivoEm.compareTo(minutosAntes(momento, RECUPERAR_ATE_MIN)) < 0;
 		String abertoRecente = minutosAntes(momento, RECUPERAR_ABERTO_ATE_MIN);
 		int naoRefeitos = 0;
@@ -219,8 +249,6 @@ public class RecuperacaoNaSubida {
 					+ "respondido(s) sem envio não refeitos nos modos com IA", vivoEm != null ? vivoEm : "(sem registro)",
 					RECUPERAR_ATE_MIN, agendados, naoRefeitos, naoEnviados);
 		}
-		// Depois da recuperação: uma subida que cai logo em seguida mede a queda a partir daqui
-		bater(momento);
 		if (!abertos.isEmpty() || naoEnviados > 0) {
 			log.warn("Atendimento: {} pedido(s) ao endpoint interrompido(s) na última execução ({} já respondido(s), sem envio); serão "
 					+ "refeitos se o cliente ainda espera", abertos.size() + naoEnviados, naoEnviados);

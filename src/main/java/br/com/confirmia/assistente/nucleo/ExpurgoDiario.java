@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.nucleo;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,8 +10,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.base.expurgo.ParteDoExpurgo;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 
@@ -28,29 +30,56 @@ public class ExpurgoDiario implements SmartLifecycle {
 	private final List<ParteDoExpurgo> partes;
 	private final Monotonico monotonico;
 	private final boolean ligado;
-	private final ClienteDaInstalacao instalacao;
+	private final PercursoDosClientes percurso;
 	private volatile Thread laco;
 
 	ExpurgoDiario(List<ParteDoExpurgo> partes, Monotonico monotonico, @Value("${assistente.expurgo.tarefas-de-fundo:true}") boolean ligado,
-			ClienteDaInstalacao instalacao) {
+			PercursoDosClientes percurso) {
 		this.partes = partes;
 		this.monotonico = monotonico;
 		this.ligado = ligado;
-		this.instalacao = instalacao;
+		this.percurso = percurso;
 	}
 
 	/**
-	 * Um ciclo: cada parte registrada pelos módulos (dedupe do webhook, lembretes e revisões da Central, log_servidor e o histórico da
-	 * assistente técnica, na ordem do {@code @Order}), cada uma no seu try.
+	 * Um ciclo: as partes de negócio (dedupe do webhook, lembretes e revisões da Central, histórico da assistente técnica, na ordem do
+	 * {@code @Order}) rodam em <b>cada</b> cliente, inclusive suspenso e encerrado (o prazo de guarda vale para quem saiu, F3 D3); as globais
+	 * ({@link ParteDoExpurgo#global()}, como o {@code log_servidor}) rodam uma vez. Cada parte no seu try: uma que falha loga o ERROR dela
+	 * (com o cliente) sem impedir as outras.
 	 */
 	public void ciclo() {
+		try {
+			percurso.paraCada(Alcance.TODOS, "expurgo diário", cliente -> {
+				for (ParteDoExpurgo parte : partes) {
+					if (!parte.global()) {
+						executar(parte, " (cliente " + cliente + ")");
+					}
+				}
+			});
+		}
+		catch (CancellationException desligando) {
+			throw desligando;
+		}
+		catch (RuntimeException erro) {
+			// Falhou ao listar os clientes: as partes globais não dependem da lista e rodam mesmo assim
+			log.error("Falha no expurgo diário (ao listar os clientes)", PercursoDosClientes.semMensagem(erro));
+		}
 		for (ParteDoExpurgo parte : partes) {
-			try {
-				parte.expurgar().ifPresent(log::info);
+			if (parte.global()) {
+				ContextoDoCliente.global(() -> {
+					executar(parte, "");
+					return null;
+				});
 			}
-			catch (Exception erro) {
-				log.error(parte.mensagemDeFalha(), erro);
-			}
+		}
+	}
+
+	private static void executar(ParteDoExpurgo parte, String deQuem) {
+		try {
+			parte.expurgar().ifPresent(mensagem -> log.info(mensagem + deQuem));
+		}
+		catch (Exception erro) {
+			log.error(parte.mensagemDeFalha() + deQuem, PercursoDosClientes.semMensagem(erro));
 		}
 	}
 
@@ -59,8 +88,15 @@ public class ExpurgoDiario implements SmartLifecycle {
 			while (!Thread.currentThread().isInterrupted()) {
 				// O prazo conta do começo do ciclo: no PostgreSQL as partes levam milissegundos e o relógio podia andar no meio delas
 				long proximo = monotonico.nanos() + INTERVALO.toNanos();
-				// F3: percorrer os clientes (até lá, só o cliente da instalação, spec F2, D14)
-				ContextoDoCliente.executar(instalacao.id(), this::ciclo);
+				try {
+					ciclo();
+				}
+				catch (CancellationException desligando) {
+					return;
+				}
+				catch (RuntimeException erro) {
+					log.error("Falha no expurgo diário", PercursoDosClientes.semMensagem(erro));
+				}
 				while (monotonico.nanos() < proximo) {
 					Thread.sleep(100);
 				}

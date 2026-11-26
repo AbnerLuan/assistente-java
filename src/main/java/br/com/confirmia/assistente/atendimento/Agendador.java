@@ -3,8 +3,10 @@ package br.com.confirmia.assistente.atendimento;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -13,8 +15,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
-import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.atendimento.infra.RepositorioDePedidos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
@@ -73,7 +77,8 @@ public class Agendador implements SmartLifecycle {
 	private final boolean ligado;
 	private final Duration esperaNoDesligamento;
 	private final br.com.confirmia.assistente.base.tempo.Monotonico monotonico;
-	private final ClienteDaInstalacao instalacao;
+	private final PercursoDosClientes percurso;
+	private final DivisaoDasVagas divisao;
 	private volatile boolean rodando;
 	private volatile Thread laco;
 	private volatile Thread lacoDeRealertas;
@@ -82,7 +87,7 @@ public class Agendador implements SmartLifecycle {
 			RecuperacaoDosComandos recuperacaoDosComandos, RepositorioDePedidos pedidos, ProcessamentoDaConversa processamento,
 			RecuperacaoNaSubida recuperacao, @Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado,
 			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento,
-			br.com.confirmia.assistente.base.tempo.Monotonico monotonico, ClienteDaInstalacao instalacao) {
+			br.com.confirmia.assistente.base.tempo.Monotonico monotonico, PercursoDosClientes percurso, DivisaoDasVagas divisao) {
 		this.relogio = relogio;
 		this.provedor = provedor;
 		this.memoria = memoria;
@@ -94,12 +99,8 @@ public class Agendador implements SmartLifecycle {
 		this.ligado = ligado;
 		this.esperaNoDesligamento = esperaNoDesligamento;
 		this.monotonico = monotonico;
-		this.instalacao = instalacao;
-	}
-
-	/** F3: percorrer os clientes. Até lá, cada volta dos laços de fundo roda no cliente da instalação (spec F2, D14). */
-	private void noClienteDaInstalacao(Runnable volta) {
-		ContextoDoCliente.executar(instalacao.id(), volta);
+		this.percurso = percurso;
+		this.divisao = divisao;
 	}
 
 	private String agora() {
@@ -115,22 +116,22 @@ public class Agendador implements SmartLifecycle {
 
 	// --- o que o laço e os testes chamam ---
 
-	/** Grava que o agendador está vivo agora (ou em {@code momento}). */
+	/** Grava que o agendador está vivo agora (ou em {@code momento}): o batimento é do processo, não de um cliente (F3, D7). */
 	public void bater(@Nullable String momento) {
 		recuperacao.bater(momento);
 	}
 
-	/** No laço: no primeiro ciclo e depois a cada BATIMENTO_S, no máximo (não escreve a cada 2 s). */
+	/** No laço: no primeiro ciclo e depois a cada BATIMENTO_S, no máximo (não escreve a cada 2 s), uma vez por volta (D7). */
 	public void baterSePreciso() {
 		recuperacao.baterSePreciso();
 	}
 
-	/** Avisa a equipe das transferências aplicadas pela recuperação (uma vez cada). Devolve quantas avisou. */
+	/** Avisa a equipe das transferências aplicadas pela recuperação (uma vez cada), em cada cliente ativo. Devolve quantas avisou. */
 	public int avisarRecuperadas() {
 		return recuperacao.avisarRecuperadas();
 	}
 
-	/** Na subida, antes do primeiro ciclo. Devolve quantos pedidos estavam em aberto ou respondidos sem envio. */
+	/** Na subida, antes do primeiro ciclo. Devolve quantos pedidos estavam em aberto ou respondidos sem envio (somando os clientes ativos). */
 	public int recuperarInterrompidos() {
 		return recuperacao.recuperarInterrompidos();
 	}
@@ -145,40 +146,45 @@ public class Agendador implements SmartLifecycle {
 		return memoria.ocupadas();
 	}
 
-	/** Cria as threads virtuais das conversas vencidas, até as vagas livres, e devolve as criadas. */
+	/**
+	 * Cria as threads virtuais das conversas vencidas, até as vagas livres, e devolve as criadas. A volta lê as vencidas de cada cliente ativo (cada
+	 * leitura no contexto dele) e as intercala pela {@link DivisaoDasVagas} (cota por cliente e rodízio de quem começa): um cliente com muita fila não toma as vagas dos outros
+	 * (F3, D6). Cada thread de conversa roda no cliente dela.
+	 */
 	public List<Thread> ciclo() {
 		int livres = provedor.concorrencia() - memoria.ocupadas();
 		if (livres <= 0) {
 			return List.of();
 		}
-		List<RepositorioDePedidos.Vencida> linhas = pedidos.vencidas(agora(), livres + memoria.ocupadas());
+		var porCliente = new LinkedHashMap<IdDoCliente, List<RepositorioDePedidos.Vencida>>();
+		percurso.paraCada(Alcance.ATIVOS, "agendador", cliente -> porCliente.put(cliente, pedidos.vencidas(agora(), livres + memoria.ocupadas())));
 		var criadas = new ArrayList<Thread>();
-		for (RepositorioDePedidos.Vencida linha : linhas) {
-			if (criadas.size() >= livres) {
-				break;
-			}
-			if (!memoria.ocupar(linha.conversaId())) {
-				continue;
-			}
-			Thread tarefa = Thread.ofVirtual().name("agendador-" + linha.conversaId()).unstarted(ContextoDoCliente.propagar(() -> {
-				try {
-					processamento.processar(linha.conversaId(), linha.numeroId(), linha.jid());
-				}
-				catch (CancellationException cancelada) {
-					// o desligamento: o pedido já foi marcado
-				}
-				catch (Throwable erro) {
-					log.error("Atendimento: falha na tarefa da conversa {}", linha.conversaId(), erro);
-				}
-				finally {
-					memoria.terminou(Thread.currentThread(), linha.conversaId());
-				}
-			}));
-			memoria.registrarTarefa(tarefa);
-			tarefa.start();
-			criadas.add(tarefa);
+		for (DivisaoDasVagas.Escolha escolha : divisao.escolher(porCliente, livres, provedor.concorrencia())) {
+			criadas.add(iniciar(escolha.cliente(), escolha.conversa()));
 		}
 		return criadas;
+	}
+
+	private Thread iniciar(IdDoCliente cliente, RepositorioDePedidos.Vencida linha) {
+		Runnable corpo = () -> {
+			try {
+				processamento.processar(linha.conversaId(), linha.numeroId(), linha.jid());
+			}
+			catch (CancellationException cancelada) {
+				// o desligamento: o pedido já foi marcado
+			}
+			catch (Throwable erro) {
+				log.error("Atendimento: falha na tarefa da conversa {}", linha.conversaId(), erro);
+			}
+			finally {
+				memoria.terminou(Thread.currentThread(), linha.conversaId());
+			}
+		};
+		Runnable noCliente = ContextoDoCliente.executar(cliente, () -> ContextoDoCliente.propagar(corpo));
+		Thread tarefa = Thread.ofVirtual().name("agendador-" + linha.conversaId()).unstarted(noCliente);
+		memoria.registrarTarefa(tarefa);
+		tarefa.start();
+		return tarefa;
 	}
 
 	// --- ciclo de vida ---
@@ -190,25 +196,29 @@ public class Agendador implements SmartLifecycle {
 		}
 		rodando = true;
 		// A recuperação roda antes de qualquer ciclo (e antes do contexto ficar pronto): cada passo com falha só vai para o log
+		recuperarNaSubida();
+		laco = Thread.ofVirtual().name("laco-do-agendador").start(this::rodar);
+	}
+
+	/** A recuperação da subida em cada cliente ativo: pedidos interrompidos e comandos do colaborador em aberto; cada passo com falha só vai para o log. */
+	void recuperarNaSubida() {
 		try {
-			noClienteDaInstalacao(this::recuperarInterrompidos);
+			recuperarInterrompidos();
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao recuperar os pedidos interrompidos", erro);
 		}
 		try {
-			// Os comandos dos colaboradores em aberto (nunca reenviados ao gateway)
-			noClienteDaInstalacao(recuperacaoDosComandos::recuperar);
+			percurso.paraCada(Alcance.ATIVOS, "recuperação dos comandos do colaborador", cliente -> recuperacaoDosComandos.recuperar());
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao recuperar os comandos interrompidos", erro);
 		}
-		laco = Thread.ofVirtual().name("laco-do-agendador").start(this::rodar);
 	}
 
 	private void rodar() {
 		try {
-			noClienteDaInstalacao(this::avisarRecuperadas);
+			avisarRecuperadas();
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao avisar a equipe das transferências recuperadas", erro);
@@ -217,13 +227,16 @@ public class Agendador implements SmartLifecycle {
 		lacoDeRealertas = Thread.ofVirtual().name("laco-de-realertas").start(this::rodarRealertas);
 		while (rodando) {
 			try {
-				noClienteDaInstalacao(this::baterSePreciso);
+				baterSePreciso();
 			}
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha ao gravar o batimento do agendador", erro);
 			}
 			try {
-				noClienteDaInstalacao(this::ciclo);
+				ciclo();
+			}
+			catch (CancellationException parando) {
+				return;
 			}
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha no ciclo do agendador", erro);
@@ -234,10 +247,20 @@ public class Agendador implements SmartLifecycle {
 		}
 	}
 
+	/** Uma volta dos realertas em cada cliente ativo. Devolve quantos saíram. */
+	int realertarEmCadaCliente() {
+		var enviados = new AtomicInteger();
+		percurso.paraCada(Alcance.ATIVOS, "realertas", cliente -> enviados.addAndGet(realertas.realertar()));
+		return enviados.get();
+	}
+
 	private void rodarRealertas() {
 		while (rodando) {
 			try {
-				noClienteDaInstalacao(realertas::realertar);
+				realertarEmCadaCliente();
+			}
+			catch (CancellationException parando) {
+				return;
 			}
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha no laço de realertas", erro);
@@ -302,7 +325,7 @@ public class Agendador implements SmartLifecycle {
 		}
 		// Desligamento limpo: vivo até aqui (a próxima subida mede a queda a partir deste momento)
 		try {
-			noClienteDaInstalacao(() -> recuperacao.bater(null));
+			bater(null);
 		}
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao gravar o batimento no desligamento", erro);

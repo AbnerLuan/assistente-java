@@ -136,7 +136,9 @@ public class RotinaDaCentral implements SmartLifecycle {
 			if (sinal.get()) {
 				return;
 			}
-			var volta = Thread.ofVirtual().name("volta-da-central").unstarted(() -> ContextoDoCliente.executar(instalacao.id(), () -> executar(sinal))); // F3: percorrer os clientes (spec F2, D14)
+			// A Central é uma por instalação (token no .env) e só existe no PESSOAL, que tem um cliente só: a rotina fica no cliente da instalação
+			// de propósito e não percorre os clientes (spec F3, D4)
+			var volta = Thread.ofVirtual().name("volta-da-central").unstarted(() -> ContextoDoCliente.executar(instalacao.id(), () -> executar(sinal)));
 			voltaEmCurso = volta;
 			volta.start();
 			try {

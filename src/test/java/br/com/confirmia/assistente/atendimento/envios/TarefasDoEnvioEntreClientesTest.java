@@ -6,25 +6,35 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
+import br.com.confirmia.assistente.base.teste.ForaDoContexto;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * CAF2.17 (spec F2, F2b, D14), o envio em massa: com um lote em andamento e vencido no cliente A (o da instalação) e outro no cliente B, as leituras
- * de uma volta do trabalhador (os lotes devidos, os itens reservados que vencem, os números desconectados) enxergam e tomam só o de A; o lote e os
- * itens de B ficam exatamente como estavam (o de B fica para a F3). O envio em si (um item) é coberto pelos testes do envio em massa.
+ * CAF3.6 e CAF3.13 (spec F3, F3a, D6), o envio em massa com dois clientes: com um lote em andamento e vencido em A (o da instalação) e outro em B, uma
+ * volta do trabalhador (chamada numa thread sem cliente, como o laço) envia um item de cada lote, cada um no seu cliente; as threads dos dois saem
+ * antes de qualquer espera (um envio de A preso no servidor falso da Evolution não impede o item de B na mesma volta); os itens vencidos e os números
+ * desconectados de B também são tratados. A falha forçada só em A não impede o B.
  */
 @Timeout(240)
+@ExtendWith(OutputCaptureExtension.class)
 class TarefasDoEnvioEntreClientesTest extends BaseDoEnvioEmMassa {
 
 	private static final long NUMERO_DE_B = 201;
+	private static final long NUMERO_DESCONECTADO_DE_B = 202;
 	private static final String ANTIGO = "2020-01-01T00:00:00";
-
-	private long loteDeB;
+	private static final String TEL_B1 = "5511900000071";
+	private static final String TEL_B2 = "5511900000072";
+	private static final String TEL_B3 = "5511900000073";
 
 	@BeforeEach
 	void semearB() {
@@ -32,46 +42,99 @@ class TarefasDoEnvioEntreClientesTest extends BaseDoEnvioEmMassa {
 		banco.semearComoDono(2, "INSERT INTO cliente (id, nome) VALUES (2, 'B')");
 		banco.semearComoDono(2,
 				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (" + NUMERO_DE_B
-						+ ", 'atend-cliente-b', 'B', false, true, 'desconectado', now())",
+						+ ", 'atend-cliente-b', 'B', false, true, 'conectado', now())",
+				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (" + NUMERO_DESCONECTADO_DE_B
+						+ ", 'atend-cliente-b2', 'B2', false, true, 'desconectado', now())",
 				"INSERT INTO atendimento_envio_lote (id, chave, numero_id, texto, intervalo_min_s, intervalo_max_s, janela_inicio, janela_fim, estado, "
 						+ "proximo_envio_em, login, aceite_em, criado_em, atualizado_em) VALUES (201, 'lote-de-b', " + NUMERO_DE_B
 						+ ", 't', 30, 200, '00:00', '23:59', 'em_andamento', '" + ANTIGO + "', 'master', now(), now(), now())",
-				"INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, reservado_em, atualizado_em) VALUES (201, 0, '5511900000001', "
-						+ "'5511900000001@s.whatsapp.net', 'pendente', null, now())",
-				"INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, reservado_em, atualizado_em) VALUES (201, 1, '5511900000002', "
-						+ "'5511900000002@s.whatsapp.net', 'enviando', '" + ANTIGO + "', now())");
-		loteDeB = 201;
+				"INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, reservado_em, atualizado_em) VALUES (201, 0, '" + TEL_B1 + "', '"
+						+ TEL_B1 + "@s.whatsapp.net', 'pendente', null, now())",
+				"INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, reservado_em, atualizado_em) VALUES (201, 1, '" + TEL_B2 + "', '"
+						+ TEL_B2 + "@s.whatsapp.net', 'enviando', '" + ANTIGO + "', now())",
+				// o lote de um número desconectado de B: o trabalhador o pausa
+				"INSERT INTO atendimento_envio_lote (id, chave, numero_id, texto, intervalo_min_s, intervalo_max_s, janela_inicio, janela_fim, estado, "
+						+ "proximo_envio_em, login, aceite_em, criado_em, atualizado_em) VALUES (202, 'lote-de-b2', " + NUMERO_DESCONECTADO_DE_B
+						+ ", 't', 30, 200, '00:00', '23:59', 'em_andamento', '" + ANTIGO + "', 'master', now(), now(), now())",
+				"INSERT INTO atendimento_envio_item (lote_id, ordem, telefone, jid, estado, reservado_em, atualizado_em) VALUES (202, 0, '" + TEL_B3 + "', '"
+						+ TEL_B3 + "@s.whatsapp.net', 'pendente', null, now())");
+		evo.instancia("atend-cliente-b", "open", "5500000000031@s.whatsapp.net");
 	}
 
-	private String fotografiaDeB() {
-		var saida = new StringBuilder();
-		try (Connection c = PostgresDeTeste.compartilhado().comoSuperusuario().getConnection(); var s = c.createStatement()) {
-			for (String tabela : List.of("numero", "atendimento_envio_lote", "atendimento_envio_item", "mensagem_enviada")) {
-				try (var rs = s.executeQuery("SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb)::text FROM " + tabela
-						+ " t WHERE tenant_id = 2")) {
-					rs.next();
-					saida.append(tabela).append('=').append(rs.getString(1)).append('\n');
-				}
-			}
+	private String doBanco(String sql) {
+		try (Connection c = PostgresDeTeste.compartilhado().comoSuperusuario().getConnection(); var s = c.createStatement(); var rs = s.executeQuery(sql)) {
+			rs.next();
+			return rs.getString(1);
 		}
 		catch (SQLException erro) {
 			throw new IllegalStateException(erro);
 		}
-		return saida.toString();
+	}
+
+	private int cicloSemCliente() {
+		return ForaDoContexto.chamar(this::ciclo);
 	}
 
 	@Test
-	void caf2_17_uma_volta_do_envio_em_massa_toma_so_o_lote_de_a_e_nao_toca_no_de_b() {
+	void caf3_6_uma_volta_envia_um_item_de_cada_lote_cada_um_no_seu_cliente_e_trata_os_vencidos_e_os_desconectados_de_b() {
 		relogio.definir(LocalDateTime.of(2026, 10, 16, 14, 30, 0));
 		long loteDeA = inserirLote(numA, "em_andamento", null, List.of(tel(1), tel(2)), "pendente", null, ANTIGO, null);
-		inserirLote(numA, "em_andamento", null, List.of(tel(3)), "enviando", ANTIGO, ANTIGO, null);
-		var antes = fotografiaDeB();
+		assertThat(cicloSemCliente()).as("os lotes devidos: o de A e o de B (o desconectado foi pausado)").isEqualTo(2);
+		assertThat(enviados()).containsExactlyInAnyOrder(tel(1), TEL_B1);
+		assertThat(instanciasDosEnvios()).containsExactlyInAnyOrder("atend-a", "atend-cliente-b");
+		assertThat(doBanco(
+				"SELECT string_agg(telefone || ':' || tenant_id || ':' || estado, ',' ORDER BY telefone) FROM atendimento_envio_item WHERE estado <> 'pendente'"))
+				.isEqualTo(tel(1) + ":1:enviado," + TEL_B1 + ":2:enviado," + TEL_B2 + ":2:incerto");
+		assertThat(doBanco("SELECT estado FROM atendimento_envio_lote WHERE id = 202")).as("o lote do número desconectado de B foi pausado")
+				.isEqualTo("pausado");
+		assertThat(doBanco("SELECT string_agg(DISTINCT tenant_id::text, ',') FROM mensagem_enviada")).as("o registro do envio no cliente certo")
+				.isEqualTo("1,2");
+		assertThat(estados(loteDeA)).containsExactly("enviado", "pendente");
+	}
 
-		trabalhador.recuperarVencidos();
-		trabalhador.pausarDesconectados();
-		assertThat(trabalhador.devidos()).as("só o lote de A (o de B é devido e fica para a F3)").contains(loteDeA).doesNotContain(loteDeB);
+	@Test
+	void caf3_6_um_envio_de_a_preso_no_servidor_falso_nao_impede_o_item_de_b_na_mesma_volta() throws Exception {
+		relogio.definir(LocalDateTime.of(2026, 10, 16, 14, 30, 0));
+		inserirLote(numA, "em_andamento", null, List.of(tel(1)), "pendente", null, ANTIGO, null);
+		var chegouEmA = new CountDownLatch(1);
+		var soltarA = new CountDownLatch(1);
+		evo.aoReceber("sendtext", pedido -> {
+			if (pedido.corpo().contains(tel(1))) {
+				chegouEmA.countDown();
+				try {
+					soltarA.await(60, TimeUnit.SECONDS);
+				}
+				catch (InterruptedException interrompido) {
+					Thread.currentThread().interrupt();
+				}
+			}
+		});
+		var volta = emThread(this::cicloSemCliente);
+		try {
+			assertThat(chegouEmA.await(20, TimeUnit.SECONDS)).as("o envio de A chegou e está preso").isTrue();
+			esperarAte(() -> enviados().contains(TEL_B1), 20);
+			assertThat(enviados()).as("o item de B saiu com o de A ainda preso").contains(TEL_B1);
+		}
+		finally {
+			soltarA.countDown();
+		}
+		assertThat(volta.get(60, TimeUnit.SECONDS)).isEqualTo(2);
+		assertThat(enviados()).contains(tel(1), TEL_B1);
+	}
 
-		assertThat(fotografiaDeB()).as("nada de B foi lido nem alterado").isEqualTo(antes);
-		assertThat(estadoDoLote(loteDeA)).isEqualTo("em_andamento");
+	@Test
+	void caf3_13_a_falha_do_cliente_a_no_envio_em_massa_nao_impede_o_b_e_a_volta_seguinte_trata_a(CapturedOutput saida) {
+		relogio.definir(LocalDateTime.of(2026, 10, 16, 14, 30, 0));
+		long loteDeA = inserirLote(numA, "em_andamento", null, List.of(tel(1)), "pendente", null, ANTIGO, null);
+		// quem toma o lote de A (escreve proximo_envio_em) lança: a leitura dos lotes devidos de A falha dentro do percurso
+		PostgresDeTeste.gatilho("falha_envio_a", "BEFORE UPDATE", "atendimento_envio_lote", "NEW.tenant_id = 1", "falha forçada no cliente 1");
+		cicloSemCliente();
+		assertThat(enviados()).as("B tratado na mesma volta").contains(TEL_B1).doesNotContain(tel(1));
+		assertThat(saida.getAll()).contains("Tarefa envio em massa: falha no cliente 1").doesNotContain("falha forçada no cliente");
+		PostgresDeTeste.removerGatilho("falha_envio_a");
+		relogio.avancar(java.time.Duration.ofSeconds(300));
+		cicloSemCliente();
+		assertThat(enviados()).as("sem a falha, A é tratado na volta seguinte").contains(tel(1));
+		assertThat(estados(loteDeA)).containsExactly("enviado");
 	}
 }

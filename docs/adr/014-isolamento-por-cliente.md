@@ -53,6 +53,12 @@ superusuário nem BYPASSRLS, uma só política por tabela com a expressão da V5
 - A coluna `tenant_id` nunca sai pela API nem entra em prompt (`base/cliente/LinhaSemCliente`); o contrato fica idêntico.
 - Backup, restauração e `contar.sh` rodam como superusuário e atravessam o RLS; migração de dados depois da V5 define `app.tenant_id` antes.
 - O `log_servidor` mistura clientes (é da operação): as rotas de logs ficam restritas ao cliente da instalação na F2b.
-- A F3 troca o "cliente da instalação" nas tarefas de fundo pelo laço por cliente; a F4 cria o caminho explícito de equipe entre clientes.
-- Os tokens do webhook dos números que o gravador de logs mascara vêm da tabela `numero` (RLS): na F2a a recarga lê o cliente da instalação; os dos
-  outros clientes entram quando houver outro (F3).
+- A F3a (V7) trocou o "cliente da instalação" nas tarefas de fundo pelo percurso dos clientes (`base/cliente/PercursoDosClientes`): a lista vem de
+  `clientes_do_percurso()` (`SECURITY DEFINER` do `assistente_resolvedor`, só `id` e `situacao`), lida a cada volta, e cada unidade de trabalho roda em
+  `ContextoDoCliente.executar` com `try/catch` por cliente (a falha de um vira `ERROR` com a tarefa e o id, e o percurso segue). Tarefas que enviam, chamam
+  IA ou falam com a Evolution percorrem só os `ativo`; retenção e expurgo percorrem todos. Só a rotina da Central fica no cliente da instalação (uma por
+  instalação). A F4 cria o caminho explícito de equipe entre clientes.
+- As funções `SECURITY DEFINER` permitidas são cinco, todas do `assistente_resolvedor`, com `search_path` fixo e `EXECUTE` só da aplicação: as três de
+  resolução (V6) e `clientes_do_percurso()` e `instancias_do_webhook()` (V7). O resolvedor lê `cliente (id, situacao)` e `numero (instancia, tenant_id)`.
+- Os tokens do webhook que o gravador de logs mascara vêm de `instancias_do_webhook()`, de todos os clientes (garantia 4): um token de outro cliente num
+  log seria segredo exposto. O pool do gravador segue no cliente da instalação.

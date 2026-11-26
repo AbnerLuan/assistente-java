@@ -20,9 +20,13 @@ public class EstadoDoAgendador {
 
 	private final ReservasDaHora reservas;
 	private final Set<Long> emProcesso = new HashSet<>();
+	/** O cliente de cada conversa em processo e a rodada da divisão das vagas (F3a, D6): em memória, por instância, só para repartir as vagas. */
+	private final java.util.Map<Long, Long> clienteDaConversa = new java.util.HashMap<>();
+	private long rodada;
 	private final Set<Thread> tarefas = new HashSet<>();
 	private final Set<Thread> enviando = new HashSet<>();
-	private final List<Long> avisosDaSubida = new ArrayList<>();
+	/** Os avisos da subida de cada cliente (a recuperação e o aviso rodam no contexto dele): {@code cliente -> conversas}. */
+	private final java.util.Map<Long, List<Long>> avisosDaSubida = new java.util.HashMap<>();
 	private String ultimoBatimento;
 
 	EstadoDoAgendador(ReservasDaHora reservas) {
@@ -32,6 +36,8 @@ public class EstadoDoAgendador {
 	/** Zera tudo (o monkeypatch dos testes do Python). */
 	public synchronized void zerar() {
 		emProcesso.clear();
+		clienteDaConversa.clear();
+		rodada = 0;
 		tarefas.clear();
 		enviando.clear();
 		avisosDaSubida.clear();
@@ -62,6 +68,24 @@ public class EstadoDoAgendador {
 		return emProcesso.add(conversaId);
 	}
 
+	synchronized boolean ocupar(long conversaId, long cliente) {
+		if (!emProcesso.add(conversaId)) {
+			return false;
+		}
+		clienteDaConversa.put(conversaId, cliente);
+		return true;
+	}
+
+	/** Quantas vagas o cliente ocupa agora. */
+	synchronized int ocupadasDe(long cliente) {
+		return (int) clienteDaConversa.values().stream().filter(c -> c == cliente).count();
+	}
+
+	/** A rodada da volta (0, 1, 2...): quem começa a divisão das vagas gira entre os clientes com fila. */
+	synchronized long proximaRodada() {
+		return rodada++;
+	}
+
 	synchronized void registrarTarefa(Thread tarefa) {
 		tarefas.add(tarefa);
 	}
@@ -70,6 +94,7 @@ public class EstadoDoAgendador {
 		tarefas.remove(tarefa);
 		enviando.remove(tarefa);
 		emProcesso.remove(conversaId);
+		clienteDaConversa.remove(conversaId);
 	}
 
 	synchronized List<Thread> tarefas() {
@@ -92,18 +117,20 @@ public class EstadoDoAgendador {
 		ultimoBatimento = momento;
 	}
 
+	private static long clienteAtual() {
+		return br.com.confirmia.assistente.base.cliente.ContextoDoCliente.atual().map(c -> c.valor()).orElse(0L);
+	}
+
 	synchronized void avisosDaSubida(List<Long> conversas) {
-		avisosDaSubida.clear();
-		avisosDaSubida.addAll(conversas);
+		avisosDaSubida.put(clienteAtual(), new ArrayList<>(conversas));
 	}
 
 	synchronized List<Long> tirarAvisosDaSubida() {
-		var copia = new ArrayList<>(avisosDaSubida);
-		avisosDaSubida.clear();
-		return copia;
+		List<Long> copia = avisosDaSubida.remove(clienteAtual());
+		return copia == null ? new ArrayList<>() : copia;
 	}
 
 	synchronized void aviso(long conversaId) {
-		avisosDaSubida.add(conversaId);
+		avisosDaSubida.computeIfAbsent(clienteAtual(), k -> new ArrayList<>()).add(conversaId);
 	}
 }
