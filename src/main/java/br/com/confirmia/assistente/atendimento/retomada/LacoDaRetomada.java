@@ -204,7 +204,8 @@ public class LacoDaRetomada {
 			return 0;
 		}
 		JanelaDaRetomada janela = janela(cfg, configDoNumero);
-		if (janela == null) {
+		// D3: nunca fora da janela, mesmo a tentativa que venceu antes (adiada pelo teto do dia, da hora ou por uma parada do processo)
+		if (janela == null || !janela.aberta(ZonedDateTime.now(relogio))) {
 			return 0;
 		}
 		// D5.2: o teto do dia, no dia do fuso do número; passou, a tentativa vai para o dia seguinte
