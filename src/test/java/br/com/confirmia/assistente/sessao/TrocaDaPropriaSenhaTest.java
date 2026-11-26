@@ -49,11 +49,11 @@ class TrocaDaPropriaSenhaTest extends BaseDeSessao {
 	}
 
 	@Test
-	void ca04_7_dono_recebe_409() {
-		// port: test_master_nao_troca_senha_pela_api
+	void ca04_7_dono_troca_a_senha_dele_no_banco_e_nao_recebe_mais_409() {
+		// F4a (D7): o dono é um membro da equipe; antes era o 409 "troque no .env" (test_master_nao_troca_senha_pela_api). A bateria da equipe está em TrocaDeSenhaDaEquipeTest
 		var r = trocar(tokenDoDonoComIat(), adminPassword, SENHA_NOVA);
-		assertThat(status(r)).isEqualTo(409);
-		assertThat(detalhe(r)).isEqualTo("A senha do administrador é a ADMIN_PASSWORD do .env do servidor: troque lá");
+		assertThat(status(r)).isEqualTo(200);
+		assertThat(claims(tokenDe(r)).get("sub").asString()).isEqualTo("e:1");
 	}
 
 	@Test

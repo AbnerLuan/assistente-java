@@ -139,8 +139,12 @@ class CAF1c_4_Troca(Troca):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("ESTADO=trocado", r.stdout)
         chamadas = "\n".join(a.chamadas("docker"))
-        for proibido in (" run ", " psql ", " stop "):
+        for proibido in (" run ", " stop "):
             self.assertNotIn(proibido, chamadas)
+        # nenhum psql de troca (criar banco, migrar); so a leitura da versao do Flyway que o deploy faz antes de trocar a tag (F4a: a volta abaixo da V10 pede a ADMIN_PASSWORD)
+        for linha in (l for l in chamadas.splitlines() if " psql " in l):
+            self.assertIn("SELECT coalesce(max(version::int), 0) FROM flyway_schema_history", linha)
+            self.assertNotRegex(linha, r"(?i)\b(insert|update|delete|drop|alter|create|truncate)\b")
         self.assertEqual([e for e in self.eventos(a) if e.startswith(("COPIA", "MIGROU", "STOP"))], [])
         self.assertEqual(self.marcador(a), marca)
         # o :pre-pg continua sendo a imagem do SQLite, nao a pg1 (o segundo deploy nao o sobrescreve)

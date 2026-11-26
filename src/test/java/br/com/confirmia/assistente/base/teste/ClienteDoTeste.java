@@ -15,7 +15,8 @@ import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 
 /**
  * Liga o cliente 1 (o da instalação) em volta de {@code @BeforeAll}, {@code @BeforeEach}, do teste, de {@code @AfterEach} e {@code @AfterAll}
- * (spec F2a): o {@code ScopedValue} do {@link ContextoDoCliente} vale só dentro da chamada, então é o interceptador que o abre. Sobrescreve-se com
+ * (spec F2a): o {@code ScopedValue} do {@link ContextoDoCliente} vale só dentro da chamada, então é o interceptador que o abre. Liga como cliente do pedido
+ * ({@code doPedido}, F4a): o MockMvc roda nesta thread, onde na produção não há contexto nenhum, e o filtro da equipe precisa poder abrir a camada. Sobrescreve-se com
  * {@link ComoCliente} na classe ou no método. A thread que o teste cria para a aplicação não herda o contexto: quem entrega trabalho a outra thread
  * usa {@code ContextoDoCliente.propagar} (é o que a produção faz).
  */
@@ -75,7 +76,8 @@ public class ClienteDoTeste implements InvocationInterceptor, AfterEachCallback 
 	private static <T> T noCliente(Invocation<T> invocation, ExtensionContext extensao) throws Throwable {
 		var cliente = new IdDoCliente(clienteDe(extensao));
 		var falha = new Throwable[1];
-		T resultado = ContextoDoCliente.executar(cliente, () -> {
+		// doPedido: o cliente provisório do pedido, como o filtro o liga; o MockMvc roda na thread do teste, e a camada da equipe (login, filtro da sessão da equipe) o substitui
+		T resultado = ContextoDoCliente.doPedido(cliente, () -> {
 			try {
 				return invocation.proceed();
 			}

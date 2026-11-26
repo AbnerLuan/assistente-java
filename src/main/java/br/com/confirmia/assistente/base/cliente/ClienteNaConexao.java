@@ -15,7 +15,9 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
 
 /**
  * Aplica o cliente do contexto na <b>retirada</b> da conexão (spec F2, D2): {@code select set_config('app.tenant_id', ?, false)} toda vez que
- * entrega uma conexão ({@code ''} quando a operação é declaradamente global) e zera de novo ao devolvê-la. Como a retirada sempre sobrescreve, um
+ * entrega uma conexão ({@code ''} quando a operação é declaradamente global) e zera de novo ao devolvê-la. Desde a F4 (D3) põe junto a outra chave,
+ * {@code app.camada} ({@code 'equipe'} só na camada da equipe, vazio no cliente e no global): as duas são sobrescritas em toda retirada e zeradas na devolução,
+ * então uma conexão devolvida pela camada nunca chega a um pedido de cliente com a camada aberta. Como a retirada sempre sobrescreve, um
  * valor esquecido numa conexão do pool nunca chega ao pedido seguinte. Dentro de {@code @Transactional} a conexão é retirada uma vez e fica presa
  * à transação (o efeito é o de {@code SET LOCAL}); fora dela, cada comando retira e define.
  * <p>
@@ -25,7 +27,7 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
 public final class ClienteNaConexao {
 
 	private static final Logger LOG = LoggerFactory.getLogger(ClienteNaConexao.class);
-	private static final String DEFINIR = "select set_config('app.tenant_id', ?, false)";
+	private static final String DEFINIR = "select set_config('app.tenant_id', ?, false), set_config('app.camada', ?, false)";
 
 	private ClienteNaConexao() {
 	}
@@ -54,14 +56,14 @@ public final class ClienteNaConexao {
 		@Override
 		public Connection getConnection() throws SQLException {
 			// Antes de tocar no pool: sem cliente, nada chega ao banco
-			String valor = ContextoDoCliente.valorDaConexao();
-			return comCliente(super.getConnection(), valor);
+			ContextoDoCliente.Chaves chaves = ContextoDoCliente.chavesDaConexao();
+			return comCliente(super.getConnection(), chaves);
 		}
 
 		@Override
 		public Connection getConnection(String usuario, String senha) throws SQLException {
-			String valor = ContextoDoCliente.valorDaConexao();
-			return comCliente(super.getConnection(usuario, senha), valor);
+			ContextoDoCliente.Chaves chaves = ContextoDoCliente.chavesDaConexao();
+			return comCliente(super.getConnection(usuario, senha), chaves);
 		}
 
 		@Override
@@ -72,9 +74,9 @@ public final class ClienteNaConexao {
 		}
 	}
 
-	private static Connection comCliente(Connection conexao, String valor) throws SQLException {
+	private static Connection comCliente(Connection conexao, ContextoDoCliente.Chaves chaves) throws SQLException {
 		try {
-			definir(conexao, valor);
+			definir(conexao, chaves.tenant(), chaves.camada());
 		}
 		catch (SQLException | RuntimeException erro) {
 			// Não entrega uma conexão que não sabe de quem é
@@ -100,9 +102,10 @@ public final class ClienteNaConexao {
 		});
 	}
 
-	private static void definir(Connection conexao, String valor) throws SQLException {
+	private static void definir(Connection conexao, String tenant, String camada) throws SQLException {
 		try (PreparedStatement comando = conexao.prepareStatement(DEFINIR)) {
-			comando.setString(1, valor);
+			comando.setString(1, tenant);
+			comando.setString(2, camada);
 			comando.execute();
 		}
 	}
@@ -113,7 +116,7 @@ public final class ClienteNaConexao {
 		Throwable falha = null;
 		try {
 			if (!conexao.isClosed()) {
-				definir(conexao, "");
+				definir(conexao, "", "");
 			}
 		}
 		catch (SQLException | RuntimeException erro) {

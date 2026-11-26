@@ -16,6 +16,9 @@ ANTERIOR_V5 = "ghcr.io/abnerluan/assistente-java:antes-fw5"
 ANTERIOR_V6 = "ghcr.io/abnerluan/assistente-java:antes-fw6"
 ANTERIOR_V7 = "ghcr.io/abnerluan/assistente-java:antes-fw7"
 ANTERIOR_V8 = "ghcr.io/abnerluan/assistente-java:antes-fw8"
+ANTERIOR_V9 = "ghcr.io/abnerluan/assistente-java:antes-fw9"
+ANTERIOR_V10 = "ghcr.io/abnerluan/assistente-java:antes-fw10"
+SENHA_DO_ENV = "senha-sintetica-do-dono-no-env-0001"
 
 
 class Label(unittest.TestCase):
@@ -105,8 +108,10 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v10_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="10")
+    def test_banco_na_v11_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="11")
+        envp = a.pasta / ".env"
+        envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("não há script de volta", r.stdout)
@@ -206,8 +211,110 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         for versao, anterior in tabela.items():
             self.assertIn(versao, versoes, f"V{versao} nao existe em db/migration")
             self.assertEqual(anterior, versao - 1)
+            self.assertTrue(anterior in versoes or anterior == 5, f"o elo {versao} -> {anterior} aponta para uma migracao que nao existe em db/migration")
         self.assertEqual(min(tabela.values()), 5, "a cadeia termina na F2a (V5)")
         self.assertEqual(max(tabela), max(versoes), "a maior migracao precisa estar na tabela (ou ser tratada de outro jeito)")
+
+
+    def test_a_v10_da_equipe_so_acrescenta_e_vale_como_a_v9(self):
+        self.assertEqual(self.tabela()[10], 9)
+
+
+class VoltaDaCamadaDaEquipe(Troca):
+    """Spec F4a (D8, CAF4.14): a V10 so acrescenta, mas a imagem anterior a ela (rotulo do Flyway abaixo de 10) confere a senha do dono pela ADMIN_PASSWORD do .env do
+    perfil e nao sobe sem ela: o atualizar-java.sh RECUSA a volta (e o deploy de imagem antiga) se o .env do perfil nao tem a senha. Nunca imprime o valor dela."""
+
+    def cenario(self, anterior, admin=SENHA_DO_ENV, atendimento=False, admin_atend=None, **env):
+        padrao = {"FAKE_IDENT_NOVA": JAVA_SHA, "FAKE_SAUDE_NOVA": "unhealthy", "FAKE_SAUDE_ANTIGA": "healthy", "FAKE_FLYWAY_ROTULO_NOVA": "10"}
+        padrao.update(env)
+        a = self.preparar(sqlite=False, atendimento=atendimento, **padrao)
+        a.imagem("assistente-java:atual", anterior)
+        a.imagem("assistente-java:anterior", "JAVA-MAIS-ANTIGA")
+        (a.dir / "rodando" / "assistente-java").write_text(anterior, encoding="utf-8")
+        linhas = "pessoal 2026-11-25T10:00:00 abc pre-pg-x.db\n"
+        if atendimento:
+            linhas += "atendimento 2026-11-25T10:00:00 abc pre-pg-y.db\n"
+            envat = (a.pasta / ".env.atendimento")
+            envat.write_text("WEBHOOK_SECRET=x\n" + (f"ADMIN_PASSWORD={admin_atend}\n" if admin_atend is not None else ""), encoding="utf-8", newline="\n")
+        (a.pasta / ".banco-pg").write_text(linhas, encoding="utf-8", newline="\n")
+        if admin is not None:
+            envp = a.pasta / ".env"
+            envp.write_text(envp.read_text(encoding="utf-8") + f"ADMIN_PASSWORD={admin}\n", encoding="utf-8", newline="\n")
+        return a
+
+    def ups(self, a, imagem):
+        return [e for e in self.eventos(a) if e == f"UP assistente-java {imagem}"]
+
+    def test_volta_para_imagem_anterior_a_v10_sem_admin_password_recusa_antes_de_subir_a_anterior(self):
+        a = self.cenario(ANTERIOR_V9, admin=None, FAKE_FLYWAY_APLICADA="10")
+        r = self.deploy(a)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("ADMIN_PASSWORD", r.stdout)
+        self.assertIn("o dono ficaria fora", r.stdout)
+        self.assertIn("A imagem anterior NÃO foi subida", r.stdout)
+        self.assertEqual(self.ups(a, ANTERIOR_V9), [])
+        self.assertNotIn("Rollback ok", r.stdout)
+
+    def test_volta_com_admin_password_no_env_sobe_a_anterior_e_nunca_mostra_a_senha(self):
+        a = self.cenario(ANTERIOR_V9, FAKE_FLYWAY_APLICADA="10")
+        r = self.deploy(a)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V9)
+        self.assertNotIn(SENHA_DO_ENV, r.stdout + "\n".join(a.chamadas()))
+
+    def test_admin_password_vazia_so_com_espacos_ou_com_aspas_vazias_conta_como_ausente(self):
+        for valor in ("", "   ", '""', "''", " \t "):
+            with self.subTest(valor=valor):
+                a = self.cenario(ANTERIOR_V9, admin=valor, FAKE_FLYWAY_APLICADA="10")
+                r = self.deploy(a)
+                self.assertNotEqual(r.returncode, 0, r.stdout)
+                self.assertEqual(self.ups(a, ANTERIOR_V9), [])
+                self.assertNotIn("Rollback ok", r.stdout)
+
+    def test_admin_password_entre_aspas_vale(self):
+        a = self.cenario(ANTERIOR_V9, admin=f'"{SENHA_DO_ENV}"', FAKE_FLYWAY_APLICADA="10")
+        self.assertIn("Rollback ok", self.deploy(a).stdout)
+
+    def test_anterior_que_ja_traz_a_v10_nao_exige_a_senha(self):
+        a = self.cenario(ANTERIOR_V10, admin=None, FAKE_FLYWAY_APLICADA="10")
+        r = self.deploy(a)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertNotIn("ADMIN_PASSWORD", r.stdout)
+
+    def test_banco_abaixo_da_v10_nao_exige_a_senha(self):
+        a = self.cenario(ANTERIOR_V9, admin=None, FAKE_FLYWAY_APLICADA="7")
+        r = self.deploy(a)
+        self.assertNotIn("o dono ficaria fora", r.stdout)
+
+    def test_atendimento_confere_o_env_dele_e_nao_o_do_pessoal(self):
+        a = self.cenario(ANTERIOR_V9, atendimento=True, admin_atend=None, FAKE_FLYWAY_APLICADA="10")
+        r = self.deploy(a)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(".env.atendimento", r.stdout)
+        self.assertEqual(self.ups(a, ANTERIOR_V9), [])
+        # com a senha nos dois, a volta segue
+        b = self.cenario(ANTERIOR_V9, atendimento=True, admin_atend=SENHA_DO_ENV + "-atend", FAKE_FLYWAY_APLICADA="10")
+        self.assertIn("Rollback ok", self.deploy(b).stdout)
+
+    def test_deploy_de_imagem_antiga_sobre_o_banco_na_v10_sem_senha_recusa_sem_trocar_tag(self):
+        a = self.cenario(ANTIGA, admin=None, FAKE_FLYWAY_APLICADA="10", FAKE_FLYWAY_ROTULO_NOVA="9")
+        r = self.deploy(a)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("o dono ficaria fora", r.stdout)
+        self.assertIn("Nada foi trocado", r.stdout)
+        self.assertEqual(a.identidade("assistente-java:atual"), ANTIGA, "nenhuma tag foi trocada")
+        self.assertNotIn(f"UP assistente-java {JAVA_SHA}", self.eventos(a))
+
+    def test_deploy_de_imagem_antiga_com_a_senha_no_env_segue(self):
+        a = self.cenario(ANTIGA, FAKE_FLYWAY_APLICADA="10", FAKE_FLYWAY_ROTULO_NOVA="9", FAKE_SAUDE_NOVA="healthy")
+        r = self.deploy(a)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_deploy_normal_da_v10_nao_pede_a_senha(self):
+        a = self.cenario(ANTIGA, admin=None, FAKE_FLYWAY_APLICADA="10", FAKE_FLYWAY_ROTULO_NOVA="10", FAKE_SAUDE_NOVA="healthy")
+        r = self.deploy(a)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn("o dono ficaria fora", r.stdout)
 
 
 class PapelDoResolvedorAntesDeSubir(Troca):

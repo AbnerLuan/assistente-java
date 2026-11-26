@@ -96,6 +96,8 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 7. **Separação dos perfis** (PESSOAL e ATENDIMENTO).
 8. **Envio sob o lock da conversa**, com `mensagem_enviada` gravada antes de soltar.
 9. **Isolamento por cliente:** RLS em toda tabela de negócio; o cliente vem do login, da instância ou da chave, nunca do pedido (ADR-014).
+10. **Camada da equipe:** as tabelas da equipe ficam no schema `equipe`, fora do RLS do cliente, e nenhuma sessão de cliente as lê; a equipe só entra num cliente pelo
+    acesso explícito, que fica na auditoria dele (ADR-015).
 
 ## Segurança operacional
 

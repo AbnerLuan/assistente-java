@@ -92,6 +92,19 @@ principal() {
 
     compose config -q || { recusar "o docker compose config do Java falhou"; return 1; }
 
+    # F4a (D8): a imagem anterior à camada da equipe (rótulo do Flyway abaixo de 10) sobre um banco na V10 confere a senha do dono pela ADMIN_PASSWORD do .env
+    # do perfil. Sem ela o dono ficaria fora: falha alto ANTES de trocar qualquer tag
+    if ((pg1)); then
+        local rotulo_novo inst_volta aplicada_volta
+        rotulo_novo=$(rotulo_do_flyway "$IMG_JAVA_GHCR:$sha")
+        for inst_volta in pessoal atendimento; do
+            banco_pg_tem "$inst_volta" || continue
+            [[ $inst_volta == pessoal || $(atendimento_estado) != desligado ]] || continue
+            aplicada_volta=$(versao_flyway_do_banco "$inst_volta") || aplicada_volta=
+            recusar_volta_sem_admin_password "$inst_volta" "$rotulo_novo" "$aplicada_volta" || { echo "Nada foi trocado"; return 1; }
+        done
+    fi
+
     # Quem ainda está no SQLite (PESSOAL sempre; ATENDIMENTO só ligado). Só com imagem pg1
     A_MIGRAR=()
     MIGRADAS=()
@@ -354,6 +367,7 @@ rollback_para_anterior() {
 # A versão do schema com que a imagem da versão $1 é compatível (a migração $1 só acrescenta): vazio se a $1 não é compatível com nenhuma anterior
 versao_compativel_com() {
     case $1 in
+        10) echo 9 ;;
         9) echo 8 ;;
         8) echo 7 ;;
         7) echo 6 ;;
@@ -380,8 +394,10 @@ volta_do_schema() {
             return 1
         fi
         aplicada=$((10#$aplicada))
-        # Tabela de compatibilidade (spec F3, D18): a V6 (F2b) e a V7 (F3a) só acrescentam funções e permissões ao papel assistente_resolvedor e a V8 (F3b) só tabelas novas com tenant_id e
-        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 8 vale como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
+        # A volta para uma imagem anterior à camada da equipe (V10) confere a senha do dono pela ADMIN_PASSWORD do .env: sem ela a anterior não sobe (F4a, D8)
+        recusar_volta_sem_admin_password "$inst" "$alvo" "$aplicada" || { echo "A imagem anterior NÃO foi subida"; return 1; }
+        # Tabela de compatibilidade (spec F3, D18): a V6 (F2b), a V7 (F3a), a V9 (F3c) e a V10 (F4a) só acrescentam funções e permissões ao papel assistente_resolvedor a V8 (F3b) só tabelas novas com tenant_id e
+        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 10 vale como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
         # acrescenta a linha em versao_compativel_com (o test_flyway_no_rollback.py confere a tabela contra db/migration)
         while ((aplicada > alvo)) && [[ -n $(versao_compativel_com "$aplicada") ]]; do
             anterior_compativel=$(versao_compativel_com "$aplicada")

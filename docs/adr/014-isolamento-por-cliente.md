@@ -67,3 +67,8 @@ superusuário nem BYPASSRLS, uma só política por tabela com a expressão da V5
   dono por SQL até a F4) e `SELECT, INSERT` em `aviso_de_limite`. Cliente sem linha usa os padrões da configuração (falha fechada). O consumo é contado das tabelas
   que já existem (`uso`, `mensagem_enviada`, `atendimento_envio_item`), nunca em memória (decisão 2); o aviso é idempotente pela chave
   `(tenant_id, tipo, periodo, limiar)` e `ON CONFLICT DO NOTHING`, então sai uma vez por período com qualquer número de instâncias.
+- **F4a (V10):** a camada da equipe mora no schema `equipe`, fora de `public` e fora do RLS do cliente (ADR-015). As funções `SECURITY DEFINER` permitidas passam de
+  cinco para oito, todas do `assistente_resolvedor`, com `search_path` fixo: `login_da_equipe(text)` (em `public`, só `true`/`false`, `EXECUTE` só da aplicação) e as
+  duas dos gatilhos de login único entre as camadas (`equipe.recusar_login_de_membro()` e `equipe.recusar_login_de_usuario()`, sem `EXECUTE` para ninguém: gatilho não
+  precisa). O resolvedor lê `equipe.membro (login)`. A F4b leva o total a dez (`equipe.clientes()` e `situacao_do_cliente()`). O único gatilho de `public` é o do login
+  único em `painel_usuario`.

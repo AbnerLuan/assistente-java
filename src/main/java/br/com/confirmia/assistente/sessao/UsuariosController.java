@@ -22,6 +22,7 @@ import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
+import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.sessao.infra.RepositorioDeUsuarios;
@@ -120,7 +121,13 @@ class UsuariosController {
 			recusarSurrogate(corpo.nome());
 		}
 		boolean derrubar = usuario.ativo() && Boolean.FALSE.equals(campos.get("ativo"));
-		usuarios.atualizar(id, campos, derrubar, grade);
+		try {
+			usuarios.atualizar(id, campos, derrubar, grade);
+		}
+		catch (org.springframework.dao.DuplicateKeyException loginRepetido) {
+			// Corrida: o login passou a ser de um usuário (ou de um membro da equipe, gatilho da V10) entre a conferência e o UPDATE
+			throw new ErroHttp(409, "Já existe um usuário com esse login");
+		}
 		return saida(existente(id));
 	}
 

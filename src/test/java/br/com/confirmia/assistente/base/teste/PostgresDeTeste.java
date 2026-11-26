@@ -32,6 +32,10 @@ public final class PostgresDeTeste {
 	public static final String APP = "assistente_app";
 	/** O cliente da instalação nos testes (V4 o cria com o id 1). */
 	public static final long CLIENTE_DO_TESTE = 1;
+	/** O dono da equipe nos testes (V10): o que a semente cria da ADMIN_PASSWORD do {@code application.properties} dos testes. */
+	public static final String LOGIN_DO_DONO = "dono";
+	public static final String SENHA_DO_DONO = "senha-admin-sintetica-dos-testes";
+	private static volatile String hashDoDono;
 	private static final String SENHA_DONO = "senha-sintetica-dono";
 	private static final String SENHA_APP = "senha-sintetica-app";
 	private static final AtomicInteger SEQUENCIA = new AtomicInteger();
@@ -82,6 +86,24 @@ public final class PostgresDeTeste {
 		/** A aplicação com um valor cru em {@code app.tenant_id} (para os casos de quebra: {@code 'abc'}, {@code ' 1'}, {@code '0'}). */
 		public DataSource comoAppComValorCru(String valor) {
 			return comCliente(fonte(url, APP, SENHA_APP), valor);
+		}
+
+		/**
+		 * A aplicação na camada da equipe (spec F4, D2): {@code app.tenant_id} vazio e {@code app.camada = 'equipe'}: lê e grava as tabelas do schema
+		 * {@code equipe} e não vê linha de negócio.
+		 */
+		public DataSource comoAppNaCamada() {
+			return comChaves(fonte(url, APP, SENHA_APP), "", "equipe");
+		}
+
+		/** A aplicação com um valor cru em {@code app.camada} (os casos de quebra: {@code 'EQUIPE'}, {@code ' equipe'}, {@code 'equipe '}). */
+		public DataSource comoAppComCamadaCrua(String valor) {
+			return comChaves(fonte(url, APP, SENHA_APP), "", valor);
+		}
+
+		/** O dono do schema na camada da equipe (a linha de comando de recuperação e a semente por SQL): o RLS forçado vale para ele. */
+		public DataSource comoDonoNaCamada() {
+			return comChaves(fonte(url, DONO, SENHA_DONO), "", "equipe");
 		}
 
 		/** O superusuário do container neste banco (passa pelo RLS): só para conferir contagem e {@code tenant_id} de todas as linhas. */
@@ -151,6 +173,29 @@ public final class PostgresDeTeste {
 			return new ArrayList<>(List.of("--spring.datasource.url=" + url, "--spring.datasource.username=" + APP,
 					"--spring.datasource.password=" + SENHA_APP));
 		}
+	}
+
+	private static DataSource comChaves(DataSource destino, String tenant, String camada) {
+		return new org.springframework.jdbc.datasource.DelegatingDataSource(destino) {
+			@Override
+			public Connection getConnection() throws SQLException {
+				return definirChaves(super.getConnection(), tenant, camada);
+			}
+
+			@Override
+			public Connection getConnection(String usuario, String senha) throws SQLException {
+				return definirChaves(super.getConnection(usuario, senha), tenant, camada);
+			}
+		};
+	}
+
+	private static Connection definirChaves(Connection conexao, String tenant, String camada) throws SQLException {
+		try (var comando = conexao.prepareStatement("select set_config('app.tenant_id', ?, false), set_config('app.camada', ?, false)")) {
+			comando.setString(1, tenant);
+			comando.setString(2, camada);
+			comando.execute();
+		}
+		return conexao;
 	}
 
 	/** Um {@code DataSource} que põe {@code app.tenant_id} a cada conexão entregue (a conexão é do teste; ela não zera ao fechar). */
@@ -308,7 +353,9 @@ public final class PostgresDeTeste {
 	/** O banco único dos testes de integração do Spring da JVM (migrado, limpo por {@link #limpar()}). */
 	public static synchronized Banco compartilhado() {
 		if (compartilhado == null) {
-			compartilhado = migrado();
+			var banco = migrado();
+			semearODono(banco);
+			compartilhado = banco;
 		}
 		return compartilhado;
 	}
@@ -423,6 +470,79 @@ public final class PostgresDeTeste {
 		TABELAS_FORA.clear();
 	}
 
+	/** O hash da {@link #SENHA_DO_DONO}, calculado uma vez (o scrypt custa ~100 ms): vale para todos os bancos de teste. */
+	private static String hashDoDono() {
+		if (hashDoDono == null) {
+			hashDoDono = br.com.confirmia.assistente.base.seguranca.SenhaScrypt.gerarHash(SENHA_DO_DONO);
+		}
+		return hashDoDono;
+	}
+
+	/**
+	 * Põe no banco o membro {@code dono} que a semente da subida criaria da ADMIN_PASSWORD dos testes (id 1, ativo, versão 1): é o que o {@code admin}
+	 * dos testes de hoje passa a ser (spec F4, D6). Esvazia antes a camada da equipe.
+	 */
+	public static void semearODono(Banco banco) {
+		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
+			s.execute("TRUNCATE equipe.membro RESTART IDENTITY");
+			try (var inserir = c.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
+					+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
+				inserir.setString(1, LOGIN_DO_DONO);
+				inserir.setString(2, hashDoDono());
+				inserir.executeUpdate();
+			}
+		}
+		catch (SQLException erro) {
+			throw new IllegalStateException("Não semeou o dono da equipe: " + erro.getMessage(), erro);
+		}
+	}
+
+	/** O mesmo dono, na conexão de limpeza do banco compartilhado (sem abrir conexão nova por teste): abre a camada só nesta operação e a fecha. */
+	private static void semearODonoNaConexao(Connection dono, String hash) throws SQLException {
+		try (Statement s = dono.createStatement()) {
+			s.execute("select set_config('app.camada', 'equipe', false)");
+			try {
+				s.execute("TRUNCATE equipe.membro RESTART IDENTITY");
+				try (var inserir = dono.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
+						+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
+					inserir.setString(1, LOGIN_DO_DONO);
+					inserir.setString(2, hash);
+					inserir.executeUpdate();
+				}
+			}
+			finally {
+				s.execute("select set_config('app.camada', '', false)");
+			}
+		}
+	}
+
+	/**
+	 * O dono do banco compartilhado com a senha que o contexto de teste usa na ADMIN_PASSWORD (a semente da subida a criaria assim). A padrão já está lá
+	 * ({@link #limpar}); outra (um contexto com {@code assistente.admin-password} próprio) troca o hash do dono.
+	 */
+	public static synchronized void semearODonoComSenha(String senha) {
+		if (senha == null || senha.isBlank() || senha.equals(SENHA_DO_DONO)) {
+			return;
+		}
+		String hash = br.com.confirmia.assistente.base.seguranca.SenhaScrypt.gerarHash(senha);
+		try {
+			Connection dono = conexaoDoDono();
+			try (Statement s = dono.createStatement()) {
+				s.execute("select set_config('app.camada', 'equipe', false)");
+				try (var troca = dono.prepareStatement("UPDATE equipe.membro SET senha_hash = ? WHERE papel = 'dono'")) {
+					troca.setString(1, hash);
+					troca.executeUpdate();
+				}
+				finally {
+					s.execute("select set_config('app.camada', '', false)");
+				}
+			}
+		}
+		catch (SQLException erro) {
+			throw new IllegalStateException("Não trocou a senha do dono da equipe: " + erro.getMessage(), erro);
+		}
+	}
+
 	/** Esvazia todas as tabelas do banco compartilhado e reinicia os ids ({@code TRUNCATE ... RESTART IDENTITY}), como o dono. */
 	public static synchronized void limpar() {
 		try {
@@ -456,6 +576,8 @@ public final class PostgresDeTeste {
 				// A V8 (F3b) semeia o cliente da instalação sem limite (os três NULL): produção idêntica, e nenhum teste esbarra nos padrões
 				s.execute("INSERT INTO limite_do_cliente (tenant_id) VALUES (" + CLIENTE_DO_TESTE + ")");
 			}
+			// A camada da equipe volta com o dono da semente (id 1, versão 1): quem muda a senha ou desativa o dono não vaza para o teste seguinte
+			semearODonoNaConexao(dono, hashDoDono());
 		}
 		catch (SQLException erro) {
 			throw new IllegalStateException("Não limpou o banco de teste", erro);

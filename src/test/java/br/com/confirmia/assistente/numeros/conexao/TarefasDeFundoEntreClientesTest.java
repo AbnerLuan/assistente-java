@@ -148,6 +148,9 @@ class TarefasDeFundoEntreClientesTest extends BaseDeConexao {
 	void caf3_13_a_falha_do_cliente_a_na_sincronizacao_da_subida_nao_impede_o_b(CapturedOutput saida) throws Exception {
 		// o percurso limita o log de uma falha que se repete (10 min por tarefa e cliente): o relógio de teste anda para esta falha não ser a repetição de uma anterior
 		relogio.avancar(java.time.Duration.ofMinutes(11));
+		// A sincronização do boot (tarefas-de-fundo=true) corre junto com o TRUNCATE do limpar() do primeiro teste e pode ter falhado nesse instante; o percurso só
+		// loga a 1ª falha de cada (tarefa, cliente) por 10 min. Uma volta saudável agora o tira de "falhando" (e prova que o estado é limpo) antes de forçar a falha.
+		tarefas.sincronizacaoDaSubida().get(30, TimeUnit.SECONDS);
 		falharNoClienteA();
 		evo.zerar();
 		evo.instancia("numero-do-cliente-b", "open", JID_B);

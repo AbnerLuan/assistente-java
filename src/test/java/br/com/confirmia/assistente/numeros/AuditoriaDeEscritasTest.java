@@ -40,11 +40,11 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 		delete(id);
 		String alvo = "{\"id\": " + id + "}";
 		assertThat(linhas()).containsExactly(
-				new Linha(null, "master", "POST", "/api/numeros", null, 201),
-				new Linha(null, "master", "PATCH", "/api/numeros/{id}", alvo, 200),
-				new Linha(null, "master", "POST", "/api/numeros/{id}/sincronizar-webhook", alvo, 200),
-				new Linha(null, "master", "POST", "/api/numeros/{id}/desconectar", alvo, 200),
-				new Linha(null, "master", "DELETE", "/api/numeros/{id}", alvo, 200));
+				new Linha(null, "equipe:dono", "POST", "/api/numeros", null, 201),
+				new Linha(null, "equipe:dono", "PATCH", "/api/numeros/{id}", alvo, 200),
+				new Linha(null, "equipe:dono", "POST", "/api/numeros/{id}/sincronizar-webhook", alvo, 200),
+				new Linha(null, "equipe:dono", "POST", "/api/numeros/{id}/desconectar", alvo, 200),
+				new Linha(null, "equipe:dono", "DELETE", "/api/numeros/{id}", alvo, 200));
 		assertThat(auditoriaDeNumeros()).allSatisfy(l -> assertThat(l.get("criado_em")).isEqualTo("2026-10-12T10:00:00"));
 	}
 

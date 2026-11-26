@@ -17,7 +17,10 @@ import org.springframework.stereotype.Component;
  * {@code isolamento_por_cliente}, permissiva, para todos os comandos e papéis, com {@code USING} e {@code WITH CHECK} iguais a
  * {@code tenant_id = app_cliente_atual()} ({@code id = ...} em {@code cliente}): política a mais soma por OR e anula o isolamento;</li>
  * <li>{@code app_cliente_atual()} tem a definição da V4 e não é {@code SECURITY DEFINER};</li>
- * <li>nenhum índice {@code volta_f2a_*} (a marca do {@code voltar-f2a.sql}).</li>
+ * <li>nenhum índice {@code volta_f2a_*} (a marca do {@code voltar-f2a.sql});</li>
+ * <li>a camada da equipe (V10, spec F4, D2): toda tabela do schema {@code equipe} tem RLS ligada e forçada, <b>exatamente uma</b> política, a
+ * {@code camada_da_equipe} (permissiva, todos os comandos, {@code USING} e {@code WITH CHECK} por {@code equipe.app_camada_atual() = 'equipe'}), nenhuma coluna
+ * {@code tenant_id}, e {@code equipe.app_camada_atual()} tem a definição da V10 e não é {@code SECURITY DEFINER}.</li>
  * </ol>
  */
 @Component
@@ -27,7 +30,11 @@ final class ConferenciaDoIsolamento implements SmartInitializingSingleton {
 	static final Set<String> GLOBAIS = Set.of("flyway_schema_history", "parceiro", "meta", "log_servidor", "painel_passe_usado", "cliente");
 	/** O corpo de {@code app_cliente_atual()} na V4, sem espaços sobrando. */
 	static final String DEFINICAO = "SELECT nullif(current_setting('app.tenant_id', true), '')::bigint";
+	/** O corpo de {@code equipe.app_camada_atual()} na V10, sem espaços sobrando. */
+	static final String DEFINICAO_DA_CAMADA = "SELECT nullif(current_setting('app.camada', true), '')";
 	private static final String POLITICA = "isolamento_por_cliente";
+	private static final String POLITICA_DA_CAMADA = "camada_da_equipe";
+	private static final String ESPERADA_DA_CAMADA = "app_camada_atual='equipe'";
 	private static final String CAMINHO = "Para reaplicar a F2a restaure o backup anterior à V4 (deploy/vps/restaurar.sh; docs/pendencias.md, voltar-f2a.sql) e suba de novo.";
 
 	private record Tabela(String nome, boolean temCliente, boolean rls, boolean forcada) {
@@ -53,6 +60,7 @@ final class ConferenciaDoIsolamento implements SmartInitializingSingleton {
 			conferirAsTabelas();
 			conferirAFuncao();
 			conferirAsMarcasDaVolta();
+			conferirACamadaDaEquipe();
 			return null;
 		});
 	}
@@ -135,6 +143,64 @@ final class ConferenciaDoIsolamento implements SmartInitializingSingleton {
 					"A função app_cliente_atual() foi alterada (definição diferente da V4 ou SECURITY DEFINER): o cliente da conexão não é mais o que vale. "
 							+ CAMINHO);
 		}
+	}
+
+	private void conferirACamadaDaEquipe() {
+		boolean existe = jdbc.sql("SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'equipe')").query(Boolean.class).single();
+		if (!existe) {
+			throw new IllegalStateException("O schema equipe (a camada da equipe, V10) não existe: o dono não teria onde ficar. " + CAMINHO);
+		}
+		List<Tabela> tabelas = jdbc
+				.sql("SELECT c.relname, EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped), "
+						+ "c.relrowsecurity, c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p') "
+						+ "ORDER BY c.relname")
+				.query((rs, i) -> new Tabela(rs.getString(1), rs.getBoolean(2), rs.getBoolean(3), rs.getBoolean(4))).list();
+		for (Tabela t : tabelas) {
+			if (t.temCliente()) {
+				throw new IllegalStateException(
+						"A tabela equipe." + t.nome() + " tem tenant_id: a camada da equipe é acima dos clientes e não tem cliente. " + CAMINHO);
+			}
+			if (!(t.rls() && t.forcada())) {
+				throw new IllegalStateException(
+						"A camada da equipe está sem isolamento: a tabela equipe." + t.nome() + " não tem RLS ligada e forçada. " + CAMINHO);
+			}
+			conferirAPoliticaDaCamada(t.nome());
+		}
+		var funcao = jdbc
+				.sql("SELECT prosrc, prosecdef FROM pg_proc WHERE proname = 'app_camada_atual' AND pronamespace = 'equipe'::regnamespace AND pronargs = 0")
+				.query((rs, i) -> new Object[]{rs.getString(1), rs.getBoolean(2)}).optional();
+		if (funcao.isEmpty()) {
+			throw new IllegalStateException("A função equipe.app_camada_atual() não existe: as políticas da camada não têm de onde ler a chave. " + CAMINHO);
+		}
+		if ((boolean) funcao.get()[1] || !DEFINICAO_DA_CAMADA.equals(((String) funcao.get()[0]).replaceAll("\\s+", " ").strip())) {
+			throw new IllegalStateException(
+					"A função equipe.app_camada_atual() foi alterada (definição diferente da V10 ou SECURITY DEFINER): a chave da camada não é mais a que vale. "
+							+ CAMINHO);
+		}
+	}
+
+	private void conferirAPoliticaDaCamada(String tabela) {
+		List<Politica> politicas = jdbc.sql("SELECT polname::text, polpermissive, polcmd::text, polroles::text, coalesce(pg_get_expr(polqual, polrelid), ''), "
+				+ "coalesce(pg_get_expr(polwithcheck, polrelid), '') FROM pg_policy WHERE polrelid = ?::regclass ORDER BY polname")
+				.param("equipe." + tabela)
+				.query((rs, i) -> new Politica(rs.getString(1), rs.getBoolean(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6)))
+				.list();
+		boolean certa = politicas.size() == 1;
+		if (certa) {
+			Politica p = politicas.getFirst();
+			certa = POLITICA_DA_CAMADA.equals(p.nome()) && p.permissiva() && "*".equals(p.comando()) && "{0}".equals(p.papeis())
+					&& ESPERADA_DA_CAMADA.equals(daCamada(p.usando())) && ESPERADA_DA_CAMADA.equals(daCamada(p.comCheck()));
+		}
+		if (!certa) {
+			throw new IllegalStateException("A tabela equipe." + tabela + " não tem exatamente a política " + POLITICA_DA_CAMADA
+					+ " (permissiva, para todos os comandos, USING e WITH CHECK por equipe.app_camada_atual() = 'equipe'); políticas encontradas: "
+					+ politicas.stream().map(Politica::nome).toList() + ". " + CAMINHO);
+		}
+	}
+
+	/** A expressão da política da camada sem espaços, parênteses de grupo, o qualificador do schema e o cast de texto que o {@code pg_get_expr} põe. */
+	private static String daCamada(String expressao) {
+		return sem(expressao.replace("equipe.", "").replace("::text", ""));
 	}
 
 	private void conferirAsMarcasDaVolta() {

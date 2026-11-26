@@ -208,9 +208,9 @@ class CAF1c_Contar(Troca):
         psql = [l for l in a.chamadas("docker") if " psql " in l]
         self.assertEqual(len(psql), 1)
         self.assertIn("-U evolution -d assistente_pessoal", psql[0])
-        # a consulta conta cada tabela do schema public, sem lista fixa de nomes (tabela nova entra sozinha)
+        # a consulta conta cada tabela do schema public e, desde a F4a, as do schema equipe, sem lista fixa de nomes (tabela nova entra sozinha)
         self.assertIn("query_to_xml", psql[0])
-        self.assertIn("table_schema = 'public'", psql[0])
+        self.assertIn("table_schema IN ('public', 'equipe')", psql[0])
         self.assertNotIn(" conversa", psql[0].split("-c", 1)[1].split("FROM")[0])
 
     def test_o_atendimento_conta_o_banco_dele_com_o_profile(self):

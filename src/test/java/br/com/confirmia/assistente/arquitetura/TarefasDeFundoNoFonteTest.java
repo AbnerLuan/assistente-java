@@ -32,7 +32,9 @@ class TarefasDeFundoNoFonteTest {
 			// logs só do cliente da instalação (F2b, D11)
 			RAIZ + "base/seguranca/Permissoes.java", RAIZ + "atendimento/assistente/FerramentasDaAssistente.java",
 			// a Central é uma por instalação (D4); o pool do gravador de logs nasce no cliente da instalação (a leitura dos tokens é global, D5)
-			RAIZ + "central/RotinaDaCentral.java", RAIZ + "logs/RegistroDoServidor.java");
+			RAIZ + "central/RotinaDaCentral.java", RAIZ + "logs/RegistroDoServidor.java",
+			// o passe entre painéis confere no cliente da instalação e só então abre a camada da equipe (F4a, D7)
+			RAIZ + "sessao/PasseController.java");
 
 	private static List<Path> arquivos() throws IOException {
 		try (Stream<Path> todos = Files.walk(FONTES)) {

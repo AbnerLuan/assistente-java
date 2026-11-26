@@ -188,6 +188,8 @@ case "$1" in
           # FAKE_FLYWAY_ROTULO (QA): devolve este texto cru como label (lixo, vazio, injecao), qualquer que seja a imagem
           if [[ -n "${FAKE_FLYWAY_ROTULO+x}" ]]; then printf '%s
 ' "$FAKE_FLYWAY_ROTULO"
+          # FAKE_FLYWAY_ROTULO_NOVA (F4a): o label so da imagem que o deploy puxa (a "nova"; FAKE_IDENT_NOVA); as outras seguem o -fwN da identidade
+          elif [[ -n "${FAKE_FLYWAY_ROTULO_NOVA:-}" ]] && eh_nova "$ident"; then echo "$FAKE_FLYWAY_ROTULO_NOVA"
           else [[ $ident =~ -fw([0-9]+)$ ]] && echo "${BASH_REMATCH[1]}"; fi
         elif [[ "$*" == *br.com.confirmia.schema* ]]; then
           if [[ $ident == ghcr* && -z "${FAKE_BANCO-}" ]]; then echo "${FAKE_SCHEMA-17}"; fi

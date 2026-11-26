@@ -234,6 +234,127 @@ class CatalogoDoIsolamentoTest {
 		return violacoes;
 	}
 
+	/**
+	 * CAF4.1 (spec F4, D2): o que falta a cada tabela do schema {@code equipe} para estar fechada: RLS ligada e forçada, exatamente a política
+	 * {@code camada_da_equipe} (permissiva, todos os comandos, {@code USING} e {@code WITH CHECK} por {@code equipe.app_camada_atual() = 'equipe'}), nenhuma coluna
+	 * {@code tenant_id}; e {@code equipe.app_camada_atual()} com a definição da V10 e sem SECURITY DEFINER. Vazio = tudo certo.
+	 */
+	static List<String> violacoesDaCamada(DataSource dono) throws SQLException {
+		var v = new ArrayList<String>();
+		try (Connection c = dono.getConnection(); Statement s = c.createStatement()) {
+			var tabelas = new ArrayList<String>();
+			try (ResultSet rs = s.executeQuery("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'equipe' "
+					+ "AND c.relkind IN ('r', 'p') ORDER BY 1")) {
+				while (rs.next()) {
+					tabelas.add(rs.getString(1));
+				}
+			}
+			for (String tabela : tabelas) {
+				try (ResultSet rs = s.executeQuery("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'equipe." + tabela + "'::regclass")) {
+					rs.next();
+					if (!rs.getBoolean(1)) {
+						v.add("equipe." + tabela + ": RLS desligada");
+					}
+					if (!rs.getBoolean(2)) {
+						v.add("equipe." + tabela + ": RLS sem FORCE");
+					}
+				}
+				try (ResultSet rs = s.executeQuery("SELECT 1 FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = '" + tabela
+						+ "' AND column_name = 'tenant_id'")) {
+					if (rs.next()) {
+						v.add("equipe." + tabela + ": tem tenant_id");
+					}
+				}
+				var politicas = new ArrayList<String>();
+				try (ResultSet rs = s.executeQuery("SELECT polname, polpermissive, polcmd, polroles::text, coalesce(pg_get_expr(polqual, polrelid), ''), "
+						+ "coalesce(pg_get_expr(polwithcheck, polrelid), '') FROM pg_policy WHERE polrelid = 'equipe." + tabela
+						+ "'::regclass ORDER BY polname")) {
+					while (rs.next()) {
+						politicas.add(rs.getString(1));
+						boolean certa = "camada_da_equipe".equals(rs.getString(1)) && rs.getBoolean(2) && "*".equals(rs.getString(3))
+								&& "{0}".equals(rs.getString(4))
+								&& daCamada(rs.getString(5)) && daCamada(rs.getString(6));
+						if (!certa) {
+							v.add("equipe." + tabela + ": a política " + rs.getString(1)
+									+ " não é a camada_da_equipe (permissiva, todos os comandos, USING e WITH CHECK pela chave)");
+						}
+					}
+				}
+				if (!politicas.equals(List.of("camada_da_equipe"))) {
+					v.add("equipe." + tabela + ": não tem exatamente a política camada_da_equipe: " + politicas);
+				}
+			}
+			try (ResultSet rs = s
+					.executeQuery("SELECT prosrc, prosecdef FROM pg_proc WHERE proname = 'app_camada_atual' AND pronamespace = 'equipe'::regnamespace")) {
+				if (!rs.next()) {
+					v.add("equipe.app_camada_atual(): não existe");
+				}
+				else {
+					if (!normalizado(rs.getString(1)).equals("SELECT nullif(current_setting('app.camada', true), '')")) {
+						v.add("equipe.app_camada_atual(): definição diferente da V10");
+					}
+					if (rs.getBoolean(2)) {
+						v.add("equipe.app_camada_atual(): é SECURITY DEFINER");
+					}
+				}
+			}
+		}
+		return v;
+	}
+
+	private static boolean daCamada(String expressao) {
+		return sem(expressao.replace("equipe.", "").replace("::text", "")).equals("app_camada_atual='equipe'");
+	}
+
+	@Test
+	void caf4_1_a_camada_da_equipe_cumpre_a_regra_em_toda_tabela_do_schema_equipe() throws Exception {
+		var banco = PostgresDeTeste.migrado();
+		assertThat(violacoesDaCamada(banco.comoDonoSemCliente())).isEmpty();
+		// as de public seguem as regras da F2 sem mudança, e nada da camada mora em public
+		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
+		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
+				ResultSet rs = s
+						.executeQuery("SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+								+ "WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p')")) {
+			rs.next();
+			assertThat(rs.getString(1)).isEqualTo("membro");
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 29 de public").hasSize(29).doesNotContain("membro");
+		}
+	}
+
+	@Test
+	void caf4_1_tabela_nova_na_camada_sem_politica_ou_com_tenant_id_faz_o_teste_reprovar() throws Exception {
+		var banco = PostgresDeTeste.migrado();
+		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement()) {
+			s.execute("CREATE TABLE equipe.nova (id bigint PRIMARY KEY, valor text)");
+			s.execute("CREATE TABLE equipe.nova_com_cliente (id bigint PRIMARY KEY, tenant_id bigint)");
+			s.execute("ALTER TABLE equipe.nova_com_cliente ENABLE ROW LEVEL SECURITY");
+			s.execute("ALTER TABLE equipe.nova_com_cliente FORCE ROW LEVEL SECURITY");
+			s.execute(
+					"CREATE POLICY camada_da_equipe ON equipe.nova_com_cliente USING (equipe.app_camada_atual() = 'equipe') WITH CHECK (equipe.app_camada_atual() = 'equipe')");
+		}
+		assertThat(violacoesDaCamada(banco.comoDonoSemCliente())).contains("equipe.nova: RLS desligada", "equipe.nova: RLS sem FORCE",
+				"equipe.nova: não tem exatamente a política camada_da_equipe: []", "equipe.nova_com_cliente: tem tenant_id")
+				.noneMatch(v -> v.startsWith("equipe.nova_com_cliente: RLS") || v.startsWith("equipe.nova_com_cliente: não tem exatamente"));
+	}
+
+	@Test
+	void caf4_1_politica_a_mais_ou_diferente_ou_funcao_alterada_faz_o_teste_reprovar() throws Exception {
+		var banco = PostgresDeTeste.migrado();
+		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement()) {
+			// uma política a mais soma por OR e abriria a camada para qualquer um
+			s.execute("CREATE POLICY aberta ON equipe.membro USING (true)");
+		}
+		assertThat(violacoesDaCamada(banco.comoDonoSemCliente())).anyMatch(v -> v.startsWith("equipe.membro: a política aberta"))
+				.contains("equipe.membro: não tem exatamente a política camada_da_equipe: [aberta, camada_da_equipe]");
+		var outro = PostgresDeTeste.migrado();
+		try (Connection c = outro.comoDonoSemCliente().getConnection(); Statement s = c.createStatement()) {
+			s.execute("CREATE OR REPLACE FUNCTION equipe.app_camada_atual() RETURNS text LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT 'equipe'::text $$");
+		}
+		assertThat(violacoesDaCamada(outro.comoDonoSemCliente())).contains("equipe.app_camada_atual(): definição diferente da V10",
+				"equipe.app_camada_atual(): é SECURITY DEFINER");
+	}
+
 	@Test
 	void caf2_1_o_schema_migrado_cumpre_a_regra_em_toda_tabela_de_negocio() throws Exception {
 		var banco = PostgresDeTeste.migrado();

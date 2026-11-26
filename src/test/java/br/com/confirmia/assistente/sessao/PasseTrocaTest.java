@@ -30,7 +30,9 @@ class PasseTrocaTest extends PasseBase {
 		String token = tokenDe(r);
 		assertThat(assinaturaConfere(token, SEGREDO)).isTrue();
 		var claims = claims(token);
-		assertThat(claims.get("sub").asString()).isEqualTo("admin");
+		// F4a (D7): o passe continua com sub admin, mas a sessão que sai dele é a do membro dono desta instalação
+		assertThat(claims.get("sub").asString()).isEqualTo("e:1");
+		assertThat(claims.get("v").asLong()).isEqualTo(1);
 		assertThat(claims.get("exp").asLong() - claims.get("iat").asLong()).isEqualTo(12 * 3600);
 		assertThat(claims.has("jti")).isFalse();
 		assertThat(claims.has("aud")).isFalse();

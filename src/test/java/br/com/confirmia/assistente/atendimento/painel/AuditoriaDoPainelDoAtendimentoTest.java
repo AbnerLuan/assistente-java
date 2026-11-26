@@ -32,7 +32,7 @@ class AuditoriaDoPainelDoAtendimentoTest extends BaseDoPainelDoAtendimento {
 		assertThat(((Number) ultima().get("status")).intValue()).isEqualTo(200);
 		assertThat(ultima().get("metodo")).isEqualTo("POST");
 		assertThat(ultima().get("rota")).isEqualTo("/api/atendimento/conversas/{conversa_id}/estado");
-		assertThat(ultima().get("login")).isEqualTo("master");
+		assertThat(ultima().get("login")).isEqualTo("equipe:dono");
 		post("/conversas/" + conv + "/estado", "{\"estado\":\"x\"}");
 		assertThat(((Number) ultima().get("status")).intValue()).isEqualTo(422);
 		assertThat(ultima().get("alvo")).isEqualTo("{\"conversa_id\": " + conv + "}");

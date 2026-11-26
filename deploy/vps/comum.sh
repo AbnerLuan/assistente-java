@@ -147,3 +147,44 @@ versao_flyway_do_banco() {
 rotulo_do_banco() {
     docker image inspect -f '{{index .Config.Labels "br.com.confirmia.banco"}}' "$1" 2>/dev/null || true
 }
+
+# --- A camada da equipe e a ADMIN_PASSWORD (spec F4, F4a, D8) ---------------------------------------------------------------------
+# A migração V10 cria o dono da equipe no banco a partir da ADMIN_PASSWORD; a imagem anterior (rótulo do Flyway abaixo de 10) ainda confere a senha
+# do .env e não sobe sem ela. Voltar para ela com o banco já na V10 sem a ADMIN_PASSWORD no .env do perfil deixaria o dono trancado fora.
+FLYWAY_DA_EQUIPE=10
+
+# O .env do perfil: o do PESSOAL é o .env; o do ATENDIMENTO, o .env.atendimento
+env_da_instalacao() {
+    case $1 in
+        pessoal) echo "$PASTA/.env" ;;
+        atendimento) echo "$PASTA/.env.atendimento" ;;
+        *) return 1 ;;
+    esac
+}
+
+# A instalação tem ADMIN_PASSWORD definida e não vazia no .env do perfil? Nunca imprime o valor
+tem_admin_password() {
+    local arquivo v
+    arquivo=$(env_da_instalacao "$1") || return 1
+    [[ -f $arquivo ]] || return 1
+    v=$({ grep -E '^ADMIN_PASSWORD=' "$arquivo" | tail -1 | cut -d= -f2- | tr -d '\r'; } 2>/dev/null || true)
+    # como o docker compose le o env_file: aspas no comeco levam o valor ate a aspa que fecha (o comentario depois dela e ignorado); sem aspas, o valor vai ate " #"
+    local bruto=$v
+    v=${v#"${v%%[![:space:]]*}"}
+    [[ $bruto != [[:space:]]* || $v != "#"* ]] || v=
+    if [[ $v == \"* ]]; then v=${v#\"}; v=${v%%\"*}
+    elif [[ $v == \'* ]]; then v=${v#\'}; v=${v%%\'*}
+    else v=${v%%[[:space:]]#*}; fi
+    [[ -n ${v//[[:space:]]/} ]]
+}
+
+# $1 = instalação, $2 = rótulo do Flyway da imagem que vai subir, $3 = versão do Flyway aplicada no banco dela. Falha (1) alto se a imagem é anterior à
+# camada da equipe, o banco já a tem e o .env do perfil não tem ADMIN_PASSWORD
+recusar_volta_sem_admin_password() {
+    local inst=$1 rotulo=$2 aplicada=$3
+    [[ $rotulo =~ ^[0-9]+$ && $aplicada =~ ^[0-9]+$ ]] || return 0
+    ((10#$aplicada >= FLYWAY_DA_EQUIPE && 10#$rotulo < FLYWAY_DA_EQUIPE)) || return 0
+    tem_admin_password "$inst" && return 0
+    echo "ERRO: a imagem que vai subir é anterior à camada da equipe (Flyway $rotulo) e o banco de $inst já está na versão $aplicada: ela confere a senha do dono pela ADMIN_PASSWORD do $(env_da_instalacao "$inst"), que não está lá. Sem ela a anterior não sobe e o dono ficaria fora. Ponha a ADMIN_PASSWORD de volta no .env (a que o dono usa; nada foi trocado) e rode de novo (runbook: deploy/vps/README.md, \"A camada da equipe\")"
+    return 1
+}

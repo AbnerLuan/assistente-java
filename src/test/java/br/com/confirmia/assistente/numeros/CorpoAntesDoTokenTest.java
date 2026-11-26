@@ -89,7 +89,7 @@ class CorpoAntesDoTokenTest extends NumerosComEvolution {
 		assertThat(l).hasSize(2);
 		assertThat(l).allSatisfy(x -> {
 			assertThat(x.get("status")).isEqualTo(422L);
-			assertThat(x.get("login")).isEqualTo("master");
+			assertThat(x.get("login")).isEqualTo("equipe:dono");
 		});
 		assertThat(contarNumeros()).isEqualTo(2);
 		assertThat(evo.pedidos()).isEmpty();

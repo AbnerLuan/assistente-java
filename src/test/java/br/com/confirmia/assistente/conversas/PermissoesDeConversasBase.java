@@ -305,7 +305,7 @@ abstract class PermissoesDeConversasBase extends BaseDeConversas {
 				"PUT /api/conversas/{id} 422");
 		assertThat(l.get(0).get("alvo")).isEqualTo("{\"id\": " + alvo + "}");
 		assertThat(l.get(2).get("alvo")).isEqualTo("{\"id\": " + alvo + ", \"fato_id\": " + fato + "}");
-		assertThat(l).allSatisfy(m -> assertThat(m.get("login")).isEqualTo("master"));
+		assertThat(l).allSatisfy(m -> assertThat(m.get("login")).isEqualTo("equipe:dono"));
 		assertThat(l).allSatisfy(m -> assertThat(m.get("criado_em")).isEqualTo(agoraLocal()));
 	}
 
