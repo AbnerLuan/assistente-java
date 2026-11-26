@@ -51,6 +51,14 @@ public class ComandosDoWhatsapp {
 		return texto.substring(ini, fim);
 	}
 
+	/** O texto é (ou parece) um comando de memória: LIMPAR, ANOTAR, MEMORIA ou ESQUECER. A suspensão não o grava como fala do usuário (spec F4, D14). */
+	public static boolean pareceComando(String texto) {
+		String[] partes = comando(texto);
+		String nome = partes[0];
+		return nome.equals("ANOTAR") || nome.equals("ESQUECER") || nome.equals("MEMORIA") || nome.equals("MEMÓRIA")
+				|| (nome.equals("LIMPAR") && partes[1].isEmpty());
+	}
+
 	/** A resposta do comando, ou null se o texto não é um comando. */
 	public String executar(long conversaId, String texto) {
 		String[] partes = comando(texto);

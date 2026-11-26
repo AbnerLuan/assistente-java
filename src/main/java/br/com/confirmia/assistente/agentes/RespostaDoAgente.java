@@ -52,6 +52,10 @@ public class RespostaDoAgente {
 	public void gravarSemResponder(ContextoDaMensagem ctx, Entrada entrada) {
 		var conversa = ctx.conversa();
 		boolean grupo = "grupo".equals(conversa.tipoJid());
+		if (!"imagem".equals(entrada.tipo()) && ComandosDoWhatsapp.pareceComando(entrada.texto())) {
+			// Comando de memória: não rodou (suspenso) e não vira fala do usuário no histórico
+			return;
+		}
 		historico.gravarMensagem(conversa.id(), "user", EscritaDoHistorico.conteudoDoUsuario(entrada, grupo, prompt.carimboAgora()), entrada.autorJid(),
 				entrada.autorNome());
 	}

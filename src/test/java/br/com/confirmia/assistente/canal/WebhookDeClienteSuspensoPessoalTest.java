@@ -74,11 +74,13 @@ class WebhookDeClienteSuspensoPessoalTest extends BaseDoTratador {
 	}
 
 	@Test
-	void caf4_22a_comando_de_memoria_na_suspensao_e_so_texto_gravado_e_nada_e_executado() {
+	void caf4_22a_comando_de_memoria_na_suspensao_nao_e_executado_nem_gravado_como_fala() {
 		semearFato(conversa, "fato existente");
 		postar(msg(CLIENTE, "SUSP-CMD").texto("ANOTAR não deve anotar"));
 		postar(msg(CLIENTE, "SUSP-LIMPAR").texto("LIMPAR"));
-		esperarGravar(2);
+		postar(msg(CLIENTE, "SUSP-OK").texto("fala normal"));
+		esperarGravar(1);
+		assertThat(contar("mensagem", "conversa_id = ?", conversa)).as("só a fala normal; os comandos não viram histórico").isEqualTo(1);
 		assertThat(fatos(conversa)).containsExactly("fato existente");
 		assertThat(jdbc.sql("SELECT contexto_desde_id FROM conversa WHERE id = ?").param(conversa).query(Long.class).single())
 				.as("o corte do contexto não mexeu (LIMPAR não rodou)").isZero();
