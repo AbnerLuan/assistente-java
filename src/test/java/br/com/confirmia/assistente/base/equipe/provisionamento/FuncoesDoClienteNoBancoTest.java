@@ -51,7 +51,8 @@ class FuncoesDoClienteNoBancoTest {
 	}
 
 	private static long totalDeClientes(Banco banco) throws SQLException {
-		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement(); var rs = s.executeQuery("SELECT count(*) FROM cliente")) {
+		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement();
+				var rs = s.executeQuery("SELECT count(*) FROM cliente")) {
 			rs.next();
 			return rs.getLong(1);
 		}
@@ -108,10 +109,12 @@ class FuncoesDoClienteNoBancoTest {
 		var banco = PostgresDeTeste.migrado();
 		for (var fonte : new DataSource[]{banco.comoAppNaCamada(), banco.comoAppDoCliente(1), banco.comoAppSemCliente()}) {
 			try (Connection c = fonte.getConnection(); Statement s = c.createStatement()) {
-				assertThatThrownBy(() -> s.execute("INSERT INTO cliente (nome) VALUES ('direto')")).isInstanceOf(SQLException.class).hasMessageContaining("permission denied");
+				assertThatThrownBy(() -> s.execute("INSERT INTO cliente (nome) VALUES ('direto')")).isInstanceOf(SQLException.class)
+						.hasMessageContaining("permission denied");
 				assertThatThrownBy(() -> s.execute("UPDATE cliente SET situacao = 'encerrado' WHERE id = 1")).isInstanceOf(SQLException.class)
 						.hasMessageContaining("permission denied");
-				assertThatThrownBy(() -> s.execute("DELETE FROM cliente WHERE id = 1")).isInstanceOf(SQLException.class).hasMessageContaining("permission denied");
+				assertThatThrownBy(() -> s.execute("DELETE FROM cliente WHERE id = 1")).isInstanceOf(SQLException.class)
+						.hasMessageContaining("permission denied");
 			}
 		}
 		assertThat(situacao(banco, 1)).isEqualTo("ativo");
@@ -143,18 +146,21 @@ class FuncoesDoClienteNoBancoTest {
 		var banco = PostgresDeTeste.migrado();
 		banco.semearComoDono(2, "INSERT INTO cliente (id, nome) VALUES (2, 'B')");
 		String insere = "INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termos-de-uso', '1', 'abc', now(), 'painel')";
-		try (Connection a = banco.comoAppDoCliente(1).getConnection(); Statement sa = a.createStatement(); Connection b = banco.comoAppDoCliente(2).getConnection();
+		try (Connection a = banco.comoAppDoCliente(1).getConnection(); Statement sa = a.createStatement();
+				Connection b = banco.comoAppDoCliente(2).getConnection();
 				Statement sb = b.createStatement()) {
 			sa.execute(insere);
-			sa.execute(insere);
+			// o aceite é idempotente (spec C, A1): o mesmo documento na mesma versão não entra duas vezes para o mesmo cliente
+			assertThatThrownBy(() -> sa.execute(insere)).isInstanceOf(SQLException.class).hasMessageContaining("ux_aceite_cliente_documento_versao");
 			sb.execute(insere);
-			assertThat(contar(sa, "SELECT count(*) FROM aceite")).isEqualTo(2);
+			assertThat(contar(sa, "SELECT count(*) FROM aceite")).isEqualTo(1);
 			assertThat(contar(sb, "SELECT count(*) FROM aceite")).isEqualTo(1);
 			for (String comando : new String[]{"UPDATE aceite SET versao = '2'", "DELETE FROM aceite", "TRUNCATE aceite"}) {
 				assertThatThrownBy(() -> sa.execute(comando)).as(comando).isInstanceOf(SQLException.class).hasMessageContaining("permission denied");
 			}
 			// o aceite do cliente 1 não nasce com tenant_id de outro (o WITH CHECK da política)
-			assertThatThrownBy(() -> sa.execute("INSERT INTO aceite (tenant_id, documento, versao, sha256, aceito_em, origem) VALUES (2, 'x', '1', 'a', now(), 'painel')"))
+			assertThatThrownBy(
+					() -> sa.execute("INSERT INTO aceite (tenant_id, documento, versao, sha256, aceito_em, origem) VALUES (2, 'x', '1', 'a', now(), 'painel')"))
 					.isInstanceOf(SQLException.class).hasMessageContaining("row-level security");
 			// origem fora da lista
 			assertThatThrownBy(() -> sa.execute("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('x', '1', 'a', now(), 'telepatia')"))

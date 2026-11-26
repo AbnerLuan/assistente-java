@@ -25,9 +25,8 @@ import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
 
 /**
  * O provisionamento do cliente (spec C, C1, D11, D12 e D22). {@link #criarPelaEquipe} cria o cliente, o primeiro usuário dele e o libera; {@link #liberar} é o
- * pedaço que a aprovação da C3 reaproveita (situação, permissões do responsável, quem aprovou, auditoria no cliente). A criação não cabe numa transação só (o
- * cliente se liga fora da transação e a camada da equipe é outra conexão): o cliente nasce {@code pendente}, e se qualquer passo falha ele vira {@code encerrado}
- * (a aplicação não apaga cliente), então nunca sobra um cliente ativo sem usuário. A senha temporária só existe na memória até a resposta: no banco vai o hash, e
+ * pedaço que a aprovação da C3 reaproveita (situação, permissões do responsável, quem aprovou, auditoria no cliente). A criação é uma função só do banco ({@code equipe.criar_cliente_completo}), numa
+ * transação: o cliente, o usuário, as permissões, a ativação, a auditoria e a situação {@code ativo} entram juntos ou nada entra. A senha temporária só existe na memória até a resposta: no banco vai o hash, e
  * nem a auditoria nem o log a levam.
  */
 @Component
@@ -79,20 +78,23 @@ public class Provisionamento {
 		}
 		String senha = gerarSenhaTemporaria();
 		String hash = SenhaScrypt.gerarHash(senha);
-		return ContextoDoCliente.naCamadaDaEquipe(() -> {
-			long clienteId = ativacoes.criarCliente(nome);
-			try {
-				long usuarioId = ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId), () -> criarUsuario(email, nomeDoResponsavel, hash));
-				ativacoes.inserir(clienteId, usuarioId, nicho, "equipe", membro.membroId());
-				liberar(clienteId, membro);
-				LOG.info("Cliente {} criado pela equipe (usuário {})", clienteId, usuarioId);
-				return new ClienteCriado(clienteId, usuarioId, email, senha);
-			}
-			catch (RuntimeException | Error falha) {
-				desfazer(clienteId);
-				throw falha;
-			}
-		});
+		String momento = agora();
+		var grade = new StringBuilder("{");
+		propriedades.grade()
+				.forEach((funcao, nivel) -> grade.append(grade.length() > 1 ? "," : "").append('"').append(funcao).append("\":\"").append(nivel).append('"'));
+		grade.append('}');
+		try {
+			// Tudo numa função só do banco, numa transação só: qualquer falha desfaz o conjunto (nada fica preso num cliente encerrado) e o e-mail repetido de uma
+			// corrida perde sem deixar cliente (o gatilho do login serializa por login e recusa com 23505)
+			var criado = ContextoDoCliente
+					.naCamadaDaEquipe(() -> ativacoes.criarCompleto(nome, nicho, email, nomeDoResponsavel, hash, momento, membro.membroId(),
+							Sessao.PREFIXO_DA_EQUIPE + membro.login(), grade.toString()));
+			LOG.info("Cliente {} criado pela equipe (usuário {})", criado.clienteId(), criado.usuarioId());
+			return new ClienteCriado(criado.clienteId(), criado.usuarioId(), email, senha);
+		}
+		catch (DuplicateKeyException loginDeOutro) {
+			throw loginJaUsado();
+		}
 	}
 
 	/**
@@ -125,23 +127,6 @@ public class Provisionamento {
 
 	// --- no cliente ---
 
-	private long criarUsuario(String login, String nome, String hash) {
-		String momento = agora();
-		try {
-			Long id = transacao.execute(status -> jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, trocar_senha, criado_em, atualizado_em) "
-					+ "VALUES (?, ?, ?, TRUE, TRUE, ?, ?) ON CONFLICT(login) DO NOTHING RETURNING id").params(login, nome, hash, momento, momento).query(Long.class)
-					.optional().orElse(null));
-			if (id == null) {
-				throw loginJaUsado();
-			}
-			return id;
-		}
-		catch (DuplicateKeyException loginDeMembro) {
-			// O gatilho da V10: um membro da equipe nasceu com este login entre a conferência e o INSERT
-			throw loginJaUsado();
-		}
-	}
-
 	private void darPermissoesEAuditar(long usuarioId, long clienteId, SessaoDaEquipe membro) {
 		String momento = agora();
 		transacao.executeWithoutResult(status -> {
@@ -158,16 +143,8 @@ public class Provisionamento {
 
 	/** O login já é de um usuário de qualquer cliente ou de um membro da equipe? As duas perguntas atravessam o RLS por função do resolvedor. */
 	private boolean loginEmUso(String login) {
-		return ContextoDoCliente.global(() -> jdbc.sql("SELECT cliente_do_login(?) IS NOT NULL OR login_da_equipe(?)").params(login, login).query(Boolean.class).single());
-	}
-
-	private void desfazer(long clienteId) {
-		try {
-			ativacoes.mudarSituacao(clienteId, "pendente", "encerrado");
-		}
-		catch (RuntimeException erro) {
-			LOG.error("Cliente {} ficou pendente: a criação falhou e o encerramento também ({})", clienteId, erro.getClass().getSimpleName());
-		}
+		return ContextoDoCliente
+				.global(() -> jdbc.sql("SELECT cliente_do_login(?) IS NOT NULL OR login_da_equipe(?)").params(login, login).query(Boolean.class).single());
 	}
 
 	private static ErroHttp loginJaUsado() {

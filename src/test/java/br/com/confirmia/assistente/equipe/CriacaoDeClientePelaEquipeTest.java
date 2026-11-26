@@ -42,7 +42,8 @@ class CriacaoDeClientePelaEquipeTest extends BaseDaConta {
 		assertThat(senha).hasSize(16).matches("[A-Za-z0-9_-]{16}").isNotEqualTo(senha.toLowerCase());
 
 		// o cliente, a conta (equipe.ativacao) e o primeiro usuário
-		assertThat(escalarNoCliente(clienteId, String.class, "SELECT nome || '/' || situacao FROM cliente WHERE id = ?", clienteId)).isEqualTo("Clínica Teste/ativo");
+		assertThat(escalarNoCliente(clienteId, String.class, "SELECT nome || '/' || situacao FROM cliente WHERE id = ?", clienteId))
+				.isEqualTo("Clínica Teste/ativo");
 		var ativacao = linhasNaCamada("SELECT responsavel_usuario_id, nicho, origem, criado_por, aprovado_por, aprovado_em IS NOT NULL AS aprovado "
 				+ "FROM equipe.ativacao WHERE cliente_id = ?", clienteId).getFirst();
 		assertThat(ativacao).containsEntry("responsavel_usuario_id", usuarioId).containsEntry("nicho", "estetica").containsEntry("origem", "equipe")
@@ -113,12 +114,15 @@ class CriacaoDeClientePelaEquipeTest extends BaseDaConta {
 			assertThat(detalhe(r)).isEqualTo("Já existe um usuário com esse login");
 		}
 		// login de usuário da instalação (cliente 1)
-		jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, criado_em, atualizado_em) VALUES ('ana@da-instalacao.com', 'Ana', 'x', now(), now())").update();
-		assertThat(status(enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Outra", "estetica", "Ana", "ana@da-instalacao.com")))).isEqualTo(409);
+		jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, criado_em, atualizado_em) VALUES ('ana@da-instalacao.com', 'Ana', 'x', now(), now())")
+				.update();
+		assertThat(status(enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Outra", "estetica", "Ana", "ana@da-instalacao.com"))))
+				.isEqualTo(409);
 		// login de membro da equipe
 		naCamada(j -> j.sql("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
 				+ "VALUES ('bia@equipe.com', 'Bia', 'x', 'equipe', false, now(), now())").update());
-		assertThat(status(enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Outra", "estetica", "Bia", "bia@equipe.com")))).isEqualTo(409);
+		assertThat(status(enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Outra", "estetica", "Bia", "bia@equipe.com"))))
+				.isEqualTo(409);
 		// nada foi criado nos 409 (nem cliente, nem conta)
 		assertThat(totalDeClientes()).isEqualTo(clientesAntes + 1);
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ativacao")).isEqualTo(1L);
@@ -127,15 +131,16 @@ class CriacaoDeClientePelaEquipeTest extends BaseDaConta {
 
 	@Test
 	void cac2_falha_no_meio_nao_deixa_cliente_ativo_sem_usuario() {
-		PostgresDeTeste.gatilho("falha_usuario_c1", "BEFORE INSERT", "painel_usuario", "NEW.login = 'falha@exemplo.com.br'", "falha de teste no INSERT do usuário");
+		PostgresDeTeste.gatilho("falha_usuario_c1", "BEFORE INSERT", "painel_usuario", "NEW.login = 'falha@exemplo.com.br'",
+				"falha de teste no INSERT do usuário");
 		// a exceção não tratada vira 500 no contêiner; o MockMvc a devolve ao teste
-		assertThatThrownBy(() -> enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Clínica que falha", "estetica", "X", "falha@exemplo.com.br")))
+		assertThatThrownBy(
+				() -> enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Clínica que falha", "estetica", "X", "falha@exemplo.com.br")))
 				.hasMessageContaining("falha de teste no INSERT do usuário");
-		// o cliente que nasceu pendente foi encerrado e não tem usuário nem conta
+		// a criação é atômica (CAC.2): a falha desfaz tudo, nem cliente encerrado sobra
 		var clientes = PostgresDeTeste.compartilhado().comoSuperusuario();
-		try (var c = clientes.getConnection(); var s = c.createStatement(); var rs = s.executeQuery("SELECT situacao FROM cliente WHERE nome = 'Clínica que falha'")) {
-			assertThat(rs.next()).isTrue();
-			assertThat(rs.getString(1)).isEqualTo("encerrado");
+		try (var c = clientes.getConnection(); var s = c.createStatement();
+				var rs = s.executeQuery("SELECT situacao FROM cliente WHERE nome = 'Clínica que falha'")) {
 			assertThat(rs.next()).isFalse();
 		}
 		catch (java.sql.SQLException erro) {
@@ -146,7 +151,8 @@ class CriacaoDeClientePelaEquipeTest extends BaseDaConta {
 		assertThat(totalDeClientesAtivosOuPendentesSemUsuario()).isZero();
 		PostgresDeTeste.removerGatilho("falha_usuario_c1");
 		// e a mesma criação, agora sem a falha, funciona
-		assertThat(status(enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Clínica que falha", "estetica", "X", "falha@exemplo.com.br"))))
+		assertThat(
+				status(enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Clínica que falha", "estetica", "X", "falha@exemplo.com.br"))))
 				.isEqualTo(201);
 	}
 
@@ -199,7 +205,8 @@ class CriacaoDeClientePelaEquipeTest extends BaseDaConta {
 	}
 
 	private long totalDeClientes() {
-		try (var c = PostgresDeTeste.compartilhado().comoSuperusuario().getConnection(); var s = c.createStatement(); var rs = s.executeQuery("SELECT count(*) FROM cliente")) {
+		try (var c = PostgresDeTeste.compartilhado().comoSuperusuario().getConnection(); var s = c.createStatement();
+				var rs = s.executeQuery("SELECT count(*) FROM cliente")) {
 			rs.next();
 			return rs.getLong(1);
 		}

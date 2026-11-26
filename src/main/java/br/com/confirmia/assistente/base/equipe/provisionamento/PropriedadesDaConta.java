@@ -16,8 +16,10 @@ import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
  */
 @ConfigurationProperties("assistente.conta")
 public record PropriedadesDaConta(
-		@DefaultValue({"numeros:editar", "atendimento_indicadores:ver", "atendimento_conversas:editar", "atendimento_envio:editar", "atendimento_fila:ver",
-				"atendimento_sombra:editar", "atendimento_config:editar", "atendimento_bloqueios:editar", "atendimento_exclusao:editar"}) List<String> permissoesDoResponsavel,
+		@DefaultValue({
+				"numeros:editar", "atendimento_indicadores:ver", "atendimento_conversas:editar", "atendimento_envio:editar", "atendimento_fila:ver",
+				"atendimento_sombra:editar", "atendimento_config:editar", "atendimento_bloqueios:editar",
+				"atendimento_exclusao:editar"}) List<String> permissoesDoResponsavel,
 		@DefaultValue("estetica") List<String> nichos) {
 
 	public PropriedadesDaConta {

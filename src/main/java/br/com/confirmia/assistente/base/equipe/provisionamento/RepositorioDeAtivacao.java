@@ -37,6 +37,20 @@ class RepositorioDeAtivacao {
 		return id;
 	}
 
+	/** Os ids que a criação completa devolve. */
+	record Criado(long clienteId, long usuarioId) {
+	}
+
+	/** A criação inteira numa chamada só (V14): ver {@code equipe.criar_cliente_completo}. {@code grade} é um JSON {@code {"funcao":"nivel"}}. */
+	Criado criarCompleto(String nome, String nicho, String login, String nomeDoResponsavel, String senhaHash, String momento, long membroId,
+			String loginDoMembro,
+			String grade) {
+		return jdbc.sql("SELECT cliente_id, usuario_id FROM equipe.criar_cliente_completo(?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)")
+				.params(nome, nicho, login, nomeDoResponsavel, senhaHash, momento, membroId, loginDoMembro, grade)
+				.query((rs, i) -> new Criado(rs.getLong("cliente_id"), rs.getLong("usuario_id"))).optional()
+				.orElseThrow(() -> new IllegalStateException("A criação do cliente só roda na camada da equipe"));
+	}
+
 	/** {@code pendente -> ativo} ou {@code pendente -> encerrado}; falso se o cliente não está pendente. */
 	boolean mudarSituacao(long clienteId, String de, String para) {
 		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.mudar_situacao_do_cliente(?, ?, ?)").params(clienteId, de, para).query(Boolean.class).single());

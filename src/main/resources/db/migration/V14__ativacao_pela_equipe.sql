@@ -43,6 +43,8 @@ CREATE TABLE aceite (
   registrado_por  bigint
 );
 CREATE INDEX ix_aceite_cliente_documento ON aceite(tenant_id, documento, aceito_em);
+-- O aceite é idempotente: um por cliente, documento e versão (o repetido, inclusive na corrida, não grava linha nova)
+CREATE UNIQUE INDEX ux_aceite_cliente_documento_versao ON aceite(tenant_id, documento, versao);
 
 ALTER TABLE aceite ENABLE ROW LEVEL SECURITY;
 ALTER TABLE aceite FORCE ROW LEVEL SECURITY;
@@ -107,17 +109,58 @@ BEGIN
 END
 $$;
 
+-- A criação do cliente pela equipe numa transação só (CAC.2): cliente, primeiro usuário, permissões, ativação (com a aprovação), auditoria no cliente e a situação
+-- 'ativo'. O contexto do cliente e o da camada são conexões diferentes (o RLS depende da conexão), então só uma função que atravessa o RLS (a do resolvedor,
+-- BYPASSRLS) faz tudo atomicamente: qualquer falha, de qualquer passo, ou o e-mail repetido (23505 do gatilho da V10, que também serializa a corrida por login),
+-- desfaz o conjunto, e nada fica preso num cliente encerrado. Devolve nenhuma linha fora da camada da equipe.
+CREATE FUNCTION equipe.criar_cliente_completo(p_nome text, p_nicho text, p_login text, p_nome_responsavel text, p_senha_hash text, p_momento text, p_membro_id bigint,
+    p_membro_login text, p_grade jsonb)
+  RETURNS TABLE (cliente_id bigint, usuario_id bigint) LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, pg_temp
+  AS $$
+DECLARE
+  novo bigint;
+  responsavel bigint;
+  momento timestamptz := p_momento::timestamptz;
+BEGIN
+  IF equipe.app_camada_atual() IS DISTINCT FROM 'equipe' THEN
+    RETURN;
+  END IF;
+  INSERT INTO public.cliente (nome, situacao) VALUES (p_nome, 'pendente') RETURNING id INTO novo;
+  INSERT INTO public.painel_usuario (tenant_id, login, nome, senha_hash, ativo, trocar_senha, criado_em, atualizado_em)
+    VALUES (novo, p_login, p_nome_responsavel, p_senha_hash, TRUE, TRUE, momento, momento) RETURNING id INTO responsavel;
+  INSERT INTO equipe.ativacao (cliente_id, responsavel_usuario_id, nicho, origem, criado_por, criado_em)
+    VALUES (novo, responsavel, p_nicho, 'equipe', p_membro_id, momento);
+  INSERT INTO public.painel_permissao (tenant_id, usuario_id, funcao, nivel)
+    SELECT novo, responsavel, g.key, g.value FROM jsonb_each_text(p_grade) g;
+  UPDATE equipe.ativacao SET aprovado_em = momento, aprovado_por = p_membro_id WHERE equipe.ativacao.cliente_id = novo;
+  INSERT INTO public.painel_auditoria (tenant_id, usuario_id, login, metodo, rota, alvo, status, criado_em)
+    VALUES (novo, NULL, p_membro_login, 'POST', '/api/equipe/clientes', jsonb_build_object('cliente_id', novo), 201, momento);
+  UPDATE public.cliente SET situacao = 'ativo' WHERE id = novo AND situacao = 'pendente';
+  RETURN QUERY SELECT novo, responsavel;
+END
+$$;
+
 ALTER FUNCTION equipe.criar_cliente(text) OWNER TO ${usuario_resolvedor};
 ALTER FUNCTION equipe.mudar_situacao_do_cliente(bigint, text, text) OWNER TO ${usuario_resolvedor};
+ALTER FUNCTION equipe.criar_cliente_completo(text, text, text, text, text, text, bigint, text, jsonb) OWNER TO ${usuario_resolvedor};
 
 REVOKE CREATE ON SCHEMA equipe FROM ${usuario_resolvedor};
 
 -- O que o papel faz em cliente: inserir nome e situação, ler id e situação, mudar a situação (e usar a sequência do id)
 GRANT INSERT (nome, situacao), UPDATE (situacao), SELECT (id, situacao) ON TABLE public.cliente TO ${usuario_resolvedor};
 GRANT USAGE ON SEQUENCE public.cliente_id_seq TO ${usuario_resolvedor};
+-- ...e o que a criação completa grava (só estas colunas; o papel não lê nem muda nada além do que a função precisa)
+GRANT INSERT (tenant_id, login, nome, senha_hash, ativo, trocar_senha, criado_em, atualizado_em) ON TABLE public.painel_usuario TO ${usuario_resolvedor};
+GRANT INSERT (tenant_id, usuario_id, funcao, nivel) ON TABLE public.painel_permissao TO ${usuario_resolvedor};
+GRANT INSERT (tenant_id, usuario_id, login, metodo, rota, alvo, status, criado_em) ON TABLE public.painel_auditoria TO ${usuario_resolvedor};
+GRANT SELECT (cliente_id), INSERT (cliente_id, responsavel_usuario_id, nicho, origem, criado_por, criado_em), UPDATE (aprovado_em, aprovado_por) ON TABLE equipe.ativacao TO ${usuario_resolvedor};
+GRANT USAGE ON SEQUENCE public.painel_usuario_id_seq, public.painel_auditoria_id_seq TO ${usuario_resolvedor};
 
 -- Quem executa: só a aplicação (o EXECUTE padrão é de PUBLIC)
 REVOKE ALL ON FUNCTION equipe.criar_cliente(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION equipe.mudar_situacao_do_cliente(bigint, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION equipe.criar_cliente_completo(text, text, text, text, text, text, bigint, text, jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION equipe.criar_cliente(text) TO ${usuario_app};
 GRANT EXECUTE ON FUNCTION equipe.mudar_situacao_do_cliente(bigint, text, text) TO ${usuario_app};
+GRANT EXECUTE ON FUNCTION equipe.criar_cliente_completo(text, text, text, text, text, text, bigint, text, jsonb) TO ${usuario_app};

@@ -121,7 +121,8 @@ class CriacaoDeClienteQuebraQaTest extends BaseDaConta {
 	void cac1_nome_com_nul_surrogate_solto_ou_so_espacos_da_422_e_nunca_500() {
 		long antes = escalar("SELECT count(*) FROM cliente");
 		for (String nome : List.of("a\u0000b", "   ", "\t\n", "x\\u0000y")) {
-			String corpo = "{\"nome\":" + JSON.writeValueAsString(nome) + ",\"nicho\":\"estetica\",\"responsavel\":{\"nome\":\"Y\",\"email\":\"nul@exemplo.com.br\"}}";
+			String corpo = "{\"nome\":" + JSON.writeValueAsString(nome)
+					+ ",\"nicho\":\"estetica\",\"responsavel\":{\"nome\":\"Y\",\"email\":\"nul@exemplo.com.br\"}}";
 			int s = statusOuExcecao(tokenDaEquipe(), corpo);
 			if (nome.equals("x\\u0000y")) {
 				continue; // barra literal: texto valido, tratado abaixo
@@ -166,7 +167,8 @@ class CriacaoDeClienteQuebraQaTest extends BaseDaConta {
 			assertThat(codigos.stream().filter(c -> c == 409).count()).as(codigos.toString()).isEqualTo(1);
 			assertThat(escalar("SELECT count(*) FROM painel_usuario WHERE login = '" + email + "'")).isEqualTo(1);
 			// CAC.2: no 409 nada e criado (nem cliente, nem conta)
-			assertThat(escalar("SELECT count(*) FROM cliente") - clientesAntes).as("clientes criados na rodada " + rodada + " (o perdedor deixou um encerrado?)").isEqualTo(1);
+			assertThat(escalar("SELECT count(*) FROM cliente") - clientesAntes)
+					.as("clientes criados na rodada " + rodada + " (o perdedor deixou um encerrado?)").isEqualTo(1);
 			assertThat(escalar("SELECT count(*) FROM cliente c WHERE c.id <> 1 AND c.situacao IN ('ativo','pendente') AND NOT EXISTS "
 					+ "(SELECT 1 FROM painel_usuario u WHERE u.tenant_id = c.id)")).isZero();
 		}
@@ -228,9 +230,12 @@ class CriacaoDeClienteQuebraQaTest extends BaseDaConta {
 		}
 		assertThat(saida.getAll()).doesNotContain(senha);
 		// toda tabela, de todos os schemas da aplicacao, linha por linha como texto
-		for (String tabela : texto("SELECT string_agg(format('%I.%I', n.nspname, c.relname), ',') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
-				+ "WHERE c.relkind = 'r' AND n.nspname IN ('public','equipe')").split(",")) {
-			assertThat(escalar("SELECT count(*) FROM " + tabela + " t WHERE t::text LIKE '%" + senha.replace("'", "''") + "%'")).as("tabela " + tabela).isZero();
+		for (String tabela : texto(
+				"SELECT string_agg(format('%I.%I', n.nspname, c.relname), ',') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+						+ "WHERE c.relkind = 'r' AND n.nspname IN ('public','equipe')")
+				.split(",")) {
+			assertThat(escalar("SELECT count(*) FROM " + tabela + " t WHERE t::text LIKE '%" + senha.replace("'", "''") + "%'")).as("tabela " + tabela)
+					.isZero();
 		}
 		// o e-mail do responsavel tambem nao vai para o log do servidor alem do que a aplicacao ja escreve; a senha e o que importa
 		assertThat(saida.getAll()).doesNotContain("senha_temporaria\":\"" + senha);
@@ -267,13 +272,16 @@ class CriacaoDeClienteQuebraQaTest extends BaseDaConta {
 		assertThat(s).as("o passo " + nomeGatilho + " deve falhar").isNotEqualTo(201);
 		PostgresDeTeste.removerGatilho(nomeGatilho);
 		// nenhum cliente ativo ou pendente sobra, e o que nasceu esta encerrado
-		assertThat(escalar("SELECT count(*) FROM cliente WHERE nome = 'Falha " + nomeGatilho + "' AND situacao IN ('ativo','pendente')")).as("cliente vivo em " + nomeGatilho)
+		assertThat(escalar("SELECT count(*) FROM cliente WHERE nome = 'Falha " + nomeGatilho + "' AND situacao IN ('ativo','pendente')"))
+				.as("cliente vivo em " + nomeGatilho)
 				.isZero();
 		assertThat(escalar("SELECT count(*) FROM cliente WHERE id <> 1 AND situacao IN ('ativo','pendente')")).isZero();
 		// sem usuario orfao: o e-mail nao fica preso num cliente encerrado
 		assertThat(escalar("SELECT count(*) FROM painel_usuario WHERE login = '" + email + "'")).as("usuario orfao apos falha em " + nomeGatilho).isZero();
-		assertThat(escalar("SELECT count(*) FROM painel_usuario u JOIN cliente c ON c.id = u.tenant_id WHERE c.situacao = 'encerrado' AND c.nome = 'Falha " + nomeGatilho
-				+ "'")).as("usuario de cliente encerrado em " + nomeGatilho).isZero();
+		assertThat(escalar(
+				"SELECT count(*) FROM painel_usuario u JOIN cliente c ON c.id = u.tenant_id WHERE c.situacao = 'encerrado' AND c.nome = 'Falha " + nomeGatilho
+						+ "'"))
+				.as("usuario de cliente encerrado em " + nomeGatilho).isZero();
 		// e a equipe pode tentar de novo com o mesmo e-mail
 		var de_novo = enviar("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("Segunda tentativa " + nomeGatilho, "estetica", "Y", email));
 		assertThat(status(de_novo)).as("a segunda tentativa apos a falha em " + nomeGatilho + ": " + texto(de_novo)).isEqualTo(201);
@@ -337,7 +345,8 @@ class CriacaoDeClienteQuebraQaTest extends BaseDaConta {
 	@Test
 	void cac3_membro_com_acesso_aberto_num_cliente_nao_cria_cliente_nem_aceite_manual() {
 		var alvo = criarCliente("Alvo", "alvo@exemplo.com.br");
-		var acesso = enviar("POST", "/api/equipe/clientes/" + alvo.clienteId() + "/acesso", tokenDaEquipe(), json("modo", "editar", "motivo", "suporte do teste"));
+		var acesso = enviar("POST", "/api/equipe/clientes/" + alvo.clienteId() + "/acesso", tokenDaEquipe(),
+				json("modo", "editar", "motivo", "suporte do teste"));
 		assertThat(status(acesso)).as(texto(acesso)).isEqualTo(201);
 		String tokenDeAcesso = corpo(acesso).get("token").asString();
 		long antes = escalar("SELECT count(*) FROM cliente");
@@ -368,7 +377,8 @@ class CriacaoDeClienteQuebraQaTest extends BaseDaConta {
 	void cac3_token_vencido_adulterado_ou_de_membro_inexistente_da_401() {
 		long agora = relogio.instant().getEpochSecond();
 		String vencido = assinar(CABECALHO, "{\"sub\":\"e:1\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 3600) + "}", SEGREDO);
-		String outroSegredo = assinar(CABECALHO, "{\"sub\":\"e:1\",\"v\":1,\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}", "outro-segredo-sintetico-com-mais-de-32-caracteres");
+		String outroSegredo = assinar(CABECALHO, "{\"sub\":\"e:1\",\"v\":1,\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}",
+				"outro-segredo-sintetico-com-mais-de-32-caracteres");
 		String membroFantasma = assinar(CABECALHO, "{\"sub\":\"e:999\",\"v\":1,\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}", SEGREDO);
 		String versaoVelha = assinar(CABECALHO, "{\"sub\":\"e:1\",\"v\":0,\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}", SEGREDO);
 		long antes = escalar("SELECT count(*) FROM cliente");
