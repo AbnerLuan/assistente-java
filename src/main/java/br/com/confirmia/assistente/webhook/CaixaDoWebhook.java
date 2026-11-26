@@ -26,7 +26,7 @@ class CaixaDoWebhook {
 	private static final Logger log = LoggerFactory.getLogger(CaixaDoWebhook.class);
 
 	/** O evento que está na caixa: a tentativa que está rodando (1 na chegada) diz se esta é a última. */
-	record Caixa(long numeroId, String waMsgId, int tentativas) {
+	record Caixa(long numeroId, String waMsgId, int tentativas, boolean suspenso) {
 
 		/** Reprocesso (reentrega ou laço): o evento já foi tentado antes. */
 		boolean reprocesso() {
@@ -109,7 +109,7 @@ class CaixaDoWebhook {
 				return banco.registrarEvento(numeroId, waMsgId) ? new Recebimento(true, null) : Recebimento.IGNORAR;
 			}
 			var chegada = banco.receberEvento(numeroId, waMsgId, corpo.toString(), prazo, tentativas, ContextoDoCliente.suspenso());
-			return chegada.tratar() ? new Recebimento(true, new Caixa(numeroId, waMsgId, chegada.tentativas())) : Recebimento.IGNORAR;
+			return chegada.tratar() ? new Recebimento(true, new Caixa(numeroId, waMsgId, chegada.tentativas(), chegada.suspenso())) : Recebimento.IGNORAR;
 		}
 		catch (RuntimeException erro) {
 			log.error("Falha ao gravar o evento {} na caixa do webhook (SQLSTATE {}); segue só em memória", waMsgId, sqlState(erro),
@@ -162,7 +162,7 @@ class CaixaDoWebhook {
 	/** Toma o vencido (compare-and-set no banco): a caixa da tentativa tomada, ou null se outro tomou ou esgotou as tentativas. */
 	@Nullable
 	Caixa tomar(BancoDoWebhook.Vencido vencido) {
-		int tentativa = banco.tomarVencido(vencido.numeroId(), vencido.waMsgId(), prazo, tentativas);
-		return tentativa > 0 ? new Caixa(vencido.numeroId(), vencido.waMsgId(), tentativa) : null;
+		var tomada = banco.tomarVencido(vencido.numeroId(), vencido.waMsgId(), prazo, tentativas);
+		return tomada.tentativa() > 0 ? new Caixa(vencido.numeroId(), vencido.waMsgId(), tomada.tentativa(), tomada.suspenso() || vencido.suspenso()) : null;
 	}
 }

@@ -397,8 +397,8 @@ no dono, login com a nova, a imagem anterior sobre o schema novo (saudável, log
 
 ### O acesso da equipe a um cliente e a situação do cliente (F4b, V11 e V12)
 
-**O que muda:** a V11 e a V12 só acrescentam, tudo no schema `equipe` (`acesso`, `conta`, `plano`, `assinatura`, `pagamento`) e duas funções do `assistente_resolvedor`
-(`equipe.clientes()` e `situacao_do_cliente(bigint)`); o rótulo do Flyway da imagem vai a 12. Produção não muda de comportamento (um cliente só, `ativo`): as três rotas da equipe
+**O que muda:** a V11 e a V12 só acrescentam: as tabelas no schema `equipe` (`acesso`, `conta`, `plano`, `assinatura`, `pagamento`), duas funções do `assistente_resolvedor`
+(`equipe.clientes()` e `situacao_do_cliente(bigint)`) e uma única coluna em `public`, `webhook_evento.suspenso boolean NOT NULL DEFAULT false` (a marca do evento gravado na suspensão do cliente, D14); o rótulo do Flyway da imagem vai a 12. Produção não muda de comportamento (um cliente só, `ativo`): as três rotas da equipe
 (`GET /api/equipe/clientes`, `POST /api/equipe/clientes/{id}/acesso`, `DELETE /api/equipe/acessos/{id}`) existem e ninguém as usa ainda.
 
 **Observar depois do deploy:** `flyway_schema_history` na 12 nos dois bancos; `GET /api/equipe/clientes` com a sessão do dono devolvendo o cliente 1; abrir e encerrar um acesso `ver`
@@ -407,6 +407,8 @@ gravada; login de usuário do painel; 0 `ERROR` novo.
 
 **Voltar (rollback) da F4b:** `atualizar-java.sh` com a imagem da F4a (rótulo 10); ela roda sobre a V12 (a tabela `versao_compativel_com` traz `12 → 11 → 10`, nada a desfazer) e as
 tabelas novas ficam sem uso. Os acessos abertos deixam de valer (a F4a recusa token com `acs`: cai no `401`, nunca vira sessão no cliente da instalação).
+
+**Risco da volta com `webhook_evento.suspenso`:** a imagem da F4a não conhece a coluna e trata como normal um evento `recebido` com `suspenso = true` (gravado na suspensão e ainda pendente), respondendo-o retroativamente quando o reprocesso ou a reentrega da Evolution o tomar. Hoje não acontece (o único cliente está `ativo`); antes de voltar com algum cliente suspenso, confira `SELECT count(*) FROM webhook_evento WHERE estado = 'recebido' AND suspenso` e deixe zerar (ou marque `tratado`) antes de subir a anterior.
 
 ### Backup, restaurar e contar no PostgreSQL
 

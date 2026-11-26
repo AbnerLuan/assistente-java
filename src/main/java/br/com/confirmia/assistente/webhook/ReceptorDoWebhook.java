@@ -184,7 +184,12 @@ class ReceptorDoWebhook {
 			log.error("Falha ao registrar o evento do webhook da instância {}", instancia, PercursoDosClientes.semMensagem(erro));
 		}
 		try {
-			despachar(numero, corpo, naCaixa, naCaixa != null && naCaixa.reprocesso());
+			CaixaDoWebhook.@Nullable Caixa daCaixa = naCaixa;
+			boolean suspenso = daCaixa != null ? daCaixa.suspenso() : ContextoDoCliente.suspenso();
+			ContextoDoCliente.comSuspenso(suspenso, () -> {
+				despachar(numero, corpo, daCaixa, daCaixa != null && daCaixa.reprocesso());
+				return null;
+			});
 		}
 		catch (RuntimeException erro) {
 			// Garantia 3: o webhook nunca falha para a Evolution, nem com o executor recusando a tarefa. Na caixa, o evento fica 'recebido' e o

@@ -18,8 +18,8 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 
 /**
- * A volta de 12 para 10 (spec F4, F4b, CAF4.24): a V11 e a V12 só acrescentam (uma tabela de acesso, o modelo comercial, duas funções e um GRANT de coluna), tudo no
- * schema {@code equipe} ou em funções. A imagem da F4a (a {@code ConferenciaDoIsolamento} dela, que confere também o schema {@code equipe}) sobe sobre o banco na V12,
+ * A volta de 12 para 10 (spec F4, F4b, CAF4.24): a V11 e a V12 só acrescentam (uma tabela de acesso, o modelo comercial, duas funções, um GRANT de coluna e a coluna {@code webhook_evento.suspenso} com DEFAULT), as tabelas no
+ * schema {@code equipe}. A imagem da F4a (a {@code ConferenciaDoIsolamento} dela, que confere também o schema {@code equipe}) sobe sobre o banco na V12,
  * lê e grava, e o Flyway dela ignora as versões que não conhece. A tabela de compatibilidade do rollback (12 → 11 → 10) está em
  * {@code deploy/tests/test_flyway_no_rollback.py}.
  */
