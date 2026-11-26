@@ -25,12 +25,22 @@ class RepositorioDaRetomada {
 	record Candidata(long conversaId, String jid, String inicioDaSequencia, String ultimoContato) {
 	}
 
+	/** O que a retomada precisa saber do número (lido aqui para não depender do módulo de números). */
+	record NumeroDaRetomada(long id, String instancia, String status, boolean ativo) {
+	}
+
 	private static final String ESTADOS_QUE_CONTAM = "('enviando', 'enviada', 'incerta')";
 
 	private final JdbcClient jdbc;
 
 	RepositorioDaRetomada(JdbcClient jdbc) {
 		this.jdbc = jdbc;
+	}
+
+	@Nullable NumeroDaRetomada numero(long numeroId) {
+		return jdbc.sql("SELECT id, instancia, status, ativo FROM numero WHERE id = ?").param(numeroId)
+				.query((rs, i) -> new NumeroDaRetomada(rs.getLong("id"), rs.getString("instancia"), rs.getString("status"), rs.getBoolean("ativo")))
+				.optional().orElse(null);
 	}
 
 	// --- configuração ---
@@ -79,7 +89,7 @@ class RepositorioDaRetomada {
 			tentativas.add(item);
 		}
 		jdbc.sql("INSERT INTO retomada_config (numero_id, ligada, tentativas_json, janela_inicio, janela_fim, dias_semana_json, atualizado_em) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, numero_id) DO UPDATE SET ligada = excluded.ligada, "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(tenant_id, numero_id) DO UPDATE SET ligada = excluded.ligada, "
 				+ "tentativas_json = excluded.tentativas_json, janela_inicio = excluded.janela_inicio, janela_fim = excluded.janela_fim, "
 				+ "dias_semana_json = excluded.dias_semana_json, atualizado_em = excluded.atualizado_em")
 				.params(numeroId, nova.ligada(), JsonDoPythonLido.dumps(tentativas, true), nova.janelaInicio(), nova.janelaFim(),

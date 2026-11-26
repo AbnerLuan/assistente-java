@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.atendimento;
 import java.util.HashSet;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
@@ -31,14 +32,19 @@ public class ModuloAtendimento {
 	private final ConfigDoAtendimento configs;
 	private final ComandosDoAtendente comandos;
 	private final RepositorioDeNumeros numeros;
-	private final ContatosDaRetomada retomada;
+	private ContatosDaRetomada retomada;
 
 	ModuloAtendimento(EstadoDaConversa estado, ConfigDoAtendimento configs, ComandosDoAtendente comandos,
-			RepositorioDeNumeros numeros, ContatosDaRetomada retomada) {
+			RepositorioDeNumeros numeros) {
 		this.estado = estado;
 		this.configs = configs;
 		this.comandos = comandos;
 		this.numeros = numeros;
+	}
+
+	/** Por método (não pelo construtor): a retomada é da fatia VR e o módulo continua construído do mesmo jeito sem ela. */
+	@Autowired
+	void retomada(ContatosDaRetomada retomada) {
 		this.retomada = retomada;
 	}
 

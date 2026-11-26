@@ -40,8 +40,6 @@ import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.limites.LimitesDoCliente;
 import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.canal.Envio;
-import br.com.confirmia.assistente.numeros.banco.Numero;
-import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
 
 /**
  * O laço da retomada (VR, D5 e D6): a cada 60 s, em cada cliente ativo e em cada número com a retomada ligada, envia <b>no máximo uma</b> tentativa
@@ -92,7 +90,6 @@ public class LacoDaRetomada {
 	private final PortaoDosLimites portao;
 	private final LimitesDoCliente limites;
 	private final ConfigDoAtendimento configs;
-	private final RepositorioDeNumeros numeros;
 	private final EnvioNaConversa envio;
 	private final EstadoDaConversa estado;
 	private final EsperaDoLockDoEnvio espera;
@@ -101,7 +98,7 @@ public class LacoDaRetomada {
 	private final PercursoDosClientes percurso;
 
 	LacoDaRetomada(RepositorioDaRetomada repositorio, Clock relogio, PropriedadesDaRetomada propriedades, PortaoDosLimites portao,
-			LimitesDoCliente limites, ConfigDoAtendimento configs, RepositorioDeNumeros numeros, EnvioNaConversa envio, EstadoDaConversa estado,
+			LimitesDoCliente limites, ConfigDoAtendimento configs, EnvioNaConversa envio, EstadoDaConversa estado,
 			EsperaDoLockDoEnvio espera, Sorteio sorteio, TransactionTemplate transacao, PercursoDosClientes percurso) {
 		this.repositorio = repositorio;
 		this.relogio = relogio;
@@ -109,7 +106,6 @@ public class LacoDaRetomada {
 		this.portao = portao;
 		this.limites = limites;
 		this.configs = configs;
-		this.numeros = numeros;
 		this.envio = envio;
 		this.estado = estado;
 		this.espera = espera;
@@ -171,7 +167,7 @@ public class LacoDaRetomada {
 	}
 
 	private int voltaDoNumero(long numeroId) {
-		Numero numero = numeros.achar(numeroId).orElse(null);
+		var numero = repositorio.numero(numeroId);
 		if (numero == null || !numero.ativo()) {
 			return 0;
 		}
@@ -295,7 +291,7 @@ public class LacoDaRetomada {
 	}
 
 	/** True se a tentativa consumiu a volta do número (reservada, com qualquer desfecho, ou o número saiu do ar); false se nada foi reservado. */
-	private boolean enviar(Pronta pronta, Numero numero, String contatoDesde) {
+	private boolean enviar(Pronta pronta, RepositorioDaRetomada.NumeroDaRetomada numero, String contatoDesde) {
 		ConversaDoModulo conversa = repositorio.conversa(pronta.conversa().conversaId());
 		if (conversa == null) {
 			return false;
@@ -321,7 +317,7 @@ public class LacoDaRetomada {
 				mensagemId -> repositorio.gravarWaMsgId(reservaId.get(), waMsgId));
 		Envio resultado;
 		try {
-			resultado = envio.enviarNaConversa(conversa, numero, texto, registrar, espera.espera(), reservar);
+			resultado = envio.enviarNaConversa(conversa.id(), texto, registrar, espera.espera(), reservar);
 		}
 		catch (NaoReservada naoReservada) {
 			return false;

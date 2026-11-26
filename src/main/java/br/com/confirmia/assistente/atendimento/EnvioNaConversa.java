@@ -132,6 +132,15 @@ public class EnvioNaConversa {
 	}
 
 	/**
+	 * O mesmo envio, pelo id da conversa: lê a conversa e o número agora (como a recusa rápida de {@link #enviarNaConversa(ConversaDoModulo, Numero,
+	 * String, Function, Duration, Runnable)}) e a retomada (VR) não precisa conhecer o tipo do número.
+	 */
+	public Envio enviarNaConversa(long conversaId, String texto, Function<String, Long> registrar, Duration prazo, @Nullable Runnable reservar) {
+		Conferida atual = conferir(conversaId);
+		return enviarNaConversa(atual.conversa(), atual.numero(), texto, registrar, prazo, reservar);
+	}
+
+	/**
 	 * Confere o número, segura o lock da conversa e a trava de envio, envia pelo canal do número e, com ok, chama
 	 * {@code registrar(waMsgId)} ainda sob o lock. {@code reservar} (opcional) roda sob o lock, antes da trava de envio e do
 	 * POST. Levanta {@link Recusa} ({@code conversa_ocupada} se o lock não veio no prazo; os demais códigos de {@link #STATUS}).
