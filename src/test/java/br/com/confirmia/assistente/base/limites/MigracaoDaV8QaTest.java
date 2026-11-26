@@ -51,8 +51,8 @@ class MigracaoDaV8QaTest {
 		banco.semearComoDono(2, "INSERT INTO cliente (id, nome) VALUES (2, 'B')");
 		assertThat(contar("SELECT count(*) FROM pg_tables WHERE tablename IN ('limite_do_cliente', 'aviso_de_limite')", banco.comoSuperusuario())).isZero();
 
-		assertThat(SchemaDoPostgres.aplicar(banco.comoDonoSemCliente(), PostgresDeTeste.APP)).as("só a V8").isEqualTo(1);
-		assertThat(SchemaDoPostgres.aplicar(banco.comoDonoSemCliente(), PostgresDeTeste.APP)).as("idempotente").isZero();
+		assertThat(SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), PostgresDeTeste.APP, "8")).as("só a V8").isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), PostgresDeTeste.APP, "8")).as("idempotente").isZero();
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contar("SELECT count(*) FROM limite_do_cliente", superusuario)).as("só a linha do cliente 1").isEqualTo(1);

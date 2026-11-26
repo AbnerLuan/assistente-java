@@ -26,7 +26,7 @@ class MigracaoDaV9Test {
 	/** Um banco com as migrações até a V7 (o que a F3a deixa) e a semente do cliente 1: a V9 é a próxima. */
 	private static PostgresDeTeste.Banco naV7ComDados() {
 		var banco = PostgresDeTeste.migradoNaV3();
-		assertThat(SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), PostgresDeTeste.APP, "7")).as("V4, V5, V6 e V7").isEqualTo(4);
+		assertThat(SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), PostgresDeTeste.APP, "8")).as("V4 a V8").isEqualTo(5);
 		banco.semearComoDono(1, SementeDeTodasAsTabelas.doCliente(1));
 		return banco;
 	}
