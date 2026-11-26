@@ -1,0 +1,44 @@
+package br.com.confirmia.assistente.base.limites;
+
+import java.math.BigDecimal;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/**
+ * Os limites do cliente do contexto (spec F3, D11): a linha dele em {@code limite_do_cliente} (o RLS devolve só a do cliente da conexão; a aplicação
+ * só lê) ou, sem linha, os padrões da configuração (um cliente novo nasce limitado mesmo que o provisionamento esqueça a linha). {@code null} em
+ * uma coluna é "sem limite".
+ */
+@Component
+@EnableConfigurationProperties(PropriedadesDosLimites.class)
+public class LimitesDoCliente {
+
+	/** Os três tetos; {@code null} = sem limite. */
+	public record Limites(@Nullable Integer mensagensPorHora, @Nullable BigDecimal custoIaMesUsd, @Nullable Integer envioEmMassaPorDia) {
+	}
+
+	private final JdbcClient jdbc;
+	private final PropriedadesDosLimites propriedades;
+
+	LimitesDoCliente(JdbcClient jdbc, PropriedadesDosLimites propriedades) {
+		this.jdbc = jdbc;
+		this.propriedades = propriedades;
+	}
+
+	public Limites doCliente() {
+		return jdbc.sql("SELECT mensagens_por_hora, custo_ia_mes_usd, envio_em_massa_por_dia FROM limite_do_cliente").query((rs, i) -> {
+			Object porHora = rs.getObject("mensagens_por_hora");
+			Object porDia = rs.getObject("envio_em_massa_por_dia");
+			return new Limites(porHora == null ? null : ((Number) porHora).intValue(), rs.getBigDecimal("custo_ia_mes_usd"),
+					porDia == null ? null : ((Number) porDia).intValue());
+		}).optional().orElseGet(this::padroes);
+	}
+
+	private Limites padroes() {
+		var padrao = propriedades.padrao();
+		return new Limites(padrao.mensagensPorHora(), padrao.custoIaMesUsd(), padrao.envioEmMassaPorDia());
+	}
+}

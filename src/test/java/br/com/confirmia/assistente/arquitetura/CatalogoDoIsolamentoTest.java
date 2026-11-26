@@ -239,8 +239,8 @@ class CatalogoDoIsolamentoTest {
 		var banco = PostgresDeTeste.migrado();
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
-			// as 27 tabelas da D6 (a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(27);
+			// as 27 tabelas da D6 e as 2 da F3b (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
+			assertThat(tabelasDeNegocio(c)).hasSize(29);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}
@@ -360,8 +360,14 @@ class CatalogoDoIsolamentoTest {
 					assertThat(rs.getBoolean(1)).as("a aplicação não usa a sequência " + sequencia).isFalse();
 				}
 			}
+			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; o resto tem acesso total
 			for (String tabela : tabelasDeNegocio(c)) {
-				assertThat(privilegios(s, tabela)).as(tabela).containsExactly("DELETE", "INSERT", "SELECT", "UPDATE");
+				var esperados = switch (tabela) {
+					case "limite_do_cliente" -> List.of("SELECT");
+					case "aviso_de_limite" -> List.of("INSERT", "SELECT");
+					default -> List.of("DELETE", "INSERT", "SELECT", "UPDATE");
+				};
+				assertThat(privilegios(s, tabela)).as(tabela).containsExactlyElementsOf(esperados);
 			}
 		}
 	}

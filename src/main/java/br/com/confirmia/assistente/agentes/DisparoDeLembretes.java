@@ -76,9 +76,12 @@ public class DisparoDeLembretes implements SmartLifecycle {
 	private final Set<Long> deOutroPerfil = ConcurrentHashMap.newKeySet();
 	private volatile Thread laco;
 	private volatile boolean rodando;
+	// Nome inteiro e depois do laço: a linha de base dos avisos cita a linha de 'laco' (acrescentar linha acima dela viraria aviso novo)
+	private final br.com.confirmia.assistente.base.limites.PortaoDosLimites limites;
 
 	DisparoDeLembretes(JdbcClient jdbc, Clock relogio, Perfil perfil, LocksDeConversa locks, TravasDeEnvio travas,
-			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas, PercursoDosClientes percurso) {
+			Canais canais, @Value("${assistente.lembretes.tarefas-de-fundo:true}") boolean ligadas, PercursoDosClientes percurso,
+			br.com.confirmia.assistente.base.limites.PortaoDosLimites limites) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 		this.perfil = perfil;
@@ -87,6 +90,7 @@ public class DisparoDeLembretes implements SmartLifecycle {
 		this.canais = canais;
 		this.ligadas = ligadas;
 		this.percurso = percurso;
+		this.limites = limites;
 	}
 
 	// --- um ciclo ---
@@ -104,6 +108,10 @@ public class DisparoDeLembretes implements SmartLifecycle {
 
 	/** Dispara os vencidos do cliente do contexto que ainda não estão em andamento e espera o ciclo até 30 s. */
 	private void verificarDoCliente() {
+		// Mensagens por hora do cliente no teto (F3b, D14): o lembrete é proativo e fica pendente para a volta seguinte (nunca é cancelado por isso)
+		if (limites.proativoBloqueado()) {
+			return;
+		}
 		LocalDateTime agora = LocalDateTime.now(relogio);
 		var novos = new ArrayList<CompletableFuture<Void>>();
 		for (Vencido lembrete : vencidos(agora)) {

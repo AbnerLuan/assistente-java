@@ -39,6 +39,9 @@ class BancoDeTesteTest extends TesteBase {
 		}
 		// V4 (spec F2a): cliente (a aplicação só o lê); parceiro nem aparece no information_schema para ela (sem nenhum privilégio)
 		esperadas.add("cliente");
+		// V8 (spec F3b): os limites por cliente (a aplicação lê o limite e lê e insere o aviso)
+		esperadas.add("limite_do_cliente");
+		esperadas.add("aviso_de_limite");
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
 				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);

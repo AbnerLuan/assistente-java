@@ -108,11 +108,11 @@ configurável" do produto é dos blocos depois da F4.
   `enviando`/`enviado`/`incerto` reservados hoje (a regra do `EnvioEmMassa.enviadosHoje`, somando os números do cliente).
   Justificativa: decisão 2 (nenhum contador em memória impede duas instâncias); o limite é "macio": dois envios
   simultâneos podem passar juntos do teto por uma unidade cada (aceito, sem trava).
-- **D12 (decisão da sessão, confirmar com o dono): o cliente 1 nasce sem limite.** A `V8` insere, nos dois bancos, a
+- **D12 (confirmada pelo dono em 2026-11-25): o cliente 1 nasce sem limite.** A `V8` insere, nos dois bancos, a
   linha do cliente 1 com os três limites `NULL`: PESSOAL e a operação do Deu Retorno seguem como hoje (o PESSOAL tem só o
   limite diário por conversa, que continua). Clientes reais (id 2 em diante) caem nos padrões até a conta/F4 gravar os
   deles.
-- **D13 (decisão da sessão, confirmar com o dono): padrões** (configuráveis, sem build):
+- **D13 (confirmada pelo dono em 2026-11-25): padrões** (configuráveis, sem build):
   `assistente.limites.padrao.custo-ia-mes-usd=20`, `assistente.limites.padrao.mensagens-por-hora=200`,
   `assistente.limites.padrao.envio-em-massa-por-dia=50`, `assistente.limites.aviso-percentual=80`. Motivo: ainda não há
   cliente pagante nem preço fechado; 20 dólares por mês é um teto de segurança para o teste de um cliente no transporte
@@ -120,7 +120,7 @@ configurável" do produto é dos blocos depois da F4.
   um atendimento e perto do que se considera seguro contra banimento na Evolution; o envio em massa fica pequeno porque
   a decisão de 22/11 é "sem envio em massa pela Evolution; reativação só em lotes bem pequenos" (cofre,
   `plataforma-whatsapp.md` §3).
-- **D14 (decisão da sessão, confirmar com o dono): o que acontece ao estourar.**
+- **D14 (confirmada pelo dono em 2026-11-25): o que acontece ao estourar.**
   - **Custo de IA do mês a 100%:** no ATENDIMENTO, o pedido real vira a transferência automática de hoje com o mesmo
     motivo `limite_custo` (a conversa vai para o atendente com a mensagem de transferência; sem chamar a IA) e o pedido
     sombra é pulado, exatamente como o limite diário por conversa (`PreparacaoDoPedido.java:95`, `:142`); a assistente
@@ -135,7 +135,7 @@ configurável" do produto é dos blocos depois da F4.
   - **Envio em massa do dia a 100%:** o lote é adiado para a próxima abertura da janela (o caminho do
     `MAX_POR_NUMERO_POR_DIA`). Criar lote pelo painel continua aceito (contrato estável).
   - Nenhum limite muda status ou corpo de rota: o contrato da API não muda.
-- **D15 (decisão da sessão, confirmar com o dono): o aviso.** Ao cruzar 80% e 100% do custo do mês, e 100% dos outros
+- **D15 (confirmada pelo dono em 2026-11-25): o aviso.** Ao cruzar 80% e 100% do custo do mês, e 100% dos outros
   dois, grava uma linha em `aviso_de_limite` (`tenant_id`, tipo, período, limiar, valor, limite, `criado_em`) com chave
   `(tenant_id, tipo, periodo, limiar)` e `ON CONFLICT DO NOTHING`: só quem inseriu loga o `WARN` (uma vez por período,
   em qualquer número de instâncias). Período: `AAAA-MM` (custo), `AAAA-MM-DDTHH` (mensagens), `AAAA-MM-DD` (envio em

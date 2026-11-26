@@ -62,3 +62,8 @@ superusuário nem BYPASSRLS, uma só política por tabela com a expressão da V5
   resolução (V6) e `clientes_do_percurso()` e `instancias_do_webhook()` (V7). O resolvedor lê `cliente (id, situacao)` e `numero (instancia, tenant_id)`.
 - Os tokens do webhook que o gravador de logs mascara vêm de `instancias_do_webhook()`, de todos os clientes (garantia 4): um token de outro cliente num
   log seria segredo exposto. O pool do gravador segue no cliente da instalação.
+- Os limites por cliente (F3b, V8) moram em `limite_do_cliente` (uma linha por cliente, `NULL` = sem limite) e são **lidos sob o RLS**: o código não escreve
+  `tenant_id`, o banco devolve só a linha do cliente da conexão. A aplicação só tem `SELECT` nessa tabela (o cliente não sobe o próprio limite; quem grava é o
+  dono por SQL até a F4) e `SELECT, INSERT` em `aviso_de_limite`. Cliente sem linha usa os padrões da configuração (falha fechada). O consumo é contado das tabelas
+  que já existem (`uso`, `mensagem_enviada`, `atendimento_envio_item`), nunca em memória (decisão 2); o aviso é idempotente pela chave
+  `(tenant_id, tipo, periodo, limiar)` e `ON CONFLICT DO NOTHING`, então sai uma vez por período com qualquer número de instâncias.

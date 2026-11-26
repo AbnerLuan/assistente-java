@@ -347,13 +347,14 @@ rollback_para_anterior() {
     fi
 }
 
-# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4, a V5, a V6 ou a V7 e não ficou saudável). Para cada instalação no PostgreSQL que
-# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 7 ou na 6 conta como o anterior compatível (versao_compativel_com: 7 como 6, 6 como 5); banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
+# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4, a V5, a V6, a V7 ou a V8 e não ficou saudável). Para cada instalação no PostgreSQL que
+# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 8, na 7 ou na 6 conta como o anterior compatível (versao_compativel_com: 8 como 7, 7 como 6, 6 como 5); banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
 # transação, ANTES de subir a :anterior); qualquer outra diferença não tem script: falha alto e a :anterior NÃO sobe sobre um schema que não entende
 # (sem isto o healthcheck estático dava "Rollback ok" com a aplicação lendo vazio e perdendo mensagem). $@ = os serviços que vão subir.
 # A versão do schema com que a imagem da versão $1 é compatível (a migração $1 só acrescenta): vazio se a $1 não é compatível com nenhuma anterior
 versao_compativel_com() {
     case $1 in
+        8) echo 7 ;;
         7) echo 6 ;;
         6) echo 5 ;;
     esac
@@ -378,8 +379,8 @@ volta_do_schema() {
             return 1
         fi
         aplicada=$((10#$aplicada))
-        # Tabela de compatibilidade (spec F3, D18): a V6 (F2b) e a V7 (F3a) só acrescentam funções e permissões ao papel assistente_resolvedor, e o Flyway
-        # da imagem anterior ignora a migração futura ("future"): o banco na 7 vale como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
+        # Tabela de compatibilidade (spec F3, D18): a V6 (F2b) e a V7 (F3a) só acrescentam funções e permissões ao papel assistente_resolvedor e a V8 (F3b) só tabelas novas com tenant_id e
+        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 8 vale como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
         # acrescenta a linha em versao_compativel_com (o test_flyway_no_rollback.py confere a tabela contra db/migration)
         while ((aplicada > alvo)) && [[ -n $(versao_compativel_com "$aplicada") ]]; do
             anterior_compativel=$(versao_compativel_com "$aplicada")

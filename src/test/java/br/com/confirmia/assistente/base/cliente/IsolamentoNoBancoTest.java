@@ -44,7 +44,8 @@ class IsolamentoNoBancoTest {
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
 				ResultSet rs = s.executeQuery("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' "
 						+ "AND c.relkind = 'r' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped) "
-						+ "AND c.relname NOT IN ('meta', 'log_servidor', 'painel_passe_usado') ORDER BY c.relname")) {
+						// as duas da V8 (F3b) têm outra regra (a aplicação só lê o limite e só lê e insere o aviso; uma linha por cliente): teste próprio
+						+ "AND c.relname NOT IN ('meta', 'log_servidor', 'painel_passe_usado', 'limite_do_cliente', 'aviso_de_limite') ORDER BY c.relname")) {
 			while (rs.next()) {
 				tabelas.add(rs.getString(1));
 			}

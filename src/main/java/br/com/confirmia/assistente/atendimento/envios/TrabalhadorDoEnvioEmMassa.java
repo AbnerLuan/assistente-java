@@ -213,7 +213,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		return repositorio.tomar(loteId, proximoEnvioEmLido, depois(TOMADO_POR_S));
 	}
 
-	/** Os lotes devidos agora, já tomados; fora da janela ou no teto do dia o lote só é adiado para a próxima abertura. */
+	/** Os lotes devidos agora, já tomados; fora da janela ou no teto do dia (do número ou do cliente) o lote só é adiado para a próxima abertura, e no teto de mensagens por hora do cliente, até a vaga. */
 	public List<Long> devidos() {
 		LocalDateTime momento = TempoDoEnvio.momento(relogio);
 		var candidatos = repositorio.candidatos(TempoDoEnvio.formatar(momento));
@@ -228,8 +228,11 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 					return false;
 				}
 				LocalDateTime espera = null;
-				if (!naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA) {
+				if (!naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA || regra.tetoDoClienteNoDia()) {
 					espera = proximaAbertura(lote, momento).plusSeconds(sorteio.randint(0, lote.intervaloMinS()));
+				}
+				else {
+					espera = regra.esperaPelasMensagensDaHora(momento);
 				}
 				if (espera != null) {
 					repositorio.adiar(loteId, TempoDoEnvio.formatar(espera), proximoLido);
