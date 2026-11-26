@@ -22,7 +22,8 @@ class ContaTest extends BaseDaConta {
 		assertThat(status(ra)).isEqualTo(200);
 		assertThat(corpo(ra).propertyNames()).containsExactly("prefixo_conexao");
 		assertThat(corpo(ra).get("prefixo_conexao").asString()).isEqualTo("atend-c" + a.clienteId() + "-");
-		assertThat(corpo(obter("/api/conta", tokenDoUsuarioNoCliente(b.usuarioId()))).get("prefixo_conexao").asString()).isEqualTo("atend-c" + b.clienteId() + "-");
+		assertThat(corpo(obter("/api/conta", tokenDoUsuarioNoCliente(b.usuarioId()))).get("prefixo_conexao").asString())
+				.isEqualTo("atend-c" + b.clienteId() + "-");
 	}
 
 	@Test

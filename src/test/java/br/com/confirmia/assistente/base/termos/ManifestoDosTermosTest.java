@@ -28,7 +28,8 @@ class ManifestoDosTermosTest {
 	void cac4_lista_as_versoes_vigentes_com_o_hash_do_arquivo() throws Exception {
 		var termos = manifesto("termos-de-teste");
 		assertThat(termos.vigentes()).extracting(DocumentoDeTermo::codigo, DocumentoDeTermo::versao, DocumentoDeTermo::exigeNovoAceite)
-				.containsExactly(org.assertj.core.groups.Tuple.tuple("termos-de-uso", "2", true), org.assertj.core.groups.Tuple.tuple("privacidade", "1", false));
+				.containsExactly(org.assertj.core.groups.Tuple.tuple("termos-de-uso", "2", true),
+						org.assertj.core.groups.Tuple.tuple("privacidade", "1", false));
 		assertThat(termos.vigente("termos-de-uso").orElseThrow().sha256()).isEqualTo(sha256("# Termos de uso v2 (de teste)\n"));
 		assertThat(termos.vigente("privacidade").orElseThrow().sha256()).isEqualTo(sha256("# Privacidade v1 (de teste)\n"));
 		assertThat(termos.vigente("nao-existe")).isEmpty();

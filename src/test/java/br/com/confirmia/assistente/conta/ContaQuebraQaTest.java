@@ -22,7 +22,9 @@ class ContaQuebraQaTest extends BaseDaConta {
 
 	@Test
 	void c1_o_cliente_da_instalacao_recebe_prefixo_vazio_e_o_dono_da_instalacao_tambem() {
-		jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('inst@exemplo.com.br', 'I', 'x', false, now(), now())").update();
+		jdbc.sql(
+				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('inst@exemplo.com.br', 'I', 'x', false, now(), now())")
+				.update();
 		long id = jdbc.sql("SELECT id FROM painel_usuario WHERE login = 'inst@exemplo.com.br'").query(Long.class).single();
 		var r = obter("/api/conta", tokenDoUsuarioNoCliente(id));
 		assertThat(status(r)).isEqualTo(200);
@@ -65,7 +67,8 @@ class ContaQuebraQaTest extends BaseDaConta {
 		liberarDaTrocaDeSenha(a);
 		assertThat(statusOuExcecao("GET", "/api/conta", null)).isEqualTo(401);
 		long agora = relogio.instant().getEpochSecond();
-		String vencido = assinar(CABECALHO, "{\"sub\":\"u:" + a.usuarioId() + "\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 1) + "}", SEGREDO);
+		String vencido = assinar(CABECALHO, "{\"sub\":\"u:" + a.usuarioId() + "\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 1) + "}",
+				SEGREDO);
 		assertThat(statusOuExcecao("GET", "/api/conta", vencido)).isEqualTo(401);
 		for (String metodo : List.of("POST", "PUT", "DELETE", "PATCH")) {
 			assertThat(statusOuExcecao(metodo, "/api/conta", tokenDoUsuarioNoCliente(a.usuarioId()))).as(metodo).isIn(404, 405);

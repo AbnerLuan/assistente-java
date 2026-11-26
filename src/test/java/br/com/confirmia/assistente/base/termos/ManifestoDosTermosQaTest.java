@@ -52,7 +52,8 @@ class ManifestoDosTermosQaTest {
 
 	@Test
 	void cac4_manifesto_com_sha256_declarado_que_confere_sobe() throws Exception {
-		var esperado = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest("# a1\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+		var esperado = java.util.HexFormat.of()
+				.formatHex(java.security.MessageDigest.getInstance("SHA-256").digest("# a1\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 		assertThat(manifesto("termos-qa-hash-certo").vigente("a").orElseThrow().sha256()).isEqualTo(esperado);
 	}
 }

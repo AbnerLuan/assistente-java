@@ -29,16 +29,21 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 	private void semear(Integer limite, boolean termo) {
 		var banco = PostgresDeTeste.compartilhado();
 		banco.semearComoDono(B, "INSERT INTO cliente (id, nome) VALUES (" + B + ", 'B')");
-		banco.semearComoDono(B, "INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('b@exemplo.com.br', 'B', 'x', false, now(), now())");
-		banco.semearComoDono(B, "INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE login = 'b@exemplo.com.br'");
+		banco.semearComoDono(B,
+				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('b@exemplo.com.br', 'B', 'x', false, now(), now())");
+		banco.semearComoDono(B,
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE login = 'b@exemplo.com.br'");
 		banco.semearComoDono(3, "INSERT INTO cliente (id, nome) VALUES (3, 'A')");
-		banco.semearComoDono(3, "INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('a@exemplo.com.br', 'A', 'x', false, now(), now())");
-		banco.semearComoDono(3, "INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE login = 'a@exemplo.com.br'");
+		banco.semearComoDono(3,
+				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('a@exemplo.com.br', 'A', 'x', false, now(), now())");
+		banco.semearComoDono(3,
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE login = 'a@exemplo.com.br'");
 		if (limite != null) {
 			banco.semearComoDono(B, "INSERT INTO limite_do_cliente (tenant_id, numeros) VALUES (" + B + ", " + limite + ")");
 		}
 		if (termo) {
-			banco.semearComoDono(B, "INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+			banco.semearComoDono(B,
+					"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
 		}
 		usuarioDeB = longo("SELECT id FROM painel_usuario WHERE tenant_id = " + B);
 		usuarioDeA = longo("SELECT id FROM painel_usuario WHERE tenant_id = 3");
@@ -55,7 +60,8 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 	}
 
 	private MvcResult como(long usuario, String metodo, String rota, String corpo) {
-		var pedido = MockMvcRequestBuilders.request(org.springframework.http.HttpMethod.valueOf(metodo), rota).header("Authorization", "Bearer " + tokenDoUsuario(usuario));
+		var pedido = MockMvcRequestBuilders.request(org.springframework.http.HttpMethod.valueOf(metodo), rota).header("Authorization",
+				"Bearer " + tokenDoUsuario(usuario));
 		if (corpo != null) {
 			pedido.contentType(MediaType.APPLICATION_JSON).content(corpo.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 		}
@@ -93,8 +99,10 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 	@Test
 	void cac6_prefixo_hostil_da_422_antes_da_evolution_nas_duas_rotas() {
 		semear(10, true);
-		List<String> hostis = List.of("atend-c2", "atend-c02-1", "atend-c-2-1", "atend-c3-1", "atend-c1-1", "atend-c2_1", "atend-c2.1", "atend-c2-1\n", "atend-c2-1 ",
-				" atend-c2-1", "ATEND-C2-1", "atend-c2-\u00E7", "atend-c2-\uFF11", "xatend-c2-1", "atend-c2-1-atend-c3-1".substring(0, 0) + "c2-1", "atend-c2-" + "a".repeat(32),
+		List<String> hostis = List.of("atend-c2", "atend-c02-1", "atend-c-2-1", "atend-c3-1", "atend-c1-1", "atend-c2_1", "atend-c2.1", "atend-c2-1\n",
+				"atend-c2-1 ",
+				" atend-c2-1", "ATEND-C2-1", "atend-c2-\u00E7", "atend-c2-\uFF11", "xatend-c2-1", "atend-c2-1-atend-c3-1".substring(0, 0) + "c2-1",
+				"atend-c2-" + "a".repeat(32),
 				"atend-teste", "atend-c22-1", "atend-c%32-1");
 		for (String rota : List.of("/api/numeros/conectar-novo", "/api/numeros")) {
 			for (String instancia : hostis) {
@@ -231,7 +239,8 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 				assertThat(ativosDeB()).as("ativos na rodada " + rodada).isEqualTo(1);
 				// a instancia do conectar-novo so existe na Evolution se ele ganhou; se perdeu foi desfeita
 				boolean conectarGanhou = s2 == 201;
-				assertThat(evo.instancias().containsKey(b)).as("instancia do conectar-novo na Evolution (ganhou=" + conectarGanhou + ")").isEqualTo(conectarGanhou);
+				assertThat(evo.instancias().containsKey(b)).as("instancia do conectar-novo na Evolution (ganhou=" + conectarGanhou + ")")
+						.isEqualTo(conectarGanhou);
 			}
 		}
 	}

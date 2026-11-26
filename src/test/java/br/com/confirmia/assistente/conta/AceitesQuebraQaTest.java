@@ -76,7 +76,8 @@ class AceitesQuebraQaTest extends BaseDaConta {
 		assertThat(statusOuExcecao("POST", "/api/conta/aceites", token, json("documentos", muitos))).isEqualTo(422);
 		String enorme = json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "1")), "lixo", "x".repeat(2 * 1024 * 1024));
 		assertThat(statusOuExcecao("POST", "/api/conta/aceites", token, enorme)).isIn(413, 422);
-		assertThat(statusOuExcecao("POST", "/api/equipe/clientes", tokenDaEquipe(), corpoDoCliente("x".repeat(2 * 1024 * 1024), "estetica", "Y", "g@exemplo.com.br")))
+		assertThat(statusOuExcecao("POST", "/api/equipe/clientes", tokenDaEquipe(),
+				corpoDoCliente("x".repeat(2 * 1024 * 1024), "estetica", "Y", "g@exemplo.com.br")))
 				.isIn(413, 422);
 		assertThat(escalarNoCliente(a.clienteId(), Long.class, "SELECT count(*) FROM aceite")).isZero();
 	}
@@ -115,14 +116,16 @@ class AceitesQuebraQaTest extends BaseDaConta {
 			}
 		}
 		assertThat(codigos).as(codigos.toString()).allMatch(c -> c == 201 || c == 409);
-		assertThat(escalarNoCliente(a.clienteId(), Long.class, "SELECT count(*) FROM aceite WHERE documento = 'privacidade'")).as("linhas gravadas por 8 cliques").isEqualTo(1L);
+		assertThat(escalarNoCliente(a.clienteId(), Long.class, "SELECT count(*) FROM aceite WHERE documento = 'privacidade'"))
+				.as("linhas gravadas por 8 cliques").isEqualTo(1L);
 	}
 
 	@Test
 	void cac5_o_cliente_a_nao_ve_os_aceites_de_b_nem_por_parametro_cabecalho_ou_caminho() {
 		var a = clienteLiberado("A", "a@exemplo.com.br");
 		var b = clienteLiberado("B", "b@exemplo.com.br");
-		assertThat(status(enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(b.usuarioId()), umAceite("termo-de-risco-da-conexao", "1")))).isEqualTo(201);
+		assertThat(status(enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(b.usuarioId()), umAceite("termo-de-risco-da-conexao", "1"))))
+				.isEqualTo(201);
 		String tokenA = tokenDoUsuarioNoCliente(a.usuarioId());
 		for (String url : List.of("/api/conta/aceites", "/api/conta/aceites?cliente_id=" + b.clienteId(), "/api/conta/aceites?tenant_id=" + b.clienteId(),
 				"/api/conta/aceites?cliente=" + b.clienteId() + "&id=" + b.clienteId(), "/api/conta/aceites/", "/api/conta/aceites;x=1")) {
@@ -154,7 +157,8 @@ class AceitesQuebraQaTest extends BaseDaConta {
 		var a = clienteLiberado("A", "a@exemplo.com.br");
 		assertThat(statusOuExcecao("GET", "/api/conta/aceites", null, null)).isEqualTo(401);
 		long agora = relogio.instant().getEpochSecond();
-		String vencido = assinar(CABECALHO, "{\"sub\":\"u:" + a.usuarioId() + "\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 10) + "}", SEGREDO);
+		String vencido = assinar(CABECALHO, "{\"sub\":\"u:" + a.usuarioId() + "\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 10) + "}",
+				SEGREDO);
 		assertThat(statusOuExcecao("GET", "/api/conta/aceites", vencido, null)).isEqualTo(401);
 		assertThat(statusOuExcecao("POST", "/api/conta/aceites", vencido, umAceite("termos-de-uso", "1"))).isEqualTo(401);
 		// a equipe sem acesso aberto fica no cliente da instalacao: nunca ve o aceite de A
@@ -223,7 +227,8 @@ class AceitesQuebraQaTest extends BaseDaConta {
 	@Test
 	void cac4_termos_publicos_resistem_a_caminho_hostil_e_a_segmento_enorme() {
 		for (String caminho : List.of("/api/conta/termos/termos-de-uso/1.md", "/api/conta/termos/TERMOS-DE-USO/1", "/api/conta/termos/termos-de-uso/1%20",
-				"/api/conta/termos/termos-de-uso/%E2%82%AC", "/api/conta/termos/" + "x".repeat(10000) + "/1", "/api/conta/termos/termos-de-uso/" + "1".repeat(10000),
+				"/api/conta/termos/termos-de-uso/%E2%82%AC", "/api/conta/termos/" + "x".repeat(10000) + "/1",
+				"/api/conta/termos/termos-de-uso/" + "1".repeat(10000),
 				"/api/conta/termos/termos-de-uso", "/api/conta/termos/termos-de-uso/1/extra", "/api/conta/termos/..%00/1", "/api/conta/termos/%2e%2e/1")) {
 			int s = statusOuExcecao("GET", caminho, null, null);
 			assertThat(s).as(caminho.length() > 100 ? "segmento enorme" : caminho).isIn(400, 404);

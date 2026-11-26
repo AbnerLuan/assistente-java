@@ -26,8 +26,10 @@ class ContaNoPessoalQaTest extends TesteBase {
 				assertThat(status(r)).as("GET " + rota + (token == null ? " sem token" : " com o token do dono")).isEqualTo(404);
 			}
 		}
-		for (String[] rota : new String[][]{{"/api/conta/aceites", "{\"documentos\":[]}"}, {"/api/equipe/clientes", "{}"}, {"/api/equipe/clientes/1/aceites", "{}"}}) {
-			var pedido = MockMvcRequestBuilders.post(rota[0]).header("Authorization", "Bearer " + tokenDoDono()).contentType(MediaType.APPLICATION_JSON).content(rota[1]);
+		for (String[] rota : new String[][]{{"/api/conta/aceites", "{\"documentos\":[]}"}, {"/api/equipe/clientes", "{}"},
+				{"/api/equipe/clientes/1/aceites", "{}"}}) {
+			var pedido = MockMvcRequestBuilders.post(rota[0]).header("Authorization", "Bearer " + tokenDoDono()).contentType(MediaType.APPLICATION_JSON)
+					.content(rota[1]);
 			var r = ForaDoContexto.chamar(() -> chamar(pedido));
 			assertThat(status(r)).as("POST " + rota[0]).isIn(404, 405);
 		}

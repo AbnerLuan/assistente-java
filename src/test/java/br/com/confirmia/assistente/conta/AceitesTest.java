@@ -67,8 +67,9 @@ class AceitesTest extends BaseDaConta {
 		var r = enviar("POST", "/api/conta/aceites", token, json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "1"),
 				Map.of("documento", "privacidade", "versao", "1"))), Map.of("User-Agent", AGENTE));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
-		var linhas = linhasNoCliente(a.clienteId(), "SELECT usuario_id, documento, versao, sha256, aceito_em IS NOT NULL AS tem_data, ip, agente, origem, evidencia, "
-				+ "registrado_por FROM aceite ORDER BY id");
+		var linhas = linhasNoCliente(a.clienteId(),
+				"SELECT usuario_id, documento, versao, sha256, aceito_em IS NOT NULL AS tem_data, ip, agente, origem, evidencia, "
+						+ "registrado_por FROM aceite ORDER BY id");
 		assertThat(linhas).hasSize(2);
 		assertThat(linhas.get(0)).containsEntry("usuario_id", a.usuarioId()).containsEntry("documento", "termos-de-uso").containsEntry("versao", "1")
 				.containsEntry("sha256", sha256Do("termos-de-uso/1.md")).containsEntry("tem_data", true).containsEntry("agente", AGENTE)
@@ -122,8 +123,9 @@ class AceitesTest extends BaseDaConta {
 	void so_o_responsavel_aceita_e_a_equipe_nao_aceita_pelo_cliente_nesta_rota() {
 		var a = criarCliente("Clínica A", "a@exemplo.com.br");
 		liberarDaTrocaDeSenha(a);
-		PostgresDeTeste.compartilhado().semearComoDono(a.clienteId(), "INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) "
-				+ "VALUES ('segundo@exemplo.com.br', 'Segundo', 'x', false, now(), now())");
+		PostgresDeTeste.compartilhado().semearComoDono(a.clienteId(),
+				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) "
+						+ "VALUES ('segundo@exemplo.com.br', 'Segundo', 'x', false, now(), now())");
 		long segundo = escalarNoCliente(a.clienteId(), Long.class, "SELECT id FROM painel_usuario WHERE login = 'segundo@exemplo.com.br'");
 		String corpo = json("documentos", List.of(Map.of("documento", "termos-de-uso", "versao", "1")));
 		var r = enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(segundo), corpo);
@@ -143,7 +145,8 @@ class AceitesTest extends BaseDaConta {
 		var r = enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
 				json("documento", "contrato-de-servico", "versao", "1", "evidencia", "WhatsApp da Ju, 25/11 14:02"), Map.of("User-Agent", "x".repeat(400)));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
-		var linha = linhasNoCliente(a.clienteId(), "SELECT usuario_id, documento, versao, origem, evidencia, registrado_por, length(agente) AS tamanho FROM aceite").getFirst();
+		var linha = linhasNoCliente(a.clienteId(),
+				"SELECT usuario_id, documento, versao, origem, evidencia, registrado_por, length(agente) AS tamanho FROM aceite").getFirst();
 		assertThat(linha).containsEntry("usuario_id", null).containsEntry("documento", "contrato-de-servico").containsEntry("versao", "1")
 				.containsEntry("origem", "manual").containsEntry("evidencia", "WhatsApp da Ju, 25/11 14:02").containsEntry("registrado_por", 1L)
 				.containsEntry("tamanho", 300);
@@ -164,7 +167,8 @@ class AceitesTest extends BaseDaConta {
 				json("documento", "contrato-de-servico", "versao", "7", "evidencia", "ok")))).isEqualTo(422);
 		assertThat(status(enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
 				json("documento", "nao-existe", "versao", "1", "evidencia", "ok")))).isEqualTo(422);
-		for (String ruim : List.of("{}", json("documento", "contrato-de-servico", "versao", "1"), json("documento", "contrato-de-servico", "versao", "1", "evidencia", ""),
+		for (String ruim : List.of("{}", json("documento", "contrato-de-servico", "versao", "1"),
+				json("documento", "contrato-de-servico", "versao", "1", "evidencia", ""),
 				json("documento", "contrato-de-servico", "versao", "1", "evidencia", "x".repeat(501)),
 				json("documento", "../x", "versao", "1", "evidencia", "ok"))) {
 			assertThat(status(enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(), ruim))).as(ruim).isEqualTo(422);

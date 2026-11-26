@@ -33,15 +33,19 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 	private void semearClienteB(Integer limiteDeNumeros, boolean termoAceito) {
 		var banco = PostgresDeTeste.compartilhado();
 		banco.semearComoDono(B, "INSERT INTO cliente (id, nome) VALUES (" + B + ", 'B')");
-		banco.semearComoDono(B, "INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('b@exemplo.com.br', 'B', 'x', false, now(), now())");
-		banco.semearComoDono(B, "INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE login = 'b@exemplo.com.br'");
+		banco.semearComoDono(B,
+				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('b@exemplo.com.br', 'B', 'x', false, now(), now())");
+		banco.semearComoDono(B,
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE login = 'b@exemplo.com.br'");
 		if (limiteDeNumeros != null) {
 			banco.semearComoDono(B, "INSERT INTO limite_do_cliente (tenant_id, numeros) VALUES (" + B + ", " + limiteDeNumeros + ")");
 		}
 		if (termoAceito) {
-			banco.semearComoDono(B, "INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+			banco.semearComoDono(B,
+					"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
 		}
-		try (var c = banco.comoSuperusuario().getConnection(); var s = c.createStatement(); var rs = s.executeQuery("SELECT id FROM painel_usuario WHERE tenant_id = " + B)) {
+		try (var c = banco.comoSuperusuario().getConnection(); var s = c.createStatement();
+				var rs = s.executeQuery("SELECT id FROM painel_usuario WHERE tenant_id = " + B)) {
 			rs.next();
 			usuarioDeB = rs.getLong(1);
 		}
