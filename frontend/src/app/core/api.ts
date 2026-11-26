@@ -1063,6 +1063,10 @@ export interface TermoVigente {
   exige_novo_aceite: boolean;
 }
 
+export interface ContaDoCliente {
+  prefixo_conexao: string;
+}
+
 export interface AceiteDoCliente {
   documento: string;
   versao: string;

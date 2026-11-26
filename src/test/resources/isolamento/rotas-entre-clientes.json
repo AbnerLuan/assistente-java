@@ -623,6 +623,9 @@
    "classe": "sem_sessao",
    "coberta_por": "AceitesTest (rota pública, sem sessão)"
   },
+  "GET /api/conta": {
+   "classe": "global"
+  },
   "GET /api/conta/aceites": {
    "classe": "lista"
   },

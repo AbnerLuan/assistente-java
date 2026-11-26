@@ -1,5 +1,5 @@
 // Spec C, C1, D14: a tela de Números preenche o identificador da conexão com atend-c<id>-N para o cliente que não é o
-// da instalação. O id sai dos números que a conta já tem ou da recusa 422 do servidor. API simulada; dados sintéticos.
+// da instalação. O prefixo vem de GET /api/conta (prefixo_conexao) e o próximo número, dos números que a conta já tem. API simulada; dados sintéticos.
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -9,12 +9,12 @@ import { JanelaRef } from '../atendimento/dialogo/janela-modal';
 import { Numero, Status } from '../core/api';
 import { authInterceptor } from '../core/auth.interceptor';
 import { StatusService } from '../core/status.service';
-import { NovoNumeroDialog, prefixoDaRecusa, prefixoDoCliente } from './novo-numero.dialog';
+import { NovoNumeroDialog, proximoComPrefixo } from './novo-numero.dialog';
 import { NumerosService } from './numeros.service';
 
 let http: HttpTestingController | undefined;
 
-function criar(existentes: string[] = []): ComponentFixture<NovoNumeroDialog> {
+function criar(existentes: string[] = [], prefixo: string | null = 'atend-c7-'): ComponentFixture<NovoNumeroDialog> {
   localStorage.setItem('assistente.token', 'tok');
   localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
   TestBed.configureTestingModule({
@@ -29,6 +29,8 @@ function criar(existentes: string[] = []): ComponentFixture<NovoNumeroDialog> {
   http = TestBed.inject(HttpTestingController);
   TestBed.inject(NumerosService).lista.set(existentes.map((instancia, i) => ({ id: i + 1, instancia }) as Numero));
   const f = TestBed.createComponent(NovoNumeroDialog);
+  f.detectChanges();
+  if (prefixo !== null) http.expectOne('/api/conta').flush({ prefixo_conexao: prefixo });
   f.detectChanges();
   return f;
 }
@@ -49,16 +51,10 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('prefixo do cliente (funções)', () => {
-  it('acha o prefixo e o próximo número nos nomes que a conta já tem', () => {
-    expect(prefixoDoCliente(['atend-c7-1', 'atend-c7-3', 'outro'])).toEqual({ prefixo: 'atend-c7-', proximo: 4 });
-    expect(prefixoDoCliente(['atend-loja', 'atend-c7-x'])).toBeNull();
-    expect(prefixoDoCliente([])).toBeNull();
-  });
-
-  it('lê o prefixo da mensagem de recusa do servidor', () => {
-    expect(prefixoDaRecusa("O identificador da conexão começa por 'atend-c12-'")).toBe('atend-c12-');
-    expect(prefixoDaRecusa('outra coisa')).toBeNull();
+describe('próximo número com o prefixo (função)', () => {
+  it('é o maior número do prefixo mais um, ignorando nomes de outros padrões', () => {
+    expect(proximoComPrefixo('atend-c7-', ['atend-c7-1', 'atend-c7-3', 'outro', 'atend-c8-9', 'atend-c7-x'])).toBe(4);
+    expect(proximoComPrefixo('atend-c7-', [])).toBe(1);
   });
 });
 
@@ -80,8 +76,19 @@ describe('Novo número com prefixo do cliente (C1)', () => {
     r.flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
   });
 
-  it('na primeira conexão, a recusa 422 traz o prefixo, que vira atend-c<id>-1 para conectar de novo', () => {
-    const f = criar([]);
+  it('na primeira conexão, o prefixo vem da rota da conta e o identificador nasce atend-c<id>-1', () => {
+    const f = criar([], 'atend-c12-');
+    expect(instancia(f).value).toBe('atend-c12-1');
+    digitar(f, apelido(f), 'Loja Centro');
+    expect(instancia(f).value).toBe('atend-c12-1');
+    el(f).querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    const r = http!.expectOne('/api/numeros/conectar-novo');
+    expect(r.request.body.instancia).toBe('atend-c12-1');
+    r.flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
+  });
+
+  it('o cliente da instalação (prefixo vazio) segue o apelido, e a recusa 422 não muda o identificador', () => {
+    const f = criar([], '');
     digitar(f, apelido(f), 'Loja Centro');
     expect(instancia(f).value).toBe('atend-loja-centro');
     el(f).querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
@@ -89,13 +96,14 @@ describe('Novo número com prefixo do cliente (C1)', () => {
       .expectOne('/api/numeros/conectar-novo')
       .flush({ detail: "O identificador da conexão começa por 'atend-c12-'" }, { status: 422, statusText: 'Unprocessable' });
     f.detectChanges();
-    expect(instancia(f).value).toBe('atend-c12-1');
-    expect(texto(el(f).querySelector('[role="alert"]'))).toContain('atend-c12-1');
+    expect(instancia(f).value).toBe('atend-loja-centro');
+  });
 
-    el(f).querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
-    const r = http!.expectOne('/api/numeros/conectar-novo');
-    expect(r.request.body.instancia).toBe('atend-c12-1');
-    r.flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
+  it('se a rota da conta falha, o identificador segue o apelido', () => {
+    const f = criar([], null);
+    http!.expectOne('/api/conta').flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
+    digitar(f, apelido(f), 'Loja Centro');
+    expect(instancia(f).value).toBe('atend-loja-centro');
   });
 
   it('409 aceite_pendente aponta para os Termos; 409 limite_de_numeros explica o limite', () => {

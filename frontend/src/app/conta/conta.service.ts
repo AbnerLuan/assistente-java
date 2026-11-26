@@ -1,12 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AceiteDoCliente, TermoVigente } from '../core/api';
+import { AceiteDoCliente, ContaDoCliente, TermoVigente } from '../core/api';
 
 // Spec C1: os termos (públicos) e os aceites do cliente da sessão.
 @Injectable({ providedIn: 'root' })
 export class ContaService {
   private readonly http = inject(HttpClient);
+
+  // prefixo_conexao: com o que o identificador de uma conexão nova começa (vazio para o cliente da instalação)
+  conta(): Observable<ContaDoCliente> {
+    return this.http.get<ContaDoCliente>('/api/conta');
+  }
 
   termos(): Observable<TermoVigente[]> {
     return this.http.get<TermoVigente[]>('/api/conta/termos');

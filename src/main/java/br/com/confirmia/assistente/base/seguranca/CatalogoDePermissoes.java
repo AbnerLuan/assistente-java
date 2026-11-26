@@ -185,7 +185,7 @@ public final class CatalogoDePermissoes {
 		FUNCOES = Collections.unmodifiableMap(funcoes);
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
-				"POST /api/auth/senha", "GET /api/conta/aceites", "POST /api/conta/aceites");
+				"POST /api/auth/senha", "GET /api/conta", "GET /api/conta/aceites", "POST /api/conta/aceites");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");

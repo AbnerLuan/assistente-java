@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LIMITE_NOME, NumeroCriado, PADRAO_INSTANCIA } from '../core/api';
 import { StatusService, perfilDoStatus } from '../core/status.service';
 import { NumerosService, mensagemNumeros } from './numeros.service';
+import { ContaService } from '../conta/conta.service';
 import { Apoio } from '../shared/ajuda/apoio';
 import { focarPrimeiroErro } from '../shared/foco-erro';
 import { JanelaRef } from '../atendimento/dialogo/janela-modal';
@@ -20,23 +21,16 @@ export function instanciaDoApelido(apelido: string): string {
   return base ? `atend-${base}`.slice(0, 40).replace(/-+$/, '') : '';
 }
 
-// Spec C1, D14: o cliente que não é o da instalação só pode usar instâncias atend-c<id>-N. O painel não recebe o id do
-// cliente: ele sai dos números que a conta já tem (atend-c7-1 -> prefixo atend-c7-, próximo 2) ou, na primeira conexão,
-// da recusa 422 do servidor, que diz o prefixo.
-export function prefixoDoCliente(instancias: string[]): { prefixo: string; proximo: number } | null {
-  let prefixo: string | null = null;
+// Spec C1, D14: o cliente que não é o da instalação só pode usar instâncias atend-c<id>-N. O servidor diz o prefixo
+// (GET /api/conta, prefixo_conexao); o próximo número sai dos nomes que a conta já tem (atend-c7-1 e atend-c7-3 -> 4).
+export function proximoComPrefixo(prefixo: string, instancias: string[]): number {
   let maior = 0;
   for (const nome of instancias) {
-    const m = /^(atend-c\d+-)(\d+)$/.exec(nome);
-    if (!m) continue;
-    prefixo ??= m[1];
-    if (m[1] === prefixo) maior = Math.max(maior, Number(m[2]));
+    if (!nome.startsWith(prefixo)) continue;
+    const resto = nome.slice(prefixo.length);
+    if (/^\d+$/.test(resto)) maior = Math.max(maior, Number(resto));
   }
-  return prefixo ? { prefixo, proximo: maior + 1 } : null;
-}
-
-export function prefixoDaRecusa(mensagem: string): string | null {
-  return /'(atend-c\d+-)'/.exec(mensagem)?.[1] ?? null;
+  return maior + 1;
 }
 
 // Aberto pela JanelaModal; fecha com o número criado e o primeiro QR (ou sem nada, se cancelou).
@@ -165,6 +159,7 @@ export class NovoNumeroDialog {
   private readonly fb = inject(FormBuilder);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly status = inject(StatusService);
+  private readonly conta = inject(ContaService);
   protected readonly noAtendimento = computed(() => perfilDoStatus(this.status.status()) === 'ATENDIMENTO');
   protected readonly avancado = signal(false);
 
@@ -181,8 +176,16 @@ export class NovoNumeroDialog {
   private prefixoFixo: string | null = null;
 
   constructor() {
-    const doCliente = prefixoDoCliente(this.servico.lista().map((n) => n.instancia));
-    if (doCliente && this.noAtendimento()) this.fixarPrefixo(doCliente.prefixo, doCliente.proximo);
+    if (this.noAtendimento()) {
+      // Sem a resposta (ou com prefixo vazio, o cliente da instalação) o identificador segue o apelido
+      this.conta.conta().subscribe({
+        next: ({ prefixo_conexao }) => {
+          if (!prefixo_conexao || this.instanciaEditada) return;
+          this.fixarPrefixo(prefixo_conexao, proximoComPrefixo(prefixo_conexao, this.servico.lista().map((n) => n.instancia)));
+        },
+        error: () => undefined,
+      });
+    }
     this.form.controls.instancia.valueChanges.subscribe(() => {
       if (this.form.controls.instancia.dirty) this.instanciaEditada = true;
     });
@@ -231,15 +234,6 @@ export class NovoNumeroDialog {
       error: (e: unknown) => {
         this.enviando.set(false);
         const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
-        if (e instanceof HttpErrorResponse && e.status === 422 && typeof detalhe === 'string') {
-          // Primeira conexão do cliente: o servidor diz o prefixo; o painel o aplica e pede para conectar de novo
-          const prefixo = prefixoDaRecusa(detalhe);
-          if (prefixo) {
-            this.fixarPrefixo(prefixo, 1);
-            this.erro.set(`O identificador da conexão agora é ${prefixo}1. Confira e clique em Conectar de novo.`);
-            return;
-          }
-        }
         if (e instanceof HttpErrorResponse && e.status === 409 && detalhe === 'aceite_pendente') {
           this.erro.set('Antes de conectar, o responsável precisa aceitar o termo de risco da conexão (menu Conta, Termos).');
           return;

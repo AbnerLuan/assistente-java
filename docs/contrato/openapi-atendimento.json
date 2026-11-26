@@ -4290,6 +4290,35 @@
     "summary": "Trocar A Propria Senha"
    }
   },
+  "/api/conta": {
+   "get": {
+    "description": "O que o painel precisa da conta do cliente logado: prefixo_conexao, com o que o identificador de uma conexão nova começa (atend-c<id>-; vazio para o cliente da instalação) (spec C, C1, D14).",
+    "operationId": "conta_api_conta_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Conta"
+   }
+  },
   "/api/conta/aceites": {
    "get": {
     "description": "Os aceites do cliente da sessão (spec C, C1).",
