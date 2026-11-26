@@ -18,9 +18,9 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 
 /**
- * A volta de 13 para 10 (spec "Atendimento que vende", fatia VR; a F4b ocupa a V11 e a V12): a V13 só acrescenta (três tabelas com RLS e uma coluna
- * nullable em {@code limite_do_cliente}). A imagem anterior (rótulo 10) sobe sobre o banco na V13, lê e grava como sempre e apaga a conversa que tem
- * reserva de retomada (ON DELETE CASCADE). Não há script de volta; a tabela de compatibilidade do {@code atualizar-java.sh} diz {@code 13) echo 10}
+ * A volta de 13 para 12 (spec "Atendimento que vende", fatia VR; a F4b ocupa a V11 e a V12): a V13 só acrescenta (três tabelas com RLS e uma coluna
+ * nullable em {@code limite_do_cliente}). A imagem anterior (rótulo 12, a da F4b) sobe sobre o banco na V13, lê e grava como sempre e apaga a conversa que tem
+ * reserva de retomada (ON DELETE CASCADE). Não há script de volta; a tabela de compatibilidade do {@code atualizar-java.sh} diz {@code 13) echo 12}
  * enquanto a F4b não entra.
  */
 class VoltaDaV13ParaV12Test {
@@ -28,9 +28,9 @@ class VoltaDaV13ParaV12Test {
 	@Test
 	void o_flyway_da_imagem_anterior_ignora_a_v13_ja_aplicada() {
 		var banco = PostgresDeTeste.migrado();
-		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("10")
+		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("12")
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
-		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 13 é de versão futura para quem só conhece até a 10").isZero();
+		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 13 é de versão futura para quem só conhece até a 12").isZero();
 		anterior.validate();
 		assertThat(anterior.info().current().getVersion().getVersion()).as("a V13 segue aplicada").isEqualTo("13");
 	}
@@ -42,7 +42,6 @@ class VoltaDaV13ParaV12Test {
 		var pool = banco.poolSemClienteDaApp(ZoneId.of("UTC"));
 		try {
 			var jdbc = JdbcClient.create(ClienteNaConexao.envolver(AdaptadorDaBorda.envolver(pool, ZoneId.of("UTC"))));
-			new ConferenciaDaImagemAnteriorDaV10(jdbc).conferir();
 			new ConferenciaDoClienteDaInstalacao(jdbc, new ClienteDaInstalacao(new MockEnvironment())).conferir();
 			new ConferenciaDoIsolamento(jdbc).conferir();
 			ContextoDoCliente.executar(new IdDoCliente(1), () -> {
