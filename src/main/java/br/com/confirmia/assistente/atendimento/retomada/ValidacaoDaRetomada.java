@@ -21,9 +21,13 @@ public final class ValidacaoDaRetomada {
 	static final int JANELA_FECHA_ATE = 20 * 60;
 	static final int JANELA_MIN_MINUTOS = 2 * 60;
 	private static final Pattern HORA = Pattern.compile("([01][0-9]|2[0-3]):([0-5][0-9])");
-	/** http, https, www. ou um domínio (nome.tld, com ou sem caminho): o que o WhatsApp transforma em link e o que denuncia como spam. */
+	/**
+	 * Qualquer coisa com cara de link: esquema (http, https), {@code www.}, ou {@code rótulo.TLD} com TLD só de letras (2 ou mais), com ou sem
+	 * caminho (cobre {@code linktr.ee}, {@code .clinic}, {@code wa.me} e os encurtadores). Número com ponto ("R$ 1.500", "9.5") não casa: o TLD
+	 * precisa começar por letra. O preço de falsos positivos é "Oi.Tudo bem" sem espaço, aceito: link e domínio são o sinal mais óbvio de spam.
+	 */
 	private static final Pattern LINK = Pattern.compile(
-			"(?i)(https?:|www\\.|\\b[\\p{L}\\p{N}-]+(\\.[\\p{L}\\p{N}-]+)*\\.(com|net|org|edu|gov|io|me|app|dev|info|biz|co|br|ly|gl|link|site|online|store|shop|xyz|wa)\\b)");
+			"(?i)(https?:|www\\.|[\\p{L}\\p{N}_-]+(\\.[\\p{L}\\p{N}_-]+)*\\.[\\p{L}]{2,}(?![\\p{L}\\p{N}]))");
 
 	private ValidacaoDaRetomada() {
 	}
