@@ -154,9 +154,10 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"GET /api/atendimento/numeros/{numero_id}/config", "GET /api/atendimento/numeros/{numero_id}/grupos",
 						"GET /api/atendimento/numeros/{numero_id}/custos", "GET /api/atendimento/comandos",
-						"GET /api/atendimento/modos", "GET /api/atendimento/numeros/resumo"),
+						"GET /api/atendimento/modos", "GET /api/atendimento/numeros/resumo",
+						"GET /api/atendimento/numeros/{numero_id}/retomada"),
 				rotas(
-						"PUT /api/atendimento/numeros/{numero_id}/config"));
+						"PUT /api/atendimento/numeros/{numero_id}/config", "PUT /api/atendimento/numeros/{numero_id}/retomada"));
 		adicionar(funcoes, "atendimento_bloqueios", "Bloqueios", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/numeros/{numero_id}/bloqueios"),
