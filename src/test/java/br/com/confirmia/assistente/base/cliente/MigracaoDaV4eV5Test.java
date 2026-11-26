@@ -67,10 +67,8 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes.values()).as("todas as tabelas preenchidas").allMatch(n -> n > 0);
 		assertThat(antes).hasSize(30);
 
-		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(9);
-		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b) a V9 (F3c) e a V10 (F4a): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas e a V9 colunas com DEFAULT e índices; rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(8);
+		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) e a V13 (VR; seu seed fica de fora): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(10);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);
