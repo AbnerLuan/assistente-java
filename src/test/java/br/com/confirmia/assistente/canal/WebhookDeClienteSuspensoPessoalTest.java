@@ -98,6 +98,29 @@ class WebhookDeClienteSuspensoPessoalTest extends BaseDoTratador {
 	}
 
 	@Test
+	void caf4_22a_agente_inativo_e_imagem_de_tipo_nao_suportado_nao_gravam_porque_o_responder_nao_gravaria() {
+		long inativa = conversa(idPrincipal, TERCEIRO, "individual", 1, "AGENTE", semearAgente(0), 0, null);
+		postar(msg(TERCEIRO, "SUSP-INATIVO").texto("o agente está inativo"));
+		postar(msg(CLIENTE, "SUSP-BMP").imagem("olha", "image/bmp"));
+		postar(msg(CLIENTE, "SUSP-PNG").imagem("olha", "image/png"));
+		esperarGravar(1);
+		assertThat(contar("mensagem", "conversa_id = ?", inativa)).as("agente inativo: nada gravado").isZero();
+		assertThat(contar("mensagem", "conversa_id = ?", conversa)).as("só a imagem de tipo suportado").isEqualTo(1);
+		assertThat(eventosRegistrados(idPrincipal, "SUSP-BMP")).as("o evento, esse, fica gravado").isEqualTo(1);
+		nadaAlemDaGravacao();
+	}
+
+	@Test
+	void caf4_22a_em_grupo_o_texto_de_nao_admin_que_parece_comando_e_fala_normal_e_grava() {
+		long g = grupo(GRUPO, true);
+		postar(msg(GRUPO, "SUSP-GRUPO").participant(MEMBRO).texto("ANOTAR isto é só conversa"));
+		esperarAte(() -> contar("mensagem", "conversa_id = ?", g) >= 1, 15);
+		dormir(400);
+		assertThat(contar("mensagem", "conversa_id = ?", g)).isEqualTo(1);
+		nadaAlemDaGravacao();
+	}
+
+	@Test
 	void caf4_22a_a_mesma_mensagem_reentregue_nao_grava_de_novo() {
 		var m = msg(CLIENTE, "SUSP-DUP").texto("uma vez só");
 		postar(m);

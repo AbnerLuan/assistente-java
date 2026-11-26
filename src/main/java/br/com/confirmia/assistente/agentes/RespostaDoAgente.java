@@ -10,6 +10,7 @@ import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
 import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
 import br.com.confirmia.assistente.canal.ContextoDaMensagem;
+import br.com.confirmia.assistente.canal.ConversaDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import java.util.Set;
 
@@ -51,8 +52,17 @@ public class RespostaDoAgente {
 	 */
 	public void gravarSemResponder(ContextoDaMensagem ctx, Entrada entrada) {
 		var conversa = ctx.conversa();
+		// As mesmas conferências do responder antes de gravar: agente ausente ou inativo, e imagem de tipo que ele recusaria, não gravam nada
+		if (!agenteAtivo(conversa)) {
+			return;
+		}
 		boolean grupo = "grupo".equals(conversa.tipoJid());
-		if (!"imagem".equals(entrada.tipo()) && ComandosDoWhatsapp.pareceComando(entrada.texto())) {
+		boolean imagem = "imagem".equals(entrada.tipo());
+		if (imagem && !TIPOS_IMAGEM.contains(entrada.mimetype())) {
+			return;
+		}
+		// Em grupo, só admin usa comandos (como no responder): o texto de um não-admin que parece comando é fala normal e grava
+		if (!imagem && (!grupo || ehAdmin(entrada.autorJid())) && ComandosDoWhatsapp.pareceComando(entrada.texto())) {
 			// Comando de memória: não rodou (suspenso) e não vira fala do usuário no histórico
 			return;
 		}
@@ -65,10 +75,7 @@ public class RespostaDoAgente {
 		var canal = ctx.canal();
 		long id = conversa.id();
 		String jid = conversa.jid();
-		Boolean ativo = conversa.destinoId() == null ? null
-				: jdbc.sql("SELECT ativo FROM agente WHERE id = ?").param(conversa.destinoId())
-						.query((rs, i) -> rs.getBoolean(1)).optional().orElse(null);
-		if (ativo == null || !ativo) {
+		if (!agenteAtivo(conversa)) {
 			log.warn("Conversa {} aponta para o agente {}, inexistente ou inativo", jid,
 					conversa.destinoId() == null ? "None" : conversa.destinoId());
 			return;
@@ -133,6 +140,13 @@ public class RespostaDoAgente {
 			}
 		}
 		cerebro.continuar(ctx, entrada, imagem);
+	}
+
+	private boolean agenteAtivo(ConversaDaMensagem conversa) {
+		Boolean ativo = conversa.destinoId() == null ? null
+				: jdbc.sql("SELECT ativo FROM agente WHERE id = ?").param(conversa.destinoId())
+						.query((rs, i) -> rs.getBoolean(1)).optional().orElse(null);
+		return ativo != null && ativo;
 	}
 
 	/** db.eh_admin: autor inválido vira "" e nunca pode casar com uma linha admin inserida à mão. */

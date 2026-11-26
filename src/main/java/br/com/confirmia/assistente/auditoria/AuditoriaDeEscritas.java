@@ -33,7 +33,7 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 	private static final String ROTA_SEM_AUDITORIA = "/api/auth/renovar";
 	/**
 	 * As rotas do acesso da equipe gravam a própria linha, na auditoria do cliente acessado (abertura e encerramento, spec F4, D10): o filtro, que grava no cliente do
-	 * pedido (o da instalação), não as repete (só para o membro na instalação dele: a recusa de um usuário do painel ou de uma sessão de acesso fica na auditoria do cliente deles como qualquer escrita).
+	 * pedido (o da instalação), não as repete quando deram certo (201 e 204; a recusa e a falha não deixam linha no cliente acessado e ficam aqui, na instalação do membro) (só para o membro na instalação dele: a recusa de um usuário do painel ou de uma sessão de acesso fica na auditoria do cliente deles como qualquer escrita).
 	 */
 	private static final Set<String> ROTAS_QUE_SE_AUDITAM = Set.of(AcessosDaEquipe.ROTA_DA_ABERTURA, AcessosDaEquipe.ROTA_DO_ENCERRAMENTO);
 	private static final Pattern PARAMETRO_DE_ID = Pattern.compile("id|[a-z_]+_id");
@@ -67,7 +67,7 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 		Object sessao = request.getAttribute(Sessao.ATRIBUTO);
 		Object modelo = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
 		if (!(sessao instanceof Sessao quem) || modelo == null || ROTA_SEM_AUDITORIA.equals(modelo.toString())
-				|| (ROTAS_QUE_SE_AUDITAM.contains(modelo.toString()) && quem.equipe() != null && !quem.equipe().comAcesso())) {
+				|| (ROTAS_QUE_SE_AUDITAM.contains(modelo.toString()) && quem.equipe() != null && !quem.equipe().comAcesso() && (status == 201 || status == 204))) {
 			return;
 		}
 		try {

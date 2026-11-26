@@ -120,7 +120,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 		// corporativo), também não
 		if (modulo.numeroDeComandos(numero.id())) {
 			if (!ContextoDoCliente.suspenso()) {
-				// Cliente suspenso (spec F4, D14): o chat de comandos responde ao atendente, e nada é enviado
+				// Cliente suspenso (spec F4, D14): o chat de comandos não responde (nada é enviado)
 				colaborador.tratar(numero, m, tipo, this);
 			}
 			return;

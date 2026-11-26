@@ -272,6 +272,16 @@ abstract class EquipeControllerBase extends TesteDaEquipe {
 		assertThat(auditoriaDe(2, "id")).isNull();
 	}
 
+	@Test
+	void a_recusa_nas_rotas_do_acesso_deixa_linha_na_auditoria_da_instalacao_do_membro() {
+		assertThat(status(abrirAcesso(tokenDoDonoDaEquipe(), 99, "ver", null))).as("cliente que não existe").isEqualTo(404);
+		assertThat(status(abrirAcesso(tokenDoDonoDaEquipe(), 2, "editar", null))).as("editar sem motivo").isEqualTo(422);
+		assertThat(status(pedirFora("DELETE", "/api/equipe/acessos/999", tokenDoDonoDaEquipe(), null))).as("acesso que não existe").isEqualTo(404);
+		assertThat(auditoriaDe(1, "status")).as("cada recusa deixa a sua linha, no cliente da instalação").isEqualTo("404|422|404");
+		assertThat(auditoriaDe(1, "login")).isEqualTo("equipe:dono|equipe:dono|equipe:dono");
+		assertThat(auditoriaDe(2, "id")).as("nada no cliente que seria acessado").isNull();
+	}
+
 	// --- tokens que não valem ---
 
 	@Test

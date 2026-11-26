@@ -103,7 +103,14 @@ public class AcessosDaEquipe {
 						});
 			}
 			catch (RuntimeException falha) {
-				encerrarNaCamada(id);
+				try {
+					encerrarNaCamada(id);
+				}
+				catch (RuntimeException aoEncerrar) {
+					// A falha original é a que sobe; o acesso que ficou aberto vence na validade
+					falha.addSuppressed(aoEncerrar);
+					LOG.error("Falha também ao encerrar o acesso {} depois da falha da auditoria: o acesso fica aberto até expirar", id);
+				}
 				LOG.error("Falha ao gravar a auditoria da abertura do acesso {} (acesso encerrado)", id, falha);
 				throw falha;
 			}

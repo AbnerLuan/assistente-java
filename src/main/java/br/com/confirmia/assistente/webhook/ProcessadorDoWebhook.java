@@ -156,7 +156,7 @@ class ProcessadorDoWebhook {
 		}
 		if (ContextoDoCliente.suspenso()) {
 			// Cliente suspenso (spec F4, D14): o evento segue até a gravação da mensagem (quem grava decide o que cabe) e para ali, sem responder. Só o id vai ao log
-			log.info("webhook de cliente {} (suspenso): gravado sem responder", ContextoDoCliente.exigir().valor());
+			log.info("evento de mensagem de cliente {} (suspenso)", ContextoDoCliente.exigir().valor());
 		}
 		boolean deMim = verdadeiro(key.get("fromMe"));
 		String autor = Jids.resolverAutor(key, jid);

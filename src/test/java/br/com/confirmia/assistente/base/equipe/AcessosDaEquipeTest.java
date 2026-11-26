@@ -82,6 +82,16 @@ class AcessosDaEquipeTest extends TesteDaEquipe {
 	}
 
 	@Test
+	void falha_na_auditoria_e_tambem_no_encerramento_sobe_a_original_com_a_segunda_suprimida() {
+		PostgresDeTeste.gatilho("falha_auditoria_acesso2", "BEFORE INSERT", "painel_auditoria", null, "auditoria indisponivel");
+		PostgresDeTeste.gatilho("falha_encerrar_acesso2", "BEFORE UPDATE", "equipe.acesso", null, "encerramento indisponivel");
+		assertThatThrownBy(() -> acessos.abrir(dono, 2, ModoDeAcesso.VER, null)).as("sobe a falha original, não a do encerramento")
+				.hasMessageContaining("auditoria indisponivel").satisfies(erro -> assertThat(erro.getSuppressed()).hasSize(1)
+						.allSatisfy(suprimida -> assertThat(suprimida).hasMessageContaining("encerramento indisponivel")));
+		assertThat(auditoriaDe(2, "id")).isNull();
+	}
+
+	@Test
 	void o_acesso_so_vale_do_membro_nao_encerrado_e_dentro_da_validade() {
 		long outro = criarMembro("bia.equipe");
 		var acesso = acessos.abrir(dono, 2, ModoDeAcesso.VER, null).orElseThrow();

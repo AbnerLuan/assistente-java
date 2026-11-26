@@ -70,7 +70,7 @@ abstract class ReprocessoDoWebhookBase extends BaseDaCaixa {
 		assertThat(esperarEstado("K422-SUSP", "tratado")).isTrue();
 		assertThat(esperarEstado("K422-NORMAL", "tratado")).isTrue();
 		// o INFO sai uma vez por evento de mensagem tratado como suspenso: só o do evento marcado
-		assertThat(saida.getAll().split("gravado sem responder", -1)).as("uma vez").hasSize(2);
+		assertThat(saida.getAll().split(java.util.regex.Pattern.quote("evento de mensagem de cliente 1 (suspenso)"), -1)).as("uma vez").hasSize(2);
 		assentar();
 		// o evento da suspensão só foi gravado: nada de cérebro/tratamento, envio, atendimento_pedido nem agendamento nascido dele
 		assertThat(entregas("K422-SUSP")).as("o doble do tratamento recebe a mensagem (a decisão de só gravar é dele)").isEqualTo(1);
