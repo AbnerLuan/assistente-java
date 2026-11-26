@@ -11,19 +11,18 @@ import tools.jackson.databind.JsonNode;
  * {@code versao} (versao_sessao) e {@code trocarSenha} são os do banco no momento do pedido; {@code claims} é o payload do token (o renovar lê o login original
  * dele).
  */
-public record Sessao(@Nullable Long usuarioId, String login, boolean trocarSenha, @Nullable String nome, long versao, @Nullable JsonNode claims,
-		@Nullable SessaoDaEquipe equipe) {
+public record Sessao(Long usuarioId, String login, boolean trocarSenha, String nome, long versao, JsonNode claims, @Nullable SessaoDaEquipe equipe) {
 
 	public static final String ATRIBUTO = "assistente.sessao";
 	public static final String LOGIN_MASTER = "master";
 	/** O prefixo do login de um membro da equipe na auditoria (spec F4, D7). */
 	public static final String PREFIXO_DA_EQUIPE = "equipe:";
 
-	public Sessao(@Nullable Long usuarioId, String login, boolean trocarSenha) {
+	public Sessao(Long usuarioId, String login, boolean trocarSenha) {
 		this(usuarioId, login, trocarSenha, null, 0, null, null);
 	}
 
-	public Sessao(@Nullable Long usuarioId, String login, boolean trocarSenha, @Nullable String nome, long versao, @Nullable JsonNode claims) {
+	public Sessao(Long usuarioId, String login, boolean trocarSenha, String nome, long versao, JsonNode claims) {
 		this(usuarioId, login, trocarSenha, nome, versao, claims, null);
 	}
 

@@ -73,14 +73,16 @@ public final class EquipeCli {
 			erro.println("Faltam ASSISTENTE_DB_URL, ASSISTENTE_DB_DONO_USUARIO e ASSISTENTE_DB_DONO_SENHA no ambiente (o usuário dono do schema)");
 			return 2;
 		}
-		String novaSenha = null;
+		// "reativar" não usa senha: fica vazia e nunca é lida
+		String novaSenha = "";
 		if (!comando.equals("reativar")) {
-			novaSenha = lerSenha(entrada);
-			String problema = novaSenha == null ? "Falta a senha na entrada padrão (uma linha)" : recusar(novaSenha, login);
-			if (problema != null) {
+			String lida = lerSenha(entrada);
+			String problema = lida == null ? "Falta a senha na entrada padrão (uma linha)" : recusar(lida, login);
+			if (lida == null || problema != null) {
 				erro.println(problema);
 				return 2;
 			}
+			novaSenha = lida;
 		}
 		var fonte = new PGSimpleDataSource();
 		fonte.setUrl(url);
