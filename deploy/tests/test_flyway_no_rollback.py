@@ -209,6 +209,7 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         for versao, anterior in tabela.items():
             self.assertIn(versao, versoes, f"V{versao} nao existe em db/migration")
             self.assertEqual(anterior, versao - 1)
+            self.assertTrue(anterior in versoes or anterior == 5, f"o elo {versao} -> {anterior} aponta para uma migracao que nao existe em db/migration")
         self.assertEqual(min(tabela.values()), 5, "a cadeia termina na F2a (V5)")
         self.assertEqual(max(tabela), max(versoes), "a maior migracao precisa estar na tabela (ou ser tratada de outro jeito)")
 

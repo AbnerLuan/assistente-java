@@ -46,7 +46,7 @@ principal() {
     # Senha sem eco quando há terminal; sem terminal (ssh com pipe) a entrada padrão segue direto para o container
     if [[ $comando != reativar && -t 0 ]]; then
         local senha
-        read -r -s -p "Senha nova de $login: " senha
+        IFS= read -r -s -p "Senha nova de $login: " senha
         echo >&2
         printf '%s\n' "$senha" | executar "$servico" "$@"
         return $?

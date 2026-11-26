@@ -360,6 +360,7 @@ só com senha confere o hash dele, o token passa a ser `e:<id>` (sessão derrub�
 no .env") e as linhas novas de auditoria do dono têm `login 'equipe:dono'`. Na tela nada muda; sessões abertas antes do deploy valem até expirar (no máximo 12 h).
 
 **Ordem (a D8 da spec F4), sem trancar o dono fora:**
+0. Antes do merge, nos dois bancos: `select count(*) from painel_usuario where lower(login)='dono'` tem de dar 0 (senão a subida falha por colisão de login).
 1. O deploy da F4a vai com a `ADMIN_PASSWORD` **ainda no `.env`** dos dois perfis (`.env` e `.env.atendimento`). Antes de mergear, conferir que ela está lá nos dois
    (`grep -c '^ADMIN_PASSWORD=.' .env .env.atendimento`; o script nunca imprime o valor). A subida cria o dono; o log mostra `Dono da equipe criado a partir da
    ADMIN_PASSWORD (login dono)` uma vez e, nas subidas seguintes, um `WARN` "a ADMIN_PASSWORD não é mais usada" (esperado enquanto ela estiver no `.env`).
@@ -389,7 +390,7 @@ cd /opt/assistente-java
 ./deploy/vps/equipe.sh pessoal criar-membro bia.equipe --nome "Bia"   # membro da equipe, senha provisória
 ```
 
-Senha mínima de 10 e máxima de 128 caracteres, diferente do login. Um login que já exista como usuário de um painel (em qualquer cliente) ou como outro membro é recusado.
+A troca de senha pelo painel vale só para aquele perfil (PESSOAL e ATENDIMENTO têm cada um o seu dono). Senha mínima de 10 e máxima de 128 caracteres, diferente do login. Um login que já exista como usuário de um painel (em qualquer cliente) ou como outro membro é recusado.
 
 **Ensaio antes do merge (homologação local, dados e env sintéticos, nenhum WhatsApp):** subir a imagem da `main` e depois a da F4a (o Flyway aplica a V10), `redefinir-senha`
 no dono, login com a nova, a imagem anterior sobre o schema novo (saudável, login pela `ADMIN_PASSWORD`) e `atualizar-java.sh` recusando a volta com o `.env` sem a senha.
