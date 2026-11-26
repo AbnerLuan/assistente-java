@@ -331,6 +331,26 @@ mexer em nada. À mão: `bash deploy/vps/postgres-assistente.sh` (idempotente).
 automático conta o banco na 6 como na 5. Para uma `:anterior` abaixo da 5, vale o `voltar-f2a.sql` acima (as funções ficam, inofensivas). Banco na 7 ou além, sem
 script. O dono do schema passa a poder `SET ROLE assistente_resolvedor` (ele já pode tudo no banco dele); a aplicação não.
 
+### Webhook "pelo menos uma vez" e a volta de 9 para 8 (F3c)
+
+A V9 (label `br.com.confirmia.flyway=9`) muda o webhook: todo `messages.upsert` com `key.id` é gravado em `webhook_evento` (estado `recebido`, com o corpo)
+**antes** do `200` e marcado `tratado` (corpo apagado) só depois de tratado; o que fica `recebido` além de 10 min é retomado a cada 60 s e na subida, até 3
+tentativas (depois, `falhou` com `ERROR`). No ATENDIMENTO a mensagem recebida ganha um índice único (`ux_mensagem_wa_msg_id`); a V9 **recusa subir** (e
+nada é apagado) se já houver duplicata, com a contagem na mensagem de erro.
+
+Observar: `select estado, count(*) from webhook_evento group by 1` (`recebido` perto de zero fora do instante da chegada; `falhou` zero) e `corpo` nulo em
+todo `tratado`.
+
+**Voltar (imagem anterior sobre a V9):** não há script, a F3b roda igual sobre ela (o rollback automático conta o banco na 9 como na 8; a imagem anterior
+grava `tratado` pelo `DEFAULT`). **Antes de voltar, conte os pendentes:**
+
+```bash
+docker compose exec -T postgres psql -U evolution -d assistente_<instalação> -c "select count(*) from webhook_evento where estado = 'recebido'"
+```
+
+São eventos que a imagem anterior **não** reprocessa: voltando, eles se perdem como se perdiam antes da F3c (se o número for alto e a perda importar, deixe a
+imagem nova rodar até o reprocesso zerá-los). Os eventos `falhou` ficam para análise (o corpo é apagado pelo expurgo de 7 dias).
+
 ### Backup, restaurar e contar no PostgreSQL
 
 - `backup.sh`: com a linha da instalação em `.banco-pg`, faz `pg_dump` (`--clean --if-exists`, pelo superusuário do container) do banco novo em

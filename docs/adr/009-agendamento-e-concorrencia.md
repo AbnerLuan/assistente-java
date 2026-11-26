@@ -70,6 +70,15 @@ supõe instância única (achado transversal 19 de `docs/auditoria/00-resumo.md`
 (por exemplo, idempotência pelo `wa_msg_id`, garantia 6, e marcação de evento tratado do webhook, decisão 5). O revisor
 de cada spec da fundação confere esta regra.
 
+## F3c (webhook "pelo menos uma vez"): sai um item da lista
+
+A deduplicação e a marcação de evento tratado do webhook (achado 19, decisão 5) deixam de depender do processo que recebeu: o `messages.upsert` com
+`key.id` é gravado em `webhook_evento` antes do `200` e retomado pelo reprocesso (`webhook/ReprocessoDoWebhook`) se ficar `recebido` além do prazo. Só o
+banco decide quem toma um evento vencido (um `UPDATE` condicionado à `tentativa_em` velha, compare-and-set): duas instâncias, ou o laço e a reentrega da
+Evolution, não tratam o mesmo evento duas vezes. Continuam supondo instância única a fila por conversa e as travas (o reprocesso as usa, não as
+substitui); a idempotência do que um reprocesso refaz é pelo `wa_msg_id` (`ux_mensagem_wa_msg_id` no ATENDIMENTO; conferência da `mensagem_enviada` no
+PESSOAL).
+
 ## F3a (percurso dos clientes): o que continua supondo instância única
 
 O batimento do agendador (`meta.atendimento_vivo_em`) é global: mede quanto tempo o **processo** ficou fora, não um cliente (D7 da spec F3). É gravado

@@ -15,6 +15,7 @@ ANTERIOR_V3 = "ghcr.io/abnerluan/assistente-java:antes-fw3"
 ANTERIOR_V5 = "ghcr.io/abnerluan/assistente-java:antes-fw5"
 ANTERIOR_V6 = "ghcr.io/abnerluan/assistente-java:antes-fw6"
 ANTERIOR_V7 = "ghcr.io/abnerluan/assistente-java:antes-fw7"
+ANTERIOR_V8 = "ghcr.io/abnerluan/assistente-java:antes-fw8"
 
 
 class Label(unittest.TestCase):
@@ -165,6 +166,27 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("voltar-f2a.sql aplicado em pessoal", r.stdout)
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
+
+    # --- F3c: a V9 so acrescenta colunas com DEFAULT e indices em webhook_evento e mensagem; a imagem anterior (V8) roda igual sobre ela ---
+
+    def test_banco_na_v9_e_anterior_na_v8_nao_mexe_no_schema(self):
+        a = self.cenario(ANTERIOR_V8, FAKE_FLYWAY_APLICADA="9")
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("Schema de pessoal na versão 9", r.stdout)
+        self.assertIn("compatível com a 8", r.stdout)
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V8)
+
+    def test_banco_na_v9_e_anterior_na_v7_nao_mexe_no_schema(self):
+        a = self.cenario(ANTERIOR_V7, FAKE_FLYWAY_APLICADA="9")
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("Schema de pessoal na versão 9", r.stdout)
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V7)
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):

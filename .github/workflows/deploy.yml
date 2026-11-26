@@ -404,7 +404,8 @@ jobs:
             -e ASSISTENTE_DB_DONO_USUARIO=prova_dono -e ASSISTENTE_DB_DONO_SENHA="$PG_DONO" -e ASSISTENTE_FUSO=UTC \
             "assistente-java:prova-$S" \
             --assistente.numeros.tarefas-de-fundo=false --assistente.lembretes.tarefas-de-fundo=false \
-            --assistente.central.tarefas-de-fundo=false --assistente.expurgo.tarefas-de-fundo=false >/dev/null
+            --assistente.central.tarefas-de-fundo=false --assistente.expurgo.tarefas-de-fundo=false \
+            --assistente.webhook.reprocesso.tarefas-de-fundo=false >/dev/null
           docker start "$J" >/dev/null
           docker run -d --name "$T" --network "$REDE" --cpus 1 --memory 1536m "assistente-transcritor:prova-$S" >/dev/null
           esperar "$J" || falhou "o Java não ficou healthy em 120 s"

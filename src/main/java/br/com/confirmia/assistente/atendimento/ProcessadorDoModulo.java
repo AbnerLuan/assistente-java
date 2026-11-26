@@ -160,6 +160,10 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			// Chat consigo mesmo: só o texto do próprio número, no chat do telefone dele (o jid já vem resolvido do @lid), é
 			// comando do atendente (spec 06). Nunca vira conversa
 			if (deMim && doTelefone.contains(identidade)) {
+				if (confirmacaoJaEnviada(m.numeroId(), waMsgId)) {
+					log.warn("Comando {} no chat do número {} reprocessado: a confirmação já saiu, nada a refazer", waMsgId, m.instancia());
+					return;
+				}
 				modulo.comandoConsigoMesmo(numero, jid, m.textoSimples());
 			}
 			return;
@@ -192,6 +196,20 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			return;
 		}
 		modulo.tratar(conversa, numero, entrada);
+	}
+
+	/**
+	 * Reprocesso do webhook (spec F3, D17, garantia 6): a confirmação de um comando consigo mesmo sai sem conversa (conversa_id nulo) depois de o
+	 * comando ser executado, e a garantia 8 grava a mensagem_enviada antes de soltar o lock. Num evento já tentado antes, uma dessas depois da
+	 * chegada dele quer dizer que o comando e a confirmação já saíram: não repete (a troca de estado é idempotente, mas o WhatsApp não).
+	 */
+	private boolean confirmacaoJaEnviada(long numeroId, String waMsgId) {
+		if (waMsgId == null) {
+			return false;
+		}
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM webhook_evento e JOIN mensagem_enviada m ON m.numero_id = e.numero_id "
+				+ "WHERE e.numero_id = ? AND e.wa_msg_id = ? AND e.tentativas > 1 AND m.conversa_id IS NULL AND m.enviada_em >= e.recebido_em)")
+				.params(numeroId, waMsgId).query(Boolean.class).single();
 	}
 
 	private boolean foiEnviadaPeloBot(long numeroId, String waMsgId) {

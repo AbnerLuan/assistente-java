@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.IdDoCliente;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
@@ -32,7 +34,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Entrada do webhook da Evolution, sem sessão do painel: quem autentica é o token da URL.
- * Autenticado, responde sempre 200 {"ok": true} e processa depois, no executor de threads virtuais.
+ * Autenticado, responde sempre 200 {"ok": true} e processa depois, no executor de threads virtuais. O {@code messages.upsert} com {@code key.id}
+ * entra na caixa de entrada ({@link CaixaDoWebhook}) antes do 200 e só sai dela tratado (pelo menos uma vez, spec F3, F3c); os demais eventos
+ * seguem "no máximo uma vez".
  */
 @RestController
 class ReceptorDoWebhook {
@@ -43,6 +47,11 @@ class ReceptorDoWebhook {
 			.enable(tools.jackson.core.json.JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS)
 			.build();
 
+	/** O corpo guardado na caixa, lido como na chegada (o reprocesso trata o mesmo evento). */
+	static JsonNode lerCorpo(String json) {
+		return JSON.readTree(json);
+	}
+
 	private final WebhookDosNumeros webhook;
 	private final Perfil perfil;
 	private final BancoDoWebhook banco;
@@ -50,6 +59,7 @@ class ReceptorDoWebhook {
 	private final ExecutorService executor;
 	private final FilaDaConversa fila;
 	private ResolvedorDoCliente resolvedor;
+	private CaixaDoWebhook caixa;
 
 	ReceptorDoWebhook(WebhookDosNumeros webhook, Perfil perfil, BancoDoWebhook banco, ProcessadorDoWebhook processador,
 			@Qualifier("threadsDoWebhook") ExecutorService executor, FilaDaConversa fila) {
@@ -68,6 +78,12 @@ class ReceptorDoWebhook {
 	@Autowired
 	void resolvedorDoCliente(ResolvedorDoCliente resolvedor) {
 		this.resolvedor = resolvedor;
+	}
+
+	/** Por método, pelo mesmo motivo do {@link #resolvedorDoCliente}. */
+	@Autowired
+	void caixaDoWebhook(CaixaDoWebhook caixa) {
+		this.caixa = caixa;
 	}
 
 	/** Rota sem autenticação, substituída pela de cada instância: o evento que chega aqui se perde, por isso o log. */
@@ -124,8 +140,11 @@ class ReceptorDoWebhook {
 			return resposta(200, true);
 		}
 		JsonNode corpo;
+		int bytes;
 		try {
-			corpo = JSON.readTree(pedido.getInputStream().readAllBytes());
+			byte[] bruto = pedido.getInputStream().readAllBytes();
+			bytes = bruto.length;
+			corpo = JSON.readTree(bruto);
 		}
 		catch (IOException | RuntimeException erro) {
 			log.warn("Corpo do webhook da instância {} não é JSON válido", instancia);
@@ -141,35 +160,68 @@ class ReceptorDoWebhook {
 			log.warn("Webhook da instância {} com instance={} no corpo: ignorado", instancia, LeituraDoPayload.resumo(doCorpo));
 			return resposta(200, true);
 		}
+		// A caixa de entrada: grava antes do 200. Nunca lança (banco fora do ar: ERROR e segue em memória); só ela decide o repetido
+		CaixaDoWebhook.@Nullable Caixa naCaixa = null;
 		try {
-			// Mensagem de conversa entra na fila dela (ordem de chegada); o resto roda direto
-			String jidDaFila = processador.jidDaFila(corpo);
-			if (jidDaFila == null) {
-				executor.execute(() -> processador.processar(numero, corpo));
-			}
-			else {
-				fila.enfileirar(numero.id(), jidDaFila, () -> depoisDaFila(numero, corpo));
+			String waMsgId = processador.idDaCaixa(corpo);
+			if (waMsgId != null) {
+				var recebimento = caixa.receber(numero.id(), waMsgId, corpo, bytes);
+				if (!recebimento.tratar()) {
+					log.info("Evento {} repetido na instância {}: ignorado", waMsgId, numero.instancia());
+					return resposta(200, true);
+				}
+				naCaixa = recebimento.caixa();
 			}
 		}
 		catch (RuntimeException erro) {
-			// Garantia 4: o webhook nunca falha para a Evolution, nem com o executor recusando a tarefa
+			// Garantia 3: o webhook nunca falha para a Evolution
+			log.error("Falha ao registrar o evento do webhook da instância {}", instancia, PercursoDosClientes.semMensagem(erro));
+		}
+		try {
+			despachar(numero, corpo, naCaixa, naCaixa != null && naCaixa.reprocesso());
+		}
+		catch (RuntimeException erro) {
+			// Garantia 3: o webhook nunca falha para a Evolution, nem com o executor recusando a tarefa. Na caixa, o evento fica 'recebido' e o
+			// reprocesso o retoma
 			log.error("Falha ao agendar o processamento do webhook da instância {}", instancia, erro);
+			if (naCaixa != null && CaixaDoWebhook.deDesligamento(erro)) {
+				caixa.devolver(naCaixa);
+			}
 		}
 		return resposta(200, true);
 	}
 
+	/**
+	 * Entrega o evento ao tratamento (da chegada ou do reprocesso, o mesmo caminho): mensagem de conversa entra na fila dela (ordem de chegada),
+	 * o resto roda direto. Quem executa a última fase marca o desfecho na caixa. Lança RuntimeException se a fila ou o executor recusam o evento.
+	 */
+	void despachar(BancoDoWebhook.NumeroDoWebhook numero, JsonNode corpo, CaixaDoWebhook.@Nullable Caixa naCaixa, boolean reprocesso) {
+		String jidDaFila = processador.jidDaFila(corpo);
+		if (jidDaFila == null) {
+			executor.execute(() -> caixa.marcar(naCaixa, processador.processar(numero, corpo, reprocesso)));
+		}
+		else {
+			fila.enfileirar(numero.id(), jidDaFila, () -> depoisDaFila(numero, corpo, naCaixa, reprocesso));
+		}
+	}
+
 	/** Na thread da fila: prepara o evento (até a vaga do lock) e entrega o resto a outra thread, que espera a vez. */
-	private void depoisDaFila(BancoDoWebhook.NumeroDoWebhook numero, JsonNode corpo) {
-		var resto = processador.preparar(numero, corpo);
+	private void depoisDaFila(BancoDoWebhook.NumeroDoWebhook numero, JsonNode corpo, CaixaDoWebhook.@Nullable Caixa naCaixa, boolean reprocesso) {
+		var preparo = processador.preparar(numero, corpo);
+		var resto = preparo.resto();
 		if (resto == null) {
+			caixa.marcar(naCaixa, preparo.desfecho());
 			return;
 		}
 		try {
-			executor.execute(resto::executar);
+			executor.execute(() -> caixa.marcar(naCaixa, resto.executar(reprocesso)));
 		}
 		catch (RuntimeException erro) {
 			resto.abandonar();
 			log.error("Falha ao agendar o tratamento do webhook da instância {}", numero.instancia(), erro);
+			if (naCaixa != null && CaixaDoWebhook.deDesligamento(erro)) {
+				caixa.devolver(naCaixa);
+			}
 		}
 	}
 

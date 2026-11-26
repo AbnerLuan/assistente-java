@@ -50,8 +50,8 @@ class RollbackDoBancoNaV7(Troca):
         self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
         self.assertIn("Rollback ok", r.stdout)
 
-    def test_ca_f3_rollback_banco_na_9_sem_elo_recusa_mesmo_com_anterior_6(self):
-        a = self.cenario(BASE + "antes-fw6", FAKE_FLYWAY_APLICADA="9")
+    def test_ca_f3_rollback_banco_na_10_sem_elo_recusa_mesmo_com_anterior_6(self):
+        a = self.cenario(BASE + "antes-fw6", FAKE_FLYWAY_APLICADA="10")
         r = self.deploy(a)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("não há script de volta", r.stdout)
