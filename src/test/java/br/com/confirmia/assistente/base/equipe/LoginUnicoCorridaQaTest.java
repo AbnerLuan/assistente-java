@@ -29,29 +29,37 @@ class LoginUnicoCorridaQaTest {
 	}
 
 	@Test
-	@org.junit.jupiter.api.Disabled("achado QA: os gatilhos de login único (V10) não fecham a corrida entre duas transações abertas: o mesmo login nasce como usuário de um cliente e como membro da equipe")
 	void caf4_12_corrida_usuario_de_cliente_e_membro_com_o_mesmo_login_so_um_pode_existir() throws SQLException {
 		try (Connection a = base.banco.comoSuperusuario().getConnection(); Connection b = base.banco.comoSuperusuario().getConnection()) {
 			a.setAutoCommit(false);
 			b.setAutoCommit(false);
 			boolean umFalhou = false;
-			try (var sa = a.createStatement(); var sb = b.createStatement()) {
+			try (var sa = a.createStatement(); var sb = b.createStatement(); var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
 				sa.execute(
 						"INSERT INTO painel_usuario (login, nome, senha_hash, criado_em, atualizado_em, tenant_id) VALUES ('corrida.xx', 'U', 'x', now(), now(), 2)");
-				sb.execute(
-						"INSERT INTO equipe.membro (login, nome, senha_hash, papel, criado_em, atualizado_em) VALUES ('corrida.xx', 'M', 'x', 'equipe', now(), now())");
-				try {
-					a.commit();
+				// o gatilho da equipe espera o lock do mesmo login até a outra transação confirmar; só então enxerga a linha e recusa
+				var segunda = pool.submit(() -> {
+					sb.execute(
+							"INSERT INTO equipe.membro (login, nome, senha_hash, papel, criado_em, atualizado_em) VALUES ('corrida.xx', 'M', 'x', 'equipe', now(), now())");
 					b.commit();
+					return null;
+				});
+				a.commit();
+				try {
+					segunda.get(30, java.util.concurrent.TimeUnit.SECONDS);
 				}
-				catch (SQLException recusado) {
-					umFalhou = true;
+				catch (java.util.concurrent.ExecutionException recusado) {
+					umFalhou = recusado.getCause() instanceof SQLException e && "23505".equals(e.getSQLState());
+				}
+				catch (java.util.concurrent.TimeoutException | InterruptedException travou) {
+					throw new IllegalStateException("a segunda transação não terminou", travou);
 				}
 			}
 			long total = Long
 					.parseLong(base.texto("SELECT (SELECT count(*) FROM painel_usuario WHERE login = 'corrida.xx') + (SELECT count(*) FROM equipe.membro "
 							+ "WHERE login = 'corrida.xx')"));
 			assertThat(total).as("o login existe nas duas camadas (falhou algum commit: %s)", umFalhou).isEqualTo(1);
+			assertThat(umFalhou).as("a segunda transação foi recusada pelo gatilho (23505)").isTrue();
 		}
 	}
 }

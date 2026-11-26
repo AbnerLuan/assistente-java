@@ -12,7 +12,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -118,7 +117,6 @@ class EquipeCliHostilQaTest {
 	}
 
 	@Test
-	@Disabled("achado QA: a EquipeCli aceita NUL na senha e grava um hash que o login do dono NUNCA confere (SessaoController recusa NUL): o dono fica trancado fora")
 	void caf4_13_senha_com_nul_e_recusada_porque_o_login_nunca_a_aceitaria() {
 		var antes = base.repositorio.dono().orElseThrow();
 		int codigo = rodar("Senha-Com-Nul\u0000-no-meio-01\n", "redefinir-senha", "dono");
@@ -127,7 +125,6 @@ class EquipeCliHostilQaTest {
 	}
 
 	@Test
-	@Disabled("achado QA: a EquipeCli decodifica a entrada com new String(bytes, UTF_8), que troca bytes inválidos por U+FFFD em silêncio: uma senha digitada em Latin-1/CP1252 é gravada corrompida e o login nunca bate")
 	void caf4_13_bytes_que_nao_sao_utf8_sao_recusados_em_vez_de_gravar_u_fffd() {
 		var antes = base.repositorio.dono().orElseThrow();
 		byte[] latin1 = "Caf\u00e9-Senha-Latin1-01\n".getBytes(StandardCharsets.ISO_8859_1);

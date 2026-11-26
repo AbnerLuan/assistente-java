@@ -390,7 +390,7 @@ cd /opt/assistente-java
 ./deploy/vps/equipe.sh pessoal criar-membro bia.equipe --nome "Bia"   # membro da equipe, senha provisória
 ```
 
-A troca de senha pelo painel vale só para aquele perfil (PESSOAL e ATENDIMENTO têm cada um o seu dono). Senha mínima de 10 e máxima de 128 caracteres, diferente do login. Um login que já exista como usuário de um painel (em qualquer cliente) ou como outro membro é recusado.
+Redefinir a senha por suspeita de token roubado de antes da F4a **não derruba** os tokens `admin` antigos (valem até o `exp`, no máximo 12 h, e a `versao_sessao` não os alcança): nesse caso troque também o `JWT_SECRET` do perfil. A troca de senha pelo painel vale só para aquele perfil (PESSOAL e ATENDIMENTO têm cada um o seu dono). Senha mínima de 10 e máxima de 128 caracteres, diferente do login. Um login que já exista como usuário de um painel (em qualquer cliente) ou como outro membro é recusado.
 
 **Ensaio antes do merge (homologação local, dados e env sintéticos, nenhum WhatsApp):** subir a imagem da `main` e depois a da F4a (o Flyway aplica a V10), `redefinir-senha`
 no dono, login com a nova, a imagem anterior sobre o schema novo (saudável, login pela `ADMIN_PASSWORD`) e `atualizar-java.sh` recusando a volta com o `.env` sem a senha.

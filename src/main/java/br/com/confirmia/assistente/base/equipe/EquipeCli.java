@@ -76,7 +76,14 @@ public final class EquipeCli {
 		// "reativar" não usa senha: fica vazia e nunca é lida
 		String novaSenha = "";
 		if (!comando.equals("reativar")) {
-			String lida = lerSenha(entrada);
+			String lida;
+			try {
+				lida = lerSenha(entrada);
+			}
+			catch (java.nio.charset.CharacterCodingException invalida) {
+				erro.println("A entrada não é UTF-8 válido: digite a senha em UTF-8 (nada foi gravado)");
+				return 2;
+			}
 			String problema = lida == null ? "Falta a senha na entrada padrão (uma linha)" : recusar(lida, login);
 			if (lida == null || problema != null) {
 				erro.println(problema);
@@ -134,9 +141,12 @@ public final class EquipeCli {
 	}
 
 	/** A primeira linha da entrada, sem o fim de linha (espaços ficam: fazem parte da senha). Nula se vazia. */
-	private static @Nullable String lerSenha(InputStream entrada) {
+	private static @Nullable String lerSenha(InputStream entrada) throws java.nio.charset.CharacterCodingException {
 		try {
-			String texto = new String(entrada.readNBytes(LIMITE_DA_ENTRADA + 1), StandardCharsets.UTF_8);
+			// REPORT: byte que não é UTF-8 é recusado, nunca trocado por U+FFFD em silêncio (a senha gravada seria outra)
+			String texto = StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+					.onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+					.decode(java.nio.ByteBuffer.wrap(entrada.readNBytes(LIMITE_DA_ENTRADA + 1))).toString();
 			int fim = texto.indexOf('\n');
 			String linha = fim < 0 ? texto : texto.substring(0, fim);
 			if (linha.endsWith("\r")) {
@@ -151,6 +161,9 @@ public final class EquipeCli {
 
 	/** O motivo (sem a senha) de a senha não servir, ou nulo. As regras são as da troca de senha do painel. */
 	private static @Nullable String recusar(String senha, String login) {
+		if (senha.indexOf('\0') >= 0) {
+			return "A senha não pode ter o caractere NUL (o login do painel nunca a aceitaria)";
+		}
 		int tamanho = PythonTexto.tamanho(senha);
 		if (tamanho < MINIMO_SENHA || tamanho > MAXIMO_SENHA) {
 			return "A senha precisa ter de " + MINIMO_SENHA + " a " + MAXIMO_SENHA + " caracteres";

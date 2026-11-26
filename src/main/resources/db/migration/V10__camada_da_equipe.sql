@@ -64,6 +64,8 @@ BEGIN
   IF TG_OP = 'UPDATE' AND NEW.login = OLD.login THEN
     RETURN NEW;
   END IF;
+  -- Serializa as duas camadas pelo mesmo login: o EXISTS não vê INSERT de outra transação ainda não confirmada; quem pega o lock depois espera o commit e então enxerga a linha
+  PERFORM pg_advisory_xact_lock(hashtext(lower(NEW.login)));
   IF EXISTS (SELECT 1 FROM equipe.membro m WHERE m.login = NEW.login) THEN
     RAISE EXCEPTION 'login já usado por um membro da equipe' USING ERRCODE = '23505';
   END IF;
@@ -78,6 +80,7 @@ BEGIN
   IF TG_OP = 'UPDATE' AND NEW.login = OLD.login THEN
     RETURN NEW;
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtext(lower(NEW.login)));
   IF EXISTS (SELECT 1 FROM public.painel_usuario u WHERE u.login = NEW.login) THEN
     RAISE EXCEPTION 'login já usado por um usuário do painel' USING ERRCODE = '23505';
   END IF;

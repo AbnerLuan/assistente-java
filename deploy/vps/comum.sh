@@ -168,7 +168,13 @@ tem_admin_password() {
     arquivo=$(env_da_instalacao "$1") || return 1
     [[ -f $arquivo ]] || return 1
     v=$({ grep -E '^ADMIN_PASSWORD=' "$arquivo" | tail -1 | cut -d= -f2- | tr -d '\r'; } 2>/dev/null || true)
-    if [[ ${#v} -ge 2 && ( ( $v == \"*\" ) || ( $v == \'*\' ) ) ]]; then v=${v:1:${#v}-2}; fi
+    # como o docker compose le o env_file: aspas no comeco levam o valor ate a aspa que fecha (o comentario depois dela e ignorado); sem aspas, o valor vai ate " #"
+    local bruto=$v
+    v=${v#"${v%%[![:space:]]*}"}
+    [[ $bruto != [[:space:]]* || $v != "#"* ]] || v=
+    if [[ $v == \"* ]]; then v=${v#\"}; v=${v%%\"*}
+    elif [[ $v == \'* ]]; then v=${v#\'}; v=${v%%\'*}
+    else v=${v%%[[:space:]]#*}; fi
     [[ -n ${v//[[:space:]]/} ]]
 }
 

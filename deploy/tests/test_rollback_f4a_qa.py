@@ -91,7 +91,6 @@ class EnvHostil(Troca):
     def test_sem_o_env_do_pessoal_recusa(self):
         self.recusa(self.cenario(sem_env=True))
 
-    @unittest.skip("achado QA (baixo, provavel): o tem_admin_password so tira aspas que cercam o valor INTEIRO; 'ADMIN_PASSWORD=\"\" # x' e 'ADMIN_PASSWORD= # x' (comentario na linha) contam como presentes, mas o docker compose le a senha vazia e a anterior nao sobe")
     def test_comentario_na_mesma_linha_de_senha_vazia_conta_como_ausente(self):
         for env in ('ADMIN_PASSWORD="" # sem senha\n', "ADMIN_PASSWORD= # sem senha\n"):
             with self.subTest(env):
