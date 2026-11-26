@@ -18,19 +18,19 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 
 /**
- * A volta de 14 para 10 (spec C, C1, CAC.26): a V14 só acrescenta (uma tabela de negócio com tenant_id e política, uma tabela da camada, uma coluna anulável,
- * funções) e alarga o CHECK de {@code cliente.situacao}. A imagem anterior (a F4a, V10) sobe sobre o banco na V14, com a conferência dela (copiada), lê e grava, e o
- * login e o webhook do cliente da instalação seguem. Um cliente {@code pendente} (que ela não conhece) não tem permissão nenhuma na imagem anterior. O número da
+ * A volta de 14 para 12 (spec C, C1, CAC.26): a V14 só acrescenta (uma tabela de negócio com tenant_id e política, uma tabela da camada, uma coluna anulável,
+ * funções) e alarga o CHECK de {@code cliente.situacao}. A imagem anterior (a F4b, V12) sobe sobre o banco na V14, com a conferência dela (copiada), lê e grava, e o
+ * login e o webhook do cliente da instalação seguem. Um cliente {@code pendente} (que ela não conhece) não tem permissão nenhuma na imagem anterior. A V13 é da VR (ainda não entrou): quando entrar, a volta passa a ser de 14 para 13 e este teste acompanha. O número da
  * migração se renumera na integração com a F4b e a VR (o Flyway roda sem outOfOrder); este teste acompanha.
  */
-class VoltaDaV14ParaV10Test {
+class VoltaDaV14ParaV12Test {
 
 	@Test
 	void o_flyway_da_imagem_anterior_ignora_a_v14_ja_aplicada() {
 		var banco = PostgresDeTeste.migrado();
-		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("10")
+		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("12")
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
-		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 14 é de versão futura para quem só conhece até a 10").isZero();
+		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 14 é de versão futura para quem só conhece até a 12").isZero();
 		anterior.validate();
 		assertThat(Integer.parseInt(anterior.info().current().getVersion().getVersion())).isGreaterThanOrEqualTo(14);
 	}
@@ -43,7 +43,7 @@ class VoltaDaV14ParaV10Test {
 		try {
 			var jdbc = JdbcClient.create(ClienteNaConexao.envolver(AdaptadorDaBorda.envolver(pool, ZoneId.of("UTC"))));
 			// a conferência que a imagem anterior roda na subida (só public, com as tabelas que ela conhece e a política da V5 em todas as de negócio, a nova inclusive)
-			new ConferenciaDaImagemAnteriorDaV10(jdbc).conferir();
+			new ConferenciaDaImagemDaF4a(jdbc).conferir();
 			new ConferenciaDoClienteDaInstalacao(jdbc, new ClienteDaInstalacao(new MockEnvironment())).conferir();
 			new ConferenciaDoIsolamento(jdbc).conferir();
 			ContextoDoCliente.executar(new IdDoCliente(1), () -> {

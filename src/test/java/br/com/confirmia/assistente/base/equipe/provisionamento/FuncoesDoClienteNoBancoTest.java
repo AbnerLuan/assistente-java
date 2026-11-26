@@ -170,6 +170,10 @@ class FuncoesDoClienteNoBancoTest {
 	@Test
 	void a_ativacao_da_equipe_so_responde_na_camada() throws SQLException {
 		var banco = PostgresDeTeste.migrado();
+		// a ativacao tem FK para cliente (como a equipe.conta da V12): os dois existem antes
+		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement()) {
+			s.execute("INSERT INTO cliente (id, nome, situacao) VALUES (7, 'Sete', 'ativo'), (8, 'Oito', 'ativo')");
+		}
 		try (Connection c = banco.comoAppNaCamada().getConnection(); Statement s = c.createStatement()) {
 			s.execute("INSERT INTO equipe.ativacao (cliente_id, responsavel_usuario_id, nicho, origem, criado_em) VALUES (7, 3, 'estetica', 'equipe', now())");
 			assertThat(contar(s, "SELECT count(*) FROM equipe.ativacao")).isEqualTo(1);

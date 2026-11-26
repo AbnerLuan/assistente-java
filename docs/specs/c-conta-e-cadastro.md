@@ -292,7 +292,8 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
   funções novas (estas duas e `cliente_da_identidade`).
 
 ## Desvios da implementação da C1 (2026-11-26)
-- **Sem a F4b na `main`**: `equipe.conta` ainda não existe. A C1 guarda `responsavel_usuario_id`, `nicho`, `origem`, `criado_por`, `aprovado_em/por`, `recusado_em` e `motivo_recusa` em **`equipe.ativacao`** (V14), sem alterar `equipe.conta`; quando a F4b entrar, as duas convivem (ciclo de vida da conta x cobrança). A C2 e a C3 usam `equipe.ativacao`.
+- **`equipe.ativacao` convive com `equipe.conta` da F4b** (V12, que já está na `main`): a `equipe.conta` é o cadastro de cobrança (`razao_social`, `documento`, `email_cobranca`, `asaas_cliente_id`, todos `NOT NULL` menos o do Asaas) e o cliente nasce `pendente` antes de ter dado de cobrança, então `responsavel_usuario_id`, `nicho`, `origem`, `criado_por`, `aprovado_em/por`, `recusado_em` e `motivo_recusa` ficam em **`equipe.ativacao`** (V14, `cliente_id` com FK para `public.cliente`, como a `equipe.conta`). Nada se duplica: a conta e a ativação têm colunas disjuntas, e `assinatura`, `plano` e `pagamento` são do bloco de cobrança. A C2 e a C3 usam `equipe.ativacao`.
+- **`GET /api/conta`** devolve `{"prefixo_conexao": "atend-c<id>-"}` (vazio para o cliente da instalação; `LIVRE`, só ATENDIMENTO): o painel monta o identificador da conexão por ele, em vez de ler a mensagem do `422` (decisão do coordenador). `POST /api/equipe/clientes` e `/{id}/aceites` usam a função `EQUIPE` da F4b (`SO_EQUIPE`).
 - **`pendente` entra já na V14** (o CHECK de `cliente.situacao`): `equipe.criar_cliente` cria sempre `pendente` e a criação pela equipe termina em `ativo` (`liberar`); se algo falha no meio, o cliente vira `encerrado` (a aplicação não apaga cliente). A C2 não precisa mais alargar o CHECK; as regras de `pendente` da D15 (login só em rotas LIVRE, webhook, tarefas) seguem na C2.
 - **Pacote `base/equipe/provisionamento/`** (não `base/equipe/conta/`): `CamadaDaEquipeNoFonteTest` trata `equipe.conta` como a tabela da F4b e acusaria os imports.
 - **`atendimento_fila` entra em `ver`** na lista da D13 (o catálogo só tem o nível `ver` nessa função).
@@ -304,8 +305,8 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 
 ### C1 — ativação pela equipe e base do aceite (`V14`)
 1. `V14__ativacao_pela_equipe.sql`: tabela de negócio `aceite` (D8; RLS, política padrão, `SELECT, INSERT` para a
-   aplicação); colunas em `equipe.conta`: `responsavel_usuario_id`, `nicho`, `origem` (`equipe`|`autocadastro`),
-   `aprovado_em`, `aprovado_por` (→ `equipe.membro`), `recusado_em`, `motivo_recusa`; coluna `numeros` em
+   aplicação); tabela `equipe.ativacao` com `responsavel_usuario_id`, `nicho`, `origem` (`equipe`|`autocadastro`),
+   `aprovado_em`, `aprovado_por` (→ `equipe.membro`), `recusado_em`, `motivo_recusa` (em `equipe.ativacao`, não em `equipe.conta`: ver Desvios); coluna `numeros` em
    `limite_do_cliente` (D14); funções `equipe.criar_cliente` e `equipe.mudar_situacao_do_cliente` (D22), com
    `INSERT (nome)` e `UPDATE (situacao)` em `cliente` para o resolvedor.
 2. `base/termos/`: leitura do `manifesto.json`, hash na subida, `DocumentosVigentes`; `src/main/resources/termos/` com
@@ -541,7 +542,7 @@ Todas
   JWKS; `id_token` assinado com chave RSA gerada no teste), um caso por linha do CAC.22.
 - CAC.25 → esteira (`pronto`), `ContratoDasRotas*Test`, `SemRedeTest`, `CatalogoDoIsolamentoTest`,
   `scripts/ci_avisos.py`, testes do painel (`ng test`) das telas novas.
-- CAC.26 → `base/cliente/VoltaDaV14ParaV10Test` (a C1 sobre a F4a; na integração vira a volta para a migração que a precede), `VoltaDaV15ParaV14Test`, `VoltaDaV16ParaV15Test` (a
+- CAC.26 → `base/cliente/VoltaDaV14ParaV12Test` (a C1 sobre a F4b; quando a VR entrar vira a volta para a V13), `VoltaDaV15ParaV14Test`, `VoltaDaV16ParaV15Test` (a
   `ConferenciaDoIsolamento` da imagem anterior copiada para o teste, como na F3a/F4) e `test_flyway_no_rollback.py`.
 - Casos de quebra gerais: e-mail com unicode, `+`, maiúsculas e espaços; nome com 0 e com 300 caracteres; senha de 9 e
   de 129; token com 1 caractere a mais ou a menos, com `%00`, em base64 inválido; corpo acima do limite; JSON com campo

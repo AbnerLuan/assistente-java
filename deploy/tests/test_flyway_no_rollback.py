@@ -119,13 +119,14 @@ class RollbackComSchemaAFrente(Troca):
         self.assertNotIn("Rollback ok", r.stdout)
 
 
-    # --- C1 (spec C): a V14 so acrescenta (aceite, equipe.ativacao, funcoes do cliente) e vale como a V10 ---
+    # --- C1 (spec C): a V14 so acrescenta (aceite, equipe.ativacao, funcoes do cliente) e vale como a V12 (vira 14 -> 13 quando a V13 da VR entrar) ---
 
     def test_banco_na_v14_e_anterior_na_v10_nao_mexe_no_schema(self):
         a = self.cenario(ANTERIOR_V10, FAKE_FLYWAY_APLICADA="14", FAKE_FLYWAY_ROTULO_NOVA="14")
         r = self.deploy(a)
         self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
         self.assertIn("Schema de pessoal na versão 14", r.stdout)
+        self.assertIn("compatível com a 12", r.stdout)
         self.assertIn("compatível com a 10", r.stdout)
         self.assertIn("nada a desfazer", r.stdout)
         self.assertIn("Rollback ok", r.stdout)
