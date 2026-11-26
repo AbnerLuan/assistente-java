@@ -65,6 +65,32 @@ class CaixaDoWebhook {
 		return "-";
 	}
 
+	/** Desligamento ou interrupção (fila fechada, executor recusando, shutdownNow): não conta como falha do evento. */
+	static boolean deDesligamento(Throwable erro) {
+		if (Thread.currentThread().isInterrupted()) {
+			return true;
+		}
+		for (Throwable t = erro; t != null; t = t.getCause()) {
+			if (t instanceof java.util.concurrent.RejectedExecutionException || t instanceof java.util.concurrent.CancellationException
+					|| t instanceof InterruptedException || t instanceof java.nio.channels.ClosedByInterruptException) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Devolve a tentativa gasta (e a vez no reprocesso): o evento segue {@code recebido} e a volta seguinte o toma de novo. Nunca lança. */
+	void devolver(Caixa caixa) {
+		try {
+			banco.devolverTentativa(caixa.numeroId(), caixa.waMsgId(), caixa.tentativas());
+			log.warn("Evento {} do número {}: tratamento cortado pelo desligamento, a tentativa {} foi devolvida", caixa.waMsgId(), caixa.numeroId(),
+					caixa.tentativas());
+		}
+		catch (RuntimeException erro) {
+			log.error("Falha ao devolver a tentativa do evento {} (SQLSTATE {})", caixa.waMsgId(), sqlState(erro), PercursoDosClientes.semMensagem(erro));
+		}
+	}
+
 	Duration prazo() {
 		return prazo;
 	}
@@ -86,7 +112,16 @@ class CaixaDoWebhook {
 		catch (RuntimeException erro) {
 			log.error("Falha ao gravar o evento {} na caixa do webhook (SQLSTATE {}); segue só em memória", waMsgId, sqlState(erro),
 					PercursoDosClientes.semMensagem(erro));
-			return new Recebimento(true, null);
+			// Falha determinística (corpo que o jsonb recusa, por exemplo): ao menos o dedupe, sem corpo, para a reentrega não tratar duas vezes
+			// (garantia 6). Se o registro também falha, segue como antes
+			try {
+				return banco.registrarEvento(numeroId, waMsgId) ? new Recebimento(true, null) : Recebimento.IGNORAR;
+			}
+			catch (RuntimeException semDedupe) {
+				log.error("Falha ao registrar o dedupe do evento {} (SQLSTATE {}); segue sem dedupe", waMsgId, sqlState(semDedupe),
+						PercursoDosClientes.semMensagem(semDedupe));
+				return new Recebimento(true, null);
+			}
 		}
 	}
 
@@ -98,6 +133,9 @@ class CaixaDoWebhook {
 		try {
 			if (desfecho == Desfecho.TRATADO) {
 				banco.marcarTratado(caixa.numeroId(), caixa.waMsgId());
+			}
+			else if (desfecho == Desfecho.INTERROMPIDO) {
+				devolver(caixa);
 			}
 			else if (caixa.tentativas() >= tentativas) {
 				banco.marcarFalha(caixa.numeroId(), caixa.waMsgId());

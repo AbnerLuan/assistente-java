@@ -160,8 +160,8 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			// Chat consigo mesmo: só o texto do próprio número, no chat do telefone dele (o jid já vem resolvido do @lid), é
 			// comando do atendente (spec 06). Nunca vira conversa
 			if (deMim && doTelefone.contains(identidade)) {
-				if (confirmacaoJaEnviada(numero.id(), waMsgId)) {
-					log.warn("Comando {} no chat do número {} reprocessado: a confirmação já saiu, nada a refazer", waMsgId, numero.instancia());
+				if (confirmacaoJaEnviada(m.numeroId(), waMsgId)) {
+					log.warn("Comando {} no chat do número {} reprocessado: a confirmação já saiu, nada a refazer", waMsgId, m.instancia());
 					return;
 				}
 				modulo.comandoConsigoMesmo(numero, jid, m.textoSimples());

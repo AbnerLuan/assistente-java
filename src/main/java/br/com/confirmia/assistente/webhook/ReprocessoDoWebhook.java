@@ -90,6 +90,10 @@ class ReprocessoDoWebhook implements SmartLifecycle {
 		}
 		catch (RuntimeException erro) {
 			// A fila ou o executor recusaram (desligamento) ou o corpo não se lê: o evento fica 'recebido' e a próxima volta o toma de novo
+			if (CaixaDoWebhook.deDesligamento(erro)) {
+				caixa.devolver(tomada);
+				return false;
+			}
 			log.error("Falha ao reprocessar o evento {} da caixa do webhook", vencido.waMsgId(), PercursoDosClientes.semMensagem(erro));
 			return false;
 		}

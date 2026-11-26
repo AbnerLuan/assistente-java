@@ -104,7 +104,7 @@ class ProcessadorDoWebhook {
 		}
 		catch (Exception erro) {
 			log.error("Falha ao processar o webhook da instância {}", numero.instancia(), erro);
-			return new Preparo(Desfecho.FALHOU, null);
+			return new Preparo(CaixaDoWebhook.deDesligamento(erro) ? Desfecho.INTERROMPIDO : Desfecho.FALHOU, null);
 		}
 	}
 
@@ -203,7 +203,7 @@ class ProcessadorDoWebhook {
 				}
 				catch (Exception erro) {
 					log.error("Falha ao processar o webhook da instância {}", numero.instancia(), erro);
-					return Desfecho.FALHOU;
+					return CaixaDoWebhook.deDesligamento(erro) ? Desfecho.INTERROMPIDO : Desfecho.FALHOU;
 				}
 			}
 

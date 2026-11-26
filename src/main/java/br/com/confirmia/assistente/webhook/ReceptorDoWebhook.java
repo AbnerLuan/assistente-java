@@ -183,6 +183,9 @@ class ReceptorDoWebhook {
 			// Garantia 3: o webhook nunca falha para a Evolution, nem com o executor recusando a tarefa. Na caixa, o evento fica 'recebido' e o
 			// reprocesso o retoma
 			log.error("Falha ao agendar o processamento do webhook da instância {}", instancia, erro);
+			if (naCaixa != null && CaixaDoWebhook.deDesligamento(erro)) {
+				caixa.devolver(naCaixa);
+			}
 		}
 		return resposta(200, true);
 	}
@@ -215,6 +218,9 @@ class ReceptorDoWebhook {
 		catch (RuntimeException erro) {
 			resto.abandonar();
 			log.error("Falha ao agendar o tratamento do webhook da instância {}", numero.instancia(), erro);
+			if (naCaixa != null && CaixaDoWebhook.deDesligamento(erro)) {
+				caixa.devolver(naCaixa);
+			}
 		}
 	}
 

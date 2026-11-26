@@ -176,6 +176,16 @@ public class BancoDoWebhook {
 				.query((rs, i) -> new Vencido(rs.getLong("numero_id"), rs.getString("wa_msg_id"), rs.getString("corpo"))).list();
 	}
 
+	/**
+	 * Devolve a tentativa gasta quando o desligamento a cortou: uma a menos e a vez de volta ({@code tentativa_em = recebido_em}, já vencida), para
+	 * a próxima volta do reprocesso tomá-lo. Só se ainda é a tentativa em curso.
+	 */
+	public void devolverTentativa(long numeroId, String waMsgId, int tentativa) {
+		jdbc.sql("UPDATE webhook_evento SET tentativas = tentativas - 1, tentativa_em = recebido_em "
+				+ "WHERE numero_id = ? AND wa_msg_id = ? AND estado = 'recebido' AND tentativas = ? AND tentativas > 0")
+				.param(numeroId).param(waMsgId).param(tentativa).update();
+	}
+
 	/** O evento terminou (também quando o tratamento decidiu ignorá-lo): fica {@code tratado} e o corpo, com conteúdo de conversa, some. */
 	public void marcarTratado(long numeroId, String waMsgId) {
 		jdbc.sql("UPDATE webhook_evento SET estado = 'tratado', corpo = NULL WHERE numero_id = ? AND wa_msg_id = ? AND estado = 'recebido'")
