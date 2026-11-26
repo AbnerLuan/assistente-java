@@ -78,5 +78,7 @@ class IsolamentoPorClienteNoFonteTest {
 			// espera o prazo do desligamento do Spring: só chama stop()
 			"br/com/confirmia/assistente/webhook/DrenagemDoWebhook.java",
 			// F3a: o laço fica fora de qualquer cliente de propósito; cada volta liga o cliente pelo PercursoDosClientes
-			"br/com/confirmia/assistente/numeros/conexao/TarefasDeFundo.java", "br/com/confirmia/assistente/atendimento/TarefasDoAtendimento.java");
+			"br/com/confirmia/assistente/numeros/conexao/TarefasDeFundo.java", "br/com/confirmia/assistente/atendimento/TarefasDoAtendimento.java",
+			// F3c: o laço do reprocesso fica fora de qualquer cliente de propósito; cada volta liga o cliente pelo PercursoDosClientes
+			"br/com/confirmia/assistente/webhook/ReprocessoDoWebhook.java");
 }
