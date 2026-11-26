@@ -1,6 +1,35 @@
 {
  "components": {
   "schemas": {
+   "AcessoIn": {
+    "properties": {
+     "modo": {
+      "enum": [
+       "ver",
+       "editar"
+      ],
+      "title": "Modo",
+      "type": "string"
+     },
+     "motivo": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Motivo"
+     }
+    },
+    "required": [
+     "modo"
+    ],
+    "title": "AcessoIn",
+    "type": "object"
+   },
    "AdminIn": {
     "properties": {
      "jid": {
@@ -2498,6 +2527,150 @@
      }
     },
     "summary": "Contrato Da Integracao"
+   }
+  },
+  "/api/equipe/acessos/{id}": {
+   "delete": {
+    "description": "Encerra um acesso do próprio membro; o encerramento fica na auditoria do cliente acessado.",
+    "operationId": "encerrar_acesso_api_equipe_acessos__id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Encerrar Acesso"
+   }
+  },
+  "/api/equipe/clientes": {
+   "get": {
+    "description": "Todos os clientes, de qualquer situação, por id (id, nome, situacao). Só a sessão da equipe, sem acesso a um cliente.",
+    "operationId": "listar_clientes_da_equipe_api_equipe_clientes_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Clientes Da Equipe"
+   }
+  },
+  "/api/equipe/clientes/{id}/acesso": {
+   "post": {
+    "description": "Abre o acesso da equipe a um cliente (ver ou editar; editar exige motivo) e devolve o token do acesso (token, expira_em, cliente_id, modo). A abertura fica na auditoria do cliente acessado.",
+    "operationId": "abrir_acesso_api_equipe_clientes__id__acesso_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcessoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Abrir Acesso"
    }
   },
   "/api/eu": {

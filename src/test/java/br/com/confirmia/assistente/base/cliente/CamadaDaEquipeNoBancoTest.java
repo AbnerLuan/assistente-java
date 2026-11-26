@@ -39,6 +39,15 @@ class CamadaDaEquipeNoBancoTest {
 		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
 			s.execute(
 					"INSERT INTO equipe.membro (login, nome, senha_hash, papel, criado_em, atualizado_em) VALUES ('ana', 'Ana', 'x', 'equipe', now(), now())");
+			// uma linha em cada tabela da V11 e da V12 (a camada responde com o que tem)
+			s.execute("INSERT INTO equipe.acesso (membro_id, cliente_id, modo, aberto_em, expira_em) VALUES (1, 1, 'ver', now(), now())");
+			s.execute("INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, criado_em, atualizado_em) "
+					+ "VALUES (1, 'Razao', '00', 'c@x.test', now(), now())");
+			s.execute("INSERT INTO equipe.plano (codigo, nome, preco_mensal_centavos) VALUES ('p', 'Plano', 100)");
+			s.execute("INSERT INTO equipe.assinatura (cliente_id, plano_id, periodicidade, estado, criado_em, atualizado_em) "
+					+ "VALUES (1, 1, 'mensal', 'ativa', now(), now())");
+			s.execute("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, criado_em) "
+					+ "VALUES (1, 1, 100, 'pix', 'pendente', current_date, now())");
 		}
 		tabelas = new ArrayList<>();
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
@@ -75,8 +84,8 @@ class CamadaDaEquipeNoBancoTest {
 	}
 
 	@Test
-	void a_camada_tem_as_tabelas_que_a_v10_cria() {
-		assertThat(tabelas).containsExactly("membro");
+	void a_camada_tem_as_tabelas_das_v10_a_v12() {
+		assertThat(tabelas).containsExactly("acesso", "assinatura", "conta", "membro", "pagamento", "plano");
 	}
 
 	@ParameterizedTest

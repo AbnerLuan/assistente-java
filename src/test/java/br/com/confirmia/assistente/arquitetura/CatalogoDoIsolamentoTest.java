@@ -317,8 +317,10 @@ class CatalogoDoIsolamentoTest {
 						.executeQuery("SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
 								+ "WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p')")) {
 			rs.next();
-			assertThat(rs.getString(1)).isEqualTo("membro");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 29 de public").hasSize(29).doesNotContain("membro");
+			// V10 (membro), V11 (acesso) e V12 (o modelo comercial): tudo fora de public
+			assertThat(rs.getString(1)).isEqualTo("acesso,assinatura,conta,membro,pagamento,plano");
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 29 de public").hasSize(29).doesNotContain("membro", "acesso", "conta", "plano",
+					"assinatura", "pagamento");
 		}
 	}
 

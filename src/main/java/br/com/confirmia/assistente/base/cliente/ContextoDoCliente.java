@@ -21,14 +21,18 @@ public final class ContextoDoCliente {
 	 * pelo filtro a partir do token, antes de a rota ser conhecida; uma rota sem sessão (login, webhook, retorno do gateway) resolve o próprio
 	 * cliente por fonte confiável e pode trocá-lo ({@link #naRota}).
 	 */
-	private record Escopo(@Nullable IdDoCliente cliente, boolean doPedido, boolean camada, @Nullable SessaoDaEquipe equipe) {
+	private record Escopo(@Nullable IdDoCliente cliente, boolean doPedido, boolean camada, @Nullable SessaoDaEquipe equipe, boolean suspenso) {
 
 		Escopo(@Nullable IdDoCliente cliente) {
-			this(cliente, false, false, null);
+			this(cliente, false, false, null, false);
 		}
 
 		Escopo(@Nullable IdDoCliente cliente, boolean doPedido) {
-			this(cliente, doPedido, false, null);
+			this(cliente, doPedido, false, null, false);
+		}
+
+		Escopo(@Nullable IdDoCliente cliente, boolean doPedido, boolean camada, @Nullable SessaoDaEquipe equipe) {
+			this(cliente, doPedido, camada, equipe, false);
 		}
 
 		boolean mesmoCliente(Escopo outro) {
@@ -65,9 +69,19 @@ public final class ContextoDoCliente {
 	 * ele é trocado por este; um cliente ligado por {@link #executar} (de quem chamou, de propósito) continua sem troca.
 	 */
 	public static <T> T naRota(IdDoCliente cliente, Callable<T> operacao) {
-		if (ESCOPO.isBound() && ESCOPO.get().doPedido() && !ESCOPO.get().mesmoCliente(new Escopo(cliente))) {
+		return naRota(cliente, false, operacao);
+	}
+
+	/**
+	 * Como {@link #naRota(IdDoCliente, Callable)}, sabendo que o cliente está {@code suspenso} (spec F4, D14): o webhook dele grava a mensagem e não responde. A marca
+	 * viaja com o contexto ({@link #propagar}) até o processamento do evento, que a lê em {@link #suspenso()}; fora do webhook nada a liga.
+	 */
+	public static <T> T naRota(IdDoCliente cliente, boolean suspenso, Callable<T> operacao) {
+		Escopo novo = new Escopo(cliente, false, false, null, suspenso);
+		// Um Authorization do mesmo cliente que o webhook nem usa não pode apagar a marca de suspenso: troca também quando só ela difere
+		if (ESCOPO.isBound() && ESCOPO.get().doPedido() && (!ESCOPO.get().mesmoCliente(novo) || ESCOPO.get().suspenso() != suspenso)) {
 			try {
-				return ScopedValue.where(ESCOPO, new Escopo(cliente)).call(operacao::call);
+				return ScopedValue.where(ESCOPO, novo).call(operacao::call);
 			}
 			catch (RuntimeException | Error erro) {
 				throw erro;
@@ -76,7 +90,7 @@ public final class ContextoDoCliente {
 				throw ContextoDoCliente.<RuntimeException>relancar(verificada);
 			}
 		}
-		return rodar(new Escopo(cliente), operacao);
+		return rodar(novo, operacao);
 	}
 
 	/**
@@ -145,6 +159,11 @@ public final class ContextoDoCliente {
 			return chamar(operacao);
 		}
 		return rodar(GLOBAL, operacao);
+	}
+
+	/** O cliente do webhook em curso está suspenso (spec F4, D14): grava a mensagem e para, sem responder, enviar nem gastar. */
+	public static boolean suspenso() {
+		return ESCOPO.isBound() && ESCOPO.get().suspenso();
 	}
 
 	public static Optional<IdDoCliente> atual() {

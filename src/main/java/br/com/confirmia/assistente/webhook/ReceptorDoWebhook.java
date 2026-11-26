@@ -110,7 +110,7 @@ class ReceptorDoWebhook {
 		}
 		// O cliente vem da instância do caminho (já autenticada pelo token HMAC), pela função da V6; daqui em diante tudo, inclusive o que corre em
 		// outras threads, roda nesse cliente. Instância que nenhum cliente tem: a mesma recusa de sempre (F2b, D10)
-		Optional<IdDoCliente> cliente;
+		Optional<ResolvedorDoCliente.ClienteResolvido> cliente;
 		try {
 			cliente = resolvedor.daInstancia(instancia);
 		}
@@ -121,7 +121,13 @@ class ReceptorDoWebhook {
 		if (cliente.isEmpty()) {
 			return resposta(401, false);
 		}
-		return ContextoDoCliente.naRota(cliente.get(), () -> receberDoCliente(instancia, pedido));
+		if (cliente.get().encerrado()) {
+			// Cliente encerrado (spec F4, D14): 200 como sempre (garantia 3), sem gravar nem tratar nada, nem o webhook_evento. Só o id e a situação vão ao log
+			log.info("webhook de cliente {} (encerrado) ignorado", cliente.get().id().valor());
+			return resposta(200, true);
+		}
+		// Suspenso: o evento passa até a gravação da mensagem e para ali (grava e não responde); a marca viaja no contexto até o processamento
+		return ContextoDoCliente.naRota(cliente.get().id(), cliente.get().suspenso(), () -> receberDoCliente(instancia, pedido));
 	}
 
 	private ResponseEntity<Map<String, Boolean>> receberDoCliente(String instancia, HttpServletRequest pedido) {

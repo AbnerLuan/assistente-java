@@ -44,7 +44,8 @@ class ClienteDaInstalacaoQuebraQaTest {
 		var equipe = org.mockito.Mockito.mock(br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe.class);
 		org.mockito.Mockito.when(equipe.dono()).thenReturn(java.util.Optional.of(
 				new br.com.confirmia.assistente.base.equipe.MembroDaEquipe(1, "dono", "Administrador", PapelDaEquipe.DONO, true, 1, false, "hash")));
-		return new FiltroDoCliente(new ClienteDaInstalacao(ambiente), token, org.mockito.Mockito.mock(ResolvedorDoCliente.class), equipe);
+		return new FiltroDoCliente(new ClienteDaInstalacao(ambiente), token, org.mockito.Mockito.mock(ResolvedorDoCliente.class), equipe,
+				org.mockito.Mockito.mock(br.com.confirmia.assistente.base.equipe.AcessosDaEquipe.class));
 	}
 
 	@Test

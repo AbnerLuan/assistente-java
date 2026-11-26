@@ -130,10 +130,11 @@ class SessaoController {
 		// O cliente vem do login (função da V6), antes de conferir a senha. Login que não existe não tem cliente: segue sem tocar em tabela de
 		// negócio, com o mesmo scrypt e o mesmo 401 (F2b, D10)
 		var cliente = resolvedor.doLogin(login);
-		if (cliente.isEmpty()) {
+		if (cliente.isEmpty() || cliente.get().encerrado()) {
+			// Cliente encerrado (spec F4, D14): o mesmo 401, com o mesmo custo de scrypt e contando no bloqueio; o suspenso entra
 			return conferirLogin(corpo, ip, login, false);
 		}
-		return ContextoDoCliente.naRota(cliente.get(), () -> conferirLogin(corpo, ip, login, true));
+		return ContextoDoCliente.naRota(cliente.get().id(), () -> conferirLogin(corpo, ip, login, true));
 	}
 
 	private Map<String, String> conferirLoginDaEquipe(ModelosDeSessao.LoginIn corpo, String ip, String login, MembroDaEquipe membro) {

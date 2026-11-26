@@ -7,6 +7,8 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
 
+import br.com.confirmia.assistente.base.cliente.ModoDeAcesso;
+import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.config.Perfil;
@@ -22,6 +24,10 @@ import jakarta.servlet.http.HttpServletResponse;
 class SessaoInterceptor implements HandlerInterceptor {
 
 	private static final Set<String> ESCRITAS_COM_CORPO = Set.of("POST", "PUT", "PATCH");
+	private static final Set<String> ESCRITAS = Set.of("POST", "PUT", "PATCH", "DELETE");
+	/** O que a sessão de acesso a um cliente nunca faz, em qualquer modo (spec F4, D11): passar para o outro painel, trocar a senha, abrir outro acesso, encerrar acesso. */
+	private static final Set<String> RECUSADAS_NO_ACESSO = Set.of("POST /api/auth/passe", "POST /api/auth/senha", "POST /api/equipe/clientes/{id}/acesso",
+			"DELETE /api/equipe/acessos/{id}");
 
 	private final ServicoDeToken token;
 	private final Permissoes permissoes;
@@ -52,6 +58,7 @@ class SessaoInterceptor implements HandlerInterceptor {
 		lerCorpo(request, metodo);
 		Sessao sessao = token.sessaoDoCabecalho(request.getHeader("Authorization"));
 		request.setAttribute(Sessao.ATRIBUTO, sessao);
+		recusarNoAcesso(request, sessao.equipe());
 		ExigePermissao exigida = metodo.getMethodAnnotation(ExigePermissao.class);
 		if (exigida == null) {
 			// A segunda trava do Python: rota de /api fora do catálogo nunca nasce aberta
@@ -62,6 +69,24 @@ class SessaoInterceptor implements HandlerInterceptor {
 				exigida.nivel());
 		validarCorpo(request);
 		return true;
+	}
+
+	/**
+	 * A sessão de acesso da equipe a um cliente (F4b, D11): as rotas da equipe, o passe e a troca de senha dão {@code 403 "master"} em qualquer modo, e no modo
+	 * {@code ver} toda escrita dá {@code 403 "somente_leitura"} antes do controller (a auditoria do cliente grava a recusa, pelo filtro de sempre).
+	 */
+	private static void recusarNoAcesso(HttpServletRequest request, @org.jspecify.annotations.Nullable SessaoDaEquipe equipe) {
+		if (equipe == null || !equipe.comAcesso()) {
+			return;
+		}
+		String metodo = request.getMethod();
+		String modelo = String.valueOf(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
+		if (RECUSADAS_NO_ACESSO.contains(metodo + " " + modelo)) {
+			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
+		}
+		if (equipe.modo() == ModoDeAcesso.VER && ESCRITAS.contains(metodo)) {
+			throw new ErroHttp(403, "somente_leitura");
+		}
 	}
 
 	/** Lê o corpo de escrita (até o teto, senão 413) e o guarda no pedido; as rotas sem corpo JSON não leem nada. */

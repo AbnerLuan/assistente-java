@@ -50,7 +50,15 @@ abstract class RotasEntreClientesBase extends TesteBase {
 	private static final Path CLASSIFICACAO = Path.of("src/test/resources/isolamento/rotas-entre-clientes.json");
 	private static final Pattern VARIAVEL = Pattern.compile("\\{([^}]+)}");
 
+	/**
+	 * Valores sentinela gravados nas tabelas da camada da equipe (spec F4, F4b, CAF4.17): nenhuma resposta a um usuário de B pode contê-los (o login do membro, o motivo do
+	 * acesso, o nome do plano, o documento e os códigos do Asaas).
+	 */
+	private static final List<String> SENTINELAS_DA_EQUIPE = List.of("sentinela.membro.da.equipe", "SENTINELA-MOTIVO-DO-ACESSO", "SENTINELA-NOME-DO-PLANO",
+			"SENTINELA-DOCUMENTO", "SENTINELA-ASAAS-CLIENTE", "SENTINELA-ASAAS-ASSINATURA", "SENTINELA-ASAAS-COBRANCA", "SENTINELA-LINK-DA-FATURA");
+
 	private final String perfil;
+	private final List<String> respostas = new ArrayList<>();
 
 	RotasEntreClientesBase(String perfil) {
 		this.perfil = perfil;
@@ -88,7 +96,7 @@ abstract class RotasEntreClientesBase extends TesteBase {
 		sobrando.removeAll(doContrato);
 		assertThat(semClasse).as("rotas do contrato sem classificação em rotas-entre-clientes.json").isEmpty();
 		assertThat(sobrando).as("classificações de rotas que o contrato não tem").isEmpty();
-		var validas = Set.of("lista", "por_id", "escrita", "global", "so_instalacao", "sem_sessao");
+		var validas = Set.of("lista", "por_id", "escrita", "global", "so_instalacao", "sem_sessao", "equipe");
 		classificacao().properties().forEach(e -> assertThat(validas).as(e.getKey()).contains(e.getValue().get("classe").asString()));
 		// a rota que não é chamada aqui diz por quê; a sem sessão diz qual teste a cobre
 		classificacao().properties().forEach(e -> {
@@ -119,6 +127,29 @@ abstract class RotasEntreClientesBase extends TesteBase {
 					+ CatalogoDePermissoes.nivelMaximo(funcao) + "')");
 		}
 		banco.semearComoDono(B, comandos.toArray(String[]::new));
+		semearACamadaDaEquipe();
+	}
+
+	/** Um membro, um acesso a B e o modelo comercial inteiro, todos com valores sentinela (a camada é de quem a conhece, nunca de um cliente). */
+	private static void semearACamadaDaEquipe() {
+		try (Connection c = PostgresDeTeste.compartilhado().comoDonoNaCamada().getConnection(); var s = c.createStatement()) {
+			s.execute(
+					"INSERT INTO equipe.membro (login, nome, senha_hash, papel, criado_em, atualizado_em) VALUES ('sentinela.membro.da.equipe', 'Sentinela', 'x', 'equipe', now(), now())");
+			s.execute("INSERT INTO equipe.acesso (membro_id, cliente_id, modo, motivo, aberto_em, expira_em) VALUES (2, " + B
+					+ ", 'editar', 'SENTINELA-MOTIVO-DO-ACESSO', now(), now())");
+			s.execute("INSERT INTO equipe.plano (codigo, nome, preco_mensal_centavos) VALUES ('sentinela', 'SENTINELA-NOME-DO-PLANO', 100)");
+			s.execute("INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, asaas_cliente_id, criado_em, atualizado_em) VALUES (" + B
+					+ ", 'Razao', 'SENTINELA-DOCUMENTO', 'c@x.test', 'SENTINELA-ASAAS-CLIENTE', now(), now())");
+			s.execute("INSERT INTO equipe.assinatura (cliente_id, plano_id, periodicidade, estado, asaas_assinatura_id, criado_em, atualizado_em) VALUES (" + B
+					+ ", 1, 'mensal', 'ativa', 'SENTINELA-ASAAS-ASSINATURA', now(), now())");
+			s.execute(
+					"INSERT INTO equipe.pagamento (assinatura_id, cliente_id, asaas_cobranca_id, valor_centavos, forma, estado, vencimento, link_fatura, criado_em) VALUES (1, "
+							+ B
+							+ ", 'SENTINELA-ASAAS-COBRANCA', 100, 'pix', 'pendente', current_date, 'SENTINELA-LINK-DA-FATURA', now())");
+		}
+		catch (SQLException erro) {
+			throw new IllegalStateException(erro);
+		}
 	}
 
 	// --- a chamada ---
@@ -132,7 +163,11 @@ abstract class RotasEntreClientesBase extends TesteBase {
 			if (corpo != null) {
 				b.contentType("application/json").content(corpo.getBytes(StandardCharsets.UTF_8));
 			}
-			return mvc.perform(b).andReturn();
+			MvcResult r = mvc.perform(b).andReturn();
+			synchronized (respostas) {
+				respostas.add(metodo + " " + caminho + " -> " + r.getResponse().getContentAsString(StandardCharsets.UTF_8));
+			}
+			return r;
 		});
 	}
 
@@ -289,6 +324,12 @@ abstract class RotasEntreClientesBase extends TesteBase {
 						confere(falhas, rota, sucesso(r, pode401), "status " + r.getResponse().getStatus());
 						confere(falhas, rota, !texto(r).contains(MARCA_DE_A), "a resposta trouxe dado de A: " + resumo(texto(r)));
 					}
+					case "equipe" -> {
+						// as rotas da equipe (F4b, D12): o usuário do painel, de qualquer cliente e com todas as funções, recebe 403 "master"
+						var r = chamarFora(metodo, preencher(modelo, true), tokenDeB, corpo);
+						confere(falhas, rota, r.getResponse().getStatus() == 403 && texto(r).contains("\"master\""),
+								"status " + r.getResponse().getStatus() + ", esperado 403 master");
+					}
 					case "so_instalacao" -> {
 						var r = chamarFora(metodo, modelo, tokenDeB, corpo);
 						confere(falhas, rota, r.getResponse().getStatus() == 403, "status " + r.getResponse().getStatus() + ", esperado 403 (D11)");
@@ -302,6 +343,11 @@ abstract class RotasEntreClientesBase extends TesteBase {
 		}
 
 		assertThat(falhas).as("rotas que deixaram B ver ou alterar algo de A").isEmpty();
+		// CAF4.17: nenhuma resposta, de nenhuma rota do contrato, traz dado de tabela da camada da equipe
+		for (String sentinela : SENTINELAS_DA_EQUIPE) {
+			assertThat(respostas.stream().filter(r -> r.contains(sentinela)).toList()).as("respostas com o sentinela " + sentinela).isEmpty();
+		}
+		assertThat(respostas.size()).as("o teste chamou as rotas").isGreaterThan(30);
 		assertThat(fotografiaDeA()).as("nenhuma linha de A mudou depois de todas as chamadas de B").isEqualTo(antes);
 		assertThat(listasQueMostramAAoDonoDeA).as("o controle: listas em que o dono de A vê as próprias sementes")
 				.hasSizeGreaterThanOrEqualTo(minimoDeListasComDado());

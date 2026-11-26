@@ -22,6 +22,22 @@ import org.springframework.stereotype.Component;
 @Component
 public final class ResolvedorDoCliente {
 
+	/** O cliente resolvido e a situação dele (spec F4, D14): {@code ativo}, {@code suspenso} ou {@code encerrado}. */
+	public record ClienteResolvido(IdDoCliente id, String situacao) {
+
+		public static final String ATIVO = "ativo";
+		public static final String SUSPENSO = "suspenso";
+		public static final String ENCERRADO = "encerrado";
+
+		public boolean suspenso() {
+			return SUSPENSO.equals(situacao);
+		}
+
+		public boolean encerrado() {
+			return ENCERRADO.equals(situacao);
+		}
+	}
+
 	private final JdbcClient jdbc;
 	private final ClienteDaInstalacao instalacao;
 
@@ -31,24 +47,24 @@ public final class ResolvedorDoCliente {
 	}
 
 	/** O cliente do usuário do painel ({@code sub} do token já conferido). Usuário que não existe: vazio. */
-	public Optional<IdDoCliente> doUsuario(long usuarioId) {
-		return consultar("select cliente_do_usuario(?)", usuarioId);
+	public Optional<ClienteResolvido> doUsuario(long usuarioId) {
+		return consultar("cliente_do_usuario", usuarioId);
 	}
 
 	/** O cliente do usuário com este login (já normalizado), antes de conferir a senha. Login que não existe, nulo ou com NUL: vazio. */
-	public Optional<IdDoCliente> doLogin(@Nullable String login) {
+	public Optional<ClienteResolvido> doLogin(@Nullable String login) {
 		if (login == null || !valido(login)) {
 			return Optional.empty();
 		}
-		return consultar("select cliente_do_login(?)", login);
+		return consultar("cliente_do_login", login);
 	}
 
 	/** O cliente do número desta instância da Evolution (o nome é global). Instância desconhecida, nula ou com NUL: vazio. */
-	public Optional<IdDoCliente> daInstancia(@Nullable String instancia) {
+	public Optional<ClienteResolvido> daInstancia(@Nullable String instancia) {
 		if (instancia == null || !valido(instancia)) {
 			return Optional.empty();
 		}
-		return consultar("select cliente_da_instancia(?)", instancia);
+		return consultar("cliente_da_instancia", instancia);
 	}
 
 	/**
@@ -68,13 +84,15 @@ public final class ResolvedorDoCliente {
 		return instalacao.id();
 	}
 
-	private Optional<IdDoCliente> consultar(String sql, Object chave) {
-		List<Long> linhas = ContextoDoCliente.global(() -> jdbc.sql(sql).param(chave).query(Long.class).list());
-		if (linhas.isEmpty() || linhas.getFirst() == null) {
-			return Optional.empty();
-		}
-		long id = linhas.getFirst();
-		return id > 0 ? Optional.of(new IdDoCliente(id)) : Optional.empty();
+	/** O cliente que a função da V6 devolve e a situação dele (a função {@code situacao_do_cliente} da V11), numa ida só ao banco. */
+	private Optional<ClienteResolvido> consultar(String funcao, Object chave) {
+		String sql = "select r.id, situacao_do_cliente(r.id) from (select " + funcao + "(?) as id) r";
+		List<ClienteResolvido> linhas = ContextoDoCliente.global(() -> jdbc.sql(sql).param(chave).query((rs, n) -> {
+			long id = rs.getLong(1);
+			String situacao = rs.getString(2);
+			return rs.wasNull() || id <= 0 || situacao == null ? null : new ClienteResolvido(new IdDoCliente(id), situacao);
+		}).list());
+		return linhas.isEmpty() || linhas.getFirst() == null ? Optional.empty() : Optional.of(linhas.getFirst());
 	}
 
 	/** Um texto sem NUL (o PostgreSQL recusa o byte 0 em texto: seria erro 500 onde a resposta é "não existe"). */

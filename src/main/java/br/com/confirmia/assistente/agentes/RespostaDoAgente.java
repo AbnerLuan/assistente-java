@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
+import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
 import br.com.confirmia.assistente.canal.ContextoDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import java.util.Set;
@@ -30,13 +31,29 @@ public class RespostaDoAgente {
 	private final LimiteDiario limite;
 	private final CerebroDoAgente cerebro;
 	private final PortaoDosLimites limites;
+	private final RepositorioDoHistorico historico;
+	private final SystemPromptDoAgente prompt;
 
-	RespostaDoAgente(JdbcClient jdbc, ComandosDoWhatsapp comandos, LimiteDiario limite, CerebroDoAgente cerebro, PortaoDosLimites limites) {
+	RespostaDoAgente(JdbcClient jdbc, ComandosDoWhatsapp comandos, LimiteDiario limite, CerebroDoAgente cerebro, PortaoDosLimites limites,
+			RepositorioDoHistorico historico, SystemPromptDoAgente prompt) {
+		this.historico = historico;
+		this.prompt = prompt;
 		this.jdbc = jdbc;
 		this.comandos = comandos;
 		this.limite = limite;
 		this.cerebro = cerebro;
 		this.limites = limites;
+	}
+
+	/**
+	 * A mensagem de um cliente suspenso (spec F4, D14): só grava no histórico da conversa, como o turno gravaria a fala do usuário, e para. Nenhum comando, limite,
+	 * imagem baixada, chamada à IA, envio nem "digitando". Quando o cliente volta a {@code ativo} nada é respondido por ela: o próximo turno só a lê como contexto.
+	 */
+	public void gravarSemResponder(ContextoDaMensagem ctx, Entrada entrada) {
+		var conversa = ctx.conversa();
+		boolean grupo = "grupo".equals(conversa.tipoJid());
+		historico.gravarMensagem(conversa.id(), "user", EscritaDoHistorico.conteudoDoUsuario(entrada, grupo, prompt.carimboAgora()), entrada.autorJid(),
+				entrada.autorNome());
 	}
 
 	public void responder(ContextoDaMensagem ctx, Entrada entrada) {

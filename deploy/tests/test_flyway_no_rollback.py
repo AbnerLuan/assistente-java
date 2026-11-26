@@ -219,6 +219,12 @@ class TabelaDeCompatibilidade(unittest.TestCase):
     def test_a_v10_da_equipe_so_acrescenta_e_vale_como_a_v9(self):
         self.assertEqual(self.tabela()[10], 9)
 
+    def test_a_v11_e_a_v12_da_f4b_so_acrescentam_e_a_cadeia_e_12_11_10(self):
+        tabela = self.tabela()
+        self.assertEqual(tabela[12], 11)
+        self.assertEqual(tabela[11], 10)
+        self.assertEqual(tabela[10], 9)
+
 
 class VoltaDaCamadaDaEquipe(Troca):
     """Spec F4a (D8, CAF4.14): a V10 so acrescenta, mas a imagem anterior a ela (rotulo do Flyway abaixo de 10) confere a senha do dono pela ADMIN_PASSWORD do .env do
@@ -315,6 +321,46 @@ class VoltaDaCamadaDaEquipe(Troca):
         r = self.deploy(a)
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertNotIn("o dono ficaria fora", r.stdout)
+
+
+class VoltaDaF4b(Troca):
+    """Spec F4b (CAF4.24): a V11 e a V12 so acrescentam (tabela de acesso, modelo comercial, duas funcoes), tudo no schema equipe: o banco na 12 conta como na 10 para a volta
+    para a imagem da F4a (rotulo 10), que sobe sem script e sem exigir a ADMIN_PASSWORD (ela ja tem a camada da equipe)."""
+
+    def cenario(self, anterior, **env):
+        padrao = {"FAKE_IDENT_NOVA": JAVA_SHA, "FAKE_SAUDE_NOVA": "unhealthy", "FAKE_SAUDE_ANTIGA": "healthy", "FAKE_FLYWAY_ROTULO_NOVA": "12"}
+        padrao.update(env)
+        a = self.preparar(sqlite=False, **padrao)
+        a.imagem("assistente-java:atual", anterior)
+        a.imagem("assistente-java:anterior", "JAVA-MAIS-ANTIGA")
+        (a.dir / "rodando" / "assistente-java").write_text(anterior, encoding="utf-8")
+        (a.pasta / ".banco-pg").write_text("pessoal 2026-11-25T10:00:00 abc pre-pg-x.db
+", encoding="utf-8", newline="
+")
+        return a
+
+    def test_banco_na_v12_e_anterior_da_f4a_conta_como_v10_e_sobe_sem_script(self):
+        a = self.cenario(ANTERIOR_V10, FAKE_FLYWAY_APLICADA="12")
+        r = self.deploy(a)
+        self.assertIn("Schema de pessoal na versão 12 (só acrescenta, compatível com a 11)", r.stdout)
+        self.assertIn("Schema de pessoal na versão 11 (só acrescenta, compatível com a 10)", r.stdout)
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V10)
+
+    def test_banco_na_v11_e_anterior_da_f4a_tambem_sobe(self):
+        a = self.cenario(ANTERIOR_V10, FAKE_FLYWAY_APLICADA="11")
+        r = self.deploy(a)
+        self.assertIn("Schema de pessoal na versão 11 (só acrescenta, compatível com a 10)", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+
+    def test_banco_na_v12_e_anterior_a_v10_ainda_exige_a_admin_password(self):
+        a = self.cenario(ANTERIOR_V9, FAKE_FLYWAY_APLICADA="12")
+        r = self.deploy(a)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("o dono ficaria fora", r.stdout)
+        self.assertEqual([e for e in self.eventos(a) if e == f"UP assistente-java {ANTERIOR_V9}"], [])
 
 
 class PapelDoResolvedorAntesDeSubir(Troca):
