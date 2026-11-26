@@ -6,9 +6,14 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
@@ -42,10 +47,23 @@ public class AvisosDeLimite {
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
+	private @Nullable TransactionTemplate aninhada;
 
 	AvisosDeLimite(JdbcClient jdbc, Clock relogio) {
 		this.jdbc = jdbc;
 		this.relogio = relogio;
+	}
+
+	/**
+	 * O INSERT roda num savepoint (transação aninhada): no PostgreSQL uma falha de SQL aborta a transação inteira de quem chamou (o devidos do envio em
+	 * massa, a preparação do pedido), e o aviso nunca pode estragar o trabalho que o pediu. Por método, para quem monta a classe sem o Spring (sem
+	 * transação em volta, o INSERT vai direto).
+	 */
+	@Autowired(required = false)
+	void transacoes(PlatformTransactionManager gerente) {
+		var modelo = new TransactionTemplate(gerente);
+		modelo.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
+		this.aninhada = modelo;
 	}
 
 	/**
@@ -55,10 +73,9 @@ public class AvisosDeLimite {
 	public boolean registrar(Tipo tipo, String periodo, int limiar, BigDecimal valor, BigDecimal limite) {
 		try {
 			String agora = LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS);
-			int inseridas = jdbc
-					.sql("INSERT INTO aviso_de_limite (tipo, periodo, limiar, valor, limite, criado_em) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
-					.param(tipo.texto()).param(periodo).param(limiar).param(valor).param(limite).param(agora).update();
-			if (inseridas == 0) {
+			Integer inseridas = aninhada == null ? inserir(tipo, periodo, limiar, valor, limite, agora)
+					: aninhada.execute(status -> inserir(tipo, periodo, limiar, valor, limite, agora));
+			if (inseridas == null || inseridas == 0) {
 				return false;
 			}
 			log.warn("Limite de {} do cliente {} no período {}: nível {} (consumo {} de {})", tipo.texto(),
@@ -71,5 +88,10 @@ public class AvisosDeLimite {
 			log.error("Não gravei o aviso de limite {} ({})", tipo.texto(), falha.getClass().getSimpleName());
 			return false;
 		}
+	}
+
+	private int inserir(Tipo tipo, String periodo, int limiar, BigDecimal valor, BigDecimal limite, String agora) {
+		return jdbc.sql("INSERT INTO aviso_de_limite (tipo, periodo, limiar, valor, limite, criado_em) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
+				.param(tipo.texto()).param(periodo).param(limiar).param(valor).param(limite).param(agora).update();
 	}
 }

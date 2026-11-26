@@ -9,7 +9,7 @@
 CREATE TABLE limite_do_cliente (
   tenant_id             bigint PRIMARY KEY DEFAULT app_cliente_atual() REFERENCES cliente(id),
   mensagens_por_hora    integer CHECK (mensagens_por_hora >= 0),
-  custo_ia_mes_usd      numeric(12,4) CHECK (custo_ia_mes_usd >= 0),
+  custo_ia_mes_usd      numeric(12,4) CHECK (custo_ia_mes_usd >= 0 AND custo_ia_mes_usd <> 'NaN'),
   envio_em_massa_por_dia integer CHECK (envio_em_massa_por_dia >= 0),
   atualizado_em         timestamptz NOT NULL DEFAULT now()
 );

@@ -9,7 +9,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -123,7 +122,6 @@ class LimitesDoEnvioQaTest extends BaseDoEnvioEmMassa {
 		assertThat(enviados().stream().filter(t -> t.matches("55119000000(7|8)\\d")).count()).as("depois do teto, nenhum a mais").isEqualTo(2);
 	}
 
-	@Disabled("achado QA: AvisosDeLimite.registrar engole a falha do INSERT, mas no PostgreSQL ela aborta a transação aberta do TrabalhadorDoEnvioEmMassa.devidos (emTransacao): o repositorio.adiar seguinte falha com transação abortada, o lote não é adiado e a volta do cliente falha em toda rodada. Corrigir com savepoint/REQUIRES_NEW ou registrar o aviso depois do adiar")
 	@Test
 	void caf3_20_qa_o_insert_do_aviso_que_falha_dentro_do_devidos_nao_impede_o_adiamento_do_lote() {
 		limiteDeB("envio_em_massa_por_dia", "2");
@@ -153,7 +151,6 @@ class LimitesDoEnvioQaTest extends BaseDoEnvioEmMassa {
 		}
 	}
 
-	@Disabled("achado QA: AvisosDeLimite.registrar engole a falha do INSERT, mas no PostgreSQL ela aborta a transação aberta do TrabalhadorDoEnvioEmMassa.devidos (emTransacao): o repositorio.adiar seguinte falha com transação abortada, o lote não é adiado e a volta do cliente falha em toda rodada. Corrigir com savepoint/REQUIRES_NEW ou registrar o aviso depois do adiar")
 	@Test
 	void caf3_19_qa_o_insert_do_aviso_que_falha_nas_mensagens_por_hora_nao_impede_o_adiamento_do_lote() {
 		limiteDeB("mensagens_por_hora", "1");

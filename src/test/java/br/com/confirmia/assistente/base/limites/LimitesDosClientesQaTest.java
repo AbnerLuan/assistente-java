@@ -27,7 +27,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -205,7 +204,6 @@ class LimitesDosClientesQaTest {
 				.hasRootCauseInstanceOf(SQLException.class);
 	}
 
-	@Disabled("achado QA (baixo): o CHECK (custo_ia_mes_usd >= 0) da V8 aceita NaN (numeric NaN > 0); LimitesDoCliente.doCliente lança DataIntegrityViolationException e derruba toda resposta do cliente. Falta AND custo_ia_mes_usd <> 'NaN' no CHECK")
 	@Test
 	void qa_limite_nan_no_numeric_ou_e_recusado_ou_nao_derruba_o_portao() {
 		// o dono grava NaN por engano: numeric aceita 'NaN' e o CHECK (>= 0) pode deixar passar (NaN é maior que tudo no PostgreSQL)
@@ -238,7 +236,6 @@ class LimitesDosClientesQaTest {
 		assertThat(contar("SELECT count(*) FROM aviso_de_limite WHERE limiar = 100")).isEqualTo(1);
 	}
 
-	@Disabled("achado QA (baixo): uso.custo_usd NaN (sem CHECK) faz ConsumoDoCliente.custoDoMes lançar NumberFormatException (BigDecimal.valueOf(NaN)) em toda resposta do ATENDIMENTO do cliente")
 	@Test
 	void qa_uso_com_custo_nan_nao_derruba_quem_pergunta_se_estourou() {
 		comoDono(B, "INSERT INTO limite_do_cliente (tenant_id, custo_ia_mes_usd) VALUES (2, 10)");
@@ -258,7 +255,6 @@ class LimitesDosClientesQaTest {
 		assertThat(como(B, portao::custoEstourado)).isTrue();
 	}
 
-	@Disabled("achado QA (baixo): soma double 0.1+0.7 = 0.7999999999999999 < 0.8: o uso exatamente no limite não bloqueia (compara double com numeric sem arredondar a 4 casas)")
 	@Test
 	void qa_custo_exatamente_no_limite_com_parcelas_de_ponto_flutuante() {
 		// 0,1 + 0,7 deveria dar 0,8: o limite é "chegou ao teto", então o uso registrado exatamente no limite bloqueia
@@ -353,7 +349,6 @@ class LimitesDosClientesQaTest {
 		assertThat(como(B, consumo::custoDoMes)).isEqualByComparingTo("3");
 	}
 
-	@Disabled("achado QA (baixo): ConsumoDoCliente.custoDoMes só tem limite inferior (criado_em >= dia 1): uso datado do mês seguinte entra no mês corrente")
 	@Test
 	void qa_o_uso_do_futuro_nao_conta_no_mes_corrente() {
 		// sem teto superior na consulta, um uso datado de dezembro contaria em novembro (relógio atrasado, importação): conferir
@@ -640,7 +635,6 @@ class LimitesDosClientesQaTest {
 		comoDono(B, "INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (201, '" + id + "', '" + instante + "')");
 	}
 
-	@Disabled("achado QA: ConsumoDoCliente.haUmaHora subtrai 1 h do LocalDateTime de parede, não do Instant: na volta do horário de verão a janela vira 2 h reais")
 	@Test
 	void qa_dst_na_volta_do_horario_de_verao_a_janela_de_uma_hora_e_de_uma_hora_real() {
 		// 2026-11-01 em Nova York: 01:30 acontece duas vezes. Agora = 01:30 EST (06:30Z, a segunda vez). A mensagem das 05:10Z (01:10 EDT) tem 80 min:
@@ -656,7 +650,6 @@ class LimitesDosClientesQaTest {
 		}
 	}
 
-	@Disabled("achado QA: mesma causa (parede em vez de Instant): na ida do horário de verão a janela fica com 0 min e a mensagem de 45 min atrás não conta")
 	@Test
 	void qa_dst_na_ida_do_horario_de_verao_a_mensagem_de_45_minutos_atras_conta() {
 		// 2026-03-08 em Nova York: 02:00 -> 03:00. Agora = 03:30 EDT (07:30Z). A mensagem das 06:45Z (01:45 EST) tem 45 min: está na última hora real
