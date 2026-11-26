@@ -67,7 +67,10 @@ public class ModuloAtendimento {
 		else {
 			if (ContextoDoCliente.suspenso()) {
 				// Cliente suspenso (spec F4, D14): grava a mensagem e para; nenhum agendamento (nada será respondido quando ele voltar a ativo)
-				estado.registrarCliente(conversa, entrada);
+				if (estado.registrarCliente(conversa, entrada)) {
+					// Só a detecção de "não quero" (VR, D4): marca o contato, sem responder nada
+					retomada.aoReceberSuspenso(conversa, entrada.texto());
+				}
 				return;
 			}
 			// No Python, registrar_cliente e agendar_resposta não têm await no meio: nenhum outro fio vê a mensagem sem o agendamento

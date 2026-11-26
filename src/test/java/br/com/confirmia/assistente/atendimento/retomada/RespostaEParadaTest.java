@@ -281,7 +281,7 @@ class RespostaEParadaTest extends BaseDaRetomada {
 		contatoDiz("PARE");
 		assertThat(contar("contato_sem_retomada", "numero_id = ?", numA)).isEqualTo(1);
 		assertThat(contar("contato_sem_retomada", "numero_id = ?", numB)).isZero();
-		relogio.definir(QUARTA_12H.plusDays(1));
+		relogio.definir(QUARTA_12H.plusHours(1));
 		assertThat(laco.voltar()).as("a conversa do mesmo jid no número B segue na retomada").isEqualTo(1);
 		assertThat(contar("retomada_envio", "conversa_id = ?", cb)).isEqualTo(1);
 	}

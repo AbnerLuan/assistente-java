@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
@@ -31,6 +32,7 @@ import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.atendimento.EsperaDoLockDoEnvio;
+import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
 import br.com.confirmia.assistente.atendimento.envios.Sorteio;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
@@ -69,6 +71,8 @@ public class LacoDaRetomada {
 	static final int ENVIANDO_VENCIDO_S = 300;
 	/** Entre duas tentativas da mesma conversa, no mínimo isto: depois de uma parada longa elas não saem coladas. */
 	static final int MINIMO_ENTRE_TENTATIVAS_H = 20;
+	/** Uma tentativa só sai se venceu há no máximo isto (anti-ban: a vencida há mais tempo é pulada). */
+	static final int ATRASO_MAXIMO_H = 24;
 	private static final Set<String> MODOS_QUE_RETOMAM = Set.of("ia_primeiro", "humano_primeiro", "so_fora_do_horario");
 	private static final Map<String, DayOfWeek> DIAS = Map.of("seg", DayOfWeek.MONDAY, "ter", DayOfWeek.TUESDAY, "qua", DayOfWeek.WEDNESDAY, "qui",
 			DayOfWeek.THURSDAY, "sex", DayOfWeek.FRIDAY, "sab", DayOfWeek.SATURDAY, "dom", DayOfWeek.SUNDAY);
@@ -90,6 +94,8 @@ public class LacoDaRetomada {
 	private final PortaoDosLimites portao;
 	private final LimitesDoCliente limites;
 	private final ConfigDoAtendimento configs;
+	private final EscolhaDoProvedor provedor;
+	private final AtomicBoolean avisouProvedor = new AtomicBoolean();
 	private final EnvioNaConversa envio;
 	private final EstadoDaConversa estado;
 	private final EsperaDoLockDoEnvio espera;
@@ -98,7 +104,7 @@ public class LacoDaRetomada {
 	private final PercursoDosClientes percurso;
 
 	LacoDaRetomada(RepositorioDaRetomada repositorio, Clock relogio, PropriedadesDaRetomada propriedades, PortaoDosLimites portao,
-			LimitesDoCliente limites, ConfigDoAtendimento configs, EnvioNaConversa envio, EstadoDaConversa estado,
+			LimitesDoCliente limites, ConfigDoAtendimento configs, EscolhaDoProvedor provedor, EnvioNaConversa envio, EstadoDaConversa estado,
 			EsperaDoLockDoEnvio espera, Sorteio sorteio, TransactionTemplate transacao, PercursoDosClientes percurso) {
 		this.repositorio = repositorio;
 		this.relogio = relogio;
@@ -106,6 +112,7 @@ public class LacoDaRetomada {
 		this.portao = portao;
 		this.limites = limites;
 		this.configs = configs;
+		this.provedor = provedor;
 		this.envio = envio;
 		this.estado = estado;
 		this.espera = espera;
@@ -144,9 +151,20 @@ public class LacoDaRetomada {
 
 	// --- uma volta, no cliente do contexto ---
 
+	/** A retomada só roda com o provedor {@code nuvem} (escopo da VR); com {@code empresa} nada roda e o log diz uma vez. */
+	private boolean provedorServe() {
+		if (provedor.nuvemAtiva()) {
+			return true;
+		}
+		if (avisouProvedor.compareAndSet(false, true)) {
+			log.warn("Retomada: ligada pela chave, mas o provedor é a empresa: a retomada só roda com o provedor nuvem e não faz nada");
+		}
+		return false;
+	}
+
 	/** Uma volta em todos os números ligados do cliente do contexto. */
 	public int voltar() {
-		if (!propriedades.ativo()) {
+		if (!propriedades.ativo() || !provedorServe()) {
 			return 0;
 		}
 		repositorio.marcarIncertas(TempoDaRetomada.segundosAtras(relogio, ENVIANDO_VENCIDO_S));
@@ -262,32 +280,57 @@ public class LacoDaRetomada {
 		return LocalTime.of(minutos / 60, minutos % 60);
 	}
 
-	/** A próxima tentativa da conversa, se já venceu e nenhum teto a segura (o do contato, D2; o espaço mínimo entre tentativas). */
+	/**
+	 * A próxima tentativa da conversa, se já venceu e nenhum teto a segura (o do contato, D2; o espaço mínimo entre tentativas). Anti-ban: a tentativa
+	 * só sai se venceu há no máximo {@link #ATRASO_MAXIMO_H} h e nunca antes de a retomada ser ligada ou liberada no número ({@code desde}). A que venceu
+	 * há mais tempo é <b>pulada</b> (registrada como {@code pulada}, sem envio) e a seguinte da sequência segue o calendário: se ainda está no futuro,
+	 * espera; se também está vencida demais, é pulada; se não há mais, a sequência acaba. Assim ligar num número com conversas paradas há semanas, ou
+	 * voltar de uma pausa longa, não comprime as tentativas 1, 2 e 3 em dias seguidos.
+	 */
 	private @Nullable Pronta prontaDe(RepositorioDaRetomada.Candidata candidata, ConfigDaRetomada cfg, JanelaDaRetomada janela, ZonedDateTime agora,
 			String desde30Dias) {
 		int ultima = repositorio.tentativaMaxima(candidata.conversaId(), candidata.inicioDaSequencia());
-		int proxima = ultima + 1;
-		if (proxima > cfg.tentativas().size()) {
-			return null;
-		}
-		TentativaDaRetomada tentativa = cfg.tentativas().get(proxima - 1);
 		ZonedDateTime inicio = TempoDaRetomada.instante(candidata.inicioDaSequencia(), relogio).withZoneSameInstant(janela.fuso());
-		ZonedDateTime vencimento = inicio.plusDays(tentativa.aposDias());
-		ZonedDateTime quando = AgendaDaRetomada.instante(vencimento, AgendaDaRetomada.sorteioEmMinutos(candidata.conversaId(),
-				candidata.inicioDaSequencia(), proxima), janela);
-		if (quando == null || quando.isAfter(agora)) {
-			return null;
+		ZonedDateTime limiteInferior = agora.minusHours(ATRASO_MAXIMO_H);
+		String desde = desdeDaLigacao(cfg);
+		if (desde != null) {
+			ZonedDateTime daLigacao = TempoDaRetomada.instante(desde, relogio);
+			limiteInferior = daLigacao.isAfter(limiteInferior) ? daLigacao : limiteInferior;
 		}
-		if (repositorio.retomadasDoContato(candidata.conversaId(), desde30Dias) >= propriedades.tetoPorContato30Dias()) {
-			return null;
-		}
-		if (ultima > 0) {
-			String ultimaEm = repositorio.ultimaRetomadaEm(candidata.conversaId());
-			if (ultimaEm != null && TempoDaRetomada.instante(ultimaEm, relogio).plusHours(MINIMO_ENTRE_TENTATIVAS_H).isAfter(agora)) {
+		for (int proxima = ultima + 1; proxima <= cfg.tentativas().size(); proxima++) {
+			TentativaDaRetomada tentativa = cfg.tentativas().get(proxima - 1);
+			ZonedDateTime vencimento = inicio.plusDays(tentativa.aposDias());
+			ZonedDateTime quando = AgendaDaRetomada.instante(vencimento,
+					AgendaDaRetomada.sorteioEmMinutos(candidata.conversaId(), candidata.inicioDaSequencia(), proxima), janela);
+			if (quando == null || quando.isAfter(agora)) {
 				return null;
 			}
+			if (quando.isBefore(limiteInferior)) {
+				repositorio.pular(candidata.conversaId(), candidata.inicioDaSequencia(), proxima, TempoDaRetomada.agora(relogio));
+				log.info("Retomada: tentativa {} da conversa {} pulada (venceu há mais de {} h ou antes da ligação)", proxima, candidata.conversaId(),
+						ATRASO_MAXIMO_H);
+				continue;
+			}
+			if (repositorio.retomadasDoContato(candidata.conversaId(), desde30Dias) >= propriedades.tetoPorContato30Dias()) {
+				return null;
+			}
+			String ultimaEm = repositorio.ultimaRetomadaEm(candidata.conversaId());
+			if (ultima > 0 && ultimaEm != null && TempoDaRetomada.instante(ultimaEm, relogio).plusHours(MINIMO_ENTRE_TENTATIVAS_H).isAfter(agora)) {
+				return null;
+			}
+			return new Pronta(candidata, proxima, tentativa, quando);
 		}
-		return new Pronta(candidata, proxima, tentativa, quando);
+		return null;
+	}
+
+	/** O mais recente entre a ligação da retomada e a última liberação de pausa; nulo se nenhum está gravado (config anterior à coluna). */
+	private static @Nullable String desdeDaLigacao(ConfigDaRetomada cfg) {
+		String ligada = cfg.ligadaEm();
+		String liberada = cfg.liberadaEm();
+		if (ligada == null) {
+			return liberada;
+		}
+		return liberada != null && liberada.compareTo(ligada) > 0 ? liberada : ligada;
 	}
 
 	/** True se a tentativa consumiu a volta do número (reservada, com qualquer desfecho, ou o número saiu do ar); false se nada foi reservado. */
@@ -397,13 +440,13 @@ public class LacoDaRetomada {
 	/** Pausa por conexão volta na primeira volta com o número 'conectado'; a por falhas, só depois de uma hora, com uma falha de folga. */
 	private void liberarSePuder(long numeroId, ConfigDaRetomada cfg, String agora) {
 		if (cfg.falhasSeguidas() < FALHAS_PARA_PAUSAR) {
-			repositorio.liberar(numeroId, cfg.falhasSeguidas());
+			repositorio.liberar(numeroId, cfg.falhasSeguidas(), agora, TempoDaRetomada.segundosAtras(relogio, ATRASO_MAXIMO_H * 3600L));
 			log.info("Retomada: número {} voltou ao ar, a retomada recomeça", numeroId);
 			return;
 		}
 		String desde = cfg.pausadaEm();
 		if (desde != null && Duration.between(LocalDateTime.parse(desde), LocalDateTime.parse(agora)).toMinutes() >= PAUSA_POR_FALHAS_MIN) {
-			repositorio.liberar(numeroId, FALHAS_PARA_PAUSAR - 1);
+			repositorio.liberar(numeroId, FALHAS_PARA_PAUSAR - 1, agora, TempoDaRetomada.segundosAtras(relogio, ATRASO_MAXIMO_H * 3600L));
 			log.info("Retomada: número {} sai da pausa por falhas, em prova (mais uma falha e pausa de novo)", numeroId);
 		}
 	}

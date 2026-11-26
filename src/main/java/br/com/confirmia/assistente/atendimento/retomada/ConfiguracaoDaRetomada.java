@@ -56,7 +56,7 @@ public class ConfiguracaoDaRetomada {
 		List<TentativaDaRetomada> limpas = ValidacaoDaRetomada.tentativas(tentativas, ligada);
 		ValidacaoDaRetomada.janela(inicio, fim, dias);
 		var nova = new ConfigDaRetomada(ligada, limpas, inicio, fim, ValidacaoDaRetomada.diasOrdenados(dias), atual.proximoEnvioEm(),
-				atual.falhasSeguidas(), atual.pausadaPor(), atual.pausadaEm(), atual.atualizadoEm());
+				atual.falhasSeguidas(), atual.pausadaPor(), atual.pausadaEm(), atual.ligadaEm(), atual.liberadaEm(), atual.atualizadoEm());
 		repositorio.gravarConfig(numeroId, nova, TempoDaRetomada.agora(relogio));
 		return saida(repositorio.config(numeroId));
 	}

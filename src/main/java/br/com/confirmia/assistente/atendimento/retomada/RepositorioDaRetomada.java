@@ -56,11 +56,12 @@ class RepositorioDaRetomada {
 	/** A config do número; sem linha, a padrão (retomada desligada). */
 	ConfigDaRetomada config(long numeroId) {
 		return jdbc.sql("SELECT ligada, tentativas_json, janela_inicio, janela_fim, dias_semana_json, proximo_envio_em, falhas_seguidas, pausada_por, "
-				+ "pausada_em, atualizado_em FROM retomada_config WHERE numero_id = ?").param(numeroId)
+				+ "pausada_em, ligada_em, liberada_em, atualizado_em FROM retomada_config WHERE numero_id = ?").param(numeroId)
 				.query((rs, i) -> new ConfigDaRetomada(rs.getBoolean("ligada"),
 						tentativas(rs.getString("tentativas_json")), rs.getString("janela_inicio"), rs.getString("janela_fim"),
 						dias(rs.getString("dias_semana_json")), rs.getString("proximo_envio_em"), rs.getInt("falhas_seguidas"),
-						rs.getString("pausada_por"), rs.getString("pausada_em"), rs.getString("atualizado_em")))
+						rs.getString("pausada_por"), rs.getString("pausada_em"), rs.getString("ligada_em"), rs.getString("liberada_em"),
+						rs.getString("atualizado_em")))
 				.optional().orElseGet(ConfigDaRetomada::padrao);
 	}
 
@@ -97,12 +98,14 @@ class RepositorioDaRetomada {
 			item.put("texto", t.texto());
 			tentativas.add(item);
 		}
-		jdbc.sql("INSERT INTO retomada_config (numero_id, ligada, tentativas_json, janela_inicio, janela_fim, dias_semana_json, atualizado_em) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(tenant_id, numero_id) DO UPDATE SET ligada = excluded.ligada, "
+		jdbc.sql("INSERT INTO retomada_config (numero_id, ligada, tentativas_json, janela_inicio, janela_fim, dias_semana_json, atualizado_em, ligada_em) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(tenant_id, numero_id) DO UPDATE SET ligada = excluded.ligada, "
+				// ligada_em: o instante em que a retomada foi ligada (nenhuma tentativa vencida antes dele sai); desligar o apaga
+				+ "ligada_em = CASE WHEN NOT excluded.ligada THEN NULL WHEN NOT retomada_config.ligada THEN excluded.ligada_em ELSE retomada_config.ligada_em END, "
 				+ "tentativas_json = excluded.tentativas_json, janela_inicio = excluded.janela_inicio, janela_fim = excluded.janela_fim, "
 				+ "dias_semana_json = excluded.dias_semana_json, atualizado_em = excluded.atualizado_em")
 				.params(numeroId, nova.ligada(), JsonDoPythonLido.dumps(tentativas, true), nova.janelaInicio(), nova.janelaFim(),
-						JsonDoPythonLido.dumps(nova.diasDaSemana(), true), agora)
+						JsonDoPythonLido.dumps(nova.diasDaSemana(), true), agora, nova.ligada() ? agora : null)
 				.update();
 	}
 
@@ -122,9 +125,13 @@ class RepositorioDaRetomada {
 				.params(falhas, agora, numeroId).update();
 	}
 
-	void liberar(long numeroId, int falhasRestantes) {
-		jdbc.sql("UPDATE retomada_config SET pausada_por = NULL, falhas_seguidas = ?, pausada_em = NULL WHERE numero_id = ?")
-				.params(falhasRestantes, numeroId).update();
+	/**
+	 * Libera a pausa. {@code liberada_em} (o piso das tentativas que podem sair) só avança depois de uma pausa <b>longa</b> (a que passou de
+	 * {@code pausaLongaDesde}): numa pausa curta a regra das 24 h já basta, e o piso pularia as tentativas das outras conversas à toa.
+	 */
+	void liberar(long numeroId, int falhasRestantes, String agora, String pausaLongaDesde) {
+		jdbc.sql("UPDATE retomada_config SET pausada_por = NULL, falhas_seguidas = ?, liberada_em = CASE WHEN pausada_em IS NULL OR pausada_em < ? THEN ? "
+				+ "ELSE liberada_em END, pausada_em = NULL WHERE numero_id = ?").params(falhasRestantes, pausaLongaDesde, agora, numeroId).update();
 	}
 
 	/** Soma uma falha seguida e devolve a contagem nova. */
@@ -210,6 +217,13 @@ class RepositorioDaRetomada {
 		return jdbc.sql("INSERT INTO retomada_envio (conversa_id, inicio_da_sequencia, tentativa, estado, reservada_em) "
 				+ "VALUES (?, ?, ?, 'enviando', ?) ON CONFLICT DO NOTHING RETURNING id").params(conversaId, inicioDaSequencia, tentativa, agora)
 				.query(Long.class).optional().orElse(0L);
+	}
+
+	/** Registra a tentativa como pulada (venceu há mais de 24 h ou antes da ligação ou liberação): sem envio, e a chave única impede que volte. */
+	void pular(long conversaId, String inicioDaSequencia, int tentativa, String agora) {
+		jdbc.sql(
+				"INSERT INTO retomada_envio (conversa_id, inicio_da_sequencia, tentativa, estado, reservada_em) VALUES (?, ?, ?, 'pulada', ?) ON CONFLICT DO NOTHING")
+				.params(conversaId, inicioDaSequencia, tentativa, agora).update();
 	}
 
 	/** A mensagem gravada e o id do WhatsApp (se veio), na mesma transação da mensagem (o estado só muda em {@link #concluir}). */

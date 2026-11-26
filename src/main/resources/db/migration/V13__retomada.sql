@@ -23,6 +23,8 @@ CREATE TABLE retomada_config (
   falhas_seguidas  integer NOT NULL DEFAULT 0 CHECK (falhas_seguidas >= 0),
   pausada_por      text CHECK (pausada_por IN ('falhas')),
   pausada_em       timestamptz,
+  ligada_em        timestamptz,
+  liberada_em      timestamptz,
   atualizado_em    timestamptz NOT NULL,
   PRIMARY KEY (tenant_id, numero_id),
   FOREIGN KEY (tenant_id, numero_id) REFERENCES numero(tenant_id, id) ON DELETE CASCADE
@@ -34,7 +36,7 @@ CREATE TABLE retomada_envio (
   conversa_id         bigint NOT NULL,
   inicio_da_sequencia timestamptz NOT NULL,
   tentativa           integer NOT NULL CHECK (tentativa BETWEEN 1 AND 3),
-  estado              text NOT NULL CHECK (estado IN ('enviando', 'enviada', 'falhou', 'incerta')),
+  estado              text NOT NULL CHECK (estado IN ('enviando', 'enviada', 'falhou', 'incerta', 'pulada')),
   wa_msg_id           text,
   mensagem_id         bigint,
   reservada_em        timestamptz NOT NULL,

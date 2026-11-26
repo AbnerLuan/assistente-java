@@ -82,8 +82,9 @@ class ElegibilidadeDaRetomadaTest extends BaseDaRetomada {
 	@Test
 	void cav5_3_a_ultima_mensagem_do_contato_ha_29_dias_ainda_retoma() {
 		long c = semearConversa(numA, CLI, "Maria", "ia");
-		LocalDateTime inicio = QUARTA_12H.minusDays(29);
-		semearMensagem(c, "user", "oi", F.format(inicio.minusMinutes(30)));
+		// o contato escreveu há 29 dias e a clínica respondeu há 30 h (a 1ª tentativa venceu há 6 h): a idade é a do contato
+		LocalDateTime inicio = QUARTA_12H.minusHours(30);
+		semearMensagem(c, "user", "oi", F.format(QUARTA_12H.minusDays(29)));
 		semearMensagem(c, "assistant", "Olá!", F.format(inicio));
 		relogio.definir(QUARTA_12H);
 		assertThat(laco.voltar()).isEqualTo(1);

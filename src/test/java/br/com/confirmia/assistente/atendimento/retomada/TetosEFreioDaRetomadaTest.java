@@ -25,6 +25,8 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	private static final LocalDateTime SEGUNDA_9H = LocalDateTime.of(2026, 10, 12, 9, 0);
 	private static final LocalDateTime TERCA_0900 = LocalDateTime.of(2026, 10, 13, 9, 0);
 	private static final LocalDateTime QUARTA_12H = LocalDateTime.of(2026, 10, 14, 12, 0);
+	/** "Agora" dos testes cujas conversas vêm de {@code SEGUNDA_9H}: terça 17:00, 8 h depois de a 1ª tentativa vencer (a vencida há mais de 24 h é pulada, VR/revisão do PR 57). */
+	private static final LocalDateTime TERCA_17H = LocalDateTime.of(2026, 10, 13, 17, 0);
 
 	private List<String> jids(int n) {
 		var l = new ArrayList<String>();
@@ -80,10 +82,10 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav6_3_teto_por_dia_zero_nada_sai_e_nada_e_cancelado_ao_subir_o_teto_sai() {
 		limite("retomadas_por_dia", 0);
 		conversas(2, SEGUNDA_9H);
-		assertThat(andarPor(grade(TERCA_0900, TERCA_0900.plusDays(1).plusHours(3), Duration.ofMinutes(30)))).isEmpty();
+		assertThat(andarPor(grade(TERCA_0900, TERCA_0900.plusHours(8), Duration.ofMinutes(30)))).isEmpty();
 		assertThat(reservas()).isZero();
 		limite("retomadas_por_dia", "NULL");
-		relogio.definir(TERCA_0900.plusDays(1).plusHours(5));
+		relogio.definir(TERCA_0900.plusHours(9));
 		assertThat(laco.voltar()).as("com a coluna nula vale o padrão (30)").isEqualTo(1);
 	}
 
@@ -106,13 +108,13 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	@Test
 	void cav6_5_entre_duas_retomadas_do_numero_passam_ao_menos_45_s_e_o_sorteio_e_pedido_de_45_a_180() {
 		conversas(3, SEGUNDA_9H);
-		relogio.definir(QUARTA_12H);
+		relogio.definir(TERCA_17H);
 		assertThat(laco.voltar()).isEqualTo(1);
 		assertThat(sorteio.chamadas).extracting(c -> c.a() + "-" + c.b()).containsExactly("45-180");
 		assertThat(doBanco("SELECT proximo_envio_em IS NOT NULL FROM retomada_config")).as("o espaçamento fica no banco, não em memória").isEqualTo("t");
-		relogio.definir(QUARTA_12H.plusSeconds(44));
+		relogio.definir(TERCA_17H.plusSeconds(44));
 		assertThat(laco.voltar()).as("44 s depois").isZero();
-		relogio.definir(QUARTA_12H.plusSeconds(45));
+		relogio.definir(TERCA_17H.plusSeconds(45));
 		assertThat(laco.voltar()).as("45 s depois").isEqualTo(1);
 		assertThat(sorteio.chamadas).hasSize(2);
 	}
@@ -121,22 +123,22 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav6_6_com_o_sorteio_no_extremo_180_a_proxima_so_sai_aos_180_s() {
 		sorteio.intervalo = 180;
 		conversas(2, SEGUNDA_9H);
-		relogio.definir(QUARTA_12H);
+		relogio.definir(TERCA_17H);
 		assertThat(laco.voltar()).isEqualTo(1);
-		relogio.definir(QUARTA_12H.plusSeconds(179));
+		relogio.definir(TERCA_17H.plusSeconds(179));
 		assertThat(laco.voltar()).isZero();
-		relogio.definir(QUARTA_12H.plusSeconds(180));
+		relogio.definir(TERCA_17H.plusSeconds(180));
 		assertThat(laco.voltar()).isEqualTo(1);
 	}
 
 	@Test
 	void cav6_7_o_espacamento_sobrevive_a_um_novo_laco_nao_ha_estado_em_memoria() {
 		conversas(2, SEGUNDA_9H);
-		relogio.definir(QUARTA_12H);
+		relogio.definir(TERCA_17H);
 		assertThat(laco.voltar()).isEqualTo(1);
 		// "reinicia": outro caminho de chamada (o percurso dos clientes) na mesma hora: o espaço está no banco
 		assertThat(br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(laco::voltarEmCadaCliente)).isZero();
-		relogio.definir(QUARTA_12H.plusSeconds(45));
+		relogio.definir(TERCA_17H.plusSeconds(45));
 		assertThat(br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(laco::voltarEmCadaCliente)).isEqualTo(1);
 	}
 
@@ -160,7 +162,7 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav6_9_o_teto_por_hora_conta_as_proprias_retomadas_e_libera_quando_a_hora_passa() {
 		limite("mensagens_por_hora", 2);
 		conversas(3, SEGUNDA_9H);
-		relogio.definir(QUARTA_12H);
+		relogio.definir(TERCA_17H);
 		assertThat(laco.voltar()).isEqualTo(1);
 		relogio.avancar(Duration.ofMinutes(1));
 		assertThat(laco.voltar()).isEqualTo(1);
@@ -232,7 +234,7 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav7_1_tres_falhas_seguidas_pausam_a_retomada_do_numero_com_evento_e_warn_e_nao_reenviam_as_falhadas() {
 		evo.falhar("sendtext", "400");
 		conversas(5, SEGUNDA_9H);
-		var saidas = andarPor(grade(QUARTA_12H, QUARTA_12H.plusMinutes(20), Duration.ofMinutes(1)));
+		var saidas = andarPor(grade(TERCA_17H, TERCA_17H.plusMinutes(20), Duration.ofMinutes(1)));
 		assertThat(saidas).as("as três tentativas que falharam consumem a volta").hasSize(3);
 		assertThat(reservas("falhou")).isEqualTo(3);
 		assertThat(doBanco("SELECT pausada_por FROM retomada_config")).isEqualTo("falhas");
@@ -240,7 +242,7 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 		assertThat(log.tem("WARNING", "pausado")).as("WARN da pausa").isTrue();
 		// a Evolution volta ao normal; a pausa segura (3 falhas seguidas, número conectado) por pelo menos 1 h
 		evo.curar("sendtext");
-		var depois = andarPor(grade(QUARTA_12H.plusMinutes(21), QUARTA_12H.plusMinutes(55), Duration.ofMinutes(1)));
+		var depois = andarPor(grade(TERCA_17H.plusMinutes(21), TERCA_17H.plusMinutes(55), Duration.ofMinutes(1)));
 		assertThat(depois).as("pausada: nenhuma sai").isEmpty();
 		assertThat(envios().size()).as("só as 3 que falharam chegaram à Evolution").isEqualTo(3);
 	}
@@ -249,11 +251,11 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav7_2_depois_da_pausa_por_falhas_a_retomada_volta_sem_reenviar_as_falhadas() {
 		evo.falhar("sendtext", "400");
 		conversas(5, SEGUNDA_9H);
-		andarPor(grade(QUARTA_12H, QUARTA_12H.plusMinutes(10), Duration.ofMinutes(1)));
+		andarPor(grade(TERCA_17H, TERCA_17H.plusMinutes(10), Duration.ofMinutes(1)));
 		assertThat(doBanco("SELECT pausada_por FROM retomada_config")).isEqualTo("falhas");
 		var falhadas = envios().stream().map(Enviado::number).toList();
 		evo.curar("sendtext");
-		LocalDateTime depois = QUARTA_12H.plusMinutes(10);
+		LocalDateTime depois = TERCA_17H.plusMinutes(10);
 		// a Evolution está boa de novo: a pausa por falhas se mede em horas, não em minutos
 		relogio.definir(depois.plusMinutes(5));
 		assertThat(laco.voltar()).isZero();
@@ -271,10 +273,10 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav7_3_na_volta_de_prova_uma_falha_so_pausa_de_novo() {
 		evo.falhar("sendtext", "400");
 		conversas(8, SEGUNDA_9H);
-		andarPor(grade(QUARTA_12H, QUARTA_12H.plusMinutes(10), Duration.ofMinutes(1)));
+		andarPor(grade(TERCA_17H, TERCA_17H.plusMinutes(10), Duration.ofMinutes(1)));
 		assertThat(doBanco("SELECT pausada_por FROM retomada_config")).isEqualTo("falhas");
 		// a Evolution continua com defeito: depois da hora, uma falha basta para pausar de novo (não são mais 3)
-		LocalDateTime t = QUARTA_12H.plusMinutes(75);
+		LocalDateTime t = TERCA_17H.plusMinutes(75);
 		relogio.definir(t);
 		laco.voltar(); // sai da pausa
 		relogio.definir(t.plusMinutes(1));
@@ -288,7 +290,7 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav7_4_o_sucesso_zera_a_contagem_duas_falhas_um_ok_duas_falhas_nao_pausam() {
 		evo.roteiroDoSendText("400", "400", "ok", "400", "400", "ok");
 		conversas(6, SEGUNDA_9H);
-		var saidas = andarPor(grade(QUARTA_12H, QUARTA_12H.plusMinutes(10), Duration.ofMinutes(1)));
+		var saidas = andarPor(grade(TERCA_17H, TERCA_17H.plusMinutes(10), Duration.ofMinutes(1)));
 		assertThat(saidas).hasSize(6);
 		assertThat(doBanco("SELECT coalesce(pausada_por, 'nenhuma') FROM retomada_config")).isEqualTo("nenhuma");
 		assertThat(contar("atendimento_evento", "tipo = 'retomada_pausada'")).isZero();
@@ -298,12 +300,12 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav7_5_envio_incerto_500_conta_como_falha_e_nunca_e_reenviado() {
 		evo.falhar("sendtext", "500");
 		conversas(5, SEGUNDA_9H);
-		var saidas = andarPor(grade(QUARTA_12H, QUARTA_12H.plusMinutes(10), Duration.ofMinutes(1)));
+		var saidas = andarPor(grade(TERCA_17H, TERCA_17H.plusMinutes(10), Duration.ofMinutes(1)));
 		assertThat(saidas).hasSize(3);
 		assertThat(reservas("falhou") + reservas("incerta")).isEqualTo(3);
 		assertThat(doBanco("SELECT pausada_por FROM retomada_config")).isEqualTo("falhas");
 		evo.curar("sendtext");
-		andarPor(grade(QUARTA_12H.plusMinutes(11), QUARTA_12H.plusMinutes(40), Duration.ofMinutes(1)));
+		andarPor(grade(TERCA_17H.plusMinutes(11), TERCA_17H.plusMinutes(40), Duration.ofMinutes(1)));
 		assertThat(envios()).hasSize(3);
 	}
 
@@ -311,7 +313,7 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav7_6_numero_desconectado_pausa_e_ao_voltar_a_conectado_retoma_sem_falhas_registradas() {
 		conversas(3, SEGUNDA_9H);
 		jdbc.sql("UPDATE numero SET status = 'desconectado' WHERE id = ?").param(numA).update();
-		relogio.definir(QUARTA_12H);
+		relogio.definir(TERCA_17H);
 		assertThat(laco.voltar()).isZero();
 		assertThat(doBanco("SELECT pausada_por FROM retomada_config")).as("close: pausada").isEqualTo("falhas");
 		assertThat(contar("atendimento_evento", "tipo = 'retomada_pausada'")).isEqualTo(1);
@@ -339,7 +341,7 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 		}
 		retomavel(numB, jidN(30), SEGUNDA_9H);
 		retomavel(numB, jidN(31), SEGUNDA_9H);
-		andarPor(grade(QUARTA_12H, QUARTA_12H.plusMinutes(15), Duration.ofMinutes(1)));
+		andarPor(grade(TERCA_17H, TERCA_17H.plusMinutes(15), Duration.ofMinutes(1)));
 		assertThat(doBanco("SELECT pausada_por FROM retomada_config WHERE numero_id = " + numA)).isEqualTo("falhas");
 		assertThat(doBanco("SELECT coalesce(pausada_por, 'nenhuma') FROM retomada_config WHERE numero_id = " + numB)).isEqualTo("nenhuma");
 		assertThat(contar("retomada_envio r JOIN conversa c ON c.id = r.conversa_id", "c.numero_id = ? AND r.estado = 'enviada'", numB)).isEqualTo(2);
@@ -349,7 +351,7 @@ class TetosEFreioDaRetomadaTest extends BaseDaRetomada {
 	void cav7_8_a_pausa_por_falhas_nao_e_zerada_por_salvar_a_configuracao_no_painel() {
 		evo.falhar("sendtext", "400");
 		conversas(4, SEGUNDA_9H);
-		andarPor(grade(QUARTA_12H, QUARTA_12H.plusMinutes(10), Duration.ofMinutes(1)));
+		andarPor(grade(TERCA_17H, TERCA_17H.plusMinutes(10), Duration.ofMinutes(1)));
 		assertThat(doBanco("SELECT pausada_por FROM retomada_config")).isEqualTo("falhas");
 		var r = put(ROTA.formatted(numA), tokenDoDono(), "{\"ligada\":true}");
 		assertThat(status(r)).isEqualTo(200);

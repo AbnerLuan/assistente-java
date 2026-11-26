@@ -91,6 +91,14 @@ public class ContatosDaRetomada {
 		});
 	}
 
+	/** Com o cliente suspenso: só a palavra de saída marca o contato (origem {@code palavra}); nada é respondido nem cancelado. */
+	public void aoReceberSuspenso(ConversaDoModulo conversa, String texto) {
+		if (!propriedades.ativo() || !palavras.pedeSaida(texto)) {
+			return;
+		}
+		emSavepoint(() -> marcar(conversa, "palavra", TempoDaRetomada.agora(relogio)));
+	}
+
 	/** A IA disse, em {@code decidir}, que o contato não quer mais receber mensagens (D4). */
 	public void marcarSemInteresseDaIa(long conversaId) {
 		if (!propriedades.ativo()) {

@@ -71,11 +71,22 @@ class JanelaEAgendaTest extends BaseDaRetomada {
 
 	@Test
 	void cav2_2_a_borda_das_09_00_e_inclusiva_a_tentativa_atrasada_sai_as_09_00_e_nao_as_08_59() {
-		// vencida há dias (a segunda), com a janela fechada de madrugada: a primeira volta com a janela aberta é a das 09:00 em ponto
-		retomavel(CLI);
-		LocalDateTime terca = LocalDateTime.of(2026, 10, 15, 0, 0);
-		var saidas = andarPor(grade(terca.withHour(8).withMinute(50), terca.withHour(9).withMinute(10), Duration.ofMinutes(1)));
-		assertThat(saidas).containsExactly(terca.withHour(9));
+		// o sorteio empurra a tentativa para depois das 19:00 da quinta: a primeira volta com a janela aberta é a das 09:00 em ponto da sexta
+		// (a tentativa que venceu há mais de 24 h seria pulada, então o vencimento é de quinta à noite)
+		long c = semearConversa(numA, CLI, "Maria", "ia");
+		LocalDateTime inicio = null;
+		for (int k = 1; k <= 29 && inicio == null; k++) {
+			LocalDateTime candidato = LocalDateTime.of(2026, 10, 15, 19, 0).minusMinutes(k).minusDays(1);
+			if (sorteioDe(c, candidato, 1) >= k) {
+				inicio = candidato;
+			}
+		}
+		assertThat(inicio).as("há um minuto cujo sorteio passa das 19:00").isNotNull();
+		semearMensagem(c, "user", "oi", F.format(inicio.minusMinutes(30)));
+		semearMensagem(c, "assistant", "Olá!", F.format(inicio));
+		LocalDateTime sexta = LocalDateTime.of(2026, 10, 16, 0, 0);
+		var saidas = andarPor(grade(sexta.withHour(8).withMinute(50), sexta.withHour(9).withMinute(10), Duration.ofMinutes(1)));
+		assertThat(saidas).containsExactly(sexta.withHour(9));
 		assertThat(contar("retomada_envio", "")).isEqualTo(1);
 	}
 
