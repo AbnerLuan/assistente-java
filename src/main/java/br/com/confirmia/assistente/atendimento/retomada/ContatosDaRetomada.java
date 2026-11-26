@@ -37,11 +37,11 @@ public class ContatosDaRetomada {
 	private final PalavrasDeSaida palavras;
 	private TransactionTemplate aninhada;
 
-	ContatosDaRetomada(RepositorioDaRetomada repositorio, Clock relogio, PropriedadesDaRetomada propriedades) {
+	ContatosDaRetomada(RepositorioDaRetomada repositorio, Clock relogio, PropriedadesDaRetomada propriedades, PalavrasDeSaida palavras) {
 		this.repositorio = repositorio;
 		this.relogio = relogio;
 		this.propriedades = propriedades;
-		this.palavras = new PalavrasDeSaida(propriedades.palavrasDeSaida());
+		this.palavras = palavras;
 	}
 
 	@Autowired(required = false)

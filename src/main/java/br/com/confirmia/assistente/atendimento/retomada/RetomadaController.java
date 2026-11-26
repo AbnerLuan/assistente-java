@@ -1,7 +1,5 @@
 package br.com.confirmia.assistente.atendimento.retomada;
 
-import java.util.Map;
-
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -44,7 +42,7 @@ class RetomadaController {
 	@GetMapping(ROTA)
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "atendimento_config", nivel = "ver")
-	Map<String, Object> obter(@PathVariable("numero_id") String idBruto) {
+	RetomadaSaida obter(@PathVariable("numero_id") String idBruto) {
 		long id = idDoCaminho(idBruto);
 		configuracao.exigirAtiva();
 		doPerfil.numeroExistente(id);
@@ -55,7 +53,7 @@ class RetomadaController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "atendimento_config", nivel = "editar")
 	@ComCorpoJson
-	Map<String, Object> gravar(@PathVariable("numero_id") String idBruto, HttpServletRequest requisicao) {
+	RetomadaSaida gravar(@PathVariable("numero_id") String idBruto, HttpServletRequest requisicao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "numero_id", idBruto, 1, Long.MAX_VALUE);
 		var corpo = Pydantic.corpoJson(requisicao, erros);

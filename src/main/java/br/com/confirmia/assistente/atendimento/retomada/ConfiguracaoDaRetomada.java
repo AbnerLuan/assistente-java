@@ -2,9 +2,7 @@ package br.com.confirmia.assistente.atendimento.retomada;
 
 import java.time.Clock;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -41,11 +39,11 @@ public class ConfiguracaoDaRetomada {
 		}
 	}
 
-	public Map<String, Object> ler(long numeroId) {
+	public RetomadaSaida ler(long numeroId) {
 		return saida(repositorio.config(numeroId));
 	}
 
-	public Map<String, Object> gravar(long numeroId, JsonNode corpo) {
+	public RetomadaSaida gravar(long numeroId, JsonNode corpo) {
 		if (corpo == null || !corpo.isObject()) {
 			throw new ErroHttp(422, CORPO_INVALIDO);
 		}
@@ -58,7 +56,7 @@ public class ConfiguracaoDaRetomada {
 		List<TentativaDaRetomada> limpas = ValidacaoDaRetomada.tentativas(tentativas, ligada);
 		ValidacaoDaRetomada.janela(inicio, fim, dias);
 		var nova = new ConfigDaRetomada(ligada, limpas, inicio, fim, ValidacaoDaRetomada.diasOrdenados(dias), atual.proximoEnvioEm(),
-				atual.falhasSeguidas(), atual.pausadaPor(), atual.atualizadoEm());
+				atual.falhasSeguidas(), atual.pausadaPor(), atual.pausadaEm(), atual.atualizadoEm());
 		repositorio.gravarConfig(numeroId, nova, TempoDaRetomada.agora(relogio));
 		return saida(repositorio.config(numeroId));
 	}
@@ -106,21 +104,7 @@ public class ConfiguracaoDaRetomada {
 		return lista;
 	}
 
-	private static Map<String, Object> saida(ConfigDaRetomada config) {
-		var tentativas = new ArrayList<Map<String, Object>>();
-		for (TentativaDaRetomada t : config.tentativas()) {
-			var item = new LinkedHashMap<String, Object>();
-			item.put("apos_dias", t.aposDias());
-			item.put("texto", t.texto());
-			tentativas.add(item);
-		}
-		var saida = new LinkedHashMap<String, Object>();
-		saida.put("ligada", config.ligada());
-		saida.put("tentativas", tentativas);
-		saida.put("janela_inicio", config.janelaInicio());
-		saida.put("janela_fim", config.janelaFim());
-		saida.put("dias_da_semana", config.diasDaSemana());
-		saida.put("pausada_por", config.pausadaPor());
-		return saida;
+	private static RetomadaSaida saida(ConfigDaRetomada config) {
+		return RetomadaSaida.de(config);
 	}
 }

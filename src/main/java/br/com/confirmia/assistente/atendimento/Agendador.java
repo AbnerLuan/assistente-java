@@ -268,14 +268,22 @@ public class Agendador implements SmartLifecycle {
 		while (rodando) {
 			try {
 				realertarEmCadaCliente();
-				// A retomada (VR) roda junto, a cada 60 s; desligada pela chave, não faz nada
-				retomada.voltarEmCadaCliente();
 			}
 			catch (CancellationException parando) {
 				return;
 			}
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha no laço de realertas", erro);
+			}
+			// A retomada (VR) roda junto, a cada 60 s, com o seu próprio tratamento: a falha de uma não pula a outra; desligada pela chave, não faz nada
+			try {
+				retomada.voltarEmCadaCliente();
+			}
+			catch (CancellationException parando) {
+				return;
+			}
+			catch (RuntimeException erro) {
+				log.error("Atendimento: falha no laço da retomada", erro);
 			}
 			if (!dormir(Duration.ofSeconds(Realertas.INTERVALO_S))) {
 				return;
