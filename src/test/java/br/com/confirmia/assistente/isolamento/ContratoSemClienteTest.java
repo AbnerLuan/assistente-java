@@ -46,7 +46,12 @@ class ContratoSemClienteTest {
 			paths.get(rota).properties().forEach(
 					metodo -> metodo.getValue().path("parameters").forEach(p -> parametros.add(p.get("in").asString() + ":" + p.get("name").asString())));
 		}
-		assertThat(parametros).containsExactlyInAnyOrder("header:authorization", "header:authorization", "path:id", "header:authorization", "path:id");
+		var esperados = new ArrayList<>(List.of("header:authorization", "header:authorization", "path:id", "header:authorization", "path:id"));
+		if (arquivo.equals("openapi-atendimento.json")) {
+			// a C1 (spec C) acrescenta POST /api/equipe/clientes: só o authorization
+			esperados.add("header:authorization");
+		}
+		assertThat(parametros).containsExactlyInAnyOrderElementsOf(esperados);
 	}
 
 	private static void percorrer(JsonNode no, String caminho, List<String> achados) {
