@@ -1,0 +1,386 @@
+package br.com.confirmia.assistente.atendimento.retomada;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
+
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
+import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
+import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
+import br.com.confirmia.assistente.atendimento.EsperaDoLockDoEnvio;
+import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
+import br.com.confirmia.assistente.atendimento.envios.Sorteio;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.limites.LimitesDoCliente;
+import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
+import br.com.confirmia.assistente.canal.Envio;
+import br.com.confirmia.assistente.numeros.banco.Numero;
+import br.com.confirmia.assistente.numeros.banco.RepositorioDeNumeros;
+
+/**
+ * O laço da retomada (VR, D5 e D6): a cada 60 s, em cada cliente ativo e em cada número com a retomada ligada, envia <b>no máximo uma</b> tentativa
+ * por volta (o espaçamento de 45 a 180 s entre duas fica no banco, em {@code retomada_config.proximo_envio_em}). O instante de cada tentativa é
+ * calculado de novo a cada volta a partir da última mensagem da clínica e das tentativas já reservadas ({@link AgendaDaRetomada}): não há fila de
+ * tentativas futuras, então a resposta do contato a cancela só por mudar a última mensagem.
+ *
+ * <p>
+ * Cada tentativa sai pela reserva em {@code retomada_envio} (a chave única faz do {@code INSERT ... ON CONFLICT DO NOTHING} a prova de que sai no
+ * máximo uma vez, garantia 6) e pelo {@link EnvioNaConversa} (lock da conversa, com a elegibilidade relida sob o lock; a {@code mensagem_enviada}
+ * é gravada antes de soltar o lock, garantia 8). Falha da Evolution vira {@code falhou}; queda entre o envio e a marca vira {@code incerta} e nunca é
+ * reenviada. Só texto, nunca mídia nem IA.
+ */
+@Component
+@NoPerfilAtendimento
+@EnableConfigurationProperties(PropriedadesDaRetomada.class)
+public class LacoDaRetomada {
+
+	private static final Logger log = LoggerFactory.getLogger(LacoDaRetomada.class);
+
+	public static final int INTERVALO_S = 60;
+	/** Falhas seguidas do número que o pausam (D5.4). */
+	static final int FALHAS_PARA_PAUSAR = 3;
+	/** A pausa por falhas (com o número conectado) dura ao menos isto; depois uma volta de prova, com uma falha de folga. */
+	static final int PAUSA_POR_FALHAS_MIN = 60;
+	/** Reserva 'enviando' mais velha que isto: o processo caiu depois da reserva (a subida marca todas; esta é a rede de proteção). */
+	static final int ENVIANDO_VENCIDO_S = 300;
+	/** Entre duas tentativas da mesma conversa, no mínimo isto: depois de uma parada longa elas não saem coladas. */
+	static final int MINIMO_ENTRE_TENTATIVAS_H = 20;
+	private static final Set<String> MODOS_QUE_RETOMAM = Set.of("ia_primeiro", "humano_primeiro", "so_fora_do_horario");
+	private static final Map<String, DayOfWeek> DIAS = Map.of("seg", DayOfWeek.MONDAY, "ter", DayOfWeek.TUESDAY, "qua", DayOfWeek.WEDNESDAY, "qui",
+			DayOfWeek.THURSDAY, "sex", DayOfWeek.FRIDAY, "sab", DayOfWeek.SATURDAY, "dom", DayOfWeek.SUNDAY);
+
+	/** A reserva não foi feita (outro fio chegou antes ou a conversa deixou de ser elegível sob o lock): nada é enviado. */
+	private static final class NaoReservada extends RuntimeException {
+
+		NaoReservada() {
+			super(null, null, false, false);
+		}
+	}
+
+	private record Pronta(RepositorioDaRetomada.Candidata conversa, int tentativa, TentativaDaRetomada texto, ZonedDateTime quando) {
+	}
+
+	private final RepositorioDaRetomada repositorio;
+	private final Clock relogio;
+	private final PropriedadesDaRetomada propriedades;
+	private final PortaoDosLimites portao;
+	private final LimitesDoCliente limites;
+	private final ConfigDoAtendimento configs;
+	private final RepositorioDeNumeros numeros;
+	private final EnvioNaConversa envio;
+	private final EstadoDaConversa estado;
+	private final EsperaDoLockDoEnvio espera;
+	private final Sorteio sorteio;
+	private final TransactionTemplate transacao;
+	private final PercursoDosClientes percurso;
+
+	LacoDaRetomada(RepositorioDaRetomada repositorio, Clock relogio, PropriedadesDaRetomada propriedades, PortaoDosLimites portao,
+			LimitesDoCliente limites, ConfigDoAtendimento configs, RepositorioDeNumeros numeros, EnvioNaConversa envio, EstadoDaConversa estado,
+			EsperaDoLockDoEnvio espera, Sorteio sorteio, TransactionTemplate transacao, PercursoDosClientes percurso) {
+		this.repositorio = repositorio;
+		this.relogio = relogio;
+		this.propriedades = propriedades;
+		this.portao = portao;
+		this.limites = limites;
+		this.configs = configs;
+		this.numeros = numeros;
+		this.envio = envio;
+		this.estado = estado;
+		this.espera = espera;
+		this.sorteio = sorteio;
+		this.transacao = transacao;
+		this.percurso = percurso;
+	}
+
+	// --- o que o Agendador chama ---
+
+	/** Uma volta em cada cliente ativo. Devolve quantas retomadas saíram. Desligada, não faz nada (nem lê o banco). */
+	public int voltarEmCadaCliente() {
+		if (!propriedades.ativo()) {
+			return 0;
+		}
+		var enviadas = new AtomicInteger();
+		percurso.paraCada(Alcance.ATIVOS, "retomada", cliente -> enviadas.addAndGet(voltar()));
+		return enviadas.get();
+	}
+
+	/** Na subida, antes do primeiro ciclo: toda reserva 'enviando' vira 'incerta' (ninguém está enviando ainda), em cada cliente ativo. */
+	public int recuperarNaSubida() {
+		if (!propriedades.ativo()) {
+			return 0;
+		}
+		var incertas = new AtomicInteger();
+		percurso.paraCada(Alcance.ATIVOS, "recuperação das retomadas", cliente -> {
+			int n = repositorio.marcarIncertas(null);
+			if (n > 0) {
+				log.warn("Retomada: {} envio(s) interrompido(s) pela queda ficam como incertos e nunca serão reenviados", n);
+			}
+			incertas.addAndGet(n);
+		});
+		return incertas.get();
+	}
+
+	// --- uma volta, no cliente do contexto ---
+
+	/** Uma volta em todos os números ligados do cliente do contexto. */
+	public int voltar() {
+		if (!propriedades.ativo()) {
+			return 0;
+		}
+		repositorio.marcarIncertas(TempoDaRetomada.segundosAtras(relogio, ENVIANDO_VENCIDO_S));
+		int enviadas = 0;
+		for (long numeroId : repositorio.numerosLigados()) {
+			try {
+				enviadas += voltaDoNumero(numeroId);
+			}
+			catch (CancellationException parando) {
+				throw parando;
+			}
+			catch (RuntimeException erro) {
+				// A falha de um número não para os outros; nenhum texto de contato vai para o log
+				log.error("Retomada: falha na volta do número {}", numeroId, PercursoDosClientes.semMensagem(erro));
+			}
+		}
+		return enviadas;
+	}
+
+	private int voltaDoNumero(long numeroId) {
+		Numero numero = numeros.achar(numeroId).orElse(null);
+		if (numero == null || !numero.ativo()) {
+			return 0;
+		}
+		ConfigDaRetomada cfg = repositorio.config(numeroId);
+		if (!cfg.ligada()) {
+			return 0;
+		}
+		String agora = TempoDaRetomada.agora(relogio);
+		String contatoDesde = TempoDaRetomada.antesDe(relogio, propriedades.idadeMaximaDias());
+		// D5.4: número fora do ar pausa a retomada; ao voltar a 'conectado' ela volta numa volta limpa
+		if (!"conectado".equals(numero.status())) {
+			if (cfg.pausadaPor() == null) {
+				pausar(numeroId, cfg.falhasSeguidas(), "numero_" + numero.status(), repositorio.candidatas(numeroId, null, contatoDesde), agora);
+			}
+			return 0;
+		}
+		if (cfg.pausadaPor() != null) {
+			liberarSePuder(numeroId, cfg, agora);
+			return 0;
+		}
+		ConfigDoAtendimento.Config configDoNumero = configs.config(numeroId);
+		if (configDoNumero == null || !MODOS_QUE_RETOMAM.contains(configDoNumero.modo())) {
+			return 0;
+		}
+		if (cfg.proximoEnvioEm() != null && cfg.proximoEnvioEm().compareTo(agora) > 0) {
+			return 0;
+		}
+		// D5.1: no teto de mensagens por hora do cliente a tentativa espera a próxima volta (nunca é cancelada)
+		if (portao.proativoBloqueado()) {
+			return 0;
+		}
+		JanelaDaRetomada janela = janela(cfg, configDoNumero);
+		if (janela == null) {
+			return 0;
+		}
+		// D5.2: o teto do dia, no dia do fuso do número; passou, a tentativa vai para o dia seguinte
+		LocalDate hoje = ZonedDateTime.now(relogio).withZoneSameInstant(janela.fuso()).toLocalDate();
+		String doDia = TempoDaRetomada.texto(hoje.atStartOfDay(janela.fuso()), relogio.getZone());
+		String doDiaSeguinte = TempoDaRetomada.texto(hoje.plusDays(1).atStartOfDay(janela.fuso()), relogio.getZone());
+		if (repositorio.retomadasDoNumero(numeroId, doDia, doDiaSeguinte) >= limites.retomadasPorDia()) {
+			return 0;
+		}
+		ZonedDateTime agoraZ = ZonedDateTime.now(relogio);
+		String desde30Dias = TempoDaRetomada.antesDe(relogio, 30);
+		var prontas = new ArrayList<Pronta>();
+		for (var candidata : repositorio.candidatas(numeroId, null, contatoDesde)) {
+			Pronta pronta = prontaDe(candidata, cfg, janela, agoraZ, desde30Dias);
+			if (pronta != null) {
+				prontas.add(pronta);
+			}
+		}
+		prontas.sort(Comparator.comparing(Pronta::quando).thenComparingLong(p -> p.conversa().conversaId()));
+		for (Pronta pronta : prontas) {
+			if (enviar(pronta, numero, contatoDesde)) {
+				return 1;
+			}
+		}
+		return 0;
+	}
+
+	/** A janela e os dias do número, com os feriados do {@code horario_json}; nulo se o fuso ou o horário gravados são inválidos (nada sai). */
+	private @Nullable JanelaDaRetomada janela(ConfigDaRetomada cfg, ConfigDoAtendimento.Config config) {
+		try {
+			ZoneId fuso = ZoneId.of(config.fuso());
+			var feriados = new HashSet<LocalDate>();
+			String json = config.horarioJson();
+			if (JsonDoPythonLido.ler(json == null || json.isEmpty() ? "{}" : json) instanceof Map<?, ?> horario
+					&& horario.get("feriados") instanceof List<?> lista) {
+				for (Object dia : lista) {
+					if (dia instanceof String texto) {
+						feriados.add(LocalDate.parse(texto));
+					}
+				}
+			}
+			var dias = new HashSet<DayOfWeek>();
+			for (String dia : cfg.diasDaSemana()) {
+				if (DIAS.containsKey(dia)) {
+					dias.add(DIAS.get(dia));
+				}
+			}
+			return new JanelaDaRetomada(fuso, hora(cfg.janelaInicio()), hora(cfg.janelaFim()), dias, feriados);
+		}
+		catch (RuntimeException invalido) {
+			log.warn("Retomada: fuso, horário ou janela inválidos no número {}: nada é enviado", config.numeroId());
+			return null;
+		}
+	}
+
+	private static LocalTime hora(String texto) {
+		int minutos = ValidacaoDaRetomada.minutos(texto);
+		return LocalTime.of(minutos / 60, minutos % 60);
+	}
+
+	/** A próxima tentativa da conversa, se já venceu e nenhum teto a segura (o do contato, D2; o espaço mínimo entre tentativas). */
+	private @Nullable Pronta prontaDe(RepositorioDaRetomada.Candidata candidata, ConfigDaRetomada cfg, JanelaDaRetomada janela, ZonedDateTime agora,
+			String desde30Dias) {
+		int ultima = repositorio.tentativaMaxima(candidata.conversaId(), candidata.inicioDaSequencia());
+		int proxima = ultima + 1;
+		if (proxima > cfg.tentativas().size()) {
+			return null;
+		}
+		TentativaDaRetomada tentativa = cfg.tentativas().get(proxima - 1);
+		ZonedDateTime inicio = TempoDaRetomada.instante(candidata.inicioDaSequencia(), relogio).withZoneSameInstant(janela.fuso());
+		ZonedDateTime vencimento = inicio.plusDays(tentativa.aposDias());
+		ZonedDateTime quando = AgendaDaRetomada.instante(vencimento, AgendaDaRetomada.sorteioEmMinutos(candidata.conversaId(),
+				candidata.inicioDaSequencia(), proxima), janela);
+		if (quando == null || quando.isAfter(agora)) {
+			return null;
+		}
+		if (repositorio.retomadasDoContato(candidata.conversaId(), desde30Dias) >= propriedades.tetoPorContato30Dias()) {
+			return null;
+		}
+		if (ultima > 0) {
+			String ultimaEm = repositorio.ultimaRetomadaEm(candidata.conversaId());
+			if (ultimaEm != null && TempoDaRetomada.instante(ultimaEm, relogio).plusHours(MINIMO_ENTRE_TENTATIVAS_H).isAfter(agora)) {
+				return null;
+			}
+		}
+		return new Pronta(candidata, proxima, tentativa, quando);
+	}
+
+	/** True se a tentativa consumiu a volta do número (reservada, com qualquer desfecho, ou o número saiu do ar); false se nada foi reservado. */
+	private boolean enviar(Pronta pronta, Numero numero, String contatoDesde) {
+		ConversaDoModulo conversa = repositorio.conversa(pronta.conversa().conversaId());
+		if (conversa == null) {
+			return false;
+		}
+		String inicio = pronta.conversa().inicioDaSequencia();
+		String texto = pronta.texto().texto();
+		var reservaId = new AtomicLong();
+		Runnable reservar = () -> {
+			// Sob o lock da conversa: o contato pode ter respondido no meio, e só quem insere a reserva envia
+			Long id = transacao.execute(status -> {
+				var ainda = repositorio.candidatas(numero.id(), conversa.id(), contatoDesde);
+				if (ainda.size() != 1 || !inicio.equals(ainda.getFirst().inicioDaSequencia())) {
+					return 0L;
+				}
+				return repositorio.reservar(conversa.id(), inicio, pronta.tentativa(), TempoDaRetomada.agora(relogio));
+			});
+			if (id == null || id == 0) {
+				throw new NaoReservada();
+			}
+			reservaId.set(id);
+		};
+		Function<String, Long> registrar = waMsgId -> estado.registrarRetomada(conversa, numero.instancia(), texto, waMsgId, pronta.tentativa(),
+				mensagemId -> repositorio.gravarWaMsgId(reservaId.get(), waMsgId));
+		Envio resultado;
+		try {
+			resultado = envio.enviarNaConversa(conversa, numero, texto, registrar, espera.espera(), reservar);
+		}
+		catch (NaoReservada naoReservada) {
+			return false;
+		}
+		catch (EnvioNaConversa.Recusa recusa) {
+			// Nada foi reservado nem enviado. Conversa ocupada: tenta a próxima; número ou conversa indisponível: fica para a próxima volta
+			log.info("Retomada: conversa {} não enviada ({})", conversa.id(), recusa.codigo());
+			return !"conversa_ocupada".equals(recusa.codigo());
+		}
+		desfecho(resultado, reservaId.get(), numero.id(), conversa.id());
+		return true;
+	}
+
+	private void desfecho(Envio resultado, long reservaId, long numeroId, long conversaId) {
+		transacao.executeWithoutResult(status -> {
+			String agora = TempoDaRetomada.agora(relogio);
+			if (resultado.ok()) {
+				repositorio.concluir(reservaId, "enviada", resultado.waMsgId(), agora);
+				repositorio.zerarFalhas(numeroId);
+			}
+			else {
+				repositorio.concluir(reservaId, resultado.incerto() ? "incerta" : "falhou", null, agora);
+				int falhas = repositorio.somarFalha(numeroId);
+				if (falhas >= FALHAS_PARA_PAUSAR) {
+					pausar(numeroId, falhas, "falhas_seguidas", List.of(), agora);
+					repositorio.evento(conversaId, "retomada_pausada", dadosDaPausa("falhas_seguidas", falhas), agora);
+				}
+			}
+			// D5.3: o intervalo de 45 a 180 s até a próxima retomada do número, guardado no banco
+			repositorio.agendarProximoEnvio(numeroId,
+					TempoDaRetomada.depoisDe(relogio, sorteio.randint(propriedades.intervaloMinS(), propriedades.intervaloMaxS())));
+		});
+	}
+
+	private static Map<String, Object> dadosDaPausa(String motivo, int falhas) {
+		var dados = new LinkedHashMap<String, Object>();
+		dados.put("motivo", motivo);
+		dados.put("falhas_seguidas", falhas);
+		return dados;
+	}
+
+	private void pausar(long numeroId, int falhas, String motivo, List<RepositorioDaRetomada.Candidata> conversas, String agora) {
+		repositorio.pausar(numeroId, falhas, agora);
+		log.warn("Retomada: número {} pausado ({}); volta sozinha quando o número voltar ao ar", numeroId, motivo);
+		if (!conversas.isEmpty()) {
+			repositorio.evento(conversas.getFirst().conversaId(), "retomada_pausada", dadosDaPausa(motivo, falhas), agora);
+		}
+	}
+
+	/** Pausa por conexão volta na primeira volta com o número 'conectado'; a por falhas, só depois de uma hora, com uma falha de folga. */
+	private void liberarSePuder(long numeroId, ConfigDaRetomada cfg, String agora) {
+		if (cfg.falhasSeguidas() < FALHAS_PARA_PAUSAR) {
+			repositorio.liberar(numeroId, cfg.falhasSeguidas(), agora);
+			log.info("Retomada: número {} voltou ao ar, a retomada recomeça", numeroId);
+			return;
+		}
+		String desde = cfg.atualizadoEm();
+		if (desde != null && Duration.between(LocalDateTime.parse(desde), LocalDateTime.parse(agora)).toMinutes() >= PAUSA_POR_FALHAS_MIN) {
+			repositorio.liberar(numeroId, FALHAS_PARA_PAUSAR - 1, agora);
+			log.info("Retomada: número {} sai da pausa por falhas, em prova (mais uma falha e pausa de novo)", numeroId);
+		}
+	}
+}

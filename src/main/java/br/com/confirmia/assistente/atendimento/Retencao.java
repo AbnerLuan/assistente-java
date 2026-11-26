@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -37,6 +39,7 @@ import br.com.confirmia.assistente.base.whatsapp.Jids;
 @NoPerfilAtendimento
 public class Retencao {
 
+	private static final Logger log = LoggerFactory.getLogger(Retencao.class);
 	static final int MENSAGENS_DIAS_PADRAO = 180;
 	static final int PEDIDOS_DIAS_PADRAO = 90;
 	static final int DIAS_MIN = 1;
@@ -111,6 +114,12 @@ public class Retencao {
 			// Spec 26: os lotes encerrados há mais de 90 dias saem com os itens (ON DELETE CASCADE): são telefones
 			long enviosEmMassa = jdbc.sql("DELETE FROM atendimento_envio_lote WHERE estado IN ('cancelado','concluido') "
 					+ "AND encerrado_em < ?").param(limite(momento, ENVIO_EM_MASSA_DIAS)).update();
+			// VR: as reservas da retomada (o teto de 30 dias por contato só olha o último mês); a marca "sem retomada" nunca expira com o tempo.
+			// Fora do mapa de contagens (o conjunto de chaves é contrato): a linha some com a conversa (ON DELETE CASCADE) ou aqui
+			long retomadas = jdbc.sql("DELETE FROM retomada_envio WHERE reservada_em < ?").param(limite(momento, ENVIO_EM_MASSA_DIAS)).update();
+			if (retomadas > 0) {
+				log.info("Atendimento: {} reserva(s) de retomada expurgada(s)", retomadas);
+			}
 			var contagens = new LinkedHashMap<String, Long>();
 			contagens.put("mensagens", mensagens);
 			contagens.put("pedidos", pedidos);

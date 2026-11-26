@@ -1,6 +1,7 @@
 package br.com.confirmia.assistente.base.limites;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -35,6 +36,19 @@ public class LimitesDoCliente {
 			return new Limites(porHora == null ? null : ((Number) porHora).intValue(), rs.getBigDecimal("custo_ia_mes_usd"),
 					porDia == null ? null : ((Number) porDia).intValue());
 		}).optional().orElseGet(this::padroes);
+	}
+
+	/**
+	 * O teto de retomadas por número por dia (VR, D5): a coluna da linha do cliente, ou o padrão da configuração se a linha não existe ou a coluna é
+	 * nula. A aplicação só lê; quem grava é a equipe.
+	 */
+	public int retomadasPorDia() {
+		List<Integer> linhas = jdbc.sql("SELECT retomadas_por_dia FROM limite_do_cliente").query((rs, i) -> {
+			Object valor = rs.getObject("retomadas_por_dia");
+			return valor == null ? null : ((Number) valor).intValue();
+		}).list();
+		Integer valor = linhas.isEmpty() ? null : linhas.getFirst();
+		return valor != null ? valor : propriedades.padrao().retomadasPorDia();
 	}
 
 	private Limites padroes() {
