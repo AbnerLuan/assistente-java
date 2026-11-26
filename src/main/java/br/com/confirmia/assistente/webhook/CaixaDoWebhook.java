@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
 
@@ -107,7 +108,7 @@ class CaixaDoWebhook {
 				log.warn("Evento {} da caixa do webhook com {} bytes, acima do teto de {}: não é guardado para reprocesso", waMsgId, bytes, corpoMaximo);
 				return banco.registrarEvento(numeroId, waMsgId) ? new Recebimento(true, null) : Recebimento.IGNORAR;
 			}
-			var chegada = banco.receberEvento(numeroId, waMsgId, corpo.toString(), prazo, tentativas);
+			var chegada = banco.receberEvento(numeroId, waMsgId, corpo.toString(), prazo, tentativas, ContextoDoCliente.suspenso());
 			return chegada.tratar() ? new Recebimento(true, new Caixa(numeroId, waMsgId, chegada.tentativas())) : Recebimento.IGNORAR;
 		}
 		catch (RuntimeException erro) {

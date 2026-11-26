@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
@@ -86,7 +87,11 @@ class ReprocessoDoWebhook implements SmartLifecycle {
 				return false;
 			}
 			log.info("Webhook: evento {} do número {} reprocessado (tentativa {})", vencido.waMsgId(), numero.id(), tomada.tentativas());
-			receptor.despachar(numero, ReceptorDoWebhook.lerCorpo(vencido.corpo()), tomada, true);
+			// A marca de suspenso é a da chegada do evento: reativado depois, ele continua só gravado (spec F4, D14)
+			ContextoDoCliente.comSuspenso(vencido.suspenso(), () -> {
+				receptor.despachar(numero, ReceptorDoWebhook.lerCorpo(vencido.corpo()), tomada, true);
+				return null;
+			});
 			return true;
 		}
 		catch (RuntimeException erro) {

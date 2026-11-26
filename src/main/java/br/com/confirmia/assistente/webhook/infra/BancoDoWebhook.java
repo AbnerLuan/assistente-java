@@ -125,11 +125,11 @@ public class BancoDoWebhook {
 	 * vencido é tomado por compare-and-set (reentrega e reprocesso ao mesmo tempo: só um toma) e tratado de novo, ou vira {@code falhou} se
 	 * esgotou as tentativas.
 	 */
-	public Chegada receberEvento(long numeroId, String waMsgId, String corpo, Duration prazo, int maxTentativas) {
+	public Chegada receberEvento(long numeroId, String waMsgId, String corpo, Duration prazo, int maxTentativas, boolean suspenso) {
 		String momento = agora();
-		int inseriu = jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em, estado, corpo, tentativas, tentativa_em) "
-				+ "VALUES (?, ?, ?, 'recebido', CAST(? AS jsonb), 1, ?) ON CONFLICT(numero_id, wa_msg_id) DO NOTHING")
-				.param(numeroId).param(waMsgId).param(momento).param(corpo).param(momento).update();
+		int inseriu = jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em, estado, corpo, tentativas, tentativa_em, suspenso) "
+				+ "VALUES (?, ?, ?, 'recebido', CAST(? AS jsonb), 1, ?, ?) ON CONFLICT(numero_id, wa_msg_id) DO NOTHING")
+				.param(numeroId).param(waMsgId).param(momento).param(corpo).param(momento).param(suspenso).update();
 		if (inseriu > 0) {
 			return new Chegada(true, 1);
 		}
@@ -164,16 +164,16 @@ public class BancoDoWebhook {
 	}
 
 	/** Um evento {@code recebido} vencido, com o corpo guardado na chegada (só o reprocesso lê). */
-	public record Vencido(long numeroId, String waMsgId, String corpo) {
+	public record Vencido(long numeroId, String waMsgId, String corpo, boolean suspenso) {
 	}
 
 	/** Os {@code recebido} do cliente do contexto cuja última tentativa passou do prazo, do mais antigo ao mais novo. */
 	public List<Vencido> vencidos(Duration prazo, int limite) {
 		String corte = LocalDateTime.now(relogio).minus(prazo).format(SEGUNDOS);
-		return jdbc.sql("SELECT numero_id, wa_msg_id, CAST(corpo AS text) AS corpo FROM webhook_evento "
+		return jdbc.sql("SELECT numero_id, wa_msg_id, CAST(corpo AS text) AS corpo, suspenso FROM webhook_evento "
 				+ "WHERE estado = 'recebido' AND tentativa_em < ? ORDER BY tentativa_em, wa_msg_id LIMIT ?")
 				.param(corte).param(limite)
-				.query((rs, i) -> new Vencido(rs.getLong("numero_id"), rs.getString("wa_msg_id"), rs.getString("corpo"))).list();
+				.query((rs, i) -> new Vencido(rs.getLong("numero_id"), rs.getString("wa_msg_id"), rs.getString("corpo"), rs.getBoolean("suspenso"))).list();
 	}
 
 	/**

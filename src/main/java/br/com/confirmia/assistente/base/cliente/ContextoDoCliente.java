@@ -94,6 +94,21 @@ public final class ContextoDoCliente {
 	}
 
 	/**
+	 * O reprocesso de um evento da caixa do webhook (spec F4, D14): roda a operação no cliente já ligado, com a marca de {@code suspenso} que o evento levava quando
+	 * chegou (guardada em {@code webhook_evento.suspenso}), mesmo que o cliente já tenha voltado a {@code ativo}: a mensagem da suspensão só se grava, nunca se responde.
+	 */
+	public static <T> T comSuspenso(boolean suspenso, Callable<T> operacao) {
+		Escopo atual = ESCOPO.isBound() ? ESCOPO.get() : null;
+		if (atual == null) {
+			throw new IllegalStateException("Sem cliente no contexto");
+		}
+		if (atual.suspenso() == suspenso) {
+			return chamar(operacao);
+		}
+		return ligar(new Escopo(atual.cliente(), atual.doPedido(), atual.camada(), atual.equipe(), suspenso), operacao);
+	}
+
+	/**
 	 * O pedido de um membro da equipe (spec F4, D7): o filtro liga o cliente do pedido junto com quem está operando. Na instalação do membro é o cliente da
 	 * instalação; com acesso (F4b), o cliente do acesso. Vale até a rota decidir outra coisa, como {@link #doPedido}.
 	 */

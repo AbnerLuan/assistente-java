@@ -61,6 +61,19 @@ abstract class ReprocessoDoWebhookBase extends BaseDaCaixa {
 	}
 
 	@Test
+	void caf4_22b_evento_da_suspensao_reprocessado_depois_de_ativo_continua_so_gravado(CapturedOutput saida) {
+		prepararEntrega(JID);
+		semearRecebido(numeroId, "K422-SUSP", 1, antes(30), corpoDe(JID, "K422-SUSP", "escrito na suspensão"));
+		semearRecebido(numeroId, "K422-NORMAL", 1, antes(25), corpoDe(JID, "K422-NORMAL", "escrito já ativo"));
+		jdbc.sql("UPDATE webhook_evento SET suspenso = true WHERE wa_msg_id = 'K422-SUSP'").update();
+		assertThat(ciclo()).isEqualTo(2);
+		assertThat(esperarEstado("K422-SUSP", "tratado")).isTrue();
+		assertThat(esperarEstado("K422-NORMAL", "tratado")).isTrue();
+		// o INFO sai uma vez por evento de mensagem tratado como suspenso: só o do evento marcado
+		assertThat(saida.getAll().split("gravado sem responder", -1)).as("uma vez").hasSize(2);
+	}
+
+	@Test
 	void caf3_28_a_ordem_de_chegada_na_conversa_e_a_ordem_do_reprocesso() {
 		prepararEntrega(JID);
 		semearRecebido(numeroId, "K28-O3", 1, antes(20), corpoDe(JID, "K28-O3", "terceira"));

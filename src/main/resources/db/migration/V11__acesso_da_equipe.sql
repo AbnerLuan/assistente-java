@@ -9,7 +9,7 @@
 -- O resolvedor passa a ler também a coluna `cliente (nome)`.
 --
 -- Compatível com a imagem anterior (V10 e V9): só acrescenta uma tabela do schema equipe, duas funções e um GRANT de coluna; nenhuma tabela, política ou coluna
--- de public muda (a ConferenciaDoIsolamento dela só olha public e as tabelas de equipe que ela conhece). A volta de 11 para 10 não tem script
+-- de public muda, salvo a coluna webhook_evento.suspenso com DEFAULT (a ConferenciaDoIsolamento dela só olha public e as tabelas de equipe que ela conhece). A volta de 11 para 10 não tem script
 -- (deploy/vps/atualizar-java.sh, tabela de compatibilidade).
 
 DO $$
@@ -71,3 +71,7 @@ REVOKE ALL ON FUNCTION equipe.clientes() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.situacao_do_cliente(bigint) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION equipe.clientes() TO ${usuario_app};
 GRANT EXECUTE ON FUNCTION public.situacao_do_cliente(bigint) TO ${usuario_app};
+
+-- O evento do webhook de cliente suspenso (D14) é só gravado, nunca respondido: a marca viaja com o evento da caixa (V9) para o reprocesso o tratar igual
+-- mesmo depois de o cliente voltar a `ativo`. Coluna com DEFAULT: a imagem anterior continua a gravar o evento sem ela.
+ALTER TABLE webhook_evento ADD COLUMN suspenso boolean NOT NULL DEFAULT false;
