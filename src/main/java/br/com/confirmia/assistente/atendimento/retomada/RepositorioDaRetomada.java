@@ -29,6 +29,13 @@ class RepositorioDaRetomada {
 	record NumeroDaRetomada(long id, String instancia, String status, boolean ativo) {
 	}
 
+	/**
+	 * Fora da "última mensagem da clínica" que abre a sequência: as retomadas (a reserva aponta para a mensagem por {@code mensagem_id}, que existe mesmo
+	 * quando a Evolution não devolve o {@code key.id}) e as do envio em massa (a retomada nunca persegue envio em massa, decisão anti-ban).
+	 */
+	private static final String SEM_RETOMADA_E_ENVIO_EM_MASSA = "AND NOT EXISTS (SELECT 1 FROM retomada_envio r WHERE r.conversa_id = c.id AND r.mensagem_id = m.id) "
+			+ "AND NOT EXISTS (SELECT 1 FROM atendimento_envio_item i WHERE i.mensagem_id = m.id)";
+
 	private static final String ESTADOS_QUE_CONTAM = "('enviando', 'enviada', 'incerta')";
 
 	private final JdbcClient jdbc;
@@ -49,10 +56,11 @@ class RepositorioDaRetomada {
 	/** A config do número; sem linha, a padrão (retomada desligada). */
 	ConfigDaRetomada config(long numeroId) {
 		return jdbc.sql("SELECT ligada, tentativas_json, janela_inicio, janela_fim, dias_semana_json, proximo_envio_em, falhas_seguidas, pausada_por, "
-				+ "atualizado_em FROM retomada_config WHERE numero_id = ?").param(numeroId).query((rs, i) -> new ConfigDaRetomada(rs.getBoolean("ligada"),
+				+ "pausada_em, atualizado_em FROM retomada_config WHERE numero_id = ?").param(numeroId)
+				.query((rs, i) -> new ConfigDaRetomada(rs.getBoolean("ligada"),
 						tentativas(rs.getString("tentativas_json")), rs.getString("janela_inicio"), rs.getString("janela_fim"),
 						dias(rs.getString("dias_semana_json")), rs.getString("proximo_envio_em"), rs.getInt("falhas_seguidas"),
-						rs.getString("pausada_por"), rs.getString("atualizado_em")))
+						rs.getString("pausada_por"), rs.getString("pausada_em"), rs.getString("atualizado_em")))
 				.optional().orElseGet(ConfigDaRetomada::padrao);
 	}
 
@@ -108,15 +116,15 @@ class RepositorioDaRetomada {
 		jdbc.sql("UPDATE retomada_config SET proximo_envio_em = ? WHERE numero_id = ?").params(quando, numeroId).update();
 	}
 
-	/** Pausa o número pelo freio: {@code falhas} é a contagem que levou a isso (fixa o instante em atualizado_em, de onde a pausa por falhas se mede). */
+	/** Pausa o número pelo freio: {@code falhas} é a contagem que levou a isso (fixa o instante em pausada_em, de onde a pausa por falhas se mede: o PUT da config reinicia o atualizado_em). */
 	void pausar(long numeroId, int falhas, String agora) {
-		jdbc.sql("UPDATE retomada_config SET pausada_por = 'falhas', falhas_seguidas = ?, atualizado_em = ? WHERE numero_id = ?")
+		jdbc.sql("UPDATE retomada_config SET pausada_por = 'falhas', falhas_seguidas = ?, pausada_em = ? WHERE numero_id = ?")
 				.params(falhas, agora, numeroId).update();
 	}
 
-	void liberar(long numeroId, int falhasRestantes, String agora) {
-		jdbc.sql("UPDATE retomada_config SET pausada_por = NULL, falhas_seguidas = ?, atualizado_em = ? WHERE numero_id = ?")
-				.params(falhasRestantes, agora, numeroId).update();
+	void liberar(long numeroId, int falhasRestantes) {
+		jdbc.sql("UPDATE retomada_config SET pausada_por = NULL, falhas_seguidas = ?, pausada_em = NULL WHERE numero_id = ?")
+				.params(falhasRestantes, numeroId).update();
 	}
 
 	/** Soma uma falha seguida e devolve a contagem nova. */
@@ -140,12 +148,14 @@ class RepositorioDaRetomada {
 	List<Candidata> candidatas(long numeroId, @Nullable Long conversaId, String contatoDesde) {
 		String sql = "SELECT c.id, c.jid, "
 				+ "(SELECT max(m.criado_em) FROM mensagem m WHERE m.conversa_id = c.id AND m.papel IN ('assistant', 'atendente') "
-				+ "AND NOT EXISTS (SELECT 1 FROM retomada_envio r WHERE r.conversa_id = c.id AND r.wa_msg_id = m.wa_msg_id)) AS inicio, "
+				+ SEM_RETOMADA_E_ENVIO_EM_MASSA
+				+ ") AS inicio, "
 				+ "(SELECT max(m.criado_em) FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user') AS ultimo_contato "
 				+ "FROM conversa c JOIN atendimento_conversa a ON a.conversa_id = c.id "
 				+ "WHERE c.numero_id = ? AND c.tipo_jid = 'individual' AND c.autorizada AND c.destino_tipo = 'MODULO' AND c.destino_modulo = 'atendimento' "
 				+ "AND a.estado = 'ia' "
-				+ "AND (SELECT m.papel FROM mensagem m WHERE m.conversa_id = c.id ORDER BY m.id DESC LIMIT 1) IN ('assistant', 'atendente') "
+				+ "AND (SELECT m.papel FROM mensagem m WHERE m.conversa_id = c.id AND NOT EXISTS (SELECT 1 FROM atendimento_envio_item i WHERE i.mensagem_id = m.id) "
+				+ "ORDER BY m.id DESC LIMIT 1) IN ('assistant', 'atendente') "
 				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND b.jid = c.jid) "
 				+ "AND NOT EXISTS (SELECT 1 FROM contato_sem_retomada s WHERE s.numero_id = c.numero_id AND s.jid IN (c.jid, 'sha256:' || encode(sha256(convert_to(c.jid, 'UTF8')), 'hex'))) "
 				+ (conversaId == null ? "" : "AND c.id = ? ") + "ORDER BY c.id";
@@ -202,9 +212,9 @@ class RepositorioDaRetomada {
 				.query(Long.class).optional().orElse(0L);
 	}
 
-	/** O id da mensagem do WhatsApp, gravado na mesma transação da mensagem (o estado só muda em {@link #concluir}). */
-	void gravarWaMsgId(long id, String waMsgId) {
-		jdbc.sql("UPDATE retomada_envio SET wa_msg_id = ? WHERE id = ? AND estado = 'enviando'").params(waMsgId, id).update();
+	/** A mensagem gravada e o id do WhatsApp (se veio), na mesma transação da mensagem (o estado só muda em {@link #concluir}). */
+	void gravarMensagem(long id, long mensagemId, @Nullable String waMsgId) {
+		jdbc.sql("UPDATE retomada_envio SET mensagem_id = ?, wa_msg_id = ? WHERE id = ? AND estado = 'enviando'").params(mensagemId, waMsgId, id).update();
 	}
 
 	/** Fecha a reserva, só se ainda estava 'enviando'. */

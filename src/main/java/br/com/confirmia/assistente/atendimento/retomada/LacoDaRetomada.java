@@ -314,7 +314,7 @@ public class LacoDaRetomada {
 			reservaId.set(id);
 		};
 		Function<String, Long> registrar = waMsgId -> estado.registrarRetomada(conversa, numero.instancia(), texto, waMsgId, pronta.tentativa(),
-				mensagemId -> repositorio.gravarWaMsgId(reservaId.get(), waMsgId));
+				mensagemId -> repositorio.gravarMensagem(reservaId.get(), mensagemId, waMsgId));
 		Envio resultado;
 		try {
 			resultado = envio.enviarNaConversa(conversa.id(), texto, registrar, espera.espera(), reservar);
@@ -323,12 +323,39 @@ public class LacoDaRetomada {
 			return false;
 		}
 		catch (EnvioNaConversa.Recusa recusa) {
-			// Nada foi reservado nem enviado. Conversa ocupada: tenta a próxima; número ou conversa indisponível: fica para a próxima volta
+			// Nada foi reservado nem enviado: a recusa da conversa (ocupada, não autorizada) passa para a próxima conversa da volta, sem gastar o
+			// turno do número; só o número indisponível encerra a volta (vale para todas as conversas dele)
 			log.info("Retomada: conversa {} não enviada ({})", conversa.id(), recusa.codigo());
-			return !"conversa_ocupada".equals(recusa.codigo());
+			return "numero_indisponivel".equals(recusa.codigo());
+		}
+		catch (CancellationException interrompida) {
+			// O desligamento no meio do envio: a reserva não pode ficar 'enviando' (pode ter saído), então vira incerta antes de subir a interrupção
+			if (reservaId.get() != 0) {
+				try {
+					desfechoDaFalha(reservaId.get(), numero.id(), conversa.id());
+				}
+				catch (RuntimeException naoGravou) {
+					// a subida marca como incerta o que ficar 'enviando'
+					log.warn("Retomada: a reserva {} ficou enviando no desligamento (a subida a marca como incerta)", reservaId.get());
+				}
+			}
+			throw interrompida;
+		}
+		catch (RuntimeException erro) {
+			if (reservaId.get() == 0) {
+				throw erro;
+			}
+			// Depois da reserva não se sabe se saiu: incerta (nunca reenviada), conta no freio e agenda o próximo, como qualquer desfecho
+			log.error("Retomada: falha no envio da conversa {} depois da reserva; fica incerta", conversa.id(), PercursoDosClientes.semMensagem(erro));
+			desfechoDaFalha(reservaId.get(), numero.id(), conversa.id());
+			return true;
 		}
 		desfecho(resultado, reservaId.get(), numero.id(), conversa.id());
 		return true;
+	}
+
+	private void desfechoDaFalha(long reservaId, long numeroId, long conversaId) {
+		desfecho(new Envio(false, null, true, false), reservaId, numeroId, conversaId);
 	}
 
 	private void desfecho(Envio resultado, long reservaId, long numeroId, long conversaId) {
@@ -370,13 +397,13 @@ public class LacoDaRetomada {
 	/** Pausa por conexão volta na primeira volta com o número 'conectado'; a por falhas, só depois de uma hora, com uma falha de folga. */
 	private void liberarSePuder(long numeroId, ConfigDaRetomada cfg, String agora) {
 		if (cfg.falhasSeguidas() < FALHAS_PARA_PAUSAR) {
-			repositorio.liberar(numeroId, cfg.falhasSeguidas(), agora);
+			repositorio.liberar(numeroId, cfg.falhasSeguidas());
 			log.info("Retomada: número {} voltou ao ar, a retomada recomeça", numeroId);
 			return;
 		}
-		String desde = cfg.atualizadoEm();
+		String desde = cfg.pausadaEm();
 		if (desde != null && Duration.between(LocalDateTime.parse(desde), LocalDateTime.parse(agora)).toMinutes() >= PAUSA_POR_FALHAS_MIN) {
-			repositorio.liberar(numeroId, FALHAS_PARA_PAUSAR - 1, agora);
+			repositorio.liberar(numeroId, FALHAS_PARA_PAUSAR - 1);
 			log.info("Retomada: número {} sai da pausa por falhas, em prova (mais uma falha e pausa de novo)", numeroId);
 		}
 	}
