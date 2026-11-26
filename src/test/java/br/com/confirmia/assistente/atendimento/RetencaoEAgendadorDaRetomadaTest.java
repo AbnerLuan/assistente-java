@@ -65,6 +65,21 @@ class RetencaoEAgendadorDaRetomadaTest extends BaseDoAtendimento {
 	}
 
 	@Test
+	void vr_duas_exclusoes_por_titular_do_mesmo_contato_nao_colidem_no_hash() {
+		relogio.definir(AGORA);
+		semearConversa(numA, CLI, "Maria", "ia");
+		jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (?, ?, 'palavra', '2024-01-01T00:00:00')").params(numA, CLI).update();
+		retencao.apagarTitular(numA, CLI);
+		// volta, pede para parar de novo e é excluída outra vez
+		semearConversa(numA, CLI, "Maria", "ia");
+		jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (?, ?, 'palavra', '2024-02-01T00:00:00')").params(numA, CLI).update();
+		retencao.apagarTitular(numA, CLI);
+		assertThat(contar("contato_sem_retomada", "")).as("uma marca só, a do hash").isEqualTo(1);
+		assertThat(contar("contato_sem_retomada", "jid = ?", CLI)).isZero();
+		assertThat(jdbc.sql("SELECT jid FROM contato_sem_retomada").query(String.class).single()).startsWith(Retencao.HASH_DO_JID);
+	}
+
+	@Test
 	void vr_a_subida_do_agendador_resolve_as_reservas_enviando_como_incertas() {
 		long c = semearConversa(numA, CLI, "Maria", "ia");
 		reserva(c, 1, "enviando", relogio.instant().atZone(br.com.confirmia.assistente.base.teste.RelogioDeTeste.ZONA).toLocalDateTime().minusMinutes(1), 3);
