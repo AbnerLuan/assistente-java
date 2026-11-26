@@ -37,7 +37,7 @@ public class RegistroDeAceites {
 
 	/**
 	 * Grava o aceite de uma versão que existe no repositório; falso se o documento ou a versão não existem. {@code usuarioId}, {@code ip} e {@code agente} são do
-	 * pedido (o agente é cortado em 300 caracteres); {@code evidencia} e {@code registradoPor} só no aceite manual da equipe.
+	 * pedido (o agente é cortado em 300 caracteres); o mesmo documento na mesma versão não grava linha nova (idempotente, também na corrida: índice único) e devolve sucesso; {@code evidencia} e {@code registradoPor} só no aceite manual da equipe.
 	 */
 	public boolean registrar(String documento, String versao, String origem, @Nullable Long usuarioId, @Nullable String ip, @Nullable String agente,
 			@Nullable String evidencia, @Nullable Long registradoPor) {
@@ -46,7 +46,7 @@ public class RegistroDeAceites {
 			return false;
 		}
 		jdbc.sql("INSERT INTO aceite (usuario_id, documento, versao, sha256, aceito_em, ip, agente, origem, evidencia, registrado_por) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, documento, versao) DO NOTHING")
 				.params(usuarioId, documento, versao, hash, OffsetDateTime.now(relogio), ip, cortar(agente, LIMITE_DO_AGENTE), origem,
 						cortar(evidencia, LIMITE_DA_EVIDENCIA), registradoPor)
 				.update();

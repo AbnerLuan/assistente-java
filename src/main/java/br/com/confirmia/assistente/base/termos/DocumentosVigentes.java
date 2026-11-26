@@ -18,8 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Os termos vigentes (spec C, C1, D8). O manifesto ({@code termos/manifesto.json}) lista, por documento, o {@code codigo}, o {@code titulo}, a {@code versao}
- * vigente, {@code exige_novo_aceite} e, se quiser, o {@code arquivo} (o padrão é {@code <codigo>/<versao>.md}, ao lado do manifesto). O SHA-256 de cada texto é
- * calculado na subida, e um manifesto que cita arquivo que não existe derruba a subida com a mensagem do que falta (CAC.4). As versões antigas continuam
+ * vigente, {@code exige_novo_aceite} e, se quiser, o {@code arquivo} (o padrão é {@code <codigo>/<versao>.md}, ao lado do manifesto). O SHA-256 de cada arquivo (sobre os bytes) é
+ * calculado na subida e, se o manifesto declara {@code sha256}, tem de conferir (senão a subida cai), e um manifesto que cita arquivo que não existe derruba a subida com a mensagem do que falta (CAC.4). As versões antigas continuam
  * legíveis pelo mesmo caminho {@code <codigo>/<versao>.md}: o histórico do git é a prova do texto de cada versão. O texto jurídico não é desta spec.
  */
 @Component
@@ -57,6 +57,11 @@ public class DocumentosVigentes {
 
 	/** O texto (markdown) de uma versão, ou vazio se o código ou a versão não existem. Código e versão fora do padrão nunca chegam ao sistema de arquivos. */
 	public Optional<String> texto(String codigo, String versao) {
+		return bytes(codigo, versao).map(b -> new String(b, StandardCharsets.UTF_8));
+	}
+
+	/** Os bytes do arquivo de uma versão: é sobre eles que o SHA-256 vale (não sobre o texto decodificado). */
+	private Optional<byte[]> bytes(String codigo, String versao) {
 		if (!CODIGO.matcher(codigo).matches() || !VERSAO.matcher(versao).matches()) {
 			return Optional.empty();
 		}
@@ -67,16 +72,16 @@ public class DocumentosVigentes {
 			if (!arquivo.exists()) {
 				return Optional.empty();
 			}
-			return Optional.of(new String(arquivo.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+			return Optional.of(arquivo.getInputStream().readAllBytes());
 		}
 		catch (IOException erro) {
 			return Optional.empty();
 		}
 	}
 
-	/** O SHA-256 (hex) do texto de uma versão que existe. */
+	/** O SHA-256 (hex) dos bytes do arquivo de uma versão que existe. */
 	public Optional<String> sha256(String codigo, String versao) {
-		return texto(codigo, versao).map(DocumentosVigentes::hash);
+		return bytes(codigo, versao).map(DocumentosVigentes::hash);
 	}
 
 	private static String arquivoDe(JsonNode item, String codigo, String versao) {
@@ -108,20 +113,28 @@ public class DocumentosVigentes {
 				throw new IllegalStateException("Manifesto dos termos: o documento " + codigo + " aparece duas vezes");
 			}
 			String arquivo = arquivoDe(item, codigo, versao);
-			String conteudo;
+			byte[] conteudo;
 			try {
 				Resource recurso = manifesto.createRelative(arquivo);
 				if (!recurso.exists()) {
 					throw new IllegalStateException("Manifesto dos termos: o arquivo " + arquivo + " do documento " + codigo + " versão " + versao
 							+ " não existe ao lado do manifesto (" + manifesto.getDescription() + ")");
 				}
-				conteudo = new String(recurso.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+				conteudo = recurso.getInputStream().readAllBytes();
 			}
 			catch (IOException erro) {
 				throw new IllegalStateException("Manifesto dos termos: não leu o arquivo " + arquivo + " do documento " + codigo, erro);
 			}
+			String calculado = hash(conteudo);
+			JsonNode declarado = item.get("sha256");
+			if (declarado != null && !(declarado.isString() && declarado.asString().equalsIgnoreCase(calculado))) {
+				// Integridade jurídica: o manifesto fixa o hash do texto aceito; um arquivo que não confere derruba a subida
+				throw new IllegalStateException(
+						"Manifesto dos termos: o sha256 declarado de " + codigo + " versão " + versao + " não confere com o arquivo " + arquivo
+								+ " (calculado " + calculado + ")");
+			}
 			JsonNode exige = item.get("exige_novo_aceite");
-			lidos.add(new Lido(new DocumentoDeTermo(codigo, titulo, versao, exige != null && exige.asBoolean(false), hash(conteudo)), arquivo));
+			lidos.add(new Lido(new DocumentoDeTermo(codigo, titulo, versao, exige != null && exige.asBoolean(false), calculado), arquivo));
 		}
 		return lidos;
 	}
@@ -134,9 +147,9 @@ public class DocumentosVigentes {
 		return no.asString();
 	}
 
-	private static String hash(String texto) {
+	private static String hash(byte[] conteudo) {
 		try {
-			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8)));
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(conteudo));
 		}
 		catch (java.security.NoSuchAlgorithmException erro) {
 			throw new IllegalStateException(erro);
