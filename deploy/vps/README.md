@@ -15,6 +15,7 @@ o deploy é do CI (merge na `main`) e a volta de um deploy ruim é o rollback da
 | `restaurar.sh` | restaura um backup (`.age` com `AGE_IDENTIDADE=<chave privada>`); o que estava em `/dados` vai para `/dados/anterior-<data>/` |
 | `contar.sh` | conta as linhas das tabelas, para comparar antes e depois |
 | `postgres-assistente.sh` | cria os bancos, usuários e a extensão `unaccent` do Assistente no Postgres da Evolution (spec F1a e F1c, seção "PostgreSQL do Assistente" abaixo); o `atualizar-java.sh` o chama na troca, e serve à mão |
+| `equipe.sh <pessoal\|atendimento> redefinir-senha\|reativar\|criar-membro <login>` | a recuperação do dono e da equipe (spec F4a, seção "A camada da equipe" abaixo): redefine a senha, reativa ou cria um membro, pela jar da imagem atual, sem subir a aplicação; a senha vem só pela entrada padrão |
 | `voltar-para-sqlite.sh --confirmo` | a volta da troca para o PostgreSQL (spec F1c, D9): imagem anterior no SQLite do momento da troca. Manual, com o ok do dono |
 
 ## 1. Chave de leitura do repo Java
@@ -351,6 +352,48 @@ docker compose exec -T postgres psql -U evolution -d assistente_<instalação> -
 São eventos que a imagem anterior **não** reprocessa: voltando, eles se perdem como se perdiam antes da F3c (se o número for alto e a perda importar, deixe a
 imagem nova rodar até o reprocesso zerá-los). Os eventos `falhou` ficam para análise (o corpo é apagado pelo expurgo de 7 dias).
 
+### A camada da equipe e o dono no banco (F4a, V10)
+
+**O que muda:** a V10 cria o schema `equipe` (fora de `public`, RLS forçado e política `camada_da_equipe`) e a tabela `equipe.membro`. Na primeira subida a aplicação
+cria o membro `dono` (login `dono`, ou `assistente.equipe.login-do-dono`) com a senha da `ADMIN_PASSWORD` e, **dali em diante, a senha do dono é a do banco**: o login
+só com senha confere o hash dele, o token passa a ser `e:<id>` (sessão derrubável), a troca da própria senha pelo painel passa a funcionar (no lugar do 409 "troque
+no .env") e as linhas novas de auditoria do dono têm `login 'equipe:dono'`. Na tela nada muda; sessões abertas antes do deploy valem até expirar (no máximo 12 h).
+
+**Ordem (a D8 da spec F4), sem trancar o dono fora:**
+1. O deploy da F4a vai com a `ADMIN_PASSWORD` **ainda no `.env`** dos dois perfis (`.env` e `.env.atendimento`). Antes de mergear, conferir que ela está lá nos dois
+   (`grep -c '^ADMIN_PASSWORD=.' .env .env.atendimento`; o script nunca imprime o valor). A subida cria o dono; o log mostra `Dono da equipe criado a partir da
+   ADMIN_PASSWORD (login dono)` uma vez e, nas subidas seguintes, um `WARN` "a ADMIN_PASSWORD não é mais usada" (esperado enquanto ela estiver no `.env`).
+2. Conferência depois do deploy: `flyway_schema_history` na 10 nos dois bancos; como superusuário, `docker compose exec -T postgres psql -U evolution -d
+   assistente_pessoal -c "select login, papel, ativo, trocar_senha from equipe.membro"` (e `assistente_atendimento`): um `dono` ativo em cada, `trocar_senha = f`;
+   login no painel do PESSOAL e do ATENDIMENTO só com a senha; uma escrita qualquer gerando linha `equipe:dono` na auditoria; o passe entre os dois painéis;
+   `/admin/logs` sem `ERROR` novo e sem `SemClienteNoContexto`; webhook `200`.
+3. A `ADMIN_PASSWORD` só sai do `.env` **depois de 7 dias** da F4a em produção **e** da F4b mergeada e estável (a janela em que uma volta para a imagem anterior ainda é
+   provável). Sair é um passo manual do dono; depois dele, conferir que a aplicação sobe sem ela (`dono` existente: o `WARN` some).
+
+**Voltar (rollback) da F4a:** o `atualizar-java.sh` com a imagem anterior; ela roda sobre a V10 (só acrescenta; o schema `equipe` fica sem uso) e **volta a conferir a
+senha do dono pela `ADMIN_PASSWORD` do `.env`**. Por isso o script **recusa** subir uma imagem com rótulo do Flyway abaixo de 10 sobre um banco na V10 se o `.env` do perfil
+(`.env` do PESSOAL, `.env.atendimento` do ATENDIMENTO) não tiver `ADMIN_PASSWORD` (vazia ou só espaços conta como ausente): falha alto antes de trocar qualquer tag, e a
+saída diz para pôr a senha de volta e rodar de novo. Se o dono trocou a senha pelo painel depois da F4a, a anterior aceita de novo a senha antiga (a do `.env`); as sessões `e:<id>`
+abertas caem no `401` e ele entra com a senha do `.env`. Um usuário criado pela imagem anterior com o login de um membro recebe `500` (o gatilho da V10 continua valendo): só o
+login do dono existe na camada.
+
+**Recuperar o dono (senha esquecida, dono inativo, hash corrompido):** `deploy/vps/equipe.sh`, por ssh (só o dono tem a chave), usa o `EquipeCli` da imagem atual como o
+**dono do schema**, sem subir a aplicação. A senha vem **só pela entrada padrão** (nunca por argumento, variável, arquivo ou log); a saída é só `senha redefinida para <login>`
+e a versão da sessão sobe (derruba as sessões abertas):
+
+```
+cd /opt/assistente-java
+./deploy/vps/equipe.sh pessoal redefinir-senha dono        # pede a senha sem eco (terminal); sem terminal: printf '%s\n' "$SENHA" | ./deploy/vps/equipe.sh ...
+./deploy/vps/equipe.sh atendimento redefinir-senha dono
+./deploy/vps/equipe.sh pessoal reativar dono               # dono inativo (a subida sobe e loga um ERROR apontando este comando)
+./deploy/vps/equipe.sh pessoal criar-membro bia.equipe --nome "Bia"   # membro da equipe, senha provisória
+```
+
+Senha mínima de 10 e máxima de 128 caracteres, diferente do login. Um login que já exista como usuário de um painel (em qualquer cliente) ou como outro membro é recusado.
+
+**Ensaio antes do merge (homologação local, dados e env sintéticos, nenhum WhatsApp):** subir a imagem da `main` e depois a da F4a (o Flyway aplica a V10), `redefinir-senha`
+no dono, login com a nova, a imagem anterior sobre o schema novo (saudável, login pela `ADMIN_PASSWORD`) e `atualizar-java.sh` recusando a volta com o `.env` sem a senha.
+
 ### Backup, restaurar e contar no PostgreSQL
 
 - `backup.sh`: com a linha da instalação em `.banco-pg`, faz `pg_dump` (`--clean --if-exists`, pelo superusuário do container) do banco novo em
@@ -358,8 +401,8 @@ imagem nova rodar até o reprocesso zerá-los). Os eventos `falhou` ficam para a
   com o ATENDIMENTO ligado). O `assistente-<data>.tar.gz` passa a levar só a pasta `memoria/` (o SQLite parado do volume não é backup). 14 dias.
 - `restaurar.sh <dump>`: `assistente-pg-*.sql.gz[.age]` ou `atendimento-pg-*.sql.gz.age` (com `AGE_IDENTIDADE=<chave privada>` se `.age`) para
   a aplicação, restaura dentro do banco existente e sobe de novo. O tar das instalações no PostgreSQL restaura só `memoria/`.
-- `contar.sh [serviço]`: conta **todas** as tabelas do schema `public` do banco da instalação mais os arquivos de `memoria/`; com um caminho de
-  SQLite, conta como antes.
+- `contar.sh [serviço]`: conta **todas** as tabelas do schema `public` do banco da instalação (e, desde a F4a, as do schema `equipe`, com o prefixo `equipe.`)
+  mais os arquivos de `memoria/`; com um caminho de SQLite, conta como antes.
 
 ### Migrar os dados do SQLite à mão (ensaio em cópia)
 

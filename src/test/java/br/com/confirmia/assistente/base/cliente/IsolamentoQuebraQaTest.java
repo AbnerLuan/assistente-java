@@ -288,7 +288,7 @@ class IsolamentoQuebraQaTest {
 	void qa_catalogo_sem_view_nem_funcao_security_definer_que_fure_o_rls() throws SQLException {
 		assertThat(texto("SELECT count(*) FROM pg_views WHERE schemaname = 'public'")).isEqualTo("0");
 		assertThat(texto("SELECT count(*) FROM pg_matviews WHERE schemaname = 'public'")).isEqualTo("0");
-		// F2b (D9): as únicas SECURITY DEFINER são as três de resolução do cliente (V6) e as duas do percurso (V7, F3a), do papel resolvedor e com search_path fixo
+		// F2b (D9): as únicas SECURITY DEFINER são as três de resolução do cliente (V6) as duas do percurso (V7, F3a) e login_da_equipe (V10, F4a), do papel resolvedor e com search_path fixo
 		assertThat(texto(
 				"SELECT string_agg(p.proname || ':' || pg_get_userbyid(p.proowner) || ':' || coalesce(array_to_string(p.proconfig, ','), ''), ';' ORDER BY p.proname) "
 						+ "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosecdef"))
@@ -297,9 +297,13 @@ class IsolamentoQuebraQaTest {
 								+ "cliente_do_login:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "cliente_do_usuario:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "clientes_do_percurso:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
-								+ "instancias_do_webhook:assistente_resolvedor:search_path=pg_catalog, pg_temp");
-		assertThat(texto("SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
-				+ "WHERE n.nspname = 'public' AND NOT t.tgisinternal")).isEqualTo("0");
+								+ "instancias_do_webhook:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
+								+ "login_da_equipe:assistente_resolvedor:search_path=pg_catalog, pg_temp");
+		// F4a (D4): o único gatilho de public é o do login único com a camada da equipe, em painel_usuario
+		assertThat(texto(
+				"SELECT string_agg(c.relname || ':' || t.tgname, ';') FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
+						+ "WHERE n.nspname = 'public' AND NOT t.tgisinternal"))
+				.isEqualTo("painel_usuario:login_unico_com_a_equipe");
 	}
 
 	@Test

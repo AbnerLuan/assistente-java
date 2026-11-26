@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
@@ -20,8 +21,12 @@ import br.com.confirmia.assistente.base.erro.ErroDeCampo;
 import br.com.confirmia.assistente.base.erro.ErroDeValidacao;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
-import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
+import br.com.confirmia.assistente.base.cliente.PapelDaEquipe;
+import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
+import br.com.confirmia.assistente.base.equipe.MembroDaEquipe;
+import br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
@@ -45,23 +50,33 @@ class PasseController {
 	private final RepositorioDePasses passes;
 	private final BloqueioDeLogin bloqueio;
 	private final ServicoDeToken token;
-	private final ResolvedorDoCliente resolvedor;
+	private final ClienteDaInstalacao instalacao;
+	private final RepositorioDaEquipe equipe;
 
-	PasseController(ServicoDePasse passe, RepositorioDePasses passes, BloqueioDeLogin bloqueio, ServicoDeToken token, ResolvedorDoCliente resolvedor) {
-		this.resolvedor = resolvedor;
+	PasseController(ServicoDePasse passe, RepositorioDePasses passes, BloqueioDeLogin bloqueio, ServicoDeToken token, ClienteDaInstalacao instalacao,
+			RepositorioDaEquipe equipe) {
+		this.instalacao = instalacao;
+		this.equipe = equipe;
 		this.passe = passe;
 		this.passes = passes;
 		this.bloqueio = bloqueio;
 		this.token = token;
 	}
 
-	/** Só a sessão do dono (o catálogo já marca a rota como master). O corpo do pedido é ignorado. */
+	/**
+	 * Só a sessão do dono (o catálogo já marca a rota como master): o membro {@code dono} e fora de sessão de acesso; membro {@code equipe} e acesso a cliente
+	 * (F4b) recebem {@code 403 "master"} (spec F4, D7 e D11). O corpo do pedido é ignorado.
+	 */
 	@PostMapping("/api/auth/passe")
 	@ExigePermissao(funcao = CatalogoDePermissoes.MASTER)
 	ResponseEntity<Map<String, String>> emitir(@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		recusarSeDesligado();
 		if (!sessao.dono()) {
 			throw new ErroHttp(403, "Só o dono passa para o outro painel");
+		}
+		SessaoDaEquipe doMembro = sessao.equipe();
+		if (doMembro != null && (doMembro.papel() != PapelDaEquipe.DONO || doMembro.comAcesso())) {
+			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
 		}
 		// No fragmento: não vai ao servidor do outro lado, nem ao log do Caddy, nem ao Referer
 		return semCache(Map.of("url", passe.urlDeEntrada(passe.emitir())));
@@ -70,11 +85,26 @@ class PasseController {
 	@PostMapping("/api/auth/passe/trocar")
 	@SemSessao
 	ResponseEntity<Map<String, String>> trocar(HttpServletRequest requisicao) {
-		// O passe só emite o token do dono (sub "admin"): o cliente dele é o da instalação até a F4 (F2b, D10)
-		return ContextoDoCliente.naRota(resolvedor.doMaster(), () -> trocarComoDono(requisicao));
+		// O passe só vale como o dono (sub "admin", no formato de sempre): confere no cliente da instalação (F2b, D10) e, com o passe aceito, a sessão que sai
+		// é a do membro dono DESTA instalação (spec F4, D7). A camada da equipe se abre fora do cliente da instalação (nunca aninhada nele)
+		boolean aceito = ContextoDoCliente.naRota(instalacao.id(), () -> conferirOPasse(requisicao));
+		if (!aceito) {
+			throw new ErroHttp(401, PASSE_INVALIDO);
+		}
+		Optional<MembroDaEquipe> dono = equipe.dono().filter(MembroDaEquipe::ativo);
+		if (dono.isEmpty()) {
+			log.warn("Passe do outro painel aceito, mas esta instalação não tem dono ativo na equipe");
+			throw new ErroHttp(401, PASSE_INVALIDO);
+		}
+		log.info("Sessão aberta pelo passe do painel {}", passe.perfilDoOutro());
+		var emitida = token.emitir("e:" + dono.get().id(), dono.get().versaoSessao(), null);
+		var resposta = new LinkedHashMap<String, String>();
+		resposta.put("token", emitida.token());
+		resposta.put("expira_em", emitida.expiraEm());
+		return semCache(resposta);
 	}
 
-	private ResponseEntity<Map<String, String>> trocarComoDono(HttpServletRequest requisicao) {
+	private boolean conferirOPasse(HttpServletRequest requisicao) {
 		recusarSeDesligado();
 		String ip = requisicao.getRemoteAddr();
 		// Antes de ler: quem já está bloqueado nem manda o corpo
@@ -91,15 +121,7 @@ class PasseController {
 			}
 			return motivo != null;
 		});
-		if (recusado) {
-			throw new ErroHttp(401, PASSE_INVALIDO);
-		}
-		log.info("Sessão aberta pelo passe do painel {}", passe.perfilDoOutro());
-		var emitida = token.emitir("admin", null, null);
-		var resposta = new LinkedHashMap<String, String>();
-		resposta.put("token", emitida.token());
-		resposta.put("expira_em", emitida.expiraEm());
-		return semCache(resposta);
+		return !recusado;
 	}
 
 	private void recusarSeDesligado() {

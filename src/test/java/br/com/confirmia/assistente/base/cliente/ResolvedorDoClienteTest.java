@@ -160,13 +160,11 @@ class ResolvedorDoClienteTest {
 	}
 
 	@Test
-	void caf2_21_a_central_e_a_sessao_master_resolvem_para_o_cliente_da_instalacao_configurada() {
+	void caf2_21_a_central_resolve_para_o_cliente_da_instalacao_configurada() {
 		var jdbc = JdbcClient.create(ClienteNaConexao.envolver(AdaptadorDaBorda.envolver(pool, UTC)));
 		var no2 = new ResolvedorDoCliente(jdbc, new ClienteDaInstalacao(new MockEnvironment().withProperty(ClienteDaInstalacao.CHAVE, "2")));
 		assertThat(resolvedor.daCentral()).isEqualTo(new IdDoCliente(1));
-		assertThat(resolvedor.doMaster()).isEqualTo(new IdDoCliente(1));
 		assertThat(no2.daCentral()).isEqualTo(new IdDoCliente(2));
-		assertThat(no2.doMaster()).isEqualTo(new IdDoCliente(2));
 		assertThat(no2.doTokenDoGateway("k", "k")).contains(new IdDoCliente(2));
 	}
 

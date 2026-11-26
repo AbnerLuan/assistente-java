@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class LoginDoDonoTest extends BaseDeSessao {
 
 	@Test
-	void ca04_1_login_certo_devolve_token_sub_admin_e_expira_em() {
+	void ca04_1_login_certo_devolve_token_do_membro_dono_e_expira_em() {
 		// port: test_login_certo_devolve_token_que_funciona
 		var r = entrarComoDono(adminPassword);
 		assertThat(status(r)).isEqualTo(200);
@@ -22,11 +22,12 @@ class LoginDoDonoTest extends BaseDeSessao {
 		assertThat(corpo.size()).isEqualTo(2);
 		assertThat(corpo.has("token") && corpo.has("expira_em")).isTrue();
 		var c = claims(corpo.get("token").asString());
-		assertThat(c.get("sub").asString()).isEqualTo("admin");
+		// F4a (D6): o dono é o membro da equipe; o token é e:<id> com a versão da sessão dele (o formulário e a resposta seguem iguais)
+		assertThat(c.get("sub").asString()).isEqualTo("e:1");
 		assertThat(c.get("iat").asLong()).isEqualTo(agoraEpoch());
 		assertThat(c.get("exp").asLong() - c.get("iat").asLong()).isEqualTo(12 * 3600);
 		assertThat(c.get("login").asLong()).isEqualTo(c.get("iat").asLong());
-		assertThat(c.has("v")).isFalse();
+		assertThat(c.get("v").asLong()).isEqualTo(1);
 		String esperado = DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.ofEpochSecond(agoraEpoch() + 12 * 3600));
 		assertThat(corpo.get("expira_em").asString()).isEqualTo(esperado).endsWith("Z");
 		assertThat(status(obter("/api/eu", corpo.get("token").asString()))).isEqualTo(200);
@@ -89,7 +90,7 @@ class LoginDoDonoTest extends BaseDeSessao {
 		// port: test_ca13_7_errar_a_senha_de_um_usuario_nao_bloqueia_o_master_por_outro_ip (parte do dono)
 		var r = entrar(usuario, adminPassword);
 		assertThat(status(r)).isEqualTo(200);
-		assertThat(claims(tokenDe(r)).get("sub").asString()).isEqualTo("admin");
+		assertThat(claims(tokenDe(r)).get("sub").asString()).isEqualTo("e:1");
 	}
 
 	@Test

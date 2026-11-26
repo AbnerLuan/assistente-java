@@ -91,17 +91,32 @@ public class RepositorioDeUsuarios {
 		jdbc.sql("UPDATE painel_usuario SET ultimo_login_em = ? WHERE id = ?").params(agora(), id).update();
 	}
 
+	/**
+	 * O login já é de outro usuário deste cliente ou de um membro da equipe (spec F4, D4)? O RLS esconde a camada da equipe do cliente, então a pergunta a ela vai
+	 * pela função {@code login_da_equipe(text)} do resolvedor, que só devolve verdadeiro ou falso.
+	 */
 	public boolean loginExiste(String login, Long exceto) {
 		// IS DISTINCT FROM: com exceto null, nenhum id é excluído da conferência
-		return jdbc.sql("SELECT 1 FROM painel_usuario WHERE login = ? AND id IS DISTINCT FROM ?")
-				.params(login, exceto)
-				.query((rs, i) -> 1)
-				.optional()
-				.isPresent();
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM painel_usuario WHERE login = ? AND id IS DISTINCT FROM ?) OR login_da_equipe(?)")
+				.params(login, exceto, login)
+				.query(Boolean.class)
+				.single();
 	}
 
-	/** Cria com a grade, numa transação; 0 se outro pedido criou o mesmo login no meio (ON CONFLICT). */
+	/**
+	 * Cria com a grade, numa transação; 0 se outro pedido criou o mesmo login no meio (ON CONFLICT) ou se um membro da equipe nasceu com ele entre a conferência
+	 * e o INSERT (o gatilho da V10 responde 23505, que o ON CONFLICT não pega).
+	 */
 	public long criar(String login, String nome, String senhaHash, boolean ativo, Map<String, String> grade) {
+		try {
+			return criarNaTransacao(login, nome, senhaHash, ativo, grade);
+		}
+		catch (org.springframework.dao.DuplicateKeyException loginDeMembro) {
+			return 0L;
+		}
+	}
+
+	private long criarNaTransacao(String login, String nome, String senhaHash, boolean ativo, Map<String, String> grade) {
 		String momento = agora();
 		Long id = transacao.execute(status -> {
 			Long novo = jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, ativo, criado_em, atualizado_em) "

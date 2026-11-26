@@ -120,7 +120,7 @@ class PasseContratoEAuditoriaTest extends PasseBase {
 	void ca09_15_dono_com_200_vira_linha() {
 		pedirPasse();
 		assertThat(auditoriaTodas()).hasSize(1);
-		assertThat(resumo(auditoriaTodas().get(0))).containsExactly("null", "master", "POST", "/api/auth/passe", "null",
+		assertThat(resumo(auditoriaTodas().get(0))).containsExactly("null", "equipe:dono", "POST", "/api/auth/passe", "null",
 				200L);
 	}
 
@@ -129,7 +129,7 @@ class PasseContratoEAuditoriaTest extends PasseBase {
 		desligar();
 		assertThat(status(emitirComo(tokenDoDono()))).isEqualTo(404);
 		assertThat(auditoriaTodas().stream().map(this::resumo).toList())
-				.containsExactly(List.of("null", "master", "POST", "/api/auth/passe", "null", 404L));
+				.containsExactly(List.of("null", "equipe:dono", "POST", "/api/auth/passe", "null", 404L));
 	}
 
 	@Test

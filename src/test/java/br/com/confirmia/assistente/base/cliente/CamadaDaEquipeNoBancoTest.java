@@ -1,0 +1,145 @@
+package br.com.confirmia.assistente.base.cliente;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.sql.DataSource;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste.Banco;
+
+/**
+ * O banco fecha a camada da equipe (spec F4, F4a, D2, CAF4.2): a aplicação no cliente A, no global, sem nada, ou com a chave {@code app.camada} em qualquer valor que
+ * não seja exatamente {@code 'equipe'} lê zero linhas das tabelas do schema {@code equipe} (lidas do catálogo) e a escrita é recusada; na camada, lê e grava; na
+ * camada, as tabelas de negócio devolvem zero linhas e o {@code INSERT} nelas falha.
+ */
+class CamadaDaEquipeNoBancoTest {
+
+	private static Banco banco;
+	private static List<String> tabelas;
+
+	@BeforeAll
+	static void semear() throws SQLException {
+		banco = PostgresDeTeste.migrado();
+		banco.semearComoDono(2, "INSERT INTO cliente (id, nome) VALUES (2, 'Cliente B')");
+		banco.semearComoDono(1, "INSERT INTO numero (instancia, apelido, criado_em) VALUES ('a', 'da-a', now())");
+		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
+			s.execute(
+					"INSERT INTO equipe.membro (login, nome, senha_hash, papel, criado_em, atualizado_em) VALUES ('ana', 'Ana', 'x', 'equipe', now(), now())");
+		}
+		tabelas = new ArrayList<>();
+		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
+				ResultSet rs = s.executeQuery("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'equipe' "
+						+ "AND c.relkind = 'r' ORDER BY c.relname")) {
+			while (rs.next()) {
+				tabelas.add(rs.getString(1));
+			}
+		}
+	}
+
+	static List<String> tabelas() {
+		return tabelas;
+	}
+
+	static List<String> comoFechadas() {
+		return List.of("cliente", "global", "sem", "EQUIPE", " equipe", "equipe ", "Equipe", "equipe;", "'equipe'", "");
+	}
+
+	private static DataSource como(String forma) {
+		return switch (forma) {
+			case "cliente" -> banco.comoAppDoCliente(1);
+			case "global" -> banco.comoAppComValorCru("");
+			case "sem" -> banco.comoAppSemCliente();
+			default -> banco.comoAppComCamadaCrua(forma);
+		};
+	}
+
+	private static long contar(DataSource fonte, String tabela) throws SQLException {
+		try (Connection c = fonte.getConnection(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT count(*) FROM " + tabela)) {
+			rs.next();
+			return rs.getLong(1);
+		}
+	}
+
+	@Test
+	void a_camada_tem_as_tabelas_que_a_v10_cria() {
+		assertThat(tabelas).containsExactly("membro");
+	}
+
+	@ParameterizedTest
+	@MethodSource("tabelas")
+	void caf4_2_na_camada_a_tabela_responde(String tabela) throws SQLException {
+		assertThat(contar(banco.comoAppNaCamada(), "equipe." + tabela)).isGreaterThanOrEqualTo(1);
+	}
+
+	@ParameterizedTest
+	@MethodSource("tabelas")
+	void caf4_2_fora_da_camada_a_tabela_devolve_zero_linhas_em_qualquer_forma(String tabela) throws SQLException {
+		for (String forma : comoFechadas()) {
+			assertThat(contar(como(forma), "equipe." + tabela)).as("forma '%s'", forma).isZero();
+		}
+	}
+
+	@Test
+	void caf4_2_fora_da_camada_a_escrita_e_recusada() throws SQLException {
+		for (String forma : comoFechadas()) {
+			try (Connection c = como(forma).getConnection(); Statement s = c.createStatement()) {
+				assertThatThrownBy(() -> s.execute("INSERT INTO equipe.membro (login, nome, senha_hash, papel, criado_em, atualizado_em) "
+						+ "VALUES ('intruso', 'I', 'x', 'equipe', now(), now())")).as("INSERT na forma '%s'", forma).isInstanceOf(SQLException.class)
+						.hasMessageContaining("row-level security");
+				// O UPDATE e o DELETE não enxergam linha nenhuma: nada muda (e a aplicação nem tem DELETE)
+				assertThat(s.executeUpdate("UPDATE equipe.membro SET nome = 'invadido'")).as("UPDATE na forma '%s'", forma).isZero();
+			}
+		}
+		try (Connection c = banco.comoAppNaCamada().getConnection(); Statement s = c.createStatement();
+				ResultSet rs = s.executeQuery("SELECT nome FROM equipe.membro WHERE login = 'ana'")) {
+			rs.next();
+			assertThat(rs.getString(1)).isEqualTo("Ana");
+		}
+	}
+
+	@Test
+	void caf4_2_na_camada_grava_e_atualiza_mas_a_aplicacao_nao_apaga() throws SQLException {
+		try (Connection c = banco.comoAppNaCamada().getConnection(); Statement s = c.createStatement()) {
+			s.execute(
+					"INSERT INTO equipe.membro (login, nome, senha_hash, papel, criado_em, atualizado_em) VALUES ('bia', 'Bia', 'x', 'equipe', now(), now())");
+			assertThat(s.executeUpdate("UPDATE equipe.membro SET nome = 'Bia 2' WHERE login = 'bia'")).isEqualTo(1);
+			assertThatThrownBy(() -> s.execute("DELETE FROM equipe.membro WHERE login = 'bia'")).isInstanceOf(SQLException.class)
+					.hasMessageContaining("permission denied");
+		}
+		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
+			s.execute("DELETE FROM equipe.membro WHERE login = 'bia'");
+		}
+	}
+
+	@Test
+	void caf4_2_na_camada_as_tabelas_de_negocio_devolvem_zero_linhas_e_o_insert_falha() throws SQLException {
+		var fonte = banco.comoAppNaCamada();
+		assertThat(contar(fonte, "numero")).isZero();
+		try (Connection c = fonte.getConnection(); Statement s = c.createStatement()) {
+			assertThatThrownBy(() -> s.execute("INSERT INTO numero (instancia, apelido, criado_em) VALUES ('x', 'x', now())")).isInstanceOf(SQLException.class);
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"cliente", "global"})
+	void a_funcao_da_chave_responde_nulo_sem_a_camada(String forma) throws SQLException {
+		try (Connection c = como(forma).getConnection(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT equipe.app_camada_atual()")) {
+			rs.next();
+			assertThat(rs.getString(1)).isNull();
+		}
+	}
+}

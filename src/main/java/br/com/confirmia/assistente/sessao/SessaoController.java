@@ -1,7 +1,7 @@
 package br.com.confirmia.assistente.sessao;
 
-import java.security.MessageDigest;
 import java.time.Clock;
+import java.util.Optional;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
+import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
+import br.com.confirmia.assistente.base.equipe.MembroDaEquipe;
+import br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe;
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
@@ -35,7 +38,8 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * O ciclo de sessão do painel (rotas.py:375-410 e 622-697): login, renovar, troca da própria senha e /api/eu. O hash da
- * senha, o token e as senhas nunca vão para log, resposta de erro nem auditoria.
+ * senha, o token e as senhas nunca vão para log, resposta de erro nem auditoria. Desde a F4 (spec F4, D6 e D7) o dono é o membro {@code dono} da camada da
+ * equipe: o login só com a senha confere o hash dele no banco (a {@code ADMIN_PASSWORD} só o cria, na subida), com o mesmo contrato de antes.
  */
 @RestController
 class SessaoController {
@@ -57,16 +61,10 @@ class SessaoController {
 	private final Perfil perfil;
 	private final Clock relogio;
 	private final ResolvedorDoCliente resolvedor;
-	private final byte[] senhaDoDono;
+	private final RepositorioDaEquipe equipe;
 
 	SessaoController(ServicoDeToken token, BloqueioDeLogin bloqueio, RepositorioDeUsuarios usuarios,
-			Permissoes permissoes, Perfil perfil, Clock relogio, ResolvedorDoCliente resolvedor,
-			br.com.confirmia.assistente.base.config.Segredos segredos) {
-		String senhaDoDono = segredos.adminPassword();
-		// Sem a senha do dono a API toda ficaria desligada (503 no Python): aqui a subida falha, sem o valor na mensagem (D3)
-		if (senhaDoDono == null || PythonTexto.strip(senhaDoDono).isEmpty()) {
-			throw new IllegalStateException("ADMIN_PASSWORD precisa estar definida: a API não sobe sem a senha do dono");
-		}
+			Permissoes permissoes, Perfil perfil, Clock relogio, ResolvedorDoCliente resolvedor, RepositorioDaEquipe equipe) {
 		this.token = token;
 		this.bloqueio = bloqueio;
 		this.usuarios = usuarios;
@@ -74,7 +72,7 @@ class SessaoController {
 		this.perfil = perfil;
 		this.relogio = relogio;
 		this.resolvedor = resolvedor;
-		this.senhaDoDono = SenhaScrypt.bytesDaSenha(senhaDoDono);
+		this.equipe = equipe;
 	}
 
 	// --- login ---
@@ -93,18 +91,42 @@ class SessaoController {
 		if (corpo.usuario() != null && !PythonTexto.strip(corpo.usuario()).isEmpty()) {
 			return loginDeUsuario(corpo, ip);
 		}
-		// Comparação em tempo constante; conferir, comparar e contar na mesma seção crítica (nenhuma tentativa passa do limite)
-		byte[] enviada = SenhaScrypt.bytesDaSenha(corpo.senha());
-		if (bloqueio.conferirEContar(ip, null, () -> !MessageDigest.isEqual(enviada, senhaDoDono))) {
+		return loginDoDono(corpo, ip);
+	}
+
+	/**
+	 * O formulário só com a senha: confere o hash do membro {@code dono} (scrypt, fora da seção crítica do bloqueio; ele é relido depois, como no login de
+	 * usuário). Sem dono ativo confere um hash falso (o mesmo custo) e dá o mesmo {@code 401 "Senha errada"}; toda falha conta no bloqueio por IP.
+	 */
+	private Map<String, String> loginDoDono(ModelosDeSessao.LoginIn corpo, String ip) {
+		Optional<MembroDaEquipe> dono = equipe.dono();
+		String guardado = dono.isPresent() && dono.get().ativo() ? dono.get().senhaHash() : SenhaScrypt.hashFalso();
+		// O scrypt (HMAC) trata "senha" e "senha com NUL no fim" como a mesma chave; a ADMIN_PASSWORD de antes comparava byte a byte e nunca aceitou o NUL, e nenhuma senha de ambiente o tem
+		boolean confere = SenhaScrypt.confere(corpo.senha(), guardado) && corpo.senha().indexOf('\0') < 0;
+		Optional<MembroDaEquipe> atual = equipe.dono();
+		boolean falhou = !confere || atual.isEmpty() || !atual.get().ativo() || !atual.get().senhaHash().equals(guardado);
+		if (bloqueio.conferirEContar(ip, null, () -> falhou)) {
 			throw new ErroHttp(401, "Senha errada");
 		}
-		return resposta(token.emitir("admin", null, null));
+		return sessaoDoMembro(atual.get());
+	}
+
+	private Map<String, String> sessaoDoMembro(MembroDaEquipe membro) {
+		equipe.registrarLogin(membro.id());
+		log.info("Sessão aberta pelo membro {} da equipe", membro.id());
+		return resposta(token.emitir("e:" + membro.id(), membro.versaoSessao(), null));
 	}
 
 	/** A mesma resposta (e o mesmo tempo) para login inexistente, inativo e senha errada; todos contam no bloqueio. */
 	private Map<String, String> loginDeUsuario(ModelosDeSessao.LoginIn corpo, String ip) {
 		String login = ModelosDeSessao.normalizarLogin(corpo.usuario());
 		bloqueio.recusarSeBloqueado(ip, login);
+		// A equipe primeiro (os gatilhos da V10 garantem que um login não existe nas duas camadas); um login que não é de membro segue o caminho de sempre.
+		// Os dois fazem um scrypt e dão o mesmo 401 (spec F4, D6)
+		Optional<MembroDaEquipe> membro = login == null ? Optional.empty() : equipe.porLogin(login);
+		if (membro.isPresent()) {
+			return conferirLoginDaEquipe(corpo, ip, login, membro.get());
+		}
 		// O cliente vem do login (função da V6), antes de conferir a senha. Login que não existe não tem cliente: segue sem tocar em tabela de
 		// negócio, com o mesmo scrypt e o mesmo 401 (F2b, D10)
 		var cliente = resolvedor.doLogin(login);
@@ -112,6 +134,19 @@ class SessaoController {
 			return conferirLogin(corpo, ip, login, false);
 		}
 		return ContextoDoCliente.naRota(cliente.get(), () -> conferirLogin(corpo, ip, login, true));
+	}
+
+	private Map<String, String> conferirLoginDaEquipe(ModelosDeSessao.LoginIn corpo, String ip, String login, MembroDaEquipe membro) {
+		// Nenhuma senha passa do máximo nem leva NUL (a chave do HMAC o ignora no fim); o scrypt roda sempre: o mesmo custo em todo resultado
+		boolean bate = SenhaScrypt.confere(corpo.senha(), membro.ativo() ? membro.senhaHash() : SenhaScrypt.hashFalso());
+		boolean confere = bate && PythonTexto.tamanho(corpo.senha()) <= MAXIMO_SENHA && corpo.senha().indexOf('\0') < 0;
+		Optional<MembroDaEquipe> atual = equipe.porLogin(login);
+		boolean falhou = !confere || atual.isEmpty() || !atual.get().ativo() || !atual.get().senhaHash().equals(membro.senhaHash());
+		bloqueio.conferirEContar(ip, login, () -> falhou);
+		if (falhou) {
+			throw new ErroHttp(401, ERRO_LOGIN_USUARIO);
+		}
+		return sessaoDoMembro(atual.get());
 	}
 
 	/** {@code comCliente} falso: o login não tem usuário em cliente nenhum (o 401 de sempre, sem ler o banco, e a falha conta no bloqueio igual). */
@@ -158,6 +193,14 @@ class SessaoController {
 		}
 		JsonNode v = claims.get("v");
 		Long versao = v != null && v.isIntegralNumber() && v.canConvertToLong() ? v.asLong() : null;
+		SessaoDaEquipe doMembro = sessao.equipe();
+		if (doMembro != null) {
+			// O membro (e o admin de antes da F4, que vale como o dono) renova como e:<id>, com a versão que o banco tem agora
+			if (doMembro.comAcesso()) {
+				throw ErroHttp.tokenInvalido();
+			}
+			return resposta(token.emitir("e:" + doMembro.membroId(), sessao.versao(), (long) loginOriginal));
+		}
 		return resposta(token.emitir(claims.get("sub").asString(), versao, (long) loginOriginal));
 	}
 
@@ -192,16 +235,24 @@ class SessaoController {
 		var corpo = ModelosDeSessao.lerTrocaDeSenha(corpoJson, erros);
 		erros.lancarSeHouver();
 
-		if (sessao.dono()) {
-			throw new ErroHttp(409, "A senha do administrador é a ADMIN_PASSWORD do .env do servidor: troque lá");
+		SessaoDaEquipe doMembro = sessao.equipe();
+		if (doMembro != null && doMembro.comAcesso()) {
+			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
 		}
+		Long usuarioId = sessao.usuarioId();
+		if (doMembro == null && usuarioId == null) {
+			throw ErroHttp.tokenInvalido();
+		}
+		// O membro conta no bloqueio e na regra "igual ao login" pelo login dele, sem o prefixo da auditoria
+		String login = doMembro != null ? doMembro.login() : sessao.login();
 		String ip = requisicao.getRemoteAddr();
-		bloqueio.recusarSeBloqueado(ip, sessao.login());
-		recusarSenhaFraca(corpo.senhaNova(), sessao.login());
+		bloqueio.recusarSeBloqueado(ip, login);
+		recusarSenhaFraca(corpo.senhaNova(), login);
 		// Sem a linha (excluída ou com a versão já trocada por outro pedido) a sessão não vale mais
-		String guardado = usuarios.senhaDe(sessao.usuarioId(), sessao.versao()).orElseThrow(ErroHttp::tokenInvalido);
+		String guardado = (doMembro != null ? equipe.senhaDe(doMembro.membroId(), sessao.versao()) : usuarios.senhaDe(usuarioId, sessao.versao()))
+				.orElseThrow(ErroHttp::tokenInvalido);
 		boolean confere = SenhaScrypt.confere(corpo.senhaAtual(), guardado);
-		boolean errada = bloqueio.conferirEContar(ip, sessao.login(), () -> !confere);
+		boolean errada = bloqueio.conferirEContar(ip, login, () -> !confere);
 		if (errada) {
 			// 422 e não 401: o 401 encerra a sessão no painel, e a sessão continua valendo
 			throw new ErroHttp(422, "A senha atual não confere");
@@ -211,14 +262,24 @@ class SessaoController {
 		}
 		String novoHash = SenhaScrypt.gerarHash(corpo.senhaNova());
 		// Só se a sessão ainda é a atual: uma redefinição pelo dono no meio ganha
-		if (!usuarios.trocarSenha(sessao.usuarioId(), sessao.versao(), novoHash)) {
+		boolean trocou = doMembro != null ? equipe.trocarSenha(doMembro.membroId(), sessao.versao(), novoHash)
+				: usuarios.trocarSenha(usuarioId, sessao.versao(), novoHash);
+		if (!trocou) {
 			throw ErroHttp.tokenInvalido();
 		}
-		log.info("Usuário {} do painel trocou a própria senha", sessao.usuarioId());
+		String sub;
+		if (doMembro != null) {
+			log.info("Membro {} da equipe trocou a própria senha", doMembro.membroId());
+			sub = "e:" + doMembro.membroId();
+		}
+		else {
+			log.info("Usuário {} do painel trocou a própria senha", usuarioId);
+			sub = "u:" + usuarioId;
+		}
 		return ResponseEntity.ok()
 				.header("Cache-Control", "no-store")
 				.contentType(MediaType.APPLICATION_JSON)
-				.body(resposta(token.emitir("u:" + sessao.usuarioId(), sessao.versao() + 1, null)));
+				.body(resposta(token.emitir(sub, sessao.versao() + 1, null)));
 	}
 
 	/** 422 com a regra que falhou, nunca com a senha. */

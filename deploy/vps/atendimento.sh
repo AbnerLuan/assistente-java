@@ -230,6 +230,13 @@ sqlite_com_dados() {
     fi
 }
 
+# 1 se o banco do atendimento já tem um dono ativo na camada da equipe (F4a, schema equipe; o superusuário passa pelo RLS), senão 0
+dono_no_banco() {
+    local n
+    n=$(consulta_pg "SELECT CASE WHEN to_regclass('equipe.membro') IS NULL THEN 0 ELSE (SELECT count(*) FROM equipe.membro WHERE papel = 'dono' AND ativo) END" 2>/dev/null || true)
+    [[ $n =~ ^[0-9]+$ && $n -ge 1 ]] && echo 1 || echo 0
+}
+
 # Pré-condições do banco no PostgreSQL (F1d, D4 e D5). Acrescenta a `falhas` do conferir_precondicoes (variável local dele, visível aqui);
 # $1 = 1 se o volume está livre (só então o SQLite dele pode ser lido)
 precondicoes_do_banco_pg() {
@@ -291,6 +298,11 @@ conferir_precondicoes() {
         done
         for v in ADMIN_PASSWORD EVOLUTION_KEY; do
             estado=$(estado_do_segredo "$v" 1)
+            # F4a (D5): com o dono da equipe já no banco a ADMIN_PASSWORD deixa de ser exigida (a subida só avisa); sem dono (banco novo) ela cria o dono
+            if [[ $v == ADMIN_PASSWORD && $estado != presente && $MODO_BANCO == pg && $(dono_no_banco) == 1 ]]; then
+                echo "AVISO: ADMIN_PASSWORD $estado no .env.atendimento, mas o banco $BANCO_PG já tem o dono da equipe: segue sem ela. Uma volta para a imagem anterior à F4a exige a ADMIN_PASSWORD no .env (runbook: deploy/vps/README.md, \"A camada da equipe\")"
+                continue
+            fi
             [[ $estado == presente ]] || falhas+=("$v: $estado")
         done
         # Variáveis do PESSOAL no arquivo do atendimento: o Java do ATENDIMENTO recusaria subir (ou, pior, subiria misturado)

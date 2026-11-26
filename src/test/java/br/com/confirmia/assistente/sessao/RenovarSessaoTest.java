@@ -47,7 +47,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 	}
 
 	@Test
-	void ca04_6_devolve_token_novo_que_funciona_com_exp_posterior_e_mesmo_sub() {
+	void ca04_6_devolve_token_novo_que_funciona_com_exp_posterior_e_sub_do_membro_dono() {
 		// port: test_ca41_12_devolve_token_novo_que_funciona_com_exp_posterior_e_mesmo_sub
 		var m = admin();
 		String antigo = tokenComExpiracao(m, 600);
@@ -55,7 +55,8 @@ class RenovarSessaoTest extends BaseDeSessao {
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(corpo(r).size()).isEqualTo(2);
 		var novo = claims(corpo(r).get("token").asString());
-		assertThat(novo.get("sub").asString()).isEqualTo("admin");
+		// F4a (D6): o renovar do admin de antes da F4 devolve o token do membro dono (e:<id>), com a versão da sessão dele
+		assertThat(novo.get("sub").asString()).isEqualTo("e:1");
 		assertThat(novo.get("exp").asLong()).isGreaterThan(claims(antigo).get("exp").asLong());
 		assertThat(novo.get("exp").asLong()).isEqualTo(agoraEpoch() + 12 * 3600);
 		assertThat(novo.get("iat").asLong()).isEqualTo(agoraEpoch());

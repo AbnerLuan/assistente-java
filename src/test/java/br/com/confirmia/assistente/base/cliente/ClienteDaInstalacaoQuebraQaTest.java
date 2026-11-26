@@ -40,7 +40,11 @@ class ClienteDaInstalacaoQuebraQaTest {
 		var token = org.mockito.Mockito.mock(br.com.confirmia.assistente.base.seguranca.ServicoDeToken.class);
 		org.mockito.Mockito.when(token.identificar(org.mockito.ArgumentMatchers.any()))
 				.thenReturn(java.util.Optional.of(new br.com.confirmia.assistente.base.seguranca.ServicoDeToken.Identidade(null)));
-		return new FiltroDoCliente(new ClienteDaInstalacao(ambiente), token, org.mockito.Mockito.mock(ResolvedorDoCliente.class));
+		// O admin de antes da F4 vale como o membro dono (spec F4, D6): a camada da equipe é um dublê com o dono ativo
+		var equipe = org.mockito.Mockito.mock(br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe.class);
+		org.mockito.Mockito.when(equipe.dono()).thenReturn(java.util.Optional.of(
+				new br.com.confirmia.assistente.base.equipe.MembroDaEquipe(1, "dono", "Administrador", PapelDaEquipe.DONO, true, 1, false, "hash")));
+		return new FiltroDoCliente(new ClienteDaInstalacao(ambiente), token, org.mockito.Mockito.mock(ResolvedorDoCliente.class), equipe);
 	}
 
 	@Test

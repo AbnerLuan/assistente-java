@@ -35,6 +35,7 @@ _EXEC_PG = r'''      exec)
             *query_to_xml*) printf 'conversa 3\nmensagem 12\nlog_servidor 40\n' ;;
             *information_schema.tables*) echo "${FAKE_FLYWAY_EXISTE:-1}" ;;
             *"NOT success"*) echo "${FAKE_FLYWAY_FALHAS:-0}" ;;
+            *equipe.membro*) echo "${FAKE_DONO_NO_BANCO:-0}" ;;
             *"max(version"*) echo "${FAKE_FLYWAY_VERSAO:-3}" ;;
             *"FROM log_servidor"*)
               if [[ -n "${FAKE_PG_ERROS:-}" ]]; then echo "$FAKE_PG_ERROS"; else sql "${consulta//::timestamptz/}"; fi ;;

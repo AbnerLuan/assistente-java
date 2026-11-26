@@ -53,6 +53,9 @@ public abstract class TesteBase {
 	protected JdbcClient jdbc;
 	@Autowired
 	protected RelogioDeTeste relogio;
+	/** A ADMIN_PASSWORD deste contexto: o dono da equipe que a semente criaria dela (spec F4, D5); a maioria usa a padrão dos testes. */
+	@org.springframework.beans.factory.annotation.Value("${assistente.admin-password:}")
+	private String senhaDoDonoDoContexto;
 	@DynamicPropertySource
 	static void banco(DynamicPropertyRegistry registro) {
 		PostgresDeTeste.propriedades(registro);
@@ -63,6 +66,7 @@ public abstract class TesteBase {
 		relogio.definir(RelogioDeTeste.INICIO);
 		// TRUNCATE ... RESTART IDENTITY no banco compartilhado da JVM (o schema do Flyway já está lá): nunca DDL por teste
 		PostgresDeTeste.limpar();
+		PostgresDeTeste.semearODonoComSenha(senhaDoDonoDoContexto);
 	}
 
 	// --- dados ---

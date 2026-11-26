@@ -17,6 +17,9 @@ Só o que vale hoje; o que mudar por ADR (`docs/adr/`) entra aqui na mesma spec.
 - Nulos: Error Prone + NullAway em modo aviso (perfil `avisos`, `scripts/ci_avisos.py`). Pacote refatorado ganha `@NullMarked`
   (JSpecify) e zera os avisos dele; não use `null` com significado novo.
 - Java 25, Spring Boot 4, Spring MVC, JDBC com `JdbcClient`. Sem JPA, sem WebFlux, sem Lombok.
+- Camada da equipe (ADR-015): tabela nova da equipe vai no schema `equipe` (nunca em `public`), com RLS `ENABLE` + `FORCE`, a política `camada_da_equipe` e sem
+  `tenant_id`. O SQL que cita o schema `equipe` só existe em `base/equipe/` (e na `ConferenciaDoIsolamento`), `app.camada` só em `base/cliente/`, e só essas duas
+  pastas chamam `ContextoDoCliente.naCamadaDaEquipe`/`entrarNoCliente`. Teste de dois clientes cria e limpa os próprios clientes.
 - Código comum fica em `base.<fatia>` (spec 23a): `seguranca`, `erro`, `json`, `tempo`, `config`, `concorrencia`, `rede`, `texto`,
   `banco`, `whatsapp` (`Jids`, `Entrada`), `http` (`ClienteHttp`), `expurgo`
   (`ParteDoExpurgo`, 23b) e `base.teste` em `src/test` (`TesteBase`, `RelogioDeTeste`, `ConfigDeTeste`...). `base` não depende de módulo de

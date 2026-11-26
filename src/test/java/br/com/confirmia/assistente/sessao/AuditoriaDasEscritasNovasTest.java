@@ -72,11 +72,12 @@ class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
 	}
 
 	@Test
-	void ca04_14_dono_na_troca_de_senha_409_vira_linha_master() {
+	void ca04_14_dono_na_troca_de_senha_vira_linha_equipe_dono() {
+		// F4a (D7): o dono é um membro da equipe e troca a senha como o usuário (no lugar do 409 "troque no .env"); a senha atual errada é o 422
 		json("POST", "/api/auth/senha", tokenDoDonoComIat(), mapa("senha_atual", "x", "senha_nova", SENHA_NOVA));
 		assertThat(auditoriaTodas()).hasSize(1);
 		var l = auditoriaTodas().get(0);
-		assertThat(resumo(l)).containsExactly("null", "master", "POST", "/api/auth/senha", "null", 409L);
+		assertThat(resumo(l)).containsExactly("null", "equipe:dono", "POST", "/api/auth/senha", "null", 422L);
 	}
 
 	@Test
@@ -100,13 +101,13 @@ class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
 		json("POST", "/api/usuarios", dono, "{}");
 		var l = auditoriaTodas();
 		assertThat(l.stream().map(AuditoriaDasEscritasNovasTest::resumo).toList()).containsExactly(
-				List.of("null", "master", "POST", "/api/usuarios", "null", 201L),
-				List.of("null", "master", "PUT", "/api/usuarios/{id}", "{\"id\": " + id + "}", 200L),
-				List.of("null", "master", "POST", "/api/usuarios/{id}/senha", "{\"id\": " + id + "}", 200L),
-				List.of("null", "master", "DELETE", "/api/usuarios/{id}", "{\"id\": " + id + "}", 204L),
-				List.of("null", "master", "PUT", "/api/usuarios/{id}", "{\"id\": 999}", 404L),
-				List.of("null", "master", "DELETE", "/api/usuarios/{id}", "{\"id\": 999}", 404L),
-				List.of("null", "master", "POST", "/api/usuarios", "null", 422L));
+				List.of("null", "equipe:dono", "POST", "/api/usuarios", "null", 201L),
+				List.of("null", "equipe:dono", "PUT", "/api/usuarios/{id}", "{\"id\": " + id + "}", 200L),
+				List.of("null", "equipe:dono", "POST", "/api/usuarios/{id}/senha", "{\"id\": " + id + "}", 200L),
+				List.of("null", "equipe:dono", "DELETE", "/api/usuarios/{id}", "{\"id\": " + id + "}", 204L),
+				List.of("null", "equipe:dono", "PUT", "/api/usuarios/{id}", "{\"id\": 999}", 404L),
+				List.of("null", "equipe:dono", "DELETE", "/api/usuarios/{id}", "{\"id\": 999}", 404L),
+				List.of("null", "equipe:dono", "POST", "/api/usuarios", "null", 422L));
 		assertThat(l.toString()).doesNotContain("corpo-secreto").doesNotContain("corpo-do-master");
 		assertThat(l.stream().allMatch(x -> agoraLocal().equals(x.get("criado_em")))).isTrue();
 	}
@@ -146,7 +147,7 @@ class AuditoriaDasEscritasNovasTest extends BaseDeSessao {
 		assertThat(status(valido)).isEqualTo(422);
 		var l = auditoriaTodas();
 		assertThat(l).hasSize(1);
-		assertThat(resumo(l.get(0))).containsExactly("null", "master", "POST", "/api/usuarios", "null", 422L);
+		assertThat(resumo(l.get(0))).containsExactly("null", "equipe:dono", "POST", "/api/usuarios", "null", 422L);
 	}
 
 	@Test

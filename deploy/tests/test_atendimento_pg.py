@@ -6,7 +6,7 @@ import re
 import tarfile
 
 from falsos import VPS, ler
-from falsos19 import CABECALHO_AGE, RECIPIENTE, SERVICO
+from falsos19 import CABECALHO_AGE, ENV_ATEND, RECIPIENTE, SERVICO
 from falsos_f1d import SENHAS_PG, TesteF1d
 
 CADDY = VPS / "caddy"
@@ -115,6 +115,36 @@ class CAF1d_3_LigarLeOPostgres(Base):
         c.commit()
         c.close()
         self.assertEqual(self.ligar(a2, "--confirmo-modos").returncode, 0)
+
+
+def sem_admin_password():
+    return "\n".join(l for l in ENV_ATEND.splitlines() if not l.startswith("ADMIN_PASSWORD")) + "\n"
+
+
+class CAF4a_AdminPasswordComODonoNoBanco(Base):
+    """Spec F4a (D5): com o dono da equipe já no banco a ADMIN_PASSWORD deixa de ser exigida (só avisa); sem dono (banco novo) ela cria o dono e segue exigida."""
+
+    def test_sem_admin_password_e_com_dono_no_banco_liga_e_avisa(self):
+        a = self.preparar(env_atend=sem_admin_password())
+        r = self.ligar(a, FAKE_DONO_NO_BANCO="1")
+        self.assertEqual(r.returncode, 0, self.saida(r))
+        self.assertIn("AVISO: ADMIN_PASSWORD ausente", self.saida(r))
+        self.assertIn("segue sem ela", self.saida(r))
+
+    def test_sem_admin_password_e_sem_dono_no_banco_recusa(self):
+        a = self.preparar(env_atend=sem_admin_password())
+        self.recusa(a, self.ligar(a, FAKE_DONO_NO_BANCO="0"), "ADMIN_PASSWORD: ausente")
+
+    def test_com_admin_password_nao_avisa_nada_dela(self):
+        a = self.preparar()
+        r = self.ligar(a, FAKE_DONO_NO_BANCO="1")
+        self.assertEqual(r.returncode, 0, self.saida(r))
+        self.assertNotIn("ADMIN_PASSWORD ausente", self.saida(r))
+
+    def test_so_a_admin_password_some_a_evolution_key_continua_exigida(self):
+        env = "\n".join(l for l in sem_admin_password().splitlines() if not l.startswith("EVOLUTION_KEY")) + "\n"
+        a = self.preparar(env_atend=env)
+        self.recusa(a, self.ligar(a, FAKE_DONO_NO_BANCO="1"), "EVOLUTION_KEY: ausente")
 
 
 class CAF1d_4_VersaoDoFlyway(Base):

@@ -68,11 +68,6 @@ public final class ResolvedorDoCliente {
 		return instalacao.id();
 	}
 
-	/** O cliente da sessão {@code master} ({@code ADMIN_PASSWORD}, e o passe entre painéis): o da instalação até a F4. */
-	public IdDoCliente doMaster() {
-		return instalacao.id();
-	}
-
 	private Optional<IdDoCliente> consultar(String sql, Object chave) {
 		List<Long> linhas = ContextoDoCliente.global(() -> jdbc.sql(sql).param(chave).query(Long.class).list());
 		if (linhas.isEmpty() || linhas.getFirst() == null) {

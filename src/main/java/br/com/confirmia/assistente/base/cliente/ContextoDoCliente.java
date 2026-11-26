@@ -9,7 +9,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * O cliente da operação em curso (spec F2, D3): um {@link ScopedValue} (final no Java 25), não {@code ThreadLocal}. Não vaza entre pedidos de uma
  * thread reaproveitada e não pode ser trocado no meio: ligar outro cliente dentro de um contexto já ligado, ou ligar um com uma transação do Spring
- * aberta, lança {@link IllegalStateException} (a F4 cria o caminho explícito da equipe). O contexto não passa para outra thread sozinho: cada ponto
+ * aberta, lança {@link IllegalStateException}. O único aninhamento permitido é o caminho explícito da equipe Deu Retorno (spec F4, D3): {@link #naCamadaDaEquipe}
+ * abre a camada da equipe (sem cliente) e, de dentro dela, {@link #entrarNoCliente} entra num cliente. O contexto não passa para outra thread sozinho: cada ponto
  * que entrega trabalho a uma thread virtual ou a um executor usa {@link #propagar}. Não é estado entre pedidos (ADR-009). Só esta classe e a
  * {@link ClienteNaConexao} conhecem o valor; o resto do código não escreve {@code tenant_id}: o RLS é o mecanismo (D16).
  */
@@ -20,15 +21,23 @@ public final class ContextoDoCliente {
 	 * pelo filtro a partir do token, antes de a rota ser conhecida; uma rota sem sessão (login, webhook, retorno do gateway) resolve o próprio
 	 * cliente por fonte confiável e pode trocá-lo ({@link #naRota}).
 	 */
-	private record Escopo(@Nullable IdDoCliente cliente, boolean doPedido) {
+	private record Escopo(@Nullable IdDoCliente cliente, boolean doPedido, boolean camada, @Nullable SessaoDaEquipe equipe) {
 
 		Escopo(@Nullable IdDoCliente cliente) {
-			this(cliente, false);
+			this(cliente, false, false, null);
+		}
+
+		Escopo(@Nullable IdDoCliente cliente, boolean doPedido) {
+			this(cliente, doPedido, false, null);
 		}
 
 		boolean mesmoCliente(Escopo outro) {
 			return java.util.Objects.equals(cliente, outro.cliente);
 		}
+	}
+
+	/** O que a conexão leva: o valor de {@code app.tenant_id} e o de {@code app.camada} (spec F4, D3); as três formas: cliente, camada da equipe e global. */
+	record Chaves(String tenant, String camada) {
 	}
 
 	private static final ScopedValue<Escopo> ESCOPO = ScopedValue.newInstance();
@@ -68,6 +77,56 @@ public final class ContextoDoCliente {
 			}
 		}
 		return rodar(new Escopo(cliente), operacao);
+	}
+
+	/**
+	 * O pedido de um membro da equipe (spec F4, D7): o filtro liga o cliente do pedido junto com quem está operando. Na instalação do membro é o cliente da
+	 * instalação; com acesso (F4b), o cliente do acesso. Vale até a rota decidir outra coisa, como {@link #doPedido}.
+	 */
+	public static <T> T daEquipe(SessaoDaEquipe equipe, IdDoCliente cliente, Callable<T> operacao) {
+		Escopo novo = new Escopo(cliente, true, false, equipe);
+		if (ESCOPO.isBound() && ESCOPO.get().doPedido() && ESCOPO.get().equipe() == null) {
+			// Só o cliente provisório do pedido (o que o filtro ligou antes de saber quem é): a sessão da equipe o substitui, sem mudar de cliente de forma explícita
+			return ligar(novo, operacao);
+		}
+		return rodar(novo, operacao);
+	}
+
+	/**
+	 * A camada da equipe (spec F4, D3): {@code app.tenant_id} vazio e {@code app.camada = 'equipe'}, só as tabelas do schema {@code equipe} respondem. Só roda sem
+	 * contexto ligado (login, subida, linha de comando), de dentro de uma sessão da equipe sem acesso (o pedido de um membro na instalação dele) ou no lugar do
+	 * cliente que o filtro ligou do token de uma rota sem sessão (o login com um {@code Authorization} que a rota nem usa, como {@link #naRota}). Dentro de sessão de
+	 * cliente, de sessão de acesso ou com transação aberta: {@link IllegalStateException}. Só {@code base/equipe} e {@code base/cliente} a chamam.
+	 */
+	public static <T> T naCamadaDaEquipe(Callable<T> operacao) {
+		Escopo atual = ESCOPO.isBound() ? ESCOPO.get() : null;
+		if (atual != null && atual.camada()) {
+			return chamar(operacao);
+		}
+		boolean provisorio = atual != null && atual.doPedido() && atual.equipe() == null;
+		boolean membroNaInstalacao = atual != null && atual.equipe() != null && !atual.equipe().comAcesso();
+		if (atual != null && !provisorio && !membroNaInstalacao) {
+			throw new IllegalStateException("A camada da equipe não se abre dentro de uma sessão de cliente nem de uma sessão de acesso");
+		}
+		exigirSemTransacao();
+		return ligar(new Escopo(null, false, true, atual == null ? null : atual.equipe()), operacao);
+	}
+
+	/**
+	 * O caminho explícito da equipe para dentro de um cliente (spec F4, D3): só roda dentro de {@link #naCamadaDaEquipe}; liga o cliente e, ao sair, a conexão volta
+	 * à camada. Fora dela, ou com transação aberta, {@link IllegalStateException}. Só {@code base/equipe} e {@code base/cliente} a chamam.
+	 */
+	public static <T> T entrarNoCliente(IdDoCliente cliente, Callable<T> operacao) {
+		if (!ESCOPO.isBound() || !ESCOPO.get().camada()) {
+			throw new IllegalStateException("Só se entra num cliente de dentro da camada da equipe");
+		}
+		exigirSemTransacao();
+		return ligar(new Escopo(cliente, false, false, ESCOPO.get().equipe()), operacao);
+	}
+
+	/** Quem da equipe está operando, se for sessão da equipe (inclusive dentro da camada e do cliente acessado). */
+	public static Optional<SessaoDaEquipe> equipe() {
+		return ESCOPO.isBound() ? Optional.ofNullable(ESCOPO.get().equipe()) : Optional.empty();
 	}
 
 	public static void executar(IdDoCliente cliente, Runnable operacao) {
@@ -113,13 +172,14 @@ public final class ContextoDoCliente {
 		return () -> ScopedValue.where(ESCOPO, escopo).call(trabalho::call);
 	}
 
-	/** O valor de {@code app.tenant_id} da conexão: o id, ou vazio no global. Sem contexto: {@link SemClienteNoContexto}. */
-	static String valorDaConexao() {
+	/** As chaves da conexão: o cliente (ou vazio) e a camada (ou vazio). Sem contexto: {@link SemClienteNoContexto}. */
+	static Chaves chavesDaConexao() {
 		if (!ESCOPO.isBound()) {
 			throw new SemClienteNoContexto();
 		}
-		IdDoCliente cliente = ESCOPO.get().cliente();
-		return cliente == null ? "" : Long.toString(cliente.valor());
+		Escopo escopo = ESCOPO.get();
+		String tenant = escopo.cliente() == null ? "" : Long.toString(escopo.cliente().valor());
+		return new Chaves(tenant, escopo.camada() ? "equipe" : "");
 	}
 
 	private static <T> T rodar(Escopo escopo, Callable<T> operacao) {
@@ -129,9 +189,17 @@ public final class ContextoDoCliente {
 			}
 			return chamar(operacao);
 		}
+		exigirSemTransacao();
+		return ligar(escopo, operacao);
+	}
+
+	private static void exigirSemTransacao() {
 		if (TransactionSynchronizationManager.isActualTransactionActive()) {
 			throw new IllegalStateException("Há uma transação aberta: o cliente não se liga no meio dela");
 		}
+	}
+
+	private static <T> T ligar(Escopo escopo, Callable<T> operacao) {
 		try {
 			return ScopedValue.where(ESCOPO, escopo).call(operacao::call);
 		}

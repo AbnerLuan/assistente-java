@@ -424,6 +424,11 @@ jobs:
           admin=$(docker exec "$J" curl -sS -m 4 -w '\n%{http_code}' http://127.0.0.1:8000/admin/)
           [ "$(printf '%s' "$admin" | tail -n 1)" = 200 ] && printf '%s' "$admin" | grep -qi '<html' || falhou "GET /admin/ sem 200 e HTML"
           [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/eu)" = 401 ] || falhou "GET /api/eu sem token diferente de 401"
+          # Spec F4a: a V10 criou o schema equipe (fora de public, com o dono do schema como prova_dono) e a subida criou o dono da equipe a partir da
+          # ADMIN_PASSWORD; o login só com a senha o aceita (o token é do membro) e uma senha errada não
+          [ "$(docker exec "$P" psql -U postgres -d assistente_prova -tAc "SELECT count(*) FROM equipe.membro WHERE papel = 'dono' AND ativo")" = 1 ]             || falhou "a subida não criou o dono da equipe (equipe.membro)"
+          [ "$(docker exec "$J" sh -c 'curl -sS -m 4 -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "{\"senha\": \"$ADMIN_PASSWORD\"}" http://127.0.0.1:8000/api/auth/login')" = 200 ]             || falhou "o login do dono com a ADMIN_PASSWORD não deu 200"
+          [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"senha": "errada"}' http://127.0.0.1:8000/api/auth/login)" = 401 ]             || falhou "o login do dono com senha errada não deu 401"
           # RSS do Java ocioso: abaixo de 80% de 512 MB (419430 kB)
           rss=$(docker exec "$J" awk '/VmRSS/ {print $2}' /proc/1/status)
           echo "RSS do Java ocioso: $((rss / 1024)) MB de 512 MB (limite de 80%: 409 MB)" | tee -a "$GITHUB_STEP_SUMMARY"
