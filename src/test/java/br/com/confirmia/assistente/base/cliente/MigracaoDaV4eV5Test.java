@@ -31,8 +31,8 @@ class MigracaoDaV4eV5Test {
 			var tabelas = new ArrayList<String>();
 			try (ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', "
 					// as duas da V8 (F3b) são novas, sem dado migrado: o teste de privilégios e da semente do cliente 1 as cobre
-					// e as três da V13 (retomada), idem
-					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada') ORDER BY tablename")) {
+					// e as três da V13 (retomada) e o aceite da V14 (C1), idem
+					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada', 'aceite') ORDER BY tablename")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}
@@ -67,8 +67,8 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes.values()).as("todas as tabelas preenchidas").allMatch(n -> n > 0);
 		assertThat(antes).hasSize(30);
 
-		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) e a V13 (VR; seu seed fica de fora): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(10);
+		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b), a V13 (VR; seu seed fica de fora) e a V14 (C1): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(11);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);

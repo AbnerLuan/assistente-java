@@ -126,8 +126,10 @@ class FuncoesDaV7QaTest {
 	void caf3_1_qa_o_resolvedor_so_le_o_combinado_e_nao_escreve_nem_cria_nada() throws SQLException {
 		try (Connection c = banco.comoSuperusuario().getConnection()) {
 			String r = SchemaDoPostgres.PAPEL_RESOLVEDOR;
-			assertThat(um(c, "SELECT count(*) FROM information_schema.column_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))
-					.isEqualTo("0");
+			// só o que a V14 (C1, D22) deu para criar o cliente e mudar a situação dele (equipe.criar_cliente e equipe.mudar_situacao_do_cliente); nenhuma outra escrita
+			assertThat(um(c, "SELECT string_agg(table_name || '.' || column_name || ':' || privilege_type, ',' ORDER BY table_name, column_name, privilege_type) "
+					+ "FROM information_schema.column_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))
+					.isEqualTo("cliente.nome:INSERT,cliente.situacao:INSERT,cliente.situacao:UPDATE");
 			assertThat(um(c, "SELECT count(*) FROM information_schema.table_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))
 					.isEqualTo("0");
 			assertThat(um(c, "SELECT has_schema_privilege('" + r + "', 'public', 'CREATE')")).isEqualTo("f");
