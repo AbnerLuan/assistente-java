@@ -52,8 +52,10 @@ class RetomadaEntreClientesTest extends BaseDaRetomada {
 				"INSERT INTO conversa (id, numero_id, jid, apelido, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) VALUES (" + id + ", "
 						+ NUMERO_DE_B + ", '" + jid + "', 'B', 'individual', 'MODULO', 'atendimento', true, now())",
 				"INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) VALUES (" + id + ", 'ia', now())",
-				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + id + ", '" + jid + "', 'user', 'oi de B', '2026-10-12T18:00:00-03:00')",
-				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + id + ", '" + jid + "', 'assistant', 'ola de B', '2026-10-12T18:30:00-03:00')");
+				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + id + ", '" + jid
+						+ "', 'user', 'oi de B', '2026-10-12T18:00:00-03:00')",
+				"INSERT INTO mensagem (conversa_id, jid, papel, conteudo, criado_em) VALUES (" + id + ", '" + jid
+						+ "', 'assistant', 'ola de B', '2026-10-12T18:30:00-03:00')");
 	}
 
 	private long doBancoLong(String sql) {
@@ -82,7 +84,8 @@ class RetomadaEntreClientesTest extends BaseDaRetomada {
 		assertThat(doBancoLong("SELECT count(*) FROM retomada_envio r JOIN conversa c ON c.tenant_id = r.tenant_id AND c.id = r.conversa_id "
 				+ "JOIN numero n ON n.tenant_id = c.tenant_id AND n.id = c.numero_id WHERE n.instancia = 'atend-a' AND r.tenant_id = 1")).isEqualTo(1);
 		assertThat(doBancoLong("SELECT count(*) FROM retomada_envio r JOIN conversa c ON c.tenant_id = r.tenant_id AND c.id = r.conversa_id "
-				+ "JOIN numero n ON n.tenant_id = c.tenant_id AND n.id = c.numero_id WHERE n.instancia = '" + INSTANCIA_DE_B + "' AND r.tenant_id = 2")).isEqualTo(1);
+				+ "JOIN numero n ON n.tenant_id = c.tenant_id AND n.id = c.numero_id WHERE n.instancia = '" + INSTANCIA_DE_B + "' AND r.tenant_id = 2"))
+				.isEqualTo(1);
 		// as mensagens e os eventos da retomada ficaram cada um no seu cliente
 		assertThat(doBancoLong("SELECT count(*) FROM atendimento_evento WHERE tipo = 'retomada_enviada' AND tenant_id = 1")).isEqualTo(1);
 		assertThat(doBancoLong("SELECT count(*) FROM atendimento_evento WHERE tipo = 'retomada_enviada' AND tenant_id = 2")).isEqualTo(1);
@@ -195,13 +198,15 @@ class RetomadaEntreClientesTest extends BaseDaRetomada {
 		var escrita = ForaDoContexto.chamar(() -> put(ROTA.formatted(numA), tokenDeB,
 				"{\"ligada\":false,\"tentativas\":[{\"apos_dias\":1,\"texto\":\"hackeado\"}]}"));
 		assertThat(status(escrita)).isEqualTo(404);
-		assertThat(jdbc.sql("SELECT to_jsonb(r)::text FROM retomada_config r WHERE numero_id = ?").param(numA).query(String.class).single()).isEqualTo(antesDeA);
+		assertThat(jdbc.sql("SELECT to_jsonb(r)::text FROM retomada_config r WHERE numero_id = ?").param(numA).query(String.class).single())
+				.isEqualTo(antesDeA);
 		// a rota do número dele funciona, e só mexe no dele
 		var proprio = ForaDoContexto.chamar(() -> put(ROTA.formatted(NUMERO_DE_B), tokenDeB,
 				"{\"tentativas\":[{\"apos_dias\":2,\"texto\":\"texto do B\"}]}"));
 		assertThat(status(proprio)).isEqualTo(200);
 		assertThat(json(proprio).path("tentativas").get(0).path("texto").asString()).isEqualTo("texto do B");
-		assertThat(jdbc.sql("SELECT to_jsonb(r)::text FROM retomada_config r WHERE numero_id = ?").param(numA).query(String.class).single()).isEqualTo(antesDeA);
+		assertThat(jdbc.sql("SELECT to_jsonb(r)::text FROM retomada_config r WHERE numero_id = ?").param(numA).query(String.class).single())
+				.isEqualTo(antesDeA);
 		assertThat(doBanco("SELECT tentativas_json::text FROM retomada_config WHERE tenant_id = 2")).contains("texto do B");
 	}
 

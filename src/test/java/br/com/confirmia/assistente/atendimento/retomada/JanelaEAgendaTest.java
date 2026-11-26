@@ -38,7 +38,7 @@ class JanelaEAgendaTest extends BaseDaRetomada {
 			for (LocalDateTime inicio = de; !inicio.isAfter(ate); inicio = inicio.plusMinutes(1)) {
 				int s = sorteioDe(c, inicio, 1);
 				LocalDateTime sai = esperado(inicio.plusDays(1), s, SEG_SAB, SEM_FERIADOS);
-				if (serve.test(new LocalDateTime[] { inicio, sai })) {
+				if (serve.test(new LocalDateTime[]{inicio, sai})) {
 					semearMensagem(c, "user", "oi, quanto custa?", F.format(inicio.minusMinutes(30)));
 					semearMensagem(c, "assistant", "Olá! Posso ajudar.", F.format(inicio));
 					return new Plantada(c, inicio, s);
@@ -245,7 +245,8 @@ class JanelaEAgendaTest extends BaseDaRetomada {
 		for (long conv = 1; conv <= 400; conv++) {
 			vistos.add(AgendaDaRetomada.sorteioEmMinutos(conv, "2026-10-12T18:30:00", 1));
 		}
-		assertThat(vistos.size()).as("400 conversas com a última mensagem no mesmo minuto: quantos deslocamentos distintos (esperado: perto de 31)").isGreaterThan(20);
+		assertThat(vistos.size()).as("400 conversas com a última mensagem no mesmo minuto: quantos deslocamentos distintos (esperado: perto de 31)")
+				.isGreaterThan(20);
 	}
 
 	@Test

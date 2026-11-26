@@ -18,8 +18,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("assistente.retomada")
 public record PropriedadesDaRetomada(@DefaultValue("false") boolean ativo, @DefaultValue("30") int idadeMaximaDias,
 		@DefaultValue("6") int tetoPorContato30Dias, @DefaultValue("45") int intervaloMinS, @DefaultValue("180") int intervaloMaxS,
-		@DefaultValue({ "parar", "pare", "para de mandar", "sair", "nao quero", "nao tenho interesse", "sem interesse", "remover",
-				"me tira da lista", "nao me mande mais", "stop", "chega", "descadastrar" }) List<String> palavrasDeSaida) {
+		@DefaultValue({
+				"parar", "pare", "para de mandar", "sair", "nao quero", "nao tenho interesse", "sem interesse", "remover",
+				"me tira da lista", "nao me mande mais", "stop", "chega", "descadastrar"}) List<String> palavrasDeSaida) {
 
 	public PropriedadesDaRetomada {
 		if (idadeMaximaDias < 1 || tetoPorContato30Dias < 1 || intervaloMinS < 1 || intervaloMaxS < intervaloMinS) {

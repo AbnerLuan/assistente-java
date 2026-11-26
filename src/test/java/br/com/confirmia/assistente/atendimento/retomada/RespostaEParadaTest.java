@@ -60,7 +60,7 @@ class RespostaEParadaTest extends BaseDaRetomada {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "👍", "ok", "?", "   ", "Não", "a", "😡😡😡", "[áudio] oi", "<script>alert(1)</script>", "日本語のメッセージ" })
+	@ValueSource(strings = {"👍", "ok", "?", "   ", "Não", "a", "😡😡😡", "[áudio] oi", "<script>alert(1)</script>", "日本語のメッセージ"})
 	void cav3_2_qualquer_texto_do_contato_conta_como_resposta(String texto) {
 		long c = comRetomadaEnviada();
 		cliente(texto.isBlank() ? "." : texto);
@@ -157,8 +157,8 @@ class RespostaEParadaTest extends BaseDaRetomada {
 	// ---------------- CAV.4 ----------------
 
 	@ParameterizedTest
-	@ValueSource(strings = { "Não quero mais", "PARE!", "sair", "  Sair.  ", "STOP", "nao quero", "Não tenho interesse", "me tira da lista!!!", "REMOVER",
-			"descadastrar", "chega", "para de mandar", "NÃO ME MANDE MAIS", "sem interesse", "parar", "Sair 😡" })
+	@ValueSource(strings = {"Não quero mais", "PARE!", "sair", "  Sair.  ", "STOP", "nao quero", "Não tenho interesse", "me tira da lista!!!", "REMOVER",
+			"descadastrar", "chega", "para de mandar", "NÃO ME MANDE MAIS", "sem interesse", "parar", "Sair 😡"})
 	void cav4_1_palavra_de_saida_marca_o_contato_com_origem_palavra_e_as_tentativas_param(String texto) {
 		long c = comRetomadaEnviada();
 		contatoDiz(texto);
@@ -185,8 +185,8 @@ class RespostaEParadaTest extends BaseDaRetomada {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "não quero preenchimento, quero botox", "quero saber mais", "sair de casa hoje não dá, qual o valor?", "Não", "nao", "mais",
-			"pare de falar do preço e me diga o horário", "quero receber o orçamento por e-mail", "paraquedas", "estou saindo agora" })
+	@ValueSource(strings = {"não quero preenchimento, quero botox", "quero saber mais", "sair de casa hoje não dá, qual o valor?", "Não", "nao", "mais",
+			"pare de falar do preço e me diga o horário", "quero receber o orçamento por e-mail", "paraquedas", "estou saindo agora"})
 	void cav4_3_frase_que_nao_e_uma_saida_nao_marca_ninguem(String texto) {
 		long c = comRetomadaEnviada();
 		contatoDiz(texto);

@@ -29,9 +29,9 @@ class ElegibilidadeDaRetomadaTest extends BaseDaRetomada {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "humano", "silenciada", "sombra", "desligado", "bloqueado", "ultima_do_contato", "grupo", "nao_autorizada", "sem_destino",
+	@ValueSource(strings = {"humano", "silenciada", "sombra", "desligado", "bloqueado", "ultima_do_contato", "grupo", "nao_autorizada", "sem_destino",
 			"numero_inativo", "numero_desconectado", "marca_sem_retomada", "retomada_desligada_no_numero", "sem_config_de_retomada", "so_a_ia_escreveu",
-			"sem_mensagens", "sem_linha_de_estado", "ultima_e_do_atendente_humano_mas_estado_humano", "tentativas_vazias" })
+			"sem_mensagens", "sem_linha_de_estado", "ultima_e_do_atendente_humano_mas_estado_humano", "tentativas_vazias"})
 	void cav5_1_cada_condicao_de_inelegibilidade_impede_a_retomada(String condicao) {
 		long c = retomavel(CLI);
 		switch (condicao) {

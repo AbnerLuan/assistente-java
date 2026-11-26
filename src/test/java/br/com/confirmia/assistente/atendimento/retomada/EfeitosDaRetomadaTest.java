@@ -75,7 +75,7 @@ class EfeitosDaRetomadaTest extends BaseDaRetomada {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "nao_json", "sem_key_id", "key_vazio", "404", "400", "500", "recusada", "302" })
+	@ValueSource(strings = {"nao_json", "sem_key_id", "key_vazio", "404", "400", "500", "recusada", "302"})
 	void vr_resposta_estranha_da_evolution_nunca_derruba_a_volta_e_a_tentativa_nunca_e_reenviada(String modo) {
 		retomavel(CLI);
 		evo.falhar("sendtext", modo);

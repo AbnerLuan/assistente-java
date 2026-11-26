@@ -37,7 +37,8 @@ class RepositorioDaRetomada {
 		this.jdbc = jdbc;
 	}
 
-	@Nullable NumeroDaRetomada numero(long numeroId) {
+	@Nullable
+	NumeroDaRetomada numero(long numeroId) {
 		return jdbc.sql("SELECT id, instancia, status, ativo FROM numero WHERE id = ?").param(numeroId)
 				.query((rs, i) -> new NumeroDaRetomada(rs.getLong("id"), rs.getString("instancia"), rs.getString("status"), rs.getBoolean("ativo")))
 				.optional().orElse(null);
@@ -171,7 +172,8 @@ class RepositorioDaRetomada {
 	}
 
 	/** Quando a conversa teve a última retomada reservada (as que contam), ou nulo. */
-	@Nullable String ultimaRetomadaEm(long conversaId) {
+	@Nullable
+	String ultimaRetomadaEm(long conversaId) {
 		return jdbc.sql("SELECT max(reservada_em) FROM retomada_envio WHERE conversa_id = ? AND estado IN " + ESTADOS_QUE_CONTAM).param(conversaId)
 				.query(String.class).optional().orElse(null);
 	}
@@ -183,7 +185,8 @@ class RepositorioDaRetomada {
 	}
 
 	/** A conversa como o módulo a entende, para o envio. */
-	@Nullable ConversaDoModulo conversa(long conversaId) {
+	@Nullable
+	ConversaDoModulo conversa(long conversaId) {
 		return jdbc.sql("SELECT id, numero_id, jid, apelido, autorizada, destino_tipo, destino_modulo FROM conversa WHERE id = ?").param(conversaId)
 				.query((rs, i) -> new ConversaDoModulo(rs.getLong("id"), rs.getLong("numero_id"), rs.getString("jid"), rs.getString("apelido"),
 						rs.getBoolean("autorizada"), rs.getString("destino_tipo"), rs.getString("destino_modulo")))
@@ -221,13 +224,15 @@ class RepositorioDaRetomada {
 	// --- resposta do contato e "não quero" (D4, D7) ---
 
 	/** O instante da última retomada que saiu e ainda não foi respondida, desde o limite; nulo se não há. */
-	@Nullable String retomadaSemResposta(long conversaId, String desde) {
+	@Nullable
+	String retomadaSemResposta(long conversaId, String desde) {
 		String quando = jdbc.sql("SELECT coalesce(enviada_em, reservada_em) FROM retomada_envio WHERE conversa_id = ? AND estado IN ('enviada', 'incerta') "
 				+ "ORDER BY id DESC LIMIT 1").param(conversaId).query(String.class).optional().orElse(null);
 		if (quando == null || quando.compareTo(desde) < 0) {
 			return null;
 		}
-		boolean respondida = jdbc.sql("SELECT EXISTS (SELECT 1 FROM atendimento_evento WHERE conversa_id = ? AND tipo = 'retomada_respondida' AND criado_em >= ?)")
+		boolean respondida = jdbc
+				.sql("SELECT EXISTS (SELECT 1 FROM atendimento_evento WHERE conversa_id = ? AND tipo = 'retomada_respondida' AND criado_em >= ?)")
 				.params(conversaId, quando).query(Boolean.class).single();
 		return respondida ? null : quando;
 	}

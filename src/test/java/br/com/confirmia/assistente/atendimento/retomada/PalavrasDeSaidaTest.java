@@ -14,16 +14,18 @@ class PalavrasDeSaidaTest {
 	private final PalavrasDeSaida palavras = new PalavrasDeSaida(PropriedadesDaRetomada.valoresDeSempre(true).palavrasDeSaida());
 
 	@ParameterizedTest
-	@ValueSource(strings = { "Não quero mais", "PARE!", "sair", "Sair.", "  pare  ", "NAO QUERO", "não   quero   mais", "Parar", "stop", "STOP!!!", "Chega",
+	@ValueSource(strings = {"Não quero mais", "PARE!", "sair", "Sair.", "  pare  ", "NAO QUERO", "não   quero   mais", "Parar", "stop", "STOP!!!", "Chega",
 			"Remover", "me tira da lista", "Me tira da lista!!!", "não me mande mais", "descadastrar", "sem interesse", "Não tenho interesse", "sair 😡",
-			"NA\u0303O TENHO INTERESSE", "pare.", "\tsair\n" })
+			"NA\u0303O TENHO INTERESSE", "pare.", "\tsair\n"})
 	void cav4_unidade_casa(String texto) {
 		assertThat(palavras.pedeSaida(texto)).as(texto).isTrue();
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", " ", "!!!", "não", "mais", "não quero preenchimento, quero botox", "quero saber mais", "sair de casa agora", "pare de falar do preço",
-			"não quero mais receber mensagens", "pare de me mandar mensagem por favor", "obrigada, pode parar", "parem", "saia", "SAIR SAIR SAIR SAIR SAIR SAIR SAIR SAIR SAIR" })
+	@ValueSource(strings = {"", " ", "!!!", "não", "mais", "não quero preenchimento, quero botox", "quero saber mais", "sair de casa agora",
+			"pare de falar do preço",
+			"não quero mais receber mensagens", "pare de me mandar mensagem por favor", "obrigada, pode parar", "parem", "saia",
+			"SAIR SAIR SAIR SAIR SAIR SAIR SAIR SAIR SAIR"})
 	void cav4_unidade_nao_casa(String texto) {
 		assertThat(palavras.pedeSaida(texto)).as(texto).isFalse();
 	}

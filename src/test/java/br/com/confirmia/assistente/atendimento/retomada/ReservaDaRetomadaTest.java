@@ -189,8 +189,9 @@ class ReservaDaRetomadaTest extends BaseDaRetomada {
 			var voltaDoLaco = pool.submit(Propaga.call(() -> laco.voltar()));
 			assertThat(dentro.await(20, TimeUnit.SECONDS)).as("o envio chegou à Evolution falsa").isTrue();
 			// quem consegue o lock da conversa só o consegue depois de o laço soltá-lo: o que ele vê é o estado "ao soltar"
-			var visto = locks.comLock(numA, CLI, Duration.ofSeconds(20), () -> new long[] { contar("mensagem_enviada", ""),
-					contar("mensagem", "papel = 'atendente'"), contar("retomada_envio", "wa_msg_id IS NOT NULL"), contar("atendimento_evento", "tipo = 'retomada_enviada'") });
+			var visto = locks.comLock(numA, CLI, Duration.ofSeconds(20), () -> new long[]{contar("mensagem_enviada", ""),
+					contar("mensagem", "papel = 'atendente'"), contar("retomada_envio", "wa_msg_id IS NOT NULL"),
+					contar("atendimento_evento", "tipo = 'retomada_enviada'")});
 			assertThat(visto).as("mensagem_enviada, mensagem, wa_msg_id da reserva e evento, todos gravados antes de soltar").containsExactly(1, 1, 1, 1);
 			assertThat(voltaDoLaco.get(20, TimeUnit.SECONDS)).isEqualTo(1);
 		}

@@ -239,8 +239,10 @@ public class Retencao {
 			// VR (LGPD): a lista de supressão fica (apagá-la voltaria a mandar mensagem a quem pediu para parar), mas sem o telefone em claro:
 			// o jid vira "sha256:<hex>" e a conferência de elegibilidade da retomada casa também por esse hash
 			// Idempotente: se o hash já existe (excluído, voltou, pediu para parar de novo e foi excluído outra vez), o INSERT não faz nada e o DELETE tira o jid em claro
-			jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) SELECT numero_id, ? || encode(sha256(convert_to(jid, 'UTF8')), 'hex'), "
-					+ "origem, criado_em FROM contato_sem_retomada WHERE numero_id = ? AND jid = ? ON CONFLICT DO NOTHING").params(HASH_DO_JID, numeroId, jid).update();
+			jdbc.sql(
+					"INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) SELECT numero_id, ? || encode(sha256(convert_to(jid, 'UTF8')), 'hex'), "
+							+ "origem, criado_em FROM contato_sem_retomada WHERE numero_id = ? AND jid = ? ON CONFLICT DO NOTHING")
+					.params(HASH_DO_JID, numeroId, jid).update();
 			jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid).update();
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 					.query(Long.class).optional().orElse(null);

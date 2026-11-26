@@ -68,11 +68,13 @@ class RetencaoEAgendadorDaRetomadaTest extends BaseDoAtendimento {
 	void vr_duas_exclusoes_por_titular_do_mesmo_contato_nao_colidem_no_hash() {
 		relogio.definir(AGORA);
 		semearConversa(numA, CLI, "Maria", "ia");
-		jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (?, ?, 'palavra', '2024-01-01T00:00:00')").params(numA, CLI).update();
+		jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (?, ?, 'palavra', '2024-01-01T00:00:00')").params(numA, CLI)
+				.update();
 		retencao.apagarTitular(numA, CLI);
 		// volta, pede para parar de novo e é excluída outra vez
 		semearConversa(numA, CLI, "Maria", "ia");
-		jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (?, ?, 'palavra', '2024-02-01T00:00:00')").params(numA, CLI).update();
+		jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (?, ?, 'palavra', '2024-02-01T00:00:00')").params(numA, CLI)
+				.update();
 		retencao.apagarTitular(numA, CLI);
 		assertThat(contar("contato_sem_retomada", "")).as("uma marca só, a do hash").isEqualTo(1);
 		assertThat(contar("contato_sem_retomada", "jid = ?", CLI)).isZero();
@@ -92,7 +94,8 @@ class RetencaoEAgendadorDaRetomadaTest extends BaseDoAtendimento {
 
 	private static String sha256(String texto) {
 		try {
-			return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(texto.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+			return java.util.HexFormat.of()
+					.formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(texto.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 		}
 		catch (java.security.NoSuchAlgorithmException ausente) {
 			throw new IllegalStateException(ausente);

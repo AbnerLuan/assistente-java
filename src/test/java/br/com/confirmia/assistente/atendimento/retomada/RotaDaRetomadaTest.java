@@ -225,7 +225,7 @@ class RotaDaRetomadaTest extends BaseDaRetomada {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "isto não é json", "[]", "\"texto\"", "123", "null", "{\"tentativas\":[", "" })
+	@ValueSource(strings = {"isto não é json", "[]", "\"texto\"", "123", "null", "{\"tentativas\":[", ""})
 	void cav9_11_corpo_malformado_ou_de_outro_tipo_nunca_da_5xx_e_nada_e_gravado(String corpo) {
 		String antes = configGravada(numA);
 		var r = gravar(corpo);
@@ -252,7 +252,7 @@ class RotaDaRetomadaTest extends BaseDaRetomada {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "abc", "0", "-1", "1.5", "99999999999999999999", "1e3" })
+	@ValueSource(strings = {"abc", "0", "-1", "1.5", "99999999999999999999", "1e3"})
 	void cav9_14_numero_id_malformado_da_422(String id) {
 		String rota = "/api/atendimento/numeros/" + id + "/retomada";
 		assertThat(status(get(rota, tokenDoDono()))).as(id).isEqualTo(422);
@@ -269,7 +269,8 @@ class RotaDaRetomadaTest extends BaseDaRetomada {
 		assertThat(status(get(url(), expirado))).isEqualTo(401);
 		assertThat(status(put(url(), expirado, "{}"))).isEqualTo(401);
 		assertThat(status(get(url(), "lixo.lixo.lixo"))).isEqualTo(401);
-		String outroSegredo = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofHours(1))), "outro-segredo-sintetico-com-mais-de-32-caracteres!!");
+		String outroSegredo = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofHours(1))),
+				"outro-segredo-sintetico-com-mais-de-32-caracteres!!");
 		assertThat(status(get(url(), outroSegredo))).isEqualTo(401);
 	}
 
