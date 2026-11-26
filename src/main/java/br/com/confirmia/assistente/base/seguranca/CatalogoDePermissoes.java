@@ -185,18 +185,19 @@ public final class CatalogoDePermissoes {
 		FUNCOES = Collections.unmodifiableMap(funcoes);
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
-				"POST /api/auth/senha");
+				"POST /api/auth/senha", "GET /api/conta/aceites", "POST /api/conta/aceites");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
 		SO_EQUIPE = conjunto(
-				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes/{id}/acesso");
+				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
+				"POST /api/equipe/clientes/{id}/acesso");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
 				"POST /api/conversas", "PUT /api/conversas/{id}/destino");
 		DURANTE_TROCA_DE_SENHA = conjunto(
 				"GET /api/eu", "POST /api/auth/senha");
 		SEM_SESSAO = conjunto(
-				"GET /", "GET /admin", "GET /admin/{caminho:path}", "POST /api/auth/login", "POST /api/auth/passe/trocar",
+				"GET /", "GET /admin", "GET /admin/{caminho:path}", "GET /api/conta/termos", "GET /api/conta/termos/{documento}/{versao}", "POST /api/auth/login", "POST /api/auth/passe/trocar",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));

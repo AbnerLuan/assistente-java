@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.limites.PortaoDoNumeroNovo;
 import br.com.confirmia.assistente.numeros.ModelosDeNumero.NumeroIn;
 import br.com.confirmia.assistente.numeros.banco.AtualizacaoDeNumero;
 import br.com.confirmia.assistente.numeros.banco.DestinosDeNumero;
@@ -32,9 +33,10 @@ class CadastroDeNumero {
 	private final Perfil perfil;
 	private final NumerosDoPerfil doPerfil;
 	private final SaidaDosNumeros saida;
+	private final PortaoDoNumeroNovo portao;
 
 	CadastroDeNumero(RepositorioDeNumeros repositorio, DestinosDeNumero destinos, GanchoNumeroCriado gancho, WebhookDosNumeros webhook,
-			EstadoDasConexoes estado, CriacaoDeNumero criacao, Perfil perfil, NumerosDoPerfil doPerfil, SaidaDosNumeros saida) {
+			EstadoDasConexoes estado, CriacaoDeNumero criacao, Perfil perfil, NumerosDoPerfil doPerfil, SaidaDosNumeros saida, PortaoDoNumeroNovo portao) {
 		this.repositorio = repositorio;
 		this.destinos = destinos;
 		this.gancho = gancho;
@@ -44,6 +46,7 @@ class CadastroDeNumero {
 		this.perfil = perfil;
 		this.doPerfil = doPerfil;
 		this.saida = saida;
+		this.portao = portao;
 	}
 
 	/** POST /api/numeros: o número já existente na Evolution passa a ser do bot. */
@@ -96,6 +99,8 @@ class CadastroDeNumero {
 
 	private void exigirPermitido(NumeroIn corpo) {
 		recusarInstanciaDeOutroPerfil(corpo.instancia());
+		// Cliente novo (spec C, D14): prefixo da instância, limite de números e termo de risco, antes de qualquer chamada à Evolution
+		portao.conferir(corpo.instancia());
 		if (corpo.destino() != null) {
 			destinos.validar(corpo.destino(), perfil.atendimento());
 		}

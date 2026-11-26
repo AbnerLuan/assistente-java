@@ -1,6 +1,5 @@
 -- Conta e cadastro, fatia C1 (spec C, D8, D12, D14, D22): a equipe cria um cliente e o primeiro usuário dele sem mexer em código nem em banco, e o aceite dos termos
--- passa a ter onde ser gravado. Esta migração não depende da F4b (V11 a V13 podem entrar antes ou depois: o Flyway roda sem outOfOrder, então o número se renumera na
--- integração; ver docs/pendencias.md): o que a C1 guarda por cliente na camada da equipe mora em equipe.ativacao, não em equipe.conta.
+-- passa a ter onde ser gravado. Vem depois da F4b (V11, V12); a V13 é da VR (ainda em QA).
 --
 --   * cliente.situacao ganha 'pendente' (D15): é onde o cliente nasce, e a aprovação (ou a criação pela equipe) o leva a 'ativo'.
 --   * aceite (tabela de negócio, D8): a aplicação só tem SELECT e INSERT; o histórico não se apaga nem se corrige.
@@ -9,8 +8,8 @@
 --   * equipe.criar_cliente(text) e equipe.mudar_situacao_do_cliente(bigint, text, text): o único caminho para criar um cliente e mudar a situação dele (a aplicação
 --     continua sem INSERT/UPDATE em cliente). SECURITY DEFINER do papel ${usuario_resolvedor} (V6), search_path fixo, e só fazem algo de dentro da camada da equipe.
 --
--- Compatível com a imagem anterior (V10): só acrescenta (uma tabela de negócio com tenant_id e política, uma tabela da camada, uma coluna anulável e funções); a única
--- mudança num objeto existente alarga o CHECK de cliente.situacao, e a anterior não grava essa coluna. A volta de 14 para 10 não tem script
+-- Compatível com a imagem anterior (V12): só acrescenta (uma tabela de negócio com tenant_id e política, uma tabela da camada, uma coluna anulável e funções); a única
+-- mudança num objeto existente alarga o CHECK de cliente.situacao, e a anterior não grava essa coluna. A volta de 14 para 12 não tem script
 -- (deploy/vps/atualizar-java.sh, tabela de compatibilidade): um cliente 'pendente' vira, na imagem anterior, um cliente sem acesso (nenhum usuário tem permissão).
 
 -- Falha clara se o papel não existe (o dono do schema não cria papel nem BYPASSRLS)
@@ -54,10 +53,11 @@ CREATE POLICY isolamento_por_cliente ON aceite
 REVOKE ALL ON TABLE aceite FROM ${usuario_app};
 GRANT SELECT, INSERT ON TABLE aceite TO ${usuario_app};
 
--- O que a equipe guarda de cada cliente criado por ela ou aprovado por ela. Sem chave estrangeira para cliente nem para o usuário (tabela da camada: nenhuma
--- chave a liga ao RLS do cliente); os membros são do mesmo schema
+-- O que a equipe guarda de cada cliente criado por ela ou aprovado por ela. Não cabe em equipe.conta (V12): aquela é o cadastro de cobrança (razão social,
+-- documento, e-mail de cobrança, Asaas, NOT NULL) e o cliente nasce 'pendente' antes de ter dado de cobrança. Mesma chave da conta (cliente_id com FK para
+-- public.cliente); o usuário responsável não tem FK (como a auditoria, e fica em public com RLS do cliente); os membros são do mesmo schema
 CREATE TABLE equipe.ativacao (
-  cliente_id             bigint PRIMARY KEY,
+  cliente_id             bigint PRIMARY KEY REFERENCES public.cliente (id),
   responsavel_usuario_id bigint NOT NULL,
   nicho                  text NOT NULL,
   origem                 text NOT NULL CHECK (origem IN ('equipe', 'autocadastro')),

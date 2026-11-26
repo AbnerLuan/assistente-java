@@ -1,0 +1,40 @@
+{
+ "documentos": [
+  {
+   "codigo": "termos-de-uso",
+   "titulo": "Termos de uso",
+   "versao": "1",
+   "exige_novo_aceite": false
+  },
+  {
+   "codigo": "privacidade",
+   "titulo": "Política de privacidade",
+   "versao": "1",
+   "exige_novo_aceite": false
+  },
+  {
+   "codigo": "contrato-de-servico",
+   "titulo": "Contrato de serviço",
+   "versao": "1",
+   "exige_novo_aceite": false
+  },
+  {
+   "codigo": "tratamento-de-dados",
+   "titulo": "Acordo de tratamento de dados",
+   "versao": "1",
+   "exige_novo_aceite": false
+  },
+  {
+   "codigo": "termo-do-teste",
+   "titulo": "Termo do teste",
+   "versao": "1",
+   "exige_novo_aceite": false
+  },
+  {
+   "codigo": "termo-de-risco-da-conexao",
+   "titulo": "Termo de risco da conexão do WhatsApp",
+   "versao": "1",
+   "exige_novo_aceite": false
+  }
+ ]
+}

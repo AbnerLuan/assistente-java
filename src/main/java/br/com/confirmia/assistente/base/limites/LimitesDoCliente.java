@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.base.limites;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -46,6 +47,19 @@ public class LimitesDoCliente {
 		int padrao = propriedades.padrao().retomadasPorDia();
 		List<Integer> linhas = jdbc.sql("SELECT coalesce(retomadas_por_dia, ?) FROM limite_do_cliente").param(padrao).query(Integer.class).list();
 		return linhas.isEmpty() ? padrao : linhas.getFirst();
+	}
+
+	/**
+	 * Quantos números ativos o cliente do contexto pode ter (spec C, D14): a coluna {@code numeros} da linha dele ({@code null} = sem limite, como o cliente 1) ou,
+	 * sem linha, o padrão da configuração.
+	 */
+	public @Nullable Integer numeros() {
+		// Optional por linha: uma linha com NULL (sem limite) não pode se confundir com a falta de linha (padrão)
+		var linhas = jdbc.sql("SELECT numeros FROM limite_do_cliente").query((rs, i) -> {
+			Object valor = rs.getObject("numeros");
+			return valor == null ? Optional.<Integer>empty() : Optional.of(((Number) valor).intValue());
+		}).list();
+		return linhas.isEmpty() ? Integer.valueOf(propriedades.padrao().numeros()) : linhas.getFirst().orElse(null);
 	}
 
 	private Limites padroes() {
