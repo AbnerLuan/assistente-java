@@ -20,7 +20,6 @@ import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.atendimento.infra.RepositorioDePedidos;
-import br.com.confirmia.assistente.atendimento.retomada.LacoDaRetomada;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
@@ -80,17 +79,17 @@ public class Agendador implements SmartLifecycle {
 	private final br.com.confirmia.assistente.base.tempo.Monotonico monotonico;
 	private final PercursoDosClientes percurso;
 	private final DivisaoDasVagas divisao;
-	private final LacoDaRetomada retomada;
 	private volatile boolean rodando;
 	private volatile Thread laco;
 	private volatile Thread lacoDeRealertas;
+	private final br.com.confirmia.assistente.atendimento.retomada.LacoDaRetomada retomada;
 
 	Agendador(Clock relogio, ProvedorDoAtendimento provedor, EstadoDoAgendador memoria, Realertas realertas,
 			RecuperacaoDosComandos recuperacaoDosComandos, RepositorioDePedidos pedidos, ProcessamentoDaConversa processamento,
 			RecuperacaoNaSubida recuperacao, @Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado,
 			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento,
 			br.com.confirmia.assistente.base.tempo.Monotonico monotonico, PercursoDosClientes percurso, DivisaoDasVagas divisao,
-			LacoDaRetomada retomada) {
+			br.com.confirmia.assistente.atendimento.retomada.LacoDaRetomada retomada) {
 		this.relogio = relogio;
 		this.provedor = provedor;
 		this.memoria = memoria;
@@ -218,12 +217,7 @@ public class Agendador implements SmartLifecycle {
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao recuperar os comandos interrompidos", erro);
 		}
-		try {
-			retomada.recuperarNaSubida();
-		}
-		catch (RuntimeException erro) {
-			log.error("Atendimento: falha ao recuperar as retomadas interrompidas", erro);
-		}
+		retomada.recuperarNaSubidaSemFalhar();
 	}
 
 	private void rodar() {
@@ -275,15 +269,9 @@ public class Agendador implements SmartLifecycle {
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha no laço de realertas", erro);
 			}
-			// A retomada (VR) roda junto, a cada 60 s, com o seu próprio tratamento: a falha de uma não pula a outra; desligada pela chave, não faz nada
-			try {
-				retomada.voltarEmCadaCliente();
-			}
-			catch (CancellationException parando) {
+			// A retomada (VR) roda junto, a cada 60 s, com o seu próprio tratamento (a falha de uma não pula a outra); false = cancelada
+			if (!retomada.voltarSemFalhar()) {
 				return;
-			}
-			catch (RuntimeException erro) {
-				log.error("Atendimento: falha no laço da retomada", erro);
 			}
 			if (!dormir(Duration.ofSeconds(Realertas.INTERVALO_S))) {
 				return;

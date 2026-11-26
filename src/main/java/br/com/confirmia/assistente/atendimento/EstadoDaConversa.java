@@ -399,20 +399,8 @@ public class EstadoDaConversa {
 	 */
 	public long registrarEnvioEmMassa(ConversaDoModulo conversa, String instancia, String texto, String waMsgId, long loteId,
 			LongConsumer dentro) {
-		// O mesmo escape reversível de registrarAtendente: o painel, o envelope à empresa e a prévia mostram o texto certo
-		String gravado = ExibicaoDeMensagem.escaparDigitado(texto, true);
-		long mensagemId = emTransacao(() -> {
-			garantirLinha(conversa);
-			Long gravada = gravarMensagem(conversa.id(), "atendente", gravado, null, null, waMsgId);
-			long id = gravada != null ? gravada : mensagemExistente(conversa.id(), "atendente", vazioViraNulo(waMsgId));
-			evento(conversa.id(), "envio_em_massa", null, null, "envio_em_massa",
-					mapa("lote_id", loteId, "wa_msg_id", vazioViraNulo(waMsgId)));
-			tocarConversa(conversa.id());
-			if (dentro != null) {
-				dentro.accept(id);
-			}
-			return id;
-		});
+		long mensagemId = registrarSaidaAutomatica(conversa, texto, waMsgId, "envio_em_massa", "envio_em_massa",
+				mapa("lote_id", loteId, "wa_msg_id", vazioViraNulo(waMsgId)), dentro);
 		log.info("Atendimento: mensagem do lote {} na conversa {} (número {})", loteId, conversa.id(), instancia);
 		return mensagemId;
 	}
@@ -420,24 +408,32 @@ public class EstadoDaConversa {
 	/**
 	 * Mensagem de uma retomada (spec "Atendimento que vende", VR), sob o lock da conversa: papel 'atendente' (como o envio em massa: não muda o
 	 * estado nem ultimo_humano_em) e evento 'retomada_enviada' com a tentativa. {@code dentro} roda na mesma transação com o id da mensagem: a
-	 * retomada grava aí o wa_msg_id da reserva, que a distingue da última mensagem "de verdade" da clínica.
+	 * retomada grava aí o id da mensagem na reserva, que a distingue da última mensagem "de verdade" da clínica.
 	 */
 	public long registrarRetomada(ConversaDoModulo conversa, String instancia, String texto, String waMsgId, int tentativa,
 			LongConsumer dentro) {
+		long mensagemId = registrarSaidaAutomatica(conversa, texto, waMsgId, "retomada_enviada", "retomada",
+				mapa("tentativa", tentativa, "wa_msg_id", vazioViraNulo(waMsgId)), dentro);
+		log.info("Atendimento: retomada {} na conversa {} (número {})", tentativa, conversa.id(), instancia);
+		return mensagemId;
+	}
+
+	/** A mensagem 'atendente' de uma saída automática (envio em massa, retomada) e o evento dela, na mesma transação, sob o lock da conversa. */
+	private long registrarSaidaAutomatica(ConversaDoModulo conversa, String texto, String waMsgId, String tipoDoEvento, String origem,
+			Map<String, Object> dadosDoEvento, LongConsumer dentro) {
+		// O mesmo escape reversível de registrarAtendente: o painel, o envelope à empresa e a prévia mostram o texto certo
 		String gravado = ExibicaoDeMensagem.escaparDigitado(texto, true);
-		long mensagemId = emTransacao(() -> {
+		return emTransacao(() -> {
 			garantirLinha(conversa);
 			Long gravada = gravarMensagem(conversa.id(), "atendente", gravado, null, null, waMsgId);
 			long id = gravada != null ? gravada : mensagemExistente(conversa.id(), "atendente", vazioViraNulo(waMsgId));
-			evento(conversa.id(), "retomada_enviada", null, null, "retomada", mapa("tentativa", tentativa, "wa_msg_id", vazioViraNulo(waMsgId)));
+			evento(conversa.id(), tipoDoEvento, null, null, origem, dadosDoEvento);
 			tocarConversa(conversa.id());
 			if (dentro != null) {
 				dentro.accept(id);
 			}
 			return id;
 		});
-		log.info("Atendimento: retomada {} na conversa {} (número {})", tentativa, conversa.id(), instancia);
-		return mensagemId;
 	}
 
 	/**

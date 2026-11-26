@@ -43,12 +43,9 @@ public class LimitesDoCliente {
 	 * nula. A aplicação só lê; quem grava é a equipe.
 	 */
 	public int retomadasPorDia() {
-		List<Integer> linhas = jdbc.sql("SELECT retomadas_por_dia FROM limite_do_cliente").query((rs, i) -> {
-			Object valor = rs.getObject("retomadas_por_dia");
-			return valor == null ? null : ((Number) valor).intValue();
-		}).list();
-		Integer valor = linhas.isEmpty() ? null : linhas.getFirst();
-		return valor != null ? valor : propriedades.padrao().retomadasPorDia();
+		int padrao = propriedades.padrao().retomadasPorDia();
+		List<Integer> linhas = jdbc.sql("SELECT coalesce(retomadas_por_dia, ?) FROM limite_do_cliente").param(padrao).query(Integer.class).list();
+		return linhas.isEmpty() ? padrao : linhas.getFirst();
 	}
 
 	private Limites padroes() {

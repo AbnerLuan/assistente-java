@@ -38,7 +38,7 @@ public final class ValidacaoDaRetomada {
 
 	/** Valida e devolve as tentativas como serão gravadas (texto sem as pontas). */
 	public static List<TentativaDaRetomada> tentativas(List<TentativaDaRetomada> recebidas, boolean ligada) {
-		if (recebidas.size() > MAX_TENTATIVAS || ligada && recebidas.isEmpty()) {
+		if (recebidas.size() > MAX_TENTATIVAS || (ligada && recebidas.isEmpty())) {
 			throw new ErroHttp(422, "tentativas_invalidas");
 		}
 		var limpas = new ArrayList<TentativaDaRetomada>();
@@ -63,7 +63,7 @@ public final class ValidacaoDaRetomada {
 			int c = texto.codePointAt(i);
 			i += Character.charCount(c);
 			int tipo = Character.getType(c);
-			if (tipo == Character.SURROGATE || tipo == Character.CONTROL && c != '\n') {
+			if (tipo == Character.SURROGATE || (tipo == Character.CONTROL && c != '\n')) {
 				return true;
 			}
 		}

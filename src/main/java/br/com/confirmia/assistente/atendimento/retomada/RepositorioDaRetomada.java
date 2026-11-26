@@ -104,8 +104,8 @@ class RepositorioDaRetomada {
 				+ "ligada_em = CASE WHEN NOT excluded.ligada THEN NULL WHEN NOT retomada_config.ligada THEN excluded.ligada_em ELSE retomada_config.ligada_em END, "
 				+ "tentativas_json = excluded.tentativas_json, janela_inicio = excluded.janela_inicio, janela_fim = excluded.janela_fim, "
 				+ "dias_semana_json = excluded.dias_semana_json, atualizado_em = excluded.atualizado_em")
-				.params(numeroId, nova.ligada(), JsonDoPythonLido.dumps(tentativas, true), nova.janelaInicio(), nova.janelaFim(),
-						JsonDoPythonLido.dumps(nova.diasDaSemana(), true), agora, nova.ligada() ? agora : null)
+				.params(java.util.Arrays.asList(numeroId, nova.ligada(), JsonDoPythonLido.dumps(tentativas, true), nova.janelaInicio(), nova.janelaFim(),
+						JsonDoPythonLido.dumps(nova.diasDaSemana(), true), agora, nova.ligada() ? agora : null))
 				.update();
 	}
 
@@ -228,13 +228,15 @@ class RepositorioDaRetomada {
 
 	/** A mensagem gravada e o id do WhatsApp (se veio), na mesma transação da mensagem (o estado só muda em {@link #concluir}). */
 	void gravarMensagem(long id, long mensagemId, @Nullable String waMsgId) {
-		jdbc.sql("UPDATE retomada_envio SET mensagem_id = ?, wa_msg_id = ? WHERE id = ? AND estado = 'enviando'").params(mensagemId, waMsgId, id).update();
+		jdbc.sql("UPDATE retomada_envio SET mensagem_id = ?, wa_msg_id = ? WHERE id = ? AND estado = 'enviando'")
+				.params(java.util.Arrays.asList(mensagemId, waMsgId, id)).update();
 	}
 
 	/** Fecha a reserva, só se ainda estava 'enviando'. */
 	boolean concluir(long id, String estado, @Nullable String waMsgId, String agora) {
 		return jdbc.sql("UPDATE retomada_envio SET estado = ?, wa_msg_id = coalesce(wa_msg_id, ?), enviada_em = coalesce(?, enviada_em) "
-				+ "WHERE id = ? AND estado = 'enviando'").params(estado, waMsgId, "enviada".equals(estado) ? agora : null, id).update() > 0;
+				+ "WHERE id = ? AND estado = 'enviando'").params(java.util.Arrays.asList(estado, waMsgId, "enviada".equals(estado) ? agora : null, id)).update()
+				> 0;
 	}
 
 	/** 'enviando' reservada antes de {@code antes} (ou qualquer uma, com {@code null}): o processo caiu depois da reserva; pode ter saído, nunca se reenvia. */

@@ -2,7 +2,6 @@ package br.com.confirmia.assistente.atendimento.retomada;
 
 import java.time.Clock;
 import java.util.LinkedHashMap;
-import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,16 +51,12 @@ public class ContatosDaRetomada {
 	}
 
 	private void emSavepoint(Runnable acao) {
-		Supplier<Object> corpo = () -> {
-			acao.run();
-			return null;
-		};
 		try {
 			if (aninhada == null) {
-				corpo.get();
+				acao.run();
 			}
 			else {
-				aninhada.execute(status -> corpo.get());
+				aninhada.executeWithoutResult(status -> acao.run());
 			}
 		}
 		catch (RuntimeException erro) {

@@ -81,7 +81,12 @@ public class LacoDaRetomada {
 	private static final class NaoReservada extends RuntimeException {
 
 		NaoReservada() {
-			super(null, null, false, false);
+			super("reserva não feita");
+		}
+
+		@Override
+		public synchronized Throwable fillInStackTrace() {
+			return this;
 		}
 	}
 
@@ -131,6 +136,31 @@ public class LacoDaRetomada {
 		var enviadas = new AtomicInteger();
 		percurso.paraCada(Alcance.ATIVOS, "retomada", cliente -> enviadas.addAndGet(voltar()));
 		return enviadas.get();
+	}
+
+	/** Uma volta para o laço do {@code Agendador}: a falha vira log e a volta seguinte tenta de novo. False = cancelada (o desligamento): o laço para. */
+	public boolean voltarSemFalhar() {
+		try {
+			voltarEmCadaCliente();
+			return true;
+		}
+		catch (CancellationException parando) {
+			return false;
+		}
+		catch (RuntimeException erro) {
+			log.error("Atendimento: falha no laço da retomada", erro);
+			return true;
+		}
+	}
+
+	/** A recuperação da subida com a falha só no log (a subida segue, como as outras recuperações do {@code Agendador}). */
+	public void recuperarNaSubidaSemFalhar() {
+		try {
+			recuperarNaSubida();
+		}
+		catch (RuntimeException erro) {
+			log.error("Atendimento: falha ao recuperar as retomadas interrompidas", erro);
+		}
 	}
 
 	/** Na subida, antes do primeiro ciclo: toda reserva 'enviando' vira 'incerta' (ninguém está enviando ainda), em cada cliente ativo. */
@@ -393,23 +423,23 @@ public class LacoDaRetomada {
 			desfechoDaFalha(reservaId.get(), numero.id(), conversa.id());
 			return true;
 		}
-		desfecho(resultado, reservaId.get(), numero.id(), conversa.id());
+		desfecho(resultado.ok(), resultado.incerto(), resultado.waMsgId(), reservaId.get(), numero.id(), conversa.id());
 		return true;
 	}
 
 	private void desfechoDaFalha(long reservaId, long numeroId, long conversaId) {
-		desfecho(new Envio(false, null, true, false), reservaId, numeroId, conversaId);
+		desfecho(false, true, null, reservaId, numeroId, conversaId);
 	}
 
-	private void desfecho(Envio resultado, long reservaId, long numeroId, long conversaId) {
+	private void desfecho(boolean ok, boolean incerto, @Nullable String waMsgId, long reservaId, long numeroId, long conversaId) {
 		transacao.executeWithoutResult(status -> {
 			String agora = TempoDaRetomada.agora(relogio);
-			if (resultado.ok()) {
-				repositorio.concluir(reservaId, "enviada", resultado.waMsgId(), agora);
+			if (ok) {
+				repositorio.concluir(reservaId, "enviada", waMsgId, agora);
 				repositorio.zerarFalhas(numeroId);
 			}
 			else {
-				repositorio.concluir(reservaId, resultado.incerto() ? "incerta" : "falhou", null, agora);
+				repositorio.concluir(reservaId, incerto ? "incerta" : "falhou", null, agora);
 				int falhas = repositorio.somarFalha(numeroId);
 				if (falhas >= FALHAS_PARA_PAUSAR) {
 					pausar(numeroId, falhas, "falhas_seguidas", List.of(), agora);
