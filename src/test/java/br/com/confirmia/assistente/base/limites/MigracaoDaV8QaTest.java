@@ -42,7 +42,7 @@ class MigracaoDaV8QaTest {
 		var banco = PostgresDeTeste.migradoNaV3();
 		assertThat(SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), PostgresDeTeste.APP, "7")).isPositive();
 		// dados de produção antes da V8: o cliente 1 e muito consumo, e um cliente 2 criado antes
-		banco.semearComoDono(1, SementeDeTodasAsTabelas.doCliente(1));
+		banco.semearComoDono(1, SementeDeTodasAsTabelas.doClienteAteAV10(1));
 		banco.semearComoDono(1,
 				"INSERT INTO uso (jid, modelo, tipo, custo_usd, criado_em) SELECT 'j', 'm', 'resposta', 500, '2026-11-20 10:00:00' FROM generate_series(1, 20)",
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) SELECT 101, 'g' || i, '2026-11-25 09:30:00' FROM generate_series(1, 2000) i",

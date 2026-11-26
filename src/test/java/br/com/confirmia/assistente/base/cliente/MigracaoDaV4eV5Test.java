@@ -31,7 +31,8 @@ class MigracaoDaV4eV5Test {
 			var tabelas = new ArrayList<String>();
 			try (ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', "
 					// as duas da V8 (F3b) são novas, sem dado migrado: o teste de privilégios e da semente do cliente 1 as cobre
-					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite') ORDER BY tablename")) {
+					// e as três da V13 (retomada), idem
+					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada') ORDER BY tablename")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}
@@ -50,7 +51,7 @@ class MigracaoDaV4eV5Test {
 	void caf2_9_a_v4_e_a_v5_deixam_tudo_no_cliente_1_sem_mudar_as_contagens() throws Exception {
 		var banco = PostgresDeTeste.migradoNaV3();
 		var dono = banco.comoDonoSemCliente();
-		var comandos = new ArrayList<>(List.of(SementeDeTodasAsTabelas.doCliente(1)));
+		var comandos = new ArrayList<>(List.of(SementeDeTodasAsTabelas.doClienteAteAV10(1)));
 		// uma segunda linha em algumas tabelas, e as globais
 		comandos.add(SementeDeTodasAsTabelas.linha("conversa", 1, 1, 1));
 		comandos.add(SementeDeTodasAsTabelas.linha("mensagem", 1, 1, 1));
@@ -68,11 +69,13 @@ class MigracaoDaV4eV5Test {
 
 		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(9);
+		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b) a V9 (F3c) e a V10 (F4a): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas e a V9 colunas com DEFAULT e índices; rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(8);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);
 		try (Connection c = superusuario.getConnection(); Statement s = c.createStatement()) {
-			for (String tabela : SementeDeTodasAsTabelas.tabelas()) {
+			for (String tabela : SementeDeTodasAsTabelas.tabelasAteAV10()) {
 				try (ResultSet rs = s.executeQuery("SELECT count(*), count(*) FILTER (WHERE tenant_id = 1) FROM " + tabela)) {
 					rs.next();
 					assertThat(rs.getLong(2)).as(tabela + " no cliente 1").isEqualTo(rs.getLong(1)).isPositive();
@@ -90,7 +93,7 @@ class MigracaoDaV4eV5Test {
 		// a aplicação, no cliente 1, lê o mesmo; sem cliente, nada
 		assertThat(contagens(banco.comoApp())).isEqualTo(antes);
 		var semCliente = contagens(banco.comoAppSemCliente());
-		SementeDeTodasAsTabelas.tabelas().forEach(t -> assertThat(semCliente.get(t)).as(t).isZero());
+		SementeDeTodasAsTabelas.tabelasAteAV10().forEach(t -> assertThat(semCliente.get(t)).as(t).isZero());
 		// o próximo id de cliente é o 2
 		try (Connection c = superusuario.getConnection(); Statement s = c.createStatement();
 				ResultSet rs = s.executeQuery("INSERT INTO cliente (nome) VALUES ('novo') RETURNING id")) {
@@ -103,12 +106,12 @@ class MigracaoDaV4eV5Test {
 	void caf2_9_a_v4_nao_roda_sem_o_cliente_1_e_as_fks_antigas_foram_trocadas_pelas_compostas() throws Exception {
 		var banco = PostgresDeTeste.migrado();
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
-				// nenhuma chave estrangeira simples sobrou entre tabelas de negócio; as 25 compostas estão lá
+				// nenhuma chave estrangeira simples sobrou entre tabelas de negócio; as 28 compostas estão lá
 				ResultSet rs = s.executeQuery("SELECT count(*) FILTER (WHERE cardinality(conkey) = 1), count(*) FILTER (WHERE cardinality(conkey) = 2) "
 						+ "FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.cliente'::regclass AND confrelid <> 'public.parceiro'::regclass")) {
 			rs.next();
 			assertThat(rs.getLong(1)).as("FKs simples entre tabelas de negócio").isZero();
-			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(25);
+			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(28);
 		}
 	}
 }

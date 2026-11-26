@@ -145,6 +145,8 @@ class SchemaDoPostgresTest {
 		}
 		// V4 (spec F2a): o cadastro de parceiros e de clientes
 		esperadas.addAll(List.of("parceiro.id", "cliente.id"));
+		// V13 (VR): a reserva de cada tentativa da retomada
+		esperadas.add("retomada_envio.id");
 		assertThat(identidades).isEqualTo(esperadas);
 	}
 
@@ -213,8 +215,8 @@ class SchemaDoPostgresTest {
 					tabelas++;
 				}
 			}
-			// as 30 do schema v17 (sem schema_migracao), parceiro e cliente (V4), o histórico do Flyway, que também é do dono, e as 2 da F3b (V8)
-			assertThat(tabelas).isEqualTo(35);
+			// as 30 do schema v17 (sem schema_migracao), parceiro e cliente (V4), o histórico do Flyway, que também é do dono, as 2 da F3b (V8) e as 3 da V13 (retomada)
+			assertThat(tabelas).isEqualTo(38);
 			assertThat(donos).containsExactly(PostgresDeTeste.DONO);
 			try (var rs = s.executeQuery("SELECT rolname, rolbypassrls, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname IN ('"
 					+ PostgresDeTeste.APP + "', '" + PostgresDeTeste.DONO + "')")) {

@@ -59,6 +59,9 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("GET " + A + "/assistente/fios/{fio_id}", "404", "GET", A + "/assistente/fios/fio-inexistente", null));
 		l.add(new Erro("DELETE " + A + "/contatos/{numero_id}/{jid}", "404", "DELETE",
 				A + "/contatos/" + INEX + "/5500000000002@s.whatsapp.net", null));
+		// VR: com a chave assistente.retomada.ativo desligada (o padrão), as duas rotas da retomada respondem 404 como se não existissem
+		l.add(new Erro("GET " + A + "/numeros/{numero_id}/retomada", "404", "GET", A + "/numeros/1/retomada", null));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/retomada", "404", "PUT", A + "/numeros/1/retomada", "{}"));
 		l.add(new Erro("GET " + A + "/conversas/{conversa_id}", "404", "GET", A + "/conversas/" + INEX, null));
 		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/estado", "422", "POST", A + "/conversas/1/estado", "{}"));
 		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/estado", "404", "POST", A + "/conversas/" + INEX + "/estado",

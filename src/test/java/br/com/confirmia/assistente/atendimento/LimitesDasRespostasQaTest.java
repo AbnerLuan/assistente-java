@@ -66,7 +66,7 @@ class LimitesDasRespostasQaTest extends BaseDaNuvem {
 				}
 			}
 		}
-		// ConsumoDoCliente é o dono dos dois métodos de consumo
-		assertThat(chamadores).isSubsetOf(List.of("DisparoDeLembretes.java", "EnvioEmMassa.java", "ConsumoDoCliente.java"));
+		// ConsumoDoCliente é o dono dos dois métodos de consumo; a retomada (VR, D5) é proativa e entra nessa conta
+		assertThat(chamadores).isSubsetOf(List.of("DisparoDeLembretes.java", "EnvioEmMassa.java", "ConsumoDoCliente.java", "LacoDaRetomada.java"));
 	}
 }
