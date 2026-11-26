@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.sessao;
+package br.com.confirmia.assistente.base.seguranca;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;

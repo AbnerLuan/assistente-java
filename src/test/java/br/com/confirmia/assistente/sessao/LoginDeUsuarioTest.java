@@ -11,6 +11,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 
+import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
+
 /** CA04.2 (login de usuário) e CA04.5 (tempo de resposta); portado de test_spec13_usuarios.py. */
 class LoginDeUsuarioTest extends BaseDeSessao {
 

@@ -22,6 +22,7 @@ import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
+import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.sessao.infra.RepositorioDeUsuarios;
