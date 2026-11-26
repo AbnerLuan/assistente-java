@@ -23,7 +23,7 @@ import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
  * reserva de retomada (ON DELETE CASCADE). Não há script de volta; a tabela de compatibilidade do {@code atualizar-java.sh} diz {@code 13) echo 10}
  * enquanto a F4b não entra.
  */
-class VoltaDaV13ParaV10Test {
+class VoltaDaV13ParaV12Test {
 
 	@Test
 	void o_flyway_da_imagem_anterior_ignora_a_v13_ja_aplicada() {
