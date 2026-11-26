@@ -84,7 +84,15 @@ class EquipeController {
 				}
 				JsonNode no = objeto.get("motivo");
 				if (no != null && !no.isNull()) {
-					motivo = Pydantic.texto(erros, Pydantic.loc("body", "motivo"), no, true, null, MOTIVO_MAXIMO, null);
+					if (!no.isString()) {
+						erros.adicionar(Pydantic.loc("body", "motivo"), "Input should be a valid string");
+					}
+					else {
+						motivo = Pydantic.strip(no.asString());
+						if (motivo.codePointCount(0, motivo.length()) > MOTIVO_MAXIMO) {
+							erros.adicionar(Pydantic.loc("body", "motivo"), "String should have at most " + MOTIVO_MAXIMO + " characters");
+						}
+					}
 				}
 			}
 		}
@@ -96,6 +104,9 @@ class EquipeController {
 		SessaoDaEquipe doMembro = sessao.equipe();
 		if (doMembro == null || doMembro.comAcesso()) {
 			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
+		}
+		if (modo == null || clienteId == null) {
+			throw new IllegalStateException("Corpo validado sem modo ou cliente");
 		}
 		ModoDeAcesso modoDeAcesso = ModoDeAcesso.doAcesso(modo);
 		String motivoGravado = motivo == null || motivo.isEmpty() ? null : motivo;
@@ -126,7 +137,7 @@ class EquipeController {
 		Long acessoId = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
 		erros.lancarSeHouver();
 		SessaoDaEquipe doMembro = sessao.equipe();
-		if (doMembro == null || doMembro.comAcesso()) {
+		if (doMembro == null || doMembro.comAcesso() || acessoId == null) {
 			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
 		}
 		if (!acessos.encerrar(doMembro, acessoId)) {

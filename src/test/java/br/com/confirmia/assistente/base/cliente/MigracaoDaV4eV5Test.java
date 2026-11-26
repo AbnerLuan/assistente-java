@@ -66,8 +66,8 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes.values()).as("todas as tabelas preenchidas").allMatch(n -> n > 0);
 		assertThat(antes).hasSize(30);
 
-		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b) a V9 (F3c) e a V10 (F4a): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas e a V9 colunas com DEFAULT e índices; rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(7);
+		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(9);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);
@@ -105,7 +105,7 @@ class MigracaoDaV4eV5Test {
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
 				// nenhuma chave estrangeira simples sobrou entre tabelas de negócio; as 25 compostas estão lá
 				ResultSet rs = s.executeQuery("SELECT count(*) FILTER (WHERE cardinality(conkey) = 1), count(*) FILTER (WHERE cardinality(conkey) = 2) "
-						+ "FROM pg_constraint WHERE contype = 'f' AND confrelid <> 'public.cliente'::regclass AND confrelid <> 'public.parceiro'::regclass")) {
+						+ "FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.cliente'::regclass AND confrelid <> 'public.parceiro'::regclass")) {
 			rs.next();
 			assertThat(rs.getLong(1)).as("FKs simples entre tabelas de negócio").isZero();
 			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(25);

@@ -109,9 +109,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			texto = PythonTexto.recuarLinhas(texto);
 		}
 
-		String mensagemId = m.idNoPayload();
-		var entrada = new Entrada(jid, tipoJid, autorJid, autorNome, "texto", PythonTexto.strip(TextoGravavel.semNul(texto)), mensagemId,
-				timestamp(data.get("messageTimestamp")), key, null, false);
+		var entrada = entradaDeTexto(m, tipoJid, autorJid, autorNome, texto);
 
 		if (tipo.equals("imageMessage")) {
 			entrada = entradaDeImagem(entrada, message);
@@ -143,8 +141,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 		if (grupo) {
 			texto = PythonTexto.recuarLinhas(texto);
 		}
-		var entrada = new Entrada(m.jid(), grupo ? "grupo" : "individual", autorJid, autorNome, "texto", PythonTexto.strip(TextoGravavel.semNul(texto)),
-				m.idNoPayload(), timestamp(m.data().get("messageTimestamp")), m.key(), null, false);
+		var entrada = entradaDeTexto(m, grupo ? "grupo" : "individual", autorJid, autorNome, texto);
 		if (tipo.equals("imageMessage")) {
 			entrada = entradaDeImagem(entrada, message);
 		}
@@ -155,6 +152,12 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			return;
 		}
 		agente.gravarSemResponder(ctx, entrada);
+	}
+
+	/** A entrada de texto da mensagem (a base do que o tipo acrescenta: imagem, áudio). */
+	private static Entrada entradaDeTexto(MensagemRecebida m, String tipoJid, String autorJid, String autorNome, String texto) {
+		return new Entrada(m.jid(), tipoJid, autorJid, autorNome, "texto", PythonTexto.strip(TextoGravavel.semNul(texto)), m.idNoPayload(),
+				timestamp(m.data().get("messageTimestamp")), m.key(), null, false);
 	}
 
 	/** O nome do autor para o prompt: o pushName limpo, ou a parte local do jid, ou "Participante". */

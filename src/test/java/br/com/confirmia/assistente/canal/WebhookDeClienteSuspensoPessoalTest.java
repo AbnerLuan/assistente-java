@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.canal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -22,6 +23,12 @@ class WebhookDeClienteSuspensoPessoalTest extends BaseDoTratador {
 	void suspender() {
 		conversa = autorizada(CLIENTE);
 		situacao("suspenso");
+	}
+
+	/** O próximo contexto do Spring sobe conferindo que o cliente da instalação está ativo (CAF2.14): o banco compartilhado não pode ficar suspenso. */
+	@AfterEach
+	void reativar() {
+		situacao("ativo");
 	}
 
 	private static void situacao(String situacao) {
@@ -73,7 +80,8 @@ class WebhookDeClienteSuspensoPessoalTest extends BaseDoTratador {
 		postar(msg(CLIENTE, "SUSP-LIMPAR").texto("LIMPAR"));
 		esperarGravar(2);
 		assertThat(fatos(conversa)).containsExactly("fato existente");
-		assertThat(jdbc.sql("SELECT contexto_desde_id FROM conversa WHERE id = ?").param(conversa).query(Long.class).optional().orElse(null)).isNull();
+		assertThat(jdbc.sql("SELECT contexto_desde_id FROM conversa WHERE id = ?").param(conversa).query(Long.class).single())
+				.as("o corte do contexto não mexeu (LIMPAR não rodou)").isZero();
 		nadaAlemDaGravacao();
 	}
 

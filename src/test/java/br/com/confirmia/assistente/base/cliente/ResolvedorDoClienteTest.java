@@ -116,7 +116,7 @@ class ResolvedorDoClienteTest {
 			while (rs.next()) {
 				colunas.add(rs.getString(1));
 			}
-			assertThat(colunas).containsExactly("cliente.id", "cliente.situacao", "numero.instancia", "numero.tenant_id",
+			assertThat(colunas).containsExactly("cliente.id", "cliente.nome", "cliente.situacao", "numero.instancia", "numero.tenant_id",
 					"painel_usuario.id", "painel_usuario.login", "painel_usuario.tenant_id");
 			// quem pode executar: a aplicação e o dono do papel; PUBLIC não
 			var acl = s.executeQuery("SELECT string_agg(proname || '=' || coalesce(proacl::text, 'NULL'), ' | ' ORDER BY proname) FROM pg_proc "

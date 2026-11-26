@@ -70,5 +70,6 @@ superusuário nem BYPASSRLS, uma só política por tabela com a expressão da V5
 - **F4a (V10):** a camada da equipe mora no schema `equipe`, fora de `public` e fora do RLS do cliente (ADR-015). As funções `SECURITY DEFINER` permitidas passam de
   cinco para oito, todas do `assistente_resolvedor`, com `search_path` fixo: `login_da_equipe(text)` (em `public`, só `true`/`false`, `EXECUTE` só da aplicação) e as
   duas dos gatilhos de login único entre as camadas (`equipe.recusar_login_de_membro()` e `equipe.recusar_login_de_usuario()`, sem `EXECUTE` para ninguém: gatilho não
-  precisa). O resolvedor lê `equipe.membro (login)`. A F4b leva o total a dez (`equipe.clientes()` e `situacao_do_cliente()`). O único gatilho de `public` é o do login
+  precisa). O resolvedor lê `equipe.membro (login)`. A F4b (V11) leva o total a dez, todas do `assistente_resolvedor` e com `search_path` fixo: `equipe.clientes()` (só devolve linha se a conexão está na camada da equipe; o
+  resolvedor passa a ler `cliente (nome)`) e `situacao_do_cliente(bigint)` (só a situação; usada pelo login, pela sessão e pelo webhook). O único gatilho de `public` é o do login
   único em `painel_usuario`.

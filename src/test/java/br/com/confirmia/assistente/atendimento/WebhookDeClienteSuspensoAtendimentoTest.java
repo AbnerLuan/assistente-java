@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.atendimento;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -21,6 +22,12 @@ class WebhookDeClienteSuspensoAtendimentoTest extends BaseDoAgendador {
 	void suspender() {
 		ligar("ia_primeiro");
 		situacao("suspenso");
+	}
+
+	/** O próximo contexto do Spring sobe conferindo que o cliente da instalação está ativo (CAF2.14): o banco compartilhado não pode ficar suspenso. */
+	@AfterEach
+	void reativar() {
+		situacao("ativo");
 	}
 
 	private static void situacao(String situacao) {

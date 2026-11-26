@@ -161,10 +161,12 @@ abstract class EquipeControllerBase extends TesteDaEquipe {
 		var lista = obterFora("/api/usuarios", token);
 		assertThat(status(lista)).isEqualTo(200);
 		assertThat(texto(lista)).contains("b.usuario");
-		for (String metodo : new String[]{"POST", "PUT", "PATCH", "DELETE"}) {
-			var r = pedirFora(metodo, "/api/usuarios/201", token, metodo.equals("DELETE") ? null : "{}");
-			assertThat(status(r)).as(metodo).isEqualTo(403);
-			assertThat(texto(r)).as(metodo).isEqualTo("{\"detail\":\"somente_leitura\"}");
+		for (var escrita : List.of(new String[]{"PUT", "/api/usuarios/201"}, new String[]{"DELETE", "/api/usuarios/201"},
+				new String[]{"POST", "/api/usuarios/201/senha"},
+				new String[]{"PATCH", "/api/numeros/1"})) {
+			var r = pedirFora(escrita[0], escrita[1], token, escrita[0].equals("DELETE") ? null : "{}");
+			assertThat(status(r)).as(escrita[0] + " " + escrita[1]).isEqualTo(403);
+			assertThat(texto(r)).as(escrita[0]).isEqualTo("{\"detail\":\"somente_leitura\"}");
 		}
 		assertThat(status(usuarioNovo(token, "novo.usuario"))).isEqualTo(403);
 		assertThat(comoSuperusuario("SELECT count(*) FROM painel_usuario WHERE tenant_id = 2")).as("nada muda em B").isEqualTo("1");

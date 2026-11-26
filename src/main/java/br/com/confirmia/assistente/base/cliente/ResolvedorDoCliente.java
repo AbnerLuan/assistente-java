@@ -38,6 +38,10 @@ public final class ResolvedorDoCliente {
 		}
 	}
 
+	/** A linha da consulta antes de virar {@link ClienteResolvido}: sem cliente, {@code id} é 0 e a situação, nula. */
+	private record Bruto(long id, @Nullable String situacao) {
+	}
+
 	private final JdbcClient jdbc;
 	private final ClienteDaInstalacao instalacao;
 
@@ -87,12 +91,15 @@ public final class ResolvedorDoCliente {
 	/** O cliente que a função da V6 devolve e a situação dele (a função {@code situacao_do_cliente} da V11), numa ida só ao banco. */
 	private Optional<ClienteResolvido> consultar(String funcao, Object chave) {
 		String sql = "select r.id, situacao_do_cliente(r.id) from (select " + funcao + "(?) as id) r";
-		List<ClienteResolvido> linhas = ContextoDoCliente.global(() -> jdbc.sql(sql).param(chave).query((rs, n) -> {
+		List<Bruto> linhas = ContextoDoCliente.global(() -> jdbc.sql(sql).param(chave).query((rs, n) -> {
 			long id = rs.getLong(1);
-			String situacao = rs.getString(2);
-			return rs.wasNull() || id <= 0 || situacao == null ? null : new ClienteResolvido(new IdDoCliente(id), situacao);
+			boolean semId = rs.wasNull();
+			return new Bruto(semId ? 0 : id, rs.getString(2));
 		}).list());
-		return linhas.isEmpty() || linhas.getFirst() == null ? Optional.empty() : Optional.of(linhas.getFirst());
+		if (linhas.isEmpty() || linhas.getFirst().id() <= 0 || linhas.getFirst().situacao() == null) {
+			return Optional.empty();
+		}
+		return Optional.of(new ClienteResolvido(new IdDoCliente(linhas.getFirst().id()), linhas.getFirst().situacao()));
 	}
 
 	/** Um texto sem NUL (o PostgreSQL recusa o byte 0 em texto: seria erro 500 onde a resposta é "não existe"). */

@@ -395,6 +395,19 @@ Redefinir a senha por suspeita de token roubado de antes da F4a **não derruba**
 **Ensaio antes do merge (homologação local, dados e env sintéticos, nenhum WhatsApp):** subir a imagem da `main` e depois a da F4a (o Flyway aplica a V10), `redefinir-senha`
 no dono, login com a nova, a imagem anterior sobre o schema novo (saudável, login pela `ADMIN_PASSWORD`) e `atualizar-java.sh` recusando a volta com o `.env` sem a senha.
 
+### O acesso da equipe a um cliente e a situação do cliente (F4b, V11 e V12)
+
+**O que muda:** a V11 e a V12 só acrescentam, tudo no schema `equipe` (`acesso`, `conta`, `plano`, `assinatura`, `pagamento`) e duas funções do `assistente_resolvedor`
+(`equipe.clientes()` e `situacao_do_cliente(bigint)`); o rótulo do Flyway da imagem vai a 12. Produção não muda de comportamento (um cliente só, `ativo`): as três rotas da equipe
+(`GET /api/equipe/clientes`, `POST /api/equipe/clientes/{id}/acesso`, `DELETE /api/equipe/acessos/{id}`) existem e ninguém as usa ainda.
+
+**Observar depois do deploy:** `flyway_schema_history` na 12 nos dois bancos; `GET /api/equipe/clientes` com a sessão do dono devolvendo o cliente 1; abrir e encerrar um acesso `ver`
+ao cliente 1 e ver as duas linhas (`equipe:dono`, `POST`/`DELETE`) na auditoria dele; uma escrita com o token `ver` dando `403 somente_leitura`; webhook `200` com a mensagem
+gravada; login de usuário do painel; 0 `ERROR` novo.
+
+**Voltar (rollback) da F4b:** `atualizar-java.sh` com a imagem da F4a (rótulo 10); ela roda sobre a V12 (a tabela `versao_compativel_com` traz `12 → 11 → 10`, nada a desfazer) e as
+tabelas novas ficam sem uso. Os acessos abertos deixam de valer (a F4a recusa token com `acs`: cai no `401`, nunca vira sessão no cliente da instalação).
+
 ### Backup, restaurar e contar no PostgreSQL
 
 - `backup.sh`: com a linha da instalação em `.banco-pg`, faz `pg_dump` (`--clean --if-exists`, pelo superusuário do container) do banco novo em

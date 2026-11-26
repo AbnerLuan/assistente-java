@@ -87,8 +87,14 @@ public class AcessosDaEquipe {
 			}
 			Instant abertoEm = relogio.instant().truncatedTo(ChronoUnit.SECONDS);
 			Instant expiraEm = abertoEm.plus(propriedades.validade());
-			long id = jdbc.sql("INSERT INTO equipe.acesso (membro_id, cliente_id, modo, motivo, aberto_em, expira_em) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
-					.params(membro.membroId(), clienteId, modo.valor(), motivo, em(abertoEm), em(expiraEm)).query(Long.class).single();
+			// Sem motivo, a coluna fica nula (o CHECK do banco exige de 3 a 500 caracteres só no modo editar)
+			long id = (motivo == null
+					? jdbc.sql("INSERT INTO equipe.acesso (membro_id, cliente_id, modo, aberto_em, expira_em) VALUES (?, ?, ?, ?, ?) RETURNING id").params(
+							membro.membroId(),
+							clienteId, modo.valor(), em(abertoEm), em(expiraEm))
+					: jdbc.sql("INSERT INTO equipe.acesso (membro_id, cliente_id, modo, motivo, aberto_em, expira_em) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
+							.params(membro.membroId(), clienteId, modo.valor(), motivo, em(abertoEm), em(expiraEm)))
+					.query(Long.class).single();
 			try {
 				ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId),
 						() -> {

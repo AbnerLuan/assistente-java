@@ -227,7 +227,7 @@ public final class CatalogoDePermissoes {
 		return new Rota(par.substring(0, espaco), par.substring(espaco + 1));
 	}
 
-	private static void incluir(Rota rota, String funcao, String nivel) {
+	private static void incluir(Rota rota, String funcao, @org.jspecify.annotations.Nullable String nivel) {
 		if (INDICE.put(rota, new String[]{funcao, nivel}) != null) {
 			throw new IllegalStateException(rota + " aparece duas vezes no catálogo de permissões");
 		}

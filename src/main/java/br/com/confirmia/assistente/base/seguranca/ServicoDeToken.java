@@ -190,7 +190,7 @@ public class ServicoDeToken {
 		}
 		if (sub != null && sub.isString() && sub.asString().equals("admin")) {
 			// O dono de antes da F4: vale como o membro dono, se ele existe e está ativo
-			return sessaoDeMembro(equipe == null ? java.util.Optional.empty() : equipe.dono(), null, null, claims);
+			return sessaoDeMembro(equipe == null ? java.util.Optional.empty() : equipe.dono(), null, claims);
 		}
 		var deEquipe = sub != null && sub.isString() ? SUB_EQUIPE.matcher(sub.asString()) : null;
 		if (deEquipe != null && deEquipe.matches()) {
@@ -202,7 +202,10 @@ public class ServicoDeToken {
 			if (claims.get("acs") != null && acessoId == null) {
 				throw ErroHttp.tokenInvalido();
 			}
-			return sessaoDeMembro(equipe.porId(Long.parseLong(deEquipe.group(1))), versao.asLong(), acessoId, claims);
+			if (acessoId != null) {
+				return sessaoDeAcesso(Long.parseLong(deEquipe.group(1)), versao.asLong(), acessoId, claims);
+			}
+			return sessaoDeMembro(equipe.porId(Long.parseLong(deEquipe.group(1))), versao.asLong(), claims);
 		}
 		var casou = sub != null && sub.isString() ? SUB_USUARIO.matcher(sub.asString()) : null;
 		JsonNode v = claims.get("v");
@@ -231,22 +234,25 @@ public class ServicoDeToken {
 	 * A sessão do membro: ativo e, se o token traz versão, com a versão igual à do banco (o {@code admin} de antes da F4 não tem versão). Quem opera é a sessão da
 	 * equipe que o filtro ligou no contexto (a mesma do membro); sem ela (filtro fora do caminho, como em alguns testes) vale a que sai do banco.
 	 */
-	private static Sessao sessaoDeMembro(java.util.Optional<MembroDaEquipe> membro, @Nullable Long versaoDoToken, @Nullable Long acessoDoToken,
-			JsonNode claims) {
+	private static Sessao sessaoDeMembro(java.util.Optional<MembroDaEquipe> membro, @Nullable Long versaoDoToken, JsonNode claims) {
 		if (membro.isEmpty() || !membro.get().ativo() || (versaoDoToken != null && versaoDoToken != membro.get().versaoSessao())) {
 			throw ErroHttp.tokenInvalido();
 		}
 		MembroDaEquipe m = membro.get();
-		if (acessoDoToken != null) {
-			// Token de acesso (F4b): quem o validou foi o filtro do cliente, que ligou a sessão do acesso vigente; sem ela (acesso encerrado, vencido ou de outro
-			// membro) o 401 de sempre
-			SessaoDaEquipe doAcesso = ContextoDoCliente.equipe().filter(e -> e.membroId() == m.id() && acessoDoToken.equals(e.acessoId()))
-					.orElseThrow(ErroHttp::tokenInvalido);
-			return new Sessao(null, Sessao.PREFIXO_DA_EQUIPE + m.login(), false, "Administrador", m.versaoSessao(), claims, doAcesso);
-		}
 		SessaoDaEquipe ligada = ContextoDoCliente.equipe().filter(e -> e.membroId() == m.id())
 				.orElseGet(() -> SessaoDaEquipe.propria(m.id(), m.login(), m.papel()));
 		return new Sessao(null, Sessao.PREFIXO_DA_EQUIPE + m.login(), false, "Administrador", m.versaoSessao(), claims, ligada);
+	}
+
+	/**
+	 * A sessão do token de acesso a um cliente (F4b, D9): quem a validou foi o filtro do cliente, que leu o membro (ativo, com esta versão) e o acesso vigente (do membro, não
+	 * encerrado, não vencido) e ligou a sessão da equipe no cliente do acesso. Aqui só se confere que ela está lá e é a deste token: sem ela (acesso encerrado, vencido ou de
+	 * outro membro) o 401 de sempre. Não relê a camada: dentro de uma sessão de acesso ela não se abre (D3).
+	 */
+	private static Sessao sessaoDeAcesso(long membroId, long versao, long acessoId, JsonNode claims) {
+		SessaoDaEquipe doAcesso = ContextoDoCliente.equipe().filter(e -> e.membroId() == membroId && java.util.Objects.equals(e.acessoId(), acessoId))
+				.orElseThrow(ErroHttp::tokenInvalido);
+		return new Sessao(null, Sessao.PREFIXO_DA_EQUIPE + doAcesso.login(), false, "Administrador", versao, claims, doAcesso);
 	}
 
 	/** A claim {@code acs}: um inteiro positivo (o id do acesso); qualquer outra coisa é token inválido. */

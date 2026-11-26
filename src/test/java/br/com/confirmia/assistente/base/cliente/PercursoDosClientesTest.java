@@ -127,7 +127,8 @@ class PercursoDosClientesTest {
 			rs.next();
 			assertThat(rs.getBoolean(1)).isTrue();
 			assertThat(rs.getBoolean(2)).isTrue();
-			assertThat(rs.getBoolean(3)).as("o nome do cliente o resolvedor não lê").isFalse();
+			assertThat(rs.getBoolean(3))
+					.as("o nome do cliente: o resolvedor o lê desde a V11 (F4b), só para equipe.clientes(); clientes_do_percurso() não o devolve").isTrue();
 		}
 		try (Connection c = banco.comoAppSemCliente().getConnection(); Statement s = c.createStatement()) {
 			assertThatThrownBy(() -> s.executeQuery("SELECT nome FROM clientes_do_percurso()")).isInstanceOf(SQLException.class);

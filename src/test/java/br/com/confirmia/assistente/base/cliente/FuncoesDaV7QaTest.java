@@ -132,7 +132,9 @@ class FuncoesDaV7QaTest {
 					.isEqualTo("0");
 			assertThat(um(c, "SELECT has_schema_privilege('" + r + "', 'public', 'CREATE')")).isEqualTo("f");
 			assertThat(um(c, "SELECT has_column_privilege('" + r + "', 'numero', 'apelido', 'SELECT')")).isEqualTo("f");
-			assertThat(um(c, "SELECT has_column_privilege('" + r + "', 'cliente', 'nome', 'SELECT')")).isEqualTo("f");
+			// a V11 (F4b) acrescentou a coluna nome: é a que equipe.clientes() devolve à equipe; as de mais do cliente seguem fechadas
+			assertThat(um(c, "SELECT has_column_privilege('" + r + "', 'cliente', 'nome', 'SELECT')")).isEqualTo("t");
+			assertThat(um(c, "SELECT has_column_privilege('" + r + "', 'cliente', 'criado_em', 'SELECT')")).isEqualTo("f");
 			assertThat(um(c, "SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolcanlogin FROM pg_roles WHERE rolname = '" + r + "'")).isEqualTo("f");
 		}
 	}

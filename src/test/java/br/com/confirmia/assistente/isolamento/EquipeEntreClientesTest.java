@@ -105,8 +105,10 @@ class EquipeEntreClientesTest extends TesteDaEquipe {
 		assertThat(auditoriaDe(A, "login")).isEqualTo("equipe:dono");
 		assertThat(auditoriaDe(B, "login")).isEqualTo("equipe:dono");
 		// e a tela da auditoria, com o token de cada acesso, mostra a de cada cliente (o dono vê as linhas da equipe)
-		assertThat(texto(obterFora("/api/auditoria?limite=200", tokenA))).contains("acesso_id\\\": " + acessoA).doesNotContain("acesso_id\\\": " + acessoB);
-		assertThat(texto(obterFora("/api/auditoria?limite=200", tokenB))).contains("acesso_id\\\": " + acessoB).doesNotContain("acesso_id\\\": " + acessoA);
+		assertThat(texto(obterFora("/api/auditoria?limite=200", tokenA))).contains("\"acesso_id\":" + acessoA + "}")
+				.doesNotContain("\"acesso_id\":" + acessoB + "}");
+		assertThat(texto(obterFora("/api/auditoria?limite=200", tokenB))).contains("\"acesso_id\":" + acessoB + "}")
+				.doesNotContain("\"acesso_id\":" + acessoA + "}");
 	}
 
 	@Test
