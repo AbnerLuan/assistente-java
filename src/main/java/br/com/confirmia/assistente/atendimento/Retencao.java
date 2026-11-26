@@ -49,6 +49,8 @@ public class Retencao {
 	static final int ENVIO_EM_MASSA_DIAS = 90;
 	/** O jid é o telefone do cliente: no uso, que não tem FK e sobrevive à conversa, ele vira isto. */
 	static final String JID_APAGADO = "(apagado)";
+	/** O prefixo do jid da marca "sem retomada" depois da exclusão por titular (VR): {@code sha256:} e o SHA-256 do jid em hexadecimal. */
+	public static final String HASH_DO_JID = "sha256:";
 	private static final Pattern DIAS = Pattern.compile("[0-9]{1,4}");
 	/** O {@code \s} do Python (str.isspace) sem o hífen, que o padrão põe à parte. */
 	private static final String ESPACOS_DO_PYTHON = "\\t-\\r\\x1c- \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
@@ -234,6 +236,10 @@ public class Retencao {
 			parametros.add(numeroId);
 			jdbc.sql("DELETE FROM atendimento_envio_item WHERE (jid = ? OR telefone IN (" + marcas + ")) AND lote_id IN "
 					+ "(SELECT id FROM atendimento_envio_lote WHERE numero_id = ?)").params(parametros).update();
+			// VR (LGPD): a lista de supressão fica (apagá-la voltaria a mandar mensagem a quem pediu para parar), mas sem o telefone em claro:
+			// o jid vira "sha256:<hex>" e a conferência de elegibilidade da retomada casa também por esse hash
+			jdbc.sql("UPDATE contato_sem_retomada SET jid = ? || encode(sha256(convert_to(jid, 'UTF8')), 'hex') WHERE numero_id = ? AND jid = ?")
+					.params(HASH_DO_JID, numeroId, jid).update();
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 					.query(Long.class).optional().orElse(null);
 			// Spec 42: os fios da assistente técnica que citam a conversa ou o telefone saem inteiros

@@ -146,7 +146,7 @@ class RepositorioDaRetomada {
 				+ "AND a.estado = 'ia' "
 				+ "AND (SELECT m.papel FROM mensagem m WHERE m.conversa_id = c.id ORDER BY m.id DESC LIMIT 1) IN ('assistant', 'atendente') "
 				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND b.jid = c.jid) "
-				+ "AND NOT EXISTS (SELECT 1 FROM contato_sem_retomada s WHERE s.numero_id = c.numero_id AND s.jid = c.jid) "
+				+ "AND NOT EXISTS (SELECT 1 FROM contato_sem_retomada s WHERE s.numero_id = c.numero_id AND s.jid IN (c.jid, 'sha256:' || encode(sha256(convert_to(c.jid, 'UTF8')), 'hex'))) "
 				+ (conversaId == null ? "" : "AND c.id = ? ") + "ORDER BY c.id";
 		var consulta = jdbc.sql(sql).param(numeroId);
 		if (conversaId != null) {
@@ -239,7 +239,8 @@ class RepositorioDaRetomada {
 	}
 
 	boolean tirarMarca(long numeroId, String jid) {
-		return jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid).update() > 0;
+		return jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid IN (?, 'sha256:' || encode(sha256(convert_to(?, 'UTF8')), 'hex'))")
+				.params(numeroId, jid, jid).update() > 0;
 	}
 
 	void evento(long conversaId, String tipo, Map<String, Object> dados, String agora) {
