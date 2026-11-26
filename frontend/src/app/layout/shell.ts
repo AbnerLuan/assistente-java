@@ -339,6 +339,17 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
                     <i class="pi pi-history" aria-hidden="true"></i>Auditoria
                   </a>
                 }
+                <!-- Spec C1: a equipe cria clientes (só ATENDIMENTO); qualquer usuário vê os termos -->
+                @if (euService.eu()?.tipo === 'master' && noAtendimento()) {
+                  <a class="shell__conta-item" routerLink="/equipe/clientes/novo" (click)="fecharConta()">
+                    <i class="pi pi-user-plus" aria-hidden="true"></i>Novo cliente
+                  </a>
+                }
+                @if (noAtendimento()) {
+                  <a class="shell__conta-item" routerLink="/conta/termos" (click)="fecharConta()">
+                    <i class="pi pi-file" aria-hidden="true"></i>Termos
+                  </a>
+                }
                 @if (euService.eu() !== null && euService.pode('logs') && !noAtendimento()) {
                   <a class="shell__conta-item" routerLink="/logs" (click)="fecharConta()">
                     <i class="pi pi-list" aria-hidden="true"></i>Logs
