@@ -1,7 +1,9 @@
 package br.com.confirmia.assistente.atendimento.retomada;
 
 import java.time.ZonedDateTime;
-import java.util.Objects;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 import org.jspecify.annotations.Nullable;
 
@@ -24,7 +26,19 @@ public final class AgendaDaRetomada {
 
 	/** Os minutos do sorteio da tentativa: estável para a mesma conversa, sequência e tentativa. */
 	public static int sorteioEmMinutos(long conversaId, String inicioDaSequencia, int tentativa) {
-		return Math.floorMod(Objects.hash(conversaId, inicioDaSequencia, tentativa), SORTEIO_MAX_MIN + 1);
+		byte[] resumo;
+		try {
+			resumo = MessageDigest.getInstance("SHA-256").digest((conversaId + "|" + inicioDaSequencia + "|" + tentativa).getBytes(StandardCharsets.UTF_8));
+		}
+		catch (NoSuchAlgorithmException ausente) {
+			throw new IllegalStateException(ausente);
+		}
+		// Os 8 primeiros bytes, sem sinal, mod 31: cada entrada pesa igual (o Objects.hash multiplicava a conversa por 31^2 e a anulava no mod 31)
+		long mistura = 0;
+		for (int i = 0; i < 8; i++) {
+			mistura = (mistura << 8) | (resumo[i] & 0xFF);
+		}
+		return (int) Long.remainderUnsigned(mistura, SORTEIO_MAX_MIN + 1);
 	}
 
 	/** O instante em que a tentativa pode sair, ou nulo se a janela nunca abre. */
