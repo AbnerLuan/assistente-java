@@ -3,7 +3,7 @@ package br.com.confirmia.assistente.equipe;
 import java.util.List;
 import java.util.Set;
 
-import br.com.confirmia.assistente.base.equipe.conta.EmailDeLogin;
+import br.com.confirmia.assistente.base.equipe.provisionamento.EmailDeLogin;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import tools.jackson.databind.JsonNode;

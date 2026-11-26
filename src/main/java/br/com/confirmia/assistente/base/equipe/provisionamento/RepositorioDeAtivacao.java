@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.base.equipe.conta;
+package br.com.confirmia.assistente.base.equipe.provisionamento;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;

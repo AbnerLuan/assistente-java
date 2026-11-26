@@ -61,7 +61,7 @@ class CadastroDeNumero {
 				throw new ErroHttp(409, "Conexão sendo criada pelo painel");
 			}
 			try {
-				return repositorio.inserir(corpo.instancia(), corpo.apelido(), corpo.destino());
+				return portao.inserirSobOTeto(() -> repositorio.inserir(corpo.instancia(), corpo.apelido(), corpo.destino()));
 			}
 			catch (InstanciaDuplicada duplicada) {
 				throw new ErroHttp(409, "Conexão já cadastrada");

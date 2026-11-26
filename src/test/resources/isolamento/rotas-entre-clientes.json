@@ -614,6 +614,26 @@
   "POST /webhook/evolution/{instancia}/{token}": {
    "classe": "sem_sessao",
    "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
+  },
+  "GET /api/conta/termos": {
+   "classe": "sem_sessao",
+   "coberta_por": "AceitesTest (rota pública, sem sessão)"
+  },
+  "GET /api/conta/termos/{documento}/{versao}": {
+   "classe": "sem_sessao",
+   "coberta_por": "AceitesTest (rota pública, sem sessão)"
+  },
+  "GET /api/conta/aceites": {
+   "classe": "lista"
+  },
+  "POST /api/conta/aceites": {
+   "classe": "escrita"
+  },
+  "POST /api/equipe/clientes": {
+   "classe": "escrita"
+  },
+  "POST /api/equipe/clientes/{id}/aceites": {
+   "classe": "escrita"
   }
  }
 }

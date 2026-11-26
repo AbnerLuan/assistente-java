@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.base.equipe.conta;
+package br.com.confirmia.assistente.base.equipe.provisionamento;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;

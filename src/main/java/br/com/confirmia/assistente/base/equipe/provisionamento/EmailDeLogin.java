@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.base.equipe.conta;
+package br.com.confirmia.assistente.base.equipe.provisionamento;
 
 import java.util.Locale;
 import java.util.regex.Pattern;

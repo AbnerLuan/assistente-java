@@ -4,6 +4,6 @@
  * {@code ContextoDoCliente.naCamadaDaEquipe}; o que é do cliente roda em {@code entrarNoCliente}.
  */
 @NullMarked
-package br.com.confirmia.assistente.base.equipe.conta;
+package br.com.confirmia.assistente.base.equipe.provisionamento;
 
 import org.jspecify.annotations.NullMarked;

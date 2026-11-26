@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
-import br.com.confirmia.assistente.base.equipe.conta.AceiteManualDaEquipe;
-import br.com.confirmia.assistente.base.equipe.conta.Provisionamento;
+import br.com.confirmia.assistente.base.equipe.provisionamento.AceiteManualDaEquipe;
+import br.com.confirmia.assistente.base.equipe.provisionamento.Provisionamento;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;

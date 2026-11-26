@@ -99,7 +99,7 @@ CREATE FUNCTION equipe.mudar_situacao_do_cliente(p_id bigint, p_de text, p_para 
   SET search_path = pg_catalog, pg_temp
   AS $$
 BEGIN
-  IF equipe.app_camada_atual() IS DISTINCT FROM 'equipe' OR p_de IS DISTINCT FROM 'pendente' OR p_para NOT IN ('ativo', 'encerrado') THEN
+  IF equipe.app_camada_atual() IS DISTINCT FROM 'equipe' OR p_de IS DISTINCT FROM 'pendente' OR p_para IS NULL OR p_para NOT IN ('ativo', 'encerrado') THEN
     RETURN false;
   END IF;
   UPDATE public.cliente SET situacao = p_para WHERE id = p_id AND situacao = p_de;

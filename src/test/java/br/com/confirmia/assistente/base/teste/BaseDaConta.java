@@ -36,10 +36,15 @@ public abstract class BaseDaConta extends TesteBase {
 	}
 
 	protected MvcResult enviar(String metodo, String url, String token, String corpo) {
+		return enviar(metodo, url, token, corpo, Map.of());
+	}
+
+	protected MvcResult enviar(String metodo, String url, String token, String corpo, Map<String, String> cabecalhos) {
 		var pedido = MockMvcRequestBuilders.request(org.springframework.http.HttpMethod.valueOf(metodo), url);
 		if (token != null) {
 			pedido.header("Authorization", "Bearer " + token);
 		}
+		cabecalhos.forEach(pedido::header);
 		if (corpo != null) {
 			pedido.contentType(MediaType.APPLICATION_JSON).content(corpo.getBytes(StandardCharsets.UTF_8));
 		}

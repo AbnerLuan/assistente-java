@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.base.equipe.conta;
+package br.com.confirmia.assistente.base.equipe.provisionamento;
 
 import java.util.LinkedHashMap;
 import java.util.List;
