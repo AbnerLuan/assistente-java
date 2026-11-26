@@ -18,6 +18,20 @@ import { ContaService } from './conta.service';
       gap: var(--otz-space-lg);
       min-width: 0;
     }
+    .termos__lista {
+      display: flex;
+      flex-direction: column;
+      gap: var(--otz-space-md);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .termos__lista li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--otz-space-sm);
+    }
     .termos__texto {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
@@ -53,7 +67,7 @@ import { ContaService } from './conta.service';
         <div class="otz-secao__cabecalho">
           <h2 class="otz-secao__titulo" id="termos-lista">Documentos vigentes</h2>
         </div>
-        <ul class="otz-grade">
+        <ul class="termos__lista">
           @for (t of termos(); track t.documento) {
             <li data-termo [attr.data-documento]="t.documento">
               <strong>{{ t.titulo }}</strong> <span class="otz-tag otz-tag--neutra">versão {{ t.versao }}</span>
