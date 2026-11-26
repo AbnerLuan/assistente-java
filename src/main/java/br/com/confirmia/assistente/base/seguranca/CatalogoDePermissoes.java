@@ -197,7 +197,8 @@ public final class CatalogoDePermissoes {
 		DURANTE_TROCA_DE_SENHA = conjunto(
 				"GET /api/eu", "POST /api/auth/senha");
 		SEM_SESSAO = conjunto(
-				"GET /", "GET /admin", "GET /admin/{caminho:path}", "GET /api/conta/termos", "GET /api/conta/termos/{documento}/{versao}", "POST /api/auth/login", "POST /api/auth/passe/trocar",
+				"GET /", "GET /admin", "GET /admin/{caminho:path}", "GET /api/conta/termos", "GET /api/conta/termos/{documento}/{versao}",
+				"POST /api/auth/login", "POST /api/auth/passe/trocar",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));

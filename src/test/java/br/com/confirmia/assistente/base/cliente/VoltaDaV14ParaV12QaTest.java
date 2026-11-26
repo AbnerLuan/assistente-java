@@ -27,10 +27,14 @@ class VoltaDaV14ParaV12QaTest {
 		try (var c = banco.comoSuperusuario().getConnection(); var s = c.createStatement()) {
 			s.execute("INSERT INTO cliente (id, nome, situacao) VALUES (21, 'Pendente', 'pendente'), (22, 'Encerrado', 'encerrado'), (23, 'Ativo', 'ativo')");
 		}
-		banco.semearComoDono(21, "INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('pend@exemplo.com.br', 'P', 'x', true, now(), now())");
-		banco.semearComoDono(22, "INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('enc@exemplo.com.br', 'E', 'x', true, now(), now())");
-		banco.semearComoDono(23, "INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('ativo@exemplo.com.br', 'A', 'x', false, now(), now())");
-		banco.semearComoDono(23, "INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE tenant_id = 23");
+		banco.semearComoDono(21,
+				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('pend@exemplo.com.br', 'P', 'x', true, now(), now())");
+		banco.semearComoDono(22,
+				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('enc@exemplo.com.br', 'E', 'x', true, now(), now())");
+		banco.semearComoDono(23,
+				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('ativo@exemplo.com.br', 'A', 'x', false, now(), now())");
+		banco.semearComoDono(23,
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) SELECT id, 'numeros', 'editar' FROM painel_usuario WHERE tenant_id = 23");
 		banco.semearComoDono(23, "INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termos-de-uso', '1', 'x', now(), 'painel')");
 		banco.semearComoDono(23, "INSERT INTO limite_do_cliente (tenant_id, numeros) VALUES (23, 3)");
 		try (var c = banco.comoDonoNaCamada().getConnection(); var s = c.createStatement()) {
@@ -55,14 +59,18 @@ class VoltaDaV14ParaV12QaTest {
 			});
 			ContextoDoCliente.executar(new IdDoCliente(23), () -> {
 				// as leituras por coluna da anterior seguem com a coluna nova na tabela
-				assertThat(jdbc.sql("SELECT mensagens_por_hora, custo_ia_mes_usd, envio_em_massa_por_dia FROM limite_do_cliente").query().listOfRows()).hasSize(1);
+				assertThat(jdbc.sql("SELECT mensagens_por_hora, custo_ia_mes_usd, envio_em_massa_por_dia FROM limite_do_cliente").query().listOfRows())
+						.hasSize(1);
 				assertThat(jdbc.sql("SELECT count(*) FROM painel_permissao").query(Long.class).single()).isEqualTo(1L);
 			});
-			ContextoDoCliente.executar(new IdDoCliente(21), () -> assertThat(jdbc.sql("SELECT count(*) FROM painel_permissao").query(Long.class).single()).isZero());
+			ContextoDoCliente.executar(new IdDoCliente(21),
+					() -> assertThat(jdbc.sql("SELECT count(*) FROM painel_permissao").query(Long.class).single()).isZero());
 			// a aplicacao (anterior ou nova) nunca altera o historico do aceite
 			ContextoDoCliente.executar(new IdDoCliente(23), () -> {
-				org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("UPDATE aceite SET sha256 = 'y'").update()).isInstanceOf(org.springframework.dao.DataAccessException.class);
-				org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("DELETE FROM aceite").update()).isInstanceOf(org.springframework.dao.DataAccessException.class);
+				org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("UPDATE aceite SET sha256 = 'y'").update())
+						.isInstanceOf(org.springframework.dao.DataAccessException.class);
+				org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("DELETE FROM aceite").update())
+						.isInstanceOf(org.springframework.dao.DataAccessException.class);
 			});
 		}
 		finally {

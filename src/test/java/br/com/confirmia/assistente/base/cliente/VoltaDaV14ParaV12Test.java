@@ -49,10 +49,15 @@ class VoltaDaV14ParaV12Test {
 			ContextoDoCliente.executar(new IdDoCliente(1), () -> {
 				jdbc.sql("INSERT INTO agente (nome, system_prompt, modelo, criado_em, atualizado_em) VALUES ('c1-sobre-v14', 'p', 'm', now(), now())").update();
 				assertThat(jdbc.sql("SELECT count(*) FROM agente WHERE nome = 'c1-sobre-v14'").query(Long.class).single()).isEqualTo(1L);
-				jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, criado_em, atualizado_em) VALUES ('ana.volta14', 'Ana', 'x', now(), now())").update();
+				jdbc.sql("INSERT INTO painel_usuario (login, nome, senha_hash, criado_em, atualizado_em) VALUES ('ana.volta14', 'Ana', 'x', now(), now())")
+						.update();
 				assertThat(jdbc.sql("SELECT cliente_do_login('ana.volta14')").query(Long.class).single()).isEqualTo(1L);
+				// o webhook do cliente da instalação: a instância do número resolve para ele sobre o banco na V14 (R5)
+				jdbc.sql("INSERT INTO numero (instancia, apelido, criado_em) VALUES ('atend-volta14', 'n', now())").update();
+				assertThat(jdbc.sql("SELECT cliente_da_instancia('atend-volta14')").query(Long.class).single()).isEqualTo(1L);
 				// a linha de limites do cliente da instalação tem a coluna nova nula (sem limite) e a leitura de colunas nomeadas da anterior segue
-				assertThat(jdbc.sql("SELECT mensagens_por_hora, custo_ia_mes_usd, envio_em_massa_por_dia FROM limite_do_cliente").query().listOfRows()).hasSize(1);
+				assertThat(jdbc.sql("SELECT mensagens_por_hora, custo_ia_mes_usd, envio_em_massa_por_dia FROM limite_do_cliente").query().listOfRows())
+						.hasSize(1);
 			});
 		}
 		finally {

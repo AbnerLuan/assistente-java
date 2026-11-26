@@ -29,7 +29,7 @@ class SessaoInterceptor implements HandlerInterceptor {
 	private static final Set<String> NAO_ESCREVEM = Set.of("POST /api/auth/renovar");
 	/** O que a sessão de acesso a um cliente nunca faz, em qualquer modo (spec F4, D11): passar para o outro painel, trocar a senha, abrir outro acesso, encerrar acesso. */
 	private static final Set<String> RECUSADAS_NO_ACESSO = Set.of("POST /api/auth/passe", "POST /api/auth/senha", "POST /api/equipe/clientes/{id}/acesso",
-			"DELETE /api/equipe/acessos/{id}");
+			"DELETE /api/equipe/acessos/{id}", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites");
 
 	private final ServicoDeToken token;
 	private final Permissoes permissoes;

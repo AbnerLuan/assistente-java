@@ -6187,6 +6187,25 @@
       },
       "description": "Successful Response"
      },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros",
+            "aceite_pendente"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail limite_de_numeros (já tem o teto de números ativos) ou aceite_pendente (o termo de risco da conexão vigente não foi aceito); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
+     },
      "422": {
       "content": {
        "application/json": {
@@ -6195,7 +6214,7 @@
         }
        }
       },
-      "description": "Validation Error"
+      "description": "Validation Error; para o cliente que não é o da instalação também 'O identificador da conexão começa por atend-c<id>-'"
      }
     },
     "summary": "Cadastrar Numero"
@@ -6236,6 +6255,25 @@
       },
       "description": "Successful Response"
      },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros",
+            "aceite_pendente"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail limite_de_numeros (já tem o teto de números ativos) ou aceite_pendente (o termo de risco da conexão vigente não foi aceito); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
+     },
      "422": {
       "content": {
        "application/json": {
@@ -6244,7 +6282,7 @@
         }
        }
       },
-      "description": "Validation Error"
+      "description": "Validation Error; para o cliente que não é o da instalação também 'O identificador da conexão começa por atend-c<id>-'"
      }
     },
     "summary": "Conectar Novo"
@@ -6342,6 +6380,24 @@
        }
       },
       "description": "Successful Response"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Reativar (ativo: true) um número de cliente que não é o da instalação com o teto de números ativos já cheio (spec C, C1, D14)"
      },
      "422": {
       "content": {
