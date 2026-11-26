@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.webhook;
 
 import java.util.Locale;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -59,8 +60,8 @@ class ProcessadorDoWebhook {
 		void abandonar();
 	}
 
-	/** O que a fase 1 deixou: o evento acabou ({@code desfecho}) ou falta a fase 2 ({@code resto}). */
-	record Preparo(Desfecho desfecho, Fase2 resto) {
+	/** O que a fase 1 deixou: o evento acabou ({@code desfecho}) ou falta a fase 2 ({@code resto}; então o {@code desfecho} não vale). */
+	record Preparo(Desfecho desfecho, @Nullable Fase2 resto) {
 	}
 
 	/** Roda em segundo plano, depois de o webhook responder. Nenhuma exceção sai daqui. */
@@ -100,7 +101,7 @@ class ProcessadorDoWebhook {
 	Preparo preparar(BancoDoWebhook.NumeroDoWebhook numero, JsonNode payload) {
 		try {
 			Fase2 resto = prepararEvento(numero, payload);
-			return resto == null ? new Preparo(Desfecho.TRATADO, null) : new Preparo(null, resto);
+			return resto == null ? new Preparo(Desfecho.TRATADO, null) : new Preparo(Desfecho.TRATADO, resto);
 		}
 		catch (Exception erro) {
 			log.error("Falha ao processar o webhook da instância {}", numero.instancia(), erro);

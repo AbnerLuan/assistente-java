@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.webhook;
 
 import java.time.Duration;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,7 +34,7 @@ class CaixaDoWebhook {
 	}
 
 	/** O que a chegada decidiu: ignorar, ou tratar (com a caixa, ou sem ela quando o evento não pôde ser guardado: "no máximo uma vez"). */
-	record Recebimento(boolean tratar, Caixa caixa) {
+	record Recebimento(boolean tratar, @Nullable Caixa caixa) {
 
 		static final Recebimento IGNORAR = new Recebimento(false, null);
 	}
@@ -126,7 +127,7 @@ class CaixaDoWebhook {
 	}
 
 	/** Marca o fim do tratamento. Nunca lança: o evento já foi tratado, e uma falha aqui só o deixa para o reprocesso (idempotente, D17). */
-	void marcar(Caixa caixa, Desfecho desfecho) {
+	void marcar(@Nullable Caixa caixa, Desfecho desfecho) {
 		if (caixa == null) {
 			return;
 		}
@@ -158,6 +159,7 @@ class CaixaDoWebhook {
 	}
 
 	/** Toma o vencido (compare-and-set no banco): a caixa da tentativa tomada, ou null se outro tomou ou esgotou as tentativas. */
+	@Nullable
 	Caixa tomar(BancoDoWebhook.Vencido vencido) {
 		int tentativa = banco.tomarVencido(vencido.numeroId(), vencido.waMsgId(), prazo, tentativas);
 		return tentativa > 0 ? new Caixa(vencido.numeroId(), vencido.waMsgId(), tentativa) : null;

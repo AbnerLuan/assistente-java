@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -160,7 +161,7 @@ class ReceptorDoWebhook {
 			return resposta(200, true);
 		}
 		// A caixa de entrada: grava antes do 200. Nunca lança (banco fora do ar: ERROR e segue em memória); só ela decide o repetido
-		CaixaDoWebhook.Caixa naCaixa = null;
+		CaixaDoWebhook.@Nullable Caixa naCaixa = null;
 		try {
 			String waMsgId = processador.idDaCaixa(corpo);
 			if (waMsgId != null) {
@@ -194,7 +195,7 @@ class ReceptorDoWebhook {
 	 * Entrega o evento ao tratamento (da chegada ou do reprocesso, o mesmo caminho): mensagem de conversa entra na fila dela (ordem de chegada),
 	 * o resto roda direto. Quem executa a última fase marca o desfecho na caixa. Lança RuntimeException se a fila ou o executor recusam o evento.
 	 */
-	void despachar(BancoDoWebhook.NumeroDoWebhook numero, JsonNode corpo, CaixaDoWebhook.Caixa naCaixa, boolean reprocesso) {
+	void despachar(BancoDoWebhook.NumeroDoWebhook numero, JsonNode corpo, CaixaDoWebhook.@Nullable Caixa naCaixa, boolean reprocesso) {
 		String jidDaFila = processador.jidDaFila(corpo);
 		if (jidDaFila == null) {
 			executor.execute(() -> caixa.marcar(naCaixa, processador.processar(numero, corpo, reprocesso)));
@@ -205,7 +206,7 @@ class ReceptorDoWebhook {
 	}
 
 	/** Na thread da fila: prepara o evento (até a vaga do lock) e entrega o resto a outra thread, que espera a vez. */
-	private void depoisDaFila(BancoDoWebhook.NumeroDoWebhook numero, JsonNode corpo, CaixaDoWebhook.Caixa naCaixa, boolean reprocesso) {
+	private void depoisDaFila(BancoDoWebhook.NumeroDoWebhook numero, JsonNode corpo, CaixaDoWebhook.@Nullable Caixa naCaixa, boolean reprocesso) {
 		var preparo = processador.preparar(numero, corpo);
 		var resto = preparo.resto();
 		if (resto == null) {

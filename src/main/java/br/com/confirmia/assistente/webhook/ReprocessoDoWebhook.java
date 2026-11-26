@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.webhook;
 import java.time.Duration;
 import java.util.concurrent.CancellationException;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,7 +35,7 @@ class ReprocessoDoWebhook implements SmartLifecycle {
 	private final Duration intervalo;
 	private final boolean ligado;
 	private volatile boolean rodando;
-	private volatile Thread laco;
+	private volatile @Nullable Thread laco;
 
 	ReprocessoDoWebhook(CaixaDoWebhook caixa, ReceptorDoWebhook receptor, BancoDoWebhook banco, PercursoDosClientes percurso,
 			@Value("${assistente.webhook.reprocesso.intervalo:60s}") Duration intervalo,

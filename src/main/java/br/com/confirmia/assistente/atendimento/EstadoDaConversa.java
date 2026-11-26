@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.function.LongConsumer;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.RowMapper;
@@ -190,7 +191,7 @@ public class EstadoDaConversa {
 	 * {@code ux_mensagem_wa_msg_id} é o ponto de idempotência do reprocesso do webhook, garantia 6): quem recebe null já tratou esta
 	 * mensagem e não repete o resto.
 	 */
-	private Long gravarMensagem(long conversaId, String papel, String conteudo, String autorJid, String autorNome,
+	private @Nullable Long gravarMensagem(long conversaId, String papel, String conteudo, String autorJid, String autorNome,
 			String waMsgId) {
 		return jdbc.sql("INSERT INTO mensagem (conversa_id, jid, papel, autor_jid, autor_nome, conteudo, criado_em, wa_msg_id, "
 				+ "pedido_id) VALUES (?, (SELECT jid FROM conversa WHERE id = ?), ?, ?, ?, ?, ?, ?, NULL) "
