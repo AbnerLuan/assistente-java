@@ -67,7 +67,8 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 		Object sessao = request.getAttribute(Sessao.ATRIBUTO);
 		Object modelo = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
 		if (!(sessao instanceof Sessao quem) || modelo == null || ROTA_SEM_AUDITORIA.equals(modelo.toString())
-				|| (ROTAS_QUE_SE_AUDITAM.contains(modelo.toString()) && quem.equipe() != null && !quem.equipe().comAcesso() && (status == 201 || status == 204))) {
+				|| (ROTAS_QUE_SE_AUDITAM.contains(modelo.toString()) && quem.equipe() != null && !quem.equipe().comAcesso()
+						&& (status == 201 || status == 204))) {
 			return;
 		}
 		try {

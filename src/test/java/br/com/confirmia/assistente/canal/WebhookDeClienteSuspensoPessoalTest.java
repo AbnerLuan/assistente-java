@@ -178,7 +178,8 @@ class WebhookDeClienteSuspensoPessoalTest extends BaseDoTratador {
 		assertThat(envios()).as("nenhum envio").isEmpty();
 		assertThat(contar("mensagem_enviada", "")).isZero();
 		assertThat(contar("uso", "")).isZero();
-		assertThat(contar("mensagem", "conversa_id = ? AND papel = 'user' AND conteudo LIKE '%escrita na suspensão%'", conversa)).as("só gravada, uma vez").isEqualTo(1);
+		assertThat(contar("mensagem", "conversa_id = ? AND papel = 'user' AND conteudo LIKE '%escrita na suspensão%'", conversa)).as("só gravada, uma vez")
+				.isEqualTo(1);
 		assertThat(contar("mensagem", "papel = 'assistant'")).isZero();
 		assertThat(contar("webhook_evento", "wa_msg_id = ? AND estado = 'tratado'", "SUSP-REENTREGA")).isEqualTo(1);
 	}

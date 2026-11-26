@@ -156,7 +156,7 @@ public class BancoDoWebhook {
 				+ "WHERE numero_id = ? AND wa_msg_id = ? AND estado = 'recebido' AND tentativa_em < ? AND tentativas < ? "
 				+ "RETURNING tentativas, suspenso")
 				.param(momento).param(numeroId).param(waMsgId).param(limite).param(maxTentativas)
-								.query((rs, i) -> new Tomada(rs.getInt("tentativas"), rs.getBoolean("suspenso"))).optional().orElse(null);
+				.query((rs, i) -> new Tomada(rs.getInt("tentativas"), rs.getBoolean("suspenso"))).optional().orElse(null);
 		if (tomada != null) {
 			return tomada;
 		}
