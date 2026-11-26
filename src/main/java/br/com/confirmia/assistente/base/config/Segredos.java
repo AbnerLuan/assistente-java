@@ -28,6 +28,7 @@ public class Segredos {
 		return ler("WEBHOOK_SECRET", "assistente.webhook-secret");
 	}
 
+	/** Opcional desde a F4a: só a primeira subida a usa (cria o dono da equipe, spec F4, D5); nula quando não há variável nem propriedade. */
 	public String adminPassword() {
 		return ler("ADMIN_PASSWORD", "assistente.admin-password");
 	}
