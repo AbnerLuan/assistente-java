@@ -24,6 +24,8 @@ public final class CatalogoDePermissoes {
 	/** A função dos logs do servidor: mistura clientes e só o cliente da instalação a usa (F2b, D11). */
 	public static final String FUNCAO_LOGS = "logs";
 	public static final String MASTER = "master";
+	/** As rotas da equipe Deu Retorno (F4b, D12): só a sessão da equipe, e sem acesso a um cliente; o usuário do painel e a sessão de acesso recebem {@code 403 "master"}. */
+	public static final String EQUIPE = "equipe";
 	/** Do menor para o maior: editar inclui ver. */
 	public static final List<String> NIVEIS = List.of(VER, EDITAR);
 
@@ -66,6 +68,8 @@ public final class CatalogoDePermissoes {
 	public static final Set<Rota> LIVRES;
 	/** Só a sessão do dono (sub = "admin"). */
 	public static final Set<Rota> SO_MASTER;
+	/** Só a sessão da equipe sem acesso a um cliente (spec F4, F4b, D12). */
+	public static final Set<Rota> SO_EQUIPE;
 	/** No ATENDIMENTO o destino de toda conversa é o módulo: estas ficam só com o dono, mesmo com editar em conversas. */
 	public static final Set<Rota> SO_MASTER_NO_ATENDIMENTO;
 	/** Com trocar_senha = 1, o usuário só alcança estas. */
@@ -184,6 +188,8 @@ public final class CatalogoDePermissoes {
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
+		SO_EQUIPE = conjunto(
+				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes/{id}/acesso");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
 				"POST /api/conversas", "PUT /api/conversas/{id}/destino");
 		DURANTE_TROCA_DE_SENHA = conjunto(
@@ -197,6 +203,7 @@ public final class CatalogoDePermissoes {
 		});
 		LIVRES.forEach(rota -> incluir(rota, LIVRE, null));
 		SO_MASTER.forEach(rota -> incluir(rota, MASTER, null));
+		SO_EQUIPE.forEach(rota -> incluir(rota, EQUIPE, null));
 	}
 
 	private CatalogoDePermissoes() {
@@ -220,7 +227,7 @@ public final class CatalogoDePermissoes {
 		return new Rota(par.substring(0, espaco), par.substring(espaco + 1));
 	}
 
-	private static void incluir(Rota rota, String funcao, String nivel) {
+	private static void incluir(Rota rota, String funcao, @org.jspecify.annotations.Nullable String nivel) {
 		if (INDICE.put(rota, new String[]{funcao, nivel}) != null) {
 			throw new IllegalStateException(rota + " aparece duas vezes no catálogo de permissões");
 		}

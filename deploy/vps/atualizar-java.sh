@@ -360,13 +360,15 @@ rollback_para_anterior() {
     fi
 }
 
-# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4, a V5, a V6, a V7 ou a V8 e não ficou saudável). Para cada instalação no PostgreSQL que
-# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 8, na 7 ou na 6 conta como o anterior compatível (versao_compativel_com: 8 como 7, 7 como 6, 6 como 5); banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
+# O schema do banco pode estar à frente da :anterior (a imagem nova aplicou a V4, a V5, a V6, a V7, a V8, a V9, a V10, a V11 ou a V12 e não ficou saudável). Para cada instalação no PostgreSQL que
+# vai subir de novo: banco na versão da :anterior ou abaixo, nada a fazer; banco na 12 a 6 conta como o anterior compatível (versao_compativel_com: 12 como 11, 11 como 10, 10 como 9, 9 como 8, 8 como 7, 7 como 6, 6 como 5); banco na 5 e :anterior abaixo de 5, a volta conhecida (voltar-f2a.sql, numa
 # transação, ANTES de subir a :anterior); qualquer outra diferença não tem script: falha alto e a :anterior NÃO sobe sobre um schema que não entende
 # (sem isto o healthcheck estático dava "Rollback ok" com a aplicação lendo vazio e perdendo mensagem). $@ = os serviços que vão subir.
 # A versão do schema com que a imagem da versão $1 é compatível (a migração $1 só acrescenta): vazio se a $1 não é compatível com nenhuma anterior
 versao_compativel_com() {
     case $1 in
+        12) echo 11 ;;
+        11) echo 10 ;;
         10) echo 9 ;;
         9) echo 8 ;;
         8) echo 7 ;;
@@ -396,8 +398,8 @@ volta_do_schema() {
         aplicada=$((10#$aplicada))
         # A volta para uma imagem anterior à camada da equipe (V10) confere a senha do dono pela ADMIN_PASSWORD do .env: sem ela a anterior não sobe (F4a, D8)
         recusar_volta_sem_admin_password "$inst" "$alvo" "$aplicada" || { echo "A imagem anterior NÃO foi subida"; return 1; }
-        # Tabela de compatibilidade (spec F3, D18): a V6 (F2b), a V7 (F3a), a V9 (F3c) e a V10 (F4a) só acrescentam funções e permissões ao papel assistente_resolvedor a V8 (F3b) só tabelas novas com tenant_id e
-        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 10 vale como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
+        # Tabela de compatibilidade (spec F3, D18; F4, D8): a V6 (F2b), a V7 (F3a), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) só acrescentam (funções e permissões ao papel assistente_resolvedor, o schema equipe), a V8 (F3b) só tabelas novas com tenant_id e
+        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 12 vale como na 11, na 11 como na 10, na 10 como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
         # acrescenta a linha em versao_compativel_com (o test_flyway_no_rollback.py confere a tabela contra db/migration)
         while ((aplicada > alvo)) && [[ -n $(versao_compativel_com "$aplicada") ]]; do
             anterior_compativel=$(versao_compativel_com "$aplicada")

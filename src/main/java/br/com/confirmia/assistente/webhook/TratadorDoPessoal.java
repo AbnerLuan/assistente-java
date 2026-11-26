@@ -12,6 +12,8 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.agentes.RespostaDoAgente;
 import br.com.confirmia.assistente.canal.ContextoDaMensagem;
+import br.com.confirmia.assistente.canal.ConversaDaMensagem;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
@@ -78,6 +80,11 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			log.info("Ignorada: conversa {} não autorizada", jid);
 			return;
 		}
+		if (ContextoDoCliente.suspenso()) {
+			// Cliente suspenso (spec F4, D14): grava a mensagem e para (antes de qualquer chamada à Evolution, ao transcritor, ao agente ou envio)
+			gravarSemResponder(m, ctx, conversa, grupo, autorJid, autorNome);
+			return;
+		}
 
 		// Sem telefone conhecido, este número não seria reconhecido como bot pelos outros (filtro de loop): descobre e grava
 		// antes de qualquer envio. Com o telefone gravado, não consulta
@@ -102,9 +109,7 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			texto = PythonTexto.recuarLinhas(texto);
 		}
 
-		String mensagemId = m.idNoPayload();
-		var entrada = new Entrada(jid, tipoJid, autorJid, autorNome, "texto", PythonTexto.strip(TextoGravavel.semNul(texto)), mensagemId,
-				timestamp(data.get("messageTimestamp")), key, null, false);
+		var entrada = entradaDeTexto(m, tipoJid, autorJid, autorNome, texto);
 
 		if (tipo.equals("imageMessage")) {
 			entrada = entradaDeImagem(entrada, message);
@@ -120,6 +125,39 @@ class TratadorDoPessoal implements TratadorDeMensagem {
 			return; // figurinha, vídeo, documento, só uma menção sem texto...
 		}
 		entregar(ctx, entrada, conversa.destinoTipo(), jid);
+	}
+
+	/**
+	 * A mensagem de um cliente suspenso: onde hoje o turno a gravaria (conversa de agente; em grupo só com "responder sempre", porque saber da menção exigiria
+	 * perguntar à Evolution), sem transcrever o áudio (fica o marcador) nem baixar a imagem.
+	 */
+	private void gravarSemResponder(MensagemRecebida m, ContextoDaMensagem ctx, ConversaDaMensagem conversa, boolean grupo, String autorJid, String autorNome) {
+		if (!"AGENTE".equals(conversa.destinoTipo()) || (grupo && !conversa.responderSempre())) {
+			return;
+		}
+		JsonNode message = LeituraDoPayload.objeto(m.data().get("message"));
+		String tipo = m.tipo();
+		String texto = textoDoTipo(m, message, tipo);
+		if (grupo) {
+			texto = PythonTexto.recuarLinhas(texto);
+		}
+		var entrada = entradaDeTexto(m, grupo ? "grupo" : "individual", autorJid, autorNome, texto);
+		if (tipo.equals("imageMessage")) {
+			entrada = entradaDeImagem(entrada, message);
+		}
+		else if (tipo.equals("audioMessage")) {
+			entrada = entrada.comTexto("", "audio");
+		}
+		else if (entrada.texto().isEmpty()) {
+			return;
+		}
+		agente.gravarSemResponder(ctx, entrada);
+	}
+
+	/** A entrada de texto da mensagem (a base do que o tipo acrescenta: imagem, áudio). */
+	private static Entrada entradaDeTexto(MensagemRecebida m, String tipoJid, String autorJid, String autorNome, String texto) {
+		return new Entrada(m.jid(), tipoJid, autorJid, autorNome, "texto", PythonTexto.strip(TextoGravavel.semNul(texto)), m.idNoPayload(),
+				timestamp(m.data().get("messageTimestamp")), m.key(), null, false);
 	}
 
 	/** O nome do autor para o prompt: o pushName limpo, ou a parte local do jid, ou "Participante". */

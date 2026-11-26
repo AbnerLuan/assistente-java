@@ -171,6 +171,6 @@ class ResolvedorHostilQaTest {
 		assertThat(resolvedor.daInstancia("\n")).isEmpty();
 		assertThat(resolvedor.daInstancia("inst-2-0 ")).isEmpty();
 		assertThat(resolvedor.daInstancia("inst-2-0\u200b")).isEmpty();
-		assertThat(resolvedor.doLogin("login-2-0")).contains(new IdDoCliente(2));
+		assertThat(resolvedor.doLogin("login-2-0").map(ResolvedorDoCliente.ClienteResolvido::id)).contains(new IdDoCliente(2));
 	}
 }

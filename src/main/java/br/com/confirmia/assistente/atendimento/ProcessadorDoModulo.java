@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.canal.CanalDoNumero;
 import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.EnviosEmDuvida;
@@ -118,7 +119,10 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 		// Spec 27: o número de comandos nunca abre conversa, e o chat com ele, visto de outro número do bot (o celular
 		// corporativo), também não
 		if (modulo.numeroDeComandos(numero.id())) {
-			colaborador.tratar(numero, m, tipo, this);
+			if (!ContextoDoCliente.suspenso()) {
+				// Cliente suspenso (spec F4, D14): o chat de comandos não responde (nada é enviado)
+				colaborador.tratar(numero, m, tipo, this);
+			}
 			return;
 		}
 		if (modulo.jidEDoNumeroDeComandos(jid)) {
@@ -159,7 +163,7 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 		if (identidade != null && ids.contains(identidade)) {
 			// Chat consigo mesmo: só o texto do próprio número, no chat do telefone dele (o jid já vem resolvido do @lid), é
 			// comando do atendente (spec 06). Nunca vira conversa
-			if (deMim && doTelefone.contains(identidade)) {
+			if (deMim && doTelefone.contains(identidade) && !ContextoDoCliente.suspenso()) {
 				if (confirmacaoJaEnviada(m.numeroId(), waMsgId)) {
 					log.warn("Comando {} no chat do número {} reprocessado: a confirmação já saiu, nada a refazer", waMsgId, m.instancia());
 					return;
@@ -290,7 +294,8 @@ public class ProcessadorDoModulo implements ProcessadorDoAtendimento, ComandoDoC
 			JsonNode segundos = LeituraDoPayload.objeto(message.get("audioMessage")).get("seconds");
 			// Sem duração ou longo demais: não transcreve (o limite segura a CPU do Whisper)
 			boolean duracaoOk = segundos != null && segundos.isNumber();
-			if (duracaoOk && 0 <= segundos.doubleValue() && segundos.doubleValue() <= LIMITE_AUDIO_SEGUNDOS) {
+			// Cliente suspenso (spec F4, D14): sem baixar nem transcrever (custo zero); o áudio fica gravado como "não transcrito"
+			if (duracaoOk && 0 <= segundos.doubleValue() && segundos.doubleValue() <= LIMITE_AUDIO_SEGUNDOS && !ContextoDoCliente.suspenso()) {
 				try {
 					byte[] audio = canalDo(numero).baixarMidia(key);
 					// Vazio: o canal recusou (instância do outro perfil); o transcritor nem é chamado

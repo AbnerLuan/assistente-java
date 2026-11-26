@@ -114,9 +114,9 @@ public class BancoDoWebhook {
 	}
 
 	/** O que a chegada de um evento de mensagem decidiu (spec F3, D16): tratar (já com a tentativa contada) ou ignorar. */
-	public record Chegada(boolean tratar, int tentativas) {
+	public record Chegada(boolean tratar, int tentativas, boolean suspenso) {
 
-		static final Chegada IGNORAR = new Chegada(false, 0);
+		static final Chegada IGNORAR = new Chegada(false, 0, false);
 	}
 
 	/**
@@ -125,31 +125,38 @@ public class BancoDoWebhook {
 	 * vencido é tomado por compare-and-set (reentrega e reprocesso ao mesmo tempo: só um toma) e tratado de novo, ou vira {@code falhou} se
 	 * esgotou as tentativas.
 	 */
-	public Chegada receberEvento(long numeroId, String waMsgId, String corpo, Duration prazo, int maxTentativas) {
+	public Chegada receberEvento(long numeroId, String waMsgId, String corpo, Duration prazo, int maxTentativas, boolean suspenso) {
 		String momento = agora();
-		int inseriu = jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em, estado, corpo, tentativas, tentativa_em) "
-				+ "VALUES (?, ?, ?, 'recebido', CAST(? AS jsonb), 1, ?) ON CONFLICT(numero_id, wa_msg_id) DO NOTHING")
-				.param(numeroId).param(waMsgId).param(momento).param(corpo).param(momento).update();
+		int inseriu = jdbc.sql("INSERT INTO webhook_evento (numero_id, wa_msg_id, recebido_em, estado, corpo, tentativas, tentativa_em, suspenso) "
+				+ "VALUES (?, ?, ?, 'recebido', CAST(? AS jsonb), 1, ?, ?) ON CONFLICT(numero_id, wa_msg_id) DO NOTHING")
+				.param(numeroId).param(waMsgId).param(momento).param(corpo).param(momento).param(suspenso).update();
 		if (inseriu > 0) {
-			return new Chegada(true, 1);
+			return new Chegada(true, 1, suspenso);
 		}
-		int tentativa = tomarVencido(numeroId, waMsgId, prazo, maxTentativas);
-		return tentativa > 0 ? new Chegada(true, tentativa) : Chegada.IGNORAR;
+		// Reentrega de evento já na caixa: vale a marca gravada na chegada OU a de agora (D14: a suspensão não vira resposta retroativa)
+		var tomada = tomarVencido(numeroId, waMsgId, prazo, maxTentativas);
+		return tomada.tentativa() > 0 ? new Chegada(true, tomada.tentativa(), tomada.suspenso() || suspenso) : Chegada.IGNORAR;
+	}
+
+	/** O que a tomada devolve: a tentativa (0 = não tomou) e a marca de suspenso gravada com o evento. */
+	public record Tomada(int tentativa, boolean suspenso) {
+
+		static final Tomada NENHUMA = new Tomada(0, false);
 	}
 
 	/**
 	 * Toma o evento {@code recebido} cuja última tentativa passou do prazo: um único UPDATE condicionado ao que foi lido (a {@code tentativa_em}
 	 * velha), então dois tomadores ao mesmo tempo não levam os dois (o segundo reavalia a condição depois do primeiro e não casa). Devolve o número
-	 * da tentativa tomada, ou 0 (não está vencido, outro tomou, já foi tratado ou esgotou as tentativas: neste caso vira {@code falhou}).
+	 * da tentativa tomada (e a marca de suspenso), ou tentativa 0 (não está vencido, outro tomou, já foi tratado ou esgotou as tentativas: neste caso vira {@code falhou}).
 	 */
-	public int tomarVencido(long numeroId, String waMsgId, Duration prazo, int maxTentativas) {
+	public Tomada tomarVencido(long numeroId, String waMsgId, Duration prazo, int maxTentativas) {
 		String momento = agora();
 		String limite = LocalDateTime.now(relogio).minus(prazo).format(SEGUNDOS);
-		Integer tomada = jdbc.sql("UPDATE webhook_evento SET tentativas = tentativas + 1, tentativa_em = ? "
+		Tomada tomada = jdbc.sql("UPDATE webhook_evento SET tentativas = tentativas + 1, tentativa_em = ? "
 				+ "WHERE numero_id = ? AND wa_msg_id = ? AND estado = 'recebido' AND tentativa_em < ? AND tentativas < ? "
-				+ "RETURNING tentativas")
+				+ "RETURNING tentativas, suspenso")
 				.param(momento).param(numeroId).param(waMsgId).param(limite).param(maxTentativas)
-				.query(Integer.class).optional().orElse(null);
+				.query((rs, i) -> new Tomada(rs.getInt("tentativas"), rs.getBoolean("suspenso"))).optional().orElse(null);
 		if (tomada != null) {
 			return tomada;
 		}
@@ -160,20 +167,20 @@ public class BancoDoWebhook {
 			log.error("Evento {} do número {} esgotou as {} tentativas: marcado como falhou (não será mais tratado)", waMsgId, numeroId,
 					maxTentativas);
 		}
-		return 0;
+		return Tomada.NENHUMA;
 	}
 
 	/** Um evento {@code recebido} vencido, com o corpo guardado na chegada (só o reprocesso lê). */
-	public record Vencido(long numeroId, String waMsgId, String corpo) {
+	public record Vencido(long numeroId, String waMsgId, String corpo, boolean suspenso) {
 	}
 
 	/** Os {@code recebido} do cliente do contexto cuja última tentativa passou do prazo, do mais antigo ao mais novo. */
 	public List<Vencido> vencidos(Duration prazo, int limite) {
 		String corte = LocalDateTime.now(relogio).minus(prazo).format(SEGUNDOS);
-		return jdbc.sql("SELECT numero_id, wa_msg_id, CAST(corpo AS text) AS corpo FROM webhook_evento "
+		return jdbc.sql("SELECT numero_id, wa_msg_id, CAST(corpo AS text) AS corpo, suspenso FROM webhook_evento "
 				+ "WHERE estado = 'recebido' AND tentativa_em < ? ORDER BY tentativa_em, wa_msg_id LIMIT ?")
 				.param(corte).param(limite)
-				.query((rs, i) -> new Vencido(rs.getLong("numero_id"), rs.getString("wa_msg_id"), rs.getString("corpo"))).list();
+				.query((rs, i) -> new Vencido(rs.getLong("numero_id"), rs.getString("wa_msg_id"), rs.getString("corpo"), rs.getBoolean("suspenso"))).list();
 	}
 
 	/**

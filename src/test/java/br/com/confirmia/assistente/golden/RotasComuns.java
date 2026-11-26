@@ -23,6 +23,7 @@ final class RotasComuns {
 		m.put("/api/agentes/{id}", "/api/agentes/1");
 		m.put("/api/agentes/{id}/conversas", "/api/agentes/1/conversas");
 		m.put("/api/auditoria", "/api/auditoria");
+		m.put("/api/equipe/clientes", "/api/equipe/clientes");
 		m.put("/api/conversas", "/api/conversas");
 		m.put("/api/conversas/{id}", "/api/conversas/1");
 		m.put("/api/conversas/{id}/custos", "/api/conversas/1/custos");
@@ -100,6 +101,9 @@ final class RotasComuns {
 				"{\"nome\":\"X\",\"webhook_url\":\"http://127.0.0.1:1/x\"}"));
 		l.add(new Erro("POST /api/servicos/{id}/testar", "404", "POST", "/api/servicos/" + INEX + "/testar", null));
 		l.add(new Erro("POST /api/usuarios", "422", "POST", "/api/usuarios", "{}"));
+		// as rotas da equipe (F4b): o dono do cenário é o membro dono; sem modo o corpo é inválido e acesso que não existe é 404
+		l.add(new Erro("POST /api/equipe/clientes/{id}/acesso", "422", "POST", "/api/equipe/clientes/1/acesso", "{}"));
+		l.add(new Erro("DELETE /api/equipe/acessos/{id}", "404", "DELETE", "/api/equipe/acessos/" + INEX, null));
 		l.add(new Erro("DELETE /api/usuarios/{id}", "404", "DELETE", "/api/usuarios/" + INEX, null));
 		l.add(new Erro("GET /api/usuarios/{id}", "404", "GET", "/api/usuarios/" + INEX, null));
 		l.add(new Erro("PUT /api/usuarios/{id}", "422", "PUT", "/api/usuarios/1", "{\"nome\":123}"));

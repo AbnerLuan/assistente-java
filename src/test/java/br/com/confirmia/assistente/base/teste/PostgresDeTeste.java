@@ -484,7 +484,7 @@ public final class PostgresDeTeste {
 	 */
 	public static void semearODono(Banco banco) {
 		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
-			s.execute("TRUNCATE equipe.membro RESTART IDENTITY");
+			s.execute("TRUNCATE equipe.membro RESTART IDENTITY CASCADE");
 			try (var inserir = c.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
 					+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
 				inserir.setString(1, LOGIN_DO_DONO);
@@ -502,7 +502,7 @@ public final class PostgresDeTeste {
 		try (Statement s = dono.createStatement()) {
 			s.execute("select set_config('app.camada', 'equipe', false)");
 			try {
-				s.execute("TRUNCATE equipe.membro RESTART IDENTITY");
+				s.execute("TRUNCATE equipe.membro RESTART IDENTITY CASCADE");
 				try (var inserir = dono.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
 						+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
 					inserir.setString(1, LOGIN_DO_DONO);
@@ -564,6 +564,13 @@ public final class PostgresDeTeste {
 								+ "ORDER BY tablename")) {
 					while (rs.next()) {
 						tabelas.add("\"" + rs.getString(1) + "\"");
+					}
+				}
+				// As tabelas da camada da equipe (V10 a V12) apontam para cliente: o TRUNCATE de cliente as exige no mesmo comando
+				try (Statement s = dono.createStatement();
+						ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'equipe' ORDER BY tablename")) {
+					while (rs.next()) {
+						tabelas.add("equipe.\"" + rs.getString(1) + "\"");
 					}
 				}
 				truncar = "TRUNCATE " + String.join(", ", tabelas) + " RESTART IDENTITY";

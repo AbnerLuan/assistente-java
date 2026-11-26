@@ -35,6 +35,20 @@ class ContratoSemClienteTest {
 		assertThat(achados).as("nomes de parâmetro ou de propriedade que falam de cliente em " + arquivo).isEmpty();
 	}
 
+	/** CAF4.25: as três rotas da equipe (F4b) só têm o {@code {id}} do caminho (do cliente ou do acesso, que só a sessão da equipe alcança) e o {@code authorization}. */
+	@ParameterizedTest
+	@ValueSource(strings = {"openapi-pessoal.json", "openapi-atendimento.json"})
+	void caf4_25_as_rotas_da_equipe_so_tem_o_id_do_caminho_e_o_authorization(String arquivo) throws IOException {
+		JsonNode paths = JSON.readTree(Files.readString(Path.of("docs/contrato", arquivo), StandardCharsets.UTF_8)).get("paths");
+		var parametros = new ArrayList<String>();
+		for (String rota : List.of("/api/equipe/clientes", "/api/equipe/clientes/{id}/acesso", "/api/equipe/acessos/{id}")) {
+			assertThat(paths.has(rota)).as(rota + " em " + arquivo).isTrue();
+			paths.get(rota).properties().forEach(
+					metodo -> metodo.getValue().path("parameters").forEach(p -> parametros.add(p.get("in").asString() + ":" + p.get("name").asString())));
+		}
+		assertThat(parametros).containsExactlyInAnyOrder("header:authorization", "header:authorization", "path:id", "header:authorization", "path:id");
+	}
+
 	private static void percorrer(JsonNode no, String caminho, List<String> achados) {
 		if (no.isObject()) {
 			// o nome de um parâmetro: {"name": "...", "in": "query|header|path|cookie"}

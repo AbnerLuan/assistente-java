@@ -8,7 +8,9 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.SoNoPerfil;
 import br.com.confirmia.assistente.base.limites.PortaoDosLimites;
+import br.com.confirmia.assistente.conversas.RepositorioDoHistorico;
 import br.com.confirmia.assistente.canal.ContextoDaMensagem;
+import br.com.confirmia.assistente.canal.ConversaDaMensagem;
 import br.com.confirmia.assistente.base.whatsapp.Entrada;
 import java.util.Set;
 
@@ -30,8 +32,13 @@ public class RespostaDoAgente {
 	private final LimiteDiario limite;
 	private final CerebroDoAgente cerebro;
 	private final PortaoDosLimites limites;
+	private final RepositorioDoHistorico historico;
+	private final SystemPromptDoAgente prompt;
 
-	RespostaDoAgente(JdbcClient jdbc, ComandosDoWhatsapp comandos, LimiteDiario limite, CerebroDoAgente cerebro, PortaoDosLimites limites) {
+	RespostaDoAgente(JdbcClient jdbc, ComandosDoWhatsapp comandos, LimiteDiario limite, CerebroDoAgente cerebro, PortaoDosLimites limites,
+			RepositorioDoHistorico historico, SystemPromptDoAgente prompt) {
+		this.historico = historico;
+		this.prompt = prompt;
 		this.jdbc = jdbc;
 		this.comandos = comandos;
 		this.limite = limite;
@@ -39,15 +46,36 @@ public class RespostaDoAgente {
 		this.limites = limites;
 	}
 
+	/**
+	 * A mensagem de um cliente suspenso (spec F4, D14): só grava no histórico da conversa, como o turno gravaria a fala do usuário, e para. Nenhum comando, limite,
+	 * imagem baixada, chamada à IA, envio nem "digitando". Quando o cliente volta a {@code ativo} nada é respondido por ela: o próximo turno só a lê como contexto.
+	 */
+	public void gravarSemResponder(ContextoDaMensagem ctx, Entrada entrada) {
+		var conversa = ctx.conversa();
+		// As mesmas conferências do responder antes de gravar: agente ausente ou inativo, e imagem de tipo que ele recusaria, não gravam nada
+		if (!agenteAtivo(conversa)) {
+			return;
+		}
+		boolean grupo = "grupo".equals(conversa.tipoJid());
+		boolean imagem = "imagem".equals(entrada.tipo());
+		if (imagem && !TIPOS_IMAGEM.contains(entrada.mimetype())) {
+			return;
+		}
+		// Em grupo, só admin usa comandos (como no responder): o texto de um não-admin que parece comando é fala normal e grava
+		if (!imagem && (!grupo || ehAdmin(entrada.autorJid())) && ComandosDoWhatsapp.pareceComando(entrada.texto())) {
+			// Comando de memória: não rodou (suspenso) e não vira fala do usuário no histórico
+			return;
+		}
+		historico.gravarMensagem(conversa.id(), "user", EscritaDoHistorico.conteudoDoUsuario(entrada, grupo, prompt.carimboAgora()), entrada.autorJid(),
+				entrada.autorNome());
+	}
+
 	public void responder(ContextoDaMensagem ctx, Entrada entrada) {
 		var conversa = ctx.conversa();
 		var canal = ctx.canal();
 		long id = conversa.id();
 		String jid = conversa.jid();
-		Boolean ativo = conversa.destinoId() == null ? null
-				: jdbc.sql("SELECT ativo FROM agente WHERE id = ?").param(conversa.destinoId())
-						.query((rs, i) -> rs.getBoolean(1)).optional().orElse(null);
-		if (ativo == null || !ativo) {
+		if (!agenteAtivo(conversa)) {
 			log.warn("Conversa {} aponta para o agente {}, inexistente ou inativo", jid,
 					conversa.destinoId() == null ? "None" : conversa.destinoId());
 			return;
@@ -112,6 +140,13 @@ public class RespostaDoAgente {
 			}
 		}
 		cerebro.continuar(ctx, entrada, imagem);
+	}
+
+	private boolean agenteAtivo(ConversaDaMensagem conversa) {
+		Boolean ativo = conversa.destinoId() == null ? null
+				: jdbc.sql("SELECT ativo FROM agente WHERE id = ?").param(conversa.destinoId())
+						.query((rs, i) -> rs.getBoolean(1)).optional().orElse(null);
+		return ativo != null && ativo;
 	}
 
 	/** db.eh_admin: autor inválido vira "" e nunca pode casar com uma linha admin inserida à mão. */

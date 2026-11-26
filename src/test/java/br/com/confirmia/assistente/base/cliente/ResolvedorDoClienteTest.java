@@ -20,6 +20,7 @@ import com.zaxxer.hikari.HikariDataSource;
 
 import br.com.confirmia.assistente.base.banco.AdaptadorDaBorda;
 import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
+import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente.ClienteResolvido;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste.Banco;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
@@ -55,12 +56,12 @@ class ResolvedorDoClienteTest {
 	@Test
 	void caf2_21_o_usuario_o_login_e_a_instancia_resolvem_para_o_cliente_dono_sem_cliente_na_conexao() {
 		assertThat(ContextoDoCliente.atual()).as("nenhum cliente ligado: é o que acontece antes de haver cliente").isEmpty();
-		assertThat(resolvedor.doUsuario(101)).contains(new IdDoCliente(1));
-		assertThat(resolvedor.doUsuario(201)).contains(new IdDoCliente(2));
-		assertThat(resolvedor.doLogin("login-1-0")).contains(new IdDoCliente(1));
-		assertThat(resolvedor.doLogin("login-2-0")).contains(new IdDoCliente(2));
-		assertThat(resolvedor.daInstancia("inst-1-0")).contains(new IdDoCliente(1));
-		assertThat(resolvedor.daInstancia("inst-2-0")).contains(new IdDoCliente(2));
+		assertThat(resolvedor.doUsuario(101).map(ClienteResolvido::id)).contains(new IdDoCliente(1));
+		assertThat(resolvedor.doUsuario(201).map(ClienteResolvido::id)).contains(new IdDoCliente(2));
+		assertThat(resolvedor.doLogin("login-1-0").map(ClienteResolvido::id)).contains(new IdDoCliente(1));
+		assertThat(resolvedor.doLogin("login-2-0").map(ClienteResolvido::id)).contains(new IdDoCliente(2));
+		assertThat(resolvedor.daInstancia("inst-1-0").map(ClienteResolvido::id)).contains(new IdDoCliente(1));
+		assertThat(resolvedor.daInstancia("inst-2-0").map(ClienteResolvido::id)).contains(new IdDoCliente(2));
 		assertThat(ContextoDoCliente.atual()).as("e nada ficou ligado depois").isEmpty();
 	}
 
@@ -115,7 +116,7 @@ class ResolvedorDoClienteTest {
 			while (rs.next()) {
 				colunas.add(rs.getString(1));
 			}
-			assertThat(colunas).containsExactly("cliente.id", "cliente.situacao", "numero.instancia", "numero.tenant_id",
+			assertThat(colunas).containsExactly("cliente.id", "cliente.nome", "cliente.situacao", "numero.instancia", "numero.tenant_id",
 					"painel_usuario.id", "painel_usuario.login", "painel_usuario.tenant_id");
 			// quem pode executar: a aplicação e o dono do papel; PUBLIC não
 			var acl = s.executeQuery("SELECT string_agg(proname || '=' || coalesce(proacl::text, 'NULL'), ' | ' ORDER BY proname) FROM pg_proc "
@@ -171,7 +172,8 @@ class ResolvedorDoClienteTest {
 	@Test
 	void caf2_21_dentro_de_um_cliente_ligado_a_resolucao_continua_global_e_nao_troca_o_cliente() {
 		ContextoDoCliente.executar(new IdDoCliente(1), () -> {
-			assertThat(resolvedor.doLogin("login-2-0")).as("as funções não dependem do cliente da conexão").contains(new IdDoCliente(2));
+			assertThat(resolvedor.doLogin("login-2-0").map(ClienteResolvido::id)).as("as funções não dependem do cliente da conexão")
+					.contains(new IdDoCliente(2));
 			assertThat(ContextoDoCliente.exigir()).isEqualTo(new IdDoCliente(1));
 		});
 		assertThatThrownBy(() -> ContextoDoCliente.executar(new IdDoCliente(1), () -> ContextoDoCliente.executar(new IdDoCliente(2), () -> {

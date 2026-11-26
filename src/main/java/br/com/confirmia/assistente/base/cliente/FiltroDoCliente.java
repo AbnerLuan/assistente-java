@@ -8,6 +8,8 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import br.com.confirmia.assistente.base.equipe.AcessoDaEquipe;
+import br.com.confirmia.assistente.base.equipe.AcessosDaEquipe;
 import br.com.confirmia.assistente.base.equipe.MembroDaEquipe;
 import br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe;
 import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
@@ -20,7 +22,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * Liga o cliente em todo pedido que traz uma sessão, antes do {@code SessaoInterceptor} e da auditoria (spec F2b, D10). O cliente vem do
  * {@code Authorization} já conferido (assinatura e tempo): usuário do painel, pela função {@code cliente_do_usuario} da V6 (sem tocar em tabela de
  * negócio); membro da equipe (token {@code e:<id>}, ou o {@code admin} de antes da F4, que vale como o membro {@code dono}, spec F4, D7), pela camada da equipe:
- * ativo e com a versão do token, liga a sessão dele sobre o cliente da instalação (com acesso, F4b, o cliente do acesso). Nunca de parâmetro, cabeçalho ou campo de corpo: nada do pedido além do token assinado escolhe o
+ * ativo e com a versão do token, liga a sessão dele sobre o cliente da instalação; com a claim {@code acs} (acesso a um cliente, F4b, D9), o acesso tem de estar vigente
+ * (do membro, não encerrado, não vencido) e o cliente é o dele, em qualquer situação. Usuário de cliente {@code encerrado} não tem sessão (D14). Nunca de parâmetro, cabeçalho ou campo de corpo: nada do pedido além do token assinado escolhe o
  * cliente.
  * <p>
  * Sem token, com token inválido ou de usuário que não existe mais: nenhum cliente. O 401 de hoje sai do {@code SessaoInterceptor} sem tocar em
@@ -35,8 +38,10 @@ public final class FiltroDoCliente extends OncePerRequestFilter {
 	private final ServicoDeToken token;
 	private final ResolvedorDoCliente resolvedor;
 	private final RepositorioDaEquipe equipe;
+	private final AcessosDaEquipe acessos;
 
-	FiltroDoCliente(ClienteDaInstalacao instalacao, ServicoDeToken token, ResolvedorDoCliente resolvedor, RepositorioDaEquipe equipe) {
+	FiltroDoCliente(ClienteDaInstalacao instalacao, ServicoDeToken token, ResolvedorDoCliente resolvedor, RepositorioDaEquipe equipe, AcessosDaEquipe acessos) {
+		this.acessos = acessos;
 		this.instalacao = instalacao;
 		this.token = token;
 		this.resolvedor = resolvedor;
@@ -53,12 +58,13 @@ public final class FiltroDoCliente extends OncePerRequestFilter {
 		ServicoDeToken.Identidade identidade = quem.get();
 		Long usuario = identidade.usuarioId();
 		if (usuario != null) {
-			Optional<IdDoCliente> cliente = resolvedor.doUsuario(usuario);
-			if (cliente.isEmpty()) {
+			Optional<ResolvedorDoCliente.ClienteResolvido> cliente = resolvedor.doUsuario(usuario);
+			if (cliente.isEmpty() || cliente.get().encerrado()) {
+				// Cliente que não existe ou encerrado: nenhum contexto, e o 401 sai do SessaoInterceptor sem tocar em tabela de negócio (o suspenso continua)
 				cadeia.doFilter(request, response);
 				return;
 			}
-			ContextoDoCliente.doPedido(cliente.get(), () -> {
+			ContextoDoCliente.doPedido(cliente.get().id(), () -> {
 				cadeia.doFilter(request, response);
 				return null;
 			});
@@ -70,7 +76,19 @@ public final class FiltroDoCliente extends OncePerRequestFilter {
 			cadeia.doFilter(request, response);
 			return;
 		}
-		ContextoDoCliente.daEquipe(sessao.get(), instalacao.id(), () -> {
+		SessaoDaEquipe membro = sessao.get();
+		IdDoCliente doPedido = instalacao.id();
+		if (identidade.acessoId() != null) {
+			Optional<AcessoDaEquipe> acesso = acessos.vigente(identidade.acessoId(), membro.membroId());
+			if (acesso.isEmpty()) {
+				// Acesso encerrado, vencido, de outro membro ou que não existe: nenhum contexto, e o 401 sai do SessaoInterceptor
+				cadeia.doFilter(request, response);
+				return;
+			}
+			membro = new SessaoDaEquipe(membro.membroId(), membro.login(), membro.papel(), acesso.get().id(), acesso.get().modo());
+			doPedido = new IdDoCliente(acesso.get().clienteId());
+		}
+		ContextoDoCliente.daEquipe(membro, doPedido, () -> {
 			cadeia.doFilter(request, response);
 			return null;
 		});

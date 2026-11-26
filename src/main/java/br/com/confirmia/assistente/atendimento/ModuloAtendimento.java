@@ -5,6 +5,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import br.com.confirmia.assistente.numeros.banco.Lids;
@@ -55,6 +56,11 @@ public class ModuloAtendimento {
 			estado.registrarAtendente(conversa, numero.instancia(), entrada);
 		}
 		else {
+			if (ContextoDoCliente.suspenso()) {
+				// Cliente suspenso (spec F4, D14): grava a mensagem e para; nenhum agendamento (nada será respondido quando ele voltar a ativo)
+				estado.registrarCliente(conversa, entrada);
+				return;
+			}
 			// No Python, registrar_cliente e agendar_resposta não têm await no meio: nenhum outro fio vê a mensagem sem o agendamento
 			// Uma falha no agendamento não desfaz a mensagem do cliente (no Python registrar_cliente já commitou): grava e depois repropaga
 			var falha = new RuntimeException[1];

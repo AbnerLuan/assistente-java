@@ -32,6 +32,22 @@ ela faz, e o acesso a um cliente precisa justamente valer o RLS dele.
    sem a linha de abertura.
 6. **Recuperação.** `EquipeCli` (dentro da jar, `deploy/vps/equipe.sh`), como o dono do schema, com a senha pela entrada padrão; sobe a `versao_sessao`.
 
+## F4b: o acesso a um cliente, a situação e o modelo comercial (V11 e V12)
+
+- **Acesso** (`equipe.acesso`, V11): `POST /api/equipe/clientes/{id}/acesso` (só sessão da equipe sem acesso) confere que o cliente existe (qualquer situação), grava o acesso **na
+  camada** e entra no cliente pelo caminho explícito (`entrarNoCliente`) só para gravar a linha da abertura na `painel_auditoria` dele; falha ao gravar encerra o acesso e responde
+  `500`: nenhum acesso existe sem a linha. O token de acesso (`sub e:<id>`, `v`, `acs`, 60 min, sem renovar) é o único jeito de a equipe operar um cliente; a cada pedido o filtro
+  confere o acesso no banco (do membro, não encerrado, não vencido) e liga a sessão da equipe **no cliente do acesso**. A sessão de acesso não abre a camada de novo (D3): quem a
+  valida é o filtro, e o resto do pedido lê a sessão do contexto.
+- **Auditoria:** a abertura, cada escrita (inclusive as recusadas) e o encerramento ficam na auditoria do cliente acessado, com `login 'equipe:<login>'`; leituras não viram linha. As
+  rotas da abertura e do encerramento gravam a linha delas (o filtro de escritas as pula para o membro na instalação dele, para a linha não cair no cliente errado).
+- **Modos:** `ver` recusa toda escrita com `403 {"detail": "somente_leitura"}` antes do controller; `editar` exige motivo de 3 a 500 caracteres; passe, troca de senha, abrir outro
+  acesso e encerrar acesso dão `403 "master"` dentro de qualquer acesso.
+- **Situação do cliente** (`situacao_do_cliente`, V11): `encerrado` não entra (login e sessão no `401` de hoje; o webhook responde `200` sem gravar nada); `suspenso` entra, e o
+  webhook dele grava a mensagem e para (sem IA, transcrição, envio, pedido, realerta nem uso; nada é respondido retroativamente quando volta a `ativo`). O acesso da equipe vale em
+  qualquer situação.
+- **Modelo comercial** (V12): `conta`, `plano`, `assinatura` e `pagamento` no schema `equipe`, com a política da camada, dinheiro em centavos e sem `DELETE`; só o modelo.
+
 ## Risco aceito
 
 Como na ADR-014: a aplicação pode mudar `app.camada` com `set_config` (precisa dele para o `ClienteNaConexao`), então só uma **injeção de SQL** a faria abrir a

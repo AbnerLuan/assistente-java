@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 import br.com.confirmia.assistente.numeros.banco.Numero;
@@ -152,6 +153,10 @@ class ProcessadorDoWebhook {
 		String jid = Jids.resolverJid(key);
 		if (jid.isEmpty()) {
 			return null;
+		}
+		if (ContextoDoCliente.suspenso()) {
+			// Cliente suspenso (spec F4, D14): o evento segue até a gravação da mensagem (quem grava decide o que cabe) e para ali, sem responder. Só o id vai ao log
+			log.info("evento de mensagem de cliente {} (suspenso)", ContextoDoCliente.exigir().valor());
 		}
 		boolean deMim = verdadeiro(key.get("fromMe"));
 		String autor = Jids.resolverAutor(key, jid);

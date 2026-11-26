@@ -56,6 +56,21 @@ public class Auditoria {
 		}
 	}
 
+	/**
+	 * A linha de um membro da equipe na auditoria do cliente do contexto (spec F4, D10): {@code usuario_id NULL} e {@code login 'equipe:<login>'}, como toda escrita
+	 * dele (o filtro "Administrador" da tela a acha). Quem chama liga o cliente acessado ({@code AcessosDaEquipe}).
+	 */
+	void registrarDaEquipe(String loginDoMembro, String metodo, String rota, String alvo, int status) {
+		trava.lock();
+		try {
+			jdbc.sql("INSERT INTO painel_auditoria (usuario_id, login, metodo, rota, alvo, status, criado_em) VALUES (NULL, ?, ?, ?, ?, ?, ?)")
+					.params(Sessao.PREFIXO_DA_EQUIPE + loginDoMembro, metodo, rota, alvo, status, agora(Duration.ZERO)).update();
+		}
+		finally {
+			trava.unlock();
+		}
+	}
+
 	private void inserir(Sessao sessao, String metodo, String rota, String alvo, int status) {
 		jdbc.sql("INSERT INTO painel_auditoria (usuario_id, login, metodo, rota, alvo, status, criado_em) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?)")

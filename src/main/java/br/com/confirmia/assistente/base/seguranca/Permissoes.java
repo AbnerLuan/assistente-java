@@ -37,6 +37,13 @@ public class Permissoes {
 	 * alcança mesmo com a função. O 403 leva a função (ou "master", ou "trocar_senha") no detalhe.
 	 */
 	public void conferir(Sessao sessao, String metodo, String rota, String funcao, String nivelExigido) {
+		if (CatalogoDePermissoes.EQUIPE.equals(funcao)) {
+			// As rotas da equipe (F4b, D12): só o membro, na instalação dele; o usuário do painel e a sessão de acesso recebem o 403 de rota do dono
+			if (sessao.equipe() == null || sessao.equipe().comAcesso()) {
+				throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
+			}
+			return;
+		}
 		if (sessao.dono()) {
 			return;
 		}

@@ -123,6 +123,15 @@
   "GET /api/docs/integracao": {
    "classe": "global"
   },
+  "DELETE /api/equipe/acessos/{id}": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/clientes": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/acesso": {
+   "classe": "equipe"
+  },
   "GET /api/eu": {
    "classe": "global"
   },
@@ -476,6 +485,15 @@
   },
   "GET /api/docs/integracao": {
    "classe": "global"
+  },
+  "DELETE /api/equipe/acessos/{id}": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/clientes": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/acesso": {
+   "classe": "equipe"
   },
   "GET /api/eu": {
    "classe": "global"
