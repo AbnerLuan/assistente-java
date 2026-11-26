@@ -119,6 +119,38 @@ class RollbackComSchemaAFrente(Troca):
         self.assertNotIn("Rollback ok", r.stdout)
 
 
+    # --- C1 (spec C): a V14 so acrescenta (aceite, equipe.ativacao, funcoes do cliente) e vale como a V10 ---
+
+    def test_banco_na_v14_e_anterior_na_v10_nao_mexe_no_schema(self):
+        a = self.cenario(ANTERIOR_V10, FAKE_FLYWAY_APLICADA="14", FAKE_FLYWAY_ROTULO_NOVA="14")
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("Schema de pessoal na versão 14", r.stdout)
+        self.assertIn("compatível com a 10", r.stdout)
+        self.assertIn("nada a desfazer", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V10)
+
+    def test_banco_na_v14_e_anterior_na_v9_atravessa_a_v10_e_exige_a_senha_do_dono_no_env(self):
+        a = self.cenario(ANTERIOR_V9, FAKE_FLYWAY_APLICADA="14", FAKE_FLYWAY_ROTULO_NOVA="14")
+        envp = a.pasta / ".env"
+        envp.write_text(envp.read_text(encoding="utf-8") + f"ADMIN_PASSWORD={SENHA_DO_ENV}" + chr(10), encoding="utf-8", newline=chr(10))
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("compatível com a 10", r.stdout)
+        self.assertIn("compatível com a 9", r.stdout)
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V9)
+
+    def test_banco_na_v14_e_anterior_na_v7_chega_a_v7_pela_cadeia(self):
+        a = self.cenario(ANTERIOR_V7, FAKE_FLYWAY_APLICADA="14", FAKE_FLYWAY_ROTULO_NOVA="14")
+        envp = a.pasta / ".env"
+        envp.write_text(envp.read_text(encoding="utf-8") + f"ADMIN_PASSWORD={SENHA_DO_ENV}" + chr(10), encoding="utf-8", newline=chr(10))
+        r = self.deploy(a)
+        self.assertNotIn("VOLTA_F2A assistente_pessoal", self.eventos(a))
+        self.assertIn("Rollback ok", r.stdout)
+        self.assertEqual(self.rodando(a), ANTERIOR_V7)
+
     # --- F3a: a V7 so acrescenta as funcoes do percurso (clientes_do_percurso, instancias_do_webhook); cadeia de compatibilidade 7 -> 6 -> 5 ---
 
     def test_banco_na_v7_e_anterior_na_v6_nao_mexe_no_schema(self):
@@ -210,7 +242,8 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         self.assertTrue(tabela, "tabela vazia")
         for versao, anterior in tabela.items():
             self.assertIn(versao, versoes, f"V{versao} nao existe em db/migration")
-            self.assertEqual(anterior, versao - 1)
+            # a migracao anterior que existe em db/migration (com migracoes de outras frentes ainda fora da main, ha lacunas na numeracao: V14 sobre a V10)
+            self.assertEqual(anterior, max((v for v in versoes if v < versao), default=5))
             self.assertTrue(anterior in versoes or anterior == 5, f"o elo {versao} -> {anterior} aponta para uma migracao que nao existe em db/migration")
         self.assertEqual(min(tabela.values()), 5, "a cadeia termina na F2a (V5)")
         self.assertEqual(max(tabela), max(versoes), "a maior migracao precisa estar na tabela (ou ser tratada de outro jeito)")
@@ -224,6 +257,10 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         self.assertEqual(tabela[12], 11)
         self.assertEqual(tabela[11], 10)
         self.assertEqual(tabela[10], 9)
+
+    def test_a_v14_da_conta_so_acrescenta_e_vale_como_a_v12(self):
+        # C1 (spec C): so acrescenta (tabela de negocio com tenant_id, coluna anulavel, funcoes) e alarga um CHECK; a V13 e da VR e ainda nao entrou (vira 14 -> 13 quando entrar)
+        self.assertEqual(self.tabela()[14], 12)
 
 
 class VoltaDaCamadaDaEquipe(Troca):
