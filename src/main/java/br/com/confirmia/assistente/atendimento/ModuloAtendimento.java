@@ -6,6 +6,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.atendimento.retomada.ContatosDaRetomada;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import br.com.confirmia.assistente.numeros.banco.Lids;
@@ -30,13 +31,15 @@ public class ModuloAtendimento {
 	private final ConfigDoAtendimento configs;
 	private final ComandosDoAtendente comandos;
 	private final RepositorioDeNumeros numeros;
+	private final ContatosDaRetomada retomada;
 
 	ModuloAtendimento(EstadoDaConversa estado, ConfigDoAtendimento configs, ComandosDoAtendente comandos,
-			RepositorioDeNumeros numeros) {
+			RepositorioDeNumeros numeros, ContatosDaRetomada retomada) {
 		this.estado = estado;
 		this.configs = configs;
 		this.comandos = comandos;
 		this.numeros = numeros;
+		this.retomada = retomada;
 	}
 
 	/** A conversa do número com o jid, ou null (garantia 3: nunca só pelo jid). */
@@ -69,6 +72,8 @@ public class ModuloAtendimento {
 				if (!estado.registrarCliente(conversa, entrada)) {
 					return;
 				}
+				// A resposta do contato encerra a retomada, e "não quero" a para (VR, D4 e D7); desligada, não faz nada
+				retomada.aoReceber(conversa, entrada.texto());
 				try {
 					estado.agendarResposta(conversa);
 				}

@@ -418,6 +418,29 @@ public class EstadoDaConversa {
 	}
 
 	/**
+	 * Mensagem de uma retomada (spec "Atendimento que vende", VR), sob o lock da conversa: papel 'atendente' (como o envio em massa: não muda o
+	 * estado nem ultimo_humano_em) e evento 'retomada_enviada' com a tentativa. {@code dentro} roda na mesma transação com o id da mensagem: a
+	 * retomada grava aí o wa_msg_id da reserva, que a distingue da última mensagem "de verdade" da clínica.
+	 */
+	public long registrarRetomada(ConversaDoModulo conversa, String instancia, String texto, String waMsgId, int tentativa,
+			LongConsumer dentro) {
+		String gravado = ExibicaoDeMensagem.escaparDigitado(texto, true);
+		long mensagemId = emTransacao(() -> {
+			garantirLinha(conversa);
+			Long gravada = gravarMensagem(conversa.id(), "atendente", gravado, null, null, waMsgId);
+			long id = gravada != null ? gravada : mensagemExistente(conversa.id(), "atendente", vazioViraNulo(waMsgId));
+			evento(conversa.id(), "retomada_enviada", null, null, "retomada", mapa("tentativa", tentativa, "wa_msg_id", vazioViraNulo(waMsgId)));
+			tocarConversa(conversa.id());
+			if (dentro != null) {
+				dentro.accept(id);
+			}
+			return id;
+		});
+		log.info("Atendimento: retomada {} na conversa {} (número {})", tentativa, conversa.id(), instancia);
+		return mensagemId;
+	}
+
+	/**
 	 * Muda o estado e grava o evento (painel ou comando do atendente). False se já estava nele. EstadoRecusado se o contato está
 	 * bloqueado e o estado pedido não é 'silenciada'; NoSuchElementException (o LookupError do Python) se a conversa não tem linha.
 	 */

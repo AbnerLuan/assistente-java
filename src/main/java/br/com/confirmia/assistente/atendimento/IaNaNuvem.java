@@ -21,6 +21,8 @@ import br.com.confirmia.assistente.ia.ErroDaAnthropic;
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.custos.ContagensDeUso;
 import br.com.confirmia.assistente.custos.RegistroDeUso;
+import br.com.confirmia.assistente.atendimento.retomada.ContatosDaRetomada;
+import br.com.confirmia.assistente.atendimento.retomada.PropriedadesDaRetomada;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.tempo.PrazoTotal;
@@ -47,6 +49,8 @@ public class IaNaNuvem {
 	/** Até 3 mensagens de 10000 caracteres, o motivo e a mensagem ao cliente cabem com folga. */
 	public static final int MAX_TOKENS = 2048;
 	public static final Map<String, Object> FERRAMENTA = ferramenta();
+	/** A mesma ferramenta com o campo opcional {@code sem_interesse} (VR, D4): só vai ao provedor com {@code assistente.retomada.ativo}. */
+	static final Map<String, Object> FERRAMENTA_COM_SEM_INTERESSE = comSemInteresse(FERRAMENTA);
 	/** Texto de produto: muda só junto com a spec. */
 	public static final String REGRAS = """
 			Você é o atendimento automático de uma empresa no WhatsApp. A cada pedido você recebe a conversa recente entre um cliente e um número de WhatsApp da empresa e decide o que fazer com as mensagens novas do cliente, sempre pela ferramenta decidir.
@@ -74,6 +78,20 @@ public class IaNaNuvem {
 	public static final String SEM_BASE = "(a base de conhecimento está vazia: você não tem nenhuma informação da empresa; transfira o que depender dela)";
 	public static final Map<String, String> SEM_TEXTO = Map.of("audio", "(áudio não transcrito)", "imagem", "(imagem sem legenda)",
 			"midia", "(arquivo sem legenda)", "texto", "(mensagem vazia)");
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> comSemInteresse(Map<String, Object> base) {
+		var esquema = new LinkedHashMap<String, Object>((Map<String, Object>) base.get("input_schema"));
+		var propriedades = new LinkedHashMap<String, Object>((Map<String, Object>) esquema.get("properties"));
+		var semInteresse = new LinkedHashMap<String, Object>();
+		semInteresse.put("type", "boolean");
+		semInteresse.put("description", "Opcional: true se o cliente disse que não quer mais receber mensagens ou não tem mais interesse.");
+		propriedades.put("sem_interesse", semInteresse);
+		esquema.put("properties", propriedades);
+		var ferramenta = new LinkedHashMap<String, Object>(base);
+		ferramenta.put("input_schema", java.util.Collections.unmodifiableMap(esquema));
+		return java.util.Collections.unmodifiableMap(ferramenta);
+	}
 
 	private static Map<String, Object> ferramenta() {
 		var acao = new LinkedHashMap<String, Object>();
@@ -122,8 +140,13 @@ public class IaNaNuvem {
 	private final Monotonico monotonico;
 	private final Duration prazoTotal;
 
+	private final PropriedadesDaRetomada retomada;
+	private final ContatosDaRetomada contatos;
+
 	IaNaNuvem(@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso, JdbcClient jdbc, Monotonico monotonico,
-			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal) {
+			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal, PropriedadesDaRetomada retomada, ContatosDaRetomada contatos) {
+		this.retomada = retomada;
+		this.contatos = contatos;
 		this.cliente = cliente;
 		this.uso = uso;
 		this.jdbc = jdbc;
@@ -277,7 +300,9 @@ public class IaNaNuvem {
 		}
 		var dados = new LinkedHashMap<String, Object>(JSON.convertValue(entrada, Map.class));
 		dados.put("pedido_id", pedidoId);
-		return ContratoDaResposta.validar(dados, pedidoId).comHttp(200);
+		Resultado resultado = ContratoDaResposta.validar(dados, pedidoId).comHttp(200);
+		// VR, D4: o campo opcional sem_interesse; quem o usa confere a chave da retomada (desligada, ele é ignorado)
+		return resultado.erro() == null && Boolean.TRUE.equals(dados.get("sem_interesse")) ? resultado.comSemInteresse() : resultado;
 	}
 
 	private static String texto(JsonNode no) {
@@ -305,7 +330,11 @@ public class IaNaNuvem {
 		Resultado resultado;
 		var cancelavel = new ClienteAnthropic.Cancelavel();
 		try {
-			JsonNode corpo = JSON.valueToTree(parametros(pedido, config));
+			Map<String, Object> parametros = parametros(pedido, config);
+			if (retomada.ativo()) {
+				parametros.put("tools", List.of(FERRAMENTA_COM_SEM_INTERESSE));
+			}
+			JsonNode corpo = JSON.valueToTree(parametros);
 			JsonNode resposta = PrazoTotal.executar(prazoTotal, () -> cliente.criar(corpo, cancelavel), cancelavel::cancelar);
 			usage = resposta.get("usage");
 			// uso não tem FK: o jid é lido depois da chamada. Conversa apagada no meio: o custo fica com o jid anonimizado
@@ -314,6 +343,9 @@ public class IaNaNuvem {
 			// O custo já aconteceu, mesmo se a decisão vier fora do contrato
 			uso.registrar(conversaId, jid, null, modelo, tipo, usage);
 			resultado = interpretar(resposta, pedidoId);
+			if (resultado.semInteresse()) {
+				contatos.marcarSemInteresseDaIa(conversaId);
+			}
 		}
 		catch (InterruptedException interrompida) {
 			Thread.currentThread().interrupt();
