@@ -30,7 +30,7 @@ class AuditoriaDeLogsTest extends TesteBase {
 		assertThat(linhas).hasSize(1);
 		var a = linhas.getFirst();
 		assertThat(a.get("usuario_id")).isNull();
-		assertThat(a).containsEntry("login", "master").containsEntry("metodo", "GET")
+		assertThat(a).containsEntry("login", "equipe:dono").containsEntry("metodo", "GET")
 				.containsEntry("rota", "/api/logs").containsEntry("status", 200L);
 		assertThat(a.get("alvo")).isEqualTo(MANUAL);
 		assertThat(a.get("criado_em")).isEqualTo("2026-10-12T10:00:00");

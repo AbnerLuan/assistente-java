@@ -173,7 +173,7 @@ class AvaliacaoDaSugestaoTest extends BaseDasSugestoes {
 		for (Map<String, Object> linha : l) {
 			assertThat(linha.get("metodo")).isEqualTo("POST");
 			assertThat(linha.get("rota")).isEqualTo("/api/atendimento/sugestoes/{pedido_id}/avaliacao");
-			assertThat(linha.get("login")).isEqualTo("master");
+			assertThat(linha.get("login")).isEqualTo("equipe:dono");
 		}
 		assertThat(l.get(0).get("alvo")).isEqualTo("{\"pedido_id\": " + p1 + "}");
 		assertThat(l.get(0).get("status")).isEqualTo(200);

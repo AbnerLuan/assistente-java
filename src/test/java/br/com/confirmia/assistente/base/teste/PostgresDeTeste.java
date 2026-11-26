@@ -497,19 +497,46 @@ public final class PostgresDeTeste {
 		}
 	}
 
+	/** O mesmo dono, na conexão de limpeza do banco compartilhado (sem abrir conexão nova por teste): abre a camada só nesta operação e a fecha. */
+	private static void semearODonoNaConexao(Connection dono, String hash) throws SQLException {
+		try (Statement s = dono.createStatement()) {
+			s.execute("select set_config('app.camada', 'equipe', false)");
+			try {
+				s.execute("TRUNCATE equipe.membro RESTART IDENTITY");
+				try (var inserir = dono.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
+						+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
+					inserir.setString(1, LOGIN_DO_DONO);
+					inserir.setString(2, hash);
+					inserir.executeUpdate();
+				}
+			}
+			finally {
+				s.execute("select set_config('app.camada', '', false)");
+			}
+		}
+	}
+
 	/**
 	 * O dono do banco compartilhado com a senha que o contexto de teste usa na ADMIN_PASSWORD (a semente da subida a criaria assim). A padrão já está lá
 	 * ({@link #limpar}); outra (um contexto com {@code assistente.admin-password} próprio) troca o hash do dono.
 	 */
-	public static void semearODonoComSenha(String senha) {
+	public static synchronized void semearODonoComSenha(String senha) {
 		if (senha == null || senha.isBlank() || senha.equals(SENHA_DO_DONO)) {
 			return;
 		}
 		String hash = br.com.confirmia.assistente.base.seguranca.SenhaScrypt.gerarHash(senha);
-		try (Connection c = compartilhado().comoDonoNaCamada().getConnection();
-				var s = c.prepareStatement("UPDATE equipe.membro SET senha_hash = ? WHERE papel = 'dono'")) {
-			s.setString(1, hash);
-			s.executeUpdate();
+		try {
+			Connection dono = conexaoDoDono();
+			try (Statement s = dono.createStatement()) {
+				s.execute("select set_config('app.camada', 'equipe', false)");
+				try (var troca = dono.prepareStatement("UPDATE equipe.membro SET senha_hash = ? WHERE papel = 'dono'")) {
+					troca.setString(1, hash);
+					troca.executeUpdate();
+				}
+				finally {
+					s.execute("select set_config('app.camada', '', false)");
+				}
+			}
 		}
 		catch (SQLException erro) {
 			throw new IllegalStateException("Não trocou a senha do dono da equipe: " + erro.getMessage(), erro);
@@ -550,7 +577,7 @@ public final class PostgresDeTeste {
 				s.execute("INSERT INTO limite_do_cliente (tenant_id) VALUES (" + CLIENTE_DO_TESTE + ")");
 			}
 			// A camada da equipe volta com o dono da semente (id 1, versão 1): quem muda a senha ou desativa o dono não vaza para o teste seguinte
-			semearODono(compartilhado());
+			semearODonoNaConexao(dono, hashDoDono());
 		}
 		catch (SQLException erro) {
 			throw new IllegalStateException("Não limpou o banco de teste", erro);

@@ -48,15 +48,15 @@ class AuditoriaDoPainelTest extends BaseDePainel {
 		apagar("/api/servicos/" + servico, dono);
 		long copiaId = inteiro(copia, "id");
 		assertThat(linhas()).containsExactly(
-				new Linha(null, "master", "POST", "/api/agentes", null, 201),
-				new Linha(null, "master", "PUT", "/api/agentes/{id}", alvo(agente), 200),
-				new Linha(null, "master", "POST", "/api/agentes/{id}/duplicar", alvo(agente), 201),
-				new Linha(null, "master", "DELETE", "/api/agentes/{id}", alvo(copiaId), 204),
-				new Linha(null, "master", "POST", "/api/servicos", null, 201),
-				new Linha(null, "master", "PUT", "/api/servicos/{id}", alvo(servico), 200),
-				new Linha(null, "master", "POST", "/api/servicos/testar", null, 200),
-				new Linha(null, "master", "POST", "/api/servicos/{id}/testar", alvo(servico), 200),
-				new Linha(null, "master", "DELETE", "/api/servicos/{id}", alvo(servico), 204));
+				new Linha(null, "equipe:dono", "POST", "/api/agentes", null, 201),
+				new Linha(null, "equipe:dono", "PUT", "/api/agentes/{id}", alvo(agente), 200),
+				new Linha(null, "equipe:dono", "POST", "/api/agentes/{id}/duplicar", alvo(agente), 201),
+				new Linha(null, "equipe:dono", "DELETE", "/api/agentes/{id}", alvo(copiaId), 204),
+				new Linha(null, "equipe:dono", "POST", "/api/servicos", null, 201),
+				new Linha(null, "equipe:dono", "PUT", "/api/servicos/{id}", alvo(servico), 200),
+				new Linha(null, "equipe:dono", "POST", "/api/servicos/testar", null, 200),
+				new Linha(null, "equipe:dono", "POST", "/api/servicos/{id}/testar", alvo(servico), 200),
+				new Linha(null, "equipe:dono", "DELETE", "/api/servicos/{id}", alvo(servico), 204));
 		assertThat(auditoriaTodas()).allSatisfy(l -> assertThat(l.get("criado_em")).isEqualTo(agoraLocal()));
 	}
 
