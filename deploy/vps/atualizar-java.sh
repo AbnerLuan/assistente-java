@@ -369,6 +369,7 @@ versao_compativel_com() {
     case $1 in
         12) echo 11 ;;
         11) echo 10 ;;
+        13) echo 10 ;;
         10) echo 9 ;;
         9) echo 8 ;;
         8) echo 7 ;;
@@ -400,6 +401,8 @@ volta_do_schema() {
         recusar_volta_sem_admin_password "$inst" "$alvo" "$aplicada" || { echo "A imagem anterior NÃO foi subida"; return 1; }
         # Tabela de compatibilidade (spec F3, D18; F4, D8): a V6 (F2b), a V7 (F3a), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) só acrescentam (funções e permissões ao papel assistente_resolvedor, o schema equipe), a V8 (F3b) só tabelas novas com tenant_id e
         # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 12 vale como na 11, na 11 como na 10, na 10 como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
+        # Tabela de compatibilidade (spec F3, D18): a V6 (F2b), a V7 (F3a), a V9 (F3c) e a V10 (F4a) só acrescentam funções e permissões ao papel assistente_resolvedor a V13 (VR, retomada) e a V8 (F3b) só tabelas novas com tenant_id e
+        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 13 vale como na 10 (a 11 e a 12 são da F4b e ainda não entraram), na 10 como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
         # acrescenta a linha em versao_compativel_com (o test_flyway_no_rollback.py confere a tabela contra db/migration)
         while ((aplicada > alvo)) && [[ -n $(versao_compativel_com "$aplicada") ]]; do
             anterior_compativel=$(versao_compativel_com "$aplicada")
