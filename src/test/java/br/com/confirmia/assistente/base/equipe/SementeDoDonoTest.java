@@ -36,6 +36,8 @@ class SementeDoDonoTest {
 
 	@BeforeEach
 	void montar() {
+		// o profile de teste cala este logger (application-test.yml) e o estado do logback vale para a JVM inteira: estes testes conferem o aviso
+		((ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger("assistente.equipe.aviso")).setLevel(ch.qos.logback.classic.Level.WARN);
 		base = new BancoDaEquipe();
 	}
 

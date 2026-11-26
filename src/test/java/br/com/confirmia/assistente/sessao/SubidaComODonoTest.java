@@ -30,11 +30,13 @@ class SubidaComODonoTest {
 	private static final String SENHA = "senha-do-dono-de-producao-sintetica-01";
 
 	private static ConfigurableApplicationContext subir(String url, String senha) {
+		// a subida reinicia o logging a partir da configuração; o aviso da ADMIN_PASSWORD tem de estar ligado para o teste conferi-lo
 		var args = new ArrayList<String>();
 		args.add("--spring.datasource.url=" + url);
 		args.add("--server.port=0");
 		args.add("--spring.main.banner-mode=off");
 		args.add("--assistente.admin-password=" + senha);
+		args.add("--logging.level.assistente.equipe.aviso=WARN");
 		return new SpringApplicationBuilder(AssistenteApplication.class).web(WebApplicationType.SERVLET).run(args.toArray(String[]::new));
 	}
 

@@ -29,3 +29,7 @@ assistente:
   # Spec 12a (D11): sem os lacos de realertas e de retencao nos testes
   atendimento:
     tarefas-de-fundo: false
+# F4a: todo contexto de teste sobe com o dono no banco e a ADMIN_PASSWORD definida, o que logaria o WARN da semente; os testes que conferem "nenhum WARN" não podem vê-lo
+logging:
+  level:
+    assistente.equipe.aviso: ERROR

@@ -34,6 +34,8 @@ public final class SementeDoDono implements SmartInitializingSingleton {
 	static final String NOME_DO_DONO = "Administrador";
 	private static final Pattern LOGIN_VALIDO = Pattern.compile("[a-z0-9._@-]{3,60}");
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
+	/** Logger do aviso da {@code ADMIN_PASSWORD}: um nome próprio para o profile de teste o calar (todo contexto de teste sobe com o dono já no banco e a variável definida). */
+	static final Logger AVISO = LoggerFactory.getLogger("assistente.equipe.aviso");
 
 	private final RepositorioDaEquipe equipe;
 	private final Segredos segredos;
@@ -60,7 +62,7 @@ public final class SementeDoDono implements SmartInitializingSingleton {
 						+ "(deploy/vps/equipe.sh <pessoal|atendimento> reativar {})", dono.get().login());
 			}
 			if (temSenha) {
-				LOG.warn(
+				AVISO.warn(
 						"A ADMIN_PASSWORD não é mais usada: o dono está no banco; tire-a do .env depois da janela de volta (deploy/vps/README.md, \"A camada da equipe\")");
 			}
 			return;
