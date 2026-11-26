@@ -319,10 +319,8 @@ class CatalogoDoIsolamentoTest {
 			rs.next();
 			// V10 (membro), V11 (acesso) e V12 (o modelo comercial): tudo fora de public
 			assertThat(rs.getString(1)).isEqualTo("acesso,assinatura,conta,membro,pagamento,plano");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 29 de public").hasSize(29).doesNotContain("membro", "acesso", "conta", "plano",
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 32 de public").hasSize(32).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento");
-			assertThat(rs.getString(1)).isEqualTo("membro");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 32 de public").hasSize(32).doesNotContain("membro");
 		}
 	}
 
