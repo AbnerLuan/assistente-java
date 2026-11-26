@@ -334,9 +334,7 @@ class VoltaDaF4b(Troca):
         a.imagem("assistente-java:atual", anterior)
         a.imagem("assistente-java:anterior", "JAVA-MAIS-ANTIGA")
         (a.dir / "rodando" / "assistente-java").write_text(anterior, encoding="utf-8")
-        (a.pasta / ".banco-pg").write_text("pessoal 2026-11-25T10:00:00 abc pre-pg-x.db
-", encoding="utf-8", newline="
-")
+        (a.pasta / ".banco-pg").write_text("pessoal 2026-11-25T10:00:00 abc pre-pg-x.db\n", encoding="utf-8", newline="\n")
         return a
 
     def test_banco_na_v12_e_anterior_da_f4a_conta_como_v10_e_sobe_sem_script(self):

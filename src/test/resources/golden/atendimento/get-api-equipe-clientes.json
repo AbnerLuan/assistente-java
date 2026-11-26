@@ -1,0 +1,8 @@
+{
+  "status" : 200,
+  "corpo" : [ {
+    "id" : 1,
+    "nome" : "Cliente da instalação",
+    "situacao" : "ativo"
+  } ]
+}
