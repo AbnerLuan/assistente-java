@@ -23,7 +23,7 @@ public final class ValidacaoDaRetomada {
 	private static final Pattern HORA = Pattern.compile("([01][0-9]|2[0-3]):([0-5][0-9])");
 	/** http, https, www. ou um domínio (nome.tld, com ou sem caminho): o que o WhatsApp transforma em link e o que denuncia como spam. */
 	private static final Pattern LINK = Pattern.compile(
-			"(?i)(https?:|www\.|\b[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)*\.(com|net|org|edu|gov|io|me|app|dev|info|biz|co|br|ly|gl|link|site|online|store|shop|xyz|wa)\b)");
+			"(?i)(https?:|www\\.|\\b[\\p{L}\\p{N}-]+(\\.[\\p{L}\\p{N}-]+)*\\.(com|net|org|edu|gov|io|me|app|dev|info|biz|co|br|ly|gl|link|site|online|store|shop|xyz|wa)\\b)");
 
 	private ValidacaoDaRetomada() {
 	}

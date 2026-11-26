@@ -30,8 +30,8 @@ public final class PalavrasDeSaida {
 		if (texto == null) {
 			return "";
 		}
-		String semAcento = Normalizer.normalize(texto.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\p{M}+", "");
-		return semAcento.replaceAll("[^\p{L}\p{N}\s]", " ").replaceAll("\s+", " ").trim();
+		String semAcento = Normalizer.normalize(texto.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+		return semAcento.replaceAll("[^\\p{L}\\p{N}\\s]", " ").replaceAll("\\s+", " ").trim();
 	}
 
 	/** A mensagem inteira é uma frase de saída. */
