@@ -10,7 +10,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -123,8 +122,6 @@ class ReprocessoDoAtendimentoRealTest extends BaseDaIntegracao {
 	}
 
 	@Test
-	@Disabled("achado QA: o comando 'consigo mesmo' reprocessado manda a resposta ao WhatsApp de novo (ComandosDoAtendente.tratar nao recebe o wa_msg_id e "
-			+ "sempre envia); a D17 diz 'refeito sem efeito novo' e o CAF3.30 'nada sai pelo WhatsApp a mais' (observado: 2 envios de 'IA reativada')")
 	void caf3_30_comando_consigo_mesmo_reprocessado_nao_manda_a_resposta_de_novo() {
 		long conversa = semearConversa(numA, CLI, "Maria", "humano");
 		semMarcarTratado();

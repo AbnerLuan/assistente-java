@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.IdDoCliente;
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
 import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
@@ -173,10 +174,10 @@ class ReceptorDoWebhook {
 		}
 		catch (RuntimeException erro) {
 			// Garantia 3: o webhook nunca falha para a Evolution
-			log.error("Falha ao registrar o evento do webhook da instância {}", instancia, erro);
+			log.error("Falha ao registrar o evento do webhook da instância {}", instancia, PercursoDosClientes.semMensagem(erro));
 		}
 		try {
-			despachar(numero, corpo, naCaixa, false);
+			despachar(numero, corpo, naCaixa, naCaixa != null && naCaixa.reprocesso());
 		}
 		catch (RuntimeException erro) {
 			// Garantia 3: o webhook nunca falha para a Evolution, nem com o executor recusando a tarefa. Na caixa, o evento fica 'recebido' e o

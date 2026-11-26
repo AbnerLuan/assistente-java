@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
 
+import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.webhook.infra.BancoDoWebhook;
 
 import tools.jackson.databind.JsonNode;
@@ -51,6 +52,19 @@ class CaixaDoWebhook {
 		this.corpoMaximo = corpoMaximo.toBytes();
 	}
 
+	/**
+	 * O SQLSTATE da causa, para o log: a mensagem do PostgreSQL traz trecho do corpo ("Onde: JSON data, line 1: ...") e o corpo é conteúdo de
+	 * conversa (garantia 4). Só o tipo, o SQLSTATE e a pilha vão para o log.
+	 */
+	static String sqlState(Throwable erro) {
+		for (Throwable t = erro; t != null; t = t.getCause()) {
+			if (t instanceof java.sql.SQLException sql && sql.getSQLState() != null) {
+				return sql.getSQLState();
+			}
+		}
+		return "-";
+	}
+
 	Duration prazo() {
 		return prazo;
 	}
@@ -70,7 +84,8 @@ class CaixaDoWebhook {
 			return chegada.tratar() ? new Recebimento(true, new Caixa(numeroId, waMsgId, chegada.tentativas())) : Recebimento.IGNORAR;
 		}
 		catch (RuntimeException erro) {
-			log.error("Falha ao gravar o evento {} na caixa do webhook; segue só em memória", waMsgId, erro);
+			log.error("Falha ao gravar o evento {} na caixa do webhook (SQLSTATE {}); segue só em memória", waMsgId, sqlState(erro),
+					PercursoDosClientes.semMensagem(erro));
 			return new Recebimento(true, null);
 		}
 	}
@@ -95,7 +110,8 @@ class CaixaDoWebhook {
 			}
 		}
 		catch (RuntimeException erro) {
-			log.error("Falha ao marcar o evento {} da caixa do webhook; fica para o reprocesso", caixa.waMsgId(), erro);
+			log.error("Falha ao marcar o evento {} da caixa do webhook (SQLSTATE {}); fica para o reprocesso", caixa.waMsgId(), sqlState(erro),
+					PercursoDosClientes.semMensagem(erro));
 		}
 	}
 

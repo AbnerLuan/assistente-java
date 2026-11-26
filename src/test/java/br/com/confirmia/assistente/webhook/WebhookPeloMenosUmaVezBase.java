@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -330,8 +329,6 @@ abstract class WebhookPeloMenosUmaVezBase extends BaseDaCaixa {
 	}
 
 	@Test
-	@Disabled("achado QA: CaixaDoWebhook.receber loga a PSQLException inteira (log.error(..., erro)) e a mensagem do PostgreSQL traz 'Onde: JSON data, line 1: "
-			+ "...{\"conversation\":\"<texto da mensagem>...' (o trecho do corpo onde o jsonb falhou): texto de conversa no log (CAF3.36, garantias 4 e 6)")
 	void caf3_36_o_erro_do_jsonb_na_chegada_nao_vaza_o_texto_da_mensagem_no_log(CapturedOutput saida) {
 		prepararEntrega(JID);
 		assertThat(ok(chegar(principal(), payload(JID, "K36-NUL", TEXTO_SECRETO + " fim")), true)).isTrue();

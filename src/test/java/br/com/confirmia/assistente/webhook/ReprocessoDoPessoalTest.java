@@ -2,7 +2,6 @@ package br.com.confirmia.assistente.webhook;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -85,9 +84,6 @@ class ReprocessoDoPessoalTest extends BaseDaCaixa {
 	}
 
 	@Test
-	@Disabled("achado QA: a reentrega que toma um 'recebido' vencido (tentativa 2) trata com reprocesso=false (ReceptorDoWebhook.receberDoCliente chama "
-			+ "despachar(..., false)); CaixaDoWebhook.Caixa.reprocesso() existe e nunca é usada. A D17 diz 'num reprocesso (tentativas > 1)': o turno repete "
-			+ "(LLM e resposta duplicados) quando a resposta já saiu e quem retoma é a reentrega da Evolution, não o laço")
 	void caf3_31_a_reentrega_que_toma_um_vencido_com_a_resposta_ja_enviada_tambem_nao_roda_o_turno() {
 		conversa = semearConversa(numeroId, JID);
 		semearRecebido(numeroId, "K31-REENTREGA", 1, antes(30), corpoDe(JID, "K31-REENTREGA", "oi"));
