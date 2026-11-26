@@ -20,6 +20,25 @@ export function instanciaDoApelido(apelido: string): string {
   return base ? `atend-${base}`.slice(0, 40).replace(/-+$/, '') : '';
 }
 
+// Spec C1, D14: o cliente que não é o da instalação só pode usar instâncias atend-c<id>-N. O painel não recebe o id do
+// cliente: ele sai dos números que a conta já tem (atend-c7-1 -> prefixo atend-c7-, próximo 2) ou, na primeira conexão,
+// da recusa 422 do servidor, que diz o prefixo.
+export function prefixoDoCliente(instancias: string[]): { prefixo: string; proximo: number } | null {
+  let prefixo: string | null = null;
+  let maior = 0;
+  for (const nome of instancias) {
+    const m = /^(atend-c\d+-)(\d+)$/.exec(nome);
+    if (!m) continue;
+    prefixo ??= m[1];
+    if (m[1] === prefixo) maior = Math.max(maior, Number(m[2]));
+  }
+  return prefixo ? { prefixo, proximo: maior + 1 } : null;
+}
+
+export function prefixoDaRecusa(mensagem: string): string | null {
+  return /'(atend-c\d+-)'/.exec(mensagem)?.[1] ?? null;
+}
+
 // Aberto pela JanelaModal; fecha com o número criado e o primeiro QR (ou sem nada, se cancelou).
 @Component({
   selector: 'app-novo-numero-dialog',
@@ -158,17 +177,26 @@ export class NovoNumeroDialog {
   protected readonly enviando = signal(false);
   // Enquanto ninguém mexe no identificador, ele acompanha o apelido (só no ATENDIMENTO)
   private instanciaEditada = false;
+  // Spec C1: com o prefixo do cliente conhecido, o identificador é prefixo + número e não acompanha o apelido
+  private prefixoFixo: string | null = null;
 
   constructor() {
+    const doCliente = prefixoDoCliente(this.servico.lista().map((n) => n.instancia));
+    if (doCliente && this.noAtendimento()) this.fixarPrefixo(doCliente.prefixo, doCliente.proximo);
     this.form.controls.instancia.valueChanges.subscribe(() => {
       if (this.form.controls.instancia.dirty) this.instanciaEditada = true;
     });
     this.form.controls.apelido.valueChanges.subscribe((apelido) => {
-      if (!this.noAtendimento() || this.instanciaEditada) return;
+      if (!this.noAtendimento() || this.instanciaEditada || this.prefixoFixo) return;
       this.form.controls.instancia.setValue(instanciaDoApelido(apelido), { emitEvent: false });
     });
   }
   protected readonly erro = signal<string | null>(null);
+
+  private fixarPrefixo(prefixo: string, proximo: number): void {
+    this.prefixoFixo = prefixo;
+    this.form.controls.instancia.setValue(`${prefixo}${proximo}`, { emitEvent: false });
+  }
 
   protected mostrarErro(campo: 'instancia' | 'apelido'): boolean {
     const controle = this.form.controls[campo];
@@ -202,6 +230,24 @@ export class NovoNumeroDialog {
       },
       error: (e: unknown) => {
         this.enviando.set(false);
+        const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
+        if (e instanceof HttpErrorResponse && e.status === 422 && typeof detalhe === 'string') {
+          // Primeira conexão do cliente: o servidor diz o prefixo; o painel o aplica e pede para conectar de novo
+          const prefixo = prefixoDaRecusa(detalhe);
+          if (prefixo) {
+            this.fixarPrefixo(prefixo, 1);
+            this.erro.set(`O identificador da conexão agora é ${prefixo}1. Confira e clique em Conectar de novo.`);
+            return;
+          }
+        }
+        if (e instanceof HttpErrorResponse && e.status === 409 && detalhe === 'aceite_pendente') {
+          this.erro.set('Antes de conectar, o responsável precisa aceitar o termo de risco da conexão (menu Conta, Termos).');
+          return;
+        }
+        if (e instanceof HttpErrorResponse && e.status === 409 && detalhe === 'limite_de_numeros') {
+          this.erro.set('O plano da conta já está com o número de conexões no limite.');
+          return;
+        }
         this.erro.set(
           e instanceof HttpErrorResponse && e.status === 409
             ? 'Já existe uma conexão com esse identificador, nesta instalação ou no serviço de WhatsApp. Escolha outro.'
