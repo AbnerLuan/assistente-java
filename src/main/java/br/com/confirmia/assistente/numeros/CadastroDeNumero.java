@@ -89,11 +89,20 @@ class CadastroDeNumero {
 
 	/** PATCH /api/numeros/{id}. */
 	NumeroSaida atualizar(long id, AtualizacaoDeNumero campos) {
-		doPerfil.numeroExistente(id);
+		var atual = doPerfil.numeroExistente(id);
 		if (campos.destino().enviado() && campos.destino().valor() != null) {
 			destinos.validar(campos.destino().valor(), perfil.atendimento());
 		}
-		repositorio.atualizar(id, campos);
+		if (!atual.ativo() && Boolean.TRUE.equals(campos.ativo().valor()) && campos.ativo().enviado()) {
+			// Reativar também conta no teto de números ativos (spec C, D14): mesma contagem e mesmo lock do cadastro
+			portao.inserirSobOTeto(() -> {
+				repositorio.atualizar(id, campos);
+				return null;
+			});
+		}
+		else {
+			repositorio.atualizar(id, campos);
+		}
 		return saida.de(doPerfil.numeroExistente(id));
 	}
 
