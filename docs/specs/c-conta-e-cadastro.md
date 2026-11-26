@@ -19,8 +19,8 @@ idêntica.
 Base: a `main` depois da F4b (F1–F4 em produção). Esta spec usa: `cliente` e `parceiro` (V4), RLS e `ContextoDoCliente`
 (F2), o papel `assistente_resolvedor` e as funções de resolução (V6), o percurso e os limites por cliente (F3,
 `limite_do_cliente`), o schema `equipe`, `naCamadaDaEquipe`/`entrarNoCliente`, a sessão da equipe, `equipe.conta` e a
-situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-acesso.md`). **Migrações reservadas: `V13`
-(C1), `V14` (C2), `V15` (C3), `V16` (C4, só se precisar).** A `V10`–`V12` são da F4.
+situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-acesso.md`). **Migrações reservadas: `V14`
+(C1), `V15` (C2), `V16` (C3), `V17` (C4, só se precisar).** A `V10` é da F4a, a `V11` e a `V12` da F4b e a `V13` da VR; o Flyway roda sem `outOfOrder`, então o número se renumera na integração conforme a ordem em que as frentes entram na `main`.
 
 ## Como é hoje (levantado na 94118c1 e nas specs F3/F4)
 - **Login.** `POST /api/auth/login` (`sessao/SessaoController`): sem `usuario`, a senha do dono (na F4, o membro `dono`
@@ -53,11 +53,11 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 
 - **D1 (decisão da sessão): quatro fatias mergeáveis sozinhas**, cada uma com branch, PR e migração próprios e esta spec
   como fonte:
-  - **C1 — ativação pela equipe e base do aceite** (`V13`). Sem credencial externa. É o que ativa a 1ª clínica.
-  - **C2 — cadastro por e-mail** (`V14`): pré-cadastro, verificação, aceite no cadastro, "esqueci a senha", limites de
+  - **C1 — ativação pela equipe e base do aceite** (`V14`). Sem credencial externa. É o que ativa a 1ª clínica.
+  - **C2 — cadastro por e-mail** (`V15`): pré-cadastro, verificação, aceite no cadastro, "esqueci a senha", limites de
     taxa, cliente `pendente`. Precisa do provedor de e-mail.
-  - **C3 — formulário de ativação e fila de aprovação** (`V15`): aprovação reaproveita o provisionamento da C1.
-  - **C4 — entrar com Google** (`V16` só se precisar). Precisa do cliente OAuth do Google.
+  - **C3 — formulário de ativação e fila de aprovação** (`V16`): aprovação reaproveita o provisionamento da C1.
+  - **C4 — entrar com Google** (`V17` só se precisar). Precisa do cliente OAuth do Google.
   Ordem: C1 → C2 → (C3 e C4 em qualquer ordem). As migrações entram na `main` em ordem crescente (`outOfOrder=false`,
   regra da F4 D1): quem mergeia primeiro pega o menor número livre e a outra renumera (commit só de renomear).
   Justificativa: a C1 é a única com prazo duro (checklist: ativação pela equipe na sex 27) e não depende de terceiros; a
@@ -284,24 +284,33 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
   rotas (garantia 1).
 - **D22 (decisão da sessão): onde mora o código.** Controladores e casos de uso no módulo novo `conta/` (público e do
   cliente) e as rotas da equipe no `equipe/` da F4. O que cruza camadas (criar cliente, verificar, redefinir, aprovar,
-  recusar) mora em `base/equipe/conta/`, porque a F4 só deixa `naCamadaDaEquipe`/`entrarNoCliente` e o SQL do schema
+  recusar) mora em `base/equipe/provisionamento/`, porque a F4 só deixa `naCamadaDaEquipe`/`entrarNoCliente` e o SQL do schema
   `equipe` em `base/equipe/` e `base/cliente/`. `cliente` continua sem `INSERT`/`UPDATE` para a aplicação: duas funções
   novas `SECURITY DEFINER` do resolvedor, `equipe.criar_cliente(nome text)` e
   `equipe.mudar_situacao_do_cliente(id bigint, de text, para text)` (só as transições `pendente→ativo`,
   `pendente→encerrado`; devolvem `NULL` fora da camada, como `equipe.clientes()` da F4). ADR-014 atualizada com as três
   funções novas (estas duas e `cliente_da_identidade`).
 
+## Desvios da implementação da C1 (2026-11-26)
+- **Sem a F4b na `main`**: `equipe.conta` ainda não existe. A C1 guarda `responsavel_usuario_id`, `nicho`, `origem`, `criado_por`, `aprovado_em/por`, `recusado_em` e `motivo_recusa` em **`equipe.ativacao`** (V14), sem alterar `equipe.conta`; quando a F4b entrar, as duas convivem (ciclo de vida da conta x cobrança). A C2 e a C3 usam `equipe.ativacao`.
+- **`pendente` entra já na V14** (o CHECK de `cliente.situacao`): `equipe.criar_cliente` cria sempre `pendente` e a criação pela equipe termina em `ativo` (`liberar`); se algo falha no meio, o cliente vira `encerrado` (a aplicação não apaga cliente). A C2 não precisa mais alargar o CHECK; as regras de `pendente` da D15 (login só em rotas LIVRE, webhook, tarefas) seguem na C2.
+- **Pacote `base/equipe/provisionamento/`** (não `base/equipe/conta/`): `CamadaDaEquipeNoFonteTest` trata `equipe.conta` como a tabela da F4b e acusaria os imports.
+- **`atendimento_fila` entra em `ver`** na lista da D13 (o catálogo só tem o nível `ver` nessa função).
+- **Rotas `GET/POST /api/conta/aceites` são `LIVRE`** (não há função `conta` no catálogo: ela mudaria a grade que o painel e o `/api/eu` mostram); só o **responsável** (o primeiro usuário do cliente, o de menor id) aceita (`403 "responsavel"`).
+- **Textos dos termos**: o manifesto traz os seis documentos em versão 1 com **texto provisório**; a Ju e o advogado entregam os definitivos (subir a versão e `exige_novo_aceite`).
+- **Teto de números**: a conferência e o `INSERT` do número ficam na mesma transação sob `pg_advisory_xact_lock` por cliente (`PortaoDoNumeroNovo.inserirSobOTeto`); a Evolution só é tocada depois do portão rápido e, se o teto estourar no `INSERT`, a instância criada é desfeita.
+
 ## Escopo
 
-### C1 — ativação pela equipe e base do aceite (`V13`)
-1. `V13__ativacao_pela_equipe.sql`: tabela de negócio `aceite` (D8; RLS, política padrão, `SELECT, INSERT` para a
+### C1 — ativação pela equipe e base do aceite (`V14`)
+1. `V14__ativacao_pela_equipe.sql`: tabela de negócio `aceite` (D8; RLS, política padrão, `SELECT, INSERT` para a
    aplicação); colunas em `equipe.conta`: `responsavel_usuario_id`, `nicho`, `origem` (`equipe`|`autocadastro`),
    `aprovado_em`, `aprovado_por` (→ `equipe.membro`), `recusado_em`, `motivo_recusa`; coluna `numeros` em
    `limite_do_cliente` (D14); funções `equipe.criar_cliente` e `equipe.mudar_situacao_do_cliente` (D22), com
    `INSERT (nome)` e `UPDATE (situacao)` em `cliente` para o resolvedor.
 2. `base/termos/`: leitura do `manifesto.json`, hash na subida, `DocumentosVigentes`; `src/main/resources/termos/` com
    o manifesto e os arquivos que o dono entregar (no teste, arquivos de exemplo em `src/test/resources`).
-3. `base/equipe/conta/Provisionamento`: `criarPelaEquipe(...)` (D12) e `liberar(cliente, membro)` (o pedaço da
+3. `base/equipe/provisionamento/Provisionamento`: `criarPelaEquipe(...)` (D12) e `liberar(cliente, membro)` (o pedaço da
    aprovação: situação, permissões da D13, conta, auditoria), reaproveitado pela C3.
 4. `equipe/`: `POST /api/equipe/clientes`, `POST /api/equipe/clientes/{id}/aceites`.
 5. `conta/`: `GET /api/conta/termos`, `GET /api/conta/termos/{documento}/{versao}`, `GET /api/conta/aceites`,
@@ -312,13 +321,13 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
    o registro de aceite manual; tela "Termos" para o cliente aceitar o termo de risco antes de conectar.
 8. Docs: ADR-014, `docs/contrato/openapi-atendimento.json`, `rotas-entre-clientes.json`, pendências.
 
-### C2 — cadastro por e-mail (`V14`)
-1. `V14__cadastro_por_email.sql`: `pendente` no `CHECK` de `cliente.situacao`; `equipe.cadastro` (pré-cadastro, com
+### C2 — cadastro por e-mail (`V15`)
+1. `V15__cadastro_por_email.sql`: `pendente` no `CHECK` de `cliente.situacao`; `equipe.cadastro` (pré-cadastro, com
    colunas para o Google da C4: `google_sub` nulo), `equipe.codigo` (`tipo` `verificacao|redefinicao|convite|google`,
    `hash` único, `cadastro_id`/`cliente_id`/`usuario_id`, `expira_em`, `usado_em`), `equipe.tentativa` (D16), todas com
    a política da camada; tabela de negócio `identidade_do_usuario` e `cliente_da_identidade` (D4).
 2. `base/email/`: `CarteiroDeEmail`, adaptador HTTP do provedor, `CarteiroDesligado`, modelos dos e-mails (D17).
-3. `base/equipe/conta/`: pré-cadastro, verificação (cria cliente `pendente`, conta, usuário, identidade, aceites),
+3. `base/equipe/provisionamento/`: pré-cadastro, verificação (cria cliente `pendente`, conta, usuário, identidade, aceites),
    reenviar, esqueci/redefinir (D5, D6), convite da C1 passando a e-mail (D12), `LimitesDeTaxa` (D16).
 4. `conta/`: `GET /api/conta/config`, `POST /api/conta/cadastro`, `POST /api/conta/verificar`,
    `POST /api/conta/verificar/reenviar`, `POST /api/conta/senha/esqueci`, `POST /api/conta/senha/redefinir`,
@@ -329,8 +338,8 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
    "aguardando ativação"; link "Criar conta" e "Esqueci a senha" na tela de login (só com a chave ligada).
 8. Deploy: variáveis novas no `.env` (só nomes no `deploy/vps/README.md`), `MascaraDoRegistro`, garantia 4.
 
-### C3 — formulário de ativação e fila de aprovação (`V15`)
-1. `V15__formulario_de_ativacao.sql`: tabela de negócio `formulario_de_ativacao` (D9).
+### C3 — formulário de ativação e fila de aprovação (`V16`)
+1. `V16__formulario_de_ativacao.sql`: tabela de negócio `formulario_de_ativacao` (D9).
 2. `conta/`: `GET /api/conta/ativacao`, `PUT /api/conta/ativacao`, `POST /api/conta/ativacao/enviar` (com os aceites da
    D8); e-mail à equipe (D20).
 3. `equipe/`: `GET /api/equipe/cadastros`, `GET /api/equipe/cadastros/{id}`, `POST /api/equipe/cadastros/{id}/aprovar`,
@@ -339,7 +348,7 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 5. Painel: formulário de ativação em passos (celular primeiro), tela "aguardando ativação" com o que falta, e a fila da
    equipe (lista, ficha do cadastro, aprovar, recusar).
 
-### C4 — entrar com Google (`V16` só se precisar)
+### C4 — entrar com Google (`V17` só se precisar)
 1. `conta/`: `GET /api/conta/google/inicio`, `GET /api/conta/google/retorno`, `POST /api/conta/google/trocar` (D7);
    cliente HTTP do endpoint de token e da JWKS com URLs configuráveis (`assistente.conta.google.*`), loopback no teste.
 2. Botão "Entrar com Google" no login e no cadastro, e a tela `conta/google` (troca do código, termos para quem é novo).
@@ -362,8 +371,8 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 - Plano B do prazo: instalação separada por cliente.
 
 ## Arquivos e interfaces
-- Migrações (reservadas): `V13__ativacao_pela_equipe.sql` (C1), `V14__cadastro_por_email.sql` (C2),
-  `V15__formulario_de_ativacao.sql` (C3), `V16` (C4, só se precisar; senão fica livre). Cada uma só acrescenta (a
+- Migrações (reservadas): `V14__ativacao_pela_equipe.sql` (C1), `V15__cadastro_por_email.sql` (C2),
+  `V16__formulario_de_ativacao.sql` (C3), `V17` (C4, só se precisar; senão fica livre). Cada uma só acrescenta (a
   imagem anterior roda sobre ela; `versao_compativel_com` e o rótulo `br.com.confirmia.flyway` acompanham, como na
   F2–F4). Sem placeholder novo.
 - Tabelas novas: de negócio (`tenant_id` + RLS + política padrão): `aceite` (C1), `identidade_do_usuario` (C2),
@@ -373,7 +382,7 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 - Funções novas (`SECURITY DEFINER` do `assistente_resolvedor`, `search_path` fixo, `EXECUTE` só da aplicação):
   `equipe.criar_cliente(text) → bigint`, `equipe.mudar_situacao_do_cliente(bigint, text, text) → boolean` (C1),
   `cliente_da_identidade(text, text) → bigint` (C2).
-- Pacotes: `base/termos/` (C1), `base/email/` (C2), `base/equipe/conta/` (`Provisionamento`, `PreCadastro`,
+- Pacotes: `base/termos/` (C1), `base/email/` (C2), `base/equipe/provisionamento/` (`Provisionamento`, `PreCadastro`,
   `Verificacao`, `RedefinicaoDeSenha`, `LimitesDeTaxa`, `Aprovacao`), `conta/` (controladores públicos e do cliente),
   `equipe/` (rotas da equipe, da F4). Alterados: `numeros/CadastroDeNumero` (portão da D14), `base/cliente/ResolvedorDoCliente`
   e `base/seguranca/{Permissoes,CatalogoDePermissoes}` (D15, função `conta`), `logs/{MascaraDoRegistro,TokenNoLog}`,
@@ -501,13 +510,13 @@ Todas
   `openapi-pessoal.json` não muda; o `openapi-atendimento.json` muda só pelas rotas novas e pelos `422`/`409` da D14; o
   painel de hoje continua funcionando para o cliente da instalação; a linha de base do ArchUnit e dos avisos não cresce;
   o catálogo de isolamento (F2/F4) aceita as tabelas novas.
-- **CAC.26** Dado um banco em cada versão nova (`V13`, `V14`, `V15`), quando a imagem anterior sobe sobre ele, então
+- **CAC.26** Dado um banco em cada versão nova (`V14`, `V15`, `V16`), quando a imagem anterior sobe sobre ele, então
   fica saudável e o login e o webhook do cliente da instalação funcionam.
 
 ## Testes exigidos
 - CAC.1/2/3 → `equipe/CriacaoDeClientePelaEquipeTest` (MockMvc, PostgreSQL do Testcontainers, sessão de membro
   semeada na camada; varredura do log e da `painel_auditoria` pela senha temporária; gatilho de falha no `INSERT` de
-  `painel_usuario`) e `base/equipe/conta/FuncoesDoClienteNoBancoTest` (conexões no cliente, global e na camada).
+  `painel_usuario`) e `base/equipe/provisionamento/FuncoesDoClienteNoBancoTest` (conexões no cliente, global e na camada).
 - CAC.4 → `base/termos/ManifestoDosTermosTest` (manifesto de teste, arquivo ausente, hash conferido).
 - CAC.5 → `conta/AceitesTest` e um caso no `CatalogoDoIsolamentoTest` (permissões de `aceite`).
 - CAC.6 → `numeros/NumeroDeClienteNovoTest` (Evolution falsa contando pedidos; dois clientes; os testes de números de
@@ -519,7 +528,7 @@ Todas
 - CAC.11 → `conta/ClientePendenteTest` (login, rotas com permissão gravada à força, webhook com a Evolution falsa, uma
   volta de cada tarefa da F3 com `Clock` fixo).
 - CAC.12 → `conta/RedefinicaoDeSenhaTest`.
-- CAC.13/14 → `base/equipe/conta/LimitesDeTaxaTest` (dois `LimitesDeTaxa` sobre o mesmo banco simulando duas
+- CAC.13/14 → `base/equipe/provisionamento/LimitesDeTaxaTest` (dois `LimitesDeTaxa` sobre o mesmo banco simulando duas
   instâncias; contador do scrypt e do carteiro em zero depois do bloqueio).
 - CAC.15 → `base/email/CarteiroHttpTest` (servidor falso no loopback: erro 5xx, demora acima do prazo, conexão
   recusada; nenhuma rede real).
@@ -532,7 +541,7 @@ Todas
   JWKS; `id_token` assinado com chave RSA gerada no teste), um caso por linha do CAC.22.
 - CAC.25 → esteira (`pronto`), `ContratoDasRotas*Test`, `SemRedeTest`, `CatalogoDoIsolamentoTest`,
   `scripts/ci_avisos.py`, testes do painel (`ng test`) das telas novas.
-- CAC.26 → `base/cliente/VoltaDaV13ParaV12Test`, `VoltaDaV14ParaV13Test`, `VoltaDaV15ParaV14Test` (a
+- CAC.26 → `base/cliente/VoltaDaV14ParaV10Test` (a C1 sobre a F4a; na integração vira a volta para a migração que a precede), `VoltaDaV15ParaV14Test`, `VoltaDaV16ParaV15Test` (a
   `ConferenciaDoIsolamento` da imagem anterior copiada para o teste, como na F3a/F4) e `test_flyway_no_rollback.py`.
 - Casos de quebra gerais: e-mail com unicode, `+`, maiúsculas e espaços; nome com 0 e com 300 caracteres; senha de 9 e
   de 129; token com 1 caractere a mais ou a menos, com `%00`, em base64 inválido; corpo acima do limite; JSON com campo
@@ -553,11 +562,11 @@ Todas
 Hoje produção tem um cliente só (o 1), ninguém se cadastra e o dono entra pela camada da equipe (F4).
 
 - **C1.** Muda: rotas novas só da equipe; regra do número só para clientes novos. Observar: `flyway_schema_history` na
-  13; `GET /api/conta/termos` com as versões que o dono entregou; criar um cliente de teste pela equipe ("Clínica Teste
+  14; `GET /api/conta/termos` com as versões que o dono entregou; criar um cliente de teste pela equipe ("Clínica Teste
   Interna", e-mail do próprio dono), entrar com a senha temporária, ver que só o número dele aparece e que ele não vê
   nada do cliente 1; webhook e login do cliente 1 iguais; 0 `ERROR` novo. Depois, deixar o cliente de teste
   `encerrado` (SQL como dono do schema, registrado no runbook). Voltar: `atualizar-java.sh` com a imagem anterior (roda
-  sobre a V13; o cliente criado fica, sem número).
+  sobre a V14; o cliente criado fica, sem número).
 - **C2.** Muda nada com `cadastro-aberto = false` (padrão). Antes de ligar: conta no Resend, DNS (SPF,
   DKIM, DMARC) conferido, `EMAIL_API_KEY` no `.env` do ATENDIMENTO, `app.deuretorno.com.br` no Caddy. Smoke: ligar a
   chave, cadastrar com um e-mail do dono, receber o link, verificar, ver "aguardando"; recusar esse cadastro (C3) ou
