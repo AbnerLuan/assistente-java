@@ -6,6 +6,7 @@ import { ClienteDoSuporte, SeloDeAtencao } from '../core/api';
 import { mensagemErro } from '../shared/erro';
 import { formatarUsd } from '../shared/moeda';
 import { EquipeService } from './equipe.service';
+import { VerComoService } from './ver-como.service';
 
 const SELOS: Record<SeloDeAtencao, string> = {
   numero_desconectado: 'Número desconectado',
@@ -124,6 +125,11 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
         </div>
       </div>
 
+      @if (verComo.erro(); as e) {
+        <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-ver-como>
+          <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
+        </div>
+      }
       @if (erro(); as e) {
         <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro>
           <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
@@ -177,6 +183,15 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
                   </td>
                   <td>
                     <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
+                    <button
+                      type="button"
+                      class="otz-botao otz-botao--secundario"
+                      data-ver-como
+                      [disabled]="verComo.abrindo() !== null"
+                      (click)="verComo.abrir(c.id)"
+                    >
+                      Ver como
+                    </button>
                   </td>
                 </tr>
               }
@@ -214,6 +229,15 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
                 <dd>{{ minutos(c) }}</dd>
               </dl>
               <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario"
+                data-ver-como
+                [disabled]="verComo.abrindo() !== null"
+                (click)="verComo.abrir(c.id)"
+              >
+                Ver como
+              </button>
             </article>
           }
         </div>
@@ -224,6 +248,7 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
 export class ClientesPage {
   private readonly equipe = inject(EquipeService);
   private readonly destruida = inject(DestroyRef);
+  protected readonly verComo = inject(VerComoService);
 
   protected readonly situacoes = SITUACOES;
   protected readonly situacao = signal('');

@@ -187,7 +187,8 @@ public final class CatalogoDePermissoes {
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
 				"POST /api/auth/senha", "GET /api/cliente/painel", "GET /api/conta", "GET /api/conta/aceites", "POST /api/conta/aceites",
-				"GET /api/conta/situacao");
+				"GET /api/conta/situacao",
+				"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");

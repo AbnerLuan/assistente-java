@@ -152,6 +152,55 @@ public class AcessosDaEquipe {
 		});
 	}
 
+	/** O acesso da própria sessão de acesso, com o nome do cliente (a faixa do "ver como", spec Suporte, S3). */
+	public record AcessoAtual(AcessoDaEquipe acesso, String clienteNome) {
+	}
+
+	/** O acesso da sessão de acesso, se ainda vigente, e o nome do cliente: tudo da camada da equipe, sem entrar no cliente. */
+	public Optional<AcessoAtual> doProprioAcesso(SessaoDaEquipe membro) {
+		long acessoId = acessoDaSessao(membro);
+		return ContextoDoCliente.naCamadaDoProprioAcesso(() -> vigente(acessoId, membro.membroId()).map(a -> new AcessoAtual(a,
+				jdbc.sql("SELECT nome FROM equipe.clientes() WHERE id = ?").param(a.clienteId()).query(String.class).optional().orElse(""))));
+	}
+
+	/** Encerra o próprio acesso da sessão de acesso (o "Encerrar" da faixa); a auditoria do cliente grava o encerramento, como no encerramento da F4. */
+	public boolean encerrarOProprio(SessaoDaEquipe membro) {
+		long acessoId = acessoDaSessao(membro);
+		return ContextoDoCliente.naCamadaDoProprioAcesso(() -> encerrar(membro, acessoId));
+	}
+
+	/**
+	 * O "Passar a editar" (spec Suporte, S3, D9): a F4 não troca o modo de um acesso aberto, então abre um {@code editar} novo no mesmo cliente, com o motivo, e só depois
+	 * encerra o {@code ver} (as duas linhas ficam na auditoria do cliente). Vazio se o acesso da sessão não vale mais. Se o encerramento do {@code ver} falhar, o novo já vale e
+	 * o {@code ver} vence na validade.
+	 */
+	public Optional<AcessoDaEquipe> passarParaEditar(SessaoDaEquipe membro, String motivo) {
+		long acessoId = acessoDaSessao(membro);
+		return ContextoDoCliente.naCamadaDoProprioAcesso(() -> {
+			Optional<AcessoDaEquipe> atual = vigente(acessoId, membro.membroId());
+			if (atual.isEmpty()) {
+				return Optional.<AcessoDaEquipe>empty();
+			}
+			Optional<AcessoDaEquipe> novo = abrir(membro, atual.get().clienteId(), ModoDeAcesso.EDITAR, motivo);
+			if (novo.isPresent()) {
+				try {
+					encerrar(membro, acessoId);
+				}
+				catch (RuntimeException falha) {
+					LOG.error("Falha ao encerrar o acesso {} depois de abrir o de edição (o de leitura vence na validade)", acessoId, falha);
+				}
+			}
+			return novo;
+		});
+	}
+
+	private static long acessoDaSessao(SessaoDaEquipe membro) {
+		if (membro.acessoId() == null) {
+			throw new IllegalArgumentException("Só a sessão de acesso tem acesso atual");
+		}
+		return membro.acessoId();
+	}
+
 	private boolean encerrarNaCamada(long acessoId) {
 		return jdbc.sql("UPDATE equipe.acesso SET encerrado_em = ? WHERE id = ? AND encerrado_em IS NULL").params(em(relogio.instant()), acessoId).update() > 0;
 	}

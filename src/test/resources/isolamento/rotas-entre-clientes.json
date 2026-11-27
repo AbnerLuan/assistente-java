@@ -522,6 +522,15 @@
   "POST /api/equipe/suporte/clientes/{id}/atendimentos": {
    "classe": "equipe"
   },
+  "GET /api/equipe/acesso-atual": {
+   "classe": "equipe"
+  },
+  "DELETE /api/equipe/acesso-atual": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/acesso-atual/editar": {
+   "classe": "equipe"
+  },
   "GET /api/eu": {
    "classe": "global"
   },

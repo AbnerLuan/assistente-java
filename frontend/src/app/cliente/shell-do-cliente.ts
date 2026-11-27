@@ -12,6 +12,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService } from '../core/auth.service';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
+import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
 // Spec P, D10: abaixo de 1024 px a barra fica embaixo (Início, Conversas, Esperando você e Mais); a partir dela, menu lateral com os mesmos itens.
@@ -47,11 +48,14 @@ const ITENS: ItemDaBarra[] = [
 // as faixas empilham em ordem de gravidade, e "Deu Retorno" fica pequeno no rodapé (não é white-label).
 @Component({
   selector: 'app-shell-do-cliente',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FaixaVerComo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cliente-app' },
   styleUrl: './shell-do-cliente.css',
   template: `
+    @if (painel()?.ver_como) {
+      <app-faixa-ver-como />
+    }
     <header class="cliente-topo">
       <p class="cliente-topo__nome" data-clinica>{{ nomeDaClinica() }}</p>
       @if (painel()?.ver_como) {
@@ -137,7 +141,11 @@ const ITENS: ItemDaBarra[] = [
         </nav>
       }
       <main class="cliente-conteudo">
-        <router-outlet />
+        @if (auth.acessoEncerrado()) {
+          <p class="cliente-rodape" data-acesso-encerrado>O acesso da equipe a este cliente terminou.</p>
+        } @else {
+          <router-outlet />
+        }
         <p class="cliente-rodape" data-rodape>Deu Retorno</p>
       </main>
     </div>

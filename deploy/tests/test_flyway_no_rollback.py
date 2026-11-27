@@ -108,8 +108,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v20_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="20")
+    def test_banco_na_v26_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="26")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -227,8 +227,9 @@ class RollbackComSchemaAFrente(Troca):
         self.assertEqual(self.rodando(a), ANTERIOR_V7)
 
 
-# Migracoes reservadas a uma frente que ainda nao entrou na main (vazio: a V17, da C2, ja esta em db/migration).
-MIGRACOES_RESERVADAS: set[int] = set()
+# Migracoes reservadas a uma frente que ainda nao entrou na main: a V20 (P2), V21 (R), V22 (C3), V23 (P3) e V24 (P4) entram antes da V25 do suporte (S4); o Flyway roda sem outOfOrder.
+# Na integracao, cada uma sai deste conjunto quando o arquivo dela chega a db/migration (o conjunto fica vazio no fim).
+MIGRACOES_RESERVADAS: set[int] = {20, 21, 22, 23, 24}
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):
@@ -259,6 +260,9 @@ class TabelaDeCompatibilidade(unittest.TestCase):
     def test_a_v18_e_a_v19_do_suporte_so_acrescentam_e_valem_como_a_anterior(self):
         self.assertEqual(self.tabela()[19], 18)
         self.assertEqual(self.tabela()[18], 17)
+
+    def test_a_v25_do_alerta_da_equipe_so_acrescenta_e_vale_como_a_v24(self):
+        self.assertEqual(self.tabela()[25], 24)
 
     def test_a_v17_do_cadastro_por_email_so_acrescenta_e_vale_como_a_v16(self):
         self.assertEqual(self.tabela()[17], 16)

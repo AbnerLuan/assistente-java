@@ -34,7 +34,7 @@ class VoltaDaV13ParaV12Test {
 		anterior.validate();
 		assertThat(anterior.info().current().getVersion().getVersion())
 				.as("a V13 segue aplicada, e a V15, a V16, a V18 e a V19 também (a VE, a VP e o suporte)")
-				.isEqualTo("19");
+				.isEqualTo("25");
 	}
 
 	@Test

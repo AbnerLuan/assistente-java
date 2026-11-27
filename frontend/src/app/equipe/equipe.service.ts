@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AceiteManualNovo, AtendimentoNovo, ClienteCriado, ClienteDoSuporte, ClienteNovo, FichaDoCliente } from '../core/api';
+import { AcessoAberto, AceiteManualNovo, AtendimentoNovo, ClienteCriado, ClienteDoSuporte, ClienteNovo, FichaDoCliente } from '../core/api';
 
 // Spec C1: rotas da equipe sobre clientes. Nada daqui guarda a resposta: a senha temporária fica só na tela que a pediu.
 @Injectable({ providedIn: 'root' })
@@ -14,6 +14,11 @@ export class EquipeService {
 
   registrarAceite(clienteId: number, aceite: AceiteManualNovo): Observable<{ ok: boolean }> {
     return this.http.post<{ ok: boolean }>(`/api/equipe/clientes/${clienteId}/aceites`, aceite);
+  }
+
+  // Spec Suporte, S3: abre o acesso da F4 em modo "ver". O token da resposta vai direto para a aba nova (VerComoService); este painel não o guarda.
+  abrirAcessoParaVer(clienteId: number): Observable<AcessoAberto> {
+    return this.http.post<AcessoAberto>(`/api/equipe/clientes/${clienteId}/acesso`, { modo: 'ver' });
   }
 
   // Spec Suporte, S1: a lista da fotografia, na ordem de atenção (a ordem é do servidor); a situação filtra.

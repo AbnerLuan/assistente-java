@@ -25,8 +25,11 @@ class SessaoInterceptor implements HandlerInterceptor {
 
 	private static final Set<String> ESCRITAS_COM_CORPO = Set.of("POST", "PUT", "PATCH");
 	private static final Set<String> ESCRITAS = Set.of("POST", "PUT", "PATCH", "DELETE");
-	/** POST que não escreve nada (o {@code renovar} só devolve outro token): no acesso o controller o recusa com o 401 de hoje, e não com {@code somente_leitura}. */
-	private static final Set<String> NAO_ESCREVEM = Set.of("POST /api/auth/renovar");
+	/**
+	 * POST que não escreve nada (o {@code renovar} só devolve outro token): no acesso o controller o recusa com o 401 de hoje, e não com {@code somente_leitura}. Entram aqui
+	 * também o encerramento e o "passar a editar" do próprio acesso (spec Suporte, S3): a faixa do modo {@code ver} precisa deles, e só mexem em {@code equipe.acesso}.
+	 */
+	private static final Set<String> NAO_ESCREVEM = Set.of("POST /api/auth/renovar", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar");
 	/** O que a sessão de acesso a um cliente nunca faz, em qualquer modo (spec F4, D11): passar para o outro painel, trocar a senha, abrir outro acesso, encerrar acesso. */
 	private static final Set<String> RECUSADAS_NO_ACESSO = Set.of("POST /api/auth/passe", "POST /api/auth/senha", "POST /api/equipe/clientes/{id}/acesso",
 			"DELETE /api/equipe/acessos/{id}", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites");

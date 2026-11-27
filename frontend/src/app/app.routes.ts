@@ -23,6 +23,12 @@ export const routes: Routes = [
     loadComponent: () => import('./entrar/entrar.page').then((m) => m.EntrarPage),
   },
   {
+    // Spec Suporte, S3: a aba do "ver como"; pública como o /entrar (o acesso vem no fragmento e vale só em memória, sem sessão guardada)
+    path: 'acesso',
+    title: 'Ver como',
+    loadComponent: () => import('./acesso/acesso.page').then((m) => m.AcessoPage),
+  },
+  {
     // Spec C, C2: o cadastro por e-mail e a senha esquecida; públicas (só valem com a chave cadastro-aberto ligada: sem ela a API responde 404 e a tela mostra o erro)
     path: 'cadastro',
     title: 'Criar conta',

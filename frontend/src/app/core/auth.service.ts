@@ -1,7 +1,7 @@
 import { DOCUMENT, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, finalize, map, share, tap } from 'rxjs';
+import { Observable, finalize, map, share, tap, throwError } from 'rxjs';
 import { LoginResposta, PasseResposta } from './api';
 import { EuService } from './eu.service';
 
@@ -112,6 +112,8 @@ export class AuthService {
   // Spec 41 D5: troca o token por um novo (mesmo dono, mesmo teto de 7 dias desde o login), sem sair da tela.
   // Não mexe nas permissões: a sessão é a mesma.
   renovar(): Observable<LoginResposta> {
+    // O acesso da equipe não se renova (e nunca vai ao localStorage)
+    if (this.emAcesso) return throwError(() => new Error('Acesso não se renova'));
     // Uma renovação por vez: quem chama durante uma em curso reaproveita a mesma requisição
     if (this.renovacao) return this.renovacao;
     this.renovando.set(true);
@@ -143,6 +145,39 @@ export class AuthService {
 
   readonly renovando = signal(false);
   private renovacao: Observable<LoginResposta> | null = null;
+
+  // Spec Suporte, S3 (D8): a aba do "ver como" guarda o token de acesso só em memória (nunca em localStorage nem sessionStorage) e não mexe na sessão
+  // da equipe guardada pela outra aba. Quando o acesso acaba (o tempo ou o 401), o painel dela para de pedir dados.
+  private emAcesso = false;
+  readonly acessoEncerrado = signal(false);
+
+  emModoAcesso(): boolean {
+    return this.emAcesso;
+  }
+
+  // O token vem do fragmento da URL (a página /acesso o apaga do endereço antes de chamar isto). Nada é gravado.
+  entrarComAcesso(token: string): void {
+    this.emAcesso = true;
+    this.acessoEncerrado.set(false);
+    this.euService.limpar();
+    this._sessao.set({ token, expiraEm: expiraDoJwt(token) });
+    this.agendarAvisos();
+  }
+
+  // O acesso acabou: sem token, sem avisos e sem mais pedidos (o interceptor os recusa); o storage da outra aba fica como está.
+  encerrarAcesso(): void {
+    if (!this.emAcesso) return;
+    this.pararAvisos();
+    this._sessao.set(null);
+    this.euService.limpar();
+    this.acessoEncerrado.set(true);
+  }
+
+  // O "Passar a editar" troca o token pelo do acesso novo (mesmo caminho: só memória).
+  trocarTokenDeAcesso(token: string): void {
+    if (!this.emAcesso) return;
+    this.entrarComAcesso(token);
+  }
 
   // Spec 09: pede ao backend desta instalação a URL do outro painel, com o passe de 60 s.
   pedirPasse(): Observable<PasseResposta> {
@@ -193,6 +228,10 @@ export class AuthService {
   // A sessão venceu com o painel aberto.
   private expirar(): void {
     if (!this._sessao()) return;
+    if (this.emAcesso) {
+      this.encerrarAcesso();
+      return;
+    }
     const volta = voltaInterna(this.router.url);
     // Outra aba pode ter entrado de novo e gravado um token novo: esse não é apagado
     if (this.tokenGravado() === this._sessao()?.token) {
@@ -217,6 +256,13 @@ export class AuthService {
 
   limpar(): void {
     this.pararAvisos();
+    if (this.emAcesso) {
+      // Sair da aba do "ver como": só a memória desta aba; a sessão da equipe, guardada pela outra aba, fica
+      this.emAcesso = false;
+      this._sessao.set(null);
+      this.euService.limpar();
+      return;
+    }
     try {
       localStorage.removeItem(CHAVE_TOKEN);
       localStorage.removeItem(CHAVE_EXPIRA);
@@ -230,6 +276,18 @@ export class AuthService {
   sair(): void {
     this.limpar();
     void this.router.navigate(['/login']);
+  }
+}
+
+// O painel só lê o exp (segundos) do JWT; a assinatura é do servidor. Ilegível: NaN, e só o 401 encerra o acesso.
+function expiraDoJwt(token: string): number {
+  const meio = token.split('.')[1];
+  if (!meio) return NaN;
+  try {
+    const exp = (JSON.parse(atob(meio.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: unknown } | null)?.exp;
+    return typeof exp === 'number' ? exp * 1000 : NaN;
+  } catch {
+    return NaN;
   }
 }
 
