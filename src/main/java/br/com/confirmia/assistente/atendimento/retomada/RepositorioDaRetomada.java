@@ -10,6 +10,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
+import br.com.confirmia.assistente.atendimento.HashDaSupressao;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 
@@ -39,9 +41,11 @@ class RepositorioDaRetomada {
 	private static final String ESTADOS_QUE_CONTAM = "('enviando', 'enviada', 'incerta')";
 
 	private final JdbcClient jdbc;
+	private final HashDaSupressao supressao;
 
-	RepositorioDaRetomada(JdbcClient jdbc) {
+	RepositorioDaRetomada(JdbcClient jdbc, HashDaSupressao supressao) {
 		this.jdbc = jdbc;
+		this.supressao = supressao;
 	}
 
 	@Nullable
@@ -164,7 +168,6 @@ class RepositorioDaRetomada {
 				+ "AND (SELECT m.papel FROM mensagem m WHERE m.conversa_id = c.id AND NOT EXISTS (SELECT 1 FROM atendimento_envio_item i WHERE i.mensagem_id = m.id) "
 				+ "ORDER BY m.id DESC LIMIT 1) IN ('assistant', 'atendente') "
 				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND b.jid = c.jid) "
-				+ "AND NOT EXISTS (SELECT 1 FROM contato_sem_retomada s WHERE s.numero_id = c.numero_id AND s.jid IN (c.jid, 'sha256:' || encode(sha256(convert_to(c.jid, 'UTF8')), 'hex'))) "
 				// D2.7 (VP): com próximo passo pre_agendado ou marcado depois da última mensagem do contato, o objetivo já foi cumprido
 				+ "AND NOT EXISTS (SELECT 1 FROM proximo_passo p WHERE p.conversa_id = c.id AND p.situacao IN ('pre_agendado', 'marcado') "
 				+ "AND coalesce(p.criado_em >= (SELECT max(m.criado_em) FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user'), true)) "
@@ -173,8 +176,12 @@ class RepositorioDaRetomada {
 		if (conversaId != null) {
 			consulta = consulta.param(conversaId);
 		}
+		// A marca "sem retomada" casa em Java: o valor com HMAC depende do segredo, que não vai ao banco
+		var marcas = jdbc.sql("SELECT jid FROM contato_sem_retomada WHERE numero_id = ?").param(numeroId).query(String.class).set();
+		long tenant = ContextoDoCliente.exigir().valor();
 		return consulta.query((rs, i) -> new Candidata(rs.getLong("id"), rs.getString("jid"), rs.getString("inicio"), rs.getString("ultimo_contato"))).list()
-				.stream().filter(c -> c.inicioDaSequencia() != null && c.ultimoContato() != null && c.ultimoContato().compareTo(contatoDesde) >= 0
+				.stream().filter(c -> !supressao.suprimido(tenant, c.jid(), marcas))
+				.filter(c -> c.inicioDaSequencia() != null && c.ultimoContato() != null && c.ultimoContato().compareTo(contatoDesde) >= 0
 						&& c.inicioDaSequencia().compareTo(c.ultimoContato()) >= 0)
 				.toList();
 	}
@@ -273,8 +280,12 @@ class RepositorioDaRetomada {
 	}
 
 	boolean tirarMarca(long numeroId, String jid) {
-		return jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid IN (?, 'sha256:' || encode(sha256(convert_to(?, 'UTF8')), 'hex'))")
-				.params(numeroId, jid, jid).update() > 0;
+		var parametros = new ArrayList<Object>();
+		parametros.add(numeroId);
+		var formas = supressao.formas(ContextoDoCliente.exigir().valor(), jid);
+		parametros.addAll(formas);
+		String marcas = String.join(", ", java.util.Collections.nCopies(formas.size(), "?"));
+		return jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid IN (" + marcas + ")").params(parametros).update() > 0;
 	}
 
 	void evento(long conversaId, String tipo, Map<String, Object> dados, String agora) {

@@ -36,7 +36,9 @@ class MapaDeVariaveisTest {
 	private static final Set<String> SO_ATENDIMENTO = Set.of("ATENDIMENTO_PROVEDOR", "ATENDIMENTO_LLM_CONCORRENCIA", "ATENDIMENTO_LLM_MODO",
 			"RETENCAO_MENSAGENS_DIAS", "RETENCAO_PEDIDOS_DIAS", "ASSISTENTE_TECNICA_MODELO",
 			// spec P: a chave do painel do cliente e o WhatsApp do suporte (só mostrados, nunca enviados)
-			"PAINEL_CLIENTE_ATIVO", "SUPORTE_WHATSAPP");
+			"PAINEL_CLIENTE_ATIVO", "SUPORTE_WHATSAPP",
+			// retomada: o segredo do HMAC da lista de supressão
+			"RETOMADA_SUPRESSAO_SEGREDO");
 	/** Do processo ou da imagem, sem leitura no codigo. */
 	private static final Set<String> DA_IMAGEM = Set.of("TZ", "SERVER_PORT");
 
