@@ -342,8 +342,11 @@ abstract class ContratoDeNumerosBase extends NumerosComEvolution {
 			var respostas = raiz.get("paths").get(rota[0]).get(rota[1]).get("responses");
 			var codigos = new ArrayList<String>();
 			respostas.propertyNames().forEach(codigos::add);
-			assertThat(codigos).as(rota[0] + " " + rota[1]).contains("422").hasSize(2);
-			String sucesso = codigos.stream().filter(c -> !c.equals("422")).findFirst().orElseThrow();
+			assertThat(codigos).as(rota[0] + " " + rota[1]).contains("422");
+			// o 409 do limite de números e do aceite pendente (spec C, C1, D14) é do cliente que não é o da instalação: documentado, além do sucesso e do 422
+			var sem409 = codigos.stream().filter(c -> !c.equals("409")).toList();
+			assertThat(sem409).as(rota[0] + " " + rota[1] + " sem o 409").hasSize(2);
+			String sucesso = sem409.stream().filter(c -> !c.equals("422")).findFirst().orElseThrow();
 			long id = novoNumero();
 			var r = chamar(rota[0], rota[1], id, corpoValidoDe(rota[0], rota[1]));
 			assertThat(String.valueOf(status(r))).as(rota[1] + " " + rota[0] + ": " + texto(r)).isEqualTo(sucesso);

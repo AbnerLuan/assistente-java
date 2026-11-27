@@ -175,8 +175,8 @@ public final class Pydantic {
 	 * `str` com strip opcional, tamanho mínimo/máximo em pontos de código (null = sem limite) e padrão que tem de
 	 * casar o texto todo (como o regex do pydantic: `$` não aceita "\n" no fim).
 	 */
-	public static String texto(Erros erros, List<Object> loc, JsonNode no, boolean strip, Integer minimo, Integer maximo,
-			String padrao) {
+	public static String texto(Erros erros, List<Object> loc, JsonNode no, boolean strip, @org.jspecify.annotations.Nullable Integer minimo,
+			@org.jspecify.annotations.Nullable Integer maximo, @org.jspecify.annotations.Nullable String padrao) {
 		if (no == null || !no.isString()) {
 			erros.adicionar(loc, "Input should be a valid string");
 			return null;
