@@ -74,7 +74,8 @@ public class AplicacaoDoModelo {
 	private final Auditoria auditoria;
 	private final Clock relogio;
 
-	AplicacaoDoModelo(ModelosDeNicho modelos, ConfigDoAtendimento configs, ConfiguracaoDaRetomada retomada, TransactionTemplate transacao, Auditoria auditoria, Clock relogio) {
+	AplicacaoDoModelo(ModelosDeNicho modelos, ConfigDoAtendimento configs, ConfiguracaoDaRetomada retomada, TransactionTemplate transacao, Auditoria auditoria,
+			Clock relogio) {
 		this.modelos = modelos;
 		this.configs = configs;
 		this.retomada = retomada;
@@ -159,7 +160,7 @@ public class AplicacaoDoModelo {
 				var alvo = new LinkedHashMap<String, Object>();
 				alvo.put("numero_id", numeroId);
 				alvo.put("antes", antes);
-				auditoria.registrar(quem, "POST", ROTA_DO_ANTES, JsonDoPythonLido.dumps(alvo, false), 200);
+				auditoria.registrarNaTransacao(quem, "POST", ROTA_DO_ANTES, JsonDoPythonLido.dumps(alvo, false), 200);
 			}
 			return new Aplicado(List.copyOf(preenchidos), modelo.nicho(), modelo.versao(), antes);
 		});

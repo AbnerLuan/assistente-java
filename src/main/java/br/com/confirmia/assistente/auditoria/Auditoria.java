@@ -57,6 +57,14 @@ public class Auditoria {
 	}
 
 	/**
+	 * A linha gravada dentro de uma transação de quem chama (a do VE: o "antes" de uma troca entra com ela). Não toma a trava: o pool tem uma conexão só,
+	 * e quem já a segura esperar a trava de uma gravação que espera essa conexão seria um impasse. A gravação segue a conexão da transação.
+	 */
+	public void registrarNaTransacao(Sessao sessao, String metodo, String rota, String alvo, int status) {
+		inserir(sessao, metodo, rota, alvo, status);
+	}
+
+	/**
 	 * A linha de um membro da equipe na auditoria do cliente do contexto (spec F4, D10): {@code usuario_id NULL} e {@code login 'equipe:<login>'}, como toda escrita
 	 * dele (o filtro "Administrador" da tela a acha). Quem chama liga o cliente acessado ({@code AcessosDaEquipe}).
 	 */

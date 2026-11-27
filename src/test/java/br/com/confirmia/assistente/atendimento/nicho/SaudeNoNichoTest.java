@@ -76,8 +76,6 @@ class SaudeNoNichoTest extends BaseDoNicho {
 		assertThat(aviso).contains("Motivo: pergunta de saúde (a equipe responde)").doesNotContain("pergunta_de_saude");
 	}
 
-	@org.junit.jupiter.api.Disabled("ACHADO DO QA (decisão de produto, não é bug de VE): Transferencias.textoDoAviso sempre põe 'Última mensagem' do contato no grupo interno; "
-			+ "numa pergunta_de_saude isso repete o dado de saúde no WhatsApp. A D12 só proíbe isso no resumo do VP; reabilitar se o dono quiser o corte.")
 	@Test
 	void VE_D12_o_aviso_a_equipe_nao_repete_o_que_a_pessoa_contou_de_saude() {
 		prepararNumeroComNicho();

@@ -41,6 +41,8 @@ public class Transferencias {
 	/** Motivo gravado nas automáticas → o texto que a equipe lê no aviso e no painel. */
 	public static final Map<String, String> AUTOMATICAS = automaticas();
 	public static final String MOTIVO_PERGUNTA_DE_SAUDE = "pergunta_de_saude";
+	/** Motivos cujo aviso à equipe não repete a última mensagem do contato (D12: dado de saúde não vai para o grupo do WhatsApp). */
+	private static final java.util.Set<String> MOTIVOS_SEM_ULTIMA_MENSAGEM = java.util.Set.of(MOTIVO_PERGUNTA_DE_SAUDE, "pre_agendamento");
 
 	/** Na ordem do dict do Python: a ordem sai no painel (spec 15). */
 	private static Map<String, String> automaticas() {
@@ -261,7 +263,8 @@ public class Transferencias {
 		linhas.add("Número: " + umaLinha(numero));
 		linhas.add("Cliente: " + cliente);
 		linhas.add("Motivo: " + motivoDaConversa(conversaId, linha.motivo()));
-		String ultima = ultimaDoCliente(conversaId);
+		// D12: numa pergunta de saúde (ou pré-agendamento) o aviso ao grupo leva só o rótulo do motivo, nunca o que a pessoa contou
+		String ultima = linha.motivo() != null && MOTIVOS_SEM_ULTIMA_MENSAGEM.contains(linha.motivo()) ? null : ultimaDoCliente(conversaId);
 		if (ultima != null) {
 			linhas.add("Última mensagem: \"" + ultima + "\"");
 		}
