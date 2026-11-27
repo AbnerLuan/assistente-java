@@ -1,0 +1,68 @@
+package br.com.confirmia.assistente.base.email;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import br.com.confirmia.assistente.base.email.CotaDeEmail.Classe;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+
+/**
+ * O caminho do e-mail que sai da aplicação (spec C, C2, D17): confere a cota, entrega pelo carteiro e conta. Envio síncrono, com prazo, dentro da rota: se não entrega, a rota
+ * responde {@code 503 email_indisponivel} e a pessoa tenta de novo (nada de fila em memória). Quando um período passa de 80%, avisa a equipe
+ * ({@code assistente.conta.email-da-equipe}) pela reserva da cota.
+ */
+@Component
+public class EnvioDeEmail {
+
+	/** O detalhe do 503 que o painel conhece. */
+	public static final String INDISPONIVEL = "email_indisponivel";
+
+	private static final Logger LOG = LoggerFactory.getLogger("assistente");
+
+	private final CarteiroDeEmail carteiro;
+	private final CotaDeEmail cota;
+	private final String emailDaEquipe;
+
+	EnvioDeEmail(CarteiroDeEmail carteiro, CotaDeEmail cota, @Value("${assistente.conta.email-da-equipe:}") String emailDaEquipe) {
+		this.carteiro = carteiro;
+		this.cota = cota;
+		this.emailDaEquipe = emailDaEquipe.strip();
+	}
+
+	public boolean ligado() {
+		return carteiro.ligado();
+	}
+
+	/** {@code 503 email_indisponivel} se o carteiro está desligado, a cota acabou ou o provedor não entregou. */
+	public void enviar(Email email, Classe classe) {
+		if (!carteiro.ligado() || !cota.cabe(classe)) {
+			throw new ErroHttp(503, INDISPONIVEL);
+		}
+		try {
+			carteiro.enviar(email);
+		}
+		catch (FalhaNoEnvio falha) {
+			// Já logada pelo carteiro quando o provedor recusou; aqui só o desfecho, sem destinatário
+			LOG.warn("E-mail {} não foi entregue: {}", email.chaveDeIdempotencia(), falha.getMessage());
+			throw new ErroHttp(503, INDISPONIVEL);
+		}
+		for (String periodo : cota.registrar()) {
+			avisarAEquipe(periodo);
+		}
+	}
+
+	private void avisarAEquipe(String periodo) {
+		if (emailDaEquipe.isEmpty()) {
+			return;
+		}
+		boolean diario = periodo.startsWith("dia:");
+		try {
+			enviar(ModelosDeEmail.avisoDaCota(emailDaEquipe, periodo, diario ? cota.limiteDiario() : cota.limiteMensal()), Classe.OPERACAO);
+		}
+		catch (ErroHttp semReserva) {
+			LOG.warn("O aviso da cota de e-mail à equipe não saiu");
+		}
+	}
+}

@@ -1,0 +1,147 @@
+package br.com.confirmia.assistente.base.equipe.provisionamento;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.email.ContadorDeEnvios;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+
+/**
+ * Os limites de taxa do cadastro e a contagem dos e-mails enviados, no banco ({@code equipe.tentativa}, spec C, C2, D16 e D17; decisão 2 da fundação: nada em memória que impeça duas
+ * instâncias). Cada fato é uma linha datada; o limite é a contagem das linhas da janela. A conferência e o registro são uma transação só, sob um lock por (tipo, chave): dois pedidos
+ * ao mesmo tempo, mesmo em duas instâncias, nunca passam do limite. O IP e o e-mail entram só como HMAC. A conferência acontece <b>antes</b> do scrypt, que é o que custa CPU. Estourou: {@code 429}
+ * com {@code Retry-After}.
+ */
+@Component
+@EnableConfigurationProperties(PropriedadesDeTaxa.class)
+public class LimitesDeTaxa implements ContadorDeEnvios {
+
+	static final String CADASTRO_POR_IP = "cadastro_ip";
+	static final String EMAIL_POR_ENDERECO = "email_endereco";
+	static final String EMAIL_POR_IP = "email_ip";
+	static final String CADASTRO_NO_DIA = "cadastro_dia";
+	static final String EMAIL_ENVIADO = "email_enviado";
+	static final String AVISO = "aviso";
+	private static final String TOTAL = "total";
+	private static final Logger LOG = LoggerFactory.getLogger("assistente");
+
+	private final JdbcClient jdbc;
+	private final TransactionTemplate transacao;
+	private final Clock relogio;
+	private final HmacDeTaxa hmac;
+	private final PropriedadesDeTaxa taxa;
+
+	LimitesDeTaxa(JdbcClient jdbc, TransactionTemplate transacao, Clock relogio, HmacDeTaxa hmac, PropriedadesDeTaxa taxa) {
+		this.jdbc = jdbc;
+		this.transacao = transacao;
+		this.relogio = relogio;
+		this.hmac = hmac;
+		this.taxa = taxa;
+	}
+
+	/** Um pedido de cadastro deste IP: até {@code cadastrosPorIpPorHora} por hora. Devolve o id da linha (para desfazer se o cadastro não sair). */
+	long cadastroPorIp(String ip) {
+		return tentar(CADASTRO_POR_IP, hmac.de(ip), taxa.cadastrosPorIpPorHora(), Duration.ofHours(1));
+	}
+
+	/** Um e-mail para este endereço (verificação, "já tem conta" ou redefinição): até {@code emailsPorEnderecoPorHora} por hora. */
+	long emailPorEndereco(String email) {
+		return tentar(EMAIL_POR_ENDERECO, hmac.de(email), taxa.emailsPorEnderecoPorHora(), Duration.ofHours(1));
+	}
+
+	/** Um e-mail pedido deste IP: até {@code emailsPorIpPorHora} por hora. */
+	long emailPorIp(String ip) {
+		return tentar(EMAIL_POR_IP, hmac.de(ip), taxa.emailsPorIpPorHora(), Duration.ofHours(1));
+	}
+
+	/**
+	 * Um cadastro novo no total do dia (pelo fuso do relógio): acima de {@code cadastrosPorDia}, {@code 503 cadastro_indisponivel} e um {@code WARN}. Devolve o id da linha.
+	 */
+	long cadastroNoDia() {
+		try {
+			return tentar(CADASTRO_NO_DIA, TOTAL, taxa.cadastrosPorDia(), Duration.between(inicioDoDia(), relogio.instant()).plusMillis(1));
+		}
+		catch (ErroHttp estourou) {
+			LOG.warn("Limite diário de cadastros novos ({}) atingido", taxa.cadastrosPorDia());
+			throw new ErroHttp(503, "cadastro_indisponivel");
+		}
+	}
+
+	/** Desfaz as contagens de um pedido que não chegou a gastar nada (o provedor não entregou): nada fica gravado que impeça tentar de novo. */
+	void desfazer(List<Long> ids) {
+		if (ids.isEmpty()) {
+			return;
+		}
+		ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("DELETE FROM equipe.tentativa WHERE id IN (:ids)").param("ids", ids).update());
+	}
+
+	private long tentar(String tipo, String chave, int limite, Duration janela) {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> {
+			Long id = transacao.execute(status -> {
+				jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(?))").param("taxa:" + tipo + ":" + chave).query().singleRow();
+				OffsetDateTime agora = OffsetDateTime.now(relogio);
+				Map<String, Object> dados = jdbc.sql("SELECT count(*) AS n, extract(epoch from min(criado_em)) AS primeira FROM equipe.tentativa "
+						+ "WHERE tipo = ? AND chave = ? AND criado_em > ?").params(tipo, chave, agora.minus(janela)).query().singleRow();
+				long usadas = ((Number) dados.get("n")).longValue();
+				if (usadas >= limite) {
+					double primeira = ((Number) dados.get("primeira")).doubleValue();
+					long espera = Math.max(1, (long) Math.ceil(primeira + janela.toSeconds() - agora.toEpochSecond()));
+					throw new ErroHttp(429, "Muitas tentativas: espere um pouco e tente de novo", Map.of("Retry-After", String.valueOf(espera)));
+				}
+				return jdbc.sql("INSERT INTO equipe.tentativa (tipo, chave, criado_em) VALUES (?, ?, ?) RETURNING id").params(tipo, chave, agora)
+						.query(Long.class)
+						.single();
+			});
+			return java.util.Objects.requireNonNull(id);
+		});
+	}
+
+	// --- a contagem dos e-mails enviados (a cota do plano, D17) ---
+
+	@Override
+	public long enviadosDesde(Instant desde) {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT count(*) FROM equipe.tentativa WHERE tipo = ? AND criado_em >= ?")
+				.params(EMAIL_ENVIADO, OffsetDateTime.ofInstant(desde, relogio.getZone())).query(Long.class).single());
+	}
+
+	@Override
+	public void registrarEnvio() {
+		ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("INSERT INTO equipe.tentativa (tipo, chave, criado_em) VALUES (?, ?, ?)")
+				.params(EMAIL_ENVIADO, TOTAL, OffsetDateTime.now(relogio)).update());
+	}
+
+	@Override
+	public boolean marcarAviso(String periodo) {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> {
+			Boolean novo = transacao.execute(status -> {
+				jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(?))").param("aviso:" + periodo).query().singleRow();
+				boolean jaTem = jdbc.sql("SELECT EXISTS (SELECT 1 FROM equipe.tentativa WHERE tipo = ? AND chave = ?)").params(AVISO, periodo)
+						.query(Boolean.class)
+						.single();
+				if (!jaTem) {
+					jdbc.sql("INSERT INTO equipe.tentativa (tipo, chave, criado_em) VALUES (?, ?, ?)").params(AVISO, periodo, OffsetDateTime.now(relogio))
+							.update();
+				}
+				return !jaTem;
+			});
+			return Boolean.TRUE.equals(novo);
+		});
+	}
+
+	private Instant inicioDoDia() {
+		return LocalDate.now(relogio).atStartOfDay(relogio.getZone()).toInstant();
+	}
+}
