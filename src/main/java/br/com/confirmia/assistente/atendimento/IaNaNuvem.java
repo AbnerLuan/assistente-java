@@ -142,10 +142,13 @@ public class IaNaNuvem {
 
 	private final PropriedadesDaRetomada retomada;
 	private final ContatosDaRetomada contatos;
+	private final boolean proximoPasso;
 
 	IaNaNuvem(@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso, JdbcClient jdbc, Monotonico monotonico,
-			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal, PropriedadesDaRetomada retomada, ContatosDaRetomada contatos) {
+			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal, PropriedadesDaRetomada retomada, ContatosDaRetomada contatos,
+			@Value("${assistente.proximo-passo.ativo:false}") boolean proximoPasso) {
 		this.retomada = retomada;
+		this.proximoPasso = proximoPasso;
 		this.contatos = contatos;
 		this.cliente = cliente;
 		this.uso = uso;
@@ -276,8 +279,13 @@ public class IaNaNuvem {
 	}
 
 	/** A chamada a decidir conferida pelas regras do contrato. Texto, outra ferramenta, duas chamadas ou resposta cortada: fora do contrato. */
-	@SuppressWarnings("unchecked")
 	public static Resultado interpretar(JsonNode resposta, String pedidoId) {
+		return interpretar(resposta, pedidoId, false);
+	}
+
+	/** O mesmo; com {@code comProximoPasso} (VP, D13) o campo {@code proximo_passo} de {@code decidir} é conferido, e desligado ele é ignorado. */
+	@SuppressWarnings("unchecked")
+	public static Resultado interpretar(JsonNode resposta, String pedidoId, boolean comProximoPasso) {
 		Resultado fora = Resultado.comErro("fora_do_contrato").comHttp(200);
 		if ("max_tokens".equals(texto(resposta.get("stop_reason")))) {
 			return fora;
@@ -300,7 +308,8 @@ public class IaNaNuvem {
 		}
 		var dados = new LinkedHashMap<String, Object>(JSON.convertValue(entrada, Map.class));
 		dados.put("pedido_id", pedidoId);
-		Resultado resultado = ContratoDaResposta.validar(dados, pedidoId).comHttp(200);
+		Resultado resultado = (comProximoPasso ? ContratoDaResposta.validarComProximoPasso(dados, pedidoId) : ContratoDaResposta.validar(dados, pedidoId))
+				.comHttp(200);
 		// VR, D4: o campo opcional sem_interesse; quem o usa confere a chave da retomada (desligada, ele é ignorado)
 		return resultado.erro() == null && Boolean.TRUE.equals(dados.get("sem_interesse")) ? resultado.comSemInteresse() : resultado;
 	}
@@ -331,8 +340,9 @@ public class IaNaNuvem {
 		var cancelavel = new ClienteAnthropic.Cancelavel();
 		try {
 			Map<String, Object> parametros = parametros(pedido, config);
-			if (retomada.ativo()) {
-				parametros.put("tools", List.of(FERRAMENTA_COM_SEM_INTERESSE));
+			if (retomada.ativo() || proximoPasso) {
+				Map<String, Object> ferramenta = retomada.ativo() ? FERRAMENTA_COM_SEM_INTERESSE : FERRAMENTA;
+				parametros.put("tools", List.of(proximoPasso ? ProximoPasso.naFerramenta(ferramenta) : ferramenta));
 			}
 			JsonNode corpo = JSON.valueToTree(parametros);
 			JsonNode resposta = PrazoTotal.executar(prazoTotal, () -> cliente.criar(corpo, cancelavel), cancelavel::cancelar);
@@ -342,7 +352,7 @@ public class IaNaNuvem {
 					.orElse(Retencao.JID_APAGADO);
 			// O custo já aconteceu, mesmo se a decisão vier fora do contrato
 			uso.registrar(conversaId, jid, null, modelo, tipo, usage);
-			resultado = interpretar(resposta, pedidoId);
+			resultado = interpretar(resposta, pedidoId, proximoPasso);
 			if (resultado.semInteresse()) {
 				contatos.marcarSemInteresseDaIa(conversaId);
 			}

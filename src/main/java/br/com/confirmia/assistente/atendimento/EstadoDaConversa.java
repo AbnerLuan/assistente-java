@@ -496,6 +496,14 @@ public class EstadoDaConversa {
 	 * transferiu.
 	 */
 	public boolean transferir(long conversaId, String motivo, String origem) {
+		return transferir(conversaId, motivo, origem, null, null);
+	}
+
+	/**
+	 * A mesma, com o resumo do pré-agendamento (VP, D13) no evento da transferência e {@code aoTransferir} na mesma transação: o resumo e a passagem
+	 * para o atendente saem juntos ou nenhum dos dois.
+	 */
+	boolean transferir(long conversaId, String motivo, String origem, @Nullable ProximoPasso resumo, @Nullable Runnable aoTransferir) {
 		return emTransacao(() -> {
 			String momento = agora();
 			int linhas = jdbc.sql("UPDATE atendimento_conversa SET estado = 'humano', aguardando_humano_desde = ?, "
@@ -504,7 +512,14 @@ public class EstadoDaConversa {
 			if (linhas == 0) {
 				return false;
 			}
-			evento(conversaId, "estado_alterado", "ia", "humano", origem, mapa("motivo", motivo));
+			Map<String, Object> dados = mapa("motivo", motivo);
+			if (resumo != null) {
+				dados.put(ProximoPasso.CAMPO, resumo.comoMapa());
+			}
+			evento(conversaId, "estado_alterado", "ia", "humano", origem, dados);
+			if (aoTransferir != null) {
+				aoTransferir.run();
+			}
 			return true;
 		});
 	}

@@ -53,6 +53,8 @@ public class Transferencias {
 		// Spec 28, só no gateway da empresa: o recibo diz que não há associação ou cadastro, sem mensagem ao cliente
 		m.put("nao_associado", "colaborador ou cliente não associado no sistema da empresa");
 		m.put("falha_cadastro", "problema de cadastro no sistema da empresa");
+		// VP (D13), só com o provedor nuvem: a IA coletou nome, procedimento e preferência e passa à equipe com o resumo
+		m.put(ProximoPasso.MOTIVO, "pré-agendamento: a cliente quer marcar");
 		return java.util.Collections.unmodifiableMap(m);
 	}
 	static final String SEM_MOTIVO = "(sem motivo)";
@@ -66,9 +68,10 @@ public class Transferencias {
 	private final RepositorioDeNumeros numeros;
 	private final LocksDeConversa locks;
 	private final TravasDeEnvio travas;
+	private final ProximosPassos proximosPassos;
 
 	Transferencias(JdbcClient jdbc, ConfigDoAtendimento configs, EstadoDaConversa estado, Canais canais,
-			RepositorioDeNumeros numeros, LocksDeConversa locks, TravasDeEnvio travas) {
+			RepositorioDeNumeros numeros, LocksDeConversa locks, TravasDeEnvio travas, ProximosPassos proximosPassos) {
 		this.jdbc = jdbc;
 		this.configs = configs;
 		this.estado = estado;
@@ -76,6 +79,7 @@ public class Transferencias {
 		this.numeros = numeros;
 		this.locks = locks;
 		this.travas = travas;
+		this.proximosPassos = proximosPassos;
 	}
 
 	// --- Gatilhos automáticos ---
@@ -258,6 +262,13 @@ public class Transferencias {
 		linhas.add("Número: " + umaLinha(numero));
 		linhas.add("Cliente: " + cliente);
 		linhas.add("Motivo: " + motivoDaConversa(conversaId, linha.motivo()));
+		// VP (D13): o resumo do pré-agendamento, só nome, procedimento e horário (D12.2)
+		var resumo = ProximoPasso.MOTIVO.equals(linha.motivo()) ? proximosPassos.preAgendadoDaConversa(conversaId) : null;
+		if (resumo != null) {
+			linhas.add("📅 Quer marcar: " + umaLinha(resumo.procedimento()));
+			linhas.add("Nome: " + umaLinha(resumo.nome()));
+			linhas.add("Prefere: " + umaLinha(resumo.preferenciaHorario()));
+		}
 		String ultima = ultimaDoCliente(conversaId);
 		if (ultima != null) {
 			linhas.add("Última mensagem: \"" + ultima + "\"");
