@@ -198,3 +198,16 @@
   align-items: center;
   gap: var(--otz-space-xs);
 }
+
+/* Plano e pagamento (P3): a barra do uso e a prévia do logo */
+.cliente-progresso {
+  width: 100%;
+  max-width: 100%;
+  height: var(--otz-space-sm);
+}
+
+.cliente-logo-previa {
+  max-width: 12rem;
+  max-height: 6rem;
+  object-fit: contain;
+}

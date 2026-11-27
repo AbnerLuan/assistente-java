@@ -16,6 +16,14 @@
   box-shadow: var(--otz-shadow-card);
 }
 
+/* O logo da clínica (P3, D15): cabe na altura do topo, sem esticar */
+.cliente-topo__logo {
+  flex: 0 0 auto;
+  max-width: 8rem;
+  max-height: 2.5rem;
+  object-fit: contain;
+}
+
 .cliente-topo__nome {
   flex: 1 1 auto;
   min-width: 0;

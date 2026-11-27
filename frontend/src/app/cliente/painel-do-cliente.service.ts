@@ -13,6 +13,8 @@ export type ItemDoMenuDoCliente =
   | 'esperando'
   | 'configurar'
   | 'whatsapp'
+  | 'plano'
+  | 'ajuda'
   | 'conta';
 
 export interface PassoDoInicio {
