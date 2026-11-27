@@ -13,6 +13,8 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.base.banco.BooleanoDoBanco;
 import br.com.confirmia.assistente.atendimento.ConversaDoModulo;
 import br.com.confirmia.assistente.atendimento.LinhaDoBanco;
+import br.com.confirmia.assistente.atendimento.ProximoPasso;
+import br.com.confirmia.assistente.atendimento.ProximosPassos;
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -43,9 +45,11 @@ public class ConsultaDoPainel {
 			+ "WHERE m.conversa_id = ?";
 
 	private final JdbcClient jdbc;
+	private final ProximosPassos proximosPassos;
 
-	public ConsultaDoPainel(JdbcClient jdbc) {
+	public ConsultaDoPainel(JdbcClient jdbc, ProximosPassos proximosPassos) {
 		this.jdbc = jdbc;
+		this.proximosPassos = proximosPassos;
 	}
 
 	/** O {@code " ".join(texto.split())} do Python. */
@@ -213,14 +217,18 @@ public class ConsultaDoPainel {
 		if (!(dados instanceof Map<?, ?> mapa) || !(mapa.get("proximo_passo") instanceof Map<?, ?> ref) || !(ref.get("id") instanceof Number id)) {
 			return dados;
 		}
-		Object resumo = jdbc.sql("SELECT nome, procedimento, preferencia_horario FROM proximo_passo WHERE id = ? AND conversa_id = ?")
-				.params(id.longValue(), conversaId).query((rs, i) -> {
-					var m = new LinkedHashMap<String, Object>();
-					m.put("nome", rs.getString("nome"));
-					m.put("procedimento", rs.getString("procedimento"));
-					m.put("preferencia_horario", rs.getString("preferencia_horario"));
-					return (Object) m;
-				}).optional().orElse(Map.of("rotulo", String.valueOf(ref.get("rotulo"))));
+		var lido = proximosPassos.daConversa(conversaId, id.longValue());
+		Object resumo;
+		if (lido != null) {
+			var m = new LinkedHashMap<String, Object>();
+			m.put("nome", lido.nome());
+			m.put("procedimento", lido.procedimento());
+			m.put("preferencia_horario", lido.preferenciaHorario());
+			resumo = m;
+		}
+		else {
+			resumo = Map.of("rotulo", ProximoPasso.MOTIVO);
+		}
 		var saida = new LinkedHashMap<String, Object>();
 		mapa.forEach((k, v) -> saida.put(String.valueOf(k), v));
 		saida.put("proximo_passo", resumo);

@@ -12,6 +12,7 @@ import java.util.concurrent.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -38,6 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Component
 @NoPerfilAtendimento
+@EnableConfigurationProperties(PropriedadesDoProximoPasso.class)
 public class IaNaNuvem {
 
 	private static final Logger log = LoggerFactory.getLogger(IaNaNuvem.class);
@@ -146,9 +148,9 @@ public class IaNaNuvem {
 
 	IaNaNuvem(@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso, JdbcClient jdbc, Monotonico monotonico,
 			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal, PropriedadesDaRetomada retomada, ContatosDaRetomada contatos,
-			@Value("${assistente.proximo-passo.ativo:false}") boolean proximoPasso) {
+			PropriedadesDoProximoPasso proximoPasso) {
 		this.retomada = retomada;
-		this.proximoPasso = proximoPasso;
+		this.proximoPasso = proximoPasso.ativo();
 		this.contatos = contatos;
 		this.cliente = cliente;
 		this.uso = uso;

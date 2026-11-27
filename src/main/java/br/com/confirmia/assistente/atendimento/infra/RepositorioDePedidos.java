@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 
 import static br.com.confirmia.assistente.atendimento.Agendador.CHAVE_VIVO;
 import static br.com.confirmia.assistente.atendimento.Agendador.ENVIANDO;
@@ -34,6 +35,10 @@ public class RepositorioDePedidos {
 
 	/** O pedido real respondido que não chegou ao envio. */
 	public record Pendente(long id, long conversaId, String concluidoEm, String acao, String motivo, @Nullable Long ultimaMsgClienteId, long numeroId) {
+	}
+
+	/** O resumo do pré-agendamento guardado com o pedido (a recuperação na subida o aplica). */
+	public record ResumoDoPedido(long pedidoId, long numeroId, @Nullable Long ultimaMsgClienteId, String json) {
 	}
 
 	/** A conversa com a transferência que estava saindo quando o processo caiu. */
@@ -117,6 +122,24 @@ public class RepositorioDePedidos {
 		jdbc.sql("UPDATE atendimento_pedido SET descartada_motivo = 'interrompido' WHERE id = ?").param(pedidoDbId).update();
 	}
 
+	/** O resumo do pedido {@code pedidoId}, se a decisão trouxe um. */
+	public Optional<ResumoDoPedido> resumoDoPedido(long pedidoId) {
+		return jdbc.sql(SQL_RESUMO + "p.id = ?").param(pedidoId).query(RepositorioDePedidos::resumo).optional();
+	}
+
+	/** O resumo da transferência da conversa que estava saindo (marca "enviando") quando o processo caiu, se a decisão trouxe um. */
+	public Optional<ResumoDoPedido> resumoDaTransferenciaEmEnvio(long conversaId) {
+		return jdbc.sql(SQL_RESUMO + "p.conversa_id = ? AND p.modo = 'real' AND p.acao = 'transferir' AND p.descartada_motivo = ? ORDER BY p.id DESC LIMIT 1")
+				.params(conversaId, ENVIANDO).query(RepositorioDePedidos::resumo).optional();
+	}
+
+	private static final String SQL_RESUMO = "SELECT p.id, p.ultima_msg_cliente_id, p.proximo_passo_json, c.numero_id FROM atendimento_pedido p "
+			+ "JOIN conversa c ON c.id = p.conversa_id WHERE p.proximo_passo_json IS NOT NULL AND ";
+
+	private static ResumoDoPedido resumo(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+		return new ResumoDoPedido(rs.getLong("id"), rs.getLong("numero_id"), longOuNulo(rs, "ultima_msg_cliente_id"), rs.getString("proximo_passo_json"));
+	}
+
 	public List<Marcado> transferenciasPedidasEmEnvio() {
 		return jdbc.sql("SELECT conversa_id, motivo FROM atendimento_pedido WHERE modo = 'real' AND acao = 'transferir' "
 				+ "AND descartada_motivo = ?").param(ENVIANDO)
@@ -191,9 +214,10 @@ public class RepositorioDePedidos {
 	public boolean concluir(long pedidoDbId, Resultado r, String concluidoEm, @Nullable String mensagensJson) {
 		int linhas = jdbc.sql("UPDATE atendimento_pedido SET concluido_em = ?, duracao_ms = ?, http_status = ?, acao = ?, "
 				+ "mensagens_json = ?, motivo = ?, mensagem_cliente = ?, erro = ?, gateway_mensagem_id = ?, gateway_status = ?, "
-				+ "aceito_em = ?, retorno_em = ? WHERE id = ? AND concluido_em IS NULL")
+				+ "aceito_em = ?, retorno_em = ?, proximo_passo_json = ? WHERE id = ? AND concluido_em IS NULL")
 				.params(concluidoEm, r.duracaoMs(), r.httpStatus(), r.acao(), mensagensJson, r.motivo(), r.mensagemCliente(), r.erro(),
-						r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(), pedidoDbId)
+						r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(),
+						r.proximoPasso() == null ? null : JsonDoPythonLido.dumps(r.proximoPasso().comoMapa(), false), pedidoDbId)
 				.update();
 		return linhas != 0;
 	}

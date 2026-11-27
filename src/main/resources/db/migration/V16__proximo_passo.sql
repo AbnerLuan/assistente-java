@@ -37,3 +37,7 @@ CREATE POLICY isolamento_por_cliente ON proximo_passo
   USING (tenant_id = app_cliente_atual()) WITH CHECK (tenant_id = app_cliente_atual());
 
 -- O ALTER DEFAULT PRIVILEGES da V2 deu o acesso padrão à tabela; o DELETE fica concedido para o expurgo diário (retenção, D12.5).
+
+-- O resumo da decisão guardado junto do pedido ANTES do envio ao contato: se o processo cai entre o envio e a transferência, a recuperação na subida
+-- grava o resumo e transfere como a transferência com resumo (origem sistema). Nulo na decisão sem resumo; some com o pedido (expurgo, D12.5).
+ALTER TABLE atendimento_pedido ADD COLUMN proximo_passo_json text;

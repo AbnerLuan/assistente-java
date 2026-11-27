@@ -78,9 +78,10 @@ public class ProximosPassos {
 				.optional().orElse(null);
 	}
 
-	/** Os números do Início: só os do cliente do contexto (o RLS), nenhum de outro. */
+	/** Os números do Início: só os dos números do cliente do contexto (o filtro por {@code numero_id} e o RLS), nenhum de outro. */
 	public Contagem contar() {
 		return jdbc.sql("SELECT count(*) FILTER (WHERE situacao = 'pre_agendado') AS pre, count(*) FILTER (WHERE situacao = 'marcado') AS marcados "
-				+ "FROM proximo_passo").query((rs, i) -> new Contagem(rs.getLong("pre"), rs.getLong("marcados"))).single();
+				+ "FROM proximo_passo WHERE numero_id IN (SELECT id FROM numero)").query((rs, i) -> new Contagem(rs.getLong("pre"), rs.getLong("marcados")))
+				.single();
 	}
 }

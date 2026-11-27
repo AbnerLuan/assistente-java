@@ -129,8 +129,9 @@ public final class ContratoDaResposta {
 	}
 
 	/**
-	 * O mesmo, com o campo {@code proximo_passo} de {@code decidir} (VP, D13) reconhecido: só com {@code transferir} e o motivo
-	 * {@link ProximoPasso#MOTIVO}, com os três textos; em qualquer outro caso o campo deixa a resposta fora do contrato.
+	 * O mesmo, com o campo {@code proximo_passo} de {@code decidir} (VP, D13) reconhecido: só com {@code transferir}, com os três textos
+	 * (o motivo passa a ser {@link ProximoPasso#MOTIVO}, seja qual for o texto livre que a IA mandou); em qualquer outro caso o campo deixa a resposta
+	 * fora do contrato.
 	 */
 	public static Resultado validarComProximoPasso(Map<String, Object> dados, String pedidoId) {
 		return conferir(dados, pedidoId, true);
@@ -153,10 +154,12 @@ public final class ContratoDaResposta {
 		ProximoPasso resumo = null;
 		Object bruto = comProximoPasso ? corpo.get(ProximoPasso.CAMPO) : null;
 		if (bruto != null) {
-			resumo = "transferir".equals(nome) && ProximoPasso.MOTIVO.equals(motivo) ? ProximoPasso.ler(bruto) : null;
+			resumo = "transferir".equals(nome) ? ProximoPasso.ler(bruto) : null;
 			if (resumo == null) {
 				return resumoInvalido();
 			}
+			// O motivo é do código: a IA escreve texto livre em motivo (as regras mandam), e o texto dela não vai a lugar nenhum
+			motivo = ProximoPasso.MOTIVO;
 		}
 		if ("responder".equals(nome)) {
 			return responder(corpo.get("mensagens"));
@@ -180,8 +183,8 @@ public final class ContratoDaResposta {
 
 	/** Fora do contrato: o {@code proximo_passo} de uma ação ou motivo que não o aceita, ou com campo faltando, vazio ou acima do limite. */
 	private static Resultado resumoInvalido() {
-		return Resultado.comDetalhe("fora_do_contrato", "o campo " + ProximoPasso.CAMPO + " só vale em transferir com o motivo "
-				+ ProximoPasso.MOTIVO + ", com nome, procedimento e preferencia_horario de até " + ProximoPasso.LIMITE_CAMPO + " caracteres");
+		return Resultado.comDetalhe("fora_do_contrato", "o campo " + ProximoPasso.CAMPO
+				+ " só vale em transferir, com nome, procedimento e preferencia_horario de até " + ProximoPasso.LIMITE_CAMPO + " caracteres");
 	}
 
 	private static Resultado responder(Object lista) {

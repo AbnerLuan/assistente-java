@@ -42,6 +42,15 @@ public record ProximoPasso(String nome, String procedimento, String preferenciaH
 		return limpo.isEmpty() || PythonTexto.tamanho(limpo) > LIMITE_CAMPO ? null : limpo;
 	}
 
+	/** O resumo como guardado junto do pedido (a recuperação na subida o aplica). */
+	public Map<String, Object> comoMapa() {
+		var m = new LinkedHashMap<String, Object>();
+		m.put("nome", nome);
+		m.put("procedimento", procedimento);
+		m.put("preferencia_horario", preferenciaHorario);
+		return m;
+	}
+
 	/** A ferramenta {@code decidir} com o campo {@code proximo_passo} (só vai ao provedor com {@code assistente.proximo-passo.ativo}). */
 	@SuppressWarnings("unchecked")
 	static Map<String, Object> naFerramenta(Map<String, Object> base) {
@@ -60,9 +69,9 @@ public record ProximoPasso(String nome, String procedimento, String preferenciaH
 		resumo.put("properties", campos);
 		resumo.put("required", java.util.List.of("nome", "procedimento", "preferencia_horario"));
 		resumo.put("additionalProperties", false);
-		resumo.put("description", "Só em transferir com motivo " + MOTIVO + ": o pré-agendamento, quando o cliente quer marcar e você já coletou o nome, "
+		resumo.put("description", "Só em transferir: o pré-agendamento, quando o cliente quer marcar e você já coletou o nome, "
 				+ "o procedimento de interesse e a preferência de horário. Só esses três dados, numa linha cada: nunca coloque aqui nada que o cliente "
-				+ "tenha contado sobre saúde.");
+				+ "tenha contado sobre saúde. Com este campo a transferência é registrada como pré-agendamento, e o texto de motivo fica de fora.");
 		propriedades.put(CAMPO, resumo);
 		esquema.put("properties", propriedades);
 		var ferramenta = new LinkedHashMap<String, Object>(base);

@@ -167,7 +167,7 @@ class RepositorioDaRetomada {
 				+ "AND NOT EXISTS (SELECT 1 FROM contato_sem_retomada s WHERE s.numero_id = c.numero_id AND s.jid IN (c.jid, 'sha256:' || encode(sha256(convert_to(c.jid, 'UTF8')), 'hex'))) "
 				// D2.7 (VP): com próximo passo pre_agendado ou marcado depois da última mensagem do contato, o objetivo já foi cumprido
 				+ "AND NOT EXISTS (SELECT 1 FROM proximo_passo p WHERE p.conversa_id = c.id AND p.situacao IN ('pre_agendado', 'marcado') "
-				+ "AND p.criado_em >= (SELECT max(m.criado_em) FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user')) "
+				+ "AND coalesce(p.criado_em >= (SELECT max(m.criado_em) FROM mensagem m WHERE m.conversa_id = c.id AND m.papel = 'user'), true)) "
 				+ (conversaId == null ? "" : "AND c.id = ? ") + "ORDER BY c.id";
 		var consulta = jdbc.sql(sql).param(numeroId);
 		if (conversaId != null) {

@@ -143,7 +143,7 @@ class ProximoPassoAtaquesDoContratoTest {
 	}
 
 	@Test
-	void cav16_a10_motivo_com_espacos_ou_caixa_diferente_nao_habilita_o_resumo() {
+	void cav16_a10_motivo_livre_da_ia_nao_muda_o_motivo_gravado_que_e_sempre_pre_agendamento() {
 		for (String motivo : new String[]{"PRE_AGENDAMENTO", "pré_agendamento", "pre-agendamento"}) {
 			var m = new LinkedHashMap<String, Object>();
 			m.put("pedido_id", "p1");
@@ -151,9 +151,9 @@ class ProximoPassoAtaquesDoContratoTest {
 			m.put("motivo", motivo);
 			m.put("proximo_passo", resumo("Maria", "peeling", "terça"));
 			Resultado r = ContratoDaResposta.validarComProximoPasso(m, "p1");
-			if (r.erro() == null) {
-				assertThat(r.proximoPasso()).as("motivo=[" + motivo + "] aceito: o resumo não pode ser gravado sob outro motivo").isNull();
-			}
+			assertThat(r.erro()).isNull();
+			assertThat(r.motivo()).as("motivo=[" + motivo + "]: o motivo é do código").isEqualTo("pre_agendamento");
+			assertThat(r.proximoPasso()).isNotNull();
 		}
 	}
 

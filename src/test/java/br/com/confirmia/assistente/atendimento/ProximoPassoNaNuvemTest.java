@@ -108,6 +108,15 @@ class ProximoPassoNaNuvemTest extends BaseDaNuvem {
 	}
 
 	@Test
+	void vp_motivo_livre_da_ia_com_o_resumo_transfere_grava_e_avisa_como_pre_agendamento() {
+		long c = preparar(Nuvem.decidir(decisao(resumo(), "transferir", "cliente quer marcar limpeza, tem horário na terça")));
+		assertThat(linhaDe(c).get("estado")).isEqualTo("humano");
+		assertThat(linhaDe(c).get("motivo_transferencia")).isEqualTo("pre_agendamento");
+		assertThat(linhasDe("SELECT count(*) FROM proximo_passo WHERE conversa_id = ?", c)).isEqualTo(1);
+		assertThat(aoGrupo().getFirst()).contains("Quer marcar: limpeza de pele");
+	}
+
+	@Test
 	void d12_5_o_evento_guarda_so_a_referencia_e_depois_do_expurgo_nenhuma_tabela_tem_o_texto_do_resumo() {
 		var r = resumo();
 		r.put("procedimento", "PROCEDIMENTO-UNICO-XPTO");

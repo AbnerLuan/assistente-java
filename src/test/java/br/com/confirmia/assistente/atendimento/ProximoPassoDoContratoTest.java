@@ -100,8 +100,11 @@ class ProximoPassoDoContratoTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"quer marcar", "pre_agendamento2", "limite_hora", ""})
-	void cav16_6_transferir_com_outro_motivo_e_com_o_resumo_e_fora_do_contrato(String motivo) {
-		assertThat(validar(corpo("transferir", motivo, resumo("Maria", "limpeza de pele", "terça"))).erro()).isEqualTo("fora_do_contrato");
+	void cav16_6_transferir_com_motivo_livre_e_com_o_resumo_vale_e_o_motivo_vira_pre_agendamento(String motivo) {
+		Resultado r = validar(corpo("transferir", motivo, resumo("Maria", "limpeza de pele", "terça")));
+		assertThat(r.erro()).isNull();
+		assertThat(r.motivo()).as("o motivo é do código; o texto livre da IA não vai a lugar nenhum").isEqualTo("pre_agendamento");
+		assertThat(r.proximoPasso()).isEqualTo(new ProximoPasso("Maria", "limpeza de pele", "terça"));
 	}
 
 	@Test
