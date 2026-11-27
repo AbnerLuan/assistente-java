@@ -21,10 +21,11 @@ import {
 import { mensagemErro } from '../shared/erro';
 import { Apoio } from '../shared/ajuda/apoio';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
+import { LinksDeConta } from '../conta/links-de-conta';
 
 @Component({
   selector: 'app-login-page',
-  imports: [Apoio, TelaEntrada],
+  imports: [Apoio, TelaEntrada, LinksDeConta],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login.page.css',
   template: `
@@ -132,6 +133,7 @@ import { TelaEntrada } from '../shared/entrada/tela-entrada';
             </button>
           </div>
         </form>
+        <app-links-de-conta />
       </section>
     </app-tela-entrada>
   `,

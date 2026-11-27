@@ -45,4 +45,19 @@ class PainelDoClienteDesligadoTest extends BaseDoPainelDoCliente {
 		String tokenDeB = usuarioDoCliente(2, USUARIO_DE_B, "bia.b", funcoesDoCliente());
 		assertThat(status(obterFora("/api/atendimento/indicadores.csv", tokenDeB))).isEqualTo(200);
 	}
+
+	@Test
+	void cap11_cap14_com_a_chave_desligada_as_tres_rotas_da_p2_dao_404_antes_da_permissao_e_nao_gravam_nada() {
+		String comTudo = usuarioDoCliente(2, USUARIO_DE_B, "bia.b",
+				java.util.Map.of("cliente_config", "editar", "numeros", "editar", "atendimento_exclusao", "editar"));
+		String semNada = usuarioDoCliente(2, 295, "sem.perm", java.util.Map.of());
+		numeroDoCliente(2, 201, "atend-c2-1", "conectado");
+		for (String token : new String[]{comTudo, semNada}) {
+			assertThat(status(obterFora("/api/cliente/atendimento/201", token))).isEqualTo(404);
+			assertThat(status(pedirFora("PUT", "/api/cliente/atendimento/201", token, "{\"instrucoes\":\"x\"}"))).isEqualTo(404);
+			assertThat(status(pedirFora("POST", "/api/cliente/primeiros-passos", token, "{\"acao\":\"dispensar\"}"))).isEqualTo(404);
+		}
+		assertThat(comoSuperusuario("SELECT count(*) FROM painel_do_cliente")).isEqualTo("0");
+		assertThat(comoSuperusuario("SELECT count(*) FROM atendimento_config WHERE ia_instrucoes = 'x'")).isEqualTo("0");
+	}
 }

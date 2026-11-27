@@ -21,11 +21,10 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 
 /**
- * CAR.19 (spec R, R1): a volta de 21 para a anterior. A V21 só acrescenta uma tabela com tenant_id, RLS e a política padrão ({@code relatorio_emitido}); a imagem anterior
- * sobe sobre o banco na V21 sem aplicar nada e valida. O elo {@code 21) echo 20} está no {@code atualizar-java.sh} e o rótulo da imagem é 21. A V17 a V20 são de outras frentes
- * e ainda não estão na {@code main}: o alvo da imagem anterior é a maior migração abaixo da 21 que existe.
+ * CAR.19 (spec R, R1): a volta de 21 para a 20. A V21 só acrescenta uma tabela com tenant_id, RLS e a política padrão ({@code relatorio_emitido}); a imagem anterior
+ * sobe sobre o banco na V21 sem aplicar nada e valida. O elo {@code 21) echo 20} está no {@code atualizar-java.sh} e o rótulo da imagem é 21. A imagem anterior (rótulo 20) conhece até a V20.
  */
-class VoltaDaV21ParaV16Test {
+class VoltaDaV21ParaV20Test {
 
 	@Test
 	void o_flyway_da_imagem_anterior_ignora_a_v21_ja_aplicada() {
@@ -66,7 +65,7 @@ class VoltaDaV21ParaV16Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).as("toda tabela de negócio, a nova da V21 inclusive, com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(36);
+			assertThat(rs.getLong(1)).as("toda tabela de negócio, a nova da V21 inclusive, com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(38);
 		}
 	}
 

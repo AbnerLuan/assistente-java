@@ -17,6 +17,7 @@
       "atendimento_fila" : "ver",
       "atendimento_sombra" : "editar",
       "atendimento_config" : "editar",
+      "cliente_config" : "editar",
       "atendimento_bloqueios" : "editar",
       "atendimento_exclusao" : "editar",
       "atendimento_integracao" : "editar",
@@ -59,6 +60,10 @@
     }, {
       "funcao" : "atendimento_config",
       "rotulo" : "Configuração do número",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "cliente_config",
+      "rotulo" : "Configurar a IA",
       "niveis" : [ "ver", "editar" ]
     }, {
       "funcao" : "atendimento_bloqueios",

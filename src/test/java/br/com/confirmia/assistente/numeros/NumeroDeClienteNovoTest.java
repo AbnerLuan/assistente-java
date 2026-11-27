@@ -134,17 +134,34 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 		semearClienteB(5, false);
 		PostgresDeTeste.compartilhado().semearComoDono(B,
 				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (301, 'atend-c2-1', 'B', false, false, 'desconhecido', now())");
-		var pedido = MockMvcRequestBuilders.patch("/api/numeros/301").header("Authorization", "Bearer " + tokenDoUsuario(usuarioDeB))
+		// Spec P, P2, D8: o PATCH do número é da equipe; o usuário do cliente recebe 403 "master" e o portão da C1 vale para a sessão de acesso da equipe
+		var doCliente = MockMvcRequestBuilders.patch("/api/numeros/301").header("Authorization", "Bearer " + tokenDoUsuario(usuarioDeB))
 				.contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true}");
-		var r = ForaDoContexto.chamar(() -> chamar(pedido));
+		var recusado = ForaDoContexto.chamar(() -> chamar(doCliente));
+		assertThat(status(recusado)).as(texto(recusado)).isEqualTo(403);
+		assertThat(corpo(recusado).get("detail").asString()).isEqualTo("master");
+		var r = pelaEquipeEmB("{\"ativo\":true}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(409);
 		assertThat(corpo(r).get("detail").asString()).isEqualTo("aceite_pendente");
 		assertThat(ativosDeB()).isZero();
 		PostgresDeTeste.compartilhado().semearComoDono(B,
 				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
-		var de_novo = ForaDoContexto.chamar(() -> chamar(pedido));
+		var de_novo = pelaEquipeEmB("{\"ativo\":true}");
 		assertThat(status(de_novo)).as(texto(de_novo)).isEqualTo(200);
 		assertThat(ativosDeB()).isEqualTo(1);
+	}
+
+	private MvcResult pelaEquipeEmB(String corpoDoPatch) {
+		return ForaDoContexto.chamar(() -> {
+			String membro = assinar(CABECALHO,
+					"{\"sub\":\"e:1\",\"v\":1,\"iat\":" + relogio.instant().getEpochSecond() + ",\"exp\":" + expiraEm(java.time.Duration.ofHours(1)) + "}",
+					SEGREDO);
+			var acesso = chamar(MockMvcRequestBuilders.post("/api/equipe/clientes/" + B + "/acesso").header("Authorization", "Bearer " + membro)
+					.contentType(MediaType.APPLICATION_JSON).content("{\"modo\":\"editar\",\"motivo\":\"ajuste do numero a pedido do cliente\"}"));
+			String token = corpo(acesso).get("token").asString();
+			return chamar(MockMvcRequestBuilders.patch("/api/numeros/301").header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+					.content(corpoDoPatch));
+		});
 	}
 
 	@Test

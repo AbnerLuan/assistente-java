@@ -35,13 +35,16 @@ class SessaoInterceptor implements HandlerInterceptor {
 	private final Permissoes permissoes;
 	private final Perfil perfil;
 	private final boolean painelDoClienteAtivo;
+	private final boolean cadastroAberto;
 
 	SessaoInterceptor(ServicoDeToken token, Permissoes permissoes, Perfil perfil,
-			@org.springframework.beans.factory.annotation.Value("${assistente.painel-cliente.ativo:false}") boolean painelDoClienteAtivo) {
+			@org.springframework.beans.factory.annotation.Value("${assistente.painel-cliente.ativo:false}") boolean painelDoClienteAtivo,
+			@org.springframework.beans.factory.annotation.Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto) {
 		this.token = token;
 		this.permissoes = permissoes;
 		this.perfil = perfil;
 		this.painelDoClienteAtivo = painelDoClienteAtivo;
+		this.cadastroAberto = cadastroAberto;
 	}
 
 	@Override
@@ -51,6 +54,10 @@ class SessaoInterceptor implements HandlerInterceptor {
 		}
 		if (metodo.hasMethodAnnotation(SoNoAtendimento.class) && !perfil.atendimento()) {
 			// A rota só existe no ATENDIMENTO: o 404 do PESSOAL vem antes da sessão (rotas.py so_no_atendimento)
+			throw new ErroHttp(404, "Not Found");
+		}
+		if (metodo.hasMethodAnnotation(SoComCadastroAberto.class) && !cadastroAberto) {
+			// Chave geral do cadastro desligada (spec C, D16): a rota pública não existe, nem o corpo é lido
 			throw new ErroHttp(404, "Not Found");
 		}
 		if (metodo.hasMethodAnnotation(SemSessao.class)) {
@@ -64,6 +71,10 @@ class SessaoInterceptor implements HandlerInterceptor {
 		Sessao sessao = token.sessaoDoCabecalho(request.getHeader("Authorization"));
 		request.setAttribute(Sessao.ATRIBUTO, sessao);
 		recusarNoAcesso(request, sessao.equipe());
+		var soComPainel = metodo.getMethodAnnotation(SoComPainelDoCliente.class);
+		if (soComPainel != null && soComPainel.foraDaInstalacao() && painelDoClienteAtivo && permissoes.daInstalacao()) {
+			throw new ErroHttp(404, "Not Found");
+		}
 		if (metodo.hasMethodAnnotation(SoComPainelDoCliente.class) && !painelDoClienteAtivo) {
 			// Chave desligada: a rota não existe, nem para quem não teria a permissão (spec P, CAP.1)
 			throw new ErroHttp(404, "Not Found");

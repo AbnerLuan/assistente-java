@@ -929,6 +929,7 @@ export type FuncaoPainel =
   | 'atendimento_exclusao'
   | 'atendimento_integracao'
   | 'atendimento_assistente'
+  | 'cliente_config'
   | 'logs';
 
 // editar inclui ver; nenhum é a ausência da função em `permissoes`.
@@ -1045,7 +1046,8 @@ export interface ClienteCriado {
   cliente_id: number;
   usuario_id: number;
   login: string;
-  senha_temporaria: string;
+  // null quando o convite saiu por e-mail (spec C, C2, D12): ninguém conhece a senha, a pessoa define a própria pelo link
+  senha_temporaria: string | null;
 }
 
 export interface AceiteManualNovo {
@@ -1072,4 +1074,118 @@ export interface AceiteDoCliente {
   versao: string;
   aceito_em: string;
   origem: 'cadastro' | 'painel' | 'manual';
+}
+
+// Spec Suporte, S1: a lista de clientes da equipe (GET /api/equipe/suporte/clientes), lida da fotografia dos clientes: só contagens, estados e datas.
+export type SeloDeAtencao = 'numero_desconectado' | 'falhas' | 'custo_80' | 'custo_100' | 'fotografia_falhou';
+
+export interface ClienteDoSuporte {
+  id: number;
+  nome: string;
+  situacao: string;
+  assinatura: string | null;
+  numeros_total: number | null;
+  numeros_conectados: number | null;
+  numero_pior_status: string | null;
+  numero_pior_status_em: string | null;
+  ultima_recebida_em: string | null;
+  falhas_24h: number | null;
+  esperando_agora: number | null;
+  custo_ia_mes_usd: number | null;
+  limite_custo_ia_usd: number | null;
+  custo_ia_percentual: number | null;
+  inicio_do_teste: string | null;
+  dia_do_teste: number | null;
+  minutos_de_suporte_mes: number | null;
+  calculado_em: string | null;
+  atualizado_ha_s: number | null;
+  erro_em: string | null;
+  atencao: SeloDeAtencao[];
+}
+
+// Spec Suporte, S2: a ficha do cliente (GET /api/equipe/suporte/clientes/{id}) e o registro de atendimento do suporte.
+export type CanalDoSuporte = 'whatsapp' | 'ligacao' | 'reuniao' | 'outro';
+
+export interface FichaCobranca {
+  vencimento: string;
+  valor_centavos: number;
+  forma: string;
+  estado: string;
+  pago_em: string | null;
+}
+
+export interface FichaAssinatura {
+  estado: string;
+  plano: string;
+  plano_nome: string;
+  preco_mensal_centavos: number;
+  periodicidade: string;
+  cortesia: boolean;
+  teste_ate: string | null;
+  criado_em: string;
+  cobrancas: FichaCobranca[];
+}
+
+export interface FichaConta {
+  razao_social: string | null;
+  documento: string | null;
+  email_cobranca: string | null;
+  nicho: string | null;
+  origem: string | null;
+  aprovado_em: string | null;
+  criado_em: string | null;
+}
+
+export interface FichaAcesso {
+  membro: string;
+  modo: 'ver' | 'editar';
+  motivo: string | null;
+  aberto_em: string;
+  encerrado_em: string | null;
+}
+
+export interface AtendimentoDeSuporte {
+  id: number;
+  em: string;
+  canal: CanalDoSuporte;
+  minutos: number;
+  resumo: string;
+  membro: string;
+}
+
+export interface FichaDoCliente {
+  cliente: { id: number; nome: string; situacao: string; criado_em: string | null };
+  conta: FichaConta | null;
+  assinatura: FichaAssinatura | null;
+  resumo: Omit<ClienteDoSuporte, 'id' | 'nome' | 'situacao'> | null;
+  avisos: Record<string, { total: number; ultimo_em: string }>;
+  acessos: FichaAcesso[];
+  suporte: { minutos_mes: number; ultimos: AtendimentoDeSuporte[] };
+}
+
+export interface AtendimentoNovo {
+  em?: string;
+  canal: CanalDoSuporte;
+  minutos: number;
+  resumo: string;
+}
+
+// Spec C, C2: o cadastro por e-mail
+export interface ConfigDaConta {
+  cadastro_aberto: boolean;
+  google: boolean;
+  email: boolean;
+}
+
+export interface CadastroIn {
+  nome: string;
+  email: string;
+  // campo isca: escondido, fica vazio (um robô o preenche)
+  site: string;
+}
+
+export interface SituacaoDaConta {
+  situacao: string;
+  formulario: 'nenhum' | 'rascunho' | 'enviado';
+  aceites_pendentes: { documento: string; titulo: string; versao: string }[];
 }

@@ -111,3 +111,18 @@ export function situacaoDoDetalhe(
 ): SituacaoDaConversa {
   return situacaoDaConversa(d);
 }
+
+// Como a IA responde (spec P, D6), na língua da dona da clínica. "acompanhado" é o que a equipe configurou: só ela muda.
+export const ROTULO_DO_COMO_RESPONDE: Record<string, { titulo: string; texto: string }> = {
+  ia_primeiro: { titulo: 'A IA responde primeiro', texto: 'A IA atende assim que o cliente escreve; a equipe assume quando quiser.' },
+  humano_primeiro: {
+    titulo: 'A equipe responde primeiro',
+    texto: 'A equipe responde; se demorar, a IA cobre a demora.',
+  },
+  so_fora_do_horario: { titulo: 'A IA só fora do horário', texto: 'Dentro do horário a equipe atende; fora dele a IA responde.' },
+  desligado: { titulo: 'IA pausada neste número', texto: 'A IA não responde; as mensagens continuam guardadas.' },
+  acompanhado: {
+    titulo: 'Acompanhado pela equipe Deu Retorno',
+    texto: 'A equipe do Deu Retorno acompanha este número. Para mudar, fale com a gente.',
+  },
+};

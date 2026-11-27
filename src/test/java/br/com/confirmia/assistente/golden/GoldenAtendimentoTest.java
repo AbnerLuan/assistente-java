@@ -113,6 +113,14 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("GET /api/conta", "rota nova da C1 (spec C), o prefixo da conexão do cliente, sem comportamento do Python para comparar: coberta por ContaTest");
 		m.put("GET /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
 		m.put("POST /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
+		m.put("GET /api/cliente/atendimento/{numero_id}",
+				"rota da P2: só existe para cliente que não é o da instalação (404 para a operação, que é onde o golden roda): coberta por AtendimentoDoClienteControllerTest");
+		m.put("PUT /api/cliente/atendimento/{numero_id}",
+				"rota da P2: só existe para cliente que não é o da instalação: coberta por AtendimentoDoClienteControllerTest");
+		m.put("POST /api/cliente/primeiros-passos", "rota da P2: só existe para cliente que não é o da instalação: coberta por PrimeirosPassosTest");
+		m.put("GET /api/equipe/suporte/clientes", "rota nova do suporte (spec S, S1), só da equipe: coberta por FotografiaDosClientesTest");
+		m.put("GET /api/equipe/suporte/clientes/{id}", "rota nova do suporte (spec S, S1), só da equipe: coberta por FichaDoClienteTest");
+		m.put("POST /api/equipe/suporte/clientes/{id}/atendimentos", "rota nova do suporte (spec S, S2), só da equipe: coberta por AtendimentoDeSuporteTest");
 		m.put("POST /api/equipe/clientes",
 				"rota nova da C1 (spec C), só da equipe e com senha temporária aleatória: coberta por CriacaoDeClientePelaEquipeTest");
 		m.put("POST /api/equipe/clientes/{id}/aceites", "rota nova da C1 (spec C), só da equipe: coberta por AceitesTest");
@@ -120,6 +128,11 @@ class GoldenAtendimentoTest extends GoldenBase {
 		for (String rota : new String[]{"GET /api/cliente/relatorios", "POST /api/cliente/relatorios", "GET /api/cliente/relatorios/previa",
 				"GET /api/cliente/relatorios/{id}"}) {
 			m.put(rota, "rota nova da R1 (spec R), só com a chave assistente.relatorios.ativo ligada: coberta por RelatoriosControllerTest");
+		}
+		for (String rota : new String[]{"GET /api/conta/config", "POST /api/conta/cadastro", "POST /api/conta/verificar", "POST /api/conta/verificar/reenviar",
+				"POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir", "GET /api/conta/situacao"}) {
+			m.put(rota,
+					"rota nova da C2 (spec C), sem comportamento do Python para comparar, com token e e-mail aleatórios: coberta por CadastroPorEmailTest, RedefinicaoDeSenhaTest e ClientePendenteTest");
 		}
 		return m;
 	}

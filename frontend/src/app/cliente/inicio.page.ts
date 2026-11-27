@@ -18,6 +18,14 @@ const ROTULO_DOS_PASSOS: Record<PassoDoInicio['passo'], string> = {
   teste: 'Fazer uma conversa de teste',
 };
 
+// Onde cada passo se faz (spec P, P2): o termo e a conexão em Meu WhatsApp, as instruções em Configurar a IA
+const DESTINO_DOS_PASSOS: Record<PassoDoInicio['passo'], string | null> = {
+  termo: '/cliente/whatsapp',
+  conectar: '/cliente/whatsapp',
+  instrucoes: '/cliente/configurar',
+  teste: null,
+};
+
 // "1 min 30 s", "45 s": o tempo da primeira resposta como a dona lê.
 export function duracaoLegivel(segundos: number | null): string {
   if (segundos === null || !Number.isFinite(segundos)) return '—';
@@ -145,8 +153,8 @@ export function fraseDoDestaque(n: number): string {
                 [class.pi-circle]="p.feito !== true"
                 aria-hidden="true"
               ></i>
-              @if (p.passo === 'termo') {
-                <a routerLink="/cliente/conta">{{ rotuloDoPasso(p.passo) }}</a>
+              @if (destino(p.passo); as rota) {
+                <a [routerLink]="rota">{{ rotuloDoPasso(p.passo) }}</a>
               } @else {
                 <span>{{ rotuloDoPasso(p.passo) }}</span>
               }
@@ -172,7 +180,7 @@ export class InicioPage {
   protected readonly dias = signal<DiasDoInicio>(7);
   protected readonly inicio = signal<InicioDoCliente | null>(null);
   protected readonly erro = signal<string | null>(null);
-  // Só esconde nesta sessão (memória): nada vai para o armazenamento do navegador (spec P, D17.3)
+  // Esconde na hora; a dispensa fica gravada no servidor (nada vai para o armazenamento do navegador, spec P, D17.3)
   private readonly dispensado = signal(false);
 
   protected readonly frase = computed(() => fraseDoDestaque(this.inicio()?.fora_do_horario ?? 0));
@@ -189,6 +197,8 @@ export class InicioPage {
     this.dispensado() ? null : (this.painel.painel()?.primeiros_passos ?? null),
   );
   protected readonly rotuloDoPasso = (passo: PassoDoInicio['passo']) => ROTULO_DOS_PASSOS[passo];
+  // Cada passo leva à tela onde ele se faz (P2); o teste é só conversar com o número da clínica
+  protected readonly destino = (passo: PassoDoInicio['passo']): string | null => DESTINO_DOS_PASSOS[passo];
 
   constructor() {
     // Atualiza a cada 60 s e ao trocar o período; a falha de uma atualização não apaga o que está na tela
@@ -222,7 +232,9 @@ export class InicioPage {
       });
   }
 
+  // Some na hora e fica gravado: o servidor devolve primeiros_passos nulo na próxima leitura (D14, só o responsável)
   protected dispensar(): void {
     this.dispensado.set(true);
+    this.painel.registrarPasso('dispensar').subscribe({ error: () => this.dispensado.set(false) });
   }
 }

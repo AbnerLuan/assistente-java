@@ -61,6 +61,10 @@ public class Permissoes {
 				|| !basta(efetivas(sessao.usuarioId()).get(funcao), nivelExigido)) {
 			throw new ErroHttp(403, funcao);
 		}
+		// Spec P, D8: apagar, ligar/desligar, desconectar e ressincronizar o número é da equipe, para o cliente que não é o da instalação
+		if (CatalogoDePermissoes.SO_EQUIPE_FORA_DA_INSTALACAO.contains(new Rota(metodo, rota)) && !daInstalacao()) {
+			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
+		}
 		if (perfil.atendimento() && CatalogoDePermissoes.SO_MASTER_NO_ATENDIMENTO.contains(new Rota(metodo, rota))) {
 			throw new ErroHttp(403, CatalogoDePermissoes.MASTER);
 		}

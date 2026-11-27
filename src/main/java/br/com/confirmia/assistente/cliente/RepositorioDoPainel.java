@@ -1,20 +1,25 @@
 package br.com.confirmia.assistente.cliente;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
-/** As leituras do painel do cliente (spec P): o nome do cliente do pedido e os fatos dos primeiros passos. O RLS filtra as tabelas de negócio. Só lê. */
+/** O banco do painel do cliente (spec P): o nome do cliente do pedido, os fatos dos primeiros passos e a linha {@code painel_do_cliente}. O RLS filtra as tabelas de negócio. */
 @Component
 @NoPerfilAtendimento
 class RepositorioDoPainel {
 
 	private final JdbcClient jdbc;
+	private final Clock relogio;
 
-	RepositorioDoPainel(JdbcClient jdbc) {
+	RepositorioDoPainel(JdbcClient jdbc, Clock relogio) {
 		this.jdbc = jdbc;
+		this.relogio = relogio;
 	}
 
 	/** O nome do cliente em que o pedido corre ({@code cliente} é global, lida pela chave dele). */
@@ -28,10 +33,33 @@ class RepositorioDoPainel {
 		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM numero WHERE ativo AND status = 'conectado')").query(Boolean.class).single();
 	}
 
-	/** Alguma configuração de número do cliente já tem instruções da IA escritas (alguma coisa além de espaço, quebra de linha e tabulação)? */
-	boolean temInstrucoes() {
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM atendimento_config WHERE ia_instrucoes ~ '\\S')")
-				.query(Boolean.class).single();
+	/** As instruções da IA já foram revisadas (D14): a pessoa salvou Configurar a IA ou tocou "revisei" ({@code painel_do_cliente}, uma linha por cliente). */
+	boolean instrucoesRevisadas() {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM painel_do_cliente WHERE instrucoes_revisadas_em IS NOT NULL)").query(Boolean.class).single();
+	}
+
+	/** O responsável dispensou o cartão dos primeiros passos. */
+	boolean primeirosPassosDispensados() {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM painel_do_cliente WHERE primeiros_passos_dispensados_em IS NOT NULL)").query(Boolean.class).single();
+	}
+
+	/** Grava a primeira revisão das instruções; as seguintes não mudam o instante (a linha é do cliente do contexto,). */
+	void marcarInstrucoesRevisadas() {
+		var agora = OffsetDateTime.now(relogio);
+		jdbc.sql(
+				"INSERT INTO painel_do_cliente (instrucoes_revisadas_em, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+						+ "instrucoes_revisadas_em = COALESCE(painel_do_cliente.instrucoes_revisadas_em, EXCLUDED.instrucoes_revisadas_em), atualizado_em = EXCLUDED.atualizado_em")
+				.params(agora, agora).update();
+	}
+
+	/** Grava o primeiro "dispensar" dos primeiros passos. */
+	void dispensarPrimeirosPassos() {
+		var agora = OffsetDateTime.now(relogio);
+		jdbc.sql(
+				"INSERT INTO painel_do_cliente (primeiros_passos_dispensados_em, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+						+ "primeiros_passos_dispensados_em = COALESCE(painel_do_cliente.primeiros_passos_dispensados_em, EXCLUDED.primeiros_passos_dispensados_em), "
+						+ "atualizado_em = EXCLUDED.atualizado_em")
+				.params(agora, agora).update();
 	}
 
 	/** A IA já respondeu alguma conversa (a conversa de teste): um envio gravado cuja mensagem é do papel assistant, não qualquer envio. */

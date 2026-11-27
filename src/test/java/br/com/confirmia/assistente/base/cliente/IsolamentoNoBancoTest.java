@@ -32,7 +32,8 @@ class IsolamentoNoBancoTest {
 	private static Banco banco;
 	private static List<String> tabelas;
 	/** Chave primária derivada do pai: só uma linha por conversa, número ou usuário. */
-	private static final List<String> UMA_POR_PAI = List.of("perfil", "painel_permissao", "atendimento_config", "atendimento_conversa", "retomada_config");
+	private static final List<String> UMA_POR_PAI = List.of("perfil", "painel_permissao", "atendimento_config", "atendimento_conversa", "retomada_config",
+			"identidade_do_usuario");
 
 	@BeforeAll
 	static void semear() throws SQLException {
@@ -44,8 +45,8 @@ class IsolamentoNoBancoTest {
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
 				ResultSet rs = s.executeQuery("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' "
 						+ "AND c.relkind = 'r' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped) "
-						// as duas da V8 (F3b) e o aceite da V14 (C1) têm outra regra (só lê o limite; só lê e insere o aviso e o aceite); o relatório emitido da V21 (R1) também só lê e insere: teste próprio
-						+ "AND c.relname NOT IN ('meta', 'log_servidor', 'painel_passe_usado', 'limite_do_cliente', 'aviso_de_limite', 'aceite', 'relatorio_emitido') ORDER BY c.relname")) {
+						// as duas da V8 (F3b), o aceite da V14 (C1) e o painel_do_cliente da V20 (P2) têm outra regra (só lê o limite; só lê e insere o aviso e o aceite; só lê, insere e atualiza o painel): o relatório emitido da V21 (R1) só lê e insere; teste próprio (PainelDoClienteNoBancoTest e RelatoriosEntreClientesTest)
+						+ "AND c.relname NOT IN ('meta', 'log_servidor', 'painel_passe_usado', 'limite_do_cliente', 'aviso_de_limite', 'aceite', 'painel_do_cliente', 'relatorio_emitido') ORDER BY c.relname")) {
 			while (rs.next()) {
 				tabelas.add(rs.getString(1));
 			}
@@ -85,7 +86,7 @@ class IsolamentoNoBancoTest {
 
 	@Test
 	void a_semente_cobre_exatamente_as_tabelas_de_negocio_do_catalogo() {
-		assertThat(tabelas).hasSize(31).containsExactlyInAnyOrderElementsOf(SementeDeTodasAsTabelas.tabelas());
+		assertThat(tabelas).hasSize(32).containsExactlyInAnyOrderElementsOf(SementeDeTodasAsTabelas.tabelas());
 	}
 
 	@ParameterizedTest

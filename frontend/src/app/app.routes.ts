@@ -23,6 +23,28 @@ export const routes: Routes = [
     loadComponent: () => import('./entrar/entrar.page').then((m) => m.EntrarPage),
   },
   {
+    // Spec C, C2: o cadastro por e-mail e a senha esquecida; públicas (só valem com a chave cadastro-aberto ligada: sem ela a API responde 404 e a tela mostra o erro)
+    path: 'cadastro',
+    title: 'Criar conta',
+    loadComponent: () => import('./conta/cadastro.page').then((m) => m.CadastroPage),
+  },
+  {
+    path: 'conta/verificar',
+    title: 'Confirmar e-mail',
+    loadComponent: () => import('./conta/verificar.page').then((m) => m.VerificarPage),
+  },
+  {
+    path: 'conta/senha',
+    title: 'Senha',
+    loadComponent: () => import('./conta/senha-da-conta.page').then((m) => m.SenhaDaContaPage),
+  },
+  {
+    path: 'conta/aguardando',
+    title: 'Aguardando ativação',
+    canActivate: [authGuard],
+    loadComponent: () => import('./conta/aguardando.page').then((m) => m.AguardandoPage),
+  },
+  {
     // Spec 13: fora do Shell, como o login. Com trocar_senha, é a única tela que abre.
     path: 'senha',
     title: 'Trocar senha',
@@ -81,6 +103,18 @@ export const routes: Routes = [
         data: { funcao: 'cliente_relatorio' },
         loadComponent: () =>
           import('./cliente/relatorios/relatorio.page').then((m) => m.RelatorioPage),
+      },
+      {
+        path: 'configurar',
+        title: 'Configurar a IA',
+        data: { funcao: 'cliente_config' },
+        loadComponent: () => import('./cliente/configurar.page').then((m) => m.ConfigurarPage),
+      },
+      {
+        path: 'whatsapp',
+        title: 'Meu WhatsApp',
+        data: { funcao: 'numeros' },
+        loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
       },
       {
         path: 'conta',
@@ -374,6 +408,13 @@ export const routes: Routes = [
         loadComponent: () => import('./auditoria/auditoria.page').then((m) => m.AuditoriaPage),
       },
       {
+        // Spec Suporte, S1: a lista de clientes da equipe; o servidor responde 403 "master" aos demais e 404 com o suporte desligado.
+        path: 'equipe/clientes',
+        title: 'Clientes',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/clientes.page').then((m) => m.ClientesPage),
+      },
+      {
         // Spec C1: só o administrador (a equipe); o servidor responde 403 "master" aos demais.
         path: 'equipe/clientes/novo',
         title: 'Novo cliente',
@@ -385,6 +426,13 @@ export const routes: Routes = [
         title: 'Registrar aceite',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/aceite-manual.page').then((m) => m.AceiteManualPage),
+      },
+      {
+        // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)
+        path: 'equipe/clientes/:id',
+        title: 'Ficha do cliente',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/ficha-cliente.page').then((m) => m.FichaClientePage),
       },
       {
         // Spec C1: qualquer usuário vê os termos e os aceites; só o responsável aceita (o servidor confere).

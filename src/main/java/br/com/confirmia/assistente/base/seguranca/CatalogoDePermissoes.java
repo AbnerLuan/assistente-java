@@ -72,6 +72,8 @@ public final class CatalogoDePermissoes {
 	public static final Set<Rota> SO_EQUIPE;
 	/** No ATENDIMENTO o destino de toda conversa é o módulo: estas ficam só com o dono, mesmo com editar em conversas. */
 	public static final Set<Rota> SO_MASTER_NO_ATENDIMENTO;
+	/** Spec P, D8: para usuário de cliente que não é o da instalação, só a equipe (o dono da sessão) alcança estas operações de número: {@code 403 "master"}. */
+	public static final Set<Rota> SO_EQUIPE_FORA_DA_INSTALACAO;
 	/** Com trocar_senha = 1, o usuário só alcança estas. */
 	public static final Set<Rota> DURANTE_TROCA_DE_SENHA;
 	/** Fora da sessão do painel: o webhook, o login, os arquivos do painel e o ping. */
@@ -159,6 +161,12 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"PUT /api/atendimento/numeros/{numero_id}/config", "PUT /api/atendimento/numeros/{numero_id}/retomada",
 						"POST /api/atendimento/numeros/{numero_id}/modelo"));
+		// Spec P, P2 (D6): o que o cliente configura sozinho (instruções, horário, como a IA responde). Não é o config técnico: o PUT estreito grava só os campos da D6
+		adicionar(funcoes, "cliente_config", "Configurar a IA", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/cliente/atendimento/{numero_id}"),
+				rotas(
+						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos"));
 		adicionar(funcoes, "atendimento_bloqueios", "Bloqueios", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/numeros/{numero_id}/bloqueios"),
@@ -191,13 +199,17 @@ public final class CatalogoDePermissoes {
 		FUNCOES = Collections.unmodifiableMap(funcoes);
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
-				"POST /api/auth/senha", "GET /api/cliente/painel", "GET /api/conta", "GET /api/conta/aceites", "POST /api/conta/aceites");
+				"POST /api/auth/senha", "GET /api/cliente/painel", "GET /api/conta", "GET /api/conta/aceites", "POST /api/conta/aceites",
+				"GET /api/conta/situacao");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
 		SO_EQUIPE = conjunto(
 				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
-				"POST /api/equipe/clientes/{id}/acesso");
+				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes", "GET /api/equipe/suporte/clientes/{id}",
+				"POST /api/equipe/suporte/clientes/{id}/atendimentos");
+		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
+				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
 				"POST /api/conversas", "PUT /api/conversas/{id}/destino");
 		// O painel do cliente lê o modo antes da troca da senha provisória: a troca abre dentro do shell do cliente (spec P, CAP.10)
@@ -205,7 +217,8 @@ public final class CatalogoDePermissoes {
 				"GET /api/eu", "POST /api/auth/senha", "GET /api/cliente/painel");
 		SEM_SESSAO = conjunto(
 				"GET /", "GET /admin", "GET /admin/{caminho:path}", "GET /api/conta/termos", "GET /api/conta/termos/{documento}/{versao}",
-				"POST /api/auth/login", "POST /api/auth/passe/trocar",
+				"POST /api/auth/login", "POST /api/auth/passe/trocar", "GET /api/conta/config", "POST /api/conta/cadastro", "POST /api/conta/verificar",
+				"POST /api/conta/verificar/reenviar", "POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));

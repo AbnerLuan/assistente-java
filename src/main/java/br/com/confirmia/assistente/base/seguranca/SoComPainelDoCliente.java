@@ -11,4 +11,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface SoComPainelDoCliente {
+
+	/** Também só existe para cliente que não é o da instalação (D3: a operação fica em {@code operacao}): para ele, 404 antes da permissão, qualquer que seja a função dele. */
+	boolean foraDaInstalacao() default false;
 }

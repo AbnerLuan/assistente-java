@@ -38,18 +38,31 @@ public class InicioDoTeste {
 	 * ligado (tarefa de fundo, linha de comando).
 	 */
 	public Map<Long, Teste> dosClientes() {
+		return ler(null);
+	}
+
+	private Map<Long, Teste> ler(@Nullable Long cliente) {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
 			var testes = new LinkedHashMap<Long, Teste>();
-			jdbc.sql("SELECT cliente_id, aprovado_em FROM equipe.ativacao WHERE aprovado_em IS NOT NULL ORDER BY cliente_id")
+			jdbc.sql(
+					"SELECT cliente_id, aprovado_em FROM equipe.ativacao WHERE aprovado_em IS NOT NULL AND (?::bigint IS NULL OR cliente_id = ?) ORDER BY cliente_id")
+					.params(cliente, cliente)
 					.query((rs, i) -> Map.entry(rs.getLong("cliente_id"), rs.getObject("aprovado_em", OffsetDateTime.class))).list()
 					.forEach(e -> testes.put(e.getKey(), teste(e.getValue(), null)));
-			jdbc.sql("SELECT DISTINCT ON (cliente_id) cliente_id, criado_em, teste_ate FROM equipe.assinatura "
+			jdbc.sql("SELECT DISTINCT ON (cliente_id) cliente_id, criado_em, teste_ate FROM equipe.assinatura WHERE (?::bigint IS NULL OR cliente_id = ?) "
 					+ "ORDER BY cliente_id, (estado <> 'cancelada') DESC, id DESC")
+					.params(cliente, cliente)
 					.query((rs, i) -> Map.entry(rs.getLong("cliente_id"),
 							teste(rs.getObject("criado_em", OffsetDateTime.class), rs.getObject("teste_ate", OffsetDateTime.class))))
 					.list().forEach(e -> testes.put(e.getKey(), e.getValue()));
 			return testes;
 		});
+	}
+
+	/** O início do teste de um cliente (a mesma regra de {@link #dosClientes}), ou nulo; pode rodar dentro da camada da equipe já aberta. */
+	public @Nullable LocalDate inicioDe(long clienteId) {
+		Teste teste = ler(clienteId).get(clienteId);
+		return teste == null ? null : teste.inicio();
 	}
 
 	private Teste teste(OffsetDateTime inicio, @Nullable OffsetDateTime fim) {
