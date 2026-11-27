@@ -6,6 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
+import { semCadastro } from '../conta/sem-cadastro.testing';
 import { authInterceptor } from '../core/auth.interceptor';
 import { AuthService } from '../core/auth.service';
 import { LoginPage } from './login.page';
@@ -29,7 +30,7 @@ function configurar(token?: string): void {
         { path: 'login', component: LoginPage },
         { path: 'agentes', component: Destino },
       ]),
-      provideHttpClient(withInterceptors([authInterceptor])),
+      provideHttpClient(withInterceptors([semCadastro, authInterceptor])),
       provideHttpClientTesting(),
     ],
   });

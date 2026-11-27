@@ -3,11 +3,13 @@ package br.com.confirmia.assistente.base.equipe.provisionamento;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.Locale;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -17,6 +19,9 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
+import br.com.confirmia.assistente.base.email.CotaDeEmail.Classe;
+import br.com.confirmia.assistente.base.email.EnvioDeEmail;
+import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
@@ -36,9 +41,13 @@ public class Provisionamento {
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 	/** A rota que originou a criação, como a auditoria a grava no cliente novo. */
 	static final String ROTA_DA_CRIACAO = "/api/equipe/clientes";
+	private static final long CONVITE_VALIDO_POR_HORAS = 72;
 
-	/** O que a equipe recebe: os ids, o login e a senha temporária (mostrada uma vez). */
-	public record ClienteCriado(long clienteId, long usuarioId, String login, String senhaTemporaria) {
+	/**
+	 * O que a equipe recebe: os ids, o login e a senha temporária (mostrada uma vez). Com o e-mail ligado e o convite enviado (spec C, C2, D12) a senha temporária é {@code null}:
+	 * ninguém a conhece, e a pessoa define a própria pelo link.
+	 */
+	public record ClienteCriado(long clienteId, long usuarioId, String login, @Nullable String senhaTemporaria) {
 
 		@Override
 		public String toString() {
@@ -50,12 +59,19 @@ public class Provisionamento {
 	private final PropriedadesDaConta propriedades;
 	private final JdbcClient jdbc;
 	private final Clock relogio;
+	private final RepositorioDeCadastro cadastros;
+	private final EnvioDeEmail envio;
+	private final LinksDaConta links;
 
-	Provisionamento(RepositorioDeAtivacao ativacoes, PropriedadesDaConta propriedades, JdbcClient jdbc, Clock relogio) {
+	Provisionamento(RepositorioDeAtivacao ativacoes, PropriedadesDaConta propriedades, JdbcClient jdbc, Clock relogio, RepositorioDeCadastro cadastros,
+			EnvioDeEmail envio, LinksDaConta links) {
 		this.ativacoes = ativacoes;
 		this.propriedades = propriedades;
 		this.jdbc = jdbc;
 		this.relogio = relogio;
+		this.cadastros = cadastros;
+		this.envio = envio;
+		this.links = links;
 	}
 
 	/** Os nichos que a conta aceita (D9). */
@@ -82,7 +98,8 @@ public class Provisionamento {
 					.naCamadaDaEquipe(() -> ativacoes.criarCompleto(nome, nicho, email, nomeDoResponsavel, hash, momento, membro.membroId(),
 							Sessao.PREFIXO_DA_EQUIPE + membro.login(), grade()));
 			LOG.info("Cliente {} criado pela equipe (usuário {})", criado.clienteId(), criado.usuarioId());
-			return new ClienteCriado(criado.clienteId(), criado.usuarioId(), email, senha);
+			boolean convidado = convidar(criado.clienteId(), criado.usuarioId(), nomeDoResponsavel, email);
+			return new ClienteCriado(criado.clienteId(), criado.usuarioId(), email, convidado ? null : senha);
 		}
 		catch (DuplicateKeyException loginDeOutro) {
 			throw loginJaUsado();
@@ -107,6 +124,33 @@ public class Provisionamento {
 	}
 
 	// --- apoio ---
+
+	/**
+	 * O convite por e-mail no lugar da senha temporária (spec C, C2, D12), válido por 72 horas, com o e-mail ligado. Verdadeiro se o convite saiu. Sem e-mail, sem cota ou com o provedor
+	 * fora, falso: a equipe recebe a senha temporária, como na C1 (o cliente já está criado e a pessoa precisa entrar).
+	 */
+	private boolean convidar(long clienteId, long usuarioId, String nome, String email) {
+		// Só com o cadastro aberto: o link do convite passa pela rota pública de redefinição, que responde 404 com a chave desligada (a produção tem a EMAIL_API_KEY e a chave fechada)
+		if (!propriedades.cadastroAberto() || !envio.ligado()) {
+			return false;
+		}
+		OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
+		String token = CodigoDeUsoUnico.gerar();
+		long codigoId = ContextoDoCliente.naCamadaDaEquipe(() -> cadastros.inserirCodigo("convite", CodigoDeUsoUnico.hash(token), null, clienteId, usuarioId,
+				agora.plusHours(CONVITE_VALIDO_POR_HORAS), agora));
+		try {
+			envio.enviar(ModelosDeEmail.convite(email, nome, links.senha(token), "convite:" + codigoId), Classe.CADASTRO);
+			return true;
+		}
+		catch (ErroHttp semEmail) {
+			ContextoDoCliente.naCamadaDaEquipe(() -> {
+				cadastros.apagarCodigo(codigoId);
+				return null;
+			});
+			LOG.warn("Convite do cliente {} não saiu: a equipe recebe a senha temporária", clienteId);
+			return false;
+		}
+	}
 
 	/** A grade de permissões do responsável (D13) como JSON {@code {"funcao":"nivel"}}. */
 	private String grade() {

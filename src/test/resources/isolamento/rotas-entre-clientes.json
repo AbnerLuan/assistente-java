@@ -649,6 +649,33 @@
   },
   "POST /api/equipe/clientes/{id}/aceites": {
    "classe": "escrita"
+  },
+  "GET /api/conta/config": {
+   "classe": "sem_sessao",
+   "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/cadastro": {
+   "classe": "sem_sessao",
+   "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/verificar": {
+   "classe": "sem_sessao",
+   "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/verificar/reenviar": {
+   "classe": "sem_sessao",
+   "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/senha/esqueci": {
+   "classe": "sem_sessao",
+   "coberta_por": "RedefinicaoDeSenhaTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/senha/redefinir": {
+   "classe": "sem_sessao",
+   "coberta_por": "RedefinicaoDeSenhaTest (rota pública, sem sessão)"
+  },
+  "GET /api/conta/situacao": {
+   "classe": "global"
   }
  }
 }

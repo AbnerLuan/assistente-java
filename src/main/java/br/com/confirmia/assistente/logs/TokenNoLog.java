@@ -27,6 +27,11 @@ public final class TokenNoLog {
 	// O lookahead deixa a máscara idempotente
 	private static final Pattern PASSE_NA_URL = Pattern.compile("(#passe=)(?!\\[passe\\])[^\\s\"',;}\\])]+");
 
+	// Os links do cadastro (spec C, C2, D16): o token da verificação, da redefinição e do convite vai no fragmento #t=, o código de troca do Google em #c=; e os campos token e codigo dos
+	// corpos dessas rotas (verificar, redefinir, trocar) ficam fora do log mesmo com o DEBUG do Spring MVC ligado. A máscara é idempotente
+	private static final Pattern LINK_DO_CADASTRO = Pattern.compile("(#[tc]=)(?!\\[token\\])[^\\s\"',;}\\])]+");
+	private static final Pattern CAMPO_DO_CADASTRO = Pattern.compile("(\"(?:token|codigo)\"\\s*[:=]\\s*\")[^\"]*(\")");
+
 	// A Central (spec 11a): a query e a chave do desfazer ficam fora do log, mesmo com o DEBUG do cliente HTTP ligado (a linha do pedido)
 	private static final Pattern QUERY_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/[^\\s?\"']*)\\?[^\\s\"']*");
 	private static final Pattern CHAVE_DA_CENTRAL = Pattern.compile("(/api/v1/integracao/registros/)[^\\s?\"'/]+");
@@ -66,7 +71,8 @@ public final class TokenNoLog {
 		if (texto == null) {
 			return null;
 		}
-		String semPasse = PASSE_NA_URL.matcher(texto).replaceAll("$1[passe]");
+		String semLink = CAMPO_DO_CADASTRO.matcher(LINK_DO_CADASTRO.matcher(texto).replaceAll("$1[token]")).replaceAll("$1[token]$2");
+		String semPasse = PASSE_NA_URL.matcher(semLink).replaceAll("$1[passe]");
 		String comBearer = BEARER.matcher(TOKEN_NA_URL.matcher(semPasse).replaceAll("$1[token]")).replaceAll("$1 [token]");
 		String saida = CHAVE_DA_CENTRAL.matcher(QUERY_DA_CENTRAL.matcher(comBearer).replaceAll("$1?[query]")).replaceAll("$1[chave]");
 		saida = CORPO_NO_FIO.matcher(ID_DA_CENTRAL.matcher(saida).replaceAll("$1/{id}")).replaceAll("$1[corpo]$2");

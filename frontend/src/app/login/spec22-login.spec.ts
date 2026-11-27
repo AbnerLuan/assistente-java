@@ -15,6 +15,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { Router, provideRouter } from '@angular/router';
 import { config as rxjsConfig } from 'rxjs';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { semCadastro } from '../conta/sem-cadastro.testing';
 import { authInterceptor } from '../core/auth.interceptor';
 import { AuthService } from '../core/auth.service';
 import { LoginPage } from './login.page';
@@ -51,7 +52,7 @@ function configurar(sessao = false): void {
         { path: 'agentes', component: Destino },
         { path: '', component: Destino, pathMatch: 'full' },
       ]),
-      provideHttpClient(withInterceptors([authInterceptor])),
+      provideHttpClient(withInterceptors([semCadastro, authInterceptor])),
       provideHttpClientTesting(),
     ],
   });

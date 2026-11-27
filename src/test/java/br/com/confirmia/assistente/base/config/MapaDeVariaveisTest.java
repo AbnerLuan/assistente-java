@@ -37,6 +37,9 @@ class MapaDeVariaveisTest {
 			"RETENCAO_MENSAGENS_DIAS", "RETENCAO_PEDIDOS_DIAS", "ASSISTENTE_TECNICA_MODELO",
 			// spec P: a chave do painel do cliente e o WhatsApp do suporte (só mostrados, nunca enviados)
 			"PAINEL_CLIENTE_ATIVO", "SUPORTE_WHATSAPP",
+			// spec C, C2: o cadastro por e-mail (a chave geral, o endereço dos links, a equipe que recebe os avisos e o provedor de e-mail)
+			"EMAIL_API_KEY", "CADASTRO_ABERTO", "ENDERECO_PUBLICO_DO_PAINEL", "EMAIL_DA_EQUIPE", "EMAIL_PROVEDOR", "EMAIL_URL", "EMAIL_REMETENTE",
+			"EMAIL_RESPONDER_PARA",
 			// retomada: o segredo do HMAC da lista de supressão
 			"RETOMADA_SUPRESSAO_SEGREDO");
 	/** Do processo ou da imagem, sem leitura no codigo. */
