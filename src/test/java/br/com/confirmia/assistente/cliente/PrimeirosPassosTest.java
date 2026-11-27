@@ -108,12 +108,11 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void cap14_o_usuario_da_instalacao_com_a_funcao_registra_so_no_cliente_dele() {
+	void cap14_o_usuario_da_instalacao_recebe_404_e_nada_e_gravado() {
 		String deA = usuarioDoCliente(1, USUARIO_DE_A, "ana.a", Map.of("cliente_config", "editar", "atendimento_exclusao", "editar"));
-		// só a chave guarda a rota: a instalação registra na linha dela (tenant 1) e nunca na de B
-		assertThat(registrar(deA, "{\"acao\":\"revisei\"}")).isEqualTo(204);
-		assertThat(registrar(deA, "{\"acao\":\"dispensar\"}")).isEqualTo(204);
-		assertThat(comoSuperusuario("SELECT string_agg(tenant_id::text, ',') FROM painel_do_cliente")).isEqualTo("1");
+		assertThat(registrar(deA, "{\"acao\":\"revisei\"}")).isEqualTo(404);
+		assertThat(registrar(deA, "{\"acao\":\"dispensar\"}")).isEqualTo(404);
+		assertThat(comoSuperusuario("SELECT count(*) FROM painel_do_cliente")).isEqualTo("0");
 	}
 
 	@Test

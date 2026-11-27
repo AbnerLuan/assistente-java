@@ -344,6 +344,26 @@ describe('Configurar a IA: salvar', () => {
     fixture.destroy();
   });
 
+  it('mensagem ao passar vazia não faz PUT e mostra o aviso no campo', async () => {
+    preparar();
+    const { el, fixture } = await ateOSalvar();
+    digitar(el, '#cfg-passar', '   ');
+    (el.querySelector('[data-salvar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    http.expectNone('/api/cliente/atendimento/7');
+    expect(el.querySelector('[data-erro-mensagem]')).not.toBeNull();
+    expect(el.querySelector('#cfg-passar')?.getAttribute('aria-invalid')).toBe('true');
+    digitar(el, '#cfg-passar', 'Já chamo a equipe');
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-erro-mensagem]')).toBeNull();
+    (el.querySelector('[data-salvar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    http.expectOne('/api/cliente/atendimento/7').flush(CONFIG);
+    await estabilizar(fixture);
+    http.match('/api/cliente/painel').forEach((r) => r.flush(PAINEL));
+    fixture.destroy();
+  });
+
   it('clicar em Salvar duas vezes seguidas manda um PUT só', async () => {
     preparar();
     const { el, fixture } = await ateOSalvar();

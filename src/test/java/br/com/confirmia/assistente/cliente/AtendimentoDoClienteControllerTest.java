@@ -432,14 +432,17 @@ class AtendimentoDoClienteControllerTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void o_usuario_da_instalacao_com_cliente_config_so_alcanca_os_numeros_da_instalacao() {
-		// só a chave guarda a rota (SoComPainelDoCliente): quem tem a função na instalação a usa nos números dela e nunca nos de B
+	void o_usuario_da_instalacao_fica_em_operacao_e_as_rotas_dao_404_sem_gravar() {
+		// D3: a instalação não usa o painel do cliente, nem com a função gravada
 		String deA = usuarioDoCliente(1, USUARIO_DE_A, "ana.a", Map.of("cliente_config", "editar"));
-		assertThat(status(get(deA, NUMERO_DE_A))).isEqualTo(200);
-		assertThat(status(put(deA, NUMERO_DE_A, "{\"instrucoes\":\"x\"}"))).isEqualTo(200);
+		var antesA = config(NUMERO_DE_A);
+		assertThat(status(get(deA, NUMERO_DE_A))).isEqualTo(404);
+		assertThat(status(put(deA, NUMERO_DE_A, "{\"instrucoes\":\"x\"}"))).isEqualTo(404);
 		assertThat(status(get(deA, NUMERO_DE_B))).isEqualTo(404);
 		assertThat(status(put(deA, NUMERO_DE_B, "{\"instrucoes\":\"x\"}"))).isEqualTo(404);
+		assertThat(config(NUMERO_DE_A)).isEqualTo(antesA);
 		assertThat(config(NUMERO_DE_B).get("ia_instrucoes").asString()).isEqualTo("instrucoes de antes");
+		assertThat(comoSuperusuario("SELECT count(*) FROM painel_do_cliente")).isEqualTo("0");
 	}
 
 	// --- segurança da sombra (D6) ---

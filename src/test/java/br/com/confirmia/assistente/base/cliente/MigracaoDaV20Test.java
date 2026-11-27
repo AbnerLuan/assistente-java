@@ -231,4 +231,24 @@ class MigracaoDaV20Test {
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(1);
 		assertThat(um(banco.comoSuperusuario(), "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("20");
 	}
+
+	@Test
+	void cap16_o_nivel_novo_e_o_maior_das_duas_funcoes_antigas_e_nunca_sobe() {
+		var banco = PostgresDeTeste.vazio();
+		var dono = banco.comoDonoSemCliente();
+		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "16");
+		for (long cliente : List.of(A, B, C, 5L)) {
+			executarNoCliente(dono, cliente, "INSERT INTO cliente (id, nome) VALUES (" + cliente + ", 'Cliente Sintetico " + cliente + "')");
+		}
+		semear(dono, A, 20, "a.ver.ver", "atendimento_config:ver", "atendimento_sombra:ver");
+		semear(dono, B, 30, "b.ver.editar", "atendimento_config:ver", "atendimento_sombra:editar");
+		semear(dono, C, 40, "c.editar.ver", "atendimento_config:editar", "atendimento_sombra:ver");
+		semear(dono, 5, 50, "e.so.ver", "atendimento_config:ver");
+		SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
+		var depois = permissoes(banco.comoSuperusuario());
+		assertThat(depois.get(20L)).isEqualTo("cliente_config:ver");
+		assertThat(depois.get(30L)).isEqualTo("cliente_config:editar");
+		assertThat(depois.get(40L)).isEqualTo("cliente_config:editar");
+		assertThat(depois.get(50L)).isEqualTo("cliente_config:ver");
+	}
 }
