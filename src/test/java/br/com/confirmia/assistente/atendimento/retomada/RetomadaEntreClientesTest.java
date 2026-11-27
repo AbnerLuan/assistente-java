@@ -16,8 +16,8 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
  * CAV.10 (isolamento entre clientes, RLS): A e B com a retomada ligada; o laço dá uma volta em cada cliente ativo e cada um envia só pelas próprias
- * conversas e números; o cliente suspenso não envia; a falha de A não para B; a retomada e o teto de A não valem para B; o usuário de B não vê nem grava a
- * retomada de A pela rota. (A rota {@code GET /api/cliente/retomadas} e a tela são da fatia P, que não está neste repositório.)
+ * conversas e números; o cliente suspenso não envia; a falha de A não para B; a retomada e o teto de A não valem para B; o usuário de B não alcança a retomada pela rota
+ * da equipe (403) e a equipe em sessão de acesso a B alcança só a de B. (A rota {@code GET /api/cliente/retomadas} e a tela são da fatia P, que não está neste repositório.)
  */
 @TestPropertySource(properties = "assistente.retomada.ativo=true")
 @Timeout(600)
@@ -186,27 +186,54 @@ class RetomadaEntreClientesTest extends BaseDaRetomada {
 		assertThat(enviosPor(INSTANCIA_DE_B)).hasSize(1);
 	}
 
+	private String retomadaDe(long numeroId) {
+		return doBanco("SELECT to_jsonb(r)::text FROM retomada_config r WHERE numero_id = " + numeroId);
+	}
+
+	/** O token de uma sessão de acesso da equipe ao cliente B (como nos testes da F4b). */
+	private String acessoDaEquipeEmB(String modo) {
+		String membro = assinar(CABECALHO,
+				"{\"sub\":\"e:1\",\"v\":1,\"iat\":" + relogio.instant().getEpochSecond() + ",\"exp\":" + expiraEm(java.time.Duration.ofHours(1)) + "}",
+				SEGREDO);
+		var aberto = ForaDoContexto.chamar(() -> mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+				.post("/api/equipe/clientes/2/acesso").header("Authorization", "Bearer " + membro).contentType("application/json")
+				.content(("{\"modo\":\"" + modo + "\",\"motivo\":\"configurar a retomada\"}").getBytes(java.nio.charset.StandardCharsets.UTF_8))).andReturn());
+		assertThat(status(aberto)).isEqualTo(201);
+		return corpo(aberto).get("token").asString();
+	}
+
+	/**
+	 * As rotas {@code /api/atendimento/numeros/{id}/retomada} são da equipe (função técnica {@code atendimento_config}, spec P, D5): o usuário do cliente B, que não
+	 * é a instalação, recebe 403 nelas, no número de A e no próprio. O cliente edita a própria retomada pelas rotas {@code /api/cliente/...} da fatia P. A equipe,
+	 * em sessão de acesso a B, é quem alcança o número de B (e nunca o de A).
+	 */
 	@Test
-	void cav10_9_o_usuario_de_b_nao_ve_nem_grava_a_retomada_de_a_e_a_dele_e_so_dele() {
+	void cav10_9_o_usuario_de_b_nao_ve_nem_grava_a_retomada_de_a_e_a_equipe_em_b_so_alcanca_a_de_b() {
 		String tokenDeB = tokenDoUsuario(USUARIO_DE_B);
-		String antesDeA = jdbc.sql("SELECT to_jsonb(r)::text FROM retomada_config r WHERE numero_id = ?").param(numA).query(String.class).single();
-		// o id de A (e o de um número que não existe) respondem do mesmo jeito: 404, sem corpo que denuncie
-		var deA = ForaDoContexto.chamar(() -> get(ROTA.formatted(numA), tokenDeB));
-		var inexistente = ForaDoContexto.chamar(() -> get(ROTA.formatted(999_999), tokenDeB));
+		String antesDeA = retomadaDe(numA);
+		String antesDeB = retomadaDe(NUMERO_DE_B);
+		String gravar = "{\"ligada\":false,\"tentativas\":[{\"apos_dias\":1,\"texto\":\"hackeado\"}]}";
+		// (a) o usuário do cliente B: 403 nas duas rotas, para o número de A e para o próprio, e nada muda no banco
+		for (long numero : new long[]{numA, NUMERO_DE_B, 999_999}) {
+			assertThat(status(ForaDoContexto.chamar(() -> get(ROTA.formatted(numero), tokenDeB)))).as("GET " + numero).isEqualTo(403);
+			assertThat(status(ForaDoContexto.chamar(() -> put(ROTA.formatted(numero), tokenDeB, gravar)))).as("PUT " + numero).isEqualTo(403);
+		}
+		assertThat(retomadaDe(numA)).isEqualTo(antesDeA);
+		assertThat(retomadaDe(NUMERO_DE_B)).isEqualTo(antesDeB);
+		// (b) a equipe com acesso de edição a B: 404 igual para o número de A e para um que não existe; 200 no de B
+		String acesso = acessoDaEquipeEmB("editar");
+		var deA = ForaDoContexto.chamar(() -> get(ROTA.formatted(numA), acesso));
+		var inexistente = ForaDoContexto.chamar(() -> get(ROTA.formatted(999_999), acesso));
 		assertThat(status(deA)).isEqualTo(404);
 		assertThat(texto(deA).replace(String.valueOf(numA), "{ID}")).isEqualTo(texto(inexistente).replace("999999", "{ID}"));
-		var escrita = ForaDoContexto.chamar(() -> put(ROTA.formatted(numA), tokenDeB,
-				"{\"ligada\":false,\"tentativas\":[{\"apos_dias\":1,\"texto\":\"hackeado\"}]}"));
-		assertThat(status(escrita)).isEqualTo(404);
-		assertThat(jdbc.sql("SELECT to_jsonb(r)::text FROM retomada_config r WHERE numero_id = ?").param(numA).query(String.class).single())
-				.isEqualTo(antesDeA);
-		// a rota do número dele funciona, e só mexe no dele
-		var proprio = ForaDoContexto.chamar(() -> put(ROTA.formatted(NUMERO_DE_B), tokenDeB,
+		assertThat(status(ForaDoContexto.chamar(() -> put(ROTA.formatted(numA), acesso, gravar)))).isEqualTo(404);
+		assertThat(retomadaDe(numA)).isEqualTo(antesDeA);
+		assertThat(status(ForaDoContexto.chamar(() -> get(ROTA.formatted(NUMERO_DE_B), acesso)))).isEqualTo(200);
+		var proprio = ForaDoContexto.chamar(() -> put(ROTA.formatted(NUMERO_DE_B), acesso,
 				"{\"tentativas\":[{\"apos_dias\":2,\"texto\":\"texto do B\"}]}"));
 		assertThat(status(proprio)).isEqualTo(200);
 		assertThat(json(proprio).path("tentativas").get(0).path("texto").asString()).isEqualTo("texto do B");
-		assertThat(jdbc.sql("SELECT to_jsonb(r)::text FROM retomada_config r WHERE numero_id = ?").param(numA).query(String.class).single())
-				.isEqualTo(antesDeA);
+		assertThat(retomadaDe(numA)).isEqualTo(antesDeA);
 		assertThat(doBanco("SELECT tentativas_json::text FROM retomada_config WHERE tenant_id = 2")).contains("texto do B");
 	}
 
