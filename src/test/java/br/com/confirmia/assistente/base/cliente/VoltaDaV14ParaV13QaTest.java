@@ -18,7 +18,7 @@ import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
  * A conferencia dela passa, o login do usuario do pendente resolve (sem permissao), o webhook do cliente da instalacao e o login do dono seguem, e a imagem
  * anterior nao consegue ler nem alterar a camada nova.
  */
-class VoltaDaV14ParaV12QaTest {
+class VoltaDaV14ParaV13QaTest {
 
 	@Test
 	void a_imagem_anterior_sobe_sobre_um_banco_na_v14_com_dados_da_c1() throws SQLException {
