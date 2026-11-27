@@ -192,7 +192,9 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 		numeroDoCliente(2, 201, "atend-b1", "conectado");
 		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE atendimento_config SET ia_instrucoes = 'ok' WHERE numero_id = 201");
 		assertThat(passos(tokenDeB)).contains("{\"passo\":\"termo\",\"feito\":null}").contains("{\"passo\":\"teste\",\"feito\":false}");
-		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (201, 'w-b', now())");
+		conversaComResposta(2, 291, 201, "5542999991291@s.whatsapp.net", "2026-10-14T21:00:00", 2);
+		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE mensagem SET wa_msg_id = 'w-b' WHERE conversa_id = 291 AND papel = 'assistant'",
+				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (201, 'w-b', 291, now())");
 		assertThat(painel(tokenDeB).get("primeiros_passos").isNull()).isTrue();
 	}
 

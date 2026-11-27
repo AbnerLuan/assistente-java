@@ -103,13 +103,17 @@ class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 				"[{\"passo\":\"termo\",\"feito\":null},{\"passo\":\"conectar\",\"feito\":false},{\"passo\":\"instrucoes\",\"feito\":false},{\"passo\":\"teste\",\"feito\":false}]");
 		// o que A faz nunca marca passo de B
 		numeroDoCliente(1, 101, "atend-a1", "conectado");
-		PostgresDeTeste.compartilhado().semearComoDono(1, "UPDATE atendimento_config SET ia_instrucoes = 'Somos a clinica A' WHERE numero_id = 101",
-				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (101, 'w-a', now())");
+		PostgresDeTeste.compartilhado().semearComoDono(1, "UPDATE atendimento_config SET ia_instrucoes = 'Somos a clinica A' WHERE numero_id = 101");
+		conversaComResposta(1, 191, 101, "55429999191@s.whatsapp.net", "2026-10-14T21:00:00", 2);
+		PostgresDeTeste.compartilhado().semearComoDono(1, "UPDATE mensagem SET wa_msg_id = 'w-a' WHERE conversa_id = 191 AND papel = 'assistant'",
+				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (101, 'w-a', 191, now())");
 		assertThat(corpo(painelComo(tokenDeB)).get("primeiros_passos").toString()).isEqualTo(passos.toString());
 		// B conecta, revisa as instruções e a IA responde: o cartão some
 		numeroDoCliente(2, 201, "atend-b1", "conectado");
-		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE atendimento_config SET ia_instrucoes = 'Somos a clinica B' WHERE numero_id = 201",
-				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, enviada_em) VALUES (201, 'w-b', now())");
+		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE atendimento_config SET ia_instrucoes = 'Somos a clinica B' WHERE numero_id = 201");
+		conversaComResposta(2, 291, 201, "55429999291@s.whatsapp.net", "2026-10-14T21:00:00", 2);
+		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE mensagem SET wa_msg_id = 'w-b' WHERE conversa_id = 291 AND papel = 'assistant'",
+				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (201, 'w-b', 291, now())");
 		assertThat(corpo(painelComo(tokenDeB)).get("primeiros_passos").isNull()).isTrue();
 	}
 
