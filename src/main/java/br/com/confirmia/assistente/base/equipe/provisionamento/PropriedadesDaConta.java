@@ -11,14 +11,14 @@ import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 
 /**
  * A configuração da conta do cliente (spec C, ADR-010): as permissões do primeiro usuário (D13, {@code funcao:nivel}) e os nichos aceitos. Um valor fora do
- * catálogo derruba a subida. Padrão da D13: sem {@code conversas} (técnico), envio em massa, integração, assistente técnica e logs. A função
+ * catálogo derruba a subida. Padrão da D13 (revista pela spec P, D5): {@code cliente_config} no lugar de {@code atendimento_config} e {@code atendimento_sombra}; sem {@code conversas} (técnico), envio em massa, integração, assistente técnica e logs. A função
  * {@code atendimento_fila} só tem o nível {@code ver} no catálogo, então é nele que ela entra.
  */
 @ConfigurationProperties("assistente.conta")
 public record PropriedadesDaConta(
 		@DefaultValue({
 				"numeros:editar", "atendimento_indicadores:ver", "atendimento_conversas:editar", "atendimento_envio:editar", "atendimento_fila:ver",
-				"atendimento_sombra:editar", "atendimento_config:editar", "atendimento_bloqueios:editar",
+				"cliente_config:editar", "atendimento_bloqueios:editar",
 				"atendimento_exclusao:editar"}) List<String> permissoesDoResponsavel,
 		@DefaultValue("estetica") List<String> nichos) {
 
