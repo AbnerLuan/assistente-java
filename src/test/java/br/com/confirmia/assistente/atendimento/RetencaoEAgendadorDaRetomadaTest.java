@@ -57,10 +57,10 @@ class RetencaoEAgendadorDaRetomadaTest extends BaseDoAtendimento {
 		retencao.apagarTitular(numA, CLI);
 		assertThat(contar("retomada_envio", "")).as("a reserva vai com a conversa (cascade)").isZero();
 		assertThat(contar("contato_sem_retomada", "")).as("lista de supressão: apagá-la voltaria a mandar mensagem a quem pediu para parar").isEqualTo(1);
-		// LGPD: o telefone não fica em claro; a marca guarda só o SHA-256 do jid
+		// LGPD: o telefone não fica em claro; a marca guarda só o HMAC do jid (hmac1:)
 		assertThat(contar("contato_sem_retomada", "jid = ?", CLI)).as("o jid em claro saiu").isZero();
 		String hash = jdbc.sql("SELECT jid FROM contato_sem_retomada").query(String.class).single();
-		assertThat(hash).isEqualTo(Retencao.HASH_DO_JID + sha256(CLI));
+		assertThat(hash).startsWith(HashDaSupressao.PREFIXO).isNotEqualTo(HashDaSupressao.valorAntigo(CLI));
 		assertThat(hash).doesNotContain(CLI_TEL);
 	}
 
@@ -78,7 +78,7 @@ class RetencaoEAgendadorDaRetomadaTest extends BaseDoAtendimento {
 		retencao.apagarTitular(numA, CLI);
 		assertThat(contar("contato_sem_retomada", "")).as("uma marca só, a do hash").isEqualTo(1);
 		assertThat(contar("contato_sem_retomada", "jid = ?", CLI)).isZero();
-		assertThat(jdbc.sql("SELECT jid FROM contato_sem_retomada").query(String.class).single()).startsWith(Retencao.HASH_DO_JID);
+		assertThat(jdbc.sql("SELECT jid FROM contato_sem_retomada").query(String.class).single()).startsWith(HashDaSupressao.PREFIXO);
 	}
 
 	@Test
@@ -90,15 +90,5 @@ class RetencaoEAgendadorDaRetomadaTest extends BaseDoAtendimento {
 		assertThat(contar("retomada_envio", "estado = 'incerta'")).isEqualTo(1);
 		assertThat(contar("retomada_envio", "estado = 'enviando'")).isZero();
 		assertThat(contar("retomada_envio", "estado = 'enviada'")).isEqualTo(1);
-	}
-
-	private static String sha256(String texto) {
-		try {
-			return java.util.HexFormat.of()
-					.formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(texto.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-		}
-		catch (java.security.NoSuchAlgorithmException ausente) {
-			throw new IllegalStateException(ausente);
-		}
 	}
 }

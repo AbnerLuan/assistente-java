@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
@@ -49,8 +50,6 @@ public class Retencao {
 	static final int ENVIO_EM_MASSA_DIAS = 90;
 	/** O jid é o telefone do cliente: no uso, que não tem FK e sobrevive à conversa, ele vira isto. */
 	static final String JID_APAGADO = "(apagado)";
-	/** O prefixo do jid da marca "sem retomada" depois da exclusão por titular (VR): {@code sha256:} e o SHA-256 do jid em hexadecimal. */
-	public static final String HASH_DO_JID = "sha256:";
 	private static final Pattern DIAS = Pattern.compile("[0-9]{1,4}");
 	/** O {@code \s} do Python (str.isspace) sem o hífen, que o padrão põe à parte. */
 	private static final String ESPACOS_DO_PYTHON = "\\t-\\r\\x1c- \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
@@ -67,15 +66,17 @@ public class Retencao {
 	private final JdbcClient jdbc;
 	private final EstadoDaConversa estado;
 	private final ComandosDoAtendente comandos;
+	private final HashDaSupressao supressao;
 	private final int mensagensDias;
 	private final int pedidosDias;
 
-	Retencao(JdbcClient jdbc, EstadoDaConversa estado, ComandosDoAtendente comandos,
+	Retencao(JdbcClient jdbc, EstadoDaConversa estado, ComandosDoAtendente comandos, HashDaSupressao supressao,
 			@Value("${assistente.atendimento.retencao-mensagens-dias:}") String mensagensDias,
 			@Value("${assistente.atendimento.retencao-pedidos-dias:}") String pedidosDias) {
 		this.jdbc = jdbc;
 		this.estado = estado;
 		this.comandos = comandos;
+		this.supressao = supressao;
 		this.mensagensDias = lerDias("RETENCAO_MENSAGENS_DIAS", mensagensDias, MENSAGENS_DIAS_PADRAO);
 		this.pedidosDias = lerDias("RETENCAO_PEDIDOS_DIAS", pedidosDias, PEDIDOS_DIAS_PADRAO);
 	}
@@ -242,13 +243,17 @@ public class Retencao {
 			jdbc.sql("DELETE FROM atendimento_envio_item WHERE (jid = ? OR telefone IN (" + marcas + ")) AND lote_id IN "
 					+ "(SELECT id FROM atendimento_envio_lote WHERE numero_id = ?)").params(parametros).update();
 			// VR (LGPD): a lista de supressão fica (apagá-la voltaria a mandar mensagem a quem pediu para parar), mas sem o telefone em claro:
-			// o jid vira "sha256:<hex>" e a conferência de elegibilidade da retomada casa também por esse hash
+			// o jid vira "hmac1:<hex>" (HMAC com o segredo da instalação, por cliente) e a conferência de elegibilidade da retomada casa também por esse valor
 			// Idempotente: se o hash já existe (excluído, voltou, pediu para parar de novo e foi excluído outra vez), o INSERT não faz nada e o DELETE tira o jid em claro
-			jdbc.sql(
-					"INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) SELECT numero_id, ? || encode(sha256(convert_to(jid, 'UTF8')), 'hex'), "
-							+ "origem, criado_em FROM contato_sem_retomada WHERE numero_id = ? AND jid = ? ON CONFLICT DO NOTHING")
-					.params(HASH_DO_JID, numeroId, jid).update();
-			jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid).update();
+			// O valor sai do Java (o segredo nunca vai ao banco): só se há marca em claro a trocar
+			boolean marcaEmClaro = jdbc.sql("SELECT count(*) FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
+					.query(Long.class).single() > 0;
+			if (marcaEmClaro) {
+				jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) SELECT numero_id, ?, origem, criado_em "
+						+ "FROM contato_sem_retomada WHERE numero_id = ? AND jid = ? ON CONFLICT DO NOTHING")
+						.params(supressao.valor(ContextoDoCliente.exigir().valor(), jid), numeroId, jid).update();
+				jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid).update();
+			}
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 					.query(Long.class).optional().orElse(null);
 			// Spec 42: os fios da assistente técnica que citam a conversa ou o telefone saem inteiros
