@@ -188,7 +188,9 @@ class AceitesQuebraQaTest extends BaseDaConta {
 				json("documento", "contrato-de-servico", "versao", "1", "evidencia", emojis), Map.of("User-Agent", "Agente 日本語"));
 		assertThat(status(r)).as("500 emojis (500 caracteres) cabem").isEqualTo(201);
 		assertThat(escalarNoCliente(a.clienteId(), String.class, "SELECT evidencia FROM aceite WHERE origem = 'manual'")).isEqualTo(emojis);
-		assertThat(escalarNoCliente(a.clienteId(), String.class, "SELECT agente FROM aceite WHERE origem = 'manual'")).isEqualTo("Agente 日本語");
+		assertThat(
+				escalarNoCliente(a.clienteId(), Long.class, "SELECT count(*) FROM aceite WHERE origem = 'manual' AND (agente IS NOT NULL OR ip IS NOT NULL)"))
+				.as("o manual não grava ip nem agente (são da equipe, não de quem aceitou)").isZero();
 		assertThat(statusOuExcecao("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
 				json("documento", "contrato-de-servico", "versao", "1", "evidencia", "😀".repeat(501)))).isEqualTo(422);
 	}

@@ -168,7 +168,7 @@ BEGIN
   END IF;
   INSERT INTO public.painel_permissao (tenant_id, usuario_id, funcao, nivel)
     SELECT p_cliente, responsavel, g.key, g.value FROM jsonb_each_text(p_grade) g
-    ON CONFLICT (usuario_id, funcao) DO UPDATE SET nivel = excluded.nivel;
+    ON CONFLICT DO NOTHING;
   INSERT INTO public.painel_auditoria (tenant_id, usuario_id, login, metodo, rota, alvo, status, criado_em)
     VALUES (p_cliente, NULL, p_membro_login, 'POST', '/api/equipe/clientes', jsonb_build_object('cliente_id', p_cliente), 201, momento);
   UPDATE public.cliente SET situacao = 'ativo' WHERE id = p_cliente;
@@ -188,7 +188,7 @@ GRANT INSERT (nome, situacao), UPDATE (situacao), SELECT (id, situacao) ON TABLE
 GRANT USAGE ON SEQUENCE public.cliente_id_seq TO ${usuario_resolvedor};
 -- ...e o que a criação completa grava (só estas colunas; o papel não lê nem muda nada além do que a função precisa)
 GRANT INSERT (tenant_id, login, nome, senha_hash, ativo, trocar_senha, criado_em, atualizado_em) ON TABLE public.painel_usuario TO ${usuario_resolvedor};
-GRANT INSERT (tenant_id, usuario_id, funcao, nivel), SELECT (usuario_id, funcao, nivel), UPDATE (nivel) ON TABLE public.painel_permissao TO ${usuario_resolvedor};
+GRANT INSERT (tenant_id, usuario_id, funcao, nivel) ON TABLE public.painel_permissao TO ${usuario_resolvedor};
 GRANT INSERT (tenant_id, usuario_id, login, metodo, rota, alvo, status, criado_em) ON TABLE public.painel_auditoria TO ${usuario_resolvedor};
 GRANT SELECT (cliente_id, responsavel_usuario_id, aprovado_em, recusado_em), INSERT (cliente_id, responsavel_usuario_id, nicho, origem, criado_por, criado_em), UPDATE (aprovado_em, aprovado_por) ON TABLE equipe.ativacao TO ${usuario_resolvedor};
 GRANT USAGE ON SEQUENCE public.painel_usuario_id_seq, public.painel_auditoria_id_seq TO ${usuario_resolvedor};
