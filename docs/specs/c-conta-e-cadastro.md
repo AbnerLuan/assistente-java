@@ -309,6 +309,13 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 - **Convite da C1 por e-mail** só com `cadastro-aberto` ligada e o carteiro ligado; senão, a senha temporária de sempre (resposta com `senha_temporaria: null` só quando o convite saiu).
 - As regras de `pendente` da D15 já vinham da C1; o expurgo da camada é `ParteDoExpurgo.daCamada()`.
 
+## Desvios da implementação da C3 (2026-11-27)
+- **Migração V22** (não V16): rótulo do Flyway em 22 e elo 22 -> 21 no `atualizar-java.sh`. Além da tabela `formulario_de_ativacao` e da coluna `equipe.ativacao.dados_apagados_em`, a V22 traz três funções do resolvedor: `equipe.aprovar_cliente` (chama a `equipe.liberar_cliente` da C1 e cria a `equipe.conta` com razão social e documento do formulário na mesma transação), `equipe.recusar_cliente` (motivo só em `equipe.ativacao`) e `equipe.aprovados_desde(timestamptz)` (só a contagem, perguntável de qualquer conexão: a rota do cliente que envia o formulário não abre a camada da equipe).
+- **Formulário** (D9): campos, formatos e faixas em `docs/pendencias.md`; o PUT substitui o rascunho; `409 formulario_enviado` depois do envio; só o responsável de um cliente `pendente` salva e envia; rotas LIVRES como as de aceite.
+- **Aprovar** exige o formulário enviado (`409 formulario_nao_enviado`); **recusar** vale a qualquer momento. As duas respondem `{ok, email_enviado}`: o e-mail ao cliente é um conforto, a decisão vale mesmo se ele não sai.
+- **Expurgo dos recusados** (D19): parte da camada (`ExpurgoDosRecusados`), 90 dias, marca `dados_apagados_em`.
+- **Painel**: `conta/ativacao`, `conta/aguardando` com o que falta, `equipe/cadastros` e a ficha; o `pendenteGuard` da rota `sem-acesso` leva o usuário pendente à tela de espera.
+
 ## Escopo
 
 ### C1 — ativação pela equipe e base do aceite (`V14`)
@@ -348,8 +355,8 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
    "aguardando ativação"; link "Criar conta" e "Esqueci a senha" na tela de login (só com a chave ligada).
 8. Deploy: variáveis novas no `.env` (só nomes no `deploy/vps/README.md`), `MascaraDoRegistro`, garantia 4.
 
-### C3 — formulário de ativação e fila de aprovação (`V16`)
-1. `V16__formulario_de_ativacao.sql`: tabela de negócio `formulario_de_ativacao` (D9).
+### C3 — formulário de ativação e fila de aprovação (`V22`, renumerada na integração: V16 foi da VP, V17 da C2 e V18 a V21 de outras fatias)
+1. `V22__formulario_de_ativacao.sql`: tabela de negócio `formulario_de_ativacao` (D9).
 2. `conta/`: `GET /api/conta/ativacao`, `PUT /api/conta/ativacao`, `POST /api/conta/ativacao/enviar` (com os aceites da
    D8); e-mail à equipe (D20).
 3. `equipe/`: `GET /api/equipe/cadastros`, `GET /api/equipe/cadastros/{id}`, `POST /api/equipe/cadastros/{id}/aprovar`,
@@ -382,7 +389,7 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 
 ## Arquivos e interfaces
 - Migrações (reservadas): `V14__ativacao_pela_equipe.sql` (C1), `V15__cadastro_por_email.sql` (C2),
-  `V16__formulario_de_ativacao.sql` (C3), `V17` (C4, só se precisar; senão fica livre). Cada uma só acrescenta (a
+  `V22__formulario_de_ativacao.sql` (C3; era `V16`), `V17` (C4, só se precisar; senão fica livre). Cada uma só acrescenta (a
   imagem anterior roda sobre ela; `versao_compativel_com` e o rótulo `br.com.confirmia.flyway` acompanham, como na
   F2–F4). Sem placeholder novo.
 - Tabelas novas: de negócio (`tenant_id` + RLS + política padrão): `aceite` (C1), `identidade_do_usuario` (C2),

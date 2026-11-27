@@ -459,7 +459,7 @@ Tudo atrás da chave `CADASTRO_ABERTO` (padrão `false`: a produção segue idê
 - `EMAIL_API_KEY` (segredo): a chave do provedor de e-mail (Resend). Sem ela o carteiro fica desligado e o cadastro responde `503 email_indisponivel` (a ativação pela equipe segue com a senha temporária).
 - `CADASTRO_ABERTO`: `true` liga as rotas públicas do cadastro e os links "Criar conta" e "Esqueci a senha" no login.
 - `ENDERECO_PUBLICO_DO_PAINEL`: o endereço dos links dos e-mails (padrão `https://app.deuretorno.com.br`).
-- `EMAIL_DA_EQUIPE`: quem recebe os avisos (cota de e-mails a 80%).
+- `EMAIL_DA_EQUIPE`: quem recebe os avisos da equipe: cota de e-mails a 80% e, desde a C3, "cadastro enviado" quando um cliente envia o formulário de ativação (o endereço de contato da equipe é daqui, nunca do código). Vazio, esses avisos não saem (a fila de cadastros do painel mostra o cadastro de qualquer jeito).
 - `EMAIL_REMETENTE`, `EMAIL_RESPONDER_PARA`, `EMAIL_URL`, `EMAIL_PROVEDOR`: remetente (domínio verificado no provedor), endereço de resposta, URL da API e provedor (`resend`).
 - Cota do plano grátis: `assistente.email.limite-diario=90` e `assistente.email.limite-mensal=2900` (propriedades; a reserva de 10 por dia fica para os e-mails da operação).
 - A volta de 17 para 16 não tem script: a imagem anterior sobe sobre o banco na V17 (`atualizar-java.sh`, `versao_compativel_com`).
