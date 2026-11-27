@@ -160,6 +160,7 @@ public class CalculoDosIndicadores {
 	}
 
 	/** Só os totais do período, na mesma conta e na mesma forma que {@code indicadores} põe na raiz (o Início do painel do cliente, spec P, D7). */
+	@SuppressWarnings("NullAway") // sem número: todos os números do cliente, como a rota de indicadores
 	public Map<String, Object> totais(Periodo periodo) {
 		return new Calculo(periodo, null).totais();
 	}

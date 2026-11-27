@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.atendimento;
 
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -61,7 +62,7 @@ public class NumerosDaPromessa {
 		var anterior = calculo.totais(PeriodoDosIndicadores.anterior(periodo));
 		long esperando = jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE estado = 'humano' AND aguardando_humano_desde IS NOT NULL")
 				.query(Long.class).single();
-		long semResposta = ((Number) this.semResposta.listar(null, 1).get("total")).longValue();
+		long semResposta = inteiro(this.semResposta.listar(null, 1), "total");
 		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), foraDoHorario(atual), mediana(atual), esperando,
 				semResposta,
 				transferencias(atual), new Periodos(atendidas(anterior), foraDoHorario(anterior), mediana(anterior)), null, null);
@@ -69,24 +70,28 @@ public class NumerosDaPromessa {
 
 	@SuppressWarnings("unchecked")
 	private static Map<String, Object> grupo(Map<String, Object> totais, String chave) {
-		return (Map<String, Object>) totais.get(chave);
+		return (Map<String, Object>) Objects.requireNonNull(totais.get(chave), chave);
+	}
+
+	private static long inteiro(Map<String, Object> mapa, String chave) {
+		return ((Number) Objects.requireNonNull(mapa.get(chave), chave)).longValue();
 	}
 
 	private static long atendidas(Map<String, Object> totais) {
-		return ((Number) grupo(totais, "volume").get("conversas_atendidas")).longValue();
+		return inteiro(grupo(totais, "volume"), "conversas_atendidas");
 	}
 
 	private static long foraDoHorario(Map<String, Object> totais) {
-		return ((Number) grupo(totais, "fora_do_horario").get("respondidas")).longValue();
+		return inteiro(grupo(totais, "fora_do_horario"), "respondidas");
 	}
 
 	private static long transferencias(Map<String, Object> totais) {
-		return ((Number) grupo(totais, "transferencias").get("total")).longValue();
+		return inteiro(grupo(totais, "transferencias"), "total");
 	}
 
 	@SuppressWarnings("unchecked")
 	private static @Nullable Double mediana(Map<String, Object> totais) {
-		var primeira = (Map<String, Object>) grupo(totais, "tempos").get("primeira_resposta");
+		var primeira = (Map<String, Object>) Objects.requireNonNull(grupo(totais, "tempos").get("primeira_resposta"));
 		return primeira.get("mediana_s") instanceof Number n ? n.doubleValue() : null;
 	}
 }
