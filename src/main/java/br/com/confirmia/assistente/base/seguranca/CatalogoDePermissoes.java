@@ -192,7 +192,7 @@ public final class CatalogoDePermissoes {
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
 		SO_EQUIPE = conjunto(
 				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
-				"POST /api/equipe/clientes/{id}/acesso");
+				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
 				"POST /api/conversas", "PUT /api/conversas/{id}/destino");
 		// O painel do cliente lê o modo antes da troca da senha provisória: a troca abre dentro do shell do cliente (spec P, CAP.10)

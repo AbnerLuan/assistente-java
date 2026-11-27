@@ -82,6 +82,17 @@ public class SaudeESombra {
 				rs.getString("status_em"), rs.getBoolean("ativo"), rs.getString("modo"), rs.getString("papel"))).list();
 	}
 
+	/**
+	 * As falhas dos pedidos reais iniciados em {@code [inicio, fim)}, de todos os números: o {@code saude.falhas.total} dos indicadores para esta janela (o resumo do suporte,
+	 * spec Suporte, S1, D3). Mesma conta da saúde: um pedido com {@code erro} preenchido.
+	 */
+	@SuppressWarnings("NullAway") // sem número: todos os números do cliente, como a rota de indicadores
+	public int falhas(java.time.LocalDateTime inicio, java.time.LocalDateTime fim) {
+		var formato = java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
+		var pedidos = pedidosReais(inicio.format(formato), fim.format(formato), null);
+		return (int) pedidos.stream().filter(p -> verdadeiro(p.erro())).count();
+	}
+
 	/** Os números do filtro (ou todos). */
 	List<NumeroLinha> doFiltro(Long numeroId) {
 		return numeros(null).stream().filter(n -> numeroId == null || n.id() == numeroId).toList();

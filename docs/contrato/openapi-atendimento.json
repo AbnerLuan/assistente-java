@@ -6070,6 +6070,67 @@
     "summary": "Abrir Acesso"
    }
   },
+  "/api/equipe/suporte/clientes": {
+   "get": {
+    "description": "A lista de clientes da equipe na ordem de atenção, lida da fotografia dos clientes (spec Suporte, S1): situação, assinatura, números, última mensagem recebida, falhas, custo de IA do mês e dia do teste, com o selo de atenção de cada um. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "listar_clientes_do_suporte_api_equipe_suporte_clientes_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "situacao",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "pendente",
+          "ativo",
+          "suspenso",
+          "encerrado"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Situacao"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Clientes Do Suporte"
+   }
+  },
   "/api/eu": {
    "get": {
     "description": "As permissões efetivas, já filtradas pelo perfil. O dono leva também o catálogo de funções do\nperfil, para a grade de permissões da tela de usuários.",
