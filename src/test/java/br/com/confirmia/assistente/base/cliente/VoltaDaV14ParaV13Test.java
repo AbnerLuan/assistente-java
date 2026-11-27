@@ -23,7 +23,7 @@ import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
  * login e o webhook do cliente da instalação seguem. Um cliente {@code pendente} (que ela não conhece) não tem permissão nenhuma na imagem anterior. A V13 é da VR (ainda não entrou): quando entrar, a volta passa a ser de 14 para 13 e este teste acompanha. O número da
  * migração se renumera na integração com a F4b e a VR (o Flyway roda sem outOfOrder); este teste acompanha.
  */
-class VoltaDaV14ParaV12Test {
+class VoltaDaV14ParaV13Test {
 
 	@Test
 	void o_flyway_da_imagem_anterior_ignora_a_v14_ja_aplicada() {
