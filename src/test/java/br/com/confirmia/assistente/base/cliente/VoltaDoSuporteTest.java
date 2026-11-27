@@ -41,7 +41,7 @@ class VoltaDoSuporteTest {
 				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 18 e a 19 são de versão futura para quem só conhece até a " + alvo).isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V18 e a V19 seguem aplicadas, até a V20 (a P2)").isEqualTo("20");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V18 e a V19 seguem aplicadas, até a V21 (P2 e R1)").isEqualTo("21");
 	}
 
 	@Test

@@ -8,13 +8,7 @@ export type ModoDoPainel = 'cliente' | 'operacao';
 
 // Os itens do menu que o servidor diz que existem para esta pessoa (D4, D10).
 export type ItemDoMenuDoCliente =
-  | 'inicio'
-  | 'conversas'
-  | 'esperando'
-  | 'configurar'
-  | 'whatsapp'
-  | 'relatorios'
-  | 'conta';
+  'inicio' | 'conversas' | 'esperando' | 'configurar' | 'whatsapp' | 'relatorios' | 'conta';
 
 export interface PassoDoInicio {
   passo: 'termo' | 'conectar' | 'instrucoes' | 'teste';
@@ -93,7 +87,9 @@ export class PainelDoClienteService {
 
   // Spec P, P2 (D14): "revisei" (as instruções da IA) ou "dispensar" (só o responsável). Relê o painel: os passos mudam no servidor.
   registrarPasso(acao: 'revisei' | 'dispensar'): Observable<void> {
-    return this.http.post<void>('/api/cliente/primeiros-passos', { acao }).pipe(tap(() => this.carregar(true).subscribe()));
+    return this.http
+      .post<void>('/api/cliente/primeiros-passos', { acao })
+      .pipe(tap(() => this.carregar(true).subscribe()));
   }
 
   limpar(): void {
