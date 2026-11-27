@@ -293,7 +293,8 @@ class IsolamentoQuebraQaTest {
 				"SELECT string_agg(p.proname || ':' || pg_get_userbyid(p.proowner) || ':' || coalesce(array_to_string(p.proconfig, ','), ''), ';' ORDER BY p.proname) "
 						+ "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosecdef"))
 				.isEqualTo(
-						"cliente_da_instancia:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
+						"cliente_da_identidade:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
+								+ "cliente_da_instancia:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "cliente_do_login:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "cliente_do_usuario:assistente_resolvedor:search_path=pg_catalog, pg_temp;"
 								+ "clientes_do_percurso:assistente_resolvedor:search_path=pg_catalog, pg_temp;"

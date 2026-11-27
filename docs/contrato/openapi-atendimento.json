@@ -4900,6 +4900,222 @@
     "summary": "Aceitar"
    }
   },
+  "/api/conta/cadastro": {
+   "post": {
+    "description": "Pré-cadastro por e-mail (só nome e e-mail: quem abre o link escolhe a senha e aceita os termos): manda o link de verificação. Sempre 202 {\"ok\": true}, exista ou não o e-mail; 404 com a chave cadastro-aberto desligada; 429 nos limites; 503 email_indisponivel ou cadastro_indisponivel (spec C, C2, D2, D16).",
+    "operationId": "cadastrar_api_conta_cadastro_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "nome": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "site": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "nome",
+         "email"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Accepted"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Cadastrar"
+   }
+  },
+  "/api/conta/config": {
+   "get": {
+    "description": "O que a tela precisa saber antes de mostrar o cadastro: cadastro_aberto, google e email. Pública e nunca 404 (spec C, C2, D16).",
+    "operationId": "config_api_conta_config_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Config"
+   }
+  },
+  "/api/conta/senha/esqueci": {
+   "post": {
+    "description": "Manda o link de redefinição (1 h, uso único) se o e-mail tem identidade verificada. Sempre 202, exista ou não, e o e-mail sai fora da requisição (spec C, C2, D6).",
+    "operationId": "esqueci_a_senha_api_conta_senha_esqueci_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "email": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "email"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Accepted"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Esqueci A Senha"
+   }
+  },
+  "/api/conta/senha/redefinir": {
+   "post": {
+    "description": "Troca a senha pelo token do link (ou do convite) e derruba as sessões abertas; não abre sessão. 410 link_vencido; 422 senha fraca (spec C, C2, D6).",
+    "operationId": "redefinir_a_senha_api_conta_senha_redefinir_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "token": {
+          "type": "string"
+         },
+         "senha": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "token",
+         "senha"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "410": {
+      "description": "Gone"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Redefinir A Senha"
+   }
+  },
+  "/api/conta/situacao": {
+   "get": {
+    "description": "Onde a conta está: situacao do cliente (pendente, ativo...), formulario (nenhum|rascunho|enviado) e aceites_pendentes. Livre para qualquer usuário do cliente, inclusive o de um cliente pendente (spec C, C2, D15).",
+    "operationId": "situacao_api_conta_situacao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Situacao"
+   }
+  },
   "/api/conta/termos": {
    "get": {
     "description": "Os documentos vigentes (versão e SHA-256 do texto). Pública (spec C, C1).",
@@ -4957,6 +5173,134 @@
      }
     },
     "summary": "Texto Do Termo"
+   }
+  },
+  "/api/conta/verificar": {
+   "post": {
+    "description": "Confirma o e-mail pelo token do link (uso único, 24 h), define a senha e registra os aceites de termos-de-uso e privacidade (versão vigente) de quem abriu o link, com o IP e o momento da verificação: cria o cliente pendente e devolve a sessão. 410 link_vencido; 422 senha fraca ou aceite faltando (desvio da spec por segurança) (spec C, C2, D5, D8).",
+    "operationId": "verificar_api_conta_verificar_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "token": {
+          "type": "string"
+         },
+         "senha": {
+          "type": "string"
+         },
+         "aceites": {
+          "items": {
+           "properties": {
+            "documento": {
+             "type": "string"
+            },
+            "versao": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "documento",
+            "versao"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "token",
+         "senha",
+         "aceites"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "410": {
+      "description": "Gone"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Verificar"
+   }
+  },
+  "/api/conta/verificar/reenviar": {
+   "post": {
+    "description": "Reenvia o link de verificação (3 por e-mail por hora; o novo invalida o anterior). Sempre 202 (spec C, C2, D5).",
+    "operationId": "reenviar_api_conta_verificar_reenviar_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "email": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "email"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Accepted"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Reenviar"
    }
   },
   "/api/conversas": {
@@ -6327,6 +6671,213 @@
      }
     },
     "summary": "Abrir Acesso"
+   }
+  },
+  "/api/equipe/suporte/clientes": {
+   "get": {
+    "description": "A lista de clientes da equipe na ordem de atenção, lida da fotografia dos clientes (spec Suporte, S1): situação, assinatura, números, última mensagem recebida, falhas, custo de IA do mês e dia do teste, com o selo de atenção de cada um. Só a sessão da equipe, sem acesso a um cliente; só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "listar_clientes_do_suporte_api_equipe_suporte_clientes_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "situacao",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "pendente",
+          "ativo",
+          "suspenso",
+          "encerrado"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Situacao"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Clientes Do Suporte"
+   }
+  },
+  "/api/equipe/suporte/clientes/{id}": {
+   "get": {
+    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe e o suporte (minutos do mês e últimos atendimentos). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
+    "operationId": "ficha_do_cliente_api_equipe_suporte_clientes__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ficha Do Cliente"
+   }
+  },
+  "/api/equipe/suporte/clientes/{id}/atendimentos": {
+   "post": {
+    "description": "Registra um atendimento do suporte ao cliente (spec Suporte, S2): em (opcional, padrão agora, nunca no futuro nem antes de 31 dias), canal (whatsapp, ligacao, reuniao, outro), minutos (1 a 480) e resumo (1 a 500 caracteres; não escreva nome de paciente, telefone nem assunto de saúde). O registro não se edita nem se apaga.",
+    "operationId": "registrar_atendimento_de_suporte_api_equipe_suporte_clientes__id__atendimentos_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "canal": {
+          "enum": [
+           "whatsapp",
+           "ligacao",
+           "reuniao",
+           "outro"
+          ],
+          "type": "string"
+         },
+         "em": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "minutos": {
+          "maximum": 480,
+          "minimum": 1,
+          "type": "integer"
+         },
+         "resumo": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "canal",
+         "minutos",
+         "resumo"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Registrar Atendimento De Suporte"
    }
   },
   "/api/eu": {

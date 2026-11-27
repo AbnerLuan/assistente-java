@@ -21,4 +21,12 @@ public interface ParteDoExpurgo {
 	default boolean global() {
 		return false;
 	}
+
+	/**
+	 * {@code true} para a parte que apaga dado da camada da equipe (spec C, C2, D19): roda uma vez por ciclo, <b>sem nenhum contexto ligado</b> (ela mesma abre a camada). Não vale
+	 * dentro do {@link #global()}, que liga o contexto global.
+	 */
+	default boolean daCamada() {
+		return false;
+	}
 }

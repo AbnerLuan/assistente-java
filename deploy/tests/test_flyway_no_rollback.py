@@ -108,8 +108,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v17_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="17")
+    def test_banco_na_v21_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="21")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -227,7 +227,7 @@ class RollbackComSchemaAFrente(Troca):
         self.assertEqual(self.rodando(a), ANTERIOR_V7)
 
 
-# Migracoes reservadas a uma frente que ainda nao entrou na main (vazio: a V14, da C1, e a V15, da VE, ja estao em db/migration).
+# Migracoes reservadas a uma frente que ainda nao entrou na main (vazio: a V17, da C2, ja esta em db/migration).
 MIGRACOES_RESERVADAS: set[int] = set()
 
 
@@ -255,6 +255,13 @@ class TabelaDeCompatibilidade(unittest.TestCase):
 
     def test_a_v15_do_modelo_de_nicho_so_acrescenta_e_vale_como_a_v14(self):
         self.assertEqual(self.tabela()[15], 14)
+
+    def test_a_v18_e_a_v19_do_suporte_so_acrescentam_e_valem_como_a_anterior(self):
+        self.assertEqual(self.tabela()[19], 18)
+        self.assertEqual(self.tabela()[18], 17)
+
+    def test_a_v17_do_cadastro_por_email_so_acrescenta_e_vale_como_a_v16(self):
+        self.assertEqual(self.tabela()[17], 16)
 
     def test_a_v16_do_vp_so_acrescenta_e_vale_como_a_v15(self):
         self.assertEqual(self.tabela()[16], 15)

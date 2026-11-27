@@ -70,6 +70,9 @@ public final class SementeDeTodasAsTabelas {
 				a -> "INSERT INTO painel_usuario (id, login, nome, senha_hash, criado_em, atualizado_em) VALUES (" + a.id() + ", 'login-"
 						+ a.sufixo() + "', 'n', 'h', now(), now())");
 		modelo("painel_permissao", true, a -> "INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + a.pai() + ", 'logs', 'ver')");
+		// V17 (C2, cadastro por e-mail): a identidade de e-mail verificada do usuário; (tipo, valor) é único no banco todo, então o valor leva o sufixo do cliente e da linha
+		modelo("identidade_do_usuario", true, a -> "INSERT INTO identidade_do_usuario (usuario_id, tipo, valor, verificado_em, criado_em) VALUES (" + a.pai()
+				+ ", 'email', 'id-" + a.sufixo() + "@exemplo.test', now(), now())");
 		modelo("painel_auditoria", false, a -> "INSERT INTO painel_auditoria (login, metodo, rota, status, criado_em) VALUES ('l-" + a.sufixo()
 				+ "', 'GET', '/r', 200, now())");
 		modelo("assistente_tecnica_mensagem", false, a -> "INSERT INTO assistente_tecnica_mensagem (fio_id, login, papel, texto, criado_em) VALUES ('f-"
@@ -124,7 +127,8 @@ public final class SementeDeTodasAsTabelas {
 	}
 
 	/** As tabelas da V13 (retomada, três) e da V16 (próximo passo, uma): quem semeia um banco que ainda não chegou a elas não as tem. */
-	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo");
+	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo",
+			"identidade_do_usuario");
 
 	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {

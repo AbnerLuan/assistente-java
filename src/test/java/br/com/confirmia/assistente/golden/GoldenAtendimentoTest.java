@@ -34,8 +34,6 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put(A + "/comandos", A + "/comandos");
 		m.put("/api/cliente/inicio", "/api/cliente/inicio");
 		m.put("/api/cliente/painel", "/api/cliente/painel");
-		// P2 (D6): a configuração estreita do número 1 do cenário
-		m.put("/api/cliente/atendimento/{numero_id}", "/api/cliente/atendimento/1");
 		m.put(A + "/conversas", A + "/conversas");
 		m.put(A + "/conversas/{conversa_id}", A + "/conversas/1");
 		m.put(A + "/conversas/{conversa_id}/mensagens", A + "/conversas/1/mensagens");
@@ -63,13 +61,6 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("GET " + A + "/assistente/fios/{fio_id}", "404", "GET", A + "/assistente/fios/fio-inexistente", null));
 		l.add(new Erro("DELETE " + A + "/contatos/{numero_id}/{jid}", "404", "DELETE",
 				A + "/contatos/" + INEX + "/5500000000002@s.whatsapp.net", null));
-		// P2 (a chave do painel do cliente está ligada neste contexto; o dono da sessão passa pela permissão): o PUT e os primeiros passos, no caso que dá certo e nos de erro
-		l.add(new Erro("PUT /api/cliente/atendimento/{numero_id}", "200", "PUT", "/api/cliente/atendimento/1", "{\"instrucoes\":\"x\"}"));
-		l.add(new Erro("PUT /api/cliente/atendimento/{numero_id}", "422", "PUT", "/api/cliente/atendimento/1", "{\"como_responde\":\"sombra\"}"));
-		l.add(new Erro("PUT /api/cliente/atendimento/{numero_id}", "404", "PUT", "/api/cliente/atendimento/" + INEX, "{}"));
-		l.add(new Erro("GET /api/cliente/atendimento/{numero_id}", "404", "GET", "/api/cliente/atendimento/" + INEX, null));
-		l.add(new Erro("POST /api/cliente/primeiros-passos", "204", "POST", "/api/cliente/primeiros-passos", "{\"acao\":\"revisei\"}"));
-		l.add(new Erro("POST /api/cliente/primeiros-passos", "422", "POST", "/api/cliente/primeiros-passos", "{}"));
 		// VR: com a chave assistente.retomada.ativo desligada (o padrão), as duas rotas da retomada respondem 404 como se não existissem
 		l.add(new Erro("GET " + A + "/numeros/{numero_id}/retomada", "404", "GET", A + "/numeros/1/retomada", null));
 		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/retomada", "404", "PUT", A + "/numeros/1/retomada", "{}"));
@@ -122,9 +113,22 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("GET /api/conta", "rota nova da C1 (spec C), o prefixo da conexão do cliente, sem comportamento do Python para comparar: coberta por ContaTest");
 		m.put("GET /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
 		m.put("POST /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
+		m.put("GET /api/cliente/atendimento/{numero_id}",
+				"rota da P2: só existe para cliente que não é o da instalação (404 para a operação, que é onde o golden roda): coberta por AtendimentoDoClienteControllerTest");
+		m.put("PUT /api/cliente/atendimento/{numero_id}",
+				"rota da P2: só existe para cliente que não é o da instalação: coberta por AtendimentoDoClienteControllerTest");
+		m.put("POST /api/cliente/primeiros-passos", "rota da P2: só existe para cliente que não é o da instalação: coberta por PrimeirosPassosTest");
+		m.put("GET /api/equipe/suporte/clientes", "rota nova do suporte (spec S, S1), só da equipe: coberta por FotografiaDosClientesTest");
+		m.put("GET /api/equipe/suporte/clientes/{id}", "rota nova do suporte (spec S, S1), só da equipe: coberta por FichaDoClienteTest");
+		m.put("POST /api/equipe/suporte/clientes/{id}/atendimentos", "rota nova do suporte (spec S, S2), só da equipe: coberta por AtendimentoDeSuporteTest");
 		m.put("POST /api/equipe/clientes",
 				"rota nova da C1 (spec C), só da equipe e com senha temporária aleatória: coberta por CriacaoDeClientePelaEquipeTest");
 		m.put("POST /api/equipe/clientes/{id}/aceites", "rota nova da C1 (spec C), só da equipe: coberta por AceitesTest");
+		for (String rota : new String[]{"GET /api/conta/config", "POST /api/conta/cadastro", "POST /api/conta/verificar", "POST /api/conta/verificar/reenviar",
+				"POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir", "GET /api/conta/situacao"}) {
+			m.put(rota,
+					"rota nova da C2 (spec C), sem comportamento do Python para comparar, com token e e-mail aleatórios: coberta por CadastroPorEmailTest, RedefinicaoDeSenhaTest e ClientePendenteTest");
+		}
 		return m;
 	}
 }

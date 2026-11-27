@@ -40,7 +40,8 @@ class BarreiraTecnicaQaTest extends BaseDoPainelDoCliente {
 		var sem403 = new ArrayList<String>();
 		int conferidas = 0;
 		for (var caminho : contrato.get("paths").properties()) {
-			if (PALAVRAS_TECNICAS.stream().noneMatch(caminho.getKey()::contains)) {
+			// /api/conta/config (C2) é a leitura pública do que o cadastro oferece: não é rota técnica, só tem "config" no nome
+			if (PALAVRAS_TECNICAS.stream().noneMatch(caminho.getKey()::contains) || "/api/conta/config".equals(caminho.getKey())) {
 				continue;
 			}
 			for (String metodo : caminho.getValue().propertyNames()) {

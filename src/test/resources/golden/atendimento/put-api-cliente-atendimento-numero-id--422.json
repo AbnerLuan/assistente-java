@@ -1,9 +1,0 @@
-{
-  "status" : 422,
-  "corpo" : {
-    "detail" : [ {
-      "loc" : [ "body", "como_responde" ],
-      "msg" : "Input should be 'ia_primeiro', 'humano_primeiro', 'so_fora_do_horario' or 'desligado'"
-    } ]
-  }
-}
