@@ -48,6 +48,17 @@ public class LimitesDoCliente {
 		return linhas.isEmpty() ? padrao : linhas.getFirst();
 	}
 
+	/**
+	 * Quantos números ativos o cliente do contexto pode ter (spec C, D14): a coluna {@code numeros} da linha dele ou, se a linha não existe ou a coluna é nula
+	 * (a coluna é anulável), o padrão da configuração, como as retomadas por dia. Nunca é "sem limite": o cliente da instalação não passa pelo teto
+	 * ({@code PortaoDoNumeroNovo}), e os outros sempre têm um número.
+	 */
+	public int numeros() {
+		int padrao = propriedades.padrao().numeros();
+		List<Integer> linhas = jdbc.sql("SELECT coalesce(numeros, ?) FROM limite_do_cliente").param(padrao).query(Integer.class).list();
+		return linhas.isEmpty() ? padrao : linhas.getFirst();
+	}
+
 	private Limites padroes() {
 		var padrao = propriedades.padrao();
 		return new Limites(padrao.mensagensPorHora(), padrao.custoIaMesUsd(), padrao.envioEmMassaPorDia());

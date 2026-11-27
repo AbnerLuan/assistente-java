@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.limites.PortaoDoNumeroNovo;
 import br.com.confirmia.assistente.numeros.QrCodigo;
 import br.com.confirmia.assistente.numeros.banco.Destino;
 import br.com.confirmia.assistente.numeros.banco.InstanciaDuplicada;
@@ -38,9 +39,11 @@ public class CriacaoDeNumero {
 	private final MaquinaDeConexao maquina;
 	private final RepositorioDeNumeros repositorio;
 	private final WebhookDosNumeros webhook;
+	private final PortaoDoNumeroNovo portao;
 
 	CriacaoDeNumero(ClienteEvolution evolution, EstadoDasConexoes estado, MaquinaDeConexao maquina,
-			RepositorioDeNumeros repositorio, WebhookDosNumeros webhook) {
+			RepositorioDeNumeros repositorio, WebhookDosNumeros webhook, PortaoDoNumeroNovo portao) {
+		this.portao = portao;
 		this.evolution = evolution;
 		this.estado = estado;
 		this.maquina = maquina;
@@ -83,7 +86,7 @@ public class CriacaoDeNumero {
 			}
 			long id;
 			try {
-				id = repositorio.inserirConectando(instancia, apelido, destino);
+				id = portao.inserirSobOTeto(() -> repositorio.inserirConectando(instancia, apelido, destino));
 			}
 			catch (InstanciaDuplicada e) {
 				desfazerCriacao(instancia, token);

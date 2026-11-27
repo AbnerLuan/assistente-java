@@ -121,9 +121,9 @@ class ReceptorDoWebhook {
 		if (cliente.isEmpty()) {
 			return resposta(401, false);
 		}
-		if (cliente.get().encerrado()) {
-			// Cliente encerrado (spec F4, D14): 200 como sempre (garantia 3), sem gravar nem tratar nada, nem o webhook_evento. Só o id e a situação vão ao log
-			log.info("webhook de cliente {} (encerrado) ignorado", cliente.get().id().valor());
+		if (cliente.get().encerrado() || cliente.get().pendente()) {
+			// Cliente encerrado (spec F4, D14) ou ainda pendente (spec C, D15): 200 como sempre (garantia 3), sem gravar nem tratar nada, nem o webhook_evento. Só o id e a situação vão ao log
+			log.info("webhook de cliente {} ({}) ignorado", cliente.get().id().valor(), cliente.get().situacao());
 			return resposta(200, true);
 		}
 		// Suspenso: o evento passa até a gravação da mensagem e para ali (grava e não responde); a marca viaja no contexto até o processamento

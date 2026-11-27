@@ -262,7 +262,7 @@ describe('CA21.15 Conectar novo número (componente)', () => {
     // Envio pelo Enter com o formulário inválido não manda nada
     enviar();
     await bombear(f);
-    http.expectNone(() => true);
+    http.expectNone((r) => r.url !== '/api/conta'); // a leitura do prefixo da conta (C1) não conta: ela não grava nada
   });
 
   it('test_ca21_15_post_apelido_aparado: duplo envio = um POST; enviando desabilita com aria-busy', async () => {
@@ -335,7 +335,7 @@ describe('CA21.15 Conectar novo número (componente)', () => {
     await bombear(f);
     expect(ref.fechar).toHaveBeenCalledTimes(1);
     expect(ref.fechar.mock.calls[0]).toEqual([]);
-    http.expectNone(() => true);
+    http.expectNone((r) => r.url !== '/api/conta'); // a leitura do prefixo da conta (C1) não conta: ela não grava nada
   });
 });
 

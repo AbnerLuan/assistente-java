@@ -1,0 +1,144 @@
+package br.com.confirmia.assistente.base.equipe.provisionamento;
+
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.Base64;
+import java.util.Locale;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
+import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
+
+/**
+ * O provisionamento do cliente (spec C, C1, D11, D12 e D22). {@link #criarPelaEquipe} cria o cliente, o primeiro usuário dele e o libera; {@link #liberar} é o
+ * pedaço que a aprovação da C3 reaproveita (situação, permissões do responsável, quem aprovou, auditoria no cliente). A criação é uma função só do banco ({@code equipe.criar_cliente_completo}), numa
+ * transação: o cliente, o usuário, as permissões, a ativação, a auditoria e a situação {@code ativo} entram juntos ou nada entra. A senha temporária só existe na memória até a resposta: no banco vai o hash, e
+ * nem a auditoria nem o log a levam.
+ */
+@Component
+@EnableConfigurationProperties(PropriedadesDaConta.class)
+public class Provisionamento {
+
+	private static final Logger LOG = LoggerFactory.getLogger("assistente");
+	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
+	private static final SecureRandom ALEATORIO = new SecureRandom();
+	/** A rota que originou a criação, como a auditoria a grava no cliente novo. */
+	static final String ROTA_DA_CRIACAO = "/api/equipe/clientes";
+
+	/** O que a equipe recebe: os ids, o login e a senha temporária (mostrada uma vez). */
+	public record ClienteCriado(long clienteId, long usuarioId, String login, String senhaTemporaria) {
+
+		@Override
+		public String toString() {
+			return "ClienteCriado[clienteId=" + clienteId + ", usuarioId=" + usuarioId + "]";
+		}
+	}
+
+	private final RepositorioDeAtivacao ativacoes;
+	private final PropriedadesDaConta propriedades;
+	private final JdbcClient jdbc;
+	private final Clock relogio;
+
+	Provisionamento(RepositorioDeAtivacao ativacoes, PropriedadesDaConta propriedades, JdbcClient jdbc, Clock relogio) {
+		this.ativacoes = ativacoes;
+		this.propriedades = propriedades;
+		this.jdbc = jdbc;
+		this.relogio = relogio;
+	}
+
+	/** Os nichos que a conta aceita (D9). */
+	public java.util.List<String> nichos() {
+		return propriedades.nichos();
+	}
+
+	/**
+	 * Cria o cliente {@code nome}, a conta com o {@code nicho} e o primeiro usuário (login = {@code email}, {@code trocar_senha}), e o libera. {@code 409} se o login
+	 * já é de um usuário de qualquer cliente ou da equipe (nada é criado nesse caso).
+	 */
+	public ClienteCriado criarPelaEquipe(String nome, String nicho, String nomeDoResponsavel, String email) {
+		SessaoDaEquipe membro = ContextoDoCliente.equipe().orElseThrow(() -> new IllegalStateException("Só a sessão da equipe cria clientes"));
+		if (loginEmUso(email)) {
+			throw loginJaUsado();
+		}
+		String senha = gerarSenhaTemporaria();
+		String hash = SenhaScrypt.gerarHash(senha);
+		String momento = agora();
+		try {
+			// Tudo numa função só do banco, numa transação só: qualquer falha desfaz o conjunto (nada fica preso num cliente encerrado) e o e-mail repetido de uma
+			// corrida perde sem deixar cliente (o gatilho do login serializa por login e recusa com 23505)
+			var criado = ContextoDoCliente
+					.naCamadaDaEquipe(() -> ativacoes.criarCompleto(nome, nicho, email, nomeDoResponsavel, hash, momento, membro.membroId(),
+							Sessao.PREFIXO_DA_EQUIPE + membro.login(), grade()));
+			LOG.info("Cliente {} criado pela equipe (usuário {})", criado.clienteId(), criado.usuarioId());
+			return new ClienteCriado(criado.clienteId(), criado.usuarioId(), email, senha);
+		}
+		catch (DuplicateKeyException loginDeOutro) {
+			throw loginJaUsado();
+		}
+	}
+
+	/**
+	 * Libera o cliente {@code pendente} (D11): dá ao responsável as permissões da D13, grava quem aprovou e quando, põe a linha na auditoria do cliente e muda a
+	 * situação para {@code ativo}. Tudo numa função só do banco ({@code equipe.liberar_cliente}), que confere {@code pendente} antes de gravar qualquer coisa: uma
+	 * recusa concorrente ou uma falha no meio não deixa o cliente meio liberado. {@code 409} se o cliente não está pendente. Roda na camada da equipe.
+	 */
+	public void liberar(long clienteId, SessaoDaEquipe membro) {
+		ContextoDoCliente.naCamadaDaEquipe(() -> {
+			if (ativacoes.porCliente(clienteId).isEmpty()) {
+				throw new ErroHttp(404, "Cliente não encontrado");
+			}
+			if (!ativacoes.liberar(clienteId, membro.membroId(), Sessao.PREFIXO_DA_EQUIPE + membro.login(), agora(), grade())) {
+				throw new ErroHttp(409, "O cliente não está pendente ou já foi aprovado ou recusado");
+			}
+			return null;
+		});
+	}
+
+	// --- apoio ---
+
+	/** A grade de permissões do responsável (D13) como JSON {@code {"funcao":"nivel"}}. */
+	private String grade() {
+		var grade = new StringBuilder("{");
+		propriedades.grade()
+				.forEach((funcao, nivel) -> grade.append(grade.length() > 1 ? "," : "").append('"').append(funcao).append("\":\"").append(nivel).append('"'));
+		return grade.append('}').toString();
+	}
+
+	/** O login já é de um usuário de qualquer cliente ou de um membro da equipe? As duas perguntas atravessam o RLS por função do resolvedor. */
+	private boolean loginEmUso(String login) {
+		return ContextoDoCliente
+				.global(() -> jdbc.sql("SELECT cliente_do_login(?) IS NOT NULL OR login_da_equipe(?)").params(login, login).query(Boolean.class).single());
+	}
+
+	private static ErroHttp loginJaUsado() {
+		return new ErroHttp(409, "Já existe um usuário com esse login");
+	}
+
+	private String agora() {
+		return LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS);
+	}
+
+	/** 16 caracteres de [A-Za-z0-9_-], com pelo menos uma maiúscula (nunca igual ao login, que é minúsculo): a mesma regra da senha provisória dos usuários. */
+	private static String gerarSenhaTemporaria() {
+		while (true) {
+			byte[] bytes = new byte[12];
+			ALEATORIO.nextBytes(bytes);
+			String senha = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+			if (!senha.toLowerCase(Locale.ROOT).equals(senha)) {
+				return senha;
+			}
+		}
+	}
+}

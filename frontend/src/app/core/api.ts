@@ -1031,3 +1031,45 @@ export interface PaginaAuditoria {
 
 // MINIMO_SENHA e MAXIMO_SENHA do backend (rotas.py).
 export const LIMITES_SENHA = { minimo: 10, maximo: 128 } as const;
+
+// Spec C1: o cliente novo criado pela equipe. A senha temporária só existe nesta resposta.
+export type NichoDoCliente = 'estetica';
+
+export interface ClienteNovo {
+  nome: string;
+  nicho: NichoDoCliente;
+  responsavel: { nome: string; email: string };
+}
+
+export interface ClienteCriado {
+  cliente_id: number;
+  usuario_id: number;
+  login: string;
+  senha_temporaria: string;
+}
+
+export interface AceiteManualNovo {
+  documento: string;
+  versao: string;
+  evidencia: string;
+}
+
+// Spec C1, D8: os documentos vigentes (GET /api/conta/termos) e os aceites do cliente.
+export interface TermoVigente {
+  documento: string;
+  titulo: string;
+  versao: string;
+  sha256: string;
+  exige_novo_aceite: boolean;
+}
+
+export interface ContaDoCliente {
+  prefixo_conexao: string;
+}
+
+export interface AceiteDoCliente {
+  documento: string;
+  versao: string;
+  aceito_em: string;
+  origem: 'cadastro' | 'painel' | 'manual';
+}

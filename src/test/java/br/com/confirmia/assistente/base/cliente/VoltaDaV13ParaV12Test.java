@@ -32,7 +32,7 @@ class VoltaDaV13ParaV12Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 13 é de versão futura para quem só conhece até a 12").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V13 segue aplicada, e a V16 também (a VP)").isEqualTo("16");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V13 segue aplicada, e a V14 e a V16 também (a C1 e a VP)").isEqualTo("16");
 	}
 
 	@Test
@@ -70,8 +70,9 @@ class VoltaDaV13ParaV12Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).as("toda tabela de negócio, as 3 novas da V13 e a da V16 inclusive, com RLS forçado").isEqualTo(rs.getLong(2))
-					.isEqualTo(34);
+			assertThat(rs.getLong(1)).as("toda tabela de negócio, as 3 novas da V13, o aceite da V14 e a da V16 inclusive, com RLS forçado")
+					.isEqualTo(rs.getLong(2))
+					.isEqualTo(35);
 		}
 	}
 }

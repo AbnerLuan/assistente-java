@@ -317,10 +317,10 @@ class CatalogoDoIsolamentoTest {
 						.executeQuery("SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
 								+ "WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p')")) {
 			rs.next();
-			// V10 (membro), V11 (acesso) e V12 (o modelo comercial): tudo fora de public
-			assertThat(rs.getString(1)).isEqualTo("acesso,assinatura,conta,membro,pagamento,plano");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 33 de public").hasSize(33).doesNotContain("membro", "acesso", "conta", "plano",
-					"assinatura", "pagamento");
+			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1): tudo fora de public
+			assertThat(rs.getString(1)).isEqualTo("acesso,assinatura,ativacao,conta,membro,pagamento,plano");
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 34 de public").hasSize(34).doesNotContain("membro", "acesso", "conta", "plano",
+					"assinatura", "pagamento", "ativacao");
 		}
 	}
 
@@ -362,8 +362,8 @@ class CatalogoDoIsolamentoTest {
 		var banco = PostgresDeTeste.migrado();
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
-			// as 27 tabelas da D6, as 2 da F3b e as 3 da V13 (retomada) e a da V16 (próximo passo) (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(33);
+			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1 e a da V16 (próximo passo) (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
+			assertThat(tabelasDeNegocio(c)).hasSize(34);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}
@@ -483,11 +483,11 @@ class CatalogoDoIsolamentoTest {
 					assertThat(rs.getBoolean(1)).as("a aplicação não usa a sequência " + sequencia).isFalse();
 				}
 			}
-			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; o resto tem acesso total
+			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; C1 (D8): o aceite só lê e insere (o histórico não se apaga); o resto tem acesso total
 			for (String tabela : tabelasDeNegocio(c)) {
 				var esperados = switch (tabela) {
 					case "limite_do_cliente" -> List.of("SELECT");
-					case "aviso_de_limite" -> List.of("INSERT", "SELECT");
+					case "aviso_de_limite", "aceite" -> List.of("INSERT", "SELECT");
 					default -> List.of("DELETE", "INSERT", "SELECT", "UPDATE");
 				};
 				assertThat(privilegios(s, tabela)).as(tabela).containsExactlyElementsOf(esperados);
