@@ -389,6 +389,12 @@
   "PUT /api/atendimento/numeros/{numero_id}/config": {
    "classe": "por_id"
   },
+  "GET /api/atendimento/numeros/{numero_id}/retomada": {
+   "classe": "por_id"
+  },
+  "PUT /api/atendimento/numeros/{numero_id}/retomada": {
+   "classe": "por_id"
+  },
   "GET /api/atendimento/numeros/{numero_id}/custos": {
    "classe": "por_id"
   },

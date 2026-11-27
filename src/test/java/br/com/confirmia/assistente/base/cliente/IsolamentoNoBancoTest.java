@@ -32,7 +32,7 @@ class IsolamentoNoBancoTest {
 	private static Banco banco;
 	private static List<String> tabelas;
 	/** Chave primária derivada do pai: só uma linha por conversa, número ou usuário. */
-	private static final List<String> UMA_POR_PAI = List.of("perfil", "painel_permissao", "atendimento_config", "atendimento_conversa");
+	private static final List<String> UMA_POR_PAI = List.of("perfil", "painel_permissao", "atendimento_config", "atendimento_conversa", "retomada_config");
 
 	@BeforeAll
 	static void semear() throws SQLException {
@@ -85,7 +85,7 @@ class IsolamentoNoBancoTest {
 
 	@Test
 	void a_semente_cobre_exatamente_as_tabelas_de_negocio_do_catalogo() {
-		assertThat(tabelas).hasSize(27).containsExactlyInAnyOrderElementsOf(SementeDeTodasAsTabelas.tabelas());
+		assertThat(tabelas).hasSize(30).containsExactlyInAnyOrderElementsOf(SementeDeTodasAsTabelas.tabelas());
 	}
 
 	@ParameterizedTest

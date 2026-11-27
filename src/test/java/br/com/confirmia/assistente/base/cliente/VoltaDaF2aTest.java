@@ -64,14 +64,14 @@ class VoltaDaF2aTest {
 
 	@Test
 	void caf2_13_sem_cliente_na_conexao_a_imagem_anterior_le_todas_as_tabelas() throws SQLException {
-		for (String tabela : SementeDeTodasAsTabelas.tabelas()) {
+		for (String tabela : SementeDeTodasAsTabelas.tabelasAteAV10()) {
 			assertThat(contar(banco.comoAppSemCliente(), "SELECT count(*) FROM " + tabela)).as(tabela).isEqualTo(1);
 		}
 	}
 
 	@Test
 	void caf2_13_a_imagem_anterior_grava_sem_tenant_id_em_todas_as_tabelas() throws SQLException {
-		for (String tabela : SementeDeTodasAsTabelas.tabelas()) {
+		for (String tabela : SementeDeTodasAsTabelas.tabelasAteAV10()) {
 			if (!UMA_POR_PAI.contains(tabela)) {
 				assertThat(executar(SementeDeTodasAsTabelas.linha(tabela, 1, 1, 1))).as(tabela).isEqualTo(1);
 			}
@@ -121,7 +121,7 @@ class VoltaDaF2aTest {
 
 	@Test
 	void caf2_13_a_volta_e_idempotente_nas_politicas_nada_foi_apagado() throws SQLException {
-		for (String tabela : SementeDeTodasAsTabelas.tabelas()) {
+		for (String tabela : SementeDeTodasAsTabelas.tabelasAteAV10()) {
 			try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement();
 					ResultSet rs = s.executeQuery("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'public." + tabela + "'::regclass")) {
 				rs.next();

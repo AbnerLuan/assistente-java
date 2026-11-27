@@ -3517,6 +3517,160 @@
     "summary": "Listar Grupos"
    }
   },
+  "/api/atendimento/numeros/{numero_id}/retomada": {
+   "get": {
+    "description": "A retomada do número: ligada, até 3 tentativas {apos_dias, texto}, janela, dias da semana e o motivo da pausa. 404 com a chave assistente.retomada.ativo desligada.",
+    "operationId": "obter_retomada_api_atendimento_numeros__numero_id__retomada_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Obter Retomada"
+   },
+   "put": {
+    "description": "Atualiza só os campos enviados. 422 com detail link_na_retomada, tentativas_invalidas ou janela_invalida. 404 com a chave assistente.retomada.ativo desligada.",
+    "operationId": "gravar_retomada_api_atendimento_numeros__numero_id__retomada_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "dias_da_semana": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "janela_fim": {
+          "type": "string"
+         },
+         "janela_inicio": {
+          "type": "string"
+         },
+         "ligada": {
+          "type": "boolean"
+         },
+         "tentativas": {
+          "items": {
+           "properties": {
+            "apos_dias": {
+             "maximum": 30,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "texto": {
+             "maxLength": 500,
+             "minLength": 1,
+             "type": "string"
+            }
+           },
+           "required": [
+            "apos_dias",
+            "texto"
+           ],
+           "type": "object"
+          },
+          "maxItems": 3,
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Retomada"
+   }
+  },
   "/api/atendimento/sugestoes": {
    "get": {
     "description": "Pedidos do modo sombra já concluídos, do mais novo para o mais antigo. Para a próxima\npágina, passe o id do último como antes_de.",

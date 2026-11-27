@@ -27,7 +27,7 @@ class MigracaoDaV9Test {
 	private static PostgresDeTeste.Banco naV7ComDados() {
 		var banco = PostgresDeTeste.migradoNaV3();
 		assertThat(SchemaDoPostgres.aplicarAte(banco.comoDonoSemCliente(), PostgresDeTeste.APP, "8")).as("V4 a V8").isEqualTo(5);
-		banco.semearComoDono(1, SementeDeTodasAsTabelas.doCliente(1));
+		banco.semearComoDono(1, SementeDeTodasAsTabelas.doClienteAteAV10(1));
 		return banco;
 	}
 
@@ -53,7 +53,7 @@ class MigracaoDaV9Test {
 	private static long cliente2(PostgresDeTeste.Banco banco) {
 		// pela sequência (como a F4 criará): o id sai 2 e o last_value da sequência o acompanha
 		long id = numero(banco, "INSERT INTO cliente (nome) VALUES ('B') RETURNING id");
-		banco.semearComoDono(id, SementeDeTodasAsTabelas.doCliente(id));
+		banco.semearComoDono(id, SementeDeTodasAsTabelas.doClienteAteAV10(id));
 		return id;
 	}
 

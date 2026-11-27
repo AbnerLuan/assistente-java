@@ -42,6 +42,8 @@ class BancoDeTesteTest extends TesteBase {
 		// V8 (spec F3b): os limites por cliente (a aplicação lê o limite e lê e insere o aviso)
 		esperadas.add("limite_do_cliente");
 		esperadas.add("aviso_de_limite");
+		// V13 (VR, retomada)
+		esperadas.addAll(java.util.List.of("retomada_config", "retomada_envio", "contato_sem_retomada"));
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
 				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);

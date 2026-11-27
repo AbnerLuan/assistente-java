@@ -33,7 +33,15 @@ public final class ContratoDaResposta {
 	/** endpoint.Resultado. Imutável; os {@code com*} devolvem cópia. */
 	public record Resultado(String acao, List<String> mensagens, String motivo, String mensagemCliente, String erro,
 			Integer httpStatus, Integer duracaoMs, String detalhe, String transporte, String gatewayMensagemId,
-			String gatewayStatus, String aceitoEm, String retornoEm, boolean silenciosa) {
+			String gatewayStatus, String aceitoEm, String retornoEm, boolean silenciosa, boolean semInteresse) {
+
+		/** Sem o {@code sem_interesse} de {@code decidir} (VR, D4): o contrato de sempre. */
+		public Resultado(String acao, List<String> mensagens, String motivo, String mensagemCliente, String erro, Integer httpStatus,
+				Integer duracaoMs, String detalhe, String transporte, String gatewayMensagemId, String gatewayStatus, String aceitoEm,
+				String retornoEm, boolean silenciosa) {
+			this(acao, mensagens, motivo, mensagemCliente, erro, httpStatus, duracaoMs, detalhe, transporte, gatewayMensagemId, gatewayStatus,
+					aceitoEm, retornoEm, silenciosa, false);
+		}
 
 		private static Resultado vazio() {
 			return new Resultado(null, null, null, null, null, null, null, null, null, null, null, null, null, false);
@@ -54,12 +62,17 @@ public final class ContratoDaResposta {
 
 		public Resultado comHttp(int status) {
 			return new Resultado(acao, mensagens, motivo, mensagemCliente, erro, status, duracaoMs, detalhe, transporte,
-					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa);
+					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, semInteresse);
 		}
 
 		public Resultado comDuracao(int ms) {
 			return new Resultado(acao, mensagens, motivo, mensagemCliente, erro, httpStatus, ms, detalhe, transporte,
-					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa);
+					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, semInteresse);
+		}
+
+		public Resultado comSemInteresse() {
+			return new Resultado(acao, mensagens, motivo, mensagemCliente, erro, httpStatus, duracaoMs, detalhe, transporte,
+					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, true);
 		}
 	}
 

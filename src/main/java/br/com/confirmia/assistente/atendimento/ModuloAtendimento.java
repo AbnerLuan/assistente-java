@@ -3,9 +3,11 @@ package br.com.confirmia.assistente.atendimento;
 import java.util.HashSet;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.atendimento.retomada.ContatosDaRetomada;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.texto.TextoGravavel;
 import br.com.confirmia.assistente.numeros.banco.Lids;
@@ -30,6 +32,7 @@ public class ModuloAtendimento {
 	private final ConfigDoAtendimento configs;
 	private final ComandosDoAtendente comandos;
 	private final RepositorioDeNumeros numeros;
+	private ContatosDaRetomada retomada;
 
 	ModuloAtendimento(EstadoDaConversa estado, ConfigDoAtendimento configs, ComandosDoAtendente comandos,
 			RepositorioDeNumeros numeros) {
@@ -37,6 +40,12 @@ public class ModuloAtendimento {
 		this.configs = configs;
 		this.comandos = comandos;
 		this.numeros = numeros;
+	}
+
+	/** Por método (não pelo construtor): a retomada é da fatia VR e o módulo continua construído do mesmo jeito sem ela. */
+	@Autowired
+	void retomada(ContatosDaRetomada retomada) {
+		this.retomada = retomada;
 	}
 
 	/** A conversa do número com o jid, ou null (garantia 3: nunca só pelo jid). */
@@ -58,7 +67,10 @@ public class ModuloAtendimento {
 		else {
 			if (ContextoDoCliente.suspenso()) {
 				// Cliente suspenso (spec F4, D14): grava a mensagem e para; nenhum agendamento (nada será respondido quando ele voltar a ativo)
-				estado.registrarCliente(conversa, entrada);
+				if (estado.registrarCliente(conversa, entrada)) {
+					// Só a detecção de "não quero" (VR, D4): marca o contato, sem responder nada
+					retomada.aoReceberSuspenso(conversa, entrada.texto());
+				}
 				return;
 			}
 			// No Python, registrar_cliente e agendar_resposta não têm await no meio: nenhum outro fio vê a mensagem sem o agendamento
@@ -69,6 +81,8 @@ public class ModuloAtendimento {
 				if (!estado.registrarCliente(conversa, entrada)) {
 					return;
 				}
+				// A resposta do contato encerra a retomada, e "não quero" a para (VR, D4 e D7); desligada, não faz nada
+				retomada.aoReceber(conversa, entrada.texto());
 				try {
 					estado.agendarResposta(conversa);
 				}

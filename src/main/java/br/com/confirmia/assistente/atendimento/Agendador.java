@@ -82,12 +82,14 @@ public class Agendador implements SmartLifecycle {
 	private volatile boolean rodando;
 	private volatile Thread laco;
 	private volatile Thread lacoDeRealertas;
+	private final br.com.confirmia.assistente.atendimento.retomada.LacoDaRetomada retomada;
 
 	Agendador(Clock relogio, ProvedorDoAtendimento provedor, EstadoDoAgendador memoria, Realertas realertas,
 			RecuperacaoDosComandos recuperacaoDosComandos, RepositorioDePedidos pedidos, ProcessamentoDaConversa processamento,
 			RecuperacaoNaSubida recuperacao, @Value("${assistente.atendimento.tarefas-de-fundo:true}") boolean ligado,
 			@Value("${assistente.atendimento.espera-envio-no-desligamento:15s}") Duration esperaNoDesligamento,
-			br.com.confirmia.assistente.base.tempo.Monotonico monotonico, PercursoDosClientes percurso, DivisaoDasVagas divisao) {
+			br.com.confirmia.assistente.base.tempo.Monotonico monotonico, PercursoDosClientes percurso, DivisaoDasVagas divisao,
+			br.com.confirmia.assistente.atendimento.retomada.LacoDaRetomada retomada) {
 		this.relogio = relogio;
 		this.provedor = provedor;
 		this.memoria = memoria;
@@ -101,6 +103,7 @@ public class Agendador implements SmartLifecycle {
 		this.monotonico = monotonico;
 		this.percurso = percurso;
 		this.divisao = divisao;
+		this.retomada = retomada;
 	}
 
 	private String agora() {
@@ -214,6 +217,7 @@ public class Agendador implements SmartLifecycle {
 		catch (RuntimeException erro) {
 			log.error("Atendimento: falha ao recuperar os comandos interrompidos", erro);
 		}
+		retomada.recuperarNaSubidaSemFalhar();
 	}
 
 	private void rodar() {
@@ -264,6 +268,10 @@ public class Agendador implements SmartLifecycle {
 			}
 			catch (RuntimeException erro) {
 				log.error("Atendimento: falha no laço de realertas", erro);
+			}
+			// A retomada (VR) roda junto, a cada 60 s, com o seu próprio tratamento (a falha de uma não pula a outra); false = cancelada
+			if (!retomada.voltarSemFalhar()) {
+				return;
 			}
 			if (!dormir(Duration.ofSeconds(Realertas.INTERVALO_S))) {
 				return;

@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -37,6 +39,7 @@ import br.com.confirmia.assistente.base.whatsapp.Jids;
 @NoPerfilAtendimento
 public class Retencao {
 
+	private static final Logger log = LoggerFactory.getLogger(Retencao.class);
 	static final int MENSAGENS_DIAS_PADRAO = 180;
 	static final int PEDIDOS_DIAS_PADRAO = 90;
 	static final int DIAS_MIN = 1;
@@ -46,6 +49,8 @@ public class Retencao {
 	static final int ENVIO_EM_MASSA_DIAS = 90;
 	/** O jid é o telefone do cliente: no uso, que não tem FK e sobrevive à conversa, ele vira isto. */
 	static final String JID_APAGADO = "(apagado)";
+	/** O prefixo do jid da marca "sem retomada" depois da exclusão por titular (VR): {@code sha256:} e o SHA-256 do jid em hexadecimal. */
+	public static final String HASH_DO_JID = "sha256:";
 	private static final Pattern DIAS = Pattern.compile("[0-9]{1,4}");
 	/** O {@code \s} do Python (str.isspace) sem o hífen, que o padrão põe à parte. */
 	private static final String ESPACOS_DO_PYTHON = "\\t-\\r\\x1c- \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
@@ -111,6 +116,12 @@ public class Retencao {
 			// Spec 26: os lotes encerrados há mais de 90 dias saem com os itens (ON DELETE CASCADE): são telefones
 			long enviosEmMassa = jdbc.sql("DELETE FROM atendimento_envio_lote WHERE estado IN ('cancelado','concluido') "
 					+ "AND encerrado_em < ?").param(limite(momento, ENVIO_EM_MASSA_DIAS)).update();
+			// VR: as reservas da retomada (o teto de 30 dias por contato só olha o último mês); a marca "sem retomada" nunca expira com o tempo.
+			// Fora do mapa de contagens (o conjunto de chaves é contrato): a linha some com a conversa (ON DELETE CASCADE) ou aqui
+			long retomadas = jdbc.sql("DELETE FROM retomada_envio WHERE reservada_em < ?").param(limite(momento, ENVIO_EM_MASSA_DIAS)).update();
+			if (retomadas > 0) {
+				log.info("Atendimento: {} reserva(s) de retomada expurgada(s)", retomadas);
+			}
 			var contagens = new LinkedHashMap<String, Long>();
 			contagens.put("mensagens", mensagens);
 			contagens.put("pedidos", pedidos);
@@ -225,6 +236,14 @@ public class Retencao {
 			parametros.add(numeroId);
 			jdbc.sql("DELETE FROM atendimento_envio_item WHERE (jid = ? OR telefone IN (" + marcas + ")) AND lote_id IN "
 					+ "(SELECT id FROM atendimento_envio_lote WHERE numero_id = ?)").params(parametros).update();
+			// VR (LGPD): a lista de supressão fica (apagá-la voltaria a mandar mensagem a quem pediu para parar), mas sem o telefone em claro:
+			// o jid vira "sha256:<hex>" e a conferência de elegibilidade da retomada casa também por esse hash
+			// Idempotente: se o hash já existe (excluído, voltou, pediu para parar de novo e foi excluído outra vez), o INSERT não faz nada e o DELETE tira o jid em claro
+			jdbc.sql(
+					"INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) SELECT numero_id, ? || encode(sha256(convert_to(jid, 'UTF8')), 'hex'), "
+							+ "origem, criado_em FROM contato_sem_retomada WHERE numero_id = ? AND jid = ? ON CONFLICT DO NOTHING")
+					.params(HASH_DO_JID, numeroId, jid).update();
+			jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid).update();
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 					.query(Long.class).optional().orElse(null);
 			// Spec 42: os fios da assistente técnica que citam a conversa ou o telefone saem inteiros

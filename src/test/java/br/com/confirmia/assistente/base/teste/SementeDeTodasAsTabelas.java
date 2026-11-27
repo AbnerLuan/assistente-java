@@ -92,6 +92,13 @@ public final class SementeDeTodasAsTabelas {
 		modelo("atendimento_envio_painel", true,
 				a -> "INSERT INTO atendimento_envio_painel (chave, conversa_id, numero_id, texto_sha256, login, estado, criado_em) "
 						+ "VALUES ('painel-" + a.sufixo() + "', " + a.pai() + ", 1, 's', 'l', 'enviando', now())");
+		// V13 (VR, retomada): a config é uma por número; a reserva é única por (conversa, início, tentativa), então o v desloca o início
+		modelo("retomada_config", true, a -> "INSERT INTO retomada_config (numero_id, atualizado_em) VALUES (" + a.pai() + ", now())");
+		modelo("retomada_envio", true,
+				a -> "INSERT INTO retomada_envio (conversa_id, inicio_da_sequencia, tentativa, estado, reservada_em) VALUES (" + a.pai()
+						+ ", '2026-11-25T10:00:00+00:00'::timestamptz + interval '" + a.v() + " day', 1, 'enviando', now())");
+		modelo("contato_sem_retomada", true,
+				a -> "INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (" + a.pai() + ", 'j-" + a.sufixo() + "', 'palavra', now())");
 	}
 
 	private SementeDeTodasAsTabelas() {
@@ -110,6 +117,19 @@ public final class SementeDeTodasAsTabelas {
 	/** Todas as linhas do dono {@code n}, apontando para os próprios pais: a semente de um cliente. */
 	public static String[] doCliente(long n) {
 		return MODELOS.values().stream().map(m -> m.sql().apply(new Argumentos(n, n, 0))).toArray(String[]::new);
+	}
+
+	/** As três tabelas da V13 (retomada): quem semeia um banco que ainda não chegou à V13 não as tem. */
+	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada");
+
+	/** As tabelas que existem até a V10 (todas menos as da V13). */
+	public static List<String> tabelasAteAV10() {
+		return tabelas().stream().filter(t -> !DA_V13.contains(t)).toList();
+	}
+
+	/** A semente de um banco que ainda não tem a V13 (as migrações de versões anteriores semeiam antes de migrar). */
+	public static String[] doClienteAteAV10(long n) {
+		return MODELOS.values().stream().filter(m -> !DA_V13.contains(m.tabela())).map(m -> m.sql().apply(new Argumentos(n, n, 0))).toArray(String[]::new);
 	}
 
 	/** Uma linha nova da tabela de {@code n}, com os pais de {@code p} e deslocamento {@code v}. */
