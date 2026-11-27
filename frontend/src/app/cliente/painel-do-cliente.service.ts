@@ -13,6 +13,7 @@ export type ItemDoMenuDoCliente =
   | 'esperando'
   | 'configurar'
   | 'whatsapp'
+  | 'equipe'
   | 'plano'
   | 'ajuda'
   | 'conta';

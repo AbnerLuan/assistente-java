@@ -81,6 +81,12 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
       },
       {
+        path: 'equipe',
+        title: 'Equipe',
+        data: { funcao: 'cliente_equipe' },
+        loadComponent: () => import('./cliente/equipe.page').then((m) => m.EquipePage),
+      },
+      {
         path: 'plano',
         title: 'Plano e pagamento',
         loadComponent: () => import('./cliente/plano.page').then((m) => m.PlanoPage),

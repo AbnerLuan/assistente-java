@@ -32,10 +32,10 @@ interface ItemDaBarra {
 // O estado do WhatsApp se relê neste intervalo para a faixa "desconectado" (spec P, D8)
 export const INTERVALO_DO_WHATSAPP_MS = 15_000;
 
-// Configurar a IA e Meu WhatsApp ficam no "Mais" do celular e no menu lateral (spec P, P2, D10)
+// Configurar a IA, Meu WhatsApp e Equipe (P4) ficam no "Mais" do celular e no menu lateral (spec P, P2, D10)
 // Plano e pagamento e Ajuda (P3) são de qualquer usuário do cliente, como a Minha conta: não dependem de função
 interface ItemDoMais {
-  id: 'configurar' | 'whatsapp' | 'plano' | 'ajuda';
+  id: 'configurar' | 'whatsapp' | 'equipe' | 'plano' | 'ajuda';
   rota: string;
   rotulo: string;
   icone: string;
@@ -50,6 +50,7 @@ const ITENS_DO_MAIS: ItemDoMais[] = [
     icone: 'pi-sliders-h',
   },
   { id: 'whatsapp', rota: '/cliente/whatsapp', rotulo: 'Meu WhatsApp', icone: 'pi-whatsapp' },
+  { id: 'equipe', rota: '/cliente/equipe', rotulo: 'Equipe', icone: 'pi-users' },
   {
     id: 'plano',
     rota: '/cliente/plano',
