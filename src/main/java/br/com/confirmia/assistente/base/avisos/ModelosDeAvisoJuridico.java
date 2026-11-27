@@ -31,7 +31,8 @@ final class ModelosDeAvisoJuridico {
 						+ "Depois da primeira cobrança você ainda tem 7 dias para desistir e receber tudo de volta.",
 				"Para cancelar sem custo, fale com o nosso suporte antes do fim do teste. O que vale está no termo do teste: " + linkDoTermo,
 				"Acompanhe o seu teste no painel: " + linkDoPainel);
-		return montar(para, "Seu teste do Deu Retorno termina em " + fimTexto, chave, "Faltam 3 dias para o fim do seu teste", paragrafos, "Abrir o painel", linkDoPainel,
+		return montar(para, "Seu teste do Deu Retorno termina em " + fimTexto, chave, "Faltam 3 dias para o fim do seu teste", paragrafos, "Abrir o painel",
+				linkDoPainel,
 				"Aviso automático. Este e-mail só é enviado uma vez.");
 	}
 
@@ -41,11 +42,13 @@ final class ModelosDeAvisoJuridico {
 		var html = new StringBuilder();
 		for (DocumentoAceito d : documentos) {
 			linhas.append("- ").append(d.titulo()).append(", versão ").append(d.versao()).append(": ").append(d.link()).append('\n');
-			html.append("<li>").append(escapar(d.titulo())).append(", versão ").append(escapar(d.versao())).append(": <a href=\"").append(escapar(d.link())).append("\">")
+			html.append("<li>").append(escapar(d.titulo())).append(", versão ").append(escapar(d.versao())).append(": <a href=\"").append(escapar(d.link()))
+					.append("\">")
 					.append(escapar(d.link())).append("</a></li>");
 		}
 		String abertura = "Recebemos o seu aceite dos documentos abaixo. Guarde este e-mail: ele traz a versão que você aceitou e o link do texto dela.";
-		String puro = "Aceite registrado\n\n" + abertura + "\n\n" + linhas + "\nO aceite fica registrado com a data, o IP e a versão. Se não foi você, avise o suporte.\n";
+		String puro = "Aceite registrado\n\n" + abertura + "\n\n" + linhas
+				+ "\nO aceite fica registrado com a data, o IP e a versão. Se não foi você, avise o suporte.\n";
 		String corpo = "<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937\">"
 				+ "<p style=\"font-family:Sora,Arial,sans-serif;font-size:18px;font-weight:700;color:" + COR + "\">Deu Retorno</p>"
 				+ "<h1 style=\"font-family:Sora,Arial,sans-serif;font-size:20px\">Aceite registrado</h1><p>" + escapar(abertura) + "</p><ul>" + html + "</ul>"

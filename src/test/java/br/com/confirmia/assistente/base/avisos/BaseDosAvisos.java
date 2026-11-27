@@ -29,9 +29,11 @@ abstract class BaseDosAvisos extends BaseDoCadastro {
 		PostgresDeTeste.compartilhado().semearComoDono(cliente,
 				"INSERT INTO cliente (id, nome, situacao) VALUES (" + cliente + ", 'Clinica Sintetica " + cliente + "', '" + situacao + "')");
 		PostgresDeTeste.compartilhado().semearComoDono(cliente,
-				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + cliente * 100 + ", '" + emailDoResponsavel
+				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + cliente * 100 + ", '"
+						+ emailDoResponsavel
 						+ "', 'Responsavel', 'x', false, now(), now())",
-				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + (cliente * 100 + 1) + ", 'outro" + cliente
+				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + (cliente * 100 + 1) + ", 'outro"
+						+ cliente
 						+ "@exemplo.test', 'Outro', 'x', false, now(), now())");
 	}
 

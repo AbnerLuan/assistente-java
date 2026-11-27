@@ -13,7 +13,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.avisos.ConfirmacaoDoAceite;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
@@ -37,8 +39,11 @@ public class Verificacao {
 	private final PropriedadesDaConta propriedades;
 	private final Clock relogio;
 	private final AceitesDoCadastro aceites;
+	private final ConfirmacaoDoAceite confirmacao;
 
-	Verificacao(RepositorioDeCadastro repositorio, PropriedadesDaConta propriedades, Clock relogio, AceitesDoCadastro aceites) {
+	Verificacao(RepositorioDeCadastro repositorio, PropriedadesDaConta propriedades, Clock relogio, AceitesDoCadastro aceites,
+			ConfirmacaoDoAceite confirmacao) {
+		this.confirmacao = confirmacao;
 		this.aceites = aceites;
 		this.repositorio = repositorio;
 		this.propriedades = propriedades;
@@ -74,12 +79,26 @@ public class Verificacao {
 			var feito = ContextoDoCliente.naCamadaDaEquipe(
 					() -> repositorio.verificar(hashDoToken, senhaHash, agora, propriedades.nichos().getFirst(), aceitesJson, ip, cortar(agente)));
 			feito.ifPresent(v -> LOG.info("Pré-cadastro verificado: cliente {} pendente criado (usuário {})", v.clienteId(), v.usuarioId()));
+			feito.ifPresent(v -> confirmarOsAceites(v.clienteId(), v.usuarioId()));
 			return feito.map(v -> new ClienteVerificado(v.clienteId(), v.usuarioId()));
 		}
 		catch (DuplicateKeyException emailJaVirouConta) {
 			// Outro pré-cadastro do mesmo e-mail foi verificado antes: nada nasce, e este link não serve mais
 			LOG.warn("Verificação recusada: o e-mail já virou conta");
 			return Optional.empty();
+		}
+	}
+
+	/** Os aceites que a função do banco gravou, confirmados por e-mail ao e-mail da conta (spec J, D2); uma falha aqui nunca desfaz a verificação. */
+	private void confirmarOsAceites(long clienteId, long usuarioId) {
+		try {
+			ContextoDoCliente.executar(new IdDoCliente(clienteId), () -> {
+				var ids = confirmacao.dosAceitesDoUsuario(usuarioId);
+				confirmacao.confirmar(ids);
+			});
+		}
+		catch (RuntimeException falhou) {
+			LOG.warn("Confirmação dos aceites do cliente {} não preparada: {}", clienteId, falhou.getClass().getSimpleName());
 		}
 	}
 

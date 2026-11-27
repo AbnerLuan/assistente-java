@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.base.equipe.provisionamento;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.avisos.ConfirmacaoDoAceite;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
@@ -20,11 +21,13 @@ public class AceiteManualDaEquipe {
 	private final DocumentosVigentes termos;
 	private final RegistroDeAceites aceites;
 	private final JdbcClient jdbc;
+	private final ConfirmacaoDoAceite confirmacao;
 
-	AceiteManualDaEquipe(DocumentosVigentes termos, RegistroDeAceites aceites, JdbcClient jdbc) {
+	AceiteManualDaEquipe(DocumentosVigentes termos, RegistroDeAceites aceites, JdbcClient jdbc, ConfirmacaoDoAceite confirmacao) {
 		this.termos = termos;
 		this.aceites = aceites;
 		this.jdbc = jdbc;
+		this.confirmacao = confirmacao;
 	}
 
 	/** {@code 404} se o cliente não existe; {@code 422} se o documento ou a versão não existem no repositório. */
@@ -38,7 +41,9 @@ public class AceiteManualDaEquipe {
 			if (jdbc.sql("SELECT count(*) FROM cliente WHERE id = ?").param(clienteId).query(Long.class).single() == 0) {
 				throw new ErroHttp(404, "Cliente não encontrado");
 			}
-			aceites.registrar(documento, versao, RegistroDeAceites.MANUAL, null, ip, agente, evidencia, membro.membroId());
+			var gravado = aceites.gravar(documento, versao, RegistroDeAceites.MANUAL, null, ip, agente, evidencia, membro.membroId());
+			// O aceite manual não tem usuário: a confirmação vai ao responsável do cliente, que aceitou por escrito (spec J, D2)
+			gravado.idNovo().ifPresent(id -> confirmacao.confirmar(java.util.List.of(id)));
 			return null;
 		}));
 	}
