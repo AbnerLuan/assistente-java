@@ -62,6 +62,10 @@ class SegredosDoCadastroTest extends BaseDoCadastro {
 		// idempotente
 		String uma = TokenNoLog.mascarar("#t=" + "B".repeat(43));
 		assertThat(TokenNoLog.mascarar(uma)).isEqualTo(uma);
-		assertThat(MascaraDoRegistro.VARIAVEIS_SECRETAS).contains("EMAIL_API_KEY", "GOOGLE_OAUTH_CLIENT_SECRET");
+		// os segredos novos entram na máscara pelos sufixos (_API_KEY, _SECRET): o valor do ambiente sai como ***
+		var mascara = new MascaraDoRegistro(
+				java.util.Map.of("EMAIL_API_KEY", "re_chave-sintetica-do-email-1", "GOOGLE_OAUTH_CLIENT_SECRET", "google-segredo-sintetico-1"), i -> "t",
+				new br.com.confirmia.assistente.base.teste.MonotonicoDeTeste());
+		assertThat(mascara.mascarar("a re_chave-sintetica-do-email-1 b google-segredo-sintetico-1")).isEqualTo("a *** b ***");
 	}
 }

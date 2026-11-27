@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -115,6 +116,7 @@ class CadastroController {
 	ResponseEntity<Map<String, Object>> reenviar(HttpServletRequest requisicao) {
 		var erros = new Erros();
 		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
+		@Nullable
 		String email = corpoJson == null ? null : ModelosDaConta.lerSoEmail(corpoJson, erros);
 		erros.lancarSeHouver();
 		preCadastro.reenviar(Objects.requireNonNull(email), requisicao.getRemoteAddr());
@@ -129,6 +131,7 @@ class CadastroController {
 	ResponseEntity<Map<String, Object>> esqueci(HttpServletRequest requisicao) {
 		var erros = new Erros();
 		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
+		@Nullable
 		String email = corpoJson == null ? null : ModelosDaConta.lerSoEmail(corpoJson, erros);
 		erros.lancarSeHouver();
 		redefinicao.esqueci(Objects.requireNonNull(email), requisicao.getRemoteAddr());

@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Map;
+import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,9 +87,9 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 				OffsetDateTime agora = OffsetDateTime.now(relogio);
 				Map<String, Object> dados = jdbc.sql("SELECT count(*) AS n, extract(epoch from min(criado_em)) AS primeira FROM equipe.tentativa "
 						+ "WHERE tipo = ? AND chave = ? AND criado_em > ?").params(tipo, chave, agora.minus(janela)).query().singleRow();
-				long usadas = ((Number) dados.get("n")).longValue();
+				long usadas = ((Number) Objects.requireNonNull(dados.get("n"))).longValue();
 				if (usadas >= limite) {
-					double primeira = ((Number) dados.get("primeira")).doubleValue();
+					double primeira = ((Number) Objects.requireNonNull(dados.get("primeira"))).doubleValue();
 					long espera = Math.max(1, (long) Math.ceil(primeira + janela.toSeconds() - agora.toEpochSecond()));
 					throw new ErroHttp(429, "Muitas tentativas: espere um pouco e tente de novo", Map.of("Retry-After", String.valueOf(espera)));
 				}
@@ -96,7 +97,7 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 						.query(Long.class)
 						.single();
 			});
-			return java.util.Objects.requireNonNull(id);
+			return Objects.requireNonNull(id);
 		});
 	}
 

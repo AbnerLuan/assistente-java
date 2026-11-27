@@ -92,7 +92,7 @@ public final class CarteiroResend implements CarteiroDeEmail {
 		throw new FalhaNoEnvio("O provedor de e-mail recusou o envio (" + status + ")", false);
 	}
 
-	/** Um campo de texto do JSON da resposta, ou {@code ?}: só o {@code id} e o {@code name} do erro são lidos, nunca a mensagem. */
+	/** Um campo de texto do JSON da resposta, ou {@code ?}: só o {@code id} e o código do erro ({@code "name"} no JSON) são lidos, nunca a mensagem. */
 	private static String campo(String resposta, String nome) {
 		try {
 			@Nullable

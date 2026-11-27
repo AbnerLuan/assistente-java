@@ -1,5 +1,7 @@
 package br.com.confirmia.assistente.base.email;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Os e-mails do cadastro (spec C, C2, D17): texto simples, em HTML e em texto puro, com a marca. Sora e Inter caem para as fontes do sistema (e-mail não carrega fonte). Nenhum
  * leva o token fora do link; o nome da pessoa entra escapado no HTML.
@@ -48,12 +50,13 @@ public final class ModelosDeEmail {
 				"Aviso automático.");
 	}
 
-	private static Email montar(String para, String assunto, String chave, String titulo, String texto, String botao, String link, String rodape) {
+	private static Email montar(String para, String assunto, String chave, String titulo, String texto, @Nullable String botao, @Nullable String link,
+			String rodape) {
 		String html = "<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937\">"
 				+ "<p style=\"font-family:Sora,Arial,sans-serif;font-size:18px;font-weight:700;color:" + COR + "\">Deu Retorno</p>"
 				+ "<h1 style=\"font-family:Sora,Arial,sans-serif;font-size:20px\">" + escapar(titulo) + "</h1><p>" + escapar(texto) + "</p>"
 				+ (link == null ? "" : "<p><a href=\"" + escapar(link) + "\" style=\"display:inline-block;background:" + COR
-						+ ";color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none\">" + escapar(botao)
+						+ ";color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none\">" + escapar(botao == null ? "" : botao)
 						+ "</a></p><p style=\"font-size:12px;color:#6b7280\">"
 						+ escapar(link) + "</p>")
 				+ "<p style=\"font-size:12px;color:#6b7280\">" + escapar(rodape) + "</p></div>";
