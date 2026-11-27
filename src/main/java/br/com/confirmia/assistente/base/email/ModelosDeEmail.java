@@ -50,6 +50,30 @@ public final class ModelosDeEmail {
 				"Aviso automático.");
 	}
 
+	/** O aviso à equipe quando um cliente envia o formulário de ativação (D20): o nome da clínica e o ritmo de aprovação da semana (o "no máximo 5" só avisa). */
+	public static Email cadastroEnviado(String para, String nomeDaClinica, long clienteId, int aprovadosNaSemana) {
+		// O nome é texto livre do cliente: uma linha só no assunto (sem quebra de linha) e escapado no HTML
+		String clinica = nomeDaClinica.replaceAll("\\s+", " ").strip();
+		return montar(para, "Deu Retorno: cadastro enviado por " + clinica, "cadastro-enviado:" + clienteId, "Cadastro enviado",
+				clinica + " enviou o cadastro (cliente " + clienteId + "). " + aprovadosNaSemana
+						+ " aprovado(s) nos últimos 7 dias. Veja a ficha na fila de cadastros do painel.",
+				null, null, "Aviso automático.");
+	}
+
+	/** O e-mail ao cliente quando a equipe aprova o cadastro (D11): o link do painel. */
+	public static Email contaAtivada(String para, String nome, String link, String chave) {
+		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Olá, " + nome + "!",
+				"A equipe do Deu Retorno ativou a sua conta. Entre no painel e conecte o seu WhatsApp quando estiver com o celular na mão.", "Entrar no painel",
+				link,
+				"Em caso de dúvida, responda esta mensagem.");
+	}
+
+	/** O e-mail neutro quando a equipe recusa o cadastro (D10): nunca leva o motivo interno. */
+	public static Email cadastroRecusado(String para, String nome, String chave) {
+		return montar(para, "Sobre o seu cadastro no Deu Retorno", chave, "Olá, " + nome + "!",
+				"Não conseguimos ativar a sua conta agora. Se quiser conversar sobre isso, responda esta mensagem.", null, null, "Aviso automático.");
+	}
+
 	private static Email montar(String para, String assunto, String chave, String titulo, String texto, @Nullable String botao, @Nullable String link,
 			String rodape) {
 		String html = "<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937\">"

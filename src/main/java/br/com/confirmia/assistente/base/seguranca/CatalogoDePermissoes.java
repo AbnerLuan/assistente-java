@@ -187,13 +187,15 @@ public final class CatalogoDePermissoes {
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
 				"POST /api/auth/senha", "GET /api/cliente/painel", "GET /api/conta", "GET /api/conta/aceites", "POST /api/conta/aceites",
-				"GET /api/conta/situacao");
+				"GET /api/conta/situacao", "GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
 		SO_EQUIPE = conjunto(
 				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
-				"POST /api/equipe/clientes/{id}/acesso");
+				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/cadastros", "GET /api/equipe/cadastros/{id}",
+				"POST /api/equipe/cadastros/{id}/aprovar",
+				"POST /api/equipe/cadastros/{id}/recusar");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
 				"POST /api/conversas", "PUT /api/conversas/{id}/destino");
 		// O painel do cliente lê o modo antes da troca da senha provisória: a troca abre dentro do shell do cliente (spec P, CAP.10)

@@ -125,7 +125,7 @@ final class ModelosDaConta {
 		return email;
 	}
 
-	private static @Nullable List<AceiteDoPedido> lerAceites(JsonNode obj, List<Object> base, Erros erros) {
+	static @Nullable List<AceiteDoPedido> lerAceites(JsonNode obj, List<Object> base, Erros erros) {
 		var loc = Pydantic.loc(base, "aceites");
 		JsonNode lista = obj.get("aceites");
 		if (lista == null) {
