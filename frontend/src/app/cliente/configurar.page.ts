@@ -225,15 +225,22 @@ export function erroAmigavel(erro: unknown): string {
             <section class="otz-card" aria-labelledby="cfg-mensagens" data-passo="mensagens">
               <h2 class="otz-secao__titulo" id="cfg-mensagens">Mensagens e avisos</h2>
               <div class="otz-campo">
-                <label class="otz-campo__rotulo" for="cfg-passar">Mensagem ao passar para a equipe</label>
+                <label class="otz-campo__rotulo" for="cfg-passar">Mensagem ao passar para a equipe (obrigatória)</label>
                 <textarea
                   class="otz-campo__controle"
                   id="cfg-passar"
                   rows="3"
+                  required
+                  [attr.aria-invalid]="mensagemVazia() ? true : null"
                   [maxLength]="limiteMensagem"
                   [value]="mensagemAoPassar()"
                   (input)="mensagemAoPassar.set(valorDe($event))"
                 ></textarea>
+                @if (mensagemVazia()) {
+                  <p class="otz-campo__erro" data-erro-mensagem>
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>Escreva a mensagem que o cliente recebe.
+                  </p>
+                }
                 <p class="otz-kpi__referencia">
                   O que o cliente lê quando a IA chama a equipe. {{ mensagemAoPassar().length }}/{{ limiteMensagem }}
                 </p>
@@ -313,6 +320,8 @@ export class ConfigurarPage {
   );
   protected readonly frase = computed(() => fraseDoHorario(this.acompanhado() ? 'acompanhado' : this.como()));
   protected readonly resumo = resumoDoDia;
+  protected readonly mensagemVazia = computed(() => this.passo() === this.total && this.tentouSalvar() && !this.mensagemAoPassar().trim());
+  private readonly tentouSalvar = signal(false);
 
   private carregadoDe: number | null = null;
 
@@ -424,6 +433,9 @@ export class ConfigurarPage {
   }
 
   private salvar(): void {
+    this.tentouSalvar.set(true);
+    // A mensagem ao passar para a equipe é obrigatória: confere antes do PUT
+    if (!this.mensagemAoPassar().trim()) return;
     const id = this.numeroId();
     if (id === null || this.salvando()) return;
     this.salvando.set(true);

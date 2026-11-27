@@ -52,6 +52,7 @@ class AtendimentoDoClienteController {
 	@SoComPainelDoCliente
 	@ExigePermissao(funcao = "cliente_config", nivel = "ver")
 	Map<String, Object> obter(@PathVariable("numero_id") String idBruto) {
+		exigirPainelDoCliente();
 		long id = idDoCaminho(idBruto);
 		doPerfil.numeroExistente(id);
 		return doCliente(gravacao.saida(id));
@@ -63,6 +64,7 @@ class AtendimentoDoClienteController {
 	@ExigePermissao(funcao = "cliente_config", nivel = "editar")
 	@ComCorpoJson
 	Map<String, Object> gravar(@PathVariable("numero_id") String idBruto, HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		exigirPainelDoCliente();
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "numero_id", idBruto, 1, Long.MAX_VALUE);
 		var corpo = ModelosDoPainel.lerConfigDoClienteIn(Pydantic.corpoJson(requisicao, erros), erros);
@@ -73,10 +75,27 @@ class AtendimentoDoClienteController {
 			throw new ErroHttp(422, "número acompanhado pela equipe: só a equipe muda como a IA responde");
 		}
 		// Corpo vazio: nada a gravar (o caso de uso de hoje não aceita um UPDATE sem coluna)
-		var saida = corpo.campos().isEmpty() ? gravacao.saida(id) : gravacao.gravar(id, corpo.campos());
+		Map<String, Object> saida;
+		try {
+			saida = corpo.campos().isEmpty() ? gravacao.saida(id) : gravacao.gravar(id, corpo.campos());
+		}
+		catch (ErroHttp recusa) {
+			// O 422 de hoje fala em "nuvem" e "endpoint da empresa": o cliente lê uma frase neutra
+			if (recusa.status() == 422 && recusa.getMessage() != null && recusa.getMessage().contains("não configurad")) {
+				throw new ErroHttp(422, "assistente indisponível; fale com a equipe");
+			}
+			throw recusa;
+		}
 		// A primeira vez que o cliente salva, o passo "revisar as instruções" fica feito (D14)
 		painel.instrucoesRevisadas(sessao);
 		return doCliente(saida);
+	}
+
+	/** O cliente da instalação (a operação) e a chave desligada ficam em {@code operacao} (D3): estas rotas não existem para eles. */
+	private void exigirPainelDoCliente() {
+		if (!painel.modoCliente()) {
+			throw new ErroHttp(404, "Not Found");
+		}
 	}
 
 	private static long idDoCaminho(String bruto) {

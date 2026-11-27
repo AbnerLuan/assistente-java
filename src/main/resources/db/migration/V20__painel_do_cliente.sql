@@ -3,7 +3,7 @@
 --   * painel_do_cliente (tabela de negócio, D14): o que o painel do cliente guarda de cada cliente: quando as instruções da IA foram revisadas pela primeira vez e quando
 --     o responsável dispensou os primeiros passos. A aplicação lê, insere e atualiza; nada se apaga.
 --   * Migração de dados (D13 da conta, D5): o responsável de cada cliente que não é o da instalação (o primeiro usuário, o de menor id, como a conta C1 define) perde
---     atendimento_config e atendimento_sombra (funções técnicas, que a barreira da D5 já ignora para ele) e ganha cliente_config editar. O cliente 1 (a instalação, onde
+--     atendimento_config e atendimento_sombra (funções técnicas, que a barreira da D5 já ignora para ele) e ganha cliente_config no maior nível que tinha nas duas (editar se alguma era editar, senão ver). O cliente 1 (a instalação, onde
 --     correm o PESSOAL e a operação) não muda.
 --
 -- Compatível com a imagem anterior (V19): só acrescenta uma tabela de negócio com tenant_id e política (a ConferenciaDoIsolamento da anterior a aceita). A única mudança em
@@ -37,10 +37,11 @@ WITH responsavel AS (
 ), trocados AS (
   DELETE FROM painel_permissao p USING responsavel r
    WHERE p.tenant_id = r.tenant_id AND p.usuario_id = r.usuario_id AND p.funcao IN ('atendimento_config', 'atendimento_sombra')
-  RETURNING p.tenant_id, p.usuario_id
+  RETURNING p.tenant_id, p.usuario_id, p.nivel
 )
+-- O nível novo é o maior que a pessoa já tinha nas duas funções antigas: editar se alguma era editar, senão ver (a troca nunca sobe o privilégio)
 INSERT INTO painel_permissao (tenant_id, usuario_id, funcao, nivel)
-SELECT DISTINCT tenant_id, usuario_id, 'cliente_config', 'editar' FROM trocados
+SELECT tenant_id, usuario_id, 'cliente_config', CASE WHEN bool_or(nivel = 'editar') THEN 'editar' ELSE 'ver' END FROM trocados GROUP BY tenant_id, usuario_id
 ON CONFLICT DO NOTHING;
 
 ALTER TABLE painel_usuario FORCE ROW LEVEL SECURITY;
