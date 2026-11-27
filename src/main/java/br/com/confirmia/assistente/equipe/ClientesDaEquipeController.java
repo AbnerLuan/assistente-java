@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.equipe;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -49,7 +50,8 @@ class ClientesDaEquipeController {
 		var corpoJson = Pydantic.corpoJson(requisicao, erros);
 		var corpo = corpoJson == null ? null : ModelosDaEquipe.lerCliente(corpoJson, erros, provisionamento.nichos());
 		erros.lancarSeHouver();
-		var criado = provisionamento.criarPelaEquipe(corpo.nome(), corpo.nicho(), corpo.responsavelNome(), corpo.responsavelEmail());
+		var novo = Objects.requireNonNull(corpo);
+		var criado = provisionamento.criarPelaEquipe(novo.nome(), novo.nicho(), novo.responsavelNome(), novo.responsavelEmail());
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("cliente_id", criado.clienteId());
 		saida.put("usuario_id", criado.usuarioId());
@@ -68,7 +70,8 @@ class ClientesDaEquipeController {
 		var corpoJson = Pydantic.corpoJson(requisicao, erros);
 		var corpo = corpoJson == null ? null : ModelosDaEquipe.lerAceiteManual(corpoJson, erros);
 		erros.lancarSeHouver();
-		aceiteManual.registrar(id, corpo.documento(), corpo.versao(), corpo.evidencia(), requisicao.getRemoteAddr(), requisicao.getHeader("User-Agent"));
+		var aceite = Objects.requireNonNull(corpo);
+		aceiteManual.registrar(id, aceite.documento(), aceite.versao(), aceite.evidencia(), requisicao.getRemoteAddr(), requisicao.getHeader("User-Agent"));
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(Map.of("ok", true));
 	}
 }

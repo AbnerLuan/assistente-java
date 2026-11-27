@@ -47,8 +47,8 @@ public class RegistroDeAceites {
 		}
 		jdbc.sql("INSERT INTO aceite (usuario_id, documento, versao, sha256, aceito_em, ip, agente, origem, evidencia, registrado_por) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
-				.params(usuarioId, documento, versao, hash, OffsetDateTime.now(relogio), ip, cortar(agente, LIMITE_DO_AGENTE), origem,
-						cortar(evidencia, LIMITE_DA_EVIDENCIA), registradoPor)
+				.params(java.util.Arrays.asList(usuarioId, documento, versao, hash, OffsetDateTime.now(relogio), ip, cortar(agente, LIMITE_DO_AGENTE), origem,
+						cortar(evidencia, LIMITE_DA_EVIDENCIA), registradoPor))
 				.update();
 		return true;
 	}

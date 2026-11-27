@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -67,11 +70,11 @@ class AceitesController {
 		var pedidos = corpoJson == null ? null : lerPedidos(corpoJson, erros);
 		erros.lancarSeHouver();
 		var sessao = (Sessao) requisicao.getAttribute(Sessao.ATRIBUTO);
-		conta.aceitar(sessao.usuarioId(), pedidos, requisicao.getRemoteAddr(), requisicao.getHeader("User-Agent"));
+		conta.aceitar(sessao.usuarioId(), Objects.requireNonNull(pedidos), requisicao.getRemoteAddr(), requisicao.getHeader("User-Agent"));
 		return ResponseEntity.status(HttpStatus.CREATED).contentType(MediaType.APPLICATION_JSON).body(Map.of("ok", true));
 	}
 
-	private static List<ContaDoCliente.Pedido> lerPedidos(JsonNode corpo, Erros erros) {
+	private static @Nullable List<ContaDoCliente.Pedido> lerPedidos(JsonNode corpo, Erros erros) {
 		var base = Pydantic.loc("body");
 		JsonNode obj = Pydantic.objeto(erros, base, corpo);
 		if (obj == null) {
@@ -98,7 +101,9 @@ class AceitesController {
 				if (item == null) {
 					continue;
 				}
+				@Nullable
 				String documento = texto(item, "documento", locItem, erros, 60);
+				@Nullable
 				String versao = texto(item, "versao", locItem, erros, 30);
 				Pydantic.extraProibido(erros, locItem, item, CAMPOS_DO_ITEM);
 				if (documento != null && versao != null) {
@@ -110,7 +115,7 @@ class AceitesController {
 		return erros.tamanho() > antes ? null : pedidos;
 	}
 
-	private static String texto(JsonNode obj, String campo, List<Object> base, Erros erros, int maximo) {
+	private static @Nullable String texto(JsonNode obj, String campo, List<Object> base, Erros erros, int maximo) {
 		if (!obj.has(campo)) {
 			Pydantic.faltando(erros, Pydantic.loc(base, campo));
 			return null;
