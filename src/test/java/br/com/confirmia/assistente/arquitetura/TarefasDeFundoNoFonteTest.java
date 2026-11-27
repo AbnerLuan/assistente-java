@@ -38,7 +38,9 @@ class TarefasDeFundoNoFonteTest {
 			// o número de um cliente que não é o da instalação tem prefixo, limite e termo de risco; o da instalação não muda (C1, D14)
 			RAIZ + "base/limites/PortaoDoNumeroNovo.java",
 			// a tarefa dos relatórios nunca emite para o cliente da instalação, que é a operação e não uma clínica em teste (R, CAR.23)
-			RAIZ + "atendimento/relatorios/MarcosDoRelatorio.java");
+			RAIZ + "atendimento/relatorios/MarcosDoRelatorio.java",
+			// o aviso do fim do teste também nunca vai para o cliente da instalação, que não é uma clínica em teste (J, CAJ.6)
+			RAIZ + "base/avisos/AvisoDoFimDoTeste.java");
 
 	private static List<Path> arquivos() throws IOException {
 		try (Stream<Path> todos = Files.walk(FONTES)) {
