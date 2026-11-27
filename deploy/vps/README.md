@@ -154,7 +154,7 @@ O deploy automático da 19a não exige nenhum passo manual no `caddy`: o Caddyfi
    `ATENDIMENTO_ENDERECO` e o `BACKUP_AGE_RECIPIENT` (a chave pública do `age`; a privada fica fora da VPS).
    No `.env.atendimento`, **antes de ligar a retomada** (`assistente.retomada.ativo`), defina `RETOMADA_SUPRESSAO_SEGREDO`
    (aleatório, no mínimo 32 bytes; o valor nunca vai a log, resposta ou banco): é o segredo do HMAC da lista de supressão da exclusão por titular. Com a
-   retomada ligada e sem ele, a aplicação recusa subir; com a retomada desligada, sobe normalmente. Trocá-lo invalida as marcas `hmac1:` já gravadas.
+   retomada ligada e sem ele, a aplicação recusa subir; com a retomada desligada, sobe normalmente. Depois de configurado, **não o remova nem o troque**: trocar invalida as marcas `hmac1:` já gravadas (os contatos excluídos voltariam a ser elegíveis); sem ele, a exclusão por titular cai no `sha256:` antigo, com um WARN.
 3. `atendimento.sh ligar` (sem tráfego público; o domínio segue em `503`). Pré-condições, backup frio cifrado do volume
    (`atendimento-pre-ligar-<data>.tar.gz.age`), a contagem de números por modo e a espera do `healthy`. Se houver número em modo com IA
    (fora de `desligado` e `sombra`), recusa sem `--confirmo-modos` (DD19.2). Memória livre abaixo de 768 MB (`ATENDIMENTO_MEMORIA_MIN_MB`) recusa.

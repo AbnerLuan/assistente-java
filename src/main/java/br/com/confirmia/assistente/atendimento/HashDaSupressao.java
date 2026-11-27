@@ -47,9 +47,19 @@ public class HashDaSupressao {
 		return new HashDaSupressao(retomadaAtiva, segredo);
 	}
 
-	/** O valor gravado para o jid do cliente (tenant); o segredo ausente (retomada desligada) não gera valor. */
+	/** Se há segredo (com a retomada desligada ele pode faltar). */
+	public boolean temSegredo() {
+		return segredo.length > 0;
+	}
+
+	/** O valor gravado na exclusão por titular: {@code hmac1:} com segredo; sem ele, o {@code sha256:} de antes (a exclusão nunca falha). */
+	public String valorParaGravar(long tenantId, String jid) {
+		return temSegredo() ? valor(tenantId, jid) : valorAntigo(jid);
+	}
+
+	/** O valor gravado para o jid do cliente (tenant); sem o segredo não há HMAC. */
 	public String valor(long tenantId, String jid) {
-		if (segredo.length == 0) {
+		if (!temSegredo()) {
 			throw new IllegalStateException("RETOMADA_SUPRESSAO_SEGREDO ausente: não há como gerar o valor da lista de supressão");
 		}
 		byte[] chave = hmac(segredo, ("supressao:" + tenantId).getBytes(StandardCharsets.UTF_8));
@@ -72,15 +82,8 @@ public class HashDaSupressao {
 	}
 
 	/** Se o jid está na lista (valores como gravados): comparação em tempo constante. */
-	public boolean suprimido(long tenantId, String jid, java.util.Collection<String> gravados) {
-		boolean achou = false;
-		for (String forma : formas(tenantId, jid)) {
-			byte[] esperado = forma.getBytes(StandardCharsets.UTF_8);
-			for (String gravado : gravados) {
-				achou |= MessageDigest.isEqual(esperado, gravado.getBytes(StandardCharsets.UTF_8));
-			}
-		}
-		return achou;
+	public boolean suprimido(long tenantId, String jid, java.util.Set<String> gravados) {
+		return formas(tenantId, jid).stream().anyMatch(gravados::contains);
 	}
 
 	private static byte[] hmac(byte[] chave, byte[] dados) {

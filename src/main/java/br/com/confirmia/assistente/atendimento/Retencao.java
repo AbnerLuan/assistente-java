@@ -249,9 +249,12 @@ public class Retencao {
 			boolean marcaEmClaro = jdbc.sql("SELECT count(*) FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
 					.query(Long.class).single() > 0;
 			if (marcaEmClaro) {
+				if (!supressao.temSegredo()) {
+					log.warn("RETOMADA_SUPRESSAO_SEGREDO ausente: a marca 'sem retomada' da exclusão por titular ficou com o hash sem segredo (sha256:)");
+				}
 				jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) SELECT numero_id, ?, origem, criado_em "
 						+ "FROM contato_sem_retomada WHERE numero_id = ? AND jid = ? ON CONFLICT DO NOTHING")
-						.params(supressao.valor(ContextoDoCliente.exigir().valor(), jid), numeroId, jid).update();
+						.params(supressao.valorParaGravar(ContextoDoCliente.exigir().valor(), jid), numeroId, jid).update();
 				jdbc.sql("DELETE FROM contato_sem_retomada WHERE numero_id = ? AND jid = ?").params(numeroId, jid).update();
 			}
 			Long conversaId = jdbc.sql("SELECT id FROM conversa WHERE numero_id = ? AND jid = ?").params(numeroId, jid)

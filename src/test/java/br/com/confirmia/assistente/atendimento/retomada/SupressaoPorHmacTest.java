@@ -24,6 +24,9 @@ class SupressaoPorHmacTest extends BaseDaRetomada {
 	private static final LocalDateTime QUARTA_12H = LocalDateTime.of(2026, 10, 14, 12, 0);
 	private static final String SEGREDO = "segredo-sintetico-unitario-0123456789-abcdefghij";
 
+	@org.springframework.beans.factory.annotation.Autowired
+	RepositorioDaRetomada repositorio;
+
 	@Value("${assistente.retomada.supressao.segredo}")
 	String segredoDosTestes;
 
@@ -82,5 +85,19 @@ class SupressaoPorHmacTest extends BaseDaRetomada {
 				.params(numA, HashDaSupressao.valorAntigo(CLI + "9"), F.format(SEGUNDA_1830)).update();
 		relogio.definir(QUARTA_12H);
 		assertThat(laco.voltar()).as("a marca é de outro jid").isEqualTo(1);
+	}
+
+	@Test
+	void quero_receber_tira_a_marca_hmac1_e_o_contato_volta_a_ser_retomado() {
+		retomavel(CLI);
+		jdbc.sql("INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (?, ?, 'palavra', ?)").params(numA, CLI, F.format(SEGUNDA_1830))
+				.update();
+		retencao.apagarTitular(numA, CLI);
+		assertThat(jdbc.sql("SELECT jid FROM contato_sem_retomada").query(String.class).single()).startsWith("hmac1:");
+		retomavel(CLI);
+		assertThat(repositorio.tirarMarca(numA, CLI)).isTrue();
+		assertThat(contar("contato_sem_retomada", "")).isZero();
+		relogio.definir(QUARTA_12H);
+		assertThat(laco.voltar()).isEqualTo(1);
 	}
 }
