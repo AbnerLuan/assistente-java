@@ -4,6 +4,7 @@ import { soAtendimentoGuard, soPessoalGuard, telaInicialGuard } from './core/per
 import { ExigenciaDaRota, permissaoGuard } from './core/permissao.guard';
 import { alteracoesPendentesGuard } from './shared/alteracoes-pendentes.guard';
 import { soNoModoClienteGuard } from './cliente/modo.guard';
+import { pendenteGuard } from './conta/pendente.guard';
 
 // Spec 13: o que cada tela pede (core/permissao.guard.ts); o servidor confere de novo na API.
 function exige(exigencia: ExigenciaDaRota): ExigenciaDaRota {
@@ -45,6 +46,13 @@ export const routes: Routes = [
     loadComponent: () => import('./conta/aguardando.page').then((m) => m.AguardandoPage),
   },
   {
+    // Spec C, C3: o formulário de ativação em passos, fora do casco (o cliente pendente não tem o painel); o servidor só deixa o responsável de um cliente pendente salvar
+    path: 'conta/ativacao',
+    title: 'Ativar a conta',
+    canActivate: [authGuard],
+    loadComponent: () => import('./conta/ativacao.page').then((m) => m.AtivacaoPage),
+  },
+  {
     // Spec 13: fora do Shell, como o login. Com trocar_senha, é a única tela que abre.
     path: 'senha',
     title: 'Trocar senha',
@@ -55,7 +63,8 @@ export const routes: Routes = [
     // Spec 13: usuário sem nenhuma função.
     path: 'sem-acesso',
     title: 'Sem acesso',
-    canActivate: [authGuard, permissaoGuard],
+    // Spec C, C3: o usuário de um cliente pendente vai para "Aguardando ativação" em vez de "Sem acesso"
+    canActivate: [authGuard, permissaoGuard, pendenteGuard],
     loadComponent: () => import('./senha/sem-acesso.page').then((m) => m.SemAcessoPage),
   },
   {
@@ -381,6 +390,19 @@ export const routes: Routes = [
         title: 'Novo cliente',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/novo-cliente.page').then((m) => m.NovoClientePage),
+      },
+      {
+        // Spec C3: a fila de aprovação e a ficha do cadastro (só a equipe; o servidor responde 403 "master" aos demais)
+        path: 'equipe/cadastros',
+        title: 'Cadastros',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/fila-de-cadastros.page').then((m) => m.FilaDeCadastrosPage),
+      },
+      {
+        path: 'equipe/cadastros/:id',
+        title: 'Ficha do cadastro',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/ficha-do-cadastro.page').then((m) => m.FichaDoCadastroPage),
       },
       {
         path: 'equipe/clientes/aceite',
