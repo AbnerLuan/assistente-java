@@ -1100,3 +1100,70 @@ export interface ClienteDoSuporte {
   erro_em: string | null;
   atencao: SeloDeAtencao[];
 }
+
+// Spec Suporte, S2: a ficha do cliente (GET /api/equipe/suporte/clientes/{id}) e o registro de atendimento do suporte.
+export type CanalDoSuporte = 'whatsapp' | 'ligacao' | 'reuniao' | 'outro';
+
+export interface FichaCobranca {
+  vencimento: string;
+  valor_centavos: number;
+  forma: string;
+  estado: string;
+  pago_em: string | null;
+}
+
+export interface FichaAssinatura {
+  estado: string;
+  plano: string;
+  plano_nome: string;
+  preco_mensal_centavos: number;
+  periodicidade: string;
+  cortesia: boolean;
+  teste_ate: string | null;
+  criado_em: string;
+  cobrancas: FichaCobranca[];
+}
+
+export interface FichaConta {
+  razao_social: string | null;
+  documento: string | null;
+  email_cobranca: string | null;
+  nicho: string | null;
+  origem: string | null;
+  aprovado_em: string | null;
+  criado_em: string | null;
+}
+
+export interface FichaAcesso {
+  membro: string;
+  modo: 'ver' | 'editar';
+  motivo: string | null;
+  aberto_em: string;
+  encerrado_em: string | null;
+}
+
+export interface AtendimentoDeSuporte {
+  id: number;
+  em: string;
+  canal: CanalDoSuporte;
+  minutos: number;
+  resumo: string;
+  membro: string;
+}
+
+export interface FichaDoCliente {
+  cliente: { id: number; nome: string; situacao: string; criado_em: string | null };
+  conta: FichaConta | null;
+  assinatura: FichaAssinatura | null;
+  resumo: Omit<ClienteDoSuporte, 'id' | 'nome' | 'situacao'> | null;
+  avisos: Record<string, { total: number; ultimo_em: string }>;
+  acessos: FichaAcesso[];
+  suporte: { minutos_mes: number; ultimos: AtendimentoDeSuporte[] };
+}
+
+export interface AtendimentoNovo {
+  em?: string;
+  canal: CanalDoSuporte;
+  minutos: number;
+  resumo: string;
+}

@@ -374,6 +374,13 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/aceite-manual.page').then((m) => m.AceiteManualPage),
       },
       {
+        // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)
+        path: 'equipe/clientes/:id',
+        title: 'Ficha do cliente',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/ficha-cliente.page').then((m) => m.FichaClientePage),
+      },
+      {
         // Spec C1: qualquer usuário vê os termos e os aceites; só o responsável aceita (o servidor confere).
         path: 'conta/termos',
         title: 'Termos',
