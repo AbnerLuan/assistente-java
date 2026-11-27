@@ -155,6 +155,12 @@ class FotografiaDosClientesTest extends BaseDoSuporte {
 		assertThat(resumo(A, "erro_em")).isNotNull();
 		assertThat(resumo(A, "numeros_total")).isNull();
 		assertThat(resumo(B, "numeros_total")).isEqualTo("0");
+		var itens = corpo(obterFora(LISTA, tokenDoDonoDaEquipe()));
+		var a = itens.get(0).get("id").asLong() == A ? itens.get(0) : itens.get(1);
+		assertThat(a.get("erro_em").isNull()).isFalse();
+		assertThat(a.get("atualizado_ha_s").isNull()).as("nunca calculou: sem \"atualizado há\"").isTrue();
+		assertThat(a.get("calculado_em").isNull()).isTrue();
+		assertThat(a.get("atencao")).extracting(n -> n.asString()).contains("fotografia_falhou");
 	}
 
 	// --- CAS.7: o dia do teste ---
@@ -183,7 +189,8 @@ class FotografiaDosClientesTest extends BaseDoSuporte {
 		assertThat(resumo(B, "inicio_do_teste::text")).as("sem assinatura, a aprovação").isEqualTo("2026-11-27");
 		naCamada("UPDATE equipe.assinatura SET estado = 'ativa' WHERE cliente_id = " + A, "DELETE FROM equipe.ativacao WHERE cliente_id = " + B);
 		voltar();
-		assertThat(resumo(A, "inicio_do_teste")).as("fora do teste, sem dia").isNull();
+		assertThat(resumo(A, "inicio_do_teste::text")).as("fora do teste o dia segue contando desde o início").isEqualTo("2026-11-29");
+		assertThat(resumo(A, "assinatura")).isEqualTo("ativa");
 		assertThat(resumo(B, "inicio_do_teste")).as("sem assinatura e sem aprovação, nulo").isNull();
 	}
 

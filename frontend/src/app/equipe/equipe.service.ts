@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AceiteManualNovo, AtendimentoNovo, ClienteCriado, ClienteDoSuporte, ClienteNovo, FichaDoCliente } from '../core/api';
+import { AcessoAberto, AceiteManualNovo, AtendimentoNovo, ClienteCriado, ClienteDoSuporte, ClienteNovo, FichaDoCliente } from '../core/api';
 
 // Spec C1: rotas da equipe sobre clientes. Nada daqui guarda a resposta: a senha temporária fica só na tela que a pediu.
 @Injectable({ providedIn: 'root' })
@@ -33,5 +33,10 @@ export class EquipeService {
       `/api/equipe/suporte/clientes/${clienteId}/atendimentos`,
       atendimento,
     );
+  }
+
+  // Spec F4, D9: abre o acesso da equipe a um cliente (60 min, `ver` ou `editar`) e devolve o token dele; a abertura fica na auditoria do cliente.
+  abrirAcesso(clienteId: number, modo: 'ver' | 'editar', motivo?: string): Observable<AcessoAberto> {
+    return this.http.post<AcessoAberto>(`/api/equipe/clientes/${clienteId}/acesso`, motivo ? { modo, motivo } : { modo });
   }
 }

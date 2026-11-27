@@ -153,4 +153,40 @@ describe('Lista de clientes da equipe (S1)', () => {
     f.detectChanges();
     expect(el().textContent).not.toMatch(/whatsapp\.net|jid|telefone/i);
   });
+
+  it('a primeira fotografia que falhou mostra "sem fotografia ainda" e nenhum "atualizado há"', () => {
+    http.expectOne('/api/equipe/suporte/clientes').flush([
+      cliente({ numeros_total: null, numeros_conectados: null, calculado_em: null, atualizado_ha_s: null, erro_em: '2026-10-15T14:30:00', atencao: ['fotografia_falhou'] }),
+    ]);
+    f.detectChanges();
+    expect(texto(el().querySelector('[data-cliente]'))).toContain('Sem fotografia ainda');
+    expect(texto(el().querySelector('[data-cliente]'))).toContain('Dados desatualizados');
+    expect(el().querySelector('[data-atualizado]')).toBeNull();
+  });
+
+  it('"Ver como" abre o acesso só de leitura da F4 e leva o token à aba nova no fragmento', () => {
+    http.expectOne('/api/equipe/suporte/clientes').flush([A, B]);
+    f.detectChanges();
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+    el().querySelectorAll<HTMLButtonElement>('[data-tabela] [data-ver-como]')[1].click();
+    const r = http.expectOne('/api/equipe/clientes/2/acesso');
+    expect(r.request.method).toBe('POST');
+    expect(r.request.body).toEqual({ modo: 'ver' });
+    r.flush({ token: 'tok.de/acesso', expira_em: '2026-10-15T15:30:00', cliente_id: 2, modo: 'ver' }, { status: 201, statusText: 'Created' });
+    expect(abrir).toHaveBeenCalledWith('/#acesso=tok.de%2Facesso', '_blank', 'noopener');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('tok.de/acesso');
+    abrir.mockRestore();
+  });
+
+  it('"Ver como" que o servidor recusa mostra o erro e não abre aba', () => {
+    http.expectOne('/api/equipe/suporte/clientes').flush([A]);
+    f.detectChanges();
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+    el().querySelector<HTMLButtonElement>('[data-tabela] [data-ver-como]')!.click();
+    http.expectOne('/api/equipe/clientes/1/acesso').flush({ detail: 'master' }, { status: 403, statusText: 'Forbidden' });
+    f.detectChanges();
+    expect(texto(el().querySelector('[data-erro-acesso]'))).toContain('master');
+    expect(abrir).not.toHaveBeenCalled();
+    abrir.mockRestore();
+  });
 });

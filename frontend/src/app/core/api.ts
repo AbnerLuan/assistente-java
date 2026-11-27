@@ -1167,3 +1167,11 @@ export interface AtendimentoNovo {
   minutos: number;
   resumo: string;
 }
+
+// Spec F4, D9: a resposta de abrir o acesso da equipe a um cliente.
+export interface AcessoAberto {
+  token: string;
+  expira_em: string;
+  cliente_id: number;
+  modo: 'ver' | 'editar';
+}

@@ -125,12 +125,12 @@ public class ResumosDosClientes {
 	}
 
 	/**
-	 * O dia em que o teste começou (D4): o dia em que a assinatura nasceu, se ela está em teste; sem assinatura, o dia em que a equipe aprovou o cliente
-	 * ({@code equipe.ativacao.aprovado_em}); sem nenhum dos dois, ou com a assinatura já fora do teste, nulo. O texto de hora da borda do banco já vem no fuso da instalação.
+	 * O dia em que o teste começou (D4): o dia em que a assinatura nasceu, em qualquer estado (o dia do teste segue contando depois que ela sai de {@code teste}: o cofre acompanha
+	 * os dias 3, 10, 20 e 45); sem assinatura, o dia em que a equipe aprovou o cliente ({@code equipe.ativacao.aprovado_em}); sem nenhum dos dois, nulo. O texto de hora da borda do banco já vem no fuso da instalação.
 	 */
 	private @Nullable LocalDate inicioDoTeste(long clienteId, @Nullable AssinaturaLida assinatura) {
 		if (assinatura != null) {
-			return "teste".equals(assinatura.estado()) ? dia(assinatura.criadaEm()) : null;
+			return dia(assinatura.criadaEm());
 		}
 		Optional<String> aprovado = jdbc.sql("SELECT aprovado_em FROM equipe.ativacao WHERE cliente_id = ?").param(clienteId).query(String.class).optional();
 		return aprovado.map(ResumosDosClientes::dia).orElse(null);

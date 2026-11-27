@@ -117,8 +117,10 @@ public class ListaDeClientes {
 		corpo.put("inicio_do_teste", resumo == null ? null : resumo.inicioDoTeste());
 		corpo.put("dia_do_teste", resumo == null ? null : DiaDoTeste.de(resumo.inicioDoTeste(), relogio));
 		corpo.put("minutos_de_suporte_mes", resumo == null ? null : resumo.minutosDeSuporteMes());
-		corpo.put("calculado_em", resumo == null ? null : resumo.calculadoEm());
-		corpo.put("atualizado_ha_s", resumo == null ? null : Math.max(0, relogio.instant().getEpochSecond() - resumo.calculadoEmSegundos()));
+		// A linha que só tem o erro (a primeira fotografia falhou) nunca foi calculada: sem "calculado em" nem "atualizado há"
+		ResumoDoCliente calculada = resumo != null && resumo.numerosTotal() != null ? resumo : null;
+		corpo.put("calculado_em", calculada == null ? null : calculada.calculadoEm());
+		corpo.put("atualizado_ha_s", calculada == null ? null : Math.max(0, relogio.instant().getEpochSecond() - calculada.calculadoEmSegundos()));
 		corpo.put("erro_em", resumo == null ? null : resumo.erroEm());
 		corpo.put("atencao", atencao);
 		return corpo;
