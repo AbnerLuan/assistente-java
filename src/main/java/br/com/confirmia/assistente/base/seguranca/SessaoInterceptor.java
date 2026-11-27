@@ -66,6 +66,11 @@ class SessaoInterceptor implements HandlerInterceptor {
 			// A segunda trava do Python: rota de /api fora do catálogo nunca nasce aberta
 			throw new ErroHttp(403, "fora_do_catalogo");
 		}
+		if (request.getAttribute(br.com.confirmia.assistente.base.cliente.FiltroDoCliente.ATRIBUTO_PENDENTE) != null
+				&& !CatalogoDePermissoes.LIVRE.equals(exigida.funcao())) {
+			// Cliente pendente (spec C, D15): ainda não liberado pela equipe, só as rotas livres (conta, aceites, status)
+			throw new ErroHttp(403, "cliente_pendente");
+		}
 		permissoes.conferir(sessao, request.getMethod(),
 				String.valueOf(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)), exigida.funcao(),
 				exigida.nivel());

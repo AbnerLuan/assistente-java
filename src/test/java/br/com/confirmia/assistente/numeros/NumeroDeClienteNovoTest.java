@@ -119,6 +119,45 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 	}
 
 	@Test
+	void linha_de_limite_sem_numeros_vale_o_padrao_e_nao_sem_limite() {
+		semearClienteB(null, true);
+		PostgresDeTeste.compartilhado().semearComoDono(B, "INSERT INTO limite_do_cliente (tenant_id) VALUES (" + B + ")");
+		assertThat(status(comoB("/api/numeros", "atend-c2-1"))).isEqualTo(201);
+		var segundo = comoB("/api/numeros", "atend-c2-2");
+		assertThat(status(segundo)).isEqualTo(409);
+		assertThat(corpo(segundo).get("detail").asString()).isEqualTo("limite_de_numeros");
+		assertThat(ativosDeB()).isEqualTo(1);
+	}
+
+	@Test
+	void reativar_pelo_patch_sem_o_termo_de_risco_aceito_da_409_aceite_pendente() {
+		semearClienteB(5, false);
+		PostgresDeTeste.compartilhado().semearComoDono(B,
+				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (301, 'atend-c2-1', 'B', false, false, 'desconhecido', now())");
+		var pedido = MockMvcRequestBuilders.patch("/api/numeros/301").header("Authorization", "Bearer " + tokenDoUsuario(usuarioDeB))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true}");
+		var r = ForaDoContexto.chamar(() -> chamar(pedido));
+		assertThat(status(r)).as(texto(r)).isEqualTo(409);
+		assertThat(corpo(r).get("detail").asString()).isEqualTo("aceite_pendente");
+		assertThat(ativosDeB()).isZero();
+		PostgresDeTeste.compartilhado().semearComoDono(B,
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+		var de_novo = ForaDoContexto.chamar(() -> chamar(pedido));
+		assertThat(status(de_novo)).as(texto(de_novo)).isEqualTo(200);
+		assertThat(ativosDeB()).isEqualTo(1);
+	}
+
+	@Test
+	void o_cliente_da_instalacao_nao_cria_instancia_no_espaco_de_nome_dos_clientes() {
+		for (String rota : List.of("/api/numeros", "/api/numeros/conectar-novo")) {
+			var r = ForaDoContexto.chamar(() -> chamar(MockMvcRequestBuilders.post(rota).header("Authorization", "Bearer " + tokenDoDono())
+					.contentType(MediaType.APPLICATION_JSON).content("{\"instancia\":\"atend-c7-x\",\"apelido\":\"X\"}")));
+			assertThat(status(r)).as(rota + " " + texto(r)).isEqualTo(422);
+		}
+		assertThat(evo.pedidos()).isEmpty();
+	}
+
+	@Test
 	void cac6_o_cliente_da_instalacao_nao_muda_nada() {
 		// sem prefixo c<id>, sem limite e sem termo: o cadastro de hoje
 		for (String instancia : List.of("atend-x1", "atend-x2", "atend-x3")) {

@@ -41,6 +41,15 @@ class ManifestoDosTermosQaTest {
 				.isEqualTo("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 	}
 
+	@Test
+	void so_resolve_codigo_que_esta_no_manifesto_mesmo_com_arquivo_ao_lado() {
+		var termos = manifesto("termos-qa-fora-do-manifesto");
+		assertThat(termos.texto("a", "1")).contains("texto de a");
+		assertThat(termos.texto("escondido", "1")).isEmpty();
+		assertThat(termos.existe("escondido", "1")).isFalse();
+		assertThat(termos.sha256("escondido", "1")).isEmpty();
+	}
+
 	/**
 	 * O pedido do dono: "termos com o hash adulterado no arquivo devem derrubar a subida". O manifesto que declara {@code sha256} e cujo arquivo nao confere nao pode
 	 * subir. A spec CAC.4 so exige o arquivo inexistente e o SHA calculado na subida (nada declarado para comparar); este teste fica vermelho se a producao ignora o campo.

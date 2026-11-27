@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -174,18 +174,25 @@ export class NovoNumeroDialog {
   private instanciaEditada = false;
   // Spec C1: com o prefixo do cliente conhecido, o identificador é prefixo + número e não acompanha o apelido
   private prefixoFixo: string | null = null;
+  private readonly prefixo = signal<string | null>(null);
 
   constructor() {
     if (this.noAtendimento()) {
       // Sem a resposta (ou com prefixo vazio, o cliente da instalação) o identificador segue o apelido
       this.conta.conta().subscribe({
         next: ({ prefixo_conexao }) => {
-          if (!prefixo_conexao || this.instanciaEditada) return;
-          this.fixarPrefixo(prefixo_conexao, proximoComPrefixo(prefixo_conexao, this.servico.lista().map((n) => n.instancia)));
+          if (prefixo_conexao) this.prefixo.set(prefixo_conexao);
         },
         error: () => undefined,
       });
     }
+    // O próximo número usa a lista que estiver carregada: se ela chega (ou muda) depois da conta, o identificador acompanha enquanto ninguém o editou
+    effect(() => {
+      const prefixo = this.prefixo();
+      const lista = this.servico.lista();
+      if (!prefixo || this.instanciaEditada) return;
+      this.fixarPrefixo(prefixo, proximoComPrefixo(prefixo, lista.map((n) => n.instancia)));
+    });
     this.form.controls.instancia.valueChanges.subscribe(() => {
       if (this.form.controls.instancia.dirty) this.instanciaEditada = true;
     });

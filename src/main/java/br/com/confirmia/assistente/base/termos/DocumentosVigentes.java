@@ -62,7 +62,8 @@ public class DocumentosVigentes {
 
 	/** Os bytes do arquivo de uma versão: é sobre eles que o SHA-256 vale (não sobre o texto decodificado). */
 	private Optional<byte[]> bytes(String codigo, String versao) {
-		if (!CODIGO.matcher(codigo).matches() || !VERSAO.matcher(versao).matches()) {
+		// Só código que está no manifesto (as versões antigas dele seguem legíveis): nada fora dele chega ao sistema de arquivos
+		if (!CODIGO.matcher(codigo).matches() || !VERSAO.matcher(versao).matches() || lidos.stream().noneMatch(l -> l.documento().codigo().equals(codigo))) {
 			return Optional.empty();
 		}
 		String caminho = lidos.stream().filter(l -> l.documento().codigo().equals(codigo) && l.documento().versao().equals(versao)).map(Lido::arquivo)

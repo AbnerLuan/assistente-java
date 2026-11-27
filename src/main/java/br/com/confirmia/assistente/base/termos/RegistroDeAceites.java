@@ -45,6 +45,10 @@ public class RegistroDeAceites {
 		if (hash == null) {
 			return false;
 		}
+		// O aceite manual é registrado pela equipe a partir de uma conversa (a evidência): o IP e o agente seriam os da equipe, não de quem aceitou
+		boolean manual = MANUAL.equals(origem);
+		ip = manual ? null : ip;
+		agente = manual ? null : agente;
 		jdbc.sql("INSERT INTO aceite (usuario_id, documento, versao, sha256, aceito_em, ip, agente, origem, evidencia, registrado_por) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
 				.params(java.util.Arrays.asList(usuarioId, documento, versao, hash, OffsetDateTime.now(relogio), ip, cortar(agente, LIMITE_DO_AGENTE), origem,

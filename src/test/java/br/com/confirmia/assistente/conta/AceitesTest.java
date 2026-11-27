@@ -149,12 +149,22 @@ class AceitesTest extends BaseDaConta {
 				"SELECT usuario_id, documento, versao, origem, evidencia, registrado_por, length(agente) AS tamanho FROM aceite").getFirst();
 		assertThat(linha).containsEntry("usuario_id", null).containsEntry("documento", "contrato-de-servico").containsEntry("versao", "1")
 				.containsEntry("origem", "manual").containsEntry("evidencia", "WhatsApp da Ju, 25/11 14:02").containsEntry("registrado_por", 1L)
-				.containsEntry("tamanho", 300);
+				.containsEntry("tamanho", null);
 		// o cliente vê o aceite dele, com a origem
 		liberarDaTrocaDeSenha(a);
 		var lista = corpo(obter("/api/conta/aceites", tokenDoUsuarioNoCliente(a.usuarioId())));
 		assertThat(lista).hasSize(1);
 		assertThat(lista.get(0).get("origem").asString()).isEqualTo("manual");
+	}
+
+	@Test
+	void aceite_manual_nao_grava_ip_nem_agente_da_equipe() {
+		var a = criarCliente("Clínica A", "a@exemplo.com.br");
+		var r = enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
+				json("documento", "contrato-de-servico", "versao", "1", "evidencia", "WhatsApp da Ju, 25/11 14:02"), Map.of("User-Agent", "agente-da-equipe"));
+		assertThat(status(r)).as(texto(r)).isEqualTo(201);
+		var linha = linhasNoCliente(a.clienteId(), "SELECT ip, agente FROM aceite").getFirst();
+		assertThat(linha).containsEntry("ip", null).containsEntry("agente", null);
 	}
 
 	@Test

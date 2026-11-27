@@ -67,6 +67,18 @@ describe('Novo número com prefixo do cliente (C1)', () => {
     expect(texto(el(f).querySelector('[data-instancia-gerada]'))).toContain('atend-c7-2');
   });
 
+  it('a lista que chega depois da conta (ou muda) refaz o sufixo, enquanto o identificador não foi editado', () => {
+    const f = criar([], 'atend-c7-');
+    expect(instancia(f).value).toBe('atend-c7-1');
+    TestBed.inject(NumerosService).lista.set([{ id: 1, instancia: 'atend-c7-1' } as Numero, { id: 2, instancia: 'atend-c7-2' } as Numero]);
+    f.detectChanges();
+    expect(instancia(f).value).toBe('atend-c7-3');
+    digitar(f, instancia(f), 'atend-c7-9');
+    TestBed.inject(NumerosService).lista.set([{ id: 3, instancia: 'atend-c7-5' } as Numero]);
+    f.detectChanges();
+    expect(instancia(f).value).toBe('atend-c7-9');
+  });
+
   it('a conexão sai com o identificador preenchido', () => {
     const f = criar(['atend-c7-1']);
     digitar(f, apelido(f), 'Loja Centro');

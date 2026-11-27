@@ -67,14 +67,9 @@ class RepositorioDeAtivacao {
 				.optional();
 	}
 
-	/** Marca quem aprovou e quando; só se ainda não foi aprovado nem recusado. */
-	boolean marcarAprovado(long clienteId, long membroId) {
-		return jdbc.sql("UPDATE equipe.ativacao SET aprovado_em = ?, aprovado_por = ? WHERE cliente_id = ? AND aprovado_em IS NULL AND recusado_em IS NULL")
-				.params(OffsetDateTime.now(relogio), membroId, clienteId).update() > 0;
-	}
-
-	/** Desfaz a marca de aprovação de um cliente que não chegou a ficar ativo. */
-	void desmarcarAprovado(long clienteId) {
-		jdbc.sql("UPDATE equipe.ativacao SET aprovado_em = NULL, aprovado_por = NULL WHERE cliente_id = ?").param(clienteId).update();
+	/** A liberação atômica (V14): ver {@code equipe.liberar_cliente}. Falso, sem gravar nada, se o cliente não está pendente ou a ativação já foi decidida. */
+	boolean liberar(long clienteId, long membroId, String loginDoMembro, String momento, String grade) {
+		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.liberar_cliente(?, ?, ?, ?, ?::jsonb)").params(clienteId, membroId, loginDoMembro, momento, grade)
+				.query(Boolean.class).single());
 	}
 }

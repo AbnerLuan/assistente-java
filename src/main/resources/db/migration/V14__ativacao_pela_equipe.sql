@@ -1,15 +1,16 @@
 -- Conta e cadastro, fatia C1 (spec C, D8, D12, D14, D22): a equipe cria um cliente e o primeiro usuário dele sem mexer em código nem em banco, e o aceite dos termos
--- passa a ter onde ser gravado. Vem depois da F4b (V11, V12); a V13 é da VR (ainda em QA).
+-- passa a ter onde ser gravado. Vem depois da F4b (V11, V12) e da VR (V13).
 --
 --   * cliente.situacao ganha 'pendente' (D15): é onde o cliente nasce, e a aprovação (ou a criação pela equipe) o leva a 'ativo'.
 --   * aceite (tabela de negócio, D8): a aplicação só tem SELECT e INSERT; o histórico não se apaga nem se corrige.
 --   * equipe.ativacao (camada da equipe, RLS forçado, política camada_da_equipe): o responsável, o nicho, a origem e quem aprovou.
---   * limite_do_cliente.numeros (D14): NULL = sem limite (o cliente 1 segue assim); sem linha vale o padrão da configuração.
+--   * limite_do_cliente.numeros (D14): NULL ou sem linha = o padrão da configuração; o cliente da instalação (o 1) não passa pelo teto.
+--   * equipe.liberar_cliente(...): a liberação de um cliente 'pendente' (permissões, aprovação, auditoria e situação) atômica.
 --   * equipe.criar_cliente(text) e equipe.mudar_situacao_do_cliente(bigint, text, text): o único caminho para criar um cliente e mudar a situação dele (a aplicação
 --     continua sem INSERT/UPDATE em cliente). SECURITY DEFINER do papel ${usuario_resolvedor} (V6), search_path fixo, e só fazem algo de dentro da camada da equipe.
 --
--- Compatível com a imagem anterior (V12): só acrescenta (uma tabela de negócio com tenant_id e política, uma tabela da camada, uma coluna anulável e funções); a única
--- mudança num objeto existente alarga o CHECK de cliente.situacao, e a anterior não grava essa coluna. A volta de 14 para 12 não tem script
+-- Compatível com a imagem anterior (V13): só acrescenta (uma tabela de negócio com tenant_id e política, uma tabela da camada, uma coluna anulável e funções); a única
+-- mudança num objeto existente alarga o CHECK de cliente.situacao, e a anterior não grava essa coluna. A volta de 14 para 13 não tem script
 -- (deploy/vps/atualizar-java.sh, tabela de compatibilidade): um cliente 'pendente' vira, na imagem anterior, um cliente sem acesso (nenhum usuário tem permissão).
 
 -- Falha clara se o papel não existe (o dono do schema não cria papel nem BYPASSRLS)
@@ -141,9 +142,44 @@ BEGIN
 END
 $$;
 
+-- A liberação do cliente 'pendente' (D11) numa transação só: trava a linha do cliente (uma recusa ou outra liberação concorrente espera e depois encontra a situação
+-- mudada), confere 'pendente' e a ativação não aprovada nem recusada ANTES de gravar qualquer coisa, e então grava as permissões do responsável, quem aprovou, a
+-- auditoria no cliente e a situação 'ativo'. Falso (sem gravar nada) se o cliente não está pendente, a ativação não existe ou já foi decidida, ou fora da camada.
+CREATE FUNCTION equipe.liberar_cliente(p_cliente bigint, p_membro_id bigint, p_membro_login text, p_momento text, p_grade jsonb) RETURNS boolean LANGUAGE plpgsql
+  SECURITY DEFINER
+  SET search_path = pg_catalog, pg_temp
+  AS $$
+DECLARE
+  responsavel bigint;
+  momento timestamptz := p_momento::timestamptz;
+BEGIN
+  IF equipe.app_camada_atual() IS DISTINCT FROM 'equipe' THEN
+    RETURN false;
+  END IF;
+  PERFORM 1 FROM public.cliente WHERE id = p_cliente AND situacao = 'pendente' FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  UPDATE equipe.ativacao SET aprovado_em = momento, aprovado_por = p_membro_id
+    WHERE equipe.ativacao.cliente_id = p_cliente AND aprovado_em IS NULL AND recusado_em IS NULL
+    RETURNING responsavel_usuario_id INTO responsavel;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  INSERT INTO public.painel_permissao (tenant_id, usuario_id, funcao, nivel)
+    SELECT p_cliente, responsavel, g.key, g.value FROM jsonb_each_text(p_grade) g
+    ON CONFLICT (usuario_id, funcao) DO UPDATE SET nivel = excluded.nivel;
+  INSERT INTO public.painel_auditoria (tenant_id, usuario_id, login, metodo, rota, alvo, status, criado_em)
+    VALUES (p_cliente, NULL, p_membro_login, 'POST', '/api/equipe/clientes', jsonb_build_object('cliente_id', p_cliente), 201, momento);
+  UPDATE public.cliente SET situacao = 'ativo' WHERE id = p_cliente;
+  RETURN true;
+END
+$$;
+
 ALTER FUNCTION equipe.criar_cliente(text) OWNER TO ${usuario_resolvedor};
 ALTER FUNCTION equipe.mudar_situacao_do_cliente(bigint, text, text) OWNER TO ${usuario_resolvedor};
 ALTER FUNCTION equipe.criar_cliente_completo(text, text, text, text, text, text, bigint, text, jsonb) OWNER TO ${usuario_resolvedor};
+ALTER FUNCTION equipe.liberar_cliente(bigint, bigint, text, text, jsonb) OWNER TO ${usuario_resolvedor};
 
 REVOKE CREATE ON SCHEMA equipe FROM ${usuario_resolvedor};
 
@@ -152,15 +188,17 @@ GRANT INSERT (nome, situacao), UPDATE (situacao), SELECT (id, situacao) ON TABLE
 GRANT USAGE ON SEQUENCE public.cliente_id_seq TO ${usuario_resolvedor};
 -- ...e o que a criação completa grava (só estas colunas; o papel não lê nem muda nada além do que a função precisa)
 GRANT INSERT (tenant_id, login, nome, senha_hash, ativo, trocar_senha, criado_em, atualizado_em) ON TABLE public.painel_usuario TO ${usuario_resolvedor};
-GRANT INSERT (tenant_id, usuario_id, funcao, nivel) ON TABLE public.painel_permissao TO ${usuario_resolvedor};
+GRANT INSERT (tenant_id, usuario_id, funcao, nivel), SELECT (usuario_id, funcao, nivel), UPDATE (nivel) ON TABLE public.painel_permissao TO ${usuario_resolvedor};
 GRANT INSERT (tenant_id, usuario_id, login, metodo, rota, alvo, status, criado_em) ON TABLE public.painel_auditoria TO ${usuario_resolvedor};
-GRANT SELECT (cliente_id), INSERT (cliente_id, responsavel_usuario_id, nicho, origem, criado_por, criado_em), UPDATE (aprovado_em, aprovado_por) ON TABLE equipe.ativacao TO ${usuario_resolvedor};
+GRANT SELECT (cliente_id, responsavel_usuario_id, aprovado_em, recusado_em), INSERT (cliente_id, responsavel_usuario_id, nicho, origem, criado_por, criado_em), UPDATE (aprovado_em, aprovado_por) ON TABLE equipe.ativacao TO ${usuario_resolvedor};
 GRANT USAGE ON SEQUENCE public.painel_usuario_id_seq, public.painel_auditoria_id_seq TO ${usuario_resolvedor};
 
 -- Quem executa: só a aplicação (o EXECUTE padrão é de PUBLIC)
 REVOKE ALL ON FUNCTION equipe.criar_cliente(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION equipe.mudar_situacao_do_cliente(bigint, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION equipe.criar_cliente_completo(text, text, text, text, text, text, bigint, text, jsonb) FROM PUBLIC;
+REVOKE ALL ON FUNCTION equipe.liberar_cliente(bigint, bigint, text, text, jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION equipe.criar_cliente(text) TO ${usuario_app};
 GRANT EXECUTE ON FUNCTION equipe.mudar_situacao_do_cliente(bigint, text, text) TO ${usuario_app};
 GRANT EXECUTE ON FUNCTION equipe.criar_cliente_completo(text, text, text, text, text, text, bigint, text, jsonb) TO ${usuario_app};
+GRANT EXECUTE ON FUNCTION equipe.liberar_cliente(bigint, bigint, text, text, jsonb) TO ${usuario_app};

@@ -14,10 +14,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
-import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
@@ -51,14 +49,12 @@ public class Provisionamento {
 	private final RepositorioDeAtivacao ativacoes;
 	private final PropriedadesDaConta propriedades;
 	private final JdbcClient jdbc;
-	private final TransactionTemplate transacao;
 	private final Clock relogio;
 
-	Provisionamento(RepositorioDeAtivacao ativacoes, PropriedadesDaConta propriedades, JdbcClient jdbc, TransactionTemplate transacao, Clock relogio) {
+	Provisionamento(RepositorioDeAtivacao ativacoes, PropriedadesDaConta propriedades, JdbcClient jdbc, Clock relogio) {
 		this.ativacoes = ativacoes;
 		this.propriedades = propriedades;
 		this.jdbc = jdbc;
-		this.transacao = transacao;
 		this.relogio = relogio;
 	}
 
@@ -79,16 +75,12 @@ public class Provisionamento {
 		String senha = gerarSenhaTemporaria();
 		String hash = SenhaScrypt.gerarHash(senha);
 		String momento = agora();
-		var grade = new StringBuilder("{");
-		propriedades.grade()
-				.forEach((funcao, nivel) -> grade.append(grade.length() > 1 ? "," : "").append('"').append(funcao).append("\":\"").append(nivel).append('"'));
-		grade.append('}');
 		try {
 			// Tudo numa função só do banco, numa transação só: qualquer falha desfaz o conjunto (nada fica preso num cliente encerrado) e o e-mail repetido de uma
 			// corrida perde sem deixar cliente (o gatilho do login serializa por login e recusa com 23505)
 			var criado = ContextoDoCliente
 					.naCamadaDaEquipe(() -> ativacoes.criarCompleto(nome, nicho, email, nomeDoResponsavel, hash, momento, membro.membroId(),
-							Sessao.PREFIXO_DA_EQUIPE + membro.login(), grade.toString()));
+							Sessao.PREFIXO_DA_EQUIPE + membro.login(), grade()));
 			LOG.info("Cliente {} criado pela equipe (usuário {})", criado.clienteId(), criado.usuarioId());
 			return new ClienteCriado(criado.clienteId(), criado.usuarioId(), email, senha);
 		}
@@ -99,47 +91,30 @@ public class Provisionamento {
 
 	/**
 	 * Libera o cliente {@code pendente} (D11): dá ao responsável as permissões da D13, grava quem aprovou e quando, põe a linha na auditoria do cliente e muda a
-	 * situação para {@code ativo}. {@code 409} se o cliente não está pendente. Roda na camada da equipe.
+	 * situação para {@code ativo}. Tudo numa função só do banco ({@code equipe.liberar_cliente}), que confere {@code pendente} antes de gravar qualquer coisa: uma
+	 * recusa concorrente ou uma falha no meio não deixa o cliente meio liberado. {@code 409} se o cliente não está pendente. Roda na camada da equipe.
 	 */
 	public void liberar(long clienteId, SessaoDaEquipe membro) {
 		ContextoDoCliente.naCamadaDaEquipe(() -> {
-			var ativacao = ativacoes.porCliente(clienteId).orElseThrow(() -> new ErroHttp(404, "Cliente não encontrado"));
-			if (!ativacoes.marcarAprovado(clienteId, membro.membroId())) {
-				throw new ErroHttp(409, "O cliente já foi aprovado ou recusado");
+			if (ativacoes.porCliente(clienteId).isEmpty()) {
+				throw new ErroHttp(404, "Cliente não encontrado");
 			}
-			try {
-				ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId), () -> {
-					darPermissoesEAuditar(ativacao.responsavelUsuarioId(), clienteId, membro);
-					return null;
-				});
-				if (!ativacoes.mudarSituacao(clienteId, "pendente", "ativo")) {
-					throw new ErroHttp(409, "O cliente não está pendente");
-				}
-			}
-			catch (RuntimeException | Error falha) {
-				// Quem chamou pode tentar de novo: a marca de aprovação não fica sem a situação
-				ativacoes.desmarcarAprovado(clienteId);
-				throw falha;
+			if (!ativacoes.liberar(clienteId, membro.membroId(), Sessao.PREFIXO_DA_EQUIPE + membro.login(), agora(), grade())) {
+				throw new ErroHttp(409, "O cliente não está pendente ou já foi aprovado ou recusado");
 			}
 			return null;
 		});
 	}
 
-	// --- no cliente ---
-
-	private void darPermissoesEAuditar(long usuarioId, long clienteId, SessaoDaEquipe membro) {
-		String momento = agora();
-		transacao.executeWithoutResult(status -> {
-			propriedades.grade().forEach((funcao, nivel) -> jdbc
-					.sql("INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (?, ?, ?) ON CONFLICT(usuario_id, funcao) DO UPDATE SET nivel = excluded.nivel")
-					.params(usuarioId, funcao, nivel).update());
-			// Só o id do cliente: nunca a senha temporária nem o e-mail
-			jdbc.sql("INSERT INTO painel_auditoria (usuario_id, login, metodo, rota, alvo, status, criado_em) VALUES (NULL, ?, 'POST', ?, ?, 201, ?)")
-					.params(Sessao.PREFIXO_DA_EQUIPE + membro.login(), ROTA_DA_CRIACAO, "{\"cliente_id\": " + clienteId + "}", momento).update();
-		});
-	}
-
 	// --- apoio ---
+
+	/** A grade de permissões do responsável (D13) como JSON {@code {"funcao":"nivel"}}. */
+	private String grade() {
+		var grade = new StringBuilder("{");
+		propriedades.grade()
+				.forEach((funcao, nivel) -> grade.append(grade.length() > 1 ? "," : "").append('"').append(funcao).append("\":\"").append(nivel).append('"'));
+		return grade.append('}').toString();
+	}
 
 	/** O login já é de um usuário de qualquer cliente ou de um membro da equipe? As duas perguntas atravessam o RLS por função do resolvedor. */
 	private boolean loginEmUso(String login) {

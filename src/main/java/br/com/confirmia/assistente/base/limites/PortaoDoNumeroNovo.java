@@ -21,6 +21,7 @@ import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
 public class PortaoDoNumeroNovo {
 
 	public static final String TERMO_DE_RISCO = "termo-de-risco-da-conexao";
+	private static final java.util.regex.Pattern PREFIXO_DE_CLIENTE = java.util.regex.Pattern.compile("^atend-c[0-9]+-");
 
 	private final ClienteDaInstalacao instalacao;
 	private final LimitesDoCliente limites;
@@ -45,6 +46,10 @@ public class PortaoDoNumeroNovo {
 	public void conferir(String instancia) {
 		var cliente = ContextoDoCliente.exigir();
 		if (cliente.equals(instalacao.id())) {
+			// O cliente da instalação não cria instância no espaço de nome dos outros clientes (atend-c<dígitos>-)
+			if (PREFIXO_DE_CLIENTE.matcher(instancia).find()) {
+				throw new ErroHttp(422, "O identificador 'atend-c<número>-' é reservado aos clientes");
+			}
 			return;
 		}
 		String prefixo = prefixoDoCliente();
@@ -52,6 +57,20 @@ public class PortaoDoNumeroNovo {
 			throw new ErroHttp(422, "O identificador da conexão começa por '" + prefixo + "'");
 		}
 		conferirTeto();
+		conferirAceite();
+	}
+
+	/**
+	 * A reativação de um número (PATCH {@code ativo: true}) também exige o termo de risco vigente aceito ({@code 409 aceite_pendente}), para o cliente que não é o
+	 * da instalação: senão o cliente sem aceite voltaria a usar uma conexão desligada.
+	 */
+	public void conferirAceiteDaReativacao() {
+		if (!ContextoDoCliente.exigir().equals(instalacao.id())) {
+			conferirAceite();
+		}
+	}
+
+	private void conferirAceite() {
 		if (!aceites.aceitouAVigente(TERMO_DE_RISCO)) {
 			throw new ErroHttp(409, "aceite_pendente");
 		}
@@ -76,8 +95,8 @@ public class PortaoDoNumeroNovo {
 	}
 
 	private void conferirTeto() {
-		Integer teto = limites.numeros();
-		if (teto != null && jdbc.sql("SELECT count(*) FROM numero WHERE ativo").query(Long.class).single() >= teto) {
+		int teto = limites.numeros();
+		if (jdbc.sql("SELECT count(*) FROM numero WHERE ativo").query(Long.class).single() >= teto) {
 			throw new ErroHttp(409, "limite_de_numeros");
 		}
 	}

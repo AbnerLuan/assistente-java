@@ -26,3 +26,6 @@ src/main/resources/db/migration/*.sql text eol=lf
 
 # Os termos têm o SHA-256 fixado no manifesto (sobre os bytes): nunca converter fim de linha
 src/main/resources/termos/** -text
+
+# Os termos de teste também: o SHA-256 vale sobre os bytes
+src/test/resources/termos-*/** -text
