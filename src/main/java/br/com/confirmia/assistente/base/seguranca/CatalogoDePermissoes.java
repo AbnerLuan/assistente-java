@@ -121,7 +121,7 @@ public final class CatalogoDePermissoes {
 		adicionar(funcoes, "atendimento_indicadores", "Visão geral do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/indicadores", "GET /api/atendimento/indicadores/sem-resposta",
-						"GET /api/atendimento/indicadores.csv"),
+						"GET /api/atendimento/indicadores.csv", "GET /api/cliente/inicio"),
 				rotas());
 		adicionar(funcoes, "atendimento_conversas", "Conversas do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
@@ -185,7 +185,7 @@ public final class CatalogoDePermissoes {
 		FUNCOES = Collections.unmodifiableMap(funcoes);
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
-				"POST /api/auth/senha");
+				"POST /api/auth/senha", "GET /api/cliente/painel");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
@@ -193,8 +193,9 @@ public final class CatalogoDePermissoes {
 				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes/{id}/acesso");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
 				"POST /api/conversas", "PUT /api/conversas/{id}/destino");
+		// O painel do cliente lê o modo antes da troca da senha provisória: a troca abre dentro do shell do cliente (spec P, CAP.10)
 		DURANTE_TROCA_DE_SENHA = conjunto(
-				"GET /api/eu", "POST /api/auth/senha");
+				"GET /api/eu", "POST /api/auth/senha", "GET /api/cliente/painel");
 		SEM_SESSAO = conjunto(
 				"GET /", "GET /admin", "GET /admin/{caminho:path}", "POST /api/auth/login", "POST /api/auth/passe/trocar",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");

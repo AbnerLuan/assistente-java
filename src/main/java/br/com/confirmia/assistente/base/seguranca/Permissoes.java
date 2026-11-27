@@ -74,13 +74,15 @@ public class Permissoes {
 	/** As permissões do usuário que valem neste perfil, na ordem da função (como o ORDER BY do Python). */
 	public Map<String, String> efetivas(long usuarioId) {
 		Set<String> doPerfil = Set.copyOf(CatalogoDePermissoes.funcoesDoPerfil(perfil.nome()));
+		// Spec P, D5: no ATENDIMENTO, fora da instalação as funções técnicas nunca valem, mesmo gravadas; o 403 de quem não tem a função sai do conferir
+		boolean semTecnicas = perfil.atendimento() && !daInstalacao();
 		var efetivas = new LinkedHashMap<String, String>();
 		jdbc.sql("SELECT funcao, nivel FROM painel_permissao WHERE usuario_id = ? ORDER BY funcao")
 				.param(usuarioId)
 				.query((rs, n) -> new String[]{rs.getString("funcao"), rs.getString("nivel")})
 				.list()
 				.forEach(linha -> {
-					if (doPerfil.contains(linha[0])
+					if (doPerfil.contains(linha[0]) && !(semTecnicas && FuncoesDoCliente.tecnica(linha[0]))
 							&& CatalogoDePermissoes.FUNCOES.get(linha[0]).niveis().contains(linha[1])) {
 						efetivas.put(linha[0], linha[1]);
 					}
@@ -93,6 +95,11 @@ public class Permissoes {
 		return CatalogoDePermissoes.funcoesDoPerfil(perfil.nome())
 				.stream()
 				.collect(Collectors.toMap(f -> f, CatalogoDePermissoes::nivelMaximo, (a, b) -> a, LinkedHashMap::new));
+	}
+
+	/** A função técnica não vale para o cliente de que o pedido é (spec P, D5): quem grava permissão para ele recusa com 422. */
+	public boolean tecnicaForaDaInstalacao(String funcao) {
+		return perfil.atendimento() && FuncoesDoCliente.tecnica(funcao) && !daInstalacao();
 	}
 
 	public java.util.List<Map<String, Object>> catalogoDoPerfil() {

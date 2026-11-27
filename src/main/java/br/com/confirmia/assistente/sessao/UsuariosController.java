@@ -207,6 +207,10 @@ class UsuariosController {
 		}
 		var valida = new LinkedHashMap<String, String>();
 		pedida.forEach((funcao, nivel) -> {
+			if (!nivel.equals("nenhum") && permissoes.tecnicaForaDaInstalacao(funcao)) {
+				// Spec P, D5: a função técnica é só da operação; para o usuário de um cliente que não é o da instalação não se grava
+				throw new ErroHttp(422, "A função " + funcao + " é técnica e só vale para a equipe");
+			}
 			List<String> niveis = CatalogoDePermissoes.FUNCOES.get(funcao).niveis();
 			if (!nivel.equals("nenhum") && !niveis.contains(nivel)) {
 				throw new ErroHttp(422, "A função " + funcao + " não tem o nível " + nivel + ": use nenhum ou "
