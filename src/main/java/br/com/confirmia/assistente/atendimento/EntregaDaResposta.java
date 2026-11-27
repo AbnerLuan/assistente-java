@@ -260,8 +260,8 @@ public class EntregaDaResposta {
 	 * VE, D12: a IA na nuvem que passa a conversa com {@code pergunta_de_saude} faz uma transferência automática (origem {@code sistema}, rótulo fixo
 	 * de {@link Transferencias#AUTOMATICAS}); no sistema da empresa o motivo é livre e segue como pedido dela.
 	 */
-	private String origemDaTransferencia(Resultado resultado) {
-		return Transferencias.MOTIVO_PERGUNTA_DE_SAUDE.equals(resultado.motivo()) && provedor.nuvemAtiva() ? "sistema" : "ia";
+	private boolean automaticaDeSaude(Resultado resultado) {
+		return provedor.nuvemAtiva() && Transferencias.MOTIVO_PERGUNTA_DE_SAUDE.equals(Transferencias.normalizarMotivo(resultado.motivo()));
 	}
 
 	/** A transferência pedida pela empresa. O motivo é interno: nunca vai ao cliente. */
@@ -269,8 +269,11 @@ public class EntregaDaResposta {
 			String jid, Supplier<String> conferirTudo) {
 		String texto = resultado.mensagemCliente() != null && !resultado.mensagemCliente().isEmpty() ? resultado.mensagemCliente()
 				: configs.config(numeroId).mensagemTransferencia();
-		MensagemETransferencia r = mensagemETransferencia(canal, conversaId, numeroId, jid, texto, resultado.motivo(), origemDaTransferencia(resultado),
-				conferirTudo, pedidoDbId);
+		// "Pergunta de saúde" e variações iguais ao código, depois de normalizadas, gravam o código (o rótulo e a contagem dependem dele)
+		boolean automatica = automaticaDeSaude(resultado);
+		MensagemETransferencia r = mensagemETransferencia(canal, conversaId, numeroId, jid, texto,
+				automatica ? Transferencias.MOTIVO_PERGUNTA_DE_SAUDE : resultado.motivo(),
+				automatica ? "sistema" : "ia", conferirTudo, pedidoDbId);
 		marcar(pedidoDbId, r.enviou() ? 1 : 0, r.descarte());
 		if (r.transferiu()) {
 			log.info("Atendimento: conversa {} transferida para o atendente pela empresa (pedido {})", conversaId, pedidoDbId);

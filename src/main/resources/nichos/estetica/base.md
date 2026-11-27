@@ -1,7 +1,7 @@
 ## Serviços e preços (a partir de)
-- [A JU ESCREVE: procedimento 1]: a partir de R$ [valor]
-- [A JU ESCREVE: procedimento 2]: a partir de R$ [valor]
-- [A JU ESCREVE: procedimento 3]: a partir de R$ [valor]
+- [A JU ESCREVE: procedimento 1]: a partir de R$ [A JU ESCREVE: valor]
+- [A JU ESCREVE: procedimento 2]: a partir de R$ [A JU ESCREVE: valor]
+- [A JU ESCREVE: procedimento 3]: a partir de R$ [A JU ESCREVE: valor]
 O valor final é definido na avaliação gratuita.
 
 ## Perguntas frequentes

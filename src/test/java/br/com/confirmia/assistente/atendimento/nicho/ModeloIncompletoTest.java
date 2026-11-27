@@ -25,10 +25,9 @@ class ModeloIncompletoTest extends BaseDoNicho {
 	void VE_anti_placeholder_o_modelo_real_com_marcador_e_422_modelo_incompleto_lista_os_campos_e_nao_grava_nada() {
 		var r = aplicar(numA, "{\"nicho\":\"estetica\",\"sobrescrever\":true}");
 		assertThat(status(r)).isEqualTo(422);
-		assertThat(json(r).path("detail").asString()).isEqualTo("modelo_incompleto");
-		var campos = new java.util.ArrayList<String>();
-		json(r).path("campos").forEach(n -> campos.add(n.asString()));
-		assertThat(campos).containsExactly("ia_instrucoes", "ia_base", "mensagem_transferencia", "retomada");
+		// o formato de erro de sempre: só "detail", com os campos no texto
+		assertThat(json(r).propertyNames()).containsExactly("detail");
+		assertThat(json(r).path("detail").asString()).isEqualTo("modelo_incompleto: ia_instrucoes, ia_base, mensagem_transferencia, retomada");
 		var linha = linhaDaConfig(numA);
 		assertThat(linha.get("nicho")).isNull();
 		assertThat(linha.get("ia_instrucoes")).isNull();
@@ -42,8 +41,18 @@ class ModeloIncompletoTest extends BaseDoNicho {
 		// a retomada (com marcador) seria copiada: o número sem tentativas ainda recebe, então a recusa lista só ela
 		var r = aplicar(numA, "{\"nicho\":\"estetica\"}");
 		assertThat(status(r)).isEqualTo(422);
-		var campos = new java.util.ArrayList<String>();
-		json(r).path("campos").forEach(n -> campos.add(n.asString()));
-		assertThat(campos).containsExactly("retomada");
+		assertThat(json(r).path("detail").asString()).isEqualTo("modelo_incompleto: retomada");
+	}
+
+	@Test
+	void VE_anti_placeholder_todo_colchete_do_modelo_real_e_um_marcador_A_JU_ESCREVE() {
+		// a trava recusa qualquer [...] (1 a 80 caracteres): o texto que sobra sem o prefixo "A JU ESCREVE" seria um placeholder solto
+		var m = modelos.modelo("estetica").orElseThrow();
+		var todos = new java.util.ArrayList<String>(java.util.List.of(m.instrucoes(), m.base(), m.mensagemTransferencia()));
+		m.tentativas().forEach(t -> todos.add(t.texto()));
+		var solto = java.util.regex.Pattern.compile("\\[(?!A JU ESCREVE)[^\\[\\]]{1,80}\\]");
+		for (String texto : todos) {
+			assertThat(solto.matcher(texto).find()).as(texto).isFalse();
+		}
 	}
 }

@@ -11,6 +11,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -47,17 +49,14 @@ public class ModelosDeNicho {
 		this.modelos = Collections.unmodifiableMap(carregar(local));
 	}
 
-	/** Os modelos na ordem do nome do nicho: {@code {nicho, versao, nome}}. */
-	public List<Map<String, Object>> lista() {
-		var saida = new ArrayList<Map<String, Object>>();
-		for (ModeloDeNicho m : modelos.values()) {
-			var item = new LinkedHashMap<String, Object>();
-			item.put("nicho", m.nicho());
-			item.put("versao", m.versao());
-			item.put("nome", m.nome());
-			saida.add(item);
-		}
-		return saida;
+	/** Um item de {@code GET /api/atendimento/nichos}. */
+	@JsonPropertyOrder({"nicho", "versao", "nome"})
+	public record ItemDaLista(@JsonProperty("nicho") String nicho, @JsonProperty("versao") int versao, @JsonProperty("nome") String nome) {
+	}
+
+	/** Os modelos na ordem do nome do nicho. */
+	public List<ItemDaLista> lista() {
+		return modelos.values().stream().map(m -> new ItemDaLista(m.nicho(), m.versao(), m.nome())).toList();
 	}
 
 	public Optional<ModeloDeNicho> modelo(String nicho) {

@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -28,9 +29,9 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Aplicar o modelo do nicho a um número (D10), ação da equipe: copia as instruções, a base, a mensagem ao passar para a equipe e a retomada (sempre
  * desligada) do modelo para o número e grava {@code nicho}, {@code nicho_versao} e {@code nicho_aplicado_em}. Sem {@code sobrescrever}, só os campos
- * vazios são preenchidos (a mensagem padrão de número novo conta como vazia); com ele, os quatro são trocados e o "antes" volta para quem audita. As
- * regras do nicho não são copiadas: são lidas do modelo a cada pedido ({@link RegrasDoNicho}). Tudo numa transação, inclusive a linha do "antes" da
- * auditoria (falha nela desfaz a troca). Um texto a copiar com marcador {@code [A ...]} (o que a clínica ainda precisa escrever) recusa a aplicação
+ * vazios são preenchidos (as mensagens padrão de número novo, a do código e a da V1, contam como vazias); com ele, os quatro são trocados e o "antes" volta para quem audita. As
+ * regras do nicho não são copiadas: são lidas do modelo a cada pedido ({@link RegrasDoNicho}). Tudo numa transação, com a linha da config travada (FOR UPDATE), inclusive a linha do "antes" da
+ * auditoria (falha nela desfaz a troca). Um texto a copiar com marcador {@code [...]} (o que a clínica ainda precisa escrever) recusa a aplicação
  * inteira: {@link ModeloIncompleto}, nada gravado. O modelo com marcador continua válido na subida; só a aplicação recusa.
  */
 @Component
@@ -44,22 +45,20 @@ public class AplicacaoDoModelo {
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
-	/** Marcador de texto a escrever, como {@code [A JU ESCREVE]} ou {@code [A JU ESCREVE: procedimento 1]}. */
-	private static final Pattern MARCADOR = Pattern.compile("\\[A [^\\]]*\\]");
+	/**
+	 * Marcador de texto a escrever: qualquer {@code [...]} de 1 a 80 caracteres, como {@code [A JU ESCREVE]}, {@code [A JU ESCREVE: procedimento 1]} ou o
+	 * {@code [valor]} de "R$ [valor]" (a trava não depende de o marcador começar por "A ").
+	 */
+	private static final Pattern MARCADOR = Pattern.compile("\\[[^\\[\\]]{1,80}\\]");
+	/** A frase que a V1 grava em número novo na coluna (default do schema); também conta como vazia. */
+	private static final String MENSAGEM_DEFAULT_DA_V1 = "Vou chamar um atendente para te ajudar, só um momento.";
 	private static final String ROTA_DO_ANTES = "/api/atendimento/numeros/{numero_id}/modelo#antes";
 
-	/** 422 {@code {"detail":"modelo_incompleto","campos":[...]}}: os campos que seriam copiados com marcador. */
+	/** 422 {@code {"detail":"modelo_incompleto: ia_base, retomada"}}: os campos que seriam copiados com marcador, no formato de erro de sempre. */
 	public static class ModeloIncompleto extends ErroHttp {
 
-		private final List<String> campos;
-
 		ModeloIncompleto(List<String> campos) {
-			super(422, "modelo_incompleto");
-			this.campos = List.copyOf(campos);
-		}
-
-		public List<String> campos() {
-			return campos;
+			super(422, "modelo_incompleto: " + String.join(", ", campos));
 		}
 	}
 
@@ -73,19 +72,21 @@ public class AplicacaoDoModelo {
 	private final TransactionTemplate transacao;
 	private final Auditoria auditoria;
 	private final Clock relogio;
+	private final JdbcClient jdbc;
 
 	AplicacaoDoModelo(ModelosDeNicho modelos, ConfigDoAtendimento configs, ConfiguracaoDaRetomada retomada, TransactionTemplate transacao, Auditoria auditoria,
-			Clock relogio) {
+			Clock relogio, JdbcClient jdbc) {
 		this.modelos = modelos;
 		this.configs = configs;
 		this.retomada = retomada;
 		this.transacao = transacao;
 		this.auditoria = auditoria;
 		this.relogio = relogio;
+		this.jdbc = jdbc;
 	}
 
-	private static boolean vazio(@Nullable String texto, @Nullable String padrao) {
-		return texto == null || texto.isBlank() || texto.equals(padrao);
+	private static boolean vazio(@Nullable String texto, String... padroes) {
+		return texto == null || texto.isBlank() || List.of(padroes).contains(texto);
 	}
 
 	private static Map<String, Object> comoMapa(RetomadaSaida r) {
@@ -106,13 +107,16 @@ public class AplicacaoDoModelo {
 	public Aplicado aplicar(long numeroId, String nicho, boolean sobrescrever, @Nullable Sessao quem) {
 		ModeloDeNicho modelo = modelos.modelo(nicho).orElseThrow(() -> new ErroHttp(404, "nicho_desconhecido"));
 		return transacao.execute(status -> {
+			// A linha da config fica travada até o fim: um PUT /config concorrente espera, e o que ele gravar antes é lido aqui (sem sobrescrever, não se perde)
+			configs.garantirConfig(numeroId);
+			jdbc.sql("SELECT numero_id FROM atendimento_config WHERE numero_id = ? FOR UPDATE").param(numeroId).query(Long.class).single();
 			ConfigDoAtendimento.Config atual = configs.config(numeroId);
 			RetomadaSaida retomadaAtual = retomada.ler(numeroId);
 			var campos = new LinkedHashMap<String, Object>();
 			var incompletos = new ArrayList<String>();
 			var preenchidos = new ArrayList<String>();
 			var antes = new LinkedHashMap<String, Object>();
-			if (sobrescrever || vazio(atual.iaInstrucoes(), null)) {
+			if (sobrescrever || vazio(atual.iaInstrucoes())) {
 				campos.put(CAMPO_INSTRUCOES, modelo.instrucoes());
 				if (temMarcador(modelo.instrucoes())) {
 					incompletos.add(CAMPO_INSTRUCOES);
@@ -120,7 +124,7 @@ public class AplicacaoDoModelo {
 				preenchidos.add(CAMPO_INSTRUCOES);
 				antes.put(CAMPO_INSTRUCOES, atual.iaInstrucoes());
 			}
-			if (sobrescrever || vazio(atual.iaBase(), null)) {
+			if (sobrescrever || vazio(atual.iaBase())) {
 				campos.put(CAMPO_BASE, modelo.base());
 				if (temMarcador(modelo.base())) {
 					incompletos.add(CAMPO_BASE);
@@ -128,7 +132,7 @@ public class AplicacaoDoModelo {
 				preenchidos.add(CAMPO_BASE);
 				antes.put(CAMPO_BASE, atual.iaBase());
 			}
-			if (sobrescrever || vazio(atual.mensagemTransferencia(), ConfigDoAtendimento.MENSAGEM_TRANSFERENCIA_PADRAO)) {
+			if (sobrescrever || vazio(atual.mensagemTransferencia(), ConfigDoAtendimento.MENSAGEM_TRANSFERENCIA_PADRAO, MENSAGEM_DEFAULT_DA_V1)) {
 				campos.put(CAMPO_MENSAGEM, modelo.mensagemTransferencia());
 				if (temMarcador(modelo.mensagemTransferencia())) {
 					incompletos.add(CAMPO_MENSAGEM);

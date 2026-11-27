@@ -19,7 +19,7 @@ class ModelosDeNichoTest {
 	@Test
 	void cav14_1_a_estetica_v1_e_lida_dos_recursos_com_os_seis_arquivos() {
 		var modelos = new ModelosDeNicho("classpath*:nichos");
-		assertThat(modelos.lista()).containsExactly(Map.of("nicho", "estetica", "versao", 1, "nome", "Estética"));
+		assertThat(modelos.lista()).containsExactly(new ModelosDeNicho.ItemDaLista("estetica", 1, "Estética"));
 		ModeloDeNicho m = modelos.modelo("estetica").orElseThrow();
 		assertThat(m.versao()).isEqualTo(1);
 		assertThat(m.instrucoes()).contains("## Papel e tom", "Qual procedimento te interessa?", "Já fez antes?", "Prefere manhã ou tarde?", "Qual seu nome?")
