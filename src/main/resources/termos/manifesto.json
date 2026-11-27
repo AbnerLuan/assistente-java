@@ -5,42 +5,42 @@
    "titulo": "Termos de uso",
    "versao": "1",
    "exige_novo_aceite": false,
-   "sha256": "6a9a86e67c263ca0f408d6f0cc750ce30262675871ffd484fa89edccfe4087fe"
+   "sha256": "81cb33157be8ea7bea55292e4f9ca4dd54dd45301c0f69b79938fa10dfaec8b2"
   },
   {
    "codigo": "privacidade",
    "titulo": "Política de privacidade",
    "versao": "1",
    "exige_novo_aceite": false,
-   "sha256": "7b67e1fb3f4a36891b52736fb83eade904ef5b91d3ca7d6c9edd94d2724fe5c3"
+   "sha256": "8f69d5121b91cc86f500a56289b988c1df2279ca96d580eb57ad8992ae929c01"
   },
   {
    "codigo": "contrato-de-servico",
    "titulo": "Contrato de serviço",
    "versao": "1",
    "exige_novo_aceite": false,
-   "sha256": "e4ac89543dbb9adbea2a2a4e49faf35c3e174390b2145383e64682d502bb7588"
+   "sha256": "ee5bd488c1011046a58611041da55281d566e1013fa5145020ebec94d18cb24a"
   },
   {
    "codigo": "tratamento-de-dados",
    "titulo": "Acordo de tratamento de dados",
    "versao": "1",
    "exige_novo_aceite": false,
-   "sha256": "bb8f4c097c48d56ab03cc78521b1ea218f491c775b27f2528b9499a69d6889c5"
+   "sha256": "2adfbe2716ed63b8e114a1655e475e4f113132bfe0a5a83faa6300a5fe79479b"
   },
   {
    "codigo": "termo-do-teste",
    "titulo": "Termo do teste",
    "versao": "1",
    "exige_novo_aceite": false,
-   "sha256": "cfcc65e3b1c78b5743bc766f5faf71f000974d411b09607cbeddb78c94e8c92f"
+   "sha256": "b2b3262f9f9fae2f2b75a88854cfe4d94b2c21fe9ad3991f640456a214271786"
   },
   {
    "codigo": "termo-de-risco-da-conexao",
    "titulo": "Termo de risco da conexão do WhatsApp",
    "versao": "1",
    "exige_novo_aceite": false,
-   "sha256": "8f05cc70aa7b6d16d6a955447bca2bd126228bb61041c05f2c351aec8c0b2942"
+   "sha256": "91da00702417451a251b1bd67ecc8752b61c7fe8b06d6e92743ed7b180dc7d8d"
   }
  ]
 }
