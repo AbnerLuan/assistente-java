@@ -4407,6 +4407,199 @@
     "summary": "Trocar A Propria Senha"
    }
   },
+  "/api/conta": {
+   "get": {
+    "description": "O que o painel precisa da conta do cliente logado: prefixo_conexao, com o que o identificador de uma conexão nova começa (atend-c<id>-; vazio para o cliente da instalação) (spec C, C1, D14).",
+    "operationId": "conta_api_conta_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Conta"
+   }
+  },
+  "/api/conta/aceites": {
+   "get": {
+    "description": "Os aceites do cliente da sessão (spec C, C1).",
+    "operationId": "listar_aceites_api_conta_aceites_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Listar Aceites"
+   },
+   "post": {
+    "description": "O responsável aceita a versão vigente de cada documento (spec C, C1).",
+    "operationId": "aceitar_api_conta_aceites_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "documentos": {
+          "items": {
+           "properties": {
+            "documento": {
+             "type": "string"
+            },
+            "versao": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "documento",
+            "versao"
+           ],
+           "type": "object"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array"
+         }
+        },
+        "required": [
+         "documentos"
+        ],
+        "title": "AceitesIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só o responsável"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Aceitar"
+   }
+  },
+  "/api/conta/termos": {
+   "get": {
+    "description": "Os documentos vigentes (versão e SHA-256 do texto). Pública (spec C, C1).",
+    "operationId": "listar_termos_api_conta_termos_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Listar Termos"
+   }
+  },
+  "/api/conta/termos/{documento}/{versao}": {
+   "get": {
+    "description": "O texto (markdown) de uma versão. Pública (spec C, C1).",
+    "operationId": "texto_do_termo_api_conta_termos__documento___versao__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "documento",
+      "required": true,
+      "schema": {
+       "title": "Documento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "versao",
+      "required": true,
+      "schema": {
+       "title": "Versao",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/markdown": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Texto Do Termo"
+   }
+  },
   "/api/conversas": {
    "get": {
     "operationId": "listar_conversas_api_conversas_get",
@@ -5541,6 +5734,180 @@
      }
     },
     "summary": "Listar Clientes Da Equipe"
+   },
+   "post": {
+    "description": "A equipe cria o cliente e o primeiro usuário; a senha temporária só aparece nesta resposta (spec C, C1).",
+    "operationId": "criar_cliente_api_equipe_clientes_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "nicho": {
+          "enum": [
+           "estetica"
+          ],
+          "type": "string"
+         },
+         "nome": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "responsavel": {
+          "properties": {
+           "email": {
+            "type": "string"
+           },
+           "nome": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+           }
+          },
+          "required": [
+           "nome",
+           "email"
+          ],
+          "type": "object"
+         }
+        },
+        "required": [
+         "nome",
+         "nicho",
+         "responsavel"
+        ],
+        "title": "ClienteIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "409": {
+      "description": "E-mail já usado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar Cliente"
+   }
+  },
+  "/api/equipe/clientes/{id}/aceites": {
+   "post": {
+    "description": "A equipe registra o aceite manual do cliente (WhatsApp) com a evidência (spec C, C1).",
+    "operationId": "aceite_manual_api_equipe_clientes__id__aceites_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "documento": {
+          "type": "string"
+         },
+         "evidencia": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+         },
+         "versao": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "documento",
+         "versao",
+         "evidencia"
+        ],
+        "title": "AceiteManualIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cliente não encontrado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Aceite Manual"
    }
   },
   "/api/equipe/clientes/{id}/acesso": {
@@ -5937,6 +6304,25 @@
       },
       "description": "Successful Response"
      },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros",
+            "aceite_pendente"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail limite_de_numeros (já tem o teto de números ativos) ou aceite_pendente (o termo de risco da conexão vigente não foi aceito); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
+     },
      "422": {
       "content": {
        "application/json": {
@@ -5945,7 +6331,7 @@
         }
        }
       },
-      "description": "Validation Error"
+      "description": "Validation Error; para o cliente que não é o da instalação também 'O identificador da conexão começa por atend-c<id>-'"
      }
     },
     "summary": "Cadastrar Numero"
@@ -5986,6 +6372,25 @@
       },
       "description": "Successful Response"
      },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros",
+            "aceite_pendente"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Cliente que não é o da instalação (spec C, C1, D14): detail limite_de_numeros (já tem o teto de números ativos) ou aceite_pendente (o termo de risco da conexão vigente não foi aceito); no ATENDIMENTO o 409 também pode ser de conexão já cadastrada ou em criação"
+     },
      "422": {
       "content": {
        "application/json": {
@@ -5994,7 +6399,7 @@
         }
        }
       },
-      "description": "Validation Error"
+      "description": "Validation Error; para o cliente que não é o da instalação também 'O identificador da conexão começa por atend-c<id>-'"
      }
     },
     "summary": "Conectar Novo"
@@ -6092,6 +6497,24 @@
        }
       },
       "description": "Successful Response"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "detail": {
+           "enum": [
+            "limite_de_numeros"
+           ],
+           "type": "string"
+          }
+         },
+         "type": "object"
+        }
+       }
+      },
+      "description": "Reativar (ativo: true) um número de cliente que não é o da instalação com o teto de números ativos já cheio (spec C, C1, D14)"
      },
      "422": {
       "content": {

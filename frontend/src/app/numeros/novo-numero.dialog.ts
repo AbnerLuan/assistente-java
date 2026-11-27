@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LIMITE_NOME, NumeroCriado, PADRAO_INSTANCIA } from '../core/api';
 import { StatusService, perfilDoStatus } from '../core/status.service';
 import { NumerosService, mensagemNumeros } from './numeros.service';
+import { ContaService } from '../conta/conta.service';
 import { Apoio } from '../shared/ajuda/apoio';
 import { focarPrimeiroErro } from '../shared/foco-erro';
 import { JanelaRef } from '../atendimento/dialogo/janela-modal';
@@ -18,6 +19,18 @@ export function instanciaDoApelido(apelido: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return base ? `atend-${base}`.slice(0, 40).replace(/-+$/, '') : '';
+}
+
+// Spec C1, D14: o cliente que não é o da instalação só pode usar instâncias atend-c<id>-N. O servidor diz o prefixo
+// (GET /api/conta, prefixo_conexao); o próximo número sai dos nomes que a conta já tem (atend-c7-1 e atend-c7-3 -> 4).
+export function proximoComPrefixo(prefixo: string, instancias: string[]): number {
+  let maior = 0;
+  for (const nome of instancias) {
+    if (!nome.startsWith(prefixo)) continue;
+    const resto = nome.slice(prefixo.length);
+    if (/^\d+$/.test(resto)) maior = Math.max(maior, Number(resto));
+  }
+  return maior + 1;
 }
 
 // Aberto pela JanelaModal; fecha com o número criado e o primeiro QR (ou sem nada, se cancelou).
@@ -146,6 +159,7 @@ export class NovoNumeroDialog {
   private readonly fb = inject(FormBuilder);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly status = inject(StatusService);
+  private readonly conta = inject(ContaService);
   protected readonly noAtendimento = computed(() => perfilDoStatus(this.status.status()) === 'ATENDIMENTO');
   protected readonly avancado = signal(false);
 
@@ -158,17 +172,41 @@ export class NovoNumeroDialog {
   protected readonly enviando = signal(false);
   // Enquanto ninguém mexe no identificador, ele acompanha o apelido (só no ATENDIMENTO)
   private instanciaEditada = false;
+  // Spec C1: com o prefixo do cliente conhecido, o identificador é prefixo + número e não acompanha o apelido
+  private prefixoFixo: string | null = null;
+  private readonly prefixo = signal<string | null>(null);
 
   constructor() {
+    if (this.noAtendimento()) {
+      // Sem a resposta (ou com prefixo vazio, o cliente da instalação) o identificador segue o apelido
+      this.conta.conta().subscribe({
+        next: ({ prefixo_conexao }) => {
+          if (prefixo_conexao) this.prefixo.set(prefixo_conexao);
+        },
+        error: () => undefined,
+      });
+    }
+    // O próximo número usa a lista que estiver carregada: se ela chega (ou muda) depois da conta, o identificador acompanha enquanto ninguém o editou
+    effect(() => {
+      const prefixo = this.prefixo();
+      const lista = this.servico.lista();
+      if (!prefixo || this.instanciaEditada) return;
+      this.fixarPrefixo(prefixo, proximoComPrefixo(prefixo, lista.map((n) => n.instancia)));
+    });
     this.form.controls.instancia.valueChanges.subscribe(() => {
       if (this.form.controls.instancia.dirty) this.instanciaEditada = true;
     });
     this.form.controls.apelido.valueChanges.subscribe((apelido) => {
-      if (!this.noAtendimento() || this.instanciaEditada) return;
+      if (!this.noAtendimento() || this.instanciaEditada || this.prefixoFixo) return;
       this.form.controls.instancia.setValue(instanciaDoApelido(apelido), { emitEvent: false });
     });
   }
   protected readonly erro = signal<string | null>(null);
+
+  private fixarPrefixo(prefixo: string, proximo: number): void {
+    this.prefixoFixo = prefixo;
+    this.form.controls.instancia.setValue(`${prefixo}${proximo}`, { emitEvent: false });
+  }
 
   protected mostrarErro(campo: 'instancia' | 'apelido'): boolean {
     const controle = this.form.controls[campo];
@@ -202,6 +240,15 @@ export class NovoNumeroDialog {
       },
       error: (e: unknown) => {
         this.enviando.set(false);
+        const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
+        if (e instanceof HttpErrorResponse && e.status === 409 && detalhe === 'aceite_pendente') {
+          this.erro.set('Antes de conectar, o responsável precisa aceitar o termo de risco da conexão (menu Conta, Termos).');
+          return;
+        }
+        if (e instanceof HttpErrorResponse && e.status === 409 && detalhe === 'limite_de_numeros') {
+          this.erro.set('O plano da conta já está com o número de conexões no limite.');
+          return;
+        }
         this.erro.set(
           e instanceof HttpErrorResponse && e.status === 409
             ? 'Já existe uma conexão com esse identificador, nesta instalação ou no serviço de WhatsApp. Escolha outro.'

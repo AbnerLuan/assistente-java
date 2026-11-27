@@ -18,8 +18,8 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 
 /**
- * A volta de 15 para 14 (spec "Atendimento que vende", fatia VE; a C1 ocupa a V14): a V15 só acrescenta três colunas nullable em {@code atendimento_config}. A imagem
- * anterior (rótulo 14, a da C1; aqui o alvo é 13 enquanto a V14 não entra em db/migration) sobe sobre o banco na V15, lê a config com as colunas que conhece e grava como sempre; as colunas novas ficam como estão. Não há script de volta; a
+ * A volta de 15 para 14 (spec "Atendimento que vende", fatia VE): a V15 só acrescenta três colunas nullable em {@code atendimento_config}. A imagem
+ * anterior (rótulo 14, a da C1) sobe sobre o banco na V15, lê a config com as colunas que conhece e grava como sempre; as colunas novas ficam como estão. Não há script de volta; a
  * tabela de compatibilidade do {@code atualizar-java.sh} diz {@code 15) echo 14}.
  */
 class VoltaDaV15ParaV14Test {
@@ -27,7 +27,7 @@ class VoltaDaV15ParaV14Test {
 	@Test
 	void o_flyway_da_imagem_anterior_ignora_a_v15_ja_aplicada() {
 		var banco = PostgresDeTeste.migrado();
-		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("13")
+		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("14")
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 15 é de versão futura para quem só conhece até a 14").isZero();
 		anterior.validate();
@@ -59,7 +59,7 @@ class VoltaDaV15ParaV14Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).as("nenhuma tabela nova: as 33 de negócio seguem com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(33);
+			assertThat(rs.getLong(1)).as("nenhuma tabela nova: as 34 de negócio seguem com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(34);
 		}
 	}
 }

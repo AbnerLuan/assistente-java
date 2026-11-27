@@ -68,6 +68,17 @@ abstract class WebhookDeClienteNaoAtivoBase extends BaseDoReceptor {
 	}
 
 	@Test
+	void d15_o_webhook_do_cliente_pendente_e_tratado_como_o_de_um_encerrado() {
+		situacao(B, "pendente");
+		assertThat(ok(postarFora(inst("b"), "K-PENDENTE"), true)).as("200 {\"ok\": true} (garantia 3)").isTrue();
+		nadaProcessado();
+		assertThat(contarLinhas("SELECT count(*) FROM webhook_evento")).as("nem o webhook_evento").isZero();
+		situacao(B, "ativo");
+		assertThat(ok(postarFora(inst("b"), "K-LIBERADO"), true)).isTrue();
+		assertThat(aguardar(() -> !destino().recebidas.isEmpty(), 30_000)).isTrue();
+	}
+
+	@Test
 	void caf4_22_o_cliente_ativo_ao_lado_do_encerrado_segue_como_sempre() {
 		situacao(B, "encerrado");
 		assertThat(ok(postarFora(inst("b"), "K-DE-B"), true)).isTrue();

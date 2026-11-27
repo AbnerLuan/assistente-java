@@ -22,12 +22,18 @@ import org.springframework.stereotype.Component;
 @Component
 public final class ResolvedorDoCliente {
 
-	/** O cliente resolvido e a situação dele (spec F4, D14): {@code ativo}, {@code suspenso} ou {@code encerrado}. */
+	/** O cliente resolvido e a situação dele (spec F4, D14): {@code pendente}, {@code ativo}, {@code suspenso} ou {@code encerrado}. */
 	public record ClienteResolvido(IdDoCliente id, String situacao) {
 
+		public static final String PENDENTE = "pendente";
 		public static final String ATIVO = "ativo";
 		public static final String SUSPENSO = "suspenso";
 		public static final String ENCERRADO = "encerrado";
+
+		/** Cliente que ainda não foi liberado (D15): só as rotas livres; o webhook dele é tratado como o de um encerrado. */
+		public boolean pendente() {
+			return PENDENTE.equals(situacao);
+		}
 
 		public boolean suspenso() {
 			return SUSPENSO.equals(situacao);
