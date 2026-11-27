@@ -227,9 +227,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertEqual(self.rodando(a), ANTERIOR_V7)
 
 
-# A VP (V16) aponta para a V15 (VE), que entra na main antes dela (a C1, V14, ja entrou; o Flyway roda sem outOfOrder).
-# Enquanto ela nao esta em db/migration, o elo 16 -> 15 existe sem a migracao 15; quando entrarem, este conjunto some junto com a pendencia em docs/pendencias.md
-ANTERIORES_AINDA_NAO_INTEGRADAS = {15}
+# Migracoes reservadas a uma frente que ainda nao entrou na main (vazio: a V14, da C1, e a V15, da VE, ja estao em db/migration).
+MIGRACOES_RESERVADAS: set[int] = set()
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):
@@ -247,12 +246,15 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         tabela = self.tabela()
         self.assertTrue(tabela, "tabela vazia")
         for versao, anterior in tabela.items():
-            self.assertTrue(versao in versoes or versao in ANTERIORES_AINDA_NAO_INTEGRADAS, f"V{versao} nao existe em db/migration")
+            self.assertIn(versao, versoes, f"V{versao} nao existe em db/migration")
             self.assertEqual(anterior, versao - 1)
-            self.assertTrue(anterior in versoes or anterior == 5 or anterior in ANTERIORES_AINDA_NAO_INTEGRADAS, f"o elo {versao} -> {anterior} aponta para uma migracao que nao existe em db/migration")
+            self.assertTrue(anterior in versoes or anterior == 5 or anterior in MIGRACOES_RESERVADAS, f"o elo {versao} -> {anterior} aponta para uma migracao que nao existe em db/migration")
         self.assertEqual(min(tabela.values()), 5, "a cadeia termina na F2a (V5)")
         self.assertEqual(max(tabela), max(versoes), "a maior migracao precisa estar na tabela (ou ser tratada de outro jeito)")
 
+
+    def test_a_v15_do_modelo_de_nicho_so_acrescenta_e_vale_como_a_v14(self):
+        self.assertEqual(self.tabela()[15], 14)
 
     def test_a_v16_do_vp_so_acrescenta_e_vale_como_a_v15(self):
         self.assertEqual(self.tabela()[16], 15)

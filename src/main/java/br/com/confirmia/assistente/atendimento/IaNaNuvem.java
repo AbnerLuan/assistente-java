@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -22,6 +23,7 @@ import br.com.confirmia.assistente.ia.ErroDaAnthropic;
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.custos.ContagensDeUso;
 import br.com.confirmia.assistente.custos.RegistroDeUso;
+import br.com.confirmia.assistente.atendimento.nicho.RegrasDoNicho;
 import br.com.confirmia.assistente.atendimento.retomada.ContatosDaRetomada;
 import br.com.confirmia.assistente.atendimento.retomada.PropriedadesDaRetomada;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
@@ -145,10 +147,12 @@ public class IaNaNuvem {
 	private final PropriedadesDaRetomada retomada;
 	private final ContatosDaRetomada contatos;
 	private final boolean proximoPasso;
+	private final RegrasDoNicho regrasDoNicho;
 
 	IaNaNuvem(@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso, JdbcClient jdbc, Monotonico monotonico,
 			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal, PropriedadesDaRetomada retomada, ContatosDaRetomada contatos,
-			PropriedadesDoProximoPasso proximoPasso) {
+			PropriedadesDoProximoPasso proximoPasso, RegrasDoNicho regrasDoNicho) {
+		this.regrasDoNicho = regrasDoNicho;
 		this.retomada = retomada;
 		this.proximoPasso = proximoPasso.ativo();
 		this.contatos = contatos;
@@ -166,6 +170,14 @@ public class IaNaNuvem {
 
 	/** As regras fixas, as instruções e a base do número; os dois últimos blocos levam o cache de prompt. */
 	public static List<Map<String, Object>> montarSystem(ConfigDoAtendimento.Config config) {
+		return montarSystem(config, null);
+	}
+
+	/**
+	 * VE, D11: com as regras do nicho, o bloco {@code <regras_do_nicho>} (com cache) entra entre as regras fixas e as instruções da empresa, e diz que
+	 * vale acima delas. Sem regras (sem nicho ou chave desligada), é o de sempre, byte a byte.
+	 */
+	public static List<Map<String, Object>> montarSystem(ConfigDoAtendimento.Config config, @Nullable String regrasDoNicho) {
 		String instrucoes = ouPadrao(config.iaInstrucoes(), SEM_INSTRUCOES);
 		String base = ouPadrao(config.iaBase(), SEM_BASE);
 		var regras = new LinkedHashMap<String, Object>();
@@ -179,7 +191,15 @@ public class IaNaNuvem {
 		b.put("type", "text");
 		b.put("text", "<base_de_conhecimento>\n" + base + "\n</base_de_conhecimento>");
 		b.put("cache_control", CACHE);
-		return List.of(regras, i, b);
+		if (regrasDoNicho == null) {
+			return List.of(regras, i, b);
+		}
+		var n = new LinkedHashMap<String, Object>();
+		n.put("type", "text");
+		n.put("text", "<regras_do_nicho>\nEstas regras valem acima das instruções da empresa que vêm a seguir: se houver conflito, vale a regra do nicho.\n\n"
+				+ regrasDoNicho + "\n</regras_do_nicho>");
+		n.put("cache_control", CACHE);
+		return List.of(regras, n, i, b);
 	}
 
 	/** O {@code html.escape(quote=False)} do {@code str(texto or "")}: só &, < e >, nessa ordem. */
@@ -260,10 +280,15 @@ public class IaNaNuvem {
 
 	/** O que vai para o messages.create: só a ferramenta decidir, forçada (garantia 6). */
 	public static Map<String, Object> parametros(Map<String, Object> pedido, ConfigDoAtendimento.Config config) {
+		return parametros(pedido, config, null);
+	}
+
+	/** O mesmo, com as regras do nicho do número (VE). */
+	public static Map<String, Object> parametros(Map<String, Object> pedido, ConfigDoAtendimento.Config config, @Nullable String regrasDoNicho) {
 		var p = new LinkedHashMap<String, Object>();
 		p.put("model", ouModelo(config));
 		p.put("max_tokens", MAX_TOKENS);
-		p.put("system", montarSystem(config));
+		p.put("system", montarSystem(config, regrasDoNicho));
 		p.put("messages", montarMensagens(pedido));
 		p.put("tools", List.of(FERRAMENTA));
 		var escolha = new LinkedHashMap<String, Object>();
@@ -341,7 +366,7 @@ public class IaNaNuvem {
 		Resultado resultado;
 		var cancelavel = new ClienteAnthropic.Cancelavel();
 		try {
-			Map<String, Object> parametros = parametros(pedido, config);
+			Map<String, Object> parametros = parametros(pedido, config, regrasDoNicho.doNumero(config));
 			if (retomada.ativo() || proximoPasso) {
 				Map<String, Object> ferramenta = retomada.ativo() ? FERRAMENTA_COM_SEM_INTERESSE : FERRAMENTA;
 				parametros.put("tools", List.of(proximoPasso ? ProximoPasso.naFerramenta(ferramenta) : ferramenta));

@@ -32,7 +32,7 @@ class VoltaDaV6ParaV5Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(aplicadas.migrate().migrationsExecuted).as("nada a aplicar: a 6 e a 7 são de versão futura para quem só conhece até a 5").isZero();
 		aplicadas.validate();
-		assertThat(aplicadas.info().current().getVersion().getVersion()).as("a V6 e a V7 seguem aplicadas, e a V13 e a V16 também (a VR e a VP)")
+		assertThat(aplicadas.info().current().getVersion().getVersion()).as("a V6 e a V7 seguem aplicadas, e a V15 e a V16 também (a VE e a VP)")
 				.isEqualTo("16");
 	}
 

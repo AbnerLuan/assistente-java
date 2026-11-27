@@ -3105,6 +3105,48 @@
     "summary": "Modos Dos Numeros"
    }
   },
+  "/api/atendimento/nichos": {
+   "get": {
+    "description": "Os modelos de nicho do repositório: [{nicho, versao, nome}]. 404 com a chave assistente.modelo-de-nicho.ativo desligada.",
+    "operationId": "listar_nichos_api_atendimento_nichos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Nichos"
+   }
+  },
   "/api/atendimento/numeros/resumo": {
    "get": {
     "description": "Spec 38: uma linha por número com o que a página do número precisa para dizer se a IA responde ali\ne por quê. Só banco: a conexão com a Evolution o painel cruza com /api/numeros. Cada contagem é do\nnúmero da linha (garantia 1).",
@@ -3515,6 +3557,81 @@
      }
     },
     "summary": "Listar Grupos"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/modelo": {
+   "post": {
+    "description": "Aplica o modelo do nicho ao número (equipe): copia instruções, base, mensagem ao passar para a equipe e retomada (desligada) e grava nicho, nicho_versao e nicho_aplicado_em. Sem sobrescrever, só os campos vazios; com sobrescrever, os quatro são trocados e a auditoria guarda o antes. 200 {preenchidos, nicho, versao}; 403 sessão que não é da equipe (a clínica não aplica); 404 nicho desconhecido ou com a chave assistente.modelo-de-nicho.ativo desligada; 422 corpo inválido ou, quando um texto a copiar ainda tem marcador [...] a escrever, {\"detail\": \"modelo_incompleto: <campos>\"} (campos: ia_instrucoes, ia_base, mensagem_transferencia, retomada), sem gravar nada.",
+    "operationId": "aplicar_modelo_api_atendimento_numeros__numero_id__modelo_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "nicho": {
+          "type": "string"
+         },
+         "sobrescrever": {
+          "default": false,
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "nicho"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error ou modelo_incompleto (detail: modelo_incompleto: <campos>)"
+     }
+    },
+    "summary": "Aplicar Modelo"
    }
   },
   "/api/atendimento/numeros/{numero_id}/retomada": {

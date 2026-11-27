@@ -50,10 +50,13 @@ public class EntregaDaResposta {
 	private final EsperaDoDigitando espera;
 	private final ConferenciaDoEnvio conferencia;
 	private final ProximosPassos proximosPassos;
+	private final EscolhaDoProvedor provedor;
 
 	EntregaDaResposta(RepositorioDePedidos pedidos, Clock relogio, EstadoDaConversa estado, ConfigDoAtendimento configs,
 			LocksDeConversa locks, TravasDeEnvio travas, NumerosDoAgendador numeros, EstadoDoAgendador memoria,
-			ReservasDaHora reservas, EsperaDoDigitando espera, ConferenciaDoEnvio conferencia, ProximosPassos proximosPassos) {
+			ReservasDaHora reservas, EsperaDoDigitando espera, ConferenciaDoEnvio conferencia, ProximosPassos proximosPassos,
+			EscolhaDoProvedor provedor) {
+		this.provedor = provedor;
 		this.pedidos = pedidos;
 		this.relogio = relogio;
 		this.estado = estado;
@@ -264,6 +267,14 @@ public class EntregaDaResposta {
 	}
 
 	/**
+	 * VE, D12: a IA na nuvem que passa a conversa com {@code pergunta_de_saude} faz uma transferência automática (origem {@code sistema}, rótulo fixo
+	 * de {@link Transferencias#AUTOMATICAS}); no sistema da empresa o motivo é livre e segue como pedido dela.
+	 */
+	private boolean automaticaDeSaude(Resultado resultado) {
+		return provedor.nuvemAtiva() && Transferencias.MOTIVO_PERGUNTA_DE_SAUDE.equals(Transferencias.normalizarMotivo(resultado.motivo()));
+	}
+
+	/**
 	 * A transferência pedida pela empresa ou pela IA na nuvem. O motivo é interno: nunca vai ao cliente. Com o resumo do pré-agendamento (VP, D13)
 	 * ela é gravada como do sistema (o motivo {@code pre_agendamento} é um dos rótulos de {@link Transferencias#AUTOMATICAS}), com o resumo no
 	 * evento e na tabela {@code proximo_passo}, e o mesmo pedido reprocessado não reavisa a equipe.
@@ -275,8 +286,11 @@ public class EntregaDaResposta {
 		ProximoPasso resumo = resultado.proximoPasso();
 		Supplier<@Nullable Long> gravar = resumo == null ? null
 				: () -> proximosPassos.gravarComId(conversaId, numeroId, ultimaMensagemId, pedidoDbId, resumo);
-		MensagemETransferencia r = mensagemETransferencia(canal, conversaId, numeroId, jid, texto, resultado.motivo(),
-				resumo != null ? "sistema" : "ia", conferirTudo, pedidoDbId, gravar);
+		// "Pergunta de saúde" e variações iguais ao código, depois de normalizadas, gravam o código (o rótulo e a contagem dependem dele)
+		boolean automatica = automaticaDeSaude(resultado);
+		MensagemETransferencia r = mensagemETransferencia(canal, conversaId, numeroId, jid, texto,
+				automatica ? Transferencias.MOTIVO_PERGUNTA_DE_SAUDE : resultado.motivo(),
+				automatica || resumo != null ? "sistema" : "ia", conferirTudo, pedidoDbId, gravar);
 		marcar(pedidoDbId, r.enviou() ? 1 : 0, r.descarte());
 		if (r.transferiu()) {
 			log.info("Atendimento: conversa {} transferida para o atendente pela empresa (pedido {})", conversaId, pedidoDbId);

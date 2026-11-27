@@ -94,7 +94,7 @@ class ProximoPassoNaNuvemTest extends BaseDaNuvem {
 		assertThat(aoGrupo()).hasSize(1);
 		String aviso = aoGrupo().getFirst();
 		assertThat(aviso).contains("Motivo: pré-agendamento: a cliente quer marcar\n")
-				.contains("\n📅 Quer marcar: limpeza de pele\nNome: Maria\nPrefere: terça à tarde\n");
+				.contains("\n📅 Quer marcar: limpeza de pele\nNome: Maria\nPrefere: terça à tarde").doesNotContain("Última mensagem"); // VE (D12): o aviso de pre_agendamento não leva o que o contato escreveu
 
 		Map<String, Object> detalhe = consulta.detalhe(c, 50).orElseThrow();
 		@SuppressWarnings("unchecked")

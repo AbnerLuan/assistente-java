@@ -124,7 +124,7 @@ public class ResumoDosNumeros {
 		for (Linha l : linhas) {
 			boolean sem = semHorario(l.horarioJson());
 			var cfg = new ConfigDoAtendimento.Config(l.numeroId(), l.modo(), null, null, 0, 0, 0, l.horarioJson(), l.fuso(), 0, 0,
-					l.grupo(), 0, null, null, null, null, null, l.papel(), null);
+					l.grupo(), 0, null, null, null, null, null, l.papel(), null, null, null, null);
 			boolean dentro = !sem && horario.dentroAgora(cfg);
 			String motivo = modos.motivoDaResposta(cfg, l.ativo(), provedorOk, dentro, sem);
 			var item = new LinkedHashMap<String, Object>();
