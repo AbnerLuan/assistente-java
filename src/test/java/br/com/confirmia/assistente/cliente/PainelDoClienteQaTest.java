@@ -180,7 +180,7 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 		numeroDoCliente(2, 201, "atend-b1", "conectado");
 		for (String texto : new String[]{"", "   ", " \n\t ", "Atendemos limpeza de pele \uD83D\uDC85"}) {
 			PostgresDeTeste.compartilhado().semearComoDono(2,
-					"UPDATE atendimento_config SET ia_instrucoes = E'" + texto.replace("\n", "\n").replace("\t", "\t") + "' WHERE numero_id = 201");
+					"UPDATE atendimento_config SET ia_instrucoes = E'" + texto.replace("\n", "\\n").replace("\t", "\\t") + "' WHERE numero_id = 201");
 			assertThat(passos(tokenDeB)).as("[" + texto + "]").contains("{\"passo\":\"instrucoes\",\"feito\":false}");
 		}
 		String configurador = usuarioDoCliente(2, 296, "cfg.b", Map.of("cliente_config", "editar"));

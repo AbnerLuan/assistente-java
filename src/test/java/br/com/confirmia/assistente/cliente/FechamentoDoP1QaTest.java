@@ -55,7 +55,7 @@ class FechamentoDoP1QaTest extends BaseDoPainelDoCliente {
 	@Test
 	void cap4_o_texto_das_instrucoes_nao_marca_o_passo_so_a_revisao_marca() {
 		// P2 (D14): o fato do passo "revisar as instruções" deixou de ser o texto gravado e passou a ser a revisão em painel_do_cliente
-		semear("UPDATE atendimento_config SET ia_instrucoes = E' \n\t ' WHERE numero_id = 201");
+		semear("UPDATE atendimento_config SET ia_instrucoes = E' \\n\\t ' WHERE numero_id = 201");
 		assertThat(texto(painelComo(tokenDeB))).contains("\"passo\":\"instrucoes\",\"feito\":false");
 		semear("UPDATE atendimento_config SET ia_instrucoes = 'Atenda bem' WHERE numero_id = 201");
 		assertThat(texto(painelComo(tokenDeB))).contains("\"passo\":\"instrucoes\",\"feito\":false");
