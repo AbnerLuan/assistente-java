@@ -42,7 +42,6 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 	 * estética. A lista e as outras consultas continuam sem linha, e o detalhe consultado de novo (a tela o consulta a cada 10 s) não repete a linha dentro de 30 min.
 	 */
 	private static final String LEITURA_AUDITADA_NO_ACESSO = "/api/atendimento/conversas/{conversa_id}";
-	private static final Pattern DETALHE_DA_CONVERSA = Pattern.compile("/api/atendimento/conversas/[^/]+");
 	/** Uma linha por (quem acessa, conversa) nesta janela: a tela consulta o detalhe a cada 10 s. */
 	private static final java.time.Duration JANELA_DA_LEITURA = java.time.Duration.ofMinutes(30);
 	private static final Pattern PARAMETRO_DE_ID = Pattern.compile("id|[a-z_]+_id");
@@ -57,8 +56,9 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain cadeia)
 			throws ServletException, IOException {
-		if ("GET".equals(request.getMethod()) && DETALHE_DA_CONVERSA.matcher(request.getRequestURI()).matches()) {
-			// O corpo fica retido até a linha de auditoria ser gravada: se a gravação falhar, o conteúdo não sai (spec P, D17.4)
+		if ("GET".equals(request.getMethod()) && podeSerODetalhe(request.getRequestURI())) {
+			// A decisão de gravar é do padrão que o Spring resolveu (auditarLeituraNoAcesso), não da forma crua da URI; aqui só se retém o corpo, de forma larga o bastante
+			// para cobrir barra dupla, ';x=1', '/./' e encoding. O corpo fica retido até a linha de auditoria ser gravada: se a gravação falhar, o conteúdo não sai (spec P, D17.4)
 			var retida = new ContentCachingResponseWrapper(response);
 			cadeia.doFilter(request, retida);
 			if (retida.getStatus() / 100 == 2 && !auditarLeituraNoAcesso(request, retida.getStatus())) {
@@ -87,6 +87,11 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 			// Exceção não tratada vira 500 no contêiner, por fora deste filtro
 			auditar(request, status);
 		}
+	}
+
+	/** Pode chegar ao handler do detalhe (só decide reter o corpo): fala em conversas, ou tem encoding (que pode esconder o nome). */
+	private static boolean podeSerODetalhe(String uri) {
+		return uri != null && (uri.indexOf('%') >= 0 || uri.toLowerCase(java.util.Locale.ROOT).contains("conversas"));
 	}
 
 	/** Grava a linha do detalhe no acesso da equipe; {@code false} só quando devia gravar e falhou (fail-closed, como a auditoria da abertura do acesso, CAF4.20). */

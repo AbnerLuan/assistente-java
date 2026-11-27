@@ -69,7 +69,7 @@ class VerComoEAuditoriaQaTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void cap7_cada_abertura_do_detalhe_e_uma_linha_mesmo_em_paralelo() throws Exception {
+	void cap7_no_maximo_uma_linha_por_conversa_a_cada_30_min_mesmo_em_paralelo() throws Exception {
 		String acesso = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "ver", null));
 		var pool = Executors.newFixedThreadPool(8);
 		try {
@@ -84,7 +84,14 @@ class VerComoEAuditoriaQaTest extends BaseDoPainelDoCliente {
 		finally {
 			pool.shutdownNow();
 		}
-		assertThat(linhasDeGet(2)).as("uma leitura de dado de saúde sem linha de auditoria é falha de D17.4").isEqualTo("16");
+		assertThat(linhasDeGet(2)).as("uma leitura de dado de saúde sem linha de auditoria é falha de D17.4").isEqualTo("1");
+		// 31 min depois a janela venceu: a abertura seguinte é a 2ª linha (e 5 min depois dela não há a 3ª)
+		relogio.avancar(java.time.Duration.ofMinutes(31));
+		assertThat(status(obterFora("/api/atendimento/conversas/211", acesso))).isEqualTo(200);
+		assertThat(linhasDeGet(2)).isEqualTo("2");
+		relogio.avancar(java.time.Duration.ofMinutes(5));
+		assertThat(status(obterFora("/api/atendimento/conversas/211", acesso))).isEqualTo(200);
+		assertThat(linhasDeGet(2)).isEqualTo("2");
 	}
 
 	@Test

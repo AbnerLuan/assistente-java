@@ -27,7 +27,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 public class NumerosDaPromessa {
 
 	/**
-	 * Os números de um período; {@code foraDoHorario} são as conversas respondidas fora do horário (o "aha" do Início), {@code null} quando algum número do cliente não tem horário
+	 * Os números de um período; {@code foraDoHorario} são as conversas respondidas fora do horário (o "aha" do Início), {@code null} quando nenhum número ativo do cliente tem horário
 	 * configurado (sem horário, tudo contaria como fora e o destaque inflaria).
 	 */
 	public record Periodos(long atendidas, @JsonProperty("fora_do_horario") @Nullable Long foraDoHorario,
@@ -66,16 +66,19 @@ public class NumerosDaPromessa {
 		long esperando = jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE estado = 'humano' AND aguardando_humano_desde IS NOT NULL")
 				.query(Long.class).single();
 		long semResposta = inteiro(this.semResposta.listar(null, 1), "total");
-		boolean contaOForaDoHorario = todosOsNumerosTemHorario();
+		boolean contaOForaDoHorario = algumNumeroTemHorario();
 		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), contaOForaDoHorario ? foraDoHorario(atual) : null,
 				mediana(atual), esperando, semResposta, transferencias(atual),
 				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior)), null, null);
 	}
 
-	/** Todo número ativo do cliente que tem configuração tem ao menos uma faixa de horário (o {@code horario_json} guarda as faixas como listas de pares)? */
-	private boolean todosOsNumerosTemHorario() {
+	/**
+	 * Algum número ativo do cliente tem ao menos uma faixa de horário (o {@code horario_json} guarda as faixas como listas de pares)? Os sem horário não entram na conta: o
+	 * destaque só some quando nenhum número ativo tem horário.
+	 */
+	private boolean algumNumeroTemHorario() {
 		return jdbc.sql("SELECT c.horario_json FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE n.ativo").query(String.class).list().stream()
-				.allMatch(json -> json != null && json.matches("(?s).*\\[\\s*\\[.*"));
+				.anyMatch(json -> json != null && json.matches("(?s).*\\[\\s*\\[.*"));
 	}
 
 	@SuppressWarnings("unchecked")

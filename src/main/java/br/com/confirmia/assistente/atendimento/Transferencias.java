@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -139,7 +140,7 @@ public class Transferencias {
 	 * a transferência foi do sistema) vira um texto fixo. Pela origem, e não pelo valor: a empresa pode mandar um motivo livre igual
 	 * a um código.
 	 */
-	public String motivoParaEquipe(String motivo, boolean automatica) {
+	public String motivoParaEquipe(@Nullable String motivo, boolean automatica) {
 		if (automatica && motivo != null && AUTOMATICAS.containsKey(motivo)) {
 			return AUTOMATICAS.get(motivo);
 		}
@@ -154,8 +155,16 @@ public class Transferencias {
 		return "sistema".equals(origem);
 	}
 
-	public String motivoDaConversa(long conversaId, String motivo) {
+	public String motivoDaConversa(long conversaId, @Nullable String motivo) {
 		return motivoParaEquipe(motivo, transferidaPeloSistema(conversaId));
+	}
+
+	/**
+	 * O motivo para quem não vê o texto das conversas (spec P, D17.1): só o rótulo fixo das automáticas conhecidas; o motivo livre (que a IA ou a equipe escreveram, e pode ter dado
+	 * de saúde) vira {@code null}.
+	 */
+	public @Nullable String motivoSoRotulo(long conversaId, @Nullable String motivo) {
+		return motivo != null && transferidaPeloSistema(conversaId) ? AUTOMATICAS.get(motivo) : null;
 	}
 
 	/**
@@ -177,7 +186,7 @@ public class Transferencias {
 	}
 
 	/** O {@code " ".join(texto.split())} do Python: as palavras separadas por espaço do Python, unidas por um espaço. */
-	static String umaLinha(String texto) {
+	static String umaLinha(@Nullable String texto) {
 		if (texto == null) {
 			return "";
 		}

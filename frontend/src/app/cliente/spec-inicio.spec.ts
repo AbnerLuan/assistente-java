@@ -179,6 +179,17 @@ describe('Início: primeiros passos', () => {
     expect(el.querySelector('[data-primeiros-passos]')).toBeNull();
     fixture.destroy();
   });
+
+  it('dispensar o cartão vale só em memória: nada vai para localStorage nem sessionStorage', async () => {
+    preparar();
+    const { el, fixture } = await abrirInicio();
+    const antes = [JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })];
+    (el.querySelector('[data-dispensar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-primeiros-passos]')).toBeNull();
+    expect([JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })]).toEqual(antes);
+    fixture.destroy();
+  });
 });
 
 describe('Esperando você e Conversas', () => {

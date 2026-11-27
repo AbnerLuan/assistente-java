@@ -21,7 +21,7 @@ import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 import jakarta.servlet.http.HttpServletRequest;
 
-/** A fila de clientes aguardando um atendente (rotas.py:598-635, spec 07): a espera mais longa primeiro. {@code ultima_mensagem} pode ser null (spec P, D17.1). */
+/** A fila de clientes aguardando um atendente (rotas.py:598-635, spec 07): a espera mais longa primeiro. {@code ultima_mensagem} e o {@code motivo} livre podem ser null (spec P, D17.1). */
 @RestController
 @NoPerfilAtendimento
 class FilaController {
@@ -66,7 +66,9 @@ class FilaController {
 			item.put("numero_apelido", linha.get("numero_apelido"));
 			item.put("nome", linha.get("nome"));
 			item.put("telefone", telefone == null || telefone.isEmpty() ? jid : telefone);
-			item.put("motivo", transferencias.motivoDaConversa(conversaId, (String) linha.get("motivo_transferencia")));
+			String motivo = (String) linha.get("motivo_transferencia");
+			// Spec P, D17.1: o motivo livre pode ter dado de saúde; sem atendimento_conversas só o rótulo fixo das automáticas sai (o resto, null)
+			item.put("motivo", comPrevia ? transferencias.motivoDaConversa(conversaId, motivo) : transferencias.motivoSoRotulo(conversaId, motivo));
 			item.put("desde", linha.get("desde"));
 			item.put("alertas_enviados", linha.get("alertas_enviados"));
 			// Spec 41 D1: o limite do número do item (10 se ele não tem config)

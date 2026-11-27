@@ -31,6 +31,11 @@ class PainelDoClienteDesligadoTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
+	void cap1_com_a_chave_desligada_o_404_vem_antes_da_permissao() {
+		assertThat(status(obterFora("/api/cliente/inicio", usuarioDoCliente(2, 295, "sem.perm", java.util.Map.of())))).isEqualTo(404);
+	}
+
+	@Test
 	void cap1_sem_sessao_o_painel_da_401() {
 		assertThat(status(obterFora("/api/cliente/painel", null))).isEqualTo(401);
 	}
