@@ -377,6 +377,44 @@ class RecuperacaoNaSubidaTest extends BaseDoAgendador {
 		assertThat(envios().stream().filter(e -> GRUPO_INTERNO.equals(e.number())).toList()).hasSize(1);
 	}
 
+	private void guardarResumo(String pedidoId) {
+		jdbc.sql("UPDATE atendimento_pedido SET motivo = 'pre_agendamento', proximo_passo_json = ? WHERE pedido_id = ?")
+				.params("{\"nome\": \"Maria\", \"procedimento\": \"limpeza de pele\", \"preferencia_horario\": \"terça\"}", pedidoId).update();
+	}
+
+	@Test
+	void vp_queda_depois_do_envio_e_antes_da_transferencia_aplica_o_resumo_do_pedido_como_sistema_e_avisa_com_ele() {
+		config(numA, "grupo_interno_jid", GRUPO_INTERNO);
+		ligar("ia_primeiro");
+		cliente("quero marcar uma limpeza de pele");
+		long c = respondidoSemEnvio(CLI, "transferir", "caiu-vp");
+		guardarResumo("caiu-vp");
+		jdbc.sql("UPDATE atendimento_pedido SET descartada_motivo = 'enviando'").update();
+		reiniciar();
+		assertThat(linhaDe(c).get("estado")).isEqualTo("humano");
+		assertThat(linhaDe(c).get("motivo_transferencia")).isEqualTo("pre_agendamento");
+		assertThat(eventos(c)).as("origem sistema, como a transferência com resumo")
+				.anyMatch(e -> "sistema".equals(e.get("origem")) && "humano".equals(e.get("para")));
+		assertThat(jdbc.sql("SELECT procedimento FROM proximo_passo WHERE conversa_id = ?").param(c).query(String.class).list())
+				.containsExactly("limpeza de pele");
+		assertThat(envios().stream().filter(e -> CLI.equals(e.number())).toList()).isEmpty();
+		assertThat(agendador.avisarRecuperadas()).isEqualTo(1);
+		assertThat(envios().stream().filter(e -> GRUPO_INTERNO.equals(e.number())).map(e -> e.text()).toList().getFirst())
+				.contains("Quer marcar: limpeza de pele").contains("Nome: Maria");
+	}
+
+	@Test
+	void vp_transferencia_sem_envio_com_resumo_guardado_tambem_grava_o_resumo() {
+		ligar("ia_primeiro");
+		cliente("quero marcar uma limpeza de pele");
+		long c = respondidoSemEnvio(CLI, "transferir", "caiu-vp2");
+		guardarResumo("caiu-vp2");
+		reiniciar(null);
+		assertThat(linhaDe(c).get("estado")).isEqualTo("humano");
+		assertThat(eventos(c)).anyMatch(e -> "sistema".equals(e.get("origem")) && "humano".equals(e.get("para")));
+		assertThat(jdbc.sql("SELECT count(*) FROM proximo_passo WHERE conversa_id = ?").param(c).query(Long.class).single()).isEqualTo(1);
+	}
+
 	@Test
 	void ca12_35_transferencia_sem_envio_nao_vale_se_o_cliente_escreveu_depois() {
 		ligar("ia_primeiro");

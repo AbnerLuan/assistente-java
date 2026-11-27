@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,7 +34,8 @@ public final class ContratoDaResposta {
 	/** endpoint.Resultado. Imutável; os {@code com*} devolvem cópia. */
 	public record Resultado(String acao, List<String> mensagens, String motivo, String mensagemCliente, String erro,
 			Integer httpStatus, Integer duracaoMs, String detalhe, String transporte, String gatewayMensagemId,
-			String gatewayStatus, String aceitoEm, String retornoEm, boolean silenciosa, boolean semInteresse) {
+			String gatewayStatus, String aceitoEm, String retornoEm, boolean silenciosa, boolean semInteresse,
+			@Nullable ProximoPasso proximoPasso) {
 
 		/** Sem o {@code sem_interesse} de {@code decidir} (VR, D4): o contrato de sempre. */
 		public Resultado(String acao, List<String> mensagens, String motivo, String mensagemCliente, String erro, Integer httpStatus,
@@ -41,6 +43,14 @@ public final class ContratoDaResposta {
 				String retornoEm, boolean silenciosa) {
 			this(acao, mensagens, motivo, mensagemCliente, erro, httpStatus, duracaoMs, detalhe, transporte, gatewayMensagemId, gatewayStatus,
 					aceitoEm, retornoEm, silenciosa, false);
+		}
+
+		/** Sem o {@code proximo_passo} de {@code decidir} (VP, D13): o contrato de antes da fatia. */
+		public Resultado(String acao, List<String> mensagens, String motivo, String mensagemCliente, String erro, Integer httpStatus,
+				Integer duracaoMs, String detalhe, String transporte, String gatewayMensagemId, String gatewayStatus, String aceitoEm,
+				String retornoEm, boolean silenciosa, boolean semInteresse) {
+			this(acao, mensagens, motivo, mensagemCliente, erro, httpStatus, duracaoMs, detalhe, transporte, gatewayMensagemId, gatewayStatus,
+					aceitoEm, retornoEm, silenciosa, semInteresse, null);
 		}
 
 		private static Resultado vazio() {
@@ -62,17 +72,22 @@ public final class ContratoDaResposta {
 
 		public Resultado comHttp(int status) {
 			return new Resultado(acao, mensagens, motivo, mensagemCliente, erro, status, duracaoMs, detalhe, transporte,
-					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, semInteresse);
+					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, semInteresse, proximoPasso);
 		}
 
 		public Resultado comDuracao(int ms) {
 			return new Resultado(acao, mensagens, motivo, mensagemCliente, erro, httpStatus, ms, detalhe, transporte,
-					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, semInteresse);
+					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, semInteresse, proximoPasso);
 		}
 
 		public Resultado comSemInteresse() {
 			return new Resultado(acao, mensagens, motivo, mensagemCliente, erro, httpStatus, duracaoMs, detalhe, transporte,
-					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, true);
+					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, true, proximoPasso);
+		}
+
+		public Resultado comProximoPasso(@Nullable ProximoPasso resumo) {
+			return new Resultado(acao, mensagens, motivo, mensagemCliente, erro, httpStatus, duracaoMs, detalhe, transporte,
+					gatewayMensagemId, gatewayStatus, aceitoEm, retornoEm, silenciosa, semInteresse, resumo);
 		}
 	}
 
@@ -105,15 +120,24 @@ public final class ContratoDaResposta {
 		catch (RuntimeException | StackOverflowError invalido) {
 			return Resultado.comDetalhe("json_invalido", "a resposta não é um JSON válido");
 		}
-		return conferir(corpo, pedidoId);
+		return conferir(corpo, pedidoId, false);
 	}
 
 	/** O mesmo, com o corpo já como objeto (a decisão da IA na nuvem). */
 	public static Resultado validar(Map<String, Object> dados, String pedidoId) {
-		return conferir(dados, pedidoId);
+		return conferir(dados, pedidoId, false);
 	}
 
-	private static Resultado conferir(Object lido, String pedidoId) {
+	/**
+	 * O mesmo, com o campo {@code proximo_passo} de {@code decidir} (VP, D13) reconhecido: só com {@code transferir}, com os três textos
+	 * (o motivo passa a ser {@link ProximoPasso#MOTIVO}, seja qual for o texto livre que a IA mandou); em qualquer outro caso o campo deixa a resposta
+	 * fora do contrato.
+	 */
+	public static Resultado validarComProximoPasso(Map<String, Object> dados, String pedidoId) {
+		return conferir(dados, pedidoId, true);
+	}
+
+	private static Resultado conferir(Object lido, String pedidoId, boolean comProximoPasso) {
 		if (!(lido instanceof Map<?, ?> corpo)) {
 			return Resultado.comDetalhe("json_invalido", "a resposta é um JSON, mas não é um objeto");
 		}
@@ -126,10 +150,20 @@ public final class ContratoDaResposta {
 			return Resultado.comDetalhe("fora_do_contrato",
 					"o campo acao precisa ser " + String.join(", ", ACOES) + " (veio outro valor ou está faltando)");
 		}
+		String motivo = motivo(corpo.get("motivo"));
+		ProximoPasso resumo = null;
+		Object bruto = comProximoPasso ? corpo.get(ProximoPasso.CAMPO) : null;
+		if (bruto != null) {
+			resumo = "transferir".equals(nome) ? ProximoPasso.ler(bruto) : null;
+			if (resumo == null) {
+				return resumoInvalido();
+			}
+			// O motivo é do código: a IA escreve texto livre em motivo (as regras mandam), e o texto dela não vai a lugar nenhum
+			motivo = ProximoPasso.MOTIVO;
+		}
 		if ("responder".equals(nome)) {
 			return responder(corpo.get("mensagens"));
 		}
-		String motivo = motivo(corpo.get("motivo"));
 		String mensagemCliente = null;
 		if ("transferir".equals(nome)) {
 			Object mensagem = corpo.get("mensagem_cliente");
@@ -143,7 +177,14 @@ public final class ContratoDaResposta {
 				}
 			}
 		}
-		return new Resultado(nome, null, motivo, mensagemCliente, null, null, null, null, null, null, null, null, null, false);
+		var resultado = new Resultado(nome, null, motivo, mensagemCliente, null, null, null, null, null, null, null, null, null, false);
+		return resumo != null ? resultado.comProximoPasso(resumo) : resultado;
+	}
+
+	/** Fora do contrato: o {@code proximo_passo} de uma ação ou motivo que não o aceita, ou com campo faltando, vazio ou acima do limite. */
+	private static Resultado resumoInvalido() {
+		return Resultado.comDetalhe("fora_do_contrato", "o campo " + ProximoPasso.CAMPO
+				+ " só vale em transferir, com nome, procedimento e preferencia_horario de até " + ProximoPasso.LIMITE_CAMPO + " caracteres");
 	}
 
 	private static Resultado responder(Object lista) {

@@ -90,6 +90,10 @@
         "rotulo" : "pergunta de saúde (a equipe responde)",
         "total" : 0
       }, {
+        "motivo" : "pre_agendamento",
+        "rotulo" : "pré-agendamento: a cliente quer marcar",
+        "total" : 0
+      }, {
         "motivo" : "atendente",
         "rotulo" : "o colaborador assumiu escrevendo",
         "total" : 0
@@ -294,6 +298,10 @@
         }, {
           "motivo" : "pergunta_de_saude",
           "rotulo" : "pergunta de saúde (a equipe responde)",
+          "total" : 0
+        }, {
+          "motivo" : "pre_agendamento",
+          "rotulo" : "pré-agendamento: a cliente quer marcar",
           "total" : 0
         }, {
           "motivo" : "atendente",

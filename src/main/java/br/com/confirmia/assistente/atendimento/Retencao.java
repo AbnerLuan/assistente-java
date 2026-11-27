@@ -122,6 +122,11 @@ public class Retencao {
 			if (retomadas > 0) {
 				log.info("Atendimento: {} reserva(s) de retomada expurgada(s)", retomadas);
 			}
+			// VP (D12.5): o resumo do pré-agendamento (nome e telefone da conversa) vai com o mesmo prazo das mensagens; fora do mapa de contagens
+			long proximosPassos = jdbc.sql("DELETE FROM proximo_passo WHERE criado_em < ?").param(limite(momento, mensagensDias)).update();
+			if (proximosPassos > 0) {
+				log.info("Atendimento: {} resumo(s) de próximo passo expurgado(s)", proximosPassos);
+			}
 			var contagens = new LinkedHashMap<String, Long>();
 			contagens.put("mensagens", mensagens);
 			contagens.put("pedidos", pedidos);

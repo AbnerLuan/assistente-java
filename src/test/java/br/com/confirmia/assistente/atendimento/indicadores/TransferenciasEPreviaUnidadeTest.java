@@ -29,7 +29,7 @@ class TransferenciasEPreviaUnidadeTest {
 		assertThat(g("painel", "{}")).isEqualTo("painel");
 		assertThat(g("qualquer-outra", "{}")).isEqualTo("painel");
 		for (String automatica : List.of("limite_hora", "erro_ia", "muitos_turnos", "sem_telefone", "limite_custo", "nao_associado",
-				"falha_cadastro")) {
+				"falha_cadastro", "pre_agendamento")) {
 			assertThat(g("sistema", "{\"motivo\": \"" + automatica + "\"}")).isEqualTo(automatica);
 		}
 	}
@@ -61,7 +61,7 @@ class TransferenciasEPreviaUnidadeTest {
 	@Test
 	void ca15_7_rotulos_na_ordem_do_painel_e_esperam_atendente() {
 		assertThat(ContagemDeTransferencias.ROTULOS.keySet()).containsExactly("ia", "limite_hora", "erro_ia", "muitos_turnos",
-				"sem_telefone", "limite_custo", "nao_associado", "falha_cadastro", "pergunta_de_saude", "atendente", "painel");
+				"sem_telefone", "limite_custo", "nao_associado", "falha_cadastro", "pergunta_de_saude", "pre_agendamento", "atendente", "painel");
 		assertThat(ContagemDeTransferencias.ROTULOS).containsEntry("ia", "pedida pela empresa").containsEntry("atendente",
 				"o colaborador assumiu escrevendo").containsEntry("painel", "passada pelo painel").containsEntry("limite_hora",
 						"limite de respostas por hora")

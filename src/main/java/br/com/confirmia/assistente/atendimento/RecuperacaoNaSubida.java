@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.jspecify.annotations.Nullable;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -60,6 +61,14 @@ public class RecuperacaoNaSubida {
 		this.conferencia = conferencia;
 		this.automaticas = automaticas;
 		this.percurso = percurso;
+	}
+
+	private ProximosPassos proximosPassos;
+
+	/** Por método (não pelo construtor): o resumo do pré-agendamento (VP) é de uma fatia e o construtor segue o de sempre. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void proximosPassos(ProximosPassos proximosPassos) {
+		this.proximosPassos = proximosPassos;
 	}
 
 	private String agora() {
@@ -130,11 +139,25 @@ public class RecuperacaoNaSubida {
 			// avisada. Só se nada mudou desde o pedido (as conferências do envio, só leitura)
 			if (!refeito && "transferir".equals(p.acao())
 					&& conferencia.motivoDoDescarte(p.conversaId(), p.numeroId(), p.ultimaMsgClienteId(), 0) == null
-					&& estado.transferir(p.conversaId(), p.motivo(), "ia")) {
+					&& transferirRecuperada(p.conversaId(), p.motivo(), pedidos.resumoDoPedido(p.id()).orElse(null))) {
 				memoria.aviso(p.conversaId());
 			}
 		}
 		return pendentes.size() + noEnvio;
+	}
+
+	/**
+	 * A transferência que a empresa ou a IA decidiu, aplicada pela recuperação. Com o resumo do pré-agendamento guardado com o pedido (VP, D13) ela
+	 * sai como a transferência com resumo: origem {@code sistema}, a linha de {@code proximo_passo} e a referência no evento, na mesma transação;
+	 * sem ele, como sempre (origem {@code ia}). True se transferiu.
+	 */
+	private boolean transferirRecuperada(long conversaId, String motivo, RepositorioDePedidos.@Nullable ResumoDoPedido guardado) {
+		ProximoPasso resumo = guardado == null ? null : ProximoPasso.ler(JsonDoPythonLido.ler(guardado.json()));
+		if (guardado == null || resumo == null) {
+			return estado.transferir(conversaId, motivo, "ia");
+		}
+		return estado.transferir(conversaId, ProximoPasso.MOTIVO, "sistema",
+				() -> proximosPassos.gravarComId(conversaId, guardado.numeroId(), guardado.ultimaMsgClienteId(), guardado.pedidoId(), resumo));
 	}
 
 	/**
@@ -145,7 +168,7 @@ public class RecuperacaoNaSubida {
 	private List<Long> recuperarTransferencias() {
 		var transferidas = new ArrayList<Long>();
 		for (RepositorioDePedidos.Marcado p : pedidos.transferenciasPedidasEmEnvio()) {
-			if (estado.transferir(p.conversaId(), p.motivo(), "ia")) {
+			if (transferirRecuperada(p.conversaId(), p.motivo(), pedidos.resumoDaTransferenciaEmEnvio(p.conversaId()).orElse(null))) {
 				transferidas.add(p.conversaId());
 			}
 		}

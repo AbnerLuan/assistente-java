@@ -319,7 +319,7 @@ class CatalogoDoIsolamentoTest {
 			rs.next();
 			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1): tudo fora de public
 			assertThat(rs.getString(1)).isEqualTo("acesso,assinatura,ativacao,conta,membro,pagamento,plano");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 33 de public").hasSize(33).doesNotContain("membro", "acesso", "conta", "plano",
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 34 de public").hasSize(34).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao");
 		}
 	}
@@ -362,8 +362,8 @@ class CatalogoDoIsolamentoTest {
 		var banco = PostgresDeTeste.migrado();
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
-			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada) e o aceite da C1 (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(33);
+			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1 e a da V16 (próximo passo) (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
+			assertThat(tabelasDeNegocio(c)).hasSize(34);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}

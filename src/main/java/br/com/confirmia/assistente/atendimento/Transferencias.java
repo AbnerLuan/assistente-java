@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +14,8 @@ import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
+import org.jspecify.annotations.Nullable;
+
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -68,6 +71,8 @@ public class Transferencias {
 		m.put("falha_cadastro", "problema de cadastro no sistema da empresa");
 		// Spec "Atendimento que vende", VE (D12): a IA do nicho de estética não responde sobre saúde, passa à equipe com este motivo
 		m.put(MOTIVO_PERGUNTA_DE_SAUDE, "pergunta de saúde (a equipe responde)");
+		// VP (D13), só com o provedor nuvem: a IA coletou nome, procedimento e preferência e passa à equipe com o resumo
+		m.put(ProximoPasso.MOTIVO, "pré-agendamento: a cliente quer marcar");
 		return java.util.Collections.unmodifiableMap(m);
 	}
 	static final String SEM_MOTIVO = "(sem motivo)";
@@ -81,6 +86,7 @@ public class Transferencias {
 	private final RepositorioDeNumeros numeros;
 	private final LocksDeConversa locks;
 	private final TravasDeEnvio travas;
+	private ProximosPassos proximosPassos;
 
 	Transferencias(JdbcClient jdbc, ConfigDoAtendimento configs, EstadoDaConversa estado, Canais canais,
 			RepositorioDeNumeros numeros, LocksDeConversa locks, TravasDeEnvio travas) {
@@ -91,6 +97,12 @@ public class Transferencias {
 		this.numeros = numeros;
 		this.locks = locks;
 		this.travas = travas;
+	}
+
+	/** Por método (não pelo construtor): o resumo do pré-agendamento (VP) é de uma fatia e o construtor segue o de sempre (a regra 2 de arquitetura congela a assinatura dele). */
+	@Autowired
+	void proximosPassos(ProximosPassos proximosPassos) {
+		this.proximosPassos = proximosPassos;
 	}
 
 	// --- Gatilhos automáticos ---
@@ -274,7 +286,15 @@ public class Transferencias {
 		linhas.add("Número: " + umaLinha(numero));
 		linhas.add("Cliente: " + cliente);
 		linhas.add("Motivo: " + motivoDaConversa(conversaId, linha.motivo()));
-		// D12: num número com nicho, nenhum aviso ao grupo leva o que a pessoa escreveu (o motivo livre da IA pode vir de qualquer jeito); nos
+		// VP (D13): o resumo do pré-agendamento, só nome, procedimento e horário (D12.2)
+		// só o desta transferência (a referência vem do evento dela), nunca o mais recente da conversa
+		var resumo = ProximoPasso.MOTIVO.equals(linha.motivo()) ? resumoDaTransferenciaAtual(conversaId) : null;
+		if (resumo != null) {
+			linhas.add("📅 Quer marcar: " + umaLinha(resumo.procedimento()));
+			linhas.add("Nome: " + umaLinha(resumo.nome()));
+			linhas.add("Prefere: " + umaLinha(resumo.preferenciaHorario()));
+		}
+		// D12 (VE): num número com nicho, nenhum aviso ao grupo leva o que a pessoa escreveu (o motivo livre da IA pode vir de qualquer jeito); nos
 		// outros, só a pergunta de saúde e o pré-agendamento ficam só com o rótulo
 		boolean semUltima = linha.comNicho() || MOTIVOS_SEM_ULTIMA_MENSAGEM.contains(normalizarMotivo(linha.motivo()));
 		String ultima = semUltima ? null : ultimaDoCliente(conversaId);
@@ -282,6 +302,19 @@ public class Transferencias {
 			linhas.add("Última mensagem: \"" + ultima + "\"");
 		}
 		return String.join("\n", linhas);
+	}
+
+	private ProximosPassos.@Nullable Resumo resumoDaTransferenciaAtual(long conversaId) {
+		String json = jdbc.sql("SELECT dados_json FROM atendimento_evento WHERE conversa_id = ? AND tipo = 'estado_alterado' AND para = 'humano' "
+				+ "ORDER BY id DESC LIMIT 1").param(conversaId).query(String.class).optional().orElse(null);
+		if (json == null || json.isEmpty()) {
+			return null;
+		}
+		if (JsonDoPythonLido.ler(json) instanceof Map<?, ?> dados && dados.get(ProximoPasso.CAMPO) instanceof Map<?, ?> ref
+				&& ref.get("id") instanceof Number id) {
+			return proximosPassos.daConversa(conversaId, id.longValue());
+		}
+		return null;
 	}
 
 	private boolean aindaAguardando(long conversaId, String desde) {
