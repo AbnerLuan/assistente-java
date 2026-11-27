@@ -138,6 +138,86 @@
     "title": "BloqueioIn",
     "type": "object"
    },
+   "ConfigDoClienteIn": {
+    "properties": {
+     "como_responde": {
+      "enum": [
+       "ia_primeiro",
+       "humano_primeiro",
+       "so_fora_do_horario",
+       "desligado"
+      ],
+      "title": "Como Responde",
+      "type": "string"
+     },
+     "instrucoes": {
+      "anyOf": [
+       {
+        "maxLength": 4000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instrucoes"
+     },
+     "informacoes": {
+      "anyOf": [
+       {
+        "maxLength": 30000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Informacoes"
+     },
+     "horario": {
+      "additionalProperties": true,
+      "title": "Horario",
+      "type": "object"
+     },
+     "fuso": {
+      "enum": [
+       "America/Sao_Paulo",
+       "America/Noronha",
+       "America/Belem",
+       "America/Fortaleza",
+       "America/Recife",
+       "America/Araguaina",
+       "America/Maceio",
+       "America/Bahia",
+       "America/Santarem",
+       "America/Cuiaba",
+       "America/Campo_Grande",
+       "America/Manaus",
+       "America/Porto_Velho",
+       "America/Boa_Vista",
+       "America/Rio_Branco",
+       "America/Eirunepe"
+      ],
+      "title": "Fuso",
+      "type": "string"
+     },
+     "mensagem_ao_passar": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Mensagem Ao Passar",
+      "type": "string"
+     },
+     "avisar_sem_resposta_min": {
+      "maximum": 240,
+      "minimum": 1,
+      "title": "Avisar Sem Resposta Min",
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false,
+    "title": "ConfigDoClienteIn",
+    "type": "object"
+   },
    "ConfigIn": {
     "additionalProperties": false,
     "properties": {
@@ -799,6 +879,24 @@
      "numeros"
     ],
     "title": "PreviaIn",
+    "type": "object"
+   },
+   "PrimeiroPassoIn": {
+    "properties": {
+     "acao": {
+      "enum": [
+       "revisei",
+       "dispensar"
+      ],
+      "title": "Acao",
+      "type": "string"
+     }
+    },
+    "required": [
+     "acao"
+    ],
+    "additionalProperties": false,
+    "title": "PrimeiroPassoIn",
     "type": "object"
    },
    "ResumoIn": {
@@ -4407,6 +4505,120 @@
     "summary": "Trocar A Propria Senha"
    }
   },
+  "/api/cliente/atendimento/{numero_id}": {
+   "get": {
+    "description": "A configuração da IA que o cliente edita sozinho (spec P, P2, D6): como_responde (ia_primeiro, humano_primeiro, so_fora_do_horario, desligado; a sombra configurada pela equipe volta como acompanhado), instrucoes, informacoes, horario, fuso, mensagem_ao_passar e avisar_sem_resposta_min. Nenhum dado técnico. 404 para número de outro cliente ou inexistente, e com a chave assistente.painel-cliente.ativo desligada (antes da permissão).",
+    "operationId": "obter_atendimento_do_cliente_api_cliente_atendimento__numero_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Obter Atendimento Do Cliente"
+   },
+   "put": {
+    "description": "Atualiza só os campos enviados dentre os da D6 (o resto da config do número não muda), com as validações da config de hoje; como_responde aceita ia_primeiro, humano_primeiro, so_fora_do_horario e desligado (sombra e acompanhado dão 422); fuso só da lista de fusos do Brasil; sem provedor configurado, como_responde diferente de desligado dá 422. A primeira gravação do cliente marca as instruções como revisadas. 404 para número de outro cliente ou inexistente, e com a chave desligada.",
+    "operationId": "gravar_atendimento_do_cliente_api_cliente_atendimento__numero_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfigDoClienteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Atendimento Do Cliente"
+   }
+  },
   "/api/cliente/inicio": {
    "get": {
     "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. dias: só 7 (padrão) e 30 são aceitos (outro valor, 422). fora_do_horario é null quando algum número do cliente não tem horário configurado. 404 (antes da permissão) com a chave assistente.painel-cliente.ativo desligada.",
@@ -4505,6 +4717,53 @@
      }
     },
     "summary": "Painel Do Cliente"
+   }
+  },
+  "/api/cliente/primeiros-passos": {
+   "post": {
+    "description": "Primeiros passos do painel do cliente (spec P, P2, D14): acao revisei marca as instruções da IA como revisadas; dispensar esconde o cartão do Início e é só do responsável (403 responsavel). 204 sem corpo; 404 com a chave assistente.painel-cliente.ativo desligada.",
+    "operationId": "registrar_primeiros_passos_api_cliente_primeiros_passos_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PrimeiroPassoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Registrar Primeiros Passos"
    }
   },
   "/api/conta": {

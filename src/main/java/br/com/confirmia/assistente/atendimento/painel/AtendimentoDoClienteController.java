@@ -1,0 +1,114 @@
+package br.com.confirmia.assistente.atendimento.painel;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
+import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
+import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
+import br.com.confirmia.assistente.base.seguranca.SoComPainelDoCliente;
+import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
+import br.com.confirmia.assistente.cliente.PainelDoCliente;
+import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
+import jakarta.servlet.http.HttpServletRequest;
+
+/**
+ * {@code GET/PUT /api/cliente/atendimento/{numero_id}} (spec P, P2, D6): a configuração estreita da IA que o cliente edita sozinho. Só os campos da D6, gravados pelo mesmo caso de uso
+ * da config de hoje ({@link GravacaoDaConfig}), que deixa o resto da config como está. Nenhum dado técnico sai: nem provedor, modelo, comandos, limites, grupo interno nem custo. O número
+ * de outro cliente (ou inexistente) é {@code 404}: a busca já corre sob o RLS do cliente do pedido. Com a chave do painel do cliente desligada, 404 antes da permissão.
+ */
+@RestController
+@NoPerfilAtendimento
+class AtendimentoDoClienteController {
+
+	private static final String ROTA = "/api/cliente/atendimento/{numero_id}";
+	/** O modo "sombra" (a equipe acompanha) não é oferecido ao cliente: ele o vê como "acompanhado" e só a equipe muda. */
+	static final String ACOMPANHADO = "acompanhado";
+
+	private final GravacaoDaConfig gravacao;
+	private final NumerosDoPerfil doPerfil;
+	private final PainelDoCliente painel;
+
+	AtendimentoDoClienteController(GravacaoDaConfig gravacao, NumerosDoPerfil doPerfil, PainelDoCliente painel) {
+		this.gravacao = gravacao;
+		this.doPerfil = doPerfil;
+		this.painel = painel;
+	}
+
+	@GetMapping(ROTA)
+	@SoNoAtendimento
+	@SoComPainelDoCliente
+	@ExigePermissao(funcao = "cliente_config", nivel = "ver")
+	Map<String, Object> obter(@PathVariable("numero_id") String idBruto) {
+		long id = idDoCaminho(idBruto);
+		doPerfil.numeroExistente(id);
+		return doCliente(gravacao.saida(id));
+	}
+
+	@PutMapping(ROTA)
+	@SoNoAtendimento
+	@SoComPainelDoCliente
+	@ExigePermissao(funcao = "cliente_config", nivel = "editar")
+	@ComCorpoJson
+	Map<String, Object> gravar(@PathVariable("numero_id") String idBruto, HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		var erros = new Erros();
+		Long id = Pydantic.inteiroDoCaminho(erros, "numero_id", idBruto, 1, Long.MAX_VALUE);
+		var corpo = ModelosDoPainel.lerConfigDoClienteIn(Pydantic.corpoJson(requisicao, erros), erros);
+		erros.lancarSeHouver();
+		doPerfil.numeroExistente(id);
+		// Corpo vazio: nada a gravar (o caso de uso de hoje não aceita um UPDATE sem coluna)
+		var saida = corpo.campos().isEmpty() ? gravacao.saida(id) : gravacao.gravar(id, corpo.campos());
+		// A primeira vez que o cliente salva, o passo "revisar as instruções" fica feito (D14)
+		painel.instrucoesRevisadas(sessao);
+		return doCliente(saida);
+	}
+
+	private static long idDoCaminho(String bruto) {
+		var erros = new Erros();
+		Long id = Pydantic.inteiroDoCaminho(erros, "numero_id", bruto, 1, Long.MAX_VALUE);
+		erros.lancarSeHouver();
+		return id;
+	}
+
+	/** A config de hoje vista pelo cliente: só os campos da D6, com os nomes dele e a sombra como "acompanhado". */
+	static Map<String, Object> doCliente(Map<String, Object> config) {
+		var saida = new LinkedHashMap<String, Object>();
+		String modo = (String) config.get("modo");
+		saida.put("como_responde", "sombra".equals(modo) ? ACOMPANHADO : modo);
+		saida.put("instrucoes", textoOuVazio(config.get("ia_instrucoes")));
+		saida.put("informacoes", textoOuVazio(config.get("ia_base")));
+		saida.put("horario", horario(config.get("horario_json")));
+		saida.put("fuso", config.get("fuso"));
+		saida.put("mensagem_ao_passar", config.get("mensagem_transferencia"));
+		saida.put("avisar_sem_resposta_min", config.get("alerta_sem_resposta_min"));
+		return saida;
+	}
+
+	private static String textoOuVazio(@Nullable Object valor) {
+		return valor instanceof String texto ? texto : "";
+	}
+
+	/** O horário como objeto (a coluna guarda o texto do JSON); vazio ou ilegível vira {@code null}: a tela pede para configurar. */
+	private static @Nullable Object horario(@Nullable Object bruto) {
+		if (!(bruto instanceof String texto) || texto.isBlank()) {
+			return null;
+		}
+		try {
+			return JsonDoPythonLido.ler(texto);
+		}
+		catch (JsonDoPythonLido.JsonInvalido ilegivel) {
+			return null;
+		}
+	}
+}

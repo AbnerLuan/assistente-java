@@ -248,4 +248,63 @@ final class ModelosDoPainel {
 		}
 		return itens;
 	}
+
+	// --- configuração estreita do cliente (spec P, P2, D6) ---
+
+	/** Como o cliente escolhe a resposta da IA: os modos reais e o desligado. A sombra não é oferecida (volta como "acompanhado" e só a equipe muda). */
+	static final List<String> COMO_RESPONDE = List.of("ia_primeiro", "humano_primeiro", "so_fora_do_horario", "desligado");
+	/** A lista fechada de fusos do Brasil (D6). */
+	static final List<String> FUSOS_DO_BRASIL = List.of("America/Sao_Paulo", "America/Noronha", "America/Belem", "America/Fortaleza", "America/Recife",
+			"America/Araguaina", "America/Maceio", "America/Bahia", "America/Santarem", "America/Cuiaba", "America/Campo_Grande", "America/Manaus",
+			"America/Porto_Velho", "America/Boa_Vista", "America/Rio_Branco", "America/Eirunepe");
+	private static final Set<String> CAMPOS_DO_CLIENTE = Set.of("como_responde", "instrucoes", "informacoes", "horario", "fuso", "mensagem_ao_passar",
+			"avisar_sem_resposta_min");
+
+	/**
+	 * O corpo do {@code PUT /api/cliente/atendimento/{numero_id}}: só os campos da D6, com as mesmas validações da config de hoje, e as chaves de saída já com os nomes das
+	 * colunas ({@code modo}, {@code ia_instrucoes}, {@code ia_base}, {@code horario_json}, {@code fuso}, {@code mensagem_transferencia}, {@code alerta_sem_resposta_min}), para o mesmo
+	 * caso de uso gravar. Outro campo, a sombra e o fuso fora da lista dão 422.
+	 */
+	static ConfigIn lerConfigDoClienteIn(JsonNode corpo, Erros erros) {
+		JsonNode obj = objeto(corpo, erros);
+		if (obj == null) {
+			return null;
+		}
+		int antes = erros.tamanho();
+		var campos = new LinkedHashMap<String, Object>();
+		var base = Pydantic.loc("body");
+		JsonNode no;
+		if ((no = obj.get("como_responde")) != null) {
+			campos.put("modo", literal(erros, Pydantic.loc(base, "como_responde"), no, COMO_RESPONDE));
+		}
+		if ((no = obj.get("instrucoes")) != null) {
+			campos.put("ia_instrucoes", no.isNull() ? null : texto(erros, Pydantic.loc(base, "instrucoes"), no, true, null, LIMITE_IA_INSTRUCOES, null));
+		}
+		if ((no = obj.get("informacoes")) != null) {
+			campos.put("ia_base", no.isNull() ? null : texto(erros, Pydantic.loc(base, "informacoes"), no, true, null, LIMITE_IA_BASE, null));
+		}
+		if ((no = obj.get("horario")) != null) {
+			if (no.isObject()) {
+				campos.put("horario_json", JsonDoPythonLido.ler(no.toString()));
+			}
+			else {
+				erros.adicionar(Pydantic.loc(base, "horario"), "Input should be a valid dictionary");
+			}
+		}
+		if ((no = obj.get("fuso")) != null) {
+			String fuso = texto(erros, Pydantic.loc(base, "fuso"), no, true, null, 64, null);
+			if (fuso != null && !FUSOS_DO_BRASIL.contains(fuso)) {
+				erros.adicionar(Pydantic.loc(base, "fuso"), "Input should be " + descrever(FUSOS_DO_BRASIL));
+			}
+			campos.put("fuso", fuso);
+		}
+		if ((no = obj.get("mensagem_ao_passar")) != null) {
+			campos.put("mensagem_transferencia", texto(erros, Pydantic.loc(base, "mensagem_ao_passar"), no, true, 1, 500, null));
+		}
+		if ((no = obj.get("avisar_sem_resposta_min")) != null) {
+			campos.put("alerta_sem_resposta_min", inteiroEstrito(erros, Pydantic.loc(base, "avisar_sem_resposta_min"), no, 1, 240));
+		}
+		Pydantic.extraProibido(erros, base, obj, CAMPOS_DO_CLIENTE);
+		return erros.tamanho() > antes ? null : new ConfigIn(campos);
+	}
 }
