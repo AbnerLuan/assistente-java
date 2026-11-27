@@ -676,6 +676,27 @@
   },
   "GET /api/conta/situacao": {
    "classe": "global"
+  },
+  "GET /api/conta/ativacao": {
+   "classe": "global"
+  },
+  "PUT /api/conta/ativacao": {
+   "classe": "escrita"
+  },
+  "POST /api/conta/ativacao/enviar": {
+   "classe": "escrita"
+  },
+  "GET /api/equipe/cadastros": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/cadastros/{id}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/cadastros/{id}/aprovar": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/cadastros/{id}/recusar": {
+   "classe": "equipe"
   }
  }
 }

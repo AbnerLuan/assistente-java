@@ -121,6 +121,11 @@ class GoldenAtendimentoTest extends GoldenBase {
 			m.put(rota,
 					"rota nova da C2 (spec C), sem comportamento do Python para comparar, com token e e-mail aleatórios: coberta por CadastroPorEmailTest, RedefinicaoDeSenhaTest e ClientePendenteTest");
 		}
+		for (String rota : new String[]{"GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar", "GET /api/equipe/cadastros",
+				"GET /api/equipe/cadastros/{id}", "POST /api/equipe/cadastros/{id}/aprovar", "POST /api/equipe/cadastros/{id}/recusar"}) {
+			m.put(rota,
+					"rota nova da C3 (spec C), sem comportamento do Python para comparar, com datas e ids gerados: coberta por FormularioDeAtivacaoTest e FilaDeAprovacaoTest");
+		}
 		return m;
 	}
 }

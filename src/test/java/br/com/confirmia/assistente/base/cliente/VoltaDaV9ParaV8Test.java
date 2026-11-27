@@ -38,7 +38,7 @@ class VoltaDaV9ParaV8Test {
 			assertThat(anterior.migrate().migrationsExecuted).as("label " + label + ": nada a aplicar, a 9 é futura para ela").isZero();
 			anterior.validate();
 			assertThat(anterior.info().current().getVersion().getVersion()).as("a V9 segue aplicada, e a V15, a V16 e a V17 também (a VE, a VP e a C2)")
-					.isEqualTo("17");
+					.isEqualTo("22");
 		}
 	}
 

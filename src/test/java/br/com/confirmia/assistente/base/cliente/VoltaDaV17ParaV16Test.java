@@ -36,7 +36,7 @@ class VoltaDaV17ParaV16Test {
 				.placeholders(placeholders).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 17 é de versão futura para quem só conhece até a 16").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V17 segue aplicada").isEqualTo("17");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V17 segue aplicada, e a V22 também (a C3)").isEqualTo("22");
 	}
 
 	@Test
@@ -70,7 +70,7 @@ class VoltaDaV17ParaV16Test {
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
 			assertThat(rs.getLong(1)).as("toda tabela de negócio, a identidade do usuário da V17 inclusive, com RLS forçado").isEqualTo(rs.getLong(2))
-					.isEqualTo(36);
+					.isEqualTo(37);
 		}
 	}
 }

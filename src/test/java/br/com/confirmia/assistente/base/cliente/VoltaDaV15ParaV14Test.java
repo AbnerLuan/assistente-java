@@ -31,7 +31,8 @@ class VoltaDaV15ParaV14Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 15 é de versão futura para quem só conhece até a 14").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V15 segue aplicada, e a V16 e a V17 também (a VP e a C2)").isEqualTo("17");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V15 segue aplicada, e a V16, a V17 e a V22 também (a VP, a C2 e a C3)")
+				.isEqualTo("22");
 	}
 
 	@Test
@@ -59,7 +60,7 @@ class VoltaDaV15ParaV14Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).as("nenhuma tabela nova: as 36 de negócio seguem com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(36);
+			assertThat(rs.getLong(1)).as("nenhuma tabela nova: as 37 de negócio seguem com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(37);
 		}
 	}
 }

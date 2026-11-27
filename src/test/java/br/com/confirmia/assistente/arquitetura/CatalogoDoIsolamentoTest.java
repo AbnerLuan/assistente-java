@@ -319,7 +319,7 @@ class CatalogoDoIsolamentoTest {
 			rs.next();
 			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) e V17 (cadastro, codigo e tentativa, da C2): tudo fora de public
 			assertThat(rs.getString(1)).isEqualTo("acesso,assinatura,ativacao,cadastro,codigo,conta,membro,pagamento,plano,tentativa");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 35 de public").hasSize(35).doesNotContain("membro", "acesso", "conta", "plano",
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 36 de public").hasSize(36).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao");
 		}
 	}
@@ -362,8 +362,8 @@ class CatalogoDoIsolamentoTest {
 		var banco = PostgresDeTeste.migrado();
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
-			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17 (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(35);
+			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17 e o formulário de ativação da V22 (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
+			assertThat(tabelasDeNegocio(c)).hasSize(36);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}

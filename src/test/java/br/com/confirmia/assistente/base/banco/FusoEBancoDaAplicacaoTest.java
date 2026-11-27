@@ -100,10 +100,10 @@ class FusoEBancoDaAplicacaoTest extends TesteDeIntegracao {
 					var rs = s.executeQuery(
 							"SELECT count(*), min(installed_by), max(installed_by), max(version::int) FROM flyway_schema_history WHERE success")) {
 				rs.next();
-				assertThat(rs.getLong(1)).isEqualTo(17);
+				assertThat(rs.getLong(1)).isEqualTo(18); // as 17 até a V17 (a V18 a V21 são de outras fatias) mais a V22 (C3); na integração: 22
 				assertThat(rs.getString(2)).isEqualTo(PostgresDeTeste.DONO);
 				assertThat(rs.getString(3)).isEqualTo(PostgresDeTeste.DONO);
-				assertThat(rs.getString(4)).isEqualTo("17");
+				assertThat(rs.getString(4)).isEqualTo("22");
 			}
 		}
 		finally {
