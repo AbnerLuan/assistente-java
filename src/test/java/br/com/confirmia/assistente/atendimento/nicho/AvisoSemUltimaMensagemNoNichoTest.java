@@ -43,10 +43,11 @@ class AvisoSemUltimaMensagemNoNichoTest extends BaseDoNicho {
 	}
 
 	@Test
-	void VE_D12_numero_com_nicho_motivo_livre_da_IA_tambem_nao_leva_a_ultima_mensagem() {
+	void VE_D12_numero_com_nicho_motivo_livre_da_IA_vira_rotulo_generico_e_nao_leva_a_ultima_mensagem() {
 		comNicho();
 		String aviso = avisoDe("cliente perguntou sobre gravidez");
-		assertThat(aviso).doesNotContain("Última mensagem").doesNotContain("grávida").contains("Motivo: cliente perguntou sobre gravidez");
+		assertThat(aviso).doesNotContain("Última mensagem").doesNotContain("grávida").doesNotContain("gravidez").contains("Motivo: transferencia");
+		assertThat(linhaDe(convA()).get("motivo_transferencia")).isEqualTo("transferencia");
 		var evento = eventos(convA()).stream().filter(e -> "estado_alterado".equals(e.get("tipo")) && "humano".equals(e.get("para"))).findFirst().orElseThrow();
 		assertThat(evento.get("origem")).isEqualTo("ia");
 	}
