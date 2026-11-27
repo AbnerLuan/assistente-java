@@ -315,7 +315,7 @@ class IdentidadeDoClienteTest extends BaseDoPainelDoCliente {
 	void d15_nome_com_nul_controle_quebra_de_linha_ou_direcao_de_texto_da_422() {
 		for (String ruim : List.of("a\\u0000b", "a\\nb", "a\\tb", "a\\u0007b", "a\\u001bb", "a\\u0085b", "a\\u2028b", "a\\u2029b", "a\\u202eb", "a\\u2066b",
 				"a\\u200fb",
-				"a\\u007fb", "a\\u0001")) {
+				"a\\u007fb", "a\\u0001", "a\\u200bb", "a\\u2060b", "a\\ufeffb", "a\\u200db", "a\\u00adb")) {
 			var r = gravar(responsavelDeB, "{\"nome_exibicao\":\"" + ruim + "\"}");
 			assertThat(status(r)).as(ruim).isEqualTo(422);
 		}
@@ -370,5 +370,39 @@ class IdentidadeDoClienteTest extends BaseDoPainelDoCliente {
 		org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> banco.semearComoDono(2,
 				"INSERT INTO painel_do_cliente (logo, logo_tipo, logo_sha256) VALUES (decode(repeat('00', 262145), 'hex'), 'image/png', repeat('a', 64))"));
 		assertThat(linhas("SELECT count(*) FROM painel_do_cliente")).isEqualTo("0");
+	}
+
+	@Test
+	void c2_cliente_pendente_le_mas_nao_grava_o_nome_nem_o_logo() {
+		criarCliente(4, "Clinica Pendente", "pendente");
+		String pendente = usuarioDoCliente(4, 490, "pat.p", Map.of("atendimento_exclusao", "editar"));
+		assertThat(status(obterFora(ROTA, pendente))).isEqualTo(200);
+		assertThat(status(obterFora("/api/cliente/uso", pendente))).isEqualTo(200);
+		var r = gravar(pendente, "{\"nome_exibicao\":\"Invasor\"}");
+		assertThat(status(r)).isEqualTo(403);
+		assertThat(corpo(r).get("detail").asString()).isEqualTo("cliente_pendente");
+		assertThat(status(gravarLogo(pendente, ImagensDeTeste.png(10, 10)))).isEqualTo(403);
+		assertThat(linhas("SELECT count(*) FROM painel_do_cliente WHERE tenant_id = 4")).isEqualTo("0");
+	}
+
+	@Test
+	void d19_o_422_das_rotas_da_p3_e_da_p2_tem_o_formato_de_detalhe_do_pydantic() {
+		assertThat(corpo(gravar(responsavelDeB, "{}")).get("detail").toString())
+				.isEqualTo("[{\"loc\":[\"body\",\"nome_exibicao\"],\"msg\":\"Field required\"}]");
+		var longo = gravar(responsavelDeB, "{\"nome_exibicao\":\"" + "a".repeat(61) + "\"}");
+		assertThat(corpo(longo).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"nome_exibicao\"]");
+		assertThat(corpo(longo).get("detail").get(0).get("msg").asString()).startsWith("String should have at most");
+		var extra = gravar(responsavelDeB, "{\"nome_exibicao\":null,\"x\":1}");
+		assertThat(corpo(extra).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"x\"]");
+		// P2: o PUT do número e os primeiros passos
+		numeroDoCliente(2, 201, "atend-c2-1", "conectado");
+		String editor = usuarioDoCliente(2, 293, "cfg.b", Map.of("cliente_config", "editar"));
+		var p2 = pedirFora("PUT", "/api/cliente/atendimento/201", editor, "{\"como_responde\":\"sombra\"}");
+		assertThat(status(p2)).isEqualTo(422);
+		var d = corpo(p2).get("detail").get(0);
+		assertThat(d.get("loc").toString()).isEqualTo("[\"body\",\"como_responde\"]");
+		assertThat(d.get("msg").asString()).isNotBlank();
+		var passos = pedirFora("POST", "/api/cliente/primeiros-passos", editor, "{}");
+		assertThat(corpo(passos).get("detail").toString()).isEqualTo("[{\"loc\":[\"body\",\"acao\"],\"msg\":\"Field required\"}]");
 	}
 }

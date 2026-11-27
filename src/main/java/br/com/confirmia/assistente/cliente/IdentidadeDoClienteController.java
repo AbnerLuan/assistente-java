@@ -58,6 +58,10 @@ class IdentidadeDoClienteController {
 	@ComCorpoJson
 	IdentidadeDoCliente.Identidade gravar(HttpServletRequest requisicao) {
 		semPainel();
+		// Cliente pendente (C2, D15): lê, mas não grava nada (a rota é livre no catálogo, então a recusa é daqui)
+		if (requisicao.getAttribute(br.com.confirmia.assistente.base.cliente.FiltroDoCliente.ATRIBUTO_PENDENTE) != null) {
+			throw new ErroHttp(403, "cliente_pendente");
+		}
 		identidade.exigirResponsavel((Sessao) requisicao.getAttribute(Sessao.ATRIBUTO));
 		var erros = new Erros();
 		var corpo = Pydantic.corpoJson(requisicao, erros);

@@ -84,7 +84,8 @@ class IdentidadeDoCliente {
 
 	private static boolean proibido(int c) {
 		int tipo = Character.getType(c);
-		return tipo == Character.CONTROL || tipo == Character.LINE_SEPARATOR || tipo == Character.PARAGRAPH_SEPARATOR || tipo == Character.SURROGATE
+		return tipo == Character.CONTROL || tipo == Character.FORMAT || tipo == Character.LINE_SEPARATOR || tipo == Character.PARAGRAPH_SEPARATOR
+				|| tipo == Character.SURROGATE
 				|| tipo == Character.UNASSIGNED || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069) || c == 0x061C || c == 0x200E || c == 0x200F;
 	}
 
