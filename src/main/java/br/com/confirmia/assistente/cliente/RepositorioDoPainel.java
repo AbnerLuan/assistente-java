@@ -1,8 +1,11 @@
 package br.com.confirmia.assistente.cliente;
 
+import java.sql.Types;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -66,5 +69,59 @@ class RepositorioDoPainel {
 	boolean temEnvioDaIa() {
 		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM mensagem_enviada e JOIN mensagem m ON m.conversa_id = e.conversa_id AND m.wa_msg_id = e.wa_msg_id "
 				+ "WHERE m.papel = 'assistant')").query(Boolean.class).single();
+	}
+
+	/** O nome de exibição e se há logo (D15); sem a linha do cliente, nada. */
+	record Identidade(@Nullable String nomeExibicao, boolean temLogo) {
+	}
+
+	/** O logo gravado: os bytes, o tipo e o hash (o ETag). */
+	record Logo(byte[] bytes, String tipo, String sha256) {
+	}
+
+	Identidade identidade() {
+		return jdbc.sql("SELECT nome_exibicao, logo IS NOT NULL AS tem_logo FROM painel_do_cliente")
+				.query((rs, i) -> new Identidade(rs.getString("nome_exibicao"), rs.getBoolean("tem_logo"))).optional().orElse(new Identidade(null, false));
+	}
+
+	/** O logo do cliente do contexto (o RLS filtra: nunca o de outro cliente). */
+	Optional<Logo> logo() {
+		return jdbc.sql("SELECT logo, logo_tipo, logo_sha256 FROM painel_do_cliente WHERE logo IS NOT NULL")
+				.query((rs, i) -> new Logo(rs.getBytes("logo"), rs.getString("logo_tipo"), rs.getString("logo_sha256"))).optional();
+	}
+
+	/** Grava só o nome de exibição (o logo fica como está). */
+	void gravarNomeDeExibicao(@Nullable String nome) {
+		var agora = OffsetDateTime.now(relogio);
+		jdbc.sql("INSERT INTO painel_do_cliente (nome_exibicao, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+				+ "nome_exibicao = EXCLUDED.nome_exibicao, atualizado_em = EXCLUDED.atualizado_em").param(1, nome, Types.VARCHAR).param(2, agora).update();
+	}
+
+	/** Grava o nome e troca o logo (novo) ou o tira ({@code logo} nulo). */
+	void gravarIdentidade(@Nullable String nome, @Nullable Logo logo) {
+		var agora = OffsetDateTime.now(relogio);
+		if (logo == null) {
+			jdbc.sql(
+					"INSERT INTO painel_do_cliente (nome_exibicao, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+							+ "nome_exibicao = EXCLUDED.nome_exibicao, logo = NULL, logo_tipo = NULL, logo_sha256 = NULL, atualizado_em = EXCLUDED.atualizado_em")
+					.param(1, nome, Types.VARCHAR).param(2, agora).update();
+			return;
+		}
+		jdbc.sql("INSERT INTO painel_do_cliente (nome_exibicao, logo, logo_tipo, logo_sha256, atualizado_em) VALUES (?, ?, ?, ?, ?) "
+				+ "ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET nome_exibicao = EXCLUDED.nome_exibicao, logo = EXCLUDED.logo, "
+				+ "logo_tipo = EXCLUDED.logo_tipo, logo_sha256 = EXCLUDED.logo_sha256, atualizado_em = EXCLUDED.atualizado_em")
+				.param(1, nome, Types.VARCHAR).param(2, logo.bytes(), Types.BINARY).param(3, logo.tipo()).param(4, logo.sha256()).param(5, agora).update();
+	}
+
+	/** As respostas da IA enviadas no intervalo [inicio, fim): envios gravados cuja mensagem é do papel assistant (o mesmo critério da conversa de teste). */
+	int respostasDaIa(String inicio, String fim) {
+		return jdbc.sql("SELECT count(*) FROM mensagem_enviada e JOIN mensagem m ON m.conversa_id = e.conversa_id AND m.wa_msg_id = e.wa_msg_id "
+				+ "WHERE m.papel = 'assistant' AND e.enviada_em >= ? AND e.enviada_em < ?").params(inicio, fim).query(Integer.class).single();
+	}
+
+	/** O maior limiar (80 ou 100) do aviso de custo de IA do período; 0 se nenhum foi gravado. */
+	int limiarDoAvisoDeCusto(String periodo) {
+		return jdbc.sql("SELECT coalesce(max(limiar), 0) FROM aviso_de_limite WHERE tipo = 'custo_ia_mes' AND periodo = ?").param(periodo)
+				.query(Integer.class).single();
 	}
 }

@@ -611,6 +611,39 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
+   "IdentidadeIn": {
+    "properties": {
+     "nome_exibicao": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nome Exibicao"
+     },
+     "logo_base64": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Logo Base64"
+     }
+    },
+    "required": [
+     "nome_exibicao"
+    ],
+    "additionalProperties": false,
+    "title": "IdentidadeIn",
+    "type": "object"
+   },
    "LoginIn": {
     "properties": {
      "senha": {
@@ -4619,6 +4652,167 @@
     "summary": "Gravar Atendimento Do Cliente"
    }
   },
+  "/api/cliente/identidade": {
+   "get": {
+    "description": "O nome e o logo do cliente (spec P, P3, D15): nome, nome_exibicao (null = usa o nome) e tem_logo. De qualquer usuário do cliente; 404 para a instalação e com a chave do painel do cliente desligada.",
+    "operationId": "ler_identidade_api_cliente_identidade_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ler Identidade"
+   },
+   "put": {
+    "description": "Troca o nome de exibição e o logo (spec P, P3, D15; só o responsável: 403 responsavel). nome_exibicao: 1 a 60 caracteres sem controles, ou null para voltar ao nome do cliente. logo_base64: ausente mantém o logo, null o tira, texto o troca (PNG, JPEG ou WebP conferidos pelos bytes, até 256 KiB e 1024x1024; SVG nunca). 413 logo grande, 415 tipo, 422 base64, dimensões ou campos.",
+    "operationId": "gravar_identidade_api_cliente_identidade_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentidadeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "413": {
+      "description": "Content Too Large"
+     },
+     "415": {
+      "description": "Unsupported Media Type"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Identidade"
+   }
+  },
+  "/api/cliente/identidade/logo": {
+   "get": {
+    "description": "O logo do cliente, só para os usuários dele (spec P, P3, D15): image/png, image/jpeg ou image/webp com X-Content-Type-Options nosniff, Content-Disposition inline, ETag pelo hash (If-None-Match dá 304) e Cache-Control private, no-cache. 404 sem logo, para a instalação e com a chave desligada.",
+    "operationId": "ler_logo_api_cliente_identidade_logo_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/png": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       },
+       "image/jpeg": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       },
+       "image/webp": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "304": {
+      "description": "Not Modified"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ler Logo"
+   }
+  },
   "/api/cliente/inicio": {
    "get": {
     "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. dias: só 7 (padrão) e 30 são aceitos (outro valor, 422). fora_do_horario é null quando algum número do cliente não tem horário configurado. 404 (antes da permissão) com a chave assistente.painel-cliente.ativo desligada.",
@@ -4764,6 +4958,48 @@
      }
     },
     "summary": "Registrar Primeiros Passos"
+   }
+  },
+  "/api/cliente/uso": {
+   "get": {
+    "description": "O uso da IA no mês (spec P, P3, D9): mes AAAA-MM, respostas_da_ia (envios da IA no mês, no fuso da instalação), franquia (a do plano, só informa; null sem franquia) e situacao normal, alto (aviso de 80% do limite de custo) ou no_limite (100%). Nunca traz valor em dólar nem o valor do limite. De qualquer usuário do cliente; 404 para o cliente da instalação e com a chave assistente.painel-cliente.ativo desligada.",
+    "operationId": "uso_do_cliente_api_cliente_uso_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Uso Do Cliente"
    }
   },
   "/api/conta": {
