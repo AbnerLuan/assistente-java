@@ -20,8 +20,6 @@ import br.com.confirmia.assistente.base.email.CotaDeEmail.Classe;
 import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * O pré-cadastro (spec C, C2, D2, D5 e D16): guarda só nome e e-mail (a senha e os aceites não: quem abre o link escolhe a senha e aceita os termos) em {@code equipe.cadastro} (sem criar cliente) e manda o link de verificação.
@@ -32,9 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class PreCadastro {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
-	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final Duration VALIDADE_DO_LINK = Duration.ofHours(24);
-	private static final int LIMITE_DO_AGENTE = 300;
 
 	/** O que o formulário de cadastro manda, já validado na borda ({@code email} normalizado como login). */
 	public record Pedido(String nome, String email, @Nullable String ip) {
@@ -48,15 +44,13 @@ public class PreCadastro {
 	private final RepositorioDeCadastro repositorio;
 	private final LimitesDeTaxa limites;
 	private final EnvioDeEmail envio;
-	private final DocumentosVigentes termos;
 	private final LinksDaConta links;
 	private final Clock relogio;
 
-	PreCadastro(RepositorioDeCadastro repositorio, LimitesDeTaxa limites, EnvioDeEmail envio, DocumentosVigentes termos, LinksDaConta links, Clock relogio) {
+	PreCadastro(RepositorioDeCadastro repositorio, LimitesDeTaxa limites, EnvioDeEmail envio, LinksDaConta links, Clock relogio) {
 		this.repositorio = repositorio;
 		this.limites = limites;
 		this.envio = envio;
-		this.termos = termos;
 		this.links = links;
 		this.relogio = relogio;
 	}
