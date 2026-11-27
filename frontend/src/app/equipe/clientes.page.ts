@@ -34,7 +34,7 @@ const STATUS_DO_NUMERO: Record<string, string> = {
 const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
 
 // Spec Suporte, S1: a lista de clientes da equipe. Lê a fotografia (atualizada no servidor a cada 5 min), na ordem de atenção que o servidor decide; listar não é acesso ao cliente.
-// Cartões no celular, tabela no computador. A ficha (S2) e o "ver como" (S3) são botões de cada cliente.
+// Cartões no celular, tabela no computador. A ficha (S2) é o botão de cada cliente; o "ver como" entra com a S3.
 @Component({
   selector: 'app-clientes-page',
   imports: [RouterLink],
@@ -124,11 +124,6 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
         </div>
       </div>
 
-      @if (erroAcesso(); as e) {
-        <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-acesso>
-          <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
-        </div>
-      }
       @if (erro(); as e) {
         <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro>
           <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
@@ -182,7 +177,6 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
                   </td>
                   <td>
                     <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
-                    <button class="otz-botao otz-botao--secundario" type="button" data-ver-como [disabled]="abrindo() === c.id" (click)="verComo(c)">Ver como</button>
                   </td>
                 </tr>
               }
@@ -220,7 +214,6 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
                 <dd>{{ minutos(c) }}</dd>
               </dl>
               <a class="otz-botao otz-botao--secundario" data-ficha [routerLink]="['/equipe/clientes', c.id]">Ficha</a>
-              <button class="otz-botao otz-botao--secundario" type="button" data-ver-como [disabled]="abrindo() === c.id" (click)="verComo(c)">Ver como</button>
             </article>
           }
         </div>
@@ -237,8 +230,6 @@ export class ClientesPage {
   protected readonly clientes = signal<ClienteDoSuporte[]>([]);
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
-  protected readonly erroAcesso = signal<string | null>(null);
-  protected readonly abrindo = signal<number | null>(null);
 
   // A fotografia mais velha da lista, em texto ("3 min"); sem fotografia ainda, nada.
   protected readonly atualizadoHa = computed(() => {
@@ -280,24 +271,6 @@ export class ClientesPage {
           );
         },
       });
-  }
-
-  // "Ver como" (F4, D9): abre o acesso só de leitura e leva o token para uma aba nova no fragmento do endereço (D8), nunca em query nem no armazenamento desta aba.
-  // Quem lê e apaga o fragmento na chegada é a S3; esta aba da equipe não guarda o token.
-  protected verComo(c: ClienteDoSuporte): void {
-    if (this.abrindo() !== null) return;
-    this.abrindo.set(c.id);
-    this.erroAcesso.set(null);
-    this.equipe.abrirAcesso(c.id, 'ver').subscribe({
-      next: (acesso) => {
-        this.abrindo.set(null);
-        window.open(`/#acesso=${encodeURIComponent(acesso.token)}`, '_blank', 'noopener');
-      },
-      error: (e: unknown) => {
-        this.abrindo.set(null);
-        this.erroAcesso.set(mensagemErro(e, 'Não foi possível abrir o acesso ao cliente.'));
-      },
-    });
   }
 
   protected rotuloDoSelo(s: SeloDeAtencao): string {
