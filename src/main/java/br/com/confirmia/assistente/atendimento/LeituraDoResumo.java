@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
@@ -18,6 +19,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumoDoCliente;
 import br.com.confirmia.assistente.base.limites.ConsumoDoCliente;
 import br.com.confirmia.assistente.base.limites.LimitesDoCliente;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Lê, <b>dentro do contexto do cliente</b>, os números da fotografia dele (spec Suporte, S1, D3): só contagens, estados e datas, cada um vindo do código que já existe
@@ -31,6 +33,7 @@ public class LeituraDoResumo {
 
 	/** A janela das falhas do resumo (D3). */
 	static final Duration JANELA_DAS_FALHAS = Duration.ofHours(24);
+	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
@@ -69,7 +72,23 @@ public class LeituraDoResumo {
 		BigDecimal limite = limites.doCliente().custoIaMesUsd();
 		return new ResumoDoCliente.Medidas(numeros.total(), numeros.conectados(), pior == null ? null : pior.status(), pior == null ? null : pior.desde(),
 				ultimaRecebida,
-				falhas, esperando, custo, limite, percentual(custo, limite));
+				falhas, esperando, custo, limite, percentual(custo, limite), avisosDoMes(agora));
+	}
+
+	/** Os avisos de limite do mês (F3b) por tipo: só o total e a data do último, em JSON ({@code {tipo: {total, ultimo_em}}}). */
+	private String avisosDoMes(LocalDateTime agora) {
+		LocalDateTime primeiro = agora.toLocalDate().withDayOfMonth(1).atStartOfDay();
+		var porTipo = new java.util.LinkedHashMap<String, Map<String, Object>>();
+		jdbc.sql(
+				"SELECT tipo, count(*) AS total, max(criado_em) AS ultimo FROM aviso_de_limite WHERE criado_em >= ? AND criado_em < ? GROUP BY tipo ORDER BY tipo")
+				.params(primeiro.toString(), primeiro.plusMonths(1).toString()).query((rs, i) -> {
+					var aviso = new java.util.LinkedHashMap<String, Object>();
+					aviso.put("total", rs.getInt("total"));
+					aviso.put("ultimo_em", rs.getString("ultimo"));
+					porTipo.put(rs.getString("tipo"), aviso);
+					return aviso;
+				}).list();
+		return JSON.writeValueAsString(porTipo);
 	}
 
 	/** O custo do mês sobre o limite, em % inteira (para baixo); sem limite, ou com limite zero, não há percentual. */

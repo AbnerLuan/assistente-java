@@ -96,6 +96,13 @@ public class ListaDeClientes {
 		corpo.put("id", cliente.id());
 		corpo.put("nome", cliente.nome());
 		corpo.put("situacao", cliente.situacao());
+		corpo.putAll(medidas(resumo, atencao));
+		return corpo;
+	}
+
+	/** Os campos da fotografia (todos nulos se ela ainda não rodou) mais o dia do teste, o "atualizado há" e os selos de atenção: a lista e a ficha mostram os mesmos. */
+	Map<String, Object> medidas(@Nullable ResumoDoCliente resumo, List<String> atencao) {
+		var corpo = new LinkedHashMap<String, Object>();
 		corpo.put("assinatura", resumo == null ? null : resumo.assinatura());
 		corpo.put("numeros_total", resumo == null ? null : resumo.numerosTotal());
 		corpo.put("numeros_conectados", resumo == null ? null : resumo.numerosConectados());

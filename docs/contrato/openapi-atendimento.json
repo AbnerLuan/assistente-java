@@ -6131,6 +6131,152 @@
     "summary": "Listar Clientes Do Suporte"
    }
   },
+  "/api/equipe/suporte/clientes/{id}": {
+   "get": {
+    "description": "A ficha do cliente para a equipe (spec Suporte, S2): conta, assinatura com as cobranças, a fotografia (números, limites), os avisos de limite do mês, os acessos da equipe e o suporte (minutos do mês e últimos atendimentos). Tudo da camada da equipe: abrir a ficha não é acesso ao cliente. Só a sessão da equipe, sem acesso a um cliente; 404 com assistente.suporte.ativo desligado.",
+    "operationId": "ficha_do_cliente_api_equipe_suporte_clientes__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ficha Do Cliente"
+   }
+  },
+  "/api/equipe/suporte/clientes/{id}/atendimentos": {
+   "post": {
+    "description": "Registra um atendimento do suporte ao cliente (spec Suporte, S2): em (opcional, padrão agora, nunca no futuro nem antes de 31 dias), canal (whatsapp, ligacao, reuniao, outro), minutos (1 a 480) e resumo (1 a 500 caracteres; não escreva nome de paciente, telefone nem assunto de saúde). O registro não se edita nem se apaga.",
+    "operationId": "registrar_atendimento_de_suporte_api_equipe_suporte_clientes__id__atendimentos_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "canal": {
+          "enum": [
+           "whatsapp",
+           "ligacao",
+           "reuniao",
+           "outro"
+          ],
+          "type": "string"
+         },
+         "em": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "minutos": {
+          "maximum": 480,
+          "minimum": 1,
+          "type": "integer"
+         },
+         "resumo": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "canal",
+         "minutos",
+         "resumo"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Registrar Atendimento De Suporte"
+   }
+  },
   "/api/eu": {
    "get": {
     "description": "As permissões efetivas, já filtradas pelo perfil. O dono leva também o catálogo de funções do\nperfil, para a grade de permissões da tela de usuários.",

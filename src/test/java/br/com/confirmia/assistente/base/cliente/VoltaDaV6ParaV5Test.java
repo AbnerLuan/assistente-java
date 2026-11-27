@@ -33,8 +33,8 @@ class VoltaDaV6ParaV5Test {
 		assertThat(aplicadas.migrate().migrationsExecuted).as("nada a aplicar: a 6 e a 7 são de versão futura para quem só conhece até a 5").isZero();
 		aplicadas.validate();
 		assertThat(aplicadas.info().current().getVersion().getVersion())
-				.as("a V6 e a V7 seguem aplicadas, e a V15, a V16 e a V18 também (a VE, a VP e o suporte)")
-				.isEqualTo("18");
+				.as("a V6 e a V7 seguem aplicadas, e a V15, a V16, a V18 e a V19 também (a VE, a VP e o suporte)")
+				.isEqualTo("19");
 	}
 
 	@Test

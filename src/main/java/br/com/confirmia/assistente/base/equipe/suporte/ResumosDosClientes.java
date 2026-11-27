@@ -37,7 +37,7 @@ public class ResumosDosClientes {
 
 	private static final String COLUNAS = "r.cliente_id, r.situacao, r.assinatura, r.numeros_total, r.numeros_conectados, r.numero_pior_status, r.numero_pior_status_em, "
 			+ "r.ultima_recebida_em, r.falhas_24h, r.esperando_agora, r.custo_ia_mes_usd, r.limite_custo_ia_usd, r.custo_ia_percentual, r.inicio_do_teste, "
-			+ "r.minutos_de_suporte_mes, r.calculado_em, (extract(epoch from r.calculado_em))::bigint AS calculado_s, r.erro_em";
+			+ "r.minutos_de_suporte_mes, r.calculado_em, (extract(epoch from r.calculado_em))::bigint AS calculado_s, r.erro_em, r.avisos_mes";
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
@@ -63,7 +63,7 @@ public class ResumosDosClientes {
 				inteiro(rs, "falhas_24h"), inteiro(rs, "esperando_agora"), rs.getBigDecimal("custo_ia_mes_usd"), rs.getBigDecimal("limite_custo_ia_usd"),
 				inteiro(rs, "custo_ia_percentual"), rs.getString("inicio_do_teste"), rs.getInt("minutos_de_suporte_mes"), calculadoEm,
 				rs.getLong("calculado_s"),
-				rs.getString("erro_em"));
+				rs.getString("erro_em"), rs.getString("avisos_mes"));
 	}
 
 	/**
@@ -77,6 +77,14 @@ public class ResumosDosClientes {
 				.param(situacao).param(situacao).query(mapa).list());
 	}
 
+	/** Um cliente com a fotografia dele (a ficha, S2); vazio se o cliente não existe. */
+	public Optional<ClienteNaLista> doCliente(long clienteId) {
+		RowMapper<ClienteNaLista> mapa = (rs, i) -> new ClienteNaLista(rs.getLong("id"), rs.getString("nome"), rs.getString("situacao"), resumo(rs));
+		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT c.id, c.nome, c.situacao, " + COLUNAS
+				+ " FROM equipe.clientes() c LEFT JOIN equipe.resumo_do_cliente r ON r.cliente_id = c.id WHERE c.id = ?").param(clienteId).query(mapa)
+				.optional());
+	}
+
 	/** Grava (upsert) a fotografia do cliente com as medidas dele e limpa o {@code erro_em}: a que deu certo vale mais que a falha anterior. */
 	public void gravar(long clienteId, ResumoDoCliente.Medidas medidas) {
 		ContextoDoCliente.naCamadaDaEquipe(() -> {
@@ -84,21 +92,23 @@ public class ResumosDosClientes {
 					+ "ORDER BY (estado <> 'cancelada') DESC, id DESC LIMIT 1").param(clienteId)
 					.query((rs, i) -> new AssinaturaLida(rs.getString("estado"), rs.getString("criado_em"))).optional().orElse(null);
 			LocalDate inicio = inicioDoTeste(clienteId, assinatura);
+			JanelaDoMes mes = JanelaDoMes.de(relogio);
 			jdbc.sql("INSERT INTO equipe.resumo_do_cliente (cliente_id, situacao, assinatura, numeros_total, numeros_conectados, numero_pior_status, "
 					+ "numero_pior_status_em, ultima_recebida_em, falhas_24h, esperando_agora, custo_ia_mes_usd, limite_custo_ia_usd, custo_ia_percentual, "
-					+ "inicio_do_teste, calculado_em, erro_em) VALUES (?, situacao_do_cliente(?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL) "
+					+ "inicio_do_teste, avisos_mes, minutos_de_suporte_mes, calculado_em, erro_em) VALUES (?, situacao_do_cliente(?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, "
+					+ "coalesce((SELECT sum(minutos) FROM equipe.atendimento_de_suporte WHERE cliente_id = ? AND em >= ? AND em < ?), 0), ?, NULL) "
 					+ "ON CONFLICT (cliente_id) DO UPDATE SET situacao = EXCLUDED.situacao, assinatura = EXCLUDED.assinatura, "
 					+ "numeros_total = EXCLUDED.numeros_total, numeros_conectados = EXCLUDED.numeros_conectados, "
 					+ "numero_pior_status = EXCLUDED.numero_pior_status, numero_pior_status_em = EXCLUDED.numero_pior_status_em, "
 					+ "ultima_recebida_em = EXCLUDED.ultima_recebida_em, falhas_24h = EXCLUDED.falhas_24h, esperando_agora = EXCLUDED.esperando_agora, "
 					+ "custo_ia_mes_usd = EXCLUDED.custo_ia_mes_usd, limite_custo_ia_usd = EXCLUDED.limite_custo_ia_usd, "
-					+ "custo_ia_percentual = EXCLUDED.custo_ia_percentual, inicio_do_teste = EXCLUDED.inicio_do_teste, "
-					+ "calculado_em = EXCLUDED.calculado_em, erro_em = NULL")
+					+ "custo_ia_percentual = EXCLUDED.custo_ia_percentual, inicio_do_teste = EXCLUDED.inicio_do_teste, avisos_mes = EXCLUDED.avisos_mes, "
+					+ "minutos_de_suporte_mes = EXCLUDED.minutos_de_suporte_mes, calculado_em = EXCLUDED.calculado_em, erro_em = NULL")
 					.params(java.util.Arrays.asList(clienteId, clienteId, assinatura == null ? "sem_assinatura" : assinatura.estado(), medidas.numerosTotal(),
 							medidas.numerosConectados(), medidas.numeroPiorStatus(), medidas.numeroPiorStatusEm(), medidas.ultimaRecebidaEm(),
 							medidas.falhas24h(),
 							medidas.esperandoAgora(), medidas.custoIaMesUsd(), medidas.limiteCustoIaUsd(), medidas.custoIaPercentual(),
-							inicio == null ? null : inicio.toString(), agora()))
+							inicio == null ? null : inicio.toString(), medidas.avisosMes(), clienteId, mes.inicio(), mes.fim(), agora()))
 					.update();
 			return null;
 		});

@@ -43,6 +43,8 @@ class CamadaDaEquipeNoBancoTest {
 			s.execute("INSERT INTO equipe.ativacao (cliente_id, responsavel_usuario_id, nicho, origem, criado_em) VALUES (1, 1, 'estetica', 'equipe', now())");
 			s.execute("INSERT INTO equipe.acesso (membro_id, cliente_id, modo, aberto_em, expira_em) VALUES (1, 1, 'ver', now(), now())");
 			s.execute("INSERT INTO equipe.resumo_do_cliente (cliente_id, calculado_em) VALUES (1, now())");
+			s.execute(
+					"INSERT INTO equipe.atendimento_de_suporte (cliente_id, membro_id, em, canal, minutos, resumo, criado_em) VALUES (1, 1, now(), 'outro', 5, 'sintetico', now())");
 			s.execute("INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, criado_em, atualizado_em) "
 					+ "VALUES (1, 'Razao', '00', 'c@x.test', now(), now())");
 			s.execute("INSERT INTO equipe.plano (codigo, nome, preco_mensal_centavos) VALUES ('p', 'Plano', 100)");
@@ -86,8 +88,9 @@ class CamadaDaEquipeNoBancoTest {
 	}
 
 	@Test
-	void a_camada_tem_as_tabelas_das_v10_a_v18() {
-		assertThat(tabelas).containsExactly("acesso", "assinatura", "ativacao", "conta", "membro", "pagamento", "plano", "resumo_do_cliente");
+	void a_camada_tem_as_tabelas_das_v10_a_v19() {
+		assertThat(tabelas).containsExactly("acesso", "assinatura", "atendimento_de_suporte", "ativacao", "conta", "membro", "pagamento", "plano",
+				"resumo_do_cliente");
 	}
 
 	@ParameterizedTest
