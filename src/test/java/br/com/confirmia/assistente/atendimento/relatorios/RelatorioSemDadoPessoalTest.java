@@ -20,6 +20,8 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 class RelatorioSemDadoPessoalTest extends BaseDosRelatorios {
 
 	private static final List<String> SENTINELAS = List.of("Sentinela", "botox", "5542999", "procedimento-sentinela", "nome-sentinela", "Contato Sintetico");
+	@org.springframework.beans.factory.annotation.Autowired
+	private MarcosDoRelatorio marcos;
 	private String token;
 
 	@BeforeEach
@@ -51,6 +53,28 @@ class RelatorioSemDadoPessoalTest extends BaseDosRelatorios {
 					.isEqualTo("0");
 		}
 		assertThat(saida.getAll()).as("o log leva tipo e id").contains("Relatório periodo emitido (id " + id + ")");
+	}
+
+	@Test
+	void car22_nenhuma_sentinela_no_mensal_nem_no_log(CapturedOutput saida) {
+		aprovadoEm(2, "2026-10-15 10:00:00-03");
+		conversaComResposta(2, 212, 201, "2026-12-10T20:00:00", 1, "quero botox Sentinela");
+		PostgresDeTeste.compartilhado().semearComoDono(2,
+				"INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, criado_em, atualizado_em) "
+						+ "VALUES (212, 201, 'w-2', 'nome-sentinela', 'procedimento-sentinela', 'tarde', 'marcado', now(), now())");
+		relogio.definir(java.time.LocalDateTime.of(2027, 1, 1, 7, 0, 0));
+		br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(marcos::volta);
+		String guardado = comoSuperusuario("SELECT conteudo::text FROM relatorio_emitido WHERE tenant_id = 2 AND tipo = 'mensal'");
+		assertThat(guardado).isNotNull();
+		token = tokenDoUsuario(USUARIO_GESTAO_B);
+		long id = Long.parseLong(comoSuperusuario("SELECT id FROM relatorio_emitido WHERE tenant_id = 2 AND tipo = 'mensal'"));
+		String lido = texto(obterFora("/api/cliente/relatorios/" + id, token));
+		for (String sentinela : SENTINELAS) {
+			assertThat(guardado).as("mensal guardado: " + sentinela).doesNotContainIgnoringCase(sentinela);
+			assertThat(lido).as("mensal lido: " + sentinela).doesNotContainIgnoringCase(sentinela);
+			assertThat(saida.getAll()).as("log: " + sentinela).doesNotContainIgnoringCase(sentinela);
+		}
+		assertThat(saida.getAll()).contains("Relatório mensal emitido (id " + id + ")");
 	}
 
 	@Test

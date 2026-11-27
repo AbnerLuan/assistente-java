@@ -81,10 +81,11 @@ abstract class BaseDosRelatorios extends TesteDaEquipe {
 				+ ", 1, 'estetica', 'equipe', now(), '" + instanteComOffset + "')");
 	}
 
-	protected static void fimDoTesteNaAssinatura(long cliente, String instanteComOffset) {
+	/** Uma assinatura criada em {@code criadoEm}; {@code testeAte} pode ser nulo. A assinatura viva é a que vale para o início do teste. */
+	protected static void assinatura(long cliente, String estado, String criadoEm, String testeAte) {
 		naCamada("INSERT INTO equipe.plano (id, codigo, nome, preco_mensal_centavos) VALUES (1, 'essencial', 'Essencial', 1000) ON CONFLICT DO NOTHING",
 				"INSERT INTO equipe.assinatura (cliente_id, plano_id, periodicidade, estado, teste_ate, criado_em, atualizado_em) VALUES (" + cliente
-						+ ", 1, 'mensal', 'teste', '" + instanteComOffset + "', now(), now())");
+						+ ", 1, 'mensal', '" + estado + "', " + (testeAte == null ? "NULL" : "'" + testeAte + "'") + ", '" + criadoEm + "', now())");
 	}
 
 	/** Quantos relatórios do tipo o cliente tem (superusuário: passa pelo RLS). */

@@ -39,7 +39,10 @@ public class CalculoDoRelatorio {
 	/** O período pedido, com as regras e o 422 da spec 15 (desde depois de ate, mais de 90 dias, data inválida); sem as datas, os últimos 7 dias. */
 	public Periodo periodo(String desde, String ate) {
 		try {
-			Periodo periodo = PeriodoDosIndicadores.periodo(desde, ate, calculo.hoje());
+			// Sem datas, os 7 dias que terminam ontem (hoje ainda não fechou), no fuso da instalação (o do Clock)
+			// o parâmetro de consulta ausente chega nulo apesar do tipo
+			boolean semDatas = Objects.toString(desde, "").isBlank() && Objects.toString(ate, "").isBlank();
+			Periodo periodo = PeriodoDosIndicadores.periodo(desde, ate, semDatas ? calculo.hoje().minusDays(1) : calculo.hoje());
 			PeriodoDosIndicadores.conferirExtremos(periodo, false);
 			PeriodoDosIndicadores.anterior(periodo);
 			return periodo;

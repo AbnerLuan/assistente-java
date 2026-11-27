@@ -80,8 +80,7 @@ class RelatorioMensalTest extends BaseDosRelatorios {
 	@Test
 	void car21_o_recorte_do_teste_e_o_atraso() {
 		// início em 10/11 com o fim do teste na assinatura em 09/12: o de dezembro cobre 10/12 a 31/12
-		aprovadoEm(2, "2026-11-10 10:00:00-03");
-		fimDoTesteNaAssinatura(2, "2026-12-09 23:00:00-03");
+		assinatura(2, "teste", "2026-11-10 10:00:00-03", "2026-12-09 23:00:00-03");
 		// servidor parado em 01/01 e de volta em 03/01: emite o de dezembro, com o período de dezembro
 		relogio.definir(LocalDateTime.of(2027, 1, 3, 10, 0, 0));
 		volta();

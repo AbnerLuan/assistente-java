@@ -109,8 +109,9 @@ export class RelatoriosPage {
 
   protected readonly lista = signal<ItemDoRelatorio[] | null>(null);
   protected readonly erro = signal('');
-  protected readonly desde = signal(iso(new Date(Date.now() - (DIAS_DO_PADRAO - 1) * 86_400_000)));
-  protected readonly ate = signal(iso(new Date()));
+  // O padrão termina ontem (hoje ainda não fechou). O fuso da instalação não vem do servidor nesta rota: usa o do navegador (decisão em pendencias)
+  protected readonly desde = signal(iso(new Date(Date.now() - DIAS_DO_PADRAO * 86_400_000)));
+  protected readonly ate = signal(iso(new Date(Date.now() - 86_400_000)));
   protected readonly legivel = dataLegivel;
 
   constructor() {

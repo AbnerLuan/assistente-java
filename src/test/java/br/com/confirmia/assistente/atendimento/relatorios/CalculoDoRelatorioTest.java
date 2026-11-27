@@ -73,10 +73,10 @@ class CalculoDoRelatorioTest extends BaseDosRelatorios {
 	}
 
 	@Test
-	void sem_as_datas_a_previa_traz_os_ultimos_sete_dias() {
+	void sem_as_datas_a_previa_traz_os_sete_dias_que_terminam_ontem() {
 		JsonNode conteudo = corpo(obterFora("/api/cliente/relatorios/previa", token)).get("conteudo");
-		assertThat(conteudo.get("desde").asString()).isEqualTo("2026-10-09");
-		assertThat(conteudo.get("ate").asString()).isEqualTo("2026-10-15");
+		assertThat(conteudo.get("desde").asString()).isEqualTo("2026-10-08");
+		assertThat(conteudo.get("ate").asString()).isEqualTo("2026-10-14");
 		assertThat(conteudo.get("dias").asInt()).isEqualTo(7);
 	}
 }

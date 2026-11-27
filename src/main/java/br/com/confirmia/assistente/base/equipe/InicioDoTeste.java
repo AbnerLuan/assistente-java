@@ -32,23 +32,28 @@ public class InicioDoTeste {
 		this.relogio = relogio;
 	}
 
-	/** O teste de cada cliente aprovado, pelo id do cliente. Só roda sem contexto ligado (tarefa de fundo, linha de comando). */
+	/**
+	 * O teste de cada cliente, pelo id do cliente. O início é o dia em que a assinatura nasceu ({@code criado_em}), em qualquer estado, com a viva na frente; sem
+	 * assinatura, o dia em que a equipe aprovou o cliente ({@code equipe.ativacao.aprovado_em}); sem nenhum dos dois, o cliente não aparece. Só roda sem contexto
+	 * ligado (tarefa de fundo, linha de comando).
+	 */
 	public Map<Long, Teste> dosClientes() {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
 			var testes = new LinkedHashMap<Long, Teste>();
-			jdbc.sql("""
-					SELECT a.cliente_id, a.aprovado_em,
-					       (SELECT s.teste_ate FROM equipe.assinatura s WHERE s.cliente_id = a.cliente_id AND s.estado <> 'cancelada') AS teste_ate
-					  FROM equipe.ativacao a
-					 WHERE a.aprovado_em IS NOT NULL
-					 ORDER BY a.cliente_id""").query((rs, i) -> Map.entry(rs.getLong("cliente_id"), teste(rs.getObject("aprovado_em", OffsetDateTime.class),
-					rs.getObject("teste_ate", OffsetDateTime.class)))).list().forEach(e -> testes.put(e.getKey(), e.getValue()));
+			jdbc.sql("SELECT cliente_id, aprovado_em FROM equipe.ativacao WHERE aprovado_em IS NOT NULL ORDER BY cliente_id")
+					.query((rs, i) -> Map.entry(rs.getLong("cliente_id"), rs.getObject("aprovado_em", OffsetDateTime.class))).list()
+					.forEach(e -> testes.put(e.getKey(), teste(e.getValue(), null)));
+			jdbc.sql("SELECT DISTINCT ON (cliente_id) cliente_id, criado_em, teste_ate FROM equipe.assinatura "
+					+ "ORDER BY cliente_id, (estado <> 'cancelada') DESC, id DESC")
+					.query((rs, i) -> Map.entry(rs.getLong("cliente_id"),
+							teste(rs.getObject("criado_em", OffsetDateTime.class), rs.getObject("teste_ate", OffsetDateTime.class))))
+					.list().forEach(e -> testes.put(e.getKey(), e.getValue()));
 			return testes;
 		});
 	}
 
-	private Teste teste(OffsetDateTime aprovado, @Nullable OffsetDateTime fim) {
-		return new Teste(aprovado.atZoneSameInstant(relogio.getZone()).toLocalDate(),
+	private Teste teste(OffsetDateTime inicio, @Nullable OffsetDateTime fim) {
+		return new Teste(inicio.atZoneSameInstant(relogio.getZone()).toLocalDate(),
 				fim == null ? null : fim.atZoneSameInstant(relogio.getZone()).toLocalDate());
 	}
 }

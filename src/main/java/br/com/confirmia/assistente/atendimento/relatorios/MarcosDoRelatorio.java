@@ -18,6 +18,7 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.relatorios.infra.RepositorioDeRelatorios;
+import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -44,6 +45,7 @@ public class MarcosDoRelatorio implements SmartLifecycle {
 	private final Relatorios relatorios;
 	private final RepositorioDeRelatorios repositorio;
 	private final Clock relogio;
+	private final ClienteDaInstalacao instalacao;
 	private final Monotonico monotonico;
 	private final boolean marcos;
 	private final boolean mensal;
@@ -52,6 +54,7 @@ public class MarcosDoRelatorio implements SmartLifecycle {
 	private volatile @Nullable Thread thread;
 
 	MarcosDoRelatorio(InicioDoTeste inicioDoTeste, PercursoDosClientes percurso, Relatorios relatorios, RepositorioDeRelatorios repositorio, Clock relogio,
+			ClienteDaInstalacao instalacao,
 			Monotonico monotonico, @Value("${assistente.relatorios.marcos.ativo:false}") boolean marcos,
 			@Value("${assistente.relatorios.mensal.ativo:false}") boolean mensal, @Value("${assistente.relatorios.marcos.hora:07:00}") String hora,
 			@Value("${assistente.relatorios.tarefas-de-fundo:true}") boolean laco) {
@@ -60,6 +63,7 @@ public class MarcosDoRelatorio implements SmartLifecycle {
 		this.relatorios = relatorios;
 		this.repositorio = repositorio;
 		this.relogio = relogio;
+		this.instalacao = instalacao;
 		this.monotonico = monotonico;
 		this.marcos = marcos;
 		this.mensal = mensal;
@@ -73,7 +77,8 @@ public class MarcosDoRelatorio implements SmartLifecycle {
 		LocalDateTime agora = LocalDateTime.now(relogio);
 		return percurso.paraCada(Alcance.ATIVOS, TAREFA, cliente -> {
 			InicioDoTeste.Teste teste = testes.get(cliente.valor());
-			if (teste != null) {
+			// O cliente da instalação é a operação, não uma clínica em teste: nunca recebe marco nem mensal, mesmo com aprovado_em
+			if (teste != null && cliente.valor() != instalacao.id().valor()) {
 				emitirDoCliente(teste, agora);
 			}
 		});

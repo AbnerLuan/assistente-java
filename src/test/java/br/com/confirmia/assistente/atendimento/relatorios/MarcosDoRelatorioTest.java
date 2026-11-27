@@ -99,6 +99,29 @@ class MarcosDoRelatorioTest extends BaseDosRelatorios {
 	}
 
 	@Test
+	void d5_o_inicio_e_o_criado_em_da_assinatura_viva_e_sem_assinatura_vale_a_aprovacao() {
+		criarCliente(3, "Clinica C", "ativo");
+		criarCliente(4, "Clinica D", "ativo");
+		criarCliente(5, "Clinica E", "ativo");
+		// 2: cancelada antiga e viva nova, com aprovação ainda mais antiga: vale a viva
+		aprovadoEm(2, "2026-10-01 10:00:00-03");
+		assinatura(2, "cancelada", "2026-11-01 10:00:00-03", null);
+		assinatura(2, "teste", "2026-11-29 10:00:00-03", null);
+		// 3: só cancelada (qualquer estado conta), com aprovação diferente
+		aprovadoEm(3, "2026-10-01 10:00:00-03");
+		assinatura(3, "cancelada", "2026-11-20 10:00:00-03", null);
+		// 4: sem assinatura, vale a aprovação
+		aprovadoEm(4, "2026-11-25 10:00:00-03");
+		// 5: nenhum dos dois: nada
+		relogio.definir(LocalDateTime.of(2026, 12, 12, 10, 0, 0));
+		volta();
+		assertThat(campo(2, "teste_d3", "desde")).isEqualTo("2026-11-29");
+		assertThat(campo(3, "teste_d3", "desde")).isEqualTo("2026-11-20");
+		assertThat(campo(4, "teste_d3", "desde")).isEqualTo("2026-11-25");
+		assertThat(quantos(5, "teste_d3")).isZero();
+	}
+
+	@Test
 	void car11_cliente_suspenso_ou_sem_inicio_do_teste_nao_recebe_marco() {
 		criarCliente(3, "Clinica Suspensa", "suspenso");
 		criarCliente(4, "Clinica Sem Inicio", "ativo");

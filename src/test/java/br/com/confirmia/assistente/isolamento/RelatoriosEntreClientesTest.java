@@ -75,23 +75,34 @@ class RelatoriosEntreClientesTest extends TesteDaEquipe {
 
 	@Test
 	void car16_a_tarefa_emite_cada_cliente_no_seu_tenant_e_o_mensal_de_a_nao_aparece_em_b() {
-		aprovadoEm(1, "2026-10-15 10:00:00-03");
-		aprovadoEm(2, "2026-11-10 10:00:00-03");
+		criarCliente(3, "Clinica Sintetica C", "ativo");
+		aprovadoEm(2, "2026-10-15 10:00:00-03");
+		aprovadoEm(3, "2026-11-10 10:00:00-03");
 		relogio.definir(LocalDateTime.of(2027, 1, 1, 7, 0, 0));
 		var resultado = ForaDoContexto.chamar(marcos::volta);
 		assertThat(resultado.falhas()).isZero();
 		assertThat(comoSuperusuario(
 				"SELECT string_agg(tenant_id || ':' || tipo || ':' || desde, ',' ORDER BY tenant_id, tipo) FROM relatorio_emitido WHERE tipo IN ('teste_d3', 'mensal')"))
-				.isEqualTo("1:mensal:2026-12-01,1:teste_d3:2026-10-15,2:mensal:2026-12-10,2:teste_d3:2026-11-10");
+				.isEqualTo("2:mensal:2026-12-01,2:teste_d3:2026-10-15,3:mensal:2026-12-10,3:teste_d3:2026-11-10");
 
 		// o relógio andou: o token vale uma hora a partir do instante em que é assinado
 		tokenB = tokenDoUsuario(290);
 		JsonNode listaDeB = corpo(obterFora("/api/cliente/relatorios", tokenB));
-		long idDoMensalDeA = Long.parseLong(comoSuperusuario("SELECT id FROM relatorio_emitido WHERE tenant_id = 1 AND tipo = 'mensal'"));
+		long idDoMensalDeA = Long.parseLong(comoSuperusuario("SELECT id FROM relatorio_emitido WHERE tenant_id = 3 AND tipo = 'mensal'"));
 		for (JsonNode item : listaDeB) {
 			assertThat(item.get("id").asLong()).isNotEqualTo(idDoMensalDeA);
 		}
 		assertThat(status(obterFora("/api/cliente/relatorios/" + idDoMensalDeA, tokenB))).isEqualTo(404);
+	}
+
+	@Test
+	void car23_a_instalacao_nao_recebe_marco_nem_mensal_mesmo_com_aprovado_em() {
+		aprovadoEm(1, "2026-10-15 10:00:00-03");
+		aprovadoEm(2, "2026-10-15 10:00:00-03");
+		relogio.definir(LocalDateTime.of(2027, 1, 1, 7, 0, 0));
+		ForaDoContexto.chamar(marcos::volta);
+		assertThat(comoSuperusuario("SELECT count(*) FROM relatorio_emitido WHERE tenant_id = 1")).isEqualTo("0");
+		assertThat(comoSuperusuario("SELECT count(*) FROM relatorio_emitido WHERE tenant_id = 2")).as("a clínica B recebe").isNotEqualTo("0");
 	}
 
 	@Test
