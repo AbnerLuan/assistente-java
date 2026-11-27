@@ -18,19 +18,18 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 
 /**
- * A volta de 14 para 12 (spec C, C1, CAC.26): a V14 só acrescenta (uma tabela de negócio com tenant_id e política, uma tabela da camada, uma coluna anulável,
- * funções) e alarga o CHECK de {@code cliente.situacao}. A imagem anterior (a F4b, V12) sobe sobre o banco na V14, com a conferência dela (copiada), lê e grava, e o
- * login e o webhook do cliente da instalação seguem. Um cliente {@code pendente} (que ela não conhece) não tem permissão nenhuma na imagem anterior. A V13 é da VR (ainda não entrou): quando entrar, a volta passa a ser de 14 para 13 e este teste acompanha. O número da
- * migração se renumera na integração com a F4b e a VR (o Flyway roda sem outOfOrder); este teste acompanha.
+ * A volta de 14 para 13 (spec C, C1, CAC.26): a V14 só acrescenta (uma tabela de negócio com tenant_id e política, uma tabela da camada, uma coluna anulável,
+ * funções) e alarga o CHECK de {@code cliente.situacao}. A imagem anterior (a VR, V13) sobe sobre o banco na V14, com a conferência dela (copiada), lê e grava, e o
+ * login e o webhook do cliente da instalação seguem. Um cliente {@code pendente} (que ela não conhece) não tem permissão nenhuma na imagem anterior.
  */
 class VoltaDaV14ParaV13Test {
 
 	@Test
 	void o_flyway_da_imagem_anterior_ignora_a_v14_ja_aplicada() {
 		var banco = PostgresDeTeste.migrado();
-		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("12")
+		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("13")
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
-		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 14 é de versão futura para quem só conhece até a 12").isZero();
+		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 14 é de versão futura para quem só conhece até a 13").isZero();
 		anterior.validate();
 		assertThat(Integer.parseInt(anterior.info().current().getVersion().getVersion())).isGreaterThanOrEqualTo(14);
 	}
@@ -72,7 +71,7 @@ class VoltaDaV14ParaV13Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(31);
+			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(34);
 		}
 	}
 
