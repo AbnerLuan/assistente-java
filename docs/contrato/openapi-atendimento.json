@@ -4641,6 +4641,245 @@
     "summary": "Aceitar"
    }
   },
+  "/api/conta/cadastro": {
+   "post": {
+    "description": "Pré-cadastro por e-mail: manda o link de verificação. Sempre 202 {\"ok\": true}, exista ou não o e-mail; 404 com a chave cadastro-aberto desligada; 429 nos limites; 503 email_indisponivel ou cadastro_indisponivel (spec C, C2, D2, D16).",
+    "operationId": "cadastrar_api_conta_cadastro_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "nome": {
+          "type": "string"
+         },
+         "email": {
+          "type": "string"
+         },
+         "senha": {
+          "type": "string"
+         },
+         "aceites": {
+          "items": {
+           "properties": {
+            "documento": {
+             "type": "string"
+            },
+            "versao": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "documento",
+            "versao"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "site": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "nome",
+         "email",
+         "senha",
+         "aceites"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Accepted"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Cadastrar"
+   }
+  },
+  "/api/conta/config": {
+   "get": {
+    "description": "O que a tela precisa saber antes de mostrar o cadastro: cadastro_aberto, google e email. Pública e nunca 404 (spec C, C2, D16).",
+    "operationId": "config_api_conta_config_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Config"
+   }
+  },
+  "/api/conta/senha/esqueci": {
+   "post": {
+    "description": "Manda o link de redefinição (1 h, uso único) se o e-mail tem identidade verificada. Sempre 202, exista ou não (spec C, C2, D6).",
+    "operationId": "esqueci_a_senha_api_conta_senha_esqueci_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "email": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "email"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Accepted"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Esqueci A Senha"
+   }
+  },
+  "/api/conta/senha/redefinir": {
+   "post": {
+    "description": "Troca a senha pelo token do link (ou do convite) e derruba as sessões abertas; não abre sessão. 410 link_vencido; 422 senha fraca (spec C, C2, D6).",
+    "operationId": "redefinir_a_senha_api_conta_senha_redefinir_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "token": {
+          "type": "string"
+         },
+         "senha": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "token",
+         "senha"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "410": {
+      "description": "Gone"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Redefinir A Senha"
+   }
+  },
+  "/api/conta/situacao": {
+   "get": {
+    "description": "Onde a conta está: situacao do cliente (pendente, ativo...), formulario (nenhum|rascunho|enviado) e aceites_pendentes. Livre para qualquer usuário do cliente, inclusive o de um cliente pendente (spec C, C2, D15).",
+    "operationId": "situacao_api_conta_situacao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Situacao"
+   }
+  },
   "/api/conta/termos": {
    "get": {
     "description": "Os documentos vigentes (versão e SHA-256 do texto). Pública (spec C, C1).",
@@ -4698,6 +4937,111 @@
      }
     },
     "summary": "Texto Do Termo"
+   }
+  },
+  "/api/conta/verificar": {
+   "post": {
+    "description": "Confirma o e-mail pelo token do link (uso único, 24 h): cria o cliente pendente e devolve a sessão. 410 link_vencido (spec C, C2, D5).",
+    "operationId": "verificar_api_conta_verificar_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "token": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "token"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "410": {
+      "description": "Gone"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Verificar"
+   }
+  },
+  "/api/conta/verificar/reenviar": {
+   "post": {
+    "description": "Reenvia o link de verificação (3 por e-mail por hora; o novo invalida o anterior). Sempre 202 (spec C, C2, D5).",
+    "operationId": "reenviar_api_conta_verificar_reenviar_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "email": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "email"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Accepted"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Reenviar"
    }
   },
   "/api/conversas": {

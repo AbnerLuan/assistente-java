@@ -317,9 +317,9 @@ class CatalogoDoIsolamentoTest {
 						.executeQuery("SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
 								+ "WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p')")) {
 			rs.next();
-			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1): tudo fora de public
-			assertThat(rs.getString(1)).isEqualTo("acesso,assinatura,ativacao,conta,membro,pagamento,plano");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 34 de public").hasSize(34).doesNotContain("membro", "acesso", "conta", "plano",
+			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) e V17 (cadastro, codigo e tentativa, da C2): tudo fora de public
+			assertThat(rs.getString(1)).isEqualTo("acesso,assinatura,ativacao,cadastro,codigo,conta,membro,pagamento,plano,tentativa");
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 35 de public").hasSize(35).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao");
 		}
 	}
@@ -362,8 +362,8 @@ class CatalogoDoIsolamentoTest {
 		var banco = PostgresDeTeste.migrado();
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
-			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1 e a da V16 (próximo passo) (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(34);
+			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17 (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
+			assertThat(tabelasDeNegocio(c)).hasSize(35);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}
@@ -444,7 +444,7 @@ class CatalogoDoIsolamentoTest {
 				String coluna = chave.substring(chave.indexOf('(') + 1, chave.length() - 1);
 				try (ResultSet rs = s.executeQuery("SELECT 1 FROM pg_index i WHERE i.indisunique AND i.indrelid = 'public." + tabela + "'::regclass "
 						+ "AND (SELECT array_agg(a.attname::text ORDER BY a.attnum) FROM pg_attribute a WHERE a.attrelid = i.indrelid "
-						+ "AND a.attnum = ANY (i.indkey)) = ARRAY['" + coluna + "']")) {
+						+ "AND a.attnum = ANY (i.indkey)) = ARRAY['" + coluna.replace(", ", "','") + "']")) {
 					assertThat(rs.next()).as(chave).isTrue();
 				}
 			}
