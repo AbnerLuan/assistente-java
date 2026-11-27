@@ -33,11 +33,11 @@ class RepositorioDeCadastro {
 		return instante.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
 	}
 
-	long inserirCadastro(String nome, String email, String senhaHash, String aceitesJson, @Nullable String ip, @Nullable String agente,
+	long inserirCadastro(String nome, String email, String aceitesJson, @Nullable String ip, @Nullable String agente,
 			OffsetDateTime criadoEm) {
 		return jdbc
-				.sql("INSERT INTO equipe.cadastro (nome, email, senha_hash, aceites, ip, agente, criado_em) VALUES (?, ?, ?, ?::jsonb, ?, ?, ?) RETURNING id")
-				.params(java.util.Arrays.asList(nome, email, senhaHash, aceitesJson, ip, agente, criadoEm)).query(Long.class).single();
+				.sql("INSERT INTO equipe.cadastro (nome, email, aceites, ip, agente, criado_em) VALUES (?, ?, ?::jsonb, ?, ?, ?) RETURNING id")
+				.params(java.util.Arrays.asList(nome, email, aceitesJson, ip, agente, criadoEm)).query(Long.class).single();
 	}
 
 	/** Um e-mail tem no máximo um pré-cadastro não verificado: o novo substitui o anterior (os códigos dele vão junto, por cascata). */
@@ -65,6 +65,13 @@ class RepositorioDeCadastro {
 				.params(java.util.Arrays.asList(tipo, hash, cadastroId, clienteId, usuarioId, expiraEm, criadoEm)).query(Long.class).single();
 	}
 
+	/** O e-mail do pré-cadastro de um código de verificação que ainda vale (existe, não foi usado, não venceu): confere-se antes do scrypt da senha e da regra "senha diferente do login". */
+	Optional<String> emailDaVerificacaoValida(String hash, OffsetDateTime agora) {
+		return jdbc.sql("SELECT c.email FROM equipe.codigo k JOIN equipe.cadastro c ON c.id = k.cadastro_id "
+				+ "WHERE k.hash = ? AND k.tipo = 'verificacao' AND k.usado_em IS NULL AND k.expira_em > ? AND c.verificado_em IS NULL").params(hash, agora)
+				.query(String.class).optional();
+	}
+
 	/** O novo link invalida o anterior (D5): os códigos de verificação ainda não usados do pré-cadastro saem. */
 	void apagarCodigosNaoUsadosDoCadastro(long cadastroId) {
 		jdbc.sql("DELETE FROM equipe.codigo WHERE cadastro_id = ? AND usado_em IS NULL").param(cadastroId).update();
@@ -81,8 +88,8 @@ class RepositorioDeCadastro {
 	}
 
 	/** A verificação atômica (V17): ver {@code equipe.verificar_cadastro}. Vazio se o código não vale. */
-	Optional<Verificado> verificar(String hash, OffsetDateTime agora, String nicho) {
-		return jdbc.sql("SELECT r_cliente, r_usuario FROM equipe.verificar_cadastro(?, ?, ?)").params(hash, momento(agora), nicho)
+	Optional<Verificado> verificar(String hash, String senhaHash, OffsetDateTime agora, String nicho) {
+		return jdbc.sql("SELECT r_cliente, r_usuario FROM equipe.verificar_cadastro(?, ?, ?, ?)").params(hash, senhaHash, momento(agora), nicho)
 				.query((rs, i) -> new Verificado(rs.getLong("r_cliente"), rs.getLong("r_usuario"))).optional();
 	}
 

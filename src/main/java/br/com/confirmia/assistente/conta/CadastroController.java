@@ -82,7 +82,7 @@ class CadastroController {
 			var corpo = ModelosDaConta.lerCadastro(corpoJson, erros);
 			erros.lancarSeHouver();
 			var novo = Objects.requireNonNull(corpo);
-			preCadastro.cadastrar(new PreCadastro.Pedido(novo.nome(), novo.email(), novo.senha(), novo.aceites(), requisicao.getRemoteAddr(),
+			preCadastro.cadastrar(new PreCadastro.Pedido(novo.nome(), novo.email(), novo.aceites(), requisicao.getRemoteAddr(),
 					requisicao.getHeader("User-Agent")));
 		}
 		return aceito();
@@ -96,9 +96,10 @@ class CadastroController {
 	ResponseEntity<Map<String, Object>> verificar(HttpServletRequest requisicao) {
 		var erros = new Erros();
 		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
-		String codigo = corpoJson == null ? null : ModelosDaConta.lerSoToken(corpoJson, erros);
+		var corpo = corpoJson == null ? null : ModelosDaConta.lerRedefinicao(corpoJson, erros);
 		erros.lancarSeHouver();
-		var verificado = verificacao.verificar(Objects.requireNonNull(codigo)).orElseThrow(() -> new ErroHttp(410, LINK_VENCIDO));
+		var novo = Objects.requireNonNull(corpo);
+		var verificado = verificacao.verificar(novo.token(), novo.senha()).orElseThrow(() -> new ErroHttp(410, LINK_VENCIDO));
 		var emitida = token.emitir("u:" + verificado.usuarioId(), 1L, null);
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("token", emitida.token());

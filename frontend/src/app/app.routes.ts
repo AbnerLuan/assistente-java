@@ -23,6 +23,28 @@ export const routes: Routes = [
     loadComponent: () => import('./entrar/entrar.page').then((m) => m.EntrarPage),
   },
   {
+    // Spec C, C2: o cadastro por e-mail e a senha esquecida; públicas (só valem com a chave cadastro-aberto ligada: sem ela a API responde 404 e a tela mostra o erro)
+    path: 'cadastro',
+    title: 'Criar conta',
+    loadComponent: () => import('./conta/cadastro.page').then((m) => m.CadastroPage),
+  },
+  {
+    path: 'conta/verificar',
+    title: 'Confirmar e-mail',
+    loadComponent: () => import('./conta/verificar.page').then((m) => m.VerificarPage),
+  },
+  {
+    path: 'conta/senha',
+    title: 'Senha',
+    loadComponent: () => import('./conta/senha-da-conta.page').then((m) => m.SenhaDaContaPage),
+  },
+  {
+    path: 'conta/aguardando',
+    title: 'Aguardando ativação',
+    canActivate: [authGuard],
+    loadComponent: () => import('./conta/aguardando.page').then((m) => m.AguardandoPage),
+  },
+  {
     // Spec 13: fora do Shell, como o login. Com trocar_senha, é a única tela que abre.
     path: 'senha',
     title: 'Trocar senha',

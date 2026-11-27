@@ -98,6 +98,13 @@ export class AuthService {
       .pipe(tap((r) => this.gravar(r, true)));
   }
 
+  // Spec C, C2 (D5): abrir o link de verificação do e-mail cria a conta com a senha escolhida aqui e devolve a sessão, gravada pelo mesmo caminho do login.
+  verificarEmail(token: string, senha: string): Observable<LoginResposta> {
+    return this.http
+      .post<LoginResposta>('/api/conta/verificar', { token, senha })
+      .pipe(tap((r) => this.gravar(r, false)));
+  }
+
   // Spec 41 D5: troca o token por um novo (mesmo dono, mesmo teto de 7 dias desde o login), sem sair da tela.
   // Não mexe nas permissões: a sessão é a mesma.
   renovar(): Observable<LoginResposta> {

@@ -4643,7 +4643,7 @@
   },
   "/api/conta/cadastro": {
    "post": {
-    "description": "Pré-cadastro por e-mail: manda o link de verificação. Sempre 202 {\"ok\": true}, exista ou não o e-mail; 404 com a chave cadastro-aberto desligada; 429 nos limites; 503 email_indisponivel ou cadastro_indisponivel (spec C, C2, D2, D16).",
+    "description": "Pré-cadastro por e-mail (sem senha: quem abre o link escolhe a senha): manda o link de verificação. Sempre 202 {\"ok\": true}, exista ou não o e-mail; 404 com a chave cadastro-aberto desligada; 429 nos limites; 503 email_indisponivel ou cadastro_indisponivel (spec C, C2, D2, D16).",
     "operationId": "cadastrar_api_conta_cadastro_post",
     "requestBody": {
      "content": {
@@ -4654,9 +4654,6 @@
           "type": "string"
          },
          "email": {
-          "type": "string"
-         },
-         "senha": {
           "type": "string"
          },
          "aceites": {
@@ -4684,7 +4681,6 @@
         "required": [
          "nome",
          "email",
-         "senha",
          "aceites"
         ],
         "type": "object"
@@ -4744,7 +4740,7 @@
   },
   "/api/conta/senha/esqueci": {
    "post": {
-    "description": "Manda o link de redefinição (1 h, uso único) se o e-mail tem identidade verificada. Sempre 202, exista ou não (spec C, C2, D6).",
+    "description": "Manda o link de redefinição (1 h, uso único) se o e-mail tem identidade verificada. Sempre 202, exista ou não, e o e-mail sai fora da requisição (spec C, C2, D6).",
     "operationId": "esqueci_a_senha_api_conta_senha_esqueci_post",
     "requestBody": {
      "content": {
@@ -4941,7 +4937,7 @@
   },
   "/api/conta/verificar": {
    "post": {
-    "description": "Confirma o e-mail pelo token do link (uso único, 24 h): cria o cliente pendente e devolve a sessão. 410 link_vencido (spec C, C2, D5).",
+    "description": "Confirma o e-mail pelo token do link (uso único, 24 h) e define a senha de quem abriu o link: cria o cliente pendente e devolve a sessão. 410 link_vencido; 422 senha fraca (desvio da spec por segurança: a senha não fica no pré-cadastro) (spec C, C2, D5).",
     "operationId": "verificar_api_conta_verificar_post",
     "requestBody": {
      "content": {
@@ -4950,10 +4946,14 @@
         "properties": {
          "token": {
           "type": "string"
+         },
+         "senha": {
+          "type": "string"
          }
         },
         "required": [
-         "token"
+         "token",
+         "senha"
         ],
         "type": "object"
        }

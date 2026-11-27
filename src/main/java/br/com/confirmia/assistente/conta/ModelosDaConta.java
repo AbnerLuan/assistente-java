@@ -20,7 +20,7 @@ final class ModelosDaConta {
 	static final int LIMITE_SENHA_RECEBIDA = 1024;
 	private static final int LIMITE_TOKEN = 200;
 	private static final int LIMITE_DE_ACEITES = 10;
-	private static final Set<String> CAMPOS_DO_CADASTRO = Set.of("nome", "email", "senha", "aceites", "site");
+	private static final Set<String> CAMPOS_DO_CADASTRO = Set.of("nome", "email", "aceites", "site");
 	private static final Set<String> CAMPOS_DO_ACEITE = Set.of("documento", "versao");
 	private static final String EMAIL_INVALIDO = "Value error, use outro e-mail: de 3 a 60 caracteres, letras sem acento, dígitos e . _ @ - (sem +)";
 
@@ -28,7 +28,7 @@ final class ModelosDaConta {
 	}
 
 	/** O cadastro; {@code isca} é o campo escondido do formulário: preenchido, o pedido é de robô. */
-	record CadastroIn(String nome, String email, String senha, List<AceiteDoPedido> aceites, boolean isca) {
+	record CadastroIn(String nome, String email, List<AceiteDoPedido> aceites, boolean isca) {
 	}
 
 	record RedefinicaoIn(String token, String senha) {
@@ -54,12 +54,10 @@ final class ModelosDaConta {
 		String nome = obrigatorio(obj, "nome", base, erros, true, 1, LIMITE_NOME);
 		@Nullable
 		String email = lerEmail(obj, base, erros);
-		@Nullable
-		String senha = obrigatorio(obj, "senha", base, erros, false, null, LIMITE_SENHA_RECEBIDA);
 		var aceites = lerAceites(obj, base, erros);
 		Pydantic.extraProibido(erros, base, obj, CAMPOS_DO_CADASTRO);
-		return erros.tamanho() > antes ? null : new CadastroIn(Objects.requireNonNull(nome), Objects.requireNonNull(email), Objects.requireNonNull(senha),
-				Objects.requireNonNull(aceites), false);
+		return erros.tamanho() > antes ? null
+				: new CadastroIn(Objects.requireNonNull(nome), Objects.requireNonNull(email), Objects.requireNonNull(aceites), false);
 	}
 
 	static @Nullable String lerSoEmail(JsonNode corpo, Erros erros) {
@@ -72,18 +70,6 @@ final class ModelosDaConta {
 		String email = lerEmail(obj, base, erros);
 		Pydantic.extraProibido(erros, base, obj, Set.of("email"));
 		return erros.tamanho() > antes ? null : email;
-	}
-
-	static @Nullable String lerSoToken(JsonNode corpo, Erros erros) {
-		var base = Pydantic.loc("body");
-		JsonNode obj = Pydantic.objeto(erros, base, corpo);
-		if (obj == null) {
-			return null;
-		}
-		int antes = erros.tamanho();
-		String token = obrigatorio(obj, "token", base, erros, false, null, LIMITE_TOKEN);
-		Pydantic.extraProibido(erros, base, obj, Set.of("token"));
-		return erros.tamanho() > antes ? null : token;
 	}
 
 	static @Nullable RedefinicaoIn lerRedefinicao(JsonNode corpo, Erros erros) {

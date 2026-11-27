@@ -1,9 +1,14 @@
 package br.com.confirmia.assistente.base.email;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import jakarta.annotation.PreDestroy;
 
 import br.com.confirmia.assistente.base.email.CotaDeEmail.Classe;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
@@ -24,11 +29,60 @@ public class EnvioDeEmail {
 	private final CarteiroDeEmail carteiro;
 	private final CotaDeEmail cota;
 	private final String emailDaEquipe;
+	private final boolean segundoPlano;
+	private final ExecutorService executor = Executors.newFixedThreadPool(2, r -> {
+		var thread = new Thread(r, "envio-de-email");
+		thread.setDaemon(true);
+		return thread;
+	});
 
-	EnvioDeEmail(CarteiroDeEmail carteiro, CotaDeEmail cota, @Value("${assistente.conta.email-da-equipe:}") String emailDaEquipe) {
+	EnvioDeEmail(CarteiroDeEmail carteiro, CotaDeEmail cota, @Value("${assistente.conta.email-da-equipe:}") String emailDaEquipe,
+			@Value("${assistente.email.segundo-plano:true}") boolean segundoPlano) {
 		this.carteiro = carteiro;
 		this.cota = cota;
 		this.emailDaEquipe = emailDaEquipe.strip();
+		this.segundoPlano = segundoPlano;
+	}
+
+	@PreDestroy
+	void parar() {
+		executor.shutdown();
+	}
+
+	/**
+	 * O carteiro está ligado e a cota desta classe ainda tem lugar? Confere-se <b>antes</b> de contar tentativa e de qualquer trabalho caro (spec C, C2, D16): o resultado não depende de
+	 * quem pede nem de o e-mail existir.
+	 */
+	public boolean disponivel(Classe classe) {
+		return carteiro.ligado() && cota.cabe(classe);
+	}
+
+	/**
+	 * Envia sem segurar a resposta (spec C, C2, D16): "esqueci a senha" e o reenvio respondem {@code 202} igual exista ou não a conta, e o tempo do envio ao provedor não pode denunciar
+	 * quem existe. Uma falha só loga (sem destinatário) e chama {@code aoFalhar}, que desfaz o que o link gravou; as contagens de taxa ficam. Com {@code assistente.email.segundo-plano=false}
+	 * (os testes) roda na hora.
+	 */
+	public void enviarEmSegundoPlano(Email email, Classe classe, Runnable aoFalhar) {
+		Runnable tarefa = () -> {
+			try {
+				enviar(email, classe);
+			}
+			catch (RuntimeException falhou) {
+				LOG.warn("E-mail {} não saiu (resposta já dada)", email.chaveDeIdempotencia());
+				try {
+					aoFalhar.run();
+				}
+				catch (RuntimeException semDesfazer) {
+					LOG.warn("Não desfez o link do e-mail {}", email.chaveDeIdempotencia());
+				}
+			}
+		};
+		if (segundoPlano) {
+			executor.execute(tarefa);
+		}
+		else {
+			tarefa.run();
+		}
 	}
 
 	public boolean ligado() {

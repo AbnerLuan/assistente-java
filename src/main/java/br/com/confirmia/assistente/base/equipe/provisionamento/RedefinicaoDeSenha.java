@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -47,47 +46,39 @@ public class RedefinicaoDeSenha {
 		this.relogio = relogio;
 	}
 
-	/** O pedido de "esqueci a senha". {@code 429} nos limites e {@code 503 email_indisponivel} sem carteiro ou cota; fora isso, nada diz se o e-mail existe. */
+	/**
+	 * O pedido de "esqueci a senha". {@code 503 email_indisponivel} sem carteiro ou sem cota e {@code 429} nos limites (os dois conferidos antes de procurar a conta, então não dependem
+	 * de o e-mail existir); fora isso a resposta é sempre a mesma e o e-mail sai <b>fora da requisição</b>: nem a falha do envio nem o tempo dele denunciam quem tem conta. As contagens
+	 * de taxa ficam mesmo se o envio falhar.
+	 */
 	public void esqueci(String email, @Nullable String ip) {
-		if (!envio.ligado()) {
+		if (!envio.disponivel(Classe.CADASTRO)) {
 			throw new ErroHttp(503, EnvioDeEmail.INDISPONIVEL);
 		}
-		var contagens = new ArrayList<Long>();
-		try {
-			contagens.add(limites.emailPorEndereco(email));
-			contagens.add(limites.emailPorIp(ip == null ? "?" : ip));
-			var cliente = ContextoDoCliente.global(() -> repositorio.clienteDaIdentidade(email));
-			if (cliente.isEmpty()) {
-				return;
-			}
-			long clienteId = cliente.get();
-			OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
-			long usuarioId = ContextoDoCliente.naCamadaDaEquipe(() -> ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId),
-					() -> repositorio.usuarioDoEmailVerificado(email).orElse(0L)));
-			if (usuarioId == 0L) {
-				return;
-			}
-			String token = CodigoDeUsoUnico.gerar();
-			long codigoId = ContextoDoCliente.naCamadaDaEquipe(() -> {
-				repositorio.apagarRedefinicoesNaoUsadasDoUsuario(clienteId, usuarioId);
-				return repositorio.inserirCodigo("redefinicao", CodigoDeUsoUnico.hash(token), null, clienteId, usuarioId, agora.plus(VALIDADE_DO_LINK), agora);
-			});
-			try {
-				envio.enviar(ModelosDeEmail.redefinicao(email, links.senha(token), "redefinicao:" + codigoId), Classe.CADASTRO);
-			}
-			catch (RuntimeException naoSaiu) {
-				ContextoDoCliente.naCamadaDaEquipe(() -> {
+		limites.emailPorEndereco(email);
+		limites.emailPorIp(ip == null ? "?" : ip);
+		var cliente = ContextoDoCliente.global(() -> repositorio.clienteDaIdentidade(email));
+		if (cliente.isEmpty()) {
+			return;
+		}
+		long clienteId = cliente.get();
+		OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
+		long usuarioId = ContextoDoCliente.naCamadaDaEquipe(
+				() -> ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId), () -> repositorio.usuarioDoEmailVerificado(email).orElse(0L)));
+		if (usuarioId == 0L) {
+			return;
+		}
+		String token = CodigoDeUsoUnico.gerar();
+		long codigoId = ContextoDoCliente.naCamadaDaEquipe(() -> {
+			repositorio.apagarRedefinicoesNaoUsadasDoUsuario(clienteId, usuarioId);
+			return repositorio.inserirCodigo("redefinicao", CodigoDeUsoUnico.hash(token), null, clienteId, usuarioId, agora.plus(VALIDADE_DO_LINK), agora);
+		});
+		envio.enviarEmSegundoPlano(ModelosDeEmail.redefinicao(email, links.senha(token), "redefinicao:" + codigoId), Classe.CADASTRO,
+				() -> ContextoDoCliente.naCamadaDaEquipe(() -> {
 					repositorio.apagarCodigo(codigoId);
 					return null;
-				});
-				throw naoSaiu;
-			}
-			LOG.info("Usuário {} do cliente {}: link de redefinição enviado", usuarioId, clienteId);
-		}
-		catch (RuntimeException falhou) {
-			limites.desfazer(contagens);
-			throw falhou;
-		}
+				}));
+		LOG.info("Usuário {} do cliente {}: link de redefinição pedido", usuarioId, clienteId);
 	}
 
 	/**

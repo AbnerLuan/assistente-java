@@ -31,10 +31,13 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		assertThat(status(r)).as(texto(r)).isEqualTo(202);
 		assertThat(corpo(r).get("ok").asBoolean()).isTrue();
 
-		var linha = linhasNaCamada("SELECT nome, email, senha_hash, aceites::text AS aceites, ip, verificado_em FROM equipe.cadastro").getFirst();
+		var linha = linhasNaCamada("SELECT nome, email, aceites::text AS aceites, ip, verificado_em FROM equipe.cadastro").getFirst();
 		assertThat(linha).containsEntry("nome", "Dra. Ana").containsEntry("email", "ana@clinica.com.br").containsEntry("ip", "203.0.113.7")
 				.containsEntry("verificado_em", null);
-		assertThat((String) linha.get("senha_hash")).startsWith("scrypt$").doesNotContain(SENHA);
+		// a senha nunca vai para o pré-cadastro: nem coluna para ela existe
+		assertThat(escalarNaCamada(Long.class,
+				"SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'cadastro' AND column_name LIKE '%senha%'"))
+				.isZero();
 		assertThat((String) linha.get("aceites")).contains("termos-de-uso", "privacidade", "sha256");
 		// um e-mail com o link #t=, e o token não está no banco (só o hash), nem no log
 		assertThat(carteiro.enviados()).hasSize(1);
@@ -181,7 +184,7 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 
 	@Test
 	void cac14_campo_isca_preenchido_da_202_igual_e_nao_grava_nem_envia() {
-		var corpo = json("nome", "Robô", "email", "robo@spam.com", "senha", SENHA, "aceites", List.of(), "site", "http://spam");
+		var corpo = json("nome", "Robô", "email", "robo@spam.com", "aceites", List.of(), "site", "http://spam");
 		var r = enviar("POST", "/api/conta/cadastro", null, corpo);
 		assertThat(status(r)).isEqualTo(202);
 		assertThat(corpo(r).toString()).isEqualTo("{\"ok\":true}");
@@ -190,37 +193,93 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa")).isZero();
 		// isca vazia é campo normal
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "Ana", "email", "a@clinica.com.br", "senha", SENHA, "aceites", aceitesDoCadastro(), "site",
+				json("nome", "Ana", "email", "a@clinica.com.br", "aceites", aceitesDoCadastro(), "site",
 						""))))
 				.isEqualTo(202);
 		assertThat(carteiro.enviados()).hasSize(1);
 	}
 
 	@Test
-	void cac15_sem_carteiro_ou_com_o_provedor_fora_da_503_e_nada_fica_que_impeca_tentar_de_novo() {
+	void cac15_sem_carteiro_da_503_antes_de_contar_e_com_o_provedor_fora_nada_gravado_fica_mas_as_contagens_ficam() {
 		carteiro.desligar();
 		var desligado = cadastrar("ana@clinica.com.br");
 		assertThat(status(desligado)).isEqualTo(503);
 		assertThat(detalhe(desligado)).isEqualTo("email_indisponivel");
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.cadastro")).isZero();
+		// sem carteiro nada é contado: o pedido nem chegou a gastar tentativa
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa")).isZero();
 
 		carteiro.zerar();
 		carteiro.falhar();
-		for (int i = 0; i < 5; i++) {
-			// mais tentativas que os limites: o provedor fora não gasta a cota de quem vai tentar de novo
+		for (int i = 0; i < 3; i++) {
 			var fora = cadastrar("ana@clinica.com.br");
 			assertThat(status(fora)).isEqualTo(503);
 			assertThat(detalhe(fora)).isEqualTo("email_indisponivel");
 		}
+		// o que o pedido gravou sai (pré-cadastro e link), mas as contagens de taxa ficam: o provedor fora não dá tentativas de graça (3 e-mails por endereço por hora)
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.cadastro")).isZero();
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.codigo")).isZero();
-		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa")).isZero();
-
-		// o provedor voltou: a mesma pessoa cadastra normalmente
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa")).isPositive();
 		carteiro.zerar();
+		var quarta = cadastrar("ana@clinica.com.br");
+		assertThat(status(quarta)).as("o limite por e-mail vale mesmo com as falhas do provedor").isEqualTo(429);
+		assertThat(carteiro.enviados()).isEmpty();
+		// uma hora depois a mesma pessoa cadastra normalmente
+		relogio.avancar(Duration.ofHours(1).plusMinutes(1));
 		assertThat(status(cadastrar("ana@clinica.com.br"))).isEqualTo(202);
 		assertThat(carteiro.enviados()).hasSize(1);
+	}
+
+	@Test
+	void cac15_sem_cota_do_dia_da_503_antes_de_contar() {
+		var banco = br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado();
+		try (var c = banco.comoDonoNaCamada().getConnection(); var s = c.createStatement()) {
+			s.execute("INSERT INTO equipe.tentativa (tipo, chave, criado_em) SELECT 'email_enviado', 'total', now() FROM generate_series(1, 90)");
+		}
+		catch (java.sql.SQLException erro) {
+			throw new IllegalStateException(erro);
+		}
+		var r = cadastrar("ana@clinica.com.br");
+		assertThat(status(r)).isEqualTo(503);
+		assertThat(detalhe(r)).isEqualTo("email_indisponivel");
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa WHERE tipo <> 'email_enviado'")).isZero();
+	}
+
+	@Test
+	void a_senha_nao_e_campo_do_cadastro_e_o_link_pede_a_senha() {
+		var comSenha = enviar("POST", "/api/conta/cadastro", null,
+				json("nome", "Ana", "email", "a@clinica.com.br", "senha", SENHA, "aceites", aceitesDoCadastro()));
+		assertThat(status(comSenha)).isEqualTo(422);
+		cadastrar("a@clinica.com.br");
+		String token = carteiro.tokenDoUltimo();
+		// sem senha, senha curta, longa ou igual ao login: 422, e o link continua valendo
+		assertThat(status(enviar("POST", "/api/conta/verificar", null, json("token", token)))).isEqualTo(422);
+		for (String ruim : List.of("curta-9", "x".repeat(129), "a@clinica.com.br")) {
+			assertThat(status(verificar(token, ruim))).as(ruim).isEqualTo(422);
+		}
+		assertThat(clientesPendentes()).isZero();
+		assertThat(status(verificar(token, "senha-de-quem-abriu-o-link"))).isEqualTo(200);
+	}
+
+	@Test
+	void quem_se_cadastra_com_o_email_de_outra_pessoa_nao_escolhe_a_senha_dela() {
+		// o atacante faz o pré-cadastro com o e-mail da vítima: não há senha dele em lugar nenhum
+		cadastrar("vitima@clinica.com.br");
+		String token = carteiro.tokenDoUltimo();
+		// a vítima abre o link no próprio e-mail e escolhe a senha dela
+		assertThat(status(verificar(token, "senha-da-vitima-123456"))).isEqualTo(200);
+		assertThat(status(enviar("POST", "/api/auth/login", null, json("usuario", "vitima@clinica.com.br", "senha", "senha-da-vitima-123456")))).isEqualTo(200);
+		assertThat(status(enviar("POST", "/api/auth/login", null, json("usuario", "vitima@clinica.com.br", "senha", "qualquer-outra-senha")))).isEqualTo(401);
+	}
+
+	@Test
+	void sem_scrypt_para_token_inventado() {
+		// o link inventado dá 410 sem gerar hash de senha: o servidor responde rápido mesmo repetido muitas vezes
+		long t0 = System.nanoTime();
+		for (int i = 0; i < 20; i++) {
+			assertThat(status(verificar("A".repeat(43), SENHA))).isEqualTo(410);
+		}
+		assertThat((System.nanoTime() - t0) / 20_000_000.0).as("ms por pedido").isLessThan(100.0);
 	}
 
 	@Test
@@ -240,12 +299,12 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		}
 		// nome com 0 e com 300 caracteres; senha de 9 e de 129 (a regra da senha vale na borda do cadastro)
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "", "email", "a@clinica.com.br", "senha", SENHA, "aceites", aceitesDoCadastro())))).isEqualTo(422);
+				json("nome", "", "email", "a@clinica.com.br", "aceites", aceitesDoCadastro())))).isEqualTo(422);
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "n".repeat(300), "email", "a@clinica.com.br", "senha", SENHA, "aceites", aceitesDoCadastro())))).isEqualTo(422);
+				json("nome", "n".repeat(300), "email", "a@clinica.com.br", "aceites", aceitesDoCadastro())))).isEqualTo(422);
 		// campo a mais e falta de campo
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "Ana", "email", "a@clinica.com.br", "senha", SENHA, "aceites", aceitesDoCadastro(), "extra", 1)))).isEqualTo(422);
+				json("nome", "Ana", "email", "a@clinica.com.br", "aceites", aceitesDoCadastro(), "extra", 1)))).isEqualTo(422);
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null, json("nome", "Ana", "email", "a@clinica.com.br")))).isEqualTo(422);
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null, "[]"))).isEqualTo(422);
 		assertThat(carteiro.enviados()).isEmpty();
@@ -262,12 +321,27 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		var deOutroDocumento = List.of(Map.of("documento", "termos-de-uso", "versao", "1"), Map.of("documento", "privacidade", "versao", "1"),
 				Map.of("documento", "contrato-de-servico", "versao", "1"));
 		for (var aceites : List.of(List.of(), semPrivacidade, versaoAntiga, repetido, deOutroDocumento)) {
-			var r = enviar("POST", "/api/conta/cadastro", null, json("nome", "Ana", "email", "a@clinica.com.br", "senha", SENHA, "aceites", aceites));
+			var r = enviar("POST", "/api/conta/cadastro", null, json("nome", "Ana", "email", "a@clinica.com.br", "aceites", aceites));
 			assertThat(status(r)).as(aceites.toString()).isEqualTo(422);
 		}
 		assertThat(ok).hasSize(2);
 		assertThat(carteiro.enviados()).isEmpty();
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa")).isZero();
+	}
+
+	@Test
+	void reenviar_responde_202_igual_mesmo_se_o_envio_falha_e_guarda_as_contagens() {
+		cadastrar("ana@clinica.com.br");
+		carteiro.zerar();
+		carteiro.falhar();
+		var existente = enviar("POST", "/api/conta/verificar/reenviar", null, json("email", "ana@clinica.com.br"));
+		var inexistente = enviar("POST", "/api/conta/verificar/reenviar", null, json("email", "ninguem@clinica.com.br"));
+		assertThat(status(existente)).isEqualTo(202);
+		assertThat(texto(existente)).isEqualTo(texto(inexistente));
+		assertThat(status(inexistente)).isEqualTo(202);
+		// o link gravado para o envio que falhou sai (e o anterior já tinha sido invalidado), as contagens ficam
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.codigo WHERE usado_em IS NULL")).isZero();
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa WHERE tipo = 'email_endereco'")).isEqualTo(3L);
 	}
 
 	@Test

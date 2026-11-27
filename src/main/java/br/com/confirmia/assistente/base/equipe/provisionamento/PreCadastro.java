@@ -20,15 +20,13 @@ import br.com.confirmia.assistente.base.email.CotaDeEmail.Classe;
 import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
 import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * O pré-cadastro (spec C, C2, D2, D5 e D16): guarda nome, e-mail, hash da senha e aceites em {@code equipe.cadastro} (sem criar cliente) e manda o link de verificação.
- * A ordem existe por causa do custo: carteiro ligado, aceites conferidos, <b>limites de taxa no banco</b>, só então o scrypt, e por fim a gravação e o e-mail. Nenhuma resposta
- * revela se o e-mail já tem conta: com conta, o scrypt roda igual e o e-mail enviado é o de "já tem conta". Se o e-mail não sai, nada fica gravado nem contado que impeça tentar
- * de novo. Logs só com ids.
+ * O pré-cadastro (spec C, C2, D2, D5 e D16): guarda nome, e-mail e aceites (a senha não: quem abre o link escolhe) em {@code equipe.cadastro} (sem criar cliente) e manda o link de verificação.
+ * A ordem: carteiro e cota, aceites, <b>limites de taxa no banco</b>, e por fim a gravação e o e-mail. Nenhuma resposta revela se o e-mail já tem conta: com conta, o e-mail
+ * enviado é o de "já tem conta". Se o e-mail não sai, o que o pedido gravou sai; as contagens de taxa ficam. Logs só com ids.
  */
 @Component
 public class PreCadastro {
@@ -45,7 +43,7 @@ public class PreCadastro {
 	}
 
 	/** O que o formulário de cadastro manda, já validado na borda ({@code email} normalizado como login). */
-	public record Pedido(String nome, String email, String senha, List<AceiteDoPedido> aceites, @Nullable String ip, @Nullable String agente) {
+	public record Pedido(String nome, String email, List<AceiteDoPedido> aceites, @Nullable String ip, @Nullable String agente) {
 
 		@Override
 		public String toString() {
@@ -71,77 +69,58 @@ public class PreCadastro {
 
 	/**
 	 * Registra o cadastro e manda o e-mail. {@code 422} se faltar aceite ou a versão não for a vigente; {@code 429} nos limites; {@code 503 email_indisponivel} sem carteiro, sem cota
-	 * ou com o provedor fora; {@code 503 cadastro_indisponivel} acima do total diário.
+	 * ou com o provedor fora; {@code 503 cadastro_indisponivel} acima do total diário. Carteiro e cota se conferem <b>antes</b> de contar qualquer tentativa; as contagens de taxa
+	 * <b>nunca</b> se desfazem (uma falha do envio não dá tentativas de graça a quem tenta de novo); só o que o pedido gravou (o pré-cadastro e o link) sai quando o e-mail não sai.
 	 */
 	public void cadastrar(Pedido pedido) {
-		if (!envio.ligado()) {
+		if (!envio.disponivel(Classe.CADASTRO)) {
 			throw new ErroHttp(503, EnvioDeEmail.INDISPONIVEL);
 		}
 		var aceites = conferirOsAceites(pedido.aceites());
 		String ip = pedido.ip() == null ? "?" : pedido.ip();
-		var contagens = new ArrayList<Long>();
-		try {
-			contagens.add(limites.cadastroPorIp(ip));
-			contagens.add(limites.cadastroNoDia());
-			contagens.add(limites.emailPorEndereco(pedido.email()));
-			contagens.add(limites.emailPorIp(ip));
-			// Depois dos limites: é o scrypt que custa CPU, e os dois caminhos (conta nova e conta que já existe) o pagam igual
-			String hash = SenhaScrypt.gerarHash(pedido.senha());
-			boolean jaTemConta = ContextoDoCliente.global(() -> repositorio.emailTemConta(pedido.email()));
-			if (jaTemConta) {
-				envio.enviar(ModelosDeEmail.jaTemConta(pedido.email(), links.entrar(), links.esqueci(), "ja-tem-conta:" + CodigoDeUsoUnico.gerar()),
-						Classe.CADASTRO);
-				LOG.info("Cadastro de e-mail que já tem conta: aviso enviado");
-				return;
-			}
-			gravarEEnviar(pedido, hash, aceites);
+		limites.cadastroPorIp(ip);
+		limites.cadastroNoDia();
+		limites.emailPorEndereco(pedido.email());
+		limites.emailPorIp(ip);
+		boolean jaTemConta = ContextoDoCliente.global(() -> repositorio.emailTemConta(pedido.email()));
+		if (jaTemConta) {
+			envio.enviar(ModelosDeEmail.jaTemConta(pedido.email(), links.entrar(), links.esqueci(), "ja-tem-conta:" + CodigoDeUsoUnico.gerar()),
+					Classe.CADASTRO);
+			LOG.info("Cadastro de e-mail que já tem conta: aviso enviado");
+			return;
 		}
-		catch (RuntimeException falhou) {
-			// Nada foi gasto: nem o e-mail saiu, nem a conta nasceu. O pedido não pode contar contra quem vai tentar de novo
-			limites.desfazer(contagens);
-			throw falhou;
-		}
+		gravarEEnviar(pedido, aceites);
 	}
 
-	/** O mesmo pedido de verificação outra vez (D5): até 3 por e-mail por hora; o novo link invalida o anterior. Sempre a mesma resposta, exista ou não o pré-cadastro. */
+	/**
+	 * O mesmo pedido de verificação outra vez (D5): até 3 por e-mail por hora; o novo link invalida o anterior. Responde sempre igual, exista ou não o pré-cadastro, e o e-mail sai
+	 * fora da requisição: nem a resposta nem o tempo dela dizem se o e-mail tem pré-cadastro. As contagens de taxa ficam mesmo se o envio falhar.
+	 */
 	public void reenviar(String email, @Nullable String ip) {
-		if (!envio.ligado()) {
+		if (!envio.disponivel(Classe.CADASTRO)) {
 			throw new ErroHttp(503, EnvioDeEmail.INDISPONIVEL);
 		}
-		var contagens = new ArrayList<Long>();
-		try {
-			contagens.add(limites.emailPorEndereco(email));
-			contagens.add(limites.emailPorIp(ip == null ? "?" : ip));
-			OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
-			var pendente = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.pendenteDoEmail(email, agora.minusHours(48)));
-			if (pendente.isEmpty()) {
-				return;
-			}
-			String token = CodigoDeUsoUnico.gerar();
-			long codigoId = ContextoDoCliente.naCamadaDaEquipe(() -> {
-				repositorio.apagarCodigosNaoUsadosDoCadastro(pendente.get().id());
-				return repositorio.inserirCodigo("verificacao", CodigoDeUsoUnico.hash(token), pendente.get().id(), null, null, agora.plus(VALIDADE_DO_LINK),
-						agora);
-			});
-			try {
-				envio.enviar(ModelosDeEmail.verificacao(email, pendente.get().nome(), links.verificar(token), "verificacao:" + codigoId), Classe.CADASTRO);
-			}
-			catch (RuntimeException naoSaiu) {
-				ContextoDoCliente.naCamadaDaEquipe(() -> {
+		limites.emailPorEndereco(email);
+		limites.emailPorIp(ip == null ? "?" : ip);
+		OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
+		var pendente = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.pendenteDoEmail(email, agora.minusHours(48)));
+		if (pendente.isEmpty()) {
+			return;
+		}
+		String token = CodigoDeUsoUnico.gerar();
+		long codigoId = ContextoDoCliente.naCamadaDaEquipe(() -> {
+			repositorio.apagarCodigosNaoUsadosDoCadastro(pendente.get().id());
+			return repositorio.inserirCodigo("verificacao", CodigoDeUsoUnico.hash(token), pendente.get().id(), null, null, agora.plus(VALIDADE_DO_LINK), agora);
+		});
+		envio.enviarEmSegundoPlano(ModelosDeEmail.verificacao(email, pendente.get().nome(), links.verificar(token), "verificacao:" + codigoId), Classe.CADASTRO,
+				() -> ContextoDoCliente.naCamadaDaEquipe(() -> {
 					repositorio.apagarCodigo(codigoId);
 					return null;
-				});
-				throw naoSaiu;
-			}
-			LOG.info("Pré-cadastro {}: link de verificação reenviado", pendente.get().id());
-		}
-		catch (RuntimeException falhou) {
-			limites.desfazer(contagens);
-			throw falhou;
-		}
+				}));
+		LOG.info("Pré-cadastro {}: link de verificação reenviado", pendente.get().id());
 	}
 
-	private void gravarEEnviar(Pedido pedido, String hash, List<Map<String, String>> aceites) {
+	private void gravarEEnviar(Pedido pedido, List<Map<String, String>> aceites) {
 		OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
 		var aceitesJson = new ArrayList<Map<String, String>>();
 		for (var a : aceites) {
@@ -152,7 +131,7 @@ public class PreCadastro {
 		String token = CodigoDeUsoUnico.gerar();
 		long[] ids = ContextoDoCliente.naCamadaDaEquipe(() -> {
 			repositorio.apagarNaoVerificadosDoEmail(pedido.email());
-			long cadastro = repositorio.inserirCadastro(pedido.nome(), pedido.email(), hash, JSON.writeValueAsString(aceitesJson), pedido.ip(),
+			long cadastro = repositorio.inserirCadastro(pedido.nome(), pedido.email(), JSON.writeValueAsString(aceitesJson), pedido.ip(),
 					cortar(pedido.agente()), agora);
 			long codigo = repositorio.inserirCodigo("verificacao", CodigoDeUsoUnico.hash(token), cadastro, null, null, agora.plus(VALIDADE_DO_LINK), agora);
 			return new long[]{cadastro, codigo};

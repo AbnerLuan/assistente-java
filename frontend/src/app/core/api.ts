@@ -1073,3 +1073,24 @@ export interface AceiteDoCliente {
   aceito_em: string;
   origem: 'cadastro' | 'painel' | 'manual';
 }
+
+// Spec C, C2: o cadastro por e-mail
+export interface ConfigDaConta {
+  cadastro_aberto: boolean;
+  google: boolean;
+  email: boolean;
+}
+
+export interface CadastroIn {
+  nome: string;
+  email: string;
+  aceites: { documento: string; versao: string }[];
+  // campo isca: escondido, fica vazio (um robô o preenche)
+  site: string;
+}
+
+export interface SituacaoDaConta {
+  situacao: string;
+  formulario: 'nenhum' | 'rascunho' | 'enviado';
+  aceites_pendentes: { documento: string; titulo: string; versao: string }[];
+}

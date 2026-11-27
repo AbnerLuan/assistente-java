@@ -13,7 +13,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * Base dos testes do cadastro por e-mail (spec C, C2): a base da conta (ATENDIMENTO, dono da equipe) com a chave {@code cadastro-aberto} ligada e o carteiro falso no lugar do
  * provedor. O e-mail da equipe fica configurado para os avisos. Os limites de taxa ficam nos padrões da D16.
  */
-@TestPropertySource(properties = {"assistente.conta.cadastro-aberto=true", "assistente.conta.email-da-equipe=equipe@exemplo.test"})
+@TestPropertySource(properties = {"assistente.conta.cadastro-aberto=true", "assistente.conta.email-da-equipe=equipe@exemplo.test",
+		"assistente.email.segundo-plano=false"})
 @Import(BaseDoCadastro.ConfigDoCarteiro.class)
 public abstract class BaseDoCadastro extends BaseDaConta {
 
@@ -39,7 +40,7 @@ public abstract class BaseDoCadastro extends BaseDaConta {
 
 	/** O corpo de um cadastro válido (os dois aceites na versão vigente). */
 	protected static String cadastro(String email) {
-		return json("nome", "Dra. Ana", "email", email, "senha", SENHA, "aceites",
+		return json("nome", "Dra. Ana", "email", email, "aceites",
 				java.util.List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "1"), java.util.Map.of("documento", "privacidade", "versao", "1")));
 	}
 
@@ -62,8 +63,13 @@ public abstract class BaseDoCadastro extends BaseDaConta {
 		return postDeIp("/api/conta/cadastro", cadastro(email), ip);
 	}
 
+	/** Abre o link de verificação escolhendo a senha (a senha é de quem abre o link, não de quem se cadastrou). */
 	protected MvcResult verificar(String token) {
-		return enviar("POST", "/api/conta/verificar", null, json("token", token));
+		return verificar(token, SENHA);
+	}
+
+	protected MvcResult verificar(String token, String senha) {
+		return enviar("POST", "/api/conta/verificar", null, json("token", token, "senha", senha));
 	}
 
 	/** Uma contagem de {@code cliente} como superusuário (o RLS da tabela só mostra o cliente da conexão aos outros papéis). */

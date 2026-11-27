@@ -5,7 +5,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -78,14 +77,6 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 			LOG.warn("Limite diário de cadastros novos ({}) atingido", taxa.cadastrosPorDia());
 			throw new ErroHttp(503, "cadastro_indisponivel");
 		}
-	}
-
-	/** Desfaz as contagens de um pedido que não chegou a gastar nada (o provedor não entregou): nada fica gravado que impeça tentar de novo. */
-	void desfazer(List<Long> ids) {
-		if (ids.isEmpty()) {
-			return;
-		}
-		ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("DELETE FROM equipe.tentativa WHERE id IN (:ids)").param("ids", ids).update());
 	}
 
 	private long tentar(String tipo, String chave, int limite, Duration janela) {
