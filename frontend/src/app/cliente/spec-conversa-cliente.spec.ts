@@ -1,0 +1,304 @@
+// Spec P, CAP.5 e CAP.6 (painel do cliente, conversa): a língua da dona da clínica, as ações que chamam o estado certo, os botões que somem sem a permissão
+// e nada da conversa no armazenamento do navegador. Componente real, API simulada (HttpTestingController), só dados sintéticos.
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { DetalheAtendimento, Eu } from '../core/api';
+import { EuService } from '../core/eu.service';
+import { estabilizar, texto } from '../test/spec40';
+import { ConversaPage } from './conversa.page';
+import { PAINEL_DE_OPERACAO, PainelDoClienteService } from './painel-do-cliente.service';
+
+@Component({ template: '' })
+class Vazio {}
+
+const PALAVRAS_PROIBIDAS = [
+  'técnico',
+  'tecnico',
+  'integração',
+  'integracao',
+  'sombra',
+  'sistema da empresa',
+  'jid',
+  'instância',
+  'instancia',
+  'webhook',
+];
+
+const FUNCOES_DO_CLIENTE: Eu['permissoes'] = {
+  atendimento_indicadores: 'ver',
+  atendimento_conversas: 'editar',
+  atendimento_envio: 'editar',
+  atendimento_fila: 'ver',
+  atendimento_bloqueios: 'editar',
+  atendimento_exclusao: 'editar',
+};
+
+function eu(permissoes: Eu['permissoes']): Eu {
+  return {
+    tipo: 'usuario',
+    id: 9,
+    login: 'bia@clinica.example.com',
+    nome: 'Bia',
+    trocar_senha: false,
+    perfil: 'ATENDIMENTO',
+    permissoes,
+  };
+}
+
+function detalhe(parcial: Partial<DetalheAtendimento> = {}): DetalheAtendimento {
+  return {
+    conversa_id: 7,
+    numero_id: 3,
+    numero_apelido: 'Recepção',
+    jid: '5500000000123@s.whatsapp.net',
+    nome: 'Paciente Exemplo',
+    estado: 'humano',
+    ultimo_cliente_em: '2026-10-15T13:00:00',
+    ultimo_humano_em: null,
+    ultima_mensagem_em: '2026-10-15T13:00:00',
+    aguardando_humano_desde: '2026-10-15T13:02:00',
+    bloqueado: false,
+    ultima_mensagem: 'Quero marcar',
+    motivo_transferencia: 'erro_ia',
+    mensagens: [
+      {
+        id: 1,
+        papel: 'user',
+        tipo: 'texto',
+        texto: 'Quero marcar uma limpeza de pele',
+        autor_nome: null,
+        criado_em: '2026-10-15T13:00:00',
+      },
+      {
+        id: 2,
+        papel: 'assistant',
+        tipo: 'texto',
+        texto: 'Claro! Qual dia fica bom?',
+        autor_nome: null,
+        criado_em: '2026-10-15T13:01:00',
+      },
+    ],
+    eventos: [
+      {
+        id: 1,
+        tipo: 'estado_alterado',
+        de: 'ia',
+        para: 'humano',
+        origem: 'sistema',
+        dados: { motivo: 'erro_ia' },
+        criado_em: '2026-10-15T13:02:00',
+      },
+      {
+        id: 2,
+        tipo: 'aviso_equipe',
+        de: null,
+        para: null,
+        origem: 'sistema',
+        dados: {},
+        criado_em: '2026-10-15T13:03:00',
+      },
+    ],
+    pedidos: [],
+    ...parcial,
+  } as DetalheAtendimento;
+}
+
+let http: HttpTestingController;
+let fixture: ComponentFixture<ConversaPage>;
+
+async function abrir(
+  permissoes: Eu['permissoes'],
+  d: DetalheAtendimento = detalhe(),
+  responsavel = true,
+): Promise<HTMLElement> {
+  localStorage.clear();
+  localStorage.setItem('assistente.token', 'tok');
+  localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: 'cliente/conversas', component: Vazio }]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
+  });
+  http = TestBed.inject(HttpTestingController);
+  TestBed.inject(EuService).eu.set(eu(permissoes));
+  TestBed.inject(PainelDoClienteService).painel.set({
+    ...PAINEL_DE_OPERACAO,
+    modo: 'cliente',
+    responsavel,
+  });
+  fixture = TestBed.createComponent(ConversaPage);
+  fixture.componentRef.setInput('id', '7');
+  await estabilizar(fixture);
+  http.expectOne('/api/atendimento/conversas/7').flush(d);
+  await estabilizar(fixture);
+  return fixture.nativeElement as HTMLElement;
+}
+
+afterEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe('CAP.5: conversa no painel do cliente', () => {
+  it('mostra as mensagens, a situação e a passagem para a equipe na língua da dona, sem nenhuma palavra proibida', async () => {
+    const el = await abrir(FUNCOES_DO_CLIENTE);
+    const todo = texto(el).toLowerCase();
+    expect(texto(el.querySelector('[data-contato]'))).toBe('Paciente Exemplo');
+    expect(texto(el.querySelector('[data-situacao]'))).toBe('Esperando você');
+    expect(texto(el)).toContain('Quero marcar uma limpeza de pele');
+    expect(texto(el)).toContain('Claro! Qual dia fica bom?');
+    expect(texto(el.querySelector('[data-espera]'))).toContain(
+      'A IA passou para a equipe: a IA teve um problema',
+    );
+    expect(texto(el.querySelector('[data-eventos]'))).toContain(
+      'A IA passou para a equipe: a IA teve um problema',
+    );
+    // o evento que só a equipe técnica entende não aparece
+    expect(texto(el.querySelector('[data-eventos]'))).not.toContain('Realerta');
+    for (const palavra of PALAVRAS_PROIBIDAS) expect(todo, palavra).not.toContain(palavra);
+    // o identificador do contato nunca vai para a tela
+    expect(el.innerHTML).not.toContain('@s.whatsapp.net');
+    fixture.destroy();
+    http.verify();
+  });
+
+  it('Eu respondo, Devolver à IA e Pausar a IA nesta conversa chamam o estado de hoje com humano, ia e silenciada', async () => {
+    const el = await abrir(
+      FUNCOES_DO_CLIENTE,
+      detalhe({ estado: 'ia', aguardando_humano_desde: null, motivo_transferencia: null }),
+    );
+    const rotulo = (acao: string) => texto(el.querySelector(`[data-acao="${acao}"]`));
+    expect(rotulo('assumir')).toBe('Eu respondo');
+    expect(rotulo('pausar')).toBe('Pausar a IA nesta conversa');
+    expect(el.querySelector('[data-acao="devolver"]')).toBeNull();
+
+    for (const [acao, estado] of [
+      ['assumir', 'humano'],
+      ['pausar', 'silenciada'],
+    ] as const) {
+      (el.querySelector(`[data-acao="${acao}"]`) as HTMLButtonElement).click();
+      const req = http.expectOne('/api/atendimento/conversas/7/estado');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ estado });
+      req.flush({});
+      await estabilizar(fixture);
+      http
+        .expectOne('/api/atendimento/conversas/7')
+        .flush(detalhe({ estado: 'ia', aguardando_humano_desde: null }));
+      await estabilizar(fixture);
+    }
+    // com a conversa nas mãos da equipe, o botão é Devolver à IA
+    http.verify();
+    fixture.destroy();
+  });
+
+  it('Devolver à IA chama o estado ia', async () => {
+    const el = await abrir(
+      FUNCOES_DO_CLIENTE,
+      detalhe({ estado: 'humano', aguardando_humano_desde: null }),
+    );
+    expect(texto(el.querySelector('[data-acao="devolver"]'))).toBe('Devolver à IA');
+    (el.querySelector('[data-acao="devolver"]') as HTMLButtonElement).click();
+    const req = http.expectOne('/api/atendimento/conversas/7/estado');
+    expect(req.request.body).toEqual({ estado: 'ia' });
+    req.flush({});
+    fixture.destroy();
+  });
+
+  it('sem atendimento_conversas editar os botões de estado não aparecem; sem envio, bloqueio e exclusão, as outras ações também não', async () => {
+    const el = await abrir({ atendimento_indicadores: 'ver', atendimento_conversas: 'ver' });
+    expect(el.querySelector('[data-acoes]')).toBeNull();
+    expect(el.querySelector('[data-envio]')).toBeNull();
+    expect(el.querySelector('[data-outras]')).toBeNull();
+    // ver a conversa continua valendo
+    expect(texto(el)).toContain('Quero marcar uma limpeza de pele');
+    fixture.destroy();
+  });
+
+  it('apagar os dados do contato só aparece para o responsável e pede os 4 últimos números do telefone', async () => {
+    const el = await abrir(FUNCOES_DO_CLIENTE, detalhe(), false);
+    expect(el.querySelector('[data-acao="apagar"]')).toBeNull();
+    expect(el.querySelector('[data-acao="bloquear"]')).not.toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const doResponsavel = await abrir(FUNCOES_DO_CLIENTE, detalhe(), true);
+    (doResponsavel.querySelector('[data-acao="apagar"]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    const campo = doResponsavel.querySelector('[data-confirmar-apagar] input') as HTMLInputElement;
+    const botao = doResponsavel.querySelector(
+      '[data-confirmar-apagar] button',
+    ) as HTMLButtonElement;
+    expect(botao.disabled).toBe(true);
+    campo.value = '0123';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar(fixture);
+    expect(botao.disabled).toBe(false);
+    botao.click();
+    const req = http.expectOne('/api/atendimento/contatos/3/5500000000123%40s.whatsapp.net');
+    expect(req.request.method).toBe('DELETE');
+    req.flush({ conversas: 1, mensagens: 2, pedidos: 0, eventos: 1, uso_anonimizado: 0 });
+    fixture.destroy();
+  });
+});
+
+describe('CAP.6: nada da conversa no armazenamento do navegador', () => {
+  it('nenhuma mensagem vai para localStorage nem sessionStorage, e o título da aba não muda', async () => {
+    const gravacoes: string[] = [];
+    const original = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      chave: string,
+      valor: string,
+    ) {
+      gravacoes.push(`${chave}=${valor}`);
+      return original.call(this, chave, valor);
+    });
+    const tituloAntes = document.title;
+    const el = await abrir(FUNCOES_DO_CLIENTE);
+    expect(texto(el)).toContain('Quero marcar uma limpeza de pele');
+    expect(
+      gravacoes.filter(
+        (g) => g.includes('limpeza') || g.includes('Paciente') || g.includes('Claro'),
+      ),
+    ).toEqual([]);
+    expect(document.title).toBe(tituloAntes);
+    for (const armazenamento of [localStorage, sessionStorage]) {
+      for (let i = 0; i < armazenamento.length; i++) {
+        const chave = armazenamento.key(i)!;
+        expect(`${chave}=${armazenamento.getItem(chave)}`).not.toContain('limpeza');
+      }
+    }
+    fixture.destroy();
+  });
+
+  it('as imagens abertas ficam em blob e são revogadas ao sair da conversa', async () => {
+    const revogadas: string[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:imagem-de-teste');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((u: string) => void revogadas.push(u));
+    const d = detalhe();
+    d.mensagens.push({
+      id: 3,
+      papel: 'user',
+      tipo: 'imagem',
+      texto: 'foto',
+      autor_nome: null,
+      criado_em: '2026-10-15T13:05:00',
+      imagem: true,
+    });
+    const el = await abrir(FUNCOES_DO_CLIENTE, d);
+    (el.querySelector('[data-ver-imagem]') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/atendimento/conversas/7/mensagens/3/imagem')
+      .flush(new Blob(['x'], { type: 'image/png' }));
+    await estabilizar(fixture);
+    expect(el.querySelector('img')?.getAttribute('src')).toBe('blob:imagem-de-teste');
+    fixture.destroy();
+    expect(revogadas).toEqual(['blob:imagem-de-teste']);
+  });
+});

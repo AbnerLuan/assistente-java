@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint:css": "stylelint \"src/app/layout/**/*.css\" \"src/app/shared/avisos.css\" \"src/app/atendimento/indicadores/**/*.css\" \"src/app/atendimento/{atendimento-lista,atendimento-conversa,config-numero}.page.css\" \"src/app/atendimento/sombra.page.css\" \"src/app/atendimento/aguardando.page.css\" \"src/app/atendimento/envios/**/*.css\" \"src/app/atendimento/bolha/**/*.css\" \"src/app/atendimento/dialogo/**/*.css\" \"src/app/numeros/**/*.css\" \"src/app/shared/entrada/**/*.css\" \"src/app/login/login.page.css\" \"src/app/senha/senha.page.css\" \"src/app/usuarios/**/*.css\" \"src/app/auditoria/**/*.css\" \"src/app/logs/**/*.css\" \"src/app/docs/**/*.css\" \"src/app/agentes/**/*.css\" \"src/app/servicos/**/*.css\" \"src/app/conversas/**/*.css\" \"src/app/custos/**/*.css\""
+    "lint:css": "stylelint \"src/app/layout/**/*.css\" \"src/app/shared/avisos.css\" \"src/app/atendimento/indicadores/**/*.css\" \"src/app/atendimento/{atendimento-lista,atendimento-conversa,config-numero}.page.css\" \"src/app/atendimento/sombra.page.css\" \"src/app/atendimento/aguardando.page.css\" \"src/app/atendimento/envios/**/*.css\" \"src/app/atendimento/bolha/**/*.css\" \"src/app/atendimento/dialogo/**/*.css\" \"src/app/numeros/**/*.css\" \"src/app/cliente/**/*.css\" \"src/app/shared/entrada/**/*.css\" \"src/app/login/login.page.css\" \"src/app/senha/senha.page.css\" \"src/app/usuarios/**/*.css\" \"src/app/auditoria/**/*.css\" \"src/app/logs/**/*.css\" \"src/app/docs/**/*.css\" \"src/app/agentes/**/*.css\" \"src/app/servicos/**/*.css\" \"src/app/conversas/**/*.css\" \"src/app/custos/**/*.css\""
   },
   "private": true,
   "packageManager": "npm@11.19.0",

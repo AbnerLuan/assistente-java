@@ -1,0 +1,504 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { interval } from 'rxjs';
+import {
+  AtendimentoService,
+  INTERVALO_ATENDIMENTO_MS,
+  LIMITE_MENSAGEM_PAINEL,
+} from '../atendimento/atendimento.service';
+import { BolhaMensagem, ImagemDaBolha } from '../atendimento/bolha/bolha-mensagem';
+import { montarLinhaDoTempo } from '../conversas/memoria/linha-do-tempo';
+import { DetalheAtendimento, EstadoAtendimento, Mensagem, MensagemAtendimento } from '../core/api';
+import { EuService } from '../core/eu.service';
+import { Avisos } from '../shared/avisos';
+import { mensagemErro } from '../shared/erro';
+import { nomeDoChat } from '../shared/telefone';
+import { PainelDoClienteService } from './painel-do-cliente.service';
+import {
+  ROTULO_DA_SITUACAO,
+  TAG_DA_SITUACAO,
+  eventoDoCliente,
+  motivoDaTransferencia,
+  situacaoDoDetalhe,
+} from './rotulos-do-cliente';
+
+// O detalhe vem sem o conteúdo cru: vira a Mensagem da linha do tempo.
+function comoMensagem(m: MensagemAtendimento): Mensagem {
+  return {
+    id: m.id,
+    jid: '',
+    papel: m.papel,
+    autor_jid: null,
+    autor_nome: m.autor_nome,
+    conteudo: m.texto,
+    criado_em: m.criado_em,
+    tipo: m.tipo,
+    autor: null,
+    texto: m.texto,
+  };
+}
+
+// Os dígitos que a dona digita para confirmar que quer apagar os dados do contato (D17.5).
+export const DIGITOS_DA_CONFIRMACAO = 4;
+
+function finalDoTelefone(jid: string): string {
+  const digitos = (/^(\d+)(?::\d+)?@/.exec(jid)?.[1] ?? '').slice(-DIGITOS_DA_CONFIRMACAO);
+  return digitos;
+}
+
+// Uma conversa do painel do cliente (spec P, D4 e D17): as mensagens e as passagens para a equipe na língua da dona da clínica, e as ações dela
+// (Eu respondo, Devolver à IA, Pausar a IA, responder, bloquear, apagar os dados). Em tela cheia no celular, com "Voltar". Nada da conversa vai
+// para o armazenamento do navegador nem para o título da aba; a imagem fica só em blob na memória e é revogada ao sair.
+@Component({
+  selector: 'app-conversa-do-cliente',
+  imports: [RouterLink, DatePipe, BolhaMensagem],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './cliente.css',
+  template: `
+    <a
+      class="otz-botao otz-botao--secundario cliente-alvo"
+      routerLink="/cliente/conversas"
+      data-voltar
+      ><i class="pi pi-arrow-left" aria-hidden="true"></i>Voltar</a
+    >
+    @if (erro(); as e) {
+      <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="conversa">
+        <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
+      </div>
+    }
+    @if (detalhe(); as d) {
+      <header class="cliente-cabecalho">
+        <h1 class="otz-cabecalho-pagina__titulo" data-contato>{{ nome() }}</h1>
+        <span class="otz-tag" [class]="tag()" data-situacao>{{ rotulo() }}</span>
+      </header>
+      @if (d.estado === 'humano' && d.aguardando_humano_desde) {
+        <div class="otz-mensagem otz-mensagem--alerta" role="status" data-espera>
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          <span>
+            Esperando você desde
+            <time [attr.datetime]="d.aguardando_humano_desde">{{
+              d.aguardando_humano_desde | date: 'dd/MM HH:mm'
+            }}</time
+            >. A IA passou para a equipe: {{ motivo() }}
+          </span>
+        </div>
+      }
+
+      @if (podeMudarEstado()) {
+        <div class="cliente-acoes" data-acoes>
+          @if (d.estado !== 'humano') {
+            <button
+              type="button"
+              class="otz-botao cliente-alvo"
+              data-acao="assumir"
+              [disabled]="ocupado()"
+              (click)="mudar('humano')"
+            >
+              <i class="pi pi-user" aria-hidden="true"></i>Eu respondo
+            </button>
+          }
+          @if (d.estado !== 'ia') {
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-acao="devolver"
+              [disabled]="ocupado()"
+              (click)="mudar('ia')"
+            >
+              <i class="pi pi-sparkles" aria-hidden="true"></i>Devolver à IA
+            </button>
+          }
+          @if (d.estado !== 'silenciada') {
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-acao="pausar"
+              [disabled]="ocupado()"
+              (click)="mudar('silenciada')"
+            >
+              <i class="pi pi-volume-off" aria-hidden="true"></i>Pausar a IA nesta conversa
+            </button>
+          }
+        </div>
+      }
+
+      @if (d.mensagens_anteriores && !anteriores().length) {
+        <button
+          type="button"
+          class="otz-botao otz-botao--secundario cliente-alvo"
+          data-anteriores
+          (click)="verAnteriores(d)"
+        >
+          Ver mensagens anteriores
+        </button>
+      }
+      <ul class="cliente-mensagens" aria-label="Mensagens da conversa" data-mensagens>
+        @for (item of itens(); track item.mensagem.id) {
+          <li [attr.data-lado]="item.lado">
+            @if (item.separador) {
+              <p class="cliente-evento">
+                <span class="otz-tag otz-tag--neutra otz-tag--pequena">{{ item.separador }}</span>
+              </p>
+            }
+            <app-bolha-mensagem
+              [item]="item"
+              [autorNome]="item.mensagem.autor_nome"
+              [rotulos]="{ atendente: 'Equipe' }"
+              [imagem]="imagemDe(item.mensagem.id)"
+              [peloPainel]="false"
+              (verImagem)="verImagem(d, item.mensagem.id)"
+            />
+          </li>
+        }
+      </ul>
+
+      @if (eventos().length) {
+        <section class="otz-card" aria-labelledby="historico-da-conversa" data-eventos>
+          <h2 class="otz-secao__titulo" id="historico-da-conversa">O que aconteceu</h2>
+          <ul class="cliente-lista">
+            @for (ev of eventos(); track ev.id) {
+              <li class="cliente-evento">
+                <time class="otz-kpi__referencia" [attr.datetime]="ev.criado_em">{{
+                  ev.criado_em | date: 'dd/MM HH:mm'
+                }}</time>
+                {{ ev.texto }}
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (podeEnviar()) {
+        <form class="cliente-caixa" (submit)="$event.preventDefault(); enviar(d)" data-envio>
+          <label class="otz-campo__rotulo" for="cliente-resposta">Responder por aqui</label>
+          <textarea
+            id="cliente-resposta"
+            class="otz-campo__controle"
+            rows="3"
+            [maxLength]="limite"
+            [value]="texto()"
+            (input)="texto.set(valorDe($event))"
+            [attr.disabled]="enviando() ? '' : null"
+          ></textarea>
+          @if (d.estado === 'ia') {
+            <p class="otz-kpi__referencia">Ao responder, a IA para de responder esta conversa.</p>
+          }
+          @if (erroDoEnvio(); as e) {
+            <p class="otz-campo__erro" role="alert" data-erro="envio">
+              <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ e }}</span>
+            </p>
+          }
+          <button
+            type="submit"
+            class="otz-botao cliente-alvo"
+            [disabled]="enviando() || !texto().trim()"
+            data-enviar
+          >
+            {{ enviando() ? 'Enviando…' : 'Enviar' }}
+          </button>
+        </form>
+      }
+
+      @if (podeBloquear() || podeApagar()) {
+        <section class="cliente-acoes" aria-label="Outras ações" data-outras>
+          @if (podeBloquear()) {
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-acao="bloquear"
+              [disabled]="ocupado()"
+              (click)="alternarBloqueio(d)"
+            >
+              {{ d.bloqueado ? 'Desbloquear contato' : 'Bloquear contato' }}
+            </button>
+          }
+          @if (podeApagar()) {
+            <button
+              type="button"
+              class="otz-botao otz-botao--perigo cliente-alvo"
+              data-acao="apagar"
+              (click)="confirmandoApagar.set(!confirmandoApagar())"
+            >
+              Apagar os dados do contato
+            </button>
+          }
+        </section>
+        @if (confirmandoApagar()) {
+          <form
+            class="otz-card cliente-caixa"
+            (submit)="$event.preventDefault(); apagar(d)"
+            data-confirmar-apagar
+          >
+            <p>
+              Isto apaga de vez as mensagens e o histórico deste contato. Para confirmar, digite os
+              {{ digitos }} últimos números do telefone dele.
+            </p>
+            <input
+              class="otz-campo__controle"
+              inputmode="numeric"
+              autocomplete="off"
+              [maxLength]="digitos"
+              aria-label="Últimos números do telefone"
+              [value]="confirmacao()"
+              (input)="confirmacao.set(valorDe($event))"
+            />
+            <button
+              type="submit"
+              class="otz-botao otz-botao--perigo cliente-alvo"
+              [disabled]="ocupado() || !confirmacaoConfere()"
+            >
+              Apagar
+            </button>
+          </form>
+        }
+      }
+    } @else if (!erro()) {
+      <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
+    }
+  `,
+})
+export class ConversaPage {
+  // O :id da rota (withComponentInputBinding)
+  readonly id = input.required<string>();
+
+  private readonly servico = inject(AtendimentoService);
+  private readonly euService = inject(EuService);
+  private readonly painel = inject(PainelDoClienteService);
+  private readonly avisos = inject(Avisos);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly limite = LIMITE_MENSAGEM_PAINEL;
+  protected readonly digitos = DIGITOS_DA_CONFIRMACAO;
+  protected readonly detalhe = signal<DetalheAtendimento | null>(null);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly anteriores = signal<MensagemAtendimento[]>([]);
+  protected readonly ocupado = signal(false);
+  protected readonly texto = signal('');
+  protected readonly enviando = signal(false);
+  protected readonly erroDoEnvio = signal<string | null>(null);
+  protected readonly confirmandoApagar = signal(false);
+  protected readonly confirmacao = signal('');
+  private readonly imagens = signal(new Map<number, ImagemDaBolha>());
+  private chave = crypto.randomUUID();
+
+  protected readonly nome = computed(() => {
+    const d = this.detalhe();
+    return d ? nomeDoChat(d.jid, d.nome) : '';
+  });
+  protected readonly rotulo = computed(() =>
+    this.detalhe() ? ROTULO_DA_SITUACAO[situacaoDoDetalhe(this.detalhe()!)] : '',
+  );
+  protected readonly tag = computed(() =>
+    this.detalhe() ? TAG_DA_SITUACAO[situacaoDoDetalhe(this.detalhe()!)] : '',
+  );
+  protected readonly motivo = computed(() =>
+    this.detalhe() ? motivoDaTransferencia(this.detalhe()!) : '',
+  );
+  protected readonly itens = computed(() => {
+    const d = this.detalhe();
+    return d ? montarLinhaDoTempo([...this.anteriores(), ...d.mensagens].map(comoMensagem)) : [];
+  });
+  protected readonly eventos = computed(() =>
+    (this.detalhe()?.eventos ?? []).flatMap((ev) => {
+      const texto = eventoDoCliente(ev);
+      return texto ? [{ id: ev.id, criado_em: ev.criado_em, texto }] : [];
+    }),
+  );
+  protected readonly podeMudarEstado = computed(() =>
+    this.euService.podeEditar('atendimento_conversas'),
+  );
+  protected readonly podeEnviar = computed(() => this.euService.podeEditar('atendimento_envio'));
+  protected readonly podeBloquear = computed(() =>
+    this.euService.podeEditar('atendimento_bloqueios'),
+  );
+  // D17.5: excluir os dados do contato é só do responsável
+  protected readonly podeApagar = computed(
+    () =>
+      this.euService.podeEditar('atendimento_exclusao') &&
+      this.painel.painel()?.responsavel === true,
+  );
+  protected readonly confirmacaoConfere = computed(() => {
+    const d = this.detalhe();
+    const esperado = d ? finalDoTelefone(d.jid) : '';
+    return esperado.length === DIGITOS_DA_CONFIRMACAO && this.confirmacao().trim() === esperado;
+  });
+
+  constructor() {
+    effect(() => {
+      this.id();
+      untracked(() => {
+        this.liberarImagens();
+        this.detalhe.set(null);
+        this.anteriores.set([]);
+        this.carregar();
+      });
+    });
+    interval(INTERVALO_ATENDIMENTO_MS)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.carregar(true));
+    // Ao sair da conversa, as imagens abertas (blob na memória) são revogadas
+    this.destroyRef.onDestroy(() => this.liberarImagens());
+  }
+
+  protected valorDe(evento: Event): string {
+    return (evento.target as HTMLInputElement).value;
+  }
+
+  private idNumerico(): number {
+    return Number(this.id());
+  }
+
+  private carregar(silencioso = false): void {
+    const id = this.idNumerico();
+    if (!Number.isSafeInteger(id)) {
+      this.erro.set('Conversa inválida: abra pela lista de conversas.');
+      return;
+    }
+    this.servico.detalhe(id).subscribe({
+      next: (d) => {
+        if (id !== this.idNumerico()) return;
+        this.detalhe.set(d);
+        this.erro.set(null);
+      },
+      error: (e: unknown) => {
+        if (id !== this.idNumerico()) return;
+        if (!silencioso || !this.detalhe())
+          this.erro.set(mensagemErro(e, 'Não foi possível abrir a conversa.'));
+      },
+    });
+  }
+
+  protected mudar(estado: EstadoAtendimento): void {
+    const d = this.detalhe();
+    if (!d || this.ocupado()) return;
+    this.ocupado.set(true);
+    this.servico.mudarEstado(d.conversa_id, estado).subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.carregar(true);
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.avisos.erro(e, 'Não foi possível mudar a conversa. Tente de novo.');
+      },
+    });
+  }
+
+  protected enviar(d: DetalheAtendimento): void {
+    const texto = this.texto().trim();
+    if (!texto || this.enviando()) return;
+    this.enviando.set(true);
+    this.erroDoEnvio.set(null);
+    this.servico.enviarMensagem(d.conversa_id, this.chave, texto).subscribe({
+      next: (r) => {
+        this.enviando.set(false);
+        this.texto.set('');
+        this.chave = crypto.randomUUID();
+        if (r.status === 202) {
+          this.erroDoEnvio.set(
+            'Não foi possível confirmar o envio. Confira no celular antes de mandar de novo.',
+          );
+        }
+        this.carregar(true);
+      },
+      error: (e: unknown) => {
+        this.enviando.set(false);
+        this.erroDoEnvio.set(mensagemErro(e, 'A mensagem não foi enviada. Tente de novo.'));
+      },
+    });
+  }
+
+  protected alternarBloqueio(d: DetalheAtendimento): void {
+    if (this.ocupado()) return;
+    this.ocupado.set(true);
+    const pedido = d.bloqueado
+      ? this.servico.desbloquear(d.numero_id, d.jid)
+      : this.servico.bloquear(d.numero_id, d.jid, null);
+    pedido.subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.carregar(true);
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.avisos.erro(e, 'Não foi possível mudar o bloqueio. Tente de novo.');
+      },
+    });
+  }
+
+  protected apagar(d: DetalheAtendimento): void {
+    if (!this.confirmacaoConfere() || this.ocupado()) return;
+    this.ocupado.set(true);
+    this.servico.apagarContato(d.numero_id, d.jid).subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.avisos.sucesso('Os dados do contato foram apagados.');
+        void this.router.navigateByUrl('/cliente/conversas');
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.avisos.erro(e, 'Não foi possível apagar os dados do contato.');
+      },
+    });
+  }
+
+  protected verAnteriores(d: DetalheAtendimento): void {
+    const primeira = d.mensagens[0];
+    if (!primeira) return;
+    this.servico.mensagensAnteriores(d.conversa_id, primeira.id).subscribe({
+      next: (pagina) => this.anteriores.set(pagina.mensagens),
+      error: (e: unknown) =>
+        this.avisos.erro(e, 'Não foi possível carregar as mensagens anteriores.'),
+    });
+  }
+
+  protected imagemDe(mensagemId: number): ImagemDaBolha | null {
+    const mensagem =
+      this.detalhe()?.mensagens.find((m) => m.id === mensagemId) ??
+      this.anteriores().find((m) => m.id === mensagemId);
+    if (!mensagem || mensagem.tipo !== 'imagem') return null;
+    return (
+      this.imagens().get(mensagemId) ?? {
+        disponivel: !!mensagem.imagem,
+        estado: 'nenhuma',
+        url: null,
+      }
+    );
+  }
+
+  protected verImagem(d: DetalheAtendimento, mensagemId: number): void {
+    if (this.imagens().get(mensagemId)?.estado === 'carregando') return;
+    this.guardarImagem(mensagemId, { disponivel: true, estado: 'carregando', url: null });
+    this.servico.imagem(d.conversa_id, mensagemId).subscribe({
+      next: (blob) =>
+        this.guardarImagem(mensagemId, {
+          disponivel: true,
+          estado: 'pronta',
+          url: URL.createObjectURL(blob),
+        }),
+      error: () => this.guardarImagem(mensagemId, { disponivel: true, estado: 'erro', url: null }),
+    });
+  }
+
+  private guardarImagem(id: number, imagem: ImagemDaBolha): void {
+    this.imagens.update((m) => new Map(m).set(id, imagem));
+  }
+
+  private liberarImagens(): void {
+    for (const img of this.imagens().values()) if (img.url) URL.revokeObjectURL(img.url);
+    this.imagens.set(new Map());
+  }
+}

@@ -1,0 +1,37 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+// Spec P, D7: os números da promessa (GET /api/cliente/inicio). Só números: nunca telefone, nome de contato nem identificador.
+export interface NumerosDoPeriodo {
+  atendidas: number;
+  fora_do_horario: number;
+  primeira_resposta_mediana_s: number | null;
+}
+
+export interface InicioDoCliente extends NumerosDoPeriodo {
+  periodo: { desde: string; ate: string };
+  esperando_agora: number;
+  sem_resposta_agora: number;
+  passadas_para_a_equipe: number;
+  anterior: NumerosDoPeriodo;
+  // Ficam null até o bloco "atendimento que vende": a tela mostra "em breve", sem número inventado.
+  retomadas: number | null;
+  proximos_passos: number | null;
+}
+
+export type DiasDoInicio = 7 | 30;
+
+// O Início se atualiza neste intervalo (como a Visão geral da equipe).
+export const INTERVALO_INICIO_MS = 60_000;
+
+@Injectable({ providedIn: 'root' })
+export class InicioService {
+  private readonly http = inject(HttpClient);
+
+  carregar(dias: DiasDoInicio): Observable<InicioDoCliente> {
+    return this.http.get<InicioDoCliente>('/api/cliente/inicio', {
+      params: new HttpParams().set('dias', String(dias)),
+    });
+  }
+}

@@ -1,0 +1,153 @@
+/* Painel do cliente (spec P, D10): feito para 360 px e cresce para o computador. Só tokens do design system. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background-color: var(--otz-color-bg-app);
+}
+
+.cliente-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-sm);
+  padding: var(--otz-space-sm) var(--otz-space-md);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-card);
+}
+
+.cliente-topo__nome {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: var(--otz-space-none);
+  overflow-wrap: anywhere;
+  font: var(--otz-typography-section-title);
+  color: var(--otz-color-text-default);
+}
+
+.cliente-link {
+  min-height: var(--otz-control-height-lg);
+  padding: var(--otz-space-none) var(--otz-space-xs);
+  border: none;
+  background: transparent;
+  color: var(--otz-color-text-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Uma faixa por vez, em ordem de gravidade: a que o servidor mais grave diz */
+.cliente-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  margin: var(--otz-space-xs) var(--otz-space-md) var(--otz-space-none);
+}
+
+.cliente-faixa__acao {
+  min-height: var(--otz-control-height-lg);
+}
+
+.cliente-corpo {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cliente-conteudo {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  min-width: 0;
+  padding: var(--otz-space-md);
+  /* Reserva a barra de baixo no celular; nenhuma rolagem horizontal */
+  padding-bottom: var(--otz-iza-reserve);
+  overflow-x: hidden;
+}
+
+.cliente-rodape {
+  margin: var(--otz-space-lg) var(--otz-space-none) var(--otz-space-none);
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+  text-align: center;
+}
+
+/* Alvo de toque: 48 px (o mínimo do manual é 44) */
+.cliente-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-control-height-lg);
+  min-width: var(--otz-control-height-lg);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border: none;
+  border-radius: var(--otz-radius-control);
+  background: transparent;
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cliente-item:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.cliente-item--ativo {
+  background-color: var(--otz-color-bg-selected);
+  color: var(--otz-color-text-link-strong);
+}
+
+.cliente-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  width: 15rem;
+  padding: var(--otz-space-md) var(--otz-space-xs);
+  background-color: var(--otz-color-bg-surface);
+}
+
+.cliente-barra {
+  position: fixed;
+  right: var(--otz-space-none);
+  bottom: var(--otz-space-none);
+  left: var(--otz-space-none);
+  display: flex;
+  justify-content: space-around;
+  padding: var(--otz-space-2xs);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-overlay);
+}
+
+.cliente-item--barra {
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--otz-space-none);
+  min-width: var(--otz-control-height-lg);
+  padding: var(--otz-space-2xs);
+  font: var(--otz-typography-caption);
+  text-align: center;
+}
+
+.cliente-contador {
+  position: absolute;
+  top: var(--otz-space-none);
+  right: var(--otz-space-2xs);
+}
+
+.cliente-mais {
+  position: fixed;
+  right: var(--otz-space-xs);
+  bottom: calc(var(--otz-control-height-lg) + var(--otz-space-md));
+  display: flex;
+  flex-direction: column;
+  min-width: 14rem;
+  padding: var(--otz-space-2xs);
+  border-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-overlay);
+}
