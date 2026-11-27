@@ -354,6 +354,13 @@ export const routes: Routes = [
         loadComponent: () => import('./auditoria/auditoria.page').then((m) => m.AuditoriaPage),
       },
       {
+        // Spec Suporte, S1: a lista de clientes da equipe; o servidor responde 403 "master" aos demais e 404 com o suporte desligado.
+        path: 'equipe/clientes',
+        title: 'Clientes',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/clientes.page').then((m) => m.ClientesPage),
+      },
+      {
         // Spec C1: só o administrador (a equipe); o servidor responde 403 "master" aos demais.
         path: 'equipe/clientes/novo',
         title: 'Novo cliente',

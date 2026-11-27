@@ -1073,3 +1073,30 @@ export interface AceiteDoCliente {
   aceito_em: string;
   origem: 'cadastro' | 'painel' | 'manual';
 }
+
+// Spec Suporte, S1: a lista de clientes da equipe (GET /api/equipe/suporte/clientes), lida da fotografia dos clientes: só contagens, estados e datas.
+export type SeloDeAtencao = 'numero_desconectado' | 'falhas' | 'custo_80' | 'custo_100' | 'fotografia_falhou';
+
+export interface ClienteDoSuporte {
+  id: number;
+  nome: string;
+  situacao: string;
+  assinatura: string | null;
+  numeros_total: number | null;
+  numeros_conectados: number | null;
+  numero_pior_status: string | null;
+  numero_pior_status_em: string | null;
+  ultima_recebida_em: string | null;
+  falhas_24h: number | null;
+  esperando_agora: number | null;
+  custo_ia_mes_usd: number | null;
+  limite_custo_ia_usd: number | null;
+  custo_ia_percentual: number | null;
+  inicio_do_teste: string | null;
+  dia_do_teste: number | null;
+  minutos_de_suporte_mes: number | null;
+  calculado_em: string | null;
+  atualizado_ha_s: number | null;
+  erro_em: string | null;
+  atencao: SeloDeAtencao[];
+}
