@@ -21,7 +21,7 @@ class IaNaNuvemUnidadeTest {
 	static ConfigDoAtendimento.Config config(JsonNode c) {
 		return new ConfigDoAtendimento.Config(1L, "real", null, null, 8, 120, 30, "{}", "America/Sao_Paulo", 20, 10, null, 20,
 				"Vou verificar os detalhes com atenção e já te retorno.", null, texto(c, "ia_instrucoes"), texto(c, "ia_base"),
-				texto(c, "ia_modelo"), null, null);
+				texto(c, "ia_modelo"), null, null, null, null, null);
 	}
 
 	private static String texto(JsonNode c, String campo) {
