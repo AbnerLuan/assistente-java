@@ -46,6 +46,25 @@ public class Auditoria {
 		}
 	}
 
+	/**
+	 * A leitura do detalhe de uma conversa numa sessão de acesso da equipe (spec P, D17.4): no máximo uma linha por (quem acessa, conversa) na janela, conferida no banco (sem
+	 * estado em memória), porque a tela consulta o detalhe a cada 10 s. A falha sobe: quem chama responde 500 sem o conteúdo.
+	 */
+	public void registrarLeituraDoAcesso(Sessao sessao, String metodo, String rota, String alvo, int status, Duration janela) {
+		trava.lock();
+		try {
+			boolean jaTem = jdbc.sql(
+					"SELECT 1 FROM painel_auditoria WHERE login = ? AND rota = ? AND metodo = ? AND alvo::text IS NOT DISTINCT FROM ?::text AND criado_em >= ? LIMIT 1")
+					.params(sessao.login(), rota, metodo, alvo, agora(janela.negated())).query((rs, n) -> 1).optional().isPresent();
+			if (!jaTem) {
+				inserir(sessao, metodo, rota, alvo, status);
+			}
+		}
+		finally {
+			trava.unlock();
+		}
+	}
+
 	public void registrar(Sessao sessao, String metodo, String rota, String alvo, int status) {
 		trava.lock();
 		try {
