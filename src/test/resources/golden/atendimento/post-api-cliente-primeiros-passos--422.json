@@ -1,9 +1,0 @@
-{
-  "status" : 422,
-  "corpo" : {
-    "detail" : [ {
-      "loc" : [ "body", "acao" ],
-      "msg" : "Field required"
-    } ]
-  }
-}
