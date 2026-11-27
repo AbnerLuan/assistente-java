@@ -1,4 +1,4 @@
-package br.com.confirmia.assistente.atendimento;
+package br.com.confirmia.assistente.canal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -10,7 +10,10 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.context.TestPropertySource;
 
-import br.com.confirmia.assistente.canal.BaseDoTratador;
+import br.com.confirmia.assistente.atendimento.EntregaDaResposta;
+import br.com.confirmia.assistente.atendimento.IaNaNuvem;
+import br.com.confirmia.assistente.atendimento.ProximosPassos;
+import br.com.confirmia.assistente.atendimento.Transferencias;
 
 /** QA da fatia VP, garantia 7: no perfil PESSOAL, mesmo com a chave ligada, nada do próximo passo existe. */
 @TestPropertySource(properties = "assistente.proximo-passo.ativo=true")
