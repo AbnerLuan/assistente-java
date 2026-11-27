@@ -78,6 +78,12 @@ export function motivoDaTransferencia(
   return motivoDaFila(d.motivo_transferencia);
 }
 
+// O motivo é um dos que o sistema grava (o código ou o texto dele na fila)? O motivo livre (da equipe ou do que a IA escreveu) não é "a IA passou".
+export function motivoEhAutomatico(texto: string | null | undefined): boolean {
+  const t = (texto ?? '').trim();
+  return t !== '(sem motivo)' && (t in TEXTO_DA_EQUIPE || t in MOTIVOS);
+}
+
 export function motivoDoCliente(motivo: string | null | undefined, origem: string): string {
   const texto = (motivo ?? '').trim();
   if (!texto) return 'sem motivo informado';

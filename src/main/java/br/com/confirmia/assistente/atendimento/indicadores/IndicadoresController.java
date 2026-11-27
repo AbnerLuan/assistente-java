@@ -17,6 +17,7 @@ import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
+import br.com.confirmia.assistente.cliente.PainelDoCliente;
 import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -37,9 +38,11 @@ class IndicadoresController {
 	private final CsvDosIndicadores csv;
 	private final NumerosDoPerfil doPerfil;
 	private final Permissoes permissoes;
+	private final PainelDoCliente painelDoCliente;
 
 	IndicadoresController(CalculoDosIndicadores calculo, SaudeESombra saudeESombra, SemRespostaAgora semResposta,
-			CsvDosIndicadores csv, NumerosDoPerfil doPerfil, Permissoes permissoes) {
+			CsvDosIndicadores csv, NumerosDoPerfil doPerfil, Permissoes permissoes, PainelDoCliente painelDoCliente) {
+		this.painelDoCliente = painelDoCliente;
 		this.permissoes = permissoes;
 		this.calculo = calculo;
 		this.saudeESombra = saudeESombra;
@@ -113,9 +116,9 @@ class IndicadoresController {
 	@GetMapping("/api/atendimento/indicadores.csv")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "atendimento_indicadores", nivel = "ver")
-	ResponseEntity<byte[]> csv(HttpServletRequest requisicao) {
-		if (!permissoes.daInstalacao()) {
-			// Spec P, D7: sem CSV para o cliente (é da Visão geral da equipe)
+	ResponseEntity<byte[]> csv(HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		if (painelDoCliente.ativo() && !permissoes.daInstalacao() && !sessao.dono()) {
+			// Spec P, D7: sem CSV para o usuário do cliente (é da Visão geral da equipe); a equipe no "ver como" baixa, e com a chave desligada nada muda
 			throw new ErroHttp(403, "atendimento_indicadores");
 		}
 		Pedido p = ler(requisicao, false);

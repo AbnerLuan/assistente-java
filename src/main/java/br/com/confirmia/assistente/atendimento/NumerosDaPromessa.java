@@ -3,6 +3,8 @@ package br.com.confirmia.assistente.atendimento;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -61,24 +63,27 @@ public class NumerosDaPromessa {
 	public Inicio inicio(int dias) {
 		LocalDate hoje = calculo.hoje();
 		var periodo = new Periodo(hoje.minusDays(dias - 1L), hoje);
-		var atual = calculo.totais(periodo);
-		var anterior = calculo.totais(PeriodoDosIndicadores.anterior(periodo));
+		var comHorario = numerosComHorario();
+		var atual = calculo.totais(periodo, comHorario);
+		var anterior = calculo.totais(PeriodoDosIndicadores.anterior(periodo), comHorario);
 		long esperando = jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE estado = 'humano' AND aguardando_humano_desde IS NOT NULL")
 				.query(Long.class).single();
 		long semResposta = inteiro(this.semResposta.listar(null, 1), "total");
-		boolean contaOForaDoHorario = algumNumeroTemHorario();
+		boolean contaOForaDoHorario = !comHorario.isEmpty();
 		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), contaOForaDoHorario ? foraDoHorario(atual) : null,
 				mediana(atual), esperando, semResposta, transferencias(atual),
 				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior)), null, null);
 	}
 
 	/**
-	 * Algum número ativo do cliente tem ao menos uma faixa de horário (o {@code horario_json} guarda as faixas como listas de pares)? Os sem horário não entram na conta: o
-	 * destaque só some quando nenhum número ativo tem horário.
+	 * Os números ativos do cliente com ao menos uma faixa de horário (o {@code horario_json} guarda as faixas como listas de pares). Só eles entram na conta do fora do horário
+	 * (um número sem horário contaria tudo como fora); o destaque só some quando nenhum número ativo tem horário.
 	 */
-	private boolean algumNumeroTemHorario() {
-		return jdbc.sql("SELECT c.horario_json FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE n.ativo").query(String.class).list().stream()
-				.anyMatch(json -> json != null && json.matches("(?s).*\\[\\s*\\[.*"));
+	private Set<Long> numerosComHorario() {
+		return jdbc.sql("SELECT c.numero_id, c.horario_json FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE n.ativo")
+				.query((rs, n) -> new Object[]{rs.getLong(1), rs.getString(2)}).list().stream()
+				.filter(l -> l[1] instanceof String json && json.matches("(?s).*\\[\\s*\\[.*"))
+				.map(l -> (Long) l[0]).collect(Collectors.toSet());
 	}
 
 	@SuppressWarnings("unchecked")

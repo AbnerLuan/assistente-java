@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { nomeDoChat } from '../shared/telefone';
-import { motivoDaFila } from './rotulos-do-cliente';
+import { motivoDaFila, motivoEhAutomatico } from './rotulos-do-cliente';
 
 // Esperando você (spec P, D4): quem a IA passou para a equipe e ninguém respondeu, com o tempo de espera. Abrir a conversa é a única ação.
 @Component({
@@ -40,7 +40,7 @@ import { motivoDaFila } from './rotulos-do-cliente';
               >
             </span>
             <span class="cliente-linha__previa"
-              >A IA passou para a equipe: {{ motivo(c.motivo) }}</span
+              >{{ quemPassou(c.motivo) }}: {{ motivo(c.motivo) }}</span
             >
             @if (c.ultima_mensagem) {
               <span class="cliente-linha__previa">“{{ c.ultima_mensagem }}”</span>
@@ -54,6 +54,11 @@ import { motivoDaFila } from './rotulos-do-cliente';
 export class EsperandoPage implements OnInit {
   protected readonly fila = inject(AguardandoService);
   protected readonly motivo = motivoDaFila;
+
+  // "A IA passou" só quando o motivo é um dos automáticos do sistema; o resto (a equipe, o motivo livre, sem motivo) é só "Passou"
+  protected quemPassou(motivo: string | null): string {
+    return motivoEhAutomatico(motivo) ? 'A IA passou para a equipe' : 'Passou para a equipe';
+  }
 
   ngOnInit(): void {
     this.fila.carregar();

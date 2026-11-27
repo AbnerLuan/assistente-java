@@ -81,7 +81,8 @@ public class PainelDoCliente {
 		var equipe = sessao.equipe();
 		VerComo verComo = equipe != null && equipe.comAcesso() ? new VerComo(equipe.modo().valor()) : null;
 		// Sem a conta (C1) ainda não há o "responsável": quem pode apagar dados de contato (D17.5) faz o papel dele
-		boolean responsavel = "editar".equals(funcoes.get("atendimento_exclusao"));
+		// Na sessão de acesso da equipe no modo "ver" não há ação de escrita: nunca é o responsável
+		boolean responsavel = !(verComo != null && "ver".equals(verComo.modo())) && "editar".equals(funcoes.get("atendimento_exclusao"));
 		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), null, false), responsavel, verComo, menu(funcoes),
 				primeirosPassos(), suporte());
 	}
@@ -105,7 +106,7 @@ public class PainelDoCliente {
 	/** Os primeiros passos (D14), conferidos nos fatos; {@code null} quando os conferíveis estão todos feitos (o cartão some do Início). */
 	private @Nullable List<Passo> primeirosPassos() {
 		var passos = List.of(new Passo("termo", null), new Passo("conectar", repositorio.temNumeroConectado()),
-				new Passo("instrucoes", repositorio.temInstrucoes()), new Passo("teste", repositorio.temMensagemEnviada()));
+				new Passo("instrucoes", repositorio.temInstrucoes()), new Passo("teste", repositorio.temEnvioDaIa()));
 		boolean todosFeitos = passos.stream().allMatch(p -> p.feito() == null || p.feito());
 		return todosFeitos ? null : passos;
 	}

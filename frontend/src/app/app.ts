@@ -8,8 +8,8 @@ import { ROTA_DA_CONTA_DO_CLIENTE as ROTA_DA_CONTA, ROTA_DO_CLIENTE } from './cl
 import { PainelDoClienteService } from './cliente/painel-do-cliente.service';
 import { AvisosComponent } from './shared/avisos';
 
-// Rotas que valem em qualquer modo (spec P, D10): a entrada, o passe e a troca de senha de antes.
-const ROTAS_LIVRES = /^\/(?:cliente|login|entrar|senha|sem-acesso)(?:[/?#]|$)/;
+// Rotas que valem em qualquer modo (spec P, D10): a entrada, o passe, a troca de senha de antes e a conta (/conta/termos, da C1).
+const ROTAS_LIVRES = /^\/(?:cliente|conta|login|entrar|senha|sem-acesso)(?:[/?#]|$)/;
 
 // O layout (sidebar e topo) é o Shell, rota pai das páginas autenticadas; o login fica fora dele. No modo "cliente" (spec P, D3 e D10) o servidor
 // manda o painel do cliente: toda rota fora de /cliente/... (menos a entrada e a troca de senha) leva ao Início do cliente, e com a senha provisória

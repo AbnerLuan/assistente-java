@@ -36,6 +36,7 @@ const PAINEL: PainelDoCliente = {
   ...PAINEL_DE_OPERACAO,
   modo: 'cliente',
   cliente: { nome: 'Clínica Exemplo', nome_exibicao: null, tem_logo: false },
+  responsavel: true,
   primeiros_passos: [
     { passo: 'termo', feito: null },
     { passo: 'conectar', feito: true },
@@ -227,7 +228,7 @@ describe('Esperando você e Conversas', () => {
     const linhas = Array.from(el.querySelectorAll('[data-espera]')).map((l) => texto(l));
     expect(linhas[0]).toContain('Paciente Exemplo');
     expect(linhas[0]).toContain('A IA passou para a equipe: a IA teve um problema');
-    expect(linhas[1]).toContain('A IA passou para a equipe: cliente pediu uma pessoa');
+    expect(linhas[1]).toContain('Passou para a equipe: cliente pediu uma pessoa');
     expect(linhas[1]).toContain('00 00000-0456');
     for (const palavra of [
       'técnico',

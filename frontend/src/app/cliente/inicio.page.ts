@@ -121,14 +121,16 @@ export function fraseDoDestaque(n: number): string {
       <section class="otz-card" aria-labelledby="primeiros-passos" data-primeiros-passos>
         <div class="otz-secao__cabecalho">
           <h2 class="otz-secao__titulo" id="primeiros-passos">Primeiros passos</h2>
-          <button
-            type="button"
-            class="otz-botao otz-botao--secundario cliente-alvo"
-            data-dispensar
-            (click)="dispensar()"
-          >
-            Dispensar
-          </button>
+          @if (responsavel()) {
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-dispensar
+              (click)="dispensar()"
+            >
+              Dispensar
+            </button>
+          }
         </div>
         <ul class="cliente-passos">
           @for (p of lista; track p.passo) {
@@ -180,6 +182,7 @@ export class InicioPage {
   protected readonly tempoAnterior = computed(() =>
     duracaoLegivel(this.inicio()?.anterior.primeira_resposta_mediana_s ?? null),
   );
+  protected readonly responsavel = computed(() => this.painel.painel()?.responsavel === true);
   protected readonly suporte = computed(() => this.painel.painel()?.suporte ?? null);
   // O cartão some quando os passos conferíveis estão feitos (o servidor manda null) ou quando a pessoa o dispensa
   protected readonly passos = computed(() =>
@@ -193,8 +196,10 @@ export class InicioPage {
       .pipe(
         switchMap((dias) =>
           timer(0, INTERVALO_INICIO_MS).pipe(
-            switchMap(() =>
-              this.servico.carregar(dias).pipe(
+            switchMap(() => {
+              // Relê o painel junto: os primeiros passos mudam fora da tela (conectar, instruções, conversa de teste)
+              this.painel.carregar(true).subscribe();
+              return this.servico.carregar(dias).pipe(
                 catchError((e: unknown) => {
                   this.erro.set(
                     mensagemErro(
@@ -204,8 +209,8 @@ export class InicioPage {
                   );
                   return of(null);
                 }),
-              ),
-            ),
+              );
+            }),
           ),
         ),
         takeUntilDestroyed(),

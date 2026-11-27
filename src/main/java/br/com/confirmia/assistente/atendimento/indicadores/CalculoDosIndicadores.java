@@ -165,6 +165,12 @@ public class CalculoDosIndicadores {
 		return new Calculo(periodo, null).totais();
 	}
 
+	/** Como {@link #totais(Periodo)}, mas o bloco {@code fora_do_horario} conta só as células dos números dados (os que têm horário configurado). */
+	@SuppressWarnings("NullAway")
+	public Map<String, Object> totais(Periodo periodo, java.util.Set<Long> numerosDoForaDoHorario) {
+		return new Calculo(periodo, null).totais(numerosDoForaDoHorario);
+	}
+
 	/** {@code Calculo}: um período (e, opcionalmente, um número): as células por (dia, número) e os totais que não se somam por dia. */
 	Calculo calcular(Periodo periodo, Long numeroId) {
 		return new Calculo(periodo, numeroId);
@@ -453,7 +459,14 @@ public class CalculoDosIndicadores {
 
 		/** Os blocos que também vão no período anterior, para o delta. */
 		Map<String, Object> totais() {
+			return totais(null);
+		}
+
+		/** {@code paraOFora} não nulo: o bloco {@code fora_do_horario} soma só as células desses números. */
+		Map<String, Object> totais(java.util.@org.jspecify.annotations.Nullable Set<Long> paraOFora) {
 			Celula total = juntar(celulas.values().stream());
+			Celula totalDoFora = paraOFora == null ? total
+					: juntar(celulas.entrySet().stream().filter(e -> paraOFora.contains(e.getKey().numeroId())).map(Map.Entry::getValue));
 			var volume = new LinkedHashMap<String, Object>();
 			volume.put("conversas_atendidas", total.conversas.size());
 			volume.put("contatos_novos", total.contatosNovos);
@@ -492,8 +505,8 @@ public class CalculoDosIndicadores {
 			transferencias.put("sem_resposta", total.transferenciasSemResposta);
 			transferencias.put("com_realerta", total.transferenciasComRealerta);
 			var fora = new LinkedHashMap<String, Object>();
-			fora.put("rodadas", total.foraRodadas);
-			fora.put("respondidas", total.foraRespondidas);
+			fora.put("rodadas", totalDoFora.foraRodadas);
+			fora.put("respondidas", totalDoFora.foraRespondidas);
 			var saida = new LinkedHashMap<String, Object>();
 			saida.put("volume", volume);
 			saida.put("ia", ia);

@@ -39,4 +39,10 @@ class PainelDoClienteDesligadoTest extends BaseDoPainelDoCliente {
 	void cap1_sem_sessao_o_painel_da_401() {
 		assertThat(status(obterFora("/api/cliente/painel", null))).isEqualTo(401);
 	}
+
+	@Test
+	void d7_com_a_chave_desligada_o_csv_segue_como_hoje_para_o_usuario_de_qualquer_cliente() {
+		String tokenDeB = usuarioDoCliente(2, USUARIO_DE_B, "bia.b", funcoesDoCliente());
+		assertThat(status(obterFora("/api/atendimento/indicadores.csv", tokenDeB))).isEqualTo(200);
+	}
 }

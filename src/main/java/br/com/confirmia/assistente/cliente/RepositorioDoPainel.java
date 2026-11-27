@@ -34,8 +34,9 @@ class RepositorioDoPainel {
 				.query(Boolean.class).single();
 	}
 
-	/** O WhatsApp do cliente já enviou alguma mensagem (a conversa de teste)? */
-	boolean temMensagemEnviada() {
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM mensagem_enviada)").query(Boolean.class).single();
+	/** A IA já respondeu alguma conversa (a conversa de teste): um envio gravado cuja mensagem é do papel assistant, não qualquer envio. */
+	boolean temEnvioDaIa() {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM mensagem_enviada e JOIN mensagem m ON m.conversa_id = e.conversa_id AND m.wa_msg_id = e.wa_msg_id "
+				+ "WHERE m.papel = 'assistant')").query(Boolean.class).single();
 	}
 }
