@@ -1,0 +1,92 @@
+package br.com.confirmia.assistente.atendimento;
+
+import java.time.LocalDate;
+import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+
+import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores;
+import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores;
+import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
+import br.com.confirmia.assistente.atendimento.indicadores.SemRespostaAgora;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+
+/**
+ * Os números da promessa do Deu Retorno para o Início do painel do cliente (spec P, D7): a mesma conta dos indicadores da spec 15 ({@link CalculoDosIndicadores}, sob o RLS),
+ * sem SQL novo de agregação, e só números: nunca telefone, nome de contato nem {@code jid}. Retomadas e próximos passos (agenda) ficam {@code null} até o bloco "atendimento que
+ * vende" e a tela diz "em breve".
+ */
+@Component
+@NoPerfilAtendimento
+public class NumerosDaPromessa {
+
+	/** Os números de um período; {@code foraDoHorario} são as conversas respondidas fora do horário (o "aha" do Início). */
+	public record Periodos(long atendidas, @JsonProperty("fora_do_horario") long foraDoHorario,
+			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS) {
+	}
+
+	/** O período da conta (datas ISO, o dia de hoje incluído). */
+	public record Janela(String desde, String ate) {
+	}
+
+	@JsonPropertyOrder({"periodo", "atendidas", "fora_do_horario", "primeira_resposta_mediana_s", "esperando_agora", "sem_resposta_agora",
+			"passadas_para_a_equipe", "anterior",
+			"retomadas", "proximos_passos"})
+	public record Inicio(Janela periodo, long atendidas, @JsonProperty("fora_do_horario") long foraDoHorario,
+			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS, @JsonProperty("esperando_agora") long esperandoAgora,
+			@JsonProperty("sem_resposta_agora") long semRespostaAgora, @JsonProperty("passadas_para_a_equipe") long passadasParaAEquipe, Periodos anterior,
+			@Nullable Long retomadas, @JsonProperty("proximos_passos") @Nullable Long proximosPassos) {
+	}
+
+	private final CalculoDosIndicadores calculo;
+	private final SemRespostaAgora semResposta;
+	private final JdbcClient jdbc;
+
+	NumerosDaPromessa(CalculoDosIndicadores calculo, SemRespostaAgora semResposta, JdbcClient jdbc) {
+		this.calculo = calculo;
+		this.semResposta = semResposta;
+		this.jdbc = jdbc;
+	}
+
+	/** Os números dos últimos {@code dias} dias (hoje incluído) e do período anterior de mesmo tamanho. */
+	public Inicio inicio(int dias) {
+		LocalDate hoje = calculo.hoje();
+		var periodo = new Periodo(hoje.minusDays(dias - 1L), hoje);
+		var atual = calculo.totais(periodo);
+		var anterior = calculo.totais(PeriodoDosIndicadores.anterior(periodo));
+		long esperando = jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE estado = 'humano' AND aguardando_humano_desde IS NOT NULL")
+				.query(Long.class).single();
+		long semResposta = ((Number) this.semResposta.listar(null, 1).get("total")).longValue();
+		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), foraDoHorario(atual), mediana(atual), esperando,
+				semResposta,
+				transferencias(atual), new Periodos(atendidas(anterior), foraDoHorario(anterior), mediana(anterior)), null, null);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> grupo(Map<String, Object> totais, String chave) {
+		return (Map<String, Object>) totais.get(chave);
+	}
+
+	private static long atendidas(Map<String, Object> totais) {
+		return ((Number) grupo(totais, "volume").get("conversas_atendidas")).longValue();
+	}
+
+	private static long foraDoHorario(Map<String, Object> totais) {
+		return ((Number) grupo(totais, "fora_do_horario").get("respondidas")).longValue();
+	}
+
+	private static long transferencias(Map<String, Object> totais) {
+		return ((Number) grupo(totais, "transferencias").get("total")).longValue();
+	}
+
+	@SuppressWarnings("unchecked")
+	private static @Nullable Double mediana(Map<String, Object> totais) {
+		var primeira = (Map<String, Object>) grupo(totais, "tempos").get("primeira_resposta");
+		return primeira.get("mediana_s") instanceof Number n ? n.doubleValue() : null;
+	}
+}

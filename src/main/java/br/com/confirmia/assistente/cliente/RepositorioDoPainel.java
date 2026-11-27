@@ -1,0 +1,41 @@
+package br.com.confirmia.assistente.cliente;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+
+/** As leituras do painel do cliente (spec P): o nome do cliente do pedido e os fatos dos primeiros passos. O RLS filtra as tabelas de negócio. Só lê. */
+@Component
+@NoPerfilAtendimento
+class RepositorioDoPainel {
+
+	private final JdbcClient jdbc;
+
+	RepositorioDoPainel(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	/** O nome do cliente em que o pedido corre ({@code cliente} é global, lida pela chave dele). */
+	String nomeDoCliente() {
+		long id = ContextoDoCliente.exigir().valor();
+		return jdbc.sql("SELECT nome FROM cliente WHERE id = ?").param(id).query(String.class).optional().orElse("");
+	}
+
+	/** Algum número do cliente, ativo, está conectado na Evolution (a coluna que a verificação periódica mantém)? */
+	boolean temNumeroConectado() {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM numero WHERE ativo AND status = 'conectado')").query(Boolean.class).single();
+	}
+
+	/** Alguma configuração de número do cliente já tem instruções da IA escritas? */
+	boolean temInstrucoes() {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM atendimento_config WHERE ia_instrucoes IS NOT NULL AND btrim(ia_instrucoes) <> '')")
+				.query(Boolean.class).single();
+	}
+
+	/** O WhatsApp do cliente já enviou alguma mensagem (a conversa de teste)? */
+	boolean temMensagemEnviada() {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM mensagem_enviada)").query(Boolean.class).single();
+	}
+}

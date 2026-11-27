@@ -159,6 +159,11 @@ public class CalculoDosIndicadores {
 		return saida;
 	}
 
+	/** Só os totais do período, na mesma conta e na mesma forma que {@code indicadores} põe na raiz (o Início do painel do cliente, spec P, D7). */
+	public Map<String, Object> totais(Periodo periodo) {
+		return new Calculo(periodo, null).totais();
+	}
+
 	/** {@code Calculo}: um período (e, opcionalmente, um número): as células por (dia, número) e os totais que não se somam por dia. */
 	Calculo calcular(Periodo periodo, Long numeroId) {
 		return new Calculo(periodo, numeroId);
