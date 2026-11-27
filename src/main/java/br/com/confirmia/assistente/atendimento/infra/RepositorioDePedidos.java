@@ -214,11 +214,15 @@ public class RepositorioDePedidos {
 	public boolean concluir(long pedidoDbId, Resultado r, String concluidoEm, @Nullable String mensagensJson) {
 		int linhas = jdbc.sql("UPDATE atendimento_pedido SET concluido_em = ?, duracao_ms = ?, http_status = ?, acao = ?, "
 				+ "mensagens_json = ?, motivo = ?, mensagem_cliente = ?, erro = ?, gateway_mensagem_id = ?, gateway_status = ?, "
-				+ "aceito_em = ?, retorno_em = ?, proximo_passo_json = ? WHERE id = ? AND concluido_em IS NULL")
+				+ "aceito_em = ?, retorno_em = ? WHERE id = ? AND concluido_em IS NULL")
 				.params(concluidoEm, r.duracaoMs(), r.httpStatus(), r.acao(), mensagensJson, r.motivo(), r.mensagemCliente(), r.erro(),
-						r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(),
-						r.proximoPasso() == null ? null : JsonDoPythonLido.dumps(r.proximoPasso().comoMapa(), false), pedidoDbId)
+						r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(), pedidoDbId)
 				.update();
+		var resumo = r.proximoPasso();
+		if (linhas != 0 && resumo != null) {
+			jdbc.sql("UPDATE atendimento_pedido SET proximo_passo_json = ? WHERE id = ?")
+					.params(JsonDoPythonLido.dumps(resumo.comoMapa(), false), pedidoDbId).update();
+		}
 		return linhas != 0;
 	}
 
