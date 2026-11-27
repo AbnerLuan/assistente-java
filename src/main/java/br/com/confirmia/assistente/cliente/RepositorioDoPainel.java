@@ -43,7 +43,7 @@ class RepositorioDoPainel {
 		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM painel_do_cliente WHERE primeiros_passos_dispensados_em IS NOT NULL)").query(Boolean.class).single();
 	}
 
-	/** Grava a primeira revisão das instruções; as seguintes não mudam o instante (a linha é do cliente do contexto, o RLS conferido por {@code tenant_id}). */
+	/** Grava a primeira revisão das instruções; as seguintes não mudam o instante (a linha é do cliente do contexto,). */
 	void marcarInstrucoesRevisadas() {
 		var agora = OffsetDateTime.now(relogio);
 		jdbc.sql(
