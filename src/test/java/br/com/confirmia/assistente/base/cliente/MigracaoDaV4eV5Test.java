@@ -31,8 +31,8 @@ class MigracaoDaV4eV5Test {
 			var tabelas = new ArrayList<String>();
 			try (ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', "
 					// as duas da V8 (F3b) são novas, sem dado migrado: o teste de privilégios e da semente do cliente 1 as cobre
-					// e as três da V13 (retomada), idem
-					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada') ORDER BY tablename")) {
+					// e as três da V13 (retomada) e a da V16 (próximo passo), idem
+					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada', 'proximo_passo') ORDER BY tablename")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}
@@ -67,8 +67,8 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes.values()).as("todas as tabelas preenchidas").allMatch(n -> n > 0);
 		assertThat(antes).hasSize(30);
 
-		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) e a V13 (VR; seu seed fica de fora): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(10);
+		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) a V13 (VR) e a V16 (VP; o seed delas fica de fora): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(11);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);
@@ -104,12 +104,12 @@ class MigracaoDaV4eV5Test {
 	void caf2_9_a_v4_nao_roda_sem_o_cliente_1_e_as_fks_antigas_foram_trocadas_pelas_compostas() throws Exception {
 		var banco = PostgresDeTeste.migrado();
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
-				// nenhuma chave estrangeira simples sobrou entre tabelas de negócio; as 28 compostas estão lá
+				// nenhuma chave estrangeira simples sobrou entre tabelas de negócio; as 30 compostas estão lá
 				ResultSet rs = s.executeQuery("SELECT count(*) FILTER (WHERE cardinality(conkey) = 1), count(*) FILTER (WHERE cardinality(conkey) = 2) "
 						+ "FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.cliente'::regclass AND confrelid <> 'public.parceiro'::regclass")) {
 			rs.next();
 			assertThat(rs.getLong(1)).as("FKs simples entre tabelas de negócio").isZero();
-			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(28);
+			assertThat(rs.getLong(2)).as("FKs compostas").isEqualTo(30);
 		}
 	}
 }
