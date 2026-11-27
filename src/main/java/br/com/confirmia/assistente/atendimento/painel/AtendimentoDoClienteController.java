@@ -49,7 +49,7 @@ class AtendimentoDoClienteController {
 
 	@GetMapping(ROTA)
 	@SoNoAtendimento
-	@SoComPainelDoCliente
+	@SoComPainelDoCliente(foraDaInstalacao = true)
 	@ExigePermissao(funcao = "cliente_config", nivel = "ver")
 	Map<String, Object> obter(@PathVariable("numero_id") String idBruto) {
 		exigirPainelDoCliente();
@@ -60,7 +60,7 @@ class AtendimentoDoClienteController {
 
 	@PutMapping(ROTA)
 	@SoNoAtendimento
-	@SoComPainelDoCliente
+	@SoComPainelDoCliente(foraDaInstalacao = true)
 	@ExigePermissao(funcao = "cliente_config", nivel = "editar")
 	@ComCorpoJson
 	Map<String, Object> gravar(@PathVariable("numero_id") String idBruto, HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
@@ -79,12 +79,9 @@ class AtendimentoDoClienteController {
 		try {
 			saida = corpo.campos().isEmpty() ? gravacao.saida(id) : gravacao.gravar(id, corpo.campos());
 		}
-		catch (ErroHttp recusa) {
+		catch (ProvedorNaoConfigurado recusa) {
 			// O 422 de hoje fala em "nuvem" e "endpoint da empresa": o cliente lê uma frase neutra
-			if (recusa.status() == 422 && recusa.getMessage() != null && recusa.getMessage().contains("não configurad")) {
-				throw new ErroHttp(422, "assistente indisponível; fale com a equipe");
-			}
-			throw recusa;
+			throw new ErroHttp(422, "assistente indisponível; fale com a equipe");
 		}
 		// A primeira vez que o cliente salva, o passo "revisar as instruções" fica feito (D14)
 		painel.instrucoesRevisadas(sessao);

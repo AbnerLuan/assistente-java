@@ -37,7 +37,7 @@ class PrimeirosPassosController {
 
 	@PostMapping("/api/cliente/primeiros-passos")
 	@SoNoAtendimento
-	@SoComPainelDoCliente
+	@SoComPainelDoCliente(foraDaInstalacao = true)
 	@ExigePermissao(funcao = "cliente_config", nivel = "editar")
 	@ComCorpoJson
 	ResponseEntity<Void> registrar(HttpServletRequest requisicao) {

@@ -64,6 +64,10 @@ class SessaoInterceptor implements HandlerInterceptor {
 		Sessao sessao = token.sessaoDoCabecalho(request.getHeader("Authorization"));
 		request.setAttribute(Sessao.ATRIBUTO, sessao);
 		recusarNoAcesso(request, sessao.equipe());
+		var soComPainel = metodo.getMethodAnnotation(SoComPainelDoCliente.class);
+		if (soComPainel != null && soComPainel.foraDaInstalacao() && painelDoClienteAtivo && permissoes.daInstalacao()) {
+			throw new ErroHttp(404, "Not Found");
+		}
 		if (metodo.hasMethodAnnotation(SoComPainelDoCliente.class) && !painelDoClienteAtivo) {
 			// Chave desligada: a rota não existe, nem para quem não teria a permissão (spec P, CAP.1)
 			throw new ErroHttp(404, "Not Found");
