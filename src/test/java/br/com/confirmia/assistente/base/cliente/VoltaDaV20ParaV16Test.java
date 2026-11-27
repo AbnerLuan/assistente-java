@@ -32,7 +32,7 @@ class VoltaDaV20ParaV16Test {
 				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 20 é de versão futura para quem só conhece até a 16").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V20 segue aplicada").isEqualTo("20");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V20 segue aplicada, e a V23 (a P3) é a corrente").isEqualTo("23");
 	}
 
 	@Test
