@@ -1167,6 +1167,8 @@ export interface AtendimentoNovo {
   canal: CanalDoSuporte;
   minutos: number;
   resumo: string;
+}
+
 // Spec C, C2: o cadastro por e-mail
 export interface ConfigDaConta {
   cadastro_aberto: boolean;
