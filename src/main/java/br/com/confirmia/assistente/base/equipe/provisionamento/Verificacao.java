@@ -3,7 +3,10 @@ package br.com.confirmia.assistente.base.equipe.provisionamento;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
+
+import org.jspecify.annotations.Nullable;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,8 +36,10 @@ public class Verificacao {
 	private final RepositorioDeCadastro repositorio;
 	private final PropriedadesDaConta propriedades;
 	private final Clock relogio;
+	private final AceitesDoCadastro aceites;
 
-	Verificacao(RepositorioDeCadastro repositorio, PropriedadesDaConta propriedades, Clock relogio) {
+	Verificacao(RepositorioDeCadastro repositorio, PropriedadesDaConta propriedades, Clock relogio, AceitesDoCadastro aceites) {
+		this.aceites = aceites;
 		this.repositorio = repositorio;
 		this.propriedades = propriedades;
 		this.relogio = relogio;
@@ -44,16 +49,18 @@ public class Verificacao {
 	 * Verifica o e-mail e cria a conta com a senha que <b>quem abriu o link</b> escolheu (a senha nunca é guardada no pré-cadastro: quem se cadastra com o e-mail de outra pessoa não escolhe
 	 * a senha dela). {@code 422} se a senha não serve (tamanho ou igual ao login); vazio se o link não vale. O scrypt só roda depois de o link provar que vale.
 	 */
-	public Optional<ClienteVerificado> verificar(String token, String senha) {
+	public Optional<ClienteVerificado> verificar(String token, String senha, List<AceitesDoCadastro.AceiteDoPedido> aceites, @Nullable String ip,
+			@Nullable String agente) {
 		int tamanho = PythonTexto.tamanho(senha);
 		if (tamanho < RedefinicaoDeSenha.MINIMO_DA_SENHA || tamanho > RedefinicaoDeSenha.MAXIMO_DA_SENHA) {
 			throw new ErroHttp(422,
 					"A senha precisa ter de " + RedefinicaoDeSenha.MINIMO_DA_SENHA + " a " + RedefinicaoDeSenha.MAXIMO_DA_SENHA + " caracteres");
 		}
+		OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
+		String aceitesJson = this.aceites.conferirEmJson(aceites, agora);
 		if (!CodigoDeUsoUnico.formaValida(token)) {
 			return Optional.empty();
 		}
-		OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
 		String hashDoToken = CodigoDeUsoUnico.hash(token);
 		var email = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.emailDaVerificacaoValida(hashDoToken, agora));
 		if (email.isEmpty()) {
@@ -64,7 +71,8 @@ public class Verificacao {
 		}
 		String senhaHash = SenhaScrypt.gerarHash(senha);
 		try {
-			var feito = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.verificar(hashDoToken, senhaHash, agora, propriedades.nichos().getFirst()));
+			var feito = ContextoDoCliente.naCamadaDaEquipe(
+					() -> repositorio.verificar(hashDoToken, senhaHash, agora, propriedades.nichos().getFirst(), aceitesJson, ip, cortar(agente)));
 			feito.ifPresent(v -> LOG.info("Pré-cadastro verificado: cliente {} pendente criado (usuário {})", v.clienteId(), v.usuarioId()));
 			return feito.map(v -> new ClienteVerificado(v.clienteId(), v.usuarioId()));
 		}
@@ -73,5 +81,12 @@ public class Verificacao {
 			LOG.warn("Verificação recusada: o e-mail já virou conta");
 			return Optional.empty();
 		}
+	}
+
+	private static @Nullable String cortar(@Nullable String texto) {
+		if (texto == null || texto.codePointCount(0, texto.length()) <= 300) {
+			return texto;
+		}
+		return texto.substring(0, texto.offsetByCodePoints(0, 300));
 	}
 }

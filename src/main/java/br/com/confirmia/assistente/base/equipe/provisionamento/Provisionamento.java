@@ -130,7 +130,8 @@ public class Provisionamento {
 	 * fora, falso: a equipe recebe a senha temporária, como na C1 (o cliente já está criado e a pessoa precisa entrar).
 	 */
 	private boolean convidar(long clienteId, long usuarioId, String nome, String email) {
-		if (!envio.ligado()) {
+		// Só com o cadastro aberto: o link do convite passa pela rota pública de redefinição, que responde 404 com a chave desligada (a produção tem a EMAIL_API_KEY e a chave fechada)
+		if (!propriedades.cadastroAberto() || !envio.ligado()) {
 			return false;
 		}
 		OffsetDateTime agora = OffsetDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);

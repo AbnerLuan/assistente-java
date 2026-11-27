@@ -1,6 +1,6 @@
 -- Conta e cadastro, fatia C2 (spec C, D2, D4, D5, D6, D16 e D17): cadastro por e-mail. Vem depois da C1 (V14), da VE (V15) e da VP (V16).
 --
---   * equipe.cadastro: o pré-cadastro (nome, e-mail, aceites, IP; sem senha), que some em 48 h se o e-mail não for verificado (D2, D19). O cliente só nasce na verificação.
+--   * equipe.cadastro: o pré-cadastro (nome e e-mail; sem senha, sem aceites e sem IP), que some em 48 h se o e-mail não for verificado (D2, D19). O cliente só nasce na verificação.
 --   * equipe.codigo: os links de uso único (verificação, redefinição de senha, convite, troca do Google), só o SHA-256 (D5, D16).
 --   * equipe.tentativa: os limites de taxa e a cota de e-mails no banco (duas instâncias da aplicação somam), IP e e-mail só em HMAC (D16, D17).
 --   * identidade_do_usuario (tabela de negócio, D4): o e-mail verificado (e o sub do Google, na C4) de cada usuário, único no banco todo.
@@ -46,9 +46,6 @@ CREATE TABLE equipe.cadastro (
   nome          text NOT NULL,
   email         text NOT NULL,
   google_sub    text,
-  aceites       jsonb NOT NULL,
-  ip            text,
-  agente        text,
   criado_em     timestamptz NOT NULL,
   verificado_em timestamptz
 );
@@ -104,9 +101,9 @@ CREATE FUNCTION public.cliente_da_identidade(p_tipo text, p_valor text) RETURNS 
 
 -- A verificação do e-mail (D5), numa transação só. O código é consumido primeiro por UPDATE ... WHERE usado_em IS NULL: um segundo pedido com o mesmo token espera a
 -- primeira transação, reavalia a condição e não acha linha (uma verificação só). Cria o cliente 'pendente' (nome provisório = o da pessoa), o primeiro usuário (login = e-mail,
--- trocar_senha = false, nenhuma permissão, a senha escolhida por quem abriu o link), a ativação (origem autocadastro), a identidade de e-mail verificada e os aceites com a data e o IP originais. Nenhuma linha se o código
+-- trocar_senha = false, nenhuma permissão, a senha escolhida por quem abriu o link), a ativação (origem autocadastro), a identidade de e-mail verificada e os aceites de quem abriu o link, com o IP e o momento da verificação. Nenhuma linha se o código
 -- não vale (usado, vencido, desconhecido) ou fora da camada da equipe. Um login que já existe (23505) desfaz tudo, inclusive o consumo do código
-CREATE FUNCTION equipe.verificar_cadastro(p_hash text, p_senha_hash text, p_momento text, p_nicho text) RETURNS TABLE (r_cliente bigint, r_usuario bigint) LANGUAGE plpgsql SECURITY DEFINER
+CREATE FUNCTION equipe.verificar_cadastro(p_hash text, p_senha_hash text, p_momento text, p_nicho text, p_aceites jsonb, p_ip text, p_agente text) RETURNS TABLE (r_cliente bigint, r_usuario bigint) LANGUAGE plpgsql SECURITY DEFINER
   SET search_path = pg_catalog, pg_temp
   AS $$
 DECLARE
@@ -137,8 +134,8 @@ BEGIN
   INSERT INTO public.identidade_do_usuario (tenant_id, usuario_id, tipo, valor, verificado_em, criado_em)
     VALUES (novo, usuario, 'email', r.email, momento, momento);
   INSERT INTO public.aceite (tenant_id, usuario_id, documento, versao, sha256, aceito_em, ip, agente, origem)
-    SELECT novo, usuario, a ->> 'documento', a ->> 'versao', a ->> 'sha256', (a ->> 'aceito_em')::timestamptz, r.ip, r.agente, 'cadastro'
-    FROM jsonb_array_elements(r.aceites) a;
+    SELECT novo, usuario, a ->> 'documento', a ->> 'versao', a ->> 'sha256', momento, p_ip, p_agente, 'cadastro'
+    FROM jsonb_array_elements(p_aceites) a;
   UPDATE equipe.cadastro SET verificado_em = momento WHERE id = cad;
   RETURN QUERY SELECT novo, usuario;
 END
@@ -173,7 +170,7 @@ END
 $$;
 
 ALTER FUNCTION public.cliente_da_identidade(text, text) OWNER TO ${usuario_resolvedor};
-ALTER FUNCTION equipe.verificar_cadastro(text, text, text, text) OWNER TO ${usuario_resolvedor};
+ALTER FUNCTION equipe.verificar_cadastro(text, text, text, text, jsonb, text, text) OWNER TO ${usuario_resolvedor};
 ALTER FUNCTION equipe.redefinir_senha(text, text, text) OWNER TO ${usuario_resolvedor};
 
 REVOKE CREATE ON SCHEMA public FROM ${usuario_resolvedor};
@@ -190,8 +187,8 @@ GRANT USAGE ON SEQUENCE public.painel_usuario_id_seq TO ${usuario_resolvedor};
 
 -- Quem executa: só a aplicação (o EXECUTE padrão é de PUBLIC)
 REVOKE ALL ON FUNCTION public.cliente_da_identidade(text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION equipe.verificar_cadastro(text, text, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION equipe.verificar_cadastro(text, text, text, text, jsonb, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION equipe.redefinir_senha(text, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.cliente_da_identidade(text, text) TO ${usuario_app};
-GRANT EXECUTE ON FUNCTION equipe.verificar_cadastro(text, text, text, text) TO ${usuario_app};
+GRANT EXECUTE ON FUNCTION equipe.verificar_cadastro(text, text, text, text, jsonb, text, text) TO ${usuario_app};
 GRANT EXECUTE ON FUNCTION equipe.redefinir_senha(text, text, text) TO ${usuario_app};

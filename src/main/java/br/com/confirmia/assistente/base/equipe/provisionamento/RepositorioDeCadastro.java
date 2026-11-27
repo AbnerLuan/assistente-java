@@ -33,11 +33,9 @@ class RepositorioDeCadastro {
 		return instante.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
 	}
 
-	long inserirCadastro(String nome, String email, String aceitesJson, @Nullable String ip, @Nullable String agente,
-			OffsetDateTime criadoEm) {
-		return jdbc
-				.sql("INSERT INTO equipe.cadastro (nome, email, aceites, ip, agente, criado_em) VALUES (?, ?, ?::jsonb, ?, ?, ?) RETURNING id")
-				.params(java.util.Arrays.asList(nome, email, aceitesJson, ip, agente, criadoEm)).query(Long.class).single();
+	long inserirCadastro(String nome, String email, OffsetDateTime criadoEm) {
+		return jdbc.sql("INSERT INTO equipe.cadastro (nome, email, criado_em) VALUES (?, ?, ?) RETURNING id").params(nome, email, criadoEm).query(Long.class)
+				.single();
 	}
 
 	/** Um e-mail tem no máximo um pré-cadastro não verificado: o novo substitui o anterior (os códigos dele vão junto, por cascata). */
@@ -88,8 +86,10 @@ class RepositorioDeCadastro {
 	}
 
 	/** A verificação atômica (V17): ver {@code equipe.verificar_cadastro}. Vazio se o código não vale. */
-	Optional<Verificado> verificar(String hash, String senhaHash, OffsetDateTime agora, String nicho) {
-		return jdbc.sql("SELECT r_cliente, r_usuario FROM equipe.verificar_cadastro(?, ?, ?, ?)").params(hash, senhaHash, momento(agora), nicho)
+	Optional<Verificado> verificar(String hash, String senhaHash, OffsetDateTime agora, String nicho, String aceitesJson, @Nullable String ip,
+			@Nullable String agente) {
+		return jdbc.sql("SELECT r_cliente, r_usuario FROM equipe.verificar_cadastro(?, ?, ?, ?, ?::jsonb, ?, ?)")
+				.params(java.util.Arrays.asList(hash, senhaHash, momento(agora), nicho, aceitesJson, ip, agente))
 				.query((rs, i) -> new Verificado(rs.getLong("r_cliente"), rs.getLong("r_usuario"))).optional();
 	}
 

@@ -31,14 +31,17 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		assertThat(status(r)).as(texto(r)).isEqualTo(202);
 		assertThat(corpo(r).get("ok").asBoolean()).isTrue();
 
-		var linha = linhasNaCamada("SELECT nome, email, aceites::text AS aceites, ip, verificado_em FROM equipe.cadastro").getFirst();
-		assertThat(linha).containsEntry("nome", "Dra. Ana").containsEntry("email", "ana@clinica.com.br").containsEntry("ip", "203.0.113.7")
+		var linha = linhasNaCamada("SELECT nome, email, verificado_em FROM equipe.cadastro").getFirst();
+		assertThat(linha).containsEntry("nome", "Dra. Ana").containsEntry("email", "ana@clinica.com.br")
 				.containsEntry("verificado_em", null);
 		// a senha nunca vai para o pré-cadastro: nem coluna para ela existe
 		assertThat(escalarNaCamada(Long.class,
 				"SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'cadastro' AND column_name LIKE '%senha%'"))
 				.isZero();
-		assertThat((String) linha.get("aceites")).contains("termos-de-uso", "privacidade", "sha256");
+		// o pré-cadastro não guarda aceite nem IP: quem só digitou o e-mail nunca aceitou nada
+		assertThat(escalarNaCamada(Long.class,
+				"SELECT count(*) FROM information_schema.columns WHERE table_schema = 'equipe' AND table_name = 'cadastro' AND column_name IN ('aceites', 'ip', 'agente')"))
+				.isZero();
 		// um e-mail com o link #t=, e o token não está no banco (só o hash), nem no log
 		assertThat(carteiro.enviados()).hasSize(1);
 		var email = carteiro.ultimo();
@@ -57,9 +60,8 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 	@Test
 	void cac9_o_link_cria_o_cliente_pendente_com_conta_usuario_identidade_e_aceites_e_devolve_a_sessao() {
 		postDeIp("/api/conta/cadastro", cadastro("ana@clinica.com.br"), "203.0.113.7");
-		var aceitoEm = escalarNaCamada(String.class, "SELECT (aceites -> 0 ->> 'aceito_em') FROM equipe.cadastro");
 		relogio.avancar(Duration.ofHours(2));
-		var r = verificar(carteiro.tokenDoUltimo());
+		var r = verificarDeIp(carteiro.tokenDoUltimo(), SENHA, "198.51.100.5");
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(r.getResponse().getHeader("Cache-Control")).isEqualTo("no-store");
 		String sessao = corpo(r).get("token").asString();
@@ -78,10 +80,9 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 				"SELECT documento, versao, sha256, ip, origem, usuario_id, aceito_em::text AS em FROM aceite ORDER BY documento");
 		assertThat(aceites).extracting(a -> a.get("documento")).containsExactly("privacidade", "termos-de-uso");
 		assertThat(aceites)
-				.allSatisfy(a -> assertThat(a).containsEntry("origem", "cadastro").containsEntry("ip", "203.0.113.7").containsEntry("usuario_id", usuarioId));
-		// com a data original do cadastro (2 h antes da verificação), não a da verificação
-		assertThat(aceites.getFirst().get("em").toString()).startsWith("2026-10-12 10:00:00");
-		assertThat(aceitoEm).isNotBlank();
+				.allSatisfy(a -> assertThat(a).containsEntry("origem", "cadastro").containsEntry("ip", "198.51.100.5").containsEntry("usuario_id", usuarioId));
+		// o aceite é de quem abriu o link: o IP e o momento da verificação (2 h depois do cadastro), não os de quem digitou o e-mail
+		assertThat(aceites.getFirst().get("em").toString()).startsWith("2026-10-12 12:00:00");
 		// a ativação (origem autocadastro) e a sessão devolvida é a do usuário novo, que só alcança as rotas livres
 		var situacao = obter("/api/conta/situacao", sessao);
 		assertThat(status(situacao)).as(texto(situacao)).isEqualTo(200);
@@ -184,7 +185,7 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 
 	@Test
 	void cac14_campo_isca_preenchido_da_202_igual_e_nao_grava_nem_envia() {
-		var corpo = json("nome", "Robô", "email", "robo@spam.com", "aceites", List.of(), "site", "http://spam");
+		var corpo = json("nome", "Robô", "email", "robo@spam.com", "site", "http://spam");
 		var r = enviar("POST", "/api/conta/cadastro", null, corpo);
 		assertThat(status(r)).isEqualTo(202);
 		assertThat(corpo(r).toString()).isEqualTo("{\"ok\":true}");
@@ -193,7 +194,7 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa")).isZero();
 		// isca vazia é campo normal
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "Ana", "email", "a@clinica.com.br", "aceites", aceitesDoCadastro(), "site",
+				json("nome", "Ana", "email", "a@clinica.com.br", "site",
 						""))))
 				.isEqualTo(202);
 		assertThat(carteiro.enviados()).hasSize(1);
@@ -248,12 +249,12 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 	@Test
 	void a_senha_nao_e_campo_do_cadastro_e_o_link_pede_a_senha() {
 		var comSenha = enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "Ana", "email", "a@clinica.com.br", "senha", SENHA, "aceites", aceitesDoCadastro()));
+				json("nome", "Ana", "email", "a@clinica.com.br", "senha", SENHA));
 		assertThat(status(comSenha)).isEqualTo(422);
 		cadastrar("a@clinica.com.br");
 		String token = carteiro.tokenDoUltimo();
 		// sem senha, senha curta, longa ou igual ao login: 422, e o link continua valendo
-		assertThat(status(enviar("POST", "/api/conta/verificar", null, json("token", token)))).isEqualTo(422);
+		assertThat(status(enviar("POST", "/api/conta/verificar", null, json("token", token, "aceites", aceitesDoCadastro())))).isEqualTo(422);
 		for (String ruim : List.of("curta-9", "x".repeat(129), "a@clinica.com.br")) {
 			assertThat(status(verificar(token, ruim))).as(ruim).isEqualTo(422);
 		}
@@ -299,21 +300,22 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		}
 		// nome com 0 e com 300 caracteres; senha de 9 e de 129 (a regra da senha vale na borda do cadastro)
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "", "email", "a@clinica.com.br", "aceites", aceitesDoCadastro())))).isEqualTo(422);
+				json("nome", "", "email", "a@clinica.com.br")))).isEqualTo(422);
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "n".repeat(300), "email", "a@clinica.com.br", "aceites", aceitesDoCadastro())))).isEqualTo(422);
+				json("nome", "n".repeat(300), "email", "a@clinica.com.br")))).isEqualTo(422);
 		// campo a mais e falta de campo
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null,
-				json("nome", "Ana", "email", "a@clinica.com.br", "aceites", aceitesDoCadastro(), "extra", 1)))).isEqualTo(422);
-		assertThat(status(enviar("POST", "/api/conta/cadastro", null, json("nome", "Ana", "email", "a@clinica.com.br")))).isEqualTo(422);
+				json("nome", "Ana", "email", "a@clinica.com.br", "extra", 1)))).isEqualTo(422);
+		assertThat(status(enviar("POST", "/api/conta/cadastro", null, json("nome", "Ana")))).isEqualTo(422);
 		assertThat(status(enviar("POST", "/api/conta/cadastro", null, "[]"))).isEqualTo(422);
 		assertThat(carteiro.enviados()).isEmpty();
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.cadastro")).isZero();
 	}
 
 	@Test
-	void aceites_faltando_repetidos_de_versao_antiga_ou_de_outro_documento_dao_422() {
-		var ok = aceitesDoCadastro();
+	void aceites_faltando_repetidos_de_versao_antiga_ou_de_outro_documento_dao_422_na_verificacao_e_o_link_segue_valendo() {
+		cadastrar("a@clinica.com.br");
+		String token = carteiro.tokenDoUltimo();
 		var semPrivacidade = List.of(Map.of("documento", "termos-de-uso", "versao", "1"));
 		var versaoAntiga = List.of(Map.of("documento", "termos-de-uso", "versao", "0"), Map.of("documento", "privacidade", "versao", "1"));
 		var repetido = List.of(Map.of("documento", "termos-de-uso", "versao", "1"), Map.of("documento", "termos-de-uso", "versao", "1"),
@@ -321,12 +323,19 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		var deOutroDocumento = List.of(Map.of("documento", "termos-de-uso", "versao", "1"), Map.of("documento", "privacidade", "versao", "1"),
 				Map.of("documento", "contrato-de-servico", "versao", "1"));
 		for (var aceites : List.of(List.of(), semPrivacidade, versaoAntiga, repetido, deOutroDocumento)) {
-			var r = enviar("POST", "/api/conta/cadastro", null, json("nome", "Ana", "email", "a@clinica.com.br", "aceites", aceites));
+			var r = enviar("POST", "/api/conta/verificar", null, json("token", token, "senha", SENHA, "aceites", aceites));
 			assertThat(status(r)).as(aceites.toString()).isEqualTo(422);
 		}
-		assertThat(ok).hasSize(2);
-		assertThat(carteiro.enviados()).isEmpty();
-		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa")).isZero();
+		// sem o campo aceites também é 422; nada nasceu, e o link ainda vale
+		assertThat(status(enviar("POST", "/api/conta/verificar", null, json("token", token, "senha", SENHA)))).isEqualTo(422);
+		assertThat(clientesPendentes()).isZero();
+		assertThat(status(verificar(token))).isEqualTo(200);
+	}
+
+	@Test
+	void o_cadastro_nao_leva_aceites() {
+		var r = enviar("POST", "/api/conta/cadastro", null, json("nome", "Ana", "email", "a@clinica.com.br", "aceites", aceitesDoCadastro()));
+		assertThat(status(r)).isEqualTo(422);
 	}
 
 	@Test
@@ -359,10 +368,6 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 		carteiro.zerar();
 		assertThat(status(enviar("POST", "/api/conta/verificar/reenviar", null, json("email", "ninguem@clinica.com.br")))).isEqualTo(202);
 		assertThat(carteiro.enviados()).isEmpty();
-	}
-
-	private static List<Map<String, String>> aceitesDoCadastro() {
-		return List.of(Map.of("documento", "termos-de-uso", "versao", "1"), Map.of("documento", "privacidade", "versao", "1"));
 	}
 
 	private long totalDeClientes() {

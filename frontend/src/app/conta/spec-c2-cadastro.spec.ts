@@ -42,70 +42,64 @@ describe('Cadastro (C2)', () => {
     preparar();
     const f = TestBed.createComponent(CadastroPage);
     f.detectChanges();
-    http.expectOne('/api/conta/termos').flush(TERMOS);
-    f.detectChanges();
     const el = f.nativeElement as HTMLElement;
+    // o cadastro não pede senha nem aceite: quem abre o link do e-mail escolhe a senha e aceita
     expect(el.querySelector('input[type=password]')).toBeNull();
+    expect(el.querySelector('input[type=checkbox]')).toBeNull();
     digitar(el, '#nome', 'Dra. Ana');
     digitar(el, '#email', 'ana@clinica.com.br');
-    const caixa = el.querySelector<HTMLInputElement>('input[type=checkbox]')!;
-    caixa.checked = true;
-    caixa.dispatchEvent(new Event('change'));
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     const r = http.expectOne('/api/conta/cadastro');
-    expect(r.request.body).toEqual({
-      nome: 'Dra. Ana',
-      email: 'ana@clinica.com.br',
-      aceites: [
-        { documento: 'termos-de-uso', versao: '1' },
-        { documento: 'privacidade', versao: '1' },
-      ],
-      site: '',
-    });
+    expect(r.request.body).toEqual({ nome: 'Dra. Ana', email: 'ana@clinica.com.br', site: '' });
     r.flush({ ok: true }, { status: 202, statusText: 'Accepted' });
     f.detectChanges();
     expect(el.querySelector('[data-verifique]')).not.toBeNull();
   });
-
-  it('sem aceitar os termos não envia', () => {
-    preparar();
-    const f = TestBed.createComponent(CadastroPage);
-    f.detectChanges();
-    http.expectOne('/api/conta/termos').flush(TERMOS);
-    const el = f.nativeElement as HTMLElement;
-    digitar(el, '#nome', 'Ana');
-    digitar(el, '#email', 'ana@clinica.com.br');
-    el.querySelector('form')!.dispatchEvent(new Event('submit'));
-    f.detectChanges();
-    expect(el.querySelector('[data-erro]')).not.toBeNull();
-  });
 });
 
 describe('Verificar o e-mail (C2)', () => {
-  it('tira o token da barra, pede a senha e manda token e senha juntos; a sessão vai para a tela de espera', () => {
-    history.replaceState(null, '', '/admin/conta/verificar#t=' + 'A'.repeat(43));
+  function abrirVerificar(token = 'A'.repeat(43)) {
+    history.replaceState(null, '', '/admin/conta/verificar#t=' + token);
     preparar();
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const f = TestBed.createComponent(VerificarPage);
     f.detectChanges();
+    http.expectOne('/api/conta/termos').flush(TERMOS);
+    f.detectChanges();
+    return f;
+  }
+  const aceitar = (el: HTMLElement) => {
+    const caixa = el.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    caixa.checked = true;
+    caixa.dispatchEvent(new Event('change'));
+  };
+
+  it('tira o token da barra, pede a senha e os aceites e manda tudo junto; a sessão vai para a tela de espera', () => {
+    const f = abrirVerificar();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     expect(location.hash).toBe('');
     const el = f.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('[data-aceite] a').length).toBe(2);
     digitar(el, '#senha', 'senha-de-quem-abriu-1');
     digitar(el, '#confirmar', 'senha-de-quem-abriu-1');
+    aceitar(el);
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     const r = http.expectOne('/api/conta/verificar');
-    expect(r.request.body).toEqual({ token: 'A'.repeat(43), senha: 'senha-de-quem-abriu-1' });
+    expect(r.request.body).toEqual({
+      token: 'A'.repeat(43),
+      senha: 'senha-de-quem-abriu-1',
+      aceites: [
+        { documento: 'termos-de-uso', versao: '1' },
+        { documento: 'privacidade', versao: '1' },
+      ],
+    });
     r.flush({ token: 'tok', expira_em: new Date(Date.now() + 3_600_000).toISOString() });
     // a sessão nova dispara a leitura de /api/eu (o guard das telas espera por ela)
     http.match('/api/eu').forEach((p) => p.flush({ tipo: 'usuario', id: 1, login: 'x', nome: 'x', trocar_senha: false, perfil: 'ATENDIMENTO', permissoes: {} }));
     expect(navegar).toHaveBeenCalledWith('/conta/aguardando');
   });
 
-  it('senha curta ou diferente da confirmação não envia, e o link vencido (410) mostra o aviso', () => {
-    history.replaceState(null, '', '/admin/conta/verificar#t=' + 'B'.repeat(43));
-    preparar();
-    const f = TestBed.createComponent(VerificarPage);
-    f.detectChanges();
+  it('sem aceitar os termos, com senha curta ou diferente da confirmação não envia; o link vencido (410) mostra o aviso', () => {
+    const f = abrirVerificar('B'.repeat(43));
     const el = f.nativeElement as HTMLElement;
     digitar(el, '#senha', 'curta');
     digitar(el, '#confirmar', 'curta');
@@ -115,12 +109,16 @@ describe('Verificar o e-mail (C2)', () => {
     digitar(el, '#senha', 'senha-bem-longa-123');
     digitar(el, '#confirmar', 'senha-bem-longa-123');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    expect(el.querySelector('[data-erro]')?.textContent).toContain('Aceite os termos');
+    aceitar(el);
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
     http.expectOne('/api/conta/verificar').flush({ detail: 'link_vencido' }, { status: 410, statusText: 'Gone' });
     f.detectChanges();
     expect(el.querySelector('[data-link-vencido]')).not.toBeNull();
   });
 
-  it('sem token na barra mostra o link vencido', () => {
+  it('sem token na barra mostra o link vencido e não pede os termos', () => {
     preparar();
     const f = TestBed.createComponent(VerificarPage);
     f.detectChanges();
@@ -186,5 +184,29 @@ describe('Aguardando ativação e links do login (C2)', () => {
     g.detectChanges();
     expect((g.nativeElement as HTMLElement).querySelector('[data-criar-conta]')).not.toBeNull();
     expect((g.nativeElement as HTMLElement).querySelector('[data-esqueci-senha]')).not.toBeNull();
+  });
+});
+
+describe('Novo cliente com convite por e-mail (C2, D12)', () => {
+  it('com senha_temporaria null mostra "Convite enviado" e nem a senha nem o botão Copiar', async () => {
+    const { NovoClientePage } = await import('../equipe/novo-cliente.page');
+    localStorage.setItem('assistente.token', 'tok');
+    localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
+    preparar();
+    const f = TestBed.createComponent(NovoClientePage);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    digitar(el, '#cliente-nome', 'Clínica Convidada');
+    digitar(el, '#cliente-responsavel', 'Dra. Bia');
+    digitar(el, '#cliente-email', 'bia@clinica.example');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    http
+      .expectOne('/api/equipe/clientes')
+      .flush({ cliente_id: 9, usuario_id: 4, login: 'bia@clinica.example', senha_temporaria: null }, { status: 201, statusText: 'Created' });
+    f.detectChanges();
+    expect(el.querySelector('[data-convite]')?.textContent).toContain('Convite enviado para bia@clinica.example');
+    expect(el.querySelector('[data-senha]')).toBeNull();
+    expect(el.querySelector('[data-copiar]')).toBeNull();
+    expect(el.querySelector('[data-aceite]')).not.toBeNull();
   });
 });

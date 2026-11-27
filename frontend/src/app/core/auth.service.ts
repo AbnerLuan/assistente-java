@@ -99,9 +99,13 @@ export class AuthService {
   }
 
   // Spec C, C2 (D5): abrir o link de verificação do e-mail cria a conta com a senha escolhida aqui e devolve a sessão, gravada pelo mesmo caminho do login.
-  verificarEmail(token: string, senha: string): Observable<LoginResposta> {
+  verificarEmail(
+    token: string,
+    senha: string,
+    aceites: { documento: string; versao: string }[],
+  ): Observable<LoginResposta> {
     return this.http
-      .post<LoginResposta>('/api/conta/verificar', { token, senha })
+      .post<LoginResposta>('/api/conta/verificar', { token, senha, aceites })
       .pipe(tap((r) => this.gravar(r, false)));
   }
 

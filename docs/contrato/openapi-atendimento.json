@@ -4643,7 +4643,7 @@
   },
   "/api/conta/cadastro": {
    "post": {
-    "description": "Pré-cadastro por e-mail (sem senha: quem abre o link escolhe a senha): manda o link de verificação. Sempre 202 {\"ok\": true}, exista ou não o e-mail; 404 com a chave cadastro-aberto desligada; 429 nos limites; 503 email_indisponivel ou cadastro_indisponivel (spec C, C2, D2, D16).",
+    "description": "Pré-cadastro por e-mail (só nome e e-mail: quem abre o link escolhe a senha e aceita os termos): manda o link de verificação. Sempre 202 {\"ok\": true}, exista ou não o e-mail; 404 com a chave cadastro-aberto desligada; 429 nos limites; 503 email_indisponivel ou cadastro_indisponivel (spec C, C2, D2, D16).",
     "operationId": "cadastrar_api_conta_cadastro_post",
     "requestBody": {
      "content": {
@@ -4656,32 +4656,13 @@
          "email": {
           "type": "string"
          },
-         "aceites": {
-          "items": {
-           "properties": {
-            "documento": {
-             "type": "string"
-            },
-            "versao": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "documento",
-            "versao"
-           ],
-           "type": "object"
-          },
-          "type": "array"
-         },
          "site": {
           "type": "string"
          }
         },
         "required": [
          "nome",
-         "email",
-         "aceites"
+         "email"
         ],
         "type": "object"
        }
@@ -4937,7 +4918,7 @@
   },
   "/api/conta/verificar": {
    "post": {
-    "description": "Confirma o e-mail pelo token do link (uso único, 24 h) e define a senha de quem abriu o link: cria o cliente pendente e devolve a sessão. 410 link_vencido; 422 senha fraca (desvio da spec por segurança: a senha não fica no pré-cadastro) (spec C, C2, D5).",
+    "description": "Confirma o e-mail pelo token do link (uso único, 24 h), define a senha e registra os aceites de termos-de-uso e privacidade (versão vigente) de quem abriu o link, com o IP e o momento da verificação: cria o cliente pendente e devolve a sessão. 410 link_vencido; 422 senha fraca ou aceite faltando (desvio da spec por segurança) (spec C, C2, D5, D8).",
     "operationId": "verificar_api_conta_verificar_post",
     "requestBody": {
      "content": {
@@ -4949,11 +4930,30 @@
          },
          "senha": {
           "type": "string"
+         },
+         "aceites": {
+          "items": {
+           "properties": {
+            "documento": {
+             "type": "string"
+            },
+            "versao": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "documento",
+            "versao"
+           ],
+           "type": "object"
+          },
+          "type": "array"
          }
         },
         "required": [
          "token",
-         "senha"
+         "senha",
+         "aceites"
         ],
         "type": "object"
        }

@@ -93,6 +93,23 @@ class LimitesDeTaxaTest extends BaseDoCadastro {
 	}
 
 	@Test
+	void o_total_do_dia_e_o_ultimo_a_ser_consumido_e_um_ip_so_nao_o_esgota() {
+		for (int i = 0; i < 5; i++) {
+			assertThat(status(cadastrarDeIp("pessoa" + i + "@clinica.com.br", "203.0.113.9"))).isEqualTo(202);
+		}
+		for (int i = 0; i < 10; i++) {
+			assertThat(status(cadastrarDeIp("barrada" + i + "@clinica.com.br", "203.0.113.9"))).isEqualTo(429);
+		}
+		// o mesmo endereço além do limite por e-mail também não gasta o total do dia
+		for (int i = 0; i < 4; i++) {
+			cadastrarDeIp("mesma@clinica.com.br", "203.0.113." + (100 + i));
+		}
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa WHERE tipo = 'cadastro_dia'"))
+				.as("só os cadastros que passaram em todos os outros limites")
+				.isEqualTo(8L);
+	}
+
+	@Test
 	void cac13_o_ip_e_o_email_entram_na_tabela_so_como_hmac() {
 		cadastrarDeIp("ana@clinica.com.br", "203.0.113.77");
 		var chaves = linhasNaCamada("SELECT tipo, chave FROM equipe.tentativa");
@@ -142,7 +159,7 @@ class LimitesDeTaxaTest extends BaseDoCadastro {
 
 	@Test
 	void cac14_o_pedido_com_isca_nao_conta_tentativa_alguma() {
-		var r = enviar("POST", "/api/conta/cadastro", null, json("nome", "x", "email", "x@y.com", "aceites", java.util.List.of(), "site", "spam"));
+		var r = enviar("POST", "/api/conta/cadastro", null, json("nome", "x", "email", "x@y.com", "site", "spam"));
 		assertThat(status(r)).isEqualTo(202);
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa")).isZero();
 	}

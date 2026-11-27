@@ -21,7 +21,7 @@ class FuncoesDoCadastroNoBancoTest {
 	void fora_da_camada_as_funcoes_nao_fazem_nada_e_as_tabelas_nao_respondem() throws SQLException {
 		var banco = PostgresDeTeste.migrado();
 		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
-			s.execute("INSERT INTO equipe.cadastro (nome, email, aceites, criado_em) VALUES ('N', 'n@x.com', '[]', now())");
+			s.execute("INSERT INTO equipe.cadastro (nome, email, criado_em) VALUES ('N', 'n@x.com', now())");
 			s.execute(
 					"INSERT INTO equipe.codigo (tipo, hash, cadastro_id, expira_em, criado_em) VALUES ('verificacao', 'h-secreto', 1, now() + interval '1 hour', now())");
 		}
@@ -31,7 +31,8 @@ class FuncoesDoCadastroNoBancoTest {
 					rs.next();
 					assertThat(rs.getLong(1)).as("a tabela da camada não responde fora dela").isZero();
 				}
-				try (var rs = s.executeQuery("SELECT count(*) FROM equipe.verificar_cadastro('h-secreto', 'x', now()::text, 'estetica')")) {
+				try (var rs = s
+						.executeQuery("SELECT count(*) FROM equipe.verificar_cadastro('h-secreto', 'x', now()::text, 'estetica', '[]'::jsonb, 'ip', 'ag')")) {
 					rs.next();
 					assertThat(rs.getLong(1)).isZero();
 				}

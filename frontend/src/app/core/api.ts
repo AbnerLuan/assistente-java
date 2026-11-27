@@ -1045,7 +1045,8 @@ export interface ClienteCriado {
   cliente_id: number;
   usuario_id: number;
   login: string;
-  senha_temporaria: string;
+  // null quando o convite saiu por e-mail (spec C, C2, D12): ninguém conhece a senha, a pessoa define a própria pelo link
+  senha_temporaria: string | null;
 }
 
 export interface AceiteManualNovo {
@@ -1084,7 +1085,6 @@ export interface ConfigDaConta {
 export interface CadastroIn {
   nome: string;
   email: string;
-  aceites: { documento: string; versao: string }[];
   // campo isca: escondido, fica vazio (um robô o preenche)
   site: string;
 }

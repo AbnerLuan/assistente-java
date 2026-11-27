@@ -1,13 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { TermoVigente } from '../core/api';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
 import { ContaService } from './conta.service';
 
-const DO_CADASTRO = ['termos-de-uso', 'privacidade'];
-
-// Spec C, C2: a pessoa informa o nome, o e-mail e aceita os termos de uso e a privacidade; a senha ela escolhe depois, no link que chega no e-mail.
+// Spec C, C2: a pessoa informa só o nome e o e-mail; a senha e o aceite dos termos vêm na tela que o link do e-mail abre (quem aceita é quem abre o link).
 @Component({
   selector: 'app-cadastro-page',
   imports: [TelaEntrada, RouterLink],
@@ -40,13 +37,6 @@ const DO_CADASTRO = ['termos-de-uso', 'privacidade'];
             <div aria-hidden="true" style="position:absolute;left:-10000px">
               <input name="site" tabindex="-1" autocomplete="off" [value]="site()" (input)="site.set(valor($event))" />
             </div>
-            <label class="otz-campo__rotulo" data-aceite>
-              <input type="checkbox" [checked]="aceitou()" (change)="aceitou.set(marcado($event))" />
-              Li e aceito os
-              @for (t of termosDoCadastro(); track t.documento; let ultimo = $last) {
-                <a [href]="'/api/conta/termos/' + t.documento + '/' + t.versao" target="_blank" rel="noopener">{{ t.titulo }}</a>{{ ultimo ? '' : ' e a ' }}
-              }
-            </label>
             <div class="otz-secao__acoes">
               <a class="otz-botao otz-botao--secundario" routerLink="/login">Já tenho conta</a>
               <button class="otz-botao" type="submit" [disabled]="enviando()">Criar conta</button>
@@ -62,25 +52,12 @@ export class CadastroPage {
   protected readonly nome = signal('');
   protected readonly email = signal('');
   protected readonly site = signal('');
-  protected readonly aceitou = signal(false);
   protected readonly enviando = signal(false);
   protected readonly enviado = signal(false);
   protected readonly erro = signal<string | null>(null);
-  protected readonly termosDoCadastro = signal<TermoVigente[]>([]);
-
-  constructor() {
-    this.conta.termos().subscribe({
-      next: (termos) => this.termosDoCadastro.set(termos.filter((t) => DO_CADASTRO.includes(t.documento))),
-      error: () => this.erro.set('Não conseguimos carregar os termos. Tente de novo em instantes.'),
-    });
-  }
 
   protected valor(e: Event): string {
     return (e.target as HTMLInputElement).value;
-  }
-
-  protected marcado(e: Event): boolean {
-    return (e.target as HTMLInputElement).checked;
   }
 
   protected enviar(): void {
@@ -89,17 +66,12 @@ export class CadastroPage {
       this.erro.set('Informe seu nome e seu e-mail.');
       return;
     }
-    if (!this.aceitou() || this.termosDoCadastro().length < DO_CADASTRO.length) {
-      this.erro.set('Aceite os termos de uso e a política de privacidade para continuar.');
-      return;
-    }
     this.enviando.set(true);
     this.erro.set(null);
     this.conta
       .cadastrar({
         nome: this.nome().trim(),
         email: this.email().trim(),
-        aceites: this.termosDoCadastro().map((t) => ({ documento: t.documento, versao: t.versao })),
         site: this.site(),
       })
       .subscribe({

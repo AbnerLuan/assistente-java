@@ -50,7 +50,7 @@ class CamadaDaEquipeNoBancoTest {
 			s.execute("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, criado_em) "
 					+ "VALUES (1, 1, 100, 'pix', 'pendente', current_date, now())");
 			// as três da V17 (C2): o pré-cadastro, o código de uso único e as tentativas de taxa
-			s.execute("INSERT INTO equipe.cadastro (nome, email, aceites, criado_em) VALUES ('N', 'n@x.test', '[]', now())");
+			s.execute("INSERT INTO equipe.cadastro (nome, email, criado_em) VALUES ('N', 'n@x.test', now())");
 			s.execute("INSERT INTO equipe.codigo (tipo, hash, cadastro_id, expira_em, criado_em) VALUES ('verificacao', 'h', 1, now(), now())");
 			s.execute("INSERT INTO equipe.tentativa (tipo, chave, criado_em) VALUES ('cadastro_ip', 'k', now())");
 		}

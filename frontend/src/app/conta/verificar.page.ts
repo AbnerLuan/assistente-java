@@ -3,7 +3,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
+import { TermoVigente } from '../core/api';
+import { ContaService } from './conta.service';
 import { lerTokenDoLink } from './hash-do-link';
+
+const DO_CADASTRO = ['termos-de-uso', 'privacidade'];
 
 // Spec C, C2 (D5): o link do e-mail abre /admin/conta/verificar#t=<token>. Quem abre o link escolhe a senha: a conta nasce com a senha dela, nunca com a de quem só digitou o
 // e-mail no cadastro. O token sai da barra de endereço na hora e vai por POST.
@@ -33,6 +37,13 @@ import { lerTokenDoLink } from './hash-do-link';
               <label class="otz-campo__rotulo" for="confirmar">Repita a senha</label>
               <input class="otz-campo__controle" id="confirmar" name="confirmar" type="password" autocomplete="new-password" [value]="confirmar()" (input)="confirmar.set(valor($event))" />
             </div>
+            <label class="otz-campo__rotulo" data-aceite>
+              <input type="checkbox" [checked]="aceitou()" (change)="aceitou.set(marcado($event))" />
+              Li e aceito os
+              @for (t of termosDoCadastro(); track t.documento; let ultimo = $last) {
+                <a [href]="'/api/conta/termos/' + t.documento + '/' + t.versao" target="_blank" rel="noopener">{{ t.titulo }}</a>{{ ultimo ? '' : ' e a ' }}
+              }
+            </label>
             <div class="otz-secao__acoes">
               <button class="otz-botao" type="submit" [disabled]="enviando()">Confirmar e entrar</button>
             </div>
@@ -51,6 +62,24 @@ export class VerificarPage {
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly vencido = signal(this.token === null);
+  protected readonly aceitou = signal(false);
+  protected readonly termosDoCadastro = signal<TermoVigente[]>([]);
+
+  constructor() {
+    // Os termos são públicos; quem abre o link aceita aqui (o aceite é de quem escolhe a senha, com o IP e o momento desta tela)
+    if (this.token) {
+      inject(ContaService)
+        .termos()
+        .subscribe({
+          next: (termos) => this.termosDoCadastro.set(termos.filter((t) => DO_CADASTRO.includes(t.documento))),
+          error: () => this.erro.set('Não conseguimos carregar os termos. Tente de novo em instantes.'),
+        });
+    }
+  }
+
+  protected marcado(e: Event): boolean {
+    return (e.target as HTMLInputElement).checked;
+  }
 
   protected valor(e: Event): string {
     return (e.target as HTMLInputElement).value;
@@ -66,9 +95,14 @@ export class VerificarPage {
       this.erro.set('As senhas não são iguais.');
       return;
     }
+    if (!this.aceitou() || this.termosDoCadastro().length < DO_CADASTRO.length) {
+      this.erro.set('Aceite os termos de uso e a política de privacidade para continuar.');
+      return;
+    }
     this.enviando.set(true);
     this.erro.set(null);
-    this.auth.verificarEmail(this.token, this.senha()).subscribe({
+    const aceites = this.termosDoCadastro().map((t) => ({ documento: t.documento, versao: t.versao }));
+    this.auth.verificarEmail(this.token, this.senha(), aceites).subscribe({
       next: () => void this.router.navigateByUrl('/conta/aguardando'),
       error: (e: unknown) => {
         this.enviando.set(false);

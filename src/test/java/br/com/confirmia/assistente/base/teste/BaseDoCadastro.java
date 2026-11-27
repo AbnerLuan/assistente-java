@@ -38,10 +38,14 @@ public abstract class BaseDoCadastro extends BaseDaConta {
 
 	protected static final String SENHA = "senha-do-cadastro-123";
 
-	/** O corpo de um cadastro válido (os dois aceites na versão vigente). */
+	/** O corpo de um cadastro válido: só nome e e-mail (a senha e os aceites vêm na verificação). */
 	protected static String cadastro(String email) {
-		return json("nome", "Dra. Ana", "email", email, "aceites",
-				java.util.List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "1"), java.util.Map.of("documento", "privacidade", "versao", "1")));
+		return json("nome", "Dra. Ana", "email", email);
+	}
+
+	/** Os dois aceites do cadastro na versão vigente. */
+	protected static java.util.List<java.util.Map<String, String>> aceitesDoCadastro() {
+		return java.util.List.of(java.util.Map.of("documento", "termos-de-uso", "versao", "1"), java.util.Map.of("documento", "privacidade", "versao", "1"));
 	}
 
 	protected MvcResult cadastrar(String email) {
@@ -69,7 +73,12 @@ public abstract class BaseDoCadastro extends BaseDaConta {
 	}
 
 	protected MvcResult verificar(String token, String senha) {
-		return enviar("POST", "/api/conta/verificar", null, json("token", token, "senha", senha));
+		return enviar("POST", "/api/conta/verificar", null, json("token", token, "senha", senha, "aceites", aceitesDoCadastro()));
+	}
+
+	/** A verificação vinda de um IP (o dele vai no aceite). */
+	protected MvcResult verificarDeIp(String token, String senha, String ip) {
+		return postDeIp("/api/conta/verificar", json("token", token, "senha", senha, "aceites", aceitesDoCadastro()), ip);
 	}
 
 	/** Uma contagem de {@code cliente} como superusuário (o RLS da tabela só mostra o cliente da conexão aos outros papéis). */
