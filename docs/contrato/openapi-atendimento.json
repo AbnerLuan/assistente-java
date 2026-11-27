@@ -801,6 +801,24 @@
     "title": "PreviaIn",
     "type": "object"
    },
+   "RelatorioIn": {
+    "properties": {
+     "ate": {
+      "title": "Ate",
+      "type": "string"
+     },
+     "desde": {
+      "title": "Desde",
+      "type": "string"
+     }
+    },
+    "required": [
+     "desde",
+     "ate"
+    ],
+    "title": "RelatorioIn",
+    "type": "object"
+   },
    "ResumoIn": {
     "properties": {
      "resumo": {
@@ -4505,6 +4523,217 @@
      }
     },
     "summary": "Painel Do Cliente"
+   }
+  },
+  "/api/cliente/relatorios": {
+   "get": {
+    "description": "Os relatórios emitidos do cliente (spec R, R1), do mais novo para o mais velho: id, tipo (teste_d3, teste_d10, teste_d20, mensal, periodo), titulo, desde, ate, emitido_em. 404 com a chave assistente.relatorios.ativo desligada (e com a do painel do cliente desligada); Cache-Control: no-store; 403 sem a função cliente_relatorio (Recepção).",
+    "operationId": "listar_relatorios_api_cliente_relatorios_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Listar Relatorios"
+   },
+   "post": {
+    "description": "Emite um relatório de período livre (tipo periodo, spec R, R1): grava a fotografia dos números do período e devolve o emitido com 201. Período inválido (desde depois de ate, mais de 90 dias, data inválida): 422 com o texto da spec 15. Sessão de acesso da equipe em ver: 403 somente_leitura. 404 com a chave assistente.relatorios.ativo desligada (e com a do painel do cliente desligada); Cache-Control: no-store; 403 sem a função cliente_relatorio (Recepção).",
+    "operationId": "emitir_relatorio_api_cliente_relatorios_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RelatorioIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Emitir Relatorio"
+   }
+  },
+  "/api/cliente/relatorios/previa": {
+   "get": {
+    "description": "O conteúdo ao vivo de um período, sem gravar (spec R, R1). Sem as datas, os últimos 7 dias. Período inválido: 422 com o texto da spec 15. 404 com a chave assistente.relatorios.ativo desligada (e com a do painel do cliente desligada); Cache-Control: no-store; 403 sem a função cliente_relatorio (Recepção).",
+    "operationId": "previa_do_relatorio_api_cliente_relatorios_previa_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Previa Do Relatorio"
+   }
+  },
+  "/api/cliente/relatorios/{id}": {
+   "get": {
+    "description": "Um relatório emitido, com a identidade do cliente (nome_exibicao, tem_logo): os números da emissão, que não mudam depois (spec R, D3). 404 se o id não é do cliente. 404 com a chave assistente.relatorios.ativo desligada (e com a do painel do cliente desligada); Cache-Control: no-store; 403 sem a função cliente_relatorio (Recepção).",
+    "operationId": "abrir_relatorio_api_cliente_relatorios__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Abrir Relatorio"
    }
   },
   "/api/conta": {

@@ -112,6 +112,16 @@ const ITENS: ItemDaBarra[] = [
               }
             </a>
           }
+          @if (temRelatorios()) {
+            <a
+              class="cliente-item"
+              routerLink="/cliente/relatorios"
+              routerLinkActive="cliente-item--ativo"
+              data-item="relatorios"
+            >
+              <i class="pi pi-chart-bar" aria-hidden="true"></i><span>Relatórios</span>
+            </a>
+          }
           <a
             class="cliente-item"
             routerLink="/cliente/conta"
@@ -151,6 +161,16 @@ const ITENS: ItemDaBarra[] = [
           aria-label="Mais opções"
           data-mais
         >
+          @if (temRelatorios()) {
+            <a
+              class="cliente-item"
+              routerLink="/cliente/relatorios"
+              (click)="maisAberto.set(false)"
+              data-item="relatorios"
+            >
+              <i class="pi pi-chart-bar" aria-hidden="true"></i><span>Relatórios</span>
+            </a>
+          }
           <a
             class="cliente-item"
             routerLink="/cliente/conta"
@@ -229,6 +249,8 @@ export class ShellDoCliente {
     return c?.nome_exibicao?.trim() || c?.nome || '';
   });
   // Só o que o servidor diz que existe para esta pessoa (as funções dela)
+  // Spec R: "Relatórios" fica fora da barra de baixo (celular): em "Mais" e no menu lateral, só se o servidor o listou (chave ligada e função da pessoa)
+  protected readonly temRelatorios = computed(() => this.painelService.temNoMenu('relatorios'));
   protected readonly itens = computed(() =>
     ITENS.filter((i) => this.painelService.temNoMenu(i.id)),
   );

@@ -1,0 +1,40 @@
+/* Lista de relatórios do cliente (spec R): celular primeiro, só tokens do design system. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  min-width: 0;
+}
+
+.relatorios-periodo__campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--otz-space-sm);
+}
+
+.relatorios-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none);
+  list-style: none;
+}
+
+.relatorios-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  color: inherit;
+  text-decoration: none;
+}
+
+.relatorios-item__titulo {
+  font: var(--otz-typography-section-title);
+}
+
+.relatorios-item__periodo {
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
