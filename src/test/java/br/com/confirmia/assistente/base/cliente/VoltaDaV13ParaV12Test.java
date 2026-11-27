@@ -32,7 +32,8 @@ class VoltaDaV13ParaV12Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 13 é de versão futura para quem só conhece até a 12").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V13 segue aplicada, e a V15 e a V16 também (a VE e a VP)").isEqualTo("16");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V13 segue aplicada, e a V15 e a V16 também (a VE e a VP), até a V20 (a P2)")
+				.isEqualTo("20");
 	}
 
 	@Test
@@ -72,7 +73,7 @@ class VoltaDaV13ParaV12Test {
 			rs.next();
 			assertThat(rs.getLong(1)).as("toda tabela de negócio, as 3 novas da V13, o aceite da V14 e a da V16 inclusive, com RLS forçado")
 					.isEqualTo(rs.getLong(2))
-					.isEqualTo(35);
+					.isEqualTo(36);
 		}
 	}
 }

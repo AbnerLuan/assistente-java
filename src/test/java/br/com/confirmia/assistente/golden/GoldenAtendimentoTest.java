@@ -34,6 +34,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put(A + "/comandos", A + "/comandos");
 		m.put("/api/cliente/inicio", "/api/cliente/inicio");
 		m.put("/api/cliente/painel", "/api/cliente/painel");
+		// P2 (D6): a configuração estreita do número 1 do cenário
+		m.put("/api/cliente/atendimento/{numero_id}", "/api/cliente/atendimento/1");
 		m.put(A + "/conversas", A + "/conversas");
 		m.put(A + "/conversas/{conversa_id}", A + "/conversas/1");
 		m.put(A + "/conversas/{conversa_id}/mensagens", A + "/conversas/1/mensagens");
@@ -61,6 +63,13 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("GET " + A + "/assistente/fios/{fio_id}", "404", "GET", A + "/assistente/fios/fio-inexistente", null));
 		l.add(new Erro("DELETE " + A + "/contatos/{numero_id}/{jid}", "404", "DELETE",
 				A + "/contatos/" + INEX + "/5500000000002@s.whatsapp.net", null));
+		// P2 (a chave do painel do cliente está ligada neste contexto; o dono da sessão passa pela permissão): o PUT e os primeiros passos, no caso que dá certo e nos de erro
+		l.add(new Erro("PUT /api/cliente/atendimento/{numero_id}", "200", "PUT", "/api/cliente/atendimento/1", "{\"instrucoes\":\"x\"}"));
+		l.add(new Erro("PUT /api/cliente/atendimento/{numero_id}", "422", "PUT", "/api/cliente/atendimento/1", "{\"como_responde\":\"sombra\"}"));
+		l.add(new Erro("PUT /api/cliente/atendimento/{numero_id}", "404", "PUT", "/api/cliente/atendimento/" + INEX, "{}"));
+		l.add(new Erro("GET /api/cliente/atendimento/{numero_id}", "404", "GET", "/api/cliente/atendimento/" + INEX, null));
+		l.add(new Erro("POST /api/cliente/primeiros-passos", "204", "POST", "/api/cliente/primeiros-passos", "{\"acao\":\"revisei\"}"));
+		l.add(new Erro("POST /api/cliente/primeiros-passos", "422", "POST", "/api/cliente/primeiros-passos", "{}"));
 		// VR: com a chave assistente.retomada.ativo desligada (o padrão), as duas rotas da retomada respondem 404 como se não existissem
 		l.add(new Erro("GET " + A + "/numeros/{numero_id}/retomada", "404", "GET", A + "/numeros/1/retomada", null));
 		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/retomada", "404", "PUT", A + "/numeros/1/retomada", "{}"));

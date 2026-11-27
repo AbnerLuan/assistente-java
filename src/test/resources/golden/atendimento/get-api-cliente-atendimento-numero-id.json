@@ -1,0 +1,12 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "como_responde" : "ia_primeiro",
+    "instrucoes" : "",
+    "informacoes" : "",
+    "horario" : { },
+    "fuso" : "America/Sao_Paulo",
+    "mensagem_ao_passar" : "Vou chamar um atendente para te ajudar, só um momento.",
+    "avisar_sem_resposta_min" : 10
+  }
+}

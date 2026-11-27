@@ -438,6 +438,15 @@
   "POST /api/auth/senha": {
    "classe": "global"
   },
+  "GET /api/cliente/atendimento/{numero_id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/cliente/atendimento/{numero_id}": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/primeiros-passos": {
+   "classe": "global"
+  },
   "GET /api/cliente/inicio": {
    "classe": "global"
   },

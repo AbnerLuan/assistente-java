@@ -76,7 +76,8 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 	void d18_a_sessao_de_acesso_editar_tem_o_menu_inteiro_como_o_dono_da_clinica() {
 		String acesso = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "editar", "conferir a configuracao a pedido"));
 		var corpo = painel(acesso);
-		assertThat(corpo.get("menu").toString()).isEqualTo("[\"inicio\",\"conversas\",\"esperando\",\"conta\"]");
+		// P2 (D4): a equipe em acesso editar tem as duas telas novas, "Configurar a IA" e "Meu WhatsApp"
+		assertThat(corpo.get("menu").toString()).isEqualTo("[\"inicio\",\"conversas\",\"esperando\",\"configurar\",\"whatsapp\",\"conta\"]");
 		assertThat(corpo.get("ver_como").get("modo").asString()).isEqualTo("editar");
 	}
 
@@ -175,26 +176,30 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void d14_instrucoes_so_com_espacos_ou_quebras_de_linha_nao_contam_e_unicode_conta() {
+	void d14_o_texto_das_instrucoes_nunca_marca_o_passo_e_salvar_configurar_a_ia_com_unicode_marca() {
 		numeroDoCliente(2, 201, "atend-b1", "conectado");
-		for (String vazio : new String[]{"", "   ", " \n\t "}) {
+		for (String texto : new String[]{"", "   ", " \n\t ", "Atendemos limpeza de pele \uD83D\uDC85"}) {
 			PostgresDeTeste.compartilhado().semearComoDono(2,
-					"UPDATE atendimento_config SET ia_instrucoes = E'" + vazio.replace("\n", "\\n").replace("\t", "\\t") + "' WHERE numero_id = 201");
-			assertThat(passos(tokenDeB)).as("[" + vazio + "]").contains("{\"passo\":\"instrucoes\",\"feito\":false}");
+					"UPDATE atendimento_config SET ia_instrucoes = E'" + texto.replace("\n", "\n").replace("\t", "\t") + "' WHERE numero_id = 201");
+			assertThat(passos(tokenDeB)).as("[" + texto + "]").contains("{\"passo\":\"instrucoes\",\"feito\":false}");
 		}
-		PostgresDeTeste.compartilhado().semearComoDono(2,
-				"UPDATE atendimento_config SET ia_instrucoes = 'Atendemos limpeza de pele e design de sobrancelhas \uD83D\uDC85' WHERE numero_id = 201");
+		String configurador = usuarioDoCliente(2, 296, "cfg.b", Map.of("cliente_config", "editar"));
+		var r = pedirFora("PUT", "/api/cliente/atendimento/201", configurador, "{\"instrucoes\":\"Atendemos limpeza de pele \uD83D\uDC85\"}");
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(passos(tokenDeB)).contains("{\"passo\":\"instrucoes\",\"feito\":true}");
 	}
 
 	@Test
-	void d14_o_termo_nunca_e_dado_como_feito_pelo_servidor_e_o_cartao_so_some_com_os_tres_conferiveis() {
+	void d14_o_termo_e_conferido_no_aceite_e_o_cartao_so_some_com_os_quatro_passos() {
 		numeroDoCliente(2, 201, "atend-b1", "conectado");
-		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE atendimento_config SET ia_instrucoes = 'ok' WHERE numero_id = 201");
-		assertThat(passos(tokenDeB)).contains("{\"passo\":\"termo\",\"feito\":null}").contains("{\"passo\":\"teste\",\"feito\":false}");
+		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO painel_do_cliente (instrucoes_revisadas_em) VALUES (now())");
+		assertThat(passos(tokenDeB)).contains("{\"passo\":\"termo\",\"feito\":false}").contains("{\"passo\":\"teste\",\"feito\":false}");
 		conversaComResposta(2, 291, 201, "5542999991291@s.whatsapp.net", "2026-10-14T21:00:00", 2);
 		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE mensagem SET wa_msg_id = 'w-b' WHERE conversa_id = 291 AND papel = 'assistant'",
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (201, 'w-b', 291, now())");
+		assertThat(painel(tokenDeB).get("primeiros_passos").isNull()).as("sem o aceite do termo o cartão fica").isFalse();
+		PostgresDeTeste.compartilhado().semearComoDono(2,
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
 		assertThat(painel(tokenDeB).get("primeiros_passos").isNull()).isTrue();
 	}
 

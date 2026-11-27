@@ -506,6 +506,35 @@
    ]
   },
   {
+   "funcao": "cliente_config",
+   "rotulo": "Configurar a IA",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/cliente/atendimento/{numero_id}"
+    ]
+   ],
+   "editar": [
+    [
+     "PUT",
+     "/api/cliente/atendimento/{numero_id}"
+    ],
+    [
+     "POST",
+     "/api/cliente/primeiros-passos"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
    "funcao": "atendimento_bloqueios",
    "rotulo": "Bloqueios",
    "perfis": [
@@ -884,6 +913,14 @@
     ]
    },
    {
+    "funcao": "cliente_config",
+    "rotulo": "Configurar a IA",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
     "funcao": "atendimento_bloqueios",
     "rotulo": "Bloqueios",
     "niveis": [
@@ -942,6 +979,7 @@
    "atendimento_fila": "ver",
    "atendimento_sombra": "editar",
    "atendimento_config": "editar",
+   "cliente_config": "editar",
    "atendimento_bloqueios": "editar",
    "atendimento_exclusao": "editar",
    "atendimento_integracao": "editar",

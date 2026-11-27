@@ -313,8 +313,8 @@ describe('Spec 11: CA11.1 catálogo x fontes', () => {
   // Spec 33: + topo.numeros
   // Spec 39 (D10): - atendimento.devolver (a explicação virou texto visível abaixo do botão)
   // Spec 42: + usuarios.funcao.atendimento_assistente, docs.assistente.comoFunciona
-  it('CA11.1 o catálogo tem as 121 chaves e nenhuma entrada sem nível conhecido', () => {
-    expect(CHAVES.length).toBe(121);
+  it('CA11.1 o catálogo tem as 122 chaves e nenhuma entrada sem nível conhecido', () => {
+    expect(CHAVES.length).toBe(122);
     for (const c of CHAVES) expect(['dica', 'apoio', 'como-funciona'], c).toContain(ENTRADAS[c].nivel);
   });
 
