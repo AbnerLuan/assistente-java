@@ -42,9 +42,6 @@ public class NumerosDaPromessa {
 	public record Janela(String desde, String ate) {
 	}
 
-	@JsonPropertyOrder({"periodo", "atendidas", "fora_do_horario", "primeira_resposta_mediana_s", "esperando_agora", "sem_resposta_agora",
-			"passadas_para_a_equipe", "anterior",
-			"retomadas", "proximos_passos"})
 	/** O {@code retomadas} do Início (spec V, D8). */
 	public record Retomadas(long enviadas, long responderam) {
 	}
@@ -53,6 +50,9 @@ public class NumerosDaPromessa {
 	public record ProximosPassosDoInicio(@JsonProperty("pre_agendados") long preAgendados, long marcados) {
 	}
 
+	@JsonPropertyOrder({"periodo", "atendidas", "fora_do_horario", "primeira_resposta_mediana_s", "esperando_agora", "sem_resposta_agora",
+			"passadas_para_a_equipe", "anterior",
+			"retomadas", "proximos_passos"})
 	public record Inicio(Janela periodo, long atendidas, @JsonProperty("fora_do_horario") @Nullable Long foraDoHorario,
 			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS, @JsonProperty("esperando_agora") long esperandoAgora,
 			@JsonProperty("sem_resposta_agora") long semRespostaAgora, @JsonProperty("passadas_para_a_equipe") long passadasParaAEquipe, Periodos anterior,

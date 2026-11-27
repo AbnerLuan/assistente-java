@@ -141,4 +141,18 @@ class EnsaioDadoDeSaudeTest extends BaseDoEnsaio {
 				.as("motivo gravado")
 				.doesNotContain(SAUDE_4);
 	}
+
+	@Test
+	void passo9_o_evento_da_transferencia_leva_o_rotulo_generico_e_nao_o_motivo_livre() {
+		var c = ate4();
+		pacienteEResposta(c, PACIENTE_1, "WAENSAIO-S5", falaDeSaude(SAUDE_4), "Maria",
+				Nuvem.transferir("paciente gravida usa " + SAUDE_4, "Vou pedir para a equipe te responder."));
+		long conversa = conversaDaClinica(c, PACIENTE_1);
+		var evento = linhas(c.clienteId,
+				"SELECT dados_json::text AS dados, origem FROM atendimento_evento WHERE conversa_id = ? AND tipo = 'estado_alterado' AND para = 'humano'",
+				conversa).getFirst();
+		assertThat(JSON.readTree((String) evento.get("dados")).get("motivo").asString()).isEqualTo("transferencia");
+		assertThat((String) evento.get("dados")).doesNotContain(SAUDE_4).doesNotContain("gravida");
+		assertThat(escalar(c.clienteId, Long.class, "SELECT count(*) FROM atendimento_evento WHERE dados_json::text LIKE ?", "%" + SAUDE_4 + "%")).isZero();
+	}
 }
