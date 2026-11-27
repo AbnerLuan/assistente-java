@@ -583,42 +583,42 @@ Hoje produção tem um cliente só (o 1), ninguém se cadastra e o dono entra pe
 ## Perguntas ao dono
 Cada uma com as opções; a recomendada vem primeiro e marcada.
 
-1. **Quando nasce o cliente (D2)?** (a) **na verificação do e-mail, como `pendente` — recomendada**; (b) só na aprovação,
+1. ~~Quando nasce o cliente (D2)?~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **na verificação do e-mail, como `pendente` — recomendada**; (b) só na aprovação,
    com tudo guardado fora do cliente até lá.
-2. **Login (D3):** (a) **o e-mail é o login; e-mail com `+`, acento ou mais de 60 caracteres é recusado — recomendada**;
+2. ~~Login (D3)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **o e-mail é o login; e-mail com `+`, acento ou mais de 60 caracteres é recusado — recomendada**;
    (b) ampliar a regra de login de hoje (mexe em `/api/usuarios`).
-3. **Uma pessoa em vários clientes (D3)?** (a) **não nesta entrega — recomendada**; (b) sim, com vínculo usuário–cliente
+3. ~~Uma pessoa em vários clientes (D3)?~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **não nesta entrega — recomendada**; (b) sim, com vínculo usuário–cliente
    agora.
-4. **Google com o mesmo e-mail de uma conta com senha (D7):** (a) **ligar automaticamente quando os dois e-mails estão
+4. ~~Google com o mesmo e-mail de uma conta com senha (D7)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **ligar automaticamente quando os dois e-mails estão
    verificados — recomendada**; (b) pedir a senha uma vez para ligar; (c) recusar e mandar entrar com senha.
-5. **Aceites (D8):** (a) **termos de uso e privacidade no cadastro; contrato, acordo de dados, termo do teste e termo de
+5. ~~Aceites (D8)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **termos de uso e privacidade no cadastro; contrato, acordo de dados, termo do teste e termo de
    risco no envio do formulário, uma caixa por documento — recomendada**; (b) tudo no cadastro; (c) uma caixa só para
    todos.
-6. **Onde ficam os textos dos termos (D8):** (a) **arquivos versionados no repositório, mudança por deploy — recomendada**;
+6. ~~Onde ficam os textos dos termos (D8)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **arquivos versionados no repositório, mudança por deploy — recomendada**;
    (b) no banco, editáveis por tela da equipe.
-7. **Campos do formulário de ativação (D9):** confirmar a lista (nome, razão social e CNPJ/CPF, cidade, nicho, WhatsApp,
+7. ~~Campos do formulário de ativação (D9)~~ **confirmada pelo dono em 2026-11-26: recomendada.** confirmar a lista (nome, razão social e CNPJ/CPF, cidade, nicho, WhatsApp,
    horário, conversas por dia, serviços e preços, perguntas frequentes, como conheceu) e se o critério de ~10 conversas
    por dia (a) **só informa — recomendada** ou (b) bloqueia.
-8. **"5 por semana" (D10):** (a) **só aviso na fila — recomendada**; (b) a rota recusa a sexta aprovação.
+8. ~~"5 por semana" (D10)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **só aviso na fila — recomendada**; (b) a rota recusa a sexta aprovação.
 9. ~~Aprovar sem cobrança (D10)~~ **respondida pelo dono em 2026-11-25: sim.**
 10. ~~Instância da Evolution (D11)~~ **respondida pelo dono em 2026-11-25: o cliente cria pelo botão conectar, com o
     prefixo `atend-c<id>-` forçado.**
-11. **Modelo do nicho até o bloco "atendimento que vende" (D11):** (a) **a equipe aplica pelo "ver como" (editar) —
+11. ~~Modelo do nicho até o bloco "atendimento que vende" (D11)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **a equipe aplica pelo "ver como" (editar) —
     recomendada**; (b) segurar a aprovação até existir o automático.
-12. **Ativação pela equipe (D12):** (a) **senha temporária mostrada uma vez, troca obrigatória; convite por e-mail quando a
+12. ~~Ativação pela equipe (D12)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **senha temporária mostrada uma vez, troca obrigatória; convite por e-mail quando a
     C2 entrar — recomendada**; (b) só convite por e-mail (a C1 passa a depender do provedor).
-13. **Permissões do primeiro usuário (D13):** confirmar a lista (sem conversas técnico, envio em massa, integração,
+13. ~~Permissões do primeiro usuário (D13)~~ **confirmada pelo dono em 2026-11-26: recomendada.** confirmar a lista (sem conversas técnico, envio em massa, integração,
     assistente técnica e logs) e se (a) **o cliente ainda não gerencia usuários; a equipe cria pelo "ver como" —
     recomendada** ou (b) já nesta entrega.
-14. **Números por cliente (D14):** (a) **1 número ativo por padrão, ajustável por cliente — recomendada**; (b) sem limite.
-15. **Captcha (D16):** (a) **sem captcha na 1ª versão (isca, limites, verificação e aprovação manual) — recomendada**;
+14. ~~Números por cliente (D14)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **1 número ativo por padrão, ajustável por cliente — recomendada**; (b) sem limite.
+15. ~~Captcha (D16)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **sem captcha na 1ª versão (isca, limites, verificação e aprovação manual) — recomendada**;
     (b) Cloudflare Turnstile desde já (mais uma credencial).
-16. **Limites de taxa (D16):** confirmar 5 cadastros por IP por hora, 3 e-mails por endereço por hora e 30 cadastros
+16. ~~Limites de taxa (D16)~~ **confirmada pelo dono em 2026-11-26: recomendada.** confirmar 5 cadastros por IP por hora, 3 e-mails por endereço por hora e 30 cadastros
     novos por dia.
 17. ~~Provedor de e-mail (D17)~~ **respondida pelo dono em 2026-11-25: Resend.**
 18. ~~Endereço do painel dos clientes (D18)~~ **respondida pelo dono em 2026-11-25: `app.deuretorno.com.br`.**
-19. **Retenção (D19):** (a) **pré-cadastro 48 h, recusados 90 dias, aceites 5 anos — recomendada**; (b) outros prazos.
-20. **Aviso de cadastro novo à equipe (D20):** (a) **e-mail para um endereço da equipe — recomendada**; (b) WhatsApp da
+19. ~~Retenção (D19)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **pré-cadastro 48 h, recusados 90 dias, aceites 5 anos — recomendada**; (b) outros prazos.
+20. ~~Aviso de cadastro novo à equipe (D20)~~ **confirmada pelo dono em 2026-11-26: recomendada.** (a) **e-mail para um endereço da equipe — recomendada**; (b) WhatsApp da
     Ju; (c) só a fila, sem aviso.
 
 ## Credenciais e providências externas
@@ -632,4 +632,5 @@ Cada uma com as opções; a recomendada vem primeiro e marcada.
 - **DNS (C2 em diante):** registro A de `app.deuretorno.com.br` para a VPS e o nome no `ATENDIMENTO_ENDERECO`.
 - **Textos (C1):** os seis documentos da D8 em versão 1 (Ju e advogado; rascunho pode ser do Claude), e a política de
   privacidade e os termos publicados também na página.
+- **Já resolvidos (2026-11-26, sessão assistente-java-e3):** Resend (`EMAIL_API_KEY` no `.env.atendimento`, domínio em verificação), DNS e Caddy de `app.deuretorno.com.br` com certificado, e Google OAuth (`GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` no `.env.atendimento`). Os textos v1.0 dos termos estão no Obsidian (`60-Juridico`), rascunho sem advogado, com placeholders até o CNPJ.
 - **C1 não precisa de nenhuma credencial nova.**
