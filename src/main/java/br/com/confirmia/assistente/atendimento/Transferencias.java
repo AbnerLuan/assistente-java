@@ -6,6 +6,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -68,10 +69,10 @@ public class Transferencias {
 	private final RepositorioDeNumeros numeros;
 	private final LocksDeConversa locks;
 	private final TravasDeEnvio travas;
-	private final ProximosPassos proximosPassos;
+	private ProximosPassos proximosPassos;
 
 	Transferencias(JdbcClient jdbc, ConfigDoAtendimento configs, EstadoDaConversa estado, Canais canais,
-			RepositorioDeNumeros numeros, LocksDeConversa locks, TravasDeEnvio travas, ProximosPassos proximosPassos) {
+			RepositorioDeNumeros numeros, LocksDeConversa locks, TravasDeEnvio travas) {
 		this.jdbc = jdbc;
 		this.configs = configs;
 		this.estado = estado;
@@ -79,6 +80,11 @@ public class Transferencias {
 		this.numeros = numeros;
 		this.locks = locks;
 		this.travas = travas;
+	}
+
+	/** Por método (não pelo construtor): o resumo do pré-agendamento (VP) é de uma fatia e o construtor segue o de sempre (a regra 2 de arquitetura congela a assinatura dele). */
+	@Autowired
+	void proximosPassos(ProximosPassos proximosPassos) {
 		this.proximosPassos = proximosPassos;
 	}
 
