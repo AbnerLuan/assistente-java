@@ -18,7 +18,10 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 @Timeout(120)
 class LimitesDaAssistenteEntreClientesQaTest extends BaseDaAssistente {
 
+	/** O usuário do cliente B: a assistente técnica é função técnica (spec P, D5) e nunca vale para ele. */
 	private String tokenDeB;
+	/** A sessão de acesso da equipe a B (modo editar): quem usa a assistente técnica de B. */
+	private String acessoDaEquipeEmB;
 
 	private long doBanco(String sql) {
 		try (Connection c = PostgresDeTeste.compartilhado().comoSuperusuario().getConnection(); var s = c.createStatement(); var rs = s.executeQuery(sql)) {
@@ -40,6 +43,14 @@ class LimitesDaAssistenteEntreClientesQaTest extends BaseDaAssistente {
 		long id = doBanco("SELECT id FROM painel_usuario WHERE login = 'usuario-b'");
 		banco.semearComoDono(2, "INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + id + ", 'atendimento_assistente', 'ver')");
 		tokenDeB = tokenDoUsuario(id);
+		String membro = assinar(CABECALHO,
+				"{\"sub\":\"e:1\",\"v\":1,\"iat\":" + relogio.instant().getEpochSecond() + ",\"exp\":" + expiraEm(java.time.Duration.ofHours(1)) + "}",
+				SEGREDO);
+		var aberto = semCliente(() -> mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/equipe/clientes/2/acesso")
+				.header("Authorization", "Bearer " + membro).contentType("application/json")
+				.content("{\"modo\":\"editar\",\"motivo\":\"assistente tecnica\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8))).andReturn());
+		assertThat(status(aberto)).isEqualTo(201);
+		acessoDaEquipeEmB = corpo(aberto).get("token").asString();
 	}
 
 	private <T> T semCliente(java.util.concurrent.Callable<T> acao) {
@@ -68,10 +79,17 @@ class LimitesDaAssistenteEntreClientesQaTest extends BaseDaAssistente {
 	}
 
 	@Test
+	void caf3_18_qa_o_usuario_de_cliente_de_b_recebe_403_na_assistente_tecnica() {
+		var deB = semCliente(() -> perguntarComo(tokenDeB, "oi"));
+		assertThat(deB.status()).isEqualTo(403);
+		assertThat(chamadas()).as("a IA não foi chamada").isEmpty();
+	}
+
+	@Test
 	void caf3_18_qa_b_estourado_recebe_429_pelo_http_e_a_de_a_responde() {
 		usoEmLimiteDeB("10", 10);
 		usoDeA(5000);
-		var deB = semCliente(() -> perguntarComo(tokenDeB, "oi"));
+		var deB = semCliente(() -> perguntarComo(acessoDaEquipeEmB, "oi"));
 		assertThat(deB.status()).isEqualTo(429);
 		assertThat(deB.corpo()).isEqualTo("{\"detail\":\"" + TEXTO_LIMITE + "\"}");
 		assertThat(chamadas()).as("a IA não foi chamada para B").isEmpty();
@@ -85,7 +103,7 @@ class LimitesDaAssistenteEntreClientesQaTest extends BaseDaAssistente {
 	void caf3_18_qa_b_abaixo_do_limite_responde_mesmo_com_a_estourada_em_uso_alto() {
 		usoEmLimiteDeB("10", 3);
 		usoDeA(5000);
-		ok(semCliente(() -> perguntarComo(tokenDeB, "oi")));
+		ok(semCliente(() -> perguntarComo(acessoDaEquipeEmB, "oi")));
 		assertThat(chamadas()).hasSize(1);
 	}
 
@@ -94,7 +112,7 @@ class LimitesDaAssistenteEntreClientesQaTest extends BaseDaAssistente {
 		usoEmLimiteDeB("10", 10);
 		for (int i = 0; i < 3; i++) {
 			final int n = i;
-			assertThat(semCliente(() -> perguntarComo(tokenDeB, "oi " + n)).status()).isEqualTo(429);
+			assertThat(semCliente(() -> perguntarComo(acessoDaEquipeEmB, "oi " + n)).status()).isEqualTo(429);
 		}
 		assertThat(doBanco("SELECT count(*) FROM aviso_de_limite WHERE tenant_id = 2 AND limiar = 100")).isEqualTo(1);
 	}
