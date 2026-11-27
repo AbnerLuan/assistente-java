@@ -62,6 +62,12 @@ class ProximoPassoNaNuvemTest extends BaseDaNuvem {
 		return envios().stream().filter(e -> e.number().equals(GRUPO_INTERNO)).map(Enviado::text).toList();
 	}
 
+	private Object resumoDaUltimaTransferencia(long c) {
+		var json = jdbc.sql("SELECT dados_json FROM atendimento_evento WHERE conversa_id = ? AND para = 'humano' ORDER BY id DESC LIMIT 1").param(c)
+				.query(String.class).single();
+		return br.com.confirmia.assistente.base.json.JsonDoPythonLido.ler(json) instanceof Map<?, ?> m ? m.get("proximo_passo") : null;
+	}
+
 	private long linhasDe(String sql, Object... params) {
 		return jdbc.sql(sql).params(params).query(Long.class).single();
 	}
@@ -102,6 +108,29 @@ class ProximoPassoNaNuvemTest extends BaseDaNuvem {
 	}
 
 	@Test
+	void d12_5_o_evento_guarda_so_a_referencia_e_depois_do_expurgo_nenhuma_tabela_tem_o_texto_do_resumo() {
+		var r = resumo();
+		r.put("procedimento", "PROCEDIMENTO-UNICO-XPTO");
+		long c = preparar(Nuvem.decidir(decisao(r, "transferir", "pre_agendamento")));
+		assertThat(linhasDe("SELECT count(*) FROM atendimento_evento WHERE conversa_id = ? AND dados_json::text LIKE '%PROCEDIMENTO-UNICO-XPTO%'", c))
+				.as("o evento não copia o texto do resumo").isZero();
+		assertThat(aoGrupo().getFirst()).contains("Quer marcar: PROCEDIMENTO-UNICO-XPTO");
+
+		retencao.expurgar(java.time.LocalDateTime.now().plusDays(1000));
+		assertThat(linhasDe("SELECT count(*) FROM proximo_passo")).isZero();
+		var colunas = jdbc.sql("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' "
+				+ "AND data_type IN ('text', 'character varying', 'jsonb', 'json')").query().listOfRows();
+		for (var col : colunas) {
+			long n = linhasDe("SELECT count(*) FROM \"" + col.get("table_name") + "\" WHERE \"" + col.get("column_name") + "\"::text LIKE ?",
+					"%PROCEDIMENTO-UNICO-XPTO%");
+			assertThat(n).as(col.get("table_name") + "." + col.get("column_name")).isZero();
+		}
+		@SuppressWarnings("unchecked")
+		var eventos = (List<Map<String, Object>>) consulta.detalhe(c, 50).orElseThrow().get("eventos");
+		assertThat(eventos.toString()).as("o detalhe sem a tabela só mostra o rótulo").doesNotContain("PROCEDIMENTO-UNICO-XPTO");
+	}
+
+	@Test
 	void cav15_2_o_mesmo_pedido_reprocessado_nao_cria_segunda_linha_nem_segundo_aviso() {
 		long c = preparar(Nuvem.decidir(decisao(resumo(), "transferir", "pre_agendamento")));
 		assertThat(aoGrupo()).hasSize(1);
@@ -115,11 +144,12 @@ class ProximoPassoNaNuvemTest extends BaseDaNuvem {
 		assertThat(entrega.entregar(pedido, resultado, c, numA, CLI)).isFalse();
 		// 2) a conversa de volta à IA (painel) e o mesmo pedido entregue de novo: a conversa passa, mas a linha é a mesma e a equipe não é reavisada
 		jdbc.sql("UPDATE atendimento_conversa SET estado = 'ia' WHERE conversa_id = ?").param(c).update();
-		assertThat(entrega.entregar(pedido, resultado, c, numA, CLI)).as("transferiu, mas já havia o pré-agendamento: sem novo aviso").isFalse();
+		assertThat(entrega.entregar(pedido, resultado, c, numA, CLI)).as("a transferência é nova: a equipe é avisada").isTrue();
 		assertThat(linhaDe(c).get("estado")).isEqualTo("humano");
 
-		assertThat(linhasDe("SELECT count(*) FROM proximo_passo WHERE conversa_id = ?", c)).isEqualTo(1);
-		assertThat(aoGrupo()).as("só o aviso do primeiro processamento").hasSize(1);
+		assertThat(linhasDe("SELECT count(*) FROM proximo_passo WHERE conversa_id = ?", c)).as("a mesma linha, sem segunda").isEqualTo(1);
+		assertThat(aoGrupo()).as("entregar só devolve true (o aviso é de quem chama); nenhum aviso a mais aqui").hasSize(1);
+		assertThat(resumoDaUltimaTransferencia(c)).as("a nova transferência não traz o resumo: o aviso dela não repete o antigo").isNull();
 	}
 
 	@Test

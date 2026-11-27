@@ -38,12 +38,18 @@ public class ProximosPassos {
 	 * (sem {@code wa_msg_id}, a própria mensagem; sem mensagem, o pedido). True se gravou agora, false se a conversa já tinha este pré-agendamento.
 	 */
 	boolean gravar(long conversaId, long numeroId, @Nullable Long ultimaMensagemId, long pedidoDbId, ProximoPasso resumo) {
+		return gravarComId(conversaId, numeroId, ultimaMensagemId, pedidoDbId, resumo) != null;
+	}
+
+	/** A mesma, devolvendo o id da linha criada (a referência que o evento da transferência guarda); nulo se já havia. */
+	@Nullable
+	Long gravarComId(long conversaId, long numeroId, @Nullable Long ultimaMensagemId, long pedidoDbId, ProximoPasso resumo) {
 		String chave = chave(conversaId, ultimaMensagemId, pedidoDbId);
 		String agora = Tempo.agora(relogio);
 		return jdbc.sql("INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, criado_em, "
 				+ "atualizado_em) VALUES (?, ?, ?, ?, ?, ?, 'pre_agendado', ?, ?) ON CONFLICT DO NOTHING RETURNING id")
 				.params(conversaId, numeroId, chave, resumo.nome(), resumo.procedimento(), resumo.preferenciaHorario(), agora, agora)
-				.query(Long.class).optional().isPresent();
+				.query(Long.class).optional().orElse(null);
 	}
 
 	private String chave(long conversaId, @Nullable Long ultimaMensagemId, long pedidoDbId) {
@@ -55,11 +61,19 @@ public class ProximosPassos {
 		return waMsgId != null && !waMsgId.isEmpty() ? waMsgId : "mensagem:" + ultimaMensagemId;
 	}
 
-	/** O pré-agendamento mais recente da conversa que ainda está pré-agendado, para o aviso à equipe; nulo se não há. */
+	/** O pré-agendamento mais recente da conversa que ainda está pré-agendado; nulo se não há. Não é o do aviso (esse vem da referência do evento, {@link #daConversa}). */
 	@Nullable
 	Resumo preAgendadoDaConversa(long conversaId) {
 		return jdbc.sql("SELECT nome, procedimento, preferencia_horario FROM proximo_passo WHERE conversa_id = ? AND situacao = 'pre_agendado' "
 				+ "ORDER BY id DESC LIMIT 1").param(conversaId)
+				.query((rs, i) -> new Resumo(rs.getString("nome"), rs.getString("procedimento"), rs.getString("preferencia_horario")))
+				.optional().orElse(null);
+	}
+
+	/** O resumo da linha {@code id} desta conversa (o que a transferência trouxe), para o aviso e o detalhe; nulo se não há (expurgada, ou de outra). */
+	@Nullable
+	public Resumo daConversa(long conversaId, long id) {
+		return jdbc.sql("SELECT nome, procedimento, preferencia_horario FROM proximo_passo WHERE id = ? AND conversa_id = ?").params(id, conversaId)
 				.query((rs, i) -> new Resumo(rs.getString("nome"), rs.getString("procedimento"), rs.getString("preferencia_horario")))
 				.optional().orElse(null);
 	}

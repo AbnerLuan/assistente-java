@@ -35,20 +35,11 @@ public record ProximoPasso(String nome, String procedimento, String preferenciaH
 
 	@Nullable
 	private static String campo(@Nullable Object valor) {
-		if (!(valor instanceof String texto) || !ContratoDaResposta.textoGravavel(texto)) {
+		if (!(valor instanceof String texto) || !ContratoDaResposta.textoGravavel(texto) || texto.indexOf((char) 0) >= 0) {
 			return null;
 		}
 		String limpo = PythonTexto.strip(QUEBRAS.matcher(texto).replaceAll(" "));
 		return limpo.isEmpty() || PythonTexto.tamanho(limpo) > LIMITE_CAMPO ? null : limpo;
-	}
-
-	/** O resumo como vai no evento de transferência do detalhe da conversa. */
-	public Map<String, Object> comoMapa() {
-		var m = new LinkedHashMap<String, Object>();
-		m.put("nome", nome);
-		m.put("procedimento", procedimento);
-		m.put("preferencia_horario", preferenciaHorario);
-		return m;
 	}
 
 	/** A ferramenta {@code decidir} com o campo {@code proximo_passo} (só vai ao provedor com {@code assistente.proximo-passo.ativo}). */

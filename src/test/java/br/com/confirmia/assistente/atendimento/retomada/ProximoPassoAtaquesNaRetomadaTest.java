@@ -24,7 +24,8 @@ class ProximoPassoAtaquesNaRetomadaTest extends BaseDaRetomada {
 
 	private void linha(long conversa, String chave, String situacao, LocalDateTime criadoEm) {
 		jdbc.sql("INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, criado_em, atualizado_em) "
-				+ "VALUES (?, ?, ?, 'Maria', 'limpeza de pele', 'terça', ?, ?, ?)").params(conversa, numA, chave, situacao, F.format(criadoEm), F.format(criadoEm))
+				+ "VALUES (?, ?, ?, 'Maria', 'limpeza de pele', 'terça', ?, ?, ?)")
+				.params(conversa, numA, chave, situacao, F.format(criadoEm), F.format(criadoEm))
 				.update();
 	}
 
@@ -47,7 +48,8 @@ class ProximoPassoAtaquesNaRetomadaTest extends BaseDaRetomada {
 		jdbc.sql("UPDATE atendimento_conversa SET estado = 'ia' WHERE conversa_id = ?").param(c).update();
 		relogio.definir(QUARTA_12H);
 		assertThat(laco.voltar()).as("o objetivo já foi cumprido (D2.7)").isZero();
-		assertThat(envios().stream().filter(e -> !e.number().equals(GRUPO_INTERNO)).count()).as("só a mensagem de transferência, nenhuma retomada").isEqualTo(1);
+		assertThat(envios().stream().filter(e -> !e.number().equals(GRUPO_INTERNO)).count()).as("só a mensagem de transferência, nenhuma retomada")
+				.isEqualTo(1);
 		// o próximo passo some (expurgo, exclusão): a conversa volta a ser elegível
 		jdbc.sql("DELETE FROM proximo_passo WHERE conversa_id = ?").param(c).update();
 		assertThat(laco.voltar()).as("sem o próximo passo a retomada volta").isEqualTo(1);
@@ -84,7 +86,8 @@ class ProximoPassoAtaquesNaRetomadaTest extends BaseDaRetomada {
 		long outro = retomavel(numB, CLI, SEGUNDA_1830);
 		jdbc.sql("INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, criado_em, atualizado_em) "
 				+ "VALUES (?, ?, 'b', 'Maria', 'x', 'y', 'marcado', ?, ?)").params(outro, numB, F.format(SEGUNDA_1830.minusMinutes(20)),
-						F.format(SEGUNDA_1830.minusMinutes(20))).update();
+						F.format(SEGUNDA_1830.minusMinutes(20)))
+				.update();
 		relogio.definir(QUARTA_12H);
 		assertThat(laco.voltar()).isEqualTo(1);
 		assertThat(jdbc.sql("SELECT count(*) FROM retomada_envio WHERE conversa_id = ?").param(c).query(Long.class).single()).isEqualTo(1);

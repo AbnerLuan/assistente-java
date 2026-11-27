@@ -244,19 +244,19 @@ public class EntregaDaResposta {
 	 */
 	MensagemETransferencia mensagemETransferencia(CanalDoNumero canal, long conversaId, long numeroId, String jid, String texto,
 			String motivo, String origem, Supplier<String> conferir, @Nullable Long pedidoDbId) {
-		return mensagemETransferencia(canal, conversaId, numeroId, jid, texto, motivo, origem, conferir, pedidoDbId, null, null);
+		return mensagemETransferencia(canal, conversaId, numeroId, jid, texto, motivo, origem, conferir, pedidoDbId, null);
 	}
 
-	/** A mesma, com o resumo do pré-agendamento (VP, D13) no evento e {@code aoTransferir} na transação da transferência. */
+	/** A mesma, com {@code aoTransferir} na transação da transferência (grava o resumo do pré-agendamento, VP D13, e devolve o id da linha). */
 	MensagemETransferencia mensagemETransferencia(CanalDoNumero canal, long conversaId, long numeroId, String jid, String texto,
-			String motivo, String origem, Supplier<String> conferir, @Nullable Long pedidoDbId, @Nullable ProximoPasso resumo,
-			@Nullable Runnable aoTransferir) {
+			String motivo, String origem, Supplier<String> conferir, @Nullable Long pedidoDbId,
+			@Nullable Supplier<@Nullable Long> aoTransferir) {
 		String descarte = enviarUma(canal, conversaId, numeroId, jid, texto, conferir, pedidoDbId, null);
 		if (descarte != null && !"erro_envio".equals(descarte)) {
 			return new MensagemETransferencia(false, false, descarte);
 		}
 		boolean enviou = descarte == null;
-		if (!estado.transferir(conversaId, motivo, origem, resumo, aoTransferir)) {
+		if (!estado.transferir(conversaId, motivo, origem, aoTransferir)) {
 			// O estado mudou enquanto a mensagem saía (bloqueio, painel): ele vale, nada por cima
 			return new MensagemETransferencia(false, enviou, "estado_mudou");
 		}
@@ -273,11 +273,10 @@ public class EntregaDaResposta {
 		String texto = resultado.mensagemCliente() != null && !resultado.mensagemCliente().isEmpty() ? resultado.mensagemCliente()
 				: configs.config(numeroId).mensagemTransferencia();
 		ProximoPasso resumo = resultado.proximoPasso();
-		var gravado = new java.util.concurrent.atomic.AtomicBoolean(true);
-		Runnable gravar = resumo == null ? null
-				: () -> gravado.set(proximosPassos.gravar(conversaId, numeroId, ultimaMensagemId, pedidoDbId, resumo));
+		Supplier<@Nullable Long> gravar = resumo == null ? null
+				: () -> proximosPassos.gravarComId(conversaId, numeroId, ultimaMensagemId, pedidoDbId, resumo);
 		MensagemETransferencia r = mensagemETransferencia(canal, conversaId, numeroId, jid, texto, resultado.motivo(),
-				resumo != null ? "sistema" : "ia", conferirTudo, pedidoDbId, resumo, gravar);
+				resumo != null ? "sistema" : "ia", conferirTudo, pedidoDbId, gravar);
 		marcar(pedidoDbId, r.enviou() ? 1 : 0, r.descarte());
 		if (r.transferiu()) {
 			log.info("Atendimento: conversa {} transferida para o atendente pela empresa (pedido {})", conversaId, pedidoDbId);
@@ -285,7 +284,7 @@ public class EntregaDaResposta {
 		else {
 			log.info("Atendimento: transferência do pedido {} descartada ({})", pedidoDbId, r.descarte());
 		}
-		// O pré-agendamento que já existia (mesmo pedido reprocessado): a conversa passa, mas a equipe não é avisada de novo
-		return r.transferiu() && gravado.get();
+		// O reprocesso real (a conversa já em humano) não chega aqui como transferência: transferir devolve false antes
+		return r.transferiu();
 	}
 }

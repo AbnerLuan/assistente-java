@@ -93,7 +93,8 @@ class ProximoPassoAtaquesNaNuvemTest extends BaseDaNuvem {
 			assertThat(jdbc.sql("SELECT nome FROM proximo_passo").query(String.class).single()).doesNotContain("\u0000");
 		}
 		var pedido = pedidoUnico();
-		assertThat(pedido.get("erro")).as("NUL no texto é resposta fora do contrato (erro_ia), não exceção no INSERT: pedido=" + pedido).isEqualTo("fora_do_contrato");
+		assertThat(pedido.get("erro")).as("NUL no texto é resposta fora do contrato (erro_ia), não exceção no INSERT: pedido=" + pedido)
+				.isEqualTo("fora_do_contrato");
 	}
 
 	@Test
@@ -163,7 +164,8 @@ class ProximoPassoAtaquesNaNuvemTest extends BaseDaNuvem {
 		cicloCom("na verdade quero outra coisa");
 		var avisos = aoGrupo();
 		assertThat(avisos).hasSize(2);
-		assertThat(avisos.get(1)).as("a segunda transferência (pre_agendamento sem resumo) não pode repetir o resumo da primeira").doesNotContain("RESUMO-VELHO");
+		assertThat(avisos.get(1)).as("a segunda transferência (pre_agendamento sem resumo) não pode repetir o resumo da primeira")
+				.doesNotContain("RESUMO-VELHO");
 	}
 
 	@Test

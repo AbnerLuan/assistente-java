@@ -14,6 +14,8 @@ import br.com.confirmia.assistente.canal.Canais;
 import br.com.confirmia.assistente.canal.Envio;
 import br.com.confirmia.assistente.canal.NumeroDoCanal;
 import br.com.confirmia.assistente.historico.ExibicaoDeMensagem;
+import org.jspecify.annotations.Nullable;
+
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.concorrencia.LocksDeConversa;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
@@ -269,7 +271,8 @@ public class Transferencias {
 		linhas.add("Cliente: " + cliente);
 		linhas.add("Motivo: " + motivoDaConversa(conversaId, linha.motivo()));
 		// VP (D13): o resumo do pré-agendamento, só nome, procedimento e horário (D12.2)
-		var resumo = ProximoPasso.MOTIVO.equals(linha.motivo()) ? proximosPassos.preAgendadoDaConversa(conversaId) : null;
+		// só o desta transferência (a referência vem do evento dela), nunca o mais recente da conversa
+		var resumo = ProximoPasso.MOTIVO.equals(linha.motivo()) ? resumoDaTransferenciaAtual(conversaId) : null;
 		if (resumo != null) {
 			linhas.add("📅 Quer marcar: " + umaLinha(resumo.procedimento()));
 			linhas.add("Nome: " + umaLinha(resumo.nome()));
@@ -280,6 +283,19 @@ public class Transferencias {
 			linhas.add("Última mensagem: \"" + ultima + "\"");
 		}
 		return String.join("\n", linhas);
+	}
+
+	private ProximosPassos.@Nullable Resumo resumoDaTransferenciaAtual(long conversaId) {
+		String json = jdbc.sql("SELECT dados_json FROM atendimento_evento WHERE conversa_id = ? AND tipo = 'estado_alterado' AND para = 'humano' "
+				+ "ORDER BY id DESC LIMIT 1").param(conversaId).query(String.class).optional().orElse(null);
+		if (json == null || json.isEmpty()) {
+			return null;
+		}
+		if (JsonDoPythonLido.ler(json) instanceof Map<?, ?> dados && dados.get(ProximoPasso.CAMPO) instanceof Map<?, ?> ref
+				&& ref.get("id") instanceof Number id) {
+			return proximosPassos.daConversa(conversaId, id.longValue());
+		}
+		return null;
 	}
 
 	private boolean aindaAguardando(long conversaId, String desde) {

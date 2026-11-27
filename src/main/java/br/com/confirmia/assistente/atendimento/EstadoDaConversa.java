@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.NoSuchElementException;
 import java.util.function.LongConsumer;
 
@@ -496,14 +497,15 @@ public class EstadoDaConversa {
 	 * transferiu.
 	 */
 	public boolean transferir(long conversaId, String motivo, String origem) {
-		return transferir(conversaId, motivo, origem, null, null);
+		return transferir(conversaId, motivo, origem, null);
 	}
 
 	/**
-	 * A mesma, com o resumo do pré-agendamento (VP, D13) no evento da transferência e {@code aoTransferir} na mesma transação: o resumo e a passagem
-	 * para o atendente saem juntos ou nenhum dos dois.
+	 * A mesma, com {@code aoTransferir} na mesma transação: o resumo do pré-agendamento (VP, D13) e a passagem para o atendente saem juntos ou nenhum
+	 * dos dois. O que ele devolve (o id da linha de {@code proximo_passo}) vai ao evento só como referência e rótulo: o texto do resumo mora na
+	 * tabela, que tem o expurgo (D12.5), e nunca no evento.
 	 */
-	boolean transferir(long conversaId, String motivo, String origem, @Nullable ProximoPasso resumo, @Nullable Runnable aoTransferir) {
+	boolean transferir(long conversaId, String motivo, String origem, @Nullable Supplier<@Nullable Long> aoTransferir) {
 		return emTransacao(() -> {
 			String momento = agora();
 			int linhas = jdbc.sql("UPDATE atendimento_conversa SET estado = 'humano', aguardando_humano_desde = ?, "
@@ -513,13 +515,11 @@ public class EstadoDaConversa {
 				return false;
 			}
 			Map<String, Object> dados = mapa("motivo", motivo);
-			if (resumo != null) {
-				dados.put(ProximoPasso.CAMPO, resumo.comoMapa());
+			Long linhaDoResumo = aoTransferir != null ? aoTransferir.get() : null;
+			if (linhaDoResumo != null) {
+				dados.put(ProximoPasso.CAMPO, mapa("id", linhaDoResumo, "rotulo", ProximoPasso.MOTIVO));
 			}
 			evento(conversaId, "estado_alterado", "ia", "humano", origem, dados);
-			if (aoTransferir != null) {
-				aoTransferir.run();
-			}
 			return true;
 		});
 	}

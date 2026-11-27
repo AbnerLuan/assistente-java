@@ -198,11 +198,33 @@ public class ConsultaDoPainel {
 				}
 			});
 			String dados = (String) ev.get("dados_json");
-			item.put("dados", JsonDoPythonLido.ler(dados == null || dados.isEmpty() ? "{}" : dados));
+			item.put("dados", comResumoDaTabela(conversaId, JsonDoPythonLido.ler(dados == null || dados.isEmpty() ? "{}" : dados)));
 			eventosSaida.add(item);
 		}
 		detalhe.put("eventos", eventosSaida);
 		return Optional.of(detalhe);
+	}
+
+	/**
+	 * O evento de transferência guarda só a referência (id) e o rótulo do resumo do pré-agendamento (VP, D13); o texto vem da tabela
+	 * {@code proximo_passo}, que tem o expurgo (D12.5). Expurgado, o painel vê só o rótulo.
+	 */
+	private Object comResumoDaTabela(long conversaId, Object dados) {
+		if (!(dados instanceof Map<?, ?> mapa) || !(mapa.get("proximo_passo") instanceof Map<?, ?> ref) || !(ref.get("id") instanceof Number id)) {
+			return dados;
+		}
+		Object resumo = jdbc.sql("SELECT nome, procedimento, preferencia_horario FROM proximo_passo WHERE id = ? AND conversa_id = ?")
+				.params(id.longValue(), conversaId).query((rs, i) -> {
+					var m = new LinkedHashMap<String, Object>();
+					m.put("nome", rs.getString("nome"));
+					m.put("procedimento", rs.getString("procedimento"));
+					m.put("preferencia_horario", rs.getString("preferencia_horario"));
+					return (Object) m;
+				}).optional().orElse(Map.of("rotulo", String.valueOf(ref.get("rotulo"))));
+		var saida = new LinkedHashMap<String, Object>();
+		mapa.forEach((k, v) -> saida.put(String.valueOf(k), v));
+		saida.put("proximo_passo", resumo);
+		return saida;
 	}
 
 	/** A conversa do atendimento para o envio pelo painel (id, número, jid, apelido, autorizada, destino), ou nulo. */
