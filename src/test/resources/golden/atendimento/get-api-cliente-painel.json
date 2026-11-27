@@ -1,0 +1,12 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "modo" : "operacao",
+    "cliente" : null,
+    "responsavel" : false,
+    "ver_como" : null,
+    "menu" : [ ],
+    "primeiros_passos" : null,
+    "suporte" : null
+  }
+}

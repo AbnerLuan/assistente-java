@@ -36,6 +36,11 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 	 * pedido (o da instalação), não as repete quando deram certo (201 e 204; a recusa e a falha não deixam linha no cliente acessado e ficam aqui, na instalação do membro) (só para o membro na instalação dele: a recusa de um usuário do painel ou de uma sessão de acesso fica na auditoria do cliente deles como qualquer escrita).
 	 */
 	private static final Set<String> ROTAS_QUE_SE_AUDITAM = Set.of(AcessosDaEquipe.ROTA_DA_ABERTURA, AcessosDaEquipe.ROTA_DO_ENCERRAMENTO);
+	/**
+	 * A única leitura que vira linha (spec P, D17.4, exceção à F4 D10): abrir o detalhe de uma conversa numa sessão de acesso da equipe ao cliente, porque há dado de saúde nas conversas de
+	 * estética. A lista e as consultas periódicas continuam sem linha.
+	 */
+	private static final String LEITURA_AUDITADA_NO_ACESSO = "/api/atendimento/conversas/{conversa_id}";
 	private static final Pattern PARAMETRO_DE_ID = Pattern.compile("id|[a-z_]+_id");
 	private static final Pattern VALOR_DE_ID = Pattern.compile("[0-9]{1,18}");
 
@@ -48,6 +53,13 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain cadeia)
 			throws ServletException, IOException {
+		if ("GET".equals(request.getMethod())) {
+			cadeia.doFilter(request, response);
+			if (response.getStatus() / 100 == 2) {
+				auditarLeituraNoAcesso(request, response.getStatus());
+			}
+			return;
+		}
 		if (!ESCRITAS.contains(request.getMethod())) {
 			cadeia.doFilter(request, response);
 			return;
@@ -60,6 +72,21 @@ class AuditoriaDeEscritas extends OncePerRequestFilter {
 		finally {
 			// Exceção não tratada vira 500 no contêiner, por fora deste filtro
 			auditar(request, status);
+		}
+	}
+
+	private void auditarLeituraNoAcesso(HttpServletRequest request, int status) {
+		Object sessao = request.getAttribute(Sessao.ATRIBUTO);
+		Object modelo = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+		if (!(sessao instanceof Sessao quem) || quem.equipe() == null || !quem.equipe().comAcesso() || modelo == null
+				|| !LEITURA_AUDITADA_NO_ACESSO.equals(modelo.toString())) {
+			return;
+		}
+		try {
+			auditoria.registrar(quem, request.getMethod(), modelo.toString(), alvo(request), status);
+		}
+		catch (Exception erro) {
+			log.error("Falha ao gravar a auditoria de {} {}", request.getMethod(), modelo, erro);
 		}
 	}
 

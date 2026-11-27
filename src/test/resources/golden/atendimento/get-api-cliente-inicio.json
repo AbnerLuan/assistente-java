@@ -1,0 +1,22 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "periodo" : {
+      "desde" : "2026-10-06",
+      "ate" : "2026-10-12"
+    },
+    "atendidas" : 1,
+    "fora_do_horario" : 1,
+    "primeira_resposta_mediana_s" : 1800.0,
+    "esperando_agora" : 1,
+    "sem_resposta_agora" : 1,
+    "passadas_para_a_equipe" : 0,
+    "anterior" : {
+      "atendidas" : 0,
+      "fora_do_horario" : 0,
+      "primeira_resposta_mediana_s" : null
+    },
+    "retomadas" : null,
+    "proximos_passos" : null
+  }
+}
