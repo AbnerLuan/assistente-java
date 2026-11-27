@@ -1071,16 +1071,12 @@ sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from met
 sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/PasseController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
 sessao/ServicoDePasse.java | NullAway | returning @Nullable expression from method with @NonNull return type
-sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/SessaoController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/SessaoController.java | NullAway | passing @Nullable parameter 'versao' where @NonNull is required

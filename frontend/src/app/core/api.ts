@@ -1045,7 +1045,8 @@ export interface ClienteCriado {
   cliente_id: number;
   usuario_id: number;
   login: string;
-  senha_temporaria: string;
+  // null quando o convite saiu por e-mail (spec C, C2, D12): ninguém conhece a senha, a pessoa define a própria pelo link
+  senha_temporaria: string | null;
 }
 
 export interface AceiteManualNovo {
@@ -1166,4 +1167,22 @@ export interface AtendimentoNovo {
   canal: CanalDoSuporte;
   minutos: number;
   resumo: string;
+// Spec C, C2: o cadastro por e-mail
+export interface ConfigDaConta {
+  cadastro_aberto: boolean;
+  google: boolean;
+  email: boolean;
+}
+
+export interface CadastroIn {
+  nome: string;
+  email: string;
+  // campo isca: escondido, fica vazio (um robô o preenche)
+  site: string;
+}
+
+export interface SituacaoDaConta {
+  situacao: string;
+  formulario: 'nenhum' | 'rascunho' | 'enviado';
+  aceites_pendentes: { documento: string; titulo: string; versao: string }[];
 }

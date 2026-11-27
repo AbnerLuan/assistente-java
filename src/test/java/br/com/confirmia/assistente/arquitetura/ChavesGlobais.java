@@ -11,6 +11,7 @@ final class ChavesGlobais {
 	static final Map<String, String> MOTIVOS = Map.of(
 			"numero(instancia)", "o nome da instância na Evolution é global e resolve o webhook",
 			"painel_usuario(login)", "o login é a identidade e resolve o cliente",
+			"identidade_do_usuario(tipo, valor)", "o e-mail verificado (e o sub do Google) é único no banco todo e resolve o cliente (D4)",
 			"atendimento_pedido(pedido_id)", "UUID gerado aqui",
 			"atendimento_comando(id_pedido)", "UUID gerado aqui");
 

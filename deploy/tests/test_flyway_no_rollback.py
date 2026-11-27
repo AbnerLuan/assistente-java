@@ -227,8 +227,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertEqual(self.rodando(a), ANTERIOR_V7)
 
 
-# Migracoes reservadas a uma frente que ainda nao entrou na main: a V17 (C2) entra antes da V18 e da V19 do suporte (o Flyway roda sem outOfOrder); quando ela entrar, este conjunto some junto com a pendencia em docs/pendencias.md.
-MIGRACOES_RESERVADAS: set[int] = {17}
+# Migracoes reservadas a uma frente que ainda nao entrou na main (vazio: a V17, da C2, ja esta em db/migration).
+MIGRACOES_RESERVADAS: set[int] = set()
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):
@@ -259,6 +259,9 @@ class TabelaDeCompatibilidade(unittest.TestCase):
     def test_a_v18_e_a_v19_do_suporte_so_acrescentam_e_valem_como_a_anterior(self):
         self.assertEqual(self.tabela()[19], 18)
         self.assertEqual(self.tabela()[18], 17)
+
+    def test_a_v17_do_cadastro_por_email_so_acrescenta_e_vale_como_a_v16(self):
+        self.assertEqual(self.tabela()[17], 16)
 
     def test_a_v16_do_vp_so_acrescenta_e_vale_como_a_v15(self):
         self.assertEqual(self.tabela()[16], 15)

@@ -11,6 +11,10 @@ assistente:
   transcritor:
     url: http://127.0.0.1:1
     timeout: 2s
+  # Spec C, C2 (D17): o provedor de e-mail no loopback (sem EMAIL_API_KEY o carteiro fica desligado; os testes do cadastro usam um carteiro falso ou um servidor local)
+  email:
+    url: http://127.0.0.1:1
+    prazo: 1s
   docs:
     # Nunca o docs/ real: os testes que servem guias apontam para um diretório temporário (assistente.docs.dir)
     dir: target/docs-de-teste-inexistente

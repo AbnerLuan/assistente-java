@@ -13,6 +13,7 @@ import {
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
+import { semCadastro } from '../conta/sem-cadastro.testing';
 import { authInterceptor } from '../core/auth.interceptor';
 import { AuthService, URL_TROCAR_PASSE } from '../core/auth.service';
 import { LoginPage } from '../login/login.page';
@@ -63,7 +64,7 @@ function configurar(opcoes: { fragmento?: string; busca?: string; sessao?: boole
         { path: '', component: Inicio, pathMatch: 'full' },
         { path: '**', component: Inicio },
       ]),
-      provideHttpClient(withInterceptors([authInterceptor, espiaoDePedidos])),
+      provideHttpClient(withInterceptors([semCadastro, authInterceptor, espiaoDePedidos])),
       provideHttpClientTesting(),
     ],
   });

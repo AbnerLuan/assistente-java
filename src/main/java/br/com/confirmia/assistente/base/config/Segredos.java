@@ -37,6 +37,11 @@ public class Segredos {
 		return ler("ANTHROPIC_API_KEY", "assistente.anthropic-api-key");
 	}
 
+	/** Opcional (spec C, C2, D17): a chave da API do provedor de e-mail; nula quando não há variável nem propriedade, e então o carteiro fica desligado. */
+	public String emailApiKey() {
+		return ler("EMAIL_API_KEY", "assistente.email.api-key");
+	}
+
 	public String painelMasterSecret() {
 		return ler("PAINEL_MASTER_SECRET", "assistente.painel-master-secret");
 	}
