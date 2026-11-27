@@ -62,6 +62,9 @@ class GoldenAtendimentoTest extends GoldenBase {
 		// VR: com a chave assistente.retomada.ativo desligada (o padrão), as duas rotas da retomada respondem 404 como se não existissem
 		l.add(new Erro("GET " + A + "/numeros/{numero_id}/retomada", "404", "GET", A + "/numeros/1/retomada", null));
 		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/retomada", "404", "PUT", A + "/numeros/1/retomada", "{}"));
+		// VE: com a chave assistente.modelo-de-nicho.ativo desligada (o padrão), as duas rotas do modelo do nicho respondem 404
+		l.add(new Erro("GET " + A + "/nichos", "404", "GET", A + "/nichos", null));
+		l.add(new Erro("POST " + A + "/numeros/{numero_id}/modelo", "404", "POST", A + "/numeros/1/modelo", "{\"nicho\":\"estetica\"}"));
 		l.add(new Erro("GET " + A + "/conversas/{conversa_id}", "404", "GET", A + "/conversas/" + INEX, null));
 		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/estado", "422", "POST", A + "/conversas/1/estado", "{}"));
 		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/estado", "404", "POST", A + "/conversas/" + INEX + "/estado",

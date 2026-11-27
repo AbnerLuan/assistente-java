@@ -40,6 +40,7 @@ public class Transferencias {
 
 	/** Motivo gravado nas automáticas → o texto que a equipe lê no aviso e no painel. */
 	public static final Map<String, String> AUTOMATICAS = automaticas();
+	public static final String MOTIVO_PERGUNTA_DE_SAUDE = "pergunta_de_saude";
 
 	/** Na ordem do dict do Python: a ordem sai no painel (spec 15). */
 	private static Map<String, String> automaticas() {
@@ -53,6 +54,8 @@ public class Transferencias {
 		// Spec 28, só no gateway da empresa: o recibo diz que não há associação ou cadastro, sem mensagem ao cliente
 		m.put("nao_associado", "colaborador ou cliente não associado no sistema da empresa");
 		m.put("falha_cadastro", "problema de cadastro no sistema da empresa");
+		// Spec "Atendimento que vende", VE (D12): a IA do nicho de estética não responde sobre saúde, passa à equipe com este motivo
+		m.put(MOTIVO_PERGUNTA_DE_SAUDE, "pergunta de saúde (a equipe responde)");
 		return java.util.Collections.unmodifiableMap(m);
 	}
 	static final String SEM_MOTIVO = "(sem motivo)";
