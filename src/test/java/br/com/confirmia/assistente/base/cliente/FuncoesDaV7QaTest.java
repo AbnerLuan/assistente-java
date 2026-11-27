@@ -126,8 +126,12 @@ class FuncoesDaV7QaTest {
 	void caf3_1_qa_o_resolvedor_so_le_o_combinado_e_nao_escreve_nem_cria_nada() throws SQLException {
 		try (Connection c = banco.comoSuperusuario().getConnection()) {
 			String r = SchemaDoPostgres.PAPEL_RESOLVEDOR;
-			assertThat(um(c, "SELECT count(*) FROM information_schema.column_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))
-					.isEqualTo("0");
+			// só o que a V14 (C1, D22) deu para criar o cliente e mudar a situação dele (equipe.criar_cliente, equipe.mudar_situacao_do_cliente e a criação completa, CAC.2: colunas de painel_usuario, painel_permissao, painel_auditoria e equipe.ativacao); nenhuma outra escrita
+			assertThat(um(c,
+					"SELECT string_agg(table_name || '.' || column_name || ':' || privilege_type, ',' ORDER BY table_name, column_name, privilege_type) "
+							+ "FROM information_schema.column_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))
+					.isEqualTo(
+							"ativacao.aprovado_em:UPDATE,ativacao.aprovado_por:UPDATE,ativacao.cliente_id:INSERT,ativacao.criado_em:INSERT,ativacao.criado_por:INSERT,ativacao.nicho:INSERT,ativacao.origem:INSERT,ativacao.responsavel_usuario_id:INSERT,cliente.nome:INSERT,cliente.situacao:INSERT,cliente.situacao:UPDATE,painel_auditoria.alvo:INSERT,painel_auditoria.criado_em:INSERT,painel_auditoria.login:INSERT,painel_auditoria.metodo:INSERT,painel_auditoria.rota:INSERT,painel_auditoria.status:INSERT,painel_auditoria.tenant_id:INSERT,painel_auditoria.usuario_id:INSERT,painel_permissao.funcao:INSERT,painel_permissao.nivel:INSERT,painel_permissao.tenant_id:INSERT,painel_permissao.usuario_id:INSERT,painel_usuario.ativo:INSERT,painel_usuario.atualizado_em:INSERT,painel_usuario.criado_em:INSERT,painel_usuario.login:INSERT,painel_usuario.nome:INSERT,painel_usuario.senha_hash:INSERT,painel_usuario.tenant_id:INSERT,painel_usuario.trocar_senha:INSERT");
 			assertThat(um(c, "SELECT count(*) FROM information_schema.table_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))
 					.isEqualTo("0");
 			assertThat(um(c, "SELECT has_schema_privilege('" + r + "', 'public', 'CREATE')")).isEqualTo("f");

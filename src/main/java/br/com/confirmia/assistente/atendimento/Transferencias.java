@@ -41,6 +41,19 @@ public class Transferencias {
 
 	/** Motivo gravado nas automáticas → o texto que a equipe lê no aviso e no painel. */
 	public static final Map<String, String> AUTOMATICAS = automaticas();
+	public static final String MOTIVO_PERGUNTA_DE_SAUDE = "pergunta_de_saude";
+	/** Motivos cujo aviso à equipe não repete a última mensagem do contato, em qualquer número (D12: dado de saúde não vai para o grupo do WhatsApp). */
+	private static final java.util.Set<String> MOTIVOS_SEM_ULTIMA_MENSAGEM = java.util.Set.of(MOTIVO_PERGUNTA_DE_SAUDE, "pre_agendamento");
+
+	/** O motivo em minúsculas, sem acento e com espaço ou hífen virando {@code _} ("Pergunta de saúde" → {@code pergunta_de_saude}); null vira vazio. */
+	public static String normalizarMotivo(String motivo) {
+		if (motivo == null) {
+			return "";
+		}
+		String semAcento = java.text.Normalizer.normalize(motivo.strip().toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
+				.replaceAll("\\p{M}+", "");
+		return semAcento.replaceAll("[\\s-]+", "_");
+	}
 
 	/** Na ordem do dict do Python: a ordem sai no painel (spec 15). */
 	private static Map<String, String> automaticas() {
@@ -54,6 +67,8 @@ public class Transferencias {
 		// Spec 28, só no gateway da empresa: o recibo diz que não há associação ou cadastro, sem mensagem ao cliente
 		m.put("nao_associado", "colaborador ou cliente não associado no sistema da empresa");
 		m.put("falha_cadastro", "problema de cadastro no sistema da empresa");
+		// Spec "Atendimento que vende", VE (D12): a IA do nicho de estética não responde sobre saúde, passa à equipe com este motivo
+		m.put(MOTIVO_PERGUNTA_DE_SAUDE, "pergunta de saúde (a equipe responde)");
 		return java.util.Collections.unmodifiableMap(m);
 	}
 	static final String SEM_MOTIVO = "(sem motivo)";
@@ -238,13 +253,14 @@ public class Transferencias {
 
 	/** O aviso à equipe, só com dados desta conversa. Com {@code aguardandoMin}, é um realerta. Null se a conversa não tem estado. */
 	public String textoDoAviso(long conversaId, Integer aguardandoMin) {
-		record Linha(String jid, String nome, String numeroApelido, String instancia, String motivo) {
+		record Linha(String jid, String nome, String numeroApelido, String instancia, String motivo, boolean comNicho) {
 		}
-		Linha linha = jdbc.sql("SELECT c.jid, c.apelido AS nome, n.apelido AS numero_apelido, n.instancia, a.motivo_transferencia "
+		Linha linha = jdbc.sql("SELECT c.jid, c.apelido AS nome, n.apelido AS numero_apelido, n.instancia, a.motivo_transferencia, "
+				+ "EXISTS (SELECT 1 FROM atendimento_config cfg WHERE cfg.numero_id = n.id AND cfg.nicho IS NOT NULL) AS com_nicho "
 				+ "FROM atendimento_conversa a JOIN conversa c ON c.id = a.conversa_id JOIN numero n ON n.id = c.numero_id "
 				+ "WHERE a.conversa_id = ?").param(conversaId)
 				.query((rs, i) -> new Linha(rs.getString("jid"), rs.getString("nome"), rs.getString("numero_apelido"),
-						rs.getString("instancia"), rs.getString("motivo_transferencia")))
+						rs.getString("instancia"), rs.getString("motivo_transferencia"), rs.getBoolean("com_nicho")))
 				.optional().orElse(null);
 		if (linha == null) {
 			return null;
@@ -267,7 +283,10 @@ public class Transferencias {
 		linhas.add("Número: " + umaLinha(numero));
 		linhas.add("Cliente: " + cliente);
 		linhas.add("Motivo: " + motivoDaConversa(conversaId, linha.motivo()));
-		String ultima = ultimaDoCliente(conversaId);
+		// D12: num número com nicho, nenhum aviso ao grupo leva o que a pessoa escreveu (o motivo livre da IA pode vir de qualquer jeito); nos
+		// outros, só a pergunta de saúde e o pré-agendamento ficam só com o rótulo
+		boolean semUltima = linha.comNicho() || MOTIVOS_SEM_ULTIMA_MENSAGEM.contains(normalizarMotivo(linha.motivo()));
+		String ultima = semUltima ? null : ultimaDoCliente(conversaId);
 		if (ultima != null) {
 			linhas.add("Última mensagem: \"" + ultima + "\"");
 		}

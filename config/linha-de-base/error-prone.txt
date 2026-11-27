@@ -1,7 +1,4 @@
 admins/AdminsController.java | NullAway | passing @Nullable parameter 'bruto' where @NonNull is required
-admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-admins/AdminsController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 agentes/ArgumentosDoPython.java | AssignmentExpression | The use of an assignment expression can be surprising and hard to read; consider factoring out the assignment to a separate statement.
 agentes/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
 agentes/ArgumentosDoPython.java | ComparisonOutOfRange | bytes may have a value in the range -128 to 127; therefore, this comparison to 0x80 will always evaluate to true
@@ -34,15 +31,6 @@ agentes/LacoDoAgente.java | NullAway | assigning @Nullable expression to @NonNul
 agentes/LacoDoAgente.java | NullAway | dereferenced expression 'ferramentas.executores().get(nome)' is @Nullable
 agentes/LacoDoAgente.java | NullAway | dereferenced expression 'resposta' is @Nullable
 agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 agentes/ModelosDeAgente.java | NullAway | passing @Nullable parameter 'prompt' where @NonNull is required
 agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
 agentes/ModelosDeAgente.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -347,7 +335,6 @@ atendimento/assistente/ArgumentosDaFerramenta.java | NullAway | returning @Nulla
 atendimento/assistente/ArgumentosDaFerramenta.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/assistente/AssistenteController.java | NullAway | passing @Nullable parameter 'fioId' where @NonNull is required
 atendimento/assistente/AssistenteController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/assistente/AssistenteController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/assistente/AssistenteController.java | NullAway | passing @Nullable parameter 'pergunta' where @NonNull is required
 atendimento/assistente/AssistenteController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/assistente/AssistenteController.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -410,8 +397,6 @@ atendimento/envios/EnviosController.java | NullAway | passing @Nullable paramete
 atendimento/envios/EnviosController.java | NullAway | passing @Nullable parameter 'usuarioId' where @NonNull is required
 atendimento/envios/EnviosController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
-atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/ModelosDoEnvio.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/envios/ModelosDoEnvio.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -502,9 +487,6 @@ atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter
 atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -537,8 +519,6 @@ atendimento/painel/infra/ConsultaDoPainel.java | NullAway | returning @Nullable 
 atendimento/sugestoes/DesdeDaSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable parameter 'avaliacao' where @NonNull is required
 atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable parameter 'nota' where @NonNull is required
-atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/sugestoes/ModelosDeSugestao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/sugestoes/ModelosDeSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -547,7 +527,6 @@ atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parame
 atendimento/sugestoes/SaidaDaSugestao.java | NullAway | passing @Nullable parameter 'p.get("ultima_msg_cliente_id")' where @NonNull is required
 atendimento/sugestoes/SaidaDaSugestao.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/sugestoes/SugestoesController.java | NullAway | passing @Nullable parameter 'nota' where @NonNull is required
-auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 auditoria/AuditoriaController.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
@@ -565,8 +544,6 @@ base/concorrencia/TravasDeEnvio.java | NullAway | assigning @Nullable expression
 base/config/PrazosDoDesligamento.java | javac | SMART_LIFECYCLE_PHASE in org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle has been deprecated and marked for removal
 base/config/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/config/Segredos.java | NullAway | returning @Nullable expression from method with @NonNull return type
-base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-base/erro/Pydantic.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/erro/Pydantic.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -909,22 +886,6 @@ conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'jid' 
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'modulo' where @NonNull is required
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'modulo' where @NonNull is required
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'no.isNull() ? null
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'numeroId' where @NonNull is required
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'responderSempre' where @NonNull is required
 conversas/ModelosDeConversa.java | NullAway | passing @Nullable parameter 'tipo' where @NonNull is required
@@ -981,18 +942,6 @@ numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'id' where
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'instancia' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'modulo' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'no.isNull() ? null : lerDestino(no, Pydantic.loc(base, "destino_padrao"), erros)' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'tipo' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | passing @Nullable parameter 'v' where @NonNull is required
 numeros/ModelosDeNumero.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -1082,15 +1031,6 @@ servicos/EncaminhamentoHttp.java | NullAway | passing @Nullable parameter 'null'
 servicos/EncaminhamentoHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/EncaminhamentoHttp.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-servicos/ModelosDeServico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/ModelosDeServico.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -1114,18 +1054,6 @@ servicos/infra/RepositorioDeServicos.java | ReferenceEquality | Comparison using
 servicos/infra/RepositorioDeServicos.java | StringCaseLocaleUsage | Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'login' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'senha' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | passing @Nullable parameter 'usuario' where @NonNull is required
 sessao/ModelosDeSessao.java | NullAway | returning @Nullable expression from method with @NonNull return type

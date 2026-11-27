@@ -64,6 +64,9 @@ class GoldenAtendimentoTest extends GoldenBase {
 		// VR: com a chave assistente.retomada.ativo desligada (o padrão), as duas rotas da retomada respondem 404 como se não existissem
 		l.add(new Erro("GET " + A + "/numeros/{numero_id}/retomada", "404", "GET", A + "/numeros/1/retomada", null));
 		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/retomada", "404", "PUT", A + "/numeros/1/retomada", "{}"));
+		// VE: com a chave assistente.modelo-de-nicho.ativo desligada (o padrão), as duas rotas do modelo do nicho respondem 404
+		l.add(new Erro("GET " + A + "/nichos", "404", "GET", A + "/nichos", null));
+		l.add(new Erro("POST " + A + "/numeros/{numero_id}/modelo", "404", "POST", A + "/numeros/1/modelo", "{\"nicho\":\"estetica\"}"));
 		l.add(new Erro("GET " + A + "/conversas/{conversa_id}", "404", "GET", A + "/conversas/" + INEX, null));
 		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/estado", "422", "POST", A + "/conversas/1/estado", "{}"));
 		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/estado", "404", "POST", A + "/conversas/" + INEX + "/estado",
@@ -105,6 +108,14 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.remove("GET /api/docs/integracao");
 		m.put("GET /api/docs/integracao", "devolve markdown (arquivo de docs/), não JSON");
 		m.put("GET " + A + "/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem", "devolve a imagem (binário) quando existe; só o 404 tem golden");
+		m.put("GET /api/conta/termos", "só o perfil ATENDIMENTO, texto novo da C1 (spec C): coberto por AceitesTest");
+		m.put("GET /api/conta/termos/{documento}/{versao}", "devolve markdown, não JSON (spec C, C1): coberto por AceitesTest");
+		m.put("GET /api/conta", "rota nova da C1 (spec C), o prefixo da conexão do cliente, sem comportamento do Python para comparar: coberta por ContaTest");
+		m.put("GET /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
+		m.put("POST /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
+		m.put("POST /api/equipe/clientes",
+				"rota nova da C1 (spec C), só da equipe e com senha temporária aleatória: coberta por CriacaoDeClientePelaEquipeTest");
+		m.put("POST /api/equipe/clientes/{id}/aceites", "rota nova da C1 (spec C), só da equipe: coberta por AceitesTest");
 		return m;
 	}
 }

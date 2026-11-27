@@ -155,9 +155,10 @@ public final class CatalogoDePermissoes {
 						"GET /api/atendimento/numeros/{numero_id}/config", "GET /api/atendimento/numeros/{numero_id}/grupos",
 						"GET /api/atendimento/numeros/{numero_id}/custos", "GET /api/atendimento/comandos",
 						"GET /api/atendimento/modos", "GET /api/atendimento/numeros/resumo",
-						"GET /api/atendimento/numeros/{numero_id}/retomada"),
+						"GET /api/atendimento/numeros/{numero_id}/retomada", "GET /api/atendimento/nichos"),
 				rotas(
-						"PUT /api/atendimento/numeros/{numero_id}/config", "PUT /api/atendimento/numeros/{numero_id}/retomada"));
+						"PUT /api/atendimento/numeros/{numero_id}/config", "PUT /api/atendimento/numeros/{numero_id}/retomada",
+						"POST /api/atendimento/numeros/{numero_id}/modelo"));
 		adicionar(funcoes, "atendimento_bloqueios", "Bloqueios", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/numeros/{numero_id}/bloqueios"),
@@ -185,19 +186,21 @@ public final class CatalogoDePermissoes {
 		FUNCOES = Collections.unmodifiableMap(funcoes);
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
-				"POST /api/auth/senha", "GET /api/cliente/painel");
+				"POST /api/auth/senha", "GET /api/cliente/painel", "GET /api/conta", "GET /api/conta/aceites", "POST /api/conta/aceites");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
 		SO_EQUIPE = conjunto(
-				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes/{id}/acesso");
+				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
+				"POST /api/equipe/clientes/{id}/acesso");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
 				"POST /api/conversas", "PUT /api/conversas/{id}/destino");
 		// O painel do cliente lê o modo antes da troca da senha provisória: a troca abre dentro do shell do cliente (spec P, CAP.10)
 		DURANTE_TROCA_DE_SENHA = conjunto(
 				"GET /api/eu", "POST /api/auth/senha", "GET /api/cliente/painel");
 		SEM_SESSAO = conjunto(
-				"GET /", "GET /admin", "GET /admin/{caminho:path}", "POST /api/auth/login", "POST /api/auth/passe/trocar",
+				"GET /", "GET /admin", "GET /admin/{caminho:path}", "GET /api/conta/termos", "GET /api/conta/termos/{documento}/{versao}",
+				"POST /api/auth/login", "POST /api/auth/passe/trocar",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));

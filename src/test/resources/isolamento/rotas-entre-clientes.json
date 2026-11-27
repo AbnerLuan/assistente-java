@@ -371,6 +371,9 @@
   "GET /api/atendimento/modos": {
    "classe": "global"
   },
+  "GET /api/atendimento/nichos": {
+   "classe": "global"
+  },
   "GET /api/atendimento/numeros/resumo": {
    "classe": "lista"
   },
@@ -393,6 +396,9 @@
    "classe": "por_id"
   },
   "PUT /api/atendimento/numeros/{numero_id}/retomada": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/numeros/{numero_id}/modelo": {
    "classe": "por_id"
   },
   "GET /api/atendimento/numeros/{numero_id}/custos": {
@@ -620,6 +626,29 @@
   "POST /webhook/evolution/{instancia}/{token}": {
    "classe": "sem_sessao",
    "coberta_por": "WebhookEntreClientesPessoalTest e WebhookEntreClientesAtendimentoTest"
+  },
+  "GET /api/conta/termos": {
+   "classe": "sem_sessao",
+   "coberta_por": "AceitesTest (rota pública, sem sessão)"
+  },
+  "GET /api/conta/termos/{documento}/{versao}": {
+   "classe": "sem_sessao",
+   "coberta_por": "AceitesTest (rota pública, sem sessão)"
+  },
+  "GET /api/conta": {
+   "classe": "global"
+  },
+  "GET /api/conta/aceites": {
+   "classe": "lista"
+  },
+  "POST /api/conta/aceites": {
+   "classe": "escrita"
+  },
+  "POST /api/equipe/clientes": {
+   "classe": "escrita"
+  },
+  "POST /api/equipe/clientes/{id}/aceites": {
+   "classe": "escrita"
   }
  }
 }

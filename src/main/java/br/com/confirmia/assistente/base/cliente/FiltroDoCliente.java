@@ -34,6 +34,9 @@ import jakarta.servlet.http.HttpServletResponse;
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public final class FiltroDoCliente extends OncePerRequestFilter {
 
+	/** Atributo do pedido: a sessão é de um cliente {@code pendente} (D15); só as rotas livres respondem. */
+	public static final String ATRIBUTO_PENDENTE = "assistente.cliente-pendente";
+
 	private final ClienteDaInstalacao instalacao;
 	private final ServicoDeToken token;
 	private final ResolvedorDoCliente resolvedor;
@@ -63,6 +66,10 @@ public final class FiltroDoCliente extends OncePerRequestFilter {
 				// Cliente que não existe ou encerrado: nenhum contexto, e o 401 sai do SessaoInterceptor sem tocar em tabela de negócio (o suspenso continua)
 				cadeia.doFilter(request, response);
 				return;
+			}
+			if (cliente.get().pendente()) {
+				// Cliente pendente (spec C, D15): o contexto liga (as rotas livres leem o que é dele), e o SessaoInterceptor recusa o resto
+				request.setAttribute(ATRIBUTO_PENDENTE, true);
 			}
 			ContextoDoCliente.doPedido(cliente.get().id(), () -> {
 				cadeia.doFilter(request, response);
