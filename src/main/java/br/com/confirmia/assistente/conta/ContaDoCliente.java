@@ -59,6 +59,33 @@ class ContaDoCliente {
 				.forEach(p -> aceites.registrar(p.documento(), p.versao(), RegistroDeAceites.PAINEL, usuarioId, ip, agente, null, null)));
 	}
 
+	/** Um documento vigente com versão nova que o cliente ainda não aceitou. */
+	record AceitePendente(String documento, String titulo, String versao) {
+	}
+
+	/** A situação do cliente do contexto e o que falta (spec C, C2, D8): a tela descobre por aqui que o cadastro está aguardando ativação. */
+	record Situacao(String situacao, String formulario, List<AceitePendente> aceitesPendentes) {
+	}
+
+	/**
+	 * {@code situacao}: a do cliente ({@code pendente}, {@code ativo}...). {@code formulario}: {@code nenhum} (o formulário de ativação é da C3). {@code aceites_pendentes}: os
+	 * documentos vigentes com {@code exige_novo_aceite} cuja versão vigente o cliente ainda não aceitou, mas de que já aceitou uma versão anterior (a versão nova que pede novo aceite;
+	 * o que nunca foi aceito é do formulário de ativação).
+	 */
+	Situacao situacao() {
+		String situacao = jdbc.sql("SELECT situacao FROM cliente").query(String.class).single();
+		var aceitos = jdbc.sql("SELECT documento, versao FROM aceite").query((rs, i) -> new String[]{rs.getString(1), rs.getString(2)}).list();
+		var pendentes = new java.util.ArrayList<AceitePendente>();
+		for (var vigente : termos.vigentes()) {
+			boolean jaAceitouAlgumaVersao = aceitos.stream().anyMatch(a -> a[0].equals(vigente.codigo()));
+			boolean aceitouAVigente = aceitos.stream().anyMatch(a -> a[0].equals(vigente.codigo()) && a[1].equals(vigente.versao()));
+			if (vigente.exigeNovoAceite() && jaAceitouAlgumaVersao && !aceitouAVigente) {
+				pendentes.add(new AceitePendente(vigente.codigo(), vigente.titulo(), vigente.versao()));
+			}
+		}
+		return new Situacao(situacao, "nenhum", pendentes);
+	}
+
 	private boolean ehResponsavel(long usuarioId) {
 		Long primeiro = jdbc.sql("SELECT min(id) FROM painel_usuario").query(Long.class).single();
 		return primeiro != null && primeiro == usuarioId;
