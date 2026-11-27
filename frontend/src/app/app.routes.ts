@@ -3,6 +3,7 @@ import { authGuard } from './core/auth.guard';
 import { soAtendimentoGuard, soPessoalGuard, telaInicialGuard } from './core/perfil.guard';
 import { ExigenciaDaRota, permissaoGuard } from './core/permissao.guard';
 import { alteracoesPendentesGuard } from './shared/alteracoes-pendentes.guard';
+import { soNoModoClienteGuard } from './cliente/modo.guard';
 
 // Spec 13: o que cada tela pede (core/permissao.guard.ts); o servidor confere de novo na API.
 function exige(exigencia: ExigenciaDaRota): ExigenciaDaRota {
@@ -34,6 +35,46 @@ export const routes: Routes = [
     title: 'Sem acesso',
     canActivate: [authGuard, permissaoGuard],
     loadComponent: () => import('./senha/sem-acesso.page').then((m) => m.SemAcessoPage),
+  },
+  {
+    // Spec P (painel do cliente): outro casco do mesmo app, só no modo "cliente" (GET /api/cliente/painel). Antes do casco da operação, que tem o '**'.
+    path: 'cliente',
+    loadComponent: () => import('./cliente/shell-do-cliente').then((m) => m.ShellDoCliente),
+    canActivate: [authGuard],
+    canActivateChild: [authGuard, soNoModoClienteGuard],
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Início',
+        data: { funcao: 'atendimento_indicadores' },
+        loadComponent: () => import('./cliente/inicio.page').then((m) => m.InicioPage),
+      },
+      {
+        path: 'conversas',
+        title: 'Conversas',
+        data: { funcao: 'atendimento_conversas' },
+        loadComponent: () => import('./cliente/conversas.page').then((m) => m.ConversasPage),
+      },
+      {
+        path: 'conversas/:id',
+        title: 'Conversa',
+        data: { funcao: 'atendimento_conversas' },
+        loadComponent: () => import('./cliente/conversa.page').then((m) => m.ConversaPage),
+      },
+      {
+        path: 'esperando',
+        title: 'Esperando você',
+        data: { funcao: 'atendimento_fila' },
+        loadComponent: () => import('./cliente/esperando.page').then((m) => m.EsperandoPage),
+      },
+      {
+        path: 'conta',
+        title: 'Minha conta',
+        loadComponent: () => import('./cliente/conta.page').then((m) => m.ContaPage),
+      },
+      { path: '**', redirectTo: '' },
+    ],
   },
   {
     path: '',

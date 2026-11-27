@@ -1,0 +1,87 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { catchError, of } from 'rxjs';
+
+// Spec P, D11 e CAP.8; spec A (cobrança), D19: GET /api/conta/cobranca dá {estado, teste_ate, dias_de_atraso, suspensao_em, link_pagamento?...}.
+// Sem a rota (404), com erro ou com {"estado": null}: nenhuma faixa e nenhum erro na tela.
+export interface Cobranca {
+  estado: string | null;
+  teste_ate?: string | null;
+  dias_de_atraso?: number | null;
+  suspensao_em?: string | null;
+  link_pagamento?: string | null;
+}
+
+export interface FaixaDaCobranca {
+  tom: 'alerta' | 'erro' | 'info';
+  texto: string;
+  // "Pagar": o link da fatura em aberto, quando a pessoa o recebe (o responsável).
+  pagar: string | null;
+}
+
+function dia(iso: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]}/${m[2]}` : null;
+}
+
+// A faixa do teste só aparece nos 3 últimos dias (spec A, D3).
+function faltamAte3Dias(iso: string | null | undefined, agora: Date): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  if (!m) return false;
+  const fim = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59).getTime();
+  const dias = (fim - agora.getTime()) / 86_400_000;
+  return dias >= 0 && dias <= 3;
+}
+
+export function faixaDaCobranca(c: Cobranca | null, agora = new Date()): FaixaDaCobranca | null {
+  if (!c || typeof c.estado !== 'string') return null;
+  const pagar =
+    typeof c.link_pagamento === 'string' && c.link_pagamento.startsWith('https://')
+      ? c.link_pagamento
+      : null;
+  switch (c.estado) {
+    case 'atrasada': {
+      const quando = dia(c.suspensao_em);
+      return {
+        tom: 'alerta',
+        texto: `Pagamento em atraso${quando ? `: a IA pausa em ${quando}` : ''}.`,
+        pagar,
+      };
+    }
+    case 'suspensa':
+      return {
+        tom: 'erro',
+        texto: 'IA pausada; as mensagens continuam guardadas. Pague para reativar.',
+        pagar,
+      };
+    case 'cancelada':
+      return { tom: 'erro', texto: 'Assinatura cancelada. Fale com a gente.', pagar: null };
+    case 'teste': {
+      const ate = dia(c.teste_ate);
+      return ate && faltamAte3Dias(c.teste_ate, agora)
+        ? { tom: 'info', texto: `Seu teste vai até ${ate}.`, pagar: null }
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class FaixaDaCobrancaService {
+  private readonly http = inject(HttpClient);
+  private readonly cobranca = signal<Cobranca | null>(null);
+
+  readonly faixa = computed(() => faixaDaCobranca(this.cobranca()));
+
+  carregar(): void {
+    this.http
+      .get<Cobranca>('/api/conta/cobranca')
+      .pipe(catchError(() => of(null)))
+      .subscribe((c) => this.cobranca.set(c && typeof c === 'object' ? c : null));
+  }
+
+  limpar(): void {
+    this.cobranca.set(null);
+  }
+}

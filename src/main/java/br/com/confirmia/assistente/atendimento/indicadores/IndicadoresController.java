@@ -6,6 +6,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.erro.ErroHttp;
@@ -13,7 +14,10 @@ import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.base.seguranca.Permissoes;
+import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
+import br.com.confirmia.assistente.cliente.PainelDoCliente;
 import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -33,9 +37,13 @@ class IndicadoresController {
 	private final SemRespostaAgora semResposta;
 	private final CsvDosIndicadores csv;
 	private final NumerosDoPerfil doPerfil;
+	private final Permissoes permissoes;
+	private final PainelDoCliente painelDoCliente;
 
 	IndicadoresController(CalculoDosIndicadores calculo, SaudeESombra saudeESombra, SemRespostaAgora semResposta,
-			CsvDosIndicadores csv, NumerosDoPerfil doPerfil) {
+			CsvDosIndicadores csv, NumerosDoPerfil doPerfil, Permissoes permissoes, PainelDoCliente painelDoCliente) {
+		this.painelDoCliente = painelDoCliente;
+		this.permissoes = permissoes;
 		this.calculo = calculo;
 		this.saudeESombra = saudeESombra;
 		this.semResposta = semResposta;
@@ -85,7 +93,7 @@ class IndicadoresController {
 	@GetMapping(ROTA + "/sem-resposta")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "atendimento_indicadores", nivel = "ver")
-	Map<String, Object> semResposta(HttpServletRequest requisicao) {
+	Map<String, Object> semResposta(HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		var erros = new Erros();
 		Long numeroId = Pydantic.inteiroDaConsulta(requisicao, erros, "numero_id", 1, Long.MAX_VALUE);
 		Long limite = Pydantic.inteiroDaConsulta(requisicao, erros, "limite", 1, 200);
@@ -93,13 +101,26 @@ class IndicadoresController {
 		if (numeroId != null) {
 			doPerfil.numeroExistente(numeroId);
 		}
-		return semResposta.listar(numeroId, limite == null ? 50 : limite.intValue());
+		var corpo = semResposta.listar(numeroId, limite == null ? 50 : limite.intValue());
+		if (!permissoes.veTextoDasMensagens(sessao)) {
+			// Spec P, D17.1: sem atendimento_conversas (fora da instalação) a prévia da mensagem sai null
+			for (Object conversa : (java.util.List<?>) java.util.Objects.requireNonNull(corpo.get("conversas"))) {
+				@SuppressWarnings("unchecked")
+				var item = (Map<String, Object>) conversa;
+				item.put("ultima_mensagem", null);
+			}
+		}
+		return corpo;
 	}
 
 	@GetMapping("/api/atendimento/indicadores.csv")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "atendimento_indicadores", nivel = "ver")
-	ResponseEntity<byte[]> csv(HttpServletRequest requisicao) {
+	ResponseEntity<byte[]> csv(HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+		if (painelDoCliente.ativo() && !permissoes.daInstalacao() && !sessao.dono()) {
+			// Spec P, D7: sem CSV para o usuário do cliente (é da Visão geral da equipe); a equipe no "ver como" baixa, e com a chave desligada nada muda
+			throw new ErroHttp(403, "atendimento_indicadores");
+		}
 		Pedido p = ler(requisicao, false);
 		var periodo = periodo(p);
 		if (p.numeroId() != null) {

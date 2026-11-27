@@ -438,6 +438,12 @@
   "POST /api/auth/senha": {
    "classe": "global"
   },
+  "GET /api/cliente/inicio": {
+   "classe": "global"
+  },
+  "GET /api/cliente/painel": {
+   "classe": "global"
+  },
   "GET /api/conversas": {
    "classe": "lista"
   },

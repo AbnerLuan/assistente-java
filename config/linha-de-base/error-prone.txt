@@ -467,7 +467,6 @@ atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter
 atendimento/painel/EnvioPeloPainel.java | NullAway | passing @Nullable parameter 'rs.getObject("mensagem_id") == null ? null : rs.getLong("mensagem_id")' where @NonNull is required
 atendimento/painel/EnvioPeloPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/FilaController.java | NullAway | dereferenced expression '((Number) linha.get("conversa_id"))' is @Nullable
-atendimento/painel/FilaController.java | NullAway | passing @Nullable parameter '(String) linha.get("motivo_transferencia")' where @NonNull is required
 atendimento/painel/GravacaoDaConfig.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
 atendimento/painel/GravacaoDaConfig.java | NullAway | passing @Nullable parameter 'invalido.getMessage()' where @NonNull is required
 atendimento/painel/ImagemDaMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
@@ -597,7 +596,6 @@ base/seguranca/CatalogoDePermissoes.java | NullAway | returning @Nullable expres
 base/seguranca/CorpoDoPedido.java | NullAway | initializer method does not guarantee @NonNull field 'texto' (line 26) is initialized along all control-flow paths (remember to check for exceptions or early returns).
 base/seguranca/CorpoDoPedido.java | NullAway | returning @Nullable expression from method with @NonNull return type
 base/seguranca/Permissoes.java | NullAway | dereferenced expression 'CatalogoDePermissoes.FUNCOES.get(linha[0])' is @Nullable
-base/seguranca/Permissoes.java | NullAway | passing @Nullable parameter 'efetivas(sessao.usuarioId()).get(funcao)' where @NonNull is required
 base/seguranca/ServicoDeToken.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 base/seguranca/ServicoDeToken.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 base/seguranca/Sessao.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required

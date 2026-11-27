@@ -8,7 +8,7 @@ import java.util.TreeMap;
 import org.springframework.test.context.TestPropertySource;
 
 /** CA22c.3, CA22c.4 e CA22c.5 no perfil ATENDIMENTO. */
-@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
+@TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true"})
 class GoldenAtendimentoTest extends GoldenBase {
 
 	private static final String A = "/api/atendimento";
@@ -32,6 +32,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put(A + "/assistente/fios", A + "/assistente/fios");
 		m.put(A + "/assistente/fios/{fio_id}", A + "/assistente/fios/fio-sintetico-1");
 		m.put(A + "/comandos", A + "/comandos");
+		m.put("/api/cliente/inicio", "/api/cliente/inicio");
+		m.put("/api/cliente/painel", "/api/cliente/painel");
 		m.put(A + "/conversas", A + "/conversas");
 		m.put(A + "/conversas/{conversa_id}", A + "/conversas/1");
 		m.put(A + "/conversas/{conversa_id}/mensagens", A + "/conversas/1/mensagens");

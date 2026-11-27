@@ -40,13 +40,13 @@ class PermissoesDosIndicadoresTest extends BaseDosIndicadores {
 
 	// port: test_spec14_indicadores.py::test_ca14_8_catalogo_so_ver_e_so_atendimento
 	@Test
-	void ca15_21_catalogo_atendimento_indicadores_so_atendimento_so_ver_e_as_tres_rotas() {
+	void ca15_21_catalogo_atendimento_indicadores_so_atendimento_so_ver_e_as_quatro_rotas() {
 		var f = CatalogoDePermissoes.FUNCOES.get("atendimento_indicadores");
 		assertThat(f.perfis()).containsExactly(Perfil.ATENDIMENTO);
 		assertThat(f.niveis()).containsExactly("ver");
 		assertThat(f.ver()).containsExactlyInAnyOrder(new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores"),
 				new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores/sem-resposta"),
-				new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores.csv"));
+				new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores.csv"), new CatalogoDePermissoes.Rota("GET", "/api/cliente/inicio"));
 		assertThat(f.editar()).isEmpty();
 	}
 

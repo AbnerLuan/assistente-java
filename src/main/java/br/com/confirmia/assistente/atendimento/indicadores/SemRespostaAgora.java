@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -78,7 +80,7 @@ public class SemRespostaAgora {
 	private record Item(Chave chave, Map<String, Object> corpo) {
 	}
 
-	public Map<String, Object> listar(Long numeroId, int limite) {
+	public Map<String, Object> listar(@Nullable Long numeroId, int limite) {
 		LocalDateTime agoraLocal = LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS);
 		String agora = agoraLocal.format(SEGUNDOS);
 		String corte = agoraLocal.minusMinutes(SEM_RESPOSTA_MIN).format(SEGUNDOS);

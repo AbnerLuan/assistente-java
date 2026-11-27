@@ -6,12 +6,14 @@ import {
 } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { provideMarkdown } from 'ngx-markdown';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth.interceptor';
 import { AuthService } from './core/auth.service';
 import { EuService } from './core/eu.service';
+import { PainelDoClienteService } from './cliente/painel-do-cliente.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -30,7 +32,8 @@ export const appConfig: ApplicationConfig = {
     // rotas e os menus dependem das permissões). Sem sessão, ou com o /api/eu em erro, segue.
     provideAppInitializer(() => {
       if (!inject(AuthService).autenticado()) return;
-      return inject(EuService).carregar();
+      // O modo do painel (spec P, D3) chega junto: o cliente não vê, nem por um instante, a tela da operação
+      return forkJoin([inject(EuService).carregar(), inject(PainelDoClienteService).carregar()]);
     }),
   ],
 };
