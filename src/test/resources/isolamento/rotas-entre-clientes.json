@@ -462,6 +462,12 @@
   "GET /api/cliente/relatorios/previa": {
    "classe": "global"
   },
+  "GET /api/cliente/relatorios/config": {
+   "classe": "global"
+  },
+  "PUT /api/cliente/relatorios/config": {
+   "classe": "escrita"
+  },
   "GET /api/cliente/relatorios/{id}": {
    "classe": "por_id"
   },

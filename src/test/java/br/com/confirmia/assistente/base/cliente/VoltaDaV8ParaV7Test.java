@@ -31,7 +31,7 @@ class VoltaDaV8ParaV7Test {
 		aplicadas.validate();
 		assertThat(aplicadas.info().current().getVersion().getVersion())
 				.as("a V8 segue aplicada, e a V15, a V16, a V18 e a V19 também (a VE, a VP e o suporte)")
-				.isEqualTo("21");
+				.isEqualTo("26");
 	}
 
 	@Test

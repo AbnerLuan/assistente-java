@@ -227,8 +227,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertEqual(self.rodando(a), ANTERIOR_V7)
 
 
-# Migracoes reservadas a uma frente que ainda nao entrou na main (vazio: a V17, da C2, ja esta em db/migration).
-MIGRACOES_RESERVADAS: set[int] = set()
+# Migracoes reservadas a uma frente que ainda nao entrou na main.
+MIGRACOES_RESERVADAS: set[int] = {25}  # a R3 (V26) aponta para a V25 (S3/S4), que entra antes dela na ordem de merge; tirar quando ela estiver em db/migration
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):

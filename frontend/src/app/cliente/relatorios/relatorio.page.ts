@@ -14,6 +14,7 @@ import { mensagemErro } from '../../shared/erro';
 import { duracaoLegivel } from '../inicio.page';
 import { PainelDoClienteService } from '../painel-do-cliente.service';
 import { dataLegivel } from './relatorios.page';
+import { centavosParaCampo, formatarReais, reaisParaCentavos } from './reais';
 import { RelatorioCompleto, RelatoriosService } from './relatorios.service';
 
 const DIAS_DA_SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
@@ -139,6 +140,66 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
           }
         </section>
 
+        @if (r.conteudo.conta_em_reais; as conta) {
+          <section class="relatorio-conta" aria-label="A conta em reais" data-conta-em-reais>
+            <h2 class="relatorio-secao">A conta</h2>
+            <p class="relatorio-conta__total" data-conta-total>
+              {{ reais(conta.total_centavos) }} em avaliações marcadas pela IA
+            </p>
+            <p class="relatorio-conta__detalhe" data-conta-detalhe>
+              {{ conta.avaliacoes }} avaliações × {{ reais(conta.valor_medio_centavos) }}:
+              estimativa com o valor que você informou.
+            </p>
+            <p class="relatorio-conta__detalhe" data-conta-fora-do-horario>
+              Fora do horário: {{ conta.fora_do_horario }} conversas que antes esperavam até o dia
+              seguinte.
+            </p>
+          </section>
+        } @else if (r.conteudo.conta_em_reais_motivo === 'sem_valor_medio') {
+          <section class="relatorio-conta" aria-label="A conta em reais" data-conta-convite>
+            <h2 class="relatorio-secao">A conta</h2>
+            <p class="relatorio-conta__detalhe">
+              Informe o valor médio de uma avaliação para ver a conta.
+            </p>
+          </section>
+        }
+        @if (podeEditarValor()) {
+          <form class="relatorio-conta__form" data-valor-medio (submit)="salvarValor($event)">
+            <label class="relatorio-conta__rotulo" for="valor-medio"
+              >Valor médio de uma avaliação (R$)</label
+            >
+            <input
+              id="valor-medio"
+              class="otz-campo cliente-alvo"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="350,00"
+              [value]="valorTexto()"
+              (input)="valorTexto.set($any($event.target).value)"
+              data-campo-valor-medio
+            />
+            <button
+              type="submit"
+              class="otz-botao cliente-alvo"
+              [disabled]="salvandoValor()"
+              data-acao="salvar-valor-medio"
+            >
+              Guardar valor
+            </button>
+            @if (erroValor()) {
+              <p class="relatorio-conta__erro" role="alert" data-erro="valor-medio">
+                {{ erroValor() }}
+              </p>
+            }
+            @if (valorSalvo()) {
+              <p class="relatorio-conta__detalhe" data-valor-salvo>
+                Valor guardado. Os próximos relatórios e prévias usam este valor.
+              </p>
+            }
+          </form>
+        }
+
         <section class="relatorio-mapa" aria-label="Quando as mensagens chegam" data-mapa>
           <h2 class="relatorio-secao">Quando as mensagens chegam</h2>
           @for (dia of dias; track dia; let i = $index) {
@@ -169,16 +230,29 @@ export class RelatorioPage {
   private readonly painel = inject(PainelDoClienteService);
   private readonly destroyRef = inject(DestroyRef);
 
+  // O mesmo pedido da tela (a prévia ou o emitido), repetido depois de guardar o valor médio
+  private consulta!: Observable<RelatorioCompleto>;
   protected readonly relatorio = signal<RelatorioCompleto | null>(null);
   protected readonly erro = signal('');
   protected readonly guardando = signal(false);
   protected readonly dias = DIAS_DA_SEMANA;
   protected readonly logo = URL_DO_LOGO;
   protected readonly legivel = dataLegivel;
+  protected readonly reais = formatarReais;
+  protected readonly valorTexto = signal('');
+  protected readonly erroValor = signal('');
+  protected readonly salvandoValor = signal(false);
+  protected readonly valorSalvo = signal(false);
 
   protected readonly ehPrevia = computed(() => this.relatorio()?.id === null);
   // A equipe no "ver como" em modo ver só lê: o servidor também recusa (somente_leitura)
   protected readonly podeGuardar = computed(() => this.painel.painel()?.ver_como?.modo !== 'ver');
+  // O campo do valor médio (R3): no convite do relatório sem valor e na prévia; só quem pode gravar (o servidor também recusa em ver)
+  protected readonly podeEditarValor = computed(() => {
+    const c = this.relatorio()?.conteudo;
+    if (!c || !this.podeGuardar()) return false;
+    return c.conta_em_reais_motivo === 'sem_valor_medio' || (this.ehPrevia() && !!c.conta_em_reais);
+  });
   protected readonly tempo = computed(() =>
     duracaoLegivel(this.relatorio()?.conteudo.numeros.primeira_resposta_mediana_s ?? null),
   );
@@ -200,7 +274,46 @@ export class RelatorioPage {
     } else {
       pedido = this.service.abrir(Number(id));
     }
+    this.consulta = pedido;
     pedido.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (r) => {
+        this.relatorio.set(r);
+        const valor = r.conteudo.conta_em_reais?.valor_medio_centavos;
+        if (valor && r.id === null) this.valorTexto.set(centavosParaCampo(valor));
+      },
+      error: (e: unknown) => this.erro.set(mensagemErro(e)),
+    });
+  }
+
+  // Guarda o valor médio em centavos (conversão só com inteiros); na prévia, recarrega com a conta nova. O relatório já emitido não muda.
+  protected salvarValor(evento: Event): void {
+    evento.preventDefault();
+    this.valorSalvo.set(false);
+    const centavos = reaisParaCentavos(this.valorTexto());
+    if (centavos === null) {
+      this.erroValor.set('Informe um valor entre R$ 0,01 e R$ 100.000,00, como 350,00.');
+      return;
+    }
+    this.erroValor.set('');
+    this.salvandoValor.set(true);
+    this.service
+      .salvarConfig(centavos)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.salvandoValor.set(false);
+          this.valorSalvo.set(true);
+          if (this.ehPrevia()) this.recarregarPrevia();
+        },
+        error: (e: unknown) => {
+          this.salvandoValor.set(false);
+          this.erroValor.set(mensagemErro(e));
+        },
+      });
+  }
+
+  private recarregarPrevia(): void {
+    this.consulta.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => this.relatorio.set(r),
       error: (e: unknown) => this.erro.set(mensagemErro(e)),
     });

@@ -659,6 +659,10 @@
     ],
     [
      "GET",
+     "/api/cliente/relatorios/config"
+    ],
+    [
+     "GET",
      "/api/cliente/relatorios/{id}"
     ]
    ],
@@ -666,6 +670,10 @@
     [
      "POST",
      "/api/cliente/relatorios"
+    ],
+    [
+     "PUT",
+     "/api/cliente/relatorios/config"
     ]
    ],
    "modulo": "atendimento",

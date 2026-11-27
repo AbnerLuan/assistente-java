@@ -84,7 +84,7 @@ public class Relatorios {
 
 	/** O conteúdo ao vivo de um período, sem gravar. */
 	public Relatorio previa(Periodo periodo) {
-		var conteudo = calculo.montar(periodo, null);
+		var conteudo = calculo.montar(periodo, null, true);
 		return new Relatorio(null, "previa", "Prévia de " + intervalo(periodo.desde(), periodo.ate()), periodo.desde().toString(), periodo.ate().toString(),
 				null,
 				CalculoDoRelatorio.VERSAO_DO_CALCULO, identidade(), conteudo);
@@ -101,7 +101,7 @@ public class Relatorios {
 	 * {@code INSERT}: duas instâncias ao mesmo tempo calculam as duas e só uma grava.
 	 */
 	public Optional<Long> emitir(String tipo, Periodo periodo, @Nullable String abertura, String emitidoPor) {
-		ConteudoDoRelatorio conteudo = calculo.montar(periodo, abertura);
+		ConteudoDoRelatorio conteudo = calculo.montar(periodo, abertura, Marco.DIA_20.tipo().equals(tipo));
 		Optional<Long> id = repositorio.inserir(tipo, periodo.desde(), periodo.ate(), escrever(conteudo), CalculoDoRelatorio.VERSAO_DO_CALCULO,
 				OffsetDateTime.now(relogio), emitidoPor);
 		id.ifPresent(novo -> log.info("Relatório {} emitido (id {})", tipo, novo));

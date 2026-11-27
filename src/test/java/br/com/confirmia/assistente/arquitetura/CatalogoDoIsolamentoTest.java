@@ -320,7 +320,7 @@ class CatalogoDoIsolamentoTest {
 			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) V17 (cadastro, codigo e tentativa, da C2), V18 e V19 (resumo_do_cliente e atendimento_de_suporte, do suporte): tudo fora de public
 			assertThat(rs.getString(1))
 					.isEqualTo("acesso,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,conta,membro,pagamento,plano,resumo_do_cliente,tentativa");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 37 de public").hasSize(37).doesNotContain("membro", "acesso", "conta", "plano",
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 38 de public").hasSize(38).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte");
 		}
 	}
@@ -364,7 +364,7 @@ class CatalogoDoIsolamentoTest {
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
 			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17, o painel da V20 e o relatório emitido da V21 (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(37);
+			assertThat(tabelasDeNegocio(c)).hasSize(38);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}
@@ -484,12 +484,12 @@ class CatalogoDoIsolamentoTest {
 					assertThat(rs.getBoolean(1)).as("a aplicação não usa a sequência " + sequencia).isFalse();
 				}
 			}
-			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; C1 (D8): o aceite só lê e insere (o histórico não se apaga); P2 (V20): o painel_do_cliente lê, insere e atualiza, nunca apaga; o resto tem acesso total
+			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; C1 (D8): o aceite só lê e insere (o histórico não se apaga); P2 (V20): o painel_do_cliente e R3 (V26): o relatorio_config leem, inserem e atualizam, nunca apagam; o resto tem acesso total
 			for (String tabela : tabelasDeNegocio(c)) {
 				var esperados = switch (tabela) {
 					case "limite_do_cliente" -> List.of("SELECT");
 					case "aviso_de_limite", "aceite", "relatorio_emitido" -> List.of("INSERT", "SELECT");
-					case "painel_do_cliente" -> List.of("INSERT", "SELECT", "UPDATE");
+					case "painel_do_cliente", "relatorio_config" -> List.of("INSERT", "SELECT", "UPDATE");
 					default -> List.of("DELETE", "INSERT", "SELECT", "UPDATE");
 				};
 				assertThat(privilegios(s, tabela)).as(tabela).containsExactlyElementsOf(esperados);

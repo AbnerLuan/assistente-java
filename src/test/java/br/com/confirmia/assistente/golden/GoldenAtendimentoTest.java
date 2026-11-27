@@ -126,8 +126,9 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("POST /api/equipe/clientes/{id}/aceites", "rota nova da C1 (spec C), só da equipe: coberta por AceitesTest");
 		// spec R, R1: rotas novas do painel do cliente, sem comportamento do Python para comparar, e só existem com a chave dos relatórios ligada
 		for (String rota : new String[]{"GET /api/cliente/relatorios", "POST /api/cliente/relatorios", "GET /api/cliente/relatorios/previa",
-				"GET /api/cliente/relatorios/{id}"}) {
-			m.put(rota, "rota nova da R1 (spec R), só com a chave assistente.relatorios.ativo ligada: coberta por RelatoriosControllerTest");
+				"GET /api/cliente/relatorios/{id}", "GET /api/cliente/relatorios/config", "PUT /api/cliente/relatorios/config"}) {
+			m.put(rota,
+					"rota nova da R1 (spec R), só com a chave assistente.relatorios.ativo ligada (a config, também a conta-em-reais.ativo, R3): coberta por RelatoriosControllerTest e ContaEmReaisTest");
 		}
 		for (String rota : new String[]{"GET /api/conta/config", "POST /api/conta/cadastro", "POST /api/conta/verificar", "POST /api/conta/verificar/reenviar",
 				"POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir", "GET /api/conta/situacao"}) {
