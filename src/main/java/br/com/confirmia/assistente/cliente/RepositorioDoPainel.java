@@ -46,17 +46,20 @@ class RepositorioDoPainel {
 	/** Grava a primeira revisão das instruções; as seguintes não mudam o instante (a linha é do cliente do contexto, o RLS conferido por {@code tenant_id}). */
 	void marcarInstrucoesRevisadas() {
 		var agora = OffsetDateTime.now(relogio);
-		jdbc.sql("INSERT INTO painel_do_cliente (instrucoes_revisadas_em, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
-				+ "instrucoes_revisadas_em = COALESCE(painel_do_cliente.instrucoes_revisadas_em, EXCLUDED.instrucoes_revisadas_em), atualizado_em = EXCLUDED.atualizado_em")
+		jdbc.sql(
+				"INSERT INTO painel_do_cliente (instrucoes_revisadas_em, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+						+ "instrucoes_revisadas_em = COALESCE(painel_do_cliente.instrucoes_revisadas_em, EXCLUDED.instrucoes_revisadas_em), atualizado_em = EXCLUDED.atualizado_em")
 				.params(agora, agora).update();
 	}
 
 	/** Grava o primeiro "dispensar" dos primeiros passos. */
 	void dispensarPrimeirosPassos() {
 		var agora = OffsetDateTime.now(relogio);
-		jdbc.sql("INSERT INTO painel_do_cliente (primeiros_passos_dispensados_em, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
-				+ "primeiros_passos_dispensados_em = COALESCE(painel_do_cliente.primeiros_passos_dispensados_em, EXCLUDED.primeiros_passos_dispensados_em), "
-				+ "atualizado_em = EXCLUDED.atualizado_em").params(agora, agora).update();
+		jdbc.sql(
+				"INSERT INTO painel_do_cliente (primeiros_passos_dispensados_em, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+						+ "primeiros_passos_dispensados_em = COALESCE(painel_do_cliente.primeiros_passos_dispensados_em, EXCLUDED.primeiros_passos_dispensados_em), "
+						+ "atualizado_em = EXCLUDED.atualizado_em")
+				.params(agora, agora).update();
 	}
 
 	/** A IA já respondeu alguma conversa (a conversa de teste): um envio gravado cuja mensagem é do papel assistant, não qualquer envio. */

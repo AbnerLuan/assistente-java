@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
@@ -67,6 +68,10 @@ class AtendimentoDoClienteController {
 		var corpo = ModelosDoPainel.lerConfigDoClienteIn(Pydantic.corpoJson(requisicao, erros), erros);
 		erros.lancarSeHouver();
 		doPerfil.numeroExistente(id);
+		// O número acompanhado pela equipe (modo sombra) só a equipe muda: o cliente não sai dele pelo como_responde (e a leitura do corpo já recusa colocá-lo nele)
+		if (corpo.campos().containsKey("modo") && !sessao.dono() && "sombra".equals(gravacao.saida(id).get("modo"))) {
+			throw new ErroHttp(422, "número acompanhado pela equipe: só a equipe muda como a IA responde");
+		}
 		// Corpo vazio: nada a gravar (o caso de uso de hoje não aceita um UPDATE sem coluna)
 		var saida = corpo.campos().isEmpty() ? gravacao.saida(id) : gravacao.gravar(id, corpo.campos());
 		// A primeira vez que o cliente salva, o passo "revisar as instruções" fica feito (D14)
