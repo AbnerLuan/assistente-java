@@ -459,6 +459,18 @@
   "GET /api/cliente/identidade/logo": {
    "classe": "global"
   },
+  "GET /api/cliente/usuarios": {
+   "classe": "lista"
+  },
+  "POST /api/cliente/usuarios": {
+   "classe": "escrita"
+  },
+  "PUT /api/cliente/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/usuarios/{id}/senha": {
+   "classe": "por_id"
+  },
   "GET /api/cliente/inicio": {
    "classe": "global"
   },

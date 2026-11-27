@@ -49,10 +49,10 @@ class MigracaoDaV23Test {
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "20");
 		executar(banco.comoSuperusuario(), "INSERT INTO painel_do_cliente (tenant_id, instrucoes_revisadas_em) VALUES (1, '2026-10-01T10:00:00')");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V23 é nova sobre a V20 aqui").isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V23 e a V24 são as novas sobre a V20 aqui").isEqualTo(2);
 
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("23");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("24");
 		assertThat(um(s, "SELECT count(*) FROM painel_do_cliente WHERE tenant_id = 1 AND instrucoes_revisadas_em IS NOT NULL")).isEqualTo("1");
 		assertThat(um(s, "SELECT count(*) FROM painel_do_cliente WHERE nome_exibicao IS NULL AND logo IS NULL AND logo_tipo IS NULL AND logo_sha256 IS NULL"))
 				.isEqualTo("1");

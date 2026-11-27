@@ -32,8 +32,8 @@ class VoltaDaV13ParaV12Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 13 é de versão futura para quem só conhece até a 12").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V13 segue aplicada, e a V15 e a V16 também (a VE e a VP), até a V23 (a P3)")
-				.isEqualTo("23");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V13 segue aplicada, e a V15 e a V16 também (a VE e a VP), até a V24 (a P4)")
+				.isEqualTo("24");
 	}
 
 	@Test
