@@ -44,8 +44,8 @@ class IsolamentoNoBancoTest {
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
 				ResultSet rs = s.executeQuery("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' "
 						+ "AND c.relkind = 'r' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped) "
-						// as duas da V8 (F3b) e o aceite da V14 (C1) têm outra regra (só lê o limite; só lê e insere o aviso e o aceite): teste próprio
-						+ "AND c.relname NOT IN ('meta', 'log_servidor', 'painel_passe_usado', 'limite_do_cliente', 'aviso_de_limite', 'aceite') ORDER BY c.relname")) {
+						// as duas da V8 (F3b) e o aceite da V14 (C1) têm outra regra (só lê o limite; só lê e insere o aviso e o aceite); o relatório emitido da V21 (R1) também só lê e insere: teste próprio
+						+ "AND c.relname NOT IN ('meta', 'log_servidor', 'painel_passe_usado', 'limite_do_cliente', 'aviso_de_limite', 'aceite', 'relatorio_emitido') ORDER BY c.relname")) {
 			while (rs.next()) {
 				tabelas.add(rs.getString(1));
 			}

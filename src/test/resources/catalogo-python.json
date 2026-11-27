@@ -614,6 +614,39 @@
    ]
   },
   {
+   "funcao": "cliente_relatorio",
+   "rotulo": "Relatórios do atendimento",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/cliente/relatorios"
+    ],
+    [
+     "GET",
+     "/api/cliente/relatorios/previa"
+    ],
+    [
+     "GET",
+     "/api/cliente/relatorios/{id}"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/cliente/relatorios"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
    "funcao": "logs",
    "rotulo": "Logs",
    "perfis": [
@@ -914,6 +947,14 @@
     ]
    },
    {
+    "funcao": "cliente_relatorio",
+    "rotulo": "Relatórios do atendimento",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
     "funcao": "logs",
     "rotulo": "Logs",
     "niveis": [
@@ -946,6 +987,7 @@
    "atendimento_exclusao": "editar",
    "atendimento_integracao": "editar",
    "atendimento_assistente": "ver",
+   "cliente_relatorio": "editar",
    "logs": "ver"
   }
  }
