@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -31,13 +32,14 @@ public class ConfigDoAtendimento {
 	private static final Set<String> COLUNAS = Set.of("modo", "agente_id", "limite_diario_usd", "agrupamento_s", "carencia_s",
 			"retorno_ia_min", "horario_json", "fuso", "max_respostas_hora", "max_turnos_ia", "grupo_interno_jid",
 			"alerta_sem_resposta_min", "mensagem_transferencia", "ia_instrucoes", "ia_base", "ia_modelo", "papel",
-			"comandos_autorizados_json");
+			"comandos_autorizados_json", "nicho", "nicho_versao", "nicho_aplicado_em");
 
 	/** Todas as colunas de {@code atendimento_config}. */
 	public record Config(long numeroId, String modo, Long agenteId, Double limiteDiarioUsd, int agrupamentoS, int carenciaS,
 			int retornoIaMin, String horarioJson, String fuso, int maxRespostasHora, int maxTurnosIa, String grupoInternoJid,
 			int alertaSemRespostaMin, String mensagemTransferencia, String atualizadoEm, String iaInstrucoes, String iaBase,
-			String iaModelo, String papel, String comandosAutorizadosJson) {
+			String iaModelo, String papel, String comandosAutorizadosJson, @Nullable String nicho, @Nullable Integer nichoVersao,
+			@Nullable String nichoAplicadoEm) {
 	}
 
 	private static final RowMapper<Config> MAPEADOR = (rs, i) -> new Config(rs.getLong("numero_id"), rs.getString("modo"),
@@ -46,10 +48,15 @@ public class ConfigDoAtendimento {
 			rs.getInt("max_respostas_hora"), rs.getInt("max_turnos_ia"), rs.getString("grupo_interno_jid"),
 			rs.getInt("alerta_sem_resposta_min"), rs.getString("mensagem_transferencia"), rs.getString("atualizado_em"),
 			rs.getString("ia_instrucoes"), rs.getString("ia_base"), rs.getString("ia_modelo"), rs.getString("papel"),
-			rs.getString("comandos_autorizados_json"));
+			rs.getString("comandos_autorizados_json"), rs.getString("nicho"), inteiroOuNulo(rs, "nicho_versao"), rs.getString("nicho_aplicado_em"));
 
 	private static Long longOuNulo(ResultSet rs, String coluna) throws SQLException {
 		long valor = rs.getLong(coluna);
+		return rs.wasNull() ? null : valor;
+	}
+
+	private static @Nullable Integer inteiroOuNulo(ResultSet rs, String coluna) throws SQLException {
+		int valor = rs.getInt(coluna);
 		return rs.wasNull() ? null : valor;
 	}
 

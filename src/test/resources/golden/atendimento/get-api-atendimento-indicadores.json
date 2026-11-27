@@ -86,6 +86,10 @@
         "rotulo" : "problema de cadastro no sistema da empresa",
         "total" : 0
       }, {
+        "motivo" : "pergunta_de_saude",
+        "rotulo" : "pergunta de saúde (a equipe responde)",
+        "total" : 0
+      }, {
         "motivo" : "atendente",
         "rotulo" : "o colaborador assumiu escrevendo",
         "total" : 0
@@ -286,6 +290,10 @@
         }, {
           "motivo" : "falha_cadastro",
           "rotulo" : "problema de cadastro no sistema da empresa",
+          "total" : 0
+        }, {
+          "motivo" : "pergunta_de_saude",
+          "rotulo" : "pergunta de saúde (a equipe responde)",
           "total" : 0
         }, {
           "motivo" : "atendente",
