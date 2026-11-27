@@ -116,6 +116,14 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
+	void cap14_o_usuario_da_instalacao_sem_cliente_config_recebe_404_e_nao_403() {
+		String semFuncao = usuarioDoCliente(1, USUARIO_DE_A, "ana.a", Map.of("atendimento_indicadores", "ver"));
+		assertThat(registrar(semFuncao, "{\"acao\":\"revisei\"}")).isEqualTo(404);
+		assertThat(registrar(semFuncao, "{\"acao\":\"dispensar\"}")).isEqualTo(404);
+		assertThat(comoSuperusuario("SELECT count(*) FROM painel_do_cliente")).isEqualTo("0");
+	}
+
+	@Test
 	void cap14_corpo_invalido_da_422_e_nunca_grava() {
 		for (String corpo : List.of("{\"acao\":\"apagar\"}", "{\"acao\":\"REVISEI\"}", "{\"acao\":\"\"}", "{\"acao\":null}", "{\"acao\":1}",
 				"{\"acao\":[\"revisei\"]}",

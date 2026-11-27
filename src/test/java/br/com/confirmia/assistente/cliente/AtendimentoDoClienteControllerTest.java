@@ -445,6 +445,19 @@ class AtendimentoDoClienteControllerTest extends BaseDoPainelDoCliente {
 		assertThat(comoSuperusuario("SELECT count(*) FROM painel_do_cliente")).isEqualTo("0");
 	}
 
+	@Test
+	void o_usuario_da_instalacao_sem_cliente_config_recebe_404_e_nao_403_nas_rotas_de_configurar_a_ia() {
+		String semFuncao = usuarioDoCliente(1, USUARIO_DE_A, "ana.a", Map.of("atendimento_indicadores", "ver"));
+		var antesA = config(NUMERO_DE_A);
+		assertThat(status(get(semFuncao, NUMERO_DE_A))).isEqualTo(404);
+		assertThat(status(put(semFuncao, NUMERO_DE_A, "{\"instrucoes\":\"x\"}"))).isEqualTo(404);
+		assertThat(status(get(semFuncao, NUMERO_DE_B))).isEqualTo(404);
+		assertThat(status(put(semFuncao, NUMERO_DE_B, "{\"instrucoes\":\"x\"}"))).isEqualTo(404);
+		assertThat(config(NUMERO_DE_A)).isEqualTo(antesA);
+		assertThat(config(NUMERO_DE_B).get("ia_instrucoes").asString()).isEqualTo("instrucoes de antes");
+		assertThat(comoSuperusuario("SELECT count(*) FROM painel_do_cliente")).isEqualTo("0");
+	}
+
 	// --- segurança da sombra (D6) ---
 
 	@Test
