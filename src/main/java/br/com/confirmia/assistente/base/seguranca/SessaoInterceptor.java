@@ -34,11 +34,14 @@ class SessaoInterceptor implements HandlerInterceptor {
 	private final ServicoDeToken token;
 	private final Permissoes permissoes;
 	private final Perfil perfil;
+	private final boolean painelDoClienteAtivo;
 
-	SessaoInterceptor(ServicoDeToken token, Permissoes permissoes, Perfil perfil) {
+	SessaoInterceptor(ServicoDeToken token, Permissoes permissoes, Perfil perfil,
+			@org.springframework.beans.factory.annotation.Value("${assistente.painel-cliente.ativo:false}") boolean painelDoClienteAtivo) {
 		this.token = token;
 		this.permissoes = permissoes;
 		this.perfil = perfil;
+		this.painelDoClienteAtivo = painelDoClienteAtivo;
 	}
 
 	@Override
@@ -61,6 +64,10 @@ class SessaoInterceptor implements HandlerInterceptor {
 		Sessao sessao = token.sessaoDoCabecalho(request.getHeader("Authorization"));
 		request.setAttribute(Sessao.ATRIBUTO, sessao);
 		recusarNoAcesso(request, sessao.equipe());
+		if (metodo.hasMethodAnnotation(SoComPainelDoCliente.class) && !painelDoClienteAtivo) {
+			// Chave desligada: a rota não existe, nem para quem não teria a permissão (spec P, CAP.1)
+			throw new ErroHttp(404, "Not Found");
+		}
 		ExigePermissao exigida = metodo.getMethodAnnotation(ExigePermissao.class);
 		if (exigida == null) {
 			// A segunda trava do Python: rota de /api fora do catálogo nunca nasce aberta

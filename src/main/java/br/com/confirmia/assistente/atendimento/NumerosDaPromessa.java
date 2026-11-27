@@ -26,8 +26,11 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 @NoPerfilAtendimento
 public class NumerosDaPromessa {
 
-	/** Os números de um período; {@code foraDoHorario} são as conversas respondidas fora do horário (o "aha" do Início). */
-	public record Periodos(long atendidas, @JsonProperty("fora_do_horario") long foraDoHorario,
+	/**
+	 * Os números de um período; {@code foraDoHorario} são as conversas respondidas fora do horário (o "aha" do Início), {@code null} quando algum número do cliente não tem horário
+	 * configurado (sem horário, tudo contaria como fora e o destaque inflaria).
+	 */
+	public record Periodos(long atendidas, @JsonProperty("fora_do_horario") @Nullable Long foraDoHorario,
 			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS) {
 	}
 
@@ -38,7 +41,7 @@ public class NumerosDaPromessa {
 	@JsonPropertyOrder({"periodo", "atendidas", "fora_do_horario", "primeira_resposta_mediana_s", "esperando_agora", "sem_resposta_agora",
 			"passadas_para_a_equipe", "anterior",
 			"retomadas", "proximos_passos"})
-	public record Inicio(Janela periodo, long atendidas, @JsonProperty("fora_do_horario") long foraDoHorario,
+	public record Inicio(Janela periodo, long atendidas, @JsonProperty("fora_do_horario") @Nullable Long foraDoHorario,
 			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS, @JsonProperty("esperando_agora") long esperandoAgora,
 			@JsonProperty("sem_resposta_agora") long semRespostaAgora, @JsonProperty("passadas_para_a_equipe") long passadasParaAEquipe, Periodos anterior,
 			@Nullable Long retomadas, @JsonProperty("proximos_passos") @Nullable Long proximosPassos) {
@@ -63,9 +66,16 @@ public class NumerosDaPromessa {
 		long esperando = jdbc.sql("SELECT count(*) FROM atendimento_conversa WHERE estado = 'humano' AND aguardando_humano_desde IS NOT NULL")
 				.query(Long.class).single();
 		long semResposta = inteiro(this.semResposta.listar(null, 1), "total");
-		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), foraDoHorario(atual), mediana(atual), esperando,
-				semResposta,
-				transferencias(atual), new Periodos(atendidas(anterior), foraDoHorario(anterior), mediana(anterior)), null, null);
+		boolean contaOForaDoHorario = todosOsNumerosTemHorario();
+		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), contaOForaDoHorario ? foraDoHorario(atual) : null,
+				mediana(atual), esperando, semResposta, transferencias(atual),
+				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior)), null, null);
+	}
+
+	/** Todo número ativo do cliente que tem configuração tem ao menos uma faixa de horário (o {@code horario_json} guarda as faixas como listas de pares)? */
+	private boolean todosOsNumerosTemHorario() {
+		return jdbc.sql("SELECT c.horario_json FROM atendimento_config c JOIN numero n ON n.id = c.numero_id WHERE n.ativo").query(String.class).list().stream()
+				.allMatch(json -> json != null && json.matches("(?s).*\\[\\s*\\[.*"));
 	}
 
 	@SuppressWarnings("unchecked")

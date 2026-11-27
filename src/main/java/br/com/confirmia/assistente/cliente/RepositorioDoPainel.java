@@ -28,9 +28,9 @@ class RepositorioDoPainel {
 		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM numero WHERE ativo AND status = 'conectado')").query(Boolean.class).single();
 	}
 
-	/** Alguma configuração de número do cliente já tem instruções da IA escritas? */
+	/** Alguma configuração de número do cliente já tem instruções da IA escritas (alguma coisa além de espaço, quebra de linha e tabulação)? */
 	boolean temInstrucoes() {
-		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM atendimento_config WHERE ia_instrucoes IS NOT NULL AND btrim(ia_instrucoes) <> '')")
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM atendimento_config WHERE ia_instrucoes ~ '\\S')")
 				.query(Boolean.class).single();
 	}
 
