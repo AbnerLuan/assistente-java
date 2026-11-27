@@ -85,7 +85,7 @@ class IsolamentoNoBancoTest {
 
 	@Test
 	void a_semente_cobre_exatamente_as_tabelas_de_negocio_do_catalogo() {
-		assertThat(tabelas).hasSize(30).containsExactlyInAnyOrderElementsOf(SementeDeTodasAsTabelas.tabelas());
+		assertThat(tabelas).hasSize(31).containsExactlyInAnyOrderElementsOf(SementeDeTodasAsTabelas.tabelas());
 	}
 
 	@ParameterizedTest

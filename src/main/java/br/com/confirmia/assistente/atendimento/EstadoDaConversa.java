@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.NoSuchElementException;
 import java.util.function.LongConsumer;
 
@@ -496,6 +497,15 @@ public class EstadoDaConversa {
 	 * transferiu.
 	 */
 	public boolean transferir(long conversaId, String motivo, String origem) {
+		return transferir(conversaId, motivo, origem, null);
+	}
+
+	/**
+	 * A mesma, com {@code aoTransferir} na mesma transação: o resumo do pré-agendamento (VP, D13) e a passagem para o atendente saem juntos ou nenhum
+	 * dos dois. O que ele devolve (o id da linha de {@code proximo_passo}) vai ao evento só como referência e rótulo: o texto do resumo mora na
+	 * tabela, que tem o expurgo (D12.5), e nunca no evento.
+	 */
+	boolean transferir(long conversaId, String motivo, String origem, @Nullable Supplier<@Nullable Long> aoTransferir) {
 		return emTransacao(() -> {
 			String momento = agora();
 			int linhas = jdbc.sql("UPDATE atendimento_conversa SET estado = 'humano', aguardando_humano_desde = ?, "
@@ -504,7 +514,12 @@ public class EstadoDaConversa {
 			if (linhas == 0) {
 				return false;
 			}
-			evento(conversaId, "estado_alterado", "ia", "humano", origem, mapa("motivo", motivo));
+			Map<String, Object> dados = mapa("motivo", motivo);
+			Long linhaDoResumo = aoTransferir != null ? aoTransferir.get() : null;
+			if (linhaDoResumo != null) {
+				dados.put(ProximoPasso.CAMPO, mapa("id", linhaDoResumo, "rotulo", ProximoPasso.MOTIVO));
+			}
+			evento(conversaId, "estado_alterado", "ia", "humano", origem, dados);
 			return true;
 		});
 	}

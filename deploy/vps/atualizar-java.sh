@@ -367,6 +367,7 @@ rollback_para_anterior() {
 # A versão do schema com que a imagem da versão $1 é compatível (a migração $1 só acrescenta): vazio se a $1 não é compatível com nenhuma anterior
 versao_compativel_com() {
     case $1 in
+        16) echo 15 ;;
         15) echo 14 ;;
         14) echo 13 ;;
         13) echo 12 ;;
@@ -401,8 +402,8 @@ volta_do_schema() {
         aplicada=$((10#$aplicada))
         # A volta para uma imagem anterior à camada da equipe (V10) confere a senha do dono pela ADMIN_PASSWORD do .env: sem ela a anterior não sobe (F4a, D8)
         recusar_volta_sem_admin_password "$inst" "$alvo" "$aplicada" || { echo "A imagem anterior NÃO foi subida"; return 1; }
-        # Tabela de compatibilidade (spec F3, D18; F4, D8): a V6 (F2b), a V7 (F3a), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) e a V13 (VR, retomada) e a V14 (C1) e a V15 (VE, modelo do nicho) só acrescentam (funções e permissões ao papel assistente_resolvedor, o schema equipe), a V8 (F3b) só tabelas novas com tenant_id e
-        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 15 vale como na 14, na 14 como na 13, na 13 como na 12, na 12 como na 11, na 11 como na 10, na 10 como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
+        # Tabela de compatibilidade (spec F3, D18; F4, D8): a V6 (F2b), a V7 (F3a), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b), a V13 (VR, retomada), a V14 (C1), a V15 (VE, modelo do nicho) e a V16 (VP, próximo passo) só acrescentam (funções e permissões ao papel assistente_resolvedor, o schema equipe), a V8 (F3b) só tabelas novas com tenant_id e
+        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 16 vale como na 15, na 15 como na 14, na 14 como na 13, na 13 como na 12, na 12 como na 11, na 11 como na 10, na 10 como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
         # acrescenta a linha em versao_compativel_com (o test_flyway_no_rollback.py confere a tabela contra db/migration)
         while ((aplicada > alvo)) && [[ -n $(versao_compativel_com "$aplicada") ]]; do
             anterior_compativel=$(versao_compativel_com "$aplicada")

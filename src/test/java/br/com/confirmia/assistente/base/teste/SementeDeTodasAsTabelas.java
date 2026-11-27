@@ -99,6 +99,10 @@ public final class SementeDeTodasAsTabelas {
 						+ ", '2026-11-25T10:00:00+00:00'::timestamptz + interval '" + a.v() + " day', 1, 'enviando', now())");
 		modelo("contato_sem_retomada", true,
 				a -> "INSERT INTO contato_sem_retomada (numero_id, jid, origem, criado_em) VALUES (" + a.pai() + ", 'j-" + a.sufixo() + "', 'palavra', now())");
+		// V16 (VP, próximo passo): a chave única (conversa, wa_msg_id) pede o wa_msg_id por linha; o v já desloca o sufixo
+		modelo("proximo_passo", true,
+				a -> "INSERT INTO proximo_passo (conversa_id, numero_id, wa_msg_id, nome, procedimento, preferencia_horario, situacao, criado_em, atualizado_em) "
+						+ "VALUES (" + a.pai() + ", " + a.pai() + ", 'w-" + a.sufixo() + "', 'n', 'p', 'h', 'pre_agendado', now(), now())");
 	}
 
 	private SementeDeTodasAsTabelas() {
@@ -119,15 +123,15 @@ public final class SementeDeTodasAsTabelas {
 		return MODELOS.values().stream().map(m -> m.sql().apply(new Argumentos(n, n, 0))).toArray(String[]::new);
 	}
 
-	/** As três tabelas da V13 (retomada): quem semeia um banco que ainda não chegou à V13 não as tem. */
-	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada");
+	/** As tabelas da V13 (retomada, três) e da V16 (próximo passo, uma): quem semeia um banco que ainda não chegou a elas não as tem. */
+	private static final java.util.Set<String> DA_V13 = java.util.Set.of("retomada_config", "retomada_envio", "contato_sem_retomada", "proximo_passo");
 
-	/** As tabelas que existem até a V10 (todas menos as da V13). */
+	/** As tabelas que existem até a V10 (todas menos as da V13 em diante). */
 	public static List<String> tabelasAteAV10() {
 		return tabelas().stream().filter(t -> !DA_V13.contains(t)).toList();
 	}
 
-	/** A semente de um banco que ainda não tem a V13 (as migrações de versões anteriores semeiam antes de migrar). */
+	/** A semente de um banco que ainda não tem a V13 nem a V16 (as migrações de versões anteriores semeiam antes de migrar). */
 	public static String[] doClienteAteAV10(long n) {
 		return MODELOS.values().stream().filter(m -> !DA_V13.contains(m.tabela())).map(m -> m.sql().apply(new Argumentos(n, n, 0))).toArray(String[]::new);
 	}
