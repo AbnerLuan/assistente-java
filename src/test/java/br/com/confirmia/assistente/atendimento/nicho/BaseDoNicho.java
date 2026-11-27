@@ -10,8 +10,10 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Base dos testes da fatia VE (modelo do nicho): o atendimento com o provedor nuvem (Anthropic falsa do loopback) e o relógio de teste. Cada subclasse liga a
- * chave com {@code @TestPropertySource(properties = "assistente.modelo-de-nicho.ativo=true")}.
+ * chave com {@code @TestPropertySource(properties = "assistente.modelo-de-nicho.ativo=true")}. Os modelos vêm de {@code nichos-completos} (a estética sem
+ * marcador {@code [A ...]}), porque a aplicação do modelo real, com marcador, é recusada (modelo_incompleto).
  */
+@org.springframework.test.context.TestPropertySource(properties = "assistente.modelo-de-nicho.local=classpath*:nichos-completos")
 abstract class BaseDoNicho extends BaseDaNuvem {
 
 	static final String ROTA_DO_MODELO = "/api/atendimento/numeros/%d/modelo";
