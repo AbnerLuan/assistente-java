@@ -159,7 +159,7 @@ cifra só o transporte do recibo do gateway). `MascaraDeSegredos` mascara os log
   - **Justificativa:** cada fatia muda o comportamento de produção só quando a chave é ligada e o número é configurado.
     O que vai ao ar no lançamento não depende do Google.
 
-- **D2 (decisão da sessão, confirmar com o dono): elegibilidade da retomada.** Uma conversa entra na sequência de
+- **D2 (confirmada pelo dono em 2026-11-26): elegibilidade da retomada.** Uma conversa entra na sequência de
   retomada quando todas estas condições valem:
   1. a chave está ligada e a retomada está ligada no número;
   2. o modo do número é `ia_primeiro`, `humano_primeiro` ou `so_fora_do_horario` (`desligado` e `sombra` nunca retomam);
@@ -272,14 +272,14 @@ cifra só o transporte do recibo do gateway). `MascaraDeSegredos` mascara os log
   - "Responderam" conta as conversas em que o contato escreveu até 7 dias depois de uma retomada (o "clientes
     retomados" do cofre §4.4).
 
-- **D9 (decisão da sessão, confirmar com o dono): o modelo do nicho mora no código, versionado, e não no banco.**
+- **D9 (confirmada pelo dono em 2026-11-26): o modelo do nicho mora no código, versionado, e não no banco.**
   - **Onde:** `src/main/resources/nichos/estetica/` com `modelo.json` (`{nicho: "estetica", versao: 1, nome: "Estética"}`),
     `instrucoes.md`, `base.md`, `retomadas.json`, `mensagem_transferencia.txt` e `regras.md`. Os textos são da Ju; a
     spec entrega o esqueleto com conteúdo de exemplo, marcado `[A JU ESCREVE]`.
   - **Mudar o modelo** é PR, revisado como código. Não há tabela global nova (nada para a lista de `TabelasGlobais`).
   - Justificativa: hoje é um nicho e uma versão; tabela e tela de edição de modelo são para quando houver três nichos.
 
-- **D10 (decisão da sessão, confirmar com o dono): o que é copiado e o que é herdado.**
+- **D10 (confirmada pelo dono em 2026-11-26): o que é copiado e o que é herdado.**
 
   | Parte do modelo | Como vai ao cliente | Quem edita depois | Muda quando o modelo muda? |
   |---|---|---|---|
@@ -307,7 +307,7 @@ cifra só o transporte do recibo do gateway). `MascaraDeSegredos` mascara os log
   - `REGRAS` não muda (o golden do prompt sem nicho fica igual).
   - No provedor `empresa`, o nicho não se aplica: o prompt é do sistema da empresa (registrado).
 
-- **D12 (decisão da sessão, confirmar com o dono): dado de saúde nas conversas de estética.** O que esta spec acrescenta
+- **D12 (confirmada pelo dono em 2026-11-26): dado de saúde nas conversas de estética.** O que esta spec acrescenta
   ao que a P D17 já pôs no painel:
   1. **Regras herdadas da estética** (`regras.md`), resumidas:
      - nunca orienta sobre saúde, contraindicação, efeito colateral, dose, medicamento, gravidez ou doença;
@@ -327,7 +327,7 @@ cifra só o transporte do recibo do gateway). `MascaraDeSegredos` mascara os log
 
   Justificativa: playbook §5 ("a IA não orienta sobre saúde nem registra histórico clínico") e plano §6, risco 7.
 
-- **D13 (decisão da sessão, confirmar com o dono): próximo passo com resumo (VP).** `decidir` ganha
+- **D13 (confirmada pelo dono em 2026-11-26): próximo passo com resumo (VP).** `decidir` ganha
   `proximo_passo: {nome, procedimento, preferencia_horario}` (cada campo até 120 caracteres; obrigatórios os três), só
   aceito com `acao = transferir` e `motivo` igual a `pre_agendamento`, novo em `AUTOMATICAS`, rotulado
   "pré-agendamento: a cliente quer marcar".
@@ -345,7 +345,7 @@ cifra só o transporte do recibo do gateway). `MascaraDeSegredos` mascara os log
   - Justificativa: é o "pré-agendamento [...] passa à equipe com resumo" do cofre, sem Google. A VG2 reaproveita a
     mesma tabela.
 
-- **D14 (decisão da sessão, confirmar com o dono): Google Agenda, OAuth por cliente (VG1).**
+- **D14 (decisão da sessão; adiada para a Fase 4, decidir quando a VG1 começar): Google Agenda, OAuth por cliente (VG1).**
   - **Cliente OAuth:**
     - um cliente "Aplicativo da Web" **próprio da agenda** no mesmo projeto do Google Cloud do login (C4), com
       `GOOGLE_AGENDA_CLIENT_ID` e `GOOGLE_AGENDA_CLIENT_SECRET`;
@@ -409,7 +409,7 @@ cifra só o transporte do recibo do gateway). `MascaraDeSegredos` mascara os log
   - **O cliente HTTP do Google** (ADR-008) usa URLs configuráveis (`assistente.agenda.google.{autorizacao,token,
     revogacao,api}-url`), que apontam para o loopback em `application-test.yml` (`SemRedeTest`).
 
-- **D16 (decisão da sessão, confirmar com o dono): a IA marca com ferramentas, só quando habilitadas (VG2, garantia 5).**
+- **D16 (decisão da sessão; adiada para a Fase 4, decidir quando a VG1 começar): a IA marca com ferramentas, só quando habilitadas (VG2, garantia 5).**
   - **Ferramentas novas, só no provedor `nuvem`:**
     - `ver_horarios {procedimento?, preferencia?}` devolve até 4 inícios livres;
     - `marcar_avaliacao {inicio, nome, procedimento}` cria o evento.
@@ -456,7 +456,7 @@ cifra só o transporte do recibo do gateway). `MascaraDeSegredos` mascara os log
   - o horário de verão eventual é tratado pelo `ZoneId`, sem regra à mão;
   - o `Clock` injetado governa "agora".
 
-- **D18 (decisão da sessão, confirmar com o dono): conflitos.**
+- **D18 (decisão da sessão; adiada para a Fase 4, decidir quando a VG1 começar): conflitos.**
   1. `ver_horarios` só oferece o que o `freeBusy` diz livre.
   2. `marcar_avaliacao` **reconfere** o `freeBusy` daquele intervalo **sob uma trava por agenda**
      (`pg_advisory_xact_lock` de `(tenant_id, calendario_id)` numa transação curta, que vale entre instâncias). Se
@@ -481,7 +481,7 @@ cifra só o transporte do recibo do gateway). `MascaraDeSegredos` mascara os log
   - Justificativa: a idempotência fica no Google, que é onde o efeito acontece, e não depende de a nossa gravação ter
     terminado antes de uma queda.
 
-- **D20 (decisão da sessão, confirmar com o dono): Google fora do ar.**
+- **D20 (decisão da sessão; adiada para a Fase 4, decidir quando a VG1 começar): Google fora do ar.**
   - **Prazos:** conexão 2 s e total 5 s por chamada (`assistente.agenda.google.prazo-*`). Uma nova tentativa só para
     `freeBusy` e para criar o evento (é seguro pelo `id` da D19); renovar o token não tenta de novo.
   - **Falha (timeout, 5xx, 429):**
@@ -880,9 +880,8 @@ Cada uma com as opções; a recomendada vem primeiro e marcada.
 
 1. **Fatias (D1) — confirmada pelo dono em 2026-11-26 (opção a: lançar sem o Google Agenda):** (a) **VR, VE e VP para o lançamento; VG1 e VG2 (Google) na Fase 4, como decidido em 24/11 —
    recomendada**; (b) tudo antes do lançamento; (c) só a VR no lançamento.
-2. **Quem a retomada alcança (D2):** (a) **só quem escreveu primeiro, conversa com a IA, última mensagem da clínica,
-   até 30 dias; nova sequência a cada silêncio, teto de 6 por contato em 30 dias — recomendada**; (b) uma sequência só
-   por contato, para sempre; (c) também conversas que a equipe assumiu.
+2. ~~Quem a retomada alcança (D2)~~ **confirmada pelo dono em 2026-11-26: (a) só quem escreveu primeiro, conversa com a
+   IA, última mensagem da clínica, até 30 dias; nova sequência a cada silêncio, teto de 6 por contato em 30 dias.**
 3. **Texto da retomada (D3) — confirmada pelo dono em 2026-11-26 (opção a):** (a) **fixo, escrito pela clínica (padrão da Ju), sem link e sem IA — recomendada**;
    (b) fixo, com link permitido; (c) gerado pela IA a partir da conversa.
 4. **Horário permitido (D3) — confirmada pelo dono em 2026-11-26 (opção a):** (a) **padrão 09:00–19:00, seg a sáb, configurável só entre 08:00 e 20:00 —
@@ -891,26 +890,30 @@ Cada uma com as opções; a recomendada vem primeiro e marcada.
    atendido, só o proativo para — recomendada**; (b) só a lista de palavras; (c) bloquear o contato inteiro.
 6. **Tetos contra banimento (D5) — confirmada pelo dono em 2026-11-26 (opção a):** (a) **30 retomadas por número por dia, 45 a 180 s entre elas, pausa com 3 falhas,
    dentro do limite por hora da F3 — recomendada**; (b) 50 por dia; (c) sem teto próprio (só o da F3).
-7. **Modelo do nicho no código (D9):** (a) **arquivos versionados no repositório, aplicados pela equipe — recomendada**;
-   (b) tabela no banco com tela de edição pela equipe.
-8. **Copiado e herdado (D10):** (a) **instruções, base, retomadas e mensagem ao passar são copiadas e a clínica edita;
-   as regras de saúde são herdadas e ninguém apaga pelo painel — recomendada**; (b) tudo copiado (a clínica pode apagar
-   as regras de saúde); (c) tudo herdado (a clínica só acrescenta).
-9. **Dado de saúde (D12):** (a) **regras herdadas (não orienta, não pergunta histórico, transfere com
-   `pergunta_de_saude`); resumo e evento só com nome, procedimento e horário; retomada sem procedimento —
-   recomendada**; (b) o evento leva também um trecho da conversa; (c) nem o procedimento vai ao Google.
-10. **Próximo passo (D13):** (a) **a IA coleta nome, procedimento e preferência e transfere com o motivo
-    `pre_agendamento` e o resumo no grupo — recomendada**; (b) coleta e não transfere (a equipe vê só no painel).
-11. **Cliente OAuth da agenda (D14):** (a) **cliente próprio da agenda no mesmo projeto do login, escopos mínimos
-    (`calendarlist.readonly`, `freebusy`, `events.owned`) — recomendada**; (b) o mesmo cliente do login; (c) um projeto
-    do Google separado.
-12. **Quem conecta a agenda (D14):** (a) **só o responsável da conta, pelo painel — recomendada**; (b) qualquer usuário
-    com Configurar a IA; (c) a equipe Deu Retorno, com a senha da clínica (não recomendado).
-13. **Conflitos (D18):** (a) **`freeBusy` mais reconferência sob trava por agenda; o caso da recepção marcando no mesmo
-    milissegundo fica aceito — recomendada**; (b) reserva própria no banco antes do Google.
-14. **Google fora do ar (D20):** (a) **cai no pré-agendamento no mesmo pedido, freio de 10 min depois de 3 falhas —
-    recomendada**; (b) a IA diz "tente mais tarde".
-15. **O que a IA faz na agenda (D16):** (a) **só oferecer e marcar; remarcar e cancelar transferem — recomendada**;
-    (b) também remarcar e cancelar.
-16. **Evento no Google (D12.3):** (a) **"Avaliação · <primeiro nome>", com o procedimento e o telefone na descrição —
-    recomendada**; (b) só "Avaliação" e o telefone.
+7. ~~Modelo do nicho no código (D9)~~ **confirmada pelo dono em 2026-11-26: (a) arquivos versionados no repositório,
+   aplicados pela equipe.**
+8. ~~Copiado e herdado (D10)~~ **confirmada pelo dono em 2026-11-26: (a) instruções, base, retomadas e mensagem ao passar
+   são copiadas e a clínica edita; as regras de saúde são herdadas e ninguém apaga pelo painel.**
+9. ~~Dado de saúde (D12)~~ **confirmada pelo dono em 2026-11-26: (a) regras herdadas (não orienta, não pergunta histórico,
+   transfere com `pergunta_de_saude`); resumo e evento só com nome, procedimento e horário; retomada sem procedimento.**
+10. ~~Próximo passo (D13)~~ **confirmada pelo dono em 2026-11-26: (a) a IA coleta nome, procedimento e preferência e
+    transfere com o motivo `pre_agendamento` e o resumo no grupo.**
+
+As perguntas 11 a 16 são do Google Agenda (VG1 e VG2) e ficam **adiadas para a Fase 4 (decidir quando a VG1 começar)**;
+a opção recomendada de cada uma segue como proposta.
+
+11. ~~Cliente OAuth da agenda (D14)~~ **adiada para a Fase 4 (decidir quando a VG1 começar).** Opções: (a) **cliente
+    próprio da agenda no mesmo projeto do login, escopos mínimos (`calendarlist.readonly`, `freebusy`, `events.owned`) —
+    recomendada**; (b) o mesmo cliente do login; (c) um projeto do Google separado.
+12. ~~Quem conecta a agenda (D14)~~ **adiada para a Fase 4 (decidir quando a VG1 começar).** Opções: (a) **só o
+    responsável da conta, pelo painel — recomendada**; (b) qualquer usuário com Configurar a IA; (c) a equipe Deu
+    Retorno, com a senha da clínica (não recomendado).
+13. ~~Conflitos (D18)~~ **adiada para a Fase 4 (decidir quando a VG1 começar).** Opções: (a) **`freeBusy` mais
+    reconferência sob trava por agenda; o caso da recepção marcando no mesmo milissegundo fica aceito — recomendada**;
+    (b) reserva própria no banco antes do Google.
+14. ~~Google fora do ar (D20)~~ **adiada para a Fase 4 (decidir quando a VG1 começar).** Opções: (a) **cai no
+    pré-agendamento no mesmo pedido, freio de 10 min depois de 3 falhas — recomendada**; (b) a IA diz "tente mais tarde".
+15. ~~O que a IA faz na agenda (D16)~~ **adiada para a Fase 4 (decidir quando a VG1 começar).** Opções: (a) **só
+    oferecer e marcar; remarcar e cancelar transferem — recomendada**; (b) também remarcar e cancelar.
+16. ~~Evento no Google (D12.3)~~ **adiada para a Fase 4 (decidir quando a VG1 começar).** Opções: (a) **"Avaliação ·
+    <primeiro nome>", com o procedimento e o telefone na descrição — recomendada**; (b) só "Avaliação" e o telefone.
