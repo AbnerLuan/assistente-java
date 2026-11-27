@@ -109,9 +109,11 @@ class RepositorioDeAtivacao {
 	}
 
 	/** As ativações ainda sem decisão (nem aprovadas nem recusadas), do cadastro mais antigo ao mais novo. */
-	List<Registro> semDecisao(int limite) {
-		return jdbc.sql("SELECT " + COLUNAS + " FROM equipe.ativacao WHERE aprovado_em IS NULL AND recusado_em IS NULL ORDER BY criado_em, cliente_id LIMIT ?")
-				.param(limite).query((rs, i) -> registro(rs)).list();
+	List<Registro> semDecisao(int limite, int pular) {
+		return jdbc
+				.sql("SELECT " + COLUNAS
+						+ " FROM equipe.ativacao WHERE aprovado_em IS NULL AND recusado_em IS NULL ORDER BY criado_em, cliente_id LIMIT ? OFFSET ?")
+				.params(limite, pular).query((rs, i) -> registro(rs)).list();
 	}
 
 	Optional<Registro> registroDoCliente(long clienteId) {
@@ -122,6 +124,11 @@ class RepositorioDeAtivacao {
 	List<Long> recusadosParaExpurgar(OffsetDateTime limite, int maximo) {
 		return jdbc.sql("SELECT cliente_id FROM equipe.ativacao WHERE recusado_em < ? AND dados_apagados_em IS NULL ORDER BY recusado_em, cliente_id LIMIT ?")
 				.params(limite, maximo).query(Long.class).list();
+	}
+
+	/** O nome do cliente recusado vira um marcador (V22); falso se o cliente não está encerrado com recusa. */
+	boolean anonimizarClienteRecusado(long clienteId) {
+		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.anonimizar_cliente_recusado(?)").param(clienteId).query(Boolean.class).single());
 	}
 
 	void marcarDadosApagados(long clienteId, OffsetDateTime momento) {

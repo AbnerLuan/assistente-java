@@ -60,6 +60,15 @@ public final class ModelosDeEmail {
 				null, null, "Aviso automático.");
 	}
 
+	/** O aviso à equipe quando o total diário de cadastros novos estoura (D16, D20): um por dia. */
+	public static Email limiteDeCadastros(String para, String dia, int limite) {
+		return montar(para, "Deu Retorno: limite diário de cadastros atingido", "limite-cadastros:" + dia, "Limite diário de cadastros",
+				"Hoje (" + dia + ") chegamos a " + limite
+						+ " cadastros novos. Os próximos recebem \"cadastro indisponível\" até amanhã. Se não foi você, vale olhar se há abuso.",
+				null, null,
+				"Aviso automático, um por dia.");
+	}
+
 	/** O e-mail ao cliente quando a equipe aprova o cadastro (D11): o link do painel. */
 	public static Email contaAtivada(String para, String nome, String link, String chave) {
 		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Olá, " + nome + "!",

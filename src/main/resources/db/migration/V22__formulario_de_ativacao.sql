@@ -8,6 +8,8 @@
 --     transação só: ou o cliente fica ativo com a conta, ou nada muda.
 --   * equipe.recusar_cliente(...): a recusa (cliente encerrado, motivo guardado só em equipe.ativacao, auditoria no cliente) numa transação só, com o cliente travado: uma aprovação
 --     concorrente espera e encontra a situação mudada (uma ganha, a outra recebe falso).
+--   * equipe.anonimizar_cliente_recusado(bigint): o expurgo dos recusados (D19) troca o nome do cliente (a aplicação não tem UPDATE em cliente) por "cliente encerrado #<id>"; só para
+--     cliente 'encerrado' com recusado_em na ativação.
 --   * equipe.aprovados_desde(timestamptz): só a contagem de aprovações do período (o aviso à equipe, D20, e a fila, D10), que qualquer conexão da aplicação pode perguntar: não devolve
 --     nenhum dado de cliente.
 --
@@ -98,6 +100,22 @@ BEGIN
 END
 $$;
 
+-- O nome do cliente recusado é dado pessoal (nasce como o nome da pessoa): 90 dias depois da recusa o expurgo o troca por um marcador. Só cliente 'encerrado' com a recusa gravada na ativação;
+-- falso fora da camada ou fora dessa condição
+CREATE FUNCTION equipe.anonimizar_cliente_recusado(p_cliente bigint) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, pg_temp
+  AS $$
+BEGIN
+  IF equipe.app_camada_atual() IS DISTINCT FROM 'equipe' THEN
+    RETURN false;
+  END IF;
+  UPDATE public.cliente SET nome = 'cliente encerrado #' || id
+    WHERE id = p_cliente AND situacao = 'encerrado'
+      AND EXISTS (SELECT 1 FROM equipe.ativacao a WHERE a.cliente_id = p_cliente AND a.recusado_em IS NOT NULL);
+  RETURN FOUND;
+END
+$$;
+
 -- Só a contagem das aprovações a partir de um momento: sem dado de cliente, pode ser perguntada de qualquer conexão (o aviso à equipe sai da rota do cliente que envia o formulário)
 CREATE FUNCTION equipe.aprovados_desde(p_desde timestamptz) RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER
   SET search_path = pg_catalog, pg_temp
@@ -106,18 +124,22 @@ CREATE FUNCTION equipe.aprovados_desde(p_desde timestamptz) RETURNS integer LANG
 ALTER FUNCTION equipe.aprovar_cliente(bigint, bigint, text, text, jsonb, text, text, text) OWNER TO ${usuario_resolvedor};
 ALTER FUNCTION equipe.recusar_cliente(bigint, text, text, text) OWNER TO ${usuario_resolvedor};
 ALTER FUNCTION equipe.aprovados_desde(timestamptz) OWNER TO ${usuario_resolvedor};
+ALTER FUNCTION equipe.anonimizar_cliente_recusado(bigint) OWNER TO ${usuario_resolvedor};
 
 REVOKE CREATE ON SCHEMA equipe FROM ${usuario_resolvedor};
 
 -- O que o papel faz a mais: a conta de cobrança (insere e atualiza só estas colunas), a ativação (recusa) e a leitura da origem e da aprovação (a contagem)
 GRANT INSERT (cliente_id, razao_social, documento, email_cobranca, criado_em, atualizado_em), UPDATE (razao_social, documento, atualizado_em), SELECT (cliente_id)
   ON TABLE equipe.conta TO ${usuario_resolvedor};
+GRANT UPDATE (nome) ON TABLE public.cliente TO ${usuario_resolvedor};
 GRANT SELECT (origem, aprovado_em), UPDATE (recusado_em, motivo_recusa) ON TABLE equipe.ativacao TO ${usuario_resolvedor};
 
 -- Quem executa: só a aplicação (o EXECUTE padrão é de PUBLIC)
 REVOKE ALL ON FUNCTION equipe.aprovar_cliente(bigint, bigint, text, text, jsonb, text, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION equipe.recusar_cliente(bigint, text, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION equipe.aprovados_desde(timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION equipe.anonimizar_cliente_recusado(bigint) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION equipe.aprovar_cliente(bigint, bigint, text, text, jsonb, text, text, text) TO ${usuario_app};
 GRANT EXECUTE ON FUNCTION equipe.recusar_cliente(bigint, text, text, text) TO ${usuario_app};
 GRANT EXECUTE ON FUNCTION equipe.aprovados_desde(timestamptz) TO ${usuario_app};
+GRANT EXECUTE ON FUNCTION equipe.anonimizar_cliente_recusado(bigint) TO ${usuario_app};

@@ -76,6 +76,8 @@ public class FormularioDeAtivacao {
 		}
 	}
 
+	private static final String CLIENTE_PENDENTE = "EXISTS (SELECT 1 FROM cliente WHERE situacao = 'pendente')";
+	private static final Pattern SO_ASCII = Pattern.compile("\\p{ASCII}*");
 	private static final Pattern DOCUMENTO_VALIDO = Pattern.compile("[0-9A-Z]{11}|[0-9A-Z]{14}");
 	private static final Pattern PONTUACAO_DO_DOCUMENTO = Pattern.compile("[.\\-/\\s]");
 	private static final Pattern PONTUACAO_DO_TELEFONE = Pattern.compile("[()\\s+.\\-]");
@@ -117,6 +119,9 @@ public class FormularioDeAtivacao {
 				continue;
 			}
 			var locDoCampo = Pydantic.loc(loc, campo.nome());
+			if (Pydantic.surrogateSolto(erros, locDoCampo, no)) {
+				continue;
+			}
 			String texto = Pydantic.texto(erros, locDoCampo, no, true, null, campo.maximo(), null);
 			if (texto == null || texto.isEmpty()) {
 				continue;
@@ -132,7 +137,7 @@ public class FormularioDeAtivacao {
 
 	private @Nullable String normalizar(String campo, String texto, Erros erros, List<Object> loc) {
 		return switch (campo) {
-			case DOCUMENTO -> soSe(PONTUACAO_DO_DOCUMENTO.matcher(texto).replaceAll("").toUpperCase(Locale.ROOT), DOCUMENTO_VALIDO,
+			case DOCUMENTO -> soSe(documentoEmMaiusculas(texto), DOCUMENTO_VALIDO,
 					"Value error, informe o CPF (11 dígitos) ou o CNPJ (14 caracteres)", erros, loc);
 			case WHATSAPP ->
 				soSe(PONTUACAO_DO_TELEFONE.matcher(texto).replaceAll(""), TELEFONE_VALIDO, "Value error, informe o celular com DDD (só números)", erros, loc);
@@ -140,6 +145,15 @@ public class FormularioDeAtivacao {
 			case NICHO -> umDe(texto, propriedades.nichos(), erros, loc);
 			default -> texto;
 		};
+	}
+
+	/**
+	 * Sem pontuação e em maiúsculas, mas só se for ASCII: {@code toUpperCase} leva "ı" e "ſ" (que não são ASCII) para "I" e "S", e um documento não pode virar outro por isso. Fora de
+	 * ASCII, devolve o texto como veio, que o padrão recusa.
+	 */
+	private static String documentoEmMaiusculas(String texto) {
+		String limpo = PONTUACAO_DO_DOCUMENTO.matcher(texto).replaceAll("");
+		return SO_ASCII.matcher(limpo).matches() ? limpo.toUpperCase(Locale.ROOT) : limpo;
 	}
 
 	/** O valor se casa com o padrão; senão registra a mensagem e devolve nulo. */
@@ -162,22 +176,25 @@ public class FormularioDeAtivacao {
 	 */
 	public Formulario salvar(Map<String, String> respostas) {
 		OffsetDateTime agora = OffsetDateTime.now(relogio);
-		int gravadas = jdbc.sql("INSERT INTO formulario_de_ativacao (respostas, versao_do_formulario, criado_em, atualizado_em) VALUES (?::jsonb, ?, ?, ?) "
+		// A situação pendente vai na própria instrução (nada de conferir antes e gravar depois)
+		int gravadas = jdbc.sql("INSERT INTO formulario_de_ativacao (respostas, versao_do_formulario, criado_em, atualizado_em) "
+				+ "SELECT ?::jsonb, ?::int, ?::timestamptz, ?::timestamptz WHERE " + CLIENTE_PENDENTE + " "
 				+ "ON CONFLICT ON CONSTRAINT formulario_de_ativacao_pkey DO UPDATE SET respostas = EXCLUDED.respostas, versao_do_formulario = EXCLUDED.versao_do_formulario, "
-				+ "atualizado_em = EXCLUDED.atualizado_em WHERE formulario_de_ativacao.enviado_em IS NULL")
+				+ "atualizado_em = EXCLUDED.atualizado_em WHERE formulario_de_ativacao.enviado_em IS NULL AND " + CLIENTE_PENDENTE)
 				.params(JSON.writeValueAsString(respostas), VERSAO, agora, agora).update();
 		if (gravadas == 0) {
-			throw new ErroHttp(409, "formulario_enviado");
+			throw negado();
 		}
 		return ler();
 	}
 
 	/**
-	 * Marca o formulário como enviado, uma vez só ({@code UPDATE ... WHERE enviado_em IS NULL}): o segundo envio, inclusive o concorrente, recebe {@code 409 formulario_enviado}. Os campos
-	 * obrigatórios precisam estar preenchidos ({@code 422} com os que faltam). Roda na transação de quem chama, junto com os aceites.
+	 * Marca o formulário como enviado, uma vez só. A linha é lida com {@code FOR UPDATE} (um rascunho concorrente espera) e os campos obrigatórios são conferidos sobre o que está travado
+	 * ({@code 422} com os que faltam); o {@code UPDATE} leva {@code enviado_em IS NULL} e o cliente {@code pendente} na própria condição. O segundo envio, inclusive o concorrente, recebe
+	 * {@code 409 formulario_enviado}. Roda na transação de quem chama, junto com os aceites.
 	 */
 	public Formulario marcarEnviado() {
-		var atual = ler();
+		var atual = linha(true).orElse(new Formulario(Map.of(), VERSAO, null, null));
 		var erros = new Erros();
 		if (atual.estado() == Estado.ENVIADO) {
 			throw new ErroHttp(409, "formulario_enviado");
@@ -188,12 +205,20 @@ public class FormularioDeAtivacao {
 			}
 		}
 		erros.lancarSeHouver();
-		int enviados = jdbc.sql("UPDATE formulario_de_ativacao SET enviado_em = ?, atualizado_em = ? WHERE enviado_em IS NULL")
-				.params(OffsetDateTime.now(relogio), OffsetDateTime.now(relogio)).update();
+		OffsetDateTime agora = OffsetDateTime.now(relogio);
+		int enviados = jdbc.sql("UPDATE formulario_de_ativacao SET enviado_em = ?, atualizado_em = ? WHERE enviado_em IS NULL AND " + CLIENTE_PENDENTE)
+				.params(agora, agora)
+				.update();
 		if (enviados == 0) {
-			throw new ErroHttp(409, "formulario_enviado");
+			throw negado();
 		}
 		return ler();
+	}
+
+	/** Por que a gravação não aconteceu: o cliente deixou de ser pendente ou o formulário já foi enviado. */
+	private ErroHttp negado() {
+		boolean pendente = Boolean.TRUE.equals(jdbc.sql("SELECT " + CLIENTE_PENDENTE).query(Boolean.class).single());
+		return new ErroHttp(409, pendente ? "formulario_enviado" : "cliente_nao_pendente");
 	}
 
 	/** Apaga o formulário do cliente do contexto (o expurgo dos recusados, D19). */
@@ -202,7 +227,13 @@ public class FormularioDeAtivacao {
 	}
 
 	private Optional<Formulario> linha() {
-		return jdbc.sql("SELECT respostas::text AS respostas, versao_do_formulario, enviado_em, atualizado_em FROM formulario_de_ativacao")
+		return linha(false);
+	}
+
+	private Optional<Formulario> linha(boolean travar) {
+		return jdbc
+				.sql("SELECT respostas::text AS respostas, versao_do_formulario, enviado_em, atualizado_em FROM formulario_de_ativacao"
+						+ (travar ? " FOR UPDATE" : ""))
 				.query((rs, i) -> new Formulario(ordenadas(rs.getString("respostas")), rs.getInt("versao_do_formulario"), rs.getString("enviado_em"),
 						rs.getString("atualizado_em")))
 				.optional();

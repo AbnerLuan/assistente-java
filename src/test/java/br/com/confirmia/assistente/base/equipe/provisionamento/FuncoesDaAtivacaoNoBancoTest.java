@@ -185,13 +185,50 @@ class FuncoesDaAtivacaoNoBancoTest {
 		}
 	}
 
+	private static Boolean anonimizar(DataSource fonte, long cliente) throws SQLException {
+		try (Connection c = fonte.getConnection(); var ps = c.prepareStatement("SELECT equipe.anonimizar_cliente_recusado(?)")) {
+			ps.setLong(1, cliente);
+			try (var rs = ps.executeQuery()) {
+				rs.next();
+				return rs.getBoolean(1);
+			}
+		}
+	}
+
+	@Test
+	void anonimizar_so_vale_na_camada_e_so_para_cliente_encerrado_com_recusa() throws SQLException {
+		var banco = PostgresDeTeste.migrado();
+		long recusado = pendente(banco, 7);
+		long aprovado = pendente(banco, 8);
+		long pendenteAinda = pendente(banco, 9);
+		assertThat(recusar(banco.comoAppNaCamada(), recusado)).isTrue();
+		assertThat(aprovar(banco.comoAppNaCamada(), aprovado)).isTrue();
+		// encerrado sem recusa na ativação (SQL do dono): também não
+		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement()) {
+			s.execute("INSERT INTO cliente (id, nome, situacao) VALUES (10, 'Dez', 'encerrado')");
+			s.execute(
+					"INSERT INTO equipe.ativacao (cliente_id, responsavel_usuario_id, nicho, origem, criado_em) VALUES (10, 1, 'estetica', 'autocadastro', now())");
+		}
+		for (var fonte : new DataSource[]{banco.comoAppDoCliente(1), banco.comoAppDoCliente(7), banco.comoAppSemCliente(),
+				banco.comoAppComCamadaCrua("EQUIPE")}) {
+			assertThat(anonimizar(fonte, recusado)).isFalse();
+		}
+		assertThat(escalar(banco, "SELECT nome FROM cliente WHERE id = 7")).isEqualTo("C7");
+		for (long outro : new long[]{aprovado, pendenteAinda, 10, 999}) {
+			assertThat(anonimizar(banco.comoAppNaCamada(), outro)).as("cliente " + outro).isFalse();
+		}
+		assertThat(escalar(banco, "SELECT nome FROM cliente WHERE id = 8")).isEqualTo("C8");
+		assertThat(anonimizar(banco.comoAppNaCamada(), recusado)).isTrue();
+		assertThat(escalar(banco, "SELECT nome FROM cliente WHERE id = 7")).isEqualTo("cliente encerrado #7");
+	}
+
 	@Test
 	void as_funcoes_sao_do_resolvedor_com_search_path_fixo_e_so_a_aplicacao_executa() throws SQLException {
 		var banco = PostgresDeTeste.migrado();
 		try (Connection c = banco.comoSuperusuario().getConnection(); Statement s = c.createStatement();
 				var rs = s.executeQuery("SELECT p.proname, r.rolname, p.prosecdef, p.proconfig::text, has_function_privilege('public', p.oid, 'EXECUTE'), "
 						+ "has_function_privilege('" + PostgresDeTeste.APP + "', p.oid, 'EXECUTE') FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner "
-						+ "WHERE p.pronamespace = 'equipe'::regnamespace AND p.proname IN ('aprovar_cliente', 'recusar_cliente', 'aprovados_desde') ORDER BY p.proname")) {
+						+ "WHERE p.pronamespace = 'equipe'::regnamespace AND p.proname IN ('aprovar_cliente', 'recusar_cliente', 'aprovados_desde', 'anonimizar_cliente_recusado') ORDER BY p.proname")) {
 			int vistas = 0;
 			while (rs.next()) {
 				vistas++;
@@ -201,7 +238,7 @@ class FuncoesDaAtivacaoNoBancoTest {
 				assertThat(rs.getBoolean(5)).as(rs.getString(1) + ": EXECUTE para PUBLIC").isFalse();
 				assertThat(rs.getBoolean(6)).isTrue();
 			}
-			assertThat(vistas).isEqualTo(3);
+			assertThat(vistas).isEqualTo(4);
 		}
 	}
 

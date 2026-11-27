@@ -79,8 +79,19 @@ public class Aprovacao {
 	/** Os clientes {@code pendente}, do mais antigo ao mais novo (D10). Só a equipe na instalação dela chega aqui (a rota confere). */
 	public Fila fila() {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
-			var cadastros = ativacoes.semDecisao(LIMITE_DA_FILA).stream().map(this::carregar).flatMap(Optional::stream)
-					.filter(c -> "pendente".equals(c.situacao())).toList();
+			// A situação é do cliente (outro contexto): o filtro vem antes do limite, lendo as ativações sem decisão em lotes até juntar os pendentes que cabem na fila
+			var cadastros = new java.util.ArrayList<Cadastro>();
+			int pular = 0;
+			while (cadastros.size() < LIMITE_DA_FILA) {
+				var lote = ativacoes.semDecisao(LIMITE_DA_FILA, pular);
+				lote.stream().map(this::carregar).flatMap(Optional::stream).filter(c -> "pendente".equals(c.situacao()))
+						.limit(LIMITE_DA_FILA - cadastros.size())
+						.forEach(cadastros::add);
+				if (lote.size() < LIMITE_DA_FILA) {
+					break;
+				}
+				pular += LIMITE_DA_FILA;
+			}
 			return new Fila(ativacoes.aprovadosDesde(desdeDoRitmo()), cadastros);
 		});
 	}
@@ -109,8 +120,12 @@ public class Aprovacao {
 		if (cadastro.formulario().estado() != FormularioDeAtivacao.Estado.ENVIADO) {
 			throw new ErroHttp(409, "formulario_nao_enviado");
 		}
-		provisionamento.aprovar(clienteId, membro, respostas.getOrDefault(FormularioDeAtivacao.RAZAO_SOCIAL, ""),
-				respostas.getOrDefault(FormularioDeAtivacao.DOCUMENTO, ""), cadastro.responsavel().email());
+		String razaoSocial = respostas.get(FormularioDeAtivacao.RAZAO_SOCIAL);
+		String documento = respostas.get(FormularioDeAtivacao.DOCUMENTO);
+		if (razaoSocial == null || razaoSocial.isBlank() || documento == null || documento.isBlank()) {
+			throw new ErroHttp(409, "formulario_incompleto");
+		}
+		provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email());
 		return new Decisao(avisarOCliente(ModelosDeEmail.contaAtivada(cadastro.responsavel().email(), cadastro.responsavel().nome(), links.entrar(),
 				"ativada:" + clienteId), clienteId));
 	}

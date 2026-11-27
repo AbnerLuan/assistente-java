@@ -247,6 +247,34 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 	}
 
 	@Test
+	void aprovar_com_razao_social_ou_documento_vazios_da_409_e_nada_muda() {
+		var p = novoPendente("ana@clinica.com.br");
+		preencherEEnviar(p, "Clínica Aurora");
+		// um formulário enviado sem razão social (só possível por SQL: o envio exige os campos)
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(p.clienteId(),
+				"UPDATE formulario_de_ativacao SET respostas = respostas - 'razao_social'");
+		var r = aprovar(p.clienteId());
+		assertThat(status(r)).isEqualTo(409);
+		assertThat(detalhe(r)).isEqualTo("formulario_incompleto");
+		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT situacao FROM cliente")).isEqualTo("pendente");
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.conta WHERE cliente_id = ?", p.clienteId())).isZero();
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(p.clienteId(),
+				"UPDATE formulario_de_ativacao SET respostas = jsonb_set(respostas, '{razao_social}', '\"X\"') - 'documento'");
+		assertThat(detalhe(aprovar(p.clienteId()))).isEqualTo("formulario_incompleto");
+	}
+
+	@Test
+	void a_fila_filtra_por_situacao_antes_do_limite() {
+		// ativações sem decisão cujo cliente não é pendente (ativado por SQL) não ocupam lugar na fila
+		var p = novoPendente("ana@clinica.com.br");
+		var q = novoPendente("bia@clinica.com.br");
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(p.clienteId(), "UPDATE cliente SET situacao = 'ativo'");
+		var fila = corpo(obter("/api/equipe/cadastros", tokenDaEquipe())).get("cadastros");
+		assertThat(fila).hasSize(1);
+		assertThat(fila.get(0).get("id").asLong()).isEqualTo(q.clienteId());
+	}
+
+	@Test
 	void recusar_sem_formulario_enviado_tambem_vale() {
 		var p = novoPendente("ana@clinica.com.br");
 		assertThat(status(recusar(p.clienteId(), "spam"))).isEqualTo(200);
@@ -290,6 +318,11 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 		preencherEEnviar(aprovado, "Clínica Bia");
 		assertThat(status(aprovar(aprovado.clienteId()))).isEqualTo(200);
 		assertThat(status(recusar(p.clienteId(), "perfil"))).isEqualTo(200);
+		// a auditoria de uma ação da própria pessoa (login = e-mail dela) e a da equipe sobre o cliente
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(p.clienteId(),
+				"INSERT INTO painel_auditoria (tenant_id, usuario_id, login, metodo, rota, status, criado_em) VALUES (" + p.clienteId() + ", " + p.usuarioId()
+						+ ", 'ana@clinica.com.br', 'PUT', '/api/conta/ativacao', 200, now())");
+		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT nome FROM cliente")).as("antes do prazo o nome fica").isEqualTo("Dra. Ana");
 		var parte = partes.stream().filter(x -> x.mensagemDeFalha().contains("recusados")).findFirst().orElseThrow();
 		assertThat(parte.daCamada()).isTrue();
 
@@ -304,6 +337,15 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM formulario_de_ativacao")).isZero();
 		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM painel_usuario")).isZero();
 		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM identidade_do_usuario")).isZero();
+		// o nome do cliente (o da pessoa) e o e-mail dela na auditoria saem; a ação da equipe na auditoria fica
+		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT nome FROM cliente")).isEqualTo("cliente encerrado #" + p.clienteId());
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM painel_auditoria WHERE login LIKE '%ana@clinica%'")).isZero();
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM painel_auditoria WHERE usuario_id = ?", p.usuarioId())).isGreaterThan(0);
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM painel_auditoria WHERE usuario_id = ? AND login <> ?", p.usuarioId(),
+				"usuario_expurgado:" + p.usuarioId())).isZero();
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM painel_auditoria WHERE login = 'equipe:dono'")).isEqualTo(1L);
+		// o nome do cliente aprovado não é tocado
+		assertThat(escalarNoCliente(aprovado.clienteId(), String.class, "SELECT nome FROM cliente")).isNotEqualTo("cliente encerrado #" + aprovado.clienteId());
 		// o cliente fica encerrado e os aceites ficam (5 anos)
 		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT situacao FROM cliente")).isEqualTo("encerrado");
 		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM aceite")).isEqualTo(6L);

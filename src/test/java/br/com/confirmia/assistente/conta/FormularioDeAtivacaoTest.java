@@ -1,16 +1,22 @@
 package br.com.confirmia.assistente.conta;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
+import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.cliente.IdDoCliente;
+import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.teste.BaseDaAtivacao;
 
 /**
@@ -243,6 +249,86 @@ class FormularioDeAtivacaoTest extends BaseDaAtivacao {
 		assertThat(aviso.para()).isEqualTo("equipe@exemplo.test");
 		assertThat(aviso.assunto()).doesNotContain("\n").doesNotContain("\r").contains("Bcc: alguem@exemplo.test");
 		assertThat(aviso.html()).contains("&lt;b&gt;Aurora&lt;/b&gt;").doesNotContain("<b>Aurora</b>");
+	}
+
+	@Test
+	void documento_com_letra_que_o_toUpperCase_leva_para_ascii_e_recusado() {
+		var p = novoPendente("ana@clinica.com.br");
+		// "ı" (i sem ponto) e "ſ" (s longo) viram "I" e "S" no toUpperCase: um documento não pode virar outro por isso
+		for (String falso : List.of("ı".repeat(11), "ſ".repeat(14), "1122233300ı", "ABCDEFGHIJKſ0A")) {
+			var r = salvarRascunho(p, Map.of("documento", falso));
+			assertThat(status(r)).as(falso).isEqualTo(422);
+			assertThat(texto(r)).contains("documento");
+		}
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM formulario_de_ativacao")).isZero();
+		// minúsculas ASCII seguem valendo e viram maiúsculas
+		var ok = salvarRascunho(p, Map.of("documento", "ab.cde.fgh/0001-ij"));
+		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
+		assertThat(corpo(ok).get("respostas").get("documento").asString()).isEqualTo("ABCDEFGH0001IJ");
+	}
+
+	@Test
+	void nul_e_surrogate_solto_dao_422_e_o_tamanho_conta_code_points() {
+		var p = novoPendente("ana@clinica.com.br");
+		var barraU = "\\u";
+		// NUL escapado no JSON
+		var nul = enviar("PUT", "/api/conta/ativacao", p.sessao(), "{\"respostas\": {\"cidade\": \"a" + barraU + "0000b\"}}");
+		assertThat(status(nul)).as(texto(nul)).isEqualTo(422);
+		// surrogate solto (metade de um emoji)
+		var solto = enviar("PUT", "/api/conta/ativacao", p.sessao(), "{\"respostas\": {\"cidade\": \"a" + barraU + "d800b\"}}");
+		assertThat(status(solto)).as(texto(solto)).isEqualTo(422);
+		assertThat(texto(solto)).contains("cidade");
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM formulario_de_ativacao")).isZero();
+		// o limite de 120 do nome é em code points: 120 emojis (240 unidades UTF-16) passam e 121 não
+		String emoji = new String(Character.toChars(0x1F600));
+		assertThat(status(salvarRascunho(p, Map.of("nome_da_clinica", emoji.repeat(120))))).isEqualTo(200);
+		assertThat(status(salvarRascunho(p, Map.of("nome_da_clinica", emoji.repeat(121))))).isEqualTo(422);
+		assertThat(corpo(obter("/api/conta/ativacao", p.sessao())).get("respostas").get("nome_da_clinica").asString()).isEqualTo(emoji.repeat(120));
+	}
+
+	@Test
+	void dois_envios_ao_mesmo_tempo_um_ganha_e_so_ha_quatro_aceites_e_um_aviso() throws Exception {
+		var p = novoPendente("ana@clinica.com.br");
+		assertThat(status(salvarRascunho(p, respostasCompletas("Clínica Aurora")))).isEqualTo(200);
+		var largada = new java.util.concurrent.CountDownLatch(1);
+		try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+			var a = pool.submit(() -> {
+				largada.await();
+				return status(enviarFormulario(p, aceitesDoEnvio()));
+			});
+			var b = pool.submit(() -> {
+				largada.await();
+				return status(enviarFormulario(p, aceitesDoEnvio()));
+			});
+			largada.countDown();
+			assertThat(List.of(a.get(), b.get())).containsExactlyInAnyOrder(200, 409);
+		}
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM aceite WHERE origem = 'painel'")).isEqualTo(4L);
+		assertThat(carteiro.enviados().stream().filter(e -> e.para().equals("equipe@exemplo.test"))).hasSize(1);
+	}
+
+	@Autowired
+	private FormularioDeAtivacao formulario;
+
+	@Test
+	void a_gravacao_so_vale_com_o_cliente_pendente_na_propria_instrucao_e_o_envio_trava_a_linha() throws Exception {
+		var p = novoPendente("ana@clinica.com.br");
+		var id = new IdDoCliente(p.clienteId());
+		var completas = new LinkedHashMap<String, String>();
+		respostasCompletas("Clínica Aurora").forEach((k, v) -> completas.put(k, String.valueOf(v)));
+		br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(() -> ContextoDoCliente.executar(id, () -> formulario.salvar(completas)));
+		// o cliente deixa de ser pendente entre a conferência da rota e a gravação: nenhuma das duas grava
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(p.clienteId(), "UPDATE cliente SET situacao = 'ativo'");
+		for (java.util.concurrent.Callable<Object> operacao : List.<java.util.concurrent.Callable<Object>>of(() -> formulario.salvar(Map.of("cidade", "Outra")),
+				() -> formulario.marcarEnviado())) {
+			assertThatThrownBy(() -> br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(() -> ContextoDoCliente.executar(id, operacao)))
+					.isInstanceOfSatisfying(ErroHttp.class, e -> {
+						assertThat(e.status()).isEqualTo(409);
+						assertThat(e.getMessage()).contains("cliente_nao_pendente");
+					});
+		}
+		assertThat(escalarNoCliente(p.clienteId(), Boolean.class, "SELECT enviado_em IS NULL FROM formulario_de_ativacao")).isTrue();
+		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT respostas ->> 'cidade' FROM formulario_de_ativacao")).isEqualTo("Cidade de Teste");
 	}
 
 	@Test

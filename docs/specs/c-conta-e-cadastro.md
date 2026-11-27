@@ -314,6 +314,7 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 - **Formulário** (D9): campos, formatos e faixas em `docs/pendencias.md`; o PUT substitui o rascunho; `409 formulario_enviado` depois do envio; só o responsável de um cliente `pendente` salva e envia; rotas LIVRES como as de aceite.
 - **Aprovar** exige o formulário enviado (`409 formulario_nao_enviado`); **recusar** vale a qualquer momento. As duas respondem `{ok, email_enviado}`: o e-mail ao cliente é um conforto, a decisão vale mesmo se ele não sai.
 - **Expurgo dos recusados** (D19): parte da camada (`ExpurgoDosRecusados`), 90 dias, marca `dados_apagados_em`.
+- **Correções do revisor**: o expurgo dos recusados anonimiza o nome do cliente e o login na auditoria; **desvio na C2**: o total diário de cadastros estourado manda 1 e-mail por dia à equipe (D20); envio do formulário sem corrida (`FOR UPDATE` e cliente pendente na própria instrução); detalhes em `docs/pendencias.md`.
 - **Painel**: `conta/ativacao`, `conta/aguardando` com o que falta, `equipe/cadastros` e a ficha; o `pendenteGuard` da rota `sem-acesso` leva o usuário pendente à tela de espera.
 
 ## Escopo

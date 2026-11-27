@@ -13,7 +13,7 @@ import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.expurgo.ParteDoExpurgo;
 
 /**
- * A retenção do cliente recusado (spec C, C3, D19), no expurgo diário: 90 dias depois da recusa o formulário e o usuário (e, em cascata, as permissões e a identidade dele) são apagados;
+ * A retenção do cliente recusado (spec C, C3, D19), no expurgo diário: 90 dias depois da recusa o formulário, o usuário (e, em cascata, as permissões e a identidade dele) são apagados, o login dele na auditoria vira {@code usuario_expurgado:<id>} e o nome do cliente vira {@code cliente encerrado #<id>};
  * o {@code cliente} fica {@code encerrado}, sem dado pessoal, e os aceites ficam 5 anos (prova do contrato: a aplicação nem tem {@code DELETE} neles). A lista dos recusados vem da
  * camada da equipe ({@code equipe.ativacao}); o que é do cliente se apaga de dentro dele, pelo caminho explícito da F4. A marca {@code dados_apagados_em} evita olhar o mesmo cliente
  * todo dia.
@@ -44,10 +44,16 @@ class ExpurgoDosRecusados implements ParteDoExpurgo {
 			int total = 0;
 			for (long clienteId : ativacoes.recusadosParaExpurgar(agora.minusDays(DIAS_DE_RETENCAO), LOTE)) {
 				ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId), () -> {
+					// A auditoria fica, mas sem o e-mail da pessoa no login (o id do usuário já não existe depois)
+					jdbc.sql("UPDATE painel_auditoria SET login = 'usuario_expurgado:' || usuario_id WHERE usuario_id IN (SELECT id FROM painel_usuario)")
+							.update();
 					formulario.apagar();
 					jdbc.sql("DELETE FROM painel_usuario").update();
 					return null;
 				});
+				if (!ativacoes.anonimizarClienteRecusado(clienteId)) {
+					throw new IllegalStateException("O cliente recusado " + clienteId + " não pôde ser anonimizado");
+				}
 				ativacoes.marcarDadosApagados(clienteId, agora);
 				total++;
 			}
