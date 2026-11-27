@@ -17,12 +17,14 @@ import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
 import br.com.confirmia.assistente.atendimento.indicadores.SemRespostaAgora;
+import br.com.confirmia.assistente.atendimento.retomada.NumerosDasRetomadas;
+import br.com.confirmia.assistente.atendimento.retomada.PropriedadesDaRetomada;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
  * Os números da promessa do Deu Retorno para o Início do painel do cliente (spec P, D7): a mesma conta dos indicadores da spec 15 ({@link CalculoDosIndicadores}, sob o RLS),
- * sem SQL novo de agregação, e só números: nunca telefone, nome de contato nem {@code jid}. Retomadas e próximos passos (agenda) ficam {@code null} até o bloco "atendimento que
- * vende" e a tela diz "em breve".
+ * sem SQL novo de agregação, e só números: nunca telefone, nome de contato nem {@code jid}. Retomadas e próximos passos (agenda) vêm da spec V e ficam {@code null} com a chave
+ * da retomada ({@code assistente.retomada.ativo}) ou a do próximo passo ({@code assistente.proximo-passo.ativo}) desligada (a tela diz "em breve").
  */
 @Component
 @NoPerfilAtendimento
@@ -43,20 +45,37 @@ public class NumerosDaPromessa {
 	@JsonPropertyOrder({"periodo", "atendidas", "fora_do_horario", "primeira_resposta_mediana_s", "esperando_agora", "sem_resposta_agora",
 			"passadas_para_a_equipe", "anterior",
 			"retomadas", "proximos_passos"})
+	/** O {@code retomadas} do Início (spec V, D8). */
+	public record Retomadas(long enviadas, long responderam) {
+	}
+
+	/** O {@code proximos_passos} do Início (spec V, D13). */
+	public record ProximosPassosDoInicio(@JsonProperty("pre_agendados") long preAgendados, long marcados) {
+	}
+
 	public record Inicio(Janela periodo, long atendidas, @JsonProperty("fora_do_horario") @Nullable Long foraDoHorario,
 			@JsonProperty("primeira_resposta_mediana_s") @Nullable Double primeiraRespostaMedianaS, @JsonProperty("esperando_agora") long esperandoAgora,
 			@JsonProperty("sem_resposta_agora") long semRespostaAgora, @JsonProperty("passadas_para_a_equipe") long passadasParaAEquipe, Periodos anterior,
-			@Nullable Long retomadas, @JsonProperty("proximos_passos") @Nullable Long proximosPassos) {
+			@Nullable Retomadas retomadas, @JsonProperty("proximos_passos") @Nullable ProximosPassosDoInicio proximosPassos) {
 	}
 
 	private final CalculoDosIndicadores calculo;
 	private final SemRespostaAgora semResposta;
 	private final JdbcClient jdbc;
+	private final NumerosDasRetomadas numerosDasRetomadas;
+	private final ProximosPassos proximosPassos;
+	private final boolean retomadaAtiva;
+	private final boolean proximoPassoAtivo;
 
-	NumerosDaPromessa(CalculoDosIndicadores calculo, SemRespostaAgora semResposta, JdbcClient jdbc) {
+	NumerosDaPromessa(CalculoDosIndicadores calculo, SemRespostaAgora semResposta, JdbcClient jdbc, NumerosDasRetomadas numerosDasRetomadas,
+			ProximosPassos proximosPassos, PropriedadesDaRetomada retomada, PropriedadesDoProximoPasso proximoPasso) {
 		this.calculo = calculo;
 		this.semResposta = semResposta;
 		this.jdbc = jdbc;
+		this.numerosDasRetomadas = numerosDasRetomadas;
+		this.proximosPassos = proximosPassos;
+		this.retomadaAtiva = retomada.ativo();
+		this.proximoPassoAtivo = proximoPasso.ativo();
 	}
 
 	/** Os números dos últimos {@code dias} dias (hoje incluído) e do período anterior de mesmo tamanho. */
@@ -72,7 +91,25 @@ public class NumerosDaPromessa {
 		boolean contaOForaDoHorario = !comHorario.isEmpty();
 		return new Inicio(new Janela(periodo.desde().toString(), periodo.ate().toString()), atendidas(atual), contaOForaDoHorario ? foraDoHorario(atual) : null,
 				mediana(atual), esperando, semResposta, transferencias(atual),
-				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior)), null, null);
+				new Periodos(atendidas(anterior), contaOForaDoHorario ? foraDoHorario(anterior) : null, mediana(anterior)), retomadas(periodo),
+				proximosPassos());
+	}
+
+	private @Nullable Retomadas retomadas(Periodo periodo) {
+		if (!retomadaAtiva) {
+			return null;
+		}
+		var limites = PeriodoDosIndicadores.limites(periodo);
+		var contagem = numerosDasRetomadas.contar(limites.inicio(), limites.fim());
+		return new Retomadas(contagem.enviadas(), contagem.responderam());
+	}
+
+	private @Nullable ProximosPassosDoInicio proximosPassos() {
+		if (!proximoPassoAtivo) {
+			return null;
+		}
+		var contagem = proximosPassos.contar();
+		return new ProximosPassosDoInicio(contagem.preAgendados(), contagem.marcados());
 	}
 
 	/**
