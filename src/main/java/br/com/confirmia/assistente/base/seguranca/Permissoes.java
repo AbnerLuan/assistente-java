@@ -71,6 +71,18 @@ public class Permissoes {
 		return ContextoDoCliente.atual().filter(instalacao.id()::equals).isPresent();
 	}
 
+	/**
+	 * A pessoa pode ler o texto das mensagens (spec P, D17.1)? O cliente da instalação, como sempre; nos outros clientes, só quem tem {@code atendimento_conversas}
+	 * (ver): é onde há dado de saúde, e a fila e os sem resposta não podem mostrar a prévia a quem não vê a conversa.
+	 */
+	public boolean veTextoDasMensagens(Sessao sessao) {
+		if (!perfil.atendimento() || daInstalacao()) {
+			return true;
+		}
+		Map<String, String> funcoes = sessao.dono() ? doMaster() : efetivas(sessao.usuarioId());
+		return basta(funcoes.get("atendimento_conversas"), "ver");
+	}
+
 	/** As permissões do usuário que valem neste perfil, na ordem da função (como o ORDER BY do Python). */
 	public Map<String, String> efetivas(long usuarioId) {
 		Set<String> doPerfil = Set.copyOf(CatalogoDePermissoes.funcoesDoPerfil(perfil.nome()));
@@ -110,7 +122,7 @@ public class Permissoes {
 		return CatalogoDePermissoes.funcoesDoPerfil(perfil.nome());
 	}
 
-	static boolean basta(String nivelDoUsuario, String nivelExigido) {
+	static boolean basta(@org.jspecify.annotations.Nullable String nivelDoUsuario, String nivelExigido) {
 		if (nivelDoUsuario == null || !CatalogoDePermissoes.NIVEIS.contains(nivelDoUsuario)) {
 			return false;
 		}
