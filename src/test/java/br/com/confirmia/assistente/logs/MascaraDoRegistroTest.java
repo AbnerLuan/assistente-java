@@ -194,6 +194,6 @@ class MascaraDoRegistroTest extends TesteBase {
 		assertThat(MascaraDoRegistro.MINIMO_DO_SEGREDO).isEqualTo(8);
 		assertThat(MascaraDoRegistro.RECARGA_DOS_TOKENS).isEqualTo(Duration.ofSeconds(60));
 		assertThat(MascaraDoRegistro.SUFIXOS_DE_SEGREDO).containsExactly("_SECRET", "_PASSWORD", "_TOKEN", "_API_KEY", "_AUTH_VALOR");
-		assertThat(MascaraDoRegistro.VARIAVEIS_SECRETAS).hasSize(14).contains("HC_NUMEROS_URL", "CENTRAL_TOKEN", "JWT_SECRET");
+		assertThat(MascaraDoRegistro.VARIAVEIS_SECRETAS).hasSize(15).contains("HC_NUMEROS_URL", "CENTRAL_TOKEN", "JWT_SECRET", "RETOMADA_SUPRESSAO_SEGREDO");
 	}
 }

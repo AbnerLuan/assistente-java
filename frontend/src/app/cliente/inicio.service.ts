@@ -17,8 +17,8 @@ export interface InicioDoCliente extends NumerosDoPeriodo {
   passadas_para_a_equipe: number;
   anterior: NumerosDoPeriodo;
   // Ficam null até o bloco "atendimento que vende": a tela mostra "em breve", sem número inventado.
-  retomadas: number | null;
-  proximos_passos: number | null;
+  retomadas: { enviadas: number; responderam: number } | null;
+  proximos_passos: { pre_agendados: number; marcados: number } | null;
 }
 
 export type DiasDoInicio = 7 | 30;
