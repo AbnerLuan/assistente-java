@@ -1554,7 +1554,7 @@
   },
   "/api/atendimento/aguardando": {
    "get": {
-    "description": "Conversas transferidas que o atendente ainda não respondeu, a espera mais longa primeiro.",
+    "description": "Conversas transferidas que o atendente ainda não respondeu, a espera mais longa primeiro. ultima_mensagem é null para quem não tem atendimento_conversas fora da instalação (spec P, D17.1).",
     "operationId": "listar_aguardando_api_atendimento_aguardando_get",
     "parameters": [
      {
@@ -2830,7 +2830,7 @@
   },
   "/api/atendimento/indicadores.csv": {
    "get": {
-    "description": "Uma linha por dia e número, com ';' e BOM, para o Excel em português.",
+    "description": "Uma linha por dia e número, com ';' e BOM, para o Excel em português. 403 para usuário de cliente que não é o da instalação (spec P, D7).",
     "operationId": "exportar_indicadores_api_atendimento_indicadores_csv_get",
     "parameters": [
      {
@@ -2921,7 +2921,7 @@
   },
   "/api/atendimento/indicadores/sem-resposta": {
    "get": {
-    "description": "Ao vivo: quem está sem resposta agora, a espera maior primeiro.",
+    "description": "Ao vivo: quem está sem resposta agora, a espera maior primeiro. ultima_mensagem é null para quem não tem atendimento_conversas fora da instalação (spec P, D17.1).",
     "operationId": "listar_sem_resposta_api_atendimento_indicadores_sem_resposta_get",
     "parameters": [
      {
@@ -4292,13 +4292,14 @@
   },
   "/api/cliente/inicio": {
    "get": {
-    "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. dias: 7 (padrão) ou 30. 404 com a chave assistente.painel-cliente.ativo desligada.",
+    "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. dias: só 7 (padrão) e 30 são aceitos (outro valor, 422). fora_do_horario é null quando algum número do cliente não tem horário configurado. 404 (antes da permissão) com a chave assistente.painel-cliente.ativo desligada.",
     "operationId": "inicio_do_cliente_api_cliente_inicio_get",
     "parameters": [
      {
       "in": "query",
       "name": "dias",
       "required": false,
+      "description": "Só 7 (padrão) e 30 são aceitos; outro valor dá 422.",
       "schema": {
        "anyOf": [
         {

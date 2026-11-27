@@ -5,7 +5,8 @@ import { Observable } from 'rxjs';
 // Spec P, D7: os números da promessa (GET /api/cliente/inicio). Só números: nunca telefone, nome de contato nem identificador.
 export interface NumerosDoPeriodo {
   atendidas: number;
-  fora_do_horario: number;
+  // null quando algum número do cliente não tem horário configurado: sem horário, tudo contaria como fora
+  fora_do_horario: number | null;
   primeira_resposta_mediana_s: number | null;
 }
 

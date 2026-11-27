@@ -11,8 +11,6 @@ import {
 } from './inicio.service';
 import { PainelDoClienteService, PassoDoInicio } from './painel-do-cliente.service';
 
-const CHAVE_PASSOS_DISPENSADOS = 'assistente.cliente.passos-dispensados';
-
 const ROTULO_DOS_PASSOS: Record<PassoDoInicio['passo'], string> = {
   termo: 'Aceitar o termo de risco da conexão',
   conectar: 'Conectar o WhatsApp da clínica',
@@ -73,9 +71,16 @@ export function fraseDoDestaque(n: number): string {
 
     @if (inicio(); as i) {
       <section class="otz-card cliente-destaque" aria-labelledby="destaque" data-destaque>
-        <p class="cliente-destaque__numero otz-num" id="destaque">{{ i.fora_do_horario }}</p>
-        <p class="cliente-destaque__frase">{{ frase() }}</p>
-        <p class="otz-kpi__referencia">Últimos {{ dias() }} dias</p>
+        @if (i.fora_do_horario === null) {
+          <p class="cliente-destaque__frase" id="destaque" data-sem-horario>
+            Configure o horário de atendimento para ver quantos clientes foram atendidos enquanto a
+            clínica estava fechada.
+          </p>
+        } @else {
+          <p class="cliente-destaque__numero otz-num" id="destaque">{{ i.fora_do_horario }}</p>
+          <p class="cliente-destaque__frase">{{ frase() }}</p>
+          <p class="otz-kpi__referencia">Últimos {{ dias() }} dias</p>
+        }
       </section>
 
       <div class="cliente-grade">
@@ -165,7 +170,8 @@ export class InicioPage {
   protected readonly dias = signal<DiasDoInicio>(7);
   protected readonly inicio = signal<InicioDoCliente | null>(null);
   protected readonly erro = signal<string | null>(null);
-  private readonly dispensado = signal(localStorage.getItem(CHAVE_PASSOS_DISPENSADOS) === '1');
+  // Só esconde nesta sessão (memória): nada vai para o armazenamento do navegador (spec P, D17.3)
+  private readonly dispensado = signal(false);
 
   protected readonly frase = computed(() => fraseDoDestaque(this.inicio()?.fora_do_horario ?? 0));
   protected readonly tempo = computed(() =>
@@ -212,7 +218,6 @@ export class InicioPage {
   }
 
   protected dispensar(): void {
-    localStorage.setItem(CHAVE_PASSOS_DISPENSADOS, '1');
     this.dispensado.set(true);
   }
 }
