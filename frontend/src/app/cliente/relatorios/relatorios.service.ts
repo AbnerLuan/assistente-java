@@ -34,6 +34,22 @@ export interface ConteudoDoRelatorio {
   proximos_passos: { pre_agendados: number; marcados: number } | null;
   // 7 (segunda a domingo) x 24 (hora): só contagens de mensagens recebidas.
   mapa_hora: number[][];
+  // Só no dia 20 e na prévia (R3, D7), e só com a chave ligada; nos outros tipos nenhuma das duas chaves vem.
+  // Sem a conta, o motivo diz por quê: sem_valor_medio (a tela convida a informar) ou sem_proximo_passo (o bloco some).
+  conta_em_reais?: ContaEmReais;
+  conta_em_reais_motivo?: 'sem_valor_medio' | 'sem_proximo_passo';
+}
+
+// A estimativa com o valor que a clínica informou: tudo em centavos inteiros.
+export interface ContaEmReais {
+  avaliacoes: number;
+  valor_medio_centavos: number;
+  total_centavos: number;
+  fora_do_horario: number;
+}
+
+export interface ConfigDoRelatorio {
+  valor_medio_centavos: number | null;
 }
 
 export interface RelatorioCompleto {
@@ -71,5 +87,15 @@ export class RelatoriosService {
 
   emitir(desde: string, ate: string): Observable<RelatorioCompleto> {
     return this.http.post<RelatorioCompleto>(URL, { desde, ate });
+  }
+
+  config(): Observable<ConfigDoRelatorio> {
+    return this.http.get<ConfigDoRelatorio>(`${URL}/config`);
+  }
+
+  salvarConfig(valorMedioCentavos: number): Observable<ConfigDoRelatorio> {
+    return this.http.put<ConfigDoRelatorio>(`${URL}/config`, {
+      valor_medio_centavos: valorMedioCentavos,
+    });
   }
 }

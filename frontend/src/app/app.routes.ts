@@ -4,6 +4,7 @@ import { soAtendimentoGuard, soPessoalGuard, telaInicialGuard } from './core/per
 import { ExigenciaDaRota, permissaoGuard } from './core/permissao.guard';
 import { alteracoesPendentesGuard } from './shared/alteracoes-pendentes.guard';
 import { soNoModoClienteGuard } from './cliente/modo.guard';
+import { pendenteGuard } from './conta/pendente.guard';
 
 // Spec 13: o que cada tela pede (core/permissao.guard.ts); o servidor confere de novo na API.
 function exige(exigencia: ExigenciaDaRota): ExigenciaDaRota {
@@ -21,6 +22,12 @@ export const routes: Routes = [
     path: 'entrar',
     title: 'Entrar',
     loadComponent: () => import('./entrar/entrar.page').then((m) => m.EntrarPage),
+  },
+  {
+    // Spec Suporte, S3: a aba do "ver como"; pública como o /entrar (o acesso vem no fragmento e vale só em memória, sem sessão guardada)
+    path: 'acesso',
+    title: 'Ver como',
+    loadComponent: () => import('./acesso/acesso.page').then((m) => m.AcessoPage),
   },
   {
     // Spec C, C2: o cadastro por e-mail e a senha esquecida; públicas (só valem com a chave cadastro-aberto ligada: sem ela a API responde 404 e a tela mostra o erro)
@@ -45,6 +52,13 @@ export const routes: Routes = [
     loadComponent: () => import('./conta/aguardando.page').then((m) => m.AguardandoPage),
   },
   {
+    // Spec C, C3: o formulário de ativação em passos, fora do casco (o cliente pendente não tem o painel); o servidor só deixa o responsável de um cliente pendente salvar
+    path: 'conta/ativacao',
+    title: 'Ativar a conta',
+    canActivate: [authGuard],
+    loadComponent: () => import('./conta/ativacao.page').then((m) => m.AtivacaoPage),
+  },
+  {
     // Spec 13: fora do Shell, como o login. Com trocar_senha, é a única tela que abre.
     path: 'senha',
     title: 'Trocar senha',
@@ -55,7 +69,8 @@ export const routes: Routes = [
     // Spec 13: usuário sem nenhuma função.
     path: 'sem-acesso',
     title: 'Sem acesso',
-    canActivate: [authGuard, permissaoGuard],
+    // Spec C, C3: o usuário de um cliente pendente vai para "Aguardando ativação" em vez de "Sem acesso"
+    canActivate: [authGuard, permissaoGuard, pendenteGuard],
     loadComponent: () => import('./senha/sem-acesso.page').then((m) => m.SemAcessoPage),
   },
   {
@@ -115,6 +130,22 @@ export const routes: Routes = [
         title: 'Meu WhatsApp',
         data: { funcao: 'numeros' },
         loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
+      },
+      {
+        path: 'equipe',
+        title: 'Equipe',
+        data: { funcao: 'cliente_equipe' },
+        loadComponent: () => import('./cliente/equipe.page').then((m) => m.EquipePage),
+      },
+      {
+        path: 'plano',
+        title: 'Plano e pagamento',
+        loadComponent: () => import('./cliente/plano.page').then((m) => m.PlanoPage),
+      },
+      {
+        path: 'ajuda',
+        title: 'Ajuda',
+        loadComponent: () => import('./cliente/ajuda.page').then((m) => m.AjudaPage),
       },
       {
         path: 'conta',
@@ -420,6 +451,19 @@ export const routes: Routes = [
         title: 'Novo cliente',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/novo-cliente.page').then((m) => m.NovoClientePage),
+      },
+      {
+        // Spec C3: a fila de aprovação e a ficha do cadastro (só a equipe; o servidor responde 403 "master" aos demais)
+        path: 'equipe/cadastros',
+        title: 'Cadastros',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/fila-de-cadastros.page').then((m) => m.FilaDeCadastrosPage),
+      },
+      {
+        path: 'equipe/cadastros/:id',
+        title: 'Ficha do cadastro',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/ficha-do-cadastro.page').then((m) => m.FichaDoCadastroPage),
       },
       {
         path: 'equipe/clientes/aceite',

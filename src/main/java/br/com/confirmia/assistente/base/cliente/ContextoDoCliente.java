@@ -142,6 +142,19 @@ public final class ContextoDoCliente {
 	}
 
 	/**
+	 * A camada da equipe aberta de dentro da sessão de acesso, só para o membro ver, encerrar ou trocar o <b>próprio</b> acesso (spec Suporte, S3, D8 e D9): a aba do "ver
+	 * como" só tem o token de acesso. Fora de uma sessão de acesso, ou com transação aberta, {@link IllegalStateException}. Só {@code base/equipe} a chama.
+	 */
+	public static <T> T naCamadaDoProprioAcesso(Callable<T> operacao) {
+		Escopo atual = ESCOPO.isBound() ? ESCOPO.get() : null;
+		if (atual == null || atual.camada() || atual.equipe() == null || !atual.equipe().comAcesso()) {
+			throw new IllegalStateException("Só a sessão de acesso da equipe abre a camada para ver, encerrar ou trocar o próprio acesso");
+		}
+		exigirSemTransacao();
+		return ligar(new Escopo(null, false, true, atual.equipe()), operacao);
+	}
+
+	/**
 	 * O caminho explícito da equipe para dentro de um cliente (spec F4, D3): só roda dentro de {@link #naCamadaDaEquipe}; liga o cliente e, ao sair, a conexão volta
 	 * à camada. Fora dela, ou com transação aberta, {@link IllegalStateException}. Só {@code base/equipe} e {@code base/cliente} a chamam.
 	 */

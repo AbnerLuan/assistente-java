@@ -84,4 +84,14 @@ public class ProximosPassos {
 				+ "FROM proximo_passo WHERE numero_id IN (SELECT id FROM numero)").query((rs, i) -> new Contagem(rs.getLong("pre"), rs.getLong("marcados")))
 				.single();
 	}
+
+	/**
+	 * Os pré-agendamentos e marcados criados em {@code [inicio, fim)} (datas ISO do banco, como os indicadores), só dos números do cliente do contexto; os cancelados não
+	 * contam. É o que o relatório (spec R, D4) mostra para o período.
+	 */
+	public Contagem contar(String inicio, String fim) {
+		return jdbc.sql("SELECT count(*) FILTER (WHERE situacao = 'pre_agendado') AS pre, count(*) FILTER (WHERE situacao = 'marcado') AS marcados "
+				+ "FROM proximo_passo WHERE numero_id IN (SELECT id FROM numero) AND criado_em >= ? AND criado_em < ?").params(inicio, fim)
+				.query((rs, i) -> new Contagem(rs.getLong("pre"), rs.getLong("marcados"))).single();
+	}
 }

@@ -32,7 +32,7 @@ class MigracaoDaV4eV5Test {
 			try (ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('flyway_schema_history', "
 					// as duas da V8 (F3b) são novas, sem dado migrado: o teste de privilégios e da semente do cliente 1 as cobre
 					// e as três da V13 (retomada), o aceite da V14 (C1), a da V16 (próximo passo) a identidade do usuário da V17 (C2) e a da V20 (painel do cliente), idem
-					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada', 'aceite', 'proximo_passo', 'identidade_do_usuario', 'painel_do_cliente', 'relatorio_emitido', 'aviso_juridico', 'registro_de_acesso') ORDER BY tablename")) {
+					+ "'cliente', 'parceiro', 'limite_do_cliente', 'aviso_de_limite', 'retomada_config', 'retomada_envio', 'contato_sem_retomada', 'aceite', 'proximo_passo', 'identidade_do_usuario', 'painel_do_cliente', 'relatorio_emitido', 'relatorio_config', 'formulario_de_ativacao', 'aviso_juridico', 'registro_de_acesso') ORDER BY tablename")) {
 				while (rs.next()) {
 					tabelas.add(rs.getString(1));
 				}
@@ -67,8 +67,8 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes.values()).as("todas as tabelas preenchidas").allMatch(n -> n > 0);
 		assertThat(antes).hasSize(30);
 
-		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) a V13 (VR; seu seed fica de fora), a V14 (C1) e a V15 (VE, três colunas nullable), a V16 (VP), a V17 (C2) e a V18 e a V19 (suporte, tabelas do schema equipe): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(19);
+		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) a V13 (VR; seu seed fica de fora), a V14 (C1) e a V15 (VE, três colunas nullable), a V16 (VP), a V17 (C2) e a V18 e a V19 (suporte, tabelas do schema equipe), a V22 (C3, formulário de ativação), a V23 (P3, colunas do painel) , a V24 (P4, usuários por cliente) e a V25 (S4, alerta da equipe) , a V26 (R3, valor médio) e a V27 (J, avisos jurídicos): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(24);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);

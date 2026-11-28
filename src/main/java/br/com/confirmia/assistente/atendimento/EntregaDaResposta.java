@@ -211,8 +211,8 @@ public class EntregaDaResposta {
 			return transferido;
 		});
 		if (transferiu) {
-			log.info("Atendimento: conversa {} passa para o colaborador sem mensagem ao cliente ({}, pedido {})", conversaId,
-					resultado.motivo(), pedidoDbId);
+			log.info("Atendimento: conversa {} passa para o colaborador sem mensagem ao cliente (motivo {}, pedido {})", conversaId,
+					Transferencias.motivoParaGravar(resultado.motivo(), true), pedidoDbId);
 		}
 		return transferiu;
 	}

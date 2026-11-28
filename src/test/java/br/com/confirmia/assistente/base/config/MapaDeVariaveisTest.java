@@ -39,7 +39,9 @@ class MapaDeVariaveisTest {
 			"PAINEL_CLIENTE_ATIVO", "SUPORTE_WHATSAPP",
 			// spec C, C2: o cadastro por e-mail (a chave geral, o endereço dos links, a equipe que recebe os avisos e o provedor de e-mail)
 			"EMAIL_API_KEY", "CADASTRO_ABERTO", "ENDERECO_PUBLICO_DO_PAINEL", "EMAIL_DA_EQUIPE", "EMAIL_PROVEDOR", "EMAIL_URL", "EMAIL_REMETENTE",
-			"EMAIL_RESPONDER_PARA");
+			"EMAIL_RESPONDER_PARA",
+			// retomada: o segredo do HMAC da lista de supressão
+			"RETOMADA_SUPRESSAO_SEGREDO");
 	/** Do processo ou da imagem, sem leitura no codigo. */
 	private static final Set<String> DA_IMAGEM = Set.of("TZ", "SERVER_PORT");
 

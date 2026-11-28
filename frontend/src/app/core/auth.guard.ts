@@ -4,5 +4,6 @@ import { AuthService } from './auth.service';
 
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.autenticado() ? true : inject(Router).createUrlTree(['/login']);
+  // Acesso da equipe encerrado (S3): a aba fica onde está, com a faixa "Acesso encerrado", em vez de ir ao login
+  return auth.autenticado() || auth.acessoEncerrado() ? true : inject(Router).createUrlTree(['/login']);
 };

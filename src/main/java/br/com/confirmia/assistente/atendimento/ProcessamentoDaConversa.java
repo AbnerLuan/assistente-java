@@ -59,14 +59,27 @@ public class ProcessamentoDaConversa {
 	}
 
 	/** false se o pedido não está mais em aberto (a conversa foi apagada). */
-	private boolean gravar(long pedidoDbId, Resultado r) {
+	private boolean gravar(long pedidoDbId, Resultado r, long numeroId) {
 		var lista = r.mensagens();
 		String mensagens = lista != null ? JsonDoPythonLido.dumps(new ArrayList<Object>(lista), false) : null;
-		if (!pedidos.concluir(pedidoDbId, r, agora(), mensagens)) {
+		if (!pedidos.concluir(pedidoDbId, comMotivoSeguro(r, numeroId), agora(), mensagens)) {
 			log.warn("Atendimento: pedido {} não está mais em aberto (conversa apagada?): resultado descartado", pedidoDbId);
 			return false;
 		}
 		return true;
+	}
+
+	/**
+	 * Em número com nicho o pedido não guarda o motivo livre da IA numa transferência (D12/D17): o banco só vê o código conhecido ou
+	 * {@link Transferencias#MOTIVO_GENERICO}. A entrega e a recuperação usam o mesmo critério ({@link Transferencias#motivoParaGravar}).
+	 */
+	private Resultado comMotivoSeguro(Resultado r, long numeroId) {
+		if (!"transferir".equals(r.acao()) || r.motivo() == null || configs.config(numeroId).nicho() == null) {
+			return r;
+		}
+		return new Resultado(r.acao(), r.mensagens(), Transferencias.motivoParaGravar(r.motivo(), true), r.mensagemCliente(), r.erro(),
+				r.httpStatus(), r.duracaoMs(), r.detalhe(), r.transporte(), r.gatewayMensagemId(), r.gatewayStatus(), r.aceitoEm(), r.retornoEm(),
+				r.silenciosa(), r.semInteresse(), r.proximoPasso());
 	}
 
 	private record Passo1(Preparacao preparado, boolean transferida) {
@@ -95,7 +108,7 @@ public class ProcessamentoDaConversa {
 			// A config do número da conversa (a IA na nuvem lê dela as instruções, a base e o modelo)
 			Resultado resultado = provedor.chamar(preparado.pedido(), conversaId, configs.config(numeroId));
 			conferirCancelamento();
-			boolean gravado = gravar(aberto, resultado);
+			boolean gravado = gravar(aberto, resultado, numeroId);
 			long pedidoDbId = aberto;
 			aberto = null;
 			boolean transferida = false;
@@ -136,7 +149,7 @@ public class ProcessamentoDaConversa {
 			if (aberto != null) {
 				boolean interrompida = Thread.interrupted();
 				try {
-					gravar(aberto, Resultado.comErro("interno"));
+					gravar(aberto, Resultado.comErro("interno"), numeroId);
 				}
 				catch (RuntimeException erro) {
 					log.error("Atendimento: falha ao concluir o pedido {} com erro", aberto, erro);

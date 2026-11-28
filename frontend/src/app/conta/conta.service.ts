@@ -6,6 +6,8 @@ import {
   CadastroIn,
   ConfigDaConta,
   ContaDoCliente,
+  FormularioDeAtivacao,
+  RespostasDoFormulario,
   SituacaoDaConta,
   TermoVigente,
 } from '../core/api';
@@ -63,5 +65,18 @@ export class ContaService {
 
   aceitar(documentos: { documento: string; versao: string }[]): Observable<{ ok: boolean }> {
     return this.http.post<{ ok: boolean }>('/api/conta/aceites', { documentos });
+  }
+
+  // Spec C3: o formulário de ativação (o rascunho salva a cada passo; o envio é uma vez, com os quatro aceites)
+  ativacao(): Observable<FormularioDeAtivacao> {
+    return this.http.get<FormularioDeAtivacao>('/api/conta/ativacao');
+  }
+
+  salvarAtivacao(respostas: RespostasDoFormulario): Observable<FormularioDeAtivacao> {
+    return this.http.put<FormularioDeAtivacao>('/api/conta/ativacao', { respostas });
+  }
+
+  enviarAtivacao(aceites: { documento: string; versao: string }[]): Observable<FormularioDeAtivacao> {
+    return this.http.post<FormularioDeAtivacao>('/api/conta/ativacao/enviar', { aceites });
   }
 }
