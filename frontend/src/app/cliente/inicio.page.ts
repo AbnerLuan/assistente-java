@@ -114,11 +114,11 @@ export function fraseDoDestaque(n: number): string {
         </section>
         <section class="otz-kpi" data-cartao="retomadas">
           <p class="otz-kpi__rotulo">Clientes retomados</p>
-          <p class="otz-kpi__valor">{{ i.retomadas ?? 'Em breve' }}</p>
+          <p class="otz-kpi__valor">{{ i.retomadas ? i.retomadas.responderam + ' de ' + i.retomadas.enviadas + ' responderam' : 'Em breve' }}</p>
         </section>
         <section class="otz-kpi" data-cartao="proximos-passos">
           <p class="otz-kpi__rotulo">Próximos passos marcados</p>
-          <p class="otz-kpi__valor">{{ i.proximos_passos ?? 'Em breve' }}</p>
+          <p class="otz-kpi__valor">{{ i.proximos_passos ? i.proximos_passos.pre_agendados + ' pré-agendados · ' + i.proximos_passos.marcados + ' marcados' : 'Em breve' }}</p>
         </section>
       </div>
     } @else if (!erro()) {
