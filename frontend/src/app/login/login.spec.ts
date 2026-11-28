@@ -105,6 +105,9 @@ async function falharCom(
 }
 
 afterEach(() => {
+  // Spec X: o login é sempre com usuário, então todo login bem-sucedido pede as permissões ao /api/eu (o assunto de
+  // spec13-eu-guard, não destes testes)
+  http?.match('/api/eu');
   http?.verify();
   localStorage.clear();
 });

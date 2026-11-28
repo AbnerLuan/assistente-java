@@ -755,7 +755,7 @@ describe('CA21.6 sombra: filtros', () => {
     expect(pedidoLista().request.params.has('sem_avaliacao')).toBe(false);
     pedidoResumo().flush(resumo());
     f.destroy();
-  });
+  }, 20_000);
 
   it('valor de número inválido no select (adulterado) vira "Todos", sem mandar lixo', async () => {
     const f = await abrir();

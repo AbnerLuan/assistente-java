@@ -197,6 +197,9 @@ function focado(): Element | null {
 }
 
 afterEach(() => {
+  // Spec X: o login é sempre com usuário, então todo login bem-sucedido pede as permissões ao /api/eu (o assunto de
+  // spec13-eu-guard, não destes testes)
+  http?.match('/api/eu');
   http?.verify();
   for (const a of anexados) a.remove();
   anexados = [];
@@ -306,8 +309,8 @@ describe('CA22.3 Login: normal e vazio', () => {
     expect(texto(b)).toBe('Entrar');
     expect(form(f).classList.contains('otz-grade')).toBe(true);
     expect(form(f).noValidate).toBe(true);
-    // Sem o aviso, o Entrar e o link do administrador
-    expect(el(f).querySelectorAll('button').length).toBe(2);
+    // Spec X: sem o aviso, só o Entrar (o link "Entrar como administrador" acabou: o login é sempre com usuário)
+    expect(el(f).querySelectorAll('button').length).toBe(1);
   });
 
   it('test_ca22_3_enter_com_campos_vazios_nao_faz_post', async () => {
