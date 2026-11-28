@@ -31,24 +31,9 @@ class VoltaDaV15ParaV14Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 15 é de versão futura para quem só conhece até a 14").isZero();
 		anterior.validate();
-<<<<<<< HEAD
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V15 segue aplicada, e a V16, a V18 e a V19 também (a VP, o suporte, a P2, a R1, a C3, a P3, a P4 e a S4)")
-				.isEqualTo("25");
-=======
-<<<<<<< HEAD
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V15 segue aplicada, e a V16, a V18 e a V19 também (a VP, o suporte, a P2, a R1, a C3, a P3 e a P4)")
-				.isEqualTo("24");
-=======
-<<<<<<< HEAD
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V15 segue aplicada, e a V16, a V18 e a V19 também (a VP, o suporte, a P2, a R1, a C3 e a P3)")
-				.isEqualTo("23");
-=======
 		assertThat(anterior.info().current().getVersion().getVersion())
-				.as("a V15 segue aplicada, e a V16, a V18 e a V19 também (a VP, o suporte, a P2, a R1 e a C3)")
-				.isEqualTo("22");
->>>>>>> origin/spec-c3-formulario-ativacao
->>>>>>> origin/spec-p3-plano-e-ajuda
->>>>>>> origin/spec-p4-equipe-da-clinica
+				.as("a V15 segue aplicada, e a V16, a V18 e a V19 também (a VP, o suporte, a P2, a R1, a C3, a P3, a P4 e a S4)")
+				.isEqualTo("25");
 	}
 
 	@Test
