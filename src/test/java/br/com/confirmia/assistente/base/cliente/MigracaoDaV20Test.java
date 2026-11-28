@@ -117,7 +117,8 @@ class MigracaoDaV20Test {
 		assertThat(antes).hasSize(8);
 
 		int aplicadas = SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
-		assertThat(aplicadas).as("a V20, a V21 (R1), a V22 (C3), a V23 (P3) a V24 (P4), a V25 (S4) , a V26 (R3) e a V27 (J) são novas sobre a V19").isEqualTo(8);
+		assertThat(aplicadas).as("a V20, a V21 (R1), a V22 (C3), a V23 (P3) a V24 (P4), a V25 (S4) , a V26 (R3) e a V27 (J) são novas sobre a V19")
+				.isEqualTo(8);
 
 		var depois = permissoes(banco.comoSuperusuario());
 		// a instalação (cliente 1): nada muda, nem o responsável nem o comum

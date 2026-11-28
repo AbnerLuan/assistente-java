@@ -36,7 +36,8 @@ class VoltaDaV22ParaV21Test {
 				.placeholders(placeholders).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 22 é de versão futura para quem só conhece até a 21").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V22 segue aplicada, a V23, a V24, a V25 e a V26 e a V27 também (P3, P4, S4, R3 e J)").isEqualTo("27");
+		assertThat(anterior.info().current().getVersion().getVersion())
+				.as("a V22 segue aplicada, a V23, a V24, a V25 e a V26 e a V27 também (P3, P4, S4, R3 e J)").isEqualTo("27");
 	}
 
 	@Test
