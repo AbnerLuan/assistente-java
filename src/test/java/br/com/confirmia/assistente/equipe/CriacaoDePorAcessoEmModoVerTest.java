@@ -19,7 +19,7 @@ class CriacaoDePorAcessoEmModoVerTest extends BaseDaConta {
 		assertThat(status(criar)).isEqualTo(403);
 		assertThat(detalhe(criar)).isEqualTo("master");
 		var aceite = enviar("POST", "/api/equipe/clientes/" + alvo.clienteId() + "/aceites", token,
-				json("documento", "contrato-de-servico", "versao", "1", "evidencia", "via acesso"));
+				json("documento", "contrato-de-servico", "versao", "2", "evidencia", "via acesso"));
 		assertThat(status(aceite)).isEqualTo(403);
 		assertThat(detalhe(aceite)).isEqualTo("master");
 	}

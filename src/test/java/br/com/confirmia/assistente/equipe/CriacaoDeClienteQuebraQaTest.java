@@ -354,7 +354,7 @@ class CriacaoDeClienteQuebraQaTest extends BaseDaConta {
 		assertThat(status(r)).isEqualTo(403);
 		assertThat(detalhe(r)).isEqualTo("master");
 		var a = enviar("POST", "/api/equipe/clientes/" + alvo.clienteId() + "/aceites", tokenDeAcesso,
-				json("documento", "contrato-de-servico", "versao", "1", "evidencia", "via acesso"));
+				json("documento", "contrato-de-servico", "versao", "2", "evidencia", "via acesso"));
 		assertThat(status(a)).isEqualTo(403);
 		assertThat(detalhe(a)).isEqualTo("master");
 		assertThat(escalar("SELECT count(*) FROM cliente")).isEqualTo(antes);
@@ -369,7 +369,7 @@ class CriacaoDeClienteQuebraQaTest extends BaseDaConta {
 		assertThat(status(r)).isEqualTo(403);
 		assertThat(detalhe(r)).isEqualTo("master");
 		var b = enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDoUsuarioNoCliente(a.usuarioId()),
-				json("documento", "contrato-de-servico", "versao", "1", "evidencia", "x"));
+				json("documento", "contrato-de-servico", "versao", "2", "evidencia", "x"));
 		assertThat(status(b)).isEqualTo(403);
 	}
 

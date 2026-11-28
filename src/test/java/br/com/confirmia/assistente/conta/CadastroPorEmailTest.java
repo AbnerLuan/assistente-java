@@ -316,12 +316,12 @@ class CadastroPorEmailTest extends BaseDoCadastro {
 	void aceites_faltando_repetidos_de_versao_antiga_ou_de_outro_documento_dao_422_na_verificacao_e_o_link_segue_valendo() {
 		cadastrar("a@clinica.com.br");
 		String token = carteiro.tokenDoUltimo();
-		var semPrivacidade = List.of(Map.of("documento", "termos-de-uso", "versao", "1"));
-		var versaoAntiga = List.of(Map.of("documento", "termos-de-uso", "versao", "0"), Map.of("documento", "privacidade", "versao", "1"));
-		var repetido = List.of(Map.of("documento", "termos-de-uso", "versao", "1"), Map.of("documento", "termos-de-uso", "versao", "1"),
-				Map.of("documento", "privacidade", "versao", "1"));
-		var deOutroDocumento = List.of(Map.of("documento", "termos-de-uso", "versao", "1"), Map.of("documento", "privacidade", "versao", "1"),
-				Map.of("documento", "contrato-de-servico", "versao", "1"));
+		var semPrivacidade = List.of(Map.of("documento", "termos-de-uso", "versao", "2"));
+		var versaoAntiga = List.of(Map.of("documento", "termos-de-uso", "versao", "0"), Map.of("documento", "privacidade", "versao", "2"));
+		var repetido = List.of(Map.of("documento", "termos-de-uso", "versao", "2"), Map.of("documento", "termos-de-uso", "versao", "2"),
+				Map.of("documento", "privacidade", "versao", "2"));
+		var deOutroDocumento = List.of(Map.of("documento", "termos-de-uso", "versao", "2"), Map.of("documento", "privacidade", "versao", "2"),
+				Map.of("documento", "contrato-de-servico", "versao", "2"));
 		for (var aceites : List.of(List.of(), semPrivacidade, versaoAntiga, repetido, deOutroDocumento)) {
 			var r = enviar("POST", "/api/conta/verificar", null, json("token", token, "senha", SENHA, "aceites", aceites));
 			assertThat(status(r)).as(aceites.toString()).isEqualTo(422);

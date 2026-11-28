@@ -47,8 +47,8 @@ class AvisoDoFimDoTesteTest extends BaseDosAvisos {
 		assertThat(email.para()).isEqualTo("ana@exemplo.test");
 		assertThat(email.chaveDeIdempotencia()).isEqualTo("fim-do-teste:2");
 		assertThat(email.texto()).contains("30/10/2026").contains("31/10/2026").contains("7 dias")
-				.contains("https://app.deuretorno.com.br/admin/login").contains("https://app.deuretorno.com.br/api/conta/termos/termo-do-teste/1");
-		assertThat(email.html()).contains("30/10/2026").contains("/api/conta/termos/termo-do-teste/1");
+				.contains("https://app.deuretorno.com.br/admin/login").contains("https://app.deuretorno.com.br/api/conta/termos/termo-do-teste/2");
+		assertThat(email.html()).contains("30/10/2026").contains("/api/conta/termos/termo-do-teste/2");
 		assertThat(avisosGravados(2)).isEqualTo(1);
 	}
 

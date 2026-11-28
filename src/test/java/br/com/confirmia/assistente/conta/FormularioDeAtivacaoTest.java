@@ -118,7 +118,7 @@ class FormularioDeAtivacaoTest extends BaseDaAtivacao {
 		assertThat(status(enviarFormulario(p, antiga))).isEqualTo(422);
 		// documento do cadastro no lugar de um do envio, e documento repetido
 		var fora = new java.util.ArrayList<>(aceitesDoEnvio());
-		fora.set(0, Map.of("documento", "termos-de-uso", "versao", "1"));
+		fora.set(0, Map.of("documento", "termos-de-uso", "versao", "2"));
 		assertThat(status(enviarFormulario(p, fora))).isEqualTo(422);
 		var repetido = new java.util.ArrayList<>(aceitesDoEnvio());
 		repetido.set(1, repetido.get(0));

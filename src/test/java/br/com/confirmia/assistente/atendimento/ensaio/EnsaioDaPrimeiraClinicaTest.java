@@ -44,8 +44,8 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		var aceites = linhas(c.clienteId, "SELECT documento, versao, sha256, origem, evidencia, registrado_por FROM aceite ORDER BY id");
 		assertThat(aceites).hasSize(3);
 		for (var a : aceites) {
-			assertThat(a).containsEntry("versao", "1").containsEntry("origem", "manual").containsEntry("registrado_por", 1L);
-			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + "/1.md"));
+			assertThat(a).containsEntry("versao", "2").containsEntry("origem", "manual").containsEntry("registrado_por", 1L);
+			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + "/2.md"));
 			assertThat((String) a.get("evidencia")).isNotBlank();
 		}
 		// a clinica nao mexeu no cliente 1
@@ -65,8 +65,8 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		var aceites = linhas(c.clienteId, "SELECT documento, versao, sha256, origem, usuario_id, ip FROM aceite WHERE origem = 'painel' ORDER BY id");
 		assertThat(aceites).extracting(l -> l.get("documento")).containsExactly("termos-de-uso", "privacidade", "termo-de-risco-da-conexao");
 		for (var a : aceites) {
-			assertThat(a).containsEntry("versao", "1").containsEntry("usuario_id", c.usuarioId);
-			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + "/1.md"));
+			assertThat(a).containsEntry("versao", "2").containsEntry("usuario_id", c.usuarioId);
+			assertThat(a.get("sha256")).isEqualTo(sha256Do(a.get("documento") + "/2.md"));
 			assertThat((String) a.get("ip")).isNotBlank();
 		}
 		assertThat(json(httpGet("/api/conta/aceites", c.token))).hasSize(6);
@@ -82,7 +82,7 @@ class EnsaioDaPrimeiraClinicaTest extends BaseDoEnsaio {
 		assertThat(detalhe(recusada)).isEqualTo("aceite_pendente");
 		assertThat(evo.pedidos()).as("nada chegou a Evolution").isEmpty();
 
-		var r = http("POST", "/api/conta/aceites", c.token, mapa("documentos", List.of(mapa("documento", "termo-de-risco-da-conexao", "versao", "1"))));
+		var r = http("POST", "/api/conta/aceites", c.token, mapa("documentos", List.of(mapa("documento", "termo-de-risco-da-conexao", "versao", "2"))));
 		assertThat(status(r)).isEqualTo(201);
 		// instancia de outro cliente ou sem o prefixo: 422 sem tocar a Evolution
 		var errada = http("POST", "/api/numeros/conectar-novo", c.token, mapa("instancia", "atend-c1-1", "apelido", "Roubada"));
