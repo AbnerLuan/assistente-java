@@ -159,7 +159,11 @@ export function fraseDoDia3(atendidas: number, foraDoHorario: number): string {
           <section class="relatorio-conta" aria-label="A conta em reais" data-conta-convite>
             <h2 class="relatorio-secao">A conta</h2>
             <p class="relatorio-conta__detalhe">
-              Informe o valor médio de uma avaliação para ver a conta.
+              @if (ehPrevia()) {
+                Informe o valor médio de uma avaliação para ver a conta.
+              } @else {
+                Informe o valor médio para os próximos relatórios e para a prévia.
+              }
             </p>
           </section>
         }

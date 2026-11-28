@@ -19,13 +19,12 @@ class ContaEmReaisDesligadaTest extends BaseDosRelatorios {
 
 	@Test
 	void nenhum_bean_da_config_sobe_e_as_rotas_dao_404() {
-		assertThat(contexto.getBeanNamesForType(ConfigDoRelatorioController.class)).isEmpty();
 		assertThat(contexto.getBeanNamesForType(ConfigDoRelatorio.class)).isEmpty();
 		assertThat(contexto.getBeanNamesForType(RepositorioDaConfigDoRelatorio.class)).isEmpty();
 		String gestao = usuarioDoCliente(2, USUARIO_GESTAO_B, "gestao.b", gestao());
 		assertThat(status(obterFora("/api/cliente/relatorios/config", gestao))).isEqualTo(404);
 		assertThat(status(pedirFora("PUT", "/api/cliente/relatorios/config", gestao, "{\"valor_medio_centavos\":35000}")))
-				.as("sem a rota, o PUT cai no padrão /{id}, que só tem GET: 405, e nada grava").isEqualTo(405);
+				.as("a rota existe, mas sem a chave responde 404, e nada grava").isEqualTo(404);
 		assertThat(comoSuperusuario("SELECT count(*) FROM relatorio_config")).isEqualTo("0");
 	}
 

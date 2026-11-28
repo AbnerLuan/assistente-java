@@ -199,7 +199,7 @@ R3
 - **CAR.13** `PUT .../config` com 0, negativo, texto ou acima do teto dá 422; "Recepção" 403; válido grava e a prévia passa a ter `conta_em_reais`.
 - **CAR.14** Com 4 marcados, 3 pré-agendados e valor R$ 350,00, o `teste_d20` traz `avaliacoes=7`, `total_centavos=245000`; trocar o valor
   depois não muda o emitido.
-- **CAR.15** Sem valor médio, `conta_em_reais = null` com `motivo = "sem_valor_medio"` e a tela mostra o convite para informar; `teste_d3` e
+- **CAR.15** Sem valor médio, a chave `conta_em_reais` some e vem `conta_em_reais_motivo = "sem_valor_medio"` e a tela mostra o convite para informar; `teste_d3` e
   `teste_d10` nunca trazem o bloco.
 
 Todas

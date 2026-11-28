@@ -92,10 +92,6 @@ class RelatoriosController {
 	@SoComPainelDoCliente
 	@ExigePermissao(funcao = "cliente_relatorio", nivel = "ver")
 	ResponseEntity<Relatorios.Relatorio> abrir(@PathVariable("id") String idBruto) {
-		if ("config".equals(idBruto)) {
-			// A rota da config (R3) só existe com a chave da conta em reais: sem ela, "config" não é id, é rota que não existe
-			throw new ErroHttp(404, "Not Found");
-		}
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
 		erros.lancarSeHouver();

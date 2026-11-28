@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
  */
 @TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste", "assistente.painel-cliente.ativo=true",
 		"assistente.relatorios.ativo=true", "assistente.relatorios.marcos.ativo=true", "assistente.relatorios.mensal.ativo=true",
-		"assistente.relatorios.tarefas-de-fundo=false"})
+		"assistente.relatorios.tarefas-de-fundo=false", "assistente.relatorios.conta-em-reais.ativo=true", "assistente.proximo-passo.ativo=true"})
 class RelatoriosEntreClientesTest extends TesteDaEquipe {
 
 	private static final String PERIODO = "{\"desde\":\"2026-10-12\",\"ate\":\"2026-10-14\"}";
@@ -71,6 +71,28 @@ class RelatoriosEntreClientesTest extends TesteDaEquipe {
 		assertThat(status(obterFora("/api/cliente/relatorios/" + idDeA, tokenB))).as("o id de A visto por B").isEqualTo(404);
 		assertThat(comoSuperusuario("SELECT count(*) FROM relatorio_emitido WHERE tenant_id = 2")).as("a emissão de A não cai em B").isEqualTo("1");
 		assertThat(comoSuperusuario("SELECT count(*) FROM relatorio_emitido WHERE tenant_id = 1")).isEqualTo("1");
+	}
+
+	@Test
+	void car13_o_valor_medio_de_c_nao_altera_o_de_b_e_a_previa_de_c_nao_usa_o_de_b() {
+		criarCliente(3, "Clinica Sintetica C", "ativo");
+		String tokenC = usuario(3, 390, "gestao.c");
+		assertThat(status(pedirFora("PUT", "/api/cliente/relatorios/config", tokenB, "{\"valor_medio_centavos\":35000}"))).isEqualTo(200);
+		assertThat(status(pedirFora("PUT", "/api/cliente/relatorios/config", tokenC, "{\"valor_medio_centavos\":99000}"))).isEqualTo(200);
+		assertThat(comoSuperusuario("SELECT valor_medio_centavos FROM relatorio_config WHERE tenant_id = 2")).as("a linha de B segue a mesma")
+				.isEqualTo("35000");
+		assertThat(comoSuperusuario("SELECT valor_medio_centavos FROM relatorio_config WHERE tenant_id = 3")).isEqualTo("99000");
+		assertThat(corpo(obterFora("/api/cliente/relatorios/config", tokenB)).get("valor_medio_centavos").asLong()).isEqualTo(35000);
+		// uma terceira clínica sem valor não herda o de B nem o de C: a prévia dela pede o valor
+		criarCliente(4, "Clinica Sintetica D", "ativo");
+		String tokenD = usuario(4, 490, "gestao.d");
+		assertThat(corpo(obterFora("/api/cliente/relatorios/config", tokenD)).get("valor_medio_centavos").isNull()).isTrue();
+		assertThat(comoSuperusuario("SELECT count(*) FROM relatorio_config WHERE tenant_id = 4")).isEqualTo("0");
+		var previaDeD = corpo(obterFora("/api/cliente/relatorios/previa?desde=2026-10-12&ate=2026-10-14", tokenD)).get("conteudo");
+		assertThat(previaDeD.has("conta_em_reais")).isFalse();
+		assertThat(previaDeD.get("conta_em_reais_motivo").asString()).isEqualTo("sem_valor_medio");
+		var previaDeC = corpo(obterFora("/api/cliente/relatorios/previa?desde=2026-10-12&ate=2026-10-14", tokenC)).get("conteudo");
+		assertThat(previaDeC.get("conta_em_reais").get("valor_medio_centavos").asLong()).as("a prévia de C usa o valor de C").isEqualTo(99000);
 	}
 
 	@Test
