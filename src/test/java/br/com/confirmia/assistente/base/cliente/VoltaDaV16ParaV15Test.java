@@ -38,7 +38,16 @@ class VoltaDaV16ParaV15Test {
 				.placeholders(placeholders).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 16 é de versão futura para quem só conhece até a 15").isZero();
 		anterior.validate();
+<<<<<<< HEAD
 		assertThat(anterior.info().current().getVersion().getVersion()).as("a V16 segue aplicada, e a V18, a V19, a V20, a V21, a V22, a V23, a V24 e a V25 também").isEqualTo("25");
+=======
+<<<<<<< HEAD
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V16 segue aplicada, e a V18, a V19, a V20, a V21, a V22, a V23 e a V24 também").isEqualTo("24");
+=======
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V16 segue aplicada, e a V18, a V19, a V20, a V21, a V22 e a V23 também")
+				.isEqualTo("23");
+>>>>>>> origin/spec-p3-plano-e-ajuda
+>>>>>>> origin/spec-p4-equipe-da-clinica
 	}
 
 	@Test

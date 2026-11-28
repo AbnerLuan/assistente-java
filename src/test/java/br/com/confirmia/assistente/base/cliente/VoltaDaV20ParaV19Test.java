@@ -32,7 +32,12 @@ class VoltaDaV20ParaV19Test {
 				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 20 é de versão futura para quem só conhece até a 19").isZero();
 		anterior.validate();
+<<<<<<< HEAD
 		assertThat(anterior.info().current().getVersion().getVersion()).as("a V20 segue aplicada, e a V21, a V22, a V23, a V24 e a V25 também (R1, C3, P3 e P4)").isEqualTo("25");
+=======
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V20 segue aplicada, e a V21, a V22, a V23 e a V24 também (R1, C3 e P3)")
+				.isEqualTo("24");
+>>>>>>> origin/spec-p4-equipe-da-clinica
 	}
 
 	@Test
