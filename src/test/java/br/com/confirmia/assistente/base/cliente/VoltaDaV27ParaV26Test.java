@@ -74,7 +74,9 @@ class VoltaDaV27ParaV26Test {
 	@Test
 	void a_v27_so_acrescenta_e_o_deploy_conhece_o_elo_27_para_26() throws IOException {
 		String sql = Files.readString(Path.of("src/main/resources/db/migration/V27__aviso_juridico.sql"));
-		assertThat(sql).doesNotContainPattern("(?im)^[ \t]*ALTER[ \t]+TABLE[ \t]+(?!(equipe[.])?(aviso_juridico|registro_de_acesso|registro_de_acesso_do_membro)[ \t])")
+		assertThat(sql)
+				.doesNotContainPattern(
+						"(?im)^[ \t]*ALTER[ \t]+TABLE[ \t]+(?!(equipe[.])?(aviso_juridico|registro_de_acesso|registro_de_acesso_do_membro)[ \t])")
 				.doesNotContainPattern("(?im)^[ \t]*(DROP|TRUNCATE|DELETE)\b");
 		assertThat(Files.readString(Path.of("Dockerfile"))).contains("LABEL br.com.confirmia.flyway=\"27\"");
 		assertThat(Files.readString(Path.of("deploy/vps/atualizar-java.sh"))).containsPattern("(?m)^[ \t]*27[)] echo 26 ;;");

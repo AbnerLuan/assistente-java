@@ -319,7 +319,8 @@ class CatalogoDoIsolamentoTest {
 			rs.next();
 			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) V17 (cadastro, codigo e tentativa, da C2), V18 e V19 (resumo_do_cliente e atendimento_de_suporte, do suporte) e V27 (registro_de_acesso_do_membro, da J): tudo fora de public
 			assertThat(rs.getString(1))
-					.isEqualTo("acesso,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,conta,membro,pagamento,plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
+					.isEqualTo(
+							"acesso,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,conta,membro,pagamento,plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
 			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 39 de public").hasSize(39).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte", "registro_de_acesso_do_membro");
 		}

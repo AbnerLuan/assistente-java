@@ -74,7 +74,8 @@ class VoltaDaV21ParaV20Test {
 		String sql = Files.readString(Path.of("src/main/resources/db/migration/V21__relatorio_emitido.sql"));
 		assertThat(sql).doesNotContainPattern("(?im)^[ \t]*ALTER[ \t]+TABLE[ \t]+(?!relatorio_emitido)")
 				.doesNotContainPattern("(?im)^[ \t]*(DROP|TRUNCATE|DELETE)\b");
-		assertThat(Files.readString(Path.of("Dockerfile"))).as("o rótulo da imagem é o da última migração (21 ou depois dela)").containsPattern("LABEL br.com.confirmia.flyway=\"(2[1-9]|[3-9][0-9])\"");
+		assertThat(Files.readString(Path.of("Dockerfile"))).as("o rótulo da imagem é o da última migração (21 ou depois dela)")
+				.containsPattern("LABEL br.com.confirmia.flyway=\"(2[1-9]|[3-9][0-9])\"");
 		assertThat(Files.readString(Path.of("deploy/vps/atualizar-java.sh"))).containsPattern("(?m)^[ \t]*21[)] echo 20 ;;");
 	}
 }
