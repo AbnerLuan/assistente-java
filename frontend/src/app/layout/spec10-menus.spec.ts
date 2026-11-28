@@ -409,7 +409,7 @@ describe('Spec 10: troca de perfil na mesma aba', () => {
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
     // Sessão do dono: o grupo Administração (Spec 38, D2) vem no fim da barra
-    expect(rotulos(f)).toEqual([...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria']);
+    expect(rotulos(f)).toEqual([...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria', 'Clientes', 'Cadastros', 'Novo cliente']);
     http.expectOne(URL_AGUARDANDO).flush([{ conversa_id: 5 }]);
     await bombear(f);
     // Spec 18: o número vai no aria-label e no title do item; o contador visual é aria-hidden
