@@ -40,7 +40,10 @@ class TarefasDeFundoNoFonteTest {
 			// a tarefa dos relatórios nunca emite para o cliente da instalação, que é a operação e não uma clínica em teste (R, CAR.23)
 			RAIZ + "atendimento/relatorios/MarcosDoRelatorio.java",
 			// o aviso do fim do teste também nunca vai para o cliente da instalação, que não é uma clínica em teste (J, CAJ.6)
-			RAIZ + "base/avisos/AvisoDoFimDoTeste.java");
+			RAIZ + "base/avisos/AvisoDoFimDoTeste.java",
+			// a cobrança nunca nasce para o cliente da instalação, que é a operação e não uma assinatura (A, CAA.2); a régua, o reprocesso e a conciliação percorrem assinaturas na camada
+			// da equipe, não clientes (D12), e por isso não passam pelo percurso nem ligam cliente fixo
+			RAIZ + "base/equipe/cobranca/Cobranca.java");
 
 	private static List<Path> arquivos() throws IOException {
 		try (Stream<Path> todos = Files.walk(FONTES)) {

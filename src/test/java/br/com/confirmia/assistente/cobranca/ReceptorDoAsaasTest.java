@@ -200,6 +200,7 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 		assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.pagamento WHERE asaas_cobranca_id = ?", pagamento)).isEqualTo("pago");
 		assertThat(escalarNaCamada(Long.class, "SELECT valor_centavos FROM equipe.pagamento WHERE asaas_cobranca_id = ?", pagamento)).as("o valor do Asaas, não o do corpo").isEqualTo(MENSAL);
 		assertThat(estadoDaAssinatura(s[1])).isEqualTo("ativa");
+		assertThat(escalarNaCamada(Boolean.class, "SELECT cartao_confirmado_em IS NOT NULL FROM equipe.assinatura WHERE id = ?", s[1])).as("o cartão confirmado (A4)").isTrue();
 		// chega depois um PAYMENT_OVERDUE velho da mesma cobrança: o Asaas diz RECEIVED, nada muda
 		assertThat(status(webhook(evento("evt_teste_7", "PAYMENT_OVERDUE", pagamento, ASAAS.idDoCliente(), "OVERDUE")))).isEqualTo(200);
 		esperar("o velho tratado", () -> eventos("tratado") == 2);

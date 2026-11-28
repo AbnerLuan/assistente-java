@@ -778,6 +778,61 @@
   },
   "POST /api/equipe/cadastros/{id}/recusar": {
    "classe": "equipe"
+  },
+  "GET /api/equipe/planos": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/planos": {
+   "classe": "equipe"
+  },
+  "PATCH /api/equipe/planos/{codigo}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/planos/{codigo}/precos": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/planos/{codigo}/assinaturas": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/clientes/{id}/cobranca": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/assinatura": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/assinatura/condicoes": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/assinatura/condicoes/{cid}/encerrar": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/pagamentos/manual": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/assinatura/suspender": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/assinatura/reativar": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/assinatura/cancelar": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/cobranca/previa": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/assinatura/asaas": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar": {
+   "classe": "equipe"
+  },
+  "GET /api/conta/cobranca": {
+   "classe": "global"
+  },
+  "POST /api/asaas/webhook": {
+   "classe": "sem_sessao",
+   "coberta_por": "ReceptorDoAsaasTest (token do webhook, rota pública, sem sessão)"
   }
  }
 }

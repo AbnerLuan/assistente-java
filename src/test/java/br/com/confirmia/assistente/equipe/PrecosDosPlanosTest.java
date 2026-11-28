@@ -231,6 +231,17 @@ class PrecosDosPlanosTest extends BaseDaCobranca {
 		assertThat(semUso).hasSize(1);
 	}
 
+	@Test
+	void caa29_uma_semente_alterada_so_por_sql_muda_o_preco_que_as_rotas_devolvem_sem_reiniciar() {
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("vigentes").get("mensal").asLong()).isEqualTo(MENSAL);
+		naCamada(j -> j.sql("UPDATE equipe.preco_do_plano SET valor_centavos = 1234500 WHERE plano_id = 1 AND periodicidade = 'mensal'").update());
+		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("vigentes").get("mensal").asLong()).isEqualTo(1_234_500);
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-12-30");
+		assertThat(corpo(obter("/api/equipe/clientes/" + c.clienteId() + "/cobranca", tokenDaEquipe())).get("assinatura").get("valor_hoje_centavos").asLong()).isEqualTo(1_234_500);
+		assertThat(id).isPositive();
+	}
+
 	// --- ajudas ---
 
 	private final java.util.Map<String, ClienteCriado> porEmail = new java.util.HashMap<>();

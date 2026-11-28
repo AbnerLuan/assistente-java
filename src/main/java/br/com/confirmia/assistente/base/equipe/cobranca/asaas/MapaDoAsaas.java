@@ -35,7 +35,7 @@ public final class MapaDoAsaas {
 		};
 	}
 
-	/** O decimal do Asaas ({@code 297.00}, {@code 297.1}) em centavos. {@link IllegalArgumentException} se tem mais de duas casas, é zero, negativo, não é número ou estoura {@code long}. */
+	/** O decimal do Asaas (duas casas ou menos: {@code 12.50}, {@code 12.5}) em centavos. {@link IllegalArgumentException} se tem mais de duas casas, é zero, negativo, não é número ou estoura {@code long}. */
 	public static long centavos(JsonNode valor) {
 		if (valor == null || valor.isNull() || !(valor.isNumber() || valor.isString())) {
 			throw new IllegalArgumentException("Valor do Asaas ausente ou inválido");
@@ -57,7 +57,7 @@ public final class MapaDoAsaas {
 		}
 	}
 
-	/** Os centavos como decimal de duas casas para o corpo do pedido ({@code 29700} vira {@code 297.00}). */
+	/** Os centavos como decimal de duas casas para o corpo do pedido ({@code 1250} vira {@code 12.50}). */
 	public static BigDecimal decimal(long centavos) {
 		return BigDecimal.valueOf(centavos, 2);
 	}

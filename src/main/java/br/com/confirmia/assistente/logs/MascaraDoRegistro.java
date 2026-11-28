@@ -27,7 +27,8 @@ public class MascaraDoRegistro {
 	public static final List<String> VARIAVEIS_SECRETAS = List.of("WEBHOOK_SECRET", "EVOLUTION_KEY", "AUTHENTICATION_API_KEY",
 			"ANTHROPIC_API_KEY", "ADMIN_PASSWORD", "JWT_SECRET", "PAINEL_MASTER_SECRET", "CENTRAL_TOKEN",
 			"ATENDIMENTO_LLM_AUTH_VALOR", "ATENDIMENTO_GATEWAY_CLIENT_SECRET", "ATENDIMENTO_GATEWAY_CHAVE",
-			"ATENDIMENTO_GATEWAY_RETORNO_TOKEN", "POSTGRES_PASSWORD", "HC_NUMEROS_URL", "RETOMADA_SUPRESSAO_SEGREDO", "ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN");
+			"ATENDIMENTO_GATEWAY_RETORNO_TOKEN", "POSTGRES_PASSWORD", "HC_NUMEROS_URL", "RETOMADA_SUPRESSAO_SEGREDO");
+	// ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN (spec A) caem nos sufixos _API_KEY e _TOKEN abaixo: não precisam de nome aqui (a lista acima é a do Python)
 	public static final List<String> SUFIXOS_DE_SEGREDO = List.of("_SECRET", "_PASSWORD", "_TOKEN", "_API_KEY", "_AUTH_VALOR");
 	/** Só troca por valor o que tem pelo menos isto: um segredo curto casaria com texto comum. */
 	public static final int MINIMO_DO_SEGREDO = 8;
