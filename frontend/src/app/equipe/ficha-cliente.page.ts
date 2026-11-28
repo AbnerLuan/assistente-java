@@ -6,6 +6,7 @@ import { CanalDoSuporte, FichaDoCliente } from '../core/api';
 import { mensagemErro } from '../shared/erro';
 import { formatarUsd } from '../shared/moeda';
 import { EquipeService } from './equipe.service';
+import { VerComoService } from './ver-como.service';
 
 const CANAIS: { valor: CanalDoSuporte; rotulo: string }[] = [
   { valor: 'whatsapp', rotulo: 'WhatsApp' },
@@ -76,9 +77,24 @@ const RESUMO_MAXIMO = 500;
         </p>
       </div>
       <div class="otz-cabecalho-pagina__acoes">
+        <button
+          type="button"
+          class="otz-botao"
+          data-ver-como
+          [disabled]="verComo.abrindo() !== null"
+          (click)="verComo.abrir(clienteId)"
+        >
+          Ver como
+        </button>
         <a class="otz-botao otz-botao--secundario" routerLink="/equipe/clientes">Voltar à lista</a>
       </div>
     </header>
+
+    @if (verComo.erro(); as e) {
+      <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-ver-como>
+        <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
+      </div>
+    }
 
     @if (erro(); as e) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro>
@@ -261,7 +277,8 @@ const RESUMO_MAXIMO = 500;
 export class FichaClientePage {
   private readonly equipe = inject(EquipeService);
   private readonly destruida = inject(DestroyRef);
-  private readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+  protected readonly verComo = inject(VerComoService);
+  protected readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   protected readonly canais = CANAIS;
   protected readonly ficha = signal<FichaDoCliente | null>(null);

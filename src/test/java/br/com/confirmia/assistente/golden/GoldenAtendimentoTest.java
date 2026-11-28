@@ -108,6 +108,19 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.remove("GET /api/docs/integracao");
 		m.put("GET /api/docs/integracao", "devolve markdown (arquivo de docs/), não JSON");
 		m.put("GET " + A + "/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem", "devolve a imagem (binário) quando existe; só o 404 tem golden");
+		// As rotas do painel do cliente que só existem fora da instalação (spec P, D3, foraDaInstalacao): a sessão do dono deste teste é a do cliente da instalação e recebe 404 nelas.
+		String foraDaInstalacao = "só do cliente que não é o da instalação (404 para a sessão do dono deste cenário, que é a da instalação): coberta por ";
+		m.put("GET /api/cliente/atendimento/{numero_id}", foraDaInstalacao + "AtendimentoDoClienteControllerTest");
+		m.put("PUT /api/cliente/atendimento/{numero_id}", foraDaInstalacao + "AtendimentoDoClienteControllerTest");
+		m.put("POST /api/cliente/primeiros-passos", foraDaInstalacao + "PrimeirosPassosTest");
+		m.put("GET /api/cliente/uso", foraDaInstalacao + "UsoDoClienteTest");
+		m.put("GET /api/cliente/identidade", foraDaInstalacao + "IdentidadeDoClienteTest");
+		m.put("PUT /api/cliente/identidade", foraDaInstalacao + "IdentidadeDoClienteTest");
+		m.put("GET /api/cliente/identidade/logo", foraDaInstalacao + "IdentidadeDoClienteTest (devolve a imagem)");
+		m.put("GET /api/cliente/usuarios", foraDaInstalacao + "EquipeDaClinicaTest");
+		m.put("POST /api/cliente/usuarios", foraDaInstalacao + "EquipeDaClinicaTest");
+		m.put("PUT /api/cliente/usuarios/{id}", foraDaInstalacao + "EquipeDaClinicaTest");
+		m.put("POST /api/cliente/usuarios/{id}/senha", foraDaInstalacao + "EquipeDaClinicaTest");
 		m.put("GET /api/conta/termos", "só o perfil ATENDIMENTO, texto novo da C1 (spec C): coberto por AceitesTest");
 		m.put("GET /api/conta/termos/{documento}/{versao}", "devolve markdown, não JSON (spec C, C1): coberto por AceitesTest");
 		m.put("GET /api/conta", "rota nova da C1 (spec C), o prefixo da conexão do cliente, sem comportamento do Python para comparar: coberta por ContaTest");
@@ -121,6 +134,9 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("GET /api/equipe/suporte/clientes", "rota nova do suporte (spec S, S1), só da equipe: coberta por FotografiaDosClientesTest");
 		m.put("GET /api/equipe/suporte/clientes/{id}", "rota nova do suporte (spec S, S1), só da equipe: coberta por FichaDoClienteTest");
 		m.put("POST /api/equipe/suporte/clientes/{id}/atendimentos", "rota nova do suporte (spec S, S2), só da equipe: coberta por AtendimentoDeSuporteTest");
+		for (String rota : new String[]{"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar"}) {
+			m.put(rota, "rota nova do suporte (spec S, S3), só da equipe em acesso ao cliente, com prazo e id gerados: coberta por AcessoAtualTest");
+		}
 		m.put("POST /api/equipe/clientes",
 				"rota nova da C1 (spec C), só da equipe e com senha temporária aleatória: coberta por CriacaoDeClientePelaEquipeTest");
 		m.put("POST /api/equipe/clientes/{id}/aceites", "rota nova da C1 (spec C), só da equipe: coberta por AceitesTest");
@@ -134,6 +150,17 @@ class GoldenAtendimentoTest extends GoldenBase {
 				"POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir", "GET /api/conta/situacao"}) {
 			m.put(rota,
 					"rota nova da C2 (spec C), sem comportamento do Python para comparar, com token e e-mail aleatórios: coberta por CadastroPorEmailTest, RedefinicaoDeSenhaTest e ClientePendenteTest");
+		}
+		for (String rota : new String[]{"GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar", "GET /api/equipe/cadastros",
+				"GET /api/equipe/cadastros/{id}", "POST /api/equipe/cadastros/{id}/aprovar", "POST /api/equipe/cadastros/{id}/recusar"}) {
+			m.put(rota,
+					"rota nova da C3 (spec C), sem comportamento do Python para comparar, com datas e ids gerados: coberta por FormularioDeAtivacaoTest e FilaDeAprovacaoTest");
+		}
+		m.put("GET /api/equipe/suporte/clientes", "rota nova do suporte (spec S, S1), só da equipe: coberta por FotografiaDosClientesTest");
+		m.put("GET /api/equipe/suporte/clientes/{id}", "rota nova do suporte (spec S, S1), só da equipe: coberta por FichaDoClienteTest");
+		m.put("POST /api/equipe/suporte/clientes/{id}/atendimentos", "rota nova do suporte (spec S, S2), só da equipe: coberta por AtendimentoDeSuporteTest");
+		for (String rota : new String[]{"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar"}) {
+			m.put(rota, "rota nova do suporte (spec S, S3), só da equipe em acesso ao cliente, com prazo e id gerados: coberta por AcessoAtualTest");
 		}
 		return m;
 	}

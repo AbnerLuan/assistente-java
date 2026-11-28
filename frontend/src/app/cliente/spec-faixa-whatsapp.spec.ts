@@ -234,6 +234,8 @@ describe('P2: Configurar a IA e Meu WhatsApp no menu', () => {
     expect(Array.from(mais.querySelectorAll('[data-item]')).map((i) => i.getAttribute('data-item'))).toEqual([
       'configurar',
       'whatsapp',
+      'plano',
+      'ajuda',
       'conta',
       'suporte',
       'sair',

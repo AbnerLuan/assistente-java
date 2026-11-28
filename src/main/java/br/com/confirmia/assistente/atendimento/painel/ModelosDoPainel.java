@@ -10,6 +10,8 @@ import java.util.Set;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.erro.Pydantic;
+import org.jspecify.annotations.Nullable;
+
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -64,8 +66,8 @@ final class ModelosDoPainel {
 	}
 
 	/** Texto constrangido (strip e tamanho): surrogate solto é {@code string_unicode}. */
-	private static String texto(Erros erros, List<Object> loc, JsonNode no, boolean strip, Integer minimo, Integer maximo,
-			String padrao) {
+	private static String texto(Erros erros, List<Object> loc, JsonNode no, boolean strip, @Nullable Integer minimo,
+			@Nullable Integer maximo, @Nullable String padrao) {
 		if (Pydantic.surrogateSolto(erros, loc, no)) {
 			return null;
 		}
@@ -265,7 +267,7 @@ final class ModelosDoPainel {
 	 * colunas ({@code modo}, {@code ia_instrucoes}, {@code ia_base}, {@code horario_json}, {@code fuso}, {@code mensagem_transferencia}, {@code alerta_sem_resposta_min}), para o mesmo
 	 * caso de uso gravar. Outro campo, a sombra e o fuso fora da lista dão 422.
 	 */
-	static ConfigIn lerConfigDoClienteIn(JsonNode corpo, Erros erros) {
+	static @Nullable ConfigIn lerConfigDoClienteIn(JsonNode corpo, Erros erros) {
 		JsonNode obj = objeto(corpo, erros);
 		if (obj == null) {
 			return null;

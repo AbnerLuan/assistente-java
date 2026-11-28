@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.base.equipe.provisionamento;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -69,7 +70,13 @@ public class PreCadastro {
 		limites.emailPorEndereco(pedido.email());
 		limites.emailPorIp(ip);
 		// O total do dia por último: um IP só não esgota o total de todos antes de bater nos limites dele
-		limites.cadastroNoDia();
+		try {
+			limites.cadastroNoDia();
+		}
+		catch (ErroHttp estourou) {
+			avisarOLimiteDoDia();
+			throw estourou;
+		}
 		boolean jaTemConta = ContextoDoCliente.global(() -> repositorio.emailTemConta(pedido.email()));
 		if (jaTemConta) {
 			envio.enviar(ModelosDeEmail.jaTemConta(pedido.email(), links.entrar(), links.esqueci(), "ja-tem-conta:" + CodigoDeUsoUnico.gerar()),
@@ -106,6 +113,14 @@ public class PreCadastro {
 					return null;
 				}));
 		LOG.info("Pré-cadastro {}: link de verificação reenviado", pendente.get().id());
+	}
+
+	/** O total diário estourou (D16): um aviso por dia à equipe (D20), marcado no banco; sem endereço, carteiro ou cota, só o 503 e o WARN de sempre. */
+	private void avisarOLimiteDoDia() {
+		String dia = LocalDate.now(relogio).toString();
+		if (limites.marcarAviso("limite-cadastros:" + dia)) {
+			envio.avisarAEquipe(para -> ModelosDeEmail.limiteDeCadastros(para, dia, limites.cadastrosPorDia()));
+		}
 	}
 
 	private void gravarEEnviar(Pedido pedido) {

@@ -14,7 +14,10 @@ import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService } from '../core/auth.service';
 import { NumerosService } from '../numeros/numeros.service';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
-import { PainelDoClienteService } from './painel-do-cliente.service';
+import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
+import { IdentidadeService } from './identidade.service';
+import { ItemDoMenuDoCliente, PainelDoClienteService } from './painel-do-cliente.service';
+import { UsoService } from './uso.service';
 
 // Spec P, D10: abaixo de 1024 px a barra fica embaixo (Início, Conversas, Esperando você e Mais); a partir dela, menu lateral com os mesmos itens.
 const MEDIA_ESTREITA = '(max-width: 63.999rem)';
@@ -30,12 +33,14 @@ interface ItemDaBarra {
 // O estado do WhatsApp se relê neste intervalo para a faixa "desconectado" (spec P, D8)
 export const INTERVALO_DO_WHATSAPP_MS = 15_000;
 
-// Configurar a IA e Meu WhatsApp ficam no "Mais" do celular e no menu lateral (spec P, P2, D10)
+// Configurar a IA, Meu WhatsApp e Equipe (P4) ficam no "Mais" do celular e no menu lateral (spec P, P2, D10)
+// Plano e pagamento e Ajuda (P3) são de qualquer usuário do cliente, como a Minha conta: não dependem de função
 interface ItemDoMais {
-  id: 'configurar' | 'whatsapp' | 'relatorios';
+  id: 'configurar' | 'whatsapp' | 'relatorios' | 'equipe' | 'plano' | 'ajuda';
   rota: string;
   rotulo: string;
   icone: string;
+  sempre?: boolean;
 }
 
 const ITENS_DO_MAIS: ItemDoMais[] = [
@@ -47,6 +52,21 @@ const ITENS_DO_MAIS: ItemDoMais[] = [
   },
   { id: 'whatsapp', rota: '/cliente/whatsapp', rotulo: 'Meu WhatsApp', icone: 'pi-whatsapp' },
   { id: 'relatorios', rota: '/cliente/relatorios', rotulo: 'Relatórios', icone: 'pi-chart-bar' },
+  { id: 'equipe', rota: '/cliente/equipe', rotulo: 'Equipe', icone: 'pi-users' },
+  {
+    id: 'plano',
+    rota: '/cliente/plano',
+    rotulo: 'Plano e pagamento',
+    icone: 'pi-credit-card',
+    sempre: true,
+  },
+  {
+    id: 'ajuda',
+    rota: '/cliente/ajuda',
+    rotulo: 'Ajuda',
+    icone: 'pi-question-circle',
+    sempre: true,
+  },
 ];
 
 const ITENS: ItemDaBarra[] = [
@@ -71,12 +91,18 @@ const ITENS: ItemDaBarra[] = [
 // as faixas empilham em ordem de gravidade, e "Deu Retorno" fica pequeno no rodapé (não é white-label).
 @Component({
   selector: 'app-shell-do-cliente',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FaixaVerComo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cliente-app' },
   styleUrl: './shell-do-cliente.css',
   template: `
+    @if (painel()?.ver_como || auth.emModoAcesso()) {
+      <app-faixa-ver-como />
+    }
     <header class="cliente-topo">
+      @if (identidade.logoUrl(); as logo) {
+        <img class="cliente-topo__logo" [src]="logo" alt="" data-logo />
+      }
       <p class="cliente-topo__nome" data-clinica>{{ nomeDaClinica() }}</p>
       @if (painel()?.ver_como) {
         <span class="otz-tag otz-tag--novo otz-tag--pequena" data-equipe>
@@ -123,6 +149,20 @@ const ITENS: ItemDaBarra[] = [
             >Pagar</a
           >
         }
+      </div>
+    } @else if (faixaDeUso(); as u) {
+      <div
+        class="otz-mensagem cliente-faixa"
+        [class.otz-mensagem--alerta]="u.tom === 'alerta'"
+        [class.otz-mensagem--erro]="u.tom === 'erro'"
+        role="status"
+        data-faixa="uso"
+      >
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>{{ u.texto }}</span>
+        <a class="otz-botao cliente-faixa__acao" routerLink="/cliente/plano" data-ver-uso
+          >Ver o uso</a
+        >
       </div>
     }
 
@@ -182,7 +222,11 @@ const ITENS: ItemDaBarra[] = [
         </nav>
       }
       <main class="cliente-conteudo">
-        <router-outlet />
+        @if (auth.acessoEncerrado()) {
+          <p class="cliente-rodape" data-acesso-encerrado>O acesso da equipe a este cliente terminou.</p>
+        } @else {
+          <router-outlet />
+        }
         <p class="cliente-rodape" data-rodape>Deu Retorno</p>
       </main>
     </div>
@@ -273,11 +317,14 @@ export class ShellDoCliente {
   protected readonly painelService = inject(PainelDoClienteService);
   private readonly numeros = inject(NumerosService);
   private readonly cobranca = inject(FaixaDaCobrancaService);
+  protected readonly identidade = inject(IdentidadeService);
+  private readonly uso = inject(UsoService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly painel = this.painelService.painel;
   protected readonly faixa = this.cobranca.faixa;
+  protected readonly faixaDeUso = this.uso.faixa;
   protected readonly maisAberto = signal(false);
   protected readonly estreita = signal(true);
 
@@ -291,7 +338,9 @@ export class ShellDoCliente {
   );
 
   protected readonly itensDoMais = computed(() =>
-    ITENS_DO_MAIS.filter((i) => this.painelService.temNoMenu(i.id)),
+    ITENS_DO_MAIS.filter(
+      (i) => i.sempre || this.painelService.temNoMenu(i.id as ItemDoMenuDoCliente),
+    ),
   );
   // Algum número ativo do cliente desconectado: a IA não responde (D8). Sem número ainda, ou sem leitura, nada a avisar
   protected readonly whatsappDesconectado = computed(() =>
@@ -302,6 +351,12 @@ export class ShellDoCliente {
     this.acompanharALargura();
     this.acompanharOWhatsapp();
     this.cobranca.carregar();
+    this.uso.carregar();
+    // O logo da clínica (P3): baixa quando o painel diz que há, e de novo se o painel mudar
+    effect(() => {
+      const temLogo = this.painel()?.cliente?.tem_logo;
+      untracked(() => (temLogo ? this.identidade.carregarLogo() : this.identidade.soltar()));
+    });
     // O contador do "Esperando você" só existe para quem pode ver a fila
     effect(() => {
       const ativo = this.painelService.temNoMenu('esperando');
@@ -310,6 +365,8 @@ export class ShellDoCliente {
     this.destroyRef.onDestroy(() => {
       this.aguardando.acompanhar(false);
       this.cobranca.limpar();
+      this.uso.limpar();
+      this.identidade.soltar();
     });
   }
 

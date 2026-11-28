@@ -108,8 +108,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v22_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="22")
+    def test_banco_na_v27_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="27")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -228,7 +228,7 @@ class RollbackComSchemaAFrente(Troca):
 
 
 # Migracoes reservadas a uma frente que ainda nao entrou na main.
-MIGRACOES_RESERVADAS: set[int] = {25}  # a R3 (V26) aponta para a V25 (S3/S4), que entra antes dela na ordem de merge; tirar quando ela estiver em db/migration
+MIGRACOES_RESERVADAS: set[int] = set()
 
 
 class TabelaDeCompatibilidade(unittest.TestCase):
@@ -260,8 +260,15 @@ class TabelaDeCompatibilidade(unittest.TestCase):
         self.assertEqual(self.tabela()[19], 18)
         self.assertEqual(self.tabela()[18], 17)
 
+    def test_a_v25_do_alerta_da_equipe_so_acrescenta_e_vale_como_a_v24(self):
+        self.assertEqual(self.tabela()[25], 24)
+
     def test_a_v17_do_cadastro_por_email_so_acrescenta_e_vale_como_a_v16(self):
         self.assertEqual(self.tabela()[17], 16)
+
+    def test_a_v22_do_formulario_de_ativacao_so_acrescenta_e_vale_como_a_v21(self):
+        # Na integração (V18 a V21 entram antes) o elo 22 -> 21 já é o certo; nesta branch a V21 ainda não existe
+        self.assertEqual(self.tabela()[22], 21)
 
     def test_a_v16_do_vp_so_acrescenta_e_vale_como_a_v15(self):
         self.assertEqual(self.tabela()[16], 15)

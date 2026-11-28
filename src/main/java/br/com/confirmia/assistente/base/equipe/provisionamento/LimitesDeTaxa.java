@@ -67,6 +67,11 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 		return tentar(EMAIL_POR_IP, hmac.de(ip), taxa.emailsPorIpPorHora(), Duration.ofHours(1));
 	}
 
+	/** O teto de cadastros novos por dia (para o aviso à equipe). */
+	int cadastrosPorDia() {
+		return taxa.cadastrosPorDia();
+	}
+
 	/**
 	 * Um cadastro novo no total do dia (pelo fuso do relógio): acima de {@code cadastrosPorDia}, {@code 503 cadastro_indisponivel} e um {@code WARN}. Devolve o id da linha.
 	 */

@@ -492,6 +492,36 @@
     "title": "ConversaUpdate",
     "type": "object"
    },
+   "ConviteDaEquipeIn": {
+    "properties": {
+     "nome": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Nome",
+      "type": "string"
+     },
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "perfil": {
+      "enum": [
+       "recepcao",
+       "gestao"
+      ],
+      "title": "Perfil",
+      "type": "string"
+     }
+    },
+    "required": [
+     "nome",
+     "email",
+     "perfil"
+    ],
+    "additionalProperties": false,
+    "title": "ConviteDaEquipeIn",
+    "type": "object"
+   },
    "DestinoIn": {
     "properties": {
      "id": {
@@ -609,6 +639,39 @@
      }
     },
     "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "IdentidadeIn": {
+    "properties": {
+     "nome_exibicao": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nome Exibicao"
+     },
+     "logo_base64": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Logo Base64"
+     }
+    },
+    "required": [
+     "nome_exibicao"
+    ],
+    "additionalProperties": false,
+    "title": "IdentidadeIn",
     "type": "object"
    },
    "LoginIn": {
@@ -730,6 +793,32 @@
      "texto"
     ],
     "title": "MensagemIn",
+    "type": "object"
+   },
+   "MudancaDaEquipeIn": {
+    "properties": {
+     "nome": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Nome",
+      "type": "string"
+     },
+     "perfil": {
+      "enum": [
+       "recepcao",
+       "gestao",
+       "responsavel"
+      ],
+      "title": "Perfil",
+      "type": "string"
+     },
+     "ativo": {
+      "title": "Ativo",
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "title": "MudancaDaEquipeIn",
     "type": "object"
    },
    "NumeroIn": {
@@ -4652,6 +4741,167 @@
     "summary": "Gravar Atendimento Do Cliente"
    }
   },
+  "/api/cliente/identidade": {
+   "get": {
+    "description": "O nome e o logo do cliente (spec P, P3, D15): nome, nome_exibicao (null = usa o nome) e tem_logo. De qualquer usuário do cliente; 404 para a instalação e com a chave do painel do cliente desligada.",
+    "operationId": "ler_identidade_api_cliente_identidade_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ler Identidade"
+   },
+   "put": {
+    "description": "Troca o nome de exibição e o logo (spec P, P3, D15; só o responsável: 403 responsavel). nome_exibicao: 1 a 60 caracteres sem controles, ou null para voltar ao nome do cliente. logo_base64: ausente mantém o logo, null o tira, texto o troca (PNG, JPEG ou WebP conferidos pelos bytes, até 256 KiB e 1024x1024; SVG nunca). 413 logo grande, 415 tipo, 422 base64, dimensões ou campos.",
+    "operationId": "gravar_identidade_api_cliente_identidade_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentidadeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "413": {
+      "description": "Content Too Large"
+     },
+     "415": {
+      "description": "Unsupported Media Type"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Identidade"
+   }
+  },
+  "/api/cliente/identidade/logo": {
+   "get": {
+    "description": "O logo do cliente, só para os usuários dele (spec P, P3, D15): image/png, image/jpeg ou image/webp com X-Content-Type-Options nosniff, Content-Disposition inline, ETag pelo hash (If-None-Match dá 304) e Cache-Control private, no-cache. 404 sem logo, para a instalação e com a chave desligada.",
+    "operationId": "ler_logo_api_cliente_identidade_logo_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/png": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       },
+       "image/jpeg": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       },
+       "image/webp": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "304": {
+      "description": "Not Modified"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ler Logo"
+   }
+  },
   "/api/cliente/inicio": {
    "get": {
     "description": "Os números da promessa do Início do painel do cliente (spec P, D7): atendidas, fora do horário, mediana da primeira resposta, quem espera agora, o período anterior. dias: só 7 (padrão) e 30 são aceitos (outro valor, 422). fora_do_horario é null quando algum número do cliente não tem horário configurado. 404 (antes da permissão) com a chave assistente.painel-cliente.ativo desligada.",
@@ -5092,6 +5342,277 @@
     "summary": "Registrar Primeiros Passos"
    }
   },
+  "/api/cliente/uso": {
+   "get": {
+    "description": "O uso da IA no mês (spec P, P3, D9): mes AAAA-MM, respostas_da_ia (envios da IA no mês, no fuso da instalação), franquia (a do plano, só informa; null sem franquia) e situacao normal, alto (aviso de 80% do limite de custo) ou no_limite (100%). Nunca traz valor em dólar nem o valor do limite. De qualquer usuário do cliente; 404 para o cliente da instalação e com a chave assistente.painel-cliente.ativo desligada.",
+    "operationId": "uso_do_cliente_api_cliente_uso_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Uso Do Cliente"
+   }
+  },
+  "/api/cliente/usuarios": {
+   "get": {
+    "description": "A equipe da clínica (spec P, P4, D16): [{id, nome, login, perfil, ativo, ultimo_login_em}], perfil = recepcao, gestao, responsavel ou personalizado. Só o responsável da conta (função cliente_equipe); 404 para a instalação e com a chave do painel do cliente desligada (antes da permissão). Só os usuários do próprio cliente.",
+    "operationId": "listar_equipe_da_clinica_api_cliente_usuarios_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Equipe Da Clinica"
+   },
+   "post": {
+    "description": "Convida uma pessoa (spec P, P4, D16): {nome, email, perfil recepcao|gestao}. Nasce ativa, com a grade do perfil e troca de senha obrigatória; o e-mail é o login. 201 {id, login, senha_temporaria}: a senha temporária só existe nesta resposta (Cache-Control no-store; nunca em log nem em auditoria). 409 login repetido (de qualquer cliente ou da equipe) ou limite_de_usuarios (usuários ativos acima do plano); 403 perfil_acima_do_seu; 422 campos.",
+    "operationId": "convidar_equipe_da_clinica_api_cliente_usuarios_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConviteDaEquipeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Created"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Convidar Equipe Da Clinica"
+   }
+  },
+  "/api/cliente/usuarios/{id}": {
+   "put": {
+    "description": "Muda o nome, o perfil (recepcao ou gestao) ou o ativo de uma pessoa do cliente (spec P, P4, D16); só os campos enviados mudam. Desativar derruba a sessão aberta da pessoa. 404 para usuário de outro cliente; 409 proprio_responsavel (ninguém se desativa nem se rebaixa), ultimo_responsavel (o último responsável ativo fica) ou limite_de_usuarios (reativar acima do plano); 403 perfil_acima_do_seu; 422 campos ou perfil que não se concede (responsavel).",
+    "operationId": "atualizar_equipe_da_clinica_api_cliente_usuarios__id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MudancaDaEquipeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Atualizar Equipe Da Clinica"
+   }
+  },
+  "/api/cliente/usuarios/{id}/senha": {
+   "post": {
+    "description": "Gera uma senha temporária para a pessoa (spec P, P4, D16): 200 {senha_temporaria}, mostrada só nesta resposta (Cache-Control no-store), com troca obrigatória e as sessões dela derrubadas. 409 proprio_responsavel (a própria senha troca-se em /api/auth/senha); 404 para usuário de outro cliente; 403 perfil_acima_do_seu.",
+    "operationId": "redefinir_senha_da_equipe_api_cliente_usuarios__id__senha_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Redefinir Senha Da Equipe"
+   }
+  },
   "/api/conta": {
    "get": {
     "description": "O que o painel precisa da conta do cliente logado: prefixo_conexao, com o que o identificador de uma conexão nova começa (atend-c<id>-; vazio para o cliente da instalação) (spec C, C1, D14).",
@@ -5224,6 +5745,307 @@
      }
     },
     "summary": "Aceitar"
+   }
+  },
+  "/api/conta/ativacao": {
+   "get": {
+    "description": "O formulário de ativação do cliente da sessão: estado (nenhum|rascunho|enviado), respostas e os documentos que o envio aceita (spec C, C3). Qualquer usuário do cliente lê o dele.",
+    "operationId": "ler_ativacao_api_conta_ativacao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Ler Ativacao"
+   },
+   "put": {
+    "description": "O responsável de um cliente pendente guarda o rascunho (as respostas novas substituem as de antes); campo vazio ou nulo apaga a resposta. Depois de enviado, 409 formulario_enviado (spec C, C3, D9).",
+    "operationId": "salvar_ativacao_api_conta_ativacao_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "respostas": {
+          "properties": {
+           "nome_da_clinica": {
+            "anyOf": [
+             {
+              "maxLength": 120,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "razao_social": {
+            "anyOf": [
+             {
+              "maxLength": 150,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "documento": {
+            "anyOf": [
+             {
+              "maxLength": 30,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "cidade": {
+            "anyOf": [
+             {
+              "maxLength": 80,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "nicho": {
+            "anyOf": [
+             {
+              "enum": [
+               "estetica"
+              ],
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "whatsapp": {
+            "anyOf": [
+             {
+              "maxLength": 30,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "horario_de_atendimento": {
+            "anyOf": [
+             {
+              "maxLength": 300,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "conversas_por_dia": {
+            "anyOf": [
+             {
+              "enum": [
+               "menos_de_10",
+               "10_a_30",
+               "31_a_100",
+               "mais_de_100"
+              ],
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "servicos_e_precos": {
+            "anyOf": [
+             {
+              "maxLength": 4000,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "perguntas_frequentes": {
+            "anyOf": [
+             {
+              "maxLength": 4000,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "como_conheceu": {
+            "anyOf": [
+             {
+              "maxLength": 200,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "type": "object"
+         }
+        },
+        "required": [
+         "respostas"
+        ],
+        "title": "AtivacaoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só o responsável"
+     },
+     "409": {
+      "description": "Cliente não pendente ou formulário já enviado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Salvar Ativacao"
+   }
+  },
+  "/api/conta/ativacao/enviar": {
+   "post": {
+    "description": "O responsável envia o formulário uma vez, com o aceite dos quatro documentos na versão vigente (contrato-de-servico, tratamento-de-dados, termo-do-teste, termo-de-risco-da-conexao); avisa a equipe por e-mail (spec C, C3, D8, D9, D20).",
+    "operationId": "enviar_ativacao_api_conta_ativacao_enviar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "aceites": {
+          "items": {
+           "properties": {
+            "documento": {
+             "type": "string"
+            },
+            "versao": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "documento",
+            "versao"
+           ],
+           "type": "object"
+          },
+          "maxItems": 10,
+          "type": "array"
+         }
+        },
+        "required": [
+         "aceites"
+        ],
+        "title": "EnvioIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só o responsável"
+     },
+     "409": {
+      "description": "Cliente não pendente ou formulário já enviado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Enviar Ativacao"
    }
   },
   "/api/conta/cadastro": {
@@ -6681,6 +7503,136 @@
     "summary": "Contrato Da Integracao"
    }
   },
+  "/api/equipe/acesso-atual": {
+   "delete": {
+    "description": "O \"Encerrar\" da faixa do \"ver como\" (spec Suporte, S3): encerra o próprio acesso da sessão de acesso; o encerramento fica na auditoria do cliente acessado. Só a sessão de acesso (os demais recebem 403 \"master\"); só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "encerrar_acesso_atual_api_equipe_acesso_atual_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Encerrar Acesso Atual"
+   },
+   "get": {
+    "description": "O acesso da própria sessão de acesso, para a faixa do \"ver como\" (spec Suporte, S3): acesso_id, cliente_id, cliente_nome, modo (ver ou editar) e expira_em. Só a sessão de acesso (os demais recebem 403 \"master\"); só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "acesso_atual_api_equipe_acesso_atual_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Acesso Atual"
+   }
+  },
+  "/api/equipe/acesso-atual/editar": {
+   "post": {
+    "description": "O \"Passar a editar\" da faixa do \"ver como\" (spec Suporte, S3, D9): com o motivo (3 a 500 caracteres), abre um acesso de edição novo no mesmo cliente e encerra o de leitura (as duas linhas ficam na auditoria do cliente); devolve o token do novo acesso. Só a sessão de acesso (os demais recebem 403 \"master\"); já em edição, 409 ja_em_edicao; só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "passar_a_editar_api_equipe_acesso_atual_editar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Passar A Editar"
+   }
+  },
   "/api/equipe/acessos/{id}": {
    "delete": {
     "description": "Encerra um acesso do próprio membro; o encerramento fica na auditoria do cliente acessado.",
@@ -6724,6 +7676,233 @@
      }
     },
     "summary": "Encerrar Acesso"
+   }
+  },
+  "/api/equipe/cadastros": {
+   "get": {
+    "description": "A fila de aprovação: os clientes pendentes, do mais antigo ao mais novo, com o resumo do formulário, a marca de enviado, os aceites em dia e quantos foram aprovados nos últimos 7 dias. Só a sessão da equipe, sem acesso a um cliente (spec C, C3, D10).",
+    "operationId": "listar_cadastros_api_equipe_cadastros_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     }
+    },
+    "summary": "Listar Cadastros"
+   }
+  },
+  "/api/equipe/cadastros/{id}": {
+   "get": {
+    "description": "A ficha de um cadastro: respostas do formulário, aceites, situação e, se recusado, o motivo (só a equipe o vê) (spec C, C3, D10).",
+    "operationId": "ficha_do_cadastro_api_equipe_cadastros__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cadastro não encontrado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ficha Do Cadastro"
+   }
+  },
+  "/api/equipe/cadastros/{id}/aprovar": {
+   "post": {
+    "description": "A equipe aprova o cadastro pendente com o formulário enviado: o cliente fica ativo, o responsável ganha as permissões da D13, a conta de cobrança recebe a razão social e o documento e a pessoa recebe o e-mail de conta ativada. O limite semanal só avisa (spec C, C3, D10, D11).",
+    "operationId": "aprovar_cadastro_api_equipe_cadastros__id__aprovar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cadastro não encontrado"
+     },
+     "409": {
+      "description": "Não está pendente, já foi decidido ou o formulário não foi enviado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Aprovar Cadastro"
+   }
+  },
+  "/api/equipe/cadastros/{id}/recusar": {
+   "post": {
+    "description": "A equipe recusa o cadastro pendente com um motivo de 3 a 500 caracteres (guardado só na equipe): o cliente fica encerrado e a pessoa recebe um e-mail neutro, sem o motivo (spec C, C3, D10).",
+    "operationId": "recusar_cadastro_api_equipe_cadastros__id__recusar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "title": "RecusaIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cadastro não encontrado"
+     },
+     "409": {
+      "description": "Não está pendente ou já foi decidido"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Recusar Cadastro"
    }
   },
   "/api/equipe/clientes": {

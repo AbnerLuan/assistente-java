@@ -71,13 +71,14 @@ class AtendimentoDoClienteController {
 		erros.lancarSeHouver();
 		doPerfil.numeroExistente(id);
 		// O número acompanhado pela equipe (modo sombra) só a equipe muda: o cliente não sai dele pelo como_responde (e a leitura do corpo já recusa colocá-lo nele)
-		if (corpo.campos().containsKey("modo") && !sessao.dono() && "sombra".equals(gravacao.saida(id).get("modo"))) {
+		if (java.util.Objects.requireNonNull(corpo).campos().containsKey("modo") && !sessao.dono() && "sombra".equals(gravacao.saida(id).get("modo"))) {
 			throw new ErroHttp(422, "número acompanhado pela equipe: só a equipe muda como a IA responde");
 		}
 		// Corpo vazio: nada a gravar (o caso de uso de hoje não aceita um UPDATE sem coluna)
 		Map<String, Object> saida;
 		try {
-			saida = corpo.campos().isEmpty() ? gravacao.saida(id) : gravacao.gravar(id, corpo.campos());
+			saida = java.util.Objects.requireNonNull(corpo).campos().isEmpty() ? gravacao.saida(id)
+					: gravacao.gravar(id, java.util.Objects.requireNonNull(corpo).campos());
 		}
 		catch (ProvedorNaoConfigurado recusa) {
 			// O 422 de hoje fala em "nuvem" e "endpoint da empresa": o cliente lê uma frase neutra

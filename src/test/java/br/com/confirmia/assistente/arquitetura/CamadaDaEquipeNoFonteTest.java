@@ -34,7 +34,7 @@ class CamadaDaEquipeNoFonteTest {
 	private static final String CLIENTE = RAIZ + "base/cliente/";
 	/** Uma tabela, função ou schema da camada citados em SQL: {@code equipe.<nome>} ou {@code 'equipe'} (nome de schema em consulta ao catálogo). */
 	private static final Pattern SCHEMA = Pattern.compile(
-			"\\bequipe\\.(membro|resumo_do_cliente|atendimento_de_suporte|acesso|conta|plano|assinatura|pagamento|app_camada_atual|clientes|ativacao|cadastro|codigo|tentativa|criar_cliente|criar_cliente_completo|liberar_cliente|mudar_situacao_do_cliente|verificar_cadastro|redefinir_senha|recusar_\\w+)\\b|nspname = 'equipe'|'equipe'::regnamespace");
+			"\\bequipe\\.(membro|resumo_do_cliente|atendimento_de_suporte|alerta_da_equipe|acesso|conta|plano|assinatura|pagamento|app_camada_atual|clientes|ativacao|cadastro|codigo|tentativa|criar_cliente|criar_cliente_completo|liberar_cliente|mudar_situacao_do_cliente|verificar_cadastro|redefinir_senha|recusar_\\w+)\\b|nspname = 'equipe'|'equipe'::regnamespace");
 
 	private static List<String> ocorrencias(Pattern padrao, String... permitidos) throws IOException {
 		var achadas = new ArrayList<String>();
@@ -80,6 +80,22 @@ class CamadaDaEquipeNoFonteTest {
 		};
 		noClasses().that().resideOutsideOfPackages("..base.equipe..", "..base.cliente..").should().callMethodWhere(caminhoExplicito)
 				.because("a equipe só entra num cliente pelo caminho explícito e auditado (spec F4, D3)").check(classes);
+	}
+
+	@Test
+	void s3_naCamadaDoProprioAcesso_so_e_chamada_em_base_equipe() {
+		JavaClasses classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+				.importPackages("br.com.confirmia.assistente");
+		var proprioAcesso = new DescribedPredicate<JavaMethodCall>("chama naCamadaDoProprioAcesso do ContextoDoCliente") {
+			@Override
+			public boolean test(JavaMethodCall chamada) {
+				return chamada.getTargetOwner().isEquivalentTo(ContextoDoCliente.class) && chamada.getName().equals("naCamadaDoProprioAcesso");
+			}
+		};
+		noClasses().that().resideOutsideOfPackages("..base.equipe..").should().callMethodWhere(proprioAcesso)
+				.because("só o AcessosDaEquipe abre a camada de dentro da sessão de acesso, e só para o próprio acesso (spec Suporte, S3)").check(classes);
+		assertThat(classes.stream().filter(c -> c.getPackageName().contains("base.equipe")).flatMap(c -> c.getMethodCallsFromSelf().stream())
+				.filter(proprioAcesso::test)).as("a regra não pode passar vazia").isNotEmpty();
 	}
 
 	@Test

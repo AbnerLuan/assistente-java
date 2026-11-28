@@ -1,0 +1,419 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { Observable } from 'rxjs';
+import { EuService } from '../core/eu.service';
+import { mensagemErro } from '../shared/erro';
+import {
+  DESCRICAO_DO_PERFIL,
+  EquipeService,
+  PerfilConcedivel,
+  PessoaDaEquipe,
+  ROTULO_DO_PERFIL,
+  mensagemDaEquipe,
+} from './equipe.service';
+import { PainelDoClienteService } from './painel-do-cliente.service';
+
+const PERFIS: PerfilConcedivel[] = ['recepcao', 'gestao'];
+const MAXIMO_DO_NOME = 80;
+
+// A senha que aparece uma vez: de quem é, e o texto. Só vive neste signal; sai da tela ao dispensar, ao sair da página ou ao gerar outra.
+interface SenhaMostrada {
+  nome: string;
+  login: string;
+  senha: string;
+  nova: boolean;
+}
+
+function erroDaEquipe(e: unknown, padrao: string): string {
+  if (e instanceof HttpErrorResponse) {
+    const detalhe = (e.error as { detail?: unknown } | null)?.detail;
+    const amigavel = mensagemDaEquipe(e.status, detalhe);
+    if (amigavel) return amigavel;
+    if (e.status === 422) return 'Confira o nome, o e-mail e o perfil e tente de novo.';
+  }
+  return mensagemErro(e, padrao);
+}
+
+// Equipe da clínica (spec P, P4, D16): só o responsável da conta. Convida, muda o perfil (Recepção ou Gestão), desativa e gera senha nova. Nunca mostra a grade de funções.
+// A senha temporária aparece uma vez, com "Copiar", e some. O servidor confere tudo de novo (limite, último responsável, acesso acima do seu).
+@Component({
+  selector: 'app-equipe-do-cliente',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './cliente.css',
+  template: `
+    <h1 class="otz-cabecalho-pagina__titulo">Equipe</h1>
+    <p class="otz-kpi__referencia" data-explicacao>
+      Quem pode usar o painel da clínica. Cada pessoa entra com o próprio e-mail e uma senha
+      temporária, que ela troca no primeiro acesso.
+    </p>
+
+    @if (senhaMostrada(); as s) {
+      <section class="otz-card" aria-labelledby="equipe-senha" role="status" data-senha-temporaria>
+        <h2 class="otz-secao__titulo" id="equipe-senha">
+          {{ s.nova ? 'Senha nova de ' : 'Senha temporária de ' }}{{ s.nome }}
+        </h2>
+        <p>
+          Anote ou copie agora: ela aparece só desta vez. A pessoa entra com
+          <strong data-login>{{ s.login }}</strong> e troca a senha no primeiro acesso.
+        </p>
+        <p class="cliente-senha" data-senha>{{ s.senha }}</p>
+        @if (erroCopia()) {
+          <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="copia">
+            <i class="pi pi-times-circle" aria-hidden="true"></i
+            ><span>Não foi possível copiar. Selecione a senha e copie à mão.</span>
+          </div>
+        }
+        <div class="otz-secao__acoes">
+          <button type="button" class="otz-botao cliente-alvo" data-copiar (click)="copiar(s)">
+            <i class="pi" [class]="copiada() ? 'pi-check' : 'pi-copy'" aria-hidden="true"></i
+            >{{ copiada() ? 'Copiada' : 'Copiar senha' }}
+          </button>
+          <button
+            type="button"
+            class="otz-botao otz-botao--secundario cliente-alvo"
+            data-anotei
+            (click)="dispensarSenha()"
+          >
+            Já anotei
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (erro()) {
+      <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="equipe">
+        <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
+      </div>
+    }
+
+    <section class="otz-card" aria-labelledby="equipe-lista" data-lista>
+      <h2 class="otz-secao__titulo" id="equipe-lista">Pessoas</h2>
+      @if (equipe.lista(); as pessoas) {
+        <ul class="cliente-passos" data-pessoas>
+          @for (p of pessoas; track p.id) {
+            <li
+              class="cliente-pessoa"
+              [attr.data-pessoa]="p.id"
+              [class.cliente-pessoa--inativa]="!p.ativo"
+            >
+              <div class="cliente-pessoa__quem">
+                <strong data-nome>{{ p.nome }}</strong>
+                <span class="otz-kpi__referencia" data-login>{{ p.login }}</span>
+                <span class="otz-kpi__referencia" data-ultimo-acesso>{{ ultimoAcesso(p) }}</span>
+              </div>
+              <div class="cliente-pessoa__estado">
+                <span class="otz-tag otz-tag--pequena otz-tag--novo" data-perfil>{{
+                  rotuloDe(p)
+                }}</span>
+                @if (!p.ativo) {
+                  <span class="otz-tag otz-tag--pequena otz-tag--neutra" data-desativada
+                    >Desativada</span
+                  >
+                }
+                @if (euMesmo(p)) {
+                  <span class="otz-tag otz-tag--pequena" data-voce>Você</span>
+                }
+              </div>
+              @if (podeMexer() && !euMesmo(p)) {
+                <div class="cliente-pessoa__acoes">
+                  @if (p.perfil === 'recepcao' || p.perfil === 'gestao') {
+                    <label class="otz-campo__rotulo" [for]="'perfil-' + p.id">Perfil</label>
+                    <select
+                      class="otz-campo__controle"
+                      [id]="'perfil-' + p.id"
+                      data-trocar-perfil
+                      [disabled]="ocupado()"
+                      (change)="mudarPerfil(p, valorDe($event))"
+                    >
+                      @for (perfil of perfis; track perfil) {
+                        <option [value]="perfil" [selected]="perfil === p.perfil">
+                          {{ rotulos[perfil] }}
+                        </option>
+                      }
+                    </select>
+                  }
+                  @if (confirmando() === p.id) {
+                    <p class="otz-kpi__referencia" data-confirmacao>
+                      Desativar {{ p.nome }}? A pessoa sai do painel na hora.
+                    </p>
+                    <button
+                      type="button"
+                      class="otz-botao cliente-alvo"
+                      data-confirmar-desativar
+                      [disabled]="ocupado()"
+                      (click)="desativar(p)"
+                    >
+                      Desativar
+                    </button>
+                    <button
+                      type="button"
+                      class="otz-botao otz-botao--secundario cliente-alvo"
+                      data-cancelar
+                      (click)="confirmando.set(null)"
+                    >
+                      Cancelar
+                    </button>
+                  } @else {
+                    @if (p.ativo) {
+                      <button
+                        type="button"
+                        class="otz-botao otz-botao--secundario cliente-alvo"
+                        data-desativar
+                        [disabled]="ocupado()"
+                        (click)="confirmando.set(p.id)"
+                      >
+                        Desativar
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="otz-botao otz-botao--secundario cliente-alvo"
+                        data-reativar
+                        [disabled]="ocupado()"
+                        (click)="reativar(p)"
+                      >
+                        Reativar
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="otz-botao otz-botao--secundario cliente-alvo"
+                      data-senha-nova
+                      [disabled]="ocupado()"
+                      (click)="gerarSenha(p)"
+                    >
+                      Gerar senha nova
+                    </button>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (equipe.falhou()) {
+        <p class="otz-kpi__referencia" data-indisponivel>
+          Não foi possível ler a equipe agora. Tente de novo em instantes.
+        </p>
+      } @else {
+        <p class="otz-kpi__referencia" data-carregando>Carregando…</p>
+      }
+    </section>
+
+    @if (podeMexer()) {
+      <section class="otz-card" aria-labelledby="equipe-convidar" data-convidar>
+        <h2 class="otz-secao__titulo" id="equipe-convidar">Convidar uma pessoa</h2>
+        <form class="otz-grade" novalidate (submit)="$event.preventDefault(); convidar()" data-form>
+          @if (erroDoConvite()) {
+            <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="convite">
+              <i class="pi pi-times-circle" aria-hidden="true"></i
+              ><span>{{ erroDoConvite() }}</span>
+            </div>
+          }
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="equipe-nome">Nome</label>
+            <input
+              class="otz-campo__controle"
+              id="equipe-nome"
+              type="text"
+              autocomplete="off"
+              [maxLength]="maximoDoNome"
+              [value]="nome()"
+              (input)="nome.set(valorDe($event))"
+            />
+          </div>
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="equipe-email">E-mail</label>
+            <input
+              class="otz-campo__controle"
+              id="equipe-email"
+              type="email"
+              autocomplete="off"
+              inputmode="email"
+              [value]="email()"
+              (input)="email.set(valorDe($event))"
+            />
+            <p class="otz-kpi__referencia">A pessoa entra no painel com este e-mail.</p>
+          </div>
+          <fieldset class="otz-campo" data-perfis>
+            <legend class="otz-campo__rotulo">O que a pessoa faz</legend>
+            @for (perfil of perfis; track perfil) {
+              <label class="cliente-opcao" [attr.data-perfil-opcao]="perfil">
+                <input
+                  type="radio"
+                  name="equipe-perfil"
+                  [value]="perfil"
+                  [checked]="perfilEscolhido() === perfil"
+                  (change)="perfilEscolhido.set(perfil)"
+                />
+                <span
+                  ><strong>{{ rotulos[perfil] }}</strong
+                  >: {{ descricoes[perfil] }}</span
+                >
+              </label>
+            }
+          </fieldset>
+          <button
+            type="submit"
+            class="otz-botao cliente-alvo"
+            data-convidar-enviar
+            [disabled]="!podeConvidar() || ocupado()"
+          >
+            {{ ocupado() ? 'Convidando…' : 'Convidar' }}
+          </button>
+        </form>
+      </section>
+    }
+  `,
+})
+export class EquipePage {
+  protected readonly equipe = inject(EquipeService);
+  private readonly painel = inject(PainelDoClienteService);
+  private readonly eu = inject(EuService);
+
+  protected readonly perfis = PERFIS;
+  protected readonly rotulos = ROTULO_DO_PERFIL;
+  protected readonly descricoes = DESCRICAO_DO_PERFIL;
+  protected readonly maximoDoNome = MAXIMO_DO_NOME;
+
+  protected readonly nome = signal('');
+  protected readonly email = signal('');
+  protected readonly perfilEscolhido = signal<PerfilConcedivel>('recepcao');
+  protected readonly ocupado = signal(false);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly erroDoConvite = signal<string | null>(null);
+  protected readonly confirmando = signal<number | null>(null);
+  protected readonly senhaMostrada = signal<SenhaMostrada | null>(null);
+  protected readonly copiada = signal(false);
+  protected readonly erroCopia = signal(false);
+
+  // A equipe da operação em acesso "ver" só lê: o servidor recusaria, e o botão nem aparece
+  protected readonly podeMexer = computed(() => this.painel.painel()?.ver_como?.modo !== 'ver');
+  protected readonly podeConvidar = computed(
+    () => !!this.nome().trim() && /^\S+@\S+\.\S+$/.test(this.email().trim()),
+  );
+
+  constructor() {
+    this.equipe.carregar();
+    // A senha nunca fica para depois: ao sair da tela, some
+    inject(DestroyRef).onDestroy(() => {
+      this.senhaMostrada.set(null);
+      this.equipe.limpar();
+    });
+  }
+
+  protected valorDe(evento: Event): string {
+    return (evento.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  protected euMesmo(p: PessoaDaEquipe): boolean {
+    const id = this.eu.eu()?.id;
+    return typeof id === 'number' && id === p.id;
+  }
+
+  protected rotuloDe(p: PessoaDaEquipe): string {
+    return ROTULO_DO_PERFIL[p.perfil] ?? 'Personalizado';
+  }
+
+  protected ultimoAcesso(p: PessoaDaEquipe): string {
+    if (!p.ultimo_login_em) return 'Ainda não entrou';
+    const data = new Date(p.ultimo_login_em);
+    return Number.isNaN(data.getTime())
+      ? 'Entrou antes'
+      : `Último acesso: ${data.toLocaleDateString('pt-BR')}`;
+  }
+
+  protected convidar(): void {
+    if (!this.podeConvidar() || this.ocupado()) return;
+    this.ocupado.set(true);
+    this.erroDoConvite.set(null);
+    const nome = this.nome().trim();
+    this.equipe.convidar(nome, this.email().trim(), this.perfilEscolhido()).subscribe({
+      next: (convite) => {
+        this.ocupado.set(false);
+        this.mostrar({ nome, login: convite.login, senha: convite.senha_temporaria, nova: false });
+        this.nome.set('');
+        this.email.set('');
+        this.perfilEscolhido.set('recepcao');
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.erroDoConvite.set(erroDaEquipe(e, 'Não foi possível convidar. Tente de novo.'));
+      },
+    });
+  }
+
+  protected mudarPerfil(p: PessoaDaEquipe, perfil: string): void {
+    if (perfil === p.perfil || !PERFIS.includes(perfil as PerfilConcedivel)) return;
+    this.agir(this.equipe.mudar(p.id, { perfil: perfil as PerfilConcedivel }), 'mudar o perfil');
+  }
+
+  protected desativar(p: PessoaDaEquipe): void {
+    this.confirmando.set(null);
+    this.agir(this.equipe.mudar(p.id, { ativo: false }), 'desativar');
+  }
+
+  protected reativar(p: PessoaDaEquipe): void {
+    this.agir(this.equipe.mudar(p.id, { ativo: true }), 'reativar');
+  }
+
+  protected gerarSenha(p: PessoaDaEquipe): void {
+    this.ocupado.set(true);
+    this.erro.set(null);
+    this.equipe.novaSenha(p.id).subscribe({
+      next: (r) => {
+        this.ocupado.set(false);
+        this.mostrar({ nome: p.nome, login: p.login, senha: r.senha_temporaria, nova: true });
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.erro.set(erroDaEquipe(e, 'Não foi possível gerar a senha. Tente de novo.'));
+      },
+    });
+  }
+
+  private agir(chamada: Observable<unknown>, oQue: string): void {
+    this.ocupado.set(true);
+    this.erro.set(null);
+    chamada.subscribe({
+      next: () => this.ocupado.set(false),
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        // A lista volta ao que o servidor tem (o select e o estado podem ter mudado na tela)
+        this.equipe.carregar();
+        this.erro.set(erroDaEquipe(e, `Não foi possível ${oQue}. Tente de novo.`));
+      },
+    });
+  }
+
+  private mostrar(s: SenhaMostrada): void {
+    this.copiada.set(false);
+    this.erroCopia.set(false);
+    this.senhaMostrada.set(s);
+  }
+
+  protected dispensarSenha(): void {
+    this.senhaMostrada.set(null);
+    this.copiada.set(false);
+    this.erroCopia.set(false);
+  }
+
+  protected copiar(s: SenhaMostrada): void {
+    this.erroCopia.set(false);
+    const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+    if (!clipboard) {
+      this.erroCopia.set(true);
+      return;
+    }
+    clipboard.writeText(s.senha).then(
+      () => this.copiada.set(true),
+      () => this.erroCopia.set(true),
+    );
+  }
+}

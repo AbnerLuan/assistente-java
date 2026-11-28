@@ -347,6 +347,9 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
                   <a class="shell__conta-item" routerLink="/equipe/clientes" (click)="fecharConta()">
                     <i class="pi pi-building" aria-hidden="true"></i>Clientes
                   </a>
+                  <a class="shell__conta-item" routerLink="/equipe/cadastros" (click)="fecharConta()">
+                    <i class="pi pi-inbox" aria-hidden="true"></i>Cadastros
+                  </a>
                 }
                 @if (noAtendimento()) {
                   <a class="shell__conta-item" routerLink="/conta/termos" (click)="fecharConta()">
