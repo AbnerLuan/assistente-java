@@ -61,7 +61,7 @@ operacional; `tema` dentro de `GET /api/cliente/painel` (o front lê a identidad
 - `cliente/IdentidadeDoCliente.java`, `IdentidadeDoClienteController.java`, `RepositorioDoPainel.java`: campo `tema`.
 - Contrato: `Identidade` ganha `tema` (enum de três valores); o corpo do `PUT` ganha `tema` opcional.
 - Front: `src/styles/temas/{deu-retorno,deu-retorno-escuro,otimiza}.css`, `styles.css` (imports),
-  `app/cliente/tema.service.ts`, `identidade.service.ts`, `identidade-do-cliente.ts`, `shell-do-cliente.ts`.
+  `app/cliente/tema.service.ts`, `identidade.service.ts`, `identidade-do-cliente.ts`, `cores-do-painel.css`, `shell-do-cliente.ts`.
 
 ## Critérios de aceite
 - **CAT.1** Dado cliente sem escolha gravada, quando o usuário lê a identidade, então `tema` é `deu-retorno`.

@@ -71,8 +71,11 @@ class RepositorioDoPainel {
 				+ "WHERE m.papel = 'assistant')").query(Boolean.class).single();
 	}
 
-	/** O nome de exibição e se há logo (D15); sem a linha do cliente, nada. */
-	record Identidade(@Nullable String nomeExibicao, boolean temLogo) {
+	/** O tema que vale quando o cliente nunca escolheu (spec T, D2): o mesmo padrão da coluna. */
+	static final String TEMA_PADRAO = "deu-retorno";
+
+	/** O nome de exibição, se há logo (D15) e o tema do painel (spec T); sem a linha do cliente, nada e o tema padrão. */
+	record Identidade(@Nullable String nomeExibicao, boolean temLogo, String tema) {
 	}
 
 	/** O logo gravado: os bytes, o tipo e o hash (o ETag). */
@@ -105,8 +108,9 @@ class RepositorioDoPainel {
 	}
 
 	Identidade identidade() {
-		return jdbc.sql("SELECT nome_exibicao, logo IS NOT NULL AS tem_logo FROM painel_do_cliente")
-				.query((rs, i) -> new Identidade(rs.getString("nome_exibicao"), rs.getBoolean("tem_logo"))).optional().orElse(new Identidade(null, false));
+		return jdbc.sql("SELECT nome_exibicao, logo IS NOT NULL AS tem_logo, tema FROM painel_do_cliente")
+				.query((rs, i) -> new Identidade(rs.getString("nome_exibicao"), rs.getBoolean("tem_logo"), rs.getString("tema"))).optional()
+				.orElse(new Identidade(null, false, TEMA_PADRAO));
 	}
 
 	/** O logo do cliente do contexto (o RLS filtra: nunca o de outro cliente). */
@@ -115,27 +119,41 @@ class RepositorioDoPainel {
 				.query((rs, i) -> new Logo(rs.getBytes("logo"), rs.getString("logo_tipo"), rs.getString("logo_sha256"))).optional();
 	}
 
-	/** Grava só o nome de exibição (o logo fica como está). */
-	void gravarNomeDeExibicao(@Nullable String nome) {
+	/** Grava só o nome de exibição (o logo fica como está) e, se vier, o tema ({@code null} mantém o que está). */
+	void gravarNomeDeExibicao(@Nullable String nome, @Nullable String tema) {
 		var agora = OffsetDateTime.now(relogio);
-		jdbc.sql("INSERT INTO painel_do_cliente (nome_exibicao, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
-				+ "nome_exibicao = EXCLUDED.nome_exibicao, atualizado_em = EXCLUDED.atualizado_em").param(1, nome, Types.VARCHAR).param(2, agora).update();
+		jdbc.sql("INSERT INTO painel_do_cliente (nome_exibicao, tema, atualizado_em) VALUES (?, COALESCE(?, '" + TEMA_PADRAO
+				+ "'), ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+				+ "nome_exibicao = EXCLUDED.nome_exibicao, tema = COALESCE(?, painel_do_cliente.tema), atualizado_em = EXCLUDED.atualizado_em")
+				.param(1, nome, Types.VARCHAR)
+				.param(2, tema, Types.VARCHAR).param(3, agora).param(4, tema, Types.VARCHAR).update();
 	}
 
-	/** Grava o nome e troca o logo (novo) ou o tira ({@code logo} nulo). */
-	void gravarIdentidade(@Nullable String nome, @Nullable Logo logo) {
+	/** Grava só o tema do painel (o nome e o logo ficam como estão). */
+	void gravarTema(String tema) {
+		var agora = OffsetDateTime.now(relogio);
+		jdbc.sql("INSERT INTO painel_do_cliente (tema, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+				+ "tema = EXCLUDED.tema, atualizado_em = EXCLUDED.atualizado_em").params(tema, agora).update();
+	}
+
+	/** Grava o nome e troca o logo (novo) ou o tira ({@code logo} nulo); o tema só muda se vier ({@code null} mantém). */
+	void gravarIdentidade(@Nullable String nome, @Nullable Logo logo, @Nullable String tema) {
 		var agora = OffsetDateTime.now(relogio);
 		if (logo == null) {
-			jdbc.sql(
-					"INSERT INTO painel_do_cliente (nome_exibicao, atualizado_em) VALUES (?, ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
-							+ "nome_exibicao = EXCLUDED.nome_exibicao, logo = NULL, logo_tipo = NULL, logo_sha256 = NULL, atualizado_em = EXCLUDED.atualizado_em")
-					.param(1, nome, Types.VARCHAR).param(2, agora).update();
+			jdbc.sql("INSERT INTO painel_do_cliente (nome_exibicao, tema, atualizado_em) VALUES (?, COALESCE(?, '" + TEMA_PADRAO
+					+ "'), ?) ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET "
+					+ "nome_exibicao = EXCLUDED.nome_exibicao, logo = NULL, logo_tipo = NULL, logo_sha256 = NULL, tema = COALESCE(?, painel_do_cliente.tema), "
+					+ "atualizado_em = EXCLUDED.atualizado_em").param(1, nome, Types.VARCHAR).param(2, tema, Types.VARCHAR).param(3, agora)
+					.param(4, tema, Types.VARCHAR).update();
 			return;
 		}
-		jdbc.sql("INSERT INTO painel_do_cliente (nome_exibicao, logo, logo_tipo, logo_sha256, atualizado_em) VALUES (?, ?, ?, ?, ?) "
+		jdbc.sql("INSERT INTO painel_do_cliente (nome_exibicao, logo, logo_tipo, logo_sha256, tema, atualizado_em) VALUES (?, ?, ?, ?, COALESCE(?, '"
+				+ TEMA_PADRAO + "'), ?) "
 				+ "ON CONFLICT ON CONSTRAINT painel_do_cliente_pkey DO UPDATE SET nome_exibicao = EXCLUDED.nome_exibicao, logo = EXCLUDED.logo, "
-				+ "logo_tipo = EXCLUDED.logo_tipo, logo_sha256 = EXCLUDED.logo_sha256, atualizado_em = EXCLUDED.atualizado_em")
-				.param(1, nome, Types.VARCHAR).param(2, logo.bytes(), Types.BINARY).param(3, logo.tipo()).param(4, logo.sha256()).param(5, agora).update();
+				+ "logo_tipo = EXCLUDED.logo_tipo, logo_sha256 = EXCLUDED.logo_sha256, tema = COALESCE(?, painel_do_cliente.tema), atualizado_em = EXCLUDED.atualizado_em")
+				.param(1, nome, Types.VARCHAR).param(2, logo.bytes(), Types.BINARY).param(3, logo.tipo()).param(4, logo.sha256()).param(5, tema, Types.VARCHAR)
+				.param(6, agora)
+				.param(7, tema, Types.VARCHAR).update();
 	}
 
 	/** As respostas da IA enviadas no intervalo [inicio, fim): envios gravados cuja mensagem é do papel assistant (o mesmo critério da conversa de teste). */

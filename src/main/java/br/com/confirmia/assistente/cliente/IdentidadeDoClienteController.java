@@ -25,14 +25,14 @@ import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * {@code GET/PUT /api/cliente/identidade} e {@code GET /api/cliente/identidade/logo} (spec P, P3, D15): o nome de exibição e o logo do cliente. As três são de qualquer usuário do
+ * {@code GET/PUT /api/cliente/identidade} e {@code GET /api/cliente/identidade/logo} (spec P, P3, D15): o nome de exibição e o logo do cliente, e o tema do painel (spec T: uma de três paletas prontas, só o responsável troca). As três são de qualquer usuário do
  * cliente (o PUT só do responsável, {@code 403 "responsavel"}) e só existem fora da instalação e com a chave do painel do cliente ligada (senão, 404 antes da permissão).
  */
 @RestController
 @NoPerfilAtendimento
 class IdentidadeDoClienteController {
 
-	private static final Set<String> CAMPOS = Set.of("nome_exibicao", "logo_base64");
+	private static final Set<String> CAMPOS = Set.of("nome_exibicao", "logo_base64", "tema");
 
 	private final IdentidadeDoCliente identidade;
 	private final PainelDoCliente painel;
@@ -66,15 +66,22 @@ class IdentidadeDoClienteController {
 		var erros = new Erros();
 		var corpo = Pydantic.corpoJson(requisicao, erros);
 		String nome = null;
+		boolean trocarNome = true;
 		boolean trocarLogo = false;
 		byte[] logo = null;
+		String tema = null;
 		if (corpo != null) {
 			var base = Pydantic.loc("body");
 			var objeto = Pydantic.objeto(erros, base, corpo);
 			if (objeto != null) {
 				var no = objeto.get("nome_exibicao");
 				var locNome = Pydantic.loc(base, "nome_exibicao");
-				if (no == null) {
+				// Spec T, D9: o corpo que traz o tema e nenhum dos outros dois campos muda só a paleta; fora isso o nome segue obrigatório (contrato da P3)
+				boolean soTema = objeto.has("tema") && no == null && !objeto.has("logo_base64");
+				if (no == null && soTema) {
+					trocarNome = false;
+				}
+				else if (no == null) {
 					Pydantic.faltando(erros, locNome);
 				}
 				else if (!no.isNull()) {
@@ -100,11 +107,21 @@ class IdentidadeDoClienteController {
 						}
 					}
 				}
+				var noTema = objeto.get("tema");
+				if (noTema != null) {
+					var locTema = Pydantic.loc(base, "tema");
+					if (noTema.isString() && IdentidadeDoCliente.TEMAS.contains(noTema.asString())) {
+						tema = noTema.asString();
+					}
+					else {
+						erros.adicionar(locTema, "Input should be 'deu-retorno', 'deu-retorno-escuro' or 'otimiza'");
+					}
+				}
 				Pydantic.extraProibido(erros, base, objeto, CAMPOS);
 			}
 		}
 		erros.lancarSeHouver();
-		return identidade.gravar(new IdentidadeDoCliente.Pedido(nome, trocarLogo, logo));
+		return identidade.gravar(new IdentidadeDoCliente.Pedido(nome, trocarNome, trocarLogo, logo, tema));
 	}
 
 	@GetMapping("/api/cliente/identidade/logo")
