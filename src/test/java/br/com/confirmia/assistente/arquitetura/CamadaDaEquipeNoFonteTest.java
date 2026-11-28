@@ -34,7 +34,7 @@ class CamadaDaEquipeNoFonteTest {
 	private static final String CLIENTE = RAIZ + "base/cliente/";
 	/** Uma tabela, função ou schema da camada citados em SQL: {@code equipe.<nome>} ou {@code 'equipe'} (nome de schema em consulta ao catálogo). */
 	private static final Pattern SCHEMA = Pattern.compile(
-			"\\bequipe\\.(membro|acesso|conta|plano|assinatura|pagamento|app_camada_atual|clientes|ativacao|cadastro|codigo|tentativa|criar_cliente|criar_cliente_completo|liberar_cliente|mudar_situacao_do_cliente|verificar_cadastro|redefinir_senha|recusar_\\w+)\\b|nspname = 'equipe'|'equipe'::regnamespace");
+			"\\bequipe\\.(membro|resumo_do_cliente|atendimento_de_suporte|acesso|conta|plano|assinatura|pagamento|app_camada_atual|clientes|ativacao|cadastro|codigo|tentativa|criar_cliente|criar_cliente_completo|liberar_cliente|mudar_situacao_do_cliente|verificar_cadastro|redefinir_senha|recusar_\\w+)\\b|nspname = 'equipe'|'equipe'::regnamespace");
 
 	private static List<String> ocorrencias(Pattern padrao, String... permitidos) throws IOException {
 		var achadas = new ArrayList<String>();

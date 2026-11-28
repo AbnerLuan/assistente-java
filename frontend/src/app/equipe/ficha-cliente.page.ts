@@ -1,0 +1,385 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { CanalDoSuporte, FichaDoCliente } from '../core/api';
+import { mensagemErro } from '../shared/erro';
+import { formatarUsd } from '../shared/moeda';
+import { EquipeService } from './equipe.service';
+
+const CANAIS: { valor: CanalDoSuporte; rotulo: string }[] = [
+  { valor: 'whatsapp', rotulo: 'WhatsApp' },
+  { valor: 'ligacao', rotulo: 'Ligação' },
+  { valor: 'reuniao', rotulo: 'Reunião' },
+  { valor: 'outro', rotulo: 'Outro' },
+];
+
+const TIPOS_DE_AVISO: Record<string, string> = {
+  custo_ia_mes: 'Custo de IA do mês',
+  mensagens_por_hora: 'Mensagens por hora',
+  envio_em_massa_dia: 'Envio em massa por dia',
+};
+
+const MINUTOS_MAXIMO = 480;
+const RESUMO_MAXIMO = 500;
+
+// Spec Suporte, S2: a ficha do cliente para a equipe. Tudo vem da camada da equipe (abrir a ficha não é acesso ao cliente e não deixa rastro na auditoria dele).
+// O registro de atendimento (D6) não se edita; o resumo é texto livre e o aviso da D7 fica sempre à vista, junto do campo. As ações de cobrança são as da assinatura (D5).
+@Component({
+  selector: 'app-ficha-cliente-page',
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--otz-space-lg);
+      min-width: 0;
+    }
+    .ficha__grade {
+      display: grid;
+      gap: var(--otz-space-lg);
+      grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    }
+    .ficha__lista {
+      display: flex;
+      flex-direction: column;
+      gap: var(--otz-space-sm);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .ficha__dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: var(--otz-space-xs) var(--otz-space-md);
+      margin: 0;
+    }
+    .ficha__dl dt {
+      color: var(--otz-color-text-secondary);
+    }
+    .ficha__dl dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  `,
+  template: `
+    <header class="otz-cabecalho-pagina">
+      <div>
+        <h1 class="otz-cabecalho-pagina__titulo">{{ ficha()?.cliente?.nome ?? 'Ficha do cliente' }}</h1>
+        <p class="otz-cabecalho-pagina__subtitulo">
+          @if (ficha(); as f) {
+            Situação: {{ f.cliente.situacao }}
+          } @else {
+            O que a equipe precisa para atender um chamado.
+          }
+        </p>
+      </div>
+      <div class="otz-cabecalho-pagina__acoes">
+        <a class="otz-botao otz-botao--secundario" routerLink="/equipe/clientes">Voltar à lista</a>
+      </div>
+    </header>
+
+    @if (erro(); as e) {
+      <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro>
+        <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
+      </div>
+    } @else if (ficha(); as f) {
+      <div class="ficha__grade">
+        <section class="otz-card" aria-labelledby="ficha-conta" data-bloco="conta">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-conta">Conta</h2></div>
+          @if (f.conta; as c) {
+            <dl class="ficha__dl">
+              <dt>Razão social</dt>
+              <dd>{{ c.razao_social ?? '—' }}</dd>
+              <dt>Documento</dt>
+              <dd>{{ c.documento ?? '—' }}</dd>
+              <dt>E-mail de cobrança</dt>
+              <dd>{{ c.email_cobranca ?? '—' }}</dd>
+              <dt>Nicho</dt>
+              <dd>{{ c.nicho ?? '—' }}</dd>
+              <dt>Origem</dt>
+              <dd>{{ c.origem ?? '—' }}</dd>
+              <dt>Aprovado em</dt>
+              <dd>{{ data(c.aprovado_em) }}</dd>
+              <dt>Cadastrado em</dt>
+              <dd>{{ data(c.criado_em) }}</dd>
+            </dl>
+          } @else {
+            <p data-sem-conta>Sem dados de conta cadastrados.</p>
+          }
+        </section>
+
+        <section class="otz-card" aria-labelledby="ficha-cobranca" data-bloco="cobranca">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-cobranca">Cobrança</h2></div>
+          @if (f.assinatura; as a) {
+            <dl class="ficha__dl">
+              <dt>Estado</dt>
+              <dd>{{ a.estado }}{{ a.cortesia ? ' (cortesia)' : '' }}</dd>
+              <dt>Plano</dt>
+              <dd>{{ a.plano_nome }} · {{ reais(a.preco_mensal_centavos) }}/mês · {{ a.periodicidade }}</dd>
+              <dt>Teste até</dt>
+              <dd>{{ data(a.teste_ate) }}</dd>
+            </dl>
+            @if (a.cobrancas.length) {
+              <ul class="ficha__lista" data-cobrancas>
+                @for (p of a.cobrancas; track $index) {
+                  <li>{{ dia(p.vencimento) }} · {{ reais(p.valor_centavos) }} · {{ p.forma }} · {{ p.estado }}</li>
+                }
+              </ul>
+            } @else {
+              <p>Nenhuma cobrança gerada.</p>
+            }
+          } @else {
+            <p data-sem-assinatura>Sem assinatura.</p>
+          }
+          <p class="otz-campo__ajuda" data-cobranca-nao-integrada>Cobrança ainda não integrada ao painel: cortesia, baixa manual, suspender e reativar não estão disponíveis aqui.</p>
+        </section>
+
+        <section class="otz-card" aria-labelledby="ficha-numeros" data-bloco="numeros">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-numeros">Números</h2></div>
+          @if (f.resumo; as r) {
+            <dl class="ficha__dl">
+              <dt>Conectados</dt>
+              <dd>{{ r.numeros_conectados ?? '—' }} de {{ r.numeros_total ?? '—' }}</dd>
+              <dt>Pior status</dt>
+              <dd>{{ r.numero_pior_status ?? '—' }}</dd>
+              <dt>Última recebida</dt>
+              <dd>{{ data(r.ultima_recebida_em) }}</dd>
+              <dt>Falhas (24 h)</dt>
+              <dd>{{ r.falhas_24h ?? '—' }}</dd>
+              <dt>Esperando agora</dt>
+              <dd>{{ r.esperando_agora ?? '—' }}</dd>
+              <dt>Dia do teste</dt>
+              <dd>{{ r.dia_do_teste ?? '—' }}</dd>
+            </dl>
+            <p class="otz-campo__ajuda">Fotografia de {{ data(r.calculado_em) }}.</p>
+          } @else {
+            <p data-sem-fotografia>A primeira fotografia deste cliente ainda não foi tirada.</p>
+          }
+        </section>
+
+        <section class="otz-card" aria-labelledby="ficha-limites" data-bloco="limites">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-limites">Limites e avisos</h2></div>
+          @if (f.resumo; as r) {
+            <dl class="ficha__dl">
+              <dt>Custo de IA do mês</dt>
+              <dd>
+                {{ custo(r.custo_ia_mes_usd) }}@if (r.limite_custo_ia_usd !== null) { de {{ custo(r.limite_custo_ia_usd) }} ({{ r.custo_ia_percentual ?? 0 }}%) }
+              </dd>
+            </dl>
+          }
+          @if (tiposDeAviso(f).length) {
+            <ul class="ficha__lista" data-avisos>
+              @for (t of tiposDeAviso(f); track t) {
+                <li>{{ rotuloDoAviso(t) }}: {{ f.avisos[t].total }} no mês, o último em {{ data(f.avisos[t].ultimo_em) }}</li>
+              }
+            </ul>
+          } @else {
+            <p data-sem-avisos>Nenhum aviso de limite neste mês.</p>
+          }
+        </section>
+
+        <section class="otz-card" aria-labelledby="ficha-acessos" data-bloco="acessos">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-acessos">Acessos da equipe</h2></div>
+          @if (f.acessos.length) {
+            <ul class="ficha__lista" data-acessos>
+              @for (a of f.acessos; track $index) {
+                <li>
+                  {{ data(a.aberto_em) }} · {{ a.membro }} · {{ a.modo === 'editar' ? 'editar' : 'só ver' }}{{ a.motivo ? ' · ' + a.motivo : '' }}{{ a.encerrado_em ? '' : ' · aberto' }}
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>Nenhum acesso da equipe a este cliente.</p>
+          }
+        </section>
+
+        <section class="otz-card" aria-labelledby="ficha-suporte" data-bloco="suporte">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-suporte">Suporte</h2></div>
+          <p data-minutos-mes>{{ f.suporte.minutos_mes }} min de suporte neste mês (meta: abaixo de 30).</p>
+
+          <form class="otz-grade" novalidate (submit)="$event.preventDefault(); registrar()">
+            @if (erroDoRegistro(); as e) {
+              <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-registro>
+                <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
+              </div>
+            }
+            @if (feito()) {
+              <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-feito>
+                <i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ feito() }}</span>
+              </div>
+            }
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="atendimento-canal">Canal</label>
+              <select class="otz-campo__controle" id="atendimento-canal" (change)="canal.set(canalDe($event))">
+                @for (c of canais; track c.valor) {
+                  <option [value]="c.valor" [selected]="canal() === c.valor">{{ c.rotulo }}</option>
+                }
+              </select>
+            </div>
+            <div class="otz-campo" [class.otz-campo--invalido]="invalido('minutos')">
+              <label class="otz-campo__rotulo" for="atendimento-minutos">Minutos</label>
+              <input class="otz-campo__controle" id="atendimento-minutos" inputmode="numeric" autocomplete="off" [value]="minutos()"
+                (input)="minutos.set(valorDe($event))" [attr.aria-invalid]="invalido('minutos') ? true : null" />
+              @if (invalido('minutos')) {
+                <p class="otz-campo__erro"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Informe de 1 a 480 minutos.</span></p>
+              }
+            </div>
+            <div class="otz-campo" [class.otz-campo--invalido]="invalido('resumo')">
+              <label class="otz-campo__rotulo" for="atendimento-resumo">Resumo</label>
+              <textarea class="otz-campo__controle" id="atendimento-resumo" rows="3" maxlength="500" [value]="resumo()" (input)="resumo.set(valorDe($event))"
+                [attr.aria-invalid]="invalido('resumo') ? true : null" aria-describedby="atendimento-aviso"></textarea>
+              <p class="otz-campo__ajuda" id="atendimento-aviso" data-aviso-saude>
+                Não escreva nome de paciente, telefone nem assunto de saúde. Máximo de 500 caracteres; o registro não pode ser editado depois.
+              </p>
+              @if (invalido('resumo')) {
+                <p class="otz-campo__erro"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Escreva um resumo de até 500 caracteres.</span></p>
+              }
+            </div>
+            <div class="otz-secao__acoes">
+              <button class="otz-botao" type="submit" data-registrar [disabled]="enviando()">Registrar atendimento</button>
+            </div>
+          </form>
+
+          @if (f.suporte.ultimos.length) {
+            <ul class="ficha__lista" data-atendimentos>
+              @for (a of f.suporte.ultimos; track a.id) {
+                <li>{{ data(a.em) }} · {{ rotuloDoCanal(a.canal) }} · {{ a.minutos }} min · {{ a.membro }}<br />{{ a.resumo }}</li>
+              }
+            </ul>
+          } @else {
+            <p data-sem-atendimentos>Nenhum atendimento registrado.</p>
+          }
+        </section>
+      </div>
+    } @else {
+      <p role="status" data-carregando>Carregando…</p>
+    }
+  `,
+})
+export class FichaClientePage {
+  private readonly equipe = inject(EquipeService);
+  private readonly destruida = inject(DestroyRef);
+  private readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
+
+  protected readonly canais = CANAIS;
+  protected readonly ficha = signal<FichaDoCliente | null>(null);
+  protected readonly erro = signal<string | null>(null);
+
+  // O formulário do atendimento: só em memória, nunca em armazenamento do navegador.
+  protected readonly canal = signal<CanalDoSuporte>('whatsapp');
+  protected readonly minutos = signal('');
+  protected readonly resumo = signal('');
+  protected readonly tentou = signal(false);
+  protected readonly enviando = signal(false);
+  protected readonly erroDoRegistro = signal<string | null>(null);
+  protected readonly feito = signal<string | null>(null);
+
+  constructor() {
+    this.carregar();
+  }
+
+  private carregar(): void {
+    this.equipe
+      .ficha(this.clienteId)
+      .pipe(takeUntilDestroyed(this.destruida))
+      .subscribe({
+        next: (f) => this.ficha.set(f),
+        error: (e: unknown) => {
+          this.ficha.set(null);
+          this.erro.set(
+            e instanceof HttpErrorResponse && e.status === 404
+              ? 'Cliente não encontrado, ou o suporte da equipe não está ligado nesta instalação.'
+              : mensagemErro(e, 'Não foi possível carregar a ficha.'),
+          );
+        },
+      });
+  }
+
+  protected valorDe(e: Event): string {
+    return (e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
+  }
+
+  protected canalDe(e: Event): CanalDoSuporte {
+    const valor = this.valorDe(e);
+    return CANAIS.find((c) => c.valor === valor)?.valor ?? 'whatsapp';
+  }
+
+  private minutosValidos(): number | null {
+    const t = this.minutos().trim();
+    if (!/^\d{1,3}$/.test(t)) return null;
+    const n = Number(t);
+    return n >= 1 && n <= MINUTOS_MAXIMO ? n : null;
+  }
+
+  private resumoValido(): string | null {
+    const t = this.resumo().trim();
+    return t.length >= 1 && [...t].length <= RESUMO_MAXIMO ? t : null;
+  }
+
+  protected invalido(campo: 'minutos' | 'resumo'): boolean {
+    if (!this.tentou()) return false;
+    return campo === 'minutos' ? this.minutosValidos() === null : this.resumoValido() === null;
+  }
+
+  protected registrar(): void {
+    if (this.enviando()) return;
+    this.tentou.set(true);
+    this.feito.set(null);
+    const minutos = this.minutosValidos();
+    const resumo = this.resumoValido();
+    if (minutos === null || resumo === null) {
+      this.erroDoRegistro.set('Corrija os campos marcados.');
+      return;
+    }
+    this.erroDoRegistro.set(null);
+    this.enviando.set(true);
+    this.equipe.registrarAtendimento(this.clienteId, { canal: this.canal(), minutos, resumo }).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.feito.set('Atendimento registrado.');
+        this.minutos.set('');
+        this.resumo.set('');
+        this.tentou.set(false);
+        this.carregar();
+      },
+      error: (e: unknown) => {
+        this.enviando.set(false);
+        this.erroDoRegistro.set(mensagemErro(e, 'Não foi possível registrar o atendimento.'));
+      },
+    });
+  }
+
+  protected tiposDeAviso(f: FichaDoCliente): string[] {
+    return Object.keys(f.avisos);
+  }
+
+  protected rotuloDoAviso(tipo: string): string {
+    return TIPOS_DE_AVISO[tipo] ?? tipo;
+  }
+
+  protected rotuloDoCanal(canal: CanalDoSuporte): string {
+    return CANAIS.find((c) => c.valor === canal)?.rotulo ?? canal;
+  }
+
+  // "2026-10-15T13:50:00" -> "15/10/2026 13:50"
+  protected data(iso: string | null): string {
+    const m = iso?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}` : '—';
+  }
+
+  // "2026-10-15" -> "15/10/2026"
+  protected dia(iso: string | null): string {
+    const m = iso?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';
+  }
+
+  protected reais(centavos: number): string {
+    return 'R$ ' + (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  protected custo(usd: number | null): string {
+    return formatarUsd(usd === null ? null : Number(usd));
+  }
+}
