@@ -1,0 +1,211 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { mensagemErro } from '../shared/erro';
+import { IdentidadeService, LOGO_MAXIMO_BYTES, TIPOS_DE_LOGO } from './identidade.service';
+import { PainelDoClienteService } from './painel-do-cliente.service';
+
+const ACEITOS = TIPOS_DE_LOGO.join(',');
+const MAXIMO_DO_NOME = 60;
+
+function paraBase64(bytes: Uint8Array): string {
+  let texto = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    texto += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(texto);
+}
+
+// O que o servidor respondeu ao logo, na língua da dona da clínica (413 grande, 415 tipo, 422 dimensões ou campo).
+export function erroDoLogo(e: unknown): string {
+  const status = e instanceof HttpErrorResponse ? e.status : 0;
+  if (status === 413) return 'O logo é grande demais. Use uma imagem de até 256 KB.';
+  if (status === 415) return 'Use uma imagem PNG, JPEG ou WebP.';
+  if (status === 403) return 'Só o responsável pela conta troca o logo e o nome.';
+  if (status === 422) {
+    const detalhe = JSON.stringify((e as HttpErrorResponse).error ?? '');
+    if (/dimensions/i.test(detalhe)) return 'A imagem deve ter no máximo 1024 x 1024 pixels.';
+    if (/control characters/i.test(detalhe)) return 'O nome não pode ter caracteres de controle.';
+    if (/at most/i.test(detalhe)) return `O nome pode ter até ${MAXIMO_DO_NOME} caracteres.`;
+    return 'Não foi possível usar esse logo ou nome. Confira e tente de novo.';
+  }
+  return mensagemErro(e, 'Não foi possível salvar. Tente de novo.');
+}
+
+// Logo e nome da clínica (spec P, P3, D15). Todo usuário vê; só o responsável troca. O arquivo é conferido aqui só por gentileza (tipo e tamanho): o servidor confere de novo pelos bytes.
+@Component({
+  selector: 'app-identidade-do-cliente',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './cliente.css',
+  template: `
+    <section class="otz-card" aria-labelledby="identidade-titulo" data-identidade>
+      <h2 class="otz-secao__titulo" id="identidade-titulo">Logo e nome da clínica</h2>
+      @if (logoVisto(); as url) {
+        <img class="cliente-logo-previa" [src]="url" alt="Logo da clínica" data-logo-previa />
+      } @else {
+        <p class="otz-kpi__referencia" data-sem-logo>Sem logo: o topo mostra só o nome.</p>
+      }
+      @if (podeEditar()) {
+        <form
+          class="otz-grade"
+          novalidate
+          (submit)="$event.preventDefault(); salvar()"
+          data-form-identidade
+        >
+          @if (erro()) {
+            <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="identidade">
+              <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
+            </div>
+          }
+          @if (salvo()) {
+            <div class="otz-mensagem otz-mensagem--info" role="status" data-salvo>
+              <i class="pi pi-check-circle" aria-hidden="true"></i><span>Salvo.</span>
+            </div>
+          }
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="identidade-nome">Nome que aparece no topo</label>
+            <input
+              class="otz-campo__controle"
+              id="identidade-nome"
+              type="text"
+              autocomplete="off"
+              [maxLength]="maximoDoNome"
+              [placeholder]="painel.painel()?.cliente?.nome ?? ''"
+              [value]="nome()"
+              (input)="nome.set(valorDe($event))"
+            />
+            <p class="otz-kpi__referencia">
+              Até {{ maximoDoNome }} caracteres. Vazio usa o nome do cadastro.
+            </p>
+          </div>
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="identidade-logo">Logo</label>
+            <input
+              class="otz-campo__controle"
+              id="identidade-logo"
+              type="file"
+              [accept]="aceitos"
+              (change)="escolher($event)"
+              data-arquivo
+            />
+            <p class="otz-kpi__referencia">PNG, JPEG ou WebP, até 256 KB e 1024 x 1024 pixels.</p>
+          </div>
+          @if (temLogoNaTela()) {
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              (click)="removerLogo()"
+              data-remover-logo
+            >
+              Remover o logo
+            </button>
+          }
+          <button
+            type="submit"
+            class="otz-botao cliente-alvo"
+            [disabled]="salvando()"
+            data-salvar-identidade
+          >
+            {{ salvando() ? 'Salvando…' : 'Salvar' }}
+          </button>
+        </form>
+      } @else {
+        <p class="otz-kpi__referencia" data-so-leitura>
+          Só o responsável pela conta troca o logo e o nome.
+        </p>
+      }
+    </section>
+  `,
+})
+export class IdentidadeDoClienteCard {
+  private readonly identidade = inject(IdentidadeService);
+  protected readonly painel = inject(PainelDoClienteService);
+
+  protected readonly aceitos = ACEITOS;
+  protected readonly maximoDoNome = MAXIMO_DO_NOME;
+  protected readonly nome = signal(this.painel.painel()?.cliente?.nome_exibicao ?? '');
+  // undefined = mantém; null = tira; texto = troca
+  private readonly logoNovo = signal<string | null | undefined>(undefined);
+  private readonly previaNova = signal<string | null>(null);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly salvo = signal(false);
+  protected readonly salvando = signal(false);
+
+  protected readonly podeEditar = computed(() => !!this.painel.painel()?.responsavel);
+  protected readonly logoVisto = computed(() =>
+    this.logoNovo() === null ? null : (this.previaNova() ?? this.identidade.logoUrl()),
+  );
+  protected readonly temLogoNaTela = computed(() => !!this.logoVisto());
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.trocarPrevia(null));
+  }
+
+  protected valorDe(evento: Event): string {
+    return (evento.target as HTMLInputElement).value;
+  }
+
+  protected async escolher(evento: Event): Promise<void> {
+    const entrada = evento.target as HTMLInputElement;
+    const arquivo = entrada.files?.[0];
+    this.erro.set(null);
+    this.salvo.set(false);
+    if (!arquivo) return;
+    if (!(TIPOS_DE_LOGO as readonly string[]).includes(arquivo.type)) {
+      entrada.value = '';
+      this.erro.set('Use uma imagem PNG, JPEG ou WebP.');
+      return;
+    }
+    if (arquivo.size > LOGO_MAXIMO_BYTES) {
+      entrada.value = '';
+      this.erro.set('O logo é grande demais. Use uma imagem de até 256 KB.');
+      return;
+    }
+    const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    this.logoNovo.set(paraBase64(bytes));
+    this.trocarPrevia(URL.createObjectURL(arquivo));
+  }
+
+  protected removerLogo(): void {
+    this.logoNovo.set(null);
+    this.trocarPrevia(null);
+    this.salvo.set(false);
+  }
+
+  // A prévia é um endereço local: solta o anterior ao trocar
+  private trocarPrevia(url: string | null): void {
+    const antiga = this.previaNova();
+    if (antiga) URL.revokeObjectURL(antiga);
+    this.previaNova.set(url);
+  }
+
+  protected salvar(): void {
+    if (this.salvando()) return;
+    this.salvando.set(true);
+    this.erro.set(null);
+    this.salvo.set(false);
+    const nome = this.nome().trim();
+    const corpo = {
+      nome_exibicao: nome || null,
+      ...(this.logoNovo() === undefined ? {} : { logo_base64: this.logoNovo() }),
+    };
+    this.identidade.gravar(corpo).subscribe({
+      next: () => {
+        this.salvando.set(false);
+        this.salvo.set(true);
+        this.logoNovo.set(undefined);
+        this.trocarPrevia(null);
+      },
+      error: (e: unknown) => {
+        this.salvando.set(false);
+        this.erro.set(erroDoLogo(e));
+      },
+    });
+  }
+}

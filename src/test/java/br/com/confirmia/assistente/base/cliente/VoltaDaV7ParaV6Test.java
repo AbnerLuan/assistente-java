@@ -32,8 +32,8 @@ class VoltaDaV7ParaV6Test {
 		assertThat(aplicadas.migrate().migrationsExecuted).as("nada a aplicar: a 7 é de versão futura para quem só conhece até a 6").isZero();
 		aplicadas.validate();
 		assertThat(aplicadas.info().current().getVersion().getVersion())
-				.as("a V7 segue aplicada, e a V15, a V16, a V18 e a V19 também (a VE, a VP, o suporte, a P2, a R1 e a C3)")
-				.isEqualTo("22");
+				.as("a V7 segue aplicada, e a V15, a V16, a V18 e a V19 também (a VE, a VP, o suporte, a P2, a R1, a C3, a P3, a P4, a S4, a R3 e a J)")
+				.isEqualTo("27");
 	}
 
 	@Test
@@ -61,7 +61,7 @@ class VoltaDaV7ParaV6Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(39);
+			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(42);
 		}
 	}
 }

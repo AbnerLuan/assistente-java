@@ -164,9 +164,10 @@ describe('Lista de clientes da equipe (S1)', () => {
     expect(el().querySelector('[data-atualizado]')).toBeNull();
   });
 
-  it('não há botão "Ver como" (entra com a S3)', () => {
+  it('o botão "Ver como" entrou com a S3: um na tabela e um no cartão de cada cliente (o clique é testado em spec-s3-ver-como.spec.ts)', () => {
     http.expectOne('/api/equipe/suporte/clientes').flush([A]);
     f.detectChanges();
-    expect(el().querySelector('[data-ver-como]')).toBeNull();
+    expect(el().querySelectorAll('[data-tabela] [data-ver-como]').length).toBe(1);
+    expect(el().querySelectorAll('[data-cartoes] [data-ver-como]').length).toBe(1);
   });
 });

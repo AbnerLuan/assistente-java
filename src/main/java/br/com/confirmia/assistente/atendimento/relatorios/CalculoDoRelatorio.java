@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores;
 import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores.Periodo;
+import br.com.confirmia.assistente.atendimento.relatorios.ConteudoDoRelatorio.ContaEmReais;
+import br.com.confirmia.assistente.atendimento.relatorios.ConteudoDoRelatorio.ProximosPassos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 
@@ -29,11 +32,16 @@ public class CalculoDoRelatorio {
 	public static final int VERSAO_DO_CALCULO = 1;
 
 	private final CalculoDosIndicadores calculo;
-	private final ObjectProvider<NumerosDaVenda> venda;
+	/** O teto do total em centavos: o maior inteiro que o JavaScript do painel representa sem perder precisão. */
+	static final long TETO_DO_TOTAL_CENTAVOS = 9_007_199_254_740_991L;
 
-	CalculoDoRelatorio(CalculoDosIndicadores calculo, ObjectProvider<NumerosDaVenda> venda) {
+	private final ObjectProvider<NumerosDaVenda> venda;
+	private final ObjectProvider<ConfigDoRelatorio> config;
+
+	CalculoDoRelatorio(CalculoDosIndicadores calculo, ObjectProvider<NumerosDaVenda> venda, ObjectProvider<ConfigDoRelatorio> config) {
 		this.calculo = calculo;
 		this.venda = venda;
+		this.config = config;
 	}
 
 	/** O período pedido, com as regras e o 422 da spec 15 (desde depois de ate, mais de 90 dias, data inválida); sem as datas, os últimos 7 dias. */
@@ -52,16 +60,50 @@ public class CalculoDoRelatorio {
 		}
 	}
 
-	/** O conteúdo ao vivo do período; {@code abertura} é o texto fixo do marco ({@code null} fora dos marcos). */
+	/**
+	 * O conteúdo ao vivo do período; {@code abertura} é o texto fixo do marco ({@code null} fora dos marcos). {@code comConta} só é verdadeiro no relatório do dia 20 e na
+	 * prévia (spec R, D7): nos outros marcos e no mensal o bloco da conta em reais não existe.
+	 */
 	@SuppressWarnings("NullAway") // sem número: todos os números do cliente, como a rota de indicadores
-	public ConteudoDoRelatorio montar(Periodo periodo, @Nullable String abertura) {
+	public ConteudoDoRelatorio montar(Periodo periodo, @Nullable String abertura, boolean comConta) {
 		Map<String, Object> indicadores = calculo.indicadores(periodo, null);
 		var numeros = new ConteudoDoRelatorio.Numeros(inteiro(grupo(indicadores, "volume"), "conversas_atendidas"),
 				inteiro(grupo(indicadores, "fora_do_horario"), "rodadas"), inteiro(grupo(indicadores, "fora_do_horario"), "respondidas"),
 				mediana(indicadores), inteiro(grupo(indicadores, "transferencias"), "total"), inteiro(grupo(indicadores, "volume"), "contatos_novos"));
 		NumerosDaVenda leitor = venda.getIfAvailable();
+		ProximosPassos proximosPassos = leitor == null ? null : leitor.proximosPassos(periodo);
+		ConfigDoRelatorio valores = comConta ? config.getIfAvailable() : null;
+		ContaEmReais conta = null;
+		String motivo = null;
+		if (valores != null) {
+			if (proximosPassos == null) {
+				motivo = ConteudoDoRelatorio.SEM_PROXIMO_PASSO;
+			}
+			else {
+				Optional<Long> valor = valores.valorMedioCentavos();
+				if (valor.isPresent()) {
+					conta = conta(proximosPassos, valor.get(), numeros.foraDoHorarioRespondidas());
+				}
+				else {
+					motivo = ConteudoDoRelatorio.SEM_VALOR_MEDIO;
+				}
+			}
+		}
 		return new ConteudoDoRelatorio(periodo.desde().toString(), periodo.ate().toString(), periodo.dias(), abertura, numeros,
-				leitor == null ? null : leitor.retomadas(periodo), leitor == null ? null : leitor.proximosPassos(periodo), mapaDeHora(indicadores));
+				leitor == null ? null : leitor.retomadas(periodo), proximosPassos, mapaDeHora(indicadores), conta, motivo);
+	}
+
+	/** Avaliações (marcadas e pré-agendadas) × valor médio, em centavos, sem estourar o {@code long} (nem a precisão do painel): acima do teto, o teto. */
+	static ContaEmReais conta(ProximosPassos proximosPassos, long valorMedioCentavos, long foraDoHorario) {
+		long avaliacoes = Math.addExact(proximosPassos.marcados(), proximosPassos.preAgendados());
+		long total;
+		try {
+			total = Math.min(Math.multiplyExact(avaliacoes, valorMedioCentavos), TETO_DO_TOTAL_CENTAVOS);
+		}
+		catch (ArithmeticException estouro) {
+			total = TETO_DO_TOTAL_CENTAVOS;
+		}
+		return new ContaEmReais(avaliacoes, valorMedioCentavos, total, foraDoHorario);
 	}
 
 	@SuppressWarnings("unchecked")

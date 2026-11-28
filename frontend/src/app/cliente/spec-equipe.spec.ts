@@ -1,0 +1,292 @@
+// Spec P, P4 no front: a tela Equipe da clínica (CAP.21 e CAP.22, D16): lista, convidar com os perfis prontos, mudar o perfil, desativar e a senha temporária mostrada uma vez com "Copiar".
+// Componentes reais, API simulada, dados sintéticos (example.com).
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { EuService } from '../core/eu.service';
+import { estabilizar, texto, usuario } from '../test/spec40';
+import { EquipePage } from './equipe.page';
+import { mensagemDaEquipe } from './equipe.service';
+import {
+  PAINEL_DE_OPERACAO,
+  PainelDoCliente,
+  PainelDoClienteService,
+} from './painel-do-cliente.service';
+
+@Component({ template: '' })
+class VazioDaEquipe {}
+
+const PAINEL: PainelDoCliente = {
+  ...PAINEL_DE_OPERACAO,
+  modo: 'cliente',
+  cliente: { nome: 'Clínica Exemplo', nome_exibicao: null, tem_logo: false },
+  responsavel: true,
+  menu: ['inicio', 'conversas', 'esperando', 'equipe', 'conta'],
+};
+
+const PESSOAS = [
+  {
+    id: 4,
+    nome: 'Bia Responsável',
+    login: 'bia@example.com',
+    perfil: 'responsavel',
+    ativo: true,
+    ultimo_login_em: '2026-10-14T09:00:00',
+  },
+  {
+    id: 7,
+    nome: 'Rita Recepção',
+    login: 'rita@example.com',
+    perfil: 'recepcao',
+    ativo: true,
+    ultimo_login_em: null,
+  },
+  {
+    id: 8,
+    nome: 'Gil Gestão',
+    login: 'gil@example.com',
+    perfil: 'gestao',
+    ativo: false,
+    ultimo_login_em: '2026-10-01T09:00:00',
+  },
+];
+
+let http: HttpTestingController;
+let escrever: ReturnType<typeof vi.fn>;
+
+async function abrir(painel: PainelDoCliente = PAINEL, pessoas: object[] | 'falha' = PESSOAS) {
+  localStorage.clear();
+  localStorage.setItem('assistente.token', 'tok');
+  localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([{ path: '**', component: VazioDaEquipe }]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
+  });
+  http = TestBed.inject(HttpTestingController);
+  TestBed.inject(PainelDoClienteService).painel.set(painel);
+  TestBed.inject(EuService).eu.set(usuario({ cliente_equipe: 'editar' }, 'ATENDIMENTO'));
+  const fixture = TestBed.createComponent(EquipePage);
+  fixture.detectChanges();
+  const lista = http.expectOne('/api/cliente/usuarios');
+  if (pessoas === 'falha')
+    lista.flush({ detail: 'x' }, { status: 500, statusText: 'Server Error' });
+  else lista.flush(pessoas);
+  await estabilizar(fixture);
+  return { el: fixture.nativeElement as HTMLElement, fixture };
+}
+
+function digitar(el: HTMLElement, seletor: string, valor: string): void {
+  const campo = el.querySelector(seletor) as HTMLInputElement;
+  campo.value = valor;
+  campo.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+beforeEach(() => {
+  escrever = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: escrever },
+    configurable: true,
+  });
+});
+afterEach(() => localStorage.clear());
+
+describe('CAP.21 e CAP.22: a tela Equipe', () => {
+  it('lista as pessoas com o perfil na língua da clínica, o estado e o último acesso', async () => {
+    const { el, fixture } = await abrir();
+    const linhas = el.querySelectorAll('[data-pessoa]');
+    expect(linhas).toHaveLength(3);
+    expect(texto(el.querySelector('[data-pessoa="7"] [data-perfil]'))).toBe('Recepção');
+    expect(texto(el.querySelector('[data-pessoa="8"] [data-perfil]'))).toBe('Gestão');
+    expect(texto(el.querySelector('[data-pessoa="4"] [data-perfil]'))).toBe('Responsável');
+    expect(el.querySelector('[data-pessoa="8"] [data-desativada]')).not.toBeNull();
+    expect(texto(el.querySelector('[data-pessoa="7"] [data-ultimo-acesso]'))).toBe(
+      'Ainda não entrou',
+    );
+    // nunca a grade de funções nem nome técnico
+    expect(texto(el)).not.toMatch(/atendimento_|cliente_|técnic|permiss|função/i);
+    fixture.destroy();
+  });
+
+  it('você mesmo não tem botão de desativar nem de senha nova', async () => {
+    const { el, fixture } = await abrir();
+    expect(el.querySelector('[data-pessoa="4"] [data-voce]')).not.toBeNull();
+    expect(el.querySelector('[data-pessoa="4"] [data-desativar]')).toBeNull();
+    expect(el.querySelector('[data-pessoa="4"] [data-senha-nova]')).toBeNull();
+    expect(el.querySelector('[data-pessoa="7"] [data-desativar]')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('convidar manda nome, e-mail e perfil, e mostra a senha temporária uma vez, com copiar', async () => {
+    const { el, fixture } = await abrir();
+    digitar(el, '#equipe-nome', 'Paula Nova');
+    digitar(el, '#equipe-email', 'paula@example.com');
+    (el.querySelector('[data-perfil-opcao="gestao"] input') as HTMLInputElement).click();
+    await estabilizar(fixture);
+    (el.querySelector('[data-convidar-enviar]') as HTMLButtonElement).click();
+    const pedido = http.expectOne('/api/cliente/usuarios');
+    expect(pedido.request.method).toBe('POST');
+    expect(pedido.request.body).toEqual({
+      nome: 'Paula Nova',
+      email: 'paula@example.com',
+      perfil: 'gestao',
+    });
+    pedido.flush({ id: 9, login: 'paula@example.com', senha_temporaria: 'Senha-Exemplo-123' });
+    http.expectOne('/api/cliente/usuarios').flush(PESSOAS);
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-senha]'))).toBe('Senha-Exemplo-123');
+    expect(texto(el.querySelector('[data-senha-temporaria] [data-login]'))).toBe(
+      'paula@example.com',
+    );
+    (el.querySelector('[data-copiar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(escrever).toHaveBeenCalledWith('Senha-Exemplo-123');
+    expect(texto(el.querySelector('[data-copiar]'))).toBe('Copiada');
+    // o formulário volta ao começo
+    expect((el.querySelector('#equipe-nome') as HTMLInputElement).value).toBe('');
+    // "já anotei" tira a senha da tela e ela não volta
+    (el.querySelector('[data-anotei]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-senha-temporaria]')).toBeNull();
+    expect(texto(el)).not.toContain('Senha-Exemplo-123');
+    fixture.destroy();
+  });
+
+  it('sem nome ou com e-mail ruim, o botão de convidar fica desligado e nada é enviado', async () => {
+    const { el, fixture } = await abrir();
+    const botao = el.querySelector('[data-convidar-enviar]') as HTMLButtonElement;
+    expect(botao.disabled).toBe(true);
+    digitar(el, '#equipe-nome', 'Paula');
+    digitar(el, '#equipe-email', 'sem-arroba');
+    await estabilizar(fixture);
+    expect(botao.disabled).toBe(true);
+    http.expectNone('/api/cliente/usuarios');
+    fixture.destroy();
+  });
+
+  it('o limite de pessoas, o e-mail repetido e o acesso acima do seu viram frases claras', async () => {
+    const { el, fixture } = await abrir();
+    digitar(el, '#equipe-nome', 'Paula');
+    digitar(el, '#equipe-email', 'paula@example.com');
+    await estabilizar(fixture);
+    (el.querySelector('[data-convidar-enviar]') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/cliente/usuarios')
+      .flush({ detail: 'limite_de_usuarios' }, { status: 409, statusText: 'Conflict' });
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-erro="convite"]'))).toContain('limite de pessoas');
+    expect(texto(el)).not.toContain('limite_de_usuarios');
+    expect(el.querySelector('[data-senha-temporaria]')).toBeNull();
+    fixture.destroy();
+    expect(mensagemDaEquipe(409, 'Já existe um usuário com esse login')).toContain('e-mail');
+    expect(mensagemDaEquipe(403, 'perfil_acima_do_seu')).toContain('acesso maior');
+    expect(mensagemDaEquipe(409, 'ultimo_responsavel')).toContain('pelo menos um responsável');
+    expect(mensagemDaEquipe(500, 'x')).toBeNull();
+  });
+
+  it('mudar o perfil manda só o perfil; desativar pede confirmação e manda ativo falso', async () => {
+    const { el, fixture } = await abrir();
+    const select = el.querySelector('[data-pessoa="7"] [data-trocar-perfil]') as HTMLSelectElement;
+    select.value = 'gestao';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    const mudou = http.expectOne('/api/cliente/usuarios/7');
+    expect(mudou.request.method).toBe('PUT');
+    expect(mudou.request.body).toEqual({ perfil: 'gestao' });
+    mudou.flush({ ...PESSOAS[1], perfil: 'gestao' });
+    http.expectOne('/api/cliente/usuarios').flush(PESSOAS);
+    await estabilizar(fixture);
+
+    (el.querySelector('[data-pessoa="7"] [data-desativar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    http.expectNone('/api/cliente/usuarios/7');
+    expect(texto(el.querySelector('[data-confirmacao]'))).toContain('Desativar Rita Recepção');
+    (el.querySelector('[data-confirmar-desativar]') as HTMLButtonElement).click();
+    const desativou = http.expectOne('/api/cliente/usuarios/7');
+    expect(desativou.request.body).toEqual({ ativo: false });
+    desativou.flush({ ...PESSOAS[1], ativo: false });
+    http.expectOne('/api/cliente/usuarios').flush(PESSOAS);
+    await estabilizar(fixture);
+    fixture.destroy();
+  });
+
+  it('cancelar a confirmação não manda nada', async () => {
+    const { el, fixture } = await abrir();
+    (el.querySelector('[data-pessoa="7"] [data-desativar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    (el.querySelector('[data-cancelar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-confirmacao]')).toBeNull();
+    http.expectNone('/api/cliente/usuarios/7');
+    fixture.destroy();
+  });
+
+  it('a senha nova também aparece uma vez, com o nome de quem é', async () => {
+    const { el, fixture } = await abrir();
+    (el.querySelector('[data-pessoa="7"] [data-senha-nova]') as HTMLButtonElement).click();
+    const pedido = http.expectOne('/api/cliente/usuarios/7/senha');
+    expect(pedido.request.method).toBe('POST');
+    pedido.flush({ senha_temporaria: 'Outra-Senha-456' });
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-senha-temporaria] h2'))).toContain(
+      'Senha nova de Rita Recepção',
+    );
+    expect(texto(el.querySelector('[data-senha]'))).toBe('Outra-Senha-456');
+    fixture.destroy();
+  });
+
+  it('sair da tela apaga a senha: ela não fica em nenhum lugar', async () => {
+    const { el, fixture } = await abrir();
+    (el.querySelector('[data-pessoa="7"] [data-senha-nova]') as HTMLButtonElement).click();
+    http.expectOne('/api/cliente/usuarios/7/senha').flush({ senha_temporaria: 'Outra-Senha-456' });
+    await estabilizar(fixture);
+    fixture.destroy();
+    expect(JSON.stringify(Object.entries(localStorage))).not.toContain('Outra-Senha-456');
+    expect(JSON.stringify(Object.entries(sessionStorage))).not.toContain('Outra-Senha-456');
+  });
+
+  it('quando a cópia não é possível, avisa e deixa a senha na tela para copiar à mão', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    const { el, fixture } = await abrir();
+    (el.querySelector('[data-pessoa="7"] [data-senha-nova]') as HTMLButtonElement).click();
+    http.expectOne('/api/cliente/usuarios/7/senha').flush({ senha_temporaria: 'Outra-Senha-456' });
+    await estabilizar(fixture);
+    (el.querySelector('[data-copiar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-erro="copia"]')).not.toBeNull();
+    expect(texto(el.querySelector('[data-senha]'))).toBe('Outra-Senha-456');
+    fixture.destroy();
+  });
+
+  it('um erro do servidor ao desativar aparece e a lista é relida', async () => {
+    const { el, fixture } = await abrir();
+    (el.querySelector('[data-pessoa="7"] [data-desativar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    (el.querySelector('[data-confirmar-desativar]') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/cliente/usuarios/7')
+      .flush({ detail: 'ultimo_responsavel' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne('/api/cliente/usuarios').flush(PESSOAS);
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-erro="equipe"]'))).toContain('pelo menos um responsável');
+    fixture.destroy();
+  });
+
+  it('a equipe da operação em acesso "ver" só lê: sem convite e sem botões', async () => {
+    const { el, fixture } = await abrir({ ...PAINEL, ver_como: { modo: 'ver' } });
+    expect(el.querySelectorAll('[data-pessoa]')).toHaveLength(3);
+    expect(el.querySelector('[data-convidar]')).toBeNull();
+    expect(el.querySelector('[data-desativar]')).toBeNull();
+    expect(el.querySelector('[data-senha-nova]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('se a lista falha, avisa sem quebrar a tela', async () => {
+    const { el, fixture } = await abrir(PAINEL, 'falha');
+    expect(el.querySelector('[data-indisponivel]')).not.toBeNull();
+    fixture.destroy();
+  });
+});

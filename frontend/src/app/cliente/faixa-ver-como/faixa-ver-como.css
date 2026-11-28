@@ -1,0 +1,66 @@
+/* A faixa fixa do "ver como" (spec Suporte, S3, D8 e D9): não some ao rolar nem ao navegar. Só tokens do design system. */
+:host {
+  position: sticky;
+  top: var(--otz-space-none);
+  z-index: 20;
+  display: block;
+}
+
+.faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  padding: var(--otz-space-xs) var(--otz-space-md);
+  border-bottom: var(--otz-border-width-thin) solid var(--otz-color-feedback-info-border);
+  background-color: var(--otz-color-feedback-info-bg);
+  color: var(--otz-color-feedback-info-text);
+}
+
+.faixa--editar {
+  border-bottom-color: var(--otz-color-feedback-warning-border);
+  background-color: var(--otz-color-feedback-warning-bg);
+  color: var(--otz-color-feedback-warning-text);
+}
+
+.faixa--encerrado {
+  border-bottom-color: var(--otz-color-feedback-error-border);
+  background-color: var(--otz-color-feedback-error-bg);
+  color: var(--otz-color-feedback-error-text);
+}
+
+.faixa__texto {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: var(--otz-space-none);
+  overflow-wrap: anywhere;
+}
+
+.faixa__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs);
+}
+
+.faixa__confirmacao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  flex: 1 1 100%;
+  padding: var(--otz-space-sm);
+  box-shadow: var(--otz-shadow-card);
+  border-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+}
+
+.faixa__motivo {
+  width: 100%;
+  min-height: 4.5rem;
+  font: inherit;
+}
+
+.faixa__erro {
+  margin: var(--otz-space-none);
+  color: var(--otz-color-text-danger);
+}

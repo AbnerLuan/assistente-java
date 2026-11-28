@@ -84,6 +84,36 @@
   background: var(--otz-color-text-link-strong);
 }
 
+.relatorio-conta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  break-inside: avoid;
+}
+
+.relatorio-conta__total {
+  font: var(--otz-typography-heading-md);
+  margin: var(--otz-space-none);
+}
+
+.relatorio-conta__detalhe {
+  margin: var(--otz-space-none);
+  color: var(--otz-color-text-secondary);
+}
+
+.relatorio-conta__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-xs);
+  align-items: center;
+}
+
+.relatorio-conta__erro {
+  flex-basis: 100%;
+  margin: var(--otz-space-none);
+  color: var(--otz-color-text-danger);
+}
+
 .relatorio-rodape {
   text-align: right;
   font: var(--otz-typography-caption);
@@ -104,7 +134,8 @@
   .cliente-mais,
   .cliente-faixa,
   .cliente-rodape,
-  .relatorio-acoes {
+  .relatorio-acoes,
+  .relatorio-conta__form {
     display: none;
   }
 

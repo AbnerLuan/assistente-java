@@ -35,26 +35,36 @@ public class RegistroDeAceites {
 		this.termos = termos;
 	}
 
+	/** O resultado de {@link #gravar}: se o documento e a versão existem e, se esta chamada criou a linha, o id dela (vazio quando o aceite já existia). */
+	public record Gravacao(boolean valido, java.util.OptionalLong idNovo) {
+	}
+
 	/**
 	 * Grava o aceite de uma versão que existe no repositório; falso se o documento ou a versão não existem. {@code usuarioId}, {@code ip} e {@code agente} são do
 	 * pedido (o agente é cortado em 300 caracteres); o mesmo documento na mesma versão não grava linha nova (idempotente, também na corrida: índice único) e devolve sucesso; {@code evidencia} e {@code registradoPor} só no aceite manual da equipe.
 	 */
 	public boolean registrar(String documento, String versao, String origem, @Nullable Long usuarioId, @Nullable String ip, @Nullable String agente,
 			@Nullable String evidencia, @Nullable Long registradoPor) {
+		return gravar(documento, versao, origem, usuarioId, ip, agente, evidencia, registradoPor).valido();
+	}
+
+	/** O mesmo que {@link #registrar}, devolvendo também o id da linha criada: só uma linha nova justifica a confirmação por e-mail (spec J, D2). */
+	public Gravacao gravar(String documento, String versao, String origem, @Nullable Long usuarioId, @Nullable String ip, @Nullable String agente,
+			@Nullable String evidencia, @Nullable Long registradoPor) {
 		String hash = termos.sha256(documento, versao).orElse(null);
 		if (hash == null) {
-			return false;
+			return new Gravacao(false, java.util.OptionalLong.empty());
 		}
 		// O aceite manual é registrado pela equipe a partir de uma conversa (a evidência): o IP e o agente seriam os da equipe, não de quem aceitou
 		boolean manual = MANUAL.equals(origem);
 		ip = manual ? null : ip;
 		agente = manual ? null : agente;
-		jdbc.sql("INSERT INTO aceite (usuario_id, documento, versao, sha256, aceito_em, ip, agente, origem, evidencia, registrado_por) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
+		Long id = jdbc.sql("INSERT INTO aceite (usuario_id, documento, versao, sha256, aceito_em, ip, agente, origem, evidencia, registrado_por) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id")
 				.params(java.util.Arrays.asList(usuarioId, documento, versao, hash, OffsetDateTime.now(relogio), ip, cortar(agente, LIMITE_DO_AGENTE), origem,
 						cortar(evidencia, LIMITE_DA_EVIDENCIA), registradoPor))
-				.update();
-		return true;
+				.query(Long.class).optional().orElse(null);
+		return new Gravacao(true, id == null ? java.util.OptionalLong.empty() : java.util.OptionalLong.of(id));
 	}
 
 	/** Os aceites do cliente do contexto, do mais antigo ao mais novo. */

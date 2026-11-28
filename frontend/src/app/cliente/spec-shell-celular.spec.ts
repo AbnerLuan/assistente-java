@@ -106,6 +106,8 @@ describe('CAP.9: o casco do cliente no celular e no computador', () => {
     await estabilizar(fixture);
     const mais = el.querySelector('[data-mais]')!;
     expect(Array.from(mais.querySelectorAll('[data-item]')).map((i) => texto(i))).toEqual([
+      'Plano e pagamento',
+      'Ajuda',
       'Minha conta',
       'Fale com a gente',
       'Sair',
@@ -124,6 +126,8 @@ describe('CAP.9: o casco do cliente no celular e no computador', () => {
       'Início',
       'Conversas',
       'Esperando você3',
+      'Plano e pagamento',
+      'Ajuda',
       'Minha conta',
       'Fale com a gente',
       'Sair',

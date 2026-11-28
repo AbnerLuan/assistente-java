@@ -198,3 +198,60 @@
   align-items: center;
   gap: var(--otz-space-xs);
 }
+
+/* Plano e pagamento (P3): a barra do uso e a prévia do logo */
+.cliente-progresso {
+  width: 100%;
+  max-width: 100%;
+  height: var(--otz-space-sm);
+}
+
+.cliente-logo-previa {
+  max-width: 12rem;
+  max-height: 6rem;
+  object-fit: contain;
+}
+
+/* Equipe da clínica (P4) */
+.cliente-pessoa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  padding-block: var(--otz-space-xs);
+  border-block-end: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+}
+
+.cliente-pessoa--inativa {
+  opacity: 0.7;
+}
+
+.cliente-pessoa__quem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cliente-pessoa__estado,
+.cliente-pessoa__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+.cliente-opcao {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-control-height-lg);
+}
+
+.cliente-senha {
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-section-title);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

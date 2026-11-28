@@ -17,6 +17,7 @@ public final class CarteiroFalso implements CarteiroDeEmail {
 	private final List<Email> enviados = new CopyOnWriteArrayList<>();
 	private volatile boolean ligado = true;
 	private volatile boolean falhando;
+	private final java.util.Set<String> destinatariosQueFalham = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	@Override
 	public boolean ligado() {
@@ -25,7 +26,7 @@ public final class CarteiroFalso implements CarteiroDeEmail {
 
 	@Override
 	public void enviar(Email email) {
-		if (falhando) {
+		if (falhando || destinatariosQueFalham.contains(email.para())) {
 			throw new FalhaNoEnvio("falha de teste", true);
 		}
 		enviados.add(email);
@@ -35,6 +36,18 @@ public final class CarteiroFalso implements CarteiroDeEmail {
 		enviados.clear();
 		ligado = true;
 		falhando = false;
+		destinatariosQueFalham.clear();
+	}
+
+	/** Só o e-mail para este endereço falha (o provedor recusa um destinatário; os outros saem). */
+	public void falharPara(String endereco) {
+		destinatariosQueFalham.add(endereco);
+	}
+
+	/** Volta a entregar para todos (o que {@link #falharPara} e {@link #falhar} faziam falhar). */
+	public void liberar() {
+		falhando = false;
+		destinatariosQueFalham.clear();
 	}
 
 	public void desligar() {

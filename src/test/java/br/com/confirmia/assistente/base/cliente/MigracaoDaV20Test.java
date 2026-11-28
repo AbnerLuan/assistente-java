@@ -117,15 +117,17 @@ class MigracaoDaV20Test {
 		assertThat(antes).hasSize(8);
 
 		int aplicadas = SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
-		assertThat(aplicadas).as("a V20, a V21 (R1) e a V22 (C3) são novas sobre a V19").isEqualTo(3);
+		assertThat(aplicadas).as("a V20, a V21 (R1), a V22 (C3), a V23 (P3) a V24 (P4), a V25 (S4) , a V26 (R3) e a V27 (J) são novas sobre a V19")
+				.isEqualTo(8);
 
 		var depois = permissoes(banco.comoSuperusuario());
 		// a instalação (cliente 1): nada muda, nem o responsável nem o comum
 		assertThat(depois.get(10L)).isEqualTo(antes.get(10L)).contains("atendimento_config:editar").contains("atendimento_sombra:editar")
 				.doesNotContain("cliente_config");
 		assertThat(depois.get(11L)).isEqualTo(antes.get(11L));
-		// A
-		assertThat(depois.get(20L)).isEqualTo("atendimento_conversas:editar,atendimento_exclusao:editar,cliente_config:editar,numeros:editar");
+		// A (a V24, depois, dá cliente_equipe editar a quem tem atendimento_exclusao editar: o responsável da conta)
+		assertThat(depois.get(20L))
+				.isEqualTo("atendimento_conversas:editar,atendimento_exclusao:editar,cliente_config:editar,cliente_equipe:editar,numeros:editar");
 		assertThat(depois.get(21L)).as("o comum não muda").isEqualTo(antes.get(21L));
 		// B: só tinha a sombra e também passa a ter cliente_config editar
 		assertThat(depois.get(30L)).isEqualTo("cliente_config:editar,numeros:editar");
@@ -150,8 +152,8 @@ class MigracaoDaV20Test {
 		assertThat(um(superusuario,
 				"SELECT string_agg(usuario_id::text || '@' || tenant_id::text, ',' ORDER BY usuario_id) FROM painel_permissao WHERE funcao = 'cliente_config'"))
 				.isEqualTo("20@" + A + ",30@" + B);
-		// 20 permissões em 8 usuários antes; a V20 tira 3 (o 20 perde 2, o 30 perde 1) e acrescenta 2 (uma por responsável trocado): 19
-		assertThat(um(superusuario, "SELECT count(*) FROM painel_permissao")).isEqualTo("19");
+		// 20 permissões em 8 usuários antes; a V20 tira 3 (o 20 perde 2, o 30 perde 1) e acrescenta 2 (uma por responsável trocado): 19, e a V24 (P4) dá cliente_equipe editar ao único responsável com atendimento_exclusao fora da instalação (o 20): 20
+		assertThat(um(superusuario, "SELECT count(*) FROM painel_permissao")).isEqualTo("20");
 		assertThat(um(superusuario, "SELECT count(*) FROM painel_permissao WHERE funcao = 'numeros'")).isEqualTo("4");
 	}
 
@@ -228,8 +230,8 @@ class MigracaoDaV20Test {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "19");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(3);
-		assertThat(um(banco.comoSuperusuario(), "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("22");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(8);
+		assertThat(um(banco.comoSuperusuario(), "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("27");
 	}
 
 	@Test
