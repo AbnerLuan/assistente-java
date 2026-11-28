@@ -501,12 +501,23 @@ public class EstadoDaConversa {
 	}
 
 	/**
+	 * Num número com nicho todo motivo passa por {@link Transferencias#motivoParaGravar} aqui, o ponto único de todo caminho de transferência
+	 * (resposta, recuperação na subida, automáticas); assim nenhum chamador grava o texto livre da IA. A passagem manual da equipe pelo painel não
+	 * usa este método (não grava motivo): o que a equipe escreve não é tocado.
+	 */
+	private String motivoParaGravar(String motivo, long conversaId) {
+		Long numeroId = jdbc.sql("SELECT numero_id FROM conversa WHERE id = ?").param(conversaId).query(Long.class).optional().orElse(null);
+		return numeroId == null ? motivo : Transferencias.motivoParaGravar(motivo, configs.config(numeroId).nicho() != null);
+	}
+
+	/**
 	 * A mesma, com {@code aoTransferir} na mesma transação: o resumo do pré-agendamento (VP, D13) e a passagem para o atendente saem juntos ou nenhum
 	 * dos dois. O que ele devolve (o id da linha de {@code proximo_passo}) vai ao evento só como referência e rótulo: o texto do resumo mora na
 	 * tabela, que tem o expurgo (D12.5), e nunca no evento.
 	 */
-	boolean transferir(long conversaId, String motivo, String origem, @Nullable Supplier<@Nullable Long> aoTransferir) {
+	boolean transferir(long conversaId, String motivoPedido, String origem, @Nullable Supplier<@Nullable Long> aoTransferir) {
 		return emTransacao(() -> {
+			String motivo = motivoParaGravar(motivoPedido, conversaId);
 			String momento = agora();
 			int linhas = jdbc.sql("UPDATE atendimento_conversa SET estado = 'humano', aguardando_humano_desde = ?, "
 					+ "motivo_transferencia = ?, alertas_enviados = 0, responder_em = NULL, atualizado_em = ? "
