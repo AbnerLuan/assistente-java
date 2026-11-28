@@ -5508,6 +5508,138 @@
     "summary": "Config"
    }
   },
+  "/api/conta/google/inicio": {
+   "get": {
+    "description": "Começa o login com Google (spec C, C4, D7): gera state, nonce e o verificador PKCE (S256), prende os três ao navegador no cookie __Host-dr_oauth (HttpOnly, Secure, SameSite=Lax, 10 min, assinado) e redireciona (302) para o Google com os escopos openid email profile. 404 com a chave assistente.conta.google.ativo desligada ou sem credenciais.",
+    "operationId": "inicio_api_conta_google_inicio_get",
+    "responses": {
+     "302": {
+      "description": "Found"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Inicio"
+   }
+  },
+  "/api/conta/google/retorno": {
+   "get": {
+    "description": "O retorno do Google (spec C, C4, D7): confere o cookie e o state (uso único), troca o code no endpoint de token com o verificador PKCE, confere o id_token (assinatura pela JWKS, iss, aud, exp, iat, nonce, email_verified) e redireciona para /admin/conta/google#c=<código de troca de uso único, 60 s>. Qualquer falha redireciona para /admin/login#erro=google, sem detalhe. 429 acima de 10 por IP por minuto.",
+    "operationId": "retorno_api_conta_google_retorno_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "code",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "302": {
+      "description": "Found"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     }
+    },
+    "summary": "Retorno"
+   }
+  },
+  "/api/conta/google/trocar": {
+   "post": {
+    "description": "Troca o código de uso único do retorno do Google (60 s, só o hash no banco) pela sessão (spec C, C4, D7): sub já ligado, ou e-mail de identidade verificada (liga o Google), ou e-mail novo (409 aceite_pendente com os documentos; repetir com os aceites cria o cliente pendente, que entra na fila da C3). 410 codigo_invalido; 401 usuário inativo ou cliente encerrado; 409 conta_existente ou google_ja_ligado; 422 aceites ou e-mail que não servem; 429 acima de 10 por IP por minuto; 503 cadastro_indisponivel.",
+    "operationId": "trocar_api_conta_google_trocar_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "codigo": {
+          "type": "string"
+         },
+         "aceites": {
+          "items": {
+           "properties": {
+            "documento": {
+             "type": "string"
+            },
+            "versao": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "documento",
+            "versao"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "codigo"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "410": {
+      "description": "Gone"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Trocar"
+   }
+  },
   "/api/conta/senha/esqueci": {
    "post": {
     "description": "Manda o link de redefinição (1 h, uso único) se o e-mail tem identidade verificada. Sempre 202, exista ou não, e o e-mail sai fora da requisição (spec C, C2, D6).",

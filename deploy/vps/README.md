@@ -466,3 +466,12 @@ Tudo atrás da chave `CADASTRO_ABERTO` (padrão `false`: a produção segue idê
 - `EMAIL_REMETENTE`, `EMAIL_RESPONDER_PARA`, `EMAIL_URL`, `EMAIL_PROVEDOR`: remetente (domínio verificado no provedor), endereço de resposta, URL da API e provedor (`resend`).
 - Cota do plano grátis: `assistente.email.limite-diario=90` e `assistente.email.limite-mensal=2900` (propriedades; a reserva de 10 por dia fica para os e-mails da operação).
 - A volta de 17 para 16 não tem script: a imagem anterior sobe sobre o banco na V17 (`atualizar-java.sh`, `versao_compativel_com`).
+
+### Entrar com Google (C4, sem migração): variáveis do `.env.atendimento`
+
+Tudo atrás da chave `GOOGLE_LOGIN_ATIVO` (padrão `false`: as rotas `/api/conta/google/**` dão 404 e `GET /api/conta/config` diz `google: false`). Só os nomes; os valores nunca vão para o repositório, log, resposta ou banco.
+
+- `GOOGLE_LOGIN_ATIVO`: `true` liga o "Entrar com Google" (login e cadastro). Só funciona com as duas variáveis abaixo.
+- `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` (segredo): o cliente OAuth do Google Cloud. A URI de retorno autorizada no Google é `<ENDERECO_PUBLICO_DO_PAINEL>/api/conta/google/retorno` (em produção `https://app.deuretorno.com.br/api/conta/google/retorno`) e os escopos são `openid email profile`.
+- As URLs do Google (`assistente.conta.google.autorizacao-url`, `token-url`, `jwks-url`), os emissores aceitos do `id_token` e o prazo das chamadas são propriedades com o valor do Google como padrão; só os testes as trocam (loopback).
+- Sem migração: usa `equipe.cadastro.google_sub`, `equipe.codigo` (tipo `google`) e `identidade_do_usuario`, da V17. Voltar a imagem não exige nada no banco.

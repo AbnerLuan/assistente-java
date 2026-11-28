@@ -109,6 +109,13 @@ export class AuthService {
       .pipe(tap((r) => this.gravar(r, false)));
   }
 
+  // Spec C, C4 (D7): o código de troca do retorno do Google vira a sessão (a mesma gravação do login). Sem aceites na primeira volta; um usuário novo recebe 409 aceite_pendente
+  // com os documentos e repete a troca com os aceites.
+  trocarCodigoDoGoogle(codigo: string, aceites?: { documento: string; versao: string }[]): Observable<LoginResposta> {
+    const corpo = aceites ? { codigo, aceites } : { codigo };
+    return this.http.post<LoginResposta>('/api/conta/google/trocar', corpo).pipe(tap((r) => this.gravar(r, false)));
+  }
+
   // Spec 41 D5: troca o token por um novo (mesmo dono, mesmo teto de 7 dias desde o login), sem sair da tela.
   // Não mexe nas permissões: a sessão é a mesma.
   renovar(): Observable<LoginResposta> {

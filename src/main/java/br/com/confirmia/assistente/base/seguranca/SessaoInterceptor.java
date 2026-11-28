@@ -36,15 +36,18 @@ class SessaoInterceptor implements HandlerInterceptor {
 	private final Perfil perfil;
 	private final boolean painelDoClienteAtivo;
 	private final boolean cadastroAberto;
+	private final boolean googleAtivo;
 
 	SessaoInterceptor(ServicoDeToken token, Permissoes permissoes, Perfil perfil,
 			@org.springframework.beans.factory.annotation.Value("${assistente.painel-cliente.ativo:false}") boolean painelDoClienteAtivo,
-			@org.springframework.beans.factory.annotation.Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto) {
+			@org.springframework.beans.factory.annotation.Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto,
+			@org.springframework.beans.factory.annotation.Value("${assistente.conta.google.ativo:false}") boolean googleAtivo) {
 		this.token = token;
 		this.permissoes = permissoes;
 		this.perfil = perfil;
 		this.painelDoClienteAtivo = painelDoClienteAtivo;
 		this.cadastroAberto = cadastroAberto;
+		this.googleAtivo = googleAtivo;
 	}
 
 	@Override
@@ -58,6 +61,10 @@ class SessaoInterceptor implements HandlerInterceptor {
 		}
 		if (metodo.hasMethodAnnotation(SoComCadastroAberto.class) && !cadastroAberto) {
 			// Chave geral do cadastro desligada (spec C, D16): a rota pública não existe, nem o corpo é lido
+			throw new ErroHttp(404, "Not Found");
+		}
+		if (metodo.hasMethodAnnotation(SoComGoogleAtivo.class) && !googleAtivo) {
+			// Chave do Google desligada (spec C, C4, D16): as três rotas não existem, nem o corpo é lido
 			throw new ErroHttp(404, "Not Found");
 		}
 		if (metodo.hasMethodAnnotation(SemSessao.class)) {

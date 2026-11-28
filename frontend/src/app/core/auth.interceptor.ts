@@ -9,7 +9,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   // A troca do passe (spec 09) é um login: sem Bearer, e o 401 é passe recusado, que a tela
   // /entrar trata sem derrubar uma sessão que já exista neste painel.
-  const ehLogin = req.url.endsWith('/api/auth/login') || req.url.endsWith(URL_TROCAR_PASSE);
+  // A troca do código do Google (spec C, C4) também é uma entrada: sem Bearer, e o 401 é da própria tela.
+  const ehLogin =
+    req.url.endsWith('/api/auth/login') ||
+    req.url.endsWith(URL_TROCAR_PASSE) ||
+    req.url.endsWith('/api/conta/google/trocar');
   const token = auth.token();
 
   const pedido =

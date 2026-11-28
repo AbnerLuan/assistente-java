@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
+import { BotaoDoGoogle } from './botao-do-google';
 import { ContaService } from './conta.service';
 
 // Spec C, C2: a pessoa informa só o nome e o e-mail; a senha e o aceite dos termos vêm na tela que o link do e-mail abre (quem aceita é quem abre o link).
 @Component({
   selector: 'app-cadastro-page',
-  imports: [TelaEntrada, RouterLink],
+  imports: [TelaEntrada, RouterLink, BotaoDoGoogle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-tela-entrada titulo="Criar conta" subtitulo="Cadastre-se para usar o Deu Retorno.">
@@ -42,6 +43,7 @@ import { ContaService } from './conta.service';
               <button class="otz-botao" type="submit" [disabled]="enviando()">Criar conta</button>
             </div>
           </form>
+          <app-botao-do-google />
         }
       </section>
     </app-tela-entrada>

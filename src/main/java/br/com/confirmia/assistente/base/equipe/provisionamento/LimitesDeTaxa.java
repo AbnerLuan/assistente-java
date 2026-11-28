@@ -35,6 +35,8 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 	static final String CADASTRO_NO_DIA = "cadastro_dia";
 	static final String EMAIL_ENVIADO = "email_enviado";
 	static final String AVISO = "aviso";
+	static final String GOOGLE_RETORNO_POR_IP = "google_retorno_ip";
+	static final String GOOGLE_TROCA_POR_IP = "google_troca_ip";
 	private static final String TOTAL = "total";
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 
@@ -65,6 +67,16 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 	/** Um e-mail pedido deste IP: até {@code emailsPorIpPorHora} por hora. */
 	long emailPorIp(String ip) {
 		return tentar(EMAIL_POR_IP, hmac.de(ip), taxa.emailsPorIpPorHora(), Duration.ofHours(1));
+	}
+
+	/** Um retorno do Google deste IP (C4, D16): até {@code trocasDoGooglePorIpPorMinuto} por minuto (o retorno é o que grava o código de troca e gasta uma ida ao Google). */
+	void retornoDoGoogle(String ip) {
+		tentar(GOOGLE_RETORNO_POR_IP, hmac.de(ip), taxa.trocasDoGooglePorIpPorMinuto(), Duration.ofMinutes(1));
+	}
+
+	/** Uma troca do código do Google deste IP (C4, D16): até {@code trocasDoGooglePorIpPorMinuto} por minuto. Conferida antes do scrypt da senha aleatória do usuário novo. */
+	void trocaDoGoogle(String ip) {
+		tentar(GOOGLE_TROCA_POR_IP, hmac.de(ip), taxa.trocasDoGooglePorIpPorMinuto(), Duration.ofMinutes(1));
 	}
 
 	/** O teto de cadastros novos por dia (para o aviso à equipe). */

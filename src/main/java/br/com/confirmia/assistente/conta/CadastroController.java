@@ -21,6 +21,7 @@ import br.com.confirmia.assistente.base.equipe.provisionamento.Verificacao;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.base.google.ConfigDoGoogle;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
@@ -47,15 +48,17 @@ class CadastroController {
 	private final ServicoDeToken token;
 	private final EnvioDeEmail envio;
 	private final boolean cadastroAberto;
+	private final ConfigDoGoogle google;
 
 	CadastroController(PreCadastro preCadastro, Verificacao verificacao, RedefinicaoDeSenha redefinicao, ServicoDeToken token, EnvioDeEmail envio,
-			@Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto) {
+			ConfigDoGoogle google, @Value("${assistente.conta.cadastro-aberto:false}") boolean cadastroAberto) {
 		this.preCadastro = preCadastro;
 		this.verificacao = verificacao;
 		this.redefinicao = redefinicao;
 		this.token = token;
 		this.envio = envio;
 		this.cadastroAberto = cadastroAberto;
+		this.google = google;
 	}
 
 	/** O que a tela precisa saber antes de mostrar "Criar conta": nunca {@code 404}. */
@@ -65,7 +68,7 @@ class CadastroController {
 	Map<String, Object> config() {
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("cadastro_aberto", cadastroAberto);
-		saida.put("google", false);
+		saida.put("google", google.disponivel());
 		saida.put("email", envio.ligado());
 		return saida;
 	}

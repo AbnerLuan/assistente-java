@@ -40,6 +40,8 @@ class MapaDeVariaveisTest {
 			// spec C, C2: o cadastro por e-mail (a chave geral, o endereço dos links, a equipe que recebe os avisos e o provedor de e-mail)
 			"EMAIL_API_KEY", "CADASTRO_ABERTO", "ENDERECO_PUBLICO_DO_PAINEL", "EMAIL_DA_EQUIPE", "EMAIL_PROVEDOR", "EMAIL_URL", "EMAIL_REMETENTE",
 			"EMAIL_RESPONDER_PARA",
+			// spec C, C4: entrar com Google (a chave e as credenciais do cliente OAuth; o segredo nunca vai a log, resposta, prompt ou banco)
+			"GOOGLE_LOGIN_ATIVO", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
 			// retomada: o segredo do HMAC da lista de supressão
 			"RETOMADA_SUPRESSAO_SEGREDO");
 	/** Do processo ou da imagem, sem leitura no codigo. */

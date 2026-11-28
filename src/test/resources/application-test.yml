@@ -15,6 +15,13 @@ assistente:
   email:
     url: http://127.0.0.1:1
     prazo: 1s
+  # Spec C, C4 (D7): o Google no loopback (os testes do fluxo usam o servidor OIDC falso)
+  conta:
+    google:
+      autorizacao-url: http://127.0.0.1:1/auth
+      token-url: http://127.0.0.1:1/token
+      jwks-url: http://127.0.0.1:1/jwks
+      prazo: 1s
   docs:
     # Nunca o docs/ real: os testes que servem guias apontam para um diretório temporário (assistente.docs.dir)
     dir: target/docs-de-teste-inexistente

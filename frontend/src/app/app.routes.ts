@@ -35,6 +35,12 @@ export const routes: Routes = [
     loadComponent: () => import('./conta/verificar.page').then((m) => m.VerificarPage),
   },
   {
+    // Spec C, C4: o retorno do Google cai aqui com o código de troca no fragmento; público (a troca é que abre a sessão)
+    path: 'conta/google',
+    title: 'Entrar com Google',
+    loadComponent: () => import('./conta/google.page').then((m) => m.GooglePage),
+  },
+  {
     path: 'conta/senha',
     title: 'Senha',
     loadComponent: () => import('./conta/senha-da-conta.page').then((m) => m.SenhaDaContaPage),

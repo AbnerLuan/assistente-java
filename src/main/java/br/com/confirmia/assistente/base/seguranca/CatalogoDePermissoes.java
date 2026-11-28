@@ -221,6 +221,7 @@ public final class CatalogoDePermissoes {
 				"GET /", "GET /admin", "GET /admin/{caminho:path}", "GET /api/conta/termos", "GET /api/conta/termos/{documento}/{versao}",
 				"POST /api/auth/login", "POST /api/auth/passe/trocar", "GET /api/conta/config", "POST /api/conta/cadastro", "POST /api/conta/verificar",
 				"POST /api/conta/verificar/reenviar", "POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir",
+				"GET /api/conta/google/inicio", "GET /api/conta/google/retorno", "POST /api/conta/google/trocar",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));

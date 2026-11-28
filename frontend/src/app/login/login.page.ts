@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   Injector,
@@ -22,10 +23,12 @@ import { mensagemErro } from '../shared/erro';
 import { Apoio } from '../shared/ajuda/apoio';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
 import { LinksDeConta } from '../conta/links-de-conta';
+import { BotaoDoGoogle } from '../conta/botao-do-google';
+import { lerErroDoGoogle } from '../conta/hash-do-link';
 
 @Component({
   selector: 'app-login-page',
-  imports: [Apoio, TelaEntrada, LinksDeConta],
+  imports: [Apoio, TelaEntrada, LinksDeConta, BotaoDoGoogle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login.page.css',
   template: `
@@ -133,6 +136,7 @@ import { LinksDeConta } from '../conta/links-de-conta';
             </button>
           </div>
         </form>
+        <app-botao-do-google />
         <app-links-de-conta />
       </section>
     </app-tela-entrada>
@@ -179,6 +183,10 @@ export class LoginPage {
   protected readonly comSessao = this.auth.autenticado();
 
   constructor() {
+    // Spec C, C4: o retorno do Google com falha volta aqui com #erro=google, sem detalhe
+    if (lerErroDoGoogle(inject(DOCUMENT))) {
+      this.erro.set('Não foi possível entrar com o Google. Tente de novo ou entre com a senha.');
+    }
     if (this.comSessao && !this.aviso && !this.avisoSessao) void this.router.navigate(['/']);
   }
 

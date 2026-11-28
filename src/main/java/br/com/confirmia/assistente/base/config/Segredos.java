@@ -42,6 +42,16 @@ public class Segredos {
 		return ler("EMAIL_API_KEY", "assistente.email.api-key");
 	}
 
+	/** Opcional (spec C, C4, D7): o client id do OAuth do Google; nulo sem variável nem propriedade, e então o "Entrar com Google" não existe. */
+	public String googleClientId() {
+		return ler("GOOGLE_OAUTH_CLIENT_ID", "assistente.conta.google.client-id");
+	}
+
+	/** Opcional (spec C, C4, D7): o segredo do cliente OAuth do Google; só vai ao endpoint de token, nunca a log, resposta, prompt ou banco. */
+	public String googleClientSecret() {
+		return ler("GOOGLE_OAUTH_CLIENT_SECRET", "assistente.conta.google.client-secret");
+	}
+
 	public String painelMasterSecret() {
 		return ler("PAINEL_MASTER_SECRET", "assistente.painel-master-secret");
 	}
