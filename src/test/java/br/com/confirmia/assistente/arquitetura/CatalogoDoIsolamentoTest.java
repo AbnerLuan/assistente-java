@@ -484,11 +484,11 @@ class CatalogoDoIsolamentoTest {
 					assertThat(rs.getBoolean(1)).as("a aplicação não usa a sequência " + sequencia).isFalse();
 				}
 			}
-			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; C1 (D8): o aceite só lê e insere (o histórico não se apaga); P2 (V20): o painel_do_cliente lê, insere e atualiza, nunca apaga; o resto tem acesso total
+			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; C1 (D8): o aceite e a painel_auditoria (V29) só leem e inserem (o histórico não se corrige nem se apaga); P2 (V20): o painel_do_cliente lê, insere e atualiza, nunca apaga; o resto tem acesso total
 			for (String tabela : tabelasDeNegocio(c)) {
 				var esperados = switch (tabela) {
 					case "limite_do_cliente" -> List.of("SELECT");
-					case "aviso_de_limite", "aceite", "relatorio_emitido" -> List.of("INSERT", "SELECT");
+					case "aviso_de_limite", "aceite", "relatorio_emitido", "painel_auditoria" -> List.of("INSERT", "SELECT");
 					case "painel_do_cliente" -> List.of("INSERT", "SELECT", "UPDATE");
 					default -> List.of("DELETE", "INSERT", "SELECT", "UPDATE");
 				};

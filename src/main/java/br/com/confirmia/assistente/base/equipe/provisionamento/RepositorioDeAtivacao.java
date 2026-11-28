@@ -131,6 +131,15 @@ class RepositorioDeAtivacao {
 		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.anonimizar_cliente_recusado(?)").param(clienteId).query(Boolean.class).single());
 	}
 
+	/**
+	 * O e-mail do usuário recusado sai do login da auditoria (V29): a aplicação não tem UPDATE em {@code painel_auditoria}, a função confere sozinha o cliente encerrado, o usuário
+	 * dele e os 90 dias da recusa. Só na camada da equipe; falso se a condição não vale.
+	 */
+	boolean anonimizarLoginDaAuditoria(long clienteId, long usuarioId, OffsetDateTime agora) {
+		return Boolean.TRUE
+				.equals(jdbc.sql("SELECT equipe.anonimizar_login_da_auditoria(?, ?, ?)").params(clienteId, usuarioId, agora).query(Boolean.class).single());
+	}
+
 	void marcarDadosApagados(long clienteId, OffsetDateTime momento) {
 		jdbc.sql("UPDATE equipe.ativacao SET dados_apagados_em = ? WHERE cliente_id = ?").params(momento, clienteId).update();
 	}

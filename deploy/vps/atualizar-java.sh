@@ -367,6 +367,7 @@ rollback_para_anterior() {
 # A versão do schema com que a imagem da versão $1 é compatível (a migração $1 só acrescenta): vazio se a $1 não é compatível com nenhuma anterior
 versao_compativel_com() {
     case $1 in
+        29) echo 28 ;;
         22) echo 21 ;;
         21) echo 20 ;;
         20) echo 19 ;;
