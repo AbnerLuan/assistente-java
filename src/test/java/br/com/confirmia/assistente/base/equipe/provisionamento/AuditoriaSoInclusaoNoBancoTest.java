@@ -15,7 +15,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste.Banco;
 
 /**
- * V29: a {@code painel_auditoria} só aceita inclusão (a aplicação recebe 42501 em {@code UPDATE} e {@code DELETE}); o login do usuário recusado só sai pela função
+ * V28: a {@code painel_auditoria} só aceita inclusão (a aplicação recebe 42501 em {@code UPDATE} e {@code DELETE}); o login do usuário recusado só sai pela função
  * {@code equipe.anonimizar_login_da_auditoria}, que só vale na camada da equipe, para cliente encerrado com a recusa de 90 dias ou mais, e só mexe nas linhas do usuário.
  */
 class AuditoriaSoInclusaoNoBancoTest {

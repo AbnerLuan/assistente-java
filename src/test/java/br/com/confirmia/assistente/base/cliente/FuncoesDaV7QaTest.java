@@ -126,7 +126,7 @@ class FuncoesDaV7QaTest {
 	void caf3_1_qa_o_resolvedor_so_le_o_combinado_e_nao_escreve_nem_cria_nada() throws SQLException {
 		try (Connection c = banco.comoSuperusuario().getConnection()) {
 			String r = SchemaDoPostgres.PAPEL_RESOLVEDOR;
-			// só o que a V14 (C1, D22) deu para criar o cliente e mudar a situação dele (a V29 acrescenta o UPDATE de painel_auditoria.login, da função que anonimiza a auditoria dos recusados) (equipe.criar_cliente, equipe.mudar_situacao_do_cliente e a criação completa, CAC.2: colunas de painel_usuario, painel_permissao, painel_auditoria e equipe.ativacao); nenhuma outra escrita
+			// só o que a V14 (C1, D22) deu para criar o cliente e mudar a situação dele (a V28 acrescenta o UPDATE de painel_auditoria.login, da função que anonimiza a auditoria dos recusados) (equipe.criar_cliente, equipe.mudar_situacao_do_cliente e a criação completa, CAC.2: colunas de painel_usuario, painel_permissao, painel_auditoria e equipe.ativacao); nenhuma outra escrita
 			assertThat(um(c,
 					"SELECT string_agg(table_name || '.' || column_name || ':' || privilege_type, ',' ORDER BY table_name, column_name, privilege_type) "
 							+ "FROM information_schema.column_privileges WHERE grantee = '" + r + "' AND privilege_type <> 'SELECT'"))

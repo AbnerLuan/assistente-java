@@ -132,7 +132,7 @@ class RepositorioDeAtivacao {
 	}
 
 	/**
-	 * O e-mail do usuário recusado sai do login da auditoria (V29): a aplicação não tem UPDATE em {@code painel_auditoria}, a função confere sozinha o cliente encerrado, o usuário
+	 * O e-mail do usuário recusado sai do login da auditoria (V28): a aplicação não tem UPDATE em {@code painel_auditoria}, a função confere sozinha o cliente encerrado, o usuário
 	 * dele e os 90 dias da recusa. Só na camada da equipe; falso se a condição não vale.
 	 */
 	boolean anonimizarLoginDaAuditoria(long clienteId, long usuarioId, OffsetDateTime agora) {
