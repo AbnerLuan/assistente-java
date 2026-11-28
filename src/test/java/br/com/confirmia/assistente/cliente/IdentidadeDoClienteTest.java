@@ -338,7 +338,7 @@ class IdentidadeDoClienteTest extends BaseDoPainelDoCliente {
 		assertThat(corpo(put)).isEqualTo(corpo(obterFora(ROTA, responsavelDeB)));
 		var chaves = new java.util.ArrayList<String>();
 		corpo(put).propertyNames().forEach(chaves::add);
-		assertThat(chaves).containsExactly("nome", "nome_exibicao", "tem_logo");
+		assertThat(chaves).containsExactly("nome", "nome_exibicao", "tem_logo", "tema");
 	}
 
 	// --- equipe ("ver como") ---

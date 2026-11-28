@@ -69,6 +69,21 @@ class ContratoDoPlanoEIdentidadeTest extends BaseDoPainelDoCliente {
 		assertThat(uso).containsExactly("mes", "respostas_da_ia", "franquia", "situacao");
 		var identidade = new java.util.ArrayList<String>();
 		corpo(obterFora("/api/cliente/identidade", token)).propertyNames().forEach(identidade::add);
-		assertThat(identidade).containsExactly("nome", "nome_exibicao", "tem_logo");
+		assertThat(identidade).containsExactly("nome", "nome_exibicao", "tem_logo", "tema");
+	}
+
+	/** CAT.8 (spec T): o contrato descreve o tema (as três paletas) no corpo do PUT e na leitura; o nome só deixa de ser obrigatório no corpo que traz só o tema. */
+	@Test
+	void cat8_o_contrato_descreve_o_tema_na_leitura_e_no_corpo_do_put() throws Exception {
+		var contrato = json("docs/contrato/openapi-atendimento.json");
+		var corpo = contrato.get("components").get("schemas").get("IdentidadeIn");
+		var tema = corpo.get("properties").get("tema");
+		var valores = new java.util.ArrayList<String>();
+		tema.get("enum").forEach(v -> valores.add(v.asString()));
+		assertThat(valores).containsExactly("deu-retorno", "deu-retorno-escuro", "otimiza");
+		assertThat(corpo.get("additionalProperties").asBoolean()).isFalse();
+		assertThat(contrato.get("paths").get("/api/cliente/identidade").get("get").get("description").asString()).contains("tema");
+		assertThat(contrato.get("paths").get("/api/cliente/identidade").get("put").get("description").asString()).contains("tema");
+		assertThat(valores).as("o contrato e o código têm as mesmas três paletas").containsExactlyElementsOf(IdentidadeDoCliente.TEMAS);
 	}
 }

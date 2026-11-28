@@ -49,11 +49,11 @@ class MigracaoDaV23Test {
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "22");
 		executar(banco.comoSuperusuario(), "INSERT INTO painel_do_cliente (tenant_id, instrucoes_revisadas_em) VALUES (1, '2026-10-01T10:00:00')");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V23, a V24, a V25, a V26, a V27, a V28 e a V29 são as novas sobre a V22")
-				.isEqualTo(7);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V23, a V24, a V25, a V26, a V27, a V28, a V29 e a V30 são as novas sobre a V22")
+				.isEqualTo(8);
 
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("29");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("30");
 		assertThat(um(s, "SELECT count(*) FROM painel_do_cliente WHERE tenant_id = 1 AND instrucoes_revisadas_em IS NOT NULL")).isEqualTo("1");
 		assertThat(um(s, "SELECT count(*) FROM painel_do_cliente WHERE nome_exibicao IS NULL AND logo IS NULL AND logo_tipo IS NULL AND logo_sha256 IS NULL"))
 				.isEqualTo("1");
@@ -61,7 +61,8 @@ class MigracaoDaV23Test {
 				+ "WHERE table_name = 'painel_do_cliente' AND column_name IN ('nome_exibicao', 'logo', 'logo_tipo', 'logo_sha256')"))
 				.isEqualTo("logo:bytea,logo_sha256:text,logo_tipo:text,nome_exibicao:text");
 		assertThat(um(s, "SELECT count(*) FROM information_schema.columns WHERE table_name = 'painel_do_cliente' AND is_nullable = 'NO' AND column_name NOT IN "
-				+ "('tenant_id', 'atualizado_em')")).as("as colunas novas são anuláveis: a imagem anterior segue lendo a tabela").isEqualTo("0");
+				+ "('tenant_id', 'atualizado_em', 'tema')"))
+				.as("as colunas novas da V23 são anuláveis: a imagem anterior segue lendo a tabela (o tema, da V30, é NOT NULL com padrão)").isEqualTo("0");
 	}
 
 	@Test
