@@ -153,7 +153,9 @@ class AcessoAtualTest extends BaseDoSuporte {
 		long antes = Long.parseLong(comoSuperusuario("SELECT count(*) FROM equipe.acesso WHERE modo = 'editar'"));
 		var status = emParalelo(() -> status(pedirFora("POST", ATUAL + "/editar", ver, "{\"motivo\": \"primeira troca\"}")),
 				() -> status(pedirFora("POST", ATUAL + "/editar", ver, "{\"motivo\": \"segunda troca\"}")));
-		assertThat(status).containsExactlyInAnyOrder(201, 409);
+		// A perdedora recebe 409 se chegou antes do commit da vencedora, ou 401 se chegou depois (o token do `ver` já está encerrado): os dois negam, só um 201 existe
+		assertThat(status.stream().filter(s -> s == 201).count()).isEqualTo(1);
+		assertThat(status.stream().filter(s -> s != 201)).allMatch(s -> s == 409 || s == 401);
 		assertThat(Long.parseLong(comoSuperusuario("SELECT count(*) FROM equipe.acesso WHERE modo = 'editar'"))).isEqualTo(antes + 1);
 		assertThat(comoSuperusuario("SELECT count(*) FROM equipe.acesso WHERE id = " + acessoDoToken(ver) + " AND encerrado_em IS NOT NULL")).isEqualTo("1");
 	}
