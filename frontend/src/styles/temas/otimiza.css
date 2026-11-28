@@ -1,0 +1,8 @@
+/* Tema "otimiza" (spec T, D5): a paleta de hoje do painel, o design system otz verde, sem nenhuma mudança. Por isso NÃO remapeia token algum: com
+   data-tema="otimiza" (ou sem o atributo) valem os tokens de styles/otz/tokens.css como sempre. Aqui só mora a prévia do seletor "Cores do painel". */
+[data-tema-previa='otimiza'] {
+  --previa-fundo: var(--otz-p-color-neutral-75);
+  --previa-superficie: var(--otz-p-color-neutral-0);
+  --previa-acao: var(--otz-p-color-primary-700);
+  --previa-texto: var(--otz-p-color-neutral-900);
+}

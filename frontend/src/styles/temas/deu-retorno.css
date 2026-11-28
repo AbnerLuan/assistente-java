@@ -1,0 +1,73 @@
+/* Tema "deu-retorno" (spec T, D5; o padrão do painel do cliente): claro, com a marca. Fundo areia, superfícies brancas, texto petróleo e ação coral
+   com texto petróleo (nunca branco sobre coral). Só remapeia os tokens semânticos --otz-color-* (e os derivados saem deles); nenhuma regra de componente.
+   É arquivo de tokens: os valores literais moram aqui e em dr/tokens.css, e ele fica fora do lint:css de propósito. A cópia em styles/otz/ não é tocada.
+   O hover e o pressed do botão principal são mais CLAROS: coral mais escuro com texto petróleo cai abaixo de 4,5:1 (D11). */
+:root[data-tema='deu-retorno'] {
+  color-scheme: light;
+  --otz-color-text-default: var(--dr-petroleo);
+  --otz-color-text-secondary: var(--dr-cinza-petroleo);
+  --otz-color-text-disabled: var(--dr-borda-campo);
+  --otz-color-text-on-primary: var(--dr-petroleo);
+  --otz-color-text-link: var(--dr-coral-700);
+  --otz-color-text-link-strong: var(--dr-coral-700);
+  --otz-color-text-on-tint: var(--dr-petroleo);
+  --otz-color-text-danger: var(--dr-erro);
+  --otz-color-bg-app: var(--dr-areia);
+  --otz-color-bg-surface: var(--dr-branco);
+  --otz-color-bg-subtle: var(--dr-areia-200);
+  --otz-color-bg-hover: var(--dr-areia-200);
+  --otz-color-bg-selected: var(--dr-coral-100);
+  --otz-color-bg-tint: var(--dr-coral-100);
+  --otz-color-border-subtle: var(--dr-linha);
+  --otz-color-border-divider: var(--dr-linha);
+  --otz-color-border-control: var(--dr-borda-campo);
+  --otz-color-border-active: var(--dr-coral-700);
+  --otz-color-border-danger: var(--dr-erro);
+  --otz-color-icon-default: var(--dr-cinza-petroleo);
+  --otz-color-icon-disabled: var(--dr-borda-campo);
+  --otz-color-action-primary-bg: var(--dr-coral);
+  --otz-color-action-primary-bg-hover: #ff7050;
+  --otz-color-action-primary-bg-active: #ff8266;
+  --otz-color-action-secondary-text: var(--dr-petroleo);
+  --otz-color-action-secondary-text-hover: var(--dr-petroleo);
+  --otz-color-action-secondary-border: var(--dr-petroleo);
+  --otz-color-action-danger-bg: #f4877d;
+  --otz-color-action-danger-bg-hover: #f8a097;
+  --otz-color-focus-ring: var(--dr-petroleo);
+  --otz-color-feedback-success-text: var(--dr-sucesso-texto);
+  --otz-color-feedback-success-bg: var(--dr-sucesso-fundo);
+  --otz-color-feedback-success-border: var(--dr-sucesso);
+  --otz-color-feedback-error-text: var(--dr-erro-texto);
+  --otz-color-feedback-error-bg: var(--dr-erro-fundo);
+  --otz-color-feedback-error-border: var(--dr-erro);
+  --otz-color-feedback-warning-text: var(--dr-aviso-texto);
+  --otz-color-feedback-warning-bg: var(--dr-aviso-fundo);
+  --otz-color-feedback-warning-border: var(--dr-aviso-texto);
+  --otz-color-feedback-info-text: var(--dr-info-texto);
+  --otz-color-feedback-info-bg: var(--dr-info-fundo);
+  --otz-color-feedback-info-border: var(--dr-info);
+  --otz-color-status-concluido-bg: var(--dr-sucesso-fundo);
+  --otz-color-status-concluido-text: var(--dr-sucesso-texto);
+  --otz-color-status-pendente-bg: var(--dr-areia-200);
+  --otz-color-status-pendente-text: var(--dr-petroleo);
+  --otz-color-status-andamento-bg: var(--dr-aviso-fundo);
+  --otz-color-status-andamento-text: var(--dr-aviso-texto);
+  --otz-color-status-externo-bg: var(--dr-erro-fundo);
+  --otz-color-status-externo-text: var(--dr-erro-texto);
+  --otz-color-status-novo-bg: var(--dr-info-fundo);
+  --otz-color-status-novo-text: var(--dr-info-texto);
+  --otz-color-chart-1: var(--dr-coral-700);
+  --otz-color-chart-2: var(--dr-info);
+  --otz-color-chart-3: var(--dr-sucesso);
+  --otz-color-chart-4: var(--otz-p-color-chart-yellow);
+  --otz-color-brand-green: var(--dr-coral-700);
+  --otz-color-brand-green-dark: var(--dr-petroleo);
+}
+
+/* A prévia do seletor "Cores do painel": três valores por paleta, lidos pelo componente por var(). */
+[data-tema-previa='deu-retorno'] {
+  --previa-fundo: var(--dr-areia);
+  --previa-superficie: var(--dr-branco);
+  --previa-acao: var(--dr-coral);
+  --previa-texto: var(--dr-petroleo);
+}

@@ -1,0 +1,75 @@
+/* As cores do painel (spec T): o grupo de rádios com a prévia de cada paleta. Os --previa-* vêm de styles/temas, por data-tema-previa. */
+.cliente-cores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--otz-space-sm);
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none);
+  border-style: none;
+  min-width: 0;
+}
+
+.cliente-cor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  padding: var(--otz-space-sm);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-surface);
+  color: var(--otz-color-text-default);
+  cursor: pointer;
+}
+
+.cliente-cor--escolhida {
+  border-width: var(--otz-border-width-thick);
+  border-color: var(--otz-color-border-active);
+}
+
+.cliente-cor:focus-within {
+  outline-width: var(--otz-focus-width);
+  outline-style: solid;
+  outline-color: var(--otz-color-focus-ring);
+  outline-offset: var(--otz-focus-offset);
+}
+
+.cliente-cor__radio {
+  align-self: flex-start;
+  width: var(--otz-control-target-min);
+  height: var(--otz-control-target-min);
+  accent-color: var(--otz-color-action-primary-bg);
+}
+
+.cliente-cor__nome {
+  font: var(--otz-typography-label);
+}
+
+.cliente-previa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--otz-space-xs);
+  padding: var(--otz-space-xs);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--previa-fundo);
+}
+
+.cliente-previa__texto {
+  padding: var(--otz-space-2xs) var(--otz-space-xs);
+  border-radius: var(--otz-radius-tag);
+  background-color: var(--previa-superficie);
+  color: var(--previa-texto);
+  font: var(--otz-typography-label);
+}
+
+.cliente-previa__acao {
+  width: var(--otz-space-lg);
+  height: var(--otz-space-md);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--previa-acao);
+}
