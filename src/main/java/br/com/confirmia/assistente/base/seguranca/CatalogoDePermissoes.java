@@ -210,6 +210,8 @@ public final class CatalogoDePermissoes {
 				"GET /api/conta/situacao", "GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar",
 				// Spec P, P3: o uso, o nome e o logo do cliente (qualquer usuário dele; o PUT confere o responsável no código)
 				"GET /api/cliente/uso", "GET /api/cliente/identidade", "PUT /api/cliente/identidade", "GET /api/cliente/identidade/logo",
+				// Spec A (cobrança), D19: a faixa de cobrança de qualquer usuário; só o responsável recebe o resto (conferido no código)
+				"GET /api/conta/cobranca",
 				"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
@@ -219,7 +221,14 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes", "GET /api/equipe/suporte/clientes/{id}",
 				"POST /api/equipe/suporte/clientes/{id}/atendimentos", "GET /api/equipe/cadastros", "GET /api/equipe/cadastros/{id}",
 				"POST /api/equipe/cadastros/{id}/aprovar",
-				"POST /api/equipe/cadastros/{id}/recusar");
+				"POST /api/equipe/cadastros/{id}/recusar",
+				// Spec A (cobrança): planos e preços, a assinatura de um cliente, as condições, a baixa manual, a régua e o Asaas
+				"GET /api/equipe/planos", "POST /api/equipe/planos", "PATCH /api/equipe/planos/{codigo}", "POST /api/equipe/planos/{codigo}/precos",
+				"GET /api/equipe/planos/{codigo}/assinaturas", "GET /api/equipe/clientes/{id}/cobranca", "POST /api/equipe/clientes/{id}/assinatura",
+				"POST /api/equipe/clientes/{id}/assinatura/condicoes", "POST /api/equipe/clientes/{id}/assinatura/condicoes/{cid}/encerrar",
+				"POST /api/equipe/clientes/{id}/pagamentos/manual", "POST /api/equipe/clientes/{id}/assinatura/suspender",
+				"POST /api/equipe/clientes/{id}/assinatura/reativar", "POST /api/equipe/clientes/{id}/assinatura/cancelar", "GET /api/equipe/cobranca/previa",
+				"POST /api/equipe/clientes/{id}/assinatura/asaas", "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar");
 		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
 				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
@@ -232,7 +241,9 @@ public final class CatalogoDePermissoes {
 				"POST /api/auth/login", "POST /api/auth/passe/trocar", "GET /api/conta/config", "POST /api/conta/cadastro", "POST /api/conta/verificar",
 				"POST /api/conta/verificar/reenviar", "POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir",
 				"GET /api/conta/google/inicio", "GET /api/conta/google/retorno", "POST /api/conta/google/trocar",
-				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
+				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}",
+				// Spec A (cobrança), A3: o webhook do Asaas, autenticado pelo token do próprio webhook (cabeçalho asaas-access-token), nunca por sessão
+				"POST /api/asaas/webhook");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));
 			f.editar().forEach(rota -> incluir(rota, f.nome(), EDITAR));

@@ -75,7 +75,10 @@ public class FichasDosClientes {
 	public @Nullable Map<String, Object> assinatura(long clienteId) {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
 			Map<String, Object> assinatura = jdbc
-					.sql("SELECT a.id, a.estado, a.periodicidade, a.cortesia, a.teste_ate, a.criado_em, p.codigo, p.nome, p.preco_mensal_centavos "
+					.sql("SELECT a.id, a.estado, a.periodicidade, a.cortesia, a.teste_ate, a.criado_em, p.codigo, p.nome, "
+							// O preço vem da versão vigente do plano (spec A, V29); a coluna da F4 só vale para o plano que ainda não tem versão
+							+ "coalesce((SELECT x.valor_centavos FROM equipe.preco_do_plano x WHERE x.plano_id = p.id AND x.periodicidade = 'mensal' AND x.vigente_desde <= now() "
+							+ "ORDER BY x.vigente_desde DESC LIMIT 1), p.preco_mensal_centavos, 0) AS preco_mensal_centavos "
 							+ "FROM equipe.assinatura a JOIN equipe.plano p ON p.id = a.plano_id WHERE a.cliente_id = ? ORDER BY (a.estado <> 'cancelada') DESC, a.id DESC LIMIT 1")
 					.param(clienteId).query((rs, i) -> {
 						var m = new LinkedHashMap<String, Object>();

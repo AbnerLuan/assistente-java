@@ -27,7 +27,7 @@ public class MascaraDoRegistro {
 	public static final List<String> VARIAVEIS_SECRETAS = List.of("WEBHOOK_SECRET", "EVOLUTION_KEY", "AUTHENTICATION_API_KEY",
 			"ANTHROPIC_API_KEY", "ADMIN_PASSWORD", "JWT_SECRET", "PAINEL_MASTER_SECRET", "CENTRAL_TOKEN",
 			"ATENDIMENTO_LLM_AUTH_VALOR", "ATENDIMENTO_GATEWAY_CLIENT_SECRET", "ATENDIMENTO_GATEWAY_CHAVE",
-			"ATENDIMENTO_GATEWAY_RETORNO_TOKEN", "POSTGRES_PASSWORD", "HC_NUMEROS_URL", "RETOMADA_SUPRESSAO_SEGREDO");
+			"ATENDIMENTO_GATEWAY_RETORNO_TOKEN", "POSTGRES_PASSWORD", "HC_NUMEROS_URL", "RETOMADA_SUPRESSAO_SEGREDO", "ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN");
 	public static final List<String> SUFIXOS_DE_SEGREDO = List.of("_SECRET", "_PASSWORD", "_TOKEN", "_API_KEY", "_AUTH_VALOR");
 	/** Só troca por valor o que tem pelo menos isto: um segredo curto casaria com texto comum. */
 	public static final int MINIMO_DO_SEGREDO = 8;
@@ -40,6 +40,8 @@ public class MascaraDoRegistro {
 	private static final List<Pattern> PADROES = List.of(
 			Pattern.compile("(\\bauthorization[\"']?\\s*[:=]\\s*[\"']?)(?:(?:bearer|basic)\\s+)?" + VALOR, FLAGS),
 			Pattern.compile("(\\bapikey[\"']?\\s*[:=]\\s*[\"']?)" + VALOR, FLAGS),
+			// Spec A (A2, A3): o cabeçalho da chave do Asaas e o do token do webhook dele
+			Pattern.compile("(\\b(?:asaas-access-token|access_token)[\"']?\\s*[:=]\\s*[\"']?)" + VALOR, FLAGS),
 			Pattern.compile("(\\bbearer\\s+)" + VALOR, FLAGS),
 			Pattern.compile("(/webhook/evolution/[^/?#\\s]+/)[^/?#\\s\"']+"));
 

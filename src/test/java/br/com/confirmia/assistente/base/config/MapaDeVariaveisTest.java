@@ -43,7 +43,9 @@ class MapaDeVariaveisTest {
 			// spec C, C4: entrar com Google (a chave e as credenciais do cliente OAuth; o segredo nunca vai a log, resposta, prompt ou banco)
 			"GOOGLE_LOGIN_ATIVO", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
 			// retomada: o segredo do HMAC da lista de supressão
-			"RETOMADA_SUPRESSAO_SEGREDO");
+			"RETOMADA_SUPRESSAO_SEGREDO",
+			// spec A, cobrança: o modo da régua, as chaves do Asaas e do webhook, a URL e os dois segredos (a chave da API e o token do webhook nunca vão a log, resposta, prompt ou banco)
+			"COBRANCA_REGUA_MODO", "ASAAS_ATIVO", "ASAAS_URL", "ASAAS_WEBHOOK_ATIVO", "ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN");
 	/** Do processo ou da imagem, sem leitura no codigo. */
 	private static final Set<String> DA_IMAGEM = Set.of("TZ", "SERVER_PORT");
 

@@ -5,7 +5,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 /**
- * Lê os segredos (JWT_SECRET, WEBHOOK_SECRET, ADMIN_PASSWORD, ANTHROPIC_API_KEY, PAINEL_MASTER_SECRET, PAINEL_OUTRO_URL) da variável de ambiente CRUA, como o {@code os.getenv} do
+ * Lê os segredos (ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN, JWT_SECRET, WEBHOOK_SECRET, ADMIN_PASSWORD, ANTHROPIC_API_KEY, PAINEL_MASTER_SECRET, PAINEL_OUTRO_URL) da variável de ambiente CRUA, como o {@code os.getenv} do
  * Python. O {@code ${VAR}} do application.properties faria o Spring resolver placeholders DENTRO do valor (a senha mudaria,
  * e um placeholder sem resolução derrubaria a subida com o valor na mensagem da exceção).
  * Precedência: a variável de ambiente, quando existe (mesmo vazia, e aí a validação do chamador derruba a subida); a
@@ -50,6 +50,16 @@ public class Segredos {
 	/** Opcional (spec C, C4, D7): o segredo do cliente OAuth do Google; só vai ao endpoint de token, nunca a log, resposta, prompt ou banco. */
 	public String googleClientSecret() {
 		return ler("GOOGLE_OAUTH_CLIENT_SECRET", "assistente.conta.google.client-secret");
+	}
+
+	/** Opcional (spec A, A2, D13): a chave da API do Asaas ({@code $aact_...}); crua, sem placeholder. Só vai ao cabeçalho {@code access_token}, nunca a log, resposta, prompt ou banco. */
+	public String asaasApiKey() {
+		return ler("ASAAS_API_KEY", "assistente.cobranca.asaas.api-key");
+	}
+
+	/** Opcional (spec A, A3, D11): o token que o Asaas manda no cabeçalho {@code asaas-access-token} do webhook; nunca a log, resposta ou banco. */
+	public String asaasWebhookToken() {
+		return ler("ASAAS_WEBHOOK_TOKEN", "assistente.cobranca.webhook.token");
 	}
 
 	public String painelMasterSecret() {
