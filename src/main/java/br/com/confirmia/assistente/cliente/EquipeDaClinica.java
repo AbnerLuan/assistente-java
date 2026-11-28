@@ -66,15 +66,17 @@ class EquipeDaClinica {
 	/** Convida: cria o usuário ativo com a grade do perfil e a senha temporária (troca obrigatória). */
 	Convite convidar(Sessao ator, String nome, String email, String perfil) {
 		var grade = PerfisDaEquipe.grade(perfil);
-		if (!PerfisDaEquipe.cabeEm(grade, doAtor(ator))) {
-			throw acimaDoSeu();
-		}
 		String senha = gerarSenhaTemporaria();
 		String hash = SenhaScrypt.gerarHash(senha);
 		long id = 0;
 		try {
 			Long criado = transacao.execute(status -> {
 				repositorio.travarEquipe();
+				// A autorização é conferida já com o cliente travado: uma desativação ou um rebaixamento simultâneo do ator ou do que ele concede já valeu
+				exigirAutorizado(ator);
+				if (!PerfisDaEquipe.cabeEm(grade, doAtor(ator))) {
+					throw acimaDoSeu();
+				}
 				if (repositorio.loginEmUso(email)) {
 					throw loginJaUsado();
 				}
@@ -99,6 +101,7 @@ class EquipeDaClinica {
 	Pessoa atualizar(Sessao ator, long id, @Nullable String nome, @Nullable String perfil, @Nullable Boolean ativo) {
 		transacao.executeWithoutResult(status -> {
 			repositorio.travarEquipe();
+			exigirAutorizado(ator);
 			var alvo = repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADO));
 			var gradeDoAlvo = permissoes.efetivas(id);
 			String perfilDoAlvo = PerfisDaEquipe.perfilDe(gradeDoAlvo);
@@ -143,17 +146,22 @@ class EquipeDaClinica {
 
 	/** Senha temporária nova (troca obrigatória e sessões derrubadas), mostrada só na resposta. A própria senha troca-se por {@code /api/auth/senha}. */
 	String novaSenha(Sessao ator, long id) {
-		var alvo = repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADO));
-		if (ator.usuarioId() != null && ator.usuarioId() == alvo.id()) {
-			throw new ErroHttp(409, "proprio_responsavel");
-		}
-		if (!PerfisDaEquipe.cabeEm(permissoes.efetivas(id), doAtor(ator))) {
-			throw acimaDoSeu();
-		}
 		String senha = gerarSenhaTemporaria();
-		if (!repositorio.redefinirSenha(id, SenhaScrypt.gerarHash(senha))) {
-			throw new ErroHttp(404, NAO_ENCONTRADO);
-		}
+		String hash = SenhaScrypt.gerarHash(senha);
+		transacao.executeWithoutResult(status -> {
+			repositorio.travarEquipe();
+			exigirAutorizado(ator);
+			var alvo = repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADO));
+			if (ator.usuarioId() != null && ator.usuarioId() == alvo.id()) {
+				throw new ErroHttp(409, "proprio_responsavel");
+			}
+			if (!PerfisDaEquipe.cabeEm(permissoes.efetivas(id), doAtor(ator))) {
+				throw acimaDoSeu();
+			}
+			if (!repositorio.redefinirSenha(id, hash)) {
+				throw new ErroHttp(404, NAO_ENCONTRADO);
+			}
+		});
 		return senha;
 	}
 
@@ -166,6 +174,17 @@ class EquipeDaClinica {
 	/** O que o ator tem: o responsável e os outros, pelas permissões gravadas; a equipe da operação ("ver como" em editar), tudo. */
 	private Map<String, String> doAtor(Sessao ator) {
 		return ator.dono() ? permissoes.doMaster() : permissoes.efetivas(ator.usuarioId());
+	}
+
+	/** Dentro do travamento: o ator segue ativo e com cliente_equipe editar (a equipe da operação, que não é usuário, passa). */
+	private void exigirAutorizado(Sessao ator) {
+		if (ator.dono()) {
+			return;
+		}
+		boolean ativo = repositorio.obter(ator.usuarioId()).map(RepositorioDaEquipeDaClinica.Usuario::ativo).orElse(false);
+		if (!ativo || !"editar".equals(permissoes.efetivas(ator.usuarioId()).get("cliente_equipe"))) {
+			throw new ErroHttp(403, "cliente_equipe");
+		}
 	}
 
 	private static ErroHttp acimaDoSeu() {
