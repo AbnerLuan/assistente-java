@@ -211,8 +211,8 @@ public class EntregaDaResposta {
 			return transferido;
 		});
 		if (transferiu) {
-			log.info("Atendimento: conversa {} passa para o colaborador sem mensagem ao cliente ({}, pedido {})", conversaId,
-					resultado.motivo(), pedidoDbId);
+			log.info("Atendimento: conversa {} passa para o colaborador sem mensagem ao cliente (motivo {}, pedido {})", conversaId,
+					Transferencias.motivoParaGravar(resultado.motivo(), true), pedidoDbId);
 		}
 		return transferiu;
 	}
@@ -275,18 +275,6 @@ public class EntregaDaResposta {
 	}
 
 	/**
-	 * Num número com nicho (saúde e estética, D12/D17) o motivo livre da IA pode carregar o que a pessoa contou e iria ao aviso do grupo e ao banco: só os códigos conhecidos
-	 * ({@link Transferencias#AUTOMATICAS}) passam, o resto vira o rótulo {@link Transferencias#MOTIVO_GENERICO}. Os números sem nicho ficam como estão.
-	 */
-	private String motivoParaGravar(String motivo, long numeroId) {
-		if (configs.config(numeroId).nicho() == null) {
-			return motivo;
-		}
-		return Transferencias.AUTOMATICAS.containsKey(Transferencias.normalizarMotivo(motivo)) ? Transferencias.normalizarMotivo(motivo)
-				: Transferencias.MOTIVO_GENERICO;
-	}
-
-	/**
 	 * A transferência pedida pela empresa ou pela IA na nuvem. O motivo é interno: nunca vai ao cliente. Com o resumo do pré-agendamento (VP, D13)
 	 * ela é gravada como do sistema (o motivo {@code pre_agendamento} é um dos rótulos de {@link Transferencias#AUTOMATICAS}), com o resumo no
 	 * evento e na tabela {@code proximo_passo}, e o mesmo pedido reprocessado não reavisa a equipe.
@@ -301,7 +289,7 @@ public class EntregaDaResposta {
 		// "Pergunta de saúde" e variações iguais ao código, depois de normalizadas, gravam o código (o rótulo e a contagem dependem dele)
 		boolean automatica = automaticaDeSaude(resultado);
 		MensagemETransferencia r = mensagemETransferencia(canal, conversaId, numeroId, jid, texto,
-				automatica ? Transferencias.MOTIVO_PERGUNTA_DE_SAUDE : motivoParaGravar(resultado.motivo(), numeroId),
+				automatica ? Transferencias.MOTIVO_PERGUNTA_DE_SAUDE : resultado.motivo(),
 				automatica || resumo != null ? "sistema" : "ia", conferirTudo, pedidoDbId, gravar);
 		marcar(pedidoDbId, r.enviou() ? 1 : 0, r.descarte());
 		if (r.transferiu()) {
