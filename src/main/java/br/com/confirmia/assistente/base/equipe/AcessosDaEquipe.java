@@ -77,6 +77,11 @@ public class AcessosDaEquipe {
 	 * relança.
 	 */
 	public Optional<AcessoDaEquipe> abrir(SessaoDaEquipe membro, long clienteId, ModoDeAcesso modo, @Nullable String motivo) {
+		return abrir(membro, clienteId, modo, motivo, null);
+	}
+
+	/** Como {@link #abrir(SessaoDaEquipe, long, ModoDeAcesso, String)}, com um teto para o vencimento (o "passar a editar" nunca vai além do acesso que ele troca). */
+	private Optional<AcessoDaEquipe> abrir(SessaoDaEquipe membro, long clienteId, ModoDeAcesso modo, @Nullable String motivo, @Nullable Instant teto) {
 		if (modo == ModoDeAcesso.PROPRIO) {
 			throw new IllegalArgumentException("O acesso é para ver ou para editar");
 		}
@@ -87,6 +92,9 @@ public class AcessosDaEquipe {
 			}
 			Instant abertoEm = relogio.instant().truncatedTo(ChronoUnit.SECONDS);
 			Instant expiraEm = abertoEm.plus(propriedades.validade());
+			if (teto != null && teto.isBefore(expiraEm)) {
+				expiraEm = teto;
+			}
 			// Sem motivo, a coluna fica nula (o CHECK do banco exige de 3 a 500 caracteres só no modo editar)
 			long id = (motivo == null
 					? jdbc.sql("INSERT INTO equipe.acesso (membro_id, cliente_id, modo, aberto_em, expira_em) VALUES (?, ?, ?, ?, ?) RETURNING id").params(
@@ -150,6 +158,97 @@ public class AcessosDaEquipe {
 			});
 			return true;
 		});
+	}
+
+	/** O acesso da própria sessão de acesso, com o nome do cliente (a faixa do "ver como", spec Suporte, S3). */
+	public record AcessoAtual(AcessoDaEquipe acesso, String clienteNome) {
+	}
+
+	/** O acesso da sessão de acesso, se ainda vigente, e o nome do cliente: tudo da camada da equipe, sem entrar no cliente. */
+	public Optional<AcessoAtual> doProprioAcesso(SessaoDaEquipe membro) {
+		long acessoId = acessoDaSessao(membro);
+		return ContextoDoCliente.naCamadaDoProprioAcesso(() -> vigente(acessoId, membro.membroId()).map(a -> new AcessoAtual(a,
+				jdbc.sql("SELECT nome FROM equipe.clientes() WHERE id = ?").param(a.clienteId()).query(String.class).optional().orElse(""))));
+	}
+
+	/**
+	 * Encerra o próprio acesso da sessão de acesso (o "Encerrar" da faixa); a auditoria do cliente grava o encerramento. Falso se o acesso já estava encerrado (quem chega
+	 * depois de outro encerramento não recebe um "sucesso" que não fez).
+	 */
+	public boolean encerrarOProprio(SessaoDaEquipe membro) {
+		long acessoId = acessoDaSessao(membro);
+		return ContextoDoCliente.naCamadaDoProprioAcesso(() -> reservarEEncerrar(membro, acessoId));
+	}
+
+	/** Reserva o encerramento (só uma chamada vence o {@code UPDATE} condicional) e, se venceu, grava o encerramento na auditoria do cliente. */
+	private boolean reservarEEncerrar(SessaoDaEquipe membro, long acessoId) {
+		Optional<AcessoDaEquipe> acesso = jdbc.sql("SELECT " + COLUNAS + " FROM equipe.acesso WHERE id = ? AND membro_id = ?")
+				.params(acessoId, membro.membroId())
+				.query(MAPEADOR).optional();
+		if (acesso.isEmpty() || !encerrarNaCamada(acessoId)) {
+			return false;
+		}
+		auditarEncerramento(membro, acesso.get());
+		return true;
+	}
+
+	private void auditarEncerramento(SessaoDaEquipe membro, AcessoDaEquipe acesso) {
+		ContextoDoCliente.entrarNoCliente(new IdDoCliente(acesso.clienteId()), () -> {
+			auditoria.registrar(membro.login(), "DELETE", ROTA_DO_ENCERRAMENTO, alvo(acesso.id()), 204);
+			return null;
+		});
+	}
+
+	/**
+	 * O "Passar a editar" (spec Suporte, S3, D9): a F4 não troca o modo de um acesso aberto. Reserva o {@code ver} primeiro, com um {@code UPDATE} condicional (só uma de duas
+	 * chamadas simultâneas afeta a linha), e só então abre o {@code editar} no mesmo cliente, com o motivo e vencendo no máximo quando o {@code ver} venceria. Vazio se o
+	 * {@code ver} já não estava aberto (perdeu a corrida ou foi encerrado): nada é aberto. Se a abertura do {@code editar} falha, o {@code ver} volta a valer e a falha sobe.
+	 */
+	public Optional<AcessoDaEquipe> passarParaEditar(SessaoDaEquipe membro, String motivo) {
+		long acessoId = acessoDaSessao(membro);
+		return ContextoDoCliente.naCamadaDoProprioAcesso(() -> {
+			Optional<AcessoDaEquipe> atual = jdbc.sql("SELECT " + COLUNAS + " FROM equipe.acesso WHERE id = ? AND membro_id = ?")
+					.params(acessoId, membro.membroId())
+					.query(MAPEADOR).optional();
+			if (atual.isEmpty() || !atual.get().vigenteEm(relogio.instant()) || !encerrarNaCamada(acessoId)) {
+				return Optional.<AcessoDaEquipe>empty();
+			}
+			Optional<AcessoDaEquipe> novo;
+			try {
+				novo = abrir(membro, atual.get().clienteId(), ModoDeAcesso.EDITAR, motivo, atual.get().expiraEm());
+			}
+			catch (RuntimeException falha) {
+				desfazerEncerramento(acessoId);
+				throw falha;
+			}
+			if (novo.isEmpty()) {
+				desfazerEncerramento(acessoId);
+				return novo;
+			}
+			try {
+				auditarEncerramento(membro, atual.get());
+			}
+			catch (RuntimeException falha) {
+				LOG.error("Falha ao gravar o encerramento do acesso {} na auditoria (o de edição já vale)", acessoId, falha);
+			}
+			return novo;
+		});
+	}
+
+	private void desfazerEncerramento(long acessoId) {
+		try {
+			jdbc.sql("UPDATE equipe.acesso SET encerrado_em = NULL WHERE id = ?").param(acessoId).update();
+		}
+		catch (RuntimeException falha) {
+			LOG.error("Falha ao reabrir o acesso {} depois da falha ao abrir o de edição", acessoId, falha);
+		}
+	}
+
+	private static long acessoDaSessao(SessaoDaEquipe membro) {
+		if (membro.acessoId() == null) {
+			throw new IllegalArgumentException("Só a sessão de acesso tem acesso atual");
+		}
+		return membro.acessoId();
 	}
 
 	private boolean encerrarNaCamada(long acessoId) {

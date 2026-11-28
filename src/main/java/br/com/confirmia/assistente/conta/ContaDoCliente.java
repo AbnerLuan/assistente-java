@@ -4,13 +4,13 @@ import java.util.HashSet;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import br.com.confirmia.assistente.base.avisos.ConfirmacaoDoAceite;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.provisionamento.Aprovacao;
 import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
@@ -37,15 +37,17 @@ class ContaDoCliente {
 	private final TransactionTemplate transacao;
 	private final DocumentosVigentes termos;
 	private final RegistroDeAceites aceites;
+	private final ConfirmacaoDoAceite confirmacao;
 	private final FormularioDeAtivacao formulario;
 	private final Aprovacao aprovacao;
 
-	ContaDoCliente(JdbcClient jdbc, TransactionTemplate transacao, DocumentosVigentes termos, RegistroDeAceites aceites, FormularioDeAtivacao formulario,
-			Aprovacao aprovacao) {
+	ContaDoCliente(JdbcClient jdbc, TransactionTemplate transacao, DocumentosVigentes termos, RegistroDeAceites aceites, ConfirmacaoDoAceite confirmacao,
+			FormularioDeAtivacao formulario, Aprovacao aprovacao) {
 		this.jdbc = jdbc;
 		this.transacao = transacao;
 		this.termos = termos;
 		this.aceites = aceites;
+		this.confirmacao = confirmacao;
 		this.formulario = formulario;
 		this.aprovacao = aprovacao;
 	}
@@ -68,8 +70,11 @@ class ContaDoCliente {
 				throw new ErroHttp(422, "O documento " + pedido.documento() + " aparece mais de uma vez");
 			}
 		}
-		transacao.executeWithoutResult(status -> pedidos
-				.forEach(p -> aceites.registrar(p.documento(), p.versao(), RegistroDeAceites.PAINEL, usuarioId, ip, agente, null, null)));
+		var novos = new java.util.ArrayList<Long>();
+		transacao.executeWithoutResult(status -> pedidos.forEach(p -> aceites
+				.gravar(p.documento(), p.versao(), RegistroDeAceites.PAINEL, usuarioId, ip, agente, null, null).idNovo().ifPresent(novos::add)));
+		// Depois de gravado (a transação já fechou): uma falha do e-mail nunca desfaz o aceite (spec J, D2)
+		confirmacao.confirmar(novos);
 	}
 
 	/** Um documento vigente com versão nova que o cliente ainda não aceitou. */

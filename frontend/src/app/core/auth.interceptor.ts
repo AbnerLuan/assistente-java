@@ -14,6 +14,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     req.url.endsWith('/api/auth/login') ||
     req.url.endsWith(URL_TROCAR_PASSE) ||
     req.url.endsWith('/api/conta/google/trocar');
+  // Spec Suporte, S3 (CAS.14): acesso da equipe encerrado, o painel não pede mais nada ao servidor
+  if (auth.acessoEncerrado()) {
+    return throwError(
+      () => new HttpErrorResponse({ url: req.url, status: 0, statusText: 'Acesso encerrado' }),
+    );
+  }
   const token = auth.token();
 
   const pedido =
@@ -22,6 +28,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(pedido).pipe(
     catchError((erro: unknown) => {
       // 401 no login é senha errada, não sessão expirada: quem trata é a tela de login.
+      if (erro instanceof HttpErrorResponse && erro.status === 401 && !ehLogin && auth.emModoAcesso()) {
+        // O acesso venceu ou foi encerrado: a faixa diz "Acesso encerrado"; nada de login, e o storage da outra aba não é tocado
+        auth.encerrarAcesso();
+        return throwError(() => erro);
+      }
       if (erro instanceof HttpErrorResponse && erro.status === 401 && !ehLogin) {
         // Spec 40, D1: o login diz que a sessão expirou e volta para a tela de origem
         const volta = voltaInterna(router.url);

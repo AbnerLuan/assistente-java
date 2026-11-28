@@ -447,6 +447,30 @@
   "POST /api/cliente/primeiros-passos": {
    "classe": "global"
   },
+  "GET /api/cliente/uso": {
+   "classe": "global"
+  },
+  "GET /api/cliente/identidade": {
+   "classe": "global"
+  },
+  "PUT /api/cliente/identidade": {
+   "classe": "global"
+  },
+  "GET /api/cliente/identidade/logo": {
+   "classe": "global"
+  },
+  "GET /api/cliente/usuarios": {
+   "classe": "lista"
+  },
+  "POST /api/cliente/usuarios": {
+   "classe": "escrita"
+  },
+  "PUT /api/cliente/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/usuarios/{id}/senha": {
+   "classe": "por_id"
+  },
   "GET /api/cliente/inicio": {
    "classe": "global"
   },
@@ -461,6 +485,12 @@
   },
   "GET /api/cliente/relatorios/previa": {
    "classe": "global"
+  },
+  "GET /api/cliente/relatorios/config": {
+   "classe": "global"
+  },
+  "PUT /api/cliente/relatorios/config": {
+   "classe": "escrita"
   },
   "GET /api/cliente/relatorios/{id}": {
    "classe": "por_id"
@@ -541,6 +571,15 @@
    "classe": "equipe"
   },
   "POST /api/equipe/suporte/clientes/{id}/atendimentos": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/acesso-atual": {
+   "classe": "equipe"
+  },
+  "DELETE /api/equipe/acesso-atual": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/acesso-atual/editar": {
    "classe": "equipe"
   },
   "GET /api/eu": {

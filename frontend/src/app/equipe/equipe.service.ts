@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
+  AcessoAberto,
   AceiteManualNovo,
   AtendimentoNovo,
   ClienteCriado,
@@ -24,6 +25,11 @@ export class EquipeService {
 
   registrarAceite(clienteId: number, aceite: AceiteManualNovo): Observable<{ ok: boolean }> {
     return this.http.post<{ ok: boolean }>(`/api/equipe/clientes/${clienteId}/aceites`, aceite);
+  }
+
+  // Spec Suporte, S3: abre o acesso da F4 em modo "ver". O token da resposta vai direto para a aba nova (VerComoService); este painel não o guarda.
+  abrirAcessoParaVer(clienteId: number): Observable<AcessoAberto> {
+    return this.http.post<AcessoAberto>(`/api/equipe/clientes/${clienteId}/acesso`, { modo: 'ver' });
   }
 
   // Spec C3: a fila de aprovação (só a equipe; o servidor responde 403 "master" aos demais)

@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.base.equipe.provisionamento;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.core.annotation.Order;
@@ -43,10 +44,16 @@ class ExpurgoDosRecusados implements ParteDoExpurgo {
 		int apagados = ContextoDoCliente.naCamadaDaEquipe(() -> {
 			int total = 0;
 			for (long clienteId : ativacoes.recusadosParaExpurgar(agora.minusDays(DIAS_DE_RETENCAO), LOTE)) {
+				List<Long> usuarios = ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId),
+						() -> jdbc.sql("SELECT id FROM painel_usuario ORDER BY id").query(Long.class).list());
+				// A auditoria fica, mas sem o e-mail da pessoa no login (o id do usuário já não existe depois): a aplicação não tem UPDATE nela, só a função da V29, da camada
+				for (long usuarioId : usuarios) {
+					if (!ativacoes.anonimizarLoginDaAuditoria(clienteId, usuarioId, agora)) {
+						throw new IllegalStateException(
+								"O login do usuário " + usuarioId + " do cliente recusado " + clienteId + " não pôde ser anonimizado na auditoria");
+					}
+				}
 				ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId), () -> {
-					// A auditoria fica, mas sem o e-mail da pessoa no login (o id do usuário já não existe depois)
-					jdbc.sql("UPDATE painel_auditoria SET login = 'usuario_expurgado:' || usuario_id WHERE usuario_id IN (SELECT id FROM painel_usuario)")
-							.update();
 					formulario.apagar();
 					jdbc.sql("DELETE FROM painel_usuario").update();
 					return null;

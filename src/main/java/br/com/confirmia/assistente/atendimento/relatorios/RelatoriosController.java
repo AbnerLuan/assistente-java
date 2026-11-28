@@ -99,7 +99,7 @@ class RelatoriosController {
 	}
 
 	/** {@code equipe:<login>} (o login da sessão da equipe já vem assim) ou {@code usuario:<id>}. */
-	private static String emitidoPor(Sessao sessao) {
+	static String emitidoPor(Sessao sessao) {
 		return sessao.daEquipe() ? sessao.login() : "usuario:" + sessao.usuarioId();
 	}
 

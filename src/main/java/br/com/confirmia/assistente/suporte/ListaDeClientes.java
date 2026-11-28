@@ -55,7 +55,7 @@ public class ListaDeClientes {
 	}
 
 	/** Os selos de atenção do cliente (a tela mostra um por sinal). */
-	List<String> atencao(@Nullable ResumoDoCliente resumo) {
+	public List<String> atencao(@Nullable ResumoDoCliente resumo) {
 		var selos = new ArrayList<String>();
 		if (resumo == null) {
 			return selos;

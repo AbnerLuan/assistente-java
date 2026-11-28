@@ -131,12 +131,11 @@ describe('Relatórios do cliente: a lista', () => {
       await estabilizar(fixture);
       http.match(() => true).forEach((r) => !r.cancelled && r.flush({}));
       await estabilizar(fixture);
-      // No celular (sem matchMedia no teste) o item fica em "Mais", fora da barra de baixo
-      (
-        (fixture.nativeElement as HTMLElement).querySelector(
-          '[data-item="mais"]',
-        ) as HTMLButtonElement
-      ).click();
+      // No celular o item fica em "Mais", fora da barra de baixo; no computador, no menu lateral. A largura depende do ambiente.
+      const mais = (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-item="mais"]',
+      ) as HTMLButtonElement | null;
+      mais?.click();
       await estabilizar(fixture);
       expect(
         (fixture.nativeElement as HTMLElement).querySelector('[data-item="relatorios"]') !== null,

@@ -106,6 +106,24 @@ public class Permissoes {
 		return efetivas;
 	}
 
+	/** A função cujo nível "editar" faz de alguém o responsável do cliente (spec P, D17.5, até a conta trazer outro critério). */
+	public static final String FUNCAO_DO_RESPONSAVEL = "atendimento_exclusao";
+
+	/** Estas funções efetivas fazem da pessoa o responsável do cliente? A mesma regra do painel ({@code PainelDoCliente}) e dos avisos jurídicos (spec J). */
+	public static boolean ehResponsavel(Map<String, String> funcoes) {
+		return "editar".equals(funcoes.get(FUNCAO_DO_RESPONSAVEL));
+	}
+
+	/** O responsável do cliente do contexto: o usuário <b>ativo</b> de menor id cujas permissões efetivas o fazem responsável ({@link #ehResponsavel}); vazio se não há. */
+	public java.util.Optional<Long> usuarioResponsavel() {
+		for (Long id : jdbc.sql("SELECT id FROM painel_usuario WHERE ativo ORDER BY id").query(Long.class).list()) {
+			if (ehResponsavel(efetivas(id))) {
+				return java.util.Optional.of(id);
+			}
+		}
+		return java.util.Optional.empty();
+	}
+
 	/** O dono tem o nível mais alto de toda função do perfil. */
 	public Map<String, String> doMaster() {
 		return CatalogoDePermissoes.funcoesDoPerfil(perfil.nome())

@@ -33,8 +33,8 @@ class VoltaDaV13ParaV12Test {
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 13 é de versão futura para quem só conhece até a 12").isZero();
 		anterior.validate();
 		assertThat(anterior.info().current().getVersion().getVersion())
-				.as("a V13 segue aplicada, e a V15, a V16, a V18 e a V19 também (a VE, a VP, o suporte, a P2, a R1 e a C3)")
-				.isEqualTo("22");
+				.as("a V13 segue aplicada, e a V15, a V16, a V18 e a V19 também (a VE, a VP, o suporte, a P2, a R1, a C3, a P3, a P4, a S4, a R3 e a J)")
+				.isEqualTo("28");
 	}
 
 	@Test
@@ -74,7 +74,7 @@ class VoltaDaV13ParaV12Test {
 			rs.next();
 			assertThat(rs.getLong(1)).as("toda tabela de negócio, as 3 novas da V13, o aceite da V14 e a da V16 inclusive, com RLS forçado")
 					.isEqualTo(rs.getLong(2))
-					.isEqualTo(39);
+					.isEqualTo(42);
 		}
 	}
 }

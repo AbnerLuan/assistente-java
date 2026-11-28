@@ -167,6 +167,12 @@ public final class CatalogoDePermissoes {
 						"GET /api/cliente/atendimento/{numero_id}"),
 				rotas(
 						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos"));
+		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
+		adicionar(funcoes, "cliente_equipe", "Equipe da clínica", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/cliente/usuarios"),
+				rotas(
+						"POST /api/cliente/usuarios", "PUT /api/cliente/usuarios/{id}", "POST /api/cliente/usuarios/{id}/senha"));
 		adicionar(funcoes, "atendimento_bloqueios", "Bloqueios", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/numeros/{numero_id}/bloqueios"),
@@ -189,9 +195,10 @@ public final class CatalogoDePermissoes {
 				rotas());
 		adicionar(funcoes, "cliente_relatorio", "Relatórios do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
-						"GET /api/cliente/relatorios", "GET /api/cliente/relatorios/previa", "GET /api/cliente/relatorios/{id}"),
+						"GET /api/cliente/relatorios", "GET /api/cliente/relatorios/previa", "GET /api/cliente/relatorios/config",
+						"GET /api/cliente/relatorios/{id}"),
 				rotas(
-						"POST /api/cliente/relatorios"));
+						"POST /api/cliente/relatorios", "PUT /api/cliente/relatorios/config"));
 		adicionar(funcoes, "logs", "Logs", AMBOS, null, Map.of(),
 				rotas(
 						"GET /api/logs", "GET /api/logs/origens"),
@@ -200,7 +207,10 @@ public final class CatalogoDePermissoes {
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
 				"POST /api/auth/senha", "GET /api/cliente/painel", "GET /api/conta", "GET /api/conta/aceites", "POST /api/conta/aceites",
-				"GET /api/conta/situacao", "GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar");
+				"GET /api/conta/situacao", "GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar",
+				// Spec P, P3: o uso, o nome e o logo do cliente (qualquer usuário dele; o PUT confere o responsável no código)
+				"GET /api/cliente/uso", "GET /api/cliente/identidade", "PUT /api/cliente/identidade", "GET /api/cliente/identidade/logo",
+				"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");

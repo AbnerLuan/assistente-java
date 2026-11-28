@@ -930,6 +930,7 @@ export type FuncaoPainel =
   | 'atendimento_integracao'
   | 'atendimento_assistente'
   | 'cliente_config'
+  | 'cliente_equipe'
   | 'logs';
 
 // editar inclui ver; nenhum é a ausência da função em `permissoes`.
@@ -1188,6 +1189,24 @@ export interface SituacaoDaConta {
   situacao: string;
   formulario: 'nenhum' | 'rascunho' | 'enviado';
   aceites_pendentes: { documento: string; titulo: string; versao: string }[];
+}
+
+// Spec Suporte, S3: o "ver como" em aba separada, com faixa e confirmação de editar
+export type ModoDoAcesso = 'ver' | 'editar';
+
+export interface AcessoAtual {
+  acesso_id: number;
+  cliente_id: number;
+  cliente_nome: string;
+  modo: ModoDoAcesso;
+  expira_em: string;
+}
+
+export interface AcessoAberto {
+  token: string;
+  expira_em: string;
+  cliente_id: number;
+  modo: ModoDoAcesso;
 }
 
 // Spec C, C3: o formulário de ativação (GET/PUT /api/conta/ativacao) e a fila de aprovação da equipe (/api/equipe/cadastros).
