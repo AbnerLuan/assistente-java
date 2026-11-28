@@ -44,6 +44,11 @@ public class CaixaDoAsaas {
 
 	public Chegada receber(byte[] corpo) {
 		String texto = new String(corpo, StandardCharsets.UTF_8);
+		// O jsonb do PostgreSQL recusa U+0000 (cru ou escapado): gravar daria 503 e o Asaas reentregaria para sempre; o evento é ignorado (a conciliação cobre)
+		if (texto.indexOf(0) >= 0 || texto.contains("\\u0000")) {
+			LOG.warn("Webhook do Asaas com U+0000 no corpo: ignorado");
+			return new Chegada(false, false, null);
+		}
 		JsonNode raiz;
 		try {
 			raiz = JSON.readTree(texto);

@@ -61,11 +61,38 @@ public class RepositorioDoAsaas {
 				.update();
 	}
 
+	/**
+	 * Reserva a ligação da assinatura no Asaas (compare-and-set sobre {@code ligando_desde}): só uma ligação por vez cria cliente e assinatura lá. Falso se outra está em curso (a marca
+	 * vale {@code validade}; depois disso um processo que caiu não trava para sempre) ou se a assinatura já está ligada.
+	 */
+	public boolean reservarLigacao(long assinaturaId, java.time.Duration validade) {
+		OffsetDateTime agora = agora();
+		return jdbc.sql(
+				"UPDATE equipe.assinatura SET ligando_desde = ? WHERE id = ? AND asaas_assinatura_id IS NULL AND (ligando_desde IS NULL OR ligando_desde <= ?)")
+				.params(agora, assinaturaId, agora.minus(validade)).update() > 0;
+	}
+
+	public void liberarLigacao(long assinaturaId) {
+		jdbc.sql("UPDATE equipe.assinatura SET ligando_desde = NULL WHERE id = ?").param(assinaturaId).update();
+	}
+
+	/** A cobrança como está guardada (estado, valor e vencimento), para saber se o Asaas mudou algo. */
+	public record Guardada(String estado, long valorCentavos, LocalDate vencimento) {
+	}
+
+	public Optional<Guardada> guardada(String asaasId) {
+		return jdbc.sql("SELECT estado, valor_centavos, vencimento FROM equipe.pagamento WHERE asaas_cobranca_id = ?").param(asaasId)
+				.query((rs, i) -> new Guardada(rs.getString(1), rs.getLong(2), rs.getObject(3, LocalDate.class))).optional();
+	}
+
 	public void ligarAssinatura(long assinaturaId, String asaasAssinaturaId, String forma, long valorCentavos) {
-		jdbc.sql(
+		int linhas = jdbc.sql(
 				"UPDATE equipe.assinatura SET asaas_assinatura_id = ?, forma = ?, valor_no_asaas_centavos = ?, valor_no_asaas_pendente = false, atualizado_em = ? "
 						+ "WHERE id = ? AND asaas_assinatura_id IS NULL")
 				.params(asaasAssinaturaId, forma, valorCentavos, agora(), assinaturaId).update();
+		if (linhas != 1) {
+			throw new IllegalStateException("A assinatura " + assinaturaId + " não pôde ser ligada ao Asaas (já ligada por outro pedido)");
+		}
 	}
 
 	public Optional<Long> clienteDoAsaas(String asaasClienteId) {

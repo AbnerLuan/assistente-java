@@ -30,6 +30,7 @@ import tools.jackson.databind.JsonNode;
 public class LigacaoNoAsaas {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
+	private static final java.time.Duration RESERVA = java.time.Duration.ofMinutes(2);
 
 	private final ClienteDoAsaas asaas;
 	private final RepositorioDaCobranca repositorio;
@@ -69,6 +70,31 @@ public class LigacaoNoAsaas {
 			return new Leitura(f, conta);
 		});
 		long assinaturaId = lida.fatos().assinatura().id();
+		// Só uma ligação por vez: duas ao mesmo tempo criariam dois clientes e duas assinaturas no Asaas. A segunda recebe 409 e nunca faz um segundo POST (a marca vale 2 minutos)
+		boolean reservada = Boolean.TRUE.equals(cobranca.naTransacao(() -> {
+			repositorio.travar(assinaturaId);
+			return repositorioDoAsaas.reservarLigacao(assinaturaId, RESERVA);
+		}));
+		if (!reservada) {
+			throw new ErroHttp(409, "ligacao_em_curso");
+		}
+		try {
+			return ligarReservada(clienteId, forma, quem, lida, assinaturaId);
+		}
+		finally {
+			try {
+				cobranca.naTransacao(() -> {
+					repositorioDoAsaas.liberarLigacao(assinaturaId);
+					return Boolean.TRUE;
+				});
+			}
+			catch (RuntimeException semLiberar) {
+				LOG.warn("A marca de ligação da assinatura {} não foi solta; vence sozinha em 2 minutos", assinaturaId);
+			}
+		}
+	}
+
+	private Map<String, Object> ligarReservada(long clienteId, String forma, Cobranca.Quem quem, Leitura lida, long assinaturaId) {
 		try {
 			String asaasCliente = lida.conta().asaasClienteId();
 			if (asaasCliente == null) {

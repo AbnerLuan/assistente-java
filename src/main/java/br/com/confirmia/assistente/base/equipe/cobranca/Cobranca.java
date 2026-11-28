@@ -376,7 +376,8 @@ public class Cobranca {
 
 	public Map<String, Object> suspender(long clienteId, String motivo, Quem quem) {
 		return acaoDeEstado(clienteId, quem, "suspensao", motivo, "/api/equipe/clientes/{id}/assinatura/suspender", (id, f) -> {
-			if ("cancelada".equals(f.assinatura().estado()) || "suspensa".equals(f.assinatura().estado())) {
+			// Suspensa pela régua vira suspensa pela equipe (só a equipe a reativa); já suspensa pela equipe ou cancelada: 409
+			if ("cancelada".equals(f.assinatura().estado()) || ("suspensa".equals(f.assinatura().estado()) && "equipe".equals(f.assinatura().suspensaPor()))) {
 				throw new ErroHttp(409, "estado_nao_permite");
 			}
 			repositorio.marcarSuspensaPor(id, "equipe");

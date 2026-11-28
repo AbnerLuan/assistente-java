@@ -205,4 +205,48 @@ class LigacaoNoAsaasTest extends BaseDaCobranca {
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()) + "/sincronizar", null))).isEqualTo(502);
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).as("já ligada").isEqualTo(409);
 	}
+
+	@Test
+	void caa13_dois_pedidos_ao_mesmo_tempo_criam_um_cliente_e_uma_assinatura_so_e_o_segundo_recebe_409() throws Exception {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		assinar(c.clienteId(), "2026-12-05");
+		ASAAS.demorarDepoisDeProcessar("POST /customers", 800);
+		var largada = new java.util.concurrent.CountDownLatch(1);
+		var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+		try {
+			var a = executor.submit(() -> {
+				largada.await();
+				return status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")));
+			});
+			var b = executor.submit(() -> {
+				largada.await();
+				return status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")));
+			});
+			largada.countDown();
+			assertThat(java.util.List.of(a.get(), b.get())).containsExactlyInAnyOrder(200, 409);
+		}
+		finally {
+			executor.shutdownNow();
+		}
+		assertThat(ASAAS.pedidos("POST", "/customers")).as("nunca um segundo POST").hasSize(1);
+		assertThat(ASAAS.pedidos("POST", "/subscriptions")).hasSize(1);
+		assertThat(ASAAS.quantosClientes()).isEqualTo(1);
+		assertThat(ASAAS.quantasAssinaturas()).isEqualTo(1);
+		assertThat(escalarNaCamada(Boolean.class, "SELECT ligando_desde IS NULL FROM equipe.assinatura WHERE cliente_id = ?", c.clienteId()))
+				.as("a marca foi solta").isTrue();
+	}
+
+	@Test
+	void caa13_a_marca_de_ligacao_em_curso_recusa_com_409_sem_nenhum_pedido_e_vence_sozinha() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		assinar(c.clienteId(), "2026-12-05");
+		naCamada(j -> j.sql("UPDATE equipe.assinatura SET ligando_desde = ? WHERE cliente_id = ?")
+				.params(relogio.instant().atOffset(java.time.ZoneOffset.UTC), c.clienteId()).update());
+		var r = naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao"));
+		assertThat(status(r)).isEqualTo(409);
+		assertThat(detalhe(r)).isEqualTo("ligacao_em_curso");
+		assertThat(ASAAS.pedidos()).isEmpty();
+		relogio.avancar(java.time.Duration.ofMinutes(3));
+		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).as("a marca de um processo que caiu vence").isEqualTo(200);
+	}
 }

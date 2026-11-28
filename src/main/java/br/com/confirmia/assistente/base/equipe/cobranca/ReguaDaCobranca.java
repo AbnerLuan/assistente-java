@@ -65,7 +65,9 @@ public class ReguaDaCobranca implements SmartLifecycle {
 	public Volta volta() {
 		Modo modo = config.modo();
 		if (modo == Modo.DESLIGADA) {
-			return new Volta(0, 0, 0);
+			// A régua não muda estado, mas o que já foi decidido (assinatura cancelada, valor combinado) precisa chegar ao Asaas: sem isto ele seguiria cobrando
+			int falhasDoAsaas = repetirPendenciasDoAsaas();
+			return new Volta(0, 0, falhasDoAsaas);
 		}
 		if (modo == Modo.SIMULACAO) {
 			var previa = cobranca.previa();
@@ -188,7 +190,7 @@ public class ReguaDaCobranca implements SmartLifecycle {
 
 	@Override
 	public void start() {
-		if (laco && config.modo() != Modo.DESLIGADA && thread == null) {
+		if (laco && (config.modo() != Modo.DESLIGADA || doAsaas.getIfAvailable() != null) && thread == null) {
 			var nova = new Thread(this::rodar, "regua-da-cobranca");
 			nova.setDaemon(true);
 			thread = nova;

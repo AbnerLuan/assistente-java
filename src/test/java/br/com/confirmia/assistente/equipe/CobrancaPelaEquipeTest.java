@@ -212,6 +212,9 @@ class CobrancaPelaEquipeTest extends BaseDaCobranca {
 		voltaDaRegua();
 		assertThat(estadoDaAssinatura(id)).isEqualTo("cancelada");
 		assertThat(situacao(c.clienteId())).isEqualTo("suspenso");
+		assertThat(escalarNaCamada(String.class, "SELECT cancelamento_motivo FROM equipe.assinatura WHERE id = ?", id))
+				.as("o motivo dado pela equipe não é trocado pelo automático")
+				.isEqualTo("no fim do periodo");
 	}
 
 	@Test

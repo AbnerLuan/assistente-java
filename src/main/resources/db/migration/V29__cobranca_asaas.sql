@@ -63,6 +63,7 @@ ALTER TABLE equipe.assinatura
   ADD COLUMN valor_no_asaas_pendente         boolean NOT NULL DEFAULT false,
   ADD COLUMN valor_no_asaas_centavos         bigint CHECK (valor_no_asaas_centavos IS NULL OR valor_no_asaas_centavos > 0),
   ADD COLUMN cartao_confirmado_em            timestamptz,
+  ADD COLUMN ligando_desde                   timestamptz,
   ADD CONSTRAINT assinatura_reajuste_coerente CHECK ((reajuste_preco_id IS NULL) = (reajuste_em IS NULL));
 
 -- O pagamento: o status cru do Asaas, a assinatura do Asaas (cobrança avulsa não tem), a forma 'indefinida' e o estado 'contestado'

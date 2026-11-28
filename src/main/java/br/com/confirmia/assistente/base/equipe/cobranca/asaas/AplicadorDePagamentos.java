@@ -29,14 +29,14 @@ public class AplicadorDePagamentos {
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 
 	/** O que aconteceu: {@code mudanca} nula se a cobrança foi ignorada; o {@code aviso} diz o que a equipe precisa saber depois do commit. */
-	public record Aplicado(@Nullable Mudanca mudanca, @Nullable String aviso, @Nullable String chaveDoAviso) {
+	public record Aplicado(@Nullable Mudanca mudanca, @Nullable String aviso, @Nullable String chaveDoAviso, boolean ignorado) {
 
-		public boolean ignorado() {
-			return mudanca == null;
+		public Aplicado(@Nullable Mudanca mudanca, @Nullable String aviso, @Nullable String chaveDoAviso) {
+			this(mudanca, aviso, chaveDoAviso, false);
 		}
 	}
 
-	private static final Aplicado IGNORADO = new Aplicado(null, null, null);
+	private static final Aplicado IGNORADO = new Aplicado(null, null, null, true);
 
 	private final RepositorioDoAsaas asaas;
 	private final RepositorioDaCobranca cobrancas;
@@ -106,10 +106,11 @@ public class AplicadorDePagamentos {
 		var linha = new RepositorioDoAsaas.Cobranca(asaasId, doAsaas, MapaDoAsaas.centavos(pagamento.get("value")),
 				MapaDoAsaas.forma(texto(pagamento, "billingType")), novo,
 				status == null ? "?" : status, vencimento, pagoEm(pagamento), link != null && link.startsWith("https://") ? link : null);
+		var antes = asaas.guardada(asaasId);
 		asaas.gravarCobranca(assinaturaId, clienteId, linha);
 		String estadoDepois = asaas.estadoDoPagamento(asaasId).orElse("pendente");
 		if ("cartao".equals(linha.forma()) && "pago".equals(estadoDepois)) {
-			asaas.confirmarCartao(assinaturaId);
+			confirmarCartao(assinaturaId);
 		}
 		String aviso = null;
 		String chave = null;
@@ -127,7 +128,17 @@ public class AplicadorDePagamentos {
 				chave = "pago-cancelada:" + asaasId;
 			}
 		}
+		var depois = asaas.guardada(asaasId);
+		if (aviso == null && antes.isPresent() && depois.isPresent() && antes.get().equals(depois.get())) {
+			// Nada mudou no Asaas desde a última leitura (a conciliação diária lê tudo): sem recálculo, para a passagem do tempo ficar só com a régua
+			return new Aplicado(null, null, null, false);
+		}
 		return concluir(assinaturaId, "cobrança " + asaasId + ": " + estadoDepois, aviso, chave);
+	}
+
+	/** O cartão da assinatura foi confirmado pelo Asaas (um pagamento no cartão pago): a A4 exige isto antes de aprovar o cadastro. */
+	public void confirmarCartao(long assinaturaId) {
+		asaas.confirmarCartao(assinaturaId);
 	}
 
 	private Aplicado concluir(long assinaturaId, String motivo, @Nullable String aviso, @Nullable String chave) {

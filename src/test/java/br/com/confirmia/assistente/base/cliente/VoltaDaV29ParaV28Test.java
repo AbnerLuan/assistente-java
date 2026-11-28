@@ -56,8 +56,14 @@ class VoltaDaV29ParaV28Test {
 				assertThat(jdbc.sql("SELECT situacao_do_cliente(1)").query(String.class).single()).as("o que o webhook da Evolution lê").isEqualTo("ativo");
 			});
 			// a imagem anterior grava a situação pela função da C1 (só as saídas de pendente): a da V29 não a atrapalha
-			ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT equipe.mudar_situacao_do_cliente(1, 'ativo', 'suspenso')").query(Boolean.class).single())
-					.equals(Boolean.FALSE);
+			assertThat(ContextoDoCliente
+					.naCamadaDaEquipe(() -> jdbc.sql("SELECT equipe.mudar_situacao_do_cliente(1, 'ativo', 'suspenso')").query(Boolean.class).single()))
+					.as("a função da C1 segue só com as saídas de pendente").isFalse();
+			// o login da imagem anterior: a função de resolução do cliente pelo login acha o cliente do usuário semeado
+			String login = ContextoDoCliente.executar(new IdDoCliente(1),
+					() -> jdbc.sql("SELECT login FROM painel_usuario ORDER BY id LIMIT 1").query(String.class).single());
+			assertThat(ContextoDoCliente.global(() -> jdbc.sql("SELECT cliente_do_login(?)").param(login).query(Long.class).single()))
+					.as("o login resolve o cliente 1").isEqualTo(1L);
 		}
 		finally {
 			pool.close();

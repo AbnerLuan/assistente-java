@@ -96,4 +96,21 @@ class CobrancaDoClienteTest extends BaseDaCobranca {
 		assertThat(corpo.get("suspensao_em").asString()).isEqualTo("2026-11-25");
 		assertThat(corpo.get("link_pagamento").asString()).isEqualTo("https://sandbox.asaas.test/i/pay_x");
 	}
+
+	@Test
+	void caa10_a_assinatura_semeada_de_a_nao_chega_a_b_nem_pelo_historico_nem_pelo_link() {
+		var a = clienteComConta("Clínica A", "a@exemplo.com.br");
+		var b = clienteComConta("Clínica B", "b@exemplo.com.br");
+		assinar(a.clienteId(), "2026-12-30");
+		naCamada(j -> j.sql(
+				"INSERT INTO equipe.pagamento (assinatura_id, cliente_id, asaas_cobranca_id, valor_centavos, forma, estado, vencimento, link_fatura, criado_em) "
+						+ "SELECT id, cliente_id, 'pay_sentinela_de_a', 98765, 'pix', 'pendente', date '2026-12-01', 'https://sandbox.asaas.test/i/SENTINELA-DE-A', now() "
+						+ "FROM equipe.assinatura WHERE cliente_id = ?")
+				.params(a.clienteId()).update());
+		var doB = obter("/api/conta/cobranca", tokenDoResponsavel(b));
+		assertThat(status(doB)).isEqualTo(200);
+		assertThat(texto(doB)).isEqualTo("{\"estado\":null}").doesNotContain("SENTINELA-DE-A").doesNotContain("98765").doesNotContain("pay_sentinela_de_a");
+		var doA = obter("/api/conta/cobranca", tokenDoResponsavel(a));
+		assertThat(texto(doA)).contains("SENTINELA-DE-A");
+	}
 }

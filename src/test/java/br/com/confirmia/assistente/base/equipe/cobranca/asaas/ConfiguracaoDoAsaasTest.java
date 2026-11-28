@@ -90,4 +90,24 @@ class ConfiguracaoDoAsaasTest {
 					assertThat(c).doesNotHaveBean(ClienteDoAsaas.class);
 				});
 	}
+
+	@Test
+	void a_url_precisa_terminar_em_v3_e_o_webhook_ligado_exige_o_asaas_ligado() {
+		for (String url : new String[]{"https://api.asaas.com", "https://api.asaas.com/", "https://api-sandbox.asaas.com/v2",
+				"https://api.asaas.com/v3/payments"}) {
+			contexto.withPropertyValues("assistente.cobranca.asaas.ativo=true", "assistente.cobranca.asaas.url=" + url,
+					"assistente.cobranca.asaas.api-key=" + CHAVE_DE_PRODUCAO)
+					.run(c -> {
+						assertThat(c).as(url).hasFailed();
+						assertThat(causaRaiz(c.getStartupFailure())).contains("/v3").doesNotContain("SEGREDO-SINTETICO");
+					});
+		}
+		contexto.withPropertyValues("assistente.cobranca.webhook.ativo=true").run(c -> {
+			assertThat(c).hasFailed();
+			assertThat(causaRaiz(c.getStartupFailure())).contains("webhook.ativo").contains("asaas.ativo");
+		});
+		contexto.withPropertyValues("assistente.cobranca.webhook.ativo=true", "assistente.cobranca.asaas.ativo=true",
+				"assistente.cobranca.asaas.url=https://api.asaas.com/v3",
+				"assistente.cobranca.asaas.api-key=" + CHAVE_DE_PRODUCAO).run(c -> assertThat(c).hasNotFailed());
+	}
 }

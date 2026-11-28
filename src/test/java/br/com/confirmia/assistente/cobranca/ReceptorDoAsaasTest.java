@@ -369,4 +369,55 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento")).isEqualTo(pagamentos);
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_da_assinatura WHERE assinatura_id = ?", id)).isEqualTo(eventosDaAssinatura);
 	}
+
+	@Test
+	void caa22_um_404_na_leitura_e_falha_do_evento_e_so_deleted_true_cancela_a_cobranca() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		assinar(c.clienteId(), "2026-11-20");
+		String pagamento = ligarCliente(c.clienteId());
+		// o Asaas não conhece este id (a URL errada daria 404 em tudo): o evento fica recebido, nada vira cancelado
+		assertThat(status(webhook(evento("evt_teste_404", "PAYMENT_DELETED", "pay_que_nao_existe", ASAAS.idDoCliente(), "DELETED")))).isEqualTo(200);
+		esperar("a leitura", () -> ASAAS.pedidos("GET", "/payments/pay_que_nao_existe").size() >= 1);
+		assertThat(eventos("recebido")).isEqualTo(1);
+		assertThat(eventos("tratado")).isZero();
+		assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.pagamento WHERE asaas_cobranca_id = ?", pagamento)).isEqualTo("pendente");
+		// removida de verdade: o Asaas devolve deleted: true
+		ASAAS.remover(pagamento);
+		assertThat(status(webhook(evento("evt_teste_del", "PAYMENT_DELETED", pagamento, ASAAS.idDoCliente(), "PENDING")))).isEqualTo(200);
+		esperar("cancelado", () -> eventos("tratado") == 1);
+		assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.pagamento WHERE asaas_cobranca_id = ?", pagamento)).isEqualTo("cancelado");
+	}
+
+	@Test
+	void a_conciliacao_nao_recalcula_cobranca_sem_mudanca_e_a_passagem_do_tempo_fica_com_a_regua() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-11-20");
+		ligarCliente(c.clienteId());
+		long eventos = escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_da_assinatura WHERE assinatura_id = ?", id);
+		hoje(2026, 11, 30);
+		assertThat(ForaDoContexto.chamar(() -> conciliacao.conciliar())).isZero();
+		assertThat(estadoDaAssinatura(id)).as("o Asaas não mudou nada: quem suspende pelo tempo é a régua").isEqualTo("teste");
+		assertThat(situacao(c.clienteId())).isEqualTo("ativo");
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_da_assinatura WHERE assinatura_id = ?", id)).isEqualTo(eventos);
+		voltaDaRegua();
+		assertThat(estadoDaAssinatura(id)).isEqualTo("suspensa");
+	}
+
+	@Test
+	void caa21_corpo_com_u0000_da_200_ignorado_e_nunca_503() {
+		for (String corpo : new String[]{
+				"{" + q("id") + ":" + q("evt_teste_nul") + "," + q("event") + ":" + q("PAYMENT_RECEIVED") + "," + q("payment") + ":{" + q("id") + ":"
+						+ q("pay_teste_1") + "," + q("description") + ":" + q("a" + BS + "u0000b") + "}}",
+				"{" + q("id") + ":" + q("evt_teste_nul2") + "," + q("event") + ":" + q("PAYMENT_RECEIVED") + "," + q("payment") + ":{" + q("id") + ":"
+						+ q("pay_teste_1") + "," + q("description") + ":" + q("a" + (char) 0 + "b") + "}}"}) {
+			assertThat(status(webhook(corpo))).isEqualTo(200);
+		}
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas")).isZero();
+	}
+
+	private static final String BS = String.valueOf((char) 92);
+
+	private static String q(String texto) {
+		return String.valueOf((char) 34) + texto + (char) 34;
+	}
 }

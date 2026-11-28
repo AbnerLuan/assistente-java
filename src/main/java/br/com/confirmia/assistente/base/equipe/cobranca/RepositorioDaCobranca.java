@@ -98,7 +98,7 @@ public class RepositorioDaCobranca {
 	public void gravarApuracao(long assinaturaId, String estado, @Nullable String suspensaPor, boolean cortesia, @Nullable OffsetDateTime canceladaEm,
 			@Nullable String cancelamentoMotivo, boolean cancelamentoNoAsaasPendente) {
 		jdbc.sql("UPDATE equipe.assinatura SET estado = ?, suspensa_por = ?, cortesia = ?, cancelada_em = coalesce(?, cancelada_em), "
-				+ "cancelamento_motivo = coalesce(?, cancelamento_motivo), cancelamento_no_asaas_pendente = cancelamento_no_asaas_pendente OR ?, atualizado_em = ? WHERE id = ?")
+				+ "cancelamento_motivo = coalesce(cancelamento_motivo, ?), cancelamento_no_asaas_pendente = cancelamento_no_asaas_pendente OR ?, atualizado_em = ? WHERE id = ?")
 				.params(p(estado, suspensaPor, cortesia, canceladaEm, cancelamentoMotivo, cancelamentoNoAsaasPendente, agora(), assinaturaId)).update();
 	}
 

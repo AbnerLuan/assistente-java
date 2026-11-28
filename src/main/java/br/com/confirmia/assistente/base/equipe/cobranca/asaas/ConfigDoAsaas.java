@@ -51,6 +51,10 @@ public class ConfigDoAsaas {
 		this.corpoMaximo = corpoMaximo;
 		this.prazoDoReprocesso = prazoDoReprocesso;
 		this.tentativas = tentativas;
+		if (webhookAtivo && !ativo) {
+			throw new IllegalStateException(
+					"assistente.cobranca.webhook.ativo está ligado, mas assistente.cobranca.asaas.ativo não: o webhook precisa ler a cobrança no Asaas");
+		}
 		if (ativo) {
 			conferir();
 		}
@@ -70,6 +74,10 @@ public class ConfigDoAsaas {
 		}
 		catch (IllegalArgumentException invalida) {
 			throw new IllegalStateException("assistente.cobranca.asaas.url não é uma URL válida");
+		}
+		if (!"/v3".equals(URI.create(url).getPath())) {
+			// Sem o /v3 todo GET volta 404; a URL certa termina em /v3 (https://api.asaas.com/v3 ou https://api-sandbox.asaas.com/v3)
+			throw new IllegalStateException("assistente.cobranca.asaas.url deve terminar em /v3");
 		}
 		boolean urlDoSandbox = url.contains("sandbox");
 		boolean urlDeProducao = url.contains("api.asaas.com");

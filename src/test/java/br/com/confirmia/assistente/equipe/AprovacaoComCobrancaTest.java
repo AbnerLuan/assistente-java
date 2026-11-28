@@ -16,6 +16,11 @@ import br.com.confirmia.assistente.base.teste.BaseDaAtivacao;
 @TestPropertySource(properties = "assistente.cobranca.cartao-na-ativacao=true")
 class AprovacaoComCobrancaTest extends BaseDaAtivacao {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private br.com.confirmia.assistente.base.equipe.cobranca.asaas.AplicadorDePagamentos aplicador;
+	@org.springframework.beans.factory.annotation.Autowired
+	private br.com.confirmia.assistente.base.equipe.cobranca.Cobranca cobranca;
+
 	@BeforeEach
 	void plano() {
 		naCamada(j -> j.sql("INSERT INTO equipe.plano (codigo, nome, ativo) VALUES ('estetica-essencial', 'Essencial de teste', true)").update());
@@ -48,7 +53,15 @@ class AprovacaoComCobrancaTest extends BaseDaAtivacao {
 		var p = novoPendente("ana@clinica.com.br");
 		preencherEEnviar(p, "Clínica Aurora");
 		assinatura(p.clienteId());
-		naCamada(j -> j.sql("UPDATE equipe.assinatura SET cartao_confirmado_em = now() WHERE cliente_id = ?").params(p.clienteId()).update());
+		// o cartão é confirmado pelo caminho de verdade: a cobrança lida do Asaas (paga, no cartão) passa pelo AplicadorDePagamentos
+		naCamada(j -> j.sql("INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, asaas_cliente_id, criado_em, atualizado_em) "
+				+ "VALUES (?, 'Aurora Ltda', '11.222.333/0001-81', 'ana@clinica.com.br', 'cus_teste_aprovacao', now(), now())").params(p.clienteId()).update());
+		var pago = tools.jackson.databind.json.JsonMapper.builder().build().readTree("{\"id\":\"pay_teste_aprovacao\",\"customer\":\"cus_teste_aprovacao\","
+				+ "\"status\":\"RECEIVED\",\"value\":10.00,\"dueDate\":\"2026-12-30\",\"billingType\":\"CREDIT_CARD\",\"paymentDate\":\"2026-11-20\"}");
+		assertThat(br.com.confirmia.assistente.base.teste.ForaDoContexto.chamar(() -> cobranca.naTransacao(() -> aplicador.aplicar(pago))).ignorado())
+				.isFalse();
+		assertThat(escalarNaCamada(Boolean.class, "SELECT cartao_confirmado_em IS NOT NULL FROM equipe.assinatura WHERE cliente_id = ?", p.clienteId()))
+				.isTrue();
 		var r = aprovar(p.clienteId());
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT situacao FROM cliente")).isEqualTo("ativo");

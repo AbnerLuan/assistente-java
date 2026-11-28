@@ -162,4 +162,23 @@ class ReguaDaCobrancaTest extends BaseDaCobranca {
 		voltaDaRegua();
 		assertThat(assuntosParaEquipe()).as("uma vez só").filteredOn(a -> a.contains("termina")).hasSize(1);
 	}
+
+	@Test
+	void a_equipe_converte_a_suspensao_da_regua_em_suspensao_da_equipe_e_so_a_equipe_a_reativa() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		long id = assinar(c.clienteId(), "2026-11-20");
+		hoje(2026, 11, 26);
+		voltaDaRegua();
+		assertThat(escalarNaCamada(String.class, "SELECT suspensa_por FROM equipe.assinatura WHERE id = ?", id)).isEqualTo("regua");
+		var r = naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/suspender", json("motivo", "abuso confirmado"));
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(escalarNaCamada(String.class, "SELECT suspensa_por FROM equipe.assinatura WHERE id = ?", id)).isEqualTo("equipe");
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/pagamentos/manual",
+				json("valor_centavos", MENSAL, "vencimento", "2026-11-20", "pago_em", "2026-11-26", "motivo", "Pix direto")))).isEqualTo(201);
+		assertThat(estadoDaAssinatura(id)).as("a baixa não reativa o que a equipe suspendeu").isEqualTo("suspensa");
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/suspender", json("motivo", "de novo")))).as("já pela equipe")
+				.isEqualTo(409);
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/reativar", json("motivo", "resolvido")))).isEqualTo(200);
+		assertThat(estadoDaAssinatura(id)).isEqualTo("ativa");
+	}
 }

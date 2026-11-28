@@ -168,17 +168,9 @@ public class ClienteDoAsaas {
 		return paginado("/payments", "customer=" + q(asaasClienteId));
 	}
 
-	/** A cobrança agora; vazio se o Asaas não a conhece ({@code 404}). */
-	public Optional<JsonNode> cobranca(String asaasCobrancaId) {
-		try {
-			return Optional.of(chamar("GET", "/payments/" + q(asaasCobrancaId), null));
-		}
-		catch (FalhaNoAsaas falha) {
-			if (falha.status() == 404) {
-				return Optional.empty();
-			}
-			throw falha;
-		}
+	/** A cobrança agora. Um {@code 404} é falha (a URL errada, por exemplo): cobrança removida vem com {@code deleted: true}, nunca como 404. */
+	public JsonNode cobranca(String asaasCobrancaId) {
+		return chamar("GET", "/payments/" + q(asaasCobrancaId), null);
 	}
 
 	public void cancelarAssinatura(String asaasAssinaturaId) {
