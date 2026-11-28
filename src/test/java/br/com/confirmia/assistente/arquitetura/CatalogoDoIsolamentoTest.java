@@ -317,11 +317,11 @@ class CatalogoDoIsolamentoTest {
 						.executeQuery("SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
 								+ "WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p')")) {
 			rs.next();
-			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) V17 (cadastro, codigo e tentativa, da C2), V18 e V19 (resumo_do_cliente e atendimento_de_suporte, do suporte): tudo fora de public
+			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) V17 (cadastro, codigo e tentativa, da C2), V18 e V19 (resumo_do_cliente e atendimento_de_suporte, do suporte) e V27 (registro_de_acesso_do_membro, da J): tudo fora de public
 			assertThat(rs.getString(1))
-					.isEqualTo("acesso,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,conta,membro,pagamento,plano,resumo_do_cliente,tentativa");
-			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 37 de public").hasSize(37).doesNotContain("membro", "acesso", "conta", "plano",
-					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte");
+					.isEqualTo("acesso,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,conta,membro,pagamento,plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
+			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 39 de public").hasSize(39).doesNotContain("membro", "acesso", "conta", "plano",
+					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte", "registro_de_acesso_do_membro");
 		}
 	}
 
@@ -363,8 +363,8 @@ class CatalogoDoIsolamentoTest {
 		var banco = PostgresDeTeste.migrado();
 		assertThat(violacoesDeIsolamento(banco.comoDonoSemCliente())).isEmpty();
 		try (Connection c = banco.comoDonoSemCliente().getConnection()) {
-			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17, o painel da V20 e o relatório emitido da V21 (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
-			assertThat(tabelasDeNegocio(c)).hasSize(37);
+			// as 27 tabelas da D6, as 2 da F3b, as 3 da V13 (retomada), o aceite da C1, a da V16 (próximo passo) e a identidade do usuário da V17, o painel da V20, o relatório emitido da V21 e o aviso jurídico e o registro de acesso da V27 (limite_do_cliente e aviso_de_limite; a conferência por catálogo não depende de lista à mão; este número fixa a decisão)
+			assertThat(tabelasDeNegocio(c)).hasSize(39);
 			assertThat(tabelas(c).keySet().stream().filter(TabelasGlobais.MOTIVOS::containsKey).collect(Collectors.toSet()))
 					.containsExactlyInAnyOrderElementsOf(TabelasGlobais.MOTIVOS.keySet());
 		}
@@ -489,6 +489,8 @@ class CatalogoDoIsolamentoTest {
 				var esperados = switch (tabela) {
 					case "limite_do_cliente" -> List.of("SELECT");
 					case "aviso_de_limite", "aceite", "relatorio_emitido" -> List.of("INSERT", "SELECT");
+					// V27 (J): a reserva do aviso e o registro de acesso só se leem, se inserem e se apagam (o expurgo de 6 meses; nada se corrige)
+					case "aviso_juridico", "registro_de_acesso" -> List.of("DELETE", "INSERT", "SELECT");
 					case "painel_do_cliente" -> List.of("INSERT", "SELECT", "UPDATE");
 					default -> List.of("DELETE", "INSERT", "SELECT", "UPDATE");
 				};

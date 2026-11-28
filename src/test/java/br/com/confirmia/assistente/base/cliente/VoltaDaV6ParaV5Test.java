@@ -34,7 +34,7 @@ class VoltaDaV6ParaV5Test {
 		aplicadas.validate();
 		assertThat(aplicadas.info().current().getVersion().getVersion())
 				.as("a V6 e a V7 seguem aplicadas, e a V15, a V16, a V18 e a V19 também (a VE, a VP e o suporte)")
-				.isEqualTo("21");
+				.isEqualTo("27");
 	}
 
 	@Test
@@ -61,7 +61,7 @@ class VoltaDaV6ParaV5Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(38);
+			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(40);
 		}
 	}
 }

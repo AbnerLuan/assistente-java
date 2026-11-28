@@ -63,7 +63,7 @@ class RegistroDeAcessoTest extends BaseDoCadastro {
 		var ok = postDeIp("/api/auth/login", json("senha", SENHA_DO_DONO), "198.51.100.20");
 		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
 
-		var linhas = linhasNaCamada("SELECT membro_id, ip, extract(epoch FROM momento)::bigint AS epoch FROM equipe.registro_de_acesso");
+		var linhas = linhasNaCamada("SELECT membro_id, ip, extract(epoch FROM momento)::bigint AS epoch FROM equipe.registro_de_acesso_do_membro");
 		assertThat(linhas).hasSize(1);
 		assertThat(linhas.getFirst()).containsEntry("membro_id", 1L).containsEntry("ip", "198.51.100.20").containsEntry("epoch",
 				relogio.instant().getEpochSecond());
@@ -80,7 +80,7 @@ class RegistroDeAcessoTest extends BaseDoCadastro {
 			PostgresDeTeste.compartilhado().semearComoDono(cliente, t + "'2026-04-12T09:59:59-03:00')", t + "'2026-04-12T10:00:00-03:00')",
 					t + "'2026-04-12T10:00:01-03:00')", t + "'2026-10-11T10:00:00-03:00')");
 		}
-		String e = "INSERT INTO equipe.registro_de_acesso (membro_id, ip, momento) VALUES (1, '203.0.113.2', ";
+		String e = "INSERT INTO equipe.registro_de_acesso_do_membro (membro_id, ip, momento) VALUES (1, '203.0.113.2', ";
 		for (String instante : new String[]{"2026-04-12T09:59:59-03:00", "2026-04-12T10:00:00-03:00", "2026-10-11T10:00:00-03:00"}) {
 			naCamada(j -> j.sql(e + "'" + instante + "')").update());
 		}
@@ -91,8 +91,8 @@ class RegistroDeAcessoTest extends BaseDoCadastro {
 			assertThat(contar("SELECT count(*) FROM registro_de_acesso WHERE tenant_id = " + cliente)).as("cliente " + cliente).isEqualTo(3);
 			assertThat(contar("SELECT count(*) FROM registro_de_acesso WHERE tenant_id = " + cliente + " AND momento < '2026-04-12T10:00:00-03:00'")).isZero();
 		}
-		assertThat(contar("SELECT count(*) FROM equipe.registro_de_acesso")).isEqualTo(2);
-		assertThat(contar("SELECT count(*) FROM equipe.registro_de_acesso WHERE momento < '2026-04-12T10:00:00-03:00'")).isZero();
+		assertThat(contar("SELECT count(*) FROM equipe.registro_de_acesso_do_membro")).isEqualTo(2);
+		assertThat(contar("SELECT count(*) FROM equipe.registro_de_acesso_do_membro WHERE momento < '2026-04-12T10:00:00-03:00'")).isZero();
 	}
 
 	@Test

@@ -34,7 +34,7 @@ class RepositorioDeAvisos {
 
 	/** Reserva o aviso: verdadeiro só para quem inseriu a linha (duas voltas, ou duas instâncias, reservam uma vez). */
 	boolean reservar(String chave) {
-		return jdbc.sql("INSERT INTO aviso_juridico (chave, reservado_em) VALUES (?, ?) ON CONFLICT (tenant_id, chave) DO NOTHING")
+		return jdbc.sql("INSERT INTO aviso_juridico (chave, reservado_em) VALUES (?, ?) ON CONFLICT(tenant_id, chave) DO NOTHING")
 				.params(chave, OffsetDateTime.now(relogio)).update() == 1;
 	}
 

@@ -56,6 +56,8 @@ class CamadaDaEquipeNoBancoTest {
 			s.execute("INSERT INTO equipe.cadastro (nome, email, criado_em) VALUES ('N', 'n@x.test', now())");
 			s.execute("INSERT INTO equipe.codigo (tipo, hash, cadastro_id, expira_em, criado_em) VALUES ('verificacao', 'h', 1, now(), now())");
 			s.execute("INSERT INTO equipe.tentativa (tipo, chave, criado_em) VALUES ('cadastro_ip', 'k', now())");
+			// a da V27 (J): o registro de acesso dos membros
+			s.execute("INSERT INTO equipe.registro_de_acesso_do_membro (membro_id, ip, momento) VALUES (1, '203.0.113.2', now())");
 		}
 		tabelas = new ArrayList<>();
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
@@ -94,7 +96,7 @@ class CamadaDaEquipeNoBancoTest {
 	@Test
 	void a_camada_tem_as_tabelas_das_v10_a_v19() {
 		assertThat(tabelas).containsExactly("acesso", "assinatura", "atendimento_de_suporte", "ativacao", "cadastro", "codigo", "conta", "membro", "pagamento",
-				"plano",
+				"plano", "registro_de_acesso_do_membro",
 				"resumo_do_cliente", "tentativa");
 	}
 

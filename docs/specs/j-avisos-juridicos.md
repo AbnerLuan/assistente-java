@@ -75,7 +75,7 @@ fronteira (180 ficam, 181 saem, sem variável).
   base. Registrado em `docs/pendencias.md`; a Política e o Contrato continuam com a promessa marcada [A CONFIRMAR] até a A.
 - **D4 (decisão da sessão): registro de acesso ao painel por 6 meses (Marco Civil, art. 15).** Hoje não há registro (levantamento acima). Cria-se,
   **sem chave** (é dever legal, e guardar só IP, usuário e hora não muda comportamento), um registro de cada **login bem-sucedido**: no cliente
-  (`registro_de_acesso`: usuário, login, IP, `momento timestamptz`, UTC no banco) e na equipe (`equipe.registro_de_acesso`: membro, IP, momento). O
+  (`registro_de_acesso`: usuário, login, IP, `momento timestamptz`, UTC no banco) e na equipe (`equipe.registro_de_acesso_do_membro`: membro, IP, momento). O
   expurgo diário apaga o que tem **mais de 6 meses de calendário** (`momento < agora - 6 meses`): nunca antes de 6 meses, e não guarda mais do que isso
   (art. 16). Falha ao gravar o registro **não derruba o login** (um `WARN` com o tipo do erro, sem IP). Não grava tentativas erradas (a trava de força
   bruta é outra coisa) nem cada requisição: o registro é o do início da sessão; o "ver como" da equipe continua no `equipe.acesso`.
@@ -87,7 +87,7 @@ fronteira (180 ficam, 181 saem, sem variável).
 
 ## Escopo
 
-- Spec, migração `V27__aviso_juridico.sql` com `aviso_juridico`, `registro_de_acesso` e `equipe.registro_de_acesso`, Dockerfile com o label `27` e o elo
+- Spec, migração `V27__aviso_juridico.sql` com `aviso_juridico`, `registro_de_acesso` e `equipe.registro_de_acesso_do_membro`, Dockerfile com o label `27` e o elo
   `27 -> 26` no `atualizar-java.sh`.
 - `AvisoDoFimDoTeste` (D1) e `ConfirmacaoDoAceite` (D2), em `base/avisos`, com os modelos de e-mail.
 - Os três pontos de aceite chamam a confirmação: `ContaDoCliente.aceitar`, `Verificacao.verificar`, `AceiteManualDaEquipe.registrar`.
@@ -124,7 +124,7 @@ Migração **V27** (aditiva, compatível com a imagem anterior: só tabelas nova
   `SELECT, INSERT, DELETE`.
 - `registro_de_acesso (tenant_id, id, usuario_id bigint SEM FK, login text, ip text, momento timestamptz)`, índice `(tenant_id, momento)`; RLS por cliente;
   a aplicação: `SELECT, INSERT, DELETE` (o DELETE é do expurgo; não há UPDATE).
-- `equipe.registro_de_acesso (id, membro_id bigint SEM FK, ip text, momento timestamptz)`, índice `(momento)`; RLS `camada_da_equipe`; `SELECT, INSERT,
+- `equipe.registro_de_acesso_do_membro (id, membro_id bigint SEM FK, ip text, momento timestamptz)`, índice `(momento)`; RLS `camada_da_equipe`; `SELECT, INSERT,
   DELETE`. Sem FK: o registro sobrevive ao usuário e ao membro, como a auditoria.
 
 Contrato da API: **nenhuma rota nova nem alterada** (`ContratoDasRotas*Test` verdes sem mudar `docs/contrato/`).
@@ -157,7 +157,7 @@ D2, confirmação do aceite:
 D4, registros de acesso e retenção:
 - **CAJ.17** Um login bem-sucedido de usuário do cliente grava uma linha em `registro_de_acesso` com o usuário, o login, o IP e o momento com fuso; um login
   recusado não grava.
-- **CAJ.18** Um login de membro da equipe grava em `equipe.registro_de_acesso` com o membro, o IP e o momento.
+- **CAJ.18** Um login de membro da equipe grava em `equipe.registro_de_acesso_do_membro` com o membro, o IP e o momento.
 - **CAJ.19** O expurgo apaga o registro com mais de 6 meses de calendário e mantém o de exatamente 6 meses e o mais novo, nas duas tabelas, em todos os
   clientes (inclusive suspenso e encerrado).
 - **CAJ.20** O cliente B nunca vê nem apaga o registro do cliente A (RLS); a aplicação não tem UPDATE nas três tabelas novas.
