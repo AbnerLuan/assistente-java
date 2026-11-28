@@ -21,7 +21,7 @@ import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 /**
  * CAT.7 (spec T): a volta de 30 para a 29. A V30 só acrescenta a coluna {@code tema} (com padrão) a {@code painel_do_cliente}; a imagem anterior sobe sobre o banco na V30 sem aplicar nada,
  * valida, e o login e a escrita de negócio funcionam como nela, inclusive o INSERT dela em {@code painel_do_cliente}, que não conhece a coluna. O elo {@code 30) echo 29} está no
- * {@code atualizar-java.sh} e o rótulo da imagem é 30.
+ * {@code atualizar-java.sh} e o rótulo da imagem é 30 (elo e rótulo conferidos em {@code deploy/tests}, como na V29: arquivos de deploy não disparam o Maven).
  */
 class VoltaDaV30ParaV29Test {
 
@@ -66,11 +66,9 @@ class VoltaDaV30ParaV29Test {
 	}
 
 	@Test
-	void a_v30_so_acrescenta_e_o_deploy_conhece_o_elo_30_para_29_e_o_rotulo_30() throws IOException {
+	void a_v30_so_acrescenta() throws IOException {
 		String sql = Files.readString(Path.of("src/main/resources/db/migration/V30__tema_do_cliente.sql"));
 		assertThat(sql).doesNotContainPattern("(?im)^[ \\t]*(DROP[ \\t]+(TABLE|FUNCTION|COLUMN)|TRUNCATE|DELETE)\\b")
 				.doesNotContainPattern("(?im)^[ \\t]*ALTER[ \\t]+TABLE[ \\t]+(?!painel_do_cliente\\s)");
-		assertThat(Files.readString(Path.of("deploy/vps/atualizar-java.sh"))).contains("30) echo 29 ;;");
-		assertThat(Files.readString(Path.of("Dockerfile"))).contains("LABEL br.com.confirmia.flyway=\"30\"");
 	}
 }
