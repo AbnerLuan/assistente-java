@@ -130,7 +130,7 @@ class AuditoriaDoPainelTest extends BaseDePainel {
 		// controle: uma escrita ao lado É auditada
 		assertThat(status(put("/api/agentes/" + a, dono, corpoDoAgente("A", "novo")))).isEqualTo(200);
 		assertThat(linhas()).hasSize(1);
-		jdbc.sql("DELETE FROM painel_auditoria").update();
+		PostgresDeTeste.comoDono("TRUNCATE painel_auditoria"); // a aplicação não apaga a auditoria (V28): limpa o dono
 		for (String url : List.of("/api/status", "/api/opcoes", "/api/agentes", "/api/agentes/" + a, "/api/servicos",
 				"/api/servicos/" + s)) {
 			assertThat(status(obter(url, dono))).as(url).isEqualTo(200);
@@ -150,7 +150,7 @@ class AuditoriaDoPainelTest extends BaseDePainel {
 		// controle: com token válido a mesma escrita É auditada (senão este teste passaria sem a rota existir)
 		assertThat(status(put("/api/agentes/" + a, tokenDoDono(), corpoDoAgente("A", "controle")))).isEqualTo(200);
 		assertThat(linhas()).hasSize(1);
-		jdbc.sql("DELETE FROM painel_auditoria").update();
+		PostgresDeTeste.comoDono("TRUNCATE painel_auditoria"); // a aplicação não apaga a auditoria (V28): limpa o dono
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(java.time.Duration.ofSeconds(-10))), SEGREDO);
 		for (String token : new String[]{null, "lixo", "a.b.c", expirado}) {
 			post("/api/agentes", token, corpoDoAgente("x", "p"));

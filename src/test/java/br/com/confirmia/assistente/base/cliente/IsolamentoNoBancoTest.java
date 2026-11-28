@@ -35,6 +35,9 @@ class IsolamentoNoBancoTest {
 	private static final List<String> UMA_POR_PAI = List.of("perfil", "painel_permissao", "atendimento_config", "atendimento_conversa", "retomada_config",
 			"identidade_do_usuario");
 
+	/** Só inclusão (V28): a aplicação só lê e insere; UPDATE e DELETE são recusados por privilégio (42501), de qualquer cliente, antes do RLS. */
+	private static final List<String> SO_INCLUSAO = List.of("painel_auditoria");
+
 	@BeforeAll
 	static void semear() throws SQLException {
 		banco = PostgresDeTeste.migrado();
@@ -104,6 +107,15 @@ class IsolamentoNoBancoTest {
 	@MethodSource("tabelas")
 	void caf2_4_update_e_delete_em_linha_de_outro_cliente_afetam_zero_linhas(String tabela) throws SQLException {
 		var comoA = banco.comoAppDoCliente(A);
+		if (SO_INCLUSAO.contains(tabela)) {
+			assertThat(tentar(comoA, "UPDATE " + tabela + " SET tenant_id = tenant_id WHERE tenant_id = " + B)).as(tabela + " update de outro")
+					.isEqualTo("42501");
+			assertThat(tentar(comoA, "UPDATE " + tabela + " SET tenant_id = tenant_id")).as(tabela + " update do próprio").isEqualTo("42501");
+			assertThat(tentar(comoA, "DELETE FROM " + tabela + " WHERE tenant_id = " + B)).as(tabela + " delete de outro").isEqualTo("42501");
+			assertThat(tentar(comoA, "DELETE FROM " + tabela)).as(tabela + " delete do próprio").isEqualTo("42501");
+			assertThat(contar(banco.comoSuperusuario(), "SELECT count(*) FROM " + tabela)).isEqualTo(2);
+			return;
+		}
 		assertThat(tentar(comoA, "UPDATE " + tabela + " SET tenant_id = tenant_id WHERE tenant_id = " + B)).as(tabela + " update").isEqualTo("afetou 0");
 		assertThat(tentar(comoA, "DELETE FROM " + tabela + " WHERE tenant_id = " + B)).as(tabela + " delete").isEqualTo("afetou 0");
 		// o de A é alterável e apagável
@@ -154,8 +166,9 @@ class IsolamentoNoBancoTest {
 		assertThat(contar(semCliente, "SELECT count(*) FROM " + tabela)).as(tabela).isZero();
 		// DEFAULT app_cliente_atual() é NULL: o NOT NULL (23502) ou a política (42501) recusa
 		assertThat(tentar(semCliente, SementeDeTodasAsTabelas.linha(tabela, A, A, 1))).as(tabela + " insert").isIn("23502", "42501");
-		assertThat(tentar(semCliente, "UPDATE " + tabela + " SET tenant_id = tenant_id")).isEqualTo("afetou 0");
-		assertThat(tentar(semCliente, "DELETE FROM " + tabela)).isEqualTo("afetou 0");
+		String semEfeito = SO_INCLUSAO.contains(tabela) ? "42501" : "afetou 0";
+		assertThat(tentar(semCliente, "UPDATE " + tabela + " SET tenant_id = tenant_id")).as(tabela + " update").isEqualTo(semEfeito);
+		assertThat(tentar(semCliente, "DELETE FROM " + tabela)).as(tabela + " delete").isEqualTo(semEfeito);
 	}
 
 	@ParameterizedTest

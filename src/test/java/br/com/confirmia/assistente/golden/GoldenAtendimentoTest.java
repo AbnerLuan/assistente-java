@@ -160,6 +160,19 @@ class GoldenAtendimentoTest extends GoldenBase {
 			m.put(rota,
 					"rota nova da C3 (spec C), sem comportamento do Python para comparar, com datas e ids gerados: coberta por FormularioDeAtivacaoTest e FilaDeAprovacaoTest");
 		}
+		for (String rota : new String[]{"GET /api/equipe/planos", "POST /api/equipe/planos", "PATCH /api/equipe/planos/{codigo}",
+				"POST /api/equipe/planos/{codigo}/precos", "GET /api/equipe/planos/{codigo}/assinaturas", "GET /api/equipe/clientes/{id}/cobranca",
+				"POST /api/equipe/clientes/{id}/assinatura", "POST /api/equipe/clientes/{id}/assinatura/condicoes",
+				"POST /api/equipe/clientes/{id}/assinatura/condicoes/{cid}/encerrar", "POST /api/equipe/clientes/{id}/pagamentos/manual",
+				"POST /api/equipe/clientes/{id}/assinatura/suspender", "POST /api/equipe/clientes/{id}/assinatura/reativar",
+				"POST /api/equipe/clientes/{id}/assinatura/cancelar", "GET /api/equipe/cobranca/previa", "POST /api/equipe/clientes/{id}/assinatura/asaas",
+				"POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar"}) {
+			m.put(rota,
+					"rota nova da cobrança (spec A, Asaas), só da equipe, sem comportamento do Python para comparar, com ids, datas e valores gerados: coberta por CobrancaPelaEquipeTest, PrecosDosPlanosTest e CobrancaNoPessoalTest");
+		}
+		m.put("GET /api/conta/cobranca", "rota nova da cobrança (spec A, Asaas), sem comportamento do Python para comparar: coberta por CobrancaDoClienteTest");
+		m.put("POST /api/asaas/webhook",
+				"rota nova da cobrança (spec A, Asaas): recebe o evento do Asaas com o token dele e responde 200 sempre: coberta por ReceptorDoAsaasTest");
 		m.put("GET /api/equipe/suporte/clientes", "rota nova do suporte (spec S, S1), só da equipe: coberta por FotografiaDosClientesTest");
 		m.put("GET /api/equipe/suporte/clientes/{id}", "rota nova do suporte (spec S, S1), só da equipe: coberta por FichaDoClienteTest");
 		m.put("POST /api/equipe/suporte/clientes/{id}/atendimentos", "rota nova do suporte (spec S, S2), só da equipe: coberta por AtendimentoDeSuporteTest");
