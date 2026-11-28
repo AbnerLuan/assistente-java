@@ -145,6 +145,9 @@ const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],
   ['Usuários', '/usuarios', 'pi-users'],
   ['Auditoria', '/auditoria', 'pi-history'],
+  ['Clientes', '/equipe/clientes', 'pi-building'],
+  ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
+  ['Novo cliente', '/equipe/clientes/novo', 'pi-user-plus'],
 ];
 const ATENDIMENTO = [...PRINCIPAL_ATENDIMENTO, ...ADMINISTRACAO];
 const PESSOAL = ['Conversas', 'Agentes', 'Serviços', 'Números', 'Custos', 'Documentação'];
