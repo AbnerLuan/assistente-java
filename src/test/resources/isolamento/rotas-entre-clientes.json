@@ -447,6 +447,18 @@
   "POST /api/cliente/primeiros-passos": {
    "classe": "global"
   },
+  "GET /api/cliente/uso": {
+   "classe": "global"
+  },
+  "GET /api/cliente/identidade": {
+   "classe": "global"
+  },
+  "PUT /api/cliente/identidade": {
+   "classe": "global"
+  },
+  "GET /api/cliente/identidade/logo": {
+   "classe": "global"
+  },
   "GET /api/cliente/inicio": {
    "classe": "global"
   },

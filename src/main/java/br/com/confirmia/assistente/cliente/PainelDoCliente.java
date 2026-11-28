@@ -35,7 +35,7 @@ public class PainelDoCliente {
 	public static final String MODO_OPERACAO = "operacao";
 	private static final String MENSAGEM_DO_SUPORTE = "Olá! Preciso de ajuda com o Deu Retorno.";
 
-	/** O cliente na tela: o nome (de exibição e logo vêm na P3). */
+	/** O cliente na tela: o nome, o nome de exibição e se há logo (P3, D15). */
 	@JsonPropertyOrder({"nome", "nome_exibicao", "tem_logo"})
 	public record DadosDoCliente(String nome, @JsonProperty("nome_exibicao") @Nullable String nomeExibicao, @JsonProperty("tem_logo") boolean temLogo) {
 	}
@@ -95,12 +95,14 @@ public class PainelDoCliente {
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
 		var equipe = sessao.equipe();
 		VerComo verComo = equipe != null && equipe.comAcesso() ? new VerComo(equipe.modo().valor()) : null;
-		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), null, false), responsavel(sessao), verComo, menu(funcoes),
+		var identidade = repositorio.identidade();
+		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), identidade.nomeExibicao(), identidade.temLogo()), responsavel(sessao),
+				verComo, menu(funcoes),
 				primeirosPassos(), suporte());
 	}
 
 	/** Sem a conta (C1) ainda não há o "responsável": quem pode apagar dados de contato (D17.5) faz o papel dele; na sessão de acesso da equipe no modo "ver" nunca é. */
-	private boolean responsavel(Sessao sessao) {
+	boolean responsavel(Sessao sessao) {
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
 		var equipe = sessao.equipe();
 		boolean soVe = equipe != null && equipe.comAcesso() && "ver".equals(equipe.modo().valor());

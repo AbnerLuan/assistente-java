@@ -126,6 +126,16 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
       },
       {
+        path: 'plano',
+        title: 'Plano e pagamento',
+        loadComponent: () => import('./cliente/plano.page').then((m) => m.PlanoPage),
+      },
+      {
+        path: 'ajuda',
+        title: 'Ajuda',
+        loadComponent: () => import('./cliente/ajuda.page').then((m) => m.AjudaPage),
+      },
+      {
         path: 'conta',
         title: 'Minha conta',
         loadComponent: () => import('./cliente/conta.page').then((m) => m.ContaPage),
