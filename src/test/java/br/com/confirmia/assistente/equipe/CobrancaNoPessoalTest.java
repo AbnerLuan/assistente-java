@@ -29,10 +29,13 @@ class CobrancaNoPessoalTest extends TesteDaEquipe {
 	@Test
 	void caa11_todas_as_rotas_da_cobranca_dao_404_no_pessoal() {
 		String token = tokenDoDonoDaEquipe();
-		for (String[] rota : List.of(new String[]{"GET", "/api/equipe/planos"}, new String[]{"POST", "/api/equipe/planos"}, new String[]{"PATCH", "/api/equipe/planos/x"},
-				new String[]{"POST", "/api/equipe/planos/x/precos"}, new String[]{"GET", "/api/equipe/planos/x/assinaturas"}, new String[]{"GET", "/api/equipe/clientes/1/cobranca"},
+		for (String[] rota : List.of(new String[]{"GET", "/api/equipe/planos"}, new String[]{"POST", "/api/equipe/planos"},
+				new String[]{"PATCH", "/api/equipe/planos/x"},
+				new String[]{"POST", "/api/equipe/planos/x/precos"}, new String[]{"GET", "/api/equipe/planos/x/assinaturas"},
+				new String[]{"GET", "/api/equipe/clientes/1/cobranca"},
 				new String[]{"POST", "/api/equipe/clientes/1/assinatura"}, new String[]{"POST", "/api/equipe/clientes/1/assinatura/condicoes"},
-				new String[]{"POST", "/api/equipe/clientes/1/assinatura/condicoes/1/encerrar"}, new String[]{"POST", "/api/equipe/clientes/1/pagamentos/manual"},
+				new String[]{"POST", "/api/equipe/clientes/1/assinatura/condicoes/1/encerrar"},
+				new String[]{"POST", "/api/equipe/clientes/1/pagamentos/manual"},
 				new String[]{"POST", "/api/equipe/clientes/1/assinatura/suspender"}, new String[]{"POST", "/api/equipe/clientes/1/assinatura/reativar"},
 				new String[]{"POST", "/api/equipe/clientes/1/assinatura/cancelar"}, new String[]{"GET", "/api/equipe/cobranca/previa"},
 				new String[]{"POST", "/api/equipe/clientes/1/assinatura/asaas"}, new String[]{"POST", "/api/equipe/clientes/1/assinatura/asaas/sincronizar"},

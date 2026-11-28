@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.cobranca.RepositorioDaCobranca;
 
 /**
  * O SQL do Asaas na camada da equipe (spec A, A2 e A3): a conta e a assinatura ligadas ao Asaas, a cobrança que o Asaas diz e a caixa de entrada do webhook. Não abre camada nem
@@ -25,7 +26,8 @@ public class RepositorioDoAsaas {
 	}
 
 	/** O que a cobrança lida do Asaas vira no banco. */
-	public record Cobranca(String asaasId, @Nullable String asaasAssinaturaId, long valorCentavos, String forma, @Nullable String estado, String asaasEstado, LocalDate vencimento,
+	public record Cobranca(String asaasId, @Nullable String asaasAssinaturaId, long valorCentavos, String forma, @Nullable String estado, String asaasEstado,
+			LocalDate vencimento,
 			@Nullable OffsetDateTime pagoEm, @Nullable String linkFatura) {
 	}
 
@@ -54,13 +56,16 @@ public class RepositorioDoAsaas {
 	}
 
 	public void ligarConta(long clienteId, String asaasClienteId) {
-		jdbc.sql("UPDATE equipe.conta SET asaas_cliente_id = ?, atualizado_em = ? WHERE cliente_id = ? AND asaas_cliente_id IS NULL").params(asaasClienteId, agora(), clienteId)
+		jdbc.sql("UPDATE equipe.conta SET asaas_cliente_id = ?, atualizado_em = ? WHERE cliente_id = ? AND asaas_cliente_id IS NULL")
+				.params(asaasClienteId, agora(), clienteId)
 				.update();
 	}
 
 	public void ligarAssinatura(long assinaturaId, String asaasAssinaturaId, String forma, long valorCentavos) {
-		jdbc.sql("UPDATE equipe.assinatura SET asaas_assinatura_id = ?, forma = ?, valor_no_asaas_centavos = ?, valor_no_asaas_pendente = false, atualizado_em = ? "
-				+ "WHERE id = ? AND asaas_assinatura_id IS NULL").params(asaasAssinaturaId, forma, valorCentavos, agora(), assinaturaId).update();
+		jdbc.sql(
+				"UPDATE equipe.assinatura SET asaas_assinatura_id = ?, forma = ?, valor_no_asaas_centavos = ?, valor_no_asaas_pendente = false, atualizado_em = ? "
+						+ "WHERE id = ? AND asaas_assinatura_id IS NULL")
+				.params(asaasAssinaturaId, forma, valorCentavos, agora(), assinaturaId).update();
 	}
 
 	public Optional<Long> clienteDoAsaas(String asaasClienteId) {
@@ -69,7 +74,8 @@ public class RepositorioDoAsaas {
 
 	/** A assinatura (id) do cliente que tem este id no Asaas. */
 	public Optional<Long> assinaturaDoAsaas(long clienteId, String asaasAssinaturaId) {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_assinatura_id = ? AND cliente_id = ?").params(asaasAssinaturaId, clienteId).query(Long.class).optional();
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_assinatura_id = ? AND cliente_id = ?").params(asaasAssinaturaId, clienteId)
+				.query(Long.class).optional();
 	}
 
 	public Optional<String> estadoDoPagamento(String asaasId) {
@@ -81,15 +87,17 @@ public class RepositorioDoAsaas {
 	 * gravado (ou {@code pendente} se a cobrança é nova).
 	 */
 	public void gravarCobranca(long assinaturaId, long clienteId, Cobranca c) {
-		jdbc.sql("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, asaas_cobranca_id, asaas_assinatura_id, valor_centavos, forma, estado, vencimento, pago_em, link_fatura, "
-				+ "asaas_estado, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, coalesce(?, 'pendente'), ?, ?, ?, ?, ?, ?) "
-				+ "ON CONFLICT (asaas_cobranca_id) DO UPDATE SET valor_centavos = excluded.valor_centavos, forma = excluded.forma, "
-				+ "estado = coalesce(?, equipe.pagamento.estado), vencimento = excluded.vencimento, pago_em = excluded.pago_em, "
-				+ "link_fatura = coalesce(excluded.link_fatura, equipe.pagamento.link_fatura), asaas_estado = excluded.asaas_estado, "
-				+ "asaas_assinatura_id = excluded.asaas_assinatura_id, atualizado_em = excluded.atualizado_em "
-				+ "WHERE NOT (equipe.pagamento.forma = 'manual' AND equipe.pagamento.estado = 'pago' AND coalesce(?, 'x') IN ('pendente', 'atrasado'))")
-				.params(assinaturaId, clienteId, c.asaasId(), c.asaasAssinaturaId(), c.valorCentavos(), c.forma(), c.estado(), c.vencimento(), c.pagoEm(), c.linkFatura(),
-						c.asaasEstado(), agora(), agora(), c.estado(), c.estado())
+		jdbc.sql(
+				"INSERT INTO equipe.pagamento (assinatura_id, cliente_id, asaas_cobranca_id, asaas_assinatura_id, valor_centavos, forma, estado, vencimento, pago_em, link_fatura, "
+						+ "asaas_estado, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, coalesce(?, 'pendente'), ?, ?, ?, ?, ?, ?) "
+						+ "ON CONFLICT (asaas_cobranca_id) DO UPDATE SET valor_centavos = excluded.valor_centavos, forma = excluded.forma, "
+						+ "estado = coalesce(?, equipe.pagamento.estado), vencimento = excluded.vencimento, pago_em = excluded.pago_em, "
+						+ "link_fatura = coalesce(excluded.link_fatura, equipe.pagamento.link_fatura), asaas_estado = excluded.asaas_estado, "
+						+ "asaas_assinatura_id = excluded.asaas_assinatura_id, atualizado_em = excluded.atualizado_em "
+						+ "WHERE NOT (equipe.pagamento.forma = 'manual' AND equipe.pagamento.estado = 'pago' AND coalesce(?, 'x') IN ('pendente', 'atrasado'))")
+				.params(RepositorioDaCobranca.p(assinaturaId, clienteId, c.asaasId(), c.asaasAssinaturaId(), c.valorCentavos(), c.forma(), c.estado(),
+						c.vencimento(),
+						c.pagoEm(), c.linkFatura(), c.asaasEstado(), agora(), agora(), c.estado(), c.estado()))
 				.update();
 	}
 
@@ -99,7 +107,8 @@ public class RepositorioDoAsaas {
 	}
 
 	public void marcarCancelada(String asaasId) {
-		jdbc.sql("UPDATE equipe.pagamento SET estado = 'cancelado', asaas_estado = 'DELETED', atualizado_em = ? WHERE asaas_cobranca_id = ? AND NOT (forma = 'manual' AND estado = 'pago')")
+		jdbc.sql(
+				"UPDATE equipe.pagamento SET estado = 'cancelado', asaas_estado = 'DELETED', atualizado_em = ? WHERE asaas_cobranca_id = ? AND NOT (forma = 'manual' AND estado = 'pago')")
 				.params(agora(), asaasId).update();
 	}
 
@@ -109,7 +118,8 @@ public class RepositorioDoAsaas {
 
 	/** O id da assinatura no Asaas se o cancelamento dela lá ainda está pendente (a assinatura local já está cancelada). */
 	public Optional<String> cancelamentoPendente(long assinaturaId) {
-		return jdbc.sql("SELECT asaas_assinatura_id FROM equipe.assinatura WHERE id = ? AND cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL").param(assinaturaId)
+		return jdbc.sql("SELECT asaas_assinatura_id FROM equipe.assinatura WHERE id = ? AND cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL")
+				.param(assinaturaId)
 				.query(String.class).optional();
 	}
 
@@ -119,7 +129,9 @@ public class RepositorioDoAsaas {
 
 	public void valorNoAsaas(long assinaturaId, @Nullable Long centavos, boolean pendente) {
 		jdbc.sql("UPDATE equipe.assinatura SET valor_no_asaas_centavos = coalesce(?, valor_no_asaas_centavos), valor_no_asaas_pendente = ? "
-				+ "WHERE id = ? AND (?::bigint IS NOT NULL OR valor_no_asaas_pendente <> ?)").params(centavos, pendente, assinaturaId, centavos, pendente).update();
+				+ "WHERE id = ? AND (?::bigint IS NOT NULL OR valor_no_asaas_pendente <> ?)")
+				.params(RepositorioDaCobranca.p(centavos, pendente, assinaturaId, centavos, pendente))
+				.update();
 	}
 
 	public void valorDaCobranca(long pagamentoId, long centavos) {
@@ -131,9 +143,11 @@ public class RepositorioDoAsaas {
 	/** Grava o evento; falso se já havia um com este id (a repetição). {@code estado}: {@code recebido} ou, para o que não usamos, {@code ignorado}. */
 	public boolean registrarEvento(String eventoId, String tipo, @Nullable String cobrancaId, String estado, @Nullable String corpo) {
 		OffsetDateTime agora = agora();
-		return jdbc.sql("INSERT INTO equipe.evento_asaas (asaas_evento_id, tipo, asaas_cobranca_id, estado, corpo, tentativas, tentativa_em, recebido_em, tratado_em) "
-				+ "VALUES (?, ?, ?, ?, ?::jsonb, 1, ?, ?, ?) ON CONFLICT (asaas_evento_id) DO NOTHING")
-				.params(eventoId, tipo, cobrancaId, estado, corpo, agora, agora, "ignorado".equals(estado) ? agora : null).update() > 0;
+		return jdbc.sql(
+				"INSERT INTO equipe.evento_asaas (asaas_evento_id, tipo, asaas_cobranca_id, estado, corpo, tentativas, tentativa_em, recebido_em, tratado_em) "
+						+ "VALUES (?, ?, ?, ?, ?::jsonb, 1, ?, ?, ?) ON CONFLICT (asaas_evento_id) DO NOTHING")
+				.params(RepositorioDaCobranca.p(eventoId, tipo, cobrancaId, estado, corpo, agora, agora, "ignorado".equals(estado) ? agora : null)).update()
+				> 0;
 	}
 
 	private static final String COLUNAS = "id, asaas_evento_id, tipo, asaas_cobranca_id, estado, corpo::text AS corpo, tentativas, tentativa_em";
@@ -153,8 +167,10 @@ public class RepositorioDoAsaas {
 	 */
 	public Optional<Evento> tomar(String eventoId, java.time.Duration prazo) {
 		OffsetDateTime agora = agora();
-		return jdbc.sql("UPDATE equipe.evento_asaas SET tentativas = tentativas + 1, tentativa_em = ? WHERE asaas_evento_id = ? AND estado = 'recebido' AND tentativa_em <= ? "
-				+ "RETURNING " + COLUNAS).params(agora, eventoId, agora.minus(prazo)).query((rs, i) -> evento(rs)).optional();
+		return jdbc.sql(
+				"UPDATE equipe.evento_asaas SET tentativas = tentativas + 1, tentativa_em = ? WHERE asaas_evento_id = ? AND estado = 'recebido' AND tentativa_em <= ? "
+						+ "RETURNING " + COLUNAS)
+				.params(agora, eventoId, agora.minus(prazo)).query((rs, i) -> evento(rs)).optional();
 	}
 
 	/** Os ids dos eventos {@code recebido} com a última tentativa mais velha que o prazo, do mais antigo ao mais novo. */
@@ -165,7 +181,8 @@ public class RepositorioDoAsaas {
 
 	/** Fecha o evento ({@code tratado}, {@code ignorado} ou {@code falhou}) e apaga o corpo; só se ainda está {@code recebido}. */
 	public boolean fechar(long id, String estado) {
-		return jdbc.sql("UPDATE equipe.evento_asaas SET estado = ?, corpo = NULL, tratado_em = ? WHERE id = ? AND estado = 'recebido'").params(estado, agora(), id).update() > 0;
+		return jdbc.sql("UPDATE equipe.evento_asaas SET estado = ?, corpo = NULL, tratado_em = ? WHERE id = ? AND estado = 'recebido'")
+				.params(estado, agora(), id).update() > 0;
 	}
 
 	/** O expurgo: apaga os eventos com mais de {@code dias} dias; só a tabela técnica, nunca cobrança nem histórico. */

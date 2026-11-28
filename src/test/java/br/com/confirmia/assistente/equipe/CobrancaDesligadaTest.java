@@ -30,7 +30,8 @@ class CobrancaDesligadaTest extends BaseDoCadastro {
 		var c = criarCliente("Clínica A", "a@exemplo.com.br");
 		naCamada(j -> j.sql("INSERT INTO equipe.plano (codigo, nome, ativo) VALUES ('teste-plano', 'Plano', true)").update());
 		naCamada(j -> j.sql("INSERT INTO equipe.assinatura (cliente_id, plano_id, periodicidade, estado, teste_ate, criado_em, atualizado_em) "
-				+ "SELECT ?, id, 'mensal', 'teste', '2026-10-01T00:00:00-03:00', now(), now() FROM equipe.plano WHERE codigo = 'teste-plano'").params(c.clienteId()).update());
+				+ "SELECT ?, id, 'mensal', 'teste', '2026-10-01T00:00:00-03:00', now(), now() FROM equipe.plano WHERE codigo = 'teste-plano'")
+				.params(c.clienteId()).update());
 		relogio.avancar(java.time.Duration.ofDays(90));
 		var volta = ForaDoContexto.chamar(() -> regua.volta());
 		assertThat(volta.tratadas()).isZero();
@@ -44,13 +45,16 @@ class CobrancaDesligadaTest extends BaseDoCadastro {
 		assertThat(contexto.getBeanNamesForType(ClienteDoAsaas.class)).isEmpty();
 		assertThat(contexto.getBeanNamesForType(ReprocessoDoAsaas.class)).isEmpty();
 		var c = criarCliente("Clínica A", "a@exemplo.com.br");
-		assertThat(status(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", tokenDaEquipe(), json("forma", "cartao")))).isEqualTo(404);
-		assertThat(status(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas/sincronizar", tokenDaEquipe(), (String) null))).isEqualTo(404);
+		assertThat(status(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", tokenDaEquipe(), json("forma", "cartao"))))
+				.isEqualTo(404);
+		assertThat(status(enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas/sincronizar", tokenDaEquipe(), (String) null)))
+				.isEqualTo(404);
 	}
 
 	@Test
 	void caa18_com_a_chave_do_webhook_desligada_a_rota_da_404_mesmo_com_o_token_certo() {
-		var r = enviar("POST", "/api/asaas/webhook", null, "{\"id\":\"evt_teste_1\",\"event\":\"PAYMENT_RECEIVED\"}", Map.of("asaas-access-token", "qualquer-token"));
+		var r = enviar("POST", "/api/asaas/webhook", null, "{\"id\":\"evt_teste_1\",\"event\":\"PAYMENT_RECEIVED\"}",
+				Map.of("asaas-access-token", "qualquer-token"));
 		assertThat(status(r)).isEqualTo(404);
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_asaas")).isZero();
 	}

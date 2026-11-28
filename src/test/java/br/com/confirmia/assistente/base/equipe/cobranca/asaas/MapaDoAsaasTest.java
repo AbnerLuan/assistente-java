@@ -15,7 +15,8 @@ class MapaDoAsaasTest {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	@ParameterizedTest
-	@CsvSource({"PENDING,pendente", "AWAITING_RISK_ANALYSIS,pendente", "CONFIRMED,pago", "RECEIVED,pago", "RECEIVED_IN_CASH,pago", "OVERDUE,atrasado", "REFUNDED,estornado",
+	@CsvSource({"PENDING,pendente", "AWAITING_RISK_ANALYSIS,pendente", "CONFIRMED,pago", "RECEIVED,pago", "RECEIVED_IN_CASH,pago", "OVERDUE,atrasado",
+			"REFUNDED,estornado",
 			"CHARGEBACK_REQUESTED,contestado", "CHARGEBACK_DISPUTE,contestado", "AWAITING_CHARGEBACK_REVERSAL,contestado"})
 	void o_mapa_de_status(String status, String estado) {
 		assertThat(MapaDoAsaas.estadoDoPagamento(status)).contains(estado);

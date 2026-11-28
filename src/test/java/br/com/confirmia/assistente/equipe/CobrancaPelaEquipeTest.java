@@ -45,8 +45,10 @@ class CobrancaPelaEquipeTest extends BaseDaCobranca {
 		assertThat(status(naEquipe("POST", url(c.clienteId(), ASSINATURA),
 				json("plano", "estetica-essencial", "periodicidade", "mensal", "teste_ate", "2026-12-05")))).as("a segunda").isEqualTo(409);
 		// o cliente da instalação nunca tem cobrança
-		assertThat(status(naEquipe("POST", url(1, ASSINATURA), json("plano", "estetica-essencial", "periodicidade", "mensal", "teste_ate", "2026-12-05")))).isEqualTo(422);
-		assertThat(status(naEquipe("POST", url(99, ASSINATURA), json("plano", "estetica-essencial", "periodicidade", "mensal", "teste_ate", "2026-12-05")))).isEqualTo(404);
+		assertThat(status(naEquipe("POST", url(1, ASSINATURA), json("plano", "estetica-essencial", "periodicidade", "mensal", "teste_ate", "2026-12-05"))))
+				.isEqualTo(422);
+		assertThat(status(naEquipe("POST", url(99, ASSINATURA), json("plano", "estetica-essencial", "periodicidade", "mensal", "teste_ate", "2026-12-05"))))
+				.isEqualTo(404);
 	}
 
 	@Test
@@ -97,9 +99,11 @@ class CobrancaPelaEquipeTest extends BaseDaCobranca {
 
 		var curta = naEquipe("POST", url(c.clienteId(), "/assinatura/condicoes"), json("tipo", "cortesia", "motivo", "ab", "fim", "2026-12-31"));
 		assertThat(status(curta)).as("motivo com 2 caracteres").isEqualTo(422);
-		assertThat(status(naEquipe("POST", url(c.clienteId(), "/assinatura/condicoes"), json("tipo", "cortesia", "motivo", "x".repeat(501), "fim", "2026-12-31"))))
+		assertThat(
+				status(naEquipe("POST", url(c.clienteId(), "/assinatura/condicoes"), json("tipo", "cortesia", "motivo", "x".repeat(501), "fim", "2026-12-31"))))
 				.isEqualTo(422);
-		var r = naEquipe("POST", url(c.clienteId(), "/assinatura/condicoes"), json("tipo", "cortesia", "motivo", "parceria com a clínica", "fim", "2026-12-31"));
+		var r = naEquipe("POST", url(c.clienteId(), "/assinatura/condicoes"),
+				json("tipo", "cortesia", "motivo", "parceria com a clínica", "fim", "2026-12-31"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		assertThat(corpo(r).get("cortesias_no_mes").asInt()).isEqualTo(1);
 		assertThat(escalarNaCamada(Boolean.class, "SELECT cortesia FROM equipe.assinatura WHERE id = ?", id)).as("o espelho").isTrue();
@@ -110,7 +114,8 @@ class CobrancaPelaEquipeTest extends BaseDaCobranca {
 		assertThat(status(encerrada)).isEqualTo(200);
 		assertThat(escalarNaCamada(Boolean.class, "SELECT cortesia FROM equipe.assinatura WHERE id = ?", id)).isFalse();
 		assertThat(status(naEquipe("POST", url(c.clienteId(), "/assinatura/condicoes/" + condicao + "/encerrar"), json("motivo", "de novo")))).isEqualTo(409);
-		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.condicao_comercial WHERE id = ? AND encerrada_em IS NOT NULL", condicao)).as("a linha continua lá")
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.condicao_comercial WHERE id = ? AND encerrada_em IS NOT NULL", condicao))
+				.as("a linha continua lá")
 				.isEqualTo(1);
 	}
 
@@ -129,7 +134,8 @@ class CobrancaPelaEquipeTest extends BaseDaCobranca {
 	void caa7_no_dia_seguinte_ao_fim_a_regua_trata_a_cortesia_como_vencida_sem_ninguem_encerrar() {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-11-20");
-		assertThat(status(naEquipe("POST", url(c.clienteId(), "/assinatura/condicoes"), json("tipo", "cortesia", "motivo", "ate dia 25", "fim", "2026-11-25")))).isEqualTo(201);
+		assertThat(status(naEquipe("POST", url(c.clienteId(), "/assinatura/condicoes"), json("tipo", "cortesia", "motivo", "ate dia 25", "fim", "2026-11-25"))))
+				.isEqualTo(201);
 		hoje(2026, 11, 25);
 		assertThat(voltaDaRegua().mudancas()).as("o teste acabou, mas a cortesia vigente não atrasa: só passa de teste a ativa").isEqualTo(1);
 		assertThat(estadoDaAssinatura(id)).isEqualTo("ativa");
@@ -146,7 +152,8 @@ class CobrancaPelaEquipeTest extends BaseDaCobranca {
 		var r = naEquipe("POST", url(c.clienteId(), "/pagamentos/manual"),
 				json("valor_centavos", 29_700, "vencimento", "2026-11-25", "pago_em", "2026-11-24", "motivo", "Pix direto na conta"));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
-		var linha = linhasNaCamada("SELECT forma, estado, valor_centavos, baixa_manual_motivo, baixa_manual_por FROM equipe.pagamento WHERE assinatura_id = ?", id).get(0);
+		var linha = linhasNaCamada("SELECT forma, estado, valor_centavos, baixa_manual_motivo, baixa_manual_por FROM equipe.pagamento WHERE assinatura_id = ?",
+				id).get(0);
 		assertThat(linha).containsEntry("forma", "manual").containsEntry("estado", "pago").containsEntry("valor_centavos", 29_700L)
 				.containsEntry("baixa_manual_motivo", "Pix direto na conta").containsEntry("baixa_manual_por", 1L);
 		assertThat(auditoria(c.clienteId(), "/api/equipe/clientes/{id}/pagamentos/manual")).isEqualTo(1);

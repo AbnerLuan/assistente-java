@@ -31,7 +31,8 @@ public class TratamentoDoEvento {
 	private final AvisosDaCobranca avisos;
 	private final ConfigDoAsaas config;
 
-	TratamentoDoEvento(RepositorioDoAsaas repositorio, RepositorioDaCobranca cobrancas, ObjectProvider<ClienteDoAsaas> asaas, AplicadorDePagamentos aplicador, Cobranca cobranca,
+	TratamentoDoEvento(RepositorioDoAsaas repositorio, RepositorioDaCobranca cobrancas, ObjectProvider<ClienteDoAsaas> asaas, AplicadorDePagamentos aplicador,
+			Cobranca cobranca,
 			AvisosDaCobranca avisos, ConfigDoAsaas config) {
 		this.repositorio = repositorio;
 		this.cobrancas = cobrancas;
@@ -52,7 +53,8 @@ public class TratamentoDoEvento {
 			if (evento.tentativas() >= config.tentativas()) {
 				boolean fechou = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.fechar(evento.id(), "falhou"));
 				if (fechou) {
-					LOG.error("Evento {} do Asaas falhou depois de {} tentativas ({})", evento.asaasEventoId(), evento.tentativas(), falha.getClass().getSimpleName());
+					LOG.error("Evento {} do Asaas falhou depois de {} tentativas ({})", evento.asaasEventoId(), evento.tentativas(),
+							falha.getClass().getSimpleName());
 					avisos.aEquipe("evento-falhou:" + evento.id(), "Deu Retorno: evento do Asaas falhou", "Evento do Asaas falhou",
 							"O evento " + evento.asaasEventoId() + " (cobrança " + evento.asaasCobrancaId() + ") falhou depois de " + evento.tentativas()
 									+ " tentativas. A conciliação diária refaz a leitura; confira a fila do webhook no painel do Asaas.");

@@ -17,7 +17,8 @@ class ConfiguracaoDoAsaasTest {
 	private static final String CHAVE_DO_SANDBOX = "$aact_hmlg_000000000000SEGREDO-SINTETICO-DO-SANDBOX";
 	private static final String CHAVE_DE_PRODUCAO = "$aact_prod_000000000000SEGREDO-SINTETICO-DE-PRODUCAO";
 
-	private final ApplicationContextRunner contexto = new ApplicationContextRunner().withUserConfiguration(Segredos.class, ConfigDoAsaas.class, ClienteDoAsaas.class)
+	private final ApplicationContextRunner contexto = new ApplicationContextRunner()
+			.withUserConfiguration(Segredos.class, ConfigDoAsaas.class, ClienteDoAsaas.class)
 			.withInitializer(c -> c.getBeanFactory().setConversionService(ApplicationConversionService.getSharedInstance()))
 			.withPropertyValues("assistente.perfil=ATENDIMENTO", "assistente.cobranca.asaas.prazo=2s");
 
@@ -31,7 +32,8 @@ class ConfiguracaoDoAsaasTest {
 
 	@Test
 	void caa16_chave_do_sandbox_com_a_url_de_producao_nao_sobe_e_a_mensagem_cita_so_o_prefixo() {
-		contexto.withPropertyValues("assistente.cobranca.asaas.ativo=true", "assistente.cobranca.asaas.url=https://api.asaas.com/v3", "assistente.cobranca.asaas.api-key=" + CHAVE_DO_SANDBOX)
+		contexto.withPropertyValues("assistente.cobranca.asaas.ativo=true", "assistente.cobranca.asaas.url=https://api.asaas.com/v3",
+				"assistente.cobranca.asaas.api-key=" + CHAVE_DO_SANDBOX)
 				.run(c -> {
 					assertThat(c).hasFailed();
 					String mensagem = causaRaiz(c.getStartupFailure());
@@ -65,12 +67,14 @@ class ConfiguracaoDoAsaasTest {
 		contexto.withPropertyValues("assistente.cobranca.asaas.ativo=true", "assistente.cobranca.asaas.url=https://api-sandbox.asaas.com/v3",
 				"assistente.cobranca.asaas.api-key=" + CHAVE_DO_SANDBOX).run(c -> {
 					assertThat(c).hasNotFailed().hasSingleBean(ClienteDoAsaas.class);
-					assertThat(c.getBean(ConfigDoAsaas.class).chave()).as("o comprimento lido é o esperado, sem imprimir a chave").hasSize(CHAVE_DO_SANDBOX.length());
+					assertThat(c.getBean(ConfigDoAsaas.class).chave()).as("o comprimento lido é o esperado, sem imprimir a chave")
+							.hasSize(CHAVE_DO_SANDBOX.length());
 				});
 		contexto.withPropertyValues("assistente.cobranca.asaas.ativo=true", "assistente.cobranca.asaas.url=https://api.asaas.com/v3",
 				"assistente.cobranca.asaas.api-key=" + CHAVE_DE_PRODUCAO).run(c -> assertThat(c).hasNotFailed());
 		contexto.withPropertyValues("assistente.cobranca.asaas.ativo=true", "assistente.cobranca.asaas.url=http://127.0.0.1:9/v3",
-				"assistente.cobranca.asaas.api-key=" + CHAVE_DO_SANDBOX).run(c -> assertThat(c).as("loopback dos testes: nenhuma das duas URLs").hasNotFailed());
+				"assistente.cobranca.asaas.api-key=" + CHAVE_DO_SANDBOX)
+				.run(c -> assertThat(c).as("loopback dos testes: nenhuma das duas URLs").hasNotFailed());
 	}
 
 	@Test
@@ -80,9 +84,10 @@ class ConfiguracaoDoAsaasTest {
 			assertThat(c).doesNotHaveBean(ClienteDoAsaas.class);
 			assertThat(c.getBean(ConfigDoAsaas.class).ativo()).isFalse();
 		});
-		contexto.withPropertyValues("assistente.cobranca.asaas.api-key=" + CHAVE_DO_SANDBOX, "assistente.cobranca.asaas.url=https://api.asaas.com/v3").run(c -> {
-			assertThat(c).as("desligado, a conferência nem roda").hasNotFailed();
-			assertThat(c).doesNotHaveBean(ClienteDoAsaas.class);
-		});
+		contexto.withPropertyValues("assistente.cobranca.asaas.api-key=" + CHAVE_DO_SANDBOX, "assistente.cobranca.asaas.url=https://api.asaas.com/v3")
+				.run(c -> {
+					assertThat(c).as("desligado, a conferência nem roda").hasNotFailed();
+					assertThat(c).doesNotHaveBean(ClienteDoAsaas.class);
+				});
 	}
 }

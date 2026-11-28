@@ -41,6 +41,11 @@ public class RepositorioDaCobranca {
 		this.relogio = relogio;
 	}
 
+	/** Os parâmetros de uma consulta, com nulos (o {@code params(Object...)} do JdbcClient não declara que aceita nulo). */
+	public static List<@Nullable Object> p(@Nullable Object... valores) {
+		return java.util.Arrays.asList(valores);
+	}
+
 	OffsetDateTime agora() {
 		return OffsetDateTime.now(relogio);
 	}
@@ -53,7 +58,8 @@ public class RepositorioDaCobranca {
 
 	/** Trava a assinatura viva do cliente (a última, se todas canceladas) e devolve o id; vazio sem assinatura. */
 	public Optional<Long> travarDoCliente(long clienteId) {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE cliente_id = ? ORDER BY (estado <> 'cancelada') DESC, id DESC LIMIT 1 FOR UPDATE").param(clienteId)
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE cliente_id = ? ORDER BY (estado <> 'cancelada') DESC, id DESC LIMIT 1 FOR UPDATE")
+				.param(clienteId)
 				.query(Long.class).optional();
 	}
 
@@ -83,7 +89,8 @@ public class RepositorioDaCobranca {
 	public long inserirAssinatura(long clienteId, long planoId, String periodicidade, OffsetDateTime testeAte, long precoId) {
 		OffsetDateTime agora = agora();
 		return jdbc.sql("INSERT INTO equipe.assinatura (cliente_id, plano_id, periodicidade, estado, teste_ate, preco_id, criado_em, atualizado_em) "
-				+ "VALUES (?, ?, ?, 'teste', ?, ?, ?, ?) RETURNING id").params(clienteId, planoId, periodicidade, testeAte, precoId, agora, agora).query(Long.class)
+				+ "VALUES (?, ?, ?, 'teste', ?, ?, ?, ?) RETURNING id").params(clienteId, planoId, periodicidade, testeAte, precoId, agora, agora)
+				.query(Long.class)
 				.single();
 	}
 
@@ -92,7 +99,7 @@ public class RepositorioDaCobranca {
 			@Nullable String cancelamentoMotivo, boolean cancelamentoNoAsaasPendente) {
 		jdbc.sql("UPDATE equipe.assinatura SET estado = ?, suspensa_por = ?, cortesia = ?, cancelada_em = coalesce(?, cancelada_em), "
 				+ "cancelamento_motivo = coalesce(?, cancelamento_motivo), cancelamento_no_asaas_pendente = cancelamento_no_asaas_pendente OR ?, atualizado_em = ? WHERE id = ?")
-				.params(estado, suspensaPor, cortesia, canceladaEm, cancelamentoMotivo, cancelamentoNoAsaasPendente, agora(), assinaturaId).update();
+				.params(p(estado, suspensaPor, cortesia, canceladaEm, cancelamentoMotivo, cancelamentoNoAsaasPendente, agora(), assinaturaId)).update();
 	}
 
 	/** Mantém o espelho {@code assinatura.cortesia} (a lista do suporte lê sem calcular). */
@@ -102,7 +109,8 @@ public class RepositorioDaCobranca {
 
 	/** Efetiva o reajuste pendente cujo {@code reajuste_em} chegou: a assinatura passa à versão nova e limpa as duas colunas. Devolve o motivo da versão, ou vazio se não havia nada a efetivar. */
 	public Optional<String> efetivarReajuste(long assinaturaId, LocalDate hoje) {
-		Optional<String> motivo = jdbc.sql("SELECT p.motivo FROM equipe.assinatura a JOIN equipe.preco_do_plano p ON p.id = a.reajuste_preco_id WHERE a.id = ? AND a.reajuste_em <= ?")
+		Optional<String> motivo = jdbc.sql(
+				"SELECT p.motivo FROM equipe.assinatura a JOIN equipe.preco_do_plano p ON p.id = a.reajuste_preco_id WHERE a.id = ? AND a.reajuste_em <= ?")
 				.params(assinaturaId, hoje).query(String.class).optional();
 		if (motivo.isPresent()) {
 			jdbc.sql("UPDATE equipe.assinatura SET preco_id = reajuste_preco_id, reajuste_preco_id = NULL, reajuste_em = NULL, atualizado_em = ? WHERE id = ?")
@@ -112,11 +120,12 @@ public class RepositorioDaCobranca {
 	}
 
 	public void marcarSuspensaPor(long assinaturaId, @Nullable String suspensaPor) {
-		jdbc.sql("UPDATE equipe.assinatura SET suspensa_por = ?, atualizado_em = ? WHERE id = ?").params(suspensaPor, agora(), assinaturaId).update();
+		jdbc.sql("UPDATE equipe.assinatura SET suspensa_por = ?, atualizado_em = ? WHERE id = ?").params(p(suspensaPor, agora(), assinaturaId)).update();
 	}
 
 	public void agendarCancelamento(long assinaturaId, LocalDate cancelarEm, String motivo) {
-		jdbc.sql("UPDATE equipe.assinatura SET cancelar_em = ?, cancelamento_motivo = ?, atualizado_em = ? WHERE id = ?").params(cancelarEm, motivo, agora(), assinaturaId)
+		jdbc.sql("UPDATE equipe.assinatura SET cancelar_em = ?, cancelamento_motivo = ?, atualizado_em = ? WHERE id = ?")
+				.params(cancelarEm, motivo, agora(), assinaturaId)
 				.update();
 	}
 
@@ -126,20 +135,25 @@ public class RepositorioDaCobranca {
 	}
 
 	/** O id do evento gravado. */
-	public long registrarEvento(long assinaturaId, long clienteId, String acao, String de, String para, String origem, @Nullable String motivo, @Nullable Long membroId) {
+	public long registrarEvento(long assinaturaId, long clienteId, String acao, String de, String para, String origem, @Nullable String motivo,
+			@Nullable Long membroId) {
 		return jdbc.sql("INSERT INTO equipe.evento_da_assinatura (assinatura_id, cliente_id, acao, de, para, origem, motivo, membro_id, em) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id").params(assinaturaId, clienteId, acao, de, para, origem, motivo, membroId, agora()).query(Long.class)
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id").params(p(assinaturaId, clienteId, acao, de, para, origem, motivo, membroId, agora()))
+				.query(Long.class)
 				.single();
 	}
 
 	public boolean temEvento(long assinaturaId, String acao) {
-		return jdbc.sql("SELECT 1 FROM equipe.evento_da_assinatura WHERE assinatura_id = ? AND acao = ? LIMIT 1").params(assinaturaId, acao).query(Integer.class)
+		return jdbc.sql("SELECT 1 FROM equipe.evento_da_assinatura WHERE assinatura_id = ? AND acao = ? LIMIT 1").params(assinaturaId, acao)
+				.query(Integer.class)
 				.optional().isPresent();
 	}
 
-	public long inserirCondicao(long assinaturaId, long clienteId, String tipo, @Nullable Long valor, LocalDate inicio, @Nullable LocalDate fim, String motivo, long membroId) {
+	public long inserirCondicao(long assinaturaId, long clienteId, String tipo, @Nullable Long valor, LocalDate inicio, @Nullable LocalDate fim, String motivo,
+			long membroId) {
 		return jdbc.sql("INSERT INTO equipe.condicao_comercial (assinatura_id, cliente_id, tipo, valor, inicio, fim, motivo, criado_por, criado_em) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id").params(assinaturaId, clienteId, tipo, valor, inicio, fim, motivo, membroId, agora()).query(Long.class)
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id").params(p(assinaturaId, clienteId, tipo, valor, inicio, fim, motivo, membroId, agora()))
+				.query(Long.class)
 				.single();
 	}
 
@@ -162,18 +176,23 @@ public class RepositorioDaCobranca {
 
 	/** A cobrança em aberto da assinatura com este vencimento, se houver (a baixa manual a quita em vez de duplicar). */
 	public Optional<Long> pagamentoEmAberto(long assinaturaId, LocalDate vencimento) {
-		return jdbc.sql("SELECT id FROM equipe.pagamento WHERE assinatura_id = ? AND vencimento = ? AND estado IN ('pendente', 'atrasado') ORDER BY id LIMIT 1 FOR UPDATE")
+		return jdbc.sql(
+				"SELECT id FROM equipe.pagamento WHERE assinatura_id = ? AND vencimento = ? AND estado IN ('pendente', 'atrasado') ORDER BY id LIMIT 1 FOR UPDATE")
 				.params(assinaturaId, vencimento).query(Long.class).optional();
 	}
 
 	public void quitarManualmente(long pagamentoId, long valorCentavos, OffsetDateTime pagoEm, String motivo, long membroId) {
-		jdbc.sql("UPDATE equipe.pagamento SET forma = 'manual', estado = 'pago', valor_centavos = ?, pago_em = ?, baixa_manual_motivo = ?, baixa_manual_por = ?, "
-				+ "atualizado_em = ? WHERE id = ?").params(valorCentavos, pagoEm, motivo, membroId, agora(), pagamentoId).update();
+		jdbc.sql(
+				"UPDATE equipe.pagamento SET forma = 'manual', estado = 'pago', valor_centavos = ?, pago_em = ?, baixa_manual_motivo = ?, baixa_manual_por = ?, "
+						+ "atualizado_em = ? WHERE id = ?")
+				.params(valorCentavos, pagoEm, motivo, membroId, agora(), pagamentoId).update();
 	}
 
-	public long inserirBaixaManual(long assinaturaId, long clienteId, long valorCentavos, LocalDate vencimento, OffsetDateTime pagoEm, String motivo, long membroId) {
-		return jdbc.sql("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, pago_em, baixa_manual_motivo, baixa_manual_por, "
-				+ "criado_em, atualizado_em) VALUES (?, ?, ?, 'manual', 'pago', ?, ?, ?, ?, ?, ?) RETURNING id")
+	public long inserirBaixaManual(long assinaturaId, long clienteId, long valorCentavos, LocalDate vencimento, OffsetDateTime pagoEm, String motivo,
+			long membroId) {
+		return jdbc.sql(
+				"INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, pago_em, baixa_manual_motivo, baixa_manual_por, "
+						+ "criado_em, atualizado_em) VALUES (?, ?, ?, 'manual', 'pago', ?, ?, ?, ?, ?, ?) RETURNING id")
 				.params(assinaturaId, clienteId, valorCentavos, vencimento, pagoEm, motivo, membroId, agora(), agora()).query(Long.class).single();
 	}
 
@@ -185,12 +204,14 @@ public class RepositorioDaCobranca {
 
 	/** Assinaturas já canceladas cujo cancelamento no Asaas ainda não foi feito (A2). */
 	public List<Long> cancelamentosNoAsaasPendentes() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL ORDER BY id").query(Long.class).list();
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE cancelamento_no_asaas_pendente AND asaas_assinatura_id IS NOT NULL ORDER BY id")
+				.query(Long.class).list();
 	}
 
 	/** Assinaturas ligadas no Asaas, não canceladas (para conferir o valor e a conciliação). */
 	public List<Long> ligadasNoAsaas() {
-		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_assinatura_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id").query(Long.class).list();
+		return jdbc.sql("SELECT id FROM equipe.assinatura WHERE asaas_assinatura_id IS NOT NULL AND estado <> 'cancelada' ORDER BY id").query(Long.class)
+				.list();
 	}
 
 	public Optional<Long> clienteDaAssinatura(long assinaturaId) {
@@ -205,7 +226,8 @@ public class RepositorioDaCobranca {
 	/** Os eventos da assinatura, do mais novo ao mais velho (com o motivo e o membro: é só da equipe). */
 	public List<Map<String, Object>> eventos(long assinaturaId) {
 		return jdbc.sql("SELECT e.id, e.acao, e.de, e.para, e.origem, e.motivo, e.em, m.nome AS membro FROM equipe.evento_da_assinatura e "
-				+ "LEFT JOIN equipe.membro m ON m.id = e.membro_id WHERE e.assinatura_id = ? ORDER BY e.id DESC LIMIT 200").param(assinaturaId).query((rs, i) -> {
+				+ "LEFT JOIN equipe.membro m ON m.id = e.membro_id WHERE e.assinatura_id = ? ORDER BY e.id DESC LIMIT 200").param(assinaturaId)
+				.query((rs, i) -> {
 					var m = new LinkedHashMap<String, Object>();
 					m.put("id", rs.getLong("id"));
 					m.put("acao", rs.getString("acao"));

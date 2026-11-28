@@ -54,8 +54,10 @@ class ValorDaAssinaturaTest {
 	void condicao_que_comeca_ou_acaba_exatamente_no_vencimento_vale() {
 		assertThat(ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", 1_000L, DIA, null, null)), DIA)).isEqualTo(9_000);
 		assertThat(ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", 1_000L, DIA.minusDays(30), DIA, null)), DIA)).isEqualTo(9_000);
-		assertThat(ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", 1_000L, DIA.plusDays(1), null, null)), DIA)).as("ainda nao comecou").isEqualTo(BASE);
-		assertThat(ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", 1_000L, DIA.minusDays(30), DIA.minusDays(1), null)), DIA)).as("ja acabou").isEqualTo(BASE);
+		assertThat(ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", 1_000L, DIA.plusDays(1), null, null)), DIA)).as("ainda nao comecou")
+				.isEqualTo(BASE);
+		assertThat(ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", 1_000L, DIA.minusDays(30), DIA.minusDays(1), null)), DIA)).as("ja acabou")
+				.isEqualTo(BASE);
 	}
 
 	@Test
@@ -70,8 +72,11 @@ class ValorDaAssinaturaTest {
 
 	@Test
 	void desconto_que_zera_ou_passa_do_preco_e_recusado() {
-		assertThatThrownBy(() -> ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", BASE, DIA, null, null)), DIA)).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", BASE + 1, DIA, null, null)), DIA)).isInstanceOf(IllegalArgumentException.class);
-		assertThat(ValorDaAssinatura.calcular(BASE, List.of(c("desconto_percentual", 9_999L, DIA, null, null)), DIA)).as("99,99% deixa 1 centavo: vale").isEqualTo(1);
+		assertThatThrownBy(() -> ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", BASE, DIA, null, null)), DIA))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> ValorDaAssinatura.calcular(BASE, List.of(c("desconto_valor", BASE + 1, DIA, null, null)), DIA))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThat(ValorDaAssinatura.calcular(BASE, List.of(c("desconto_percentual", 9_999L, DIA, null, null)), DIA)).as("99,99% deixa 1 centavo: vale")
+				.isEqualTo(1);
 	}
 }

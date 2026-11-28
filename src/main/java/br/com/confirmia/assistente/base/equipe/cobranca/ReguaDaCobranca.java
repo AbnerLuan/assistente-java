@@ -130,7 +130,8 @@ public class ReguaDaCobranca implements SmartLifecycle {
 		if (jaAvisou || !avisos.fimDoTeste(assinaturaId, clienteId, fim)) {
 			return;
 		}
-		cobranca.naTransacao(() -> repositorio.registrarEvento(assinaturaId, clienteId, AVISO_FIM_DO_TESTE, "teste", "teste", "regua", "aviso à equipe: o teste termina em " + fim,
+		cobranca.naTransacao(() -> repositorio.registrarEvento(assinaturaId, clienteId, AVISO_FIM_DO_TESTE, "teste", "teste", "regua",
+				"aviso à equipe: o teste termina em " + fim,
 				null));
 	}
 

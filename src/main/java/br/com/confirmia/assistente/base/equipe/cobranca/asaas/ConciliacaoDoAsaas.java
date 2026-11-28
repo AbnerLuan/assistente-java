@@ -44,7 +44,8 @@ public class ConciliacaoDoAsaas implements SmartLifecycle {
 	private volatile @Nullable LocalDate ultimoDia;
 	private volatile @Nullable Thread thread;
 
-	ConciliacaoDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, Cobranca cobranca, AplicadorDePagamentos aplicador, Clock relogio, Monotonico monotonico,
+	ConciliacaoDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, Cobranca cobranca, AplicadorDePagamentos aplicador, Clock relogio,
+			Monotonico monotonico,
 			@Value("${assistente.cobranca.conciliacao.horario:06:00}") String horario,
 			@Value("${assistente.cobranca.conciliacao.tarefas-de-fundo:true}") boolean laco) {
 		this.asaas = asaas;
@@ -74,8 +75,9 @@ public class ConciliacaoDoAsaas implements SmartLifecycle {
 		int falhas = 0;
 		for (long id : ids) {
 			try {
-				String asaasId = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.clienteDaAssinatura(id).map(repositorio::fatos).map(f -> f.assinatura().asaasAssinaturaId())
-						.orElse(null));
+				String asaasId = ContextoDoCliente
+						.naCamadaDaEquipe(() -> repositorio.clienteDaAssinatura(id).map(repositorio::fatos).map(f -> f.assinatura().asaasAssinaturaId())
+								.orElse(null));
 				if (asaasId == null) {
 					continue;
 				}

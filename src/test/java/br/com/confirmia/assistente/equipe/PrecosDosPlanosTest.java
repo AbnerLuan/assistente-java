@@ -35,11 +35,13 @@ class PrecosDosPlanosTest extends BaseDaCobranca {
 			corpo.put("vigente_desde", desde);
 		}
 		corpo.put("motivo", "reajuste de teste");
-		return naEquipe("POST", "/api/equipe/planos/estetica-essencial/precos", json(corpo.entrySet().stream().flatMap(e -> java.util.stream.Stream.of(e.getKey(), e.getValue())).toArray()));
+		return naEquipe("POST", "/api/equipe/planos/estetica-essencial/precos",
+				json(corpo.entrySet().stream().flatMap(e -> java.util.stream.Stream.of(e.getKey(), e.getValue())).toArray()));
 	}
 
 	private long precoVigente(long assinatura) {
-		return escalarNaCamada(Long.class, "SELECT p.valor_centavos FROM equipe.assinatura a JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.id = ?", assinatura);
+		return escalarNaCamada(Long.class, "SELECT p.valor_centavos FROM equipe.assinatura a JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.id = ?",
+				assinatura);
 	}
 
 	@Test
@@ -95,9 +97,11 @@ class PrecosDosPlanosTest extends BaseDaCobranca {
 		assertThat(status(recusada)).isEqualTo(422);
 		assertThat(estadoDaAssinatura(existente)).isEqualTo("teste");
 
-		var nova = naEquipe("POST", "/api/equipe/planos", json("codigo", "plano-novo", "nome", "Plano novo", "precos", Map.of("mensal", 10_000, "anual", 100_000), "motivo", "teste"));
+		var nova = naEquipe("POST", "/api/equipe/planos",
+				json("codigo", "plano-novo", "nome", "Plano novo", "precos", Map.of("mensal", 10_000, "anual", 100_000), "motivo", "teste"));
 		assertThat(status(nova)).as(texto(nova)).isEqualTo(201);
-		assertThat(status(naEquipe("POST", "/api/equipe/planos", json("codigo", "plano-novo", "nome", "Repetido", "precos", Map.of("mensal", 1, "anual", 1), "motivo", "teste"))))
+		assertThat(status(naEquipe("POST", "/api/equipe/planos",
+				json("codigo", "plano-novo", "nome", "Repetido", "precos", Map.of("mensal", 1, "anual", 1), "motivo", "teste"))))
 				.isEqualTo(409);
 		var emPlanoNovo = naEquipe("POST", "/api/equipe/clientes/" + b.clienteId() + "/assinatura",
 				json("plano", "plano-novo", "periodicidade", "mensal", "teste_ate", "2026-12-30"));
@@ -209,10 +213,13 @@ class PrecosDosPlanosTest extends BaseDaCobranca {
 		assertThat(status(versao("mensal", NOVO, primeira, "todas_em_dias".equals(primeira) ? 30 : null, "2026-11-21"))).isEqualTo(201);
 		long primeiro = escalarNaCamada(Long.class, "SELECT reajuste_preco_id FROM equipe.assinatura WHERE id = ?", ids[2]);
 		assertThat(status(versao("mensal", NOVO + 1_000, "novas", null, "2026-11-22"))).isEqualTo(201);
-		assertThat(escalarNaCamada(Long.class, "SELECT reajuste_preco_id FROM equipe.assinatura WHERE id = ?", ids[2])).as("novas não toca no pendente").isEqualTo(primeiro);
+		assertThat(escalarNaCamada(Long.class, "SELECT reajuste_preco_id FROM equipe.assinatura WHERE id = ?", ids[2])).as("novas não toca no pendente")
+				.isEqualTo(primeiro);
 		assertThat(status(versao("mensal", NOVO + 2_000, "todas_em_dias", 10, "2026-11-23"))).isEqualTo(201);
-		assertThat(escalarNaCamada(Long.class, "SELECT reajuste_preco_id FROM equipe.assinatura WHERE id = ?", ids[2])).as("vale a última escolha").isNotEqualTo(primeiro);
-		assertThat(escalarNaCamada(Long.class, "SELECT valor_centavos FROM equipe.preco_do_plano WHERE id = (SELECT reajuste_preco_id FROM equipe.assinatura WHERE id = ?)", ids[2]))
+		assertThat(escalarNaCamada(Long.class, "SELECT reajuste_preco_id FROM equipe.assinatura WHERE id = ?", ids[2])).as("vale a última escolha")
+				.isNotEqualTo(primeiro);
+		assertThat(escalarNaCamada(Long.class,
+				"SELECT valor_centavos FROM equipe.preco_do_plano WHERE id = (SELECT reajuste_preco_id FROM equipe.assinatura WHERE id = ?)", ids[2]))
 				.isEqualTo(NOVO + 2_000);
 	}
 
@@ -238,7 +245,8 @@ class PrecosDosPlanosTest extends BaseDaCobranca {
 		assertThat(corpo(obter("/api/equipe/planos", tokenDaEquipe())).get(0).get("vigentes").get("mensal").asLong()).isEqualTo(1_234_500);
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-12-30");
-		assertThat(corpo(obter("/api/equipe/clientes/" + c.clienteId() + "/cobranca", tokenDaEquipe())).get("assinatura").get("valor_hoje_centavos").asLong()).isEqualTo(1_234_500);
+		assertThat(corpo(obter("/api/equipe/clientes/" + c.clienteId() + "/cobranca", tokenDaEquipe())).get("assinatura").get("valor_hoje_centavos").asLong())
+				.isEqualTo(1_234_500);
 		assertThat(id).isPositive();
 	}
 

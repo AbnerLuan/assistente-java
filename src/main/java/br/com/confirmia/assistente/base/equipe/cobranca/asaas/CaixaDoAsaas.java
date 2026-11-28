@@ -58,7 +58,8 @@ public class CaixaDoAsaas {
 		}
 		String tipo = raiz.get("event").asString();
 		JsonNode pagamento = raiz.get("payment");
-		String pagamentoId = pagamento != null && pagamento.isObject() && pagamento.get("id") != null && pagamento.get("id").isString() ? pagamento.get("id").asString() : null;
+		String pagamentoId = pagamento != null && pagamento.isObject() && pagamento.get("id") != null && pagamento.get("id").isString()
+				? pagamento.get("id").asString() : null;
 		String eventoId = idDoEvento(raiz, tipo, pagamento, pagamentoId);
 		boolean usamos = tipo.startsWith("PAYMENT_") && !tipo.endsWith("_VIEWED") && pagamentoId != null;
 		if (!usamos) {

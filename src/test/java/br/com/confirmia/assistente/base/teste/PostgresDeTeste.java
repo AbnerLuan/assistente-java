@@ -484,7 +484,8 @@ public final class PostgresDeTeste {
 	 */
 	public static void semearODono(Banco banco) {
 		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
-			s.execute("TRUNCATE equipe.membro, equipe.ativacao, equipe.pagamento, equipe.assinatura, equipe.plano, equipe.conta, equipe.evento_asaas RESTART IDENTITY CASCADE");
+			s.execute(
+					"TRUNCATE equipe.membro, equipe.ativacao, equipe.pagamento, equipe.assinatura, equipe.plano, equipe.conta, equipe.evento_asaas RESTART IDENTITY CASCADE");
 			try (var inserir = c.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
 					+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
 				inserir.setString(1, LOGIN_DO_DONO);
@@ -502,7 +503,8 @@ public final class PostgresDeTeste {
 		try (Statement s = dono.createStatement()) {
 			s.execute("select set_config('app.camada', 'equipe', false)");
 			try {
-				s.execute("TRUNCATE equipe.membro, equipe.ativacao, equipe.pagamento, equipe.assinatura, equipe.plano, equipe.conta, equipe.evento_asaas RESTART IDENTITY CASCADE");
+				s.execute(
+						"TRUNCATE equipe.membro, equipe.ativacao, equipe.pagamento, equipe.assinatura, equipe.plano, equipe.conta, equipe.evento_asaas RESTART IDENTITY CASCADE");
 				try (var inserir = dono.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
 						+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
 					inserir.setString(1, LOGIN_DO_DONO);

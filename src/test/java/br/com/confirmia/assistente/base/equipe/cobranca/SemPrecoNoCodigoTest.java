@@ -41,8 +41,10 @@ class SemPrecoNoCodigoTest {
 	private static List<String> formas(long centavos) {
 		String reais = String.valueOf(centavos / 100);
 		String agrupado = reais.length() > 3 ? reais.substring(0, reais.length() - 3) + "." + reais.substring(reais.length() - 3) : reais;
-		return List.of(String.valueOf(centavos), centavos / 100 + "." + String.format("%02d", centavos % 100), centavos / 100 + "," + String.format("%02d", centavos % 100),
-				agrupado + "," + String.format("%02d", centavos % 100), centavos % 100 == 0 && centavos / 100 >= 1000 ? agrupado : agrupado + "," + String.format("%02d", centavos % 100),
+		return List.of(String.valueOf(centavos), centavos / 100 + "." + String.format("%02d", centavos % 100),
+				centavos / 100 + "," + String.format("%02d", centavos % 100),
+				agrupado + "," + String.format("%02d", centavos % 100),
+				centavos % 100 == 0 && centavos / 100 >= 1000 ? agrupado : agrupado + "," + String.format("%02d", centavos % 100),
 				centavos % 100 == 0 && centavos / 100 >= 1000 ? reais : reais + "," + String.format("%02d", centavos % 100));
 	}
 
@@ -70,7 +72,8 @@ class SemPrecoNoCodigoTest {
 					List<String> linhas = Files.readAllLines(arquivo, StandardCharsets.UTF_8);
 					for (int i = 0; i < linhas.size(); i++) {
 						String linha = linhas.get(i);
-						if (linha.strip().startsWith("*") || linha.strip().startsWith("/*") || linha.strip().startsWith("//") || linha.strip().startsWith("#")) {
+						if (linha.strip().startsWith("*") || linha.strip().startsWith("/*") || linha.strip().startsWith("//")
+								|| linha.strip().startsWith("#")) {
 							continue;
 						}
 						for (Pattern p : padroes) {
@@ -89,7 +92,8 @@ class SemPrecoNoCodigoTest {
 	void caa29_nenhuma_propriedade_de_preco_existe() throws IOException {
 		try (Stream<Path> arquivos = Files.walk(Path.of("src/main/resources"))) {
 			for (Path arquivo : arquivos.filter(a -> a.getFileName().toString().startsWith("application")).toList()) {
-				assertThat(Files.readString(arquivo, StandardCharsets.UTF_8)).as(arquivo.toString()).doesNotContainPattern("(?m)^\\s*assistente\\.[\\w.-]*preco[\\w.-]*\\s*[=:]");
+				assertThat(Files.readString(arquivo, StandardCharsets.UTF_8)).as(arquivo.toString())
+						.doesNotContainPattern("(?m)^\\s*assistente\\.[\\w.-]*preco[\\w.-]*\\s*[=:]");
 			}
 		}
 		try (Stream<Path> fontes = Files.walk(Path.of("src/main/java"))) {

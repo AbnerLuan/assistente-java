@@ -277,7 +277,8 @@ public final class AsaasFalso implements AutoCloseable {
 				continue;
 			}
 			int i = par.indexOf('=');
-			m.put(URLDecoder.decode(i < 0 ? par : par.substring(0, i), StandardCharsets.UTF_8), i < 0 ? "" : URLDecoder.decode(par.substring(i + 1), StandardCharsets.UTF_8));
+			m.put(URLDecoder.decode(i < 0 ? par : par.substring(0, i), StandardCharsets.UTF_8),
+					i < 0 ? "" : URLDecoder.decode(par.substring(i + 1), StandardCharsets.UTF_8));
 		}
 		return m;
 	}
@@ -297,7 +298,8 @@ public final class AsaasFalso implements AutoCloseable {
 		switch (partes[0]) {
 			case "customers" -> {
 				if (metodo.equals("GET")) {
-					return lista(clientes.values().stream().filter(c -> p.get("externalReference") == null || p.get("externalReference").equals(c.get("externalReference"))).toList());
+					return lista(clientes.values().stream()
+							.filter(c -> p.get("externalReference") == null || p.get("externalReference").equals(c.get("externalReference"))).toList());
 				}
 				var novo = new LinkedHashMap<String, Object>(JSON.readValue(corpo, Map.class));
 				String id = "cus_teste_" + sequencia.incrementAndGet();
@@ -321,7 +323,8 @@ public final class AsaasFalso implements AutoCloseable {
 	private Object assinaturas(String metodo, String[] partes, Map<String, String> p, String corpo) {
 		if (partes.length == 1) {
 			if (metodo.equals("GET")) {
-				return lista(assinaturas.values().stream().filter(a -> p.get("externalReference") == null || p.get("externalReference").equals(a.get("externalReference"))).toList());
+				return lista(assinaturas.values().stream()
+						.filter(a -> p.get("externalReference") == null || p.get("externalReference").equals(a.get("externalReference"))).toList());
 			}
 			var nova = new LinkedHashMap<String, Object>(JSON.readValue(corpo, Map.class));
 			if (!clientes.containsKey(nova.get("customer"))) {
@@ -331,7 +334,8 @@ public final class AsaasFalso implements AutoCloseable {
 			nova.put("id", id);
 			nova.put("object", "subscription");
 			assinaturas.put(id, nova);
-			cobranca((String) nova.get("customer"), id, "PENDING", (String) nova.get("nextDueDate"), String.valueOf(nova.get("value")), (String) nova.get("billingType"));
+			cobranca((String) nova.get("customer"), id, "PENDING", (String) nova.get("nextDueDate"), String.valueOf(nova.get("value")),
+					(String) nova.get("billingType"));
 			return nova;
 		}
 		var existente = assinaturas.get(partes[1]);

@@ -3,6 +3,8 @@ package br.com.confirmia.assistente.base.equipe.cobranca.asaas;
 import java.math.BigDecimal;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
+
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -26,7 +28,7 @@ public final class MapaDoAsaas {
 		});
 	}
 
-	public static String forma(String billingType) {
+	public static String forma(@Nullable String billingType) {
 		return switch (billingType == null ? "" : billingType) {
 			case "CREDIT_CARD", "DEBIT_CARD" -> "cartao";
 			case "PIX" -> "pix";

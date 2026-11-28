@@ -28,7 +28,8 @@ public class SincronizacaoDoAsaas {
 	private final Cobranca cobranca;
 	private final AplicadorDePagamentos aplicador;
 
-	SincronizacaoDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca, AplicadorDePagamentos aplicador) {
+	SincronizacaoDoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca,
+			AplicadorDePagamentos aplicador) {
 		this.asaas = asaas;
 		this.repositorio = repositorio;
 		this.repositorioDoAsaas = repositorioDoAsaas;

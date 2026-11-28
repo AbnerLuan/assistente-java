@@ -34,7 +34,8 @@ class VoltaDaV29ParaV28Test {
 		var conhecidas = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").placeholders(placeholders).load();
 		String alvo = java.util.Arrays.stream(conhecidas.info().all()).map(m -> m.getVersion().getVersion()).filter(v -> Integer.parseInt(v) < 29)
 				.max(java.util.Comparator.comparingInt(Integer::parseInt)).orElseThrow();
-		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target(alvo).placeholders(placeholders).load();
+		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target(alvo).placeholders(placeholders)
+				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 29 é de versão futura para a imagem anterior").isZero();
 		anterior.validate();
 		assertThat(anterior.info().current().getVersion().getVersion()).as("a V29 segue aplicada").isEqualTo("29");
@@ -55,7 +56,8 @@ class VoltaDaV29ParaV28Test {
 				assertThat(jdbc.sql("SELECT situacao_do_cliente(1)").query(String.class).single()).as("o que o webhook da Evolution lê").isEqualTo("ativo");
 			});
 			// a imagem anterior grava a situação pela função da C1 (só as saídas de pendente): a da V29 não a atrapalha
-			ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT equipe.mudar_situacao_do_cliente(1, 'ativo', 'suspenso')").query(Boolean.class).single()).equals(Boolean.FALSE);
+			ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT equipe.mudar_situacao_do_cliente(1, 'ativo', 'suspenso')").query(Boolean.class).single())
+					.equals(Boolean.FALSE);
 		}
 		finally {
 			pool.close();
@@ -72,6 +74,7 @@ class VoltaDaV29ParaV28Test {
 	void a_v29_so_acrescenta_e_o_deploy_conhece_o_elo_29_para_28() throws IOException {
 		String sql = Files.readString(Path.of("src/main/resources/db/migration/V29__cobranca_asaas.sql"));
 		assertThat(sql).doesNotContainPattern("(?im)^[ \\t]*(DROP[ \\t]+(TABLE|FUNCTION|COLUMN)|TRUNCATE|DELETE)\\b")
-				.doesNotContainPattern("(?im)^[ \\t]*ALTER[ \\t]+TABLE[ \\t]+(?!equipe[.](assinatura|pagamento|plano|preco_do_plano|condicao_comercial|evento_da_assinatura|evento_asaas)\\s)");
+				.doesNotContainPattern(
+						"(?im)^[ \\t]*ALTER[ \\t]+TABLE[ \\t]+(?!equipe[.](assinatura|pagamento|plano|preco_do_plano|condicao_comercial|evento_da_assinatura|evento_asaas)\\s)");
 	}
 }

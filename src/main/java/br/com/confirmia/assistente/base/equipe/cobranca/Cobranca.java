@@ -67,7 +67,8 @@ public class Cobranca {
 	private final ClienteDaInstalacao instalacao;
 	private final ObjectProvider<DoAsaas> doAsaas;
 
-	Cobranca(RepositorioDaCobranca repositorio, TransactionTemplate transacao, Clock relogio, ConfigDaCobranca config, AvisosDaCobranca avisos, AuditoriaDoAcesso auditoria,
+	Cobranca(RepositorioDaCobranca repositorio, TransactionTemplate transacao, Clock relogio, ConfigDaCobranca config, AvisosDaCobranca avisos,
+			AuditoriaDoAcesso auditoria,
 			ClienteDaInstalacao instalacao, ObjectProvider<DoAsaas> doAsaas) {
 		this.repositorio = repositorio;
 		this.transacao = transacao;
@@ -116,7 +117,8 @@ public class Cobranca {
 			assinatura.put("plano", a.planoCodigo());
 			assinatura.put("plano_nome", a.planoNome());
 			assinatura.put("periodicidade", a.periodicidade());
-			assinatura.put("teste_ate", f.fimDoTeste(hoje) == null ? null : f.fimDoTeste(hoje).toString());
+			LocalDate fimDoTeste = f.fimDoTeste(hoje);
+			assinatura.put("teste_ate", fimDoTeste == null ? null : fimDoTeste.toString());
 			assinatura.put("suspensa_por", a.suspensaPor());
 			assinatura.put("cancelar_em", a.cancelarEm() == null ? null : a.cancelarEm().toString());
 			assinatura.put("dias_de_atraso", r.diasDeAtraso());
@@ -166,7 +168,8 @@ public class Cobranca {
 	private int cortesiasNoMes() {
 		YearMonth mes = YearMonth.from(hoje());
 		var zona = relogio.getZone();
-		return repositorio.cortesiasCriadas(mes.atDay(1).atStartOfDay(zona).toOffsetDateTime(), mes.plusMonths(1).atDay(1).atStartOfDay(zona).toOffsetDateTime());
+		return repositorio.cortesiasCriadas(mes.atDay(1).atStartOfDay(zona).toOffsetDateTime(),
+				mes.plusMonths(1).atDay(1).atStartOfDay(zona).toOffsetDateTime());
 	}
 
 	/**
@@ -186,7 +189,8 @@ public class Cobranca {
 	// --- criar a assinatura e as condições ---
 
 	/** Cria a assinatura de um cliente existente (CAA.2): em {@code teste} até {@code testeAte}, na versão vigente do preço, com as condições iniciais. */
-	public Map<String, Object> criarAssinatura(long clienteId, String codigoDoPlano, String periodicidade, LocalDate testeAte, List<NovaCondicao> iniciais, Quem quem) {
+	public Map<String, Object> criarAssinatura(long clienteId, String codigoDoPlano, String periodicidade, LocalDate testeAte, List<NovaCondicao> iniciais,
+			Quem quem) {
 		var resposta = naTransacao(() -> {
 			String situacao = repositorio.situacaoDoCliente(clienteId).orElseThrow(() -> new ErroHttp(404, "Cliente não encontrado"));
 			if (clienteId == instalacao.id().valor()) {
@@ -210,10 +214,12 @@ public class Cobranca {
 					throw new ErroHttp(409, "assinatura_existente");
 				}
 			}
-			var versao = repositorio.precoVigente(plano.id(), periodicidade, OffsetDateTime.now(relogio)).orElseThrow(() -> new ErroHttp(422, "plano_sem_preco"));
+			var versao = repositorio.precoVigente(plano.id(), periodicidade, OffsetDateTime.now(relogio))
+					.orElseThrow(() -> new ErroHttp(422, "plano_sem_preco"));
 			long id;
 			try {
-				id = repositorio.inserirAssinatura(clienteId, plano.id(), periodicidade, testeAte.atStartOfDay(relogio.getZone()).toOffsetDateTime(), versao.id());
+				id = repositorio.inserirAssinatura(clienteId, plano.id(), periodicidade, testeAte.atStartOfDay(relogio.getZone()).toOffsetDateTime(),
+						versao.id());
 			}
 			catch (DuplicateKeyException corrida) {
 				throw new ErroHttp(409, "assinatura_existente");
@@ -222,7 +228,8 @@ public class Cobranca {
 				inserirCondicao(Objects.requireNonNull(repositorio.fatos(clienteId)), c, quem);
 			}
 			Mudanca m = recalcular(id, "equipe", quem, "assinatura criada");
-			repositorio.registrarEvento(id, clienteId, "criacao", "nenhuma", m.para(), "equipe", "assinatura criada no plano " + plano.codigo(), quem.membroId());
+			repositorio.registrarEvento(id, clienteId, "criacao", "nenhuma", m.para(), "equipe", "assinatura criada no plano " + plano.codigo(),
+					quem.membroId());
 			var saida = new LinkedHashMap<String, Object>();
 			saida.put("assinatura_id", id);
 			saida.put("estado", m.para());
@@ -243,7 +250,8 @@ public class Cobranca {
 			}
 			long condicaoId = inserirCondicao(f, nova, quem);
 			Mudanca m = recalcular(id, "equipe", quem, "condição " + nova.tipo());
-			repositorio.registrarEvento(id, clienteId, "condicao", m.para(), m.para(), "equipe", "condição " + nova.tipo() + " criada: " + nova.motivo(), quem.membroId());
+			repositorio.registrarEvento(id, clienteId, "condicao", m.para(), m.para(), "equipe", "condição " + nova.tipo() + " criada: " + nova.motivo(),
+					quem.membroId());
 			FatosDaCobranca depois = Objects.requireNonNull(repositorio.fatos(clienteId));
 			var condicao = new LinkedHashMap<String, Object>();
 			condicao.put("id", condicaoId);
@@ -274,7 +282,8 @@ public class Cobranca {
 				throw new ErroHttp(409, "condicao_ja_encerrada");
 			}
 			Mudanca mudanca = recalcular(id, "equipe", quem, "condição encerrada");
-			repositorio.registrarEvento(id, clienteId, "condicao_encerrada", mudanca.para(), mudanca.para(), "equipe", "condição " + condicaoId + " encerrada: " + motivo,
+			repositorio.registrarEvento(id, clienteId, "condicao_encerrada", mudanca.para(), mudanca.para(), "equipe",
+					"condição " + condicaoId + " encerrada: " + motivo,
 					quem.membroId());
 			return mudanca;
 		});
@@ -287,9 +296,10 @@ public class Cobranca {
 		LocalDate hoje = hoje();
 		String tipo = nova.tipo();
 		Long valor = nova.valor();
-		boolean comValor = ValorDaAssinatura.PRECO_ESPECIAL.equals(tipo) || ValorDaAssinatura.DESCONTO_VALOR.equals(tipo) || ValorDaAssinatura.DESCONTO_PERCENTUAL.equals(tipo);
-		if (comValor != (valor != null) || valor != null && valor <= 0
-				|| ValorDaAssinatura.DESCONTO_PERCENTUAL.equals(tipo) && valor != null && valor > 9999) {
+		boolean comValor = ValorDaAssinatura.PRECO_ESPECIAL.equals(tipo) || ValorDaAssinatura.DESCONTO_VALOR.equals(tipo)
+				|| ValorDaAssinatura.DESCONTO_PERCENTUAL.equals(tipo);
+		if (comValor != (valor != null) || (valor != null && valor <= 0)
+				|| (ValorDaAssinatura.DESCONTO_PERCENTUAL.equals(tipo) && valor != null && valor > 9999)) {
 			throw new ErroHttp(422, "valor_da_condicao");
 		}
 		LocalDate inicio = nova.inicio() == null ? hoje : nova.inicio();
@@ -346,7 +356,8 @@ public class Cobranca {
 				return existente;
 			}).orElseGet(() -> repositorio.inserirBaixaManual(id, clienteId, valorCentavos, vencimento, pagoEm, motivo, quem.membroId()));
 			Mudanca m = recalcular(id, "equipe", quem, "baixa manual");
-			repositorio.registrarEvento(id, clienteId, "baixa_manual", antes, m.para(), "equipe", "baixa manual do vencimento " + vencimento + ": " + motivo, quem.membroId());
+			repositorio.registrarEvento(id, clienteId, "baixa_manual", antes, m.para(), "equipe", "baixa manual do vencimento " + vencimento + ": " + motivo,
+					quem.membroId());
 			var saida = new LinkedHashMap<String, Object>();
 			saida.put("pagamento_id", pagamento);
 			saida.put("estado", m.para());
@@ -355,7 +366,8 @@ public class Cobranca {
 		Mudanca m = resposta.getKey();
 		depois(m, quem, "POST", "/api/equipe/clientes/{id}/pagamentos/manual");
 		if ("cancelada".equals(m.para())) {
-			avisos.aEquipe("baixa-cancelada:" + m.assinaturaId() + ":" + vencimento, "Deu Retorno: pagamento de assinatura cancelada (cliente " + clienteId + ")",
+			avisos.aEquipe("baixa-cancelada:" + m.assinaturaId() + ":" + vencimento,
+					"Deu Retorno: pagamento de assinatura cancelada (cliente " + clienteId + ")",
 					"Pagamento de assinatura cancelada", "Baixa manual registrada na assinatura cancelada " + m.assinaturaId() + " (cliente " + clienteId
 							+ "). O estado continua cancelado: decida se cria uma assinatura nova.");
 		}
@@ -438,7 +450,8 @@ public class Cobranca {
 		if (!atual.equals(novo)) {
 			boolean passouACancelada = resultado.estado() == Estado.CANCELADA;
 			repositorio.gravarApuracao(assinaturaId, novo, suspensaPor, f.cortesiaVigente(hoje), passouACancelada ? OffsetDateTime.now(relogio) : null,
-					passouACancelada ? "atraso de " + resultado.diasDeAtraso() + " dias" : null, passouACancelada && f.assinatura().asaasAssinaturaId() != null);
+					passouACancelada ? "atraso de " + resultado.diasDeAtraso() + " dias" : null,
+					passouACancelada && f.assinatura().asaasAssinaturaId() != null);
 			boolean suspensoAntes = suspenso(atual);
 			boolean suspensoDepois = suspenso(novo);
 			if (!suspensoAntes && suspensoDepois) {
@@ -447,7 +460,8 @@ public class Cobranca {
 			else if (suspensoAntes && !suspensoDepois) {
 				repositorio.mudarSituacao(clienteId, "suspenso", "ativo");
 			}
-			evento = repositorio.registrarEvento(assinaturaId, clienteId, "estado", atual, novo, origem, motivo != null ? motivo : motivoAutomatico(resultado.diasDeAtraso(), origem),
+			evento = repositorio.registrarEvento(assinaturaId, clienteId, "estado", atual, novo, origem,
+					motivo != null ? motivo : motivoAutomatico(resultado.diasDeAtraso(), origem),
 					quem == null ? null : quem.membroId());
 			LOG.info("Assinatura {} (cliente {}): {} -> {} ({})", assinaturaId, clienteId, atual, novo, origem);
 		}
@@ -487,7 +501,8 @@ public class Cobranca {
 				}));
 			}
 			catch (RuntimeException semAuditoria) {
-				LOG.error("A auditoria da ação na assinatura {} do cliente {} não foi gravada: {}", m.assinaturaId(), m.clienteId(), semAuditoria.getClass().getSimpleName());
+				LOG.error("A auditoria da ação na assinatura {} do cliente {} não foi gravada: {}", m.assinaturaId(), m.clienteId(),
+						semAuditoria.getClass().getSimpleName());
 			}
 		}
 		if (m.mudou()) {

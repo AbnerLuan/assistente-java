@@ -41,7 +41,8 @@ public class PrecosDosPlanos {
 	private final AvisosDaCobranca avisos;
 	private final ObjectProvider<DoAsaas> doAsaas;
 
-	PrecosDosPlanos(JdbcClient jdbc, TransactionTemplate transacao, Clock relogio, RepositorioDaCobranca repositorio, AvisosDaCobranca avisos, ObjectProvider<DoAsaas> doAsaas) {
+	PrecosDosPlanos(JdbcClient jdbc, TransactionTemplate transacao, Clock relogio, RepositorioDaCobranca repositorio, AvisosDaCobranca avisos,
+			ObjectProvider<DoAsaas> doAsaas) {
 		this.jdbc = jdbc;
 		this.transacao = transacao;
 		this.relogio = relogio;
@@ -56,14 +57,17 @@ public class PrecosDosPlanos {
 			var planos = new ArrayList<Map<String, Object>>();
 			OffsetDateTime agora = OffsetDateTime.now(relogio);
 			for (var p : jdbc.sql("SELECT id, codigo, nome, ativo FROM equipe.plano ORDER BY id")
-					.query((rs, i) -> new RepositorioDaCobranca.Plano(rs.getLong("id"), rs.getString("codigo"), rs.getString("nome"), rs.getBoolean("ativo"))).list()) {
+					.query((rs, i) -> new RepositorioDaCobranca.Plano(rs.getLong("id"), rs.getString("codigo"), rs.getString("nome"), rs.getBoolean("ativo")))
+					.list()) {
 				var plano = new LinkedHashMap<String, Object>();
 				plano.put("codigo", p.codigo());
 				plano.put("nome", p.nome());
 				plano.put("ativo", p.ativo());
-				List<Map<String, Object>> precos = jdbc.sql("SELECT x.id, x.periodicidade, x.valor_centavos, x.vigente_desde, x.aplicacao, x.dias_para_existentes, "
-						+ "x.existentes_a_partir_de, x.motivo, m.nome AS criado_por FROM equipe.preco_do_plano x LEFT JOIN equipe.membro m ON m.id = x.criado_por "
-						+ "WHERE x.plano_id = ? ORDER BY x.vigente_desde DESC, x.id DESC").param(p.id()).query((rs, i) -> {
+				List<Map<String, Object>> precos = jdbc
+						.sql("SELECT x.id, x.periodicidade, x.valor_centavos, x.vigente_desde, x.aplicacao, x.dias_para_existentes, "
+								+ "x.existentes_a_partir_de, x.motivo, m.nome AS criado_por FROM equipe.preco_do_plano x LEFT JOIN equipe.membro m ON m.id = x.criado_por "
+								+ "WHERE x.plano_id = ? ORDER BY x.vigente_desde DESC, x.id DESC")
+						.param(p.id()).query((rs, i) -> {
 							var m = new LinkedHashMap<String, Object>();
 							m.put("id", rs.getLong("id"));
 							m.put("periodicidade", rs.getString("periodicidade"));
@@ -94,10 +98,11 @@ public class PrecosDosPlanos {
 		try {
 			ContextoDoCliente.naCamadaDaEquipe(() -> transacao.execute(status -> {
 				OffsetDateTime agora = OffsetDateTime.now(relogio);
-				long id = jdbc.sql("INSERT INTO equipe.plano (codigo, nome, ativo) VALUES (?, ?, false) RETURNING id").params(codigo, nome).query(Long.class).single();
+				long id = jdbc.sql("INSERT INTO equipe.plano (codigo, nome, ativo) VALUES (?, ?, false) RETURNING id").params(codigo, nome).query(Long.class)
+						.single();
 				inserirVersao(id, "mensal", mensalCentavos, agora, "novas", null, null, motivo, quem.membroId());
 				inserirVersao(id, "anual", anualCentavos, agora, "novas", null, null, motivo, quem.membroId());
-				return null;
+				return Boolean.TRUE;
 			}));
 		}
 		catch (DuplicateKeyException repetido) {
@@ -108,8 +113,9 @@ public class PrecosDosPlanos {
 
 	/** Liga ou desliga o plano e muda o nome. Desligar não toca nas assinaturas existentes. {@code 404} se não existe. */
 	public void alterarPlano(String codigo, @Nullable String nome, @Nullable Boolean ativo, Cobranca.Quem quem) {
-		int linhas = ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("UPDATE equipe.plano SET nome = coalesce(?, nome), ativo = coalesce(?, ativo) WHERE codigo = ?")
-				.params(nome, ativo, codigo).update());
+		int linhas = ContextoDoCliente
+				.naCamadaDaEquipe(() -> jdbc.sql("UPDATE equipe.plano SET nome = coalesce(?, nome), ativo = coalesce(?, ativo) WHERE codigo = ?")
+						.params(RepositorioDaCobranca.p(nome, ativo, codigo)).update());
 		if (linhas == 0) {
 			throw new ErroHttp(404, "Plano não encontrado");
 		}
@@ -153,8 +159,10 @@ public class PrecosDosPlanos {
 			var afetadas = new ArrayList<Afetada>();
 			if (aPartirDe != null) {
 				final LocalDate quando = aPartirDe;
-				var linhas = jdbc.sql("UPDATE equipe.assinatura SET reajuste_preco_id = ?, reajuste_em = ?, atualizado_em = ? WHERE plano_id = ? AND periodicidade = ? "
-						+ "AND estado <> 'cancelada' RETURNING id, cliente_id, estado").params(precoId, quando, agora, plano, periodicidade)
+				var linhas = jdbc
+						.sql("UPDATE equipe.assinatura SET reajuste_preco_id = ?, reajuste_em = ?, atualizado_em = ? WHERE plano_id = ? AND periodicidade = ? "
+								+ "AND estado <> 'cancelada' RETURNING id, cliente_id, estado")
+						.params(precoId, quando, agora, plano, periodicidade)
 						.query((rs, i) -> new Object[]{rs.getLong("id"), rs.getLong("cliente_id"), rs.getString("estado")}).list();
 				for (Object[] linha : linhas) {
 					long assinatura = (Long) linha[0];
@@ -165,13 +173,15 @@ public class PrecosDosPlanos {
 				}
 			}
 			var saida = new LinkedHashMap<String, Object>();
-			saida.put("preco", Map.of("id", precoId, "periodicidade", periodicidade, "valor_centavos", valorCentavos, "vigente_desde", desde.toString(), "aplicacao",
-					aplicacao));
+			saida.put("preco",
+					Map.of("id", precoId, "periodicidade", periodicidade, "valor_centavos", valorCentavos, "vigente_desde", desde.toString(), "aplicacao",
+							aplicacao));
 			saida.put("existentes_a_partir_de", aPartirDe == null ? null : aPartirDe.toString());
 			saida.put("assinaturas_afetadas", afetadas.size());
 			return Map.entry((Map<String, Object>) saida, afetadas);
 		}));
-		var afetadas = Objects.requireNonNull(resultado).getValue();
+		var feito = Objects.requireNonNull(resultado);
+		var afetadas = feito.getValue();
 		for (Afetada a : afetadas) {
 			avisarOResponsavel(a.clienteId(), a.assinaturaId(), a.reajusteEm());
 			DoAsaas asaas = doAsaas.getIfAvailable();
@@ -180,14 +190,18 @@ public class PrecosDosPlanos {
 			}
 		}
 		LOG.info("Preço novo do plano {} ({}), aplicação {}: {} assinatura(s) afetada(s)", codigo, periodicidade, aplicacao, afetadas.size());
-		return resultado.getKey();
+		return feito.getKey();
 	}
 
-	private long inserirVersao(long planoId, String periodicidade, long valorCentavos, OffsetDateTime desde, String aplicacao, @Nullable Integer dias, @Nullable LocalDate aPartirDe,
+	private long inserirVersao(long planoId, String periodicidade, long valorCentavos, OffsetDateTime desde, String aplicacao, @Nullable Integer dias,
+			@Nullable LocalDate aPartirDe,
 			String motivo, long membroId) {
-		return jdbc.sql("INSERT INTO equipe.preco_do_plano (plano_id, periodicidade, valor_centavos, vigente_desde, aplicacao, dias_para_existentes, existentes_a_partir_de, "
-				+ "motivo, criado_por, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
-				.params(planoId, periodicidade, valorCentavos, desde, aplicacao, dias, aPartirDe, motivo, membroId, OffsetDateTime.now(relogio)).query(Long.class).single();
+		return jdbc.sql(
+				"INSERT INTO equipe.preco_do_plano (plano_id, periodicidade, valor_centavos, vigente_desde, aplicacao, dias_para_existentes, existentes_a_partir_de, "
+						+ "motivo, criado_por, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+				.params(RepositorioDaCobranca.p(planoId, periodicidade, valorCentavos, desde, aplicacao, dias, aPartirDe, motivo, membroId,
+						OffsetDateTime.now(relogio)))
+				.query(Long.class).single();
 	}
 
 	/** O aviso ao responsável (D15): o valor novo com as condições dele. Sem e-mail de cobrança ou sem carteiro, a tela da equipe lista quem avisar à mão. */
@@ -217,8 +231,10 @@ public class PrecosDosPlanos {
 					.orElseThrow(() -> new ErroHttp(404, "Plano não encontrado"));
 			OffsetDateTime agora = OffsetDateTime.now(relogio);
 			// Primeiro as linhas, depois a versão vigente de cada uma: uma consulta dentro do mapeador de outra pegaria uma segunda conexão do pool
-			var linhas = jdbc.sql("SELECT a.id, a.cliente_id, a.periodicidade, a.preco_id, a.reajuste_preco_id, a.reajuste_em, p.valor_centavos FROM equipe.assinatura a "
-					+ "LEFT JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.plano_id = ? AND a.estado <> 'cancelada' ORDER BY a.id").param(plano)
+			var linhas = jdbc.sql(
+					"SELECT a.id, a.cliente_id, a.periodicidade, a.preco_id, a.reajuste_preco_id, a.reajuste_em, p.valor_centavos FROM equipe.assinatura a "
+							+ "LEFT JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.plano_id = ? AND a.estado <> 'cancelada' ORDER BY a.id")
+					.param(plano)
 					.query((rs, i) -> {
 						var m = new LinkedHashMap<String, Object>();
 						m.put("cliente_id", rs.getLong("cliente_id"));
@@ -232,7 +248,7 @@ public class PrecosDosPlanos {
 						return (Map<String, Object>) m;
 					}).list();
 			for (var m : linhas) {
-				var vigente = repositorio.precoVigente(plano, (String) m.remove("periodicidade"), agora);
+				var vigente = repositorio.precoVigente(plano, String.valueOf(m.remove("periodicidade")), agora);
 				Long precoId = (Long) m.get("preco_id");
 				m.put("versao_vigente", precoId != null && vigente.isPresent() && vigente.get().id() == precoId);
 			}

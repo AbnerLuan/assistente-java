@@ -44,10 +44,11 @@ public class CobrancaDoCliente {
 		saida.put("estado", a.estado());
 		LocalDate fimDoTeste = f.fimDoTeste(hoje);
 		saida.put("teste_ate", fimDoTeste == null ? null : fimDoTeste.toString());
-		boolean atrasada = "atrasada".equals(a.estado()) || "suspensa".equals(a.estado()) && !"equipe".equals(a.suspensaPor());
+		boolean atrasada = "atrasada".equals(a.estado()) || ("suspensa".equals(a.estado()) && !"equipe".equals(a.suspensaPor()));
 		saida.put("dias_de_atraso", atrasada ? resultado.diasDeAtraso() : 0);
 		LocalDate maisAntigo = EstadoDaAssinatura.vencimentoEmAbertoMaisAntigo(entrada, hoje);
-		saida.put("suspensao_em", "atrasada".equals(a.estado()) && maisAntigo != null ? maisAntigo.plusDays(config.regras().diasParaSuspender()).toString() : null);
+		saida.put("suspensao_em",
+				"atrasada".equals(a.estado()) && maisAntigo != null ? maisAntigo.plusDays(config.regras().diasParaSuspender()).toString() : null);
 		saida.put("cortesia", f.cortesiaVigente(hoje));
 		if (!responsavel) {
 			return saida;
@@ -74,7 +75,8 @@ public class CobrancaDoCliente {
 			if ("cancelado".equals(p.estado())) {
 				continue;
 			}
-			if (("pendente".equals(p.estado()) || "atrasado".equals(p.estado())) && p.linkFatura() != null && (maisVelho == null || p.vencimento().isBefore(maisVelho))) {
+			if (("pendente".equals(p.estado()) || "atrasado".equals(p.estado())) && p.linkFatura() != null
+					&& (maisVelho == null || p.vencimento().isBefore(maisVelho))) {
 				maisVelho = p.vencimento();
 				link = p.linkFatura();
 			}

@@ -17,7 +17,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * Cada teste começa com o falso zerado.
  */
 @TestPropertySource(properties = {"assistente.cobranca.regua.modo=ativa", "assistente.cobranca.asaas.ativo=true", "assistente.cobranca.webhook.ativo=true",
-		"assistente.cobranca.asaas.api-key=" + AsaasFalso.CHAVE, "assistente.cobranca.webhook.token=" + BaseDaCobranca.TOKEN, "assistente.cobranca.asaas.prazo=2s",
+		"assistente.cobranca.asaas.api-key=" + AsaasFalso.CHAVE, "assistente.cobranca.webhook.token=" + BaseDaCobranca.TOKEN,
+		"assistente.cobranca.asaas.prazo=2s",
 		"assistente.cobranca.webhook.reprocesso.prazo=10m", "assistente.email.segundo-plano=false"})
 public abstract class BaseDaCobranca extends BaseDoCadastro {
 
@@ -47,7 +48,8 @@ public abstract class BaseDaCobranca extends BaseDoCadastro {
 	/** Um cliente ativo, criado pela equipe, com a conta de cobrança (documento e e-mail) que a aprovação criaria. */
 	protected ClienteCriado clienteComConta(String nome, String email) {
 		var c = criarCliente(nome, email);
-		naCamada(j -> j.sql("INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, criado_em, atualizado_em) VALUES (?, ?, '11.222.333/0001-81', ?, now(), now())")
+		naCamada(j -> j.sql(
+				"INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, criado_em, atualizado_em) VALUES (?, ?, '11.222.333/0001-81', ?, now(), now())")
 				.params(c.clienteId(), nome + " Ltda", email).update());
 		return c;
 	}
@@ -58,7 +60,8 @@ public abstract class BaseDaCobranca extends BaseDoCadastro {
 
 	/** Cria a assinatura no plano de estética, mensal, com o teste até a data dada; confere o 201. */
 	protected long assinar(long cliente, String testeAte) {
-		var r = naEquipe("POST", "/api/equipe/clientes/" + cliente + "/assinatura", json("plano", "estetica-essencial", "periodicidade", "mensal", "teste_ate", testeAte));
+		var r = naEquipe("POST", "/api/equipe/clientes/" + cliente + "/assinatura",
+				json("plano", "estetica-essencial", "periodicidade", "mensal", "teste_ate", testeAte));
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
 		return corpo(r).get("assinatura_id").asLong();
 	}

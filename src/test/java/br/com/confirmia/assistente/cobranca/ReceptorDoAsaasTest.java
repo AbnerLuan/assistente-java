@@ -58,7 +58,8 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 	}
 
 	private static String evento(String id, String tipo, String pagamento, String cliente, String statusDoCorpo) {
-		return "{\"id\":\"" + id + "\",\"event\":\"" + tipo + "\",\"dateCreated\":\"2026-11-26 10:00:00\",\"payment\":{\"id\":\"" + pagamento + "\",\"customer\":\"" + cliente
+		return "{\"id\":\"" + id + "\",\"event\":\"" + tipo + "\",\"dateCreated\":\"2026-11-26 10:00:00\",\"payment\":{\"id\":\"" + pagamento
+				+ "\",\"customer\":\"" + cliente
 				+ "\",\"status\":\"" + statusDoCorpo + "\",\"value\":1.00,\"dueDate\":\"2020-01-01\",\"description\":\"" + SENTINELA + "\"}}";
 	}
 
@@ -118,8 +119,10 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 			var r = webhook(evento("evt_teste_2", "PAYMENT_RECEIVED", pagamento, ASAAS.idDoCliente(), "RECEIVED"));
 			assertThat(status(r)).isEqualTo(200);
 			assertThat(texto(r)).isEqualTo("{\"ok\":true}");
-			assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_2'")).as("gravado antes da resposta").isEqualTo("recebido");
-			assertThat(escalarNaCamada(String.class, "SELECT corpo::text FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_2'")).contains("pay_teste");
+			assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_2'"))
+					.as("gravado antes da resposta").isEqualTo("recebido");
+			assertThat(escalarNaCamada(String.class, "SELECT corpo::text FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_2'"))
+					.contains("pay_teste");
 		}
 		finally {
 			ASAAS.soltar();
@@ -198,9 +201,11 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 		assertThat(status(webhook(evento("evt_teste_6", "PAYMENT_RECEIVED", pagamento, ASAAS.idDoCliente(), "PENDING")))).isEqualTo(200);
 		esperar("cliente reativado", () -> situacao(s[0]).equals("ativo"));
 		assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.pagamento WHERE asaas_cobranca_id = ?", pagamento)).isEqualTo("pago");
-		assertThat(escalarNaCamada(Long.class, "SELECT valor_centavos FROM equipe.pagamento WHERE asaas_cobranca_id = ?", pagamento)).as("o valor do Asaas, não o do corpo").isEqualTo(MENSAL);
+		assertThat(escalarNaCamada(Long.class, "SELECT valor_centavos FROM equipe.pagamento WHERE asaas_cobranca_id = ?", pagamento))
+				.as("o valor do Asaas, não o do corpo").isEqualTo(MENSAL);
 		assertThat(estadoDaAssinatura(s[1])).isEqualTo("ativa");
-		assertThat(escalarNaCamada(Boolean.class, "SELECT cartao_confirmado_em IS NOT NULL FROM equipe.assinatura WHERE id = ?", s[1])).as("o cartão confirmado (A4)").isTrue();
+		assertThat(escalarNaCamada(Boolean.class, "SELECT cartao_confirmado_em IS NOT NULL FROM equipe.assinatura WHERE id = ?", s[1]))
+				.as("o cartão confirmado (A4)").isTrue();
 		// chega depois um PAYMENT_OVERDUE velho da mesma cobrança: o Asaas diz RECEIVED, nada muda
 		assertThat(status(webhook(evento("evt_teste_7", "PAYMENT_OVERDUE", pagamento, ASAAS.idDoCliente(), "OVERDUE")))).isEqualTo(200);
 		esperar("o velho tratado", () -> eventos("tratado") == 2);
@@ -261,11 +266,13 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 		finally {
 			naCamada(j -> j.sql("ALTER TABLE equipe.evento_asaas_fora RENAME TO evento_asaas").update());
 		}
-		String grande = "{\"id\":\"evt_teste_11\",\"event\":\"PAYMENT_RECEIVED\",\"payment\":{\"id\":\"pay_teste_1\",\"description\":\"" + "x".repeat(70 * 1024) + "\"}}";
+		String grande = "{\"id\":\"evt_teste_11\",\"event\":\"PAYMENT_RECEIVED\",\"payment\":{\"id\":\"pay_teste_1\",\"description\":\"" + "x".repeat(70 * 1024)
+				+ "\"}}";
 		assertThat(status(webhook(grande))).isEqualTo(200);
 		assertThat(linhasDoEvento("evt_teste_11")).isZero();
 		assertThat(saida.getAll()).contains("acima de 65536 bytes");
-		for (String ruim : new String[]{"nao e json", "[]", "{}", "{\"event\":\"PAYMENT_RECEIVED\"}", "{\"id\":\"" + "i".repeat(10 * 1024) + "\",\"event\":\"PAYMENT_RECEIVED\",\"payment\":null}"}) {
+		for (String ruim : new String[]{"nao e json", "[]", "{}", "{\"event\":\"PAYMENT_RECEIVED\"}",
+				"{\"id\":\"" + "i".repeat(10 * 1024) + "\",\"event\":\"PAYMENT_RECEIVED\",\"payment\":null}"}) {
 			assertThat(status(webhook(ruim))).as(ruim.length() > 60 ? "id enorme" : ruim).isEqualTo(200);
 		}
 		assertThat(eventos("recebido")).as("nada que precise de tratamento ficou").isZero();
@@ -279,7 +286,8 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 		assertThat(status(webhook("{\"id\":\"evt_teste_13\",\"event\":\"CHECKOUT_VIEWED\",\"checkout\":{\"id\":\"chk_teste_1\"}}"))).isEqualTo(200);
 		assertThat(eventos("ignorado")).isEqualTo(2);
 		assertThat(ASAAS.pedidos()).as("sem pedido ao Asaas").isEmpty();
-		assertThat(escalarNaCamada(String.class, "SELECT coalesce(corpo::text, 'sem corpo') FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_12'")).isEqualTo("sem corpo");
+		assertThat(escalarNaCamada(String.class, "SELECT coalesce(corpo::text, 'sem corpo') FROM equipe.evento_asaas WHERE asaas_evento_id = 'evt_teste_12'"))
+				.isEqualTo("sem corpo");
 		// a cobrança de um cliente que não conhecemos: ignorado depois da leitura
 		String estranha = ASAAS.cobranca("cus_de_outra_conta", null, "RECEIVED", "2026-11-26", "10.00", "PIX");
 		assertThat(status(webhook(evento("evt_teste_14", "PAYMENT_RECEIVED", estranha, "cus_de_outra_conta", "RECEIVED")))).isEqualTo(200);
@@ -298,7 +306,8 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 		esperar("pago", () -> eventos("tratado") == 1);
 		carteiro.zerar();
 		ASAAS.status(pagamento, "CHARGEBACK_REQUESTED");
-		assertThat(status(webhook(evento("evt_teste_16", "PAYMENT_CHARGEBACK_REQUESTED", pagamento, ASAAS.idDoCliente(), "CHARGEBACK_REQUESTED")))).isEqualTo(200);
+		assertThat(status(webhook(evento("evt_teste_16", "PAYMENT_CHARGEBACK_REQUESTED", pagamento, ASAAS.idDoCliente(), "CHARGEBACK_REQUESTED"))))
+				.isEqualTo(200);
 		esperar("contestado", () -> eventos("tratado") == 2);
 		assertThat(escalarNaCamada(String.class, "SELECT estado FROM equipe.pagamento WHERE asaas_cobranca_id = ?", pagamento)).isEqualTo("contestado");
 		assertThat(carteiro.enviados()).anyMatch(e -> e.assunto().contains("contestado"));
@@ -339,17 +348,21 @@ class ReceptorDoAsaasTest extends BaseDaCobranca {
 		String tudo = saida.getAll() + texto(r) + texto(recusado) + texto(naEquipe("GET", "/api/equipe/clientes/" + c.clienteId() + "/cobranca", null));
 		for (String segredo : new String[]{TOKEN, AsaasFalso.CHAVE, "token-errado-sentinela-0002", SENTINELA}) {
 			assertThat(tudo).as("em log ou resposta").doesNotContain(segredo);
-			for (String tabela : List.of("equipe.evento_asaas", "equipe.pagamento", "equipe.evento_da_assinatura", "equipe.assinatura", "equipe.conta", "public.painel_auditoria")) {
-				assertThat(noBancoComoSuperusuario("SELECT count(*) FROM " + tabela + " t WHERE t::text LIKE '%" + segredo + "%'")).as(segredo + " em " + tabela).isZero();
+			for (String tabela : List.of("equipe.evento_asaas", "equipe.pagamento", "equipe.evento_da_assinatura", "equipe.assinatura", "equipe.conta",
+					"public.painel_auditoria")) {
+				assertThat(noBancoComoSuperusuario("SELECT count(*) FROM " + tabela + " t WHERE t::text LIKE '%" + segredo + "%'"))
+						.as(segredo + " em " + tabela).isZero();
 			}
 		}
 		// o expurgo: os de mais de 30 dias saem; o histórico de cobrança fica
 		var velho = relogio.instant().minus(Duration.ofDays(31)).atOffset(ZoneOffset.UTC);
-		naCamada(j -> j.sql("INSERT INTO equipe.evento_asaas (asaas_evento_id, tipo, estado, tentativas, tentativa_em, recebido_em) VALUES ('evt_velho', 'PAYMENT_RECEIVED', 'tratado', 1, ?, ?)")
+		naCamada(j -> j.sql(
+				"INSERT INTO equipe.evento_asaas (asaas_evento_id, tipo, estado, tentativas, tentativa_em, recebido_em) VALUES ('evt_velho', 'PAYMENT_RECEIVED', 'tratado', 1, ?, ?)")
 				.params(velho, velho).update());
 		long pagamentos = escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.pagamento");
 		long eventosDaAssinatura = escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_da_assinatura WHERE assinatura_id = ?", id);
-		var mensagens = partes.stream().filter(p -> p.getClass().getSimpleName().equals("ExpurgoDosEventosDoAsaas")).map(p -> ForaDoContexto.chamar(() -> p.expurgar())).toList();
+		var mensagens = partes.stream().filter(p -> p.getClass().getSimpleName().equals("ExpurgoDosEventosDoAsaas"))
+				.map(p -> ForaDoContexto.chamar(() -> p.expurgar())).toList();
 		assertThat(mensagens.getFirst()).isPresent();
 		assertThat(linhasDoEvento("evt_velho")).isZero();
 		assertThat(linhasDoEvento("evt_teste_17")).isEqualTo(1);

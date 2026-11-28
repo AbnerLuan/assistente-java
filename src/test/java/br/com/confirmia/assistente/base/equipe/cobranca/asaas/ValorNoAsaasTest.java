@@ -96,12 +96,14 @@ class ValorNoAsaasTest extends BaseDaCobranca {
 	@Test
 	void criar_e_encerrar_um_desconto_corrige_do_mesmo_jeito() {
 		ligado();
-		var r = naEquipe("POST", "/api/equipe/clientes/" + cliente + "/assinatura/condicoes", json("tipo", "desconto_valor", "valor", 1_000, "motivo", "desconto de teste"));
+		var r = naEquipe("POST", "/api/equipe/clientes/" + cliente + "/assinatura/condicoes",
+				json("tipo", "desconto_valor", "valor", 1_000, "motivo", "desconto de teste"));
 		assertThat(status(r)).isEqualTo(201);
 		assertThat(valor(idDaPendente())).isEqualByComparingTo("287.00");
 		assertThat(pedidosDeAssinatura()).isEqualTo(1);
 		long condicao = corpo(r).get("condicao").get("id").asLong();
-		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + cliente + "/assinatura/condicoes/" + condicao + "/encerrar", json("motivo", "acabou")))).isEqualTo(200);
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + cliente + "/assinatura/condicoes/" + condicao + "/encerrar", json("motivo", "acabou"))))
+				.isEqualTo(200);
 		assertThat(valor(idDaPendente())).isEqualByComparingTo("297.00");
 		assertThat(pedidosDeAssinatura()).isEqualTo(2);
 	}
@@ -113,7 +115,8 @@ class ValorNoAsaasTest extends BaseDaCobranca {
 		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + cliente + "/assinatura/condicoes",
 				json("tipo", "desconto_valor", "valor", 1_000, "fim", "2026-12-31", "motivo", "até o fim do ano")))).isEqualTo(201);
 		assertThat(valor(idDaPendente())).isEqualByComparingTo("287.00");
-		assertThat(escalarNaCamada(Long.class, "SELECT valor_no_asaas_centavos FROM equipe.assinatura WHERE id = ?", assinatura)).as("o próximo ciclo já sem o desconto").isEqualTo(MENSAL);
+		assertThat(escalarNaCamada(Long.class, "SELECT valor_no_asaas_centavos FROM equipe.assinatura WHERE id = ?", assinatura))
+				.as("o próximo ciclo já sem o desconto").isEqualTo(MENSAL);
 		assertThat(pedidosDeAssinatura()).as("o valor da assinatura não mudou").isZero();
 	}
 
@@ -136,7 +139,8 @@ class ValorNoAsaasTest extends BaseDaCobranca {
 		ASAAS.falharAsProximas("POST /subscriptions", 1);
 		preco("todas_em_dias", 30);
 		assertThat(escalarNaCamada(Boolean.class, "SELECT valor_no_asaas_pendente FROM equipe.assinatura WHERE id = ?", assinatura)).isTrue();
-		assertThat(escalarNaCamada(Long.class, "SELECT valor_no_asaas_centavos FROM equipe.assinatura WHERE id = ?", assinatura)).as("o valor lá não mudou").isEqualTo(MENSAL);
+		assertThat(escalarNaCamada(Long.class, "SELECT valor_no_asaas_centavos FROM equipe.assinatura WHERE id = ?", assinatura)).as("o valor lá não mudou")
+				.isEqualTo(MENSAL);
 		voltaDaRegua();
 		assertThat(escalarNaCamada(Boolean.class, "SELECT valor_no_asaas_pendente FROM equipe.assinatura WHERE id = ?", assinatura)).isFalse();
 		assertThat(escalarNaCamada(Long.class, "SELECT valor_no_asaas_centavos FROM equipe.assinatura WHERE id = ?", assinatura)).isEqualTo(NOVO);

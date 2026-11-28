@@ -28,7 +28,7 @@ public class AplicadorDePagamentos {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 
-	/** O que aconteceu: {@code mudanca} nula se a cobrança foi ignorada; {@code avisos} diz o que a equipe precisa saber depois do commit. */
+	/** O que aconteceu: {@code mudanca} nula se a cobrança foi ignorada; o {@code aviso} diz o que a equipe precisa saber depois do commit. */
 	public record Aplicado(@Nullable Mudanca mudanca, @Nullable String aviso, @Nullable String chaveDoAviso) {
 
 		public boolean ignorado() {
@@ -103,7 +103,8 @@ public class AplicadorDePagamentos {
 			throw new IllegalArgumentException("Cobrança " + asaasId + " do Asaas sem vencimento válido");
 		}
 		String link = texto(pagamento, "invoiceUrl");
-		var linha = new RepositorioDoAsaas.Cobranca(asaasId, doAsaas, MapaDoAsaas.centavos(pagamento.get("value")), MapaDoAsaas.forma(texto(pagamento, "billingType")), novo,
+		var linha = new RepositorioDoAsaas.Cobranca(asaasId, doAsaas, MapaDoAsaas.centavos(pagamento.get("value")),
+				MapaDoAsaas.forma(texto(pagamento, "billingType")), novo,
 				status == null ? "?" : status, vencimento, pagoEm(pagamento), link != null && link.startsWith("https://") ? link : null);
 		asaas.gravarCobranca(assinaturaId, clienteId, linha);
 		String estadoDepois = asaas.estadoDoPagamento(asaasId).orElse("pendente");
@@ -113,14 +114,16 @@ public class AplicadorDePagamentos {
 		String aviso = null;
 		String chave = null;
 		if (!estadoDepois.equals(estadoAntes) && ("estornado".equals(estadoDepois) || "contestado".equals(estadoDepois))) {
-			aviso = "A cobrança " + asaasId + " da assinatura " + assinaturaId + " (cliente " + clienteId + ") ficou " + estadoDepois + ". Nada foi suspenso: decida o que fazer.";
+			aviso = "A cobrança " + asaasId + " da assinatura " + assinaturaId + " (cliente " + clienteId + ") ficou " + estadoDepois
+					+ ". Nada foi suspenso: decida o que fazer.";
 			chave = estadoDepois + ":" + asaasId;
 		}
 		if (aviso == null && "pago".equals(estadoDepois) && !"pago".equals(estadoAntes)) {
 			var fatos = cobrancas.fatos(clienteId);
 			if (fatos != null && "cancelada".equals(fatos.assinatura().estado())) {
 				// D7: o pagamento de uma assinatura cancelada é registrado, não reativa nada, e a equipe decide (assinatura nova)
-				aviso = "A cobrança " + asaasId + " foi paga, mas a assinatura " + assinaturaId + " (cliente " + clienteId + ") está cancelada. Decida se cria uma assinatura nova.";
+				aviso = "A cobrança " + asaasId + " foi paga, mas a assinatura " + assinaturaId + " (cliente " + clienteId
+						+ ") está cancelada. Decida se cria uma assinatura nova.";
 				chave = "pago-cancelada:" + asaasId;
 			}
 		}
@@ -153,7 +156,9 @@ public class AplicadorDePagamentos {
 			cobranca.depois(aplicado.mudanca(), null, "POST", "asaas");
 		}
 		if (aplicado.aviso() != null && aplicado.chaveDoAviso() != null) {
-			avisos.aEquipe(aplicado.chaveDoAviso(), "Deu Retorno: cobrança " + aplicado.chaveDoAviso().split(":")[0], "Estorno ou contestação", aplicado.aviso());
+			avisos.aEquipe(aplicado.chaveDoAviso(), "Deu Retorno: cobrança " + aplicado.chaveDoAviso().substring(0, aplicado.chaveDoAviso().indexOf(':')),
+					"Estorno ou contestação",
+					aplicado.aviso());
 		}
 	}
 }

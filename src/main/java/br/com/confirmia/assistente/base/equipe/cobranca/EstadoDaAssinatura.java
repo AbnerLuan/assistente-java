@@ -49,7 +49,8 @@ public final class EstadoDaAssinatura {
 	 * Os fatos. {@code fimDoTeste}: o maior entre o {@code teste_ate} e o fim de um teste estendido vigente. {@code ultimoDiaGratis}: o último dia sem cobrança (o fim do teste ou o da
 	 * última cortesia, o que for maior; a cortesia encerrada vale até o dia em que foi encerrada). {@code cortesiaVigente}: a condição cortesia vale hoje.
 	 */
-	public record Entrada(boolean canceladaGravada, @Nullable LocalDate cancelarEm, boolean suspensaPelaEquipe, @Nullable LocalDate fimDoTeste, boolean cortesiaVigente,
+	public record Entrada(boolean canceladaGravada, @Nullable LocalDate cancelarEm, boolean suspensaPelaEquipe, @Nullable LocalDate fimDoTeste,
+			boolean cortesiaVigente,
 			@Nullable LocalDate ultimoDiaGratis, List<Parcela> cobrancas) {
 	}
 

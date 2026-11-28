@@ -23,7 +23,8 @@ public class ConfigDaCobranca {
 	private final int diasParaCancelar;
 	private final int avisoFimDoTesteDias;
 
-	ConfigDaCobranca(@Value("${assistente.cobranca.regua.modo:desligada}") String modo, @Value("${assistente.cobranca.regua.dias-para-suspender:5}") int diasParaSuspender,
+	ConfigDaCobranca(@Value("${assistente.cobranca.regua.modo:desligada}") String modo,
+			@Value("${assistente.cobranca.regua.dias-para-suspender:5}") int diasParaSuspender,
 			@Value("${assistente.cobranca.regua.dias-para-cancelar:15}") int diasParaCancelar,
 			@Value("${assistente.cobranca.regua.aviso-fim-do-teste-dias:3}") int avisoFimDoTesteDias) {
 		this.modo = switch (modo.strip().toLowerCase(java.util.Locale.ROOT)) {

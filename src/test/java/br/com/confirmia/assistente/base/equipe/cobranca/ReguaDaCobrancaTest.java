@@ -24,7 +24,8 @@ class ReguaDaCobrancaTest extends BaseDaCobranca {
 	}
 
 	private long eventosDeEstado(long assinatura) {
-		return escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_da_assinatura WHERE assinatura_id = ? AND acao = 'estado' AND para = 'suspensa'", assinatura);
+		return escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.evento_da_assinatura WHERE assinatura_id = ? AND acao = 'estado' AND para = 'suspensa'",
+				assinatura);
 	}
 
 	@Test
@@ -137,11 +138,13 @@ class ReguaDaCobrancaTest extends BaseDaCobranca {
 		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
 		long id = assinar(c.clienteId(), "2026-11-20");
 		noCliente(c.clienteId(), j -> j.sql("SELECT 1").query(Integer.class).single());
-		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(c.clienteId(), "UPDATE cliente SET situacao = 'encerrado' WHERE id = " + c.clienteId());
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(c.clienteId(),
+				"UPDATE cliente SET situacao = 'encerrado' WHERE id = " + c.clienteId());
 		hoje(2026, 12, 20);
 		assertThat(voltaDaRegua().tratadas()).isZero();
 		assertThat(estadoDaAssinatura(id)).isEqualTo("teste");
-		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(c.clienteId(), "UPDATE cliente SET situacao = 'ativo' WHERE id = " + c.clienteId());
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(c.clienteId(),
+				"UPDATE cliente SET situacao = 'ativo' WHERE id = " + c.clienteId());
 	}
 
 	@Test

@@ -35,7 +35,8 @@ final class ModelosDaCobranca {
 	record AlteracaoDoPlano(@Nullable String nome, @Nullable Boolean ativo, String motivo) {
 	}
 
-	record NovoPreco(String periodicidade, long valorCentavos, @Nullable OffsetDateTime vigenteDesde, boolean soAData, String aplicacao, @Nullable Integer dias, String motivo) {
+	record NovoPreco(String periodicidade, long valorCentavos, @Nullable OffsetDateTime vigenteDesde, boolean soAData, String aplicacao, @Nullable Integer dias,
+			String motivo) {
 	}
 
 	record NovaAssinatura(String plano, String periodicidade, LocalDate testeAte, List<Cobranca.NovaCondicao> condicoes) {
@@ -200,8 +201,10 @@ final class ModelosDaCobranca {
 			erros.adicionar(Pydantic.loc(base, "dias_para_existentes"), "Só vale em todas_em_dias");
 		}
 		String motivo = motivo(obj, erros, base);
-		boolean ok = periodicidade != null && valor != null && aplicacao != null && motivo != null && (!"todas_em_dias".equals(aplicacao) || dias != null);
-		return ok ? new NovoPreco(periodicidade, valor, desde, soAData, aplicacao, dias, motivo) : null;
+		if (periodicidade == null || valor == null || aplicacao == null || motivo == null || ("todas_em_dias".equals(aplicacao) && dias == null)) {
+			return null;
+		}
+		return new NovoPreco(periodicidade, valor, desde, soAData, aplicacao, dias, motivo);
 	}
 
 	static @Nullable NovaCondicao lerCondicao(JsonNode corpo, Erros erros, List<Object> base) {

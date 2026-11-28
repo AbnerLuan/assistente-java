@@ -18,14 +18,17 @@ import tools.jackson.databind.JsonNode;
 public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos, List<Condicao> condicoes, ZoneId zona) {
 
 	/** A assinatura; os valores das duas versões de preço vêm junto ({@code null} na assinatura antiga da F4, sem versão). */
-	public record Assinatura(long id, long clienteId, String planoCodigo, String planoNome, String periodicidade, String estado, @Nullable OffsetDateTime testeAte,
-			@Nullable String suspensaPor, @Nullable LocalDate cancelarEm, @Nullable OffsetDateTime canceladaEm, @Nullable Long precoId, @Nullable Long reajustePrecoId,
+	public record Assinatura(long id, long clienteId, String planoCodigo, String planoNome, String periodicidade, String estado,
+			@Nullable OffsetDateTime testeAte,
+			@Nullable String suspensaPor, @Nullable LocalDate cancelarEm, @Nullable OffsetDateTime canceladaEm, @Nullable Long precoId,
+			@Nullable Long reajustePrecoId,
 			@Nullable LocalDate reajusteEm, @Nullable String asaasAssinaturaId, @Nullable String forma, @Nullable Long valorNoAsaasCentavos,
 			@Nullable OffsetDateTime cartaoConfirmadoEm, @Nullable Long precoValor, @Nullable Long reajusteValor) {
 	}
 
 	/** Uma cobrança. */
-	public record Pagamento(long id, LocalDate vencimento, long valorCentavos, String forma, String estado, @Nullable OffsetDateTime pagoEm, @Nullable String linkFatura,
+	public record Pagamento(long id, LocalDate vencimento, long valorCentavos, String forma, String estado, @Nullable OffsetDateTime pagoEm,
+			@Nullable String linkFatura,
 			@Nullable String asaasCobrancaId, @Nullable String asaasAssinaturaId) {
 	}
 
@@ -35,19 +38,22 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 			return null;
 		}
 		JsonNode a = json.get("assinatura");
-		var assinatura = new Assinatura(a.get("id").asLong(), a.get("cliente_id").asLong(), texto(a, "plano_codigo"), texto(a, "plano_nome"), texto(a, "periodicidade"),
-				texto(a, "estado"), instante(a, "teste_ate"), texto(a, "suspensa_por"), data(a, "cancelar_em"), instante(a, "cancelada_em"), longo(a, "preco_id"),
+		var assinatura = new Assinatura(a.get("id").asLong(), a.get("cliente_id").asLong(), exigir(a, "plano_codigo"), exigir(a, "plano_nome"),
+				exigir(a, "periodicidade"),
+				exigir(a, "estado"), instante(a, "teste_ate"), texto(a, "suspensa_por"), data(a, "cancelar_em"), instante(a, "cancelada_em"),
+				longo(a, "preco_id"),
 				longo(a, "reajuste_preco_id"), data(a, "reajuste_em"), texto(a, "asaas_assinatura_id"), texto(a, "forma"), longo(a, "valor_no_asaas_centavos"),
 				instante(a, "cartao_confirmado_em"), longo(a, "preco_valor_centavos"), longo(a, "reajuste_valor_centavos"));
 		var pagamentos = new ArrayList<Pagamento>();
 		for (JsonNode g : json.get("pagamentos")) {
-			pagamentos.add(new Pagamento(g.get("id").asLong(), data(g, "vencimento"), g.get("valor_centavos").asLong(), texto(g, "forma"), texto(g, "estado"),
+			pagamentos.add(new Pagamento(g.get("id").asLong(), dataObrigatoria(g, "vencimento"), g.get("valor_centavos").asLong(), exigir(g, "forma"),
+					exigir(g, "estado"),
 					instante(g, "pago_em"), texto(g, "link_fatura"), texto(g, "asaas_cobranca_id"), texto(g, "asaas_assinatura_id")));
 		}
 		var condicoes = new ArrayList<Condicao>();
 		for (JsonNode c : json.get("condicoes")) {
 			OffsetDateTime encerrada = instante(c, "encerrada_em");
-			condicoes.add(new Condicao(c.get("id").asLong(), texto(c, "tipo"), longo(c, "valor"), data(c, "inicio"), data(c, "fim"),
+			condicoes.add(new Condicao(c.get("id").asLong(), exigir(c, "tipo"), longo(c, "valor"), dataObrigatoria(c, "inicio"), data(c, "fim"),
 					encerrada == null ? null : encerrada.atZoneSameInstant(zona).toLocalDate()));
 		}
 		return new FatosDaCobranca(assinatura, List.copyOf(pagamentos), List.copyOf(condicoes), zona);
@@ -56,6 +62,14 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 	private static @Nullable String texto(JsonNode no, String campo) {
 		JsonNode v = no.get(campo);
 		return v == null || v.isNull() ? null : v.asString();
+	}
+
+	private static String exigir(JsonNode no, String campo) {
+		return java.util.Objects.requireNonNull(texto(no, campo), campo);
+	}
+
+	private static LocalDate dataObrigatoria(JsonNode no, String campo) {
+		return java.util.Objects.requireNonNull(data(no, campo), campo);
 	}
 
 	private static @Nullable Long longo(JsonNode no, String campo) {
@@ -118,7 +132,8 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 	/** A entrada do cálculo do estado (D2). */
 	public EstadoDaAssinatura.Entrada entrada(LocalDate hoje) {
 		var parcelas = pagamentos.stream().map(p -> new EstadoDaAssinatura.Parcela(p.estado(), p.vencimento())).toList();
-		return new EstadoDaAssinatura.Entrada("cancelada".equals(assinatura.estado()), assinatura.cancelarEm(), "equipe".equals(assinatura.suspensaPor()), fimDoTeste(hoje),
+		return new EstadoDaAssinatura.Entrada("cancelada".equals(assinatura.estado()), assinatura.cancelarEm(), "equipe".equals(assinatura.suspensaPor()),
+				fimDoTeste(hoje),
 				cortesiaVigente(hoje), ultimoDiaGratis(hoje), parcelas);
 	}
 
@@ -146,7 +161,8 @@ public record FatosDaCobranca(Assinatura assinatura, List<Pagamento> pagamentos,
 			if ("cancelado".equals(p.estado())) {
 				continue;
 			}
-			if (("pendente".equals(p.estado()) || "atrasado".equals(p.estado())) && !p.vencimento().isBefore(hoje) && (pendente == null || p.vencimento().isBefore(pendente))) {
+			if (("pendente".equals(p.estado()) || "atrasado".equals(p.estado())) && !p.vencimento().isBefore(hoje)
+					&& (pendente == null || p.vencimento().isBefore(pendente))) {
 				pendente = p.vencimento();
 			}
 			if (ultimo == null || p.vencimento().isAfter(ultimo)) {

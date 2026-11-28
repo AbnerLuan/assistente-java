@@ -67,7 +67,8 @@ public class ClienteDoAsaas {
 		int status;
 		String texto;
 		try {
-			var lida = http.execute(pedido, r -> new Object[]{r.getCode(), r.getEntity() == null ? "" : EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8)});
+			var lida = http.execute(pedido,
+					r -> new Object[]{r.getCode(), r.getEntity() == null ? "" : EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8)});
 			status = (Integer) lida[0];
 			texto = (String) lida[1];
 		}

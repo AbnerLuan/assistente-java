@@ -56,7 +56,8 @@ class CobrancaDoClienteTest extends BaseDaCobranca {
 
 	private long criarUsuarioDoCliente(ClienteCriado c, String login) {
 		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(c.clienteId(),
-				"INSERT INTO painel_usuario (tenant_id, login, nome, senha_hash, ativo, trocar_senha, criado_em, atualizado_em) VALUES (" + c.clienteId() + ", '" + login
+				"INSERT INTO painel_usuario (tenant_id, login, nome, senha_hash, ativo, trocar_senha, criado_em, atualizado_em) VALUES (" + c.clienteId()
+						+ ", '" + login
 						+ "', 'Recepção', '" + HASH + "', TRUE, FALSE, '2026-01-01', '2026-01-01')");
 		return escalarNoCliente(c.clienteId(), Long.class, "SELECT id FROM painel_usuario WHERE login = '" + login + "'");
 	}

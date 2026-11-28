@@ -37,7 +37,8 @@ public class LigacaoNoAsaas {
 	private final Cobranca cobranca;
 	private final AplicadorDePagamentos aplicador;
 
-	LigacaoNoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca, AplicadorDePagamentos aplicador) {
+	LigacaoNoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca,
+			AplicadorDePagamentos aplicador) {
 		this.asaas = asaas;
 		this.repositorio = repositorio;
 		this.repositorioDoAsaas = repositorioDoAsaas;

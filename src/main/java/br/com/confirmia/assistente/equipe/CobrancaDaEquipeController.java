@@ -49,7 +49,8 @@ class CobrancaDaEquipeController {
 	private final ObjectProvider<SincronizacaoDoAsaas> sincronizacao;
 	private final Clock relogio;
 
-	CobrancaDaEquipeController(Cobranca cobranca, PrecosDosPlanos planos, ObjectProvider<LigacaoNoAsaas> ligacao, ObjectProvider<SincronizacaoDoAsaas> sincronizacao,
+	CobrancaDaEquipeController(Cobranca cobranca, PrecosDosPlanos planos, ObjectProvider<LigacaoNoAsaas> ligacao,
+			ObjectProvider<SincronizacaoDoAsaas> sincronizacao,
 			Clock relogio) {
 		this.cobranca = cobranca;
 		this.planos = planos;
@@ -117,13 +118,15 @@ class CobrancaDaEquipeController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> novoPreco(@PathVariable("codigo") String codigo, HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+	ResponseEntity<Map<String, Object>> novoPreco(@PathVariable("codigo") String codigo, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		var erros = new Erros();
 		var corpo = Pydantic.corpoJson(requisicao, erros);
 		var preco = corpo == null ? null : ModelosDaCobranca.lerPreco(corpo, erros, relogio.getZone());
 		erros.lancarSeHouver();
 		var p = Objects.requireNonNull(preco);
-		var saida = planos.novaVersao(codigo, p.periodicidade(), p.valorCentavos(), p.vigenteDesde(), p.soAData(), p.aplicacao(), p.dias(), p.motivo(), quem(sessao));
+		var saida = planos.novaVersao(codigo, p.periodicidade(), p.valorCentavos(), p.vigenteDesde(), p.soAData(), p.aplicacao(), p.dias(), p.motivo(),
+				quem(sessao));
 		return json(HttpStatus.CREATED, saida);
 	}
 
@@ -147,21 +150,24 @@ class CobrancaDaEquipeController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> criarAssinatura(@PathVariable("id") String idBruto, HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+	ResponseEntity<Map<String, Object>> criarAssinatura(@PathVariable("id") String idBruto, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
 		var corpo = Pydantic.corpoJson(requisicao, erros);
 		var nova = corpo == null ? null : ModelosDaCobranca.lerAssinatura(corpo, erros);
 		erros.lancarSeHouver();
 		var n = Objects.requireNonNull(nova);
-		return json(HttpStatus.CREATED, cobranca.criarAssinatura(Objects.requireNonNull(id), n.plano(), n.periodicidade(), n.testeAte(), n.condicoes(), quem(sessao)));
+		return json(HttpStatus.CREATED,
+				cobranca.criarAssinatura(Objects.requireNonNull(id), n.plano(), n.periodicidade(), n.testeAte(), n.condicoes(), quem(sessao)));
 	}
 
 	@PostMapping(CLIENTE + "/assinatura/condicoes")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> criarCondicao(@PathVariable("id") String idBruto, HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+	ResponseEntity<Map<String, Object>> criarCondicao(@PathVariable("id") String idBruto, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
 		var corpo = Pydantic.corpoJson(requisicao, erros);
@@ -190,14 +196,16 @@ class CobrancaDaEquipeController {
 	@SoNoAtendimento
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> baixaManual(@PathVariable("id") String idBruto, HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+	ResponseEntity<Map<String, Object>> baixaManual(@PathVariable("id") String idBruto, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
 		var corpo = Pydantic.corpoJson(requisicao, erros);
 		var baixa = corpo == null ? null : ModelosDaCobranca.lerBaixa(corpo, erros, relogio.getZone());
 		erros.lancarSeHouver();
 		var b = Objects.requireNonNull(baixa);
-		return json(HttpStatus.CREATED, cobranca.baixaManual(Objects.requireNonNull(id), b.valorCentavos(), b.vencimento(), b.pagoEm(), b.motivo(), quem(sessao)));
+		return json(HttpStatus.CREATED,
+				cobranca.baixaManual(Objects.requireNonNull(id), b.valorCentavos(), b.vencimento(), b.pagoEm(), b.motivo(), quem(sessao)));
 	}
 
 	@PostMapping(CLIENTE + "/assinatura/suspender")

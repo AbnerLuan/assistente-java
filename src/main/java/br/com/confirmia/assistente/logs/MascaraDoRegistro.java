@@ -19,7 +19,7 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * O mascarar_segredos do Python (registro_logs.py:45-104, spec 18b D6): troca por {@code ***} o valor dos segredos do ambiente, os
- * tokens de webhook dos números e o valor dos cabeçalhos Authorization, apikey e Bearer. Telefone, jid e texto de mensagem ficam como
+ * tokens de webhook dos números e o valor dos cabeçalhos Authorization, apikey, access_token e asaas-access-token (spec A; ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN caem nos sufixos) e Bearer. Telefone, jid e texto de mensagem ficam como
  * vieram. No {@code nucleo} para a assistente técnica (spec 17) reusar.
  */
 public class MascaraDoRegistro {
@@ -28,7 +28,6 @@ public class MascaraDoRegistro {
 			"ANTHROPIC_API_KEY", "ADMIN_PASSWORD", "JWT_SECRET", "PAINEL_MASTER_SECRET", "CENTRAL_TOKEN",
 			"ATENDIMENTO_LLM_AUTH_VALOR", "ATENDIMENTO_GATEWAY_CLIENT_SECRET", "ATENDIMENTO_GATEWAY_CHAVE",
 			"ATENDIMENTO_GATEWAY_RETORNO_TOKEN", "POSTGRES_PASSWORD", "HC_NUMEROS_URL", "RETOMADA_SUPRESSAO_SEGREDO");
-	// ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN (spec A) caem nos sufixos _API_KEY e _TOKEN abaixo: não precisam de nome aqui (a lista acima é a do Python)
 	public static final List<String> SUFIXOS_DE_SEGREDO = List.of("_SECRET", "_PASSWORD", "_TOKEN", "_API_KEY", "_AUTH_VALOR");
 	/** Só troca por valor o que tem pelo menos isto: um segredo curto casaria com texto comum. */
 	public static final int MINIMO_DO_SEGREDO = 8;
@@ -40,9 +39,7 @@ public class MascaraDoRegistro {
 	private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
 	private static final List<Pattern> PADROES = List.of(
 			Pattern.compile("(\\bauthorization[\"']?\\s*[:=]\\s*[\"']?)(?:(?:bearer|basic)\\s+)?" + VALOR, FLAGS),
-			Pattern.compile("(\\bapikey[\"']?\\s*[:=]\\s*[\"']?)" + VALOR, FLAGS),
-			// Spec A (A2, A3): o cabeçalho da chave do Asaas e o do token do webhook dele
-			Pattern.compile("(\\b(?:asaas-access-token|access_token)[\"']?\\s*[:=]\\s*[\"']?)" + VALOR, FLAGS),
+			Pattern.compile("(\\b(?:apikey|asaas-access-token|access_token)[\"']?\\s*[:=]\\s*[\"']?)" + VALOR, FLAGS),
 			Pattern.compile("(\\bbearer\\s+)" + VALOR, FLAGS),
 			Pattern.compile("(/webhook/evolution/[^/?#\\s]+/)[^/?#\\s\"']+"));
 

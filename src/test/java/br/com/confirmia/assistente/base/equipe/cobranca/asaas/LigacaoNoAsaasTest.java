@@ -49,8 +49,10 @@ class LigacaoNoAsaasTest extends BaseDaCobranca {
 			assertThat(p.caminho() + p.consulta()).as("a chave nunca na URL").doesNotContain(AsaasFalso.CHAVE).doesNotContain("aact");
 		});
 		assertThat(ASAAS.pedidos("GET", "/payments")).as("a primeira cobrança").isNotEmpty();
-		assertThat(escalarNaCamada(String.class, "SELECT asaas_cliente_id FROM equipe.conta WHERE cliente_id = ?", c.clienteId())).isEqualTo(ASAAS.idDoCliente());
-		assertThat(escalarNaCamada(String.class, "SELECT asaas_assinatura_id FROM equipe.assinatura WHERE id = ?", id)).isEqualTo(ASAAS.idsDeAssinaturas().getFirst());
+		assertThat(escalarNaCamada(String.class, "SELECT asaas_cliente_id FROM equipe.conta WHERE cliente_id = ?", c.clienteId()))
+				.isEqualTo(ASAAS.idDoCliente());
+		assertThat(escalarNaCamada(String.class, "SELECT asaas_assinatura_id FROM equipe.assinatura WHERE id = ?", id))
+				.isEqualTo(ASAAS.idsDeAssinaturas().getFirst());
 		var pagamento = linhasNaCamada("SELECT estado, valor_centavos, link_fatura, forma FROM equipe.pagamento WHERE assinatura_id = ?", id);
 		assertThat(pagamento).hasSize(1);
 		assertThat(pagamento.getFirst()).containsEntry("estado", "pendente").containsEntry("valor_centavos", MENSAL).containsEntry("forma", "cartao");
@@ -117,12 +119,14 @@ class LigacaoNoAsaasTest extends BaseDaCobranca {
 		ASAAS.demorarTudo(3_500);
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(502);
 		ASAAS.demorarTudo(0);
-		assertThat(saida.getAll()).contains("invalid_customer").contains("Asaas recusou a chave").doesNotContain("CORPO-DO-ASAAS-NAO-VAI-AO-LOG").doesNotContain(AsaasFalso.CHAVE);
+		assertThat(saida.getAll()).contains("invalid_customer").contains("Asaas recusou a chave").doesNotContain("CORPO-DO-ASAAS-NAO-VAI-AO-LOG")
+				.doesNotContain(AsaasFalso.CHAVE);
 
 		// o cliente nasce e a assinatura falha: o que já existe continua ligado
 		ASAAS.falharAsProximas("POST /subscriptions", 1);
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).isEqualTo(502);
-		assertThat(escalarNaCamada(String.class, "SELECT asaas_cliente_id FROM equipe.conta WHERE cliente_id = ?", c.clienteId())).isEqualTo(ASAAS.idDoCliente());
+		assertThat(escalarNaCamada(String.class, "SELECT asaas_cliente_id FROM equipe.conta WHERE cliente_id = ?", c.clienteId()))
+				.isEqualTo(ASAAS.idDoCliente());
 		assertThat(status(naEquipe("POST", ligar(c.clienteId()), json("forma", "cartao")))).as("repetir continua de onde parou").isEqualTo(200);
 		assertThat(ASAAS.quantosClientes()).isEqualTo(1);
 	}
@@ -177,8 +181,11 @@ class LigacaoNoAsaasTest extends BaseDaCobranca {
 		ASAAS.cobranca(cliente, null, "PENDING", "2026-12-10", "97.00", "PIX");
 		var r = naEquipe("POST", ligar(c.clienteId()) + "/sincronizar", null);
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
-		var linhas = linhasNaCamada("SELECT vencimento::text AS v, estado, valor_centavos, asaas_assinatura_id, forma FROM equipe.pagamento WHERE assinatura_id = ? ORDER BY vencimento", id);
-		assertThat(linhas).extracting(l -> l.get("v") + ":" + l.get("estado")).contains("2026-08-20:estornado", "2026-09-20:atrasado", "2026-10-20:pago", "2026-12-10:pendente");
+		var linhas = linhasNaCamada(
+				"SELECT vencimento::text AS v, estado, valor_centavos, asaas_assinatura_id, forma FROM equipe.pagamento WHERE assinatura_id = ? ORDER BY vencimento",
+				id);
+		assertThat(linhas).extracting(l -> l.get("v") + ":" + l.get("estado")).contains("2026-08-20:estornado", "2026-09-20:atrasado", "2026-10-20:pago",
+				"2026-12-10:pendente");
 		var estornada = linhas.stream().filter(l -> l.get("v").equals("2026-08-20")).findFirst().orElseThrow();
 		assertThat(estornada.get("valor_centavos")).isEqualTo(29_710L);
 		var avulsa = linhas.stream().filter(l -> l.get("v").equals("2026-12-10")).findFirst().orElseThrow();
