@@ -535,6 +535,39 @@
    ]
   },
   {
+   "funcao": "cliente_equipe",
+   "rotulo": "Equipe da clínica",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/cliente/usuarios"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/cliente/usuarios"
+    ],
+    [
+     "PUT",
+     "/api/cliente/usuarios/{id}"
+    ],
+    [
+     "POST",
+     "/api/cliente/usuarios/{id}/senha"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
    "funcao": "atendimento_bloqueios",
    "rotulo": "Bloqueios",
    "perfis": [
@@ -954,6 +987,14 @@
     ]
    },
    {
+    "funcao": "cliente_equipe",
+    "rotulo": "Equipe da clínica",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
     "funcao": "atendimento_bloqueios",
     "rotulo": "Bloqueios",
     "niveis": [
@@ -1021,6 +1062,7 @@
    "atendimento_sombra": "editar",
    "atendimento_config": "editar",
    "cliente_config": "editar",
+   "cliente_equipe": "editar",
    "atendimento_bloqueios": "editar",
    "atendimento_exclusao": "editar",
    "atendimento_integracao": "editar",

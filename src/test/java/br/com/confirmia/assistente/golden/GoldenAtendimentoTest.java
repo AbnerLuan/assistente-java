@@ -117,6 +117,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("GET /api/cliente/identidade", foraDaInstalacao + "IdentidadeDoClienteTest");
 		m.put("PUT /api/cliente/identidade", foraDaInstalacao + "IdentidadeDoClienteTest");
 		m.put("GET /api/cliente/identidade/logo", foraDaInstalacao + "IdentidadeDoClienteTest (devolve a imagem)");
+		m.put("GET /api/cliente/usuarios", foraDaInstalacao + "EquipeDaClinicaTest");
+		m.put("POST /api/cliente/usuarios", foraDaInstalacao + "EquipeDaClinicaTest");
+		m.put("PUT /api/cliente/usuarios/{id}", foraDaInstalacao + "EquipeDaClinicaTest");
+		m.put("POST /api/cliente/usuarios/{id}/senha", foraDaInstalacao + "EquipeDaClinicaTest");
 		m.put("GET /api/conta/termos", "só o perfil ATENDIMENTO, texto novo da C1 (spec C): coberto por AceitesTest");
 		m.put("GET /api/conta/termos/{documento}/{versao}", "devolve markdown, não JSON (spec C, C1): coberto por AceitesTest");
 		m.put("GET /api/conta", "rota nova da C1 (spec C), o prefixo da conexão do cliente, sem comportamento do Python para comparar: coberta por ContaTest");

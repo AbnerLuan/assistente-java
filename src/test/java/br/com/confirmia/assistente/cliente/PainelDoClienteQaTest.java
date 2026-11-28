@@ -76,8 +76,9 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 	void d18_a_sessao_de_acesso_editar_tem_o_menu_inteiro_como_o_dono_da_clinica() {
 		String acesso = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "editar", "conferir a configuracao a pedido"));
 		var corpo = painel(acesso);
-		// P2 (D4): a equipe em acesso editar tem as duas telas novas, "Configurar a IA" e "Meu WhatsApp"
-		assertThat(corpo.get("menu").toString()).isEqualTo("[\"inicio\",\"conversas\",\"esperando\",\"configurar\",\"whatsapp\",\"conta\"]");
+		// P2 (D4): a equipe em acesso editar tem as duas telas novas, "Configurar a IA" e "Meu WhatsApp"; P4 (D16): e a "Equipe"
+		assertThat(corpo.get("menu").toString())
+				.isEqualTo("[\"inicio\",\"conversas\",\"esperando\",\"configurar\",\"whatsapp\",\"equipe\",\"conta\"]");
 		assertThat(corpo.get("ver_como").get("modo").asString()).isEqualTo("editar");
 	}
 

@@ -131,6 +131,10 @@ public class PainelDoCliente {
 		if (relatorios && funcoes.containsKey("cliente_relatorio")) {
 			menu.add("relatorios");
 		}
+		// P4 (D16): a equipe da clínica, só para quem tem cliente_equipe (o responsável)
+		if (funcoes.containsKey("cliente_equipe")) {
+			menu.add("equipe");
+		}
 		menu.add("conta");
 		return menu;
 	}

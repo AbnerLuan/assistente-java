@@ -108,7 +108,7 @@ class IdentidadeDoCliente {
 		return nome;
 	}
 
-	private static boolean proibido(int c) {
+	static boolean proibido(int c) {
 		int tipo = Character.getType(c);
 		return tipo == Character.CONTROL || tipo == Character.FORMAT || tipo == Character.LINE_SEPARATOR || tipo == Character.PARAGRAPH_SEPARATOR
 				|| tipo == Character.SURROGATE

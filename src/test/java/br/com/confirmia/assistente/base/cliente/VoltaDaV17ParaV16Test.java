@@ -36,8 +36,8 @@ class VoltaDaV17ParaV16Test {
 				.placeholders(placeholders).load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 17 é de versão futura para quem só conhece até a 16").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V17 segue aplicada, e a V18 e a V19 também (o suporte), até a V23 (a P3)")
-				.isEqualTo("23");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V17 segue aplicada, e a V18 e a V19 também (o suporte), até a V24 (a P4)")
+				.isEqualTo("24");
 	}
 
 	@Test
