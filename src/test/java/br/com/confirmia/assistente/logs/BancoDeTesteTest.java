@@ -48,6 +48,8 @@ class BancoDeTesteTest extends TesteBase {
 		esperadas.add("aceite");
 		// V16 (VP, próximo passo)
 		esperadas.add("proximo_passo");
+		// V20 (P2): o painel do cliente (primeiros passos, nome e logo)
+		esperadas.add("painel_do_cliente");
 		// V17 (C2): a identidade do usuário (e-mail verificado)
 		esperadas.add("identidade_do_usuario");
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
