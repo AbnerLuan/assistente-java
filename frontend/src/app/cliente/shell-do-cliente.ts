@@ -17,6 +17,7 @@ import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
 import { IdentidadeService } from './identidade.service';
 import { ItemDoMenuDoCliente, PainelDoClienteService } from './painel-do-cliente.service';
+import { TemaService } from './tema.service';
 import { UsoService } from './uso.service';
 
 // Spec P, D10: abaixo de 1024 px a barra fica embaixo (Início, Conversas, Esperando você e Mais); a partir dela, menu lateral com os mesmos itens.
@@ -223,7 +224,9 @@ const ITENS: ItemDaBarra[] = [
       }
       <main class="cliente-conteudo">
         @if (auth.acessoEncerrado()) {
-          <p class="cliente-rodape" data-acesso-encerrado>O acesso da equipe a este cliente terminou.</p>
+          <p class="cliente-rodape" data-acesso-encerrado>
+            O acesso da equipe a este cliente terminou.
+          </p>
         } @else {
           <router-outlet />
         }
@@ -319,6 +322,7 @@ export class ShellDoCliente {
   private readonly cobranca = inject(FaixaDaCobrancaService);
   protected readonly identidade = inject(IdentidadeService);
   private readonly uso = inject(UsoService);
+  private readonly tema = inject(TemaService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -352,6 +356,8 @@ export class ShellDoCliente {
     this.acompanharOWhatsapp();
     this.cobranca.carregar();
     this.uso.carregar();
+    // O tema do painel (spec T): o padrão já na abertura, o do cliente quando a identidade responder; sai junto com o casco
+    this.tema.iniciar();
     // O logo da clínica (P3): baixa quando o painel diz que há, e de novo se o painel mudar
     effect(() => {
       const temLogo = this.painel()?.cliente?.tem_logo;
@@ -367,6 +373,7 @@ export class ShellDoCliente {
       this.cobranca.limpar();
       this.uso.limpar();
       this.identidade.soltar();
+      this.tema.limpar();
     });
   }
 

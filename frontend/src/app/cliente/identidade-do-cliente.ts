@@ -10,6 +10,7 @@ import {
 import { mensagemErro } from '../shared/erro';
 import { IdentidadeService, LOGO_MAXIMO_BYTES, TIPOS_DE_LOGO } from './identidade.service';
 import { PainelDoClienteService } from './painel-do-cliente.service';
+import { OPCOES_DE_TEMA, TEMA_PADRAO, TemaDoPainel, TemaService, temaValido } from './tema.service';
 
 const ACEITOS = TIPOS_DE_LOGO.join(',');
 const MAXIMO_DO_NOME = 60;
@@ -38,11 +39,19 @@ export function erroDoLogo(e: unknown): string {
   return mensagemErro(e, 'Não foi possível salvar. Tente de novo.');
 }
 
+// O que o servidor respondeu à troca de cores (403 só o responsável, 422 valor fora das três paletas).
+export function erroDoTema(e: unknown): string {
+  const status = e instanceof HttpErrorResponse ? e.status : 0;
+  if (status === 403) return 'Só o responsável pela conta troca as cores do painel.';
+  if (status === 422) return 'Escolha uma das três opções de cores.';
+  return mensagemErro(e, 'Não foi possível salvar as cores. Tente de novo.');
+}
+
 // Logo e nome da clínica (spec P, P3, D15). Todo usuário vê; só o responsável troca. O arquivo é conferido aqui só por gentileza (tipo e tamanho): o servidor confere de novo pelos bytes.
 @Component({
   selector: 'app-identidade-do-cliente',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './cliente.css',
+  styleUrls: ['./cliente.css', './cores-do-painel.css'],
   template: `
     <section class="otz-card" aria-labelledby="identidade-titulo" data-identidade>
       <h2 class="otz-secao__titulo" id="identidade-titulo">Logo e nome da clínica</h2>
@@ -121,6 +130,69 @@ export function erroDoLogo(e: unknown): string {
         </p>
       }
     </section>
+    <section class="otz-card" aria-labelledby="cores-titulo" data-cores>
+      <h2 class="otz-secao__titulo" id="cores-titulo">Cores do painel</h2>
+      <form
+        class="otz-grade"
+        novalidate
+        (submit)="$event.preventDefault(); salvarTema()"
+        data-form-cores
+      >
+        @if (erroDoTema()) {
+          <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="cores">
+            <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erroDoTema() }}</span>
+          </div>
+        }
+        @if (temaSalvo()) {
+          <div class="otz-mensagem otz-mensagem--info" role="status" data-salvo-cores>
+            <i class="pi pi-check-circle" aria-hidden="true"></i><span>Cores salvas.</span>
+          </div>
+        }
+        <fieldset class="cliente-cores" aria-describedby="cores-ajuda" data-grupo-cores>
+          <legend class="otz-campo__rotulo">Escolha as cores do painel</legend>
+          @for (opcao of opcoes; track opcao.id) {
+            <label
+              class="cliente-cor"
+              [class.cliente-cor--escolhida]="temaEscolhido() === opcao.id"
+            >
+              <input
+                class="cliente-cor__radio"
+                type="radio"
+                name="tema-do-painel"
+                [value]="opcao.id"
+                [checked]="temaEscolhido() === opcao.id"
+                [disabled]="!podeEditar() || salvandoTema()"
+                (change)="escolherTema(opcao.id)"
+                [attr.data-tema-opcao]="opcao.id"
+              />
+              <span class="cliente-previa" [attr.data-tema-previa]="opcao.id" aria-hidden="true">
+                <span class="cliente-previa__texto">Aa</span>
+                <span class="cliente-previa__acao"></span>
+              </span>
+              <span class="cliente-cor__nome">{{ opcao.rotulo }}</span>
+              <span class="otz-kpi__referencia">{{ opcao.descricao }}</span>
+            </label>
+          }
+        </fieldset>
+        @if (podeEditar()) {
+          <p class="otz-kpi__referencia" id="cores-ajuda">
+            A escolha vale para todas as pessoas da sua clínica.
+          </p>
+          <button
+            type="submit"
+            class="otz-botao cliente-alvo"
+            [disabled]="salvandoTema() || !mudouOTema()"
+            data-salvar-cores
+          >
+            {{ salvandoTema() ? 'Salvando…' : 'Salvar cores' }}
+          </button>
+        } @else {
+          <p class="otz-kpi__referencia" id="cores-ajuda" data-so-leitura-cores>
+            Só o responsável pela conta troca as cores do painel.
+          </p>
+        }
+      </form>
+    </section>
   `,
 })
 export class IdentidadeDoClienteCard {
@@ -136,6 +208,20 @@ export class IdentidadeDoClienteCard {
   protected readonly erro = signal<string | null>(null);
   protected readonly salvo = signal(false);
   protected readonly salvando = signal(false);
+
+  private readonly temaDoPainel = inject(TemaService);
+  protected readonly opcoes = OPCOES_DE_TEMA;
+  // null = ainda não mexeu: vale o tema que está na tela
+  private readonly temaMarcado = signal<TemaDoPainel | null>(null);
+  protected readonly temaEscolhido = computed(
+    () => this.temaMarcado() ?? this.temaDoPainel.tema() ?? TEMA_PADRAO,
+  );
+  protected readonly mudouOTema = computed(
+    () => this.temaEscolhido() !== (this.temaDoPainel.tema() ?? TEMA_PADRAO),
+  );
+  protected readonly erroDoTema = signal<string | null>(null);
+  protected readonly temaSalvo = signal(false);
+  protected readonly salvandoTema = signal(false);
 
   protected readonly podeEditar = computed(() => !!this.painel.painel()?.responsavel);
   protected readonly logoVisto = computed(() =>
@@ -170,6 +256,34 @@ export class IdentidadeDoClienteCard {
     const bytes = new Uint8Array(await arquivo.arrayBuffer());
     this.logoNovo.set(paraBase64(bytes));
     this.trocarPrevia(URL.createObjectURL(arquivo));
+  }
+
+  protected escolherTema(tema: TemaDoPainel): void {
+    this.temaMarcado.set(tema);
+    this.temaSalvo.set(false);
+    this.erroDoTema.set(null);
+  }
+
+  // Só o tema vai no corpo (nome e logo ficam como estão). Aplica na hora com o que o servidor devolveu.
+  protected salvarTema(): void {
+    if (this.salvandoTema() || !this.podeEditar()) return;
+    this.salvandoTema.set(true);
+    this.erroDoTema.set(null);
+    this.temaSalvo.set(false);
+    this.identidade.gravar({ tema: this.temaEscolhido() }).subscribe({
+      next: (resposta) => {
+        this.salvandoTema.set(false);
+        this.temaSalvo.set(true);
+        this.temaDoPainel.aplicarSeAtivo(
+          temaValido(resposta?.tema) ? resposta.tema : this.temaEscolhido(),
+        );
+        this.temaMarcado.set(null);
+      },
+      error: (e: unknown) => {
+        this.salvandoTema.set(false);
+        this.erroDoTema.set(erroDoTema(e));
+      },
+    });
   }
 
   protected removerLogo(): void {

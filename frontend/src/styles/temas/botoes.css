@@ -1,0 +1,14 @@
+/* Spec T (decisão do dono em 2026-11-28, D12): nos temas da marca o botão de perigo é vermelho fechado com texto branco, e o botão desabilitado é
+   cinza neutro opaco (no lugar da ação esmaecida pela opacidade, que deixava o coral "sujo"). Só usa tokens que os dois temas da marca definem; o
+   otimiza não tem o atributo com prefixo deu-retorno e fica como o otz. */
+:root[data-tema^='deu-retorno'] .otz-botao--perigo {
+  color: var(--otz-color-text-on-danger);
+}
+
+:root[data-tema^='deu-retorno'] .otz-botao:disabled,
+:root[data-tema^='deu-retorno'] .otz-botao[aria-disabled='true'] {
+  border-color: var(--otz-color-action-disabled-bg);
+  background-color: var(--otz-color-action-disabled-bg);
+  color: var(--otz-color-action-disabled-text);
+  opacity: 1;
+}

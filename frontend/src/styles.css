@@ -12,6 +12,11 @@
 /* Marca Deu Retorno: só nas telas de entrada (cadastro e login). */
 @import './styles/dr/tokens.css' layer(otz);
 @import './styles/dr/dr.css' layer(otz);
+/* Temas do painel do cliente (spec T): o atributo data-tema no <html> remapeia só os tokens semânticos --otz-color-*. Sem o atributo (PESSOAL, login, operação) vale o otz. */
+@import './styles/temas/deu-retorno.css' layer(otz);
+@import './styles/temas/deu-retorno-escuro.css' layer(otz);
+@import './styles/temas/otimiza.css' layer(otz);
+@import './styles/temas/botoes.css' layer(otz);
 
 /* Os helm marcam estado com data-state="checked|open|..."; estas variantes traduzem para o Tailwind. */
 @custom-variant data-open {

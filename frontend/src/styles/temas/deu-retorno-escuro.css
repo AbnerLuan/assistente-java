@@ -1,0 +1,79 @@
+/* Tema "deu-retorno-escuro" (spec T, D5): a marca no escuro. Fundo petróleo, superfícies petróleo-800, texto areia, texto secundário apoio-escuro e ação coral com
+   texto petróleo. Só remapeia tokens semânticos --otz-color-* (e os derivados saem deles); nenhuma regra de componente. Arquivo de tokens: valores literais aqui, fora do
+   lint:css. O coral puro (#ff5a36) dá 4,04:1 sobre petróleo-800, abaixo de 4,5:1: o texto de link usa um tom claro do coral (D11), e o coral puro fica na ação e na borda ativa.
+   Cores de estado: tons claros sobre fundos escuros, legíveis (>= 4,5:1). */
+:root[data-tema='deu-retorno-escuro'] {
+  color-scheme: dark;
+  --otz-color-text-default: var(--dr-areia);
+  --otz-color-text-secondary: var(--dr-apoio-escuro);
+  --otz-color-text-disabled: #8fa3a5;
+  --otz-color-text-on-primary: var(--dr-petroleo);
+  --otz-color-text-link: #ff7a5c;
+  --otz-color-text-link-strong: #ff8266;
+  --otz-color-text-on-tint: var(--dr-areia);
+  --otz-color-text-danger: #ffb4ab;
+  --otz-color-bg-app: var(--dr-petroleo);
+  --otz-color-bg-surface: var(--dr-petroleo-800);
+  --otz-color-bg-subtle: #123239;
+  --otz-color-bg-hover: #1f4650;
+  --otz-color-bg-selected: #1a3f48;
+  --otz-color-bg-tint: #234b55;
+  --otz-color-bg-mask: rgba(0, 0, 0, 0.6);
+  --otz-color-border-subtle: #2a4a52;
+  --otz-color-border-divider: #35575f;
+  --otz-color-border-control: #8aa0a2;
+  --otz-color-border-active: var(--dr-coral);
+  --otz-color-border-danger: #ff8a80;
+  --otz-color-icon-default: var(--dr-apoio-escuro);
+  --otz-color-icon-disabled: #6b8083;
+  --otz-color-action-primary-bg: var(--dr-coral);
+  --otz-color-action-primary-bg-hover: #ff7050;
+  --otz-color-action-primary-bg-active: #ff8266;
+  --otz-color-action-secondary-text: var(--dr-areia);
+  --otz-color-action-secondary-text-hover: var(--dr-areia);
+  --otz-color-action-secondary-border: var(--dr-areia);
+  --otz-color-action-danger-bg: var(--dr-erro);
+  --otz-color-action-danger-bg-hover: var(--dr-erro-texto);
+  --otz-color-text-on-danger: var(--dr-branco);
+  --otz-color-action-disabled-bg: #2a4a52;
+  --otz-color-action-disabled-text: #a3b4b6;
+  --otz-color-focus-ring: var(--dr-areia);
+  --otz-color-feedback-success-text: #7fd9b3;
+  --otz-color-feedback-success-bg: #12392f;
+  --otz-color-feedback-success-border: #2fa37a;
+  --otz-color-feedback-error-text: #ffb4ab;
+  --otz-color-feedback-error-bg: #4a1f1b;
+  --otz-color-feedback-error-border: #ff8a80;
+  --otz-color-feedback-warning-text: #ffd38a;
+  --otz-color-feedback-warning-bg: #3f3012;
+  --otz-color-feedback-warning-border: #e0a93b;
+  --otz-color-feedback-info-text: #a9d4ff;
+  --otz-color-feedback-info-bg: #14344f;
+  --otz-color-feedback-info-border: #5aa7e8;
+  --otz-color-status-concluido-bg: #12392f;
+  --otz-color-status-concluido-text: #7fd9b3;
+  --otz-color-status-pendente-bg: #2a4a52;
+  --otz-color-status-pendente-text: var(--dr-areia);
+  --otz-color-status-andamento-bg: #3f3012;
+  --otz-color-status-andamento-text: #ffd38a;
+  --otz-color-status-externo-bg: #4a1f1b;
+  --otz-color-status-externo-text: #ffb4ab;
+  --otz-color-status-novo-bg: #14344f;
+  --otz-color-status-novo-text: #a9d4ff;
+  --otz-color-chart-1: var(--dr-coral);
+  --otz-color-chart-2: #5aa7e8;
+  --otz-color-chart-3: #3fc08f;
+  --otz-color-chart-4: #e0a93b;
+  --otz-color-brand-green: var(--dr-coral);
+  --otz-color-brand-green-dark: var(--dr-apoio-escuro);
+  --otz-shadow-card: 0 2px 2px 0 rgba(0, 0, 0, 0.35);
+  --otz-shadow-raised: 0 2px 4px 0 rgba(0, 0, 0, 0.4);
+  --otz-shadow-overlay: 0 4px 8px 0 rgba(0, 0, 0, 0.5);
+}
+
+[data-tema-previa='deu-retorno-escuro'] {
+  --previa-fundo: var(--dr-petroleo);
+  --previa-superficie: var(--dr-petroleo-800);
+  --previa-acao: var(--dr-coral);
+  --previa-texto: var(--dr-areia);
+}

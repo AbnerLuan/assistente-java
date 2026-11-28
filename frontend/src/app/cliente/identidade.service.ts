@@ -2,18 +2,23 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, of, tap } from 'rxjs';
 import { PainelDoClienteService } from './painel-do-cliente.service';
+import type { TemaDoPainel } from './tema.service';
 
 // Spec P, P3 (D15): o nome de exibição e o logo do cliente. O logo só vem com o token (a rota é do próprio cliente), então o front o baixa como arquivo e o mostra por um endereço local (blob:).
 export interface IdentidadeDoCliente {
   nome: string;
   nome_exibicao: string | null;
   tem_logo: boolean;
+  // Spec T: a paleta do painel do cliente (deu-retorno se nunca escolheu)
+  tema: TemaDoPainel;
 }
 
 // logo_base64: ausente mantém o logo, null o tira, texto o troca (PNG, JPEG ou WebP, até 256 KiB).
+// tema (spec T): ausente mantém. Sem nome_exibicao nem logo_base64, o corpo muda só a paleta.
 export interface GravacaoDaIdentidade {
-  nome_exibicao: string | null;
+  nome_exibicao?: string | null;
   logo_base64?: string | null;
+  tema?: TemaDoPainel;
 }
 
 export const LOGO_MAXIMO_BYTES = 256 * 1024;

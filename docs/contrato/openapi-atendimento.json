@@ -665,11 +665,18 @@
        }
       ],
       "title": "Logo Base64"
+     },
+     "tema": {
+      "description": "A paleta do painel do cliente (spec T): ausente mantém a gravada; fora da lista, 422. Sozinho no corpo (sem nome_exibicao nem logo_base64) muda só a paleta.",
+      "enum": [
+       "deu-retorno",
+       "deu-retorno-escuro",
+       "otimiza"
+      ],
+      "title": "Tema",
+      "type": "string"
      }
     },
-    "required": [
-     "nome_exibicao"
-    ],
     "additionalProperties": false,
     "title": "IdentidadeIn",
     "type": "object"
@@ -4743,7 +4750,7 @@
   },
   "/api/cliente/identidade": {
    "get": {
-    "description": "O nome e o logo do cliente (spec P, P3, D15): nome, nome_exibicao (null = usa o nome) e tem_logo. De qualquer usuário do cliente; 404 para a instalação e com a chave do painel do cliente desligada.",
+    "description": "O nome, o logo e o tema do cliente (spec P, P3, D15; spec T): nome, nome_exibicao (null = usa o nome), tem_logo e tema (deu-retorno, deu-retorno-escuro ou otimiza; deu-retorno se o cliente nunca escolheu). De qualquer usuário do cliente; 404 para a instalação e com a chave do painel do cliente desligada.",
     "operationId": "ler_identidade_api_cliente_identidade_get",
     "parameters": [
      {
@@ -4783,7 +4790,7 @@
     "summary": "Ler Identidade"
    },
    "put": {
-    "description": "Troca o nome de exibição e o logo (spec P, P3, D15; só o responsável: 403 responsavel). nome_exibicao: 1 a 60 caracteres sem controles, ou null para voltar ao nome do cliente. logo_base64: ausente mantém o logo, null o tira, texto o troca (PNG, JPEG ou WebP conferidos pelos bytes, até 256 KiB e 1024x1024; SVG nunca). 413 logo grande, 415 tipo, 422 base64, dimensões ou campos.",
+    "description": "Troca o nome de exibição, o logo e o tema (spec P, P3, D15; spec T; só o responsável: 403 responsavel). nome_exibicao: obrigatório (exceto no corpo que traz só o tema), 1 a 60 caracteres sem controles, ou null para voltar ao nome do cliente. tema: deu-retorno, deu-retorno-escuro ou otimiza (ausente mantém; outro valor, 422). logo_base64: ausente mantém o logo, null o tira, texto o troca (PNG, JPEG ou WebP conferidos pelos bytes, até 256 KiB e 1024x1024; SVG nunca). 413 logo grande, 415 tipo, 422 base64, dimensões ou campos.",
     "operationId": "gravar_identidade_api_cliente_identidade_put",
     "parameters": [
      {

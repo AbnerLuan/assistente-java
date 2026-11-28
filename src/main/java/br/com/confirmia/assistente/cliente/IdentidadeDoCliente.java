@@ -4,6 +4,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -30,8 +31,11 @@ class IdentidadeDoCliente {
 	/** O maior texto base64 que cabe em {@link #LOGO_MAXIMO_BYTES} bytes: recusado antes de decodificar. */
 	private static final int BASE64_MAXIMO = (LOGO_MAXIMO_BYTES + 2) / 3 * 4;
 
-	@JsonPropertyOrder({"nome", "nome_exibicao", "tem_logo"})
-	record Identidade(String nome, @JsonProperty("nome_exibicao") @Nullable String nomeExibicao, @JsonProperty("tem_logo") boolean temLogo) {
+	/** As três paletas prontas do painel (spec T, D2). Não existe paleta livre: o banco tem o mesmo CHECK. */
+	static final java.util.List<String> TEMAS = java.util.List.of("deu-retorno", "deu-retorno-escuro", "otimiza");
+
+	@JsonPropertyOrder({"nome", "nome_exibicao", "tem_logo", "tema"})
+	record Identidade(String nome, @JsonProperty("nome_exibicao") @Nullable String nomeExibicao, @JsonProperty("tem_logo") boolean temLogo, String tema) {
 	}
 
 	/** O que o PUT pede: o nome (nulo = volta ao nome do cliente) e o que fazer com o logo. */
@@ -43,10 +47,26 @@ class IdentidadeDoCliente {
 
 		private final byte @Nullable [] logo;
 
-		Pedido(@Nullable String nome, boolean trocarLogo, byte @Nullable [] logo) {
+		private final boolean trocarNome;
+
+		private final @Nullable String tema;
+
+		/** {@code trocarNome} falso só vale com {@code tema} (o corpo que muda só a paleta); {@code tema} nulo mantém o tema gravado. */
+		Pedido(@Nullable String nome, boolean trocarNome, boolean trocarLogo, byte @Nullable [] logo, @Nullable String tema) {
 			this.nome = nome;
+			this.trocarNome = trocarNome;
 			this.trocarLogo = trocarLogo;
 			this.logo = logo;
+			this.tema = tema;
+		}
+
+		boolean trocarNome() {
+			return trocarNome;
+		}
+
+		@Nullable
+		String tema() {
+			return tema;
 		}
 
 		@Nullable
@@ -74,7 +94,7 @@ class IdentidadeDoCliente {
 
 	Identidade identidade() {
 		var i = repositorio.identidade();
-		return new Identidade(repositorio.nomeDoCliente(), i.nomeExibicao(), i.temLogo());
+		return new Identidade(repositorio.nomeDoCliente(), i.nomeExibicao(), i.temLogo(), i.tema());
 	}
 
 	Optional<RepositorioDoPainel.Logo> logo() {
@@ -143,16 +163,19 @@ class IdentidadeDoCliente {
 	}
 
 	Identidade gravar(Pedido pedido) {
-		if (!pedido.trocarLogo()) {
-			repositorio.gravarNomeDeExibicao(pedido.nome());
+		if (!pedido.trocarNome() && !pedido.trocarLogo()) {
+			repositorio.gravarTema(Objects.requireNonNull(pedido.tema()));
+		}
+		else if (!pedido.trocarLogo()) {
+			repositorio.gravarNomeDeExibicao(pedido.nome(), pedido.tema());
 		}
 		else if (pedido.logo() == null) {
-			repositorio.gravarIdentidade(pedido.nome(), null);
+			repositorio.gravarIdentidade(pedido.nome(), null, pedido.tema());
 		}
 		else {
 			byte[] bytes = pedido.logo();
 			String tipo = ImagemDoLogo.tipo(bytes).orElseThrow(() -> new ErroHttp(415, "formato_nao_suportado"));
-			repositorio.gravarIdentidade(pedido.nome(), new RepositorioDoPainel.Logo(bytes, tipo, sha256(bytes)));
+			repositorio.gravarIdentidade(pedido.nome(), new RepositorioDoPainel.Logo(bytes, tipo, sha256(bytes)), pedido.tema());
 		}
 		return identidade();
 	}
