@@ -50,6 +50,18 @@ public class Transferencias {
 	/** Motivos cujo aviso à equipe não repete a última mensagem do contato, em qualquer número (D12: dado de saúde não vai para o grupo do WhatsApp). */
 	private static final java.util.Set<String> MOTIVOS_SEM_ULTIMA_MENSAGEM = java.util.Set.of(MOTIVO_PERGUNTA_DE_SAUDE, "pre_agendamento");
 
+	/**
+	 * Num número com nicho (saúde e estética, D12/D17) o motivo livre da IA pode carregar o que a pessoa contou e iria ao banco, ao evento e ao aviso do
+	 * grupo: só os códigos conhecidos ({@link #AUTOMATICAS}) passam, o resto vira {@link #MOTIVO_GENERICO}. Sem nicho o motivo fica como veio.
+	 */
+	public static String motivoParaGravar(String motivo, boolean comNicho) {
+		if (!comNicho) {
+			return motivo;
+		}
+		String codigo = normalizarMotivo(motivo);
+		return AUTOMATICAS.containsKey(codigo) ? codigo : MOTIVO_GENERICO;
+	}
+
 	/** O motivo em minúsculas, sem acento e com espaço ou hífen virando {@code _} ("Pergunta de saúde" → {@code pergunta_de_saude}); null vira vazio. */
 	public static String normalizarMotivo(String motivo) {
 		if (motivo == null) {
