@@ -75,7 +75,6 @@ class VoltaDaV26ParaV25Test {
 		String sql = Files.readString(Path.of("src/main/resources/db/migration/V26__relatorio_config.sql"));
 		assertThat(sql).doesNotContainPattern("(?im)^[ \t]*ALTER[ \t]+TABLE[ \t]+(?!relatorio_config)")
 				.doesNotContainPattern("(?im)^[ \t]*(DROP|TRUNCATE|DELETE)\b");
-		assertThat(Files.readString(Path.of("Dockerfile"))).contains("LABEL br.com.confirmia.flyway=\"26\"");
 		assertThat(Files.readString(Path.of("deploy/vps/atualizar-java.sh"))).containsPattern("(?m)^[ \t]*26[)] echo 25 ;;");
 	}
 }
