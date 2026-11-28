@@ -51,7 +51,7 @@ public abstract class BaseDeSessao extends TesteBase {
 	private static final AtomicLong BLOCOS = new AtomicLong();
 	private static final DateTimeFormatter SEGUNDOS = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss");
 
-	@Value("${assistente.admin-password}")
+	@Value("${assistente.teste.senha-do-dono}")
 	protected String adminPassword;
 	@Autowired
 	protected Environment ambiente;
@@ -140,12 +140,17 @@ public abstract class BaseDeSessao extends TesteBase {
 		return entrar(usuario, senha, null);
 	}
 
-	/** Login do dono (sem {@code usuario}). */
+	/** Login do dono: o membro {@code dono} da equipe, com usuário e senha (o formulário só com a senha acabou, spec X). */
 	protected MvcResult entrarComoDono(String senha, String ip) {
-		return entrar(null, senha, ip);
+		return entrar("dono", senha, ip);
 	}
 
 	protected MvcResult entrarComoDono(String senha) {
+		return entrar("dono", senha, null);
+	}
+
+	/** Login sem {@code usuario}: dá 401 desde a spec X. */
+	protected MvcResult entrarSemUsuario(String senha) {
 		return entrar(null, senha, null);
 	}
 
@@ -185,6 +190,11 @@ public abstract class BaseDeSessao extends TesteBase {
 	}
 
 	protected String tokenDoDonoComIat() {
+		return assinarMapa(padrao("e:1", 1L));
+	}
+
+	/** O token do dono de antes da F4 (sub "admin"): desde a spec X dá 401 em toda rota. */
+	protected String tokenAdminAntigo() {
 		return assinarMapa(padrao("admin", null));
 	}
 

@@ -78,8 +78,10 @@ async function enviar(f: ComponentFixture<unknown>): Promise<void> {
 async function abrir(): Promise<ComponentFixture<LoginPage>> {
   const f = TestBed.createComponent(LoginPage);
   await estabilizar(f);
-  // Spec 37 (D13): sem usuário só entra o administrador, pelo link "Entrar como administrador"
-  (el(f).querySelector('[data-alternar-administrador]') as HTMLButtonElement).click();
+  // Spec X: o administrador entra com usuário e senha (o formulário só com a senha acabou)
+  const usuario = el(f).querySelector('input#usuario') as HTMLInputElement;
+  usuario.value = 'dono';
+  usuario.dispatchEvent(new Event('input'));
   await estabilizar(f);
   return f;
 }
@@ -117,7 +119,7 @@ describe('LoginPage: envio', () => {
     await enviar(f);
     const req = http.expectOne(LOGIN);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ senha: 'senha-certa' });
+    expect(req.request.body).toEqual({ usuario: 'dono', senha: 'senha-certa' });
     expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush({ token: 'tok-novo', expira_em: new Date(Date.now() + 3_600_000).toISOString() });
     await estabilizar(f);
@@ -134,7 +136,7 @@ describe('LoginPage: envio', () => {
     await digitar(f, senha);
     await enviar(f);
     const req = http.expectOne(LOGIN);
-    expect(req.request.body).toEqual({ senha });
+    expect(req.request.body).toEqual({ usuario: 'dono', senha });
     req.flush({ token: 't', expira_em: new Date(Date.now() + 60_000).toISOString() });
     await estabilizar(f);
   });
@@ -212,7 +214,7 @@ describe('LoginPage: mensagens de erro', () => {
   it('401: senha incorreta sem detalhe do servidor, sem limpar sessão nem navegar', async () => {
     const f = await falharCom(401, { detail: 'Senha errada' }, 'Unauthorized');
     expect(erro(f)).toBe(
-      'Senha incorreta. Tente de novo.',
+      'Usuário ou senha incorretos. Confira com o administrador do painel.',
     );
     // Spec 40: o sucesso agora navega para "/" (o guard escolhe a tela); sem sucesso, nada navegou
     expect(TestBed.inject(Router).navigated).toBe(false);

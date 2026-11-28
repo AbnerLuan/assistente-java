@@ -101,13 +101,15 @@ public final class FiltroDoCliente extends OncePerRequestFilter {
 		});
 	}
 
-	/** O membro do token na camada da equipe: o do id (com a versão), ou o dono para o {@code admin} de antes da F4. */
+	/** O membro do token na camada da equipe: o do id, ativo e com a versão do token. */
 	private Optional<SessaoDaEquipe> sessaoDaEquipe(ServicoDeToken.Identidade identidade) {
 		Long id = identidade.membroId();
 		Long versao = identidade.versao();
-		Optional<MembroDaEquipe> membro = id == null ? equipe.dono() : equipe.porId(id);
-		return membro.filter(MembroDaEquipe::ativo)
-				.filter(m -> versao == null || versao == m.versaoSessao())
+		if (id == null || versao == null) {
+			return Optional.empty();
+		}
+		return equipe.porId(id).filter(MembroDaEquipe::ativo)
+				.filter(m -> versao == m.versaoSessao())
 				.map(m -> SessaoDaEquipe.propria(m.id(), m.login(), m.papel()));
 	}
 }

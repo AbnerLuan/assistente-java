@@ -89,28 +89,32 @@ class SessaoDaEquipeTest extends BaseDaEquipe {
 	}
 
 	@Test
-	void caf4_8_o_dono_inativo_derruba_o_token_do_membro_e_o_admin_de_antes() {
+	void caf4_8_o_dono_inativo_derruba_o_token_do_membro() {
 		naEquipe("UPDATE equipe.membro SET ativo = false WHERE id = 1");
 		assertThat(status(obter("/api/eu", tokenDoDonoDaEquipe()))).isEqualTo(401);
 		assertThat(status(obter("/api/eu", tokenDoDonoComIat()))).isEqualTo(401);
 	}
 
 	@Test
-	void caf4_9_o_token_admin_de_antes_vale_como_o_dono_ate_o_exp() {
-		String admin = tokenDoDonoComIat();
+	void cax2_o_token_admin_de_antes_da_f4_da_401_mesmo_vigente_e_o_do_membro_dono_escreve_como_equipe_dono() {
+		String admin = tokenAdminAntigo();
 		assertThat(claims(admin).get("sub").asString()).isEqualTo("admin");
-		assertThat(status(obter("/api/eu", admin))).isEqualTo(200);
-		// escreve como o dono da equipe: a auditoria leva equipe:dono
-		json("POST", "/api/usuarios", admin, mapa("login", "novo.usuario", "nome", "Novo", "permissoes", Map.of()));
+		assertThat(status(obter("/api/eu", admin))).isEqualTo(401);
+		assertThat(status(json("POST", "/api/usuarios", admin, mapa("login", "novo.usuario", "nome", "Novo", "permissoes", Map.of())))).isEqualTo(401);
+		assertThat(auditoriaTodas()).as("o 401 nao audita escrita").isEmpty();
+		// o dono como membro e:1 segue valendo e escreve com a auditoria equipe:dono
+		String dono = tokenDoDonoComIat();
+		assertThat(status(obter("/api/eu", dono))).isEqualTo(200);
+		json("POST", "/api/usuarios", dono, mapa("login", "novo.usuario", "nome", "Novo", "permissoes", Map.of()));
 		assertThat(auditoriaTodas().get(0).get("login")).isEqualTo("equipe:dono");
 		// vencido: 401 como sempre
-		var vencido = padrao("admin", null);
+		var vencido = padrao("e:1", 1L);
 		vencido.put("exp", agoraEpoch() - 1);
 		assertThat(status(obter("/api/eu", assinarMapa(vencido)))).isEqualTo(401);
 	}
 
 	@Test
-	void caf4_9_o_renovar_do_admin_de_antes_devolve_e_id_com_a_versao_do_banco_e_nenhum_caminho_emite_admin() {
+	void caf4_9_o_renovar_do_dono_devolve_e_id_com_a_versao_do_banco_e_nenhum_caminho_emite_admin() {
 		var renovado = semCorpo("POST", "/api/auth/renovar", tokenDoDonoComIat());
 		assertThat(status(renovado)).isEqualTo(200);
 		var c = claims(tokenDe(renovado));

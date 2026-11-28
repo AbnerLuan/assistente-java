@@ -381,6 +381,10 @@ saída diz para pôr a senha de volta e rodar de novo. Se o dono trocou a senha 
 abertas caem no `401` e ele entra com a senha do `.env`. Um usuário criado pela imagem anterior com o login de um membro recebe `500` (o gatilho da V10 continua valendo): só o
 login do dono existe na camada.
 
+**Sem a `ADMIN_PASSWORD` (spec X, decisão do dono de 2026-11-28):** a imagem atual não lê mais a variável. O dono entra com usuário (`dono`) e senha; o login só com a senha dá `401`;
+o token com `sub` `admin` dá `401`; a subida nunca falha por falta da variável nem cria o dono (sem dono no banco ela só loga um `ERROR`). Depois do deploy, a variável sai do `.env` e do
+`.env.atendimento`. A recusa do `atualizar-java.sh` de voltar abaixo da V10 sem a variável continua valendo: o rollback para antes da V10 fica impossível enquanto ela não for reposta (aceito).
+
 **Recuperar o dono (senha esquecida, dono inativo, hash corrompido):** `deploy/vps/equipe.sh`, por ssh (só o dono tem a chave), usa o `EquipeCli` da imagem atual como o
 **dono do schema**, sem subir a aplicação. A senha vem **só pela entrada padrão** (nunca por argumento, variável, arquivo ou log); a saída é só `senha redefinida para <login>`
 e a versão da sessão sobe (derruba as sessões abertas):

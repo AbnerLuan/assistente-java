@@ -7,7 +7,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Quem fez o pedido. O dono do painel não tem usuarioId: desde a F4 é um membro da equipe Deu Retorno ({@code equipe} preenchida; o {@code login} é
- * {@code equipe:<login>}, o que a auditoria grava) e o antigo {@code master} (sub "admin") vale como o membro {@code dono}. Para o usuário, {@code nome},
+ * {@code equipe:<login>}, o que a auditoria grava) e o {@code master} é o membro {@code dono}. Para o usuário, {@code nome},
  * {@code versao} (versao_sessao) e {@code trocarSenha} são os do banco no momento do pedido; {@code claims} é o payload do token (o renovar lê o login original
  * dele).
  */

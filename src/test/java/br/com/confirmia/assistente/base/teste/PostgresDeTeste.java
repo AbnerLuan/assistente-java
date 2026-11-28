@@ -520,7 +520,7 @@ public final class PostgresDeTeste {
 
 	/**
 	 * O dono do banco compartilhado com a senha que o contexto de teste usa na ADMIN_PASSWORD (a semente da subida a criaria assim). A padrão já está lá
-	 * ({@link #limpar}); outra (um contexto com {@code assistente.admin-password} próprio) troca o hash do dono.
+	 * ({@link #limpar}); outra (um contexto com {@code assistente.teste.senha-do-dono} próprio) troca o hash do dono.
 	 */
 	public static synchronized void semearODonoComSenha(String senha) {
 		if (senha == null || senha.isBlank() || senha.equals(SENHA_DO_DONO)) {

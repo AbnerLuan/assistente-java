@@ -32,7 +32,7 @@ class LoginDaEquipeTest extends BaseDaEquipe {
 		for (int i = 0; i < LIMITE; i++) {
 			var r = entrarComoDono("errada-" + i, ip(7));
 			assertThat(status(r)).isEqualTo(401);
-			assertThat(detalhe(r)).isEqualTo("Senha errada");
+			assertThat(detalhe(r)).isEqualTo(ERRO_LOGIN);
 		}
 		var bloqueada = entrarComoDono(adminPassword, ip(7));
 		assertThat(status(bloqueada)).isEqualTo(429);
@@ -57,7 +57,7 @@ class LoginDaEquipeTest extends BaseDaEquipe {
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(claims(tokenDe(r)).get("sub").asString()).isEqualTo("e:" + id);
 		// o formulário só com senha é do dono: a senha de um membro não entra por ali
-		assertThat(status(entrarComoDono(SENHA))).isEqualTo(401);
+		assertThat(status(entrarSemUsuario(SENHA))).isEqualTo(401);
 	}
 
 	@Test
@@ -77,9 +77,9 @@ class LoginDaEquipeTest extends BaseDaEquipe {
 	@Test
 	void caf4_6_dono_inativo_nao_entra_nem_so_com_a_senha_nem_com_usuario() {
 		naEquipe("UPDATE equipe.membro SET ativo = false WHERE id = 1");
-		var so = entrarComoDono(adminPassword);
+		var so = entrarSemUsuario(adminPassword);
 		assertThat(status(so)).isEqualTo(401);
-		assertThat(detalhe(so)).isEqualTo("Senha errada");
+		assertThat(detalhe(so)).isEqualTo(ERRO_LOGIN);
 		assertThat(status(entrar("dono", adminPassword))).isEqualTo(401);
 	}
 
@@ -108,7 +108,7 @@ class LoginDaEquipeTest extends BaseDaEquipe {
 		naEquipe("DELETE FROM equipe.membro");
 		var r = entrarComoDono(adminPassword);
 		assertThat(status(r)).isEqualTo(401);
-		assertThat(detalhe(r)).isEqualTo("Senha errada");
+		assertThat(detalhe(r)).isEqualTo(ERRO_LOGIN);
 	}
 
 	@Test

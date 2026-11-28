@@ -495,28 +495,18 @@ describe('Spec 13: tela de login com Usuário', () => {
 
   for (const [usuarioDigitado, esperado] of [
     ['gestor', 'Usuário ou senha incorretos'],
-    ['', 'Senha incorreta'],
-    ['   ', 'Senha incorreta'],
   ] as const) {
     it(`401 com usuário "${usuarioDigitado}": "${esperado}", sem derrubar nada`, async () => {
       configurar({ token: null });
       retidos.add('/api/auth/login');
       const h = await abrir('/login');
-      if (usuarioDigitado.trim()) {
-        await digitar('input#usuario', usuarioDigitado);
-      } else {
-        // Spec 37 (D13): sem usuário só entra o administrador, pelo link "Entrar como administrador"
-        document.querySelector<HTMLButtonElement>('[data-alternar-administrador]')!.click();
-        await bombear(h, 1);
-      }
+      await digitar('input#usuario', usuarioDigitado);
       await digitar('input#senha', 'Senha-Errada-1');
       await bombear(h, 1);
       document.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
       await bombear(h, 1);
       const req = http.expectOne('/api/auth/login');
-      expect(req.request.body).toEqual(
-        usuarioDigitado.trim() ? { usuario: usuarioDigitado, senha: 'Senha-Errada-1' } : { senha: 'Senha-Errada-1' },
-      );
+      expect(req.request.body).toEqual({ usuario: usuarioDigitado, senha: 'Senha-Errada-1' });
       req.flush({ detail: 'Usuário ou senha errados' }, { status: 401, statusText: 'Unauthorized' });
       await bombear(h, 2);
       expect(document.querySelector('[role=alert]')?.textContent ?? '').toContain(esperado);

@@ -789,7 +789,7 @@ export const TEXTOS = {
   },
   'login.usuario': {
     nivel: 'apoio',
-    texto: 'O usuário que o administrador cadastrou para você. O administrador entra só com a senha, pelo botão "Entrar como administrador".',
+    texto: 'O usuário que o administrador cadastrou para você. O dono do painel também entra com o usuário e a senha dele.',
   },
   'senha.regras': {
     nivel: 'apoio',

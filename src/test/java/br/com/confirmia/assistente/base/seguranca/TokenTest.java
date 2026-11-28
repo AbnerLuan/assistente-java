@@ -146,10 +146,16 @@ class TokenTest extends TesteBase {
 	}
 
 	@Test
-	void ca01_1_sub_admin_passa() {
+	void ca01_1_sub_do_dono_da_equipe_passa() {
 		var r = pegar(tokenDoDono());
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(corpo(r).toString()).isEqualTo("{\"itens\":[],\"proximo\":null}");
+	}
+
+	@Test
+	void cax2_sub_admin_de_antes_da_f4_da_401() {
+		String antigo = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(java.time.Duration.ofHours(1))), SEGREDO);
+		esperar401(pegar(antigo), INVALIDO);
 	}
 
 	@Test

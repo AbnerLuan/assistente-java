@@ -77,7 +77,7 @@ export class AuthService {
     return sessao !== null && !expirou(sessao.expiraEm);
   }
 
-  // Spec 13: com usuário, entra um colaborador; em branco, a senha é a do administrador.
+  // Spec X: o login é sempre com usuário e senha (o dono também); sem usuário o servidor dá 401.
   login(senha: string, usuario = ''): Observable<LoginResposta> {
     const comUsuario = !!usuario.trim();
     const corpo = comUsuario ? { usuario: usuario.trim(), senha } : { senha };

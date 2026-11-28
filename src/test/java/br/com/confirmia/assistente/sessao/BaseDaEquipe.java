@@ -1,7 +1,7 @@
 package br.com.confirmia.assistente.sessao;
 
 /**
- * Base dos testes da camada da equipe pela API (spec F4, F4a): o dono da semente (id 1, login {@code dono}, senha {@code assistente.admin-password} dos testes) já está no
+ * Base dos testes da camada da equipe pela API (spec F4, F4a): o dono da semente (id 1, login {@code dono}, senha {@code assistente.teste.senha-do-dono} dos testes) já está no
  * banco compartilhado (a {@code PostgresDeTeste.limpar} o recoloca a cada teste); os outros membros e as mudanças no dono vão por SQL como dono do schema, na camada.
  */
 public abstract class BaseDaEquipe extends BaseDeSessao {

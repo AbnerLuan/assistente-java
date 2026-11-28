@@ -53,8 +53,8 @@ public abstract class TesteBase {
 	protected JdbcClient jdbc;
 	@Autowired
 	protected RelogioDeTeste relogio;
-	/** A ADMIN_PASSWORD deste contexto: o dono da equipe que a semente criaria dela (spec F4, D5); a maioria usa a padrão dos testes. */
-	@org.springframework.beans.factory.annotation.Value("${assistente.admin-password:}")
+	/** A senha do dono da equipe deste contexto (spec X: a ADMIN_PASSWORD não existe mais); a maioria usa a padrão dos testes. */
+	@org.springframework.beans.factory.annotation.Value("${assistente.teste.senha-do-dono:}")
 	private String senhaDoDonoDoContexto;
 	@DynamicPropertySource
 	static void banco(DynamicPropertyRegistry registro) {
@@ -156,7 +156,7 @@ public abstract class TesteBase {
 	}
 
 	protected String tokenDoDono() {
-		return assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofHours(1))), SEGREDO);
+		return assinar(CABECALHO, payload("\"e:1\"", "1", expiraEm(Duration.ofHours(1))), SEGREDO);
 	}
 
 	protected String tokenDoUsuario(long id, long versao) {

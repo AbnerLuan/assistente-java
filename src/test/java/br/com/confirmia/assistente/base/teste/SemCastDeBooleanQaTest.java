@@ -77,6 +77,8 @@ class SemCastDeBooleanQaTest {
 			dono.setUser(PostgresDeTeste.DONO);
 			dono.setPassword("senha-sintetica-dono");
 			SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
+			// a subida não cria mais o dono (spec X): o dono entra como o banco de produção o tem (id 1, versão 1)
+			PostgresDeTeste.semearODono(new PostgresDeTeste.Banco(url));
 		}
 		catch (Exception erro) {
 			throw new IllegalStateException(erro);
@@ -99,7 +101,7 @@ class SemCastDeBooleanQaTest {
 	RepositorioDeLembretes lembretes;
 
 	private String token() {
-		String payload = "{\"sub\":\"admin\",\"exp\":" + relogio.instant().plus(Duration.ofHours(1)).getEpochSecond() + "}";
+		String payload = "{\"sub\":\"e:1\",\"v\":1,\"exp\":" + relogio.instant().plus(Duration.ofHours(1)).getEpochSecond() + "}";
 		return TesteBase.assinar(TesteBase.CABECALHO, payload, TesteBase.SEGREDO);
 	}
 

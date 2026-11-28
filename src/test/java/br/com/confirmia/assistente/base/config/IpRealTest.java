@@ -48,7 +48,7 @@ class IpRealTest extends BaseDeSessao {
 	private int login(String senha, String xff) throws Exception {
 		var pedido = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + ambiente2.getProperty("local.server.port") + "/api/auth/login"))
 				.header("Content-Type", "application/json")
-				.POST(HttpRequest.BodyPublishers.ofString("{\"senha\":\"" + senha + "\"}"));
+				.POST(HttpRequest.BodyPublishers.ofString("{\"usuario\":\"dono\",\"senha\":\"" + senha + "\"}"));
 		if (xff != null) {
 			pedido.header("X-Forwarded-For", xff);
 		}

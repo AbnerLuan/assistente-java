@@ -5,7 +5,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 /**
- * Lê os segredos (ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN, JWT_SECRET, WEBHOOK_SECRET, ADMIN_PASSWORD, ANTHROPIC_API_KEY, PAINEL_MASTER_SECRET, PAINEL_OUTRO_URL) da variável de ambiente CRUA, como o {@code os.getenv} do
+ * Lê os segredos (ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN, JWT_SECRET, WEBHOOK_SECRET, ANTHROPIC_API_KEY, PAINEL_MASTER_SECRET, PAINEL_OUTRO_URL) da variável de ambiente CRUA, como o {@code os.getenv} do
  * Python. O {@code ${VAR}} do application.properties faria o Spring resolver placeholders DENTRO do valor (a senha mudaria,
  * e um placeholder sem resolução derrubaria a subida com o valor na mensagem da exceção).
  * Precedência: a variável de ambiente, quando existe (mesmo vazia, e aí a validação do chamador derruba a subida); a
@@ -26,11 +26,6 @@ public class Segredos {
 
 	public String webhookSecret() {
 		return ler("WEBHOOK_SECRET", "assistente.webhook-secret");
-	}
-
-	/** Opcional desde a F4a: só a primeira subida a usa (cria o dono da equipe, spec F4, D5); nula quando não há variável nem propriedade. */
-	public String adminPassword() {
-		return ler("ADMIN_PASSWORD", "assistente.admin-password");
 	}
 
 	public String anthropicApiKey() {

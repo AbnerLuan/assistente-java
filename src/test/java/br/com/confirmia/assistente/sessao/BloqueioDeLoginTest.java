@@ -107,7 +107,7 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 					.contentType("application/json")
 					.header("X-Forwarded-For", "198.51.100." + i)
 					.header("X-Real-IP", "198.51.100." + i)
-					.content(("{\"senha\": \"" + adminPassword + "\"}").getBytes());
+					.content(("{\"usuario\": \"dono\", \"senha\": \"" + adminPassword + "\"}").getBytes());
 			assertThat(status(chamar(b))).isEqualTo(429);
 		}
 	}

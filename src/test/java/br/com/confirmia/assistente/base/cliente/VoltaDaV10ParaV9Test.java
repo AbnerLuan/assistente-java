@@ -20,7 +20,7 @@ import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 /**
  * A volta de 10 para 9 (spec F4, F4a, D8, CAF4.14): a V10 só acrescenta (um schema, uma tabela, funções e gatilhos); nenhuma tabela, política ou coluna de
  * {@code public} muda. A imagem anterior (a conferência dela, copiada, só olha {@code public}) sobe sobre o banco na V10, lê e grava, e o gatilho do login único
- * não atrapalha o que ela faz com usuários de logins diferentes dos da equipe. O que a volta exige a mais é a ADMIN_PASSWORD no .env (o
+ * não atrapalha o que ela faz com usuários de logins diferentes dos da equipe. O que a volta exige a mais é a ADMIN_PASSWORD no .env, que depois da spec X só uma imagem abaixo da V10 lê (o
  * {@code atualizar-java.sh} recusa sem ela: {@code deploy/tests/test_flyway_no_rollback.py}).
  */
 class VoltaDaV10ParaV9Test {

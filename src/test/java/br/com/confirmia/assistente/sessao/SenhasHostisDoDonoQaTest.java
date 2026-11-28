@@ -60,7 +60,7 @@ class SenhasHostisDoDonoQaTest extends BaseDaEquipe {
 		for (String variante : variantes) {
 			var r = entrarComoDono(variante, ip());
 			assertThat(status(r)).as("variante '%s' de '%s' não pode entrar", escapar(variante), escapar(senha)).isEqualTo(401);
-			assertThat(detalhe(r)).isEqualTo("Senha errada");
+			assertThat(detalhe(r)).isEqualTo(ERRO_LOGIN);
 			erradas++;
 		}
 		assertThat(erradas).isPositive();
@@ -81,9 +81,9 @@ class SenhasHostisDoDonoQaTest extends BaseDaEquipe {
 	void ca04_1_json_com_escape_unicode_e_com_utf8_cru_dao_a_mesma_senha() {
 		String emoji = "\uD83D\uDD10senha-com-emoji-\uD83D\uDE00-01";
 		PostgresDeTeste.semearODonoComSenha(emoji);
-		var escapado = json("POST", "/api/auth/login", null, "{\"senha\": \"\\ud83d\\udd10senha-com-emoji-\\ud83d\\ude00-01\"}");
+		var escapado = json("POST", "/api/auth/login", null, "{\"usuario\": \"dono\", \"senha\": \"\\ud83d\\udd10senha-com-emoji-\\ud83d\\ude00-01\"}");
 		assertThat(status(escapado)).isEqualTo(200);
-		var cru = json("POST", "/api/auth/login", null, "{\"senha\": \"" + emoji + "\"}");
+		var cru = json("POST", "/api/auth/login", null, "{\"usuario\": \"dono\", \"senha\": \"" + emoji + "\"}");
 		assertThat(status(cru)).isEqualTo(200);
 	}
 

@@ -42,7 +42,8 @@ class TrocaDeSenhaDaEquipeTest extends BaseDaEquipe {
 	}
 
 	@Test
-	void caf4_10_o_admin_de_antes_da_f4_tambem_troca_a_senha_do_dono() {
+	void caf4_10_o_dono_pelo_token_com_iat_troca_a_senha_como_qualquer_membro_e_o_admin_de_antes_da_401() {
+		assertThat(status(trocar(tokenAdminAntigo(), adminPassword, SENHA_NOVA))).isEqualTo(401);
 		var r = trocar(tokenDoDonoComIat(), adminPassword, SENHA_NOVA);
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(claims(tokenDe(r)).get("sub").asString()).isEqualTo("e:1");

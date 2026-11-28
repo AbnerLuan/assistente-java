@@ -60,7 +60,6 @@ import { lerErroDoGoogle } from '../conta/hash-do-link';
               <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
             </div>
           }
-          @if (!administrador()) {
           <div class="otz-campo" [class.otz-campo--invalido]="usuarioFaltando()">
             <label class="otz-campo__rotulo" for="usuario">Usuário</label>
             <input
@@ -83,12 +82,11 @@ import { lerErroDoGoogle } from '../conta/hash-do-link';
             @if (usuarioFaltando()) {
               <p class="otz-campo__erro" id="erro-usuario">
                 <i class="pi pi-exclamation-circle" aria-hidden="true"></i
-                ><span>Informe o usuário ou entre como administrador.</span>
+                ><span>Informe o usuário.</span>
               </p>
             }
             <app-apoio id="apoio-usuario" chave="login.usuario" />
           </div>
-          }
           <div class="otz-campo" [class.otz-campo--invalido]="erroDeCampo()">
             <label class="otz-campo__rotulo" for="senha">Senha</label>
             <input
@@ -118,15 +116,6 @@ import { lerErroDoGoogle } from '../conta/hash-do-link';
                 Continuar neste painel
               </button>
             }
-            <button
-              class="otz-botao otz-botao--secundario"
-              type="button"
-              data-alternar-administrador
-              [disabled]="enviando()"
-              (click)="alternarAdministrador()"
-            >
-              {{ administrador() ? 'Entrar com usuário' : 'Entrar como administrador' }}
-            </button>
             <button class="otz-botao" type="submit" [disabled]="enviando() || !senha()">
               @if (enviando()) {
                 <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Entrando…
@@ -148,13 +137,11 @@ export class LoginPage {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
-  // Spec 13: em branco, entra o administrador (ADMIN_PASSWORD), como antes.
+  // Spec X: o administrador também entra com usuário e senha; o formulário só com a senha acabou.
   protected readonly usuario = signal('');
   protected readonly senha = signal('');
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);
-  // Spec 37, D13: "Entrar como administrador" esconde o usuário e entra só com a senha.
-  protected readonly administrador = signal(false);
   protected readonly usuarioFaltando = signal(false);
   // Só o 401 é erro do campo Senha; os outros (servidor, conexão) são do formulário.
   protected readonly erroDeCampo = signal(false);
@@ -194,31 +181,18 @@ export class LoginPage {
     return (evento.target as HTMLInputElement).value;
   }
 
-  protected alternarAdministrador(): void {
-    this.administrador.update((a) => !a);
-    this.usuarioFaltando.set(false);
-    if (this.administrador()) this.usuario.set('');
-    afterNextRender(
-      {
-        write: () =>
-          (this.administrador() ? this.campoSenha() : this.campoUsuario())?.nativeElement.focus(),
-      },
-      { injector: this.injector },
-    );
-  }
-
   continuar(): void {
     void this.router.navigateByUrl('/');
   }
 
   entrar(): void {
     // O gerenciador de senhas pode preencher sem disparar input nem change: vale o que o campo mostra
-    const usuario = this.administrador() ? undefined : this.campoUsuario()?.nativeElement;
+    const usuario = this.campoUsuario()?.nativeElement;
     const senha = this.campoSenha()?.nativeElement;
     if (usuario) this.usuario.set(usuario.value);
     if (senha) this.senha.set(senha.value);
     if (!this.senha() || this.enviando()) return;
-    if (!this.administrador() && !this.usuario().trim()) {
+    if (!this.usuario().trim()) {
       this.usuarioFaltando.set(true);
       afterNextRender({ write: () => this.campoUsuario()?.nativeElement.focus() }, { injector: this.injector });
       return;
@@ -227,7 +201,6 @@ export class LoginPage {
     this.enviando.set(true);
     this.erro.set(null);
     this.erroDeCampo.set(false);
-    const comUsuario = !!this.usuario().trim();
     // O guard das telas espera o /api/eu e leva o usuário à primeira tela permitida (ou à troca de senha)
     this.auth.login(this.senha(), this.usuario()).subscribe({
       next: () => {
@@ -241,7 +214,7 @@ export class LoginPage {
         if (this.destroyRef.destroyed) return;
         const deCampo = e instanceof HttpErrorResponse && e.status === 401;
         this.erroDeCampo.set(deCampo);
-        this.erro.set(textoErroLogin(e, comUsuario));
+        this.erro.set(textoErroLogin(e));
         // O botão desabilitado durante o envio perdeu o foco: ele vai para onde está o erro
         afterNextRender(
           {
@@ -255,13 +228,10 @@ export class LoginPage {
   }
 }
 
-function textoErroLogin(e: unknown, comUsuario = false): string {
+function textoErroLogin(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
-    if (e.status === 401 && comUsuario) {
-      return 'Usuário ou senha incorretos. Confira com o administrador do painel.';
-    }
     if (e.status === 401) {
-      return 'Senha incorreta. Tente de novo.';
+      return 'Usuário ou senha incorretos. Confira com o administrador do painel.';
     }
     if (e.status === 429) {
       return mensagemErro(e, 'Muitas tentativas erradas. Espere um minuto e tente de novo.');

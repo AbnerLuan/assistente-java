@@ -61,7 +61,7 @@ class RegistroDeAcessoTest extends BaseDoCadastro {
 
 	@Test
 	void caj18_o_login_do_membro_da_equipe_grava_membro_ip_e_momento() {
-		var ok = postDeIp("/api/auth/login", json("senha", SENHA_DO_DONO), "198.51.100.20");
+		var ok = postDeIp("/api/auth/login", json("usuario", "dono", "senha", SENHA_DO_DONO), "198.51.100.20");
 		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
 
 		var linhas = linhasNaCamada("SELECT membro_id, ip, extract(epoch FROM momento)::bigint AS epoch FROM equipe.registro_de_acesso_do_membro");

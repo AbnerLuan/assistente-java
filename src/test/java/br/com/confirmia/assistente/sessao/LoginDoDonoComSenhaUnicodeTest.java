@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /** CA04.1 com a ADMIN_PASSWORD com emoji (outro contexto): o JSON manda o emoji cru ou como par \\uXXXX. */
-@TestPropertySource(properties = "assistente.admin-password=chave🔑")
+@TestPropertySource(properties = "assistente.teste.senha-do-dono=chave🔑")
 class LoginDoDonoComSenhaUnicodeTest extends BaseDeSessao {
 
 	private int cru(String corpo) {

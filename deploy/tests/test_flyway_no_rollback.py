@@ -319,6 +319,7 @@ class VoltaDaCamadaDaEquipe(Troca):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ADMIN_PASSWORD", r.stdout)
         self.assertIn("o dono ficaria fora", r.stdout)
+        self.assertIn("spec X", r.stdout)
         self.assertIn("A imagem anterior NÃO foi subida", r.stdout)
         self.assertEqual(self.ups(a, ANTERIOR_V9), [])
         self.assertNotIn("Rollback ok", r.stdout)

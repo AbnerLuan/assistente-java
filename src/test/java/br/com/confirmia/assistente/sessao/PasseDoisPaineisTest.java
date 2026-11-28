@@ -72,7 +72,7 @@ class PasseDoisPaineisTest {
 
 	static String tokenDoDono(String jwt) {
 		return PasseBase.hs256(PasseBase.CABECALHO_HS256,
-				"{\"sub\":\"admin\",\"iat\":" + agora() + ",\"exp\":" + (agora() + 3600) + "}", jwt);
+				"{\"sub\":\"e:1\",\"v\":1,\"iat\":" + agora() + ",\"exp\":" + (agora() + 3600) + "}", jwt);
 	}
 
 	private static MvcResult chamar(Painel p, String metodo, String url, String token, String corpo) {

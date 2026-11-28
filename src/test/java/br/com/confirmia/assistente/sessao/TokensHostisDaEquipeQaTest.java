@@ -234,7 +234,7 @@ class TokensHostisDaEquipeQaTest extends BaseDaEquipe {
 	@Test
 	void caf4_8_dono_desativado_derruba_admin_antigo_e_e1_em_todas_as_rotas() {
 		naEquipe("UPDATE equipe.membro SET ativo = false WHERE papel = 'dono'");
-		for (String token : new String[]{tokenDoDonoComIat(), tokenDoDonoDaEquipe()}) {
+		for (String token : new String[]{tokenDoDonoComIat(), tokenDoDonoDaEquipe(), tokenAdminAntigo()}) {
 			for (String[] rota : ROTAS) {
 				assertThat(chamar(rota, token)).as("%s %s", rota[0], rota[1]).isEqualTo(401);
 			}

@@ -66,7 +66,7 @@ public final class CatalogoDePermissoes {
 	public static final Map<String, Funcao> FUNCOES;
 	/** Qualquer sessão: o topo do painel, o que as telas usam para montar os campos, quem está logado e a troca de senha. */
 	public static final Set<Rota> LIVRES;
-	/** Só a sessão do dono (sub = "admin"). */
+	/** Só a sessão do dono (o membro {@code dono} da equipe, sub = "e:id"). */
 	public static final Set<Rota> SO_MASTER;
 	/** Só a sessão da equipe sem acesso a um cliente (spec F4, F4b, D12). */
 	public static final Set<Rota> SO_EQUIPE;
