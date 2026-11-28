@@ -216,21 +216,27 @@ public class PrecosDosPlanos {
 			long plano = jdbc.sql("SELECT id FROM equipe.plano WHERE codigo = ?").param(codigo).query(Long.class).optional()
 					.orElseThrow(() -> new ErroHttp(404, "Plano não encontrado"));
 			OffsetDateTime agora = OffsetDateTime.now(relogio);
-			return jdbc.sql("SELECT a.id, a.cliente_id, a.periodicidade, a.preco_id, a.reajuste_preco_id, a.reajuste_em, p.valor_centavos FROM equipe.assinatura a "
-					+ "LEFT JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.plano_id = ? AND a.estado <> 'cancelada' ORDER BY a.id").param(plano).query((rs, i) -> {
+			// Primeiro as linhas, depois a versão vigente de cada uma: uma consulta dentro do mapeador de outra pegaria uma segunda conexão do pool
+			var linhas = jdbc.sql("SELECT a.id, a.cliente_id, a.periodicidade, a.preco_id, a.reajuste_preco_id, a.reajuste_em, p.valor_centavos FROM equipe.assinatura a "
+					+ "LEFT JOIN equipe.preco_do_plano p ON p.id = a.preco_id WHERE a.plano_id = ? AND a.estado <> 'cancelada' ORDER BY a.id").param(plano)
+					.query((rs, i) -> {
 						var m = new LinkedHashMap<String, Object>();
 						m.put("cliente_id", rs.getLong("cliente_id"));
 						m.put("assinatura_id", rs.getLong("id"));
-						Long precoId = rs.getObject("preco_id", Long.class);
-						m.put("preco_id", precoId);
+						m.put("preco_id", rs.getObject("preco_id", Long.class));
 						m.put("valor_centavos", rs.getObject("valor_centavos", Long.class));
 						m.put("reajuste_preco_id", rs.getObject("reajuste_preco_id", Long.class));
 						LocalDate em = rs.getObject("reajuste_em", LocalDate.class);
 						m.put("reajuste_em", em == null ? null : em.toString());
-						var vigente = repositorio.precoVigente(plano, rs.getString("periodicidade"), agora);
-						m.put("versao_vigente", precoId != null && vigente.isPresent() && vigente.get().id() == precoId);
+						m.put("periodicidade", rs.getString("periodicidade"));
 						return (Map<String, Object>) m;
 					}).list();
+			for (var m : linhas) {
+				var vigente = repositorio.precoVigente(plano, (String) m.remove("periodicidade"), agora);
+				Long precoId = (Long) m.get("preco_id");
+				m.put("versao_vigente", precoId != null && vigente.isPresent() && vigente.get().id() == precoId);
+			}
+			return linhas;
 		});
 	}
 }

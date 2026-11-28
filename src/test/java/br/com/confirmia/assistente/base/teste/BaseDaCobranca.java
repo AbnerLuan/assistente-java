@@ -35,8 +35,8 @@ public abstract class BaseDaCobranca extends BaseDoCadastro {
 	void prepararACobranca() {
 		ASAAS.reiniciar();
 		relogio.definir(LocalDateTime.of(2026, 11, 20, 10, 0));
-		naCamada(j -> j.sql("INSERT INTO equipe.plano (id, codigo, nome, ativo) VALUES (1, 'estetica-essencial', 'Essencial de teste', true), "
-				+ "(2, 'marcenaria-essencial', 'Marcenaria de teste', false)").update());
+		naCamada(j -> j.sql("INSERT INTO equipe.plano (codigo, nome, ativo) VALUES ('estetica-essencial', 'Essencial de teste', true), "
+				+ "('marcenaria-essencial', 'Marcenaria de teste', false)").update());
 		naCamada(j -> j.sql("INSERT INTO equipe.preco_do_plano (plano_id, periodicidade, valor_centavos, vigente_desde, motivo, criado_em) VALUES "
 				+ "(1, 'mensal', " + MENSAL + ", '2026-01-01T00:00:00-03:00', 'preço de teste', now()), (1, 'anual', " + ANUAL
 				+ ", '2026-01-01T00:00:00-03:00', 'preço de teste', now()), "
