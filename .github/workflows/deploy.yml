@@ -376,9 +376,9 @@ jobs:
             done
             return 1
           }
-          JWT=$(openssl rand -hex 32); WEBHOOK=$(openssl rand -hex 32); ADMIN=$(openssl rand -hex 32); EVO=$(openssl rand -hex 32)
+          JWT=$(openssl rand -hex 32); WEBHOOK=$(openssl rand -hex 32); SENHA_PROVA=$(openssl rand -hex 24); EVO=$(openssl rand -hex 32)
           PG_SUPER=$(openssl rand -hex 16); PG_DONO=$(openssl rand -hex 16); PG_APP=$(openssl rand -hex 16)
-          for v in "$JWT" "$WEBHOOK" "$ADMIN" "$EVO" "$PG_SUPER" "$PG_DONO" "$PG_APP"; do echo "::add-mask::$v"; done
+          for v in "$JWT" "$WEBHOOK" "$SENHA_PROVA" "$EVO" "$PG_SUPER" "$PG_DONO" "$PG_APP"; do echo "::add-mask::$v"; done
           docker network create --internal "$REDE" >/dev/null
           # O PostgreSQL da prova: a mesma imagem e o mesmo limite da produção. O dono (Flyway) e a aplicação são usuários separados, como o
           # script do servidor cria na VPS (deploy/vps); a extensão unaccent (busca sem acento) é criada pelo superusuário. As senhas só vão por stdin
@@ -397,7 +397,7 @@ jobs:
           docker exec "$P" psql -q -U postgres -d assistente_prova -v ON_ERROR_STOP=1 -c "CREATE EXTENSION unaccent" >/dev/null \
             || falhou "não consegui criar a extensão unaccent"
           docker create --name "$J" --network "$REDE" --cpus 1 --memory 512m \
-            -e JWT_SECRET="$JWT" -e WEBHOOK_SECRET="$WEBHOOK" -e ADMIN_PASSWORD="$ADMIN" -e EVOLUTION_KEY="$EVO" \
+            -e JWT_SECRET="$JWT" -e WEBHOOK_SECRET="$WEBHOOK" -e EVOLUTION_KEY="$EVO" \
             -e EVOLUTION_URL=http://evolution.invalid:8080 -e BOT_URL_INTERNA=http://assistente:8000 \
             -e TRANSCRITOR_URL=http://transcritor:9000 \
             -e ASSISTENTE_DB_URL="jdbc:postgresql://$P:5432/assistente_prova" -e ASSISTENTE_DB_USUARIO=prova_app -e ASSISTENTE_DB_SENHA="$PG_APP" \
@@ -424,11 +424,13 @@ jobs:
           admin=$(docker exec "$J" curl -sS -m 4 -w '\n%{http_code}' http://127.0.0.1:8000/admin/)
           [ "$(printf '%s' "$admin" | tail -n 1)" = 200 ] && printf '%s' "$admin" | grep -qi '<html' || falhou "GET /admin/ sem 200 e HTML"
           [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/eu)" = 401 ] || falhou "GET /api/eu sem token diferente de 401"
-          # Spec F4a: a V10 criou o schema equipe (fora de public, com o dono do schema como prova_dono) e a subida criou o dono da equipe a partir da
-          # ADMIN_PASSWORD; o login só com a senha o aceita (o token é do membro) e uma senha errada não
-          [ "$(docker exec "$P" psql -U postgres -d assistente_prova -tAc "SELECT count(*) FROM equipe.membro WHERE papel = 'dono' AND ativo")" = 1 ]             || falhou "a subida não criou o dono da equipe (equipe.membro)"
-          [ "$(docker exec "$J" sh -c 'curl -sS -m 4 -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "{\"senha\": \"$ADMIN_PASSWORD\"}" http://127.0.0.1:8000/api/auth/login')" = 200 ]             || falhou "o login do dono com a ADMIN_PASSWORD não deu 200"
-          [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"senha": "errada"}' http://127.0.0.1:8000/api/auth/login)" = 401 ]             || falhou "o login do dono com senha errada não deu 401"
+          # Spec X: sem ADMIN_PASSWORD, a subida não cria o dono (instalação nova não tem ninguém na equipe). A prova cria um membro com a mesma
+          # ferramenta da recuperação (EquipeCli, a do deploy/vps/equipe.sh; senha pela entrada padrão) e confere o login com usuário e senha
+          printf '%s\n' "$SENHA_PROVA" | docker exec -i "$J" java -Xmx96m -cp /app/assistente.jar -Dloader.main=br.com.confirmia.assistente.base.equipe.EquipeCli org.springframework.boot.loader.launch.PropertiesLauncher criar-membro prova.membro >/dev/null || falhou "o EquipeCli não criou o membro da prova"
+          [ "$(docker exec "$P" psql -U postgres -d assistente_prova -tAc "SELECT count(*) FROM equipe.membro WHERE login = 'prova.membro' AND ativo")" = 1 ]             || falhou "o membro da prova não está em equipe.membro"
+          [ "$(printf '{"usuario": "prova.membro", "senha": "%s"}' "$SENHA_PROVA" | docker exec -i "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:8000/api/auth/login)" = 200 ]             || falhou "o login do membro com usuário e senha não deu 200"
+          [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"usuario": "prova.membro", "senha": "errada"}' http://127.0.0.1:8000/api/auth/login)" = 401 ]             || falhou "o login com senha errada não deu 401"
+          [ "$(docker exec "$J" curl -sS -m 4 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"senha": "qualquer"}' http://127.0.0.1:8000/api/auth/login)" = 401 ]             || falhou "o login só com a senha (sem usuário) não deu 401"
           # RSS do Java ocioso: abaixo de 80% de 512 MB (419430 kB)
           rss=$(docker exec "$J" awk '/VmRSS/ {print $2}' /proc/1/status)
           echo "RSS do Java ocioso: $((rss / 1024)) MB de 512 MB (limite de 80%: 409 MB)" | tee -a "$GITHUB_STEP_SUMMARY"
