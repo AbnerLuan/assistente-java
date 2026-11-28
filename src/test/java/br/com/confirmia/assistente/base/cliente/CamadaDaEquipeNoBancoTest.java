@@ -39,9 +39,12 @@ class CamadaDaEquipeNoBancoTest {
 		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
 			s.execute(
 					"INSERT INTO equipe.membro (login, nome, senha_hash, papel, criado_em, atualizado_em) VALUES ('ana', 'Ana', 'x', 'equipe', now(), now())");
-			// uma linha em cada tabela da V11, da V12 e da V14 (a camada responde com o que tem)
+			// uma linha em cada tabela da V11, da V12, da V14 e da V18 (a camada responde com o que tem)
 			s.execute("INSERT INTO equipe.ativacao (cliente_id, responsavel_usuario_id, nicho, origem, criado_em) VALUES (1, 1, 'estetica', 'equipe', now())");
 			s.execute("INSERT INTO equipe.acesso (membro_id, cliente_id, modo, aberto_em, expira_em) VALUES (1, 1, 'ver', now(), now())");
+			s.execute("INSERT INTO equipe.resumo_do_cliente (cliente_id, calculado_em) VALUES (1, now())");
+			s.execute(
+					"INSERT INTO equipe.atendimento_de_suporte (cliente_id, membro_id, em, canal, minutos, resumo, criado_em) VALUES (1, 1, now(), 'outro', 5, 'sintetico', now())");
 			s.execute("INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, criado_em, atualizado_em) "
 					+ "VALUES (1, 'Razao', '00', 'c@x.test', now(), now())");
 			s.execute("INSERT INTO equipe.plano (codigo, nome, preco_mensal_centavos) VALUES ('p', 'Plano', 100)");
@@ -49,6 +52,10 @@ class CamadaDaEquipeNoBancoTest {
 					+ "VALUES (1, 1, 'mensal', 'ativa', now(), now())");
 			s.execute("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, criado_em) "
 					+ "VALUES (1, 1, 100, 'pix', 'pendente', current_date, now())");
+			// as três da V17 (C2): o pré-cadastro, o código de uso único e as tentativas de taxa
+			s.execute("INSERT INTO equipe.cadastro (nome, email, criado_em) VALUES ('N', 'n@x.test', now())");
+			s.execute("INSERT INTO equipe.codigo (tipo, hash, cadastro_id, expira_em, criado_em) VALUES ('verificacao', 'h', 1, now(), now())");
+			s.execute("INSERT INTO equipe.tentativa (tipo, chave, criado_em) VALUES ('cadastro_ip', 'k', now())");
 		}
 		tabelas = new ArrayList<>();
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
@@ -85,8 +92,10 @@ class CamadaDaEquipeNoBancoTest {
 	}
 
 	@Test
-	void a_camada_tem_as_tabelas_das_v10_a_v14() {
-		assertThat(tabelas).containsExactly("acesso", "assinatura", "ativacao", "conta", "membro", "pagamento", "plano");
+	void a_camada_tem_as_tabelas_das_v10_a_v19() {
+		assertThat(tabelas).containsExactly("acesso", "assinatura", "atendimento_de_suporte", "ativacao", "cadastro", "codigo", "conta", "membro", "pagamento",
+				"plano",
+				"resumo_do_cliente", "tentativa");
 	}
 
 	@ParameterizedTest

@@ -368,7 +368,12 @@ rollback_para_anterior() {
 versao_compativel_com() {
     case $1 in
         23) echo 22 ;;
+        22) echo 21 ;;
+        21) echo 20 ;;
         20) echo 19 ;;
+        19) echo 18 ;;
+        18) echo 17 ;;
+        17) echo 16 ;;
         16) echo 15 ;;
         15) echo 14 ;;
         14) echo 13 ;;
@@ -404,8 +409,8 @@ volta_do_schema() {
         aplicada=$((10#$aplicada))
         # A volta para uma imagem anterior à camada da equipe (V10) confere a senha do dono pela ADMIN_PASSWORD do .env: sem ela a anterior não sobe (F4a, D8)
         recusar_volta_sem_admin_password "$inst" "$alvo" "$aplicada" || { echo "A imagem anterior NÃO foi subida"; return 1; }
-        # Tabela de compatibilidade (spec F3, D18; F4, D8): a V6 (F2b), a V7 (F3a), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b), a V13 (VR, retomada), a V14 (C1), a V15 (VE, modelo do nicho) e a V16 (VP, próximo passo) e a V20 (P2, painel do cliente) e a V23 (P3, logo e nome do cliente) só acrescentam (funções e permissões ao papel assistente_resolvedor, o schema equipe), a V8 (F3b) só tabelas novas com tenant_id e
-        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 23 vale como na 22, na 20 como na 19, na 16 como na 15, na 15 como na 14, na 14 como na 13, na 13 como na 12, na 12 como na 11, na 11 como na 10, na 10 como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
+        # Tabela de compatibilidade (spec F3, D18; F4, D8): a V6 (F2b), a V7 (F3a), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b), a V13 (VR, retomada), a V14 (C1), a V15 (VE, modelo do nicho), a V16 (VP, próximo passo), a V17 (C2, cadastro por e-mail), a V18 (S1, resumo do cliente) e a V19 (S2, atendimento de suporte) e a V20 (P2, painel do cliente), a V21 (R1, relatório emitido) a V22 (C3, formulário de ativação) e a V23 (P3, logo e nome do cliente) só acrescentam (funções e permissões ao papel assistente_resolvedor, o schema equipe), a V8 (F3b) só tabelas novas com tenant_id e
+        # política, e o Flyway da imagem anterior ignora a migração futura ("future"): o banco na 23 vale como na 22, na 22 como na 21, na 21 como na 20, na 20 como na 19, na 19 como na 18, na 18 como na 17, na 17 como na 16, na 16 como na 15, na 15 como na 14, na 14 como na 13, na 13 como na 12, na 12 como na 11, na 11 como na 10, na 10 como na 9, na 9 como na 8, na 8 como na 7, na 7 como na 6 e na 6, como na 5 (a F2a). Quem cria migração aditiva nova
         # acrescenta a linha em versao_compativel_com (o test_flyway_no_rollback.py confere a tabela contra db/migration)
         while ((aplicada > alvo)) && [[ -n $(versao_compativel_com "$aplicada") ]]; do
             anterior_compativel=$(versao_compativel_com "$aplicada")

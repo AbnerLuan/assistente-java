@@ -1,0 +1,223 @@
+// Spec Suporte, S2: a ficha do cliente e o registro de atendimento. API simulada (HttpTestingController); só dados sintéticos.
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { authInterceptor } from '../core/auth.interceptor';
+import { FichaDoCliente } from '../core/api';
+import { FichaClientePage } from './ficha-cliente.page';
+
+const FICHA: FichaDoCliente = {
+  cliente: { id: 1, nome: 'Clínica Sintética A', situacao: 'ativo', criado_em: '2026-09-01T10:00:00' },
+  conta: {
+    razao_social: 'Clínica A Ltda',
+    documento: '00.000.000/0001-00',
+    email_cobranca: 'cobranca@clinica-a.example',
+    nicho: 'estetica',
+    origem: 'equipe',
+    aprovado_em: '2026-09-02T09:00:00',
+    criado_em: '2026-09-01T10:00:00',
+  },
+  assinatura: {
+    estado: 'ativa',
+    plano: 'basico',
+    plano_nome: 'Básico',
+    preco_mensal_centavos: 29700,
+    periodicidade: 'mensal',
+    cortesia: false,
+    teste_ate: null,
+    criado_em: '2026-09-01T10:00:00',
+    cobrancas: [
+      { vencimento: '2026-11-05', valor_centavos: 29700, forma: 'pix', estado: 'pendente', pago_em: null },
+      { vencimento: '2026-10-05', valor_centavos: 29700, forma: 'pix', estado: 'pago', pago_em: '2026-10-04T09:00:00' },
+    ],
+  },
+  resumo: {
+    assinatura: 'ativa',
+    numeros_total: 2,
+    numeros_conectados: 1,
+    numero_pior_status: 'desconectado',
+    numero_pior_status_em: '2026-10-15T13:50:00',
+    ultima_recebida_em: '2026-10-15T13:00:00',
+    falhas_24h: 1,
+    esperando_agora: 0,
+    custo_ia_mes_usd: 17,
+    limite_custo_ia_usd: 20,
+    custo_ia_percentual: 85,
+    inicio_do_teste: null,
+    dia_do_teste: null,
+    minutos_de_suporte_mes: 20,
+    calculado_em: '2026-10-15T14:29:00',
+    atualizado_ha_s: 60,
+    erro_em: null,
+    atencao: ['numero_desconectado'],
+  },
+  avisos: { custo_ia_mes: { total: 1, ultimo_em: '2026-10-10T10:00:00' } },
+  acessos: [{ membro: 'Ju', modo: 'editar', motivo: 'conferir a pedido', aberto_em: '2026-10-10T10:00:00', encerrado_em: '2026-10-10T10:30:00' }],
+  suporte: {
+    minutos_mes: 20,
+    ultimos: [{ id: 7, em: '2026-10-14T09:00:00', canal: 'whatsapp', minutos: 20, resumo: 'Reconectar o número da recepção', membro: 'Ju' }],
+  },
+};
+
+let http: HttpTestingController;
+let f: ComponentFixture<FichaClientePage>;
+
+const el = () => f.nativeElement as HTMLElement;
+const q = <T extends Element>(s: string) => el().querySelector<T>(s);
+const texto = (e: Element | null) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+function digitar(id: string, valor: string): void {
+  const i = q<HTMLInputElement | HTMLTextAreaElement>('#' + id)!;
+  i.value = valor;
+  i.dispatchEvent(new Event('input'));
+  f.detectChanges();
+}
+
+function enviar(): void {
+  q<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+  f.detectChanges();
+}
+
+function criar(): void {
+  f = TestBed.createComponent(FichaClientePage);
+  f.detectChanges();
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  localStorage.setItem('assistente.token', 'tok');
+  localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideHttpClient(withInterceptors([authInterceptor])),
+      provideHttpClientTesting(),
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+    ],
+  });
+  http = TestBed.inject(HttpTestingController);
+});
+
+afterEach(() => {
+  http.verify();
+  localStorage.clear();
+});
+
+describe('Ficha do cliente (S2)', () => {
+  it('pede a ficha do cliente da rota e mostra os seis blocos', () => {
+    criar();
+    const r = http.expectOne('/api/equipe/suporte/clientes/1');
+    expect(r.request.method).toBe('GET');
+    r.flush(FICHA);
+    f.detectChanges();
+
+    expect(texto(q('h1'))).toBe('Clínica Sintética A');
+    expect(texto(q('[data-bloco=conta]'))).toContain('Clínica A Ltda');
+    expect(texto(q('[data-bloco=conta]'))).toContain('cobranca@clinica-a.example');
+    expect(texto(q('[data-bloco=cobranca]'))).toContain('Básico');
+    expect(texto(q('[data-bloco=cobranca]'))).toContain('R$ 297,00/mês');
+    expect(el().querySelectorAll('[data-cobrancas] li').length).toBe(2);
+    expect(texto(q('[data-bloco=numeros]'))).toContain('1 de 2');
+    expect(texto(q('[data-bloco=limites]'))).toContain('US$ 17,00 de US$ 20,00 (85%)');
+    expect(texto(q('[data-avisos]'))).toContain('Custo de IA do mês: 1 no mês');
+    expect(texto(q('[data-acessos]'))).toContain('Ju');
+    expect(texto(q('[data-acessos]'))).toContain('conferir a pedido');
+    expect(texto(q('[data-minutos-mes]'))).toContain('20 min');
+    expect(texto(q('[data-atendimentos]'))).toContain('Reconectar o número da recepção');
+  });
+
+  it('sem a cobrança integrada, não mostra nenhuma ação de cobrança, só o aviso', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    f.detectChanges();
+    expect(texto(q('[data-cobranca-nao-integrada]'))).toContain('ainda não integrada');
+    const botoes = Array.from(el().querySelectorAll('[data-bloco=cobranca] button, [data-bloco=cobranca] a')).map((b) => texto(b));
+    expect(botoes).toEqual([]);
+  });
+
+  it('sem conta, sem assinatura e sem fotografia mostra os avisos de vazio', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush({ ...FICHA, conta: null, assinatura: null, resumo: null, avisos: {}, acessos: [], suporte: { minutos_mes: 0, ultimos: [] } });
+    f.detectChanges();
+    expect(q('[data-sem-conta]')).not.toBeNull();
+    expect(q('[data-sem-assinatura]')).not.toBeNull();
+    expect(q('[data-sem-fotografia]')).not.toBeNull();
+    expect(q('[data-sem-avisos]')).not.toBeNull();
+    expect(q('[data-sem-atendimentos]')).not.toBeNull();
+  });
+
+  it('cliente que não existe (404) mostra o erro e não a ficha', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
+    f.detectChanges();
+    expect(texto(q('[data-erro]'))).toContain('Cliente não encontrado');
+    expect(q('[data-bloco=conta]')).toBeNull();
+  });
+
+  it('o aviso de dado de saúde fica sempre à vista, junto do campo do resumo (D7)', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    f.detectChanges();
+    expect(texto(q('[data-aviso-saude]'))).toContain('Não escreva nome de paciente, telefone nem assunto de saúde');
+    expect(q('#atendimento-resumo')!.getAttribute('maxlength')).toBe('500');
+    expect(q('#atendimento-resumo')!.getAttribute('aria-describedby')).toBe('atendimento-aviso');
+  });
+
+  it('minutos fora de 1 a 480 ou resumo vazio não chama a API e marca os campos', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    f.detectChanges();
+    digitar('atendimento-minutos', '481');
+    digitar('atendimento-resumo', '   ');
+    enviar();
+    http.expectNone('/api/equipe/suporte/clientes/1/atendimentos');
+    expect(texto(q('[data-erro-registro]'))).toContain('Corrija os campos marcados');
+    expect(el().querySelectorAll('.otz-campo--invalido').length).toBe(2);
+  });
+
+  it('envia o registro do contrato, mostra o sucesso, limpa o formulário e relê a ficha', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    f.detectChanges();
+    digitar('atendimento-minutos', '15');
+    digitar('atendimento-resumo', ' Ajuda com o QR code ');
+    const sel = q<HTMLSelectElement>('#atendimento-canal')!;
+    sel.value = 'ligacao';
+    sel.dispatchEvent(new Event('change'));
+    enviar();
+    const r = http.expectOne('/api/equipe/suporte/clientes/1/atendimentos');
+    expect(r.request.method).toBe('POST');
+    expect(r.request.body).toEqual({ canal: 'ligacao', minutos: 15, resumo: 'Ajuda com o QR code' });
+    r.flush({ id: 8, em: '2026-10-15T14:30:00', canal: 'ligacao', minutos: 15 }, { status: 201, statusText: 'Created' });
+    f.detectChanges();
+    expect(texto(q('[data-feito]'))).toContain('Atendimento registrado');
+    expect(q<HTMLTextAreaElement>('#atendimento-resumo')!.value).toBe('');
+    http.expectOne('/api/equipe/suporte/clientes/1').flush({ ...FICHA, suporte: { minutos_mes: 35, ultimos: FICHA.suporte.ultimos } });
+    f.detectChanges();
+    expect(texto(q('[data-minutos-mes]'))).toContain('35 min');
+  });
+
+  it('mostra o erro do servidor e mantém o que foi digitado', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    f.detectChanges();
+    digitar('atendimento-minutos', '15');
+    digitar('atendimento-resumo', 'texto');
+    enviar();
+    http.expectOne('/api/equipe/suporte/clientes/1/atendimentos').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
+    f.detectChanges();
+    expect(texto(q('[data-erro-registro]'))).toContain('Cliente não encontrado');
+    expect(q<HTMLTextAreaElement>('#atendimento-resumo')!.value).toBe('texto');
+  });
+
+  it('o resumo digitado não vai para o armazenamento do navegador', () => {
+    criar();
+    http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
+    f.detectChanges();
+    digitar('atendimento-resumo', 'SENTINELA-DO-RESUMO');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('SENTINELA-DO-RESUMO');
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('SENTINELA-DO-RESUMO');
+  });
+});

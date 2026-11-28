@@ -187,6 +187,11 @@ public final class CatalogoDePermissoes {
 						"GET /api/atendimento/assistente", "GET /api/atendimento/assistente/fios",
 						"GET /api/atendimento/assistente/fios/{fio_id}", "POST /api/atendimento/assistente/perguntar"),
 				rotas());
+		adicionar(funcoes, "cliente_relatorio", "Relatórios do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/cliente/relatorios", "GET /api/cliente/relatorios/previa", "GET /api/cliente/relatorios/{id}"),
+				rotas(
+						"POST /api/cliente/relatorios"));
 		adicionar(funcoes, "logs", "Logs", AMBOS, null, Map.of(),
 				rotas(
 						"GET /api/logs", "GET /api/logs/origens"),
@@ -195,6 +200,7 @@ public final class CatalogoDePermissoes {
 		LIVRES = conjunto(
 				"GET /api/docs", "GET /api/eu", "GET /api/opcoes", "GET /api/status", "POST /api/auth/renovar",
 				"POST /api/auth/senha", "GET /api/cliente/painel", "GET /api/conta", "GET /api/conta/aceites", "POST /api/conta/aceites",
+				"GET /api/conta/situacao", "GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar",
 				// Spec P, P3: o uso, o nome e o logo do cliente (qualquer usuário dele; o PUT confere o responsável no código)
 				"GET /api/cliente/uso", "GET /api/cliente/identidade", "PUT /api/cliente/identidade", "GET /api/cliente/identidade/logo");
 		SO_MASTER = conjunto(
@@ -202,7 +208,10 @@ public final class CatalogoDePermissoes {
 				"POST /api/auth/passe", "POST /api/usuarios", "POST /api/usuarios/{id}/senha", "PUT /api/usuarios/{id}");
 		SO_EQUIPE = conjunto(
 				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
-				"POST /api/equipe/clientes/{id}/acesso");
+				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes", "GET /api/equipe/suporte/clientes/{id}",
+				"POST /api/equipe/suporte/clientes/{id}/atendimentos", "GET /api/equipe/cadastros", "GET /api/equipe/cadastros/{id}",
+				"POST /api/equipe/cadastros/{id}/aprovar",
+				"POST /api/equipe/cadastros/{id}/recusar");
 		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
 				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(
@@ -212,7 +221,8 @@ public final class CatalogoDePermissoes {
 				"GET /api/eu", "POST /api/auth/senha", "GET /api/cliente/painel");
 		SEM_SESSAO = conjunto(
 				"GET /", "GET /admin", "GET /admin/{caminho:path}", "GET /api/conta/termos", "GET /api/conta/termos/{documento}/{versao}",
-				"POST /api/auth/login", "POST /api/auth/passe/trocar",
+				"POST /api/auth/login", "POST /api/auth/passe/trocar", "GET /api/conta/config", "POST /api/conta/cadastro", "POST /api/conta/verificar",
+				"POST /api/conta/verificar/reenviar", "POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}");
 		FUNCOES.values().forEach(f -> {
 			f.ver().forEach(rota -> incluir(rota, f.nome(), VER));

@@ -1,0 +1,75 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+// Spec R: os relatórios do cliente. Só números agregados: nunca nome, telefone, procedimento nem trecho de conversa (D12).
+export type TipoDoRelatorio =
+  'teste_d3' | 'teste_d10' | 'teste_d20' | 'mensal' | 'periodo' | 'previa';
+
+export interface ItemDoRelatorio {
+  id: number;
+  tipo: TipoDoRelatorio;
+  titulo: string;
+  desde: string;
+  ate: string;
+  emitido_em: string;
+}
+
+export interface ConteudoDoRelatorio {
+  desde: string;
+  ate: string;
+  dias: number;
+  // O texto fixo do marco do teste; null no mensal, no período livre e na prévia.
+  abertura: string | null;
+  numeros: {
+    atendidas: number;
+    fora_do_horario: number;
+    fora_do_horario_respondidas: number;
+    primeira_resposta_mediana_s: number | null;
+    passadas_para_a_equipe: number;
+    contatos_novos: number;
+  };
+  // null: o bloco não existe para o cliente (a tela o esconde, sem número inventado).
+  retomadas: { enviadas: number; responderam: number } | null;
+  proximos_passos: { pre_agendados: number; marcados: number } | null;
+  // 7 (segunda a domingo) x 24 (hora): só contagens de mensagens recebidas.
+  mapa_hora: number[][];
+}
+
+export interface RelatorioCompleto {
+  // Prévia ao vivo: sem id e sem data de emissão.
+  id: number | null;
+  tipo: TipoDoRelatorio;
+  titulo: string;
+  desde: string;
+  ate: string;
+  emitido_em: string | null;
+  versao_do_calculo: number;
+  identidade: { nome_exibicao: string; tem_logo: boolean };
+  conteudo: ConteudoDoRelatorio;
+}
+
+const URL = '/api/cliente/relatorios';
+
+@Injectable({ providedIn: 'root' })
+export class RelatoriosService {
+  private readonly http = inject(HttpClient);
+
+  listar(): Observable<ItemDoRelatorio[]> {
+    return this.http.get<ItemDoRelatorio[]>(URL);
+  }
+
+  previa(desde: string, ate: string): Observable<RelatorioCompleto> {
+    return this.http.get<RelatorioCompleto>(`${URL}/previa`, {
+      params: new HttpParams().set('desde', desde).set('ate', ate),
+    });
+  }
+
+  abrir(id: number): Observable<RelatorioCompleto> {
+    return this.http.get<RelatorioCompleto>(`${URL}/${id}`);
+  }
+
+  emitir(desde: string, ate: string): Observable<RelatorioCompleto> {
+    return this.http.post<RelatorioCompleto>(URL, { desde, ate });
+  }
+}

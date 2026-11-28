@@ -35,7 +35,32 @@ class IdentidadeDoCliente {
 	}
 
 	/** O que o PUT pede: o nome (nulo = volta ao nome do cliente) e o que fazer com o logo. */
-	record Pedido(@Nullable String nome, boolean trocarLogo, byte @Nullable [] logo) {
+	static final class Pedido {
+
+		private final @Nullable String nome;
+
+		private final boolean trocarLogo;
+
+		private final byte @Nullable [] logo;
+
+		Pedido(@Nullable String nome, boolean trocarLogo, byte @Nullable [] logo) {
+			this.nome = nome;
+			this.trocarLogo = trocarLogo;
+			this.logo = logo;
+		}
+
+		@Nullable String nome() {
+			return nome;
+		}
+
+		boolean trocarLogo() {
+			return trocarLogo;
+		}
+
+		byte @Nullable [] logo() {
+			return logo;
+		}
+
 	}
 
 	private final RepositorioDoPainel repositorio;
@@ -149,7 +174,7 @@ class IdentidadeDoCliente {
 			return false;
 		}
 		String meu = etag(sha256);
-		for (String candidato : cabecalho.split(",")) {
+		for (String candidato : cabecalho.split(",", -1)) {
 			String c = candidato.strip();
 			if (c.equals("*") || c.equals(meu) || c.equals("W/" + meu)) {
 				return true;

@@ -152,6 +152,9 @@ O deploy automático da 19a não exige nenhum passo manual no `caddy`: o Caddyfi
    O `WEBHOOK_SECRET` é o de sempre (o token de cada webhook `atend-*` não muda) e **diferente** do `.env` do PESSOAL, assim como o
    `JWT_SECRET`. Não pode ter linha `CENTRAL_*`, `MEU_NUMERO`, `EVOLUTION_INSTANCE` nem `BOT_LID`. No `.env` do PESSOAL ficam o
    `ATENDIMENTO_ENDERECO` e o `BACKUP_AGE_RECIPIENT` (a chave pública do `age`; a privada fica fora da VPS).
+   No `.env.atendimento`, **antes de ligar a retomada** (`assistente.retomada.ativo`), defina `RETOMADA_SUPRESSAO_SEGREDO`
+   (aleatório, no mínimo 32 bytes; o valor nunca vai a log, resposta ou banco): é o segredo do HMAC da lista de supressão da exclusão por titular. Com a
+   retomada ligada e sem ele, a aplicação recusa subir; com a retomada desligada, sobe normalmente. Depois de configurado, **não o remova nem o troque**: trocar invalida as marcas `hmac1:` já gravadas (os contatos excluídos voltariam a ser elegíveis); sem ele, a exclusão por titular cai no `sha256:` antigo, com um WARN.
 3. `atendimento.sh ligar` (sem tráfego público; o domínio segue em `503`). Pré-condições, backup frio cifrado do volume
    (`atendimento-pre-ligar-<data>.tar.gz.age`), a contagem de números por modo e a espera do `healthy`. Se houver número em modo com IA
    (fora de `desligado` e `sombra`), recusa sem `--confirmo-modos` (DD19.2). Memória livre abaixo de 768 MB (`ATENDIMENTO_MEMORIA_MIN_MB`) recusa.
@@ -451,3 +454,15 @@ docker compose run --rm --no-deps -T -e PG_MIGRADOR_SENHA --entrypoint java assi
 
 `monitorar.sh` não conhece o banco novo. O `atendimento.sh` foi adaptado ao PostgreSQL na F1d (seção "O banco que o `atendimento.sh` lê", acima): só recusa o estado
 impossível (imagem do SQLite com o ATENDIMENTO no `.banco-pg`).
+
+### Cadastro por e-mail (C2, V17): variáveis do `.env.atendimento`
+
+Tudo atrás da chave `CADASTRO_ABERTO` (padrão `false`: a produção segue idêntica). Só os nomes; os valores nunca vão para o repositório, log ou resposta.
+
+- `EMAIL_API_KEY` (segredo): a chave do provedor de e-mail (Resend). Sem ela o carteiro fica desligado e o cadastro responde `503 email_indisponivel` (a ativação pela equipe segue com a senha temporária).
+- `CADASTRO_ABERTO`: `true` liga as rotas públicas do cadastro e os links "Criar conta" e "Esqueci a senha" no login.
+- `ENDERECO_PUBLICO_DO_PAINEL`: o endereço dos links dos e-mails (padrão `https://app.deuretorno.com.br`).
+- `EMAIL_DA_EQUIPE`: quem recebe os avisos da equipe: cota de e-mails a 80% e, desde a C3, "cadastro enviado" quando um cliente envia o formulário de ativação (o endereço de contato da equipe é daqui, nunca do código). Vazio, esses avisos não saem (a fila de cadastros do painel mostra o cadastro de qualquer jeito).
+- `EMAIL_REMETENTE`, `EMAIL_RESPONDER_PARA`, `EMAIL_URL`, `EMAIL_PROVEDOR`: remetente (domínio verificado no provedor), endereço de resposta, URL da API e provedor (`resend`).
+- Cota do plano grátis: `assistente.email.limite-diario=90` e `assistente.email.limite-mensal=2900` (propriedades; a reserva de 10 por dia fica para os e-mails da operação).
+- A volta de 17 para 16 não tem script: a imagem anterior sobe sobre o banco na V17 (`atualizar-java.sh`, `versao_compativel_com`).

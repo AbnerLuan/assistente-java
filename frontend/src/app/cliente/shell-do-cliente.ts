@@ -35,7 +35,7 @@ export const INTERVALO_DO_WHATSAPP_MS = 15_000;
 // Configurar a IA e Meu WhatsApp ficam no "Mais" do celular e no menu lateral (spec P, P2, D10)
 // Plano e pagamento e Ajuda (P3) são de qualquer usuário do cliente, como a Minha conta: não dependem de função
 interface ItemDoMais {
-  id: 'configurar' | 'whatsapp' | 'plano' | 'ajuda';
+  id: 'configurar' | 'whatsapp' | 'relatorios' | 'plano' | 'ajuda';
   rota: string;
   rotulo: string;
   icone: string;
@@ -50,6 +50,7 @@ const ITENS_DO_MAIS: ItemDoMais[] = [
     icone: 'pi-sliders-h',
   },
   { id: 'whatsapp', rota: '/cliente/whatsapp', rotulo: 'Meu WhatsApp', icone: 'pi-whatsapp' },
+  { id: 'relatorios', rota: '/cliente/relatorios', rotulo: 'Relatórios', icone: 'pi-chart-bar' },
   {
     id: 'plano',
     rota: '/cliente/plano',

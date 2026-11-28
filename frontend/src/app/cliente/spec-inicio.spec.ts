@@ -103,6 +103,23 @@ describe('Início: os números da promessa', () => {
     fixture.destroy();
   });
 
+  it('retomadas e próximos passos com número mostram os dois valores de cada cartão', async () => {
+    preparar();
+    const { el, fixture } = await abrirInicio({
+      ...INICIO,
+      retomadas: { enviadas: 4, responderam: 1 },
+      proximos_passos: { pre_agendados: 3, marcados: 2 },
+    });
+    const retomadas = texto(el.querySelector('[data-cartao="retomadas"]'));
+    expect(retomadas).toContain('1 de 4 responderam');
+    expect(retomadas).not.toContain('Em breve');
+    const passos = texto(el.querySelector('[data-cartao="proximos-passos"]'));
+    expect(passos).toContain('3 pré-agendados');
+    expect(passos).toContain('2 marcados');
+    expect(passos).not.toContain('Em breve');
+    fixture.destroy();
+  });
+
   it('trocar para 30 dias pede o período novo', async () => {
     preparar();
     const { el, fixture } = await abrirInicio();

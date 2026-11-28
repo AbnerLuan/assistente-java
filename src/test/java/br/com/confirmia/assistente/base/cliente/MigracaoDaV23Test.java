@@ -17,7 +17,7 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 /**
  * Spec P, P3, D15 (a migração é a V23, reservada no lugar da V22): a V23 só acrescenta quatro colunas anuláveis (nome de exibição e o logo com tipo e hash) a {@code painel_do_cliente}. Um
  * banco na V20 com a linha de um cliente a recebe sem perder nada; o banco recusa SVG, logo sem tipo ou hash, acima de 256 KiB e nome acima de 60; a aplicação continua sem {@code DELETE}.
- * O número de migrações aplicadas depende das fatias que ainda faltam entrar (V21 e V22): quando elas entrarem, o total aqui sobe junto.
+ *
  */
 class MigracaoDaV23Test {
 
@@ -46,10 +46,10 @@ class MigracaoDaV23Test {
 	void d15_a_linha_da_v20_sobrevive_e_as_colunas_novas_nascem_nulas() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
-		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "20");
+		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "22");
 		executar(banco.comoSuperusuario(), "INSERT INTO painel_do_cliente (tenant_id, instrucoes_revisadas_em) VALUES (1, '2026-10-01T10:00:00')");
 
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V23 é nova sobre a V20 aqui").isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V23 é nova sobre a V22").isEqualTo(1);
 
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("23");
