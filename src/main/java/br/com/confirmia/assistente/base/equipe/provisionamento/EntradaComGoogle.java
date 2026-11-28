@@ -21,6 +21,7 @@ import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.google.IdentidadeDoGoogle;
+import br.com.confirmia.assistente.base.seguranca.RegistroDeAcessos;
 import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
 import br.com.confirmia.assistente.base.termos.DocumentoDeTermo;
 import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
@@ -56,8 +57,8 @@ public class EntradaComGoogle {
 	public sealed interface Troca permits Sessao, AceitePendente {
 	}
 
-	/** O usuário que entrou e a versão da sessão dele. */
-	public record Sessao(long usuarioId, long versaoSessao) implements Troca {
+	/** O usuário que entrou, a versão da sessão dele e o cliente e o login que o registro de acesso (spec J, D4) grava. */
+	public record Sessao(long usuarioId, long versaoSessao, long clienteId, String login) implements Troca {
 	}
 
 	/** Usuário novo sem aceites: os documentos que a tela mostra e que a próxima troca precisa trazer aceitos. */
@@ -71,9 +72,10 @@ public class EntradaComGoogle {
 	private final PropriedadesDaConta propriedades;
 	private final TransactionTemplate transacao;
 	private final Clock relogio;
+	private final RegistroDeAcessos acessos;
 
 	EntradaComGoogle(RepositorioDeCadastro repositorio, LimitesDeTaxa limites, AceitesDoCadastro aceitesDoCadastro, DocumentosVigentes termos,
-			PropriedadesDaConta propriedades, TransactionTemplate transacao, Clock relogio) {
+			PropriedadesDaConta propriedades, TransactionTemplate transacao, Clock relogio, RegistroDeAcessos acessos) {
 		this.repositorio = repositorio;
 		this.limites = limites;
 		this.aceitesDoCadastro = aceitesDoCadastro;
@@ -81,6 +83,7 @@ public class EntradaComGoogle {
 		this.propriedades = propriedades;
 		this.transacao = transacao;
 		this.relogio = relogio;
+		this.acessos = acessos;
 	}
 
 	/** O limite do retorno do Google por IP ({@code 429} com {@code Retry-After}), conferido antes de qualquer outra coisa. */
@@ -152,6 +155,16 @@ public class EntradaComGoogle {
 	 * servem ou o e-mail não pode ser login; {@code 503 cadastro_indisponivel} acima do total diário.
 	 */
 	public Troca trocar(String codigo, @Nullable String vinculo, @Nullable List<AceitesDoCadastro.AceiteDoPedido> aceites, @Nullable String ip,
+			@Nullable String agente) {
+		var resultado = trocarSemRegistro(codigo, vinculo, aceites, ip, agente);
+		if (resultado instanceof Sessao sessao) {
+			// A sessão que a rota emite em seguida é um acesso: o registro do Marco Civil (spec J, D4), pelo mesmo serviço do login e da verificação do e-mail
+			ContextoDoCliente.executar(new IdDoCliente(sessao.clienteId()), () -> acessos.registrar(sessao.usuarioId(), sessao.login(), ip == null ? "" : ip));
+		}
+		return resultado;
+	}
+
+	private Troca trocarSemRegistro(String codigo, @Nullable String vinculo, @Nullable List<AceitesDoCadastro.AceiteDoPedido> aceites, @Nullable String ip,
 			@Nullable String agente) {
 		limites.trocaDoGoogle(ip == null ? "?" : ip);
 		if (!CodigoDeUsoUnico.formaValida(codigo) || vinculo == null || !CodigoDeUsoUnico.formaValida(vinculo)) {
@@ -275,7 +288,7 @@ public class EntradaComGoogle {
 		if (situacao.isEmpty() || ResolvedorDoCliente.ClienteResolvido.ENCERRADO.equals(situacao.get()) || dados.isEmpty() || !dados.get().ativo()) {
 			throw new ErroHttp(401, "conta_indisponivel");
 		}
-		return new Sessao(usuario, dados.get().versaoSessao());
+		return new Sessao(usuario, dados.get().versaoSessao(), cliente, dados.get().login());
 	}
 
 	private void consumir(RepositorioDeCadastro.CodigoDoGoogle guardado, OffsetDateTime agora) {

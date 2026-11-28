@@ -187,12 +187,12 @@ class RepositorioDeCadastro {
 	}
 
 	/** O que a sessão precisa do usuário (no cliente dele): se está ativo e a versão da sessão. */
-	record UsuarioDaSessao(boolean ativo, long versaoSessao) {
+	record UsuarioDaSessao(boolean ativo, long versaoSessao, String login) {
 	}
 
 	Optional<UsuarioDaSessao> usuarioDaSessao(long usuarioId) {
-		return jdbc.sql("SELECT ativo, versao_sessao FROM painel_usuario WHERE id = ?").param(usuarioId)
-				.query((rs, i) -> new UsuarioDaSessao(rs.getBoolean("ativo"), rs.getLong("versao_sessao"))).optional();
+		return jdbc.sql("SELECT ativo, versao_sessao, login FROM painel_usuario WHERE id = ?").param(usuarioId)
+				.query((rs, i) -> new UsuarioDaSessao(rs.getBoolean("ativo"), rs.getLong("versao_sessao"), rs.getString("login"))).optional();
 	}
 
 	/** A situação do cliente (função da V11, do resolvedor): {@code pendente}, {@code ativo}, {@code suspenso} ou {@code encerrado}. */
