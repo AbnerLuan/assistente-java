@@ -49,7 +49,8 @@ class IdentidadeDoCliente {
 			this.logo = logo;
 		}
 
-		@Nullable String nome() {
+		@Nullable
+		String nome() {
 			return nome;
 		}
 
