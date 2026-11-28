@@ -118,7 +118,7 @@ export class GooglePage {
       this.erro.set('O link venceu ou já foi usado. Entre com o Google de novo.');
     } else if (status === 409 && detalhe === 'conta_existente') {
       this.titulo.set('Já existe uma conta com este e-mail');
-      this.erro.set('Entre com a sua senha. Se não lembra dela, use "Esqueci a senha" no login.');
+      this.erro.set('Este e-mail já tem conta. Entre com seu e-mail e senha. Se não lembra da senha, use "Esqueci a senha" no login.');
     } else if (status === 409) {
       this.erro.set('Esta conta já está ligada a outro login do Google. Entre com a senha.');
     } else if (status === 401) {

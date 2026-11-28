@@ -45,7 +45,11 @@ public class EntradaComGoogle {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 	private static final long VALIDADE_DO_CODIGO_EM_SEGUNDOS = 60;
+	/** O código do usuário novo, depois do 409 {@code aceite_pendente}: tempo de ler e aceitar os termos. Quem já tem conta segue com 60 s. */
+	public static final java.time.Duration VIDA_DO_CODIGO_DO_USUARIO_NOVO = java.time.Duration.ofMinutes(10);
 	private static final int LIMITE_DO_NOME = 100;
+	private static final String MARCA_AUTORITATIVO = "a";
+	private static final String MARCA_COMUM = "n";
 	static final String CODIGO_INVALIDO = "codigo_invalido";
 
 	/** O que a troca devolve: a sessão a abrir ou os termos que faltam. */
@@ -100,17 +104,41 @@ public class EntradaComGoogle {
 		}
 	}
 
-	/** Grava o pré-cadastro da identidade conferida e devolve o código de troca (só o hash fica no banco). */
-	public String guardar(IdentidadeDoGoogle identidade) {
+	/** O código de troca (vai no fragmento da URL) e o vínculo (vai no cookie {@code __Host-dr_troca} do mesmo navegador). */
+	public record Guardado(String codigo, String vinculo) {
+
+		@Override
+		public String toString() {
+			return "Guardado[]";
+		}
+	}
+
+	/**
+	 * Grava o pré-cadastro da identidade conferida e devolve o código de troca e o vínculo ao navegador. No banco fica só o SHA-256 de {@code <marca>:código.vínculo}: o código sozinho, sem o
+	 * cookie do navegador que fez o retorno, não acha linha (login CSRF: quem recebe só o link {@code #c=} não entra na conta de quem o mandou). A marca é {@code a} quando o e-mail é
+	 * autoritativo para o Google (gmail.com, googlemail.com ou {@code hd} igual ao domínio) e {@code n} no resto; a troca tenta as duas e fica com a que achou linha.
+	 */
+	public Guardado guardar(IdentidadeDoGoogle identidade) {
 		OffsetDateTime agora = agora();
 		String codigo = CodigoDeUsoUnico.gerar();
+		String vinculo = CodigoDeUsoUnico.gerar();
+		String marca = autoritativo(identidade) ? MARCA_AUTORITATIVO : MARCA_COMUM;
 		String nome = recortar(identidade.nome());
 		ContextoDoCliente.naCamadaDaEquipe(() -> {
 			long cadastro = repositorio.inserirCadastroDoGoogle(nome, minusculo(identidade.email()), identidade.sub(), agora);
-			repositorio.inserirCodigo("google", CodigoDeUsoUnico.hash(codigo), cadastro, null, null, agora.plusSeconds(VALIDADE_DO_CODIGO_EM_SEGUNDOS), agora);
+			repositorio.inserirCodigo("google", CodigoDeUsoUnico.hash(marca + ":" + codigo + "." + vinculo), cadastro, null, null,
+					agora.plusSeconds(VALIDADE_DO_CODIGO_EM_SEGUNDOS), agora);
 			return null;
 		});
-		return codigo;
+		return new Guardado(codigo, vinculo);
+	}
+
+	/** O e-mail é autoritativo para o Google: conta Gmail, ou Workspace cujo {@code hd} é o domínio do e-mail. Num domínio próprio sem {@code hd} o e-mail pode ser de quem só o controla. */
+	static boolean autoritativo(IdentidadeDoGoogle identidade) {
+		String email = minusculo(identidade.email());
+		String dominio = email.substring(email.lastIndexOf('@') + 1);
+		return "gmail.com".equals(dominio) || "googlemail.com".equals(dominio)
+				|| identidade.hd() != null && identidade.hd().strip().toLowerCase(Locale.ROOT).equals(dominio);
 	}
 
 	/** Os documentos que o usuário novo aceita na tela do Google (os do cadastro, na versão vigente). */
@@ -123,14 +151,18 @@ public class EntradaComGoogle {
 	 * vencido, já usado); {@code 401} se o usuário está inativo ou o cliente encerrado; {@code 409} {@code conta_existente} ou {@code google_ja_ligado}; {@code 422} se os aceites não
 	 * servem ou o e-mail não pode ser login; {@code 503 cadastro_indisponivel} acima do total diário.
 	 */
-	public Troca trocar(String codigo, @Nullable List<AceitesDoCadastro.AceiteDoPedido> aceites, @Nullable String ip, @Nullable String agente) {
+	public Troca trocar(String codigo, @Nullable String vinculo, @Nullable List<AceitesDoCadastro.AceiteDoPedido> aceites, @Nullable String ip,
+			@Nullable String agente) {
 		limites.trocaDoGoogle(ip == null ? "?" : ip);
-		if (!CodigoDeUsoUnico.formaValida(codigo)) {
+		if (!CodigoDeUsoUnico.formaValida(codigo) || vinculo == null || !CodigoDeUsoUnico.formaValida(vinculo)) {
 			throw new ErroHttp(410, CODIGO_INVALIDO);
 		}
 		OffsetDateTime agora = agora();
-		var guardado = ContextoDoCliente.naCamadaDaEquipe(() -> repositorio.codigoDoGoogleValido(CodigoDeUsoUnico.hash(codigo), agora))
-				.orElseThrow(() -> new ErroHttp(410, CODIGO_INVALIDO));
+		var guardado = ContextoDoCliente.naCamadaDaEquipe(() -> {
+			var autoritativo = repositorio.codigoDoGoogleValido(CodigoDeUsoUnico.hash(MARCA_AUTORITATIVO + ":" + codigo + "." + vinculo), true, agora);
+			return autoritativo.isPresent() ? autoritativo
+					: repositorio.codigoDoGoogleValido(CodigoDeUsoUnico.hash(MARCA_COMUM + ":" + codigo + "." + vinculo), false, agora);
+		}).orElseThrow(() -> new ErroHttp(410, CODIGO_INVALIDO));
 		Optional<Long> clienteDoSub = ContextoDoCliente.global(() -> repositorio.clienteDaIdentidade("google", guardado.sub()));
 		if (clienteDoSub.isPresent()) {
 			consumir(guardado, agora);
@@ -141,6 +173,12 @@ public class EntradaComGoogle {
 		Optional<Long> clienteDoEmail = ContextoDoCliente.global(() -> repositorio.clienteDaIdentidade(guardado.email()));
 		if (clienteDoEmail.isPresent()) {
 			consumir(guardado, agora);
+			if (!guardado.emailAutoritativo()) {
+				// Domínio próprio sem hd: o e-mail pode ser de quem só controla o domínio; nunca se liga por ele (o vínculo pela conta logada é de outra entrega)
+				apagar(guardado);
+				LOG.info("Entrada com Google recusada: e-mail não autoritativo para o Google numa conta existente");
+				throw new ErroHttp(409, "conta_existente");
+			}
 			return ligarAoDoEmail(guardado, clienteDoEmail.get(), agora);
 		}
 		if (ContextoDoCliente.global(() -> repositorio.emailTemConta(guardado.email()))) {
@@ -179,6 +217,11 @@ public class EntradaComGoogle {
 					"Este e-mail não serve de login: use outra conta Google, de 3 a 60 caracteres, letras sem acento, dígitos e . _ @ - (sem +)");
 		}
 		if (aceites == null || aceites.isEmpty()) {
+			// Só este código (usuário novo, ainda não usado) ganha 10 min para os termos; quem já tem conta nunca chega aqui
+			ContextoDoCliente.naCamadaDaEquipe(() -> {
+				repositorio.estenderCodigo(guardado.codigoId(), agora, agora.plus(VIDA_DO_CODIGO_DO_USUARIO_NOVO));
+				return null;
+			});
 			return new AceitePendente(documentosDoCadastro());
 		}
 		String aceitesJson = aceitesDoCadastro.conferirEmJson(aceites, agora);

@@ -35,6 +35,7 @@ public class ChavesDoGoogle {
 	private final URI endereco;
 	private final CloseableHttpClient http;
 	private final Clock relogio;
+	private final Object trava = new Object();
 	private @Nullable JWKSet conjunto;
 	private Instant buscadoEm = Instant.MIN;
 	private Instant ultimaTentativa = Instant.MIN;
@@ -50,24 +51,33 @@ public class ChavesDoGoogle {
 		http.close();
 	}
 
-	/** A chave RSA com este {@code kid}; {@link FalhaNoGoogle} se o Google não a tem ou não deu para ler a JWKS. */
-	public synchronized RSAKey chave(String kid) {
+	/**
+	 * A chave RSA com este {@code kid}; {@link FalhaNoGoogle} se o Google não a tem ou não deu para ler a JWKS. A busca HTTP roda fora do lock (que só protege o cache e o marco da última
+	 * tentativa): um Google lento não segura quem já tem a chave em cache.
+	 */
+	public RSAKey chave(String kid) {
 		Instant agora = relogio.instant();
-		RSAKey achada = doCache(kid, agora);
-		if (achada != null) {
+		synchronized (trava) {
+			RSAKey achada = doCache(kid, agora);
+			if (achada != null) {
+				return achada;
+			}
+			// Relógio que andou para trás (a última busca "no futuro") não segura a próxima: só conta a espera de uma busca feita mesmo há menos de um minuto
+			if (!agora.isBefore(ultimaTentativa) && Duration.between(ultimaTentativa, agora).compareTo(ESPERA_PARA_RENOVAR) < 0) {
+				throw new FalhaNoGoogle("chave do id_token desconhecida (a JWKS foi buscada há pouco)");
+			}
+			ultimaTentativa = agora;
+		}
+		JWKSet novo = buscar();
+		synchronized (trava) {
+			conjunto = novo;
+			buscadoEm = agora;
+			RSAKey achada = doCache(kid, agora);
+			if (achada == null) {
+				throw new FalhaNoGoogle("chave do id_token desconhecida");
+			}
 			return achada;
 		}
-		// Relógio que andou para trás (a última busca "no futuro") não segura a próxima: só conta a espera de quem a busca foi mesmo há menos de um minuto
-		if (!agora.isBefore(ultimaTentativa) && Duration.between(ultimaTentativa, agora).compareTo(ESPERA_PARA_RENOVAR) < 0) {
-			throw new FalhaNoGoogle("chave do id_token desconhecida (a JWKS foi buscada há pouco)");
-		}
-		ultimaTentativa = agora;
-		buscar(agora);
-		achada = doCache(kid, agora);
-		if (achada == null) {
-			throw new FalhaNoGoogle("chave do id_token desconhecida");
-		}
-		return achada;
 	}
 
 	private @Nullable RSAKey doCache(String kid, Instant agora) {
@@ -79,7 +89,7 @@ public class ChavesDoGoogle {
 		return chave instanceof RSAKey rsa ? rsa : null;
 	}
 
-	private void buscar(Instant agora) {
+	private JWKSet buscar() {
 		try {
 			var pedido = ClassicHttpRequests.create("GET", endereco);
 			var lida = http.execute(pedido,
@@ -89,8 +99,7 @@ public class ChavesDoGoogle {
 			if (status != 200 || corpo.length() > LIMITE_DA_RESPOSTA) {
 				throw new FalhaNoGoogle("a JWKS do Google respondeu " + status);
 			}
-			conjunto = JWKSet.parse(corpo);
-			buscadoEm = agora;
+			return JWKSet.parse(corpo);
 		}
 		catch (IOException | java.text.ParseException | RuntimeException erro) {
 			if (erro instanceof FalhaNoGoogle falha) {

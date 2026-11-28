@@ -133,7 +133,7 @@ class RepositorioDeCadastro {
 	// --- entrar com Google (C4, D7) ---
 
 	/** O que o código de troca do Google guarda: o pré-cadastro da identidade que o Google confirmou. */
-	record CodigoDoGoogle(long codigoId, long cadastroId, String nome, String email, String sub) {
+	record CodigoDoGoogle(long codigoId, long cadastroId, String nome, String email, String sub, boolean emailAutoritativo) {
 
 		@Override
 		public String toString() {
@@ -154,12 +154,19 @@ class RepositorioDeCadastro {
 	}
 
 	/** O código de troca ainda válido (do tipo {@code google}, com pré-cadastro, não usado e não vencido), sem consumi-lo. */
-	Optional<CodigoDoGoogle> codigoDoGoogleValido(String hash, OffsetDateTime agora) {
-		return jdbc.sql("SELECT k.id, c.id AS cadastro, c.nome, c.email, c.google_sub FROM equipe.codigo k JOIN equipe.cadastro c ON c.id = k.cadastro_id "
-				+ "WHERE k.hash = ? AND k.tipo = 'google' AND k.usado_em IS NULL AND k.expira_em > ? AND c.google_sub IS NOT NULL").params(hash, agora)
+	Optional<CodigoDoGoogle> codigoDoGoogleValido(String hash, boolean autoritativo, OffsetDateTime agora) {
+		return jdbc.sql(
+				"SELECT k.id, c.id AS cadastro, c.nome, c.email, c.google_sub FROM equipe.codigo k JOIN equipe.cadastro c ON c.id = k.cadastro_id "
+						+ "WHERE k.hash = ? AND k.tipo = 'google' AND k.usado_em IS NULL AND k.expira_em > ? AND c.google_sub IS NOT NULL")
+				.params(hash, agora)
 				.query((rs, i) -> new CodigoDoGoogle(rs.getLong("id"), rs.getLong("cadastro"), rs.getString("nome"), rs.getString("email"),
-						rs.getString("google_sub")))
+						rs.getString("google_sub"), autoritativo))
 				.optional();
+	}
+
+	/** O código ainda não usado passa a valer até {@code novoFim} (o usuário novo lê os termos). */
+	void estenderCodigo(long codigoId, OffsetDateTime agora, OffsetDateTime novoFim) {
+		jdbc.sql("UPDATE equipe.codigo SET expira_em = ? WHERE id = ? AND usado_em IS NULL AND expira_em > ?").params(novoFim, codigoId, agora).update();
 	}
 
 	/** Consome o código: verdadeiro só para o primeiro que chega (o {@code UPDATE} condicionado a {@code usado_em IS NULL} é o uso único, mesmo entre duas instâncias). */

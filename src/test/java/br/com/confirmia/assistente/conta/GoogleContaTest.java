@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -114,6 +115,90 @@ class GoogleContaTest extends BaseDoGoogle {
 		var comAceites = trocar(codigoDeTroca(entrarComGoogle("sub-da-ana", "ana@clinica.com.br")), aceitesDoCadastro());
 		assertThat(status(comAceites)).isEqualTo(200);
 		assertThat(totalDeClientes()).isEqualTo(clientesAntes);
+	}
+
+	@Test
+	void login_csrf_o_codigo_so_vale_com_o_cookie_do_navegador_que_fez_o_retorno() {
+		var conta = contaPorEmail("ana@clinica.com.br");
+		ligarGoogle(conta, "sub-do-atacante");
+		var retorno = entrarComGoogle("sub-do-atacante", "ana@clinica.com.br");
+		String codigo = codigoDeTroca(retorno);
+		String cabecalho = retorno.getResponse().getHeaders("Set-Cookie").stream().filter(h -> h.startsWith(COOKIE_DA_TROCA + "=")).findFirst().orElseThrow();
+		assertThat(cabecalho).contains("Max-Age=60").contains("Path=/").contains("Secure").contains("HttpOnly").contains("SameSite=Lax")
+				.doesNotContain("Domain");
+		String vinculo = vinculoDoRetorno(retorno);
+		// a vítima recebe só o link #c=: sem cookie, ou com o cookie de outro fluxo, ou lixo, é 410 igual ao código inválido e nenhuma sessão abre
+		for (String cookie : new String[]{null, "A".repeat(43), "lixo", ""}) {
+			var r = trocarComCookie(codigo, null, cookie);
+			assertThat(status(r)).isEqualTo(410);
+			assertThat(detalhe(r)).isEqualTo("codigo_invalido");
+			assertThat(texto(r)).doesNotContain("token");
+		}
+		var outro = vinculoDoRetorno(entrarComGoogle("sub-do-atacante", "ana@clinica.com.br"));
+		assertThat(status(trocarComCookie(codigo, null, outro))).isEqualTo(410);
+		// as recusas não gastam o código: o navegador certo ainda troca, e a resposta apaga o cookie
+		var certo = trocarComCookie(codigo, null, vinculo);
+		assertThat(status(certo)).as(texto(certo)).isEqualTo(200);
+		assertThat(certo.getResponse().getHeaders("Set-Cookie")).anyMatch(h -> h.startsWith(COOKIE_DA_TROCA + "=;") && h.contains("Max-Age=0"));
+		// só o hash do par fica no banco
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.codigo WHERE hash IN (?, ?)", codigo, vinculo)).isZero();
+	}
+
+	@Test
+	void o_codigo_do_usuario_novo_ganha_10_minutos_no_409_e_o_de_quem_ja_tem_conta_segue_com_60_segundos() {
+		var retorno = entrarComGoogle("sub-nova", "nova@clinica.com.br");
+		String codigo = codigoDeTroca(retorno);
+		var pendente = trocar(codigo);
+		assertThat(status(pendente)).isEqualTo(409);
+		assertThat(pendente.getResponse().getHeaders("Set-Cookie"))
+				.anyMatch(h -> h.startsWith(COOKIE_DA_TROCA + "=" + vinculoDoRetorno(retorno)) && h.contains("Max-Age=600") && h.contains("SameSite=Lax"));
+		relogio.avancar(java.time.Duration.ofMinutes(9));
+		var criado = trocar(codigo, aceitesDoCadastro());
+		assertThat(status(criado)).as(texto(criado)).isEqualTo(200);
+		// passados os 10 minutos o código do usuário novo também vence
+		String outro = codigoDeTroca(entrarComGoogle("sub-outra", "outra@clinica.com.br"));
+		assertThat(status(trocar(outro))).isEqualTo(409);
+		relogio.avancar(java.time.Duration.ofMinutes(11));
+		assertThat(status(trocar(outro, aceitesDoCadastro()))).isEqualTo(410);
+		// quem já tem conta não ganha tempo: 60 s
+		var conta = contaPorEmail("ana@clinica.com.br");
+		ligarGoogle(conta, "sub-ana");
+		String daAna = codigoDeTroca(entrarComGoogle("sub-ana", "ana@clinica.com.br"));
+		relogio.avancar(java.time.Duration.ofSeconds(61));
+		assertThat(status(trocar(daAna))).isEqualTo(410);
+	}
+
+	@Test
+	void vinculo_automatico_so_com_email_autoritativo_gmail_ou_hd_igual_ao_dominio() {
+		// domínio próprio COM hd igual: liga
+		var ana = contaPorEmail("ana@clinica.com.br");
+		var comHd = trocar(codigoDeTroca(entrarComGoogle("sub-ana", "ana@clinica.com.br")));
+		assertThat(status(comHd)).as(texto(comHd)).isEqualTo(200);
+		assertThat(identidadesDoGoogle(ana)).isEqualTo(1L);
+		// gmail (sem hd): liga
+		var bia = contaPorEmail("bia@gmail.com");
+		var gmail = trocar(codigoDeTroca(entrarComGoogle("sub-bia", "bia@gmail.com")));
+		assertThat(status(gmail)).as(texto(gmail)).isEqualTo(200);
+		assertThat(identidadesDoGoogle(bia)).isEqualTo(1L);
+		var googlemail = contaPorEmail("cris@googlemail.com");
+		assertThat(status(trocar(codigoDeTroca(entrarComGoogle("sub-cris", "cris@googlemail.com"))))).isEqualTo(200);
+		assertThat(identidadesDoGoogle(googlemail)).isEqualTo(1L);
+	}
+
+	@Test
+	void dominio_proprio_sem_hd_ou_com_hd_de_outro_dominio_da_409_conta_existente_e_nao_vincula() {
+		var dani = contaPorEmail("dani@clinica.com.br");
+		for (java.util.function.Consumer<Map<String, Object>> ajuste : List.<java.util.function.Consumer<Map<String, Object>>>of(c -> c.remove("hd"),
+				c -> c.put("hd", "outro-dominio.com.br"))) {
+			var r = trocar(codigoDeTroca(entrarComGoogle("sub-do-invasor", "dani@clinica.com.br", ajuste)), aceitesDoCadastro());
+			assertThat(status(r)).isEqualTo(409);
+			assertThat(detalhe(r)).isEqualTo("conta_existente");
+			assertThat(identidadesDoGoogle(dani)).isZero();
+		}
+		assertThat(clientesPendentes()).isEqualTo(1);
+		// o cliente novo com e-mail de domínio próprio sem hd segue podendo nascer (não há conta a tomar)
+		var nova = trocar(codigoDeTroca(entrarComGoogle("sub-nova", "nova@outra.com.br", c -> c.remove("hd"))), aceitesDoCadastro());
+		assertThat(status(nova)).isEqualTo(200);
 	}
 
 	@Test

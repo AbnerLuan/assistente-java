@@ -170,7 +170,8 @@ public class ClienteDoGoogle {
 			throw new FalhaNoGoogle("id_token sem sub ou e-mail");
 		}
 		String nome = claims.getStringClaim("name");
-		return new IdentidadeDoGoogle(sub, email, nome == null || nome.isBlank() ? email : nome.strip());
+		String hd = claims.getStringClaim("hd");
+		return new IdentidadeDoGoogle(sub, email, nome == null || nome.isBlank() ? email : nome.strip(), hd == null || hd.isBlank() ? null : hd.strip());
 	}
 
 	/** O Google manda booleano; aceita-se também o texto {@code "true"} (o que a documentação antiga mostrava), nunca outro valor. */

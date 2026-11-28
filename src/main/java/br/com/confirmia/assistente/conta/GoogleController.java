@@ -82,13 +82,13 @@ class GoogleController {
 	@SoNoAtendimento
 	@SoComGoogleAtivo
 	@SemSessao
-	ResponseEntity<Void> retorno(HttpServletRequest requisicao, @RequestParam(name = "code", required = false) @Nullable String code,
+	ResponseEntity<?> retorno(HttpServletRequest requisicao, @RequestParam(name = "code", required = false) @Nullable String code,
 			@RequestParam(name = "state", required = false) @Nullable String state,
 			@CookieValue(name = CookieDoGoogle.NOME, required = false) @Nullable String doCookie) {
 		exigirDisponivel();
-		// O limite antes de tudo (D16): 429 com Retry-After
-		entrada.limiteDoRetorno(requisicao.getRemoteAddr());
 		try {
+			// O limite antes de tudo (D16); numa navegação o estouro também volta ao login, sem JSON
+			entrada.limiteDoRetorno(requisicao.getRemoteAddr());
 			var fluxo = cookie.ler(doCookie).orElseThrow(() -> new FalhaNoGoogle("cookie do fluxo ausente, inválido ou vencido"));
 			if (state == null || code == null || code.isBlank() || !iguais(state, fluxo.state())) {
 				throw new FalhaNoGoogle("state ou code ausente ou diferente do cookie");
@@ -97,12 +97,20 @@ class GoogleController {
 				throw new FalhaNoGoogle("state já usado");
 			}
 			var identidade = cliente.identificar(code, fluxo);
-			return redirecionar(TELA_DA_TROCA + entrada.guardar(identidade));
+			var guardado = entrada.guardar(identidade);
+			// O código só vale no navegador que fez o retorno: o vínculo vai num cookie de 60 s (quem recebe só o link #c= não o tem)
+			return redirecionar(TELA_DA_TROCA + guardado.codigo())
+					.headers(h -> h.add(HttpHeaders.SET_COOKIE, CookieDoGoogle.cabecalhoDaTroca(guardado.vinculo(), 60))).build();
 		}
 		catch (FalhaNoGoogle falha) {
 			// O motivo em palavras vai para o log; o navegador só recebe o erro genérico
 			LOG.warn("Entrada com Google recusada: {}", falha.getMessage());
-			return redirecionar(ERRO);
+			return redirecionar(ERRO).build();
+		}
+		catch (RuntimeException falha) {
+			// Limite de taxa (429), banco fora, qualquer outra: numa navegação nunca se responde JSON, só o erro genérico (a mensagem pode trazer dados: só o tipo vai ao log)
+			LOG.warn("Entrada com Google recusada no retorno ({})", falha.getClass().getSimpleName());
+			return redirecionar(ERRO).build();
 		}
 	}
 
@@ -111,14 +119,15 @@ class GoogleController {
 	@SoComGoogleAtivo
 	@SemSessao
 	@ComCorpoJson
-	ResponseEntity<Map<String, Object>> trocar(HttpServletRequest requisicao) {
+	ResponseEntity<Map<String, Object>> trocar(HttpServletRequest requisicao,
+			@CookieValue(name = CookieDoGoogle.NOME_DA_TROCA, required = false) @Nullable String vinculo) {
 		exigirDisponivel();
 		var erros = new Erros();
 		JsonNode corpoJson = Pydantic.corpoJson(requisicao, erros);
 		var corpo = corpoJson == null ? null : ModelosDaConta.lerTrocaDoGoogle(corpoJson, erros);
 		erros.lancarSeHouver();
 		var troca = Objects.requireNonNull(corpo);
-		var resultado = entrada.trocar(troca.codigo(), troca.aceites(), requisicao.getRemoteAddr(), requisicao.getHeader("User-Agent"));
+		var resultado = entrada.trocar(troca.codigo(), vinculo, troca.aceites(), requisicao.getRemoteAddr(), requisicao.getHeader("User-Agent"));
 		if (resultado instanceof EntradaComGoogle.AceitePendente pendente) {
 			var saida = new LinkedHashMap<String, Object>();
 			saida.put("detail", "aceite_pendente");
@@ -129,14 +138,21 @@ class GoogleController {
 				item.put("versao", d.versao());
 				return (Map<String, Object>) item;
 			}).toList());
-			return ResponseEntity.status(HttpStatus.CONFLICT).header(HttpHeaders.CACHE_CONTROL, "no-store").contentType(MediaType.APPLICATION_JSON).body(saida);
+			// O usuário novo precisa ler e aceitar os termos: só este código passa a valer 10 min, e o cookie de vínculo acompanha
+			var resposta = ResponseEntity.status(HttpStatus.CONFLICT).header(HttpHeaders.CACHE_CONTROL, "no-store");
+			if (vinculo != null) {
+				resposta = resposta.header(HttpHeaders.SET_COOKIE,
+						CookieDoGoogle.cabecalhoDaTroca(vinculo, EntradaComGoogle.VIDA_DO_CODIGO_DO_USUARIO_NOVO.toSeconds()));
+			}
+			return resposta.contentType(MediaType.APPLICATION_JSON).body(saida);
 		}
 		var sessao = (EntradaComGoogle.Sessao) resultado;
 		var emitida = token.emitir("u:" + sessao.usuarioId(), sessao.versaoSessao(), null);
 		var saida = new LinkedHashMap<String, Object>();
 		saida.put("token", emitida.token());
 		saida.put("expira_em", emitida.expiraEm());
-		return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").contentType(MediaType.APPLICATION_JSON).body(saida);
+		return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").header(HttpHeaders.SET_COOKIE, CookieDoGoogle.apagarTroca())
+				.contentType(MediaType.APPLICATION_JSON).body(saida);
 	}
 
 	/** Ligada sem client id ou segredo: a função não existe (a mesma resposta da chave desligada). */
@@ -151,8 +167,8 @@ class GoogleController {
 	}
 
 	/** O redirecionamento do retorno: sempre apaga o cookie (uso único no navegador) e nada fica em cache. */
-	private static ResponseEntity<Void> redirecionar(String destino) {
+	private static ResponseEntity.BodyBuilder redirecionar(String destino) {
 		return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, destino).header(HttpHeaders.SET_COOKIE, CookieDoGoogle.apagar())
-				.header(HttpHeaders.CACHE_CONTROL, "no-store").header("Referrer-Policy", "no-referrer").build();
+				.header(HttpHeaders.CACHE_CONTROL, "no-store").header("Referrer-Policy", "no-referrer");
 	}
 }

@@ -289,11 +289,22 @@ class GoogleFluxoTest extends BaseDoGoogle {
 		for (int i = 0; i < 10; i++) {
 			assertThat(status(retornarDeIp("x", "y", inicio.cookie(), "198.51.100.77"))).isEqualTo(302);
 		}
+		// numa navegação nunca se responde JSON: o limite também volta ao login com o erro genérico
 		var estourou = retornarDeIp("x", "y", inicio.cookie(), "198.51.100.77");
-		assertThat(status(estourou)).isEqualTo(429);
-		assertThat(estourou.getResponse().getHeader("Retry-After")).isNotBlank();
+		assertThat(status(estourou)).isEqualTo(302);
+		assertThat(estourou.getResponse().getHeader("Location")).isEqualTo(ERRO);
 		// outro IP não é afetado
 		assertThat(status(retornarDeIp("x", "y", inicio.cookie(), "198.51.100.78"))).isEqualTo(302);
+		// um fluxo válido do IP limitado também volta com erro; do outro IP, abre a troca
+		var valido = iniciar();
+		String code = GOOGLE.autorizarCom(valido.desafio(), "sub-x", "x@clinica.com.br", valido.nonce(), relogio.instant(), c -> {
+		});
+		assertThat(retornarDeIp(code, valido.state(), valido.cookie(), "198.51.100.77").getResponse().getHeader("Location")).isEqualTo(ERRO);
+		var outroValido = iniciar();
+		String code2 = GOOGLE.autorizarCom(outroValido.desafio(), "sub-x", "x@clinica.com.br", outroValido.nonce(), relogio.instant(), c -> {
+		});
+		assertThat(retornarDeIp(code2, outroValido.state(), outroValido.cookie(), "198.51.100.78").getResponse().getHeader("Location"))
+				.startsWith("/admin/conta/google#c=");
 		// o IP não fica em claro em equipe.tentativa
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.tentativa WHERE chave LIKE '%198.51.100%'")).isZero();
 	}

@@ -5525,7 +5525,7 @@
   },
   "/api/conta/google/retorno": {
    "get": {
-    "description": "O retorno do Google (spec C, C4, D7): confere o cookie e o state (uso único), troca o code no endpoint de token com o verificador PKCE, confere o id_token (assinatura pela JWKS, iss, aud, exp, iat, nonce, email_verified) e redireciona para /admin/conta/google#c=<código de troca de uso único, 60 s>. Qualquer falha redireciona para /admin/login#erro=google, sem detalhe. 429 acima de 10 por IP por minuto.",
+    "description": "O retorno do Google (spec C, C4, D7): confere o cookie e o state (uso único), troca o code no endpoint de token com o verificador PKCE, confere o id_token (assinatura pela JWKS, iss, aud, exp, iat, nonce, email_verified) e redireciona para /admin/conta/google#c=<código de troca de uso único, 60 s>. Qualquer falha, inclusive o limite de 10 por IP por minuto e erro de banco, redireciona para /admin/login#erro=google, sem detalhe (nunca JSON). O código só vale com o cookie __Host-dr_troca gravado aqui.",
     "operationId": "retorno_api_conta_google_retorno_get",
     "parameters": [
      {
@@ -5551,9 +5551,6 @@
      },
      "404": {
       "description": "Not Found"
-     },
-     "429": {
-      "description": "Too Many Requests"
      }
     },
     "summary": "Retorno"
@@ -5561,7 +5558,7 @@
   },
   "/api/conta/google/trocar": {
    "post": {
-    "description": "Troca o código de uso único do retorno do Google (60 s, só o hash no banco) pela sessão (spec C, C4, D7): sub já ligado, ou e-mail de identidade verificada (liga o Google), ou e-mail novo (409 aceite_pendente com os documentos; repetir com os aceites cria o cliente pendente, que entra na fila da C3). 410 codigo_invalido; 401 usuário inativo ou cliente encerrado; 409 conta_existente ou google_ja_ligado; 422 aceites ou e-mail que não servem; 429 acima de 10 por IP por minuto; 503 cadastro_indisponivel.",
+    "description": "Troca o código de uso único do retorno do Google (60 s, só o hash no banco) pela sessão (spec C, C4, D7): sub já ligado, ou e-mail de identidade verificada (liga o Google), ou e-mail novo (409 aceite_pendente com os documentos; repetir com os aceites cria o cliente pendente, que entra na fila da C3). 410 codigo_invalido (inclusive sem o cookie __Host-dr_troca do navegador do retorno); o 409 aceite_pendente estende o código a 10 min; 401 usuário inativo ou cliente encerrado; 409 conta_existente ou google_ja_ligado; 422 aceites ou e-mail que não servem; 429 acima de 10 por IP por minuto; 503 cadastro_indisponivel.",
     "operationId": "trocar_api_conta_google_trocar_post",
     "requestBody": {
      "content": {

@@ -142,6 +142,7 @@ describe('Tela conta/google (C4)', () => {
   const casos: [number, Record<string, string>, string][] = [
     [410, { detail: 'codigo_invalido' }, 'venceu ou já foi usado'],
     [409, { detail: 'conta_existente' }, 'Já existe uma conta com este e-mail'],
+    [409, { detail: 'conta_existente' }, 'Entre com seu e-mail e senha'],
     [401, { detail: 'conta_indisponivel' }, 'não está disponível'],
     [429, { detail: 'Muitas tentativas' }, 'Muitas tentativas'],
   ];

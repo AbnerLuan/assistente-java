@@ -143,6 +143,11 @@ public final class GoogleFalso implements AutoCloseable {
 		c.put("email", email);
 		c.put("email_verified", true);
 		c.put("name", "Dra. Ana Google");
+		// Workspace de domínio próprio traz hd igual ao domínio do e-mail; Gmail não traz
+		String dominio = email.substring(email.indexOf('@') + 1);
+		if (!dominio.equals("gmail.com") && !dominio.equals("googlemail.com")) {
+			c.put("hd", dominio);
+		}
 		c.put("nonce", nonce);
 		c.put("iat", Date.from(agora));
 		c.put("exp", Date.from(agora.plusSeconds(3600)));

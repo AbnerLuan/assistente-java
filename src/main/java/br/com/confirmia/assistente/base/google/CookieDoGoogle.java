@@ -75,6 +75,17 @@ public class CookieDoGoogle {
 		return NOME + "=" + valor(fluxo) + "; Max-Age=" + VIDA.toSeconds() + "; Path=/; Secure; HttpOnly; SameSite=Lax";
 	}
 
+	/** O cookie que prende o código de troca ao navegador do retorno (login CSRF): {@code __Host-dr_troca}, SameSite=Lax (a troca é um POST same-origin; Strict pode não ir logo depois de uma navegação vinda do Google), 60 s (10 min para o usuário novo ler os termos). */
+	public static final String NOME_DA_TROCA = "__Host-dr_troca";
+
+	public static String cabecalhoDaTroca(String valor, long segundos) {
+		return NOME_DA_TROCA + "=" + valor + "; Max-Age=" + segundos + "; Path=/; Secure; HttpOnly; SameSite=Lax";
+	}
+
+	public static String apagarTroca() {
+		return NOME_DA_TROCA + "=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax";
+	}
+
 	/** O cabeçalho {@code Set-Cookie} que apaga o cookie (o retorno sempre o apaga: uso único no navegador). */
 	public static String apagar() {
 		return NOME + "=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax";

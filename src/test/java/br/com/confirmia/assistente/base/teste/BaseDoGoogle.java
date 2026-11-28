@@ -121,19 +121,53 @@ public abstract class BaseDoGoogle extends BaseDoCadastro {
 		if (local == null || !local.startsWith("/admin/conta/google#c=")) {
 			throw new AssertionError("o retorno não levou à tela do Google: " + local);
 		}
-		return local.substring("/admin/conta/google#c=".length());
+		String codigo = local.substring("/admin/conta/google#c=".length());
+		VINCULOS.put(codigo, vinculoDoRetorno(retorno));
+		return codigo;
 	}
 
+	/** O cookie {@code __Host-dr_troca} que o retorno gravou, por código: o navegador que fez o retorno o manda na troca. */
+	private static final Map<String, String> VINCULOS = new java.util.concurrent.ConcurrentHashMap<>();
+	protected static final String COOKIE_DA_TROCA = "__Host-dr_troca";
+
 	protected MvcResult trocar(String codigo) {
-		return enviar("POST", "/api/conta/google/trocar", null, json("codigo", codigo));
+		return trocarComCookie(codigo, null, VINCULOS.get(codigo));
 	}
 
 	protected MvcResult trocar(String codigo, java.util.List<Map<String, String>> aceites) {
-		return enviar("POST", "/api/conta/google/trocar", null, json("codigo", codigo, "aceites", aceites));
+		return trocarComCookie(codigo, aceites, VINCULOS.get(codigo));
 	}
 
 	protected MvcResult trocarDeIp(String codigo, String ip) {
-		return postDeIp("/api/conta/google/trocar", json("codigo", codigo), ip);
+		return postComCookie(json("codigo", codigo), ip, VINCULOS.get(codigo));
+	}
+
+	/** A troca com o cookie dado (nulo: sem cookie; outro valor: o de outro navegador). */
+	protected MvcResult trocarComCookie(String codigo, java.util.List<Map<String, String>> aceites, String cookie) {
+		return postComCookie(aceites == null ? json("codigo", codigo) : json("codigo", codigo, "aceites", aceites), "203.0.113.9", cookie);
+	}
+
+	private MvcResult postComCookie(String corpo, String ip, String cookie) {
+		var pedido = MockMvcRequestBuilders.post("/api/conta/google/trocar").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+				.content(corpo.getBytes(StandardCharsets.UTF_8)).with(r -> {
+					r.setRemoteAddr(ip);
+					return r;
+				});
+		if (cookie != null) {
+			pedido.cookie(new Cookie(COOKIE_DA_TROCA, cookie));
+		}
+		return ForaDoContexto.chamar(() -> chamar(pedido));
+	}
+
+	/** O valor do cookie de vínculo que o retorno gravou, ou nulo. */
+	protected static String vinculoDoRetorno(MvcResult retorno) {
+		for (String cabecalho : retorno.getResponse().getHeaders("Set-Cookie")) {
+			if (cabecalho.startsWith(COOKIE_DA_TROCA + "=") && !cabecalho.startsWith(COOKIE_DA_TROCA + "=;")) {
+				String valor = cabecalho.substring(COOKIE_DA_TROCA.length() + 1);
+				return valor.substring(0, valor.indexOf(';'));
+			}
+		}
+		return null;
 	}
 
 	protected Instant agora() {
