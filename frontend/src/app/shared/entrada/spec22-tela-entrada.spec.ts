@@ -20,6 +20,7 @@ import { EuService } from '../../core/eu.service';
 import { permissaoGuard } from '../../core/permissao.guard';
 import { StatusService } from '../../core/status.service';
 import { EntrarPage } from '../../entrar/entrar.page';
+import { pendenteGuard } from '../../conta/pendente.guard';
 import { LoginPage } from '../../login/login.page';
 import { SemAcessoPage } from '../../senha/sem-acesso.page';
 import { SenhaPage } from '../../senha/senha.page';
@@ -138,6 +139,8 @@ describe('CA22.2 rotas fora da casca (app.routes.ts real)', () => {
       expect(r.children, path).toBeUndefined();
       expect(r.canActivateChild, path).toBeUndefined();
       if (path === 'login' || path === 'entrar') expect(r.canActivate, path).toBeUndefined();
+      // Spec C, C3: o sem-acesso ganhou o guard que leva o cliente pendente à tela de espera
+      else if (path === 'sem-acesso') expect(r.canActivate, path).toEqual([authGuard, permissaoGuard, pendenteGuard]);
       else expect(r.canActivate, path).toEqual([authGuard, permissaoGuard]);
     }
     // Nenhuma das quatro dentro do Shell
@@ -203,8 +206,9 @@ describe('CA22.2 rotas fora da casca (app.routes.ts real)', () => {
     for (let i = 0; i < 12; i++) {
       h.detectChanges();
       app.tick();
-      // Nada de rede: qualquer pedido fica pendurado, exceto o /api/eu (o eu de cada caso)
+      // Nada de rede: qualquer pedido fica pendurado, exceto o /api/eu (o eu de cada caso) e a situação da conta (spec C, C3: o guard do sem-acesso; conta ativa, então fica em "Sem acesso")
       for (const r of http.match((x: HttpRequest<unknown>) => x.url === '/api/eu')) r.flush(TestBed.inject(EuService).eu());
+      for (const r of http.match((x: HttpRequest<unknown>) => x.url === '/api/conta/situacao')) r.flush({ situacao: 'ativo', formulario: 'nenhum', aceites_pendentes: [] });
       await new Promise((r) => setTimeout(r, 0));
     }
     return h;

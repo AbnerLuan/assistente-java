@@ -123,6 +123,42 @@ public class Provisionamento {
 		});
 	}
 
+	/**
+	 * A aprovação do cadastro (spec C, C3, D10): a mesma liberação de {@link #liberar} (permissões da D13, quem aprovou, auditoria, situação {@code ativo}) e, na mesma transação do
+	 * banco ({@code equipe.aprovar_cliente}), a conta de cobrança com a razão social e o documento do formulário. {@code 404} se o cliente não existe; {@code 409} se não está pendente
+	 * ou a ativação já foi decidida (aprovar e recusar ao mesmo tempo: uma ganha, a outra recebe isto).
+	 */
+	void aprovar(long clienteId, SessaoDaEquipe membro, String razaoSocial, String documento, String emailDeCobranca) {
+		ContextoDoCliente.naCamadaDaEquipe(() -> {
+			if (ativacoes.porCliente(clienteId).isEmpty()) {
+				throw new ErroHttp(404, "Cliente não encontrado");
+			}
+			if (!ativacoes.aprovar(clienteId, membro.membroId(), Sessao.PREFIXO_DA_EQUIPE + membro.login(), agora(), grade(), razaoSocial, documento,
+					emailDeCobranca)) {
+				throw new ErroHttp(409, "O cliente não está pendente ou já foi aprovado ou recusado");
+			}
+			LOG.info("Cliente {} aprovado", clienteId);
+			return null;
+		});
+	}
+
+	/**
+	 * A recusa do cadastro (D10): o cliente vira {@code encerrado}, o motivo fica só em {@code equipe.ativacao} e a auditoria do cliente ganha a linha. {@code 404} se não existe;
+	 * {@code 409} se não está pendente ou já foi decidido. O motivo nunca vai a ninguém além da equipe.
+	 */
+	void recusar(long clienteId, SessaoDaEquipe membro, String motivo) {
+		ContextoDoCliente.naCamadaDaEquipe(() -> {
+			if (ativacoes.porCliente(clienteId).isEmpty()) {
+				throw new ErroHttp(404, "Cliente não encontrado");
+			}
+			if (!ativacoes.recusar(clienteId, Sessao.PREFIXO_DA_EQUIPE + membro.login(), agora(), motivo)) {
+				throw new ErroHttp(409, "O cliente não está pendente ou já foi aprovado ou recusado");
+			}
+			LOG.info("Cliente {} recusado", clienteId);
+			return null;
+		});
+	}
+
 	// --- apoio ---
 
 	/**

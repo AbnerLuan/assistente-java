@@ -54,6 +54,8 @@ class BancoDeTesteTest extends TesteBase {
 		esperadas.add("relatorio_emitido");
 		// V17 (C2): a identidade do usuário (e-mail verificado)
 		esperadas.add("identidade_do_usuario");
+		// V22 (C3): o formulário de ativação
+		esperadas.add("formulario_de_ativacao");
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
 				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);

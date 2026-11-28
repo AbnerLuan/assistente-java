@@ -5129,6 +5129,307 @@
     "summary": "Aceitar"
    }
   },
+  "/api/conta/ativacao": {
+   "get": {
+    "description": "O formulário de ativação do cliente da sessão: estado (nenhum|rascunho|enviado), respostas e os documentos que o envio aceita (spec C, C3). Qualquer usuário do cliente lê o dele.",
+    "operationId": "ler_ativacao_api_conta_ativacao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Ler Ativacao"
+   },
+   "put": {
+    "description": "O responsável de um cliente pendente guarda o rascunho (as respostas novas substituem as de antes); campo vazio ou nulo apaga a resposta. Depois de enviado, 409 formulario_enviado (spec C, C3, D9).",
+    "operationId": "salvar_ativacao_api_conta_ativacao_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "respostas": {
+          "properties": {
+           "nome_da_clinica": {
+            "anyOf": [
+             {
+              "maxLength": 120,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "razao_social": {
+            "anyOf": [
+             {
+              "maxLength": 150,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "documento": {
+            "anyOf": [
+             {
+              "maxLength": 30,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "cidade": {
+            "anyOf": [
+             {
+              "maxLength": 80,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "nicho": {
+            "anyOf": [
+             {
+              "enum": [
+               "estetica"
+              ],
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "whatsapp": {
+            "anyOf": [
+             {
+              "maxLength": 30,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "horario_de_atendimento": {
+            "anyOf": [
+             {
+              "maxLength": 300,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "conversas_por_dia": {
+            "anyOf": [
+             {
+              "enum": [
+               "menos_de_10",
+               "10_a_30",
+               "31_a_100",
+               "mais_de_100"
+              ],
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "servicos_e_precos": {
+            "anyOf": [
+             {
+              "maxLength": 4000,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "perguntas_frequentes": {
+            "anyOf": [
+             {
+              "maxLength": 4000,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "como_conheceu": {
+            "anyOf": [
+             {
+              "maxLength": 200,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "type": "object"
+         }
+        },
+        "required": [
+         "respostas"
+        ],
+        "title": "AtivacaoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só o responsável"
+     },
+     "409": {
+      "description": "Cliente não pendente ou formulário já enviado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Salvar Ativacao"
+   }
+  },
+  "/api/conta/ativacao/enviar": {
+   "post": {
+    "description": "O responsável envia o formulário uma vez, com o aceite dos quatro documentos na versão vigente (contrato-de-servico, tratamento-de-dados, termo-do-teste, termo-de-risco-da-conexao); avisa a equipe por e-mail (spec C, C3, D8, D9, D20).",
+    "operationId": "enviar_ativacao_api_conta_ativacao_enviar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "aceites": {
+          "items": {
+           "properties": {
+            "documento": {
+             "type": "string"
+            },
+            "versao": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "documento",
+            "versao"
+           ],
+           "type": "object"
+          },
+          "maxItems": 10,
+          "type": "array"
+         }
+        },
+        "required": [
+         "aceites"
+        ],
+        "title": "EnvioIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só o responsável"
+     },
+     "409": {
+      "description": "Cliente não pendente ou formulário já enviado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Enviar Ativacao"
+   }
+  },
   "/api/conta/cadastro": {
    "post": {
     "description": "Pré-cadastro por e-mail (só nome e e-mail: quem abre o link escolhe a senha e aceita os termos): manda o link de verificação. Sempre 202 {\"ok\": true}, exista ou não o e-mail; 404 com a chave cadastro-aberto desligada; 429 nos limites; 503 email_indisponivel ou cadastro_indisponivel (spec C, C2, D2, D16).",
@@ -6627,6 +6928,233 @@
      }
     },
     "summary": "Encerrar Acesso"
+   }
+  },
+  "/api/equipe/cadastros": {
+   "get": {
+    "description": "A fila de aprovação: os clientes pendentes, do mais antigo ao mais novo, com o resumo do formulário, a marca de enviado, os aceites em dia e quantos foram aprovados nos últimos 7 dias. Só a sessão da equipe, sem acesso a um cliente (spec C, C3, D10).",
+    "operationId": "listar_cadastros_api_equipe_cadastros_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     }
+    },
+    "summary": "Listar Cadastros"
+   }
+  },
+  "/api/equipe/cadastros/{id}": {
+   "get": {
+    "description": "A ficha de um cadastro: respostas do formulário, aceites, situação e, se recusado, o motivo (só a equipe o vê) (spec C, C3, D10).",
+    "operationId": "ficha_do_cadastro_api_equipe_cadastros__id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cadastro não encontrado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ficha Do Cadastro"
+   }
+  },
+  "/api/equipe/cadastros/{id}/aprovar": {
+   "post": {
+    "description": "A equipe aprova o cadastro pendente com o formulário enviado: o cliente fica ativo, o responsável ganha as permissões da D13, a conta de cobrança recebe a razão social e o documento e a pessoa recebe o e-mail de conta ativada. O limite semanal só avisa (spec C, C3, D10, D11).",
+    "operationId": "aprovar_cadastro_api_equipe_cadastros__id__aprovar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cadastro não encontrado"
+     },
+     "409": {
+      "description": "Não está pendente, já foi decidido ou o formulário não foi enviado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Aprovar Cadastro"
+   }
+  },
+  "/api/equipe/cadastros/{id}/recusar": {
+   "post": {
+    "description": "A equipe recusa o cadastro pendente com um motivo de 3 a 500 caracteres (guardado só na equipe): o cliente fica encerrado e a pessoa recebe um e-mail neutro, sem o motivo (spec C, C3, D10).",
+    "operationId": "recusar_cadastro_api_equipe_cadastros__id__recusar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "title": "RecusaIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cadastro não encontrado"
+     },
+     "409": {
+      "description": "Não está pendente ou já foi decidido"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Recusar Cadastro"
    }
   },
   "/api/equipe/clientes": {

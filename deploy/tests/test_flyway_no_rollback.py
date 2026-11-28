@@ -108,8 +108,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v22_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="22")
+    def test_banco_na_v23_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="23")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -262,6 +262,10 @@ class TabelaDeCompatibilidade(unittest.TestCase):
 
     def test_a_v17_do_cadastro_por_email_so_acrescenta_e_vale_como_a_v16(self):
         self.assertEqual(self.tabela()[17], 16)
+
+    def test_a_v22_do_formulario_de_ativacao_so_acrescenta_e_vale_como_a_v21(self):
+        # Na integração (V18 a V21 entram antes) o elo 22 -> 21 já é o certo; nesta branch a V21 ainda não existe
+        self.assertEqual(self.tabela()[22], 21)
 
     def test_a_v16_do_vp_so_acrescenta_e_vale_como_a_v15(self):
         self.assertEqual(self.tabela()[16], 15)
