@@ -14,6 +14,8 @@ import { provideMarkdown } from 'ngx-markdown';
 import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { firstValueFrom } from 'rxjs';
 import { routes } from '../app.routes';
+// Spec Y: a config pública responde como no PESSOAL (404), e o login fica no layout de sempre
+import { semCadastro } from '../conta/sem-cadastro.testing';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService, NAVEGAR_PARA_FORA } from './auth.service';
 import { Eu, PerfilInstalacao, Status } from './api';
@@ -79,7 +81,7 @@ function configurar(opcoes: { token?: string | null; perfil?: PerfilInstalacao }
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes, withComponentInputBinding(), withRouterConfig({ paramsInheritanceStrategy: 'always' })),
-      provideHttpClient(withInterceptors([authInterceptor])),
+      provideHttpClient(withInterceptors([semCadastro, authInterceptor])),
       provideHttpClientTesting(),
       provideMarkdown(),
       provideSpartanHlm(),

@@ -14,6 +14,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { Eu, PerfilInstalacao, Status } from '../../core/api';
 import { authGuard } from '../../core/auth.guard';
+// Spec Y: a config pública responde como no PESSOAL (404), e o login fica no layout de sempre
+import { semCadastro } from '../../conta/sem-cadastro.testing';
 import { authInterceptor } from '../../core/auth.interceptor';
 import { NAVEGAR_PARA_FORA } from '../../core/auth.service';
 import { EuService } from '../../core/eu.service';
@@ -185,7 +187,7 @@ describe('CA22.2 rotas fora da casca (app.routes.ts real)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withInterceptors([semCadastro, authInterceptor])),
         provideHttpClientTesting(),
         { provide: StatusService, useValue: falso },
         { provide: NAVEGAR_PARA_FORA, useValue: () => undefined },
