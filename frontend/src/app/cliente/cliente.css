@@ -143,3 +143,115 @@
   flex-direction: column;
   gap: var(--otz-space-xs);
 }
+
+/* QR em tela cheia (spec P, P2): o celular da clínica lê o código com o outro aparelho na mão */
+.cliente-qr {
+  position: fixed;
+  inset: var(--otz-space-none);
+  z-index: var(--otz-z-index-drawer);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--otz-space-md);
+  padding: var(--otz-space-md);
+  overflow-y: auto;
+  background-color: var(--otz-color-bg-surface);
+}
+
+.cliente-qr__moldura {
+  width: min(100%, 22rem);
+  aspect-ratio: 1;
+  padding: var(--otz-space-xs);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-divider);
+  border-radius: var(--otz-radius-control);
+  background-color: var(--otz-color-bg-app);
+}
+
+.cliente-qr__imagem {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cliente-qr__passos {
+  align-self: stretch;
+  max-width: 28rem;
+  margin: var(--otz-space-none);
+  padding-left: var(--otz-space-lg);
+}
+
+.cliente-termo {
+  max-height: 18rem;
+  margin: var(--otz-space-none);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: var(--otz-typography-dense);
+}
+
+.cliente-faixa-whatsapp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+/* Plano e pagamento (P3): a barra do uso e a prévia do logo */
+.cliente-progresso {
+  width: 100%;
+  max-width: 100%;
+  height: var(--otz-space-sm);
+}
+
+.cliente-logo-previa {
+  max-width: 12rem;
+  max-height: 6rem;
+  object-fit: contain;
+}
+
+/* Equipe da clínica (P4) */
+.cliente-pessoa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-xs);
+  padding-block: var(--otz-space-xs);
+  border-block-end: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+}
+
+.cliente-pessoa--inativa {
+  opacity: 0.7;
+}
+
+.cliente-pessoa__quem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cliente-pessoa__estado,
+.cliente-pessoa__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--otz-space-xs);
+}
+
+.cliente-opcao {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-control-height-lg);
+}
+
+.cliente-senha {
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-section-title);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

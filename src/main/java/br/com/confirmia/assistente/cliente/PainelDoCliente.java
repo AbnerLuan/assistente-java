@@ -7,12 +7,16 @@ import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.limites.PortaoDoNumeroNovo;
 import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
+import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
@@ -31,7 +35,7 @@ public class PainelDoCliente {
 	public static final String MODO_OPERACAO = "operacao";
 	private static final String MENSAGEM_DO_SUPORTE = "Olá! Preciso de ajuda com o Deu Retorno.";
 
-	/** O cliente na tela: o nome (de exibição e logo vêm na P3). */
+	/** O cliente na tela: o nome, o nome de exibição e se há logo (P3, D15). */
 	@JsonPropertyOrder({"nome", "nome_exibicao", "tem_logo"})
 	public record DadosDoCliente(String nome, @JsonProperty("nome_exibicao") @Nullable String nomeExibicao, @JsonProperty("tem_logo") boolean temLogo) {
 	}
@@ -40,7 +44,7 @@ public class PainelDoCliente {
 	public record VerComo(String modo) {
 	}
 
-	/** Um passo da lista de primeiros passos; {@code feito} nulo é o que o servidor ainda não consegue conferir (o termo, até a conta C1): a tela mostra como link. */
+	/** Um passo da lista de primeiros passos, conferido nos fatos (D14); {@code feito} nulo só seria o que o servidor não consegue conferir (a tela o mostra como link). */
 	public record Passo(String passo, @Nullable Boolean feito) {
 	}
 
@@ -56,11 +60,17 @@ public class PainelDoCliente {
 	private final PainelDoClienteProperties propriedades;
 	private final Permissoes permissoes;
 	private final RepositorioDoPainel repositorio;
+	/** A chave dos relatórios (spec R): sem ela o item "Relatórios" não aparece no menu. */
+	private final boolean relatorios;
+	private final RegistroDeAceites aceites;
 
-	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio) {
+	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
+			@Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
 		this.propriedades = propriedades;
 		this.permissoes = permissoes;
 		this.repositorio = repositorio;
+		this.aceites = aceites;
+		this.relatorios = relatorios;
 	}
 
 	/** A chave está ligada? Com ela desligada, as rotas {@code /api/cliente/*} (menos o painel) respondem 404. */
@@ -73,6 +83,11 @@ public class PainelDoCliente {
 		return propriedades.ativo() && !permissoes.daInstalacao();
 	}
 
+	/** A identidade do cliente do contexto, para telas e relatórios que levam o nome dele no topo (o nome de exibição e o logo vêm na P3). */
+	public DadosDoCliente identidade() {
+		return new DadosDoCliente(repositorio.nomeDoCliente(), null, false);
+	}
+
 	public Painel painel(Sessao sessao) {
 		if (!modoCliente()) {
 			return new Painel(MODO_OPERACAO, null, false, null, List.of(), null, null);
@@ -80,15 +95,22 @@ public class PainelDoCliente {
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
 		var equipe = sessao.equipe();
 		VerComo verComo = equipe != null && equipe.comAcesso() ? new VerComo(equipe.modo().valor()) : null;
-		// Sem a conta (C1) ainda não há o "responsável": quem pode apagar dados de contato (D17.5) faz o papel dele
-		// Na sessão de acesso da equipe no modo "ver" não há ação de escrita: nunca é o responsável
-		boolean responsavel = !(verComo != null && "ver".equals(verComo.modo())) && "editar".equals(funcoes.get("atendimento_exclusao"));
-		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), null, false), responsavel, verComo, menu(funcoes),
+		var identidade = repositorio.identidade();
+		return new Painel(MODO_CLIENTE, new DadosDoCliente(repositorio.nomeDoCliente(), identidade.nomeExibicao(), identidade.temLogo()), responsavel(sessao),
+				verComo, menu(funcoes),
 				primeirosPassos(), suporte());
 	}
 
+	/** Sem a conta (C1) ainda não há o "responsável": quem pode apagar dados de contato (D17.5) faz o papel dele; na sessão de acesso da equipe no modo "ver" nunca é. */
+	boolean responsavel(Sessao sessao) {
+		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
+		var equipe = sessao.equipe();
+		boolean soVe = equipe != null && equipe.comAcesso() && "ver".equals(equipe.modo().valor());
+		return !soVe && "editar".equals(funcoes.get("atendimento_exclusao"));
+	}
+
 	/** O que existe para esta pessoa, pelas funções que ela tem (o front monta o menu só com isto). Retomadas e Agenda entram quando o bloco "atendimento que vende" as criar. */
-	private static List<String> menu(Map<String, String> funcoes) {
+	private List<String> menu(Map<String, String> funcoes) {
 		var menu = new ArrayList<String>();
 		if (funcoes.containsKey("atendimento_indicadores")) {
 			menu.add("inicio");
@@ -99,14 +121,32 @@ public class PainelDoCliente {
 		if (funcoes.containsKey("atendimento_fila")) {
 			menu.add("esperando");
 		}
+		// P2 (D4): Configurar a IA e Meu WhatsApp, pelas funções cliente_config e numeros
+		if (funcoes.containsKey("cliente_config")) {
+			menu.add("configurar");
+		}
+		if (funcoes.containsKey("numeros")) {
+			menu.add("whatsapp");
+		}
+		if (relatorios && funcoes.containsKey("cliente_relatorio")) {
+			menu.add("relatorios");
+		}
+		// P4 (D16): a equipe da clínica, só para quem tem cliente_equipe (o responsável)
+		if (funcoes.containsKey("cliente_equipe")) {
+			menu.add("equipe");
+		}
 		menu.add("conta");
 		return menu;
 	}
 
-	/** Os primeiros passos (D14), conferidos nos fatos; {@code null} quando os conferíveis estão todos feitos (o cartão some do Início). */
+	/** Os primeiros passos (D14), conferidos nos fatos; {@code null} quando estão todos feitos ou o responsável os dispensou (o cartão some do Início). */
 	private @Nullable List<Passo> primeirosPassos() {
-		var passos = List.of(new Passo("termo", null), new Passo("conectar", repositorio.temNumeroConectado()),
-				new Passo("instrucoes", repositorio.temInstrucoes()), new Passo("teste", repositorio.temEnvioDaIa()));
+		if (repositorio.primeirosPassosDispensados()) {
+			return null;
+		}
+		var passos = List.of(new Passo("termo", aceites.aceitouAVigente(PortaoDoNumeroNovo.TERMO_DE_RISCO)),
+				new Passo("conectar", repositorio.temNumeroConectado()),
+				new Passo("instrucoes", repositorio.instrucoesRevisadas()), new Passo("teste", repositorio.temEnvioDaIa()));
 		boolean todosFeitos = passos.stream().allMatch(p -> p.feito() == null || p.feito());
 		return todosFeitos ? null : passos;
 	}
@@ -117,5 +157,28 @@ public class PainelDoCliente {
 			return null;
 		}
 		return new Suporte(numero, "https://wa.me/" + numero + "?text=" + URLEncoder.encode(MENSAGEM_DO_SUPORTE, StandardCharsets.UTF_8));
+	}
+
+	/**
+	 * Na primeira vez que a pessoa do cliente salva Configurar a IA, o passo "revisar as instruções" fica feito (D14). A equipe em sessão de acesso editando não conta: o passo é do cliente.
+	 */
+	public void instrucoesRevisadas(Sessao sessao) {
+		if (sessao.equipe() == null) {
+			repositorio.marcarInstrucoesRevisadas();
+		}
+	}
+
+	/** {@code POST /api/cliente/primeiros-passos}: "revisei" (quem configura a IA) ou "dispensar" (só o responsável: {@code 403 "responsavel"}). */
+	public void primeirosPassos(Sessao sessao, String acao) {
+		switch (acao) {
+			case "revisei" -> instrucoesRevisadas(sessao);
+			case "dispensar" -> {
+				if (!responsavel(sessao)) {
+					throw new ErroHttp(403, "responsavel");
+				}
+				repositorio.dispensarPrimeirosPassos();
+			}
+			default -> throw new IllegalArgumentException("ação desconhecida: " + acao);
+		}
 	}
 }

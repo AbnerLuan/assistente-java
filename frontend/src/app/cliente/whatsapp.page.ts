@@ -1,0 +1,259 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
+import { ContaService } from '../conta/conta.service';
+import { TermoVigente } from '../core/api';
+import { NumerosService, ROTULO_STATUS, dicaDoMotivo, mensagemNumeros } from '../numeros/numeros.service';
+import { proximoComPrefixo } from '../numeros/novo-numero.dialog';
+import { mensagemErro } from '../shared/erro';
+import { PainelDoClienteService } from './painel-do-cliente.service';
+import { QrTelaCheia } from './qr-tela-cheia';
+
+// O termo de risco da conexão (C1): precisa estar aceito antes de conectar
+export const TERMO_DE_RISCO = 'termo-de-risco-da-conexao';
+const APELIDO_PADRAO = 'WhatsApp da clínica';
+const INTERVALO_DA_LISTA_MS = 15_000;
+
+// Meu WhatsApp (spec P, P2, D8): o número da clínica, conectado ou não, e o caminho para conectar ou reconectar com o QR em tela cheia. O termo de risco vem antes de conectar.
+// Apagar, desligar e desconectar o número são da equipe: não há botão para isso. O identificador da conexão é preenchido sozinho e nunca aparece.
+@Component({
+  selector: 'app-whatsapp-do-cliente',
+  imports: [DatePipe, QrTelaCheia],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './cliente.css',
+  template: `
+    <h1 class="otz-cabecalho-pagina__titulo">Meu WhatsApp</h1>
+
+    @if (erro()) {
+      <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="whatsapp">
+        <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
+      </div>
+    }
+
+    @if (termoPendente(); as termo) {
+      <section class="otz-card" aria-labelledby="wa-termo" data-termo>
+        <h2 class="otz-secao__titulo" id="wa-termo">{{ termo.titulo }}</h2>
+        <p>Leia e aceite antes de conectar o WhatsApp da clínica.</p>
+        <pre class="cliente-termo" tabindex="0" data-termo-texto>{{ textoDoTermo() }}</pre>
+        @if (podeAceitar()) {
+          <button
+            type="button"
+            class="otz-botao cliente-alvo"
+            data-aceitar
+            [disabled]="aceitando()"
+            (click)="aceitar(termo)"
+          >
+            {{ aceitando() ? 'Registrando…' : 'Li e aceito' }}
+          </button>
+        } @else {
+          <p class="otz-kpi__referencia" data-so-responsavel>Peça ao responsável da conta para aceitar este termo.</p>
+        }
+      </section>
+    }
+
+    @if (carregando()) {
+      <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
+    } @else {
+      @for (n of numeros.lista(); track n.id) {
+        <section class="otz-card" [attr.data-numero]="n.id" aria-label="Seu número">
+          <div class="otz-secao__cabecalho">
+            <h2 class="otz-secao__titulo">{{ n.apelido }}</h2>
+            <span
+              class="otz-tag"
+              [class.otz-tag--concluido]="n.status === 'conectado'"
+              [class.otz-tag--erro]="n.status === 'desconectado'"
+              [class.otz-tag--neutra]="n.status !== 'conectado' && n.status !== 'desconectado'"
+              data-estado
+              >{{ rotulos[n.status] }}</span
+            >
+          </div>
+          @if (n.telefone) {
+            <p class="otz-num" data-telefone>{{ n.telefone }}</p>
+          }
+          @if (n.status_em) {
+            <p class="otz-kpi__referencia" data-desde>
+              {{ n.status === 'conectado' ? 'Conectado' : 'Neste estado' }} desde {{ n.status_em | date: 'dd/MM/yyyy HH:mm' }}
+            </p>
+          }
+          @if (dica(n); as d) {
+            <p class="otz-kpi__referencia" data-dica>{{ d }}</p>
+          }
+          @if (n.status !== 'conectado') {
+            <button
+              type="button"
+              class="otz-botao cliente-alvo"
+              data-reconectar
+              [disabled]="trabalhando() || !!termoPendente()"
+              (click)="reconectar(n.id)"
+            >
+              <i class="pi pi-refresh" aria-hidden="true"></i>Reconectar
+            </button>
+          }
+        </section>
+      } @empty {
+        <section class="otz-card" aria-labelledby="wa-novo" data-sem-numero>
+          <h2 class="otz-secao__titulo" id="wa-novo">Conectar o WhatsApp da clínica</h2>
+          <p>Use o celular da clínica: o código aparece nesta tela.</p>
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="wa-apelido">Nome deste número</label>
+            <input
+              class="otz-campo__controle"
+              id="wa-apelido"
+              maxlength="80"
+              [value]="apelido()"
+              (input)="apelido.set(valorDe($event))"
+            />
+          </div>
+          <button
+            type="button"
+            class="otz-botao cliente-alvo"
+            data-conectar
+            [disabled]="trabalhando() || !!termoPendente() || !apelido().trim()"
+            (click)="conectar()"
+          >
+            {{ trabalhando() ? 'Preparando…' : 'Conectar meu WhatsApp' }}
+          </button>
+        </section>
+      }
+    }
+
+    @if (qr(); as q) {
+      <app-qr-tela-cheia [numeroId]="q.id" [qrInicial]="q.codigo" (fechar)="fecharQr($event)" />
+    }
+  `,
+})
+export class WhatsappPage {
+  protected readonly numeros = inject(NumerosService);
+  private readonly conta = inject(ContaService);
+  private readonly painel = inject(PainelDoClienteService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly rotulos = ROTULO_STATUS;
+  protected readonly carregando = computed(() => this.numeros.carregando() && this.numeros.lista().length === 0);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly trabalhando = signal(false);
+  protected readonly aceitando = signal(false);
+  protected readonly apelido = signal(APELIDO_PADRAO);
+  protected readonly qr = signal<{ id: number; codigo: string | null } | null>(null);
+
+  private readonly prefixo = signal<string | null>(null);
+  protected readonly termoPendente = signal<TermoVigente | null>(null);
+  protected readonly textoDoTermo = signal('');
+  // Só o responsável aceita (o servidor confere de novo: 403 "responsavel")
+  protected readonly podeAceitar = computed(() => this.painel.painel()?.responsavel === true);
+
+  constructor() {
+    this.numeros.carregar();
+    // O estado do número se atualiza sozinho, como no resto do painel
+    const relogio = setInterval(() => this.numeros.carregar(true), INTERVALO_DA_LISTA_MS);
+    this.destroyRef.onDestroy(() => clearInterval(relogio));
+    this.conta
+      .conta()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (c) => this.prefixo.set(c.prefixo_conexao || null), error: () => undefined });
+    this.conferirOTermo();
+  }
+
+  protected dica(n: Parameters<typeof dicaDoMotivo>[0]): string | null {
+    return dicaDoMotivo(n);
+  }
+
+  protected valorDe(evento: Event): string {
+    return (evento.target as HTMLInputElement).value;
+  }
+
+  private conferirOTermo(): void {
+    forkJoin([this.conta.termos(), this.conta.aceites()])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([termos, aceites]) => {
+          const termo = termos.find((t) => t.documento === TERMO_DE_RISCO);
+          // Sem o termo publicado não há o que mostrar: o servidor decide ao conectar
+          if (!termo || aceites.some((a) => a.documento === termo.documento && a.versao === termo.versao)) {
+            this.termoPendente.set(null);
+            return;
+          }
+          this.termoPendente.set(termo);
+          this.conta
+            .texto(termo.documento, termo.versao)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({ next: (t) => this.textoDoTermo.set(t), error: () => this.textoDoTermo.set('') });
+        },
+        error: () => this.termoPendente.set(null),
+      });
+  }
+
+  protected aceitar(termo: TermoVigente): void {
+    if (this.aceitando()) return;
+    this.aceitando.set(true);
+    this.erro.set(null);
+    this.conta.aceitar([{ documento: termo.documento, versao: termo.versao }]).subscribe({
+      next: () => {
+        this.aceitando.set(false);
+        this.termoPendente.set(null);
+        // O primeiro passo "aceitar o termo" muda no servidor
+        this.painel.carregar(true).subscribe();
+      },
+      error: (e: unknown) => {
+        this.aceitando.set(false);
+        this.erro.set(mensagemErro(e, 'Não foi possível registrar o aceite. Tente de novo.'));
+      },
+    });
+  }
+
+  protected conectar(): void {
+    const prefixo = this.prefixo();
+    if (this.trabalhando() || !prefixo) {
+      if (!prefixo) this.erro.set('Não foi possível preparar a conexão. Recarregue a página e tente de novo.');
+      return;
+    }
+    this.trabalhando.set(true);
+    this.erro.set(null);
+    const instancia = `${prefixo}${proximoComPrefixo(prefixo, this.numeros.lista().map((n) => n.instancia))}`;
+    this.numeros.conectarNovo({ instancia, apelido: this.apelido().trim() }).subscribe({
+      next: (criado) => {
+        this.trabalhando.set(false);
+        this.numeros.carregar(true);
+        this.qr.set({ id: criado.numero.id, codigo: criado.qr?.base64 ?? null });
+      },
+      error: (e: unknown) => {
+        this.trabalhando.set(false);
+        this.erro.set(this.erroDaConexao(e));
+      },
+    });
+  }
+
+  protected reconectar(id: number): void {
+    if (this.trabalhando()) return;
+    this.trabalhando.set(true);
+    this.erro.set(null);
+    this.numeros.reconectar(id).subscribe({
+      next: (r) => {
+        this.trabalhando.set(false);
+        this.qr.set({ id, codigo: r.qr?.base64 ?? null });
+      },
+      error: (e: unknown) => {
+        this.trabalhando.set(false);
+        this.erro.set(mensagemNumeros(e, 'Não foi possível reconectar agora. Tente de novo.'));
+      },
+    });
+  }
+
+  protected fecharQr(resultado: 'conectado' | 'cancelado'): void {
+    this.qr.set(null);
+    this.numeros.carregar(true);
+    if (resultado === 'conectado') this.painel.carregar(true).subscribe();
+  }
+
+  private erroDaConexao(e: unknown): string {
+    const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
+    if (e instanceof HttpErrorResponse && e.status === 409) {
+      if (detalhe === 'aceite_pendente') return 'Antes de conectar, o responsável precisa aceitar o termo de risco.';
+      if (detalhe === 'limite_de_numeros') return 'O seu plano já está com o número de WhatsApp em uso. Fale com a gente.';
+      return 'Já existe uma conexão sendo criada. Aguarde um instante e tente de novo.';
+    }
+    return mensagemNumeros(e, 'Não foi possível conectar agora. Tente de novo.');
+  }
+}

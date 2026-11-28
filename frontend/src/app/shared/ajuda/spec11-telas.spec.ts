@@ -276,6 +276,10 @@ const FUNCOES: Record<PerfilInstalacao, FuncaoDoCatalogo[]> = {
     { funcao: 'atendimento_fila', rotulo: 'Aguardando atendente', niveis: ['ver'] },
     { funcao: 'atendimento_sombra', rotulo: 'Modo sombra', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_config', rotulo: 'Configuração do número', niveis: ['ver', 'editar'] },
+    // Spec P, P2: o que o cliente configura sozinho
+    { funcao: 'cliente_config', rotulo: 'Configurar a IA', niveis: ['ver', 'editar'] },
+    // Spec P, P4: a equipe da clínica
+    { funcao: 'cliente_equipe', rotulo: 'Equipe da clínica', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_bloqueios', rotulo: 'Bloqueios', niveis: ['ver', 'editar'] },
     { funcao: 'atendimento_exclusao', rotulo: 'Exclusão de dados (LGPD)', niveis: ['editar'] },
     // Spec 17
@@ -1016,6 +1020,8 @@ const TELAS: Tela[] = [
       'usuarios.funcao.atendimento_fila',
       'usuarios.funcao.atendimento_sombra',
       'usuarios.funcao.atendimento_config',
+      'usuarios.funcao.cliente_config',
+      'usuarios.funcao.cliente_equipe',
       'usuarios.funcao.atendimento_bloqueios',
       'usuarios.funcao.atendimento_exclusao',
       'usuarios.funcao.atendimento_integracao',
@@ -1557,6 +1563,8 @@ describe('Spec 23: CA23.26 ajuda nas telas de administração', () => {
       'atendimento_fila',
       'atendimento_sombra',
       'atendimento_config',
+      'cliente_config',
+      'cliente_equipe',
       'atendimento_bloqueios',
       'atendimento_exclusao',
       'atendimento_integracao',

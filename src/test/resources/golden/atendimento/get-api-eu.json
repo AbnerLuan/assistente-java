@@ -17,10 +17,13 @@
       "atendimento_fila" : "ver",
       "atendimento_sombra" : "editar",
       "atendimento_config" : "editar",
+      "cliente_config" : "editar",
+      "cliente_equipe" : "editar",
       "atendimento_bloqueios" : "editar",
       "atendimento_exclusao" : "editar",
       "atendimento_integracao" : "editar",
       "atendimento_assistente" : "ver",
+      "cliente_relatorio" : "editar",
       "logs" : "ver"
     },
     "funcoes" : [ {
@@ -60,6 +63,14 @@
       "rotulo" : "Configuração do número",
       "niveis" : [ "ver", "editar" ]
     }, {
+      "funcao" : "cliente_config",
+      "rotulo" : "Configurar a IA",
+      "niveis" : [ "ver", "editar" ]
+    }, {
+      "funcao" : "cliente_equipe",
+      "rotulo" : "Equipe da clínica",
+      "niveis" : [ "ver", "editar" ]
+    }, {
       "funcao" : "atendimento_bloqueios",
       "rotulo" : "Bloqueios",
       "niveis" : [ "ver", "editar" ]
@@ -75,6 +86,10 @@
       "funcao" : "atendimento_assistente",
       "rotulo" : "Assistente técnica",
       "niveis" : [ "ver" ]
+    }, {
+      "funcao" : "cliente_relatorio",
+      "rotulo" : "Relatórios do atendimento",
+      "niveis" : [ "ver", "editar" ]
     }, {
       "funcao" : "logs",
       "rotulo" : "Logs",

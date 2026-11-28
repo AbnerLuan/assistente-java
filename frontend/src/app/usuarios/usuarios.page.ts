@@ -56,6 +56,8 @@ const DESCRICAO: Record<FuncaoPainel, ChaveAjuda> = {
   atendimento_exclusao: 'usuarios.funcao.atendimento_exclusao',
   atendimento_integracao: 'usuarios.funcao.atendimento_integracao',
   atendimento_assistente: 'usuarios.funcao.atendimento_assistente',
+  cliente_config: 'usuarios.funcao.cliente_config',
+  cliente_equipe: 'usuarios.funcao.cliente_equipe',
   logs: 'usuarios.funcao.logs',
 };
 

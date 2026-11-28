@@ -4,12 +4,14 @@ import { LIMITES_SENHA } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
 import { mensagemErro } from '../shared/erro';
+import { IdentidadeDoClienteCard } from './identidade-do-cliente';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
 // Minha conta (spec P, D4): quem sou, a troca da própria senha e o contato do suporte. Com a senha provisória (trocar_senha) é a única tela que abre,
 // dentro do painel do cliente; depois da troca, cai no Início.
 @Component({
   selector: 'app-conta-do-cliente',
+  imports: [IdentidadeDoClienteCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
   template: `
@@ -89,6 +91,8 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
         </form>
       </section>
     }
+
+    <app-identidade-do-cliente />
 
     <section class="otz-card" aria-labelledby="conta-termo" data-termo>
       <h2 class="otz-secao__titulo" id="conta-termo">Termo de risco da conexão</h2>

@@ -2,6 +2,7 @@ package br.com.confirmia.assistente.base.email;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Function;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -104,6 +105,24 @@ public class EnvioDeEmail {
 		}
 		for (String periodo : cota.registrar()) {
 			avisarAEquipe(periodo);
+		}
+	}
+
+	/**
+	 * Avisa a equipe ({@code assistente.conta.email-da-equipe}) de um acontecimento do cadastro, pela reserva da cota (D20). Nunca falha para quem chama: sem endereço configurado, sem
+	 * carteiro ou sem cota devolve falso (o aviso é só um conforto; a fila mostra o cadastro de qualquer jeito).
+	 */
+	public boolean avisarAEquipe(Function<String, Email> modelo) {
+		if (emailDaEquipe.isEmpty()) {
+			return false;
+		}
+		try {
+			enviar(modelo.apply(emailDaEquipe), Classe.OPERACAO);
+			return true;
+		}
+		catch (ErroHttp semEnvio) {
+			LOG.warn("O aviso à equipe não saiu");
+			return false;
 		}
 	}
 

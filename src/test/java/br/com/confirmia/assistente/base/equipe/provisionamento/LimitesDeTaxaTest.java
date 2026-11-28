@@ -85,8 +85,15 @@ class LimitesDeTaxaTest extends BaseDoCadastro {
 		var trinta_e_um = cadastrarDeIp("ultima@clinica.com.br", "198.51.100.200");
 		assertThat(status(trinta_e_um)).isEqualTo(503);
 		assertThat(detalhe(trinta_e_um)).isEqualTo("cadastro_indisponivel");
-		assertThat(carteiro.enviados()).hasSize(30);
 		assertThat(saida.getAll()).contains("Limite diário de cadastros novos (30) atingido");
+		// D20: um aviso à equipe, com a chave de idempotência do dia; um segundo 503 no mesmo dia não manda outro
+		assertThat(carteiro.enviados()).hasSize(31);
+		var aviso = carteiro.ultimo();
+		assertThat(aviso.para()).isEqualTo("equipe@exemplo.test");
+		assertThat(aviso.chaveDeIdempotencia()).startsWith("limite-cadastros:").isEqualTo("limite-cadastros:" + java.time.LocalDate.now(relogio));
+		assertThat(aviso.texto()).contains("30 cadastros novos");
+		assertThat(status(cadastrarDeIp("outra@clinica.com.br", "198.51.100.201"))).isEqualTo(503);
+		assertThat(carteiro.enviados()).hasSize(31);
 		// o dia seguinte zera
 		relogio.avancar(Duration.ofDays(1));
 		assertThat(status(cadastrarDeIp("ultima@clinica.com.br", "198.51.100.200"))).isEqualTo(202);

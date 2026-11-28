@@ -1,0 +1,28 @@
+{
+  "topicos": [
+    {
+      "id": "conectar-o-numero",
+      "titulo": "Conectar o WhatsApp da clínica",
+      "texto": "Texto de exemplo: abra Meu WhatsApp, toque em conectar e leia o código com o celular da clínica. Quando aparecer conectado, a IA já pode responder.",
+      "video": "https://example.com/videos/exemplo-conectar-o-numero"
+    },
+    {
+      "id": "configurar-a-ia",
+      "titulo": "Configurar a IA",
+      "texto": "Texto de exemplo: em Configurar a IA, escreva como a clínica atende, os serviços e os horários. Revise as instruções sempre que algo mudar.",
+      "video": "https://example.com/videos/exemplo-configurar-a-ia"
+    },
+    {
+      "id": "assumir-uma-conversa",
+      "titulo": "Assumir uma conversa",
+      "texto": "Texto de exemplo: abra a conversa e toque em Eu respondo. A IA para de responder ali até você devolver a conversa para ela.",
+      "video": "https://example.com/videos/exemplo-assumir-uma-conversa"
+    },
+    {
+      "id": "ler-o-inicio",
+      "titulo": "Ler o Início",
+      "texto": "Texto de exemplo: o Início mostra quantas conversas a IA atendeu, quanto tempo levou para responder e quem está esperando por você.",
+      "video": null
+    }
+  ]
+}

@@ -59,6 +59,16 @@ public class LimitesDoCliente {
 		return linhas.isEmpty() ? padrao : linhas.getFirst();
 	}
 
+	/**
+	 * Quantos usuários ativos o cliente do contexto pode ter (spec P, P4, D16): a coluna {@code usuarios} da linha dele ou, se a linha não existe ou a coluna é nula, o padrão
+	 * da configuração ({@code assistente.limites.padrao.usuarios}), como os números. Para "sem limite", a equipe grava um número alto.
+	 */
+	public int usuarios() {
+		int padrao = propriedades.padrao().usuarios();
+		List<Integer> linhas = jdbc.sql("SELECT coalesce(usuarios, ?) FROM limite_do_cliente").param(padrao).query(Integer.class).list();
+		return linhas.isEmpty() ? padrao : linhas.getFirst();
+	}
+
 	private Limites padroes() {
 		var padrao = propriedades.padrao();
 		return new Limites(padrao.mensagensPorHora(), padrao.custoIaMesUsd(), padrao.envioEmMassaPorDia());

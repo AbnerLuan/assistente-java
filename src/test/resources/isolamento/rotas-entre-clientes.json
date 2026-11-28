@@ -438,11 +438,56 @@
   "POST /api/auth/senha": {
    "classe": "global"
   },
+  "GET /api/cliente/atendimento/{numero_id}": {
+   "classe": "por_id"
+  },
+  "PUT /api/cliente/atendimento/{numero_id}": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/primeiros-passos": {
+   "classe": "global"
+  },
+  "GET /api/cliente/uso": {
+   "classe": "global"
+  },
+  "GET /api/cliente/identidade": {
+   "classe": "global"
+  },
+  "PUT /api/cliente/identidade": {
+   "classe": "global"
+  },
+  "GET /api/cliente/identidade/logo": {
+   "classe": "global"
+  },
+  "GET /api/cliente/usuarios": {
+   "classe": "lista"
+  },
+  "POST /api/cliente/usuarios": {
+   "classe": "escrita"
+  },
+  "PUT /api/cliente/usuarios/{id}": {
+   "classe": "por_id"
+  },
+  "POST /api/cliente/usuarios/{id}/senha": {
+   "classe": "por_id"
+  },
   "GET /api/cliente/inicio": {
    "classe": "global"
   },
   "GET /api/cliente/painel": {
    "classe": "global"
+  },
+  "GET /api/cliente/relatorios": {
+   "classe": "lista"
+  },
+  "POST /api/cliente/relatorios": {
+   "classe": "escrita"
+  },
+  "GET /api/cliente/relatorios/previa": {
+   "classe": "global"
+  },
+  "GET /api/cliente/relatorios/{id}": {
+   "classe": "por_id"
   },
   "GET /api/conversas": {
    "classe": "lista"
@@ -694,6 +739,27 @@
   },
   "GET /api/conta/situacao": {
    "classe": "global"
+  },
+  "GET /api/conta/ativacao": {
+   "classe": "global"
+  },
+  "PUT /api/conta/ativacao": {
+   "classe": "escrita"
+  },
+  "POST /api/conta/ativacao/enviar": {
+   "classe": "escrita"
+  },
+  "GET /api/equipe/cadastros": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/cadastros/{id}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/cadastros/{id}/aprovar": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/cadastros/{id}/recusar": {
+   "classe": "equipe"
   }
  }
 }

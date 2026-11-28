@@ -931,6 +931,18 @@ export const TEXTOS = {
     perfil: 'ATENDIMENTO',
     texto: 'Apagar tudo o que o painel guarda de um cliente num número, a pedido dele (LGPD). Só tem o nível editar.',
   },
+  'usuarios.funcao.cliente_config': {
+    nivel: 'apoio',
+    perfil: 'ATENDIMENTO',
+    texto:
+      'Configurar a IA no painel do cliente: o que ela sabe, o horário e como responde. É a única parte da configuração que o cliente muda sozinho; o resto fica com a equipe.',
+  },
+  'usuarios.funcao.cliente_equipe': {
+    nivel: 'apoio',
+    perfil: 'ATENDIMENTO',
+    texto:
+      'A Equipe no painel do cliente: convidar, mudar o perfil (Recepção ou Gestão), desativar e gerar senha nova para as pessoas da clínica. Só o responsável da conta tem; nunca vale para funções técnicas.',
+  },
   'usuarios.funcao.atendimento_integracao': {
     nivel: 'apoio',
     perfil: 'ATENDIMENTO',

@@ -929,6 +929,8 @@ export type FuncaoPainel =
   | 'atendimento_exclusao'
   | 'atendimento_integracao'
   | 'atendimento_assistente'
+  | 'cliente_config'
+  | 'cliente_equipe'
   | 'logs';
 
 // editar inclui ver; nenhum é a ausência da função em `permissoes`.
@@ -1205,4 +1207,68 @@ export interface AcessoAberto {
   expira_em: string;
   cliente_id: number;
   modo: ModoDoAcesso;
+}
+
+// Spec C, C3: o formulário de ativação (GET/PUT /api/conta/ativacao) e a fila de aprovação da equipe (/api/equipe/cadastros).
+export type CampoDoFormulario =
+  | 'nome_da_clinica'
+  | 'razao_social'
+  | 'documento'
+  | 'cidade'
+  | 'nicho'
+  | 'whatsapp'
+  | 'horario_de_atendimento'
+  | 'conversas_por_dia'
+  | 'servicos_e_precos'
+  | 'perguntas_frequentes'
+  | 'como_conheceu';
+
+export type RespostasDoFormulario = Partial<Record<CampoDoFormulario, string>>;
+
+export type FaixaDeConversas = 'menos_de_10' | '10_a_30' | '31_a_100' | 'mais_de_100';
+
+export interface FormularioDeAtivacao {
+  estado: 'nenhum' | 'rascunho' | 'enviado';
+  versao_do_formulario: number;
+  enviado_em: string | null;
+  atualizado_em: string | null;
+  respostas: RespostasDoFormulario;
+  // os documentos que o envio aceita, na versão vigente
+  aceites_do_envio: { documento: string; titulo: string; versao: string }[];
+}
+
+export interface ResumoDoCadastro {
+  id: number;
+  nome: string;
+  situacao: string;
+  origem: string;
+  nicho: string;
+  criado_em: string;
+  responsavel: { nome: string; email: string };
+  formulario: {
+    estado: 'nenhum' | 'rascunho' | 'enviado';
+    enviado_em: string | null;
+    resumo: { nome_da_clinica: string | null; cidade: string | null; conversas_por_dia: string | null };
+  };
+  aceites_em_dia: boolean;
+  abaixo_do_criterio: boolean;
+}
+
+export interface FilaDeCadastros {
+  aprovados_na_semana: number;
+  cadastros: ResumoDoCadastro[];
+}
+
+export interface FichaDoCadastro extends ResumoDoCadastro {
+  aprovado_em: string | null;
+  recusado_em: string | null;
+  motivo_da_recusa: string | null;
+  respostas: RespostasDoFormulario;
+  aceites: { documento: string; versao: string; aceito_em: string; origem: string }[];
+  aprovados_na_semana: number;
+}
+
+export interface DecisaoDoCadastro {
+  ok: boolean;
+  email_enviado: boolean;
 }
