@@ -118,7 +118,8 @@ class ResolvedorDoClienteTest {
 			}
 			assertThat(colunas).containsExactly("cliente.id", "cliente.nome", "cliente.situacao", "identidade_do_usuario.tenant_id",
 					"identidade_do_usuario.tipo", "identidade_do_usuario.valor", "numero.instancia", "numero.tenant_id",
-					"painel_usuario.ativo", "painel_usuario.id", "painel_usuario.login", "painel_usuario.tenant_id", "painel_usuario.versao_sessao");
+					"painel_auditoria.tenant_id", "painel_auditoria.usuario_id", "painel_usuario.ativo", "painel_usuario.id", "painel_usuario.login",
+					"painel_usuario.tenant_id", "painel_usuario.versao_sessao");
 			// quem pode executar: a aplicação e o dono do papel; PUBLIC não
 			var acl = s.executeQuery("SELECT string_agg(proname || '=' || coalesce(proacl::text, 'NULL'), ' | ' ORDER BY proname) FROM pg_proc "
 					+ "WHERE proname IN ('cliente_do_login', 'cliente_do_usuario', 'cliente_da_instancia', 'clientes_do_percurso', 'instancias_do_webhook')");
