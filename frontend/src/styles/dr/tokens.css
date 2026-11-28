@@ -1,0 +1,151 @@
+/* Tokens da marca Deu Retorno (manual da marca, 10-Marketing/marca/manual-da-marca.md no cofre; os mesmos
+   valores da LP, assistente-lp/src/styles). Só as telas de entrada (cadastro e login) usam a marca; o resto do
+   painel segue no design system otz. Fora do lint:css de propósito: é aqui que os valores literais moram. */
+
+/* Fontes do kit da marca (OFL, licenças em public/fonts), hospedadas no próprio servidor. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/admin/fonts/Inter-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/admin/fonts/Inter-Medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/admin/fonts/Inter-SemiBold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/admin/fonts/Inter-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/admin/fonts/Sora-SemiBold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/admin/fonts/Sora-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/admin/fonts/Sora-ExtraBold.woff2') format('woff2');
+}
+
+:root {
+  /* Cores */
+  --dr-coral: #ff5a36;
+  --dr-coral-700: #b4320f;
+  --dr-coral-100: #ffe9e2;
+  --dr-coral-texto: #a32d0e;
+  --dr-petroleo: #0f2a30;
+  --dr-petroleo-800: #173840;
+  --dr-cinza-petroleo: #4a5b5e;
+  --dr-apoio-escuro: #c9d4d4;
+  --dr-areia: #faf6f0;
+  --dr-areia-200: #f2ebe0;
+  --dr-linha: #e4dbcd;
+  --dr-branco: #ffffff;
+  --dr-borda-campo: #6f8082;
+  --dr-sucesso: #17805a;
+  --dr-sucesso-fundo: #e6f4ee;
+  --dr-sucesso-texto: #0f5f42;
+  --dr-aviso-fundo: #fff4dc;
+  --dr-aviso-texto: #7a4500;
+  --dr-erro: #b42318;
+  --dr-erro-fundo: #fdecea;
+  --dr-erro-texto: #8e1b12;
+  --dr-info: #1f6fb5;
+  --dr-info-fundo: #e8f1fa;
+  --dr-info-texto: #17558c;
+
+  /* Espaçamento: escala 4, 8, 12, 16, 24, 32, 48, 64 e os poucos valores de componente do manual */
+  --dr-esp-1: 4px;
+  --dr-esp-2: 8px;
+  --dr-esp-3: 12px;
+  --dr-esp-4: 16px;
+  --dr-esp-5: 24px;
+  --dr-esp-6: 32px;
+  --dr-esp-7: 48px;
+  --dr-esp-8: 64px;
+  --dr-esp-rotulo: 6px;
+  --dr-esp-balao-y: 10px;
+  --dr-esp-campo-x: 14px;
+  --dr-esp-bloco-x: 20px;
+  --dr-esp-faixa-baixo: 28px;
+  --dr-esp-coluna-x: 56px;
+
+  /* Cantos */
+  --dr-raio-ponta: 4px;
+  --dr-raio-campo: 12px;
+  --dr-raio-bloco: 16px;
+  --dr-raio-pilula: 999px;
+
+  /* Tipografia */
+  --dr-fonte-titulo: 'Sora', system-ui, sans-serif;
+  --dr-fonte-texto: 'Inter', system-ui, sans-serif;
+  --dr-peso-normal: 400;
+  --dr-peso-medio: 500;
+  --dr-peso-semi: 600;
+  --dr-peso-negrito: 700;
+  --dr-peso-extra: 800;
+  --dr-tx-12: 12px;
+  --dr-tx-13: 13px;
+  --dr-tx-14: 14px;
+  --dr-tx-15: 15px;
+  --dr-tx-16: 16px;
+  --dr-tx-18: 18px;
+  --dr-tx-24: 24px;
+  --dr-tx-26: 26px;
+  --dr-tx-28: 28px;
+  --dr-tx-32: 32px;
+  --dr-tx-36: 36px;
+  --dr-tx-42: 42px;
+  --dr-lh-16: 16px;
+  --dr-lh-18: 18px;
+  --dr-lh-20: 20px;
+  --dr-lh-22: 22px;
+  --dr-lh-24: 24px;
+  --dr-lh-28: 28px;
+  --dr-lh-30: 30px;
+  --dr-lh-36: 36px;
+  --dr-lh-40: 40px;
+  --dr-lh-44: 44px;
+  --dr-lh-46: 46px;
+
+  /* Bordas e foco */
+  --dr-borda-fina: 1px;
+  --dr-borda-grossa: 2px;
+  --dr-foco-largura: 3px;
+  --dr-foco-afastamento: 3px;
+  --dr-traco-campo: var(--dr-borda-fina) solid var(--dr-borda-campo);
+  --dr-traco-contorno: var(--dr-borda-fina) solid var(--dr-petroleo);
+  --dr-traco-invisivel: var(--dr-borda-fina) solid transparent;
+  --dr-traco-foco: var(--dr-borda-grossa) solid var(--dr-petroleo);
+  --dr-traco-erro: var(--dr-borda-grossa) solid var(--dr-erro);
+  --dr-contorno-foco: var(--dr-foco-largura) solid var(--dr-petroleo);
+  --dr-esp-fio: 1px;
+  --dr-esp-meio: 2px;
+  --dr-raio-circulo: 50%;
+}

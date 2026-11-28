@@ -42,7 +42,8 @@ describe('Cadastro (C2)', () => {
     preparar();
     const f = TestBed.createComponent(CadastroPage);
     f.detectChanges();
-    // o botão "Entrar com Google" (C4) consulta a config pública
+    // os termos vigentes (links da frase do aceite) e a config pública (botão do Google, C4)
+    http.expectOne('/api/conta/termos').flush(TERMOS);
     http.expectOne('/api/conta/config').flush({ cadastro_aberto: true, google: false, email: true });
     const el = f.nativeElement as HTMLElement;
     // o cadastro não pede senha nem aceite: quem abre o link do e-mail escolhe a senha e aceita

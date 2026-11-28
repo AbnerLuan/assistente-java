@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.conversa {
+  margin: 0;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dr-esp-balao-y);
+  padding: var(--dr-esp-4);
+  background: var(--dr-petroleo-800);
+  border-radius: var(--dr-raio-bloco);
+}
+
+.conversa__legenda {
+  font-size: var(--dr-tx-12);
+  line-height: var(--dr-lh-16);
+  color: var(--dr-apoio-escuro);
+}
+
+.conversa__balao {
+  margin: 0;
+  max-width: 82%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dr-esp-meio);
+  padding: var(--dr-esp-balao-y) var(--dr-esp-campo-x);
+  font-size: var(--dr-tx-15);
+  line-height: var(--dr-lh-22);
+  color: var(--dr-petroleo);
+}
+
+.conversa__balao--cliente {
+  align-self: flex-start;
+  background: var(--dr-branco);
+  border-radius: var(--dr-raio-bloco) var(--dr-raio-bloco) var(--dr-raio-bloco) var(--dr-raio-ponta);
+}
+
+.conversa__balao--resposta {
+  align-self: flex-end;
+  background: var(--dr-coral);
+  border-radius: var(--dr-raio-bloco) var(--dr-raio-bloco) var(--dr-raio-ponta) var(--dr-raio-bloco);
+}
+
+.conversa__hora {
+  align-self: flex-end;
+  font-size: var(--dr-tx-12);
+  line-height: var(--dr-lh-16);
+}
+
+.conversa__balao--cliente .conversa__hora {
+  color: var(--dr-cinza-petroleo);
+}
+
+.conversa__etiqueta {
+  margin: 0;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dr-esp-rotulo);
+  padding: var(--dr-esp-1) var(--dr-esp-balao-y);
+  font-weight: var(--dr-peso-semi);
+  font-size: var(--dr-tx-13);
+  line-height: var(--dr-lh-18);
+  color: var(--dr-sucesso-texto);
+  background: var(--dr-sucesso-fundo);
+  border-radius: var(--dr-raio-pilula);
+}
+
+.conversa__ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--dr-raio-circulo);
+  background: var(--dr-sucesso-texto);
+}

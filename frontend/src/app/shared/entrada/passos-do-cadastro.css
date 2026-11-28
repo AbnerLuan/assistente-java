@@ -1,0 +1,108 @@
+.passos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dr-esp-3);
+  padding: var(--dr-esp-4) var(--dr-esp-bloco-x) var(--dr-esp-bloco-x);
+  background: var(--dr-areia-200);
+  border-radius: var(--dr-raio-bloco);
+}
+
+.passos__titulo {
+  margin: 0;
+  font-family: var(--dr-fonte-texto);
+  font-weight: var(--dr-peso-negrito);
+  font-size: var(--dr-tx-12);
+  line-height: var(--dr-lh-16);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dr-cinza-petroleo);
+}
+
+.passos__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--dr-esp-4);
+}
+
+.passos__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dr-esp-1);
+}
+
+.passos__numero {
+  font-family: var(--dr-fonte-titulo);
+  font-weight: var(--dr-peso-extra);
+  font-size: var(--dr-tx-28);
+  line-height: var(--dr-lh-30);
+  color: var(--dr-coral-700);
+}
+
+.passos__texto {
+  font-weight: var(--dr-peso-medio);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
+  color: var(--dr-petroleo);
+}
+
+/* Lista vertical: número à esquerda, texto à direita */
+.passos--lista .passos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dr-esp-balao-y);
+}
+
+.passos--lista .passos__item {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--dr-esp-3);
+}
+
+.passos--lista .passos__numero {
+  width: 20px;
+  font-size: var(--dr-tx-24);
+  line-height: var(--dr-lh-28);
+}
+
+.passos__item--atual .passos__texto {
+  font-weight: var(--dr-peso-semi);
+}
+
+.passos__item--depois .passos__numero,
+.passos__item--depois .passos__texto {
+  color: var(--dr-cinza-petroleo);
+}
+
+.passos__agora {
+  margin-left: auto;
+  padding: var(--dr-esp-1) var(--dr-esp-balao-y);
+  font-weight: var(--dr-peso-semi);
+  font-size: var(--dr-tx-12);
+  line-height: var(--dr-lh-16);
+  color: var(--dr-aviso-texto);
+  background: var(--dr-aviso-fundo);
+  border-radius: var(--dr-raio-pilula);
+}
+
+@media (max-width: 820px) {
+  .passos__lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dr-esp-balao-y);
+  }
+
+  .passos__item {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--dr-esp-3);
+  }
+
+  .passos__numero {
+    width: 20px;
+    font-size: var(--dr-tx-24);
+    line-height: var(--dr-lh-28);
+  }
+}

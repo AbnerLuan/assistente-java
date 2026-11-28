@@ -34,7 +34,7 @@ const sessao = () => ({ token: 'tok', expira_em: new Date(Date.now() + 3_600_000
 const flushEu = () =>
   http.match('/api/eu').forEach((p) => p.flush({ tipo: 'usuario', id: 1, login: 'x', nome: 'x', trocar_senha: false, perfil: 'ATENDIMENTO', permissoes: {} }));
 
-describe('Botão "Entrar com Google" (C4)', () => {
+describe('Botão "Continuar com o Google" (C4)', () => {
   it('só aparece com google: true na config pública, e é uma navegação para o início do fluxo no servidor', () => {
     preparar();
     const fechado = TestBed.createComponent(BotaoDoGoogle);
@@ -49,7 +49,7 @@ describe('Botão "Entrar com Google" (C4)', () => {
     aberto.detectChanges();
     const botao = (aberto.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('[data-entrar-google]');
     expect(botao?.getAttribute('href')).toBe('/api/conta/google/inicio');
-    expect(botao?.textContent).toContain('Entrar com Google');
+    expect(botao?.textContent).toContain('Continuar com o Google');
   });
 
   it('se a consulta falha o botão não aparece', () => {
@@ -71,9 +71,12 @@ describe('Botão "Entrar com Google" (C4)', () => {
     expect((login.nativeElement as HTMLElement).querySelector('[data-entrar-google]')).not.toBeNull();
     const cadastro = TestBed.createComponent(CadastroPage);
     cadastro.detectChanges();
+    http.expectOne('/api/conta/termos').flush([]);
     http.expectOne('/api/conta/config').flush({ cadastro_aberto: true, google: true, email: true });
     cadastro.detectChanges();
     expect((cadastro.nativeElement as HTMLElement).querySelector('[data-entrar-google]')).not.toBeNull();
+    // no cadastro, o divisor "ou com seu e-mail" vem junto com o botão
+    expect((cadastro.nativeElement as HTMLElement).querySelector('[data-divisor-google]')?.textContent).toContain('ou com seu e-mail');
   });
 
   it('o login mostra o erro genérico e limpa o fragmento quando o retorno volta com #erro=google', () => {

@@ -1,0 +1,178 @@
+:host {
+  display: block;
+}
+
+.moldura {
+  min-height: 100vh;
+  display: flex;
+}
+
+.moldura__marca {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dr-esp-6);
+  padding: var(--dr-esp-7) var(--dr-esp-coluna-x);
+  background: var(--dr-petroleo);
+}
+
+/* A seta de "responder" do símbolo, cortada pelo canto inferior direito; os textos ficam por cima */
+.moldura__seta {
+  position: absolute;
+  right: -90px;
+  bottom: -70px;
+  width: 460px;
+  height: 420px;
+  stroke: var(--dr-petroleo-800);
+}
+
+.moldura__topo,
+.moldura__chamada,
+.moldura__exemplo,
+.moldura__slogan {
+  position: relative;
+}
+
+.moldura__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dr-esp-4);
+}
+
+.moldura__logo {
+  display: block;
+  height: 34px;
+  width: auto;
+}
+
+.dr-tela .moldura__link-celular {
+  display: none;
+  color: var(--dr-areia);
+}
+
+.moldura__chamada {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dr-esp-4);
+  margin-top: var(--dr-esp-2);
+}
+
+.moldura__rotulo {
+  margin: 0;
+  font-weight: var(--dr-peso-negrito);
+  font-size: var(--dr-tx-13);
+  line-height: var(--dr-lh-18);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dr-coral);
+}
+
+.moldura__promessa {
+  margin: 0;
+  font-family: var(--dr-fonte-titulo);
+  font-weight: var(--dr-peso-extra);
+  font-size: var(--dr-tx-42);
+  line-height: var(--dr-lh-46);
+  letter-spacing: -0.035em;
+  color: var(--dr-areia);
+}
+
+.moldura__destaque {
+  color: var(--dr-coral);
+}
+
+.moldura__apoio {
+  margin: 0;
+  max-width: 460px;
+  font-size: var(--dr-tx-18);
+  line-height: var(--dr-lh-28);
+  color: var(--dr-apoio-escuro);
+}
+
+.moldura__slogan {
+  margin: auto 0 0;
+  font-family: var(--dr-fonte-titulo);
+  font-weight: var(--dr-peso-semi);
+  font-size: var(--dr-tx-16);
+  line-height: var(--dr-lh-24);
+  color: var(--dr-apoio-escuro);
+}
+
+.moldura__conteudo {
+  flex: 1.25 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dr-esp-7);
+  padding: var(--dr-esp-6) var(--dr-esp-5) var(--dr-esp-7);
+}
+
+.moldura__troca {
+  margin: 0;
+  align-self: flex-end;
+  font-weight: var(--dr-peso-medio);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
+  color: var(--dr-cinza-petroleo);
+}
+
+.moldura__bloco {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dr-esp-5);
+}
+
+@media (max-width: 820px) {
+  .moldura {
+    flex-direction: column;
+  }
+
+  .moldura__marca {
+    flex: none;
+    gap: var(--dr-esp-bloco-x);
+    padding: var(--dr-esp-5) var(--dr-esp-5) var(--dr-esp-faixa-baixo);
+  }
+
+  .moldura__seta,
+  .moldura__apoio,
+  .moldura__exemplo,
+  .moldura__slogan,
+  .moldura__troca {
+    display: none;
+  }
+
+  .moldura__logo {
+    height: 28px;
+  }
+
+  .dr-tela .moldura__link-celular {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .moldura__chamada {
+    gap: var(--dr-esp-2);
+    margin-top: 0;
+  }
+
+  .moldura__promessa {
+    font-size: var(--dr-tx-26);
+    line-height: var(--dr-lh-30);
+    letter-spacing: -0.03em;
+  }
+
+  .moldura__conteudo {
+    flex: none;
+    padding: var(--dr-esp-faixa-baixo) var(--dr-esp-5) var(--dr-esp-6);
+  }
+}
