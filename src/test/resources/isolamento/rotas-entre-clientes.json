@@ -513,6 +513,15 @@
   "POST /api/equipe/clientes/{id}/acesso": {
    "classe": "equipe"
   },
+  "GET /api/equipe/suporte/clientes": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/suporte/clientes/{id}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/suporte/clientes/{id}/atendimentos": {
+   "classe": "equipe"
+  },
   "GET /api/eu": {
    "classe": "global"
   },

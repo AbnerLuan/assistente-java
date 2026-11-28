@@ -376,6 +376,13 @@ export const routes: Routes = [
         loadComponent: () => import('./auditoria/auditoria.page').then((m) => m.AuditoriaPage),
       },
       {
+        // Spec Suporte, S1: a lista de clientes da equipe; o servidor responde 403 "master" aos demais e 404 com o suporte desligado.
+        path: 'equipe/clientes',
+        title: 'Clientes',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/clientes.page').then((m) => m.ClientesPage),
+      },
+      {
         // Spec C1: só o administrador (a equipe); o servidor responde 403 "master" aos demais.
         path: 'equipe/clientes/novo',
         title: 'Novo cliente',
@@ -387,6 +394,13 @@ export const routes: Routes = [
         title: 'Registrar aceite',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/aceite-manual.page').then((m) => m.AceiteManualPage),
+      },
+      {
+        // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)
+        path: 'equipe/clientes/:id',
+        title: 'Ficha do cliente',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/ficha-cliente.page').then((m) => m.FichaClientePage),
       },
       {
         // Spec C1: qualquer usuário vê os termos e os aceites; só o responsável aceita (o servidor confere).
