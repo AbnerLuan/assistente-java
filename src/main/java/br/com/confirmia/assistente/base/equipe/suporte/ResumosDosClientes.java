@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.equipe.InicioDoTeste;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 
 /**
@@ -32,7 +33,7 @@ public class ResumosDosClientes {
 	}
 
 	/** O que a assinatura diz do cliente para a fotografia: o estado e o dia em que ela nasceu (o início do teste). */
-	private record AssinaturaLida(String estado, String criadaEm) {
+	private record AssinaturaLida(String estado) {
 	}
 
 	private static final String COLUNAS = "r.cliente_id, r.situacao, r.assinatura, r.numeros_total, r.numeros_conectados, r.numero_pior_status, r.numero_pior_status_em, "
@@ -41,8 +42,10 @@ public class ResumosDosClientes {
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
+	private final InicioDoTeste inicioDoTeste;
 
-	ResumosDosClientes(JdbcClient jdbc, Clock relogio) {
+	ResumosDosClientes(JdbcClient jdbc, Clock relogio, InicioDoTeste inicioDoTeste) {
+		this.inicioDoTeste = inicioDoTeste;
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 	}
@@ -88,10 +91,11 @@ public class ResumosDosClientes {
 	/** Grava (upsert) a fotografia do cliente com as medidas dele e limpa o {@code erro_em}: a que deu certo vale mais que a falha anterior. */
 	public void gravar(long clienteId, ResumoDoCliente.Medidas medidas) {
 		ContextoDoCliente.naCamadaDaEquipe(() -> {
-			AssinaturaLida assinatura = jdbc.sql("SELECT estado, criado_em FROM equipe.assinatura WHERE cliente_id = ? "
+			AssinaturaLida assinatura = jdbc.sql("SELECT estado FROM equipe.assinatura WHERE cliente_id = ? "
 					+ "ORDER BY (estado <> 'cancelada') DESC, id DESC LIMIT 1").param(clienteId)
-					.query((rs, i) -> new AssinaturaLida(rs.getString("estado"), rs.getString("criado_em"))).optional().orElse(null);
-			LocalDate inicio = inicioDoTeste(clienteId, assinatura);
+					.query((rs, i) -> new AssinaturaLida(rs.getString("estado"))).optional().orElse(null);
+			// Uma regra só para o início do teste, a mesma dos relatórios (R, D5)
+			LocalDate inicio = inicioDoTeste.inicioDe(clienteId);
 			JanelaDoMes mes = JanelaDoMes.de(relogio);
 			jdbc.sql("INSERT INTO equipe.resumo_do_cliente (cliente_id, situacao, assinatura, numeros_total, numeros_conectados, numero_pior_status, "
 					+ "numero_pior_status_em, ultima_recebida_em, falhas_24h, esperando_agora, custo_ia_mes_usd, limite_custo_ia_usd, custo_ia_percentual, "
@@ -122,22 +126,6 @@ public class ResumosDosClientes {
 		ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("INSERT INTO equipe.resumo_do_cliente (cliente_id, situacao, calculado_em, erro_em) "
 				+ "VALUES (?, situacao_do_cliente(?), ?, ?) ON CONFLICT (cliente_id) DO UPDATE SET erro_em = EXCLUDED.erro_em")
 				.params(clienteId, clienteId, agora(), agora()).update());
-	}
-
-	/**
-	 * O dia em que o teste começou (D4): o dia em que a assinatura nasceu, em qualquer estado (o dia do teste segue contando depois que ela sai de {@code teste}: o cofre acompanha
-	 * os dias 3, 10, 20 e 45); sem assinatura, o dia em que a equipe aprovou o cliente ({@code equipe.ativacao.aprovado_em}); sem nenhum dos dois, nulo. O texto de hora da borda do banco já vem no fuso da instalação.
-	 */
-	private @Nullable LocalDate inicioDoTeste(long clienteId, @Nullable AssinaturaLida assinatura) {
-		if (assinatura != null) {
-			return dia(assinatura.criadaEm());
-		}
-		Optional<String> aprovado = jdbc.sql("SELECT aprovado_em FROM equipe.ativacao WHERE cliente_id = ?").param(clienteId).query(String.class).optional();
-		return aprovado.map(ResumosDosClientes::dia).orElse(null);
-	}
-
-	private static @Nullable LocalDate dia(@Nullable String texto) {
-		return texto == null || texto.length() < 10 ? null : LocalDate.parse(texto.substring(0, 10));
 	}
 
 	private OffsetDateTime agora() {

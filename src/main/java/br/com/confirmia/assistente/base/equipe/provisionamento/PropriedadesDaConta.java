@@ -20,7 +20,7 @@ public record PropriedadesDaConta(
 		@DefaultValue({
 				"numeros:editar", "atendimento_indicadores:ver", "atendimento_conversas:editar", "atendimento_envio:editar", "atendimento_fila:ver",
 				"cliente_config:editar", "atendimento_bloqueios:editar",
-				"atendimento_exclusao:editar"}) List<String> permissoesDoResponsavel,
+				"atendimento_exclusao:editar", "cliente_relatorio:editar"}) List<String> permissoesDoResponsavel,
 		@DefaultValue("estetica") List<String> nichos,
 		@DefaultValue("false") boolean cadastroAberto,
 		@DefaultValue("https://app.deuretorno.com.br") String enderecoPublico) {

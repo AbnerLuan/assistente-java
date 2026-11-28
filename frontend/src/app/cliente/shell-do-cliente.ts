@@ -32,15 +32,21 @@ export const INTERVALO_DO_WHATSAPP_MS = 15_000;
 
 // Configurar a IA e Meu WhatsApp ficam no "Mais" do celular e no menu lateral (spec P, P2, D10)
 interface ItemDoMais {
-  id: 'configurar' | 'whatsapp';
+  id: 'configurar' | 'whatsapp' | 'relatorios';
   rota: string;
   rotulo: string;
   icone: string;
 }
 
 const ITENS_DO_MAIS: ItemDoMais[] = [
-  { id: 'configurar', rota: '/cliente/configurar', rotulo: 'Configurar a IA', icone: 'pi-sliders-h' },
+  {
+    id: 'configurar',
+    rota: '/cliente/configurar',
+    rotulo: 'Configurar a IA',
+    icone: 'pi-sliders-h',
+  },
   { id: 'whatsapp', rota: '/cliente/whatsapp', rotulo: 'Meu WhatsApp', icone: 'pi-whatsapp' },
+  { id: 'relatorios', rota: '/cliente/relatorios', rotulo: 'Relatórios', icone: 'pi-chart-bar' },
 ];
 
 const ITENS: ItemDaBarra[] = [
@@ -92,7 +98,9 @@ const ITENS: ItemDaBarra[] = [
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
         <span>Seu WhatsApp está desconectado: a IA não está respondendo.</span>
         @if (painelService.temNoMenu('whatsapp')) {
-          <a class="otz-botao cliente-faixa__acao" routerLink="/cliente/whatsapp" data-reconectar>Reconectar</a>
+          <a class="otz-botao cliente-faixa__acao" routerLink="/cliente/whatsapp" data-reconectar
+            >Reconectar</a
+          >
         }
       </div>
     } @else if (faixa(); as f) {
@@ -145,7 +153,8 @@ const ITENS: ItemDaBarra[] = [
               routerLinkActive="cliente-item--ativo"
               [attr.data-item]="item.id"
             >
-              <i class="pi" [class]="item.icone" aria-hidden="true"></i><span>{{ item.rotulo }}</span>
+              <i class="pi" [class]="item.icone" aria-hidden="true"></i
+              ><span>{{ item.rotulo }}</span>
             </a>
           }
           <a
@@ -194,7 +203,8 @@ const ITENS: ItemDaBarra[] = [
               (click)="maisAberto.set(false)"
               [attr.data-item]="item.id"
             >
-              <i class="pi" [class]="item.icone" aria-hidden="true"></i><span>{{ item.rotulo }}</span>
+              <i class="pi" [class]="item.icone" aria-hidden="true"></i
+              ><span>{{ item.rotulo }}</span>
             </a>
           }
           <a
@@ -280,7 +290,9 @@ export class ShellDoCliente {
     ITENS.filter((i) => this.painelService.temNoMenu(i.id)),
   );
 
-  protected readonly itensDoMais = computed(() => ITENS_DO_MAIS.filter((i) => this.painelService.temNoMenu(i.id)));
+  protected readonly itensDoMais = computed(() =>
+    ITENS_DO_MAIS.filter((i) => this.painelService.temNoMenu(i.id)),
+  );
   // Algum número ativo do cliente desconectado: a IA não responde (D8). Sem número ainda, ou sem leitura, nada a avisar
   protected readonly whatsappDesconectado = computed(() =>
     this.numeros.lista().some((n) => n.ativo && n.status === 'desconectado'),
@@ -306,7 +318,9 @@ export class ShellDoCliente {
     effect((limpar) => {
       if (!this.painelService.temNoMenu('whatsapp')) return;
       untracked(() => this.numeros.carregar(true));
-      const assinatura = interval(INTERVALO_DO_WHATSAPP_MS).subscribe(() => this.numeros.carregar(true));
+      const assinatura = interval(INTERVALO_DO_WHATSAPP_MS).subscribe(() =>
+        this.numeros.carregar(true),
+      );
       limpar(() => assinatura.unsubscribe());
     });
   }

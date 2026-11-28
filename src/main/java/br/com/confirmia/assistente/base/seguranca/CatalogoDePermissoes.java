@@ -187,6 +187,11 @@ public final class CatalogoDePermissoes {
 						"GET /api/atendimento/assistente", "GET /api/atendimento/assistente/fios",
 						"GET /api/atendimento/assistente/fios/{fio_id}", "POST /api/atendimento/assistente/perguntar"),
 				rotas());
+		adicionar(funcoes, "cliente_relatorio", "Relatórios do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
+				rotas(
+						"GET /api/cliente/relatorios", "GET /api/cliente/relatorios/previa", "GET /api/cliente/relatorios/{id}"),
+				rotas(
+						"POST /api/cliente/relatorios"));
 		adicionar(funcoes, "logs", "Logs", AMBOS, null, Map.of(),
 				rotas(
 						"GET /api/logs", "GET /api/logs/origens"),

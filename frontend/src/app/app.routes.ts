@@ -91,6 +91,20 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/esperando.page').then((m) => m.EsperandoPage),
       },
       {
+        path: 'relatorios',
+        title: 'Relatórios',
+        data: { funcao: 'cliente_relatorio' },
+        loadComponent: () =>
+          import('./cliente/relatorios/relatorios.page').then((m) => m.RelatoriosPage),
+      },
+      {
+        path: 'relatorios/:id',
+        title: 'Relatório',
+        data: { funcao: 'cliente_relatorio' },
+        loadComponent: () =>
+          import('./cliente/relatorios/relatorio.page').then((m) => m.RelatorioPage),
+      },
+      {
         path: 'configurar',
         title: 'Configurar a IA',
         data: { funcao: 'cliente_config' },
@@ -222,7 +236,8 @@ export const routes: Routes = [
         title: 'Novo envio em massa',
         data: exige({ funcoes: ['atendimento_envio_massa'], editar: true }),
         canDeactivate: [alteracoesPendentesGuard],
-        loadComponent: () => import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
+        loadComponent: () =>
+          import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
       },
       {
         path: 'atendimento/envios/:id',
@@ -324,7 +339,8 @@ export const routes: Routes = [
               {
                 path: 'conexao',
                 data: exige({ funcoes: ['numeros'] }),
-                loadComponent: () => import('./numeros/numero/aba-conexao').then((m) => m.AbaConexao),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-conexao').then((m) => m.AbaConexao),
               },
               {
                 path: 'quem-responde',
@@ -337,13 +353,15 @@ export const routes: Routes = [
                 path: 'limites',
                 data: exige({ funcoes: ['atendimento_config'] }),
                 canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () => import('./numeros/numero/aba-limites').then((m) => m.AbaLimites),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-limites').then((m) => m.AbaLimites),
               },
               {
                 path: 'horario',
                 data: exige({ funcoes: ['atendimento_config'] }),
                 canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () => import('./numeros/numero/aba-horario').then((m) => m.AbaHorario),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-horario').then((m) => m.AbaHorario),
               },
               {
                 path: 'equipe',
@@ -354,13 +372,15 @@ export const routes: Routes = [
               {
                 path: 'contatos',
                 data: exige({ funcoes: ['atendimento_bloqueios', 'atendimento_config'] }),
-                loadComponent: () => import('./numeros/numero/aba-contatos').then((m) => m.AbaContatos),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-contatos').then((m) => m.AbaContatos),
               },
               {
                 path: 'comandos',
                 data: exige({ funcoes: ['atendimento_config'] }),
                 canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () => import('./numeros/numero/aba-comandos').then((m) => m.AbaComandos),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-comandos').then((m) => m.AbaComandos),
               },
             ],
           },

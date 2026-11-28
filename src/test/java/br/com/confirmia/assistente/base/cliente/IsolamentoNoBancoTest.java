@@ -45,8 +45,8 @@ class IsolamentoNoBancoTest {
 		try (Connection c = banco.comoDonoSemCliente().getConnection(); Statement s = c.createStatement();
 				ResultSet rs = s.executeQuery("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' "
 						+ "AND c.relkind = 'r' AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped) "
-						// as duas da V8 (F3b), o aceite da V14 (C1) e o painel_do_cliente da V20 (P2) têm outra regra (só lê o limite; só lê e insere o aviso e o aceite; só lê, insere e atualiza o painel): teste próprio (PainelDoClienteNoBancoTest)
-						+ "AND c.relname NOT IN ('meta', 'log_servidor', 'painel_passe_usado', 'limite_do_cliente', 'aviso_de_limite', 'aceite', 'painel_do_cliente') ORDER BY c.relname")) {
+						// as duas da V8 (F3b), o aceite da V14 (C1) e o painel_do_cliente da V20 (P2) têm outra regra (só lê o limite; só lê e insere o aviso e o aceite; só lê, insere e atualiza o painel): o relatório emitido da V21 (R1) só lê e insere; teste próprio (PainelDoClienteNoBancoTest e RelatoriosEntreClientesTest)
+						+ "AND c.relname NOT IN ('meta', 'log_servidor', 'painel_passe_usado', 'limite_do_cliente', 'aviso_de_limite', 'aceite', 'painel_do_cliente', 'relatorio_emitido') ORDER BY c.relname")) {
 			while (rs.next()) {
 				tabelas.add(rs.getString(1));
 			}

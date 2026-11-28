@@ -453,6 +453,18 @@
   "GET /api/cliente/painel": {
    "classe": "global"
   },
+  "GET /api/cliente/relatorios": {
+   "classe": "lista"
+  },
+  "POST /api/cliente/relatorios": {
+   "classe": "escrita"
+  },
+  "GET /api/cliente/relatorios/previa": {
+   "classe": "global"
+  },
+  "GET /api/cliente/relatorios/{id}": {
+   "classe": "por_id"
+  },
   "GET /api/conversas": {
    "classe": "lista"
   },

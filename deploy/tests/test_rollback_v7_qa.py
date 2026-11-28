@@ -51,7 +51,7 @@ class RollbackDoBancoNaV7(Troca):
         self.assertIn("Rollback ok", r.stdout)
 
     def test_ca_f3_rollback_banco_na_20_sem_elo_recusa_mesmo_com_anterior_6(self):
-        a = self.cenario(BASE + "antes-fw6", FAKE_FLYWAY_APLICADA="21")
+        a = self.cenario(BASE + "antes-fw6", FAKE_FLYWAY_APLICADA="22")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)

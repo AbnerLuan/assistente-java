@@ -58,6 +58,9 @@ superusuário nem BYPASSRLS, uma só política por tabela com a expressão da V5
   `ContextoDoCliente.executar` com `try/catch` por cliente (a falha de um vira `ERROR` com a tarefa e o id, e o percurso segue). Tarefas que enviam, chamam
   IA ou falam com a Evolution percorrem só os `ativo`; retenção e expurgo percorrem todos. Só a rotina da Central fica no cliente da instalação (uma por
   instalação). A F4 cria o caminho explícito de equipe entre clientes.
+- A `MarcosDoRelatorio` (spec R, R2 e R4) é tarefa que lê na camada da equipe e trabalha por cliente: lê a lista `(cliente_id, início do teste)` em
+  `base/equipe/InicioDoTeste` (o `criado_em` da assinatura ou, sem ela, `equipe.ativacao.aprovado_em`), sai da camada e emite cada relatório no contexto do
+  cliente pelo `PercursoDosClientes` (só os `ativo`). É tarefa do sistema, não acesso de membro: não vai à auditoria; o `emitido_por` é `sistema`.
 - Uma tarefa que **lê por cliente e grava na camada da equipe** (a `FotografiaDosClientes` do suporte, S1) percorre os clientes (`TODOS`) só para medir, guarda as medidas
   em memória durante a volta e grava depois do percurso, em `naCamadaDaEquipe` (a camada não se abre dentro do contexto de um cliente). A falha de um cliente grava só o
   `erro_em` dele; a lista e a ficha leem só a camada (`equipe.resumo_do_cliente`), sem abrir o banco de nenhum cliente por pedido.
