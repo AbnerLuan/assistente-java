@@ -89,7 +89,7 @@ class AcessoAtualController {
 	ResponseEntity<Void> encerrar(@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		SessaoDaEquipe equipe = doAcesso(sessao);
 		if (!acessos.encerrarOProprio(equipe)) {
-			throw new ErroHttp(404, "Acesso não encontrado");
+			throw new ErroHttp(409, "acesso_ja_encerrado");
 		}
 		return ResponseEntity.noContent().build();
 	}
@@ -136,7 +136,7 @@ class AcessoAtualController {
 			throw new IllegalStateException("Corpo validado sem motivo");
 		}
 		try {
-			var novo = acessos.passarParaEditar(equipe, motivo).orElseThrow(() -> new ErroHttp(401, "Token inválido ou expirado"));
+			var novo = acessos.passarParaEditar(equipe, motivo).orElseThrow(() -> new ErroHttp(409, "acesso_ja_encerrado"));
 			Instant expira = novo.expiraEm();
 			var emitida = token.emitirDeAcesso(equipe.membroId(), sessao.versao(), novo.id(), expira);
 			var saida = new LinkedHashMap<String, Object>();

@@ -142,18 +142,20 @@ describe('"Ver como" na lista de clientes', () => {
     );
   });
 
-  it('pop-up bloqueado: avisa em vez de abrir sem aba', () => {
+  it('pop-up bloqueado: avisa e não pede o acesso ao servidor', () => {
     abrir.mockImplementation(() => null);
     (f.nativeElement as HTMLElement)
       .querySelector<HTMLButtonElement>('[data-tabela] [data-ver-como]')!
       .click();
-    http
-      .expectOne('/api/equipe/clientes/1/acesso')
-      .flush({ token: TOKEN_DO_ACESSO, expira_em: 'x', cliente_id: 1, modo: 'ver' });
     f.detectChanges();
+    http.expectNone('/api/equipe/clientes/1/acesso');
     expect(texto((f.nativeElement as HTMLElement).querySelector('[data-erro-ver-como]'))).toContain(
       'bloqueou a aba nova',
     );
+    expect(
+      (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-ver-como]')!
+        .disabled,
+    ).toBe(false);
   });
 });
 

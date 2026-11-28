@@ -18,31 +18,30 @@ export class VerComoService {
   abrir(clienteId: number): void {
     if (this.abrindo() !== null) return;
     this.erro.set(null);
-    this.abrindo.set(clienteId);
     // A aba se abre já, dentro do clique (depois de uma chamada assíncrona o navegador a trataria como pop-up); o endereço vem com a resposta
     const aba = this.documento.defaultView?.open('about:blank', '_blank') ?? null;
-    if (aba) {
-      try {
-        aba.opener = null;
-      } catch {
-        // Sem poder cortar o vínculo, segue: a aba é do mesmo endereço
-      }
+    if (!aba) {
+      // Sem aba não se abre acesso: nada é pedido ao servidor (e nada fica auditado sem uso)
+      this.erro.set(
+        'O navegador bloqueou a aba nova. Permita pop-ups deste endereço e tente de novo.',
+      );
+      return;
+    }
+    this.abrindo.set(clienteId);
+    try {
+      aba.opener = null;
+    } catch {
+      // Sem poder cortar o vínculo, segue: a aba é do mesmo endereço
     }
     this.equipe.abrirAcessoParaVer(clienteId).subscribe({
       next: (acesso) => {
         this.abrindo.set(null);
-        if (!aba) {
-          this.erro.set(
-            'O navegador bloqueou a aba nova. Permita pop-ups deste endereço e tente de novo.',
-          );
-          return;
-        }
         aba.location.href =
           this.local.prepareExternalUrl('/acesso') + '#acesso=' + encodeURIComponent(acesso.token);
       },
       error: (e: unknown) => {
         this.abrindo.set(null);
-        aba?.close();
+        aba.close();
         this.erro.set(mensagemErro(e, 'Não foi possível abrir o acesso.'));
       },
     });

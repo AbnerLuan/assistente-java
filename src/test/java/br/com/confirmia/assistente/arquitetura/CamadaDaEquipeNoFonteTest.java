@@ -83,6 +83,22 @@ class CamadaDaEquipeNoFonteTest {
 	}
 
 	@Test
+	void s3_naCamadaDoProprioAcesso_so_e_chamada_em_base_equipe() {
+		JavaClasses classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+				.importPackages("br.com.confirmia.assistente");
+		var proprioAcesso = new DescribedPredicate<JavaMethodCall>("chama naCamadaDoProprioAcesso do ContextoDoCliente") {
+			@Override
+			public boolean test(JavaMethodCall chamada) {
+				return chamada.getTargetOwner().isEquivalentTo(ContextoDoCliente.class) && chamada.getName().equals("naCamadaDoProprioAcesso");
+			}
+		};
+		noClasses().that().resideOutsideOfPackages("..base.equipe..").should().callMethodWhere(proprioAcesso)
+				.because("só o AcessosDaEquipe abre a camada de dentro da sessão de acesso, e só para o próprio acesso (spec Suporte, S3)").check(classes);
+		assertThat(classes.stream().filter(c -> c.getPackageName().contains("base.equipe")).flatMap(c -> c.getMethodCallsFromSelf().stream())
+				.filter(proprioAcesso::test)).as("a regra não pode passar vazia").isNotEmpty();
+	}
+
+	@Test
 	void caf4_15_a_busca_no_fonte_acha_de_verdade_o_que_procura() throws IOException {
 		// a regra não pode passar vazia: em base/equipe o schema aparece
 		assertThat(ocorrencias(SCHEMA, RAIZ + "nada-permitido/")).isNotEmpty().anyMatch(o -> o.startsWith(EQUIPE));

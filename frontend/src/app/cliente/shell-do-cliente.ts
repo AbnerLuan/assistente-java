@@ -53,7 +53,7 @@ const ITENS: ItemDaBarra[] = [
   host: { class: 'cliente-app' },
   styleUrl: './shell-do-cliente.css',
   template: `
-    @if (painel()?.ver_como) {
+    @if (painel()?.ver_como || auth.emModoAcesso()) {
       <app-faixa-ver-como />
     }
     <header class="cliente-topo">

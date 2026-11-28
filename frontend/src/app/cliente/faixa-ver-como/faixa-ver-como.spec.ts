@@ -61,15 +61,13 @@ async function faixa(
   TestBed.inject(AuthService).entrarComAcesso(token);
   const f = TestBed.createComponent(FaixaVerComo);
   await estabilizar(f);
-  http
-    .expectOne('/api/equipe/acesso-atual')
-    .flush({
-      acesso_id: 7,
-      cliente_id: 1,
-      cliente_nome: 'Clínica Exemplo',
-      modo,
-      expira_em: EXPIRA,
-    });
+  http.expectOne('/api/equipe/acesso-atual').flush({
+    acesso_id: 7,
+    cliente_id: 1,
+    cliente_nome: 'Clínica Exemplo',
+    modo,
+    expira_em: EXPIRA,
+  });
   await estabilizar(f);
   return f;
 }
@@ -91,7 +89,9 @@ describe('CAS.12 a aba lê o token do fragmento e o guarda só em memória', () 
     expect(window.location.href).not.toContain(TOKEN);
     expect(window.history.state).toBeNull();
     expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    // só a marca de aba de acesso (sem token) pode ficar no sessionStorage
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain(TOKEN);
+    expect(sessionStorage.getItem('assistente.aba_de_acesso')).toBe('1');
     const auth = TestBed.inject(AuthService);
     expect(auth.token()).toBe(TOKEN);
     expect(auth.emModoAcesso()).toBe(true);
@@ -121,7 +121,7 @@ describe('CAS.12 a aba lê o token do fragmento e o guarda só em memória', () 
     expect(t).toContain(`encerra às ${hora}`);
     expect(el(f).querySelector('.faixa--editar')).toBeNull();
     expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('assinatura');
   });
 
   it('o token do acesso nunca vai para o storage mesmo depois de trocar', async () => {
@@ -130,6 +130,34 @@ describe('CAS.12 a aba lê o token do fragmento e o guarda só em memória', () 
     TestBed.inject(AuthService).trocarTokenDeAcesso(jwt(Math.floor(Date.now() / 1000) + 600, 8));
     expect(localStorage.getItem(CHAVE_TOKEN)).toBeNull();
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe('F5 na aba do "ver como"', () => {
+  it('recarregada, a aba que nasceu como acesso mostra "Acesso encerrado" e não usa a sessão do membro guardada no localStorage', async () => {
+    configurar();
+    sessionStorage.setItem('assistente.aba_de_acesso', '1');
+    localStorage.setItem(CHAVE_TOKEN, 'sessao-da-equipe');
+    localStorage.setItem('assistente.expira_em', new Date(Date.now() + 3_600_000).toISOString());
+    const auth = TestBed.inject(AuthService);
+    expect(auth.token()).toBeNull();
+    expect(auth.emModoAcesso()).toBe(true);
+    expect(auth.acessoEncerrado()).toBe(true);
+    const f = TestBed.createComponent(FaixaVerComo);
+    await estabilizar(f);
+    http.expectNone(() => true);
+    expect(texto(el(f))).toContain('Acesso encerrado');
+    expect(localStorage.getItem(CHAVE_TOKEN)).toBe('sessao-da-equipe');
+  });
+
+  it('sair da aba de acesso tira a marca e não apaga a sessão do membro', async () => {
+    configurar();
+    localStorage.setItem(CHAVE_TOKEN, 'sessao-da-equipe');
+    const auth = TestBed.inject(AuthService);
+    auth.entrarComAcesso(jwt(Math.floor(Date.now() / 1000) + 600));
+    auth.limpar();
+    expect(sessionStorage.getItem('assistente.aba_de_acesso')).toBeNull();
+    expect(localStorage.getItem(CHAVE_TOKEN)).toBe('sessao-da-equipe');
   });
 });
 
@@ -179,15 +207,13 @@ describe('CAS.13 passar a editar, com motivo', () => {
     expect(localStorage.length).toBe(0);
     // o painel e a faixa se relêem com o acesso novo
     http.expectOne('/api/cliente/painel').flush({});
-    http
-      .expectOne('/api/equipe/acesso-atual')
-      .flush({
-        acesso_id: 8,
-        cliente_id: 1,
-        cliente_nome: 'Clínica Exemplo',
-        modo: 'editar',
-        expira_em: EXPIRA,
-      });
+    http.expectOne('/api/equipe/acesso-atual').flush({
+      acesso_id: 8,
+      cliente_id: 1,
+      cliente_nome: 'Clínica Exemplo',
+      modo: 'editar',
+      expira_em: EXPIRA,
+    });
     await estabilizar(f);
     expect(el(f).querySelector('.faixa--editar')).not.toBeNull();
     expect(texto(el(f).querySelector('[data-texto]'))).toContain('modo edição');

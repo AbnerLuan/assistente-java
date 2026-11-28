@@ -113,4 +113,58 @@ class AcessoAtualTest extends BaseDoSuporte {
 		relogio.definir(AGORA.plusMinutes(61));
 		assertThat(status(obterFora(ATUAL, token))).isEqualTo(401);
 	}
+
+	@Test
+	void passar_a_editar_nao_prolonga_a_expiracao_do_ver() {
+		String ver = tokenDeAcesso("ver", null);
+		String venceDoVer = corpo(obterFora(ATUAL, ver)).get("expira_em").asString();
+		relogio.definir(AGORA.plusMinutes(30));
+		var resposta = pedirFora("POST", ATUAL + "/editar", ver, "{\"motivo\": \"ajustar o modelo da clinica\"}");
+		assertThat(status(resposta)).isEqualTo(201);
+		String editar = corpo(resposta).get("token").asString();
+		assertThat(corpo(resposta).get("expira_em").asString()).isEqualTo(venceDoVer);
+		assertThat(corpo(obterFora(ATUAL, editar)).get("expira_em").asString()).isEqualTo(venceDoVer);
+		assertThat(claims(editar).get("exp").asLong()).isEqualTo(claims(ver).get("exp").asLong());
+	}
+
+	private static List<Integer> emParalelo(java.util.concurrent.Callable<Integer> a, java.util.concurrent.Callable<Integer> b) throws Exception {
+		var largada = new java.util.concurrent.CountDownLatch(1);
+		var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+		try {
+			var fa = pool.submit(() -> {
+				largada.await();
+				return a.call();
+			});
+			var fb = pool.submit(() -> {
+				largada.await();
+				return b.call();
+			});
+			largada.countDown();
+			return List.of(fa.get(30, java.util.concurrent.TimeUnit.SECONDS), fb.get(30, java.util.concurrent.TimeUnit.SECONDS));
+		}
+		finally {
+			pool.shutdownNow();
+		}
+	}
+
+	@Test
+	void duas_trocas_ao_mesmo_tempo_abrem_um_so_editar_e_a_outra_recebe_409() throws Exception {
+		String ver = tokenDeAcesso("ver", null);
+		long antes = Long.parseLong(comoSuperusuario("SELECT count(*) FROM equipe.acesso WHERE modo = 'editar'"));
+		var status = emParalelo(() -> status(pedirFora("POST", ATUAL + "/editar", ver, "{\"motivo\": \"primeira troca\"}")),
+				() -> status(pedirFora("POST", ATUAL + "/editar", ver, "{\"motivo\": \"segunda troca\"}")));
+		assertThat(status).containsExactlyInAnyOrder(201, 409);
+		assertThat(Long.parseLong(comoSuperusuario("SELECT count(*) FROM equipe.acesso WHERE modo = 'editar'"))).isEqualTo(antes + 1);
+		assertThat(comoSuperusuario("SELECT count(*) FROM equipe.acesso WHERE id = " + acessoDoToken(ver) + " AND encerrado_em IS NOT NULL")).isEqualTo("1");
+	}
+
+	@Test
+	void dois_encerramentos_ao_mesmo_tempo_so_um_recebe_204() throws Exception {
+		String token = tokenDeAcesso("ver", null);
+		long antes = auditoriaDe(A, "DELETE", "/api/equipe/acessos/{id}");
+		var status = emParalelo(() -> status(pedirFora("DELETE", ATUAL, token, null)), () -> status(pedirFora("DELETE", ATUAL, token, null)));
+		assertThat(status.stream().filter(s -> s == 204).count()).isEqualTo(1);
+		assertThat(status.stream().filter(s -> s != 204)).allMatch(s -> s == 409 || s == 401);
+		assertThat(auditoriaDe(A, "DELETE", "/api/equipe/acessos/{id}")).as("uma linha só de encerramento").isEqualTo(antes + 1);
+	}
 }
