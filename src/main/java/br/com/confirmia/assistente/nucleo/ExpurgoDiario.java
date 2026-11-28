@@ -51,7 +51,7 @@ public class ExpurgoDiario implements SmartLifecycle {
 		try {
 			percurso.paraCada(Alcance.TODOS, "expurgo diário", cliente -> {
 				for (ParteDoExpurgo parte : partes) {
-					if (!parte.global()) {
+					if (!parte.global() && !parte.daCamada()) {
 						executar(parte, " (cliente " + cliente + ")");
 					}
 				}
@@ -65,7 +65,11 @@ public class ExpurgoDiario implements SmartLifecycle {
 			log.error("Falha no expurgo diário (ao listar os clientes)", PercursoDosClientes.semMensagem(erro));
 		}
 		for (ParteDoExpurgo parte : partes) {
-			if (parte.global()) {
+			if (parte.daCamada()) {
+				// A parte da camada da equipe abre a própria camada: nenhum contexto ligado aqui
+				executar(parte, "");
+			}
+			else if (parte.global()) {
 				ContextoDoCliente.global(() -> {
 					executar(parte, "");
 					return null;

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -59,13 +60,17 @@ public class PainelDoCliente {
 	private final PainelDoClienteProperties propriedades;
 	private final Permissoes permissoes;
 	private final RepositorioDoPainel repositorio;
+	/** A chave dos relatórios (spec R): sem ela o item "Relatórios" não aparece no menu. */
+	private final boolean relatorios;
 	private final RegistroDeAceites aceites;
 
-	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites) {
+	PainelDoCliente(PainelDoClienteProperties propriedades, Permissoes permissoes, RepositorioDoPainel repositorio, RegistroDeAceites aceites,
+			@Value("${assistente.relatorios.ativo:false}") boolean relatorios) {
 		this.propriedades = propriedades;
 		this.permissoes = permissoes;
 		this.repositorio = repositorio;
 		this.aceites = aceites;
+		this.relatorios = relatorios;
 	}
 
 	/** A chave está ligada? Com ela desligada, as rotas {@code /api/cliente/*} (menos o painel) respondem 404. */
@@ -76,6 +81,11 @@ public class PainelDoCliente {
 	/** O pedido é do painel do cliente (chave ligada e cliente que não é o da instalação)? */
 	public boolean modoCliente() {
 		return propriedades.ativo() && !permissoes.daInstalacao();
+	}
+
+	/** A identidade do cliente do contexto, para telas e relatórios que levam o nome dele no topo (o nome de exibição e o logo vêm na P3). */
+	public DadosDoCliente identidade() {
+		return new DadosDoCliente(repositorio.nomeDoCliente(), null, false);
 	}
 
 	public Painel painel(Sessao sessao) {
@@ -100,7 +110,7 @@ public class PainelDoCliente {
 	}
 
 	/** O que existe para esta pessoa, pelas funções que ela tem (o front monta o menu só com isto). Retomadas e Agenda entram quando o bloco "atendimento que vende" as criar. */
-	private static List<String> menu(Map<String, String> funcoes) {
+	private List<String> menu(Map<String, String> funcoes) {
 		var menu = new ArrayList<String>();
 		if (funcoes.containsKey("atendimento_indicadores")) {
 			menu.add("inicio");
@@ -117,6 +127,9 @@ public class PainelDoCliente {
 		}
 		if (funcoes.containsKey("numeros")) {
 			menu.add("whatsapp");
+		}
+		if (relatorios && funcoes.containsKey("cliente_relatorio")) {
+			menu.add("relatorios");
 		}
 		// P4 (D16): a equipe da clínica, só para quem tem cliente_equipe (o responsável)
 		if (funcoes.containsKey("cliente_equipe")) {

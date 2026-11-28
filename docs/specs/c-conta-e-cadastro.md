@@ -54,7 +54,7 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 - **D1 (decisão da sessão): quatro fatias mergeáveis sozinhas**, cada uma com branch, PR e migração próprios e esta spec
   como fonte:
   - **C1 — ativação pela equipe e base do aceite** (`V14`). Sem credencial externa. É o que ativa a 1ª clínica.
-  - **C2 — cadastro por e-mail** (`V15`): pré-cadastro, verificação, aceite no cadastro, "esqueci a senha", limites de
+  - **C2 — cadastro por e-mail** (`V17`): pré-cadastro, verificação, aceite no cadastro, "esqueci a senha", limites de
     taxa, cliente `pendente`. Precisa do provedor de e-mail.
   - **C3 — formulário de ativação e fila de aprovação** (`V16`): aprovação reaproveita o provisionamento da C1.
   - **C4 — entrar com Google** (`V17` só se precisar). Precisa do cliente OAuth do Google.
@@ -301,6 +301,22 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 - **Textos dos termos**: o manifesto traz os seis documentos em versão 1 com **texto provisório**; a Ju e o advogado entregam os definitivos (subir a versão e `exige_novo_aceite`).
 - **Teto de números**: a conferência e o `INSERT` do número ficam na mesma transação sob `pg_advisory_xact_lock` por cliente (`PortaoDoNumeroNovo.inserirSobOTeto`); a Evolution só é tocada depois do portão rápido e, se o teto estourar no `INSERT`, a instância criada é desfeita.
 
+## Desvios da implementação da C2 (2026-11-27)
+- **Migração V17** (não V15: a V15 e a V16 já são da VE e da VP); rótulo do Flyway em 17 e elo 17 -> 16 no `atualizar-java.sh`.
+- **A senha não fica no pré-cadastro** (revisão de segurança): `POST /api/conta/cadastro` recebe `{nome, email, site}`; `POST /api/conta/verificar` recebe `{token, senha, aceites}`. Quem abre o link escolhe a senha e aceita `termos-de-uso` e `privacidade` (versão vigente); o aceite grava o IP e o momento da verificação. `equipe.cadastro` guarda só nome e e-mail.
+- **Limites de taxa**: carteiro e cota conferidos antes de contar; nenhuma contagem se desfaz quando o envio falha; o total diário (30) é o último limite consumido.
+- **"Esqueci a senha" e reenviar**: `202` igual exista ou não a conta; o e-mail sai em segundo plano (`assistente.email.segundo-plano`).
+- **Convite da C1 por e-mail** só com `cadastro-aberto` ligada e o carteiro ligado; senão, a senha temporária de sempre (resposta com `senha_temporaria: null` só quando o convite saiu).
+- As regras de `pendente` da D15 já vinham da C1; o expurgo da camada é `ParteDoExpurgo.daCamada()`.
+
+## Desvios da implementação da C3 (2026-11-27)
+- **Migração V22** (não V16): rótulo do Flyway em 22 e elo 22 -> 21 no `atualizar-java.sh`. Além da tabela `formulario_de_ativacao` e da coluna `equipe.ativacao.dados_apagados_em`, a V22 traz três funções do resolvedor: `equipe.aprovar_cliente` (chama a `equipe.liberar_cliente` da C1 e cria a `equipe.conta` com razão social e documento do formulário na mesma transação), `equipe.recusar_cliente` (motivo só em `equipe.ativacao`) e `equipe.aprovados_desde(timestamptz)` (só a contagem, perguntável de qualquer conexão: a rota do cliente que envia o formulário não abre a camada da equipe).
+- **Formulário** (D9): campos, formatos e faixas em `docs/pendencias.md`; o PUT substitui o rascunho; `409 formulario_enviado` depois do envio; só o responsável de um cliente `pendente` salva e envia; rotas LIVRES como as de aceite.
+- **Aprovar** exige o formulário enviado (`409 formulario_nao_enviado`); **recusar** vale a qualquer momento. As duas respondem `{ok, email_enviado}`: o e-mail ao cliente é um conforto, a decisão vale mesmo se ele não sai.
+- **Expurgo dos recusados** (D19): parte da camada (`ExpurgoDosRecusados`), 90 dias, marca `dados_apagados_em`.
+- **Correções do revisor**: o expurgo dos recusados anonimiza o nome do cliente e o login na auditoria; **desvio na C2**: o total diário de cadastros estourado manda 1 e-mail por dia à equipe (D20); envio do formulário sem corrida (`FOR UPDATE` e cliente pendente na própria instrução); detalhes em `docs/pendencias.md`.
+- **Painel**: `conta/ativacao`, `conta/aguardando` com o que falta, `equipe/cadastros` e a ficha; o `pendenteGuard` da rota `sem-acesso` leva o usuário pendente à tela de espera.
+
 ## Escopo
 
 ### C1 — ativação pela equipe e base do aceite (`V14`)
@@ -322,8 +338,9 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
    o registro de aceite manual; tela "Termos" para o cliente aceitar o termo de risco antes de conectar.
 8. Docs: ADR-014, `docs/contrato/openapi-atendimento.json`, `rotas-entre-clientes.json`, pendências.
 
-### C2 — cadastro por e-mail (`V15`)
-1. `V15__cadastro_por_email.sql`: `pendente` no `CHECK` de `cliente.situacao`; `equipe.cadastro` (pré-cadastro, com
+### C2 — cadastro por e-mail (`V17`, renumerada na integração: V15/V16 foram para VE/VP)
+0. **Desvios de segurança (2026-11-27, ver `docs/pendencias.md`):** o pré-cadastro não guarda senha; a senha é escolhida por quem abre o link (`POST /api/conta/verificar {token, senha}`); esqueci/reenviar respondem 202 igual em todos os casos, com envio em segundo plano; limites de taxa nunca são desfeitos.
+1. `V17__cadastro_por_email.sql`: `pendente` no `CHECK` de `cliente.situacao`; `equipe.cadastro` (pré-cadastro, com
    colunas para o Google da C4: `google_sub` nulo), `equipe.codigo` (`tipo` `verificacao|redefinicao|convite|google`,
    `hash` único, `cadastro_id`/`cliente_id`/`usuario_id`, `expira_em`, `usado_em`), `equipe.tentativa` (D16), todas com
    a política da camada; tabela de negócio `identidade_do_usuario` e `cliente_da_identidade` (D4).
@@ -339,8 +356,8 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
    "aguardando ativação"; link "Criar conta" e "Esqueci a senha" na tela de login (só com a chave ligada).
 8. Deploy: variáveis novas no `.env` (só nomes no `deploy/vps/README.md`), `MascaraDoRegistro`, garantia 4.
 
-### C3 — formulário de ativação e fila de aprovação (`V16`)
-1. `V16__formulario_de_ativacao.sql`: tabela de negócio `formulario_de_ativacao` (D9).
+### C3 — formulário de ativação e fila de aprovação (`V22`, renumerada na integração: V16 foi da VP, V17 da C2 e V18 a V21 de outras fatias)
+1. `V22__formulario_de_ativacao.sql`: tabela de negócio `formulario_de_ativacao` (D9).
 2. `conta/`: `GET /api/conta/ativacao`, `PUT /api/conta/ativacao`, `POST /api/conta/ativacao/enviar` (com os aceites da
    D8); e-mail à equipe (D20).
 3. `equipe/`: `GET /api/equipe/cadastros`, `GET /api/equipe/cadastros/{id}`, `POST /api/equipe/cadastros/{id}/aprovar`,
@@ -373,7 +390,7 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
 
 ## Arquivos e interfaces
 - Migrações (reservadas): `V14__ativacao_pela_equipe.sql` (C1), `V15__cadastro_por_email.sql` (C2),
-  `V16__formulario_de_ativacao.sql` (C3), `V17` (C4, só se precisar; senão fica livre). Cada uma só acrescenta (a
+  `V22__formulario_de_ativacao.sql` (C3; era `V16`), `V17` (C4, só se precisar; senão fica livre). Cada uma só acrescenta (a
   imagem anterior roda sobre ela; `versao_compativel_com` e o rótulo `br.com.confirmia.flyway` acompanham, como na
   F2–F4). Sem placeholder novo.
 - Tabelas novas: de negócio (`tenant_id` + RLS + política padrão): `aceite` (C1), `identidade_do_usuario` (C2),
@@ -399,7 +416,7 @@ situação do cliente na resolução (F4, `C:\Temp\wtf4\docs\specs\f4-equipe-e-a
   | C1 | `GET /api/conta/aceites` | usuário do cliente | `200 [{documento, versao, aceito_em, origem}]` |
   | C1 | `POST /api/conta/aceites` `{documentos: [{documento, versao}]}` | responsável | `201`; `422` versão não vigente |
   | C2 | `GET /api/conta/config` | público | `200 {cadastro_aberto, google, email}` (nunca `404`: a tela precisa saber) |
-  | C2 | `POST /api/conta/cadastro` `{nome, email, senha, aceites, site}` | público | `202 {"ok": true}`; `422` campo inválido; `429`; `503` |
+  | C2 | `POST /api/conta/cadastro` `{nome, email, aceites, site}` (sem senha: desvio de segurança) | público | `202 {"ok": true}`; `422` campo inválido; `429`; `503` |
   | C2 | `POST /api/conta/verificar` `{token}` | público | `200 {token, ...}` (a resposta do login de hoje); `410 {"detail": "link_vencido"}` |
   | C2 | `POST /api/conta/verificar/reenviar` `{email}` | público | `202`; `429` |
   | C2 | `POST /api/conta/senha/esqueci` `{email}` | público | `202`; `429` |

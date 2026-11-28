@@ -1,0 +1,116 @@
+/* Relatório do cliente (spec R, D2): tela do painel e folha A4 retrato na impressão. Só tokens do design system. */
+.relatorio-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--otz-space-sm);
+}
+
+.relatorio-folha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-md);
+  max-width: 48rem;
+  padding: var(--otz-space-md);
+}
+
+.relatorio-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-md);
+}
+
+.relatorio-logo {
+  max-height: 4rem;
+  max-width: 8rem;
+  object-fit: contain;
+}
+
+.relatorio-clinica,
+.relatorio-periodo,
+.relatorio-titulo,
+.relatorio-secao,
+.relatorio-abertura {
+  margin: var(--otz-space-none);
+}
+
+.relatorio-clinica {
+  font: var(--otz-typography-section-title);
+}
+
+.relatorio-titulo {
+  font: var(--otz-typography-section-title);
+}
+
+.relatorio-abertura {
+  font: var(--otz-typography-section-title);
+}
+
+.relatorio-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--otz-space-sm);
+}
+
+.relatorio-numero {
+  break-inside: avoid;
+}
+
+.relatorio-numero__valor {
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-kpi-value);
+  font-variant-numeric: tabular-nums;
+}
+
+.relatorio-numero__rotulo {
+  margin: var(--otz-space-none);
+}
+
+.relatorio-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  break-inside: avoid;
+}
+
+.relatorio-mapa__linha {
+  display: grid;
+  grid-template-columns: 2.5rem repeat(24, 1fr);
+  gap: var(--otz-space-2xs);
+  align-items: center;
+}
+
+.relatorio-mapa__celula {
+  height: 0.75rem;
+  background: var(--otz-color-text-link-strong);
+}
+
+.relatorio-rodape {
+  text-align: right;
+  font: var(--otz-typography-caption);
+  color: var(--otz-color-text-secondary);
+}
+
+/* A impressão: uma folha A4 retrato. Menus, faixas, botões e o rodapé do painel somem; o relatório fica sem moldura. */
+@page {
+  size: A4 portrait;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- a margem da folha impressa é física (mm), não um espaço da tela */
+  margin: 15mm;
+}
+
+@media print {
+  .cliente-topo,
+  .cliente-lateral,
+  .cliente-barra,
+  .cliente-mais,
+  .cliente-faixa,
+  .cliente-rodape,
+  .relatorio-acoes {
+    display: none;
+  }
+
+  .relatorio-folha {
+    max-width: none;
+    padding: var(--otz-space-none);
+    border: none;
+  }
+}

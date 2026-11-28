@@ -477,6 +477,18 @@
   "GET /api/cliente/painel": {
    "classe": "global"
   },
+  "GET /api/cliente/relatorios": {
+   "classe": "lista"
+  },
+  "POST /api/cliente/relatorios": {
+   "classe": "escrita"
+  },
+  "GET /api/cliente/relatorios/previa": {
+   "classe": "global"
+  },
+  "GET /api/cliente/relatorios/{id}": {
+   "classe": "por_id"
+  },
   "GET /api/conversas": {
    "classe": "lista"
   },
@@ -544,6 +556,15 @@
    "classe": "equipe"
   },
   "POST /api/equipe/clientes/{id}/acesso": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/suporte/clientes": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/suporte/clientes/{id}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/suporte/clientes/{id}/atendimentos": {
    "classe": "equipe"
   },
   "GET /api/eu": {
@@ -682,6 +703,54 @@
   },
   "POST /api/equipe/clientes/{id}/aceites": {
    "classe": "escrita"
+  },
+  "GET /api/conta/config": {
+   "classe": "sem_sessao",
+   "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/cadastro": {
+   "classe": "sem_sessao",
+   "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/verificar": {
+   "classe": "sem_sessao",
+   "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/verificar/reenviar": {
+   "classe": "sem_sessao",
+   "coberta_por": "CadastroPorEmailTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/senha/esqueci": {
+   "classe": "sem_sessao",
+   "coberta_por": "RedefinicaoDeSenhaTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/senha/redefinir": {
+   "classe": "sem_sessao",
+   "coberta_por": "RedefinicaoDeSenhaTest (rota pública, sem sessão)"
+  },
+  "GET /api/conta/situacao": {
+   "classe": "global"
+  },
+  "GET /api/conta/ativacao": {
+   "classe": "global"
+  },
+  "PUT /api/conta/ativacao": {
+   "classe": "escrita"
+  },
+  "POST /api/conta/ativacao/enviar": {
+   "classe": "escrita"
+  },
+  "GET /api/equipe/cadastros": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/cadastros/{id}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/cadastros/{id}/aprovar": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/cadastros/{id}/recusar": {
+   "classe": "equipe"
   }
  }
 }

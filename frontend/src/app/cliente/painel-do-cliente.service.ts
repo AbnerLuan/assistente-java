@@ -13,6 +13,7 @@ export type ItemDoMenuDoCliente =
   | 'esperando'
   | 'configurar'
   | 'whatsapp'
+  | 'relatorios'
   | 'equipe'
   | 'plano'
   | 'ajuda'
@@ -95,7 +96,9 @@ export class PainelDoClienteService {
 
   // Spec P, P2 (D14): "revisei" (as instruções da IA) ou "dispensar" (só o responsável). Relê o painel: os passos mudam no servidor.
   registrarPasso(acao: 'revisei' | 'dispensar'): Observable<void> {
-    return this.http.post<void>('/api/cliente/primeiros-passos', { acao }).pipe(tap(() => this.carregar(true).subscribe()));
+    return this.http
+      .post<void>('/api/cliente/primeiros-passos', { acao })
+      .pipe(tap(() => this.carregar(true).subscribe()));
   }
 
   limpar(): void {

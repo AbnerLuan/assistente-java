@@ -1,9 +1,13 @@
 package br.com.confirmia.assistente.base.equipe.provisionamento;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -71,5 +75,63 @@ class RepositorioDeAtivacao {
 	boolean liberar(long clienteId, long membroId, String loginDoMembro, String momento, String grade) {
 		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.liberar_cliente(?, ?, ?, ?, ?::jsonb)").params(clienteId, membroId, loginDoMembro, momento, grade)
 				.query(Boolean.class).single());
+	}
+
+	/** A aprovação atômica (V22): a liberação da C1 e a conta de cobrança com a razão social e o documento do formulário. Falso, sem gravar nada, se o cliente não está pendente. */
+	boolean aprovar(long clienteId, long membroId, String loginDoMembro, String momento, String grade, String razaoSocial, String documento,
+			String emailDeCobranca) {
+		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.aprovar_cliente(?, ?, ?, ?, ?::jsonb, ?, ?, ?)")
+				.params(clienteId, membroId, loginDoMembro, momento, grade, razaoSocial, documento, emailDeCobranca).query(Boolean.class).single());
+	}
+
+	/** A recusa atômica (V22): situação {@code encerrado}, motivo só na ativação, auditoria no cliente. Falso, sem gravar nada, se o cliente não está pendente. */
+	boolean recusar(long clienteId, String loginDoMembro, String momento, String motivo) {
+		return Boolean.TRUE.equals(
+				jdbc.sql("SELECT equipe.recusar_cliente(?, ?, ?, ?)").params(clienteId, loginDoMembro, momento, motivo).query(Boolean.class).single());
+	}
+
+	/** Quantos cadastros foram aprovados desde o momento (o "ritmo" da D10 e o aviso da D20). A função só devolve a contagem e vale em qualquer conexão. */
+	int aprovadosDesde(OffsetDateTime desde) {
+		Integer total = jdbc.sql("SELECT equipe.aprovados_desde(?)").param(desde).query(Integer.class).single();
+		return total == null ? 0 : total;
+	}
+
+	/** O que a equipe guarda de uma ativação, para a fila e a ficha. */
+	record Registro(long clienteId, long responsavelUsuarioId, String nicho, String origem, String criadoEm, @Nullable String aprovadoEm,
+			@Nullable String recusadoEm, @Nullable String motivoDaRecusa) {
+	}
+
+	private static final String COLUNAS = "cliente_id, responsavel_usuario_id, nicho, origem, criado_em, aprovado_em, recusado_em, motivo_recusa";
+
+	private static Registro registro(ResultSet rs) throws SQLException {
+		return new Registro(rs.getLong("cliente_id"), rs.getLong("responsavel_usuario_id"), rs.getString("nicho"), rs.getString("origem"),
+				rs.getString("criado_em"), rs.getString("aprovado_em"), rs.getString("recusado_em"), rs.getString("motivo_recusa"));
+	}
+
+	/** As ativações ainda sem decisão (nem aprovadas nem recusadas), do cadastro mais antigo ao mais novo. */
+	List<Registro> semDecisao(int limite, int pular) {
+		return jdbc
+				.sql("SELECT " + COLUNAS
+						+ " FROM equipe.ativacao WHERE aprovado_em IS NULL AND recusado_em IS NULL ORDER BY criado_em, cliente_id LIMIT ? OFFSET ?")
+				.params(limite, pular).query((rs, i) -> registro(rs)).list();
+	}
+
+	Optional<Registro> registroDoCliente(long clienteId) {
+		return jdbc.sql("SELECT " + COLUNAS + " FROM equipe.ativacao WHERE cliente_id = ?").param(clienteId).query((rs, i) -> registro(rs)).optional();
+	}
+
+	/** Os clientes recusados antes de {@code limite} cujo formulário e usuário ainda não foram apagados (D19). */
+	List<Long> recusadosParaExpurgar(OffsetDateTime limite, int maximo) {
+		return jdbc.sql("SELECT cliente_id FROM equipe.ativacao WHERE recusado_em < ? AND dados_apagados_em IS NULL ORDER BY recusado_em, cliente_id LIMIT ?")
+				.params(limite, maximo).query(Long.class).list();
+	}
+
+	/** O nome do cliente recusado vira um marcador (V22); falso se o cliente não está encerrado com recusa. */
+	boolean anonimizarClienteRecusado(long clienteId) {
+		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.anonimizar_cliente_recusado(?)").param(clienteId).query(Boolean.class).single());
+	}
+
+	void marcarDadosApagados(long clienteId, OffsetDateTime momento) {
+		jdbc.sql("UPDATE equipe.ativacao SET dados_apagados_em = ? WHERE cliente_id = ?").params(momento, clienteId).update();
 	}
 }

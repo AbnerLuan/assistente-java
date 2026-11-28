@@ -41,10 +41,17 @@ const EMAIL_DE_LOGIN = /^[a-z0-9._@-]{3,60}$/;
         <div class="otz-secao__cabecalho">
           <h2 class="otz-secao__titulo" id="novo-cliente-pronto">Cliente criado</h2>
         </div>
-        <div class="otz-mensagem otz-mensagem--info" role="status">
-          <i class="pi pi-info-circle" aria-hidden="true"></i>
-          <span>Passe a senha à clínica agora: ela não será mostrada de novo e não fica guardada em lugar nenhum. No primeiro acesso a senha será trocada.</span>
-        </div>
+        @if (c.senha_temporaria) {
+          <div class="otz-mensagem otz-mensagem--info" role="status">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            <span>Passe a senha à clínica agora: ela não será mostrada de novo e não fica guardada em lugar nenhum. No primeiro acesso a senha será trocada.</span>
+          </div>
+        } @else {
+          <div class="otz-mensagem otz-mensagem--info" role="status" data-convite>
+            <i class="pi pi-envelope" aria-hidden="true"></i>
+            <span>Convite enviado para {{ c.login }}. A pessoa define a própria senha pelo link do e-mail (vale por 72 horas).</span>
+          </div>
+        }
         <dl class="otz-grade">
           <div>
             <dt>Cliente</dt>
@@ -54,10 +61,12 @@ const EMAIL_DE_LOGIN = /^[a-z0-9._@-]{3,60}$/;
             <dt>Login</dt>
             <dd data-login>{{ c.login }}</dd>
           </div>
-          <div>
-            <dt>Senha temporária</dt>
-            <dd class="novo-cliente__senha" data-senha>{{ c.senha_temporaria }}</dd>
-          </div>
+          @if (c.senha_temporaria) {
+            <div>
+              <dt>Senha temporária</dt>
+              <dd class="novo-cliente__senha" data-senha>{{ c.senha_temporaria }}</dd>
+            </div>
+          }
         </dl>
         @if (erroCopia()) {
           <div class="otz-mensagem otz-mensagem--erro" role="alert">
@@ -66,10 +75,12 @@ const EMAIL_DE_LOGIN = /^[a-z0-9._@-]{3,60}$/;
           </div>
         }
         <div class="otz-secao__acoes">
-          <button class="otz-botao" type="button" data-copiar (click)="copiar(c)">
-            <i class="pi" [class]="copiado() ? 'pi-check' : 'pi-copy'" aria-hidden="true"></i
-            >{{ copiado() ? 'Copiada' : 'Copiar senha' }}
-          </button>
+          @if (c.senha_temporaria) {
+            <button class="otz-botao" type="button" data-copiar (click)="copiar(c)">
+              <i class="pi" [class]="copiado() ? 'pi-check' : 'pi-copy'" aria-hidden="true"></i
+              >{{ copiado() ? 'Copiada' : 'Copiar senha' }}
+            </button>
+          }
           <a
             class="otz-botao otz-botao--secundario"
             data-aceite
@@ -204,6 +215,7 @@ export class NovoClientePage {
       this.erroCopia.set(true);
       return;
     }
+    if (!c.senha_temporaria) return;
     clipboard.writeText(c.senha_temporaria).then(
       () => this.copiado.set(true),
       () => this.erroCopia.set(true),

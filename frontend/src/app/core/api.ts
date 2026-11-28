@@ -1047,7 +1047,8 @@ export interface ClienteCriado {
   cliente_id: number;
   usuario_id: number;
   login: string;
-  senha_temporaria: string;
+  // null quando o convite saiu por e-mail (spec C, C2, D12): ninguém conhece a senha, a pessoa define a própria pelo link
+  senha_temporaria: string | null;
 }
 
 export interface AceiteManualNovo {
@@ -1074,4 +1075,182 @@ export interface AceiteDoCliente {
   versao: string;
   aceito_em: string;
   origem: 'cadastro' | 'painel' | 'manual';
+}
+
+// Spec Suporte, S1: a lista de clientes da equipe (GET /api/equipe/suporte/clientes), lida da fotografia dos clientes: só contagens, estados e datas.
+export type SeloDeAtencao = 'numero_desconectado' | 'falhas' | 'custo_80' | 'custo_100' | 'fotografia_falhou';
+
+export interface ClienteDoSuporte {
+  id: number;
+  nome: string;
+  situacao: string;
+  assinatura: string | null;
+  numeros_total: number | null;
+  numeros_conectados: number | null;
+  numero_pior_status: string | null;
+  numero_pior_status_em: string | null;
+  ultima_recebida_em: string | null;
+  falhas_24h: number | null;
+  esperando_agora: number | null;
+  custo_ia_mes_usd: number | null;
+  limite_custo_ia_usd: number | null;
+  custo_ia_percentual: number | null;
+  inicio_do_teste: string | null;
+  dia_do_teste: number | null;
+  minutos_de_suporte_mes: number | null;
+  calculado_em: string | null;
+  atualizado_ha_s: number | null;
+  erro_em: string | null;
+  atencao: SeloDeAtencao[];
+}
+
+// Spec Suporte, S2: a ficha do cliente (GET /api/equipe/suporte/clientes/{id}) e o registro de atendimento do suporte.
+export type CanalDoSuporte = 'whatsapp' | 'ligacao' | 'reuniao' | 'outro';
+
+export interface FichaCobranca {
+  vencimento: string;
+  valor_centavos: number;
+  forma: string;
+  estado: string;
+  pago_em: string | null;
+}
+
+export interface FichaAssinatura {
+  estado: string;
+  plano: string;
+  plano_nome: string;
+  preco_mensal_centavos: number;
+  periodicidade: string;
+  cortesia: boolean;
+  teste_ate: string | null;
+  criado_em: string;
+  cobrancas: FichaCobranca[];
+}
+
+export interface FichaConta {
+  razao_social: string | null;
+  documento: string | null;
+  email_cobranca: string | null;
+  nicho: string | null;
+  origem: string | null;
+  aprovado_em: string | null;
+  criado_em: string | null;
+}
+
+export interface FichaAcesso {
+  membro: string;
+  modo: 'ver' | 'editar';
+  motivo: string | null;
+  aberto_em: string;
+  encerrado_em: string | null;
+}
+
+export interface AtendimentoDeSuporte {
+  id: number;
+  em: string;
+  canal: CanalDoSuporte;
+  minutos: number;
+  resumo: string;
+  membro: string;
+}
+
+export interface FichaDoCliente {
+  cliente: { id: number; nome: string; situacao: string; criado_em: string | null };
+  conta: FichaConta | null;
+  assinatura: FichaAssinatura | null;
+  resumo: Omit<ClienteDoSuporte, 'id' | 'nome' | 'situacao'> | null;
+  avisos: Record<string, { total: number; ultimo_em: string }>;
+  acessos: FichaAcesso[];
+  suporte: { minutos_mes: number; ultimos: AtendimentoDeSuporte[] };
+}
+
+export interface AtendimentoNovo {
+  em?: string;
+  canal: CanalDoSuporte;
+  minutos: number;
+  resumo: string;
+}
+
+// Spec C, C2: o cadastro por e-mail
+export interface ConfigDaConta {
+  cadastro_aberto: boolean;
+  google: boolean;
+  email: boolean;
+}
+
+export interface CadastroIn {
+  nome: string;
+  email: string;
+  // campo isca: escondido, fica vazio (um robô o preenche)
+  site: string;
+}
+
+export interface SituacaoDaConta {
+  situacao: string;
+  formulario: 'nenhum' | 'rascunho' | 'enviado';
+  aceites_pendentes: { documento: string; titulo: string; versao: string }[];
+}
+
+// Spec C, C3: o formulário de ativação (GET/PUT /api/conta/ativacao) e a fila de aprovação da equipe (/api/equipe/cadastros).
+export type CampoDoFormulario =
+  | 'nome_da_clinica'
+  | 'razao_social'
+  | 'documento'
+  | 'cidade'
+  | 'nicho'
+  | 'whatsapp'
+  | 'horario_de_atendimento'
+  | 'conversas_por_dia'
+  | 'servicos_e_precos'
+  | 'perguntas_frequentes'
+  | 'como_conheceu';
+
+export type RespostasDoFormulario = Partial<Record<CampoDoFormulario, string>>;
+
+export type FaixaDeConversas = 'menos_de_10' | '10_a_30' | '31_a_100' | 'mais_de_100';
+
+export interface FormularioDeAtivacao {
+  estado: 'nenhum' | 'rascunho' | 'enviado';
+  versao_do_formulario: number;
+  enviado_em: string | null;
+  atualizado_em: string | null;
+  respostas: RespostasDoFormulario;
+  // os documentos que o envio aceita, na versão vigente
+  aceites_do_envio: { documento: string; titulo: string; versao: string }[];
+}
+
+export interface ResumoDoCadastro {
+  id: number;
+  nome: string;
+  situacao: string;
+  origem: string;
+  nicho: string;
+  criado_em: string;
+  responsavel: { nome: string; email: string };
+  formulario: {
+    estado: 'nenhum' | 'rascunho' | 'enviado';
+    enviado_em: string | null;
+    resumo: { nome_da_clinica: string | null; cidade: string | null; conversas_por_dia: string | null };
+  };
+  aceites_em_dia: boolean;
+  abaixo_do_criterio: boolean;
+}
+
+export interface FilaDeCadastros {
+  aprovados_na_semana: number;
+  cadastros: ResumoDoCadastro[];
+}
+
+export interface FichaDoCadastro extends ResumoDoCadastro {
+  aprovado_em: string | null;
+  recusado_em: string | null;
+  motivo_da_recusa: string | null;
+  respostas: RespostasDoFormulario;
+  aceites: { documento: string; versao: string; aceito_em: string; origem: string }[];
+  aprovados_na_semana: number;
+}
+
+export interface DecisaoDoCadastro {
+  ok: boolean;
+  email_enviado: boolean;
 }

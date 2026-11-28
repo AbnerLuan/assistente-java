@@ -79,7 +79,7 @@ public class ServicoDeToken {
 	 * emitir_sessao: sub, iat, exp (12 h, nunca além de 7 dias do login original), login (o instante do login original,
 	 * mantido pelas renovações) e, para usuário, v. {@code loginOriginal} é null no login (vale agora).
 	 */
-	public Emitida emitir(String sub, Long versao, Long loginOriginal) {
+	public Emitida emitir(String sub, Long versao, @org.jspecify.annotations.Nullable Long loginOriginal) {
 		long agora = relogio.instant().getEpochSecond();
 		long expira = agora + VALIDADE.toSeconds();
 		if (loginOriginal != null) {

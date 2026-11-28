@@ -76,7 +76,32 @@ class RepositorioDoPainel {
 	}
 
 	/** O logo gravado: os bytes, o tipo e o hash (o ETag). */
-	record Logo(byte[] bytes, String tipo, String sha256) {
+	static final class Logo {
+
+		private final byte[] bytes;
+
+		private final String tipo;
+
+		private final String sha256;
+
+		Logo(byte[] bytes, String tipo, String sha256) {
+			this.bytes = bytes;
+			this.tipo = tipo;
+			this.sha256 = sha256;
+		}
+
+		byte[] bytes() {
+			return bytes;
+		}
+
+		String tipo() {
+			return tipo;
+		}
+
+		String sha256() {
+			return sha256;
+		}
+
 	}
 
 	Identidade identidade() {

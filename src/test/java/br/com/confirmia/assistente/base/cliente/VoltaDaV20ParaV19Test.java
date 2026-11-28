@@ -18,21 +18,21 @@ import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 
 /**
- * A volta de 20 para 16 (spec P, P2; a V17 a V19 são de outras fatias e ainda não estão aqui): a V20 acrescenta uma tabela de negócio com tenant_id, RLS e política padrão e troca
- * as permissões gravadas dos responsáveis. A imagem anterior (rótulo 16) sobe sobre o banco na V20: o Flyway dela ignora a migração futura, a conferência do isolamento a aceita
+ * A volta de 20 para 19 (spec P, P2): a V20 acrescenta uma tabela de negócio com tenant_id, RLS e política padrão e troca
+ * as permissões gravadas dos responsáveis. A imagem anterior (rótulo 19) sobe sobre o banco na V20: o Flyway dela ignora a migração futura, a conferência do isolamento a aceita
  * (a tabela nova tem a regra) e ela lê e grava como sempre. Não há script de volta.
  */
-class VoltaDaV20ParaV16Test {
+class VoltaDaV20ParaV19Test {
 
 	@Test
 	void o_flyway_da_imagem_anterior_ignora_a_v20_ja_aplicada() {
 		var banco = PostgresDeTeste.migrado();
 		var placeholders = java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR);
-		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("16").placeholders(placeholders)
+		var anterior = Flyway.configure().dataSource(banco.comoDonoSemCliente()).locations("classpath:db/migration").target("19").placeholders(placeholders)
 				.load();
-		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 20 é de versão futura para quem só conhece até a 16").isZero();
+		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 20 é de versão futura para quem só conhece até a 19").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V20 segue aplicada, e a V24 (a P4) é a corrente").isEqualTo("24");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V20 segue aplicada, e a V21, a V22, a V23 e a V24 também (R1, C3 e P3)").isEqualTo("24");
 	}
 
 	@Test
@@ -59,7 +59,7 @@ class VoltaDaV20ParaV16Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).as("toda tabela de negócio, a nova da V20 inclusive, com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(36);
+			assertThat(rs.getLong(1)).as("toda tabela de negócio, a nova da V20 inclusive, com RLS forçado").isEqualTo(rs.getLong(2)).isEqualTo(39);
 		}
 	}
 }

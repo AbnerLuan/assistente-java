@@ -17,7 +17,7 @@ import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * CAP.16 (spec P, P2, D5/D13; a migração é a V20, reservada no lugar da V21): um banco na V16 com os clientes A, B e C fictícios, cada um com um responsável (o usuário de menor id) e
+ * CAP.16 (spec P, P2, D5/D13; a migração é a V20, reservada no lugar da V21): um banco na V19 com os clientes A, B e C fictícios, cada um com um responsável (o usuário de menor id) e
  * um usuário comum, recebe a V20. O responsável de cada cliente que não é o da instalação troca {@code atendimento_config} e {@code atendimento_sombra} por {@code cliente_config}
  * editar; o usuário comum e o cliente da instalação não mudam. A V20 tira o FORCE do RLS de {@code painel_usuario} e {@code painel_permissao} dentro da própria transação: o teste
  * confere que ele está ligado de novo no fim (e que a aplicação sem cliente continua sem ver linha nenhuma).
@@ -85,11 +85,11 @@ class MigracaoDaV20Test {
 		}
 	}
 
-	/** Um banco na V16 (o que a main tem) com os três clientes, cada um com o responsável (menor id) e um usuário comum. */
+	/** Um banco na V19 (o que a main tem) com os três clientes, cada um com o responsável (menor id) e um usuário comum. */
 	private static PostgresDeTeste.Banco bancoNaV16ComOsClientes() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
-		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "16");
+		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "19");
 		for (long cliente : List.of(A, B, C)) {
 			executarNoCliente(dono, cliente, "INSERT INTO cliente (id, nome) VALUES (" + cliente + ", 'Cliente Sintetico " + cliente + "')");
 		}
@@ -117,7 +117,7 @@ class MigracaoDaV20Test {
 		assertThat(antes).hasSize(8);
 
 		int aplicadas = SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
-		assertThat(aplicadas).as("a V20, a V23 e a V24 são as novas sobre a V16").isEqualTo(3);
+		assertThat(aplicadas).as("a V20, a V21 (R1), a V22 (C3), a V23 (P3) e a V24 (P4) são novas sobre a V19").isEqualTo(5);
 
 		var depois = permissoes(banco.comoSuperusuario());
 		// a instalação (cliente 1): nada muda, nem o responsável nem o comum
@@ -217,7 +217,7 @@ class MigracaoDaV20Test {
 	void cap16_sem_nenhum_cliente_alem_da_instalacao_a_migracao_roda_e_nao_muda_nada() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
-		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "16");
+		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "19");
 		semear(dono, 1, 10, "inst.responsavel", "atendimento_config:editar", "atendimento_sombra:editar");
 		SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP);
 		assertThat(permissoes(banco.comoSuperusuario())).containsEntry(10L, "atendimento_config:editar,atendimento_sombra:editar");
@@ -228,8 +228,8 @@ class MigracaoDaV20Test {
 	void cap16_banco_vazio_na_v16_migra_para_a_v20_sem_erro() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
-		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "16");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(3);
+		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "19");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(5);
 		assertThat(um(banco.comoSuperusuario(), "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("24");
 	}
 
@@ -237,7 +237,7 @@ class MigracaoDaV20Test {
 	void cap16_o_nivel_novo_e_o_maior_das_duas_funcoes_antigas_e_nunca_sobe() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
-		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "16");
+		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "19");
 		for (long cliente : List.of(A, B, C, 5L)) {
 			executarNoCliente(dono, cliente, "INSERT INTO cliente (id, nome) VALUES (" + cliente + ", 'Cliente Sintetico " + cliente + "')");
 		}
