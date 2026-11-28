@@ -29,7 +29,6 @@ import br.com.confirmia.assistente.base.email.Email;
 import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.equipe.InicioDoTeste;
 import br.com.confirmia.assistente.base.equipe.provisionamento.EmailDeLogin;
-import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
 
@@ -134,11 +133,16 @@ public class AvisoDoFimDoTeste implements SmartLifecycle {
 			log.warn("Tarefa {}: o responsável do cliente {} não tem e-mail; nada enviado", TAREFA, cliente);
 			return Optional.empty();
 		}
+		var documento = termos.vigente("termo-do-teste");
+		if (documento.isEmpty()) {
+			// Sem versão vigente o link do termo seria inventado: nada é enviado nem reservado
+			log.warn("Tarefa {}: o termo do teste não tem versão vigente; o aviso do cliente {} não foi enviado", TAREFA, cliente);
+			return Optional.empty();
+		}
 		if (!repositorio.reservar(CHAVE)) {
 			return Optional.empty();
 		}
-		var documento = termos.vigente("termo-do-teste");
-		String linkDoTermo = endereco + "/api/conta/termos/termo-do-teste/" + documento.map(d -> d.versao()).orElse("1");
+		String linkDoTermo = endereco + "/api/conta/termos/termo-do-teste/" + documento.get().versao();
 		return Optional.of(new Pendente(cliente, ModelosDeAvisoJuridico.fimDoTeste(para, fim, endereco + "/admin/login", linkDoTermo, CHAVE + ":" + cliente)));
 	}
 
@@ -149,8 +153,13 @@ public class AvisoDoFimDoTeste implements SmartLifecycle {
 			log.info("Tarefa {}: aviso do fim do teste enviado ao cliente {}", TAREFA, pendente.cliente());
 			return true;
 		}
-		catch (ErroHttp naoSaiu) {
-			log.error("Tarefa {}: o aviso do fim do teste do cliente {} não saiu; tenta na volta seguinte", TAREFA, pendente.cliente());
+		catch (CancellationException desligando) {
+			throw desligando;
+		}
+		catch (RuntimeException naoSaiu) {
+			// Qualquer falha (provedor, cota, banco): como o EnvioDeEmail só lança antes de entregar, o e-mail não saiu e a reserva se solta; o seguinte segue
+			log.error("Tarefa {}: o aviso do fim do teste do cliente {} não saiu; tenta na volta seguinte ({})", TAREFA, pendente.cliente(),
+					naoSaiu.getClass().getSimpleName());
 			try {
 				ContextoDoCliente.executar(new IdDoCliente(pendente.cliente()), () -> repositorio.soltar(CHAVE));
 			}

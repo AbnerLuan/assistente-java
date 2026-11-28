@@ -49,11 +49,14 @@ public class InicioDoTeste {
 					.params(java.util.Arrays.asList(cliente, cliente))
 					.query((rs, i) -> Map.entry(rs.getLong("cliente_id"), rs.getObject("aprovado_em", OffsetDateTime.class))).list()
 					.forEach(e -> testes.put(e.getKey(), teste(e.getValue(), null)));
-			jdbc.sql("SELECT DISTINCT ON (cliente_id) cliente_id, criado_em, teste_ate FROM equipe.assinatura WHERE (?::bigint IS NULL OR cliente_id = ?) "
-					+ "ORDER BY cliente_id, (estado <> 'cancelada') DESC, id DESC")
+			jdbc.sql(
+					"SELECT DISTINCT ON (cliente_id) cliente_id, criado_em, teste_ate, estado FROM equipe.assinatura WHERE (?::bigint IS NULL OR cliente_id = ?) "
+							+ "ORDER BY cliente_id, (estado <> 'cancelada') DESC, id DESC")
 					.params(java.util.Arrays.asList(cliente, cliente))
 					.query((rs, i) -> Map.entry(rs.getLong("cliente_id"),
-							teste(rs.getObject("criado_em", OffsetDateTime.class), rs.getObject("teste_ate", OffsetDateTime.class))))
+							teste(rs.getObject("criado_em", OffsetDateTime.class),
+									// A assinatura só cancelada não tem mais teste em andamento: o fim é o do teste padrão (início + 29), não o teste_ate dela (spec J, D1)
+									"cancelada".equals(rs.getString("estado")) ? null : rs.getObject("teste_ate", OffsetDateTime.class))))
 					.list().forEach(e -> testes.put(e.getKey(), e.getValue()));
 			return testes;
 		});

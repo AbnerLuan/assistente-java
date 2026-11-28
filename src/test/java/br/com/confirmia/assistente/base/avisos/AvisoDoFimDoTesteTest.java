@@ -185,4 +185,42 @@ class AvisoDoFimDoTesteTest extends BaseDosAvisos {
 		assertThat(avisosGravados(3)).isZero();
 		assertThat(saida.getAll()).doesNotContain("ana@exemplo.test").doesNotContain("sem-arroba");
 	}
+
+	@Test
+	void j3_o_responsavel_e_o_de_menor_id_ativo_com_atendimento_exclusao_editar_como_no_painel() {
+		clienteEmTeste(2, "ana@exemplo.test");
+		// o de menor id é inativo; o seguinte (201) não tem a permissão; o terceiro, sim
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE painel_usuario SET ativo = false WHERE id = 200",
+				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (202, 'terceiro@exemplo.test', 'T', 'x', false, now(), now())",
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (202, 'atendimento_exclusao', 'editar')",
+				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (203, 'quarto@exemplo.test', 'Q', 'x', false, now(), now())",
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (203, 'atendimento_exclusao', 'editar')");
+
+		volta();
+
+		assertThat(carteiro.enviados()).extracting(e -> e.para()).containsExactly("terceiro@exemplo.test");
+	}
+
+	@Test
+	void j3_sem_nenhum_responsavel_ativo_nada_e_enviado_nem_reservado() {
+		clienteEmTeste(2, "ana@exemplo.test");
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(2, "DELETE FROM painel_permissao WHERE usuario_id = 200");
+
+		var resultado = volta();
+
+		assertThat(resultado.falhas()).isZero();
+		assertThat(carteiro.enviados()).isEmpty();
+		assertThat(avisosGravados(2)).isZero();
+	}
+
+	@Test
+	void j4_assinatura_so_cancelada_usa_inicio_mais_29_e_nao_o_teste_ate_dela() {
+		clienteComResponsavel(2, "ativo", "ana@exemplo.test");
+		assinatura(2, "cancelada", "2026-10-01T10:00:00-03:00", "2026-12-31T12:00:00-03:00");
+
+		volta();
+
+		assertThat(carteiro.enviados()).hasSize(1);
+		assertThat(carteiro.ultimo().texto()).contains("30/10/2026");
+	}
 }

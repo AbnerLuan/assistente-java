@@ -40,8 +40,8 @@ fronteira (180 ficam, 181 saem, sem variável).
 
 ## Decisões
 
-- **D1 (decisão da sessão): e-mail ao responsável 3 dias antes do fim do teste.** Fim do teste = `teste_ate` da assinatura viva quando existir; senão
-  início + 29 dias (o dia 30 é o último, como `PeriodoDoMes.fimDoTeste`). O início e o fim vêm do `InicioDoTeste`. O e-mail sai **uma vez só**, às 09:00
+- **D1 (decisão da sessão): e-mail ao responsável 3 dias antes do fim do teste.** Fim do teste = `teste_ate` da assinatura viva quando existir (assinatura **só cancelada** não vale: `InicioDoTeste` devolve o fim nulo e vale o padrão, sem mudar o início);
+  senão início + 29 dias (o dia 30 é o último, como `PeriodoDoMes.fimDoTeste`). O início e o fim vêm do `InicioDoTeste`. O e-mail sai **uma vez só**, às 09:00
   do fuso da instalação (o do `Clock`), no dia em que faltam 3 dias (dia do fim menos 3); se a volta só roda depois das 09:00 desse mesmo dia, sai
   nesse dia; em outro dia, nunca (o texto diria "3 dias" e seria falso). O texto diz quando o teste termina, o que acontece depois (do
   `termo-do-teste` §3: a assinatura começa no dia seguinte ao fim, com a primeira cobrança do plano contratado; 7 dias para desistir depois da
@@ -52,12 +52,14 @@ fronteira (180 ficam, 181 saem, sem variável).
   `(tenant_id, chave)`, com `chave = 'fim-do-teste'`. A volta **reserva** (INSERT ... ON CONFLICT DO NOTHING; só quem insere envia), envia e, se o envio
   falha, **solta a reserva** (DELETE) para a volta seguinte do mesmo dia tentar de novo. Duas instâncias ou duas voltas enviam uma vez; a
   `Idempotency-Key` `fim-do-teste:<cliente>` vai no envio como segunda barreira (queda entre reservar e enviar perde o e-mail, nunca o duplica).
-- **D1.2 (decisão da sessão): quem recebe.** O responsável do cliente (o usuário de menor id, o mesmo de `ContaDoCliente.ehResponsavel`), pelo login,
-  que é o e-mail (spec C, D3). Login que não tem forma de e-mail: nada sai, um `WARN` com o id do cliente (sem o login).
+- **D1.2 (decisão da sessão): quem recebe.** O **responsável**, pela mesma regra do painel (`PainelDoCliente.responsavel`): o usuário **ativo** de menor id
+  cujas permissões efetivas têm `atendimento_exclusao` em `editar`. A regra mora em `Permissoes.ehResponsavel` e `Permissoes.usuarioResponsavel`, usadas pelo painel e
+  pelos avisos (sem duplicar). O login dele é o e-mail (spec C, D3). Sem nenhum responsável, ou com login que não tem forma de e-mail: nada sai nem se reserva, um
+  `WARN` com o id do cliente (sem o login). Vale também para o aceite manual (D2).
 - **D1.3 (decisão da sessão): quem não recebe.** Percurso `ATIVOS` (cliente suspenso, encerrado ou pendente não recebe) e nunca o cliente da instalação.
   Cliente sem início de teste (sem aprovação nem assinatura) não recebe.
 - **D1.4 (decisão da sessão): estrutura.** `SmartLifecycle` com volta a cada 5 minutos, percurso por cliente com falha isolada, no padrão da F3a e de
-  `MarcosDoRelatorio`; a lista (cliente, início, fim) é lida uma vez por volta na camada da equipe, e o resto roda no contexto de cada cliente. Classe de
+  `MarcosDoRelatorio`; a lista (cliente, início, fim) é lida uma vez por volta na camada da equipe, e o resto roda no contexto de cada cliente. O envio é fora de qualquer contexto (a cota do e-mail é da camada da equipe) e qualquer `RuntimeException` de um cliente solta a reserva dele e deixa os outros seguirem; como o `EnvioDeEmail` só lança antes de entregar (a contagem da cota depois da entrega nunca lança), a reserva de quem já recebeu fica. Sem versão vigente do `termo-do-teste` o link não é inventado: nada sai nem se reserva. Classe de
   cota do e-mail: `OPERACAO` (a reserva existe para o que a operação não pode perder). Atrás da chave `assistente.avisos-juridicos.ativo`, desligada:
   sem ela nenhum bean da tarefa sobe.
 - **D2 (decisão da sessão): confirmação do aceite por e-mail.** Sai depois de cada aceite gravado: na verificação do e-mail da C2 (`origem cadastro`), no
@@ -68,13 +70,15 @@ fronteira (180 ficam, 181 saem, sem variável).
 - **D2.1 (decisão da sessão): o link.** Já existe a rota pública `GET /api/conta/termos/{documento}/{versao}` (spec C, D8; `TermosController`, sem
   sessão, devolve o markdown da versão com o sha256 do manifesto): o e-mail usa **ela**, em `assistente.conta.endereco-publico`. Nenhuma rota nova, o
   contrato fica idêntico. (Limite conhecido: o navegador pode baixar o `.md` em vez de exibir; uma página renderizada fica para a C3 ou a spec do site.)
-- **D2.2 (decisão da sessão): envio em segundo plano e idempotência.** `EnvioDeEmail.enviarEmSegundoPlano`: uma falha só loga e **não desfaz o aceite**
-  nem muda a resposta. `Idempotency-Key` = `aceite:<id>`, com o id da primeira linha que a ação gravou. Sem tabela própria: a linha do aceite é a
-  prova de que a ação aconteceu e só ela dispara o e-mail. Classe de cota `CADASTRO`. Sem carteiro ligado ou sem cota, nada sai e nada falha.
+- **D2.2 (decisão da sessão): envio em segundo plano e idempotência.** A leitura dos documentos e do destinatário roda no contexto do cliente de quem aceitou; o envio vai
+  para o **executor próprio** da `ConfirmacaoDoAceite` (2 threads daemon, sem contexto: a cota do e-mail fica na camada da equipe), e não para o
+  `EnvioDeEmail.enviarEmSegundoPlano`. Uma falha (carteiro falhando, desligado ou sem cota) só loga e **não desfaz o aceite** nem muda a resposta. `Idempotency-Key` =
+  `aceite:<id>`, com o id da primeira linha que a ação gravou. Sem tabela própria: a linha do aceite é a prova de que a ação aconteceu e só ela dispara o e-mail. Classe
+  de cota `CADASTRO`.
 - **D3 (decisão da sessão): renovação anual 30 dias antes: fora do escopo.** Depende da assinatura e da cobrança do Asaas (spec A), que não estão nesta
   base. Registrado em `docs/pendencias.md`; a Política e o Contrato continuam com a promessa marcada [A CONFIRMAR] até a A.
 - **D4 (decisão da sessão): registro de acesso ao painel por 6 meses (Marco Civil, art. 15).** Hoje não há registro (levantamento acima). Cria-se,
-  **sem chave** (é dever legal, e guardar só IP, usuário e hora não muda comportamento), um registro de cada **login bem-sucedido**: no cliente
+  **sem chave** (é dever legal, e guardar só IP, usuário e hora não muda comportamento), um registro de cada **sessão aberta por uma porta de entrada**: o login (usuário do cliente e membro), o `POST /api/conta/verificar` (que emite `u:<id>`) e o `POST /api/auth/passe/trocar` (que emite `e:<dono>`). `renovar` e a troca da própria senha só continuam uma sessão que já foi registrada ao abrir; os outros usos de `ServicoDeToken.emitir` são esses cinco. Um registro de cada **login bem-sucedido**: no cliente
   (`registro_de_acesso`: usuário, login, IP, `momento timestamptz`, UTC no banco) e na equipe (`equipe.registro_de_acesso_do_membro`: membro, IP, momento). O
   expurgo diário apaga o que tem **mais de 6 meses de calendário** (`momento < agora - 6 meses`): nunca antes de 6 meses, e não guarda mais do que isso
   (art. 16). Falha ao gravar o registro **não derruba o login** (um `WARN` com o tipo do erro, sem IP). Não grava tentativas erradas (a trava de força
@@ -140,8 +144,8 @@ D1, fim do teste:
 - **CAJ.4** Antes das 09:00 do dia D-3, e em D-4, D-2 e depois do fim, nada sai.
 - **CAJ.5** Duas voltas seguidas, ou duas instâncias, enviam um e-mail só; a linha de `aviso_juridico` fica.
 - **CAJ.6** O cliente da instalação, um suspenso, um encerrado, um pendente e um sem início de teste não recebem.
-- **CAJ.7** Quando o envio de um cliente falha, o outro cliente é atendido, a reserva do que falhou é solta e a volta seguinte envia.
-- **CAJ.8** Com o carteiro desligado ou sem cota, nada fica reservado e nenhuma exceção sobe; ao ligar, a volta do mesmo dia envia.
+- **CAJ.7** Quando o envio de um cliente falha (provedor ou banco), o outro cliente é atendido, a reserva do que falhou é solta e a volta seguinte envia.
+- **CAJ.8** Com o carteiro desligado, sem cota ou sem responsável, nada fica reservado e nenhuma exceção sobe; ao ligar, a volta do mesmo dia envia.
 - **CAJ.9** O log da tarefa não traz e-mail nem login; login que não é e-mail não gera envio.
 
 D2, confirmação do aceite:
@@ -157,10 +161,10 @@ D2, confirmação do aceite:
 D4, registros de acesso e retenção:
 - **CAJ.17** Um login bem-sucedido de usuário do cliente grava uma linha em `registro_de_acesso` com o usuário, o login, o IP e o momento com fuso; um login
   recusado não grava.
-- **CAJ.18** Um login de membro da equipe grava em `equipe.registro_de_acesso_do_membro` com o membro, o IP e o momento.
+- **CAJ.18** Um login de membro da equipe (só com a senha do dono, ou por login) e o passe entre painéis aceito gravam em `equipe.registro_de_acesso_do_membro` com o membro, o IP e o momento; a verificação do cadastro grava em `registro_de_acesso`.
 - **CAJ.19** O expurgo apaga o registro com mais de 6 meses de calendário e mantém o de exatamente 6 meses e o mais novo, nas duas tabelas, em todos os
   clientes (inclusive suspenso e encerrado).
-- **CAJ.20** O cliente B nunca vê nem apaga o registro do cliente A (RLS); a aplicação não tem UPDATE nas três tabelas novas.
+- **CAJ.20** O cliente B nunca vê, apaga nem altera a linha de A em `aviso_juridico` e `registro_de_acesso` (RLS); a aplicação não tem UPDATE nas três tabelas novas, e a da equipe só responde na camada (`PrivilegiosDaV27Test`).
 - **CAJ.21** Se a gravação do registro falha, o login ainda abre a sessão e o log não traz o IP.
 - **CAJ.22** Sem `RETENCAO_MENSAGENS_DIAS`, as mensagens com mais de 180 dias saem e as de 180 ficam (já provado por `RetencaoTest`; sem código novo).
 

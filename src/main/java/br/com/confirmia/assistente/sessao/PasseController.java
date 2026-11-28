@@ -26,6 +26,7 @@ import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.PapelDaEquipe;
 import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.equipe.MembroDaEquipe;
+import br.com.confirmia.assistente.base.equipe.RegistroDeAcessosDaEquipe;
 import br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
@@ -52,9 +53,11 @@ class PasseController {
 	private final ServicoDeToken token;
 	private final ClienteDaInstalacao instalacao;
 	private final RepositorioDaEquipe equipe;
+	private final RegistroDeAcessosDaEquipe acessosDaEquipe;
 
 	PasseController(ServicoDePasse passe, RepositorioDePasses passes, BloqueioDeLogin bloqueio, ServicoDeToken token, ClienteDaInstalacao instalacao,
-			RepositorioDaEquipe equipe) {
+			RepositorioDaEquipe equipe, RegistroDeAcessosDaEquipe acessosDaEquipe) {
+		this.acessosDaEquipe = acessosDaEquipe;
 		this.instalacao = instalacao;
 		this.equipe = equipe;
 		this.passe = passe;
@@ -97,6 +100,8 @@ class PasseController {
 			throw new ErroHttp(401, PASSE_INVALIDO);
 		}
 		log.info("Sessão aberta pelo passe do painel {}", passe.perfilDoOutro());
+		// Um acesso do dono por outro caminho que o login: o registro do Marco Civil (spec J, D4)
+		acessosDaEquipe.registrar(dono.get().id(), requisicao.getRemoteAddr());
 		var emitida = token.emitir("e:" + dono.get().id(), dono.get().versaoSessao(), null);
 		var resposta = new LinkedHashMap<String, String>();
 		resposta.put("token", emitida.token());

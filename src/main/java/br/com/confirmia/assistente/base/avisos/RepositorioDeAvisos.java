@@ -7,6 +7,8 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.base.seguranca.Permissoes;
+
 /**
  * O SQL dos avisos jurídicos do cliente do contexto (spec J): o responsável (o usuário de menor id, o mesmo de {@code ContaDoCliente}) e a reserva de cada aviso
  * ({@code aviso_juridico}, V27). Quem chama liga o cliente.
@@ -16,15 +18,20 @@ class RepositorioDeAvisos {
 
 	private final JdbcClient jdbc;
 	private final Clock relogio;
+	private final Permissoes permissoes;
 
-	RepositorioDeAvisos(JdbcClient jdbc, Clock relogio) {
+	RepositorioDeAvisos(JdbcClient jdbc, Clock relogio, Permissoes permissoes) {
+		this.permissoes = permissoes;
 		this.jdbc = jdbc;
 		this.relogio = relogio;
 	}
 
-	/** O login do responsável do cliente do contexto (é o e-mail dele), se há usuário. */
+	/**
+	 * O login do responsável do cliente do contexto (é o e-mail dele), pela mesma regra do painel ({@link Permissoes#usuarioResponsavel}): o usuário ativo de menor id com
+	 * {@code atendimento_exclusao} em editar. Vazio se não há (nada é enviado).
+	 */
 	Optional<String> loginDoResponsavel() {
-		return jdbc.sql("SELECT login FROM painel_usuario ORDER BY id LIMIT 1").query(String.class).optional();
+		return permissoes.usuarioResponsavel().flatMap(this::loginDe);
 	}
 
 	/** O login de um usuário do cliente do contexto. */

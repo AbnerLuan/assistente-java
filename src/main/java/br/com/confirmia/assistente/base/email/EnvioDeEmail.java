@@ -102,8 +102,14 @@ public class EnvioDeEmail {
 			LOG.warn("E-mail {} não foi entregue: {}", email.chaveDeIdempotencia(), falha.getMessage());
 			throw new ErroHttp(503, INDISPONIVEL);
 		}
-		for (String periodo : cota.registrar()) {
-			avisarAEquipe(periodo);
+		// O e-mail já saiu: se a contagem da cota falha (banco), quem chamou não pode achar que ele não foi entregue e mandar de novo (spec J)
+		try {
+			for (String periodo : cota.registrar()) {
+				avisarAEquipe(periodo);
+			}
+		}
+		catch (RuntimeException semContar) {
+			LOG.warn("E-mail {} entregue, mas a cota não foi contada: {}", email.chaveDeIdempotencia(), semContar.getClass().getSimpleName());
 		}
 	}
 

@@ -24,7 +24,10 @@ abstract class BaseDosAvisos extends BaseDoCadastro {
 		relogio.definir(DIA_DO_AVISO);
 	}
 
-	/** Um cliente com o responsável (o usuário de menor id) e, depois dele, um segundo usuário que nunca deve receber. */
+	/**
+	 * Um cliente com o responsável (o usuário ativo de menor id com {@code atendimento_exclusao} em editar, a regra do painel) e, depois dele, um segundo usuário sem
+	 * permissão nenhuma que nunca deve receber.
+	 */
 	protected void clienteComResponsavel(long cliente, String situacao, String emailDoResponsavel) {
 		PostgresDeTeste.compartilhado().semearComoDono(cliente,
 				"INSERT INTO cliente (id, nome, situacao) VALUES (" + cliente + ", 'Clinica Sintetica " + cliente + "', '" + situacao + "')");
@@ -32,6 +35,7 @@ abstract class BaseDosAvisos extends BaseDoCadastro {
 				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + cliente * 100 + ", '"
 						+ emailDoResponsavel
 						+ "', 'Responsavel', 'x', false, now(), now())",
+				"INSERT INTO painel_permissao (usuario_id, funcao, nivel) VALUES (" + cliente * 100 + ", 'atendimento_exclusao', 'editar')",
 				"INSERT INTO painel_usuario (id, login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES (" + (cliente * 100 + 1) + ", 'outro"
 						+ cliente
 						+ "@exemplo.test', 'Outro', 'x', false, now(), now())");

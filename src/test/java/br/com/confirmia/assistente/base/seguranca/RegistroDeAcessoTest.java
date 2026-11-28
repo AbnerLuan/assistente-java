@@ -42,12 +42,13 @@ class RegistroDeAcessoTest extends BaseDoCadastro {
 
 		var recusado = postDeIp("/api/auth/login", json("usuario", "ana@clinica.exemplo.test", "senha", "senha-errada-123456"), "198.51.100.8");
 		assertThat(status(recusado)).isEqualTo(401);
-		assertThat(contar("SELECT count(*) FROM registro_de_acesso")).as("login recusado não grava").isZero();
+		assertThat(contar("SELECT count(*) FROM registro_de_acesso WHERE ip = '198.51.100.8'")).as("login recusado não grava").isZero();
 
 		var ok = postDeIp("/api/auth/login", json("usuario", "ana@clinica.exemplo.test", "senha", SENHA), "198.51.100.9");
 		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
 
-		var linhas = linhasNoCliente(cliente, "SELECT usuario_id, login, ip, extract(epoch FROM momento)::bigint AS epoch FROM registro_de_acesso");
+		var linhas = linhasNoCliente(cliente,
+				"SELECT usuario_id, login, ip, extract(epoch FROM momento)::bigint AS epoch FROM registro_de_acesso WHERE ip = '198.51.100.9'");
 		assertThat(linhas).hasSize(1);
 		assertThat(linhas.getFirst()).containsEntry("login", "ana@clinica.exemplo.test").containsEntry("ip", "198.51.100.9").containsEntry("epoch",
 				relogio.instant().getEpochSecond());
@@ -114,5 +115,30 @@ class RegistroDeAcessoTest extends BaseDoCadastro {
 		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
 		assertThat(corpo(ok).get("token").asString()).isNotBlank();
 		assertThat(saida.getAll()).containsIgnoringCase("registro de acesso").doesNotContain("198.51.100.77");
+	}
+
+	@Test
+	void j2_a_verificacao_do_cadastro_que_emite_a_sessao_tambem_grava_o_acesso() {
+		cadastrar("ana@clinica.exemplo.test");
+		var r = verificarDeIp(carteiro.tokenDoUltimo(), SENHA, "198.51.100.40");
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		long cliente = escalarNaCamada(Long.class, "SELECT cliente_id FROM equipe.ativacao WHERE origem = 'autocadastro'");
+
+		var linhas = linhasNoCliente(cliente, "SELECT login, ip, extract(epoch FROM momento)::bigint AS epoch FROM registro_de_acesso");
+
+		assertThat(linhas).hasSize(1);
+		assertThat(linhas.getFirst()).containsEntry("login", "ana@clinica.exemplo.test").containsEntry("ip", "198.51.100.40").containsEntry("epoch",
+				relogio.instant().getEpochSecond());
+	}
+
+	@Test
+	void j2_o_login_de_membro_pelo_login_grava_o_acesso_da_equipe() {
+		var ok = postDeIp("/api/auth/login", json("usuario", "dono", "senha", SENHA_DO_DONO), "198.51.100.50");
+		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
+
+		var linhas = linhasNaCamada("SELECT membro_id, ip FROM equipe.registro_de_acesso_do_membro");
+
+		assertThat(linhas).hasSize(1);
+		assertThat(linhas.getFirst()).containsEntry("membro_id", 1L).containsEntry("ip", "198.51.100.50");
 	}
 }

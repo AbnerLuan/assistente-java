@@ -17,6 +17,7 @@ import br.com.confirmia.assistente.base.avisos.ConfirmacaoDoAceite;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.seguranca.RegistroDeAcessos;
 import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
 import br.com.confirmia.assistente.base.texto.PythonTexto;
 
@@ -40,9 +41,11 @@ public class Verificacao {
 	private final Clock relogio;
 	private final AceitesDoCadastro aceites;
 	private final ConfirmacaoDoAceite confirmacao;
+	private final RegistroDeAcessos acessos;
 
 	Verificacao(RepositorioDeCadastro repositorio, PropriedadesDaConta propriedades, Clock relogio, AceitesDoCadastro aceites,
-			ConfirmacaoDoAceite confirmacao) {
+			ConfirmacaoDoAceite confirmacao, RegistroDeAcessos acessos) {
+		this.acessos = acessos;
 		this.confirmacao = confirmacao;
 		this.aceites = aceites;
 		this.repositorio = repositorio;
@@ -79,6 +82,9 @@ public class Verificacao {
 			var feito = ContextoDoCliente.naCamadaDaEquipe(
 					() -> repositorio.verificar(hashDoToken, senhaHash, agora, propriedades.nichos().getFirst(), aceitesJson, ip, cortar(agente)));
 			feito.ifPresent(v -> LOG.info("Pré-cadastro verificado: cliente {} pendente criado (usuário {})", v.clienteId(), v.usuarioId()));
+			// A sessão que a rota emite em seguida é um acesso: o registro do Marco Civil (spec J, D4)
+			feito.ifPresent(
+					v -> ContextoDoCliente.executar(new IdDoCliente(v.clienteId()), () -> acessos.registrar(v.usuarioId(), email.get(), ip == null ? "" : ip)));
 			feito.ifPresent(v -> confirmarOsAceites(v.clienteId(), v.usuarioId()));
 			return feito.map(v -> new ClienteVerificado(v.clienteId(), v.usuarioId()));
 		}
