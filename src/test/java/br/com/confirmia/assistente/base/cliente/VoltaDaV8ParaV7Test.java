@@ -29,7 +29,8 @@ class VoltaDaV8ParaV7Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(aplicadas.migrate().migrationsExecuted).as("nada a aplicar: a 8 é de versão futura para quem só conhece até a 7").isZero();
 		aplicadas.validate();
-		assertThat(aplicadas.info().current().getVersion().getVersion()).as("a V8 segue aplicada, e a V15, a V16 e a V17 também (a VE, a VP e a C2)")
+		assertThat(aplicadas.info().current().getVersion().getVersion())
+				.as("a V8 segue aplicada, e a V15, a V16, a V18 e a V19 também (a VE, a VP, o suporte, a P2, a R1 e a C3)")
 				.isEqualTo("22");
 	}
 

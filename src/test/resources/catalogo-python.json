@@ -506,6 +506,35 @@
    ]
   },
   {
+   "funcao": "cliente_config",
+   "rotulo": "Configurar a IA",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/cliente/atendimento/{numero_id}"
+    ]
+   ],
+   "editar": [
+    [
+     "PUT",
+     "/api/cliente/atendimento/{numero_id}"
+    ],
+    [
+     "POST",
+     "/api/cliente/primeiros-passos"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
+   ]
+  },
+  {
    "funcao": "atendimento_bloqueios",
    "rotulo": "Bloqueios",
    "perfis": [
@@ -611,6 +640,39 @@
    "rotulo_por_perfil": {},
    "niveis": [
     "ver"
+   ]
+  },
+  {
+   "funcao": "cliente_relatorio",
+   "rotulo": "Relatórios do atendimento",
+   "perfis": [
+    "ATENDIMENTO"
+   ],
+   "ver": [
+    [
+     "GET",
+     "/api/cliente/relatorios"
+    ],
+    [
+     "GET",
+     "/api/cliente/relatorios/previa"
+    ],
+    [
+     "GET",
+     "/api/cliente/relatorios/{id}"
+    ]
+   ],
+   "editar": [
+    [
+     "POST",
+     "/api/cliente/relatorios"
+    ]
+   ],
+   "modulo": "atendimento",
+   "rotulo_por_perfil": {},
+   "niveis": [
+    "ver",
+    "editar"
    ]
   },
   {
@@ -884,6 +946,14 @@
     ]
    },
    {
+    "funcao": "cliente_config",
+    "rotulo": "Configurar a IA",
+    "niveis": [
+     "ver",
+     "editar"
+    ]
+   },
+   {
     "funcao": "atendimento_bloqueios",
     "rotulo": "Bloqueios",
     "niveis": [
@@ -911,6 +981,14 @@
     "rotulo": "Assistente técnica",
     "niveis": [
      "ver"
+    ]
+   },
+   {
+    "funcao": "cliente_relatorio",
+    "rotulo": "Relatórios do atendimento",
+    "niveis": [
+     "ver",
+     "editar"
     ]
    },
    {
@@ -942,10 +1020,12 @@
    "atendimento_fila": "ver",
    "atendimento_sombra": "editar",
    "atendimento_config": "editar",
+   "cliente_config": "editar",
    "atendimento_bloqueios": "editar",
    "atendimento_exclusao": "editar",
    "atendimento_integracao": "editar",
    "atendimento_assistente": "ver",
+   "cliente_relatorio": "editar",
    "logs": "ver"
   }
  }

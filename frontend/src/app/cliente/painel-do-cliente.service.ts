@@ -7,11 +7,12 @@ import { AuthService } from '../core/auth.service';
 export type ModoDoPainel = 'cliente' | 'operacao';
 
 // Os itens do menu que o servidor diz que existem para esta pessoa (D4, D10).
-export type ItemDoMenuDoCliente = 'inicio' | 'conversas' | 'esperando' | 'conta';
+export type ItemDoMenuDoCliente =
+  'inicio' | 'conversas' | 'esperando' | 'configurar' | 'whatsapp' | 'relatorios' | 'conta';
 
 export interface PassoDoInicio {
   passo: 'termo' | 'conectar' | 'instrucoes' | 'teste';
-  // null: o servidor ainda não sabe conferir (o termo, até a conta do cliente): a tela mostra como link.
+  // null: o servidor não sabe conferir o passo: a tela mostra como link. Os quatro são conferidos nos fatos (D14).
   feito: boolean | null;
 }
 
@@ -82,6 +83,13 @@ export class PainelDoClienteService {
     );
     this.pedido = pedido;
     return pedido;
+  }
+
+  // Spec P, P2 (D14): "revisei" (as instruções da IA) ou "dispensar" (só o responsável). Relê o painel: os passos mudam no servidor.
+  registrarPasso(acao: 'revisei' | 'dispensar'): Observable<void> {
+    return this.http
+      .post<void>('/api/cliente/primeiros-passos', { acao })
+      .pipe(tap(() => this.carregar(true).subscribe()));
   }
 
   limpar(): void {

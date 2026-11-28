@@ -9,8 +9,10 @@ import {
   untracked,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { interval } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService } from '../core/auth.service';
+import { NumerosService } from '../numeros/numeros.service';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
@@ -24,6 +26,28 @@ interface ItemDaBarra {
   icone: string;
   exato: boolean;
 }
+
+// O estado do WhatsApp se relê neste intervalo para a faixa "desconectado" (spec P, D8)
+export const INTERVALO_DO_WHATSAPP_MS = 15_000;
+
+// Configurar a IA e Meu WhatsApp ficam no "Mais" do celular e no menu lateral (spec P, P2, D10)
+interface ItemDoMais {
+  id: 'configurar' | 'whatsapp' | 'relatorios';
+  rota: string;
+  rotulo: string;
+  icone: string;
+}
+
+const ITENS_DO_MAIS: ItemDoMais[] = [
+  {
+    id: 'configurar',
+    rota: '/cliente/configurar',
+    rotulo: 'Configurar a IA',
+    icone: 'pi-sliders-h',
+  },
+  { id: 'whatsapp', rota: '/cliente/whatsapp', rotulo: 'Meu WhatsApp', icone: 'pi-whatsapp' },
+  { id: 'relatorios', rota: '/cliente/relatorios', rotulo: 'Relatórios', icone: 'pi-chart-bar' },
+];
 
 const ITENS: ItemDaBarra[] = [
   { id: 'inicio', rota: '/cliente', rotulo: 'Início', icone: 'pi-home', exato: true },
@@ -69,7 +93,17 @@ const ITENS: ItemDaBarra[] = [
       }
     </header>
 
-    @if (faixa(); as f) {
+    @if (whatsappDesconectado()) {
+      <div class="otz-mensagem otz-mensagem--erro cliente-faixa" role="alert" data-faixa="whatsapp">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <span>Seu WhatsApp está desconectado: a IA não está respondendo.</span>
+        @if (painelService.temNoMenu('whatsapp')) {
+          <a class="otz-botao cliente-faixa__acao" routerLink="/cliente/whatsapp" data-reconectar
+            >Reconectar</a
+          >
+        }
+      </div>
+    } @else if (faixa(); as f) {
       <div
         class="otz-mensagem cliente-faixa"
         [class.otz-mensagem--alerta]="f.tom === 'alerta'"
@@ -112,6 +146,17 @@ const ITENS: ItemDaBarra[] = [
               }
             </a>
           }
+          @for (item of itensDoMais(); track item.id) {
+            <a
+              class="cliente-item"
+              [routerLink]="item.rota"
+              routerLinkActive="cliente-item--ativo"
+              [attr.data-item]="item.id"
+            >
+              <i class="pi" [class]="item.icone" aria-hidden="true"></i
+              ><span>{{ item.rotulo }}</span>
+            </a>
+          }
           <a
             class="cliente-item"
             routerLink="/cliente/conta"
@@ -151,6 +196,17 @@ const ITENS: ItemDaBarra[] = [
           aria-label="Mais opções"
           data-mais
         >
+          @for (item of itensDoMais(); track item.id) {
+            <a
+              class="cliente-item"
+              [routerLink]="item.rota"
+              (click)="maisAberto.set(false)"
+              [attr.data-item]="item.id"
+            >
+              <i class="pi" [class]="item.icone" aria-hidden="true"></i
+              ><span>{{ item.rotulo }}</span>
+            </a>
+          }
           <a
             class="cliente-item"
             routerLink="/cliente/conta"
@@ -214,7 +270,8 @@ const ITENS: ItemDaBarra[] = [
 export class ShellDoCliente {
   protected readonly auth = inject(AuthService);
   protected readonly aguardando = inject(AguardandoService);
-  private readonly painelService = inject(PainelDoClienteService);
+  protected readonly painelService = inject(PainelDoClienteService);
+  private readonly numeros = inject(NumerosService);
   private readonly cobranca = inject(FaixaDaCobrancaService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -233,8 +290,17 @@ export class ShellDoCliente {
     ITENS.filter((i) => this.painelService.temNoMenu(i.id)),
   );
 
+  protected readonly itensDoMais = computed(() =>
+    ITENS_DO_MAIS.filter((i) => this.painelService.temNoMenu(i.id)),
+  );
+  // Algum número ativo do cliente desconectado: a IA não responde (D8). Sem número ainda, ou sem leitura, nada a avisar
+  protected readonly whatsappDesconectado = computed(() =>
+    this.numeros.lista().some((n) => n.ativo && n.status === 'desconectado'),
+  );
+
   constructor() {
     this.acompanharALargura();
+    this.acompanharOWhatsapp();
     this.cobranca.carregar();
     // O contador do "Esperando você" só existe para quem pode ver a fila
     effect(() => {
@@ -244,6 +310,18 @@ export class ShellDoCliente {
     this.destroyRef.onDestroy(() => {
       this.aguardando.acompanhar(false);
       this.cobranca.limpar();
+    });
+  }
+
+  // O shell já relê os números a cada 15 s (só para quem tem Meu WhatsApp no menu) para a faixa "desconectado" aparecer e sumir sozinha
+  private acompanharOWhatsapp(): void {
+    effect((limpar) => {
+      if (!this.painelService.temNoMenu('whatsapp')) return;
+      untracked(() => this.numeros.carregar(true));
+      const assinatura = interval(INTERVALO_DO_WHATSAPP_MS).subscribe(() =>
+        this.numeros.carregar(true),
+      );
+      limpar(() => assinatura.unsubscribe());
     });
   }
 

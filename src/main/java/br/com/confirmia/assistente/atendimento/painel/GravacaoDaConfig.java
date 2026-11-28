@@ -124,9 +124,9 @@ public class GravacaoDaConfig {
 		// O sombra e os modos reais dependem do provedor (o Literal do modelo já restringe os nomes)
 		if (campos.containsKey("modo") && !"desligado".equals(campos.get("modo")) && !provedor.configurado()) {
 			if (provedor.nuvemAtiva()) {
-				throw new ErroHttp(422, "IA na nuvem não configurada no servidor");
+				throw new ProvedorNaoConfigurado("IA na nuvem não configurada no servidor");
 			}
-			throw new ErroHttp(422, "endpoint da empresa não configurado");
+			throw new ProvedorNaoConfigurado("endpoint da empresa não configurado");
 		}
 		for (String campo : List.of("ia_instrucoes", "ia_base")) {
 			if (campos.containsKey(campo)) {

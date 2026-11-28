@@ -68,6 +68,26 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		return ForaDoContexto.chamar(() -> chamar(pedido));
 	}
 
+	/**
+	 * Spec P, P2, D8: ligar e desligar o número (PATCH) deixou de ser do usuário do cliente (403 "master") e ficou com a equipe: o pedido vai numa sessão de acesso "editar" da equipe a B,
+	 * que passa pelos mesmos portões da C1 (limite e termo de risco) e pela validação do prefixo.
+	 */
+	private MvcResult pelaEquipeEmB(String metodo, String rota, String corpo) {
+		return ForaDoContexto.chamar(() -> {
+			String membro = assinar(CABECALHO,
+					"{\"sub\":\"e:1\",\"v\":1,\"iat\":" + relogio.instant().getEpochSecond() + ",\"exp\":" + expiraEm(java.time.Duration.ofHours(1)) + "}",
+					SEGREDO);
+			var acesso = chamar(MockMvcRequestBuilders.post("/api/equipe/clientes/" + B + "/acesso").header("Authorization", "Bearer " + membro)
+					.contentType(MediaType.APPLICATION_JSON).content("{\"modo\":\"editar\",\"motivo\":\"ajuste do numero a pedido do cliente\"}"));
+			String token = corpo(acesso).get("token").asString();
+			var pedido = MockMvcRequestBuilders.request(org.springframework.http.HttpMethod.valueOf(metodo), rota).header("Authorization", "Bearer " + token);
+			if (corpo != null) {
+				pedido.contentType(MediaType.APPLICATION_JSON).content(corpo.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			}
+			return chamar(pedido);
+		});
+	}
+
 	private MvcResult comoB(String rota, String instancia) {
 		return como(usuarioDeB, "POST", rota, json("instancia", instancia, "apelido", "B"));
 	}
@@ -179,7 +199,7 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		assertThat(statusOuExcecao("/api/numeros", "atend-c2-2")).isEqualTo(409);
 		// desativar libera uma vaga
 		long id = longo("SELECT id FROM numero WHERE tenant_id = " + B);
-		assertThat(status(como(usuarioDeB, "PATCH", "/api/numeros/" + id, "{\"ativo\":false}"))).isEqualTo(200);
+		assertThat(status(pelaEquipeEmB("PATCH", "/api/numeros/" + id, "{\"ativo\":false}"))).isEqualTo(200);
 		assertThat(statusOuExcecao("/api/numeros", "atend-c2-2")).isEqualTo(201);
 	}
 
@@ -188,10 +208,10 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		semear(1, true);
 		assertThat(statusOuExcecao("/api/numeros", "atend-c2-1")).isEqualTo(201);
 		long primeiro = longo("SELECT id FROM numero WHERE tenant_id = " + B);
-		assertThat(status(como(usuarioDeB, "PATCH", "/api/numeros/" + primeiro, "{\"ativo\":false}"))).isEqualTo(200);
+		assertThat(status(pelaEquipeEmB("PATCH", "/api/numeros/" + primeiro, "{\"ativo\":false}"))).isEqualTo(200);
 		assertThat(statusOuExcecao("/api/numeros", "atend-c2-2")).isEqualTo(201);
 		// reativa o primeiro: agora seriam 2 ativos com teto 1
-		var r = como(usuarioDeB, "PATCH", "/api/numeros/" + primeiro, "{\"ativo\":true}");
+		var r = pelaEquipeEmB("PATCH", "/api/numeros/" + primeiro, "{\"ativo\":true}");
 		assertThat(ativosDeB()).as("ativos depois de reativar com teto 1 (PATCH " + status(r) + " " + texto(r) + ")").isEqualTo(1);
 	}
 
@@ -200,7 +220,7 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		semear(5, true);
 		assertThat(statusOuExcecao("/api/numeros", "atend-c2-1")).isEqualTo(201);
 		long id = longo("SELECT id FROM numero WHERE tenant_id = " + B);
-		var r = como(usuarioDeB, "PATCH", "/api/numeros/" + id, "{\"instancia\":\"atend-c3-1\"}");
+		var r = pelaEquipeEmB("PATCH", "/api/numeros/" + id, "{\"instancia\":\"atend-c3-1\"}");
 		assertThat(status(r)).isEqualTo(422);
 		assertThat(longo("SELECT count(*) FROM numero WHERE instancia = 'atend-c2-1'")).isEqualTo(1);
 	}

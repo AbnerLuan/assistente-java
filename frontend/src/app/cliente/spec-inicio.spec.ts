@@ -103,6 +103,23 @@ describe('Início: os números da promessa', () => {
     fixture.destroy();
   });
 
+  it('retomadas e próximos passos com número mostram os dois valores de cada cartão', async () => {
+    preparar();
+    const { el, fixture } = await abrirInicio({
+      ...INICIO,
+      retomadas: { enviadas: 4, responderam: 1 },
+      proximos_passos: { pre_agendados: 3, marcados: 2 },
+    });
+    const retomadas = texto(el.querySelector('[data-cartao="retomadas"]'));
+    expect(retomadas).toContain('1 de 4 responderam');
+    expect(retomadas).not.toContain('Em breve');
+    const passos = texto(el.querySelector('[data-cartao="proximos-passos"]'));
+    expect(passos).toContain('3 pré-agendados');
+    expect(passos).toContain('2 marcados');
+    expect(passos).not.toContain('Em breve');
+    fixture.destroy();
+  });
+
   it('trocar para 30 dias pede o período novo', async () => {
     preparar();
     const { el, fixture } = await abrirInicio();
@@ -161,7 +178,11 @@ describe('Início: primeiros passos', () => {
       ['instrucoes', 'false'],
       ['teste', 'false'],
     ]);
-    expect(el.querySelector('[data-passo="termo"] a')?.getAttribute('href')).toBe('/cliente/conta');
+    // P2: cada passo leva à tela onde se faz (o termo e a conexão em Meu WhatsApp, as instruções em Configurar a IA); o teste é só conversar com o número
+    expect(el.querySelector('[data-passo="termo"] a')?.getAttribute('href')).toBe('/cliente/whatsapp');
+    expect(el.querySelector('[data-passo="conectar"] a')?.getAttribute('href')).toBe('/cliente/whatsapp');
+    expect(el.querySelector('[data-passo="instrucoes"] a')?.getAttribute('href')).toBe('/cliente/configurar');
+    expect(el.querySelector('[data-passo="teste"] a')).toBeNull();
     expect(texto(el.querySelector('[data-primeiros-passos]'))).toContain('Fale com a gente');
     fixture.destroy();
   });
@@ -189,6 +210,61 @@ describe('Início: primeiros passos', () => {
     await estabilizar(fixture);
     expect(el.querySelector('[data-primeiros-passos]')).toBeNull();
     expect([JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })]).toEqual(antes);
+    fixture.destroy();
+  });
+});
+
+describe('Início: primeiros passos (P2, D14)', () => {
+  it('o termo agora vem conferido pelo servidor: pendente aparece como não feito, não como "a confirmar"', async () => {
+    preparar({
+      ...PAINEL,
+      primeiros_passos: [
+        { passo: 'termo', feito: false },
+        { passo: 'conectar', feito: false },
+        { passo: 'instrucoes', feito: false },
+        { passo: 'teste', feito: false },
+      ],
+    });
+    const { el, fixture } = await abrirInicio();
+    expect(
+      Array.from(el.querySelectorAll('[data-passo]')).map((p) => p.getAttribute('data-feito')),
+    ).toEqual(['false', 'false', 'false', 'false']);
+    fixture.destroy();
+  });
+
+  it('dispensar grava no servidor com {acao: "dispensar"} e relê o painel', async () => {
+    preparar();
+    const { el, fixture } = await abrirInicio();
+    (el.querySelector('[data-dispensar]') as HTMLButtonElement).click();
+    const pedido = http.expectOne('/api/cliente/primeiros-passos');
+    expect(pedido.request.method).toBe('POST');
+    expect(pedido.request.body).toEqual({ acao: 'dispensar' });
+    pedido.flush(null, { status: 204, statusText: 'No Content' });
+    await estabilizar(fixture);
+    http.expectOne('/api/cliente/painel').flush({ ...PAINEL, primeiros_passos: null });
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-primeiros-passos]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('se o servidor recusa o dispensar (403 responsavel), o cartão volta', async () => {
+    preparar();
+    const { el, fixture } = await abrirInicio();
+    (el.querySelector('[data-dispensar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    http
+      .expectOne('/api/cliente/primeiros-passos')
+      .flush({ detail: 'responsavel' }, { status: 403, statusText: 'Forbidden' });
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-primeiros-passos]')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('o botão de dispensar só aparece para o responsável', async () => {
+    preparar({ ...PAINEL, responsavel: false });
+    const { el, fixture } = await abrirInicio();
+    expect(el.querySelector('[data-primeiros-passos]')).not.toBeNull();
+    expect(el.querySelector('[data-dispensar]')).toBeNull();
     fixture.destroy();
   });
 });

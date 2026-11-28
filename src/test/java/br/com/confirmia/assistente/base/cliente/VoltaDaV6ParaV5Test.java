@@ -32,7 +32,8 @@ class VoltaDaV6ParaV5Test {
 				.placeholders(java.util.Map.of("usuario_app", PostgresDeTeste.APP, "usuario_resolvedor", SchemaDoPostgres.PAPEL_RESOLVEDOR)).load();
 		assertThat(aplicadas.migrate().migrationsExecuted).as("nada a aplicar: a 6 e a 7 são de versão futura para quem só conhece até a 5").isZero();
 		aplicadas.validate();
-		assertThat(aplicadas.info().current().getVersion().getVersion()).as("a V6 e a V7 seguem aplicadas, e a V15, a V16 e a V17 também (a VE, a VP e a C2)")
+		assertThat(aplicadas.info().current().getVersion().getVersion())
+				.as("a V6 e a V7 seguem aplicadas, e a V15, a V16, a V18 e a V19 também (a VE, a VP, o suporte, a P2, a R1 e a C3)")
 				.isEqualTo("22");
 	}
 
@@ -60,7 +61,7 @@ class VoltaDaV6ParaV5Test {
 				var rs = s.executeQuery("SELECT count(*) FILTER (WHERE relrowsecurity AND relforcerowsecurity), count(*) FROM pg_class "
 						+ "WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT IN ('flyway_schema_history', 'parceiro', 'meta', 'log_servidor', 'painel_passe_usado')")) {
 			rs.next();
-			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(37);
+			assertThat(rs.getLong(1)).isEqualTo(rs.getLong(2)).isEqualTo(39);
 		}
 	}
 }

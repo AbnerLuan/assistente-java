@@ -36,7 +36,9 @@ class TarefasDeFundoNoFonteTest {
 			// o passe entre painéis confere no cliente da instalação e só então abre a camada da equipe (F4a, D7)
 			RAIZ + "sessao/PasseController.java",
 			// o número de um cliente que não é o da instalação tem prefixo, limite e termo de risco; o da instalação não muda (C1, D14)
-			RAIZ + "base/limites/PortaoDoNumeroNovo.java");
+			RAIZ + "base/limites/PortaoDoNumeroNovo.java",
+			// a tarefa dos relatórios nunca emite para o cliente da instalação, que é a operação e não uma clínica em teste (R, CAR.23)
+			RAIZ + "atendimento/relatorios/MarcosDoRelatorio.java");
 
 	private static List<Path> arquivos() throws IOException {
 		try (Stream<Path> todos = Files.walk(FONTES)) {

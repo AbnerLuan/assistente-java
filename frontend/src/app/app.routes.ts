@@ -100,6 +100,32 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/esperando.page').then((m) => m.EsperandoPage),
       },
       {
+        path: 'relatorios',
+        title: 'Relatórios',
+        data: { funcao: 'cliente_relatorio' },
+        loadComponent: () =>
+          import('./cliente/relatorios/relatorios.page').then((m) => m.RelatoriosPage),
+      },
+      {
+        path: 'relatorios/:id',
+        title: 'Relatório',
+        data: { funcao: 'cliente_relatorio' },
+        loadComponent: () =>
+          import('./cliente/relatorios/relatorio.page').then((m) => m.RelatorioPage),
+      },
+      {
+        path: 'configurar',
+        title: 'Configurar a IA',
+        data: { funcao: 'cliente_config' },
+        loadComponent: () => import('./cliente/configurar.page').then((m) => m.ConfigurarPage),
+      },
+      {
+        path: 'whatsapp',
+        title: 'Meu WhatsApp',
+        data: { funcao: 'numeros' },
+        loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
+      },
+      {
         path: 'conta',
         title: 'Minha conta',
         loadComponent: () => import('./cliente/conta.page').then((m) => m.ContaPage),
@@ -219,7 +245,8 @@ export const routes: Routes = [
         title: 'Novo envio em massa',
         data: exige({ funcoes: ['atendimento_envio_massa'], editar: true }),
         canDeactivate: [alteracoesPendentesGuard],
-        loadComponent: () => import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
+        loadComponent: () =>
+          import('./atendimento/envios/envio-novo.page').then((m) => m.EnvioNovoPage),
       },
       {
         path: 'atendimento/envios/:id',
@@ -321,7 +348,8 @@ export const routes: Routes = [
               {
                 path: 'conexao',
                 data: exige({ funcoes: ['numeros'] }),
-                loadComponent: () => import('./numeros/numero/aba-conexao').then((m) => m.AbaConexao),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-conexao').then((m) => m.AbaConexao),
               },
               {
                 path: 'quem-responde',
@@ -334,13 +362,15 @@ export const routes: Routes = [
                 path: 'limites',
                 data: exige({ funcoes: ['atendimento_config'] }),
                 canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () => import('./numeros/numero/aba-limites').then((m) => m.AbaLimites),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-limites').then((m) => m.AbaLimites),
               },
               {
                 path: 'horario',
                 data: exige({ funcoes: ['atendimento_config'] }),
                 canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () => import('./numeros/numero/aba-horario').then((m) => m.AbaHorario),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-horario').then((m) => m.AbaHorario),
               },
               {
                 path: 'equipe',
@@ -351,13 +381,15 @@ export const routes: Routes = [
               {
                 path: 'contatos',
                 data: exige({ funcoes: ['atendimento_bloqueios', 'atendimento_config'] }),
-                loadComponent: () => import('./numeros/numero/aba-contatos').then((m) => m.AbaContatos),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-contatos').then((m) => m.AbaContatos),
               },
               {
                 path: 'comandos',
                 data: exige({ funcoes: ['atendimento_config'] }),
                 canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () => import('./numeros/numero/aba-comandos').then((m) => m.AbaComandos),
+                loadComponent: () =>
+                  import('./numeros/numero/aba-comandos').then((m) => m.AbaComandos),
               },
             ],
           },
@@ -385,6 +417,13 @@ export const routes: Routes = [
         loadComponent: () => import('./auditoria/auditoria.page').then((m) => m.AuditoriaPage),
       },
       {
+        // Spec Suporte, S1: a lista de clientes da equipe; o servidor responde 403 "master" aos demais e 404 com o suporte desligado.
+        path: 'equipe/clientes',
+        title: 'Clientes',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/clientes.page').then((m) => m.ClientesPage),
+      },
+      {
         // Spec C1: só o administrador (a equipe); o servidor responde 403 "master" aos demais.
         path: 'equipe/clientes/novo',
         title: 'Novo cliente',
@@ -409,6 +448,13 @@ export const routes: Routes = [
         title: 'Registrar aceite',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/aceite-manual.page').then((m) => m.AceiteManualPage),
+      },
+      {
+        // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)
+        path: 'equipe/clientes/:id',
+        title: 'Ficha do cliente',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/ficha-cliente.page').then((m) => m.FichaClientePage),
       },
       {
         // Spec C1: qualquer usuário vê os termos e os aceites; só o responsável aceita (o servidor confere).
