@@ -32,8 +32,11 @@
   --otz-color-action-secondary-text: var(--dr-areia);
   --otz-color-action-secondary-text-hover: var(--dr-areia);
   --otz-color-action-secondary-border: var(--dr-areia);
-  --otz-color-action-danger-bg: #ff8a80;
-  --otz-color-action-danger-bg-hover: #ffa399;
+  --otz-color-action-danger-bg: var(--dr-erro);
+  --otz-color-action-danger-bg-hover: var(--dr-erro-texto);
+  --otz-color-text-on-danger: var(--dr-branco);
+  --otz-color-action-disabled-bg: #2a4a52;
+  --otz-color-action-disabled-text: #a3b4b6;
   --otz-color-focus-ring: var(--dr-areia);
   --otz-color-feedback-success-text: #7fd9b3;
   --otz-color-feedback-success-bg: #12392f;

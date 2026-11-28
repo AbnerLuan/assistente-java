@@ -85,12 +85,6 @@ const PARES: [string, string, string, number][] = [
     '--otz-color-action-primary-bg-active',
     4.5,
   ],
-  [
-    'texto sobre o botão de perigo',
-    '--otz-color-text-on-primary',
-    '--otz-color-action-danger-bg',
-    4.5,
-  ],
   ['link em fundo', '--otz-color-text-link-strong', '--otz-color-bg-app', 4.5],
   ['link em superfície', '--otz-color-text-link', '--otz-color-bg-surface', 4.5],
   ['link no item selecionado', '--otz-color-text-link-strong', '--otz-color-bg-selected', 4.5],
@@ -190,6 +184,55 @@ describe('CAT.11: contraste WCAG dos pares principais de cada tema', () => {
       expect(arquivos[tema], tema).not.toMatch(/outline\s*:\s*(none|0)/);
       expect(arquivos[tema], tema).not.toMatch(/--otz-focus-width\s*:\s*0/);
     }
+  });
+});
+
+describe('D12: botão de perigo e botão desabilitado nos temas da marca (decisão do dono, 2026-11-28)', () => {
+  // O otz usa o texto da ação principal sobre o perigo; os temas da marca usam texto branco (--otz-color-text-on-danger, aplicado em styles/temas/botoes.css)
+  const textoDoPerigo = (tema: string) =>
+    tema === 'otimiza' ? '--otz-color-text-on-primary' : '--otz-color-text-on-danger';
+
+  for (const tema of TEMAS) {
+    it(`${tema}: texto sobre o botão de perigo e sobre o perigo em hover >= 4,5:1`, () => {
+      for (const fundo of ['--otz-color-action-danger-bg', '--otz-color-action-danger-bg-hover']) {
+        const razao = contraste(cor(tema, textoDoPerigo(tema)), cor(tema, fundo));
+        expect(razao, `${tema} ${fundo} = ${razao.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  it('nos temas da marca o perigo é vermelho fechado com texto branco', () => {
+    for (const tema of ['deu-retorno', 'deu-retorno-escuro']) {
+      expect(cor(tema, '--otz-color-action-danger-bg'), tema).toBe('#b42318');
+      expect(cor(tema, '--otz-color-text-on-danger'), tema).toBe('#ffffff');
+    }
+  });
+
+  it('nos temas da marca o desabilitado é cinza neutro, legível (>= 3:1) e diferente da ação coral', () => {
+    for (const tema of ['deu-retorno', 'deu-retorno-escuro']) {
+      const fundo = cor(tema, '--otz-color-action-disabled-bg');
+      expect(fundo, tema).not.toBe(cor(tema, '--otz-color-action-primary-bg'));
+      expect(
+        contraste(cor(tema, '--otz-color-action-disabled-text'), fundo),
+        tema,
+      ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('styles/temas/botoes.css só aplica tokens e só nos temas da marca, importado depois dos temas', async () => {
+    const css = (await lerArquivo('src/styles/temas/botoes.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+    const seletores = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) =>
+      m[1].split(',').map((x) => x.trim()),
+    );
+    expect(seletores.length).toBeGreaterThan(0);
+    for (const seletor of seletores)
+      expect(seletor).toMatch(/^:root\[data-tema\^='deu-retorno'\] \.otz-botao/);
+    for (const m of css.matchAll(/(?:color|border-color|background-color)\s*:\s*([^;]+);/g))
+      expect(m[1].trim()).toMatch(/^var\(--otz-color-[\w-]+\)$/);
+    const estilos = await lerArquivo('src/styles.css');
+    expect(estilos.indexOf("./styles/temas/botoes.css' layer(otz)")).toBeGreaterThan(
+      estilos.indexOf('./styles/temas/otimiza.css'),
+    );
   });
 });
 

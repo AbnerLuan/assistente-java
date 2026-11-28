@@ -31,8 +31,11 @@
   --otz-color-action-secondary-text: var(--dr-petroleo);
   --otz-color-action-secondary-text-hover: var(--dr-petroleo);
   --otz-color-action-secondary-border: var(--dr-petroleo);
-  --otz-color-action-danger-bg: #f4877d;
-  --otz-color-action-danger-bg-hover: #f8a097;
+  --otz-color-action-danger-bg: var(--dr-erro);
+  --otz-color-action-danger-bg-hover: var(--dr-erro-texto);
+  --otz-color-text-on-danger: var(--dr-branco);
+  --otz-color-action-disabled-bg: var(--dr-linha);
+  --otz-color-action-disabled-text: var(--dr-cinza-petroleo);
   --otz-color-focus-ring: var(--dr-petroleo);
   --otz-color-feedback-success-text: var(--dr-sucesso-texto);
   --otz-color-feedback-success-bg: var(--dr-sucesso-fundo);

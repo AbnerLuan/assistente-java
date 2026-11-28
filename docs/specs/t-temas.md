@@ -99,3 +99,9 @@ operacional; `tema` dentro de `GET /api/cliente/painel` (o front lê a identidad
 - Front: `npx ng test --watch=false`, `npx ng build`, `npm run lint:css`.
 - Depois do deploy: com `assistente.painel-cliente.ativo`, entrar como responsável, trocar o tema em Minha conta, recarregar
   e conferir que o painel abre no tema escolhido; entrar com outro usuário do mesmo cliente e conferir o mesmo tema.
+
+## Decisão do dono após os prints (2026-11-28, D12)
+
+- Botão de perigo nos temas da marca: vermelho fechado (`--dr-erro` #b42318, hover `--dr-erro-texto` #8e1b12) com texto branco (`--otz-color-text-on-danger`).
+- Botão desabilitado nos temas da marca: cinza neutro opaco (claro: `--dr-linha` com texto `--dr-cinza-petroleo`; escuro: #2a4a52 com texto #a3b4b6), em `styles/temas/botoes.css`.
+- O otimiza fica como o otz. Testes: `temas.contraste.spec.ts` (bloco D12).

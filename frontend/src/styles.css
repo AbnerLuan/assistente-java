@@ -16,6 +16,7 @@
 @import './styles/temas/deu-retorno.css' layer(otz);
 @import './styles/temas/deu-retorno-escuro.css' layer(otz);
 @import './styles/temas/otimiza.css' layer(otz);
+@import './styles/temas/botoes.css' layer(otz);
 
 /* Os helm marcam estado com data-state="checked|open|..."; estas variantes traduzem para o Tailwind. */
 @custom-variant data-open {
