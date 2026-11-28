@@ -149,7 +149,9 @@ const RESUMO_MAXIMO = 500;
           } @else {
             <p data-sem-assinatura>Sem assinatura.</p>
           }
-          <p class="otz-campo__ajuda" data-cobranca-nao-integrada>Cobrança ainda não integrada ao painel: cortesia, baixa manual, suspender e reativar não estão disponíveis aqui.</p>
+          <p class="otz-campo__ajuda" data-cobranca-link>
+            <a [routerLink]="['/equipe/clientes', clienteId, 'cobranca']">Cobrança do cliente: cortesia, baixa manual, suspender, reativar, cancelar e ligar no Asaas</a>
+          </p>
         </section>
 
         <section class="otz-card" aria-labelledby="ficha-numeros" data-bloco="numeros">

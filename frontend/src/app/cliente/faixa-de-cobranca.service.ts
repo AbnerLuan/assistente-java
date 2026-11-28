@@ -10,6 +10,23 @@ export interface Cobranca {
   dias_de_atraso?: number | null;
   suspensao_em?: string | null;
   link_pagamento?: string | null;
+  // Só o responsável recebe o que segue (spec A, D19)
+  plano?: string | null;
+  valor_centavos?: number | null;
+  proximo_vencimento?: string | null;
+  reajuste_em?: string | null;
+  reajuste_valor_centavos?: number | null;
+  condicao_ate?: string | null;
+  historico?: ItemDoHistorico[];
+}
+
+export interface ItemDoHistorico {
+  vencimento: string;
+  valor_centavos: number;
+  forma: string;
+  estado: string;
+  pago_em: string | null;
+  link_fatura: string | null;
 }
 
 export interface FaixaDaCobranca {
@@ -73,6 +90,11 @@ export class FaixaDaCobrancaService {
   private readonly cobranca = signal<Cobranca | null>(null);
 
   readonly faixa = computed(() => faixaDaCobranca(this.cobranca()));
+  // A cobrança inteira, para a "Minha assinatura" do responsável (vazia sem assinatura).
+  readonly dados = computed(() => {
+    const c = this.cobranca();
+    return c && typeof c.estado === 'string' ? c : null;
+  });
 
   carregar(): void {
     this.http

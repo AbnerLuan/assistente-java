@@ -1,0 +1,165 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+// Spec A (cobrança): rotas da equipe. Nada daqui guarda a resposta; a equipe lê, age com motivo e relê.
+export interface CondicaoDaCobranca {
+  id: number;
+  tipo: string;
+  valor: number | null;
+  inicio: string;
+  fim: string | null;
+  motivo: string;
+  criado_por: string | null;
+  encerrada_em: string | null;
+  motivo_do_encerramento: string | null;
+}
+
+export interface PagamentoDaCobranca {
+  id: number;
+  vencimento: string;
+  valor_centavos: number;
+  forma: string;
+  estado: string;
+  pago_em: string | null;
+  link_fatura: string | null;
+  baixa_manual_motivo: string | null;
+}
+
+export interface EventoDaAssinatura {
+  id: number;
+  acao: string;
+  de: string;
+  para: string;
+  origem: string;
+  motivo: string | null;
+  em: string;
+  membro: string | null;
+}
+
+export interface AssinaturaDaCobranca {
+  id: number;
+  estado: string;
+  estado_calculado: string;
+  plano: string;
+  plano_nome: string;
+  periodicidade: string;
+  teste_ate: string | null;
+  suspensa_por: string | null;
+  cancelar_em: string | null;
+  dias_de_atraso: number;
+  cortesia: boolean;
+  ligada_no_asaas: boolean;
+  forma: string | null;
+  cartao_confirmado: boolean;
+  valor_hoje_centavos: number | null;
+  proximo_vencimento: string;
+  valor_proximo_vencimento_centavos: number | null;
+}
+
+export interface FichaDaCobranca {
+  assinatura: AssinaturaDaCobranca | null;
+  condicoes: CondicaoDaCobranca[];
+  pagamentos: PagamentoDaCobranca[];
+  eventos: EventoDaAssinatura[];
+  cortesias_no_mes: number;
+}
+
+export interface PrecoDoPlano {
+  id: number;
+  periodicidade: string;
+  valor_centavos: number;
+  vigente_desde: string;
+  aplicacao: string;
+  dias_para_existentes: number | null;
+  existentes_a_partir_de: string | null;
+  motivo: string;
+  criado_por: string | null;
+}
+
+export interface PlanoDaEquipe {
+  codigo: string;
+  nome: string;
+  ativo: boolean;
+  precos: PrecoDoPlano[];
+  vigentes: { mensal: number | null; anual: number | null };
+}
+
+export interface LinhaDaPrevia {
+  cliente_id: number;
+  assinatura_id: number;
+  de: string;
+  para: string;
+  dias_de_atraso: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class CobrancaDaEquipeService {
+  private readonly http = inject(HttpClient);
+
+  ficha(clienteId: number): Observable<FichaDaCobranca> {
+    return this.http.get<FichaDaCobranca>(`/api/equipe/clientes/${clienteId}/cobranca`);
+  }
+
+  criarAssinatura(clienteId: number, plano: string, periodicidade: string, testeAte: string): Observable<unknown> {
+    return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura`, { plano, periodicidade, teste_ate: testeAte });
+  }
+
+  criarCondicao(clienteId: number, corpo: Record<string, unknown>): Observable<unknown> {
+    return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura/condicoes`, corpo);
+  }
+
+  encerrarCondicao(clienteId: number, condicaoId: number, motivo: string): Observable<unknown> {
+    return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura/condicoes/${condicaoId}/encerrar`, { motivo });
+  }
+
+  baixaManual(clienteId: number, valorCentavos: number, vencimento: string, pagoEm: string, motivo: string): Observable<unknown> {
+    return this.http.post(`/api/equipe/clientes/${clienteId}/pagamentos/manual`, {
+      valor_centavos: valorCentavos,
+      vencimento,
+      pago_em: pagoEm,
+      motivo,
+    });
+  }
+
+  acao(clienteId: number, acao: 'suspender' | 'reativar', motivo: string): Observable<unknown> {
+    return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura/${acao}`, { motivo });
+  }
+
+  cancelar(clienteId: number, motivo: string, quando: 'agora' | 'fim_do_periodo'): Observable<unknown> {
+    return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura/cancelar`, { motivo, quando });
+  }
+
+  ligarNoAsaas(clienteId: number, forma: 'cartao' | 'boleto'): Observable<unknown> {
+    return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura/asaas`, { forma });
+  }
+
+  sincronizar(clienteId: number): Observable<unknown> {
+    return this.http.post(`/api/equipe/clientes/${clienteId}/assinatura/asaas/sincronizar`, {});
+  }
+
+  planos(): Observable<PlanoDaEquipe[]> {
+    return this.http.get<PlanoDaEquipe[]>('/api/equipe/planos');
+  }
+
+  ligarPlano(codigo: string, ativo: boolean, motivo: string): Observable<unknown> {
+    return this.http.patch(`/api/equipe/planos/${codigo}`, { ativo, motivo });
+  }
+
+  novoPreco(codigo: string, corpo: Record<string, unknown>): Observable<unknown> {
+    return this.http.post(`/api/equipe/planos/${codigo}/precos`, corpo);
+  }
+
+  previa(): Observable<LinhaDaPrevia[]> {
+    return this.http.get<LinhaDaPrevia[]>('/api/equipe/cobranca/previa');
+  }
+}
+
+export function reais(centavos: number | null | undefined): string {
+  return centavos === null || centavos === undefined ? '—' : (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+export function dia(iso: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';
+}

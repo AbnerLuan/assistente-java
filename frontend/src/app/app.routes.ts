@@ -452,6 +452,25 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/clientes.page').then((m) => m.ClientesPage),
       },
       {
+        // Spec A (cobrança): a tela "Cobrança" do cliente, "Planos e preços" e a prévia da régua (só a equipe; o servidor responde 403 "master" aos demais)
+        path: 'equipe/clientes/:id/cobranca',
+        title: 'Cobrança do cliente',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/cobranca-do-cliente.page').then((m) => m.CobrancaDoClientePage),
+      },
+      {
+        path: 'equipe/planos',
+        title: 'Planos e preços',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/planos.page').then((m) => m.PlanosPage),
+      },
+      {
+        path: 'equipe/cobranca/previa',
+        title: 'Prévia da régua',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/previa-da-regua.page').then((m) => m.PreviaDaReguaPage),
+      },
+      {
         // Spec C1: só o administrador (a equipe); o servidor responde 403 "master" aos demais.
         path: 'equipe/clientes/novo',
         title: 'Novo cliente',
