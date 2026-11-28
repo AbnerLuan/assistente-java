@@ -486,6 +486,12 @@
   "GET /api/cliente/relatorios/previa": {
    "classe": "global"
   },
+  "GET /api/cliente/relatorios/config": {
+   "classe": "global"
+  },
+  "PUT /api/cliente/relatorios/config": {
+   "classe": "escrita"
+  },
   "GET /api/cliente/relatorios/{id}": {
    "classe": "por_id"
   },
@@ -565,6 +571,15 @@
    "classe": "equipe"
   },
   "POST /api/equipe/suporte/clientes/{id}/atendimentos": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/acesso-atual": {
+   "classe": "equipe"
+  },
+  "DELETE /api/equipe/acesso-atual": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/acesso-atual/editar": {
    "classe": "equipe"
   },
   "GET /api/eu": {

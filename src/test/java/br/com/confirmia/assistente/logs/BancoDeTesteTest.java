@@ -52,10 +52,14 @@ class BancoDeTesteTest extends TesteBase {
 		esperadas.add("painel_do_cliente");
 		// V21 (R1): o relatório emitido
 		esperadas.add("relatorio_emitido");
+		// V26 (R3): o valor médio da conta em reais
+		esperadas.add("relatorio_config");
 		// V17 (C2): a identidade do usuário (e-mail verificado)
 		esperadas.add("identidade_do_usuario");
 		// V22 (C3): o formulário de ativação
 		esperadas.add("formulario_de_ativacao");
+		// V27 (J): a reserva do aviso jurídico e o registro de acesso
+		esperadas.addAll(java.util.List.of("aviso_juridico", "registro_de_acesso"));
 		var existentes = jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' "
 				+ "AND table_name <> 'flyway_schema_history'").query(String.class).list();
 		assertThat(existentes).containsExactlyInAnyOrderElementsOf(esperadas);

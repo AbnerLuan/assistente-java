@@ -106,7 +106,7 @@ public class PainelDoCliente {
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
 		var equipe = sessao.equipe();
 		boolean soVe = equipe != null && equipe.comAcesso() && "ver".equals(equipe.modo().valor());
-		return !soVe && "editar".equals(funcoes.get("atendimento_exclusao"));
+		return !soVe && Permissoes.ehResponsavel(funcoes);
 	}
 
 	/** O que existe para esta pessoa, pelas funções que ela tem (o front monta o menu só com isto). Retomadas e Agenda entram quando o bloco "atendimento que vende" as criar. */

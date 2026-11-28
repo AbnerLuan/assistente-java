@@ -1006,6 +1006,21 @@
     "title": "RelatorioIn",
     "type": "object"
    },
+   "RelatorioConfigIn": {
+    "properties": {
+     "valor_medio_centavos": {
+      "maximum": 10000000,
+      "minimum": 1,
+      "title": "Valor Medio Centavos",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "valor_medio_centavos"
+    ],
+    "title": "RelatorioConfigIn",
+    "type": "object"
+   },
    "ResumoIn": {
     "properties": {
      "resumo": {
@@ -5145,6 +5160,88 @@
     "summary": "Previa Do Relatorio"
    }
   },
+  "/api/cliente/relatorios/config": {
+   "get": {
+    "description": "O valor médio de uma avaliação que a clínica informou (spec R, R3, D8), em centavos inteiros: {valor_medio_centavos} (null se ainda não informou). 404 com a chave assistente.relatorios.conta-em-reais.ativo desligada, com a do painel do cliente desligada e para a instalação (a operação); 403 cliente_pendente para o cliente ainda não liberado; 403 sem a função cliente_relatorio (Recepção); Cache-Control: no-store.",
+    "operationId": "obter_config_do_relatorio_api_cliente_relatorios_config_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Obter Config Do Relatorio"
+   },
+   "put": {
+    "description": "Grava o valor médio de uma avaliação (spec R, R3, D8): {valor_medio_centavos} inteiro de 1 a 10000000 (R$ 0,01 a R$ 100.000,00); 0, negativo, texto, número com decimal ou acima do teto dão 422 no formato {\"detail\": [...]}. Muda só a prévia e os relatórios emitidos dali em diante: o relatório já emitido guarda o valor usado na hora. Sessão de acesso da equipe em ver: 403 somente_leitura. 404 com a chave assistente.relatorios.conta-em-reais.ativo desligada, com a do painel do cliente desligada e para a instalação; 403 cliente_pendente; 403 sem a função cliente_relatorio (Recepção); Cache-Control: no-store.",
+    "operationId": "gravar_config_do_relatorio_api_cliente_relatorios_config_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RelatorioConfigIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Config Do Relatorio"
+   }
+  },
   "/api/cliente/relatorios/{id}": {
    "get": {
     "description": "Um relatório emitido, com a identidade do cliente (nome_exibicao, tem_logo): os números da emissão, que não mudam depois (spec R, D3). 404 se o id não é do cliente. 404 com a chave assistente.relatorios.ativo desligada (e com a do painel do cliente desligada); Cache-Control: no-store; 403 sem a função cliente_relatorio (Recepção).",
@@ -7404,6 +7501,136 @@
      }
     },
     "summary": "Contrato Da Integracao"
+   }
+  },
+  "/api/equipe/acesso-atual": {
+   "delete": {
+    "description": "O \"Encerrar\" da faixa do \"ver como\" (spec Suporte, S3): encerra o próprio acesso da sessão de acesso; o encerramento fica na auditoria do cliente acessado. Só a sessão de acesso (os demais recebem 403 \"master\"); só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "encerrar_acesso_atual_api_equipe_acesso_atual_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Encerrar Acesso Atual"
+   },
+   "get": {
+    "description": "O acesso da própria sessão de acesso, para a faixa do \"ver como\" (spec Suporte, S3): acesso_id, cliente_id, cliente_nome, modo (ver ou editar) e expira_em. Só a sessão de acesso (os demais recebem 403 \"master\"); só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "acesso_atual_api_equipe_acesso_atual_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Acesso Atual"
+   }
+  },
+  "/api/equipe/acesso-atual/editar": {
+   "post": {
+    "description": "O \"Passar a editar\" da faixa do \"ver como\" (spec Suporte, S3, D9): com o motivo (3 a 500 caracteres), abre um acesso de edição novo no mesmo cliente e encerra o de leitura (as duas linhas ficam na auditoria do cliente); devolve o token do novo acesso. Só a sessão de acesso (os demais recebem 403 \"master\"); já em edição, 409 ja_em_edicao; só com assistente.suporte.ativo ligado (desligada, 404).",
+    "operationId": "passar_a_editar_api_equipe_acesso_atual_editar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Passar A Editar"
    }
   },
   "/api/equipe/acessos/{id}": {

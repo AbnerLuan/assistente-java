@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.SmartLifecycle;
@@ -20,6 +21,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumoDoCliente;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumosDosClientes;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
+import br.com.confirmia.assistente.suporte.alertas.AlertasDaEquipe;
 
 /**
  * A fotografia dos clientes (spec Suporte, S1, D2): a cada {@code assistente.suporte.fotografia.intervalo} percorre todos os clientes
@@ -45,15 +47,18 @@ public class FotografiaDosClientes implements SmartLifecycle {
 	private final ResumosDosClientes resumos;
 	private final Monotonico monotonico;
 	private final PropriedadesDoSuporte propriedades;
+	private final @Nullable AlertasDaEquipe alertas;
 	private volatile @Nullable Thread laco;
 
 	FotografiaDosClientes(PercursoDosClientes percurso, LeituraDoResumo leitura, ResumosDosClientes resumos, Monotonico monotonico,
-			PropriedadesDoSuporte propriedades) {
+			PropriedadesDoSuporte propriedades, ObjectProvider<AlertasDaEquipe> alertas) {
 		this.percurso = percurso;
 		this.leitura = leitura;
 		this.resumos = resumos;
 		this.monotonico = monotonico;
 		this.propriedades = propriedades;
+		// Só existe com assistente.suporte.alertas.ativo (S4)
+		this.alertas = alertas.getIfAvailable();
 	}
 
 	/** Uma volta em todos os clientes (qualquer situação). */
@@ -89,7 +94,21 @@ public class FotografiaDosClientes implements SmartLifecycle {
 			}
 		}
 		log.info("Tarefa {}: {} cliente(s) fotografado(s), {} com falha", TAREFA, fotografados, falhos.size());
+		avisarAEquipe();
 		return new Volta(fotografados, falhos.size());
+	}
+
+	/** Ao fim da volta, os alertas por e-mail (S4, desligados por padrão): uma falha deles nunca estraga a fotografia que já foi gravada. */
+	private void avisarAEquipe() {
+		if (alertas == null) {
+			return;
+		}
+		try {
+			alertas.avaliar();
+		}
+		catch (RuntimeException erro) {
+			log.error("Tarefa {}: falha nos alertas da equipe", TAREFA, PercursoDosClientes.semMensagem(erro));
+		}
 	}
 
 	private void rodar() {

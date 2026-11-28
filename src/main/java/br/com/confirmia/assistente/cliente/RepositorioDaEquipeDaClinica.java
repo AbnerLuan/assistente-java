@@ -68,10 +68,10 @@ class RepositorioDaEquipeDaClinica {
 		return jdbc.sql("SELECT count(*) FROM painel_usuario WHERE ativo").query(Integer.class).single();
 	}
 
-	/** Quantos usuários ativos têm {@code cliente_equipe} editar, fora {@code exceto} (o responsável da conta). */
+	/** Quantos usuários ativos são responsáveis (a regra única de {@code Permissoes#ehResponsavel}: {@code atendimento_exclusao} editar), fora {@code exceto}. */
 	int responsaveisAtivosAlemDe(long exceto) {
 		return jdbc.sql("SELECT count(*) FROM painel_usuario u WHERE u.ativo AND u.id <> ? AND EXISTS (SELECT 1 FROM painel_permissao p "
-				+ "WHERE p.usuario_id = u.id AND p.funcao = 'cliente_equipe' AND p.nivel = 'editar')").param(exceto).query(Integer.class).single();
+				+ "WHERE p.usuario_id = u.id AND p.funcao = 'atendimento_exclusao' AND p.nivel = 'editar')").param(exceto).query(Integer.class).single();
 	}
 
 	/** O login é de um usuário de qualquer cliente ou de um membro da equipe? As duas perguntas atravessam o RLS por função do resolvedor. */

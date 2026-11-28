@@ -6,10 +6,11 @@ import java.util.Map;
 
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import br.com.confirmia.assistente.base.seguranca.FuncoesDoCliente;
+import br.com.confirmia.assistente.base.seguranca.Permissoes;
 
 /**
- * Os perfis prontos da equipe da clínica (spec P, P4, D16): em vez da grade de funções, o responsável escolhe entre Recepção e Gestão. O {@code responsavel} (quem tem
- * {@code cliente_equipe} editar) vem da conta e nunca se concede por aqui; qualquer outra grade (criada pela equipe em {@code /api/usuarios}) aparece como
+ * Os perfis prontos da equipe da clínica (spec P, P4, D16): em vez da grade de funções, o responsável escolhe entre Recepção e Gestão. O {@code responsavel} (a regra única de {@link Permissoes#ehResponsavel}: quem tem
+ * {@code atendimento_exclusao} editar) vem da conta e nunca se concede por aqui; qualquer outra grade (criada pela equipe em {@code /api/usuarios}) aparece como
  * {@code personalizado}. As grades nunca levam função técnica (D5): a conferência da classe recusa a subida se alguém as puser.
  */
 final class PerfisDaEquipe {
@@ -71,7 +72,7 @@ final class PerfisDaEquipe {
 
 	/** O perfil de uma grade efetiva (já sem as funções técnicas). */
 	static String perfilDe(Map<String, String> efetivas) {
-		if (CatalogoDePermissoes.EDITAR.equals(efetivas.get("cliente_equipe"))) {
+		if (Permissoes.ehResponsavel(efetivas)) {
 			return RESPONSAVEL;
 		}
 		if (efetivas.equals(GRADE_DA_RECEPCAO)) {

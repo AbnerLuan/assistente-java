@@ -18,6 +18,7 @@ import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.ResolvedorDoCliente;
 import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.equipe.MembroDaEquipe;
+import br.com.confirmia.assistente.base.equipe.RegistroDeAcessosDaEquipe;
 import br.com.confirmia.assistente.base.equipe.RepositorioDaEquipe;
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
@@ -30,6 +31,7 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
+import br.com.confirmia.assistente.base.seguranca.RegistroDeAcessos;
 import br.com.confirmia.assistente.base.seguranca.ServicoDeToken;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.sessao.infra.RepositorioDeUsuarios;
@@ -62,9 +64,12 @@ class SessaoController {
 	private final Clock relogio;
 	private final ResolvedorDoCliente resolvedor;
 	private final RepositorioDaEquipe equipe;
+	private final RegistroDeAcessos acessos;
+	private final RegistroDeAcessosDaEquipe acessosDaEquipe;
 
 	SessaoController(ServicoDeToken token, BloqueioDeLogin bloqueio, RepositorioDeUsuarios usuarios,
-			Permissoes permissoes, Perfil perfil, Clock relogio, ResolvedorDoCliente resolvedor, RepositorioDaEquipe equipe) {
+			Permissoes permissoes, Perfil perfil, Clock relogio, ResolvedorDoCliente resolvedor, RepositorioDaEquipe equipe,
+			RegistroDeAcessos acessos, RegistroDeAcessosDaEquipe acessosDaEquipe) {
 		this.token = token;
 		this.bloqueio = bloqueio;
 		this.usuarios = usuarios;
@@ -73,6 +78,8 @@ class SessaoController {
 		this.relogio = relogio;
 		this.resolvedor = resolvedor;
 		this.equipe = equipe;
+		this.acessos = acessos;
+		this.acessosDaEquipe = acessosDaEquipe;
 	}
 
 	// --- login ---
@@ -108,11 +115,12 @@ class SessaoController {
 		if (bloqueio.conferirEContar(ip, null, () -> falhou)) {
 			throw new ErroHttp(401, "Senha errada");
 		}
-		return sessaoDoMembro(atual.get());
+		return sessaoDoMembro(atual.get(), ip);
 	}
 
-	private Map<String, String> sessaoDoMembro(MembroDaEquipe membro) {
+	private Map<String, String> sessaoDoMembro(MembroDaEquipe membro, String ip) {
 		equipe.registrarLogin(membro.id());
+		acessosDaEquipe.registrar(membro.id(), ip);
 		log.info("Sessão aberta pelo membro {} da equipe", membro.id());
 		return resposta(token.emitir("e:" + membro.id(), membro.versaoSessao(), null));
 	}
@@ -147,7 +155,7 @@ class SessaoController {
 		if (falhou) {
 			throw new ErroHttp(401, ERRO_LOGIN_USUARIO);
 		}
-		return sessaoDoMembro(atual.get());
+		return sessaoDoMembro(atual.get(), ip);
 	}
 
 	/** {@code comCliente} falso: o login não tem usuário em cliente nenhum (o 401 de sempre, sem ler o banco, e a falha conta no bloqueio igual). */
@@ -172,6 +180,7 @@ class SessaoController {
 			throw new ErroHttp(401, ERRO_LOGIN_USUARIO);
 		}
 		usuarios.registrarLogin(atual.get().id());
+		acessos.registrar(atual.get().id(), atual.get().login(), ip);
 		log.info("Sessão aberta pelo usuário {} do painel", atual.get().id());
 		return resposta(token.emitir("u:" + atual.get().id(), atual.get().versaoSessao(), null));
 	}

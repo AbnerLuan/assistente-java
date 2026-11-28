@@ -37,11 +37,11 @@ class PerfisDaEquipeTest {
 	}
 
 	@Test
-	void d16_o_perfil_se_le_da_grade_e_o_responsavel_e_quem_tem_cliente_equipe_editar() {
+	void d16_o_perfil_se_le_da_grade_e_o_responsavel_e_quem_tem_atendimento_exclusao_editar() {
 		assertThat(PerfisDaEquipe.perfilDe(PerfisDaEquipe.grade("recepcao"))).isEqualTo("recepcao");
 		assertThat(PerfisDaEquipe.perfilDe(PerfisDaEquipe.grade("gestao"))).isEqualTo("gestao");
-		assertThat(PerfisDaEquipe.perfilDe(Map.of("cliente_equipe", "editar"))).isEqualTo("responsavel");
-		assertThat(PerfisDaEquipe.perfilDe(Map.of("cliente_equipe", "ver"))).isEqualTo("personalizado");
+		assertThat(PerfisDaEquipe.perfilDe(Map.of("atendimento_exclusao", "editar"))).isEqualTo("responsavel");
+		assertThat(PerfisDaEquipe.perfilDe(Map.of("atendimento_exclusao", "ver"))).isEqualTo("personalizado");
 		assertThat(PerfisDaEquipe.perfilDe(Map.of())).isEqualTo("personalizado");
 		assertThatThrownBy(() -> PerfisDaEquipe.grade("responsavel")).isInstanceOf(IllegalArgumentException.class);
 	}

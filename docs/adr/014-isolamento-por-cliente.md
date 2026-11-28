@@ -64,6 +64,11 @@ superusuário nem BYPASSRLS, uma só política por tabela com a expressão da V5
 - Uma tarefa que **lê por cliente e grava na camada da equipe** (a `FotografiaDosClientes` do suporte, S1) percorre os clientes (`TODOS`) só para medir, guarda as medidas
   em memória durante a volta e grava depois do percurso, em `naCamadaDaEquipe` (a camada não se abre dentro do contexto de um cliente). A falha de um cliente grava só o
   `erro_em` dele; a lista e a ficha leem só a camada (`equipe.resumo_do_cliente`), sem abrir o banco de nenhum cliente por pedido.
+- **J (V27, spec avisos jurídicos):** três tabelas novas. `aviso_juridico` (reserva do e-mail "faltam 3 dias para o fim do teste", chave `fim-do-teste`) e
+  `registro_de_acesso` (um por login bem-sucedido de usuário do cliente: usuário, login, IP, momento; guardado 6 meses, Marco Civil art. 15) são de negócio, com
+  `tenant_id` e a política padrão; a aplicação tem `SELECT`, `INSERT` e `DELETE` (o expurgo de 6 meses e o soltar da reserva; nada se corrige). `equipe.registro_de_acesso_do_membro`
+  é da camada da equipe (login de membro), mesma retenção. O `AvisoDoFimDoTeste` lê a lista na camada da equipe, reserva o aviso no contexto de cada cliente ativo e **envia fora de
+  qualquer contexto** (a cota do e-mail mora na camada da equipe, que não se abre dentro de um cliente). A `ConfirmacaoDoAceite` lê no contexto de quem aceitou e envia numa thread sem contexto.
 - As funções `SECURITY DEFINER` permitidas são cinco, todas do `assistente_resolvedor`, com `search_path` fixo e `EXECUTE` só da aplicação: as três de
   resolução (V6) e `clientes_do_percurso()` e `instancias_do_webhook()` (V7). O resolvedor lê `cliente (id, situacao)` e `numero (instancia, tenant_id)`.
 - Os tokens do webhook que o gravador de logs mascara vêm de `instancias_do_webhook()`, de todos os clientes (garantia 4): um token de outro cliente num

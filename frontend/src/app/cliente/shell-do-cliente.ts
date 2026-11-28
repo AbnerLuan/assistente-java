@@ -14,6 +14,7 @@ import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService } from '../core/auth.service';
 import { NumerosService } from '../numeros/numeros.service';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
+import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
 import { IdentidadeService } from './identidade.service';
 import { ItemDoMenuDoCliente, PainelDoClienteService } from './painel-do-cliente.service';
 import { UsoService } from './uso.service';
@@ -90,11 +91,14 @@ const ITENS: ItemDaBarra[] = [
 // as faixas empilham em ordem de gravidade, e "Deu Retorno" fica pequeno no rodapé (não é white-label).
 @Component({
   selector: 'app-shell-do-cliente',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FaixaVerComo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cliente-app' },
   styleUrl: './shell-do-cliente.css',
   template: `
+    @if (painel()?.ver_como || auth.emModoAcesso()) {
+      <app-faixa-ver-como />
+    }
     <header class="cliente-topo">
       @if (identidade.logoUrl(); as logo) {
         <img class="cliente-topo__logo" [src]="logo" alt="" data-logo />
@@ -218,7 +222,11 @@ const ITENS: ItemDaBarra[] = [
         </nav>
       }
       <main class="cliente-conteudo">
-        <router-outlet />
+        @if (auth.acessoEncerrado()) {
+          <p class="cliente-rodape" data-acesso-encerrado>O acesso da equipe a este cliente terminou.</p>
+        } @else {
+          <router-outlet />
+        }
         <p class="cliente-rodape" data-rodape>Deu Retorno</p>
       </main>
     </div>
