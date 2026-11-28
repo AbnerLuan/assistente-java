@@ -30,7 +30,7 @@ class LoginDaEquipeTest extends BaseDaEquipe {
 	@Test
 	void caf4_6_senha_errada_da_401_senha_errada_e_conta_no_bloqueio_por_ip() {
 		for (int i = 0; i < LIMITE; i++) {
-			var r = entrarComoDono("errada-" + i, ip(7));
+			var r = entrarSemUsuario("errada-" + i, ip(7));
 			assertThat(status(r)).isEqualTo(401);
 			assertThat(detalhe(r)).isEqualTo(ERRO_LOGIN);
 		}

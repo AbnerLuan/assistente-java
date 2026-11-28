@@ -38,6 +38,10 @@ class SenhasHostisDoDonoQaTest extends BaseDaEquipe {
 	@ParameterizedTest
 	@MethodSource("senhas")
 	void ca04_1_senha_hostil_do_dono_entra_pelo_formulario_de_sempre_e_so_ela(String senha) {
+		if (senha.codePointCount(0, senha.length()) > 128) {
+			// o dono entra como qualquer membro (spec X): nenhuma senha passa de 128 caracteres (a regra do login da equipe)
+			return;
+		}
 		PostgresDeTeste.semearODonoComSenha(senha);
 		var certa = entrarComoDono(senha, ip());
 		assertThat(status(certa)).as("a senha exata entra").isEqualTo(200);
@@ -58,6 +62,8 @@ class SenhasHostisDoDonoQaTest extends BaseDaEquipe {
 		variantes.remove(senha);
 		int erradas = 0;
 		for (String variante : variantes) {
+			// o bloqueio por login (5 falhas) vale para qualquer IP: cada variante numa janela nova
+			relogio.avancar(java.time.Duration.ofMinutes(5));
 			var r = entrarComoDono(variante, ip());
 			assertThat(status(r)).as("variante '%s' de '%s' não pode entrar", escapar(variante), escapar(senha)).isEqualTo(401);
 			assertThat(detalhe(r)).isEqualTo(ERRO_LOGIN);

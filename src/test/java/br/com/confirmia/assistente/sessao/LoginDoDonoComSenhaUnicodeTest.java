@@ -19,9 +19,9 @@ class LoginDoDonoComSenhaUnicodeTest extends BaseDeSessao {
 	@Test
 	void ca04_1_par_de_surrogates_escapado_vale_como_emoji() {
 		// port: test_login_par_de_surrogates_escapado_vale_como_emoji
-		assertThat(cru("{\"senha\": \"chave🔑\"}")).isEqualTo(200);
-		assertThat(cru("{\"senha\": \"chave\\ud83d\\udd11\"}")).isEqualTo(200);
-		assertThat(cru("{\"senha\": \"chave\\ud83d\"}")).isEqualTo(401);
+		assertThat(cru("{\"usuario\": \"dono\", \"senha\": \"chave🔑\"}")).isEqualTo(200);
+		assertThat(cru("{\"usuario\": \"dono\", \"senha\": \"chave\\ud83d\\udd11\"}")).isEqualTo(200);
+		assertThat(cru("{\"usuario\": \"dono\", \"senha\": \"chave\\ud83d\"}")).isEqualTo(401);
 	}
 
 	@Test

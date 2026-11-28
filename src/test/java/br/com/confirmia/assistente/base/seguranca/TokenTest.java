@@ -79,15 +79,15 @@ class TokenTest extends TesteBase {
 
 	@Test
 	void ca01_1_exp_vencido_ausente_ou_invalido() {
-		esperar401(pegar(assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-5))), SEGREDO)),
+		esperar401(pegar(assinar(CABECALHO, payload("\"e:1\"", "1", expiraEm(Duration.ofSeconds(-5))), SEGREDO)),
 				INVALIDO);
 		// no PyJWT, exp igual a agora já venceu
-		esperar401(pegar(assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ZERO)), SEGREDO)), INVALIDO);
-		esperar401(pegar(assinar(CABECALHO, payload("\"admin\"", null, null), SEGREDO)), INVALIDO);
-		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"admin\",\"exp\":\"amanha\"}", SEGREDO)), INVALIDO);
-		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"admin\",\"exp\":true}", SEGREDO)), INVALIDO);
+		esperar401(pegar(assinar(CABECALHO, payload("\"e:1\"", "1", expiraEm(Duration.ZERO)), SEGREDO)), INVALIDO);
+		esperar401(pegar(assinar(CABECALHO, payload("\"e:1\"", "1", null), SEGREDO)), INVALIDO);
+		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"e:1\",\"v\":1,\"exp\":\"amanha\"}", SEGREDO)), INVALIDO);
+		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"e:1\",\"v\":1,\"exp\":true}", SEGREDO)), INVALIDO);
 		// vale por um segundo a mais
-		assertThat(status(pegar(assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(1))), SEGREDO))))
+		assertThat(status(pegar(assinar(CABECALHO, payload("\"e:1\"", "1", expiraEm(Duration.ofSeconds(1))), SEGREDO))))
 				.isEqualTo(200);
 	}
 

@@ -154,6 +154,10 @@ public abstract class BaseDeSessao extends TesteBase {
 		return entrar(null, senha, null);
 	}
 
+	protected MvcResult entrarSemUsuario(String senha, String ip) {
+		return entrar(null, senha, ip);
+	}
+
 	protected static String ip(int n) {
 		return "203.0.113." + n;
 	}
