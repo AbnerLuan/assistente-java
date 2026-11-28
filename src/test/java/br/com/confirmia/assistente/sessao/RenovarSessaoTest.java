@@ -28,7 +28,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 	}
 
 	private Map<String, Object> admin() {
-		return padrao("admin", null);
+		return padrao("e:1", 1L);
 	}
 
 	private String assinar(Map<String, Object> m) {
@@ -208,6 +208,11 @@ class RenovarSessaoTest extends BaseDeSessao {
 	}
 
 	@Test
+	void cax2_o_token_admin_de_antes_da_401_no_renovar() {
+		assertThat(status(renovar(tokenAdminAntigo()))).isEqualTo(401);
+	}
+
+	@Test
 	void ca04_6_metodo_get_nao_renova() {
 		// port: test_ca41_12_metodo_get_nao_renova
 		assertThat(status(obter(URL, tokenDoDonoComIat()))).isEqualTo(405);
@@ -271,7 +276,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 	void ca04_6_login_de_tipo_errado_cai_no_iat(String login) {
 		// port: test_ca41_12_login_de_tipo_errado_cai_no_iat
 		long iat = agoraEpoch() - 100;
-		String payload = "{\"sub\":\"admin\",\"iat\":" + iat + ",\"exp\":" + (agoraEpoch() + 3600) + ",\"login\":" + login
+		String payload = "{\"sub\":\"e:1\",\"v\":1,\"iat\":" + iat + ",\"exp\":" + (agoraEpoch() + 3600) + ",\"login\":" + login
 				+ "}";
 		var r = renovar(assinar(CABECALHO, payload, SEGREDO));
 		assertThat(status(r)).isEqualTo(200);
@@ -283,7 +288,7 @@ class RenovarSessaoTest extends BaseDeSessao {
 		// port: test_ca41_12_login_absurdo_nao_vira_erro_500
 		for (String absurdo : new String[]{BigInteger.TEN.pow(20).toString(), "-" + BigInteger.TEN.pow(20), "1e300",
 				"-1e300"}) {
-			String payload = "{\"sub\":\"admin\",\"iat\":" + agoraEpoch() + ",\"exp\":" + (agoraEpoch() + 3600)
+			String payload = "{\"sub\":\"e:1\",\"v\":1,\"iat\":" + agoraEpoch() + ",\"exp\":" + (agoraEpoch() + 3600)
 					+ ",\"login\":" + absurdo + "}";
 			int s = status(renovar(assinar(CABECALHO, payload, SEGREDO)));
 			assertThat(s).as(absurdo).isIn(200, 401);

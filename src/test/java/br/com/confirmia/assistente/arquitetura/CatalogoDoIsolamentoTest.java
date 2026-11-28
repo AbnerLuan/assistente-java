@@ -317,10 +317,10 @@ class CatalogoDoIsolamentoTest {
 						.executeQuery("SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
 								+ "WHERE n.nspname = 'equipe' AND c.relkind IN ('r', 'p')")) {
 			rs.next();
-			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) V17 (cadastro, codigo e tentativa, da C2), V18 e V19 (resumo_do_cliente e atendimento_de_suporte, do suporte) e V25 (alerta_da_equipe, do suporte) e V27 (registro_de_acesso_do_membro, da J): tudo fora de public
+			// V10 (membro), V11 (acesso), V12 (o modelo comercial) e V14 (ativacao, da C1) V17 (cadastro, codigo e tentativa, da C2), V18 e V19 (resumo_do_cliente e atendimento_de_suporte, do suporte) e V25 (alerta_da_equipe, do suporte) e V27 (registro_de_acesso_do_membro, da J) e V29 (preco_do_plano, condicao_comercial, evento_da_assinatura e evento_asaas, da cobrança): tudo fora de public
 			assertThat(rs.getString(1))
 					.isEqualTo(
-							"acesso,alerta_da_equipe,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,conta,membro,pagamento,plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
+							"acesso,alerta_da_equipe,assinatura,atendimento_de_suporte,ativacao,cadastro,codigo,condicao_comercial,conta,evento_asaas,evento_da_assinatura,membro,pagamento,plano,preco_do_plano,registro_de_acesso_do_membro,resumo_do_cliente,tentativa");
 			assertThat(tabelasDeNegocio(c)).as("a camada não entra na lista das 41 de public").hasSize(41).doesNotContain("membro", "acesso", "conta", "plano",
 					"assinatura", "pagamento", "ativacao", "resumo_do_cliente", "atendimento_de_suporte", "alerta_da_equipe", "registro_de_acesso_do_membro");
 		}
@@ -485,11 +485,11 @@ class CatalogoDoIsolamentoTest {
 					assertThat(rs.getBoolean(1)).as("a aplicação não usa a sequência " + sequencia).isFalse();
 				}
 			}
-			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; C1 (D8): o aceite só lê e insere (o histórico não se apaga); P2 (V20): o painel_do_cliente e R3 (V26): o relatorio_config leem, inserem e atualizam, nunca apagam; o resto tem acesso total
+			// F3b (D11, D15): a aplicação só lê o limite e só lê e insere o aviso; C1 (D8): o aceite e a painel_auditoria (V28) só leem e inserem (o histórico não se corrige nem se apaga); P2 (V20): o painel_do_cliente e R3 (V26): o relatorio_config leem, inserem e atualizam, nunca apagam; o resto tem acesso total
 			for (String tabela : tabelasDeNegocio(c)) {
 				var esperados = switch (tabela) {
 					case "limite_do_cliente" -> List.of("SELECT");
-					case "aviso_de_limite", "aceite", "relatorio_emitido" -> List.of("INSERT", "SELECT");
+					case "aviso_de_limite", "aceite", "relatorio_emitido", "painel_auditoria" -> List.of("INSERT", "SELECT");
 					// V27 (J): a reserva do aviso e o registro de acesso só se leem, se inserem e se apagam (o expurgo de 6 meses; nada se corrige)
 					case "aviso_juridico", "registro_de_acesso" -> List.of("DELETE", "INSERT", "SELECT");
 					case "painel_do_cliente", "relatorio_config" -> List.of("INSERT", "SELECT", "UPDATE");

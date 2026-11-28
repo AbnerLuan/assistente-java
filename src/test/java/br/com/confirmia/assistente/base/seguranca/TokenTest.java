@@ -79,15 +79,15 @@ class TokenTest extends TesteBase {
 
 	@Test
 	void ca01_1_exp_vencido_ausente_ou_invalido() {
-		esperar401(pegar(assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-5))), SEGREDO)),
+		esperar401(pegar(assinar(CABECALHO, payload("\"e:1\"", "1", expiraEm(Duration.ofSeconds(-5))), SEGREDO)),
 				INVALIDO);
 		// no PyJWT, exp igual a agora já venceu
-		esperar401(pegar(assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ZERO)), SEGREDO)), INVALIDO);
-		esperar401(pegar(assinar(CABECALHO, payload("\"admin\"", null, null), SEGREDO)), INVALIDO);
-		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"admin\",\"exp\":\"amanha\"}", SEGREDO)), INVALIDO);
-		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"admin\",\"exp\":true}", SEGREDO)), INVALIDO);
+		esperar401(pegar(assinar(CABECALHO, payload("\"e:1\"", "1", expiraEm(Duration.ZERO)), SEGREDO)), INVALIDO);
+		esperar401(pegar(assinar(CABECALHO, payload("\"e:1\"", "1", null), SEGREDO)), INVALIDO);
+		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"e:1\",\"v\":1,\"exp\":\"amanha\"}", SEGREDO)), INVALIDO);
+		esperar401(pegar(assinar(CABECALHO, "{\"sub\":\"e:1\",\"v\":1,\"exp\":true}", SEGREDO)), INVALIDO);
 		// vale por um segundo a mais
-		assertThat(status(pegar(assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(1))), SEGREDO))))
+		assertThat(status(pegar(assinar(CABECALHO, payload("\"e:1\"", "1", expiraEm(Duration.ofSeconds(1))), SEGREDO))))
 				.isEqualTo(200);
 	}
 
@@ -146,10 +146,16 @@ class TokenTest extends TesteBase {
 	}
 
 	@Test
-	void ca01_1_sub_admin_passa() {
+	void ca01_1_sub_do_dono_da_equipe_passa() {
 		var r = pegar(tokenDoDono());
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(corpo(r).toString()).isEqualTo("{\"itens\":[],\"proximo\":null}");
+	}
+
+	@Test
+	void cax2_sub_admin_de_antes_da_f4_da_401() {
+		String antigo = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(java.time.Duration.ofHours(1))), SEGREDO);
+		esperar401(pegar(antigo), INVALIDO);
 	}
 
 	@Test

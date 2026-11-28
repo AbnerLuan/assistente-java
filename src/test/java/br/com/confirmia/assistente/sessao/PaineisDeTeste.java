@@ -71,7 +71,10 @@ final class PaineisDeTeste {
 
 	/** Um banco novo e migrado (cópia do modelo do PostgreSQL de teste), só deste painel. */
 	static PostgresDeTeste.Banco novoBanco() {
-		return PostgresDeTeste.migrado();
+		var banco = PostgresDeTeste.migrado();
+		// a subida não cria mais o dono (spec X): o painel já nasce com ele no banco, como em produção
+		PostgresDeTeste.semearODono(banco);
+		return banco;
 	}
 
 	/** Sobe o contexto; lança o que a subida lançar. */

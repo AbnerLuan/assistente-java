@@ -9,6 +9,9 @@
 /* Cópia do design system (styles/otz/VERSAO.md). Fontes e ícones entram pelo angular.json. */
 @import './styles/otz/tokens.css' layer(otz);
 @import './styles/otz/otz.css' layer(otz);
+/* Marca Deu Retorno: só nas telas de entrada (cadastro e login). */
+@import './styles/dr/tokens.css' layer(otz);
+@import './styles/dr/dr.css' layer(otz);
 
 /* Os helm marcam estado com data-state="checked|open|..."; estas variantes traduzem para o Tailwind. */
 @custom-variant data-open {

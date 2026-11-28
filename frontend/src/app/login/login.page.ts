@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   Injector,
@@ -21,14 +22,121 @@ import {
 import { mensagemErro } from '../shared/erro';
 import { Apoio } from '../shared/ajuda/apoio';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
+import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
+import { ConfigDaConta } from '../core/api';
+import { ContaService } from '../conta/conta.service';
 import { LinksDeConta } from '../conta/links-de-conta';
+import { BotaoDoGoogle } from '../conta/botao-do-google';
+import { lerErroDoGoogle } from '../conta/hash-do-link';
 
 @Component({
   selector: 'app-login-page',
-  imports: [Apoio, TelaEntrada, LinksDeConta],
+  imports: [Apoio, TelaEntrada, MolduraDeEntrada, LinksDeConta, BotaoDoGoogle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login.page.css',
   template: `
+    @if (config() === undefined) {
+      <!-- Spec Y: até saber o perfil (a config pública), nada; assim o login não pisca de um layout para o outro -->
+    } @else if (config(); as config) {
+      <app-moldura-de-entrada
+        pergunta="Ainda não tem conta?"
+        linkTexto="Criar conta"
+        [linkRota]="config.cadastro_aberto ? '/cadastro' : null"
+      >
+        <div class="dr-cabecalho">
+          <h1 class="dr-titulo">Entrar</h1>
+          <p class="dr-subtitulo">Entre com o seu usuário e senha para abrir o painel.</p>
+        </div>
+        <app-botao-do-google divisor="ou com seu usuário" [config]="config" />
+        <form
+          class="dr-form"
+          novalidate
+          [attr.aria-busy]="enviando() ? 'true' : null"
+          (submit)="$event.preventDefault(); entrar()"
+        >
+          @if (aviso) {
+            <p class="dr-aviso dr-aviso--alerta" role="alert" data-aviso="outro-painel">
+              <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path [attr.d]="iconeErro" /></svg>
+              <span>{{ aviso }}</span>
+            </p>
+          }
+          @if (avisoSessao) {
+            <p class="dr-aviso dr-aviso--alerta" role="alert" data-aviso="sessao">
+              <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path [attr.d]="iconeErro" /></svg>
+              <span>{{ avisoSessao }}</span>
+            </p>
+          }
+          @if (erro() && !erroDeCampo()) {
+            <p #caixaErro class="dr-aviso dr-aviso--erro" id="erro-login" role="alert" tabindex="-1">
+              <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path [attr.d]="iconeErro" /></svg>
+              <span>{{ erro() }}</span>
+            </p>
+          }
+          <div class="dr-campo" [class.dr-campo--invalido]="usuarioFaltando()">
+            <label class="dr-campo__rotulo" for="usuario">Usuário</label>
+            <input
+              #campoUsuario
+              class="dr-campo__controle"
+              id="usuario"
+              type="text"
+              name="usuario"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="60"
+              [attr.aria-invalid]="usuarioFaltando() ? true : null"
+              [attr.aria-describedby]="usuarioFaltando() ? 'erro-usuario' : null"
+              [attr.disabled]="enviando() ? '' : null"
+              [value]="usuario()"
+              (input)="usuario.set(valorDe($event))"
+              (change)="usuario.set(valorDe($event))"
+            />
+            @if (usuarioFaltando()) {
+              <p class="dr-campo__erro" id="erro-usuario">
+                <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path [attr.d]="iconeErro" /></svg>
+                <span>Informe o usuário.</span>
+              </p>
+            }
+          </div>
+          <div class="dr-campo" [class.dr-campo--invalido]="erroDeCampo()">
+            <label class="dr-campo__rotulo" for="senha">Senha</label>
+            <input
+              #campoSenha
+              class="dr-campo__controle"
+              id="senha"
+              type="password"
+              name="senha"
+              autocomplete="current-password"
+              [attr.aria-invalid]="erroDeCampo() ? true : null"
+              [attr.aria-describedby]="erroDeCampo() ? 'erro-login' : null"
+              [attr.disabled]="enviando() ? '' : null"
+              [value]="senha()"
+              (input)="senha.set(valorDe($event))"
+              (change)="senha.set(valorDe($event))"
+              required
+            />
+            @if (erroDeCampo()) {
+              <p class="dr-campo__erro" id="erro-login" role="alert">
+                <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path [attr.d]="iconeErro" /></svg>
+                <span>{{ erro() }}</span>
+              </p>
+            }
+          </div>
+          @if (aviso && comSessao) {
+            <button class="dr-botao dr-botao--contorno" type="button" (click)="continuar()">Continuar neste painel</button>
+          }
+          <button class="dr-botao" type="submit" [disabled]="enviando() || !senha()" [attr.aria-busy]="enviando() ? 'true' : null">
+            @if (enviando()) {
+              <svg class="dr-giro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" /></svg>
+              Entrando…
+            } @else {
+              Entrar
+            }
+          </button>
+        </form>
+        <app-links-de-conta [config]="config" />
+      </app-moldura-de-entrada>
+    } @else {
     <app-tela-entrada titulo="Entrar" subtitulo="Entre com o seu usuário e senha para abrir o painel.">
       <section class="otz-card" aria-labelledby="login-marca">
         <div class="otz-secao__cabecalho">
@@ -57,7 +165,6 @@ import { LinksDeConta } from '../conta/links-de-conta';
               <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
             </div>
           }
-          @if (!administrador()) {
           <div class="otz-campo" [class.otz-campo--invalido]="usuarioFaltando()">
             <label class="otz-campo__rotulo" for="usuario">Usuário</label>
             <input
@@ -80,12 +187,11 @@ import { LinksDeConta } from '../conta/links-de-conta';
             @if (usuarioFaltando()) {
               <p class="otz-campo__erro" id="erro-usuario">
                 <i class="pi pi-exclamation-circle" aria-hidden="true"></i
-                ><span>Informe o usuário ou entre como administrador.</span>
+                ><span>Informe o usuário.</span>
               </p>
             }
             <app-apoio id="apoio-usuario" chave="login.usuario" />
           </div>
-          }
           <div class="otz-campo" [class.otz-campo--invalido]="erroDeCampo()">
             <label class="otz-campo__rotulo" for="senha">Senha</label>
             <input
@@ -115,15 +221,6 @@ import { LinksDeConta } from '../conta/links-de-conta';
                 Continuar neste painel
               </button>
             }
-            <button
-              class="otz-botao otz-botao--secundario"
-              type="button"
-              data-alternar-administrador
-              [disabled]="enviando()"
-              (click)="alternarAdministrador()"
-            >
-              {{ administrador() ? 'Entrar com usuário' : 'Entrar como administrador' }}
-            </button>
             <button class="otz-botao" type="submit" [disabled]="enviando() || !senha()">
               @if (enviando()) {
                 <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Entrando…
@@ -133,9 +230,11 @@ import { LinksDeConta } from '../conta/links-de-conta';
             </button>
           </div>
         </form>
-        <app-links-de-conta />
+        <app-botao-do-google [config]="null" />
+        <app-links-de-conta [config]="null" />
       </section>
     </app-tela-entrada>
+    }
   `,
 })
 export class LoginPage {
@@ -144,14 +243,17 @@ export class LoginPage {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
 
-  // Spec 13: em branco, entra o administrador (ADMIN_PASSWORD), como antes.
+  // Spec X: o administrador também entra com usuário e senha; o formulário só com a senha acabou.
   protected readonly usuario = signal('');
   protected readonly senha = signal('');
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);
-  // Spec 37, D13: "Entrar como administrador" esconde o usuário e entra só com a senha.
-  protected readonly administrador = signal(false);
   protected readonly usuarioFaltando = signal(false);
+  // Spec Y: a marca Deu Retorno só no ATENDIMENTO, que é onde GET /api/conta/config existe (no PESSOAL dá 404 e o login fica como sempre foi);
+  // a mesma resposta serve ao botão do Google e aos links de conta
+  // undefined: ainda consultando; null: sem a rota (PESSOAL) ou a consulta falhou
+  protected readonly config = signal<ConfigDaConta | null | undefined>(undefined);
+  protected readonly iconeErro = 'M12 7.5v5.5M12 16.5v.5';
   // Só o 401 é erro do campo Senha; os outros (servidor, conexão) são do formulário.
   protected readonly erroDeCampo = signal(false);
   private readonly campoUsuario = viewChild<ElementRef<HTMLInputElement>>('campoUsuario');
@@ -179,24 +281,18 @@ export class LoginPage {
   protected readonly comSessao = this.auth.autenticado();
 
   constructor() {
+    inject(ContaService)
+      .config()
+      .subscribe({ next: (c) => this.config.set(c && typeof c === 'object' ? c : null), error: () => this.config.set(null) });
+    // Spec C, C4: o retorno do Google com falha volta aqui com #erro=google, sem detalhe
+    if (lerErroDoGoogle(inject(DOCUMENT))) {
+      this.erro.set('Não foi possível entrar com o Google. Tente de novo ou entre com a senha.');
+    }
     if (this.comSessao && !this.aviso && !this.avisoSessao) void this.router.navigate(['/']);
   }
 
   protected valorDe(evento: Event): string {
     return (evento.target as HTMLInputElement).value;
-  }
-
-  protected alternarAdministrador(): void {
-    this.administrador.update((a) => !a);
-    this.usuarioFaltando.set(false);
-    if (this.administrador()) this.usuario.set('');
-    afterNextRender(
-      {
-        write: () =>
-          (this.administrador() ? this.campoSenha() : this.campoUsuario())?.nativeElement.focus(),
-      },
-      { injector: this.injector },
-    );
   }
 
   continuar(): void {
@@ -205,12 +301,12 @@ export class LoginPage {
 
   entrar(): void {
     // O gerenciador de senhas pode preencher sem disparar input nem change: vale o que o campo mostra
-    const usuario = this.administrador() ? undefined : this.campoUsuario()?.nativeElement;
+    const usuario = this.campoUsuario()?.nativeElement;
     const senha = this.campoSenha()?.nativeElement;
     if (usuario) this.usuario.set(usuario.value);
     if (senha) this.senha.set(senha.value);
     if (!this.senha() || this.enviando()) return;
-    if (!this.administrador() && !this.usuario().trim()) {
+    if (!this.usuario().trim()) {
       this.usuarioFaltando.set(true);
       afterNextRender({ write: () => this.campoUsuario()?.nativeElement.focus() }, { injector: this.injector });
       return;
@@ -219,7 +315,6 @@ export class LoginPage {
     this.enviando.set(true);
     this.erro.set(null);
     this.erroDeCampo.set(false);
-    const comUsuario = !!this.usuario().trim();
     // O guard das telas espera o /api/eu e leva o usuário à primeira tela permitida (ou à troca de senha)
     this.auth.login(this.senha(), this.usuario()).subscribe({
       next: () => {
@@ -233,7 +328,7 @@ export class LoginPage {
         if (this.destroyRef.destroyed) return;
         const deCampo = e instanceof HttpErrorResponse && e.status === 401;
         this.erroDeCampo.set(deCampo);
-        this.erro.set(textoErroLogin(e, comUsuario));
+        this.erro.set(textoErroLogin(e));
         // O botão desabilitado durante o envio perdeu o foco: ele vai para onde está o erro
         afterNextRender(
           {
@@ -247,13 +342,10 @@ export class LoginPage {
   }
 }
 
-function textoErroLogin(e: unknown, comUsuario = false): string {
+function textoErroLogin(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
-    if (e.status === 401 && comUsuario) {
-      return 'Usuário ou senha incorretos. Confira com o administrador do painel.';
-    }
     if (e.status === 401) {
-      return 'Senha incorreta. Tente de novo.';
+      return 'Usuário ou senha incorretos. Confira com o administrador do painel.';
     }
     if (e.status === 429) {
       return mensagemErro(e, 'Muitas tentativas erradas. Espere um minuto e tente de novo.');

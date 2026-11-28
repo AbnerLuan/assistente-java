@@ -40,7 +40,7 @@ class RepositorioDeCadastro {
 
 	/** Um e-mail tem no máximo um pré-cadastro não verificado: o novo substitui o anterior (os códigos dele vão junto, por cascata). */
 	void apagarNaoVerificadosDoEmail(String email) {
-		jdbc.sql("DELETE FROM equipe.cadastro WHERE email = ? AND verificado_em IS NULL").param(email).update();
+		jdbc.sql("DELETE FROM equipe.cadastro WHERE email = ? AND verificado_em IS NULL AND google_sub IS NULL").param(email).update();
 	}
 
 	void apagarCadastro(long id) {
@@ -49,7 +49,8 @@ class RepositorioDeCadastro {
 
 	/** O pré-cadastro mais novo deste e-mail ainda não verificado e criado depois de {@code desde}. */
 	Optional<PreCadastroPendente> pendenteDoEmail(String email, OffsetDateTime desde) {
-		return jdbc.sql("SELECT id, nome FROM equipe.cadastro WHERE email = ? AND verificado_em IS NULL AND criado_em > ? ORDER BY id DESC LIMIT 1")
+		return jdbc.sql(
+				"SELECT id, nome FROM equipe.cadastro WHERE email = ? AND verificado_em IS NULL AND google_sub IS NULL AND criado_em > ? ORDER BY id DESC LIMIT 1")
 				.params(email, desde).query((rs, i) -> new PreCadastroPendente(rs.getLong("id"), rs.getString("nome"))).optional();
 	}
 
@@ -120,8 +121,83 @@ class RepositorioDeCadastro {
 
 	/** O cliente da identidade de e-mail (função do resolvedor), ou vazio. */
 	Optional<Long> clienteDaIdentidade(String email) {
-		var linhas = jdbc.sql("SELECT cliente_da_identidade('email', ?)").param(email).query(Long.class).list();
+		return clienteDaIdentidade("email", email);
+	}
+
+	/** O cliente de uma identidade ({@code email} ou {@code google}; função do resolvedor), ou vazio. */
+	Optional<Long> clienteDaIdentidade(String tipo, String valor) {
+		var linhas = jdbc.sql("SELECT cliente_da_identidade(?, ?)").params(tipo, valor).query(Long.class).list();
 		return linhas.isEmpty() ? Optional.empty() : Optional.ofNullable(linhas.getFirst());
+	}
+
+	// --- entrar com Google (C4, D7) ---
+
+	/** O que o código de troca do Google guarda: o pré-cadastro da identidade que o Google confirmou. */
+	record CodigoDoGoogle(long codigoId, long cadastroId, String nome, String email, String sub, boolean emailAutoritativo) {
+
+		@Override
+		public String toString() {
+			return "CodigoDoGoogle[]";
+		}
+	}
+
+	/** O {@code state} deste fluxo foi usado: a linha tem o hash e nasce já usada; o {@code hash} é único, então o segundo uso do mesmo {@code state} dá {@code DuplicateKeyException}. */
+	void marcarStateUsado(String hash, OffsetDateTime agora, OffsetDateTime expiraEm) {
+		jdbc.sql("INSERT INTO equipe.codigo (tipo, hash, expira_em, usado_em, criado_em) VALUES ('google', ?, ?, ?, ?)").params(hash, expiraEm, agora, agora)
+				.update();
+	}
+
+	/** O pré-cadastro da identidade do Google (nome, e-mail e {@code sub}); o e-mail já foi verificado pelo Google, mas só vira conta na troca do código. */
+	long inserirCadastroDoGoogle(String nome, String email, String sub, OffsetDateTime criadoEm) {
+		return jdbc.sql("INSERT INTO equipe.cadastro (nome, email, google_sub, criado_em) VALUES (?, ?, ?, ?) RETURNING id").params(nome, email, sub, criadoEm)
+				.query(Long.class).single();
+	}
+
+	/** O código de troca ainda válido (do tipo {@code google}, com pré-cadastro, não usado e não vencido), sem consumi-lo. */
+	Optional<CodigoDoGoogle> codigoDoGoogleValido(String hash, boolean autoritativo, OffsetDateTime agora) {
+		return jdbc.sql(
+				"SELECT k.id, c.id AS cadastro, c.nome, c.email, c.google_sub FROM equipe.codigo k JOIN equipe.cadastro c ON c.id = k.cadastro_id "
+						+ "WHERE k.hash = ? AND k.tipo = 'google' AND k.usado_em IS NULL AND k.expira_em > ? AND c.google_sub IS NOT NULL")
+				.params(hash, agora)
+				.query((rs, i) -> new CodigoDoGoogle(rs.getLong("id"), rs.getLong("cadastro"), rs.getString("nome"), rs.getString("email"),
+						rs.getString("google_sub"), autoritativo))
+				.optional();
+	}
+
+	/** O código ainda não usado passa a valer até {@code novoFim} (o usuário novo lê os termos). */
+	void estenderCodigo(long codigoId, OffsetDateTime agora, OffsetDateTime novoFim) {
+		jdbc.sql("UPDATE equipe.codigo SET expira_em = ? WHERE id = ? AND usado_em IS NULL AND expira_em > ?").params(novoFim, codigoId, agora).update();
+	}
+
+	/** Consome o código: verdadeiro só para o primeiro que chega (o {@code UPDATE} condicionado a {@code usado_em IS NULL} é o uso único, mesmo entre duas instâncias). */
+	boolean consumirCodigo(long codigoId, OffsetDateTime agora) {
+		return jdbc.sql("UPDATE equipe.codigo SET usado_em = ? WHERE id = ? AND usado_em IS NULL AND expira_em > ?").params(agora, codigoId, agora).update()
+				== 1;
+	}
+
+	/** O usuário de uma identidade, no cliente dela (a identidade é uma tabela de negócio). */
+	Optional<Long> usuarioDaIdentidade(String tipo, String valor) {
+		return jdbc.sql("SELECT usuario_id FROM identidade_do_usuario WHERE tipo = ? AND valor = ?").params(tipo, valor).query(Long.class).optional();
+	}
+
+	/** Liga o {@code sub} do Google ao usuário (identidade verificada). Um {@code sub} já ligado, ou um usuário que já tem outro Google, dá {@code DuplicateKeyException}. */
+	void ligarGoogle(long usuarioId, String sub, OffsetDateTime agora) {
+		jdbc.sql("INSERT INTO identidade_do_usuario (usuario_id, tipo, valor, verificado_em, criado_em) VALUES (?, 'google', ?, ?, ?)")
+				.params(usuarioId, sub, agora, agora).update();
+	}
+
+	/** O que a sessão precisa do usuário (no cliente dele): se está ativo e a versão da sessão. */
+	record UsuarioDaSessao(boolean ativo, long versaoSessao, String login) {
+	}
+
+	Optional<UsuarioDaSessao> usuarioDaSessao(long usuarioId) {
+		return jdbc.sql("SELECT ativo, versao_sessao, login FROM painel_usuario WHERE id = ?").param(usuarioId)
+				.query((rs, i) -> new UsuarioDaSessao(rs.getBoolean("ativo"), rs.getLong("versao_sessao"), rs.getString("login"))).optional();
+	}
+
+	/** A situação do cliente (função da V11, do resolvedor): {@code pendente}, {@code ativo}, {@code suspenso} ou {@code encerrado}. */
+	Optional<String> situacaoDoCliente(long clienteId) {
+		return jdbc.sql("SELECT situacao_do_cliente(?)").param(clienteId).query(String.class).optional();
 	}
 
 	String loginDoUsuario(long usuarioId) {

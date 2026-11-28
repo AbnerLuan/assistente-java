@@ -15,6 +15,17 @@ assistente:
   email:
     url: http://127.0.0.1:1
     prazo: 1s
+  # Spec C, C4 (D7): o Google no loopback (os testes do fluxo usam o servidor OIDC falso)
+  conta:
+    google:
+      autorizacao-url: http://127.0.0.1:1/auth
+      token-url: http://127.0.0.1:1/token
+      jwks-url: http://127.0.0.1:1/jwks
+      prazo: 1s
+  # Spec A (cobrança): o Asaas no loopback (os testes do Asaas usam o AsaasFalso, que troca a URL; a chave nasce desligada)
+  cobranca:
+    asaas:
+      url: http://127.0.0.1:1/v3
   docs:
     # Nunca o docs/ real: os testes que servem guias apontam para um diretório temporário (assistente.docs.dir)
     dir: target/docs-de-teste-inexistente
@@ -33,7 +44,3 @@ assistente:
   # Spec 12a (D11): sem os lacos de realertas e de retencao nos testes
   atendimento:
     tarefas-de-fundo: false
-# F4a: todo contexto de teste sobe com o dono no banco e a ADMIN_PASSWORD definida, o que logaria o WARN da semente; os testes que conferem "nenhum WARN" não podem vê-lo
-logging:
-  level:
-    assistente.equipe.aviso: ERROR

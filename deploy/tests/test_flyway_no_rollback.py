@@ -108,8 +108,8 @@ class RollbackComSchemaAFrente(Troca):
         self.assertIn("Rollback ok", r.stdout)
         self.assertEqual(self.rodando(a), ANTERIOR_V3)
 
-    def test_banco_na_v28_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
-        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="28")
+    def test_banco_na_v30_ou_alem_continua_sem_volta_e_nao_sobe_a_anterior(self):
+        a = self.cenario(ANTERIOR_V5, FAKE_FLYWAY_APLICADA="30")
         envp = a.pasta / ".env"
         envp.write_text(envp.read_text(encoding="utf-8") + "ADMIN_PASSWORD=senha-sintetica-do-env\n", encoding="utf-8", newline="\n")
         r = self.deploy(a)
@@ -319,6 +319,7 @@ class VoltaDaCamadaDaEquipe(Troca):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ADMIN_PASSWORD", r.stdout)
         self.assertIn("o dono ficaria fora", r.stdout)
+        self.assertIn("spec X", r.stdout)
         self.assertIn("A imagem anterior NÃO foi subida", r.stdout)
         self.assertEqual(self.ups(a, ANTERIOR_V9), [])
         self.assertNotIn("Rollback ok", r.stdout)

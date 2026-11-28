@@ -118,7 +118,7 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 		// controle: com token válido a mesma escrita É auditada (senão este teste passaria sem a rota existir)
 		assertThat(status(patch(id, corpoJson("apelido", "controle")))).isEqualTo(200);
 		assertThat(auditoriaDeNumeros()).hasSize(1);
-		jdbc.sql("DELETE FROM painel_auditoria").update();
+		PostgresDeTeste.comoDono("TRUNCATE painel_auditoria"); // a aplicação não apaga a auditoria (V28): limpa o dono
 		String expirado = assinar(CABECALHO, payload("\"admin\"", null, expiraEm(Duration.ofSeconds(-10))), SEGREDO);
 		for (String token : new String[]{null, "lixo", "a.b.c", expirado}) {
 			enviar("POST", "/api/numeros", token, corpoJson("instancia", "b", "apelido", "A"));
@@ -143,7 +143,7 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 		assertThat(status(enviar("PATCH", "/api/numeros/" + id, tokenDoUsuario(bom), corpoJson("apelido", "ok"))))
 				.isEqualTo(200);
 		assertThat(auditoriaDeNumeros()).hasSize(1);
-		jdbc.sql("DELETE FROM painel_auditoria").update();
+		PostgresDeTeste.comoDono("TRUNCATE painel_auditoria"); // a aplicação não apaga a auditoria (V28): limpa o dono
 		enviar("PATCH", "/api/numeros/" + id, tokenDoUsuario(inativo), corpoJson("apelido", "x"));
 		enviar("PATCH", "/api/numeros/" + id, tokenDoUsuario(versaoVelha, 1), corpoJson("apelido", "x"));
 		assertThat(auditoriaDeNumeros()).isEmpty();
@@ -156,7 +156,7 @@ class AuditoriaDeEscritasTest extends NumerosComEvolution {
 		// controle: uma escrita ao lado É auditada
 		assertThat(status(patch(id, corpoJson("apelido", "controle")))).isEqualTo(200);
 		assertThat(auditoriaDeNumeros()).hasSize(1);
-		jdbc.sql("DELETE FROM painel_auditoria").update();
+		PostgresDeTeste.comoDono("TRUNCATE painel_auditoria"); // a aplicação não apaga a auditoria (V28): limpa o dono
 		assertThat(status(get("/api/numeros"))).isEqualTo(200);
 		assertThat(status(consultarStatus(id))).isEqualTo(200);
 		evo.falhar("state", "500");

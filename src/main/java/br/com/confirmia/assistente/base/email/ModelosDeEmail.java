@@ -83,6 +83,11 @@ public final class ModelosDeEmail {
 				"Não conseguimos ativar a sua conta agora. Se quiser conversar sobre isso, responda esta mensagem.", null, null, "Aviso automático.");
 	}
 
+	/** Um aviso simples da cobrança (spec A, D16), à equipe ou ao responsável: título e texto já prontos, sem botão. Nunca leva documento, link de fatura nem dado de cartão. */
+	public static Email aviso(String para, String assunto, String chave, String titulo, String texto) {
+		return montar(para, assunto, chave, titulo, texto, null, null, "Aviso automático.");
+	}
+
 	private static Email montar(String para, String assunto, String chave, String titulo, String texto, @Nullable String botao, @Nullable String link,
 			String rodape) {
 		String html = "<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937\">"

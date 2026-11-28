@@ -148,9 +148,11 @@ rotulo_do_banco() {
     docker image inspect -f '{{index .Config.Labels "br.com.confirmia.banco"}}' "$1" 2>/dev/null || true
 }
 
-# --- A camada da equipe e a ADMIN_PASSWORD (spec F4, F4a, D8) ---------------------------------------------------------------------
+# --- A camada da equipe e a ADMIN_PASSWORD (spec F4, F4a, D8; spec X) ---------------------------------------------------------------------
 # A migração V10 cria o dono da equipe no banco a partir da ADMIN_PASSWORD; a imagem anterior (rótulo do Flyway abaixo de 10) ainda confere a senha
 # do .env e não sobe sem ela. Voltar para ela com o banco já na V10 sem a ADMIN_PASSWORD no .env do perfil deixaria o dono trancado fora.
+# Spec X (decisão do dono, 2026-11-28): a imagem atual não lê mais a ADMIN_PASSWORD e ela sai do .env; a recusa abaixo continua de pé, e o rollback para antes da V10 só
+# é possível repondo a variável (aceito)
 FLYWAY_DA_EQUIPE=10
 
 # O .env do perfil: o do PESSOAL é o .env; o do ATENDIMENTO, o .env.atendimento
@@ -185,6 +187,6 @@ recusar_volta_sem_admin_password() {
     [[ $rotulo =~ ^[0-9]+$ && $aplicada =~ ^[0-9]+$ ]] || return 0
     ((10#$aplicada >= FLYWAY_DA_EQUIPE && 10#$rotulo < FLYWAY_DA_EQUIPE)) || return 0
     tem_admin_password "$inst" && return 0
-    echo "ERRO: a imagem que vai subir é anterior à camada da equipe (Flyway $rotulo) e o banco de $inst já está na versão $aplicada: ela confere a senha do dono pela ADMIN_PASSWORD do $(env_da_instalacao "$inst"), que não está lá. Sem ela a anterior não sobe e o dono ficaria fora. Ponha a ADMIN_PASSWORD de volta no .env (a que o dono usa; nada foi trocado) e rode de novo (runbook: deploy/vps/README.md, \"A camada da equipe\")"
+    echo "ERRO: a imagem que vai subir é anterior à camada da equipe (Flyway $rotulo) e o banco de $inst já está na versão $aplicada: ela confere a senha do dono pela ADMIN_PASSWORD do $(env_da_instalacao "$inst"), que não está lá. Sem ela a anterior não sobe e o dono ficaria fora. Ponha a ADMIN_PASSWORD de volta no .env (a senha do dono de antes da F4; se ele já a trocou pelo painel, a antiga volta a valer) e rode de novo. Desde a spec X a imagem atual não lê mais a variável e ela sai do .env: voltar abaixo da V10 só é possível se alguém a repuser (runbook: deploy/vps/README.md, \"A camada da equipe\")"
     return 1
 }

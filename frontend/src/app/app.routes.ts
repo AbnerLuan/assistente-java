@@ -41,6 +41,12 @@ export const routes: Routes = [
     loadComponent: () => import('./conta/verificar.page').then((m) => m.VerificarPage),
   },
   {
+    // Spec C, C4: o retorno do Google cai aqui com o código de troca no fragmento; público (a troca é que abre a sessão)
+    path: 'conta/google',
+    title: 'Entrar com Google',
+    loadComponent: () => import('./conta/google.page').then((m) => m.GooglePage),
+  },
+  {
     path: 'conta/senha',
     title: 'Senha',
     loadComponent: () => import('./conta/senha-da-conta.page').then((m) => m.SenhaDaContaPage),
@@ -444,6 +450,25 @@ export const routes: Routes = [
         title: 'Clientes',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/clientes.page').then((m) => m.ClientesPage),
+      },
+      {
+        // Spec A (cobrança): a tela "Cobrança" do cliente, "Planos e preços" e a prévia da régua (só a equipe; o servidor responde 403 "master" aos demais)
+        path: 'equipe/clientes/:id/cobranca',
+        title: 'Cobrança do cliente',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/cobranca-do-cliente.page').then((m) => m.CobrancaDoClientePage),
+      },
+      {
+        path: 'equipe/planos',
+        title: 'Planos e preços',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/planos.page').then((m) => m.PlanosPage),
+      },
+      {
+        path: 'equipe/cobranca/previa',
+        title: 'Prévia da régua',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/previa-da-regua.page').then((m) => m.PreviaDaReguaPage),
       },
       {
         // Spec C1: só o administrador (a equipe); o servidor responde 403 "master" aos demais.

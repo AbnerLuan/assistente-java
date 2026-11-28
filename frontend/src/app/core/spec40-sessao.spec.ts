@@ -8,6 +8,8 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { LoginPage } from '../login/login.page';
 import { AuthService, AVISO_ANTES_MS, NAVEGAR_PARA_FORA, voltaInterna } from './auth.service';
+// Spec Y: a config pública responde como no PESSOAL (404), e o login fica no layout de sempre
+import { semCadastro } from '../conta/sem-cadastro.testing';
 import { authInterceptor } from './auth.interceptor';
 import { estabilizar, sessaoGravada, texto } from '../test/spec40';
 
@@ -30,7 +32,7 @@ function configurar(): void {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(ROTAS),
-      provideHttpClient(withInterceptors([authInterceptor])),
+      provideHttpClient(withInterceptors([semCadastro, authInterceptor])),
       provideHttpClientTesting(),
       { provide: NAVEGAR_PARA_FORA, useValue: () => undefined },
     ],

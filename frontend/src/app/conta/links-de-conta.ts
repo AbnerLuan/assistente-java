@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ConfigDaConta } from '../core/api';
 import { RouterLink } from '@angular/router';
 import { ContaService } from './conta.service';
 
@@ -17,12 +18,15 @@ import { ContaService } from './conta.service';
     }
   `,
 })
-export class LinksDeConta {
-  protected readonly aberto = signal(false);
+export class LinksDeConta implements OnInit {
+  // A config que a tela já consultou (null: não há); sem ela, os links consultam sozinhos
+  readonly config = input<ConfigDaConta | null | undefined>(undefined);
+  private readonly conta = inject(ContaService);
+  private readonly consultada = signal<ConfigDaConta | null>(null);
+  protected readonly aberto = computed(() => (this.config() !== undefined ? this.config() : this.consultada())?.cadastro_aberto === true);
 
-  constructor() {
-    inject(ContaService)
-      .config()
-      .subscribe({ next: (c) => this.aberto.set(c.cadastro_aberto), error: () => this.aberto.set(false) });
+  ngOnInit(): void {
+    if (this.config() !== undefined) return;
+    this.conta.config().subscribe({ next: (c) => this.consultada.set(c), error: () => this.consultada.set(null) });
   }
 }

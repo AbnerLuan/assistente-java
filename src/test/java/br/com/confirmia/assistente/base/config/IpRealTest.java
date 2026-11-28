@@ -48,7 +48,9 @@ class IpRealTest extends BaseDeSessao {
 	private int login(String senha, String xff) throws Exception {
 		var pedido = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + ambiente2.getProperty("local.server.port") + "/api/auth/login"))
 				.header("Content-Type", "application/json")
-				.POST(HttpRequest.BodyPublishers.ofString("{\"senha\":\"" + senha + "\"}"));
+				// as tentativas erradas vão sem usuário (contam só no IP e no global); a certa é a do dono, com usuário, e não herda o bloqueio por login
+				.POST(HttpRequest.BodyPublishers
+						.ofString(senha.equals(adminPassword) ? "{\"usuario\":\"dono\",\"senha\":\"" + senha + "\"}" : "{\"senha\":\"" + senha + "\"}"));
 		if (xff != null) {
 			pedido.header("X-Forwarded-For", xff);
 		}

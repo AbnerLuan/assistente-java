@@ -10,7 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** CA04.1: login do dono (sem {@code usuario}); portado de test_painel_api.py e test_volta6.py. */
+/** CA04.1: login do dono (usuário {@code dono} e senha; sem {@code usuario} dá 401, spec X); portado de test_painel_api.py e test_volta6.py. */
 class LoginDoDonoTest extends BaseDeSessao {
 
 	@Test
@@ -47,7 +47,7 @@ class LoginDoDonoTest extends BaseDeSessao {
 		var r = entrarComoDono(senha);
 		assertThat(status(r)).isEqualTo(401);
 		assertThat(texto(r)).doesNotContain("token");
-		assertThat(detalhe(r)).isEqualTo("Senha errada");
+		assertThat(detalhe(r)).isEqualTo(ERRO_LOGIN);
 	}
 
 	@ParameterizedTest
@@ -85,18 +85,34 @@ class LoginDoDonoTest extends BaseDeSessao {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"", "   ", "\t"})
-	void ca04_1_usuario_em_branco_ou_ausente_e_o_dono(String usuario) {
-		// port: test_ca13_7_errar_a_senha_de_um_usuario_nao_bloqueia_o_master_por_outro_ip (parte do dono)
+	@ValueSource(strings = {"", "   ", "	"})
+	void cax1_usuario_em_branco_da_401_mesmo_com_a_senha_certa_do_dono(String usuario) {
 		var r = entrar(usuario, adminPassword);
-		assertThat(status(r)).isEqualTo(200);
-		assertThat(claims(tokenDe(r)).get("sub").asString()).isEqualTo("e:1");
+		assertThat(status(r)).isEqualTo(401);
+		assertThat(detalhe(r)).isEqualTo(ERRO_LOGIN);
+		assertThat(texto(r)).doesNotContain("token");
 	}
 
 	@Test
-	void ca04_1_usuario_null_e_o_dono() {
+	void cax1_login_sem_usuario_da_401_igual_a_senha_errada_de_usuario_e_nao_cria_sessao() {
+		var semUsuario = entrarSemUsuario(adminPassword);
+		var errada = entrar("dono", "errada");
+		assertThat(status(semUsuario)).isEqualTo(401).isEqualTo(status(errada));
+		assertThat(texto(semUsuario)).isEqualTo(texto(errada));
+	}
+
+	@Test
+	void cax1_login_sem_usuario_conta_no_bloqueio() {
+		for (int i = 0; i < LIMITE; i++) {
+			assertThat(status(entrarSemUsuario(adminPassword))).isEqualTo(401);
+		}
+		assertThat(status(entrarSemUsuario(adminPassword))).isEqualTo(429);
+	}
+
+	@Test
+	void cax1_usuario_null_da_401() {
 		var r = json("POST", "/api/auth/login", null, "{\"usuario\": null, \"senha\": \"" + adminPassword + "\"}");
-		assertThat(status(r)).isEqualTo(200);
+		assertThat(status(r)).isEqualTo(401);
 	}
 
 	@Test

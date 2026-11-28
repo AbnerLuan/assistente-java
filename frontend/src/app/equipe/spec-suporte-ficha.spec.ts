@@ -128,13 +128,13 @@ describe('Ficha do cliente (S2)', () => {
     expect(texto(q('[data-atendimentos]'))).toContain('Reconectar o número da recepção');
   });
 
-  it('sem a cobrança integrada, não mostra nenhuma ação de cobrança, só o aviso', () => {
+  it('a ficha não tem ação de cobrança: só o link para a tela "Cobrança" do cliente', () => {
     criar();
     http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
     f.detectChanges();
-    expect(texto(q('[data-cobranca-nao-integrada]'))).toContain('ainda não integrada');
-    const botoes = Array.from(el().querySelectorAll('[data-bloco=cobranca] button, [data-bloco=cobranca] a')).map((b) => texto(b));
-    expect(botoes).toEqual([]);
+    expect(texto(q('[data-cobranca-link]'))).toContain('Cobrança do cliente');
+    expect(q('[data-cobranca-link] a')?.getAttribute('href')).toBe('/equipe/clientes/1/cobranca');
+    expect(el().querySelectorAll('[data-bloco=cobranca] button').length).toBe(0);
   });
 
   it('sem conta, sem assinatura e sem fotografia mostra os avisos de vazio', () => {

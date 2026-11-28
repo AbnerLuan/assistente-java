@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /** CA04.1 com a ADMIN_PASSWORD com emoji (outro contexto): o JSON manda o emoji cru ou como par \\uXXXX. */
-@TestPropertySource(properties = "assistente.admin-password=chave🔑")
+@TestPropertySource(properties = "assistente.teste.senha-do-dono=chave🔑")
 class LoginDoDonoComSenhaUnicodeTest extends BaseDeSessao {
 
 	private int cru(String corpo) {
@@ -19,9 +19,9 @@ class LoginDoDonoComSenhaUnicodeTest extends BaseDeSessao {
 	@Test
 	void ca04_1_par_de_surrogates_escapado_vale_como_emoji() {
 		// port: test_login_par_de_surrogates_escapado_vale_como_emoji
-		assertThat(cru("{\"senha\": \"chave🔑\"}")).isEqualTo(200);
-		assertThat(cru("{\"senha\": \"chave\\ud83d\\udd11\"}")).isEqualTo(200);
-		assertThat(cru("{\"senha\": \"chave\\ud83d\"}")).isEqualTo(401);
+		assertThat(cru("{\"usuario\": \"dono\", \"senha\": \"chave🔑\"}")).isEqualTo(200);
+		assertThat(cru("{\"usuario\": \"dono\", \"senha\": \"chave\\ud83d\\udd11\"}")).isEqualTo(200);
+		assertThat(cru("{\"usuario\": \"dono\", \"senha\": \"chave\\ud83d\"}")).isEqualTo(401);
 	}
 
 	@Test

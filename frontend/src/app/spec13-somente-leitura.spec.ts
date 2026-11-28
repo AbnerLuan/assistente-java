@@ -556,7 +556,8 @@ describe('Spec 13: CA13.11 função nenhum some do menu e a rota redireciona', (
     const sair = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === 'Sair');
     expect(sair).toBeDefined();
     sair!.click();
-    await bombear(h, 6);
+    // Spec X: a saída e a ida ao login levam mais voltas do servidor falso que antes (o login sempre com usuário)
+    await bombear(h, 12);
     expect(localStorage.getItem('assistente.token')).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/login');
   });

@@ -8,6 +8,8 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +19,7 @@ import br.com.confirmia.assistente.base.cliente.SessaoDaEquipe;
 import br.com.confirmia.assistente.base.email.CotaDeEmail.Classe;
 import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.email.ModelosDeEmail;
+import br.com.confirmia.assistente.base.equipe.cobranca.Cobranca;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
 import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
@@ -61,10 +64,13 @@ public class Aprovacao {
 	private final EnvioDeEmail envio;
 	private final LinksDaConta links;
 	private final Clock relogio;
+	private final ObjectProvider<Cobranca> cobranca;
+	private final boolean cartaoNaAtivacao;
 
 	Aprovacao(RepositorioDeAtivacao ativacoes, Provisionamento provisionamento, FormularioDeAtivacao formulario, RegistroDeAceites aceites,
 			DocumentosVigentes termos,
-			JdbcClient jdbc, EnvioDeEmail envio, LinksDaConta links, Clock relogio) {
+			JdbcClient jdbc, EnvioDeEmail envio, LinksDaConta links, Clock relogio, ObjectProvider<Cobranca> cobranca,
+			@Value("${assistente.cobranca.cartao-na-ativacao:false}") boolean cartaoNaAtivacao) {
 		this.ativacoes = ativacoes;
 		this.provisionamento = provisionamento;
 		this.formulario = formulario;
@@ -74,6 +80,8 @@ public class Aprovacao {
 		this.envio = envio;
 		this.links = links;
 		this.relogio = relogio;
+		this.cobranca = cobranca;
+		this.cartaoNaAtivacao = cartaoNaAtivacao;
 	}
 
 	/** Os clientes {@code pendente}, do mais antigo ao mais novo (D10). Só a equipe na instalação dela chega aqui (a rota confere). */
@@ -124,6 +132,10 @@ public class Aprovacao {
 		String documento = respostas.get(FormularioDeAtivacao.DOCUMENTO);
 		if (razaoSocial == null || razaoSocial.isBlank() || documento == null || documento.isBlank()) {
 			throw new ErroHttp(409, "formulario_incompleto");
+		}
+		if (cartaoNaAtivacao && !ContextoDoCliente.naCamadaDaEquipe(() -> cobranca.getObject().cartaoOuCortesia(clienteId))) {
+			// Spec A, A4 (D9): com a chave ligada, a aprovação espera o cartão confirmado pelo Asaas ou a cortesia
+			throw new ErroHttp(409, "cobranca_pendente");
 		}
 		provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email());
 		return new Decisao(avisarOCliente(ModelosDeEmail.contaAtivada(cadastro.responsavel().email(), cadastro.responsavel().nome(), links.entrar(),

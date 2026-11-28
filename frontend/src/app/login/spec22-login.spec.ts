@@ -28,7 +28,8 @@ const AVISO = 'Não foi possível entrar pelo outro painel; entre com a senha';
 const TXT_503 = 'O painel não está configurado no servidor. Avise o administrador do painel.';
 const TXT_5XX = 'O servidor não conseguiu concluir a entrada. Tente de novo em instantes.';
 const TXT_0 ='Sem conexão com o servidor. Confira se o painel está no ar e tente de novo.';
-const TXT_401 = 'Senha incorreta. Tente de novo.';
+// Spec X: o login sem usuário acabou; o 401 tem um texto só
+const TXT_401 = 'Usuário ou senha incorretos. Confira com o administrador do painel.';
 const TXT_401_USUARIO = 'Usuário ou senha incorretos. Confira com o administrador do painel.';
 const SENHA = 'senhaexemplo1';
 
@@ -93,8 +94,8 @@ async function enviar(f: ComponentFixture<unknown>): Promise<void> {
   await estabilizar(f, 1);
 }
 
-// Spec 37 (D13): sem usuário só entra o administrador; por padrão os testes abrem no modo administrador.
-// `modoUsuario` mantém o modo comum (campo Usuário visível).
+// Spec X: o administrador entra com usuário e senha; por padrão os testes abrem com o usuário `dono` já digitado.
+// `modoUsuario` deixa o campo Usuário em branco.
 async function abrir(anexar = false, modoUsuario = false): Promise<ComponentFixture<LoginPage>> {
   const f = TestBed.createComponent(LoginPage);
   if (anexar) {
@@ -103,8 +104,7 @@ async function abrir(anexar = false, modoUsuario = false): Promise<ComponentFixt
   }
   await estabilizar(f);
   if (!modoUsuario) {
-    el(f).querySelector<HTMLButtonElement>('[data-alternar-administrador]')!.click();
-    await estabilizar(f);
+    await digitar(f, usuario(f), 'dono');
   }
   return f;
 }
@@ -197,6 +197,9 @@ function focado(): Element | null {
 }
 
 afterEach(() => {
+  // Spec X: o login é sempre com usuário, então todo login bem-sucedido pede as permissões ao /api/eu (o assunto de
+  // spec13-eu-guard, não destes testes)
+  http?.match('/api/eu');
   http?.verify();
   for (const a of anexados) a.remove();
   anexados = [];
@@ -306,8 +309,8 @@ describe('CA22.3 Login: normal e vazio', () => {
     expect(texto(b)).toBe('Entrar');
     expect(form(f).classList.contains('otz-grade')).toBe(true);
     expect(form(f).noValidate).toBe(true);
-    // Sem o aviso, o Entrar e o link do administrador
-    expect(el(f).querySelectorAll('button').length).toBe(2);
+    // Spec X: sem o aviso, só o Entrar (o link "Entrar como administrador" acabou: o login é sempre com usuário)
+    expect(el(f).querySelectorAll('button').length).toBe(1);
   });
 
   it('test_ca22_3_enter_com_campos_vazios_nao_faz_post', async () => {
@@ -409,13 +412,13 @@ describe('CA22.4 Login: carregando e corpo do POST', () => {
     expect(usuario(f).getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('test_ca22_4_corpo_sem_usuario_no_modo_administrador', async () => {
+  it('test_ca22_4_corpo_do_dono_leva_usuario_e_senha', async () => {
     const f = await abrir();
-    expect(el(f).querySelector('#usuario')).toBeNull();
+    expect(el(f).querySelector('#usuario')).not.toBeNull();
     await digitar(f, senha(f), SENHA);
     await enviar(f);
     const req = http.expectOne(LOGIN);
-    expect(req.request.body).toEqual({ senha: SENHA });
+    expect(req.request.body).toEqual({ usuario: 'dono', senha: SENHA });
     expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush({ token: 'tok-exemplo', expira_em: futuro() });
     await estabilizar(f);
@@ -454,7 +457,7 @@ describe('CA22.4 Login: carregando e corpo do POST', () => {
       expect(botao(f).disabled).toBe(false);
       await enviar(f);
       const req = http.expectOne(LOGIN);
-      expect(req.request.body).toEqual({ senha: valor });
+      expect(req.request.body).toEqual({ usuario: 'dono', senha: valor });
       expect((req.request.body as { senha: string }).senha.length).toBe(valor.length);
       responder(req, 401, null);
       await estabilizar(f);
@@ -502,7 +505,7 @@ describe('CA22.5 Login: 401 como erro de campo', () => {
     }
   }
 
-  it('test_ca22_5_sem_usuario: "Senha incorreta" e foco na senha', async () => {
+  it('test_ca22_5_com_o_dono: "Usuário ou senha incorretos" e foco na senha', async () => {
     const f = await falharCom(401, { detail: 'Senha errada <b>x</b>' });
     verificar401(f, TXT_401);
     expect(focado()).toBe(senha(f));
@@ -523,7 +526,9 @@ describe('CA22.5 Login: 401 como erro de campo', () => {
     await h.navigateByUrl('/login?motivo=outro-painel', LoginPage);
     await estabilizar(h, 2);
     const raiz = h.routeNativeElement as HTMLElement;
-    raiz.querySelector<HTMLButtonElement>('[data-alternar-administrador]')!.click();
+    const u = raiz.querySelector<HTMLInputElement>('#usuario')!;
+    u.value = 'dono';
+    u.dispatchEvent(new Event('input'));
     await estabilizar(h, 1);
     const s = raiz.querySelector<HTMLInputElement>('#senha')!;
     s.value = SENHA;
@@ -791,7 +796,7 @@ describe('CA22.7 Login: passe recusado', () => {
     expect(texto(aviso)).toBe(AVISO);
     // Dentro do form, antes dos campos
     expect(aviso.parentElement!.tagName.toLowerCase()).toBe('form');
-    expect(Array.from(raiz.querySelectorAll('button')).map(texto)).toEqual(['Entrar como administrador', 'Entrar']);
+    expect(Array.from(raiz.querySelectorAll('button')).map(texto)).toEqual(['Entrar']);
     expect(TestBed.inject(Router).url).toBe('/login?motivo=outro-painel');
   });
 
@@ -800,7 +805,7 @@ describe('CA22.7 Login: passe recusado', () => {
     const { h, raiz } = await abrirRota('/login?motivo=outro-painel');
     expect(texto(raiz.querySelector('[data-aviso="outro-painel"]'))).toBe(AVISO);
     const botoes = Array.from(raiz.querySelectorAll<HTMLButtonElement>('button'));
-    expect(botoes.map(texto)).toEqual(['Continuar neste painel', 'Entrar como administrador', 'Entrar']);
+    expect(botoes.map(texto)).toEqual(['Continuar neste painel', 'Entrar']);
     const cont = botoes[0];
     expect(cont.type).toBe('button');
     expect(cont.classList.contains('otz-botao')).toBe(true);
@@ -815,7 +820,9 @@ describe('CA22.7 Login: passe recusado', () => {
   it('test_ca22_7_aviso_e_erro_juntos: o aviso fica e o erro vem depois dele', async () => {
     configurar(false);
     const { h, raiz } = await abrirRota('/login?motivo=outro-painel');
-    raiz.querySelector<HTMLButtonElement>('[data-alternar-administrador]')!.click();
+    const u = raiz.querySelector<HTMLInputElement>('#usuario')!;
+    u.value = 'dono';
+    u.dispatchEvent(new Event('input'));
     await estabilizar(h, 1);
     const s = raiz.querySelector<HTMLInputElement>('#senha')!;
     s.value = SENHA;

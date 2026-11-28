@@ -25,7 +25,7 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 
 	private void falharDono(int n, String ip) {
 		for (int i = 0; i < n; i++) {
-			assertThat(status(entrarComoDono("errada", ip))).isEqualTo(401);
+			assertThat(status(entrarSemUsuario("errada", ip))).isEqualTo(401);
 		}
 	}
 
@@ -107,7 +107,7 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 					.contentType("application/json")
 					.header("X-Forwarded-For", "198.51.100." + i)
 					.header("X-Real-IP", "198.51.100." + i)
-					.content(("{\"senha\": \"" + adminPassword + "\"}").getBytes());
+					.content(("{\"usuario\": \"dono\", \"senha\": \"" + adminPassword + "\"}").getBytes());
 			assertThat(status(chamar(b))).isEqualTo(429);
 		}
 	}
@@ -118,7 +118,7 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 		int feitas = 0;
 		for (int ip = 1; ip <= 29 && feitas < LIMITE_GLOBAL; ip++) {
 			for (int i = 0; i < LIMITE - 1 && feitas < LIMITE_GLOBAL; i++) {
-				assertThat(status(entrarComoDono("errada", ip(ip)))).isEqualTo(401);
+				assertThat(status(entrarSemUsuario("errada", ip(ip)))).isEqualTo(401);
 				feitas++;
 			}
 		}
@@ -131,7 +131,7 @@ class BloqueioDeLoginTest extends BaseDeSessao {
 		int feitas = 0;
 		for (int ip = 1; feitas < LIMITE_GLOBAL - 1; ip++) {
 			for (int i = 0; i < LIMITE - 1 && feitas < LIMITE_GLOBAL - 1; i++) {
-				entrarComoDono("errada", ip(ip));
+				entrarSemUsuario("errada", ip(ip));
 				feitas++;
 			}
 		}

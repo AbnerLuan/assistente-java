@@ -80,6 +80,16 @@ class MascaraDoRegistroTest extends TesteBase {
 	}
 
 	@Test
+	void caa28_a_chave_do_asaas_e_o_token_do_webhook_viram_asteriscos_pelo_valor_e_pelo_cabecalho() {
+		var env = ambiente("ASAAS_API_KEY", "$aact_hmlg_chave-sintetica-0001", "ASAAS_WEBHOOK_TOKEN", "token-sintetico-do-webhook-0002");
+		String texto = "chave $aact_hmlg_chave-sintetica-0001 e token token-sintetico-do-webhook-0002 | access_token: outra-chave-sintetica-3333 | asaas-access-token=outro-token-4444";
+		String saida = mascara(env).mascarar(texto);
+		assertThat(saida).doesNotContain("chave-sintetica-0001").doesNotContain("token-sintetico-do-webhook-0002").doesNotContain("outra-chave-sintetica-3333")
+				.doesNotContain("outro-token-4444");
+		assertThat(MascaraDoRegistro.SUFIXOS_DE_SEGREDO).as("os dois nomes caem nos sufixos").contains("_API_KEY", "_TOKEN");
+	}
+
+	@Test
 	void ca18_16_segredo_de_7_caracteres_nao_e_trocado_e_de_8_e() {
 		assertThat(mascara(ambiente("JWT_SECRET", "1234567")).mascarar("a 1234567 b")).isEqualTo("a 1234567 b");
 		assertThat(mascara(ambiente("JWT_SECRET", "12345678")).mascarar("a 12345678 b")).isEqualTo("a *** b");

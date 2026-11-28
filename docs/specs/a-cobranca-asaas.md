@@ -5,6 +5,8 @@
 > sem certeza está marcado **(confirmar na documentação oficial)**: a spec foi escrita sem acesso à rede, e cada um
 > desses pontos é conferido no sandbox antes da etapa que depende dele.
 
+> **Implementação (2026-11-28, branch `spec-a-cobranca-asaas`):** A1 a A3 e o portão da A4 entregues numa branch só, atrás de chaves desligadas, numa migração única: `V29__cobranca_asaas.sql` (no lugar das V17 a V20 reservadas, que eram só reserva). O passo "Forma de pagamento" do formulário de ativação (A4, item 2) não foi feito: depende de confirmar no sandbox como o Asaas guarda o cartão sem cobrar (D9). Decisões e pendências em `docs/pendencias.md` (2026-11-28); ADR-016.
+
 ## Objetivo
 Fazer a cobrança do Deu Retorno rodar sem ninguém mexer: cada cliente tem uma assinatura (teste de 30 dias, plano,
 periodicidade, cortesia), o Asaas cobra (cartão recorrente no mensal; Pix ou boleto no anual à vista), as notificações do

@@ -19,7 +19,7 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
 
 /**
  * O mascarar_segredos do Python (registro_logs.py:45-104, spec 18b D6): troca por {@code ***} o valor dos segredos do ambiente, os
- * tokens de webhook dos números e o valor dos cabeçalhos Authorization, apikey e Bearer. Telefone, jid e texto de mensagem ficam como
+ * tokens de webhook dos números e o valor dos cabeçalhos Authorization, apikey, access_token e asaas-access-token (spec A; ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN caem nos sufixos) e Bearer. Telefone, jid e texto de mensagem ficam como
  * vieram. No {@code nucleo} para a assistente técnica (spec 17) reusar.
  */
 public class MascaraDoRegistro {
@@ -39,7 +39,7 @@ public class MascaraDoRegistro {
 	private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
 	private static final List<Pattern> PADROES = List.of(
 			Pattern.compile("(\\bauthorization[\"']?\\s*[:=]\\s*[\"']?)(?:(?:bearer|basic)\\s+)?" + VALOR, FLAGS),
-			Pattern.compile("(\\bapikey[\"']?\\s*[:=]\\s*[\"']?)" + VALOR, FLAGS),
+			Pattern.compile("(\\b(?:apikey|asaas-access-token|access_token)[\"']?\\s*[:=]\\s*[\"']?)" + VALOR, FLAGS),
 			Pattern.compile("(\\bbearer\\s+)" + VALOR, FLAGS),
 			Pattern.compile("(/webhook/evolution/[^/?#\\s]+/)[^/?#\\s\"']+"));
 

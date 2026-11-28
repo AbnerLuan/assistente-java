@@ -6126,6 +6126,135 @@
     "summary": "Config"
    }
   },
+  "/api/conta/google/inicio": {
+   "get": {
+    "description": "Começa o login com Google (spec C, C4, D7): gera state, nonce e o verificador PKCE (S256), prende os três ao navegador no cookie __Host-dr_oauth (HttpOnly, Secure, SameSite=Lax, 10 min, assinado) e redireciona (302) para o Google com os escopos openid email profile. 404 com a chave assistente.conta.google.ativo desligada ou sem credenciais.",
+    "operationId": "inicio_api_conta_google_inicio_get",
+    "responses": {
+     "302": {
+      "description": "Found"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Inicio"
+   }
+  },
+  "/api/conta/google/retorno": {
+   "get": {
+    "description": "O retorno do Google (spec C, C4, D7): confere o cookie e o state (uso único), troca o code no endpoint de token com o verificador PKCE, confere o id_token (assinatura pela JWKS, iss, aud, exp, iat, nonce, email_verified) e redireciona para /admin/conta/google#c=<código de troca de uso único, 60 s>. Qualquer falha, inclusive o limite de 10 por IP por minuto e erro de banco, redireciona para /admin/login#erro=google, sem detalhe (nunca JSON). O código só vale com o cookie __Host-dr_troca gravado aqui.",
+    "operationId": "retorno_api_conta_google_retorno_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "code",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "302": {
+      "description": "Found"
+     },
+     "404": {
+      "description": "Not Found"
+     }
+    },
+    "summary": "Retorno"
+   }
+  },
+  "/api/conta/google/trocar": {
+   "post": {
+    "description": "Troca o código de uso único do retorno do Google (60 s, só o hash no banco) pela sessão (spec C, C4, D7): sub já ligado, ou e-mail de identidade verificada (liga o Google), ou e-mail novo (409 aceite_pendente com os documentos; repetir com os aceites cria o cliente pendente, que entra na fila da C3). 410 codigo_invalido (inclusive sem o cookie __Host-dr_troca do navegador do retorno); o 409 aceite_pendente estende o código a 10 min; 401 usuário inativo ou cliente encerrado; 409 conta_existente ou google_ja_ligado; 422 aceites ou e-mail que não servem; 429 acima de 10 por IP por minuto; 503 cadastro_indisponivel.",
+    "operationId": "trocar_api_conta_google_trocar_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "codigo": {
+          "type": "string"
+         },
+         "aceites": {
+          "items": {
+           "properties": {
+            "documento": {
+             "type": "string"
+            },
+            "versao": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "documento",
+            "versao"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "codigo"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "410": {
+      "description": "Gone"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "429": {
+      "description": "Too Many Requests"
+     },
+     "503": {
+      "description": "Service Unavailable"
+     }
+    },
+    "summary": "Trocar"
+   }
+  },
   "/api/conta/senha/esqueci": {
    "post": {
     "description": "Manda o link de redefinição (1 h, uso único) se o e-mail tem identidade verificada. Sempre 202, exista ou não, e o e-mail sai fora da requisição (spec C, C2, D6).",
@@ -9968,6 +10097,1255 @@
      }
     },
     "summary": "Webhook"
+   }
+  },
+  "/api/equipe/planos": {
+   "get": {
+    "description": "Os planos com todas as versões de preço, o motivo e o autor de cada uma, e o preço vigente de cada periodicidade (spec A, D15).",
+    "operationId": "planos_api_equipe_planos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     }
+    },
+    "summary": "Planos"
+   },
+   "post": {
+    "description": "O plano novo nasce inativo, com os preços mensal e anual (centavos) e o motivo (spec A, D15).",
+    "operationId": "criar_plano_api_equipe_planos_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "409": {
+      "description": "Código repetido"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar Plano",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "codigo": {
+          "minLength": 3,
+          "type": "string"
+         },
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         },
+         "nome": {
+          "minLength": 1,
+          "type": "string"
+         },
+         "precos": {
+          "type": "object"
+         }
+        },
+        "required": [
+         "codigo",
+         "nome",
+         "precos",
+         "motivo"
+        ],
+        "title": "PlanoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/planos/{codigo}": {
+   "patch": {
+    "description": "Liga ou desliga o plano e muda o nome; as assinaturas existentes não mudam (spec A, D15).",
+    "operationId": "alterar_plano_api_equipe_planos__codigo__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "codigo",
+      "required": true,
+      "schema": {
+       "title": "Codigo",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Plano não encontrado"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Alterar Plano",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "ativo": {
+          "type": "boolean"
+         },
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         },
+         "nome": {
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "title": "PlanoPatchIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/planos/{codigo}/precos": {
+   "post": {
+    "description": "Uma versão nova de preço, com o que acontece com as assinaturas existentes: novas, todas_em_dias ou todas_agora (spec A, D15).",
+    "operationId": "novo_preco_api_equipe_planos__codigo__precos_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "codigo",
+      "required": true,
+      "schema": {
+       "title": "Codigo",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Plano não encontrado"
+     },
+     "409": {
+      "description": "Já há preço nessa data"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Novo Preco",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "aplicacao": {
+          "enum": [
+           "novas",
+           "todas_em_dias",
+           "todas_agora"
+          ],
+          "type": "string"
+         },
+         "dias_para_existentes": {
+          "maximum": 365,
+          "minimum": 1,
+          "type": "integer"
+         },
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         },
+         "periodicidade": {
+          "enum": [
+           "mensal",
+           "anual"
+          ],
+          "type": "string"
+         },
+         "valor_centavos": {
+          "minimum": 1,
+          "type": "integer"
+         },
+         "vigente_desde": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "periodicidade",
+         "valor_centavos",
+         "aplicacao",
+         "motivo"
+        ],
+        "title": "PrecoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/planos/{codigo}/assinaturas": {
+   "get": {
+    "description": "As assinaturas não canceladas do plano: a versão de preço, o reajuste pendente e se a versão é a vigente (spec A, D15).",
+    "operationId": "assinaturas_do_plano_api_equipe_planos__codigo__assinaturas_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "codigo",
+      "required": true,
+      "schema": {
+       "title": "Codigo",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Plano não encontrado"
+     }
+    },
+    "summary": "Assinaturas Do Plano"
+   }
+  },
+  "/api/equipe/clientes/{id}/cobranca": {
+   "get": {
+    "description": "A assinatura do cliente, as condições, as cobranças e os eventos (spec A, D21).",
+    "operationId": "ficha_da_cobranca_api_equipe_clientes__id__cobranca_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cliente não encontrado"
+     }
+    },
+    "summary": "Ficha Da Cobranca"
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura": {
+   "post": {
+    "description": "Cria a assinatura de um cliente existente em teste, na versão vigente do preço (spec A, A1).",
+    "operationId": "criar_assinatura_api_equipe_clientes__id__assinatura_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Cliente não encontrado"
+     },
+     "409": {
+      "description": "Já tem assinatura não cancelada"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar Assinatura",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "condicoes": {
+          "items": {
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "periodicidade": {
+          "enum": [
+           "mensal",
+           "anual"
+          ],
+          "type": "string"
+         },
+         "plano": {
+          "type": "string"
+         },
+         "teste_ate": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "plano",
+         "periodicidade",
+         "teste_ate"
+        ],
+        "title": "AssinaturaIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura/condicoes": {
+   "post": {
+    "description": "Uma condição comercial do cliente: preço especial, desconto, teste estendido ou cortesia, com motivo e validade (spec A, D15b).",
+    "operationId": "criar_condicao_api_equipe_clientes__id__assinatura_condicoes_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "O cliente não tem assinatura"
+     },
+     "409": {
+      "description": "condicao_sobreposta"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Criar Condicao",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "fim": {
+          "type": "string"
+         },
+         "inicio": {
+          "type": "string"
+         },
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         },
+         "tipo": {
+          "enum": [
+           "preco_especial",
+           "desconto_percentual",
+           "desconto_valor",
+           "teste_estendido",
+           "cortesia"
+          ],
+          "type": "string"
+         },
+         "valor": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "tipo",
+         "motivo"
+        ],
+        "title": "CondicaoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura/condicoes/{cid}/encerrar": {
+   "post": {
+    "description": "Encerra a condição sem apagá-la (spec A, D15b).",
+    "operationId": "encerrar_condicao_api_equipe_clientes__id__assinatura_condicoes__cid__encerrar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "cid",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Cid",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "Condição não encontrada"
+     },
+     "409": {
+      "description": "Já encerrada"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Encerrar Condicao",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "title": "MotivoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/clientes/{id}/pagamentos/manual": {
+   "post": {
+    "description": "A baixa manual de uma cobrança (Pix direto), com motivo e membro (spec A, A1).",
+    "operationId": "baixa_manual_api_equipe_clientes__id__pagamentos_manual_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "O cliente não tem assinatura"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Baixa Manual",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         },
+         "pago_em": {
+          "type": "string"
+         },
+         "valor_centavos": {
+          "minimum": 1,
+          "type": "integer"
+         },
+         "vencimento": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "valor_centavos",
+         "vencimento",
+         "pago_em",
+         "motivo"
+        ],
+        "title": "BaixaIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura/suspender": {
+   "post": {
+    "description": "A equipe suspende a assinatura e o cliente fica suspenso (spec A, D3).",
+    "operationId": "suspender_assinatura_api_equipe_clientes__id__assinatura_suspender_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "O cliente não tem assinatura"
+     },
+     "409": {
+      "description": "Estado não permite"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Suspender Assinatura",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "title": "MotivoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura/reativar": {
+   "post": {
+    "description": "A equipe reativa a assinatura que ela mesma suspendeu (spec A, D7).",
+    "operationId": "reativar_assinatura_api_equipe_clientes__id__assinatura_reativar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "O cliente não tem assinatura"
+     },
+     "409": {
+      "description": "Estado não permite"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reativar Assinatura",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "title": "MotivoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura/cancelar": {
+   "post": {
+    "description": "Cancela agora ou no fim do período (spec A, D6).",
+    "operationId": "cancelar_assinatura_api_equipe_clientes__id__assinatura_cancelar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "O cliente não tem assinatura"
+     },
+     "409": {
+      "description": "Já cancelada"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancelar Assinatura",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "motivo": {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+         },
+         "quando": {
+          "enum": [
+           "agora",
+           "fim_do_periodo"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "motivo"
+        ],
+        "title": "CancelamentoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/cobranca/previa": {
+   "get": {
+    "description": "As assinaturas cujo estado calculado hoje difere do gravado, sem gravar nada (spec A, D5).",
+    "operationId": "previa_da_regua_api_equipe_cobranca_previa_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     }
+    },
+    "summary": "Previa Da Regua"
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura/asaas": {
+   "post": {
+    "description": "Liga a cobrança do cliente no Asaas: cliente, assinatura e a primeira fatura (spec A, A2, D14).",
+    "operationId": "ligar_no_asaas_api_equipe_clientes__id__assinatura_asaas_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "O cliente não tem assinatura"
+     },
+     "409": {
+      "description": "Já ligada"
+     },
+     "502": {
+      "description": "asaas_indisponivel"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ligar No Asaas",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "forma": {
+          "enum": [
+           "cartao",
+           "boleto"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "forma"
+        ],
+        "title": "FormaIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/clientes/{id}/assinatura/asaas/sincronizar": {
+   "post": {
+    "description": "Lê as cobranças do cliente no Asaas e as aplica (spec A, A2).",
+    "operationId": "sincronizar_com_o_asaas_api_equipe_clientes__id__assinatura_asaas_sincronizar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "404": {
+      "description": "O cliente não tem assinatura"
+     },
+     "409": {
+      "description": "Não ligada"
+     },
+     "502": {
+      "description": "asaas_indisponivel"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Sincronizar Com O Asaas"
+   }
+  },
+  "/api/conta/cobranca": {
+   "get": {
+    "description": "O que o cliente vê da própria cobrança: a faixa para todos, o resto só para o responsável (spec A, D19).",
+    "operationId": "cobranca_do_cliente_api_conta_cobranca_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Cobranca Do Cliente"
+   }
+  },
+  "/api/asaas/webhook": {
+   "post": {
+    "description": "O webhook do Asaas, autenticado só pelo token no cabeçalho asaas-access-token; grava o evento antes de responder (spec A, A3, D11).",
+    "operationId": "webhook_do_asaas_api_asaas_webhook_post",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "404": {
+      "description": "Webhook desligado"
+     },
+     "503": {
+      "description": "Não gravou: o Asaas reentrega"
+     }
+    },
+    "summary": "Webhook Do Asaas"
    }
   }
  }

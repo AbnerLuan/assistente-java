@@ -25,8 +25,8 @@ import br.com.confirmia.assistente.base.seguranca.SemSessao;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * CA04.12 (D3): sem ADMIN_PASSWORD a aplicação não sobe e a mensagem não leva valor algum (mesmo estilo de subida de
- * numeros/SubidaDaAplicacaoTest); e CA04.11 (a subida falha se uma rota /api/** do Java está fora do catálogo).
+ * CA04.12 (D3, mudada pela spec X): a ADMIN_PASSWORD não existe mais, então a aplicação sobe sem ela e a que sobrar no ambiente nunca é lida nem vaza (mesmo estilo
+ * de subida de numeros/SubidaDaAplicacaoTest); e CA04.11 (a subida falha se uma rota /api/** do Java está fora do catálogo).
  * Portado de test_api.py::test_configuracao_incompleta_503 (aqui vira falha de subida) e
  * test_spec13_permissoes.py::test_ca13_1_*.
  */
@@ -40,7 +40,10 @@ class ConfiguracaoDaSubidaTest {
 	static ConfigurableApplicationContext subir(Map<String, String> propriedades, Map<String, String> ambiente,
 			Class<?>... extras) {
 		var args = new ArrayList<String>();
-		args.add("--spring.datasource.url=" + PostgresDeTeste.migrado().url());
+		var banco = PostgresDeTeste.migrado();
+		// o dono da equipe (senha dos testes) já está no banco, como em produção; a subida não o cria mais (spec X)
+		PostgresDeTeste.semearODono(banco);
+		args.add("--spring.datasource.url=" + banco.url());
 		args.add("--server.port=0");
 		args.add("--spring.main.banner-mode=off");
 		propriedades.forEach((k, v) -> args.add("--" + k + "=" + v));
@@ -82,33 +85,28 @@ class ConfiguracaoDaSubidaTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"", " ", "   ", "\t"})
-	void ca04_12_admin_password_vazia_ou_em_branco_derruba_a_subida_sem_valor_algum(String valor, CapturedOutput saida) {
-		assertThatThrownBy(() -> subir(props("assistente.admin-password", valor), Map.of())).satisfies(e -> {
-			assertThat(mensagens(e)).contains("ADMIN_PASSWORD");
-			assertThat(mensagens(e)).doesNotContain(JWT_FORTE).doesNotContain("chave-evolution-falsa");
-		});
+	@ValueSource(strings = {"", " ", "   ", "	"})
+	void cax2_admin_password_vazia_ou_em_branco_nao_derruba_a_subida_nem_vaza_valor(String valor, CapturedOutput saida) {
+		try (var ctx = subir(props("assistente.admin-password", valor), Map.of("ADMIN_PASSWORD", valor))) {
+			assertThat(ctx.isRunning()).isTrue();
+		}
 		assertThat(saida.getAll()).doesNotContain(JWT_FORTE).doesNotContain("chave-evolution-falsa");
 	}
 
 	@Test
-	void ca04_12_ausente_pelo_caminho_de_producao_derruba_a_subida() {
-		// o placeholder do application.properties de produção, sem a variável no ambiente (nem padrão)
-		assertThatThrownBy(() -> subir(props("assistente.admin-password", "${ADMIN_PASSWORD}"), Map.of()))
-				.satisfies(e -> assertThat(mensagens(e)).contains("ADMIN_PASSWORD").doesNotContain(JWT_FORTE));
-	}
-
-	@Test
-	void ca04_12_variavel_de_ambiente_vazia_pelo_caminho_de_producao_derruba_a_subida() {
-		assertThatThrownBy(() -> subir(props("assistente.admin-password", "${ADMIN_PASSWORD}"),
-				Map.of("ADMIN_PASSWORD", ""))).satisfies(e -> assertThat(mensagens(e)).contains("ADMIN_PASSWORD"));
-	}
-
-	@Test
-	void ca04_12_variavel_de_ambiente_preenchida_pelo_caminho_de_producao_sobe() {
-		try (var ctx = subir(props("assistente.admin-password", "${ADMIN_PASSWORD}"),
-				Map.of("ADMIN_PASSWORD", "valor-sintetico-do-dono"))) {
+	void cax2_sem_a_variavel_pelo_caminho_de_producao_a_subida_sobe() {
+		try (var ctx = subir(props("assistente.admin-password", "${ADMIN_PASSWORD}"), Map.of())) {
 			assertThat(ctx.isRunning()).isTrue();
+		}
+	}
+
+	@Test
+	void cax2_variavel_de_ambiente_preenchida_nao_e_lida_o_dono_continua_sendo_o_do_banco() throws Exception {
+		String valor = "valor-sintetico-do-dono";
+		try (var ctx = subir(props("assistente.admin-password", "${ADMIN_PASSWORD}"), Map.of("ADMIN_PASSWORD", valor))) {
+			assertThat(ctx.isRunning()).isTrue();
+			assertThat(loginDoDono(ctx, valor)).as("a variável não vira senha de ninguém").isEqualTo(401);
+			assertThat(loginDoDono(ctx, PostgresDeTeste.SENHA_DO_DONO)).as("a senha do dono é a do banco").isEqualTo(200);
 		}
 	}
 
@@ -126,7 +124,7 @@ class ConfiguracaoDaSubidaTest {
 	@Test
 	void ca04_12_a_senha_do_dono_nunca_aparece_na_saida_da_subida(CapturedOutput saida) {
 		String valor = "valor-secreto-do-dono-0001";
-		try (var ctx = subir(props("assistente.admin-password", valor), Map.of())) {
+		try (var ctx = subir(props("assistente.admin-password", valor), Map.of("ADMIN_PASSWORD", valor))) {
 			assertThat(ctx.isRunning()).isTrue();
 		}
 		assertThat(saida.getAll()).doesNotContain(valor);
@@ -222,7 +220,7 @@ class ConfiguracaoDaSubidaTest {
 	}
 
 	private static int loginDoDono(ConfigurableApplicationContext ctx, String senha) throws Exception {
-		var corpo = "{\"senha\": " + new tools.jackson.databind.ObjectMapper().writeValueAsString(senha) + "}";
+		var corpo = "{\"usuario\": \"dono\", \"senha\": " + new tools.jackson.databind.ObjectMapper().writeValueAsString(senha) + "}";
 		return mvcDe(ctx)
 				.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
 						.contentType("application/json")
@@ -236,7 +234,7 @@ class ConfiguracaoDaSubidaTest {
 		long agora = java.time.Instant.now().getEpochSecond();
 		var base64 = java.util.Base64.getUrlEncoder().withoutPadding();
 		String corpo = base64.encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8))
-				+ "." + base64.encodeToString(("{\"sub\":\"admin\",\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}")
+				+ "." + base64.encodeToString(("{\"sub\":\"e:1\",\"v\":1,\"iat\":" + agora + ",\"exp\":" + (agora + 3600) + "}")
 						.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 		String token = corpo + "." + hmacBase64Url(segredo, corpo);
 		return mvcDe(ctx)
@@ -248,22 +246,12 @@ class ConfiguracaoDaSubidaTest {
 	}
 
 	@Test
-	void ca04_12_admin_password_com_placeholder_irresoluvel_sobe_e_o_login_usa_o_valor_literal() throws Exception {
+	void cax2_admin_password_com_placeholder_no_ambiente_e_ignorada_e_nunca_entra_no_login() throws Exception {
 		String literal = "x${nao_existe}y-sintetica";
 		try (var ctx = subir(linhaDeProducao("assistente.admin-password"), Map.of("ADMIN_PASSWORD", literal))) {
 			assertThat(ctx.isRunning()).isTrue();
-			assertThat(loginDoDono(ctx, literal)).isEqualTo(200);
+			assertThat(loginDoDono(ctx, literal)).isEqualTo(401);
 			assertThat(loginDoDono(ctx, "xy-sintetica")).isEqualTo(401);
-		}
-	}
-
-	@Test
-	void ca04_12_admin_password_com_variavel_existente_nao_e_expandida() throws Exception {
-		String literal = "abc${" + VAR_EXPANSIVEL + "}x";
-		String expandida = "abc" + VALOR_EXPANDIDO + "x";
-		try (var ctx = subir(linhaDeProducao("assistente.admin-password"), ambienteCom("ADMIN_PASSWORD", literal))) {
-			assertThat(loginDoDono(ctx, literal)).isEqualTo(200);
-			assertThat(loginDoDono(ctx, expandida)).isEqualTo(401);
 		}
 	}
 

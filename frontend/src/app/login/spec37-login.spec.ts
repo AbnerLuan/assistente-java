@@ -1,5 +1,4 @@
-// Spec 37, CA37.13: o login mostra "Usuário" e o link "Entrar como administrador", que esconde o campo.
-// Os dois caminhos fazem login. API simulada (HttpTestingController).
+// Spec 37, CA37.13 (mudada pela spec X): o login mostra "Usuário" e "Senha"; o link "Entrar como administrador" saiu e o login sem usuário não envia. API simulada (HttpTestingController).
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -63,36 +62,24 @@ async function abrir(): Promise<ComponentFixture<LoginPage>> {
   return f;
 }
 
-const alternar = (f: ComponentFixture<unknown>) => q<HTMLButtonElement>(f, '[data-alternar-administrador]')!;
 const resposta = { token: 'tok-exemplo', expira_em: new Date(Date.now() + 3_600_000).toISOString() };
 
-describe('CA37.13 login: Usuário e Entrar como administrador', () => {
-  it('CA37.13 o campo se chama "Usuário" (sem "opcional") e o link do administrador existe', async () => {
+describe('CA37.13 login: Usuário e senha (spec X)', () => {
+  it('CAX.4 o campo se chama "Usuário" (sem "opcional") e o link do administrador não existe mais', async () => {
     const f = await abrir();
     expect((el(f).querySelector('label[for="usuario"]')?.textContent ?? '').trim()).toBe('Usuário');
-    expect((alternar(f).textContent ?? '').trim()).toBe('Entrar como administrador');
+    expect(q(f, '[data-alternar-administrador]')).toBeNull();
+    expect(el(f).textContent).not.toContain('Entrar como administrador');
     expect(el(f).textContent).not.toContain('opcional');
   });
 
-  it('CA37.13 o link esconde o campo Usuário, vira "Entrar com usuário" e volta a mostrar', async () => {
+  it('CAX.4 o dono entra com usuário e senha e vai para / (tela inicial)', async () => {
     const f = await abrir();
-    alternar(f).click();
-    await estabilizar(f);
-    expect(q(f, '#usuario')).toBeNull();
-    expect((alternar(f).textContent ?? '').trim()).toBe('Entrar com usuário');
-    alternar(f).click();
-    await estabilizar(f);
-    expect(q(f, '#usuario')).not.toBeNull();
-  });
-
-  it('CA37.13 administrador: entra só com a senha (corpo sem usuário) e vai para / (tela inicial)', async () => {
-    const f = await abrir();
-    alternar(f).click();
-    await estabilizar(f);
+    await digitar(f, '#usuario', 'dono');
     await digitar(f, '#senha', 'senha-exemplo-1');
     await enviar(f);
     const r = http.expectOne(LOGIN);
-    expect(r.request.body).toEqual({ senha: 'senha-exemplo-1' });
+    expect(r.request.body).toEqual({ usuario: 'dono', senha: 'senha-exemplo-1' });
     r.flush(resposta);
     await estabilizar(f);
     await TestBed.inject(Router).navigated;
@@ -113,7 +100,7 @@ describe('CA37.13 login: Usuário e Entrar como administrador', () => {
     expect(TestBed.inject(Router).url).toBe('/');
   });
 
-  it('CA37.13 modo comum sem usuário: não envia, marca o campo e foca nele (nunca entra como administrador)', async () => {
+  it('CAX.4 sem usuário: não envia, marca o campo e pede o usuário', async () => {
     const f = await abrir();
     document.body.appendChild(el(f));
     await digitar(f, '#senha', 'senha-exemplo-1');
@@ -121,26 +108,17 @@ describe('CA37.13 login: Usuário e Entrar como administrador', () => {
     http.expectNone(LOGIN);
     expect(q(f, '#usuario')!.getAttribute('aria-invalid')).toBe('true');
     expect(el(f).textContent).toContain('Informe o usuário');
+    expect(el(f).textContent).not.toContain('administrador.');
     el(f).remove();
   });
 
-  it('CA37.13 voltar de administrador para usuário não reaproveita o usuário digitado antes', async () => {
+  it('CAX.4 o 401 mostra o texto de usuário ou senha incorretos', async () => {
     const f = await abrir();
-    await digitar(f, '#usuario', 'ana.exemplo');
-    alternar(f).click();
-    await estabilizar(f);
+    await digitar(f, '#usuario', 'dono');
     await digitar(f, '#senha', 'senha-exemplo-1');
     await enviar(f);
-    // no modo administrador o corpo não leva usuário, mesmo com um digitado antes
-    const r = http.expectOne(LOGIN);
-    expect(r.request.body).toEqual({ senha: 'senha-exemplo-1' });
-    r.flush({ detail: 'x' }, { status: 401, statusText: 'x' });
+    http.expectOne(LOGIN).flush({ detail: 'x' }, { status: 401, statusText: 'x' });
     await estabilizar(f);
-    expect((el(f).textContent ?? '')).toContain('Senha incorreta');
-  });
-
-  it('CA37.13 o texto de ajuda do Usuário cita o administrador pelo botão', async () => {
-    const f = await abrir();
-    expect(el(f).querySelector('[data-apoio="login.usuario"]')?.textContent).toContain('Entrar como administrador');
+    expect((el(f).textContent ?? '')).toContain('Usuário ou senha incorretos');
   });
 });

@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 import br.com.confirmia.assistente.base.teste.TesteBase;
+import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -145,7 +146,7 @@ class ContratoDeLogsTest extends TesteBase {
 			}
 			if (nome.equals("auto")) {
 				assertThat(padrao.asBoolean()).isFalse();
-				jdbc.sql("DELETE FROM painel_auditoria").update();
+				PostgresDeTeste.comoDono("TRUNCATE painel_auditoria"); // a aplicação não apaga a auditoria (V28): limpa o dono
 				pegarComoDono();
 				assertThat(alvos()).containsExactly("{\"nivel\": \"INFO\"}"); // sem auto = leitura manual
 			}

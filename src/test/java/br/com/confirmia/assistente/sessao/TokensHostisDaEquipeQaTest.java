@@ -44,8 +44,8 @@ class TokensHostisDaEquipeQaTest extends BaseDaEquipe {
 	// --- admin de antes da F4a ---
 
 	@Test
-	void caf4_9_admin_antigo_vale_ate_o_ultimo_segundo_do_exp_e_nao_vale_nem_no_segundo_do_exp() {
-		var claims = padrao("admin", null);
+	void caf4_9_token_do_dono_vale_ate_o_ultimo_segundo_do_exp_e_nao_vale_nem_no_segundo_do_exp() {
+		var claims = padrao("e:1", 1L);
 		claims.put("exp", agoraEpoch() + 1);
 		String token = assinarMapa(claims);
 		assertThat(status(obter("/api/eu", token))).as("um segundo antes do exp").isEqualTo(200);
@@ -218,23 +218,20 @@ class TokensHostisDaEquipeQaTest extends BaseDaEquipe {
 	// --- janela de transição: o admin antigo e a senha redefinida ---
 
 	@Test
-	void caf4_8_o_admin_antigo_sobrevive_a_redefinicao_de_senha_e_o_renovar_o_converte_numa_sessao_nova_REGISTRO_DE_RISCO() {
-		// Caracteriza o que a D6 aceita (tokens admin valem até o exp, o renovar os converte): a redefinição de senha pela CLI sobe a versao_sessao, mas o admin
-		// não tem versão e continua valendo; renovado, vira e:1 com a versão NOVA e a sessão dura até 7 dias do login original. Quem redefine a senha porque
-		// suspeita de um token roubado de antes da F4a precisa saber disto (ver o relatório do QA).
-		String admin = tokenDoDonoComIat();
+	void cax2_o_admin_antigo_da_401_antes_e_depois_da_redefinicao_e_o_renovar_nao_o_converte() {
+		// Spec X: o token admin não vale mais (a janela de risco da D6 acabou); a redefinição de senha sobe a versao_sessao e derruba o e:1 da versão antiga
+		String admin = tokenAdminAntigo();
+		assertThat(status(obter("/api/eu", admin))).isEqualTo(401);
 		naEquipe("UPDATE equipe.membro SET senha_hash = senha_hash, versao_sessao = versao_sessao + 1 WHERE id = 1");
-		assertThat(status(obter("/api/eu", admin))).as("o admin de antes não cai com a redefinição").isEqualTo(200);
+		assertThat(status(obter("/api/eu", admin))).isEqualTo(401);
 		assertThat(status(obter("/api/eu", tokenDoDonoDaEquipe()))).as("o e:1 da versão antiga cai").isEqualTo(401);
-		var renovado = semCorpo("POST", "/api/auth/renovar", admin);
-		assertThat(status(renovado)).isEqualTo(200);
-		assertThat(claims(tokenDe(renovado)).get("v").asLong()).isEqualTo(2);
+		assertThat(status(semCorpo("POST", "/api/auth/renovar", admin))).isEqualTo(401);
 	}
 
 	@Test
 	void caf4_8_dono_desativado_derruba_admin_antigo_e_e1_em_todas_as_rotas() {
 		naEquipe("UPDATE equipe.membro SET ativo = false WHERE papel = 'dono'");
-		for (String token : new String[]{tokenDoDonoComIat(), tokenDoDonoDaEquipe()}) {
+		for (String token : new String[]{tokenDoDonoComIat(), tokenDoDonoDaEquipe(), tokenAdminAntigo()}) {
 			for (String[] rota : ROTAS) {
 				assertThat(chamar(rota, token)).as("%s %s", rota[0], rota[1]).isEqualTo(401);
 			}

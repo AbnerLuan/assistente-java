@@ -163,12 +163,12 @@ class ClienteContraACamadaQaTest extends BaseDaEquipe {
 
 	@Test
 	void caf4_17_login_do_dono_com_o_authorization_de_b_no_cabecalho_da_o_mesmo_resultado_de_sempre_e_nao_500() {
-		var certa = comoB("POST", "/api/auth/login", tokenB, "{\"senha\": \"" + adminPassword + "\"}");
+		var certa = comoB("POST", "/api/auth/login", tokenB, "{\"usuario\": \"dono\", \"senha\": \"" + adminPassword + "\"}");
 		assertThat(status(certa)).isEqualTo(200);
 		assertThat(claims(tokenDe(certa)).get("sub").asString()).isEqualTo("e:1");
-		var errada = comoB("POST", "/api/auth/login", tokenB, "{\"senha\": \"errada\"}");
+		var errada = comoB("POST", "/api/auth/login", tokenB, "{\"usuario\": \"dono\", \"senha\": \"errada\"}");
 		assertThat(status(errada)).isEqualTo(401);
-		assertThat(detalhe(errada)).isEqualTo("Senha errada");
+		assertThat(detalhe(errada)).isEqualTo(ERRO_LOGIN);
 		var usuario = comoB("POST", "/api/auth/login", tokenB, "{\"usuario\": \"dono\", \"senha\": \"errada\"}");
 		assertThat(status(usuario)).isEqualTo(401);
 		assertThat(detalhe(usuario)).isEqualTo(ERRO_LOGIN);
@@ -184,7 +184,7 @@ class ClienteContraACamadaQaTest extends BaseDaEquipe {
 	@Test
 	void caf4_17_o_login_de_b_nao_deixa_a_camada_aberta_para_o_pedido_seguinte_de_b() {
 		for (int i = 0; i < 3; i++) {
-			assertThat(status(comoB("POST", "/api/auth/login", tokenB, "{\"senha\": \"" + adminPassword + "\"}"))).isEqualTo(200);
+			assertThat(status(comoB("POST", "/api/auth/login", tokenB, "{\"usuario\": \"dono\", \"senha\": \"" + adminPassword + "\"}"))).isEqualTo(200);
 			var eu = comoB("GET", "/api/eu", tokenB, null);
 			assertThat(status(eu)).isEqualTo(200);
 			assertThat(corpo(eu).get("login").asString()).isEqualTo("b.admin");

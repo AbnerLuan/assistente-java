@@ -27,7 +27,7 @@ class MapaDeVariaveisTest {
 	/** Lidas pelo Java (mesmo nome do Python), exceto as "novas" da 18b/18c (TRANSCRITOR_URL, DOCS_DIR, PAINEL_DIR). */
 	private static final Set<String> LIDAS = Set.of("PERFIL", "ASSISTENTE_DB_URL", "ASSISTENTE_DB_USUARIO", "ASSISTENTE_DB_SENHA", "ASSISTENTE_DB_DONO_USUARIO",
 			"ASSISTENTE_DB_DONO_SENHA", "ASSISTENTE_FUSO", "EVOLUTION_URL", "EVOLUTION_KEY", "EVOLUTION_INSTANCE",
-			"BOT_URL_INTERNA", "WEBHOOK_SECRET", "JWT_SECRET", "ADMIN_PASSWORD", "PAINEL_MASTER_SECRET", "PAINEL_OUTRO_URL", "MEU_NUMERO",
+			"BOT_URL_INTERNA", "WEBHOOK_SECRET", "JWT_SECRET", "PAINEL_MASTER_SECRET", "PAINEL_OUTRO_URL", "MEU_NUMERO",
 			"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CENTRAL_URL", "CENTRAL_TOKEN", "CENTRAL_NUMERO", "HC_NUMEROS_URL",
 			"TRANSCRITOR_URL", "DOCS_DIR", "PAINEL_DIR");
 	/** "Nao lida", com o motivo: BOT_LID so o bootstrap usa (D5); WHISPER_* sao do transcritor (18c). */
@@ -40,8 +40,12 @@ class MapaDeVariaveisTest {
 			// spec C, C2: o cadastro por e-mail (a chave geral, o endereço dos links, a equipe que recebe os avisos e o provedor de e-mail)
 			"EMAIL_API_KEY", "CADASTRO_ABERTO", "ENDERECO_PUBLICO_DO_PAINEL", "EMAIL_DA_EQUIPE", "EMAIL_PROVEDOR", "EMAIL_URL", "EMAIL_REMETENTE",
 			"EMAIL_RESPONDER_PARA",
+			// spec C, C4: entrar com Google (a chave e as credenciais do cliente OAuth; o segredo nunca vai a log, resposta, prompt ou banco)
+			"GOOGLE_LOGIN_ATIVO", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
 			// retomada: o segredo do HMAC da lista de supressão
-			"RETOMADA_SUPRESSAO_SEGREDO");
+			"RETOMADA_SUPRESSAO_SEGREDO",
+			// spec A, cobrança: o modo da régua, as chaves do Asaas e do webhook, a URL e os dois segredos (a chave da API e o token do webhook nunca vão a log, resposta, prompt ou banco)
+			"COBRANCA_REGUA_MODO", "ASAAS_ATIVO", "ASAAS_URL", "ASAAS_WEBHOOK_ATIVO", "ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN");
 	/** Do processo ou da imagem, sem leitura no codigo. */
 	private static final Set<String> DA_IMAGEM = Set.of("TZ", "SERVER_PORT");
 

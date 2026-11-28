@@ -41,7 +41,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * O ciclo de sessão do painel (rotas.py:375-410 e 622-697): login, renovar, troca da própria senha e /api/eu. O hash da
  * senha, o token e as senhas nunca vão para log, resposta de erro nem auditoria. Desde a F4 (spec F4, D6 e D7) o dono é o membro {@code dono} da camada da
- * equipe: o login só com a senha confere o hash dele no banco (a {@code ADMIN_PASSWORD} só o cria, na subida), com o mesmo contrato de antes.
+ * equipe e entra com usuário e senha, como qualquer membro. O login sem {@code usuario} dá 401 (spec X).
  */
 @RestController
 class SessaoController {
@@ -98,24 +98,8 @@ class SessaoController {
 		if (corpo.usuario() != null && !PythonTexto.strip(corpo.usuario()).isEmpty()) {
 			return loginDeUsuario(corpo, ip);
 		}
-		return loginDoDono(corpo, ip);
-	}
-
-	/**
-	 * O formulário só com a senha: confere o hash do membro {@code dono} (scrypt, fora da seção crítica do bloqueio; ele é relido depois, como no login de
-	 * usuário). Sem dono ativo confere um hash falso (o mesmo custo) e dá o mesmo {@code 401 "Senha errada"}; toda falha conta no bloqueio por IP.
-	 */
-	private Map<String, String> loginDoDono(ModelosDeSessao.LoginIn corpo, String ip) {
-		Optional<MembroDaEquipe> dono = equipe.dono();
-		String guardado = dono.isPresent() && dono.get().ativo() ? dono.get().senhaHash() : SenhaScrypt.hashFalso();
-		// O scrypt (HMAC) trata "senha" e "senha com NUL no fim" como a mesma chave; a ADMIN_PASSWORD de antes comparava byte a byte e nunca aceitou o NUL, e nenhuma senha de ambiente o tem
-		boolean confere = SenhaScrypt.confere(corpo.senha(), guardado) && corpo.senha().indexOf('\0') < 0;
-		Optional<MembroDaEquipe> atual = equipe.dono();
-		boolean falhou = !confere || atual.isEmpty() || !atual.get().ativo() || !atual.get().senhaHash().equals(guardado);
-		if (bloqueio.conferirEContar(ip, null, () -> falhou)) {
-			throw new ErroHttp(401, "Senha errada");
-		}
-		return sessaoDoMembro(atual.get(), ip);
+		// Sem `usuario` (o formulário só com a senha acabou, spec X): o mesmo 401, com o mesmo custo de scrypt e contando no bloqueio
+		return conferirLogin(corpo, ip, null, false);
 	}
 
 	private Map<String, String> sessaoDoMembro(MembroDaEquipe membro, String ip) {
@@ -205,7 +189,7 @@ class SessaoController {
 		Long versao = v != null && v.isIntegralNumber() && v.canConvertToLong() ? v.asLong() : null;
 		SessaoDaEquipe doMembro = sessao.equipe();
 		if (doMembro != null) {
-			// O membro (e o admin de antes da F4, que vale como o dono) renova como e:<id>, com a versão que o banco tem agora
+			// O membro renova como e:<id>, com a versão que o banco tem agora
 			if (doMembro.comAcesso()) {
 				throw ErroHttp.tokenInvalido();
 			}

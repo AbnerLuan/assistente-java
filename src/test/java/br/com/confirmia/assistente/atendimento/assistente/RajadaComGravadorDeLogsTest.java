@@ -29,6 +29,8 @@ class RajadaComGravadorDeLogsTest extends BaseDaAssistente {
 	@DynamicPropertySource
 	static void bancoProprio(DynamicPropertyRegistry registro) {
 		var banco = PostgresDeTeste.migrado();
+		// a subida não cria mais o dono (spec X)
+		PostgresDeTeste.semearODono(banco);
 		registro.add("spring.datasource.url", banco::url);
 	}
 

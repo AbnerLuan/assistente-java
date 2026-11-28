@@ -37,6 +37,10 @@ final class ModelosDaConta {
 	record RedefinicaoIn(String token, String senha) {
 	}
 
+	/** A troca do código do Google (C4): o código e, na segunda volta do usuário novo, os aceites ({@code null} na primeira). */
+	record TrocaDoGoogleIn(String codigo, @Nullable List<AceiteDoPedido> aceites) {
+	}
+
 	/** Só o campo isca, lido antes do resto: preenchido, o cadastro responde 202 sem validar nem gravar nada. */
 	static boolean iscaPreenchida(JsonNode corpo) {
 		if (!corpo.isObject()) {
@@ -104,6 +108,21 @@ final class ModelosDaConta {
 		String senha = obrigatorio(obj, "senha", base, erros, false, null, LIMITE_SENHA_RECEBIDA);
 		Pydantic.extraProibido(erros, base, obj, Set.of("token", "senha"));
 		return erros.tamanho() > antes ? null : new RedefinicaoIn(Objects.requireNonNull(token), Objects.requireNonNull(senha));
+	}
+
+	static @Nullable TrocaDoGoogleIn lerTrocaDoGoogle(JsonNode corpo, Erros erros) {
+		var base = Pydantic.loc("body");
+		JsonNode obj = Pydantic.objeto(erros, base, corpo);
+		if (obj == null) {
+			return null;
+		}
+		int antes = erros.tamanho();
+		@Nullable
+		String codigo = obrigatorio(obj, "codigo", base, erros, false, null, LIMITE_TOKEN);
+		@Nullable
+		List<AceiteDoPedido> aceites = obj.get("aceites") == null || obj.get("aceites").isNull() ? null : lerAceites(obj, base, erros);
+		Pydantic.extraProibido(erros, base, obj, Set.of("codigo", "aceites"));
+		return erros.tamanho() > antes ? null : new TrocaDoGoogleIn(Objects.requireNonNull(codigo), aceites);
 	}
 
 	private static @Nullable String lerEmail(JsonNode obj, List<Object> base, Erros erros) {

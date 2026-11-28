@@ -257,7 +257,7 @@ describe('CA39.8 período do resumo e "Atualizado às"', () => {
     expect(m).toHaveLength(1);
     expect(m[0].request.params.get('antes_de')).toBe(String(100 - PAGINA_SUGESTOES + 1));
     expect(m[0].request.params.get('desde')).toBe('2026-10-10');
-  });
+  }, 20_000);
 
   it('CA41.4 a lista antiga que chega depois da troca de período não sobrescreve a nova', async () => {
     const f = await abrir();

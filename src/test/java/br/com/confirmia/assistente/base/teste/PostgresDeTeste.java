@@ -484,7 +484,8 @@ public final class PostgresDeTeste {
 	 */
 	public static void semearODono(Banco banco) {
 		try (Connection c = banco.comoDonoNaCamada().getConnection(); Statement s = c.createStatement()) {
-			s.execute("TRUNCATE equipe.membro, equipe.ativacao, equipe.pagamento, equipe.assinatura, equipe.plano, equipe.conta RESTART IDENTITY CASCADE");
+			s.execute(
+					"TRUNCATE equipe.membro, equipe.ativacao, equipe.pagamento, equipe.assinatura, equipe.plano, equipe.conta, equipe.evento_asaas RESTART IDENTITY CASCADE");
 			try (var inserir = c.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
 					+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
 				inserir.setString(1, LOGIN_DO_DONO);
@@ -502,7 +503,8 @@ public final class PostgresDeTeste {
 		try (Statement s = dono.createStatement()) {
 			s.execute("select set_config('app.camada', 'equipe', false)");
 			try {
-				s.execute("TRUNCATE equipe.membro, equipe.ativacao, equipe.pagamento, equipe.assinatura, equipe.plano, equipe.conta RESTART IDENTITY CASCADE");
+				s.execute(
+						"TRUNCATE equipe.membro, equipe.ativacao, equipe.pagamento, equipe.assinatura, equipe.plano, equipe.conta, equipe.evento_asaas RESTART IDENTITY CASCADE");
 				try (var inserir = dono.prepareStatement("INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) "
 						+ "VALUES (?, 'Administrador', ?, 'dono', FALSE, now(), now())")) {
 					inserir.setString(1, LOGIN_DO_DONO);
@@ -518,7 +520,7 @@ public final class PostgresDeTeste {
 
 	/**
 	 * O dono do banco compartilhado com a senha que o contexto de teste usa na ADMIN_PASSWORD (a semente da subida a criaria assim). A padrão já está lá
-	 * ({@link #limpar}); outra (um contexto com {@code assistente.admin-password} próprio) troca o hash do dono.
+	 * ({@link #limpar}); outra (um contexto com {@code assistente.teste.senha-do-dono} próprio) troca o hash do dono.
 	 */
 	public static synchronized void semearODonoComSenha(String senha) {
 		if (senha == null || senha.isBlank() || senha.equals(SENHA_DO_DONO)) {

@@ -178,6 +178,31 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
     fixture.destroy();
   });
 
+  it('com a assinatura (spec A, D19), o responsável vê plano, valor, próximo vencimento, aviso de reajuste e as faturas', async () => {
+    const { el, fixture } = await abrirPlano(PAINEL, USO, {
+      estado: 'ativa',
+      plano: 'Essencial',
+      valor_centavos: 29700,
+      proximo_vencimento: '2026-12-20',
+      reajuste_em: '2027-01-20',
+      reajuste_valor_centavos: 35000,
+      condicao_ate: '2026-12-31',
+      historico: [
+        { vencimento: '2026-11-20', valor_centavos: 29700, forma: 'cartao', estado: 'pago', pago_em: '2026-11-20', link_fatura: 'https://exemplo.invalid/f/1' },
+        { vencimento: '2026-12-20', valor_centavos: 29700, forma: 'cartao', estado: 'pendente', pago_em: null, link_fatura: 'https://exemplo.invalid/f/2' },
+      ],
+    });
+    expect(texto(el.querySelector('[data-plano]'))).toBe('Essencial');
+    expect(texto(el.querySelector('[data-valor]'))).toContain('297,00');
+    expect(texto(el.querySelector('[data-vencimento]'))).toBe('20/12/2026');
+    expect(texto(el.querySelector('[data-reajuste]'))).toContain('350,00');
+    expect(texto(el.querySelector('[data-condicao]'))).toContain('31/12/2026');
+    expect(el.querySelectorAll('[data-historico] li').length).toBe(2);
+    expect(el.querySelectorAll('[data-historico] a').length).toBe(1);
+    expect(el.querySelector('[data-em-breve]')).toBeNull();
+    fixture.destroy();
+  });
+
   it('outro usuário da clínica vê o uso e não vê a assinatura nem o Pagar', async () => {
     const { el, fixture } = await abrirPlano(DE_OUTRO_USUARIO, USO, {
       estado: 'atrasada',

@@ -345,12 +345,24 @@ abstract class RotasEntreClientesBase extends TesteBase {
 		assertThat(falhas).as("rotas que deixaram B ver ou alterar algo de A").isEmpty();
 		// CAF4.17: nenhuma resposta, de nenhuma rota do contrato, traz dado de tabela da camada da equipe
 		for (String sentinela : SENTINELAS_DA_EQUIPE) {
-			assertThat(respostas.stream().filter(r -> r.contains(sentinela)).toList()).as("respostas com o sentinela " + sentinela).isEmpty();
+			assertThat(respostas.stream().filter(r -> r.contains(sentinela) && !daPropriaCobranca(r, sentinela)).toList())
+					.as("respostas com o sentinela " + sentinela).isEmpty();
 		}
 		assertThat(respostas.size()).as("o teste chamou as rotas").isGreaterThan(30);
 		assertThat(fotografiaDeA()).as("nenhuma linha de A mudou depois de todas as chamadas de B").isEqualTo(antes);
 		assertThat(listasQueMostramAAoDonoDeA).as("o controle: listas em que o dono de A vê as próprias sementes")
 				.hasSizeGreaterThanOrEqualTo(minimoDeListasComDado());
+	}
+
+	/**
+	 * Exceção estreita ao CAF4.17 (spec da cobrança, D19; decisão do dono em 2026-11-28): o responsável de B recebe em
+	 * {@code GET /api/conta/cobranca} o nome do plano e o link da fatura da PRÓPRIA assinatura (a sentinela é de B). Só essa rota e
+	 * só esses dois sentinelas; ids do Asaas, documento e motivo seguem proibidos em toda resposta. Que B nunca recebe a cobrança de A
+	 * é provado em {@code CobrancaDoClienteTest}.
+	 */
+	private static boolean daPropriaCobranca(String resposta, String sentinela) {
+		return resposta.startsWith("GET /api/conta/cobranca -> ")
+				&& ("SENTINELA-NOME-DO-PLANO".equals(sentinela) || "SENTINELA-LINK-DA-FATURA".equals(sentinela));
 	}
 
 	/** Quantas listas, no mínimo, mostram dado de A ao dono de A (o controle de que a busca pela marca funciona). */

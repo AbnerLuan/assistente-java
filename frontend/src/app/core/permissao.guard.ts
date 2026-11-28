@@ -104,7 +104,7 @@ function decidir(
     return caminhoDe(rota) === ROTA_SEM_ACESSO ? true : redirecionar(router, ROTA_SEM_ACESSO);
   }
   if (!eu || eu.tipo === 'master') {
-    // Trocar senha é só de usuário: o administrador troca a ADMIN_PASSWORD no .env
+    // A tela de troca de senha é só de usuário (o dono troca pela API; a tela dele fica para outra spec, spec X)
     return eu && caminhoDe(rota) === ROTA_TROCAR_SENHA ? redirecionar(router, '/') : true;
   }
   const caminho = caminhoDe(rota);

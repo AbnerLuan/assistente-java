@@ -141,7 +141,7 @@ class SessaoQuebraQaTest extends BaseDeSessao {
 	@Test
 	void caf2_18_qa_token_de_b_no_cabecalho_do_passe_e_do_login_do_dono_nao_prende_o_cliente_de_b() {
 		String deB = tokenDoUsuario(USUARIO_DE_B);
-		var login = ForaDoContexto.chamar(() -> enviar("POST", "/api/auth/login", deB, paraJson(mapa("senha", adminPassword)).getBytes(),
+		var login = ForaDoContexto.chamar(() -> enviar("POST", "/api/auth/login", deB, paraJson(mapa("usuario", "dono", "senha", adminPassword)).getBytes(),
 				"application/json", null));
 		assertThat(status(login)).isEqualTo(200);
 		var lista = fora("GET", "/api/agentes", tokenDe(login));

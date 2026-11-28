@@ -25,9 +25,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * O checar_token do Python: Bearer JWT HS256 com exp e sub obrigatórios. "u:id" exige o usuário ativo e a claim v inteira igual a versao_sessao;
- * "e:id" (spec F4, D6) é um membro da equipe, ativo, com a mesma regra da versão. sub "admin" é o dono de antes da F4: vale até o exp como sessão do membro
- * {@code dono} (a aplicação nunca mais o emite no painel). Token com a claim {@code acs} (acesso a um cliente, F4b, D9) é de um membro da equipe: só vale se o filtro do cliente achou o acesso vigente (do
- * membro, não encerrado, não vencido) e ligou a sessão dele; o {@code admin} nunca leva {@code acs}. A assinatura é conferida à mão (HMAC-SHA256) para o
+ * "e:id" (spec F4, D6) é um membro da equipe, ativo, com a mesma regra da versão. O sub "admin" (o dono de antes da F4) não vale mais: 401 (spec X). O dono é o membro
+ * {@code dono}, com sub "e:id". Token com a claim {@code acs} (acesso a um cliente, F4b, D9) é de um membro da equipe: só vale se o filtro do cliente achou o acesso vigente (do
+ * membro, não encerrado, não vencido) e ligou a sessão dele; A assinatura é conferida à mão (HMAC-SHA256) para o
  * algoritmo ser sempre HS256, nunca o que o cabeçalho do token disser.
  */
 @Component
@@ -130,16 +130,12 @@ public class ServicoDeToken {
 
 	/**
 	 * Quem o cabeçalho diz ser, sem tocar no banco (spec F2b, D10): o usuário do painel ({@code usuarioId}), o membro da equipe ({@code membroId} e a
-	 * {@code versao} do token) ou o dono de antes da F4 ({@code legado}: sub "admin", sem versão); no token de acesso da equipe, também o {@code acessoId} (claim {@code acs}).
+	 * {@code versao} do token); no token de acesso da equipe, também o {@code acessoId} (claim {@code acs}).
 	 */
-	public record Identidade(@Nullable Long usuarioId, @Nullable Long membroId, @Nullable Long versao, boolean legado, @Nullable Long acessoId) {
+	public record Identidade(@Nullable Long usuarioId, @Nullable Long membroId, @Nullable Long versao, @Nullable Long acessoId) {
 
 		public Identidade(@Nullable Long usuarioId) {
-			this(usuarioId, null, null, usuarioId == null, null);
-		}
-
-		public Identidade(@Nullable Long usuarioId, @Nullable Long membroId, @Nullable Long versao, boolean legado) {
-			this(usuarioId, membroId, versao, legado, null);
+			this(usuarioId, null, null, null);
 		}
 
 		public boolean dono() {
@@ -150,7 +146,7 @@ public class ServicoDeToken {
 	/**
 	 * Só a assinatura e o tempo do token são conferidos (nunca o banco): o filtro do cliente precisa saber de quem é o usuário ANTES de haver
 	 * cliente para ler {@code painel_usuario}. Vazio para cabeçalho ausente, esquema errado, token malformado, assinado por outro, vencido, com a claim
-	 * {@code acs} no {@code admin} ou que não é um inteiro positivo, ou {@code sub} que não é {@code admin} nem {@code u:<id>} ou {@code e:<id>} com {@code v} inteiro: o 401 de sempre sai
+	 * {@code acs} que não é um inteiro positivo, ou {@code sub} que não é {@code u:<id>} nem {@code e:<id>} com {@code v} inteiro: o 401 de sempre sai
 	 * depois, de {@link #sessaoDoCabecalho}.
 	 */
 	public java.util.Optional<Identidade> identificar(@Nullable String authorization) {
@@ -163,16 +159,13 @@ public class ServicoDeToken {
 		}
 		JsonNode sub = claims.get("sub");
 		boolean comAcesso = claims.get("acs") != null;
-		if (sub != null && sub.isString() && sub.asString().equals("admin")) {
-			return comAcesso ? java.util.Optional.empty() : java.util.Optional.of(new Identidade(null, null, null, true));
-		}
 		JsonNode v = claims.get("v");
 		boolean versaoInteira = v != null && v.isIntegralNumber() && v.canConvertToLong();
 		var deEquipe = sub != null && sub.isString() ? SUB_EQUIPE.matcher(sub.asString()) : null;
 		if (deEquipe != null && deEquipe.matches()) {
 			Long acessoId = comAcesso ? idDoAcesso(claims.get("acs")) : null;
 			return !versaoInteira || (comAcesso && acessoId == null) ? java.util.Optional.empty()
-					: java.util.Optional.of(new Identidade(null, Long.parseLong(deEquipe.group(1)), v.asLong(), false, acessoId));
+					: java.util.Optional.of(new Identidade(null, Long.parseLong(deEquipe.group(1)), v.asLong(), acessoId));
 		}
 		var casou = sub != null && sub.isString() ? SUB_USUARIO.matcher(sub.asString()) : null;
 		if (casou == null || !casou.matches() || !versaoInteira) {
@@ -185,13 +178,6 @@ public class ServicoDeToken {
 	public Sessao sessaoDoCabecalho(String authorization) {
 		JsonNode claims = claimsDoCabecalho(authorization);
 		JsonNode sub = claims.get("sub");
-		if (claims.get("acs") != null && sub != null && sub.isString() && sub.asString().equals("admin")) {
-			throw ErroHttp.tokenInvalido();
-		}
-		if (sub != null && sub.isString() && sub.asString().equals("admin")) {
-			// O dono de antes da F4: vale como o membro dono, se ele existe e está ativo
-			return sessaoDeMembro(equipe == null ? java.util.Optional.empty() : equipe.dono(), null, claims);
-		}
 		var deEquipe = sub != null && sub.isString() ? SUB_EQUIPE.matcher(sub.asString()) : null;
 		if (deEquipe != null && deEquipe.matches()) {
 			JsonNode versao = claims.get("v");
@@ -231,11 +217,11 @@ public class ServicoDeToken {
 	}
 
 	/**
-	 * A sessão do membro: ativo e, se o token traz versão, com a versão igual à do banco (o {@code admin} de antes da F4 não tem versão). Quem opera é a sessão da
+	 * A sessão do membro: ativo e, se o token traz versão, com a versão igual à do banco. Quem opera é a sessão da
 	 * equipe que o filtro ligou no contexto (a mesma do membro); sem ela (filtro fora do caminho, como em alguns testes) vale a que sai do banco.
 	 */
-	private static Sessao sessaoDeMembro(java.util.Optional<MembroDaEquipe> membro, @Nullable Long versaoDoToken, JsonNode claims) {
-		if (membro.isEmpty() || !membro.get().ativo() || (versaoDoToken != null && versaoDoToken != membro.get().versaoSessao())) {
+	private static Sessao sessaoDeMembro(java.util.Optional<MembroDaEquipe> membro, long versaoDoToken, JsonNode claims) {
+		if (membro.isEmpty() || !membro.get().ativo() || versaoDoToken != membro.get().versaoSessao()) {
 			throw ErroHttp.tokenInvalido();
 		}
 		MembroDaEquipe m = membro.get();

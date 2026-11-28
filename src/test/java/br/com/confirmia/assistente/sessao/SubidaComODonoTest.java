@@ -1,7 +1,6 @@
 package br.com.confirmia.assistente.sessao;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -20,8 +19,8 @@ import br.com.confirmia.assistente.base.seguranca.SenhaScrypt;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * A subida cria o dono a partir da ADMIN_PASSWORD (spec F4, F4a, D5, CAF4.4 e CAF4.5), com a aplicação inteira: banco novo + a senha = o dono do banco, que entra pelo
- * formulário de sempre; segunda subida sem a senha sobe; banco novo sem a senha não sobe. É o risco principal da F4a: o dono nunca fica trancado fora.
+ * A subida sem a ADMIN_PASSWORD (spec X, CAX.1 a CAX.3), com a aplicação inteira: o dono que já está no banco entra com usuário e senha; o login sem usuário dá 401; a
+ * variável, se ainda estiver no ambiente, não é lida; e a subida nunca falha por falta de dono.
  */
 @ExtendWith(OutputCaptureExtension.class)
 @org.junit.jupiter.api.extension.ExtendWith(br.com.confirmia.assistente.base.teste.ClienteDoTeste.class)
@@ -29,14 +28,12 @@ class SubidaComODonoTest {
 
 	private static final String SENHA = "senha-do-dono-de-producao-sintetica-01";
 
-	private static ConfigurableApplicationContext subir(String url, String senha) {
-		// a subida reinicia o logging a partir da configuração; o aviso da ADMIN_PASSWORD tem de estar ligado para o teste conferi-lo
+	private static ConfigurableApplicationContext subir(String url, String... extras) {
 		var args = new ArrayList<String>();
 		args.add("--spring.datasource.url=" + url);
 		args.add("--server.port=0");
 		args.add("--spring.main.banner-mode=off");
-		args.add("--assistente.admin-password=" + senha);
-		args.add("--logging.level.assistente.equipe.aviso=WARN");
+		args.addAll(java.util.List.of(extras));
 		return new SpringApplicationBuilder(AssistenteApplication.class).web(WebApplicationType.SERVLET).run(args.toArray(String[]::new));
 	}
 
@@ -47,55 +44,52 @@ class SubidaComODonoTest {
 				.andReturn().getResponse().getStatus();
 	}
 
+	private static void criarODono(PostgresDeTeste.Banco banco) throws Exception {
+		try (var c = banco.comoDonoNaCamada().getConnection(); var inserir = c.prepareStatement(
+				"INSERT INTO equipe.membro (login, nome, senha_hash, papel, trocar_senha, criado_em, atualizado_em) VALUES ('dono', 'Administrador', ?, 'dono', FALSE, now(), now())")) {
+			inserir.setString(1, SenhaScrypt.gerarHash(SENHA));
+			inserir.executeUpdate();
+		}
+	}
+
 	@Test
-	void caf4_4_a_subida_cria_o_dono_da_admin_password_e_o_login_de_sempre_entra() throws Exception {
+	void cax3_com_o_dono_no_banco_a_aplicacao_sobe_sem_a_variavel_e_o_dono_entra_com_usuario_e_senha() throws Exception {
 		var banco = PostgresDeTeste.migrado();
-		try (var ctx = subir(banco.url(), SENHA)) {
+		criarODono(banco);
+		try (var ctx = subir(banco.url())) {
 			assertThat(ctx.isRunning()).isTrue();
-			assertThat(login(ctx, "{\"senha\": \"" + SENHA + "\"}")).as("o formulário de hoje, só com a senha").isEqualTo(200);
-			assertThat(login(ctx, "{\"senha\": \"errada\"}")).isEqualTo(401);
 			assertThat(login(ctx, "{\"usuario\": \"dono\", \"senha\": \"" + SENHA + "\"}")).isEqualTo(200);
-		}
-		try (var c = banco.comoSuperusuario().getConnection(); var s = c.createStatement();
-				var rs = s.executeQuery("SELECT login, papel, ativo, trocar_senha, senha_hash FROM equipe.membro")) {
-			assertThat(rs.next()).isTrue();
-			assertThat(rs.getString(1)).isEqualTo("dono");
-			assertThat(rs.getString(2)).isEqualTo("dono");
-			assertThat(rs.getBoolean(3)).isTrue();
-			assertThat(rs.getBoolean(4)).isFalse();
-			assertThat(SenhaScrypt.confere(SENHA, rs.getString(5))).isTrue();
-			assertThat(rs.next()).isFalse();
+			assertThat(login(ctx, "{\"usuario\": \"dono\", \"senha\": \"errada\"}")).isEqualTo(401);
 		}
 	}
 
 	@Test
-	void caf4_5_com_o_dono_ja_no_banco_a_subida_sem_a_admin_password_sobe_e_o_dono_continua_entrando(CapturedOutput saida) throws Exception {
+	void cax1_o_login_sem_usuario_da_401_mesmo_com_a_senha_certa_do_dono() throws Exception {
 		var banco = PostgresDeTeste.migrado();
-		try (var primeira = subir(banco.url(), SENHA)) {
-			assertThat(primeira.isRunning()).isTrue();
+		criarODono(banco);
+		try (var ctx = subir(banco.url())) {
+			assertThat(login(ctx, "{\"senha\": \"" + SENHA + "\"}")).isEqualTo(401);
+			assertThat(login(ctx, "{\"usuario\": null, \"senha\": \"" + SENHA + "\"}")).isEqualTo(401);
 		}
-		// a janela da D8: depois de 7 dias a ADMIN_PASSWORD sai do .env e a aplicação sobe do mesmo jeito
-		try (var segunda = subir(banco.url(), "")) {
-			assertThat(segunda.isRunning()).isTrue();
-			assertThat(login(segunda, "{\"senha\": \"" + SENHA + "\"}")).isEqualTo(200);
-		}
-		// e com ela ainda lá, só o aviso, sem redefinir a senha (mesmo com outra senha no ambiente)
-		try (var terceira = subir(banco.url(), "outra-senha-sintetica-no-ambiente-01")) {
-			assertThat(login(terceira, "{\"senha\": \"" + SENHA + "\"}")).as("a variável só cria o dono: a senha do banco manda").isEqualTo(200);
-			assertThat(login(terceira, "{\"senha\": \"outra-senha-sintetica-no-ambiente-01\"}")).isEqualTo(401);
-		}
-		assertThat(saida.getAll()).contains("A ADMIN_PASSWORD não é mais usada").doesNotContain(SENHA).doesNotContain("outra-senha-sintetica-no-ambiente-01");
 	}
 
 	@Test
-	void caf4_5_banco_novo_sem_a_admin_password_nao_sobe_e_a_mensagem_nao_leva_segredo() {
+	void cax3_a_variavel_que_ainda_estiver_no_ambiente_nao_e_lida_nem_cria_o_dono(CapturedOutput saida) throws Exception {
 		var banco = PostgresDeTeste.migrado();
-		assertThatThrownBy(() -> subir(banco.url(), "")).satisfies(erro -> {
-			var texto = new StringBuilder();
-			for (Throwable t = erro; t != null; t = t.getCause()) {
-				texto.append(t.getMessage()).append('\n');
-			}
-			assertThat(texto.toString()).contains("ADMIN_PASSWORD").contains("Não há dono");
-		});
+		try (var ctx = subir(banco.url(), "--assistente.admin-password=" + SENHA)) {
+			assertThat(ctx.isRunning()).isTrue();
+			assertThat(login(ctx, "{\"usuario\": \"dono\", \"senha\": \"" + SENHA + "\"}")).as("a variável não cria dono").isEqualTo(401);
+			assertThat(login(ctx, "{\"senha\": \"" + SENHA + "\"}")).isEqualTo(401);
+		}
+		assertThat(saida.getAll()).doesNotContain(SENHA);
+	}
+
+	@Test
+	void cax3_banco_novo_sem_dono_e_sem_a_variavel_sobe_e_grita_o_erro(CapturedOutput saida) throws Exception {
+		var banco = PostgresDeTeste.migrado();
+		try (var ctx = subir(banco.url())) {
+			assertThat(ctx.isRunning()).isTrue();
+		}
+		assertThat(saida.getAll()).contains("Não há dono da equipe");
 	}
 }

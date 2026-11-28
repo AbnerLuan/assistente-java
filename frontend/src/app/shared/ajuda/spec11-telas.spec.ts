@@ -1531,8 +1531,8 @@ describe('Spec 22: CA22.19 ajuda nas telas de entrada, nos estados de erro', () 
 
   it('test_ca22_19_textos_das_chaves_sem_mudanca', () => {
     expect(textoDe((ENTRADAS['login.usuario'] as unknown as { texto: unknown }).texto as never)).toBe(
-      // Spec 37 (D13): o texto acompanha o link "Entrar como administrador"
-      'O usuário que o administrador cadastrou para você. O administrador entra só com a senha, pelo botão "Entrar como administrador".',
+      // Spec X: o botão "Entrar como administrador" saiu
+      'O usuário que o administrador cadastrou para você. O dono do painel também entra com o usuário e a senha dele.',
     );
     expect(textoDe((ENTRADAS['senha.regras'] as unknown as { texto: unknown }).texto as never)).toBe(
       'De 10 a 128 caracteres, diferente do seu login e da senha atual. As outras sessões abertas com a senha antiga são encerradas.',
