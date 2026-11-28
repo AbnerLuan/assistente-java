@@ -476,3 +476,22 @@ Tudo atrás da chave `GOOGLE_LOGIN_ATIVO` (padrão `false`: as rotas `/api/conta
 - As URLs do Google (`assistente.conta.google.autorizacao-url`, `token-url`, `jwks-url`), os emissores aceitos do `id_token` e o prazo das chamadas são propriedades com o valor do Google como padrão; só os testes as trocam (loopback).
 - Smoke em navegador real (antes de ligar a chave): entrar com Google do início ao fim, no login e no cadastro, em Chrome e Safari/iPhone. Os cookies `__Host-dr_oauth` (10 min) e `__Host-dr_troca` (60 s; 10 min para o usuário novo ler os termos) são HttpOnly, Secure e SameSite=Lax: conferir que o `__Host-dr_troca` chega no POST `/api/conta/google/trocar` logo depois do retorno vindo de accounts.google.com, e que um link `#c=` aberto em outro navegador dá erro.
 - Sem migração: usa `equipe.cadastro.google_sub`, `equipe.codigo` (tipo `google`) e `identidade_do_usuario`, da V17. Voltar a imagem não exige nada no banco.
+
+### Cobrança no Asaas (spec A, V29): variáveis do `.env.atendimento` e o webhook
+
+Tudo atrás de chaves desligadas (padrão): com elas a produção segue idêntica. Só os nomes; os valores nunca vão para o repositório, log, resposta ou banco (o `ASAAS_API_KEY` vai entre aspas simples no `.env`, porque começa por `$`).
+
+- `COBRANCA_REGUA_MODO`: `desligada` (padrão), `simulacao` (a régua só loga "régua (simulação): cliente N iria de X para Y"; a prévia está em `GET /api/equipe/cobranca/previa`) ou `ativa` (suspende no 5º dia de atraso, cancela no 15º e reativa ao pagar). Ligue `simulacao` por um dia antes de `ativa`.
+- `ASAAS_ATIVO`: `true` liga o cliente HTTP do Asaas ("Ligar no Asaas", "Sincronizar", cancelamento e correção de valor). Exige `ASAAS_API_KEY` e `ASAAS_URL`.
+- `ASAAS_URL`: sem padrão. Produção `https://api.asaas.com/v3`; sandbox `https://api-sandbox.asaas.com/v3`. A subida recusa chave de sandbox com URL de produção e o contrário.
+- `ASAAS_API_KEY` (segredo): a chave da API do Asaas (`$aact_hmlg_...` no sandbox, `$aact_prod_...` em produção).
+- `ASAAS_WEBHOOK_ATIVO`: `true` liga `POST /api/asaas/webhook` (desligado, a rota dá `404`), o reprocesso da caixa e a conciliação diária das 06:00. Exige `ASAAS_ATIVO`.
+- `ASAAS_WEBHOOK_TOKEN` (segredo): 32 ou mais caracteres aleatórios; o Asaas o manda no cabeçalho `asaas-access-token`. Sem ele, todo webhook recebe `401`.
+- Propriedades (sem variável): `assistente.cobranca.regua.{intervalo, dias-para-suspender, dias-para-cancelar, aviso-fim-do-teste-dias}` (1 h, 5, 15, 3), `assistente.cobranca.webhook.{corpo-maximo, reprocesso.intervalo, reprocesso.prazo, reprocesso.tentativas}` (64 KiB, 60 s, 10 min, 5), `assistente.cobranca.conciliacao.horario` (06:00), `assistente.cobranca.expurgo-eventos-dias` (30) e `assistente.cobranca.cartao-na-ativacao` (`false`: com ela ligada, aprovar um cadastro exige o cartão confirmado pelo Asaas ou a cortesia).
+- O preço dos planos não é variável: mora em `equipe.preco_do_plano` (semente da V29) e a equipe o muda pelo painel, sem deploy.
+
+**Webhook no painel do Asaas:** URL `https://app.deuretorno.com.br/api/asaas/webhook`, o token acima, os eventos `PAYMENT_*` marcados, fila não sequencial (a ordem não importa: o código lê a cobrança no Asaas). Depois de qualquer queda do servidor, **confira a fila do webhook no painel do Asaas** (ele a pausa depois de falhas seguidas; reative lá). Para desligar: desative o webhook no painel do Asaas **antes** de pôr `ASAAS_WEBHOOK_ATIVO=false` (senão o `404` faz o Asaas pausar a fila).
+
+**Homologação (spec A, D20):** (1) suíte com o Asaas falso; (2) produção com a chave e a URL **do sandbox**, as chaves ligadas, o webhook do sandbox apontando para a URL acima, um cliente de teste interno e os cartões de teste do sandbox; (3) uma semana estável, trocar para a chave e a URL de produção, refazer o webhook no Asaas de produção, uma assinatura real pequena do dono e o estorno.
+
+**Voltar:** `COBRANCA_REGUA_MODO=desligada` (reinício, sem deploy) para a régua; `ASAAS_ATIVO=false` para o Asaas (as rotas somem; os ids gravados ficam); a imagem anterior roda sobre a V29 (`versao_compativel_com`: 29 como 28; as situações já gravadas ficam e a equipe reativa por SQL do dono do schema).

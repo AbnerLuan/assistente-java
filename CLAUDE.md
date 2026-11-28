@@ -88,11 +88,12 @@ andamento em `docs/reestruturacao/progresso.md`. Depois dela vem a fundação mu
 2. **Isolamento por conversa** (`conversa_id`; por número, `numero_id`): nenhuma query filtra só por `jid`.
 3. **O webhook nunca falha para a Evolution**: autenticado, sempre `200 {"ok": true}`.
 4. **Segredos nunca expostos** (`JWT_SECRET`, `WEBHOOK_SECRET`, tokens de webhook, token da Central,
-   `ATENDIMENTO_LLM_AUTH_VALOR`) em log, resposta, prompt, mensagem ou banco.
+   `ATENDIMENTO_LLM_AUTH_VALOR`, `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`) em log, resposta, prompt, mensagem ou banco.
 5. **Só ferramentas habilitadas executam** (agente ∩ módulo ∩ perfil/número).
 6. **Idempotência pelo `wa_msg_id`** em escritas externas e efeitos no WhatsApp. O evento de mensagem do webhook é gravado antes do `200` e
    marcado tratado só depois de tratado (pelo menos uma vez, `webhook_evento` e o reprocesso); a mensagem recebida do ATENDIMENTO não grava duas vezes
-   (`ux_mensagem_wa_msg_id`) e o PESSOAL não repete um turno cuja resposta já saiu.
+   (`ux_mensagem_wa_msg_id`) e o PESSOAL não repete um turno cuja resposta já saiu. O evento do Asaas é gravado antes do `200` e tratado pelo id do evento
+   (`equipe.evento_asaas`, ADR-016).
 7. **Separação dos perfis** (PESSOAL e ATENDIMENTO).
 8. **Envio sob o lock da conversa**, com `mensagem_enviada` gravada antes de soltar.
 9. **Isolamento por cliente:** RLS em toda tabela de negócio; o cliente vem do login, da instância ou da chave, nunca do pedido (ADR-014).

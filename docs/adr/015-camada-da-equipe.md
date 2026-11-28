@@ -62,3 +62,9 @@ consegue uma conexão de cliente.
 - A volta da F4a (V10 para V9) só acrescenta; a imagem anterior volta a conferir a senha do dono pela `ADMIN_PASSWORD` do `.env`, que por isso **precisa** estar
   lá (o `atualizar-java.sh` recusa a volta sem ela).
 - O que isto não faz: telas da equipe, rotas para criar membros, conta/cobrança (a F4b traz o acesso entre clientes, a situação do cliente e o modelo comercial).
+
+## A (cobrança no Asaas): a exceção do receptor
+
+O receptor do webhook do Asaas (`POST /api/asaas/webhook`, ADR-016) é o **único** caminho sem sessão que abre a camada da equipe (`naCamadaDaEquipe` sem contexto ligado): a rota é
+pública, autenticada só pelo token do webhook, e as tabelas da cobrança são do schema `equipe`. Ele nunca liga um `tenant_id` (não há conteúdo de cliente a gravar). A régua, o reprocesso
+e a conciliação também rodam na camada, sem passar pelo `PercursoDosClientes`.
