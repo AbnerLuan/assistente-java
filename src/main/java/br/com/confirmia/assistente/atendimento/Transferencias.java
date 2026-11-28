@@ -45,6 +45,8 @@ public class Transferencias {
 	/** Motivo gravado nas automáticas → o texto que a equipe lê no aviso e no painel. */
 	public static final Map<String, String> AUTOMATICAS = automaticas();
 	public static final String MOTIVO_PERGUNTA_DE_SAUDE = "pergunta_de_saude";
+	/** O motivo gravado, no lugar do texto livre da IA, nos números com nicho (D12/D17: o motivo livre pode ter dado de saúde). */
+	public static final String MOTIVO_GENERICO = "transferencia";
 	/** Motivos cujo aviso à equipe não repete a última mensagem do contato, em qualquer número (D12: dado de saúde não vai para o grupo do WhatsApp). */
 	private static final java.util.Set<String> MOTIVOS_SEM_ULTIMA_MENSAGEM = java.util.Set.of(MOTIVO_PERGUNTA_DE_SAUDE, "pre_agendamento");
 
