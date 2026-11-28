@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ConfigDaConta } from '../core/api';
 import { ContaService } from './conta.service';
 
 // Spec C, C4: "Continuar com o Google" no login e no cadastro, só se GET /api/conta/config disser google: true (chave ligada e credenciais na VPS). É uma navegação de página inteira:
@@ -34,14 +35,17 @@ import { ContaService } from './conta.service';
     }
   `,
 })
-export class BotaoDoGoogle {
+export class BotaoDoGoogle implements OnInit {
   // Texto do divisor que separa o Google do formulário ("ou com seu e-mail"); vazio, sem divisor
   readonly divisor = input('');
-  protected readonly disponivel = signal(false);
+  // A config que a tela já consultou (null: não há); sem ela, o botão consulta sozinho
+  readonly config = input<ConfigDaConta | null | undefined>(undefined);
+  private readonly conta = inject(ContaService);
+  private readonly consultada = signal<ConfigDaConta | null>(null);
+  protected readonly disponivel = computed(() => (this.config() !== undefined ? this.config() : this.consultada())?.google === true);
 
-  constructor() {
-    inject(ContaService)
-      .config()
-      .subscribe({ next: (c) => this.disponivel.set(c.google === true), error: () => this.disponivel.set(false) });
+  ngOnInit(): void {
+    if (this.config() !== undefined) return;
+    this.conta.config().subscribe({ next: (c) => this.consultada.set(c), error: () => this.consultada.set(null) });
   }
 }

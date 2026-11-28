@@ -14,10 +14,18 @@
   font-weight: var(--dr-peso-semi);
 }
 
+/* Links de texto sublinhados (os botões-link não) */
+.dr-tela a:not(.dr-botao) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .dr-tela a:hover {
   color: var(--dr-petroleo);
 }
 
+/* Vence o anel do otz (.otz-base :focus-visible:not(:active)), que não é da marca */
+.otz-base .dr-tela :focus-visible:not(:active),
 .dr-tela :is(a, button, input):focus-visible {
   outline: var(--dr-contorno-foco);
   outline-offset: var(--dr-foco-afastamento);
@@ -247,6 +255,11 @@
 .dr-aviso--info {
   background: var(--dr-info-fundo);
   color: var(--dr-info-texto);
+}
+
+.dr-aviso--alerta {
+  background: var(--dr-aviso-fundo);
+  color: var(--dr-aviso-texto);
 }
 
 .dr-aviso--erro {
