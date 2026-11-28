@@ -929,6 +929,7 @@ export type FuncaoPainel =
   | 'atendimento_exclusao'
   | 'atendimento_integracao'
   | 'atendimento_assistente'
+  | 'cliente_config'
   | 'logs';
 
 // editar inclui ver; nenhum é a ausência da função em `permissoes`.

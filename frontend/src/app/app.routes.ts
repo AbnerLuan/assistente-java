@@ -91,6 +91,18 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/esperando.page').then((m) => m.EsperandoPage),
       },
       {
+        path: 'configurar',
+        title: 'Configurar a IA',
+        data: { funcao: 'cliente_config' },
+        loadComponent: () => import('./cliente/configurar.page').then((m) => m.ConfigurarPage),
+      },
+      {
+        path: 'whatsapp',
+        title: 'Meu WhatsApp',
+        data: { funcao: 'numeros' },
+        loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
+      },
+      {
         path: 'conta',
         title: 'Minha conta',
         loadComponent: () => import('./cliente/conta.page').then((m) => m.ContaPage),

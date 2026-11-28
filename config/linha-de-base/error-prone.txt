@@ -472,21 +472,6 @@ atendimento/painel/GravacaoDaConfig.java | NullAway | passing @Nullable paramete
 atendimento/painel/ImagemDaMensagem.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'jid' where @NonNull is required
 atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'motivo' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
-atendimento/painel/ModelosDoPainel.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
 atendimento/painel/ModelosDoPainel.java | NullAway | returning @Nullable expression from method with @NonNull return type
