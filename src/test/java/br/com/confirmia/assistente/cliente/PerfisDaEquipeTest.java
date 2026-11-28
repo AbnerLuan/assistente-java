@@ -69,10 +69,12 @@ class PerfisDaEquipeTest {
 
 	@Test
 	void d16_o_padrao_da_conta_da_ao_responsavel_a_equipe_e_o_limite_padrao_e_3() {
-		var padrao = new PropriedadesDaConta(java.util.List.of("numeros:editar", "cliente_equipe:editar"), java.util.List.of("estetica"), false, "https://app.deuretorno.com.br");
+		var padrao = new PropriedadesDaConta(java.util.List.of("numeros:editar", "cliente_equipe:editar"), java.util.List.of("estetica"), false,
+				"https://app.deuretorno.com.br");
 		assertThat(padrao.grade()).containsEntry("cliente_equipe", "editar");
 		assertThat(PropriedadesDosLimites.valoresDeSempre().padrao().usuarios()).isEqualTo(3);
-		assertThatThrownBy(() -> new PropriedadesDaConta(java.util.List.of("cliente_equipe:apagar"), java.util.List.of("estetica"), false, "https://app.deuretorno.com.br"))
+		assertThatThrownBy(() -> new PropriedadesDaConta(java.util.List.of("cliente_equipe:apagar"), java.util.List.of("estetica"), false,
+				"https://app.deuretorno.com.br"))
 				.isInstanceOf(IllegalArgumentException.class);
 	}
 }

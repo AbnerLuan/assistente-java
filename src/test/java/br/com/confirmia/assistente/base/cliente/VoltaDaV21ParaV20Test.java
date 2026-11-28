@@ -37,7 +37,8 @@ class VoltaDaV21ParaV20Test {
 				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 21 é de versão futura para a imagem anterior").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V21 segue aplicada, a V22, a V23, a V24, a V25 e a V26 também (C3, P3, P4, S4 e R3)").isEqualTo("26");
+		assertThat(anterior.info().current().getVersion().getVersion())
+				.as("a V21 segue aplicada, a V22, a V23, a V24, a V25 e a V26 também (C3, P3, P4, S4 e R3)").isEqualTo("26");
 	}
 
 	@Test
