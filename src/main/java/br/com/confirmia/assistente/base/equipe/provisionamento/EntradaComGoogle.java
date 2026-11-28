@@ -141,7 +141,7 @@ public class EntradaComGoogle {
 		String email = minusculo(identidade.email());
 		String dominio = email.substring(email.lastIndexOf('@') + 1);
 		return "gmail.com".equals(dominio) || "googlemail.com".equals(dominio)
-				|| identidade.hd() != null && identidade.hd().strip().toLowerCase(Locale.ROOT).equals(dominio);
+				|| (identidade.hd() != null && identidade.hd().strip().toLowerCase(Locale.ROOT).equals(dominio));
 	}
 
 	/** Os documentos que o usuário novo aceita na tela do Google (os do cadastro, na versão vigente). */
