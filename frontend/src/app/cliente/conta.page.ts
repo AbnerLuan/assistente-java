@@ -13,7 +13,7 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
 // dentro do painel do cliente; depois da troca, cai no Início.
 // De onde veio o aceite (a API não guarda o nome de quem aceitou, só a origem)
 const ORIGEM_DO_ACEITE: Record<AceiteDoCliente['origem'], string> = {
-  cadastro: 'aceito na abertura da conta',
+  cadastro: 'aceito no cadastro',
   painel: 'aceito no painel',
   manual: 'registrado pela equipe do Deu Retorno',
 };
@@ -195,6 +195,7 @@ function dataDoAceite(iso: string): string {
       </section>
     }
 
+    @if (!euService.trocarSenha()) {
     <section class="cliente-secao" aria-labelledby="secao-documentos" data-secao="documentos">
       <h2 class="cliente-secao__titulo" id="secao-documentos">Documentos</h2>
       <div class="otz-card" data-documentos>
@@ -234,6 +235,7 @@ function dataDoAceite(iso: string): string {
       }
       </div>
     </section>
+    }
   `,
 })
 export class ContaPage {
@@ -279,6 +281,8 @@ export class ContaPage {
   );
 
   constructor() {
+    // Com a senha provisória o servidor recusa os aceites (403 trocar_senha): nem pede, e a seção não aparece
+    if (this.euService.trocarSenha()) return;
     forkJoin({ termos: this.contaService.termos(), aceites: this.contaService.aceites() }).subscribe({
       next: ({ termos, aceites }) =>
         this.documentos.set(

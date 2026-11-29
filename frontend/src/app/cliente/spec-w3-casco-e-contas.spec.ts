@@ -270,8 +270,14 @@ describe('Minha conta em seções (CAW3.3)', () => {
     TestBed.inject(EuService).eu.set({ ...eu(), trocar_senha: trocarSenha });
     const fixture = TestBed.createComponent(ContaPage);
     fixture.detectChanges();
-    http.expectOne('/api/conta/termos').flush([]);
-    http.expectOne('/api/conta/aceites').flush([]);
+    if (trocarSenha) {
+      // W1: com a senha provisória nem pede os aceites e a seção Documentos não aparece
+      http.expectNone('/api/conta/termos');
+      expect(fixture.nativeElement.querySelector('[data-secao="documentos"]')).toBeNull();
+    } else {
+      http.expectOne('/api/conta/termos').flush([]);
+      http.expectOne('/api/conta/aceites').flush([]);
+    }
     for (const outro of http.match(() => true))
       outro.flush({ nome: 'Clínica', nome_exibicao: null, tem_logo: false, tema: 'deu-retorno' });
     await estabilizar(fixture);

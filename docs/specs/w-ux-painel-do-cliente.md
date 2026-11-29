@@ -16,6 +16,7 @@ Três entregas, nesta ordem, **um PR cada**: **W1** defeitos e regras de tela; *
 - Vocabulário: "clientes" em todo o painel (nunca "pacientes"). Lista de trocas na seção 7 do dossiê.
 - Escolher a paleta aplica e salva na hora; não há botão "Salvar cores".
 - Nenhum texto do painel do cliente abaixo de 14 px.
+- **Origem do aceite (W1):** o aceite da ativação grava origem `painel` (nunca `cadastro`), então o texto é "aceito no painel" (vale também para aceites feitos depois); `cadastro` diz "aceito no cadastro". Com a senha provisória a Minha conta não pede nem mostra os documentos (a API responde 403).
 - **Ajustes da W1 ao conferir o código** (sem mudar as decisões do dono; detalhes em `docs/pendencias.md`): "quem aceitou" (D6) é a origem do aceite, porque a API não guarda o nome; "link para ler" abre o texto em Minha conta; D12 por `TitleStrategy`, com a marca quando o perfil é ATENDIMENTO; "Minha assinatura" só com a cobrança devolvida pela API; a T2 não tocou em título nem em `cliente.css`, então não houve conflito. Sem mudança de contrato.
 
 ## Escopo
