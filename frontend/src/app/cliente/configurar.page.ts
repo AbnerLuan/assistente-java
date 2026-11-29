@@ -14,6 +14,7 @@ import {
   GravacaoDoAtendimento,
   HorarioDoCliente,
 } from './configurar.service';
+import { LIMITE_DA_SECAO, SECOES_DA_BASE, SecaoDaBase, TextosDaBase, comporBase, lerBase, preenchida } from './base-da-ia';
 import { iaPorConfigurar } from './depois-de-conectar';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { ROTULO_DO_COMO_RESPONDE } from './rotulos-do-cliente';
@@ -30,7 +31,6 @@ const ROTULO_DO_DIA: Record<DiaDaSemana, string> = {
 
 const MODOS_ESCOLHIDOS: ComoResponde[] = ['ia_primeiro', 'humano_primeiro', 'so_fora_do_horario', 'desligado'];
 const LIMITE_INSTRUCOES = 4000;
-const LIMITE_INFORMACOES = 30000;
 const LIMITE_MENSAGEM = 500;
 
 // Spec G2: as etapas fixas, na ordem da tela. O nome vai em ?etapa=; o número (?passo=) continua valendo.
@@ -42,6 +42,8 @@ export const ETAPAS: { nome: Etapa; rotulo: string }[] = [
   { nome: 'mensagens', rotulo: 'Mensagens' },
 ];
 const FUSO_PADRAO = 'America/Sao_Paulo';
+// Marca na fotografia do "salvo" quando a base da tela é sugestão do cadastro: nunca igual ao que a tela tem
+const SUGERIDA_NAO_SALVA = 'sugerida-nao-salva';
 
 // Duas faixas por dia bastam para manhã e tarde; o que vier a mais do servidor é preservado na gravação
 interface DiaEditavel {
@@ -213,20 +215,35 @@ export function erroAmigavel(erro: unknown): string {
                   Como ela deve falar e o que nunca deve fazer. {{ instrucoes().length }}/{{ limiteInstrucoes }}
                 </p>
               </div>
-              <div class="otz-campo">
-                <label class="otz-campo__rotulo" for="cfg-informacoes">Informações do negócio</label>
-                <textarea
-                  class="otz-campo__controle"
-                  id="cfg-informacoes"
-                  rows="8"
-                  [maxLength]="limiteInformacoes"
-                  [value]="informacoes()"
-                  (input)="informacoes.set(valorDe($event))"
-                ></textarea>
-                <p class="otz-kpi__referencia">
-                  Serviços, preços e perguntas frequentes. {{ informacoes().length }}/{{ limiteInformacoes }}
-                </p>
-              </div>
+              <h3 class="otz-secao__titulo" data-base-titulo>Sobre o seu negócio</h3>
+              <p class="otz-kpi__referencia">O que a IA sabe do seu negócio. Escreva do seu jeito, o exemplo em cinza é só uma dica.</p>
+              @if (sugerida()) {
+                <div class="otz-mensagem otz-mensagem--aviso" role="status" data-base-sugerida>
+                  <i class="pi pi-info-circle" aria-hidden="true"></i
+                  ><span>Confira e salve: a IA só responde depois de salvar. Colocamos aqui o que você contou no cadastro.</span>
+                </div>
+              }
+              @if (servidorSemServicos()) {
+                <div class="otz-mensagem otz-mensagem--aviso" role="status" data-sem-servicos>
+                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i
+                  ><span>Sem "Serviços e preços" salvos a IA não responde. Preencha esta seção e salve.</span>
+                </div>
+              }
+              @for (s of secoes; track s.id) {
+                <div class="otz-campo" [attr.data-secao]="s.id">
+                  <label class="otz-campo__rotulo" [for]="'cfg-secao-' + s.id">{{ s.titulo }}</label>
+                  <textarea
+                    class="otz-campo__controle"
+                    [id]="'cfg-secao-' + s.id"
+                    rows="4"
+                    [maxLength]="limiteDaSecao"
+                    [attr.placeholder]="s.exemplo"
+                    [value]="textos()[s.id]"
+                    (input)="mudarSecao(s.id, valorDe($event))"
+                  ></textarea>
+                  <p class="otz-kpi__referencia" data-contador>{{ textos()[s.id].length }}/{{ limiteDaSecao }}</p>
+                </div>
+              }
             </section>
           }
           @case (3) {
@@ -386,7 +403,8 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   protected readonly rotulos = ROTULO_DO_COMO_RESPONDE;
   protected readonly rotuloDoDia = ROTULO_DO_DIA;
   protected readonly limiteInstrucoes = LIMITE_INSTRUCOES;
-  protected readonly limiteInformacoes = LIMITE_INFORMACOES;
+  protected readonly limiteDaSecao = LIMITE_DA_SECAO;
+  protected readonly secoes = SECOES_DA_BASE;
   protected readonly limiteMensagem = LIMITE_MENSAGEM;
 
   protected readonly passo = signal(1);
@@ -405,7 +423,15 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   protected readonly como = signal<ComoResponde>('ia_primeiro');
   protected readonly acompanhado = signal(false);
   protected readonly instrucoes = signal('');
-  protected readonly informacoes = signal('');
+  // A base em seções (I4); o servidor guarda o texto composto (informacoes)
+  protected readonly textos = signal<TextosDaBase>(lerBase(''));
+  protected readonly informacoes = computed(() => comporBase(this.textos()));
+  // O aviso segue o que está salvo no servidor (o passo "base" do painel), não o que está digitado na tela
+  protected readonly servidorSemServicos = computed(
+    () => this.painel.painel()?.primeiros_passos?.find((p) => p.passo === 'base')?.feito === false,
+  );
+  // A base da tela veio com respostas do cadastro ainda não salvas: a etapa conta como alterada até salvar
+  protected readonly sugerida = signal(false);
   protected readonly dias = signal<DiaEditavel[]>([]);
   protected readonly fuso = signal('America/Sao_Paulo');
   protected readonly mensagemAoPassar = signal('');
@@ -478,11 +504,20 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
     });
   }
 
-  private aplicar(c: AtendimentoDoCliente): void {
-    this.ultima = c;
-    for (const e of ETAPAS) this.aplicarEtapa(c, e.nome);
+  // preservarSabe: a resposta é de outra etapa; o texto sugerido ainda não salvo da etapa "sabe" fica na tela
+  private aplicar(c: AtendimentoDoCliente, preservarSabe = false): void {
+    if (!preservarSabe) this.ultima = c;
+    else if (this.ultima) this.ultima = { ...c, instrucoes: this.ultima.instrucoes, informacoes: this.ultima.informacoes, base_sugerida: this.ultima.base_sugerida };
+    for (const e of ETAPAS) if (!(preservarSabe && e.nome === 'sabe')) this.aplicarEtapa(c, e.nome);
+    if (!preservarSabe) this.sugerida.set(c.base_sugerida === true);
     this.horarioOriginal = c.horario;
-    this.base.set(this.fotografia());
+    this.fixarSalvo();
+  }
+
+  // O que a tela tem de sugerido não está salvo: a fotografia do salvo difere da tela
+  private fixarSalvo(): void {
+    const salvo = this.fotografia();
+    this.base.set(this.sugerida() ? { ...salvo, sabe: SUGERIDA_NAO_SALVA } : salvo);
   }
 
   private aplicarEtapa(c: AtendimentoDoCliente, etapa: Etapa): void {
@@ -491,7 +526,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
       if (c.como_responde !== 'acompanhado') this.como.set(c.como_responde);
     } else if (etapa === 'sabe') {
       this.instrucoes.set(c.instrucoes ?? '');
-      this.informacoes.set(c.informacoes ?? '');
+      this.textos.set(lerBase(c.informacoes));
     } else if (etapa === 'horario') {
       this.fuso.set(c.fuso || FUSO_PADRAO);
       this.dias.set(
@@ -544,7 +579,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
 
   protected descartar(passo: number): void {
     if (this.ultima) this.aplicarEtapa(this.ultima, ETAPAS[passo - 1].nome);
-    this.base.set(this.fotografia());
+    this.fixarSalvo();
     this.tentouSalvar.set(false);
     this.erro.set(null);
   }
@@ -570,6 +605,10 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
 
   protected valorDe(evento: Event): string {
     return (evento.target as HTMLInputElement).value;
+  }
+
+  protected mudarSecao(id: SecaoDaBase, valor: string): void {
+    this.textos.update((t) => ({ ...t, [id]: valor }));
   }
 
   protected numeroDe(evento: Event): number {
@@ -648,7 +687,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
       next: (c) => {
         this.salvando.set(false);
         this.textoSalvo.set(guiado ? 'Configuração salva.' : 'Salvo.');
-        this.aplicar(c);
+        this.aplicar(c, !incluir('sabe') && this.sugerida());
         this.salvo.set(true);
         this.editandoFuso.set(false);
         // Salvar pela primeira vez marca o passo "revisar as instruções": o painel se relê para o Início refletir

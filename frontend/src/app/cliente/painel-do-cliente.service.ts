@@ -20,7 +20,7 @@ export type ItemDoMenuDoCliente =
   | 'conta';
 
 export interface PassoDoInicio {
-  passo: 'termo' | 'conectar' | 'instrucoes' | 'teste';
+  passo: 'termo' | 'conectar' | 'base' | 'instrucoes' | 'teste';
   // null: o servidor não sabe conferir o passo: a tela mostra como link. Os quatro são conferidos nos fatos (D14).
   feito: boolean | null;
 }

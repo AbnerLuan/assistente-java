@@ -5,10 +5,10 @@ import { EMPTY, Subscription, catchError, exhaustMap, interval } from 'rxjs';
 import { RespostaQr } from '../core/api';
 import { NumerosService, mensagemNumeros } from '../numeros/numeros.service';
 import {
-  ROTA_CONFIGURAR_A_IA,
   ROTA_INICIO,
   TEXTO_IA_CONFIGURADA,
   TEXTO_IA_POR_CONFIGURAR,
+  URL_DA_BASE,
   iaPorConfigurar,
 } from './depois-de-conectar';
 import { PainelDoClienteService } from './painel-do-cliente.service';
@@ -110,7 +110,7 @@ export class QrTelaCheia {
   protected readonly porConfigurar = computed(() => iaPorConfigurar(this.painel.painel()));
   // Só leva a uma tela que está no menu desta pessoa; sem destino, fica só o "Fechar"
   protected readonly destino = computed(() => {
-    const rota = this.porConfigurar() ? ROTA_CONFIGURAR_A_IA : ROTA_INICIO;
+    const rota = this.porConfigurar() ? URL_DA_BASE : ROTA_INICIO;
     return this.painel.temNoMenu(this.porConfigurar() ? 'configurar' : 'inicio') ? rota : null;
   });
   // O número conectado vem da lista de Meu WhatsApp (que se relê sozinha); some se ainda não chegou

@@ -70,6 +70,7 @@ function resumo(id: number, extra: Partial<ResumoDoCadastro> = {}): ResumoDoCada
     formulario: { estado: 'enviado', enviado_em: '2026-11-29 11:20:00+00', resumo: { nome_da_clinica: 'Clínica Aurora', cidade: 'Cidade de Teste', conversas_por_dia: '10_a_30' } },
     aceites_em_dia: true,
     abaixo_do_criterio: false,
+    base_da_ia_preenchida: false,
     ...extra,
   };
 }

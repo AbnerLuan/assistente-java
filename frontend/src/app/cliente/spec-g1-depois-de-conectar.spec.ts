@@ -109,7 +109,7 @@ describe('G1: depois de conectar', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
     principal.click();
     await estabilizar(fixture);
-    expect(navegar).toHaveBeenCalledWith('/cliente/configurar');
+    expect(navegar).toHaveBeenCalledWith('/cliente/configurar?etapa=sabe');
     expect(el.querySelector('[data-qr-tela]')).toBeNull();
     fixture.destroy();
   });

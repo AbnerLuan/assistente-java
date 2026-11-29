@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.texto.SecoesDaBase;
 
 /** O banco do painel do cliente (spec P): o nome do cliente do pedido, os fatos dos primeiros passos e a linha {@code painel_do_cliente}. O RLS filtra as tabelas de negócio. */
 @Component
@@ -39,6 +40,12 @@ class RepositorioDoPainel {
 	/** As instruções da IA já foram revisadas (D14): a pessoa salvou Configurar a IA ou tocou "revisei" ({@code painel_do_cliente}, uma linha por cliente). */
 	boolean instrucoesRevisadas() {
 		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM painel_do_cliente WHERE instrucoes_revisadas_em IS NOT NULL)").query(Boolean.class).single();
+	}
+
+	/** Algum número do cliente tem "Serviços e preços" na base (spec I, I4, D7): sem isso a IA não responde. */
+	boolean baseComServicos() {
+		return jdbc.sql("SELECT ia_base FROM atendimento_config WHERE ia_base IS NOT NULL").query(String.class).list().stream()
+				.anyMatch(SecoesDaBase::temServicos);
 	}
 
 	/** O responsável dispensou o cartão dos primeiros passos. */

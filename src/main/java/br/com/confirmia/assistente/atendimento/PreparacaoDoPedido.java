@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.infra.RepositorioDePedidos;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.texto.SecoesDaBase;
 import br.com.confirmia.assistente.base.whatsapp.Jids;
 
 /**
@@ -164,6 +165,11 @@ public class PreparacaoDoPedido {
 			ConfigDoAtendimento.Config cfg = configs.config(conversa.numeroId());
 			if (!"sombra".equals(cfg.modo()) && !modos.real(cfg.modo())) {
 				log.info("Atendimento: pedido da conversa {} descartado (modo {})", conversaId, cfg.modo());
+				return null;
+			}
+			// Spec I, I4 (D7): sem "Serviços e preços" na base a IA não responde (a sombra só rascunha, não fala com o cliente)
+			if (modos.real(cfg.modo()) && !"comandos".equals(cfg.papel()) && !SecoesDaBase.temServicos(cfg.iaBase())) {
+				log.info("Atendimento: pedido da conversa {} descartado (base sem Serviços e preços)", conversaId);
 				return null;
 			}
 			if (!escolha.configurado()) {

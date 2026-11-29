@@ -1271,6 +1271,8 @@ export interface ResumoDoCadastro {
   };
   aceites_em_dia: boolean;
   abaixo_do_criterio: boolean;
+  // Spec I, I4: algum número do cliente tem "Serviços e preços" na base da IA
+  base_da_ia_preenchida: boolean;
 }
 
 // Spec H: GET /api/equipe/atualizacoes, do novidades.md da imagem (a mais recente primeiro). `data` é AAAA-MM-DD.
