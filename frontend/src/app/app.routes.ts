@@ -572,6 +572,15 @@ export const routes: Routes = [
           import('./equipe/operacao-na-ficha/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
       },
       {
+        // Spec O, O3 (lote D): a aba WhatsApp e IA da ficha (abre a página do número pelo "ver como" da equipe)
+        path: 'equipe/clientes/:id/whatsapp-e-ia',
+        title: 'WhatsApp e IA do cliente',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () =>
+          import('./equipe/operacao-na-ficha/whatsapp-e-ia-do-cliente.page').then((m) => m.WhatsappEIaDoClientePage),
+      },
+      {
         // Spec O, O4 (CAO4.1): a fila única "Esperando a equipe (todos os clientes)"; só a equipe (o servidor responde 403 "master" aos demais)
         path: 'equipe/esperando',
         title: 'Esperando a equipe (todos os clientes)',

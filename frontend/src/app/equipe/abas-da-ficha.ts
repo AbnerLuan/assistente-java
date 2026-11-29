@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-// Spec O, O2: as abas da ficha do cliente (as próximas entregas da O acrescentam as suas aqui; a O4 trouxe Conversas e Indicadores). Cada aba é uma rota filha do cliente.
+// Spec O, O2: as abas da ficha do cliente (as próximas entregas da O acrescentam as suas aqui; a O4 trouxe Conversas e Indicadores; a O3, WhatsApp e IA). Cada aba é uma rota filha do cliente.
 @Component({
   selector: 'app-abas-da-ficha',
   imports: [RouterLink, RouterLinkActive],
@@ -23,6 +23,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         routerLinkActive="otz-botao--ativo" ariaCurrentWhenActive="page">Conversas</a>
       <a class="otz-botao otz-botao--secundario" data-aba="indicadores" [routerLink]="['/equipe/clientes', clienteId(), 'indicadores']"
         routerLinkActive="otz-botao--ativo" ariaCurrentWhenActive="page">Indicadores</a>
+      <a class="otz-botao otz-botao--secundario" data-aba="whatsapp-e-ia" [routerLink]="['/equipe/clientes', clienteId(), 'whatsapp-e-ia']"
+        routerLinkActive="otz-botao--ativo" ariaCurrentWhenActive="page">WhatsApp e IA</a>
     </nav>
   `,
 })
