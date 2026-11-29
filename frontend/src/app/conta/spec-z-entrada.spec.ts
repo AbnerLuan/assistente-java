@@ -196,6 +196,22 @@ describe('Link vencido (Z): E4, E5', () => {
     http.expectNone('/api/conta/verificar/reenviar');
   });
 
+  it('CAZ.5: 422 (e-mail recusado pelo servidor) vira erro sob o campo e 404 (cadastro fechado) tem mensagem própria', () => {
+    const { f, el } = abrirVencido();
+    digitar(el, '#email-novo-link', 'ana+x@example.com');
+    enviar(el);
+    http.expectOne('/api/conta/verificar/reenviar').flush({}, { status: 422, statusText: 'Unprocessable' });
+    f.detectChanges();
+    expect(texto(el.querySelector('[data-erro-email]'))).toBe('Confira o e-mail: sem acento nem +, até 60 caracteres.');
+    expect(el.querySelector('[data-erro-reenvio]')).toBeNull();
+    expect(el.querySelector('#email-novo-link')!.getAttribute('aria-invalid')).toBe('true');
+    digitar(el, '#email-novo-link', 'ana@example.com');
+    enviar(el);
+    http.expectOne('/api/conta/verificar/reenviar').flush({}, { status: 404, statusText: 'Not Found' });
+    f.detectChanges();
+    expect(texto(el.querySelector('[data-erro-reenvio]'))).toBe('O cadastro está fechado no momento.');
+  });
+
   it('CAZ.5: 429 e falha do servidor viram aviso, sem esconder o campo', () => {
     const { f, el } = abrirVencido();
     digitar(el, '#email-novo-link', 'ana@example.com');

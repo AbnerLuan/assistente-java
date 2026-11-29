@@ -173,10 +173,19 @@ export class VerificarPage {
       },
       error: (e: unknown) => {
         this.reenviando.set(false);
+        const status = e instanceof HttpErrorResponse ? e.status : 0;
+        // O servidor recusou o e-mail (422): o erro fica sob o campo, como no cadastro
+        if (status === 422) {
+          this.erroDoEmail.set('Confira o e-mail: sem acento nem +, até 60 caracteres.');
+          this.campoEmail()?.nativeElement.focus();
+          return;
+        }
         this.erroDoReenvio.set(
-          e instanceof HttpErrorResponse && e.status === 429
+          status === 429
             ? 'Muitas tentativas. Espere um pouco e tente de novo.'
-            : 'Não deu para enviar agora. Tente de novo em instantes.',
+            : status === 404
+              ? 'O cadastro está fechado no momento.'
+              : 'Não deu para enviar agora. Tente de novo em instantes.',
         );
       },
     });

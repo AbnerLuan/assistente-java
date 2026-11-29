@@ -88,6 +88,22 @@ class AceitesTest extends BaseDaConta {
 		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", doB))).isEqualTo(404);
 		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", tokenDoDono()))).isEqualTo(404);
 		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", "token-que-nao-vale"))).isEqualTo(404);
+		// token vencido do cliente que aceitou a v1: v1 dá 404, a vigente segue pública
+		long agora = relogio.instant().getEpochSecond();
+		String vencido = assinar(CABECALHO, "{\"sub\":\"u:" + a.usuarioId() + "\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 3600) + "}",
+				SEGREDO);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", vencido))).isEqualTo(404);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", vencido))).isEqualTo(200);
+		// o 404 é idêntico (status, corpo e tipo) para anônimo e para usuário autenticado, exista ou não a versão
+		String corpoEsperado = texto(inexistente);
+		for (String token : new String[]{null, doB}) {
+			for (String caminho : new String[]{"/api/conta/termos/termos-de-uso/1", "/api/conta/termos/termos-de-uso/9", "/api/conta/termos/nao-existe/1"}) {
+				var r = obter(caminho, token);
+				assertThat(status(r)).as(caminho).isEqualTo(404);
+				assertThat(texto(r)).as(caminho).isEqualTo(corpoEsperado);
+				assertThat(r.getResponse().getContentType()).as(caminho).isEqualTo(inexistente.getResponse().getContentType());
+			}
+		}
 		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", "token-que-nao-vale"))).isEqualTo(200);
 	}
 

@@ -16,11 +16,11 @@ Aplicar o dossiê do dono de 29/11 (`docs/pedidos/2026-11-28-ajustes/dossie-uiux
 - E9 (título), E10 (termos: aba, Voltar, índice), E14 (página pública não encontrada), N1, acessibilidade do casco do cliente.
 
 ## Fora do escopo
-- A "Spec 3" (cadastro sem travar no e-mail); mudar os Termos; CNPJ e data dos documentos; restringir a rota pública de versões antigas; qualquer mudança de contrato.
+- A "Spec 3" (cadastro sem travar no e-mail); mudar os Termos; CNPJ e data dos documentos; mudar os arquivos `.md` ou o sha256 dos documentos; mudar o formato de qualquer rota da API.
 
 ## Arquivos e interfaces
 - Frontend: `login/login.page.ts`, `conta/{verificar,cadastro,senha-da-conta,links-de-conta}`, `shared/entrada/{moldura-de-entrada,passos-do-cadastro}` (+css), `styles/dr/dr.css`, `termos/termo-publico.page.ts`, `core/{auth.guard,titulo-da-pagina}.ts`, `app.routes.ts`, `cliente/{conta.page,shell-do-cliente}.ts`, `styles/pular-para-o-conteudo.css`.
-- Backend: `painel/PainelEstatico` (título do index por perfil). Nenhuma rota nem DTO novo.
+- Backend: `painel/PainelEstatico` (título do index por perfil) e `conta/TermosController` (versão anterior só para quem a aceitou). Nenhuma rota nem DTO novo; muda o comportamento (404) e a descrição de `GET /api/conta/termos/{documento}/{versao}` em `openapi-atendimento.json`.
 
 ## Critérios de aceite
 - **CAZ.1** Dado o login da marca, então o campo é "E-mail", o subtítulo "Entre com seu e-mail e senha…", o divisor "ou com seu e-mail", e `dono` ainda entra com `{usuario, senha}`.
@@ -38,10 +38,11 @@ Aplicar o dossiê do dono de 29/11 (`docs/pedidos/2026-11-28-ajustes/dossie-uiux
 - **CAZ.13** "Criar conta" só no topo; o "Esqueci a senha" fica abaixo do botão.
 - **CAZ.14** Sem sessão, endereço inexistente mostra "Página não encontrada" (sem ir ao login); rotas privadas e a raiz seguem para o login.
 - **CAZ.15** Casco do cliente: "Pular para o conteúdo" leva o foco ao `main`; o item ativo do menu (lateral e barra) tem `aria-current="page"`.
-- **CAZ.16** (N1) "Ler o documento" é um link para `/termos/{doc}/{versão aceita}`, sem a caixa de markdown.
+- **CAZ.17** (N1, servidor) `GET /api/conta/termos/{documento}/{versao}` serve a versão vigente a qualquer um; uma versão anterior só à sessão de usuário de cliente cujo próprio aceite registrado é daquela versão; anônimo, outro cliente, a equipe, a sessão de "ver como" e token inválido ou vencido recebem o mesmo 404 de versão inexistente (mesmo status, corpo e tipo). Isto **revoga a CAU1.2 da spec U** ("a versão 1 segue servida"), por decisão do dono (dossiê da rodada 3: a v1 não pode ser servida a ninguém além do cliente de teste).
+- **CAZ.16** (N1, tela) "Ler o documento" é um link para `/termos/{doc}/{versão aceita}`, sem a caixa de markdown.
 
 ## Testes exigidos
-- `conta/spec-z-entrada.spec.ts` (CAZ.1–13), `core/spec10-guard.spec.ts` (CAZ.14), `layout/specu3-nao-encontrada.spec.ts` (curingas), `cliente/spec-z-acessibilidade.spec.ts` (CAZ.15), `cliente/spec-w1-defeitos.spec.ts` (CAZ.16), `painel/TituloDoIndiceNo{Atendimento,Pessoal}Test` (CAZ.9).
+- `conta/spec-z-entrada.spec.ts` (CAZ.1–13), `core/spec10-guard.spec.ts` (CAZ.14), `layout/specu3-nao-encontrada.spec.ts` (curingas), `cliente/spec-z-acessibilidade.spec.ts` (CAZ.15), `cliente/spec-w1-defeitos.spec.ts` (CAZ.16), `painel/TituloDoIndiceNo{Atendimento,Pessoal}Test` (CAZ.9), `conta/AceitesTest` e `suporte/TermoAnteriorNoVerComoTest` (CAZ.17).
 
 ## Verificação ponta a ponta
 - `npx ng test` focado e `npx ng build` em `frontend/`; `./mvnw.cmd -q -B test -Dtest=...painel.*` focado.
