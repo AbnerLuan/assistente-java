@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.cliente.ClienteDaInstalacao;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
+import br.com.confirmia.assistente.base.equipe.FuncoesLiberadas;
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes.Rota;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.config.Perfil;
@@ -24,11 +25,13 @@ public class Permissoes {
 	private final JdbcClient jdbc;
 	private final Perfil perfil;
 	private final ClienteDaInstalacao instalacao;
+	private final FuncoesLiberadas liberadas;
 
-	Permissoes(JdbcClient jdbc, Perfil perfil, ClienteDaInstalacao instalacao) {
+	Permissoes(JdbcClient jdbc, Perfil perfil, ClienteDaInstalacao instalacao, FuncoesLiberadas liberadas) {
 		this.jdbc = jdbc;
 		this.perfil = perfil;
 		this.instalacao = instalacao;
+		this.liberadas = liberadas;
 	}
 
 	/**
@@ -92,17 +95,27 @@ public class Permissoes {
 		Set<String> doPerfil = Set.copyOf(CatalogoDePermissoes.funcoesDoPerfil(perfil.nome()));
 		// Spec P, D5: no ATENDIMENTO, fora da instalação as funções técnicas nunca valem, mesmo gravadas; o 403 de quem não tem a função sai do conferir
 		boolean semTecnicas = perfil.atendimento() && !daInstalacao();
+		// Spec O, O5: a função técnica que a equipe liberou para este cliente deixa de ser barrada (Acessos do cliente)
+		Set<String> destravadas = semTecnicas ? liberadas.permissoesLiberadas() : Set.of();
 		var efetivas = new LinkedHashMap<String, String>();
 		jdbc.sql("SELECT funcao, nivel FROM painel_permissao WHERE usuario_id = ? ORDER BY funcao")
 				.param(usuarioId)
 				.query((rs, n) -> new String[]{rs.getString("funcao"), rs.getString("nivel")})
 				.list()
 				.forEach(linha -> {
-					if (doPerfil.contains(linha[0]) && !(semTecnicas && FuncoesDoCliente.tecnica(linha[0]))
+					if (doPerfil.contains(linha[0]) && !(semTecnicas && FuncoesDoCliente.tecnica(linha[0]) && !destravadas.contains(linha[0]))
 							&& CatalogoDePermissoes.FUNCOES.get(linha[0]).niveis().contains(linha[1])) {
 						efetivas.put(linha[0], linha[1]);
 					}
 				});
+		// O responsável do cliente recebe a função liberada no nível mais alto (sem ela ninguém a teria: o painel não concede função técnica); os demais só a têm se a grade deles a trouxer
+		if (ehResponsavel(efetivas)) {
+			for (String funcao : destravadas) {
+				if (doPerfil.contains(funcao)) {
+					efetivas.putIfAbsent(funcao, CatalogoDePermissoes.nivelMaximo(funcao));
+				}
+			}
+		}
 		return efetivas;
 	}
 
@@ -133,7 +146,7 @@ public class Permissoes {
 
 	/** A função técnica não vale para o cliente de que o pedido é (spec P, D5): quem grava permissão para ele recusa com 422. */
 	public boolean tecnicaForaDaInstalacao(String funcao) {
-		return perfil.atendimento() && FuncoesDoCliente.tecnica(funcao) && !daInstalacao();
+		return perfil.atendimento() && FuncoesDoCliente.tecnica(funcao) && !daInstalacao() && !liberadas.permissoesLiberadas().contains(funcao);
 	}
 
 	public java.util.List<Map<String, Object>> catalogoDoPerfil() {

@@ -1,5 +1,5 @@
 // Spec O1, CAO1.1: o grupo "Deu Retorno (demonstração)" no menu da equipe, "Conversas (técnico)" no lugar de "Conversas
-// (todas)", Envio em massa fora do menu (a rota continua) e o nome da instalação exibido como a demonstração.
+// (todas)" e o nome da instalação exibido como a demonstração. Envio em massa saiu do menu na O1 e voltou na O5 (função liberada por cliente; ver spec-o5-menu.spec.ts).
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -127,6 +127,7 @@ describe('CAO1.1 menu da equipe', () => {
       'Atendimento',
       'Esperando a equipe',
       'Sugestões da IA',
+      'Envio em massa',
       'Conversas (técnico)',
     ]);
     const fora = links(f).filter((a) => !grupo.contains(a) && !a.closest('[data-grupo="deu-retorno"]') && !a.closest('.shell__administracao'));
@@ -135,14 +136,17 @@ describe('CAO1.1 menu da equipe', () => {
     f.destroy();
   });
 
-  it('"Conversas (todas)" e Envio em massa não aparecem no menu, nem com a permissão', async () => {
+  it('"Conversas (todas)" não aparece no menu; Envio em massa volta (O5) só para quem tem a função', async () => {
     const f = await abrir('ATENDIMENTO', usuario(TUDO));
     const rotulos = links(f).map(longo);
     expect(rotulos).not.toContain('Conversas (todas)');
     expect(rotulos).toContain('Conversas (técnico)');
-    expect(rotulos).not.toContain('Envio em massa');
-    expect(links(f).map((a) => a.getAttribute('href'))).not.toContain('/atendimento/envios');
+    expect(rotulos).toContain('Envio em massa');
+    expect(links(f).map((a) => a.getAttribute('href'))).toContain('/atendimento/envios');
     f.destroy();
+    const sem = await abrir('ATENDIMENTO', usuario(TUDO.filter((x) => x !== 'atendimento_envio_massa')));
+    expect(links(sem).map(longo)).not.toContain('Envio em massa');
+    sem.destroy();
   });
 
   it('a rota de Envio em massa continua registrada, com a mesma função', async () => {

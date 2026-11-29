@@ -53,6 +53,9 @@ class CamadaDaEquipeNoBancoTest {
 					+ "VALUES (1, 1, 'mensal', 'ativa', now(), now())");
 			s.execute("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, criado_em) "
 					+ "VALUES (1, 1, 100, 'pix', 'pendente', current_date, now())");
+			// a V38 (O5): uma função liberada para o cliente 1
+			s.execute(
+					"INSERT INTO equipe.funcao_do_cliente (cliente_id, funcao, ligada, motivo, feito_em) VALUES (1, 'envio_em_massa', true, 'Teste sintético', now())");
 			// a V34 (I1) traz a versão 1 das regras fixas e do segmento; só o rascunho precisa de linha
 			s.execute("INSERT INTO equipe.ia_rascunho (camada, conteudo, atualizado_em) VALUES ('regras_fixas', '{\"texto\": \"x\"}'::jsonb, now())");
 			// as três da V17 (C2): o pré-cadastro, o código de uso único e as tentativas de taxa
@@ -107,10 +110,11 @@ class CamadaDaEquipeNoBancoTest {
 	}
 
 	@Test
-	void a_camada_tem_as_tabelas_das_v10_a_v34() {
+	void a_camada_tem_as_tabelas_das_v10_a_v38() {
 		assertThat(tabelas).containsExactly("acesso", "alerta_da_equipe", "assinatura", "atendimento_de_suporte", "ativacao", "cadastro", "codigo",
 				"condicao_comercial",
-				"conta", "dados_cadastrais", "evento_asaas", "evento_da_assinatura", "ia_modelo_segmento_versao", "ia_rascunho", "ia_regras_fixas_versao",
+				"conta", "dados_cadastrais", "evento_asaas", "evento_da_assinatura", "funcao_do_cliente", "ia_modelo_segmento_versao", "ia_rascunho",
+				"ia_regras_fixas_versao",
 				"membro", "pagamento",
 				"plano",
 				"preco_do_plano", "registro_de_acesso_do_membro", "resumo_do_cliente", "tentativa");

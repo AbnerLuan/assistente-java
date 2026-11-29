@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { CONTEXTO_DOS_ENVIOS } from './contexto-dos-envios';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   DetalheLoteEnvio,
@@ -135,17 +136,23 @@ export const ERRO_ENVIO: Record<string, string> = {
 @Injectable({ providedIn: 'root' })
 export class EnviosService {
   private readonly http = inject(HttpClient);
+  // Spec O, O5: na aba Envio em massa da ficha, os pedidos levam o token do acesso da equipe ao cliente (a aba provê uma instância própria deste serviço)
+  private readonly contexto = inject(CONTEXTO_DOS_ENVIOS, { optional: true });
+
+  private opcoes(params?: HttpParams): { params?: HttpParams; context?: HttpContext } {
+    return { params, context: this.contexto?.httpContext?.() };
+  }
 
   listar(filtro: { numeroId?: number | null; estado?: EstadoLote | null } = {}): Observable<LoteEnvio[]> {
     let params = new HttpParams();
     if (filtro.numeroId) params = params.set('numero_id', filtro.numeroId);
     if (filtro.estado) params = params.set('estado', filtro.estado);
-    return this.http.get<LoteEnvio[]>(BASE, { params });
+    return this.http.get<LoteEnvio[]>(BASE, this.opcoes(params));
   }
 
   detalhe(id: number, limite = 200, depoisDe = -1): Observable<DetalheLoteEnvio> {
     const params = new HttpParams().set('limite', limite).set('depois_de', depoisDe);
-    return this.http.get<DetalheLoteEnvio>(`${BASE}/${id}`, { params });
+    return this.http.get<DetalheLoteEnvio>(`${BASE}/${id}`, this.opcoes(params));
   }
 
   previa(
@@ -154,28 +161,32 @@ export class EnviosService {
     intervaloMin: number,
     intervaloMax: number,
   ): Observable<PreviaEnvio> {
-    return this.http.post<PreviaEnvio>(`${BASE}/previa`, {
-      numero_id: numeroId,
-      numeros,
-      intervalo_min_s: intervaloMin,
-      intervalo_max_s: intervaloMax,
-    });
+    return this.http.post<PreviaEnvio>(
+      `${BASE}/previa`,
+      {
+        numero_id: numeroId,
+        numeros,
+        intervalo_min_s: intervaloMin,
+        intervalo_max_s: intervaloMax,
+      },
+      this.opcoes(),
+    );
   }
 
   criar(envio: NovoEnvio): Observable<DetalheLoteEnvio> {
-    return this.http.post<DetalheLoteEnvio>(BASE, envio);
+    return this.http.post<DetalheLoteEnvio>(BASE, envio, this.opcoes());
   }
 
   pausar(id: number): Observable<DetalheLoteEnvio> {
-    return this.http.post<DetalheLoteEnvio>(`${BASE}/${id}/pausar`, {});
+    return this.http.post<DetalheLoteEnvio>(`${BASE}/${id}/pausar`, {}, this.opcoes());
   }
 
   retomar(id: number): Observable<DetalheLoteEnvio> {
-    return this.http.post<DetalheLoteEnvio>(`${BASE}/${id}/retomar`, {});
+    return this.http.post<DetalheLoteEnvio>(`${BASE}/${id}/retomar`, {}, this.opcoes());
   }
 
   cancelar(id: number): Observable<DetalheLoteEnvio> {
-    return this.http.post<DetalheLoteEnvio>(`${BASE}/${id}/cancelar`, {});
+    return this.http.post<DetalheLoteEnvio>(`${BASE}/${id}/cancelar`, {}, this.opcoes());
   }
 }
 

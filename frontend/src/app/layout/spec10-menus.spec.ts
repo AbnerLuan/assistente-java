@@ -30,7 +30,7 @@ const HREF_COMUNS = ['/conversas', '/numeros', '/docs'];
 // Spec 18: "Aguardando atendente" virou "Esperando a equipe" e "Modo sombra" entra logo depois
 // Spec 29: no ATENDIMENTO, o item /conversas se chama "Conversas (técnico)"
 const COMUNS_NO_ATENDIMENTO = ['Conversas (técnico)', 'Números', 'Documentação'];
-// Spec 26: "Envio em massa" entrava logo depois de Sugestões da IA; Spec O1: fora do menu até a O5 (a rota continua)
+// Spec 26: "Envio em massa" entra logo depois de Sugestões da IA; Spec O1: saiu do menu; Spec O5: voltou (função liberada por cliente)
 // Spec 38 (D2): Números vem logo depois da Visão geral; Logs, Usuários e Auditoria vão para o grupo Administração
 const MENU_ATENDIMENTO_PRINCIPAL = [
   'Visão geral',
@@ -38,6 +38,7 @@ const MENU_ATENDIMENTO_PRINCIPAL = [
   'Atendimento',
   'Esperando a equipe',
   'Sugestões da IA',
+  'Envio em massa',
   'Conversas (técnico)',
   'Documentação',
 ];
@@ -49,6 +50,7 @@ const HREF_ATENDIMENTO = [
   '/atendimento',
   '/atendimento/aguardando',
   '/atendimento/sombra',
+  '/atendimento/envios',
   '/conversas',
   '/docs',
 ];
@@ -407,7 +409,7 @@ describe('Spec 10: troca de perfil na mesma aba', () => {
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
     // Sessão do dono: o grupo "Deu Retorno" abre a barra (spec U3, D12 e K3; Clientes só com a chave do suporte; Cores do painel junto) e o grupo Administração (Spec 38, D2) fecha
-    expect(rotulos(f)).toEqual(['Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Atualizações', 'Cores do painel', 'Configurações da IA', ...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria']);
+    expect(rotulos(f)).toEqual(['Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Atualizações', 'Cores do painel', 'Configurações da IA', 'Acessos do cliente', ...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria']);
     // Spec U3, CAU3.2: a equipe no ATENDIMENTO acompanha a fila de cadastros
     http.expectOne('/api/equipe/cadastros').flush({ aprovados_na_semana: 0, cadastros: [] });
     // Spec H: e as atualizações, para o selo do menu

@@ -69,6 +69,8 @@ Envio em massa (lista feita para crescer). Ligada, o item aparece no painel do c
 digitada. Envio em massa no painel do cliente com as travas de hoje e o limite do cliente (F3b). A equipe opera o envio em massa na ficha mesmo com a função desligada. Tabela
 nova (próxima migração livre, sem `tenant_id`, schema `equipe`, só inclusão).
 
+**Implementação (O5):** migração V38 (`equipe.funcao_do_cliente`, só inclusão, e `equipe.funcoes_do_cliente_atual()` para a leitura do cliente); catálogo das funções extras no código (`base/equipe/FuncoesExtras`: Envio em massa e, preparada para a O7, Números de WhatsApp com limite 1); barreira em `Permissoes` (função liberada para o cliente); rotas `GET /api/equipe/clientes/{id}/acessos` e `PUT .../acessos/{funcao}`; tela `/equipe/acessos` (grupo Deu Retorno); item `envio-em-massa` no menu do painel do cliente e rotas `/cliente/envio-em-massa`; aba Envio em massa na ficha. Testes: `AcessosDoClienteTest` (CAO5.1, CAO5.2, CAO.T), `MigracaoDaV38Test`, `VoltaDaV38ParaV37Test` e os specs `spec-o5-*` do Angular. Decisões em `docs/pendencias.md` ("Spec O5").
+
 ### O6 — Conversas (técnico) e Logs na ficha
 Ficha › **Técnico**: Conversas (técnico) do cliente e Logs filtrados por aquele cliente (por `tenant_id` e pelos números dele), com nível e período; logs sem cliente só em
 Administração › Logs. Administração › Logs e Auditoria ganham o filtro "por cliente". Quando cada aba existir (D8), o item sai do grupo "Deu Retorno (demonstração)".
