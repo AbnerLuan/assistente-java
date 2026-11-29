@@ -40,6 +40,7 @@ class CadastrosDaEquipeController {
 	private static final String ROTA = "/api/equipe/cadastros";
 	private static final int MOTIVO_MINIMO = 3;
 	private static final int MOTIVO_MAXIMO = 500;
+	private static final int PLANO_MAXIMO = 60;
 
 	private final Aprovacao aprovacao;
 
@@ -94,11 +95,28 @@ class CadastrosDaEquipeController {
 	@PostMapping(ROTA + "/{id}/aprovar")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
-	ResponseEntity<Map<String, Object>> aprovar(@PathVariable("id") String idBruto, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
+	@ComCorpoJson
+	ResponseEntity<Map<String, Object>> aprovar(@PathVariable("id") String idBruto, HttpServletRequest requisicao,
+			@RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		var erros = new Erros();
 		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
+		var corpoJson = Pydantic.corpoJson(requisicao, erros);
+		String plano = null;
+		if (corpoJson != null) {
+			var base = Pydantic.loc("body");
+			var obj = Pydantic.objeto(erros, base, corpoJson);
+			if (obj != null) {
+				if (obj.has("plano")) {
+					plano = Pydantic.texto(erros, Pydantic.loc(base, "plano"), obj.get("plano"), true, 1, PLANO_MAXIMO, null);
+				}
+				else {
+					Pydantic.faltando(erros, Pydantic.loc(base, "plano"));
+				}
+				Pydantic.extraProibido(erros, base, obj, Set.of("plano"));
+			}
+		}
 		erros.lancarSeHouver();
-		var decisao = aprovacao.aprovar(Objects.requireNonNull(id), doMembro(sessao));
+		var decisao = aprovacao.aprovar(Objects.requireNonNull(id), doMembro(sessao), Objects.requireNonNull(plano));
 		return resposta(decisao);
 	}
 

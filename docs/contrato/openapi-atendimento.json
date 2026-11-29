@@ -7919,7 +7919,7 @@
   },
   "/api/equipe/cadastros/{id}/aprovar": {
    "post": {
-    "description": "A equipe aprova o cadastro pendente com o formulário enviado: o cliente fica ativo, o responsável ganha as permissões da D13, a conta de cobrança recebe a razão social e o documento e a pessoa recebe o e-mail de conta ativada. O limite semanal só avisa (spec C, C3, D10, D11).",
+    "description": "A equipe aprova o cadastro pendente com o formulário enviado: o cliente fica ativo, o responsável ganha as permissões da D13, a conta de cobrança recebe a razão social e o documento a assinatura mensal nasce em teste de 30 dias no plano escolhido, na mesma transação (spec B: plano ausente, inexistente, inativo ou sem preço dá 422 com loc body.plano e nada é aprovado) e a pessoa recebe o e-mail de conta ativada. O limite semanal só avisa (spec C, C3, D10, D11).",
     "operationId": "aprovar_cadastro_api_equipe_cadastros__id__aprovar_post",
     "parameters": [
      {
@@ -7944,6 +7944,29 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": false,
+        "properties": {
+         "plano": {
+          "description": "Código do plano ativo com preço mensal vigente: a assinatura nasce em teste de 30 dias, na mesma transação da aprovação (spec B)",
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "plano"
+        ],
+        "title": "AprovacaoIn",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
     "responses": {
      "200": {
       "content": {

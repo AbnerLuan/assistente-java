@@ -96,7 +96,7 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 			var base = "/api/equipe/cadastros";
 			assertThat(status(obter(base, token))).isEqualTo(403);
 			assertThat(status(obter(base + "/" + p.clienteId(), token))).isEqualTo(403);
-			assertThat(status(enviar("POST", base + "/" + p.clienteId() + "/aprovar", token, (String) null))).isEqualTo(403);
+			assertThat(status(enviar("POST", base + "/" + p.clienteId() + "/aprovar", token, json("plano", PLANO_DA_APROVACAO)))).isEqualTo(403);
 			assertThat(status(enviar("POST", base + "/" + p.clienteId() + "/recusar", token, json("motivo", "sem motivo")))).isEqualTo(403);
 		}
 		assertThat(status(obter("/api/equipe/cadastros", null))).isEqualTo(401);
@@ -158,9 +158,11 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 				.containsEntry("email_cobranca", "ana@clinica.com.br");
 		// a auditoria do cliente tem a linha da aprovação, feita pela equipe
 		var auditoria = linhasNoCliente(p.clienteId(), "SELECT login, metodo, alvo::text AS alvo FROM painel_auditoria WHERE login LIKE 'equipe:%'");
-		assertThat(auditoria).hasSize(1);
-		assertThat(auditoria.getFirst()).containsEntry("login", "equipe:dono");
-		assertThat((String) auditoria.getFirst().get("alvo")).contains("\"cliente_id\": " + p.clienteId());
+		// duas linhas da equipe: a aprovação e (spec B) a assinatura em teste criada junto
+		assertThat(auditoria).hasSize(2);
+		assertThat(auditoria).allSatisfy(l -> assertThat(l).containsEntry("login", "equipe:dono"));
+		assertThat(auditoria.stream().map(l -> (String) l.get("alvo")).toList()).anyMatch(a -> a.contains("\"cliente_id\": " + p.clienteId()))
+				.anyMatch(a -> a.contains("assinatura_id"));
 		// "conta ativada" para o responsável, com o link do painel
 		assertThat(carteiro.enviados()).hasSize(1);
 		var email = carteiro.ultimo();
@@ -376,6 +378,6 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 		assertThat(corpo(obter("/api/equipe/cadastros/" + b.clienteId(), tokenDaEquipe())).get("whatsapp_em_outros_cadastros")).hasSize(1);
 		assertThat(corpo(obter("/api/equipe/cadastros/" + c.clienteId(), tokenDaEquipe())).get("whatsapp_em_outros_cadastros")).isEmpty();
 		// aviso, não bloqueio: aprovar o cadastro repetido continua valendo
-		assertThat(status(enviar("POST", "/api/equipe/cadastros/" + a.clienteId() + "/aprovar", tokenDaEquipe(), (String) null))).isEqualTo(200);
+		assertThat(status(aprovar(a.clienteId()))).isEqualTo(200);
 	}
 }

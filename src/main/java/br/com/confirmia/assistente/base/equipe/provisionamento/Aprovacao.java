@@ -136,9 +136,10 @@ public class Aprovacao {
 
 	/**
 	 * Aprova o cadastro (D10): precisa estar {@code pendente} com o formulário enviado ({@code 409} senão). Libera o cliente (permissões da D13, conta de cobrança com a razão social e o
-	 * documento do formulário, auditoria) e manda "conta ativada" ao responsável. O "no máximo 5 por semana" só avisa na fila: a rota não recusa o sexto.
+	 * documento do formulário, auditoria), cria a assinatura em teste de 30 dias no plano escolhido (spec B; {@code 422} com loc {@code plano} se ele não vale, e nada é aprovado)
+	 * e manda "conta ativada" ao responsável. O "no máximo 5 por semana" só avisa na fila: a rota não recusa o sexto.
 	 */
-	public Decisao aprovar(long clienteId, SessaoDaEquipe membro) {
+	public Decisao aprovar(long clienteId, SessaoDaEquipe membro, String plano) {
 		var cadastro = ficha(clienteId);
 		if (!"pendente".equals(cadastro.situacao())) {
 			throw new ErroHttp(409, "O cliente não está pendente ou já foi aprovado ou recusado");
@@ -156,7 +157,9 @@ public class Aprovacao {
 			// Spec A, A4 (D9): com a chave ligada, a aprovação espera o cartão confirmado pelo Asaas ou a cortesia
 			throw new ErroHttp(409, "cobranca_pendente");
 		}
-		provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email());
+		// Spec B: a assinatura em teste nasce na mesma transação da aprovação, pelo mesmo caminho do "Criar assinatura" (se uma falha, a outra desfaz)
+		cobranca.getObject().aprovarComAssinatura(clienteId, plano, new Cobranca.Quem(membro.membroId(), membro.login()),
+				() -> provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email()));
 		return new Decisao(avisarOCliente(ModelosDeEmail.contaAtivada(cadastro.responsavel().email(), cadastro.responsavel().nome(), links.entrar(),
 				"ativada:" + clienteId), clienteId));
 	}
