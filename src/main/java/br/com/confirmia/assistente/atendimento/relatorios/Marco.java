@@ -10,9 +10,9 @@ import br.com.confirmia.assistente.atendimento.indicadores.PeriodoDosIndicadores
  */
 public enum Marco {
 
-	DIA_3("teste_d3", 3, "Dia 3 do teste", "Os primeiros dias do Deu Retorno na sua clínica."),
+	DIA_3("teste_d3", 3, "Dia 3 do teste", "Os primeiros dias do Deu Retorno no seu negócio."),
 	DIA_10("teste_d10", 10, "Dia 10 do teste", "Dez dias de teste: o que o Deu Retorno já fez por você."),
-	DIA_20("teste_d20", 20, "Dia 20 do teste", "Vinte dias de teste: o resultado do Deu Retorno na sua clínica.");
+	DIA_20("teste_d20", 20, "Dia 20 do teste", "Vinte dias de teste: o resultado do Deu Retorno no seu negócio.");
 
 	private final String tipo;
 	private final int dias;

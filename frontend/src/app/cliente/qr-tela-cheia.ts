@@ -15,9 +15,9 @@ type Fase = 'aguardando' | 'esgotado' | 'conectado';
   styleUrl: './cliente.css',
   template: `
     <div class="cliente-qr" role="dialog" aria-modal="true" aria-labelledby="qr-cliente-titulo" data-qr-tela>
-      <h2 class="otz-secao__titulo" id="qr-cliente-titulo">Conectar o WhatsApp da clínica</h2>
+      <h2 class="otz-secao__titulo" id="qr-cliente-titulo">Conectar o seu WhatsApp</h2>
       <ol class="cliente-qr__passos" data-passos>
-        <li>No celular da clínica, abra o WhatsApp.</li>
+        <li>No celular conectado, abra o WhatsApp.</li>
         <li>Toque em Aparelhos conectados.</li>
         <li>Toque em Conectar um aparelho.</li>
         <li>Aponte a câmera para este código.</li>
@@ -27,7 +27,7 @@ type Fase = 'aguardando' | 'esgotado' | 'conectado';
         @case ('aguardando') {
           @if (codigo(); as imagem) {
             <div class="cliente-qr__moldura">
-              <img class="cliente-qr__imagem" [src]="imagem" alt="Código para conectar o WhatsApp da clínica" data-qr />
+              <img class="cliente-qr__imagem" [src]="imagem" alt="Código para conectar o seu WhatsApp" data-qr />
             </div>
             <p class="otz-kpi__referencia" data-renova>O código se renova sozinho.</p>
           } @else {

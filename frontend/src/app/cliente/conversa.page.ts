@@ -58,7 +58,7 @@ function finalDoTelefone(jid: string): string {
   return digitos;
 }
 
-// Uma conversa do painel do cliente (spec P, D4 e D17): as mensagens e as passagens para a equipe na língua da dona da clínica, e as ações dela
+// Uma conversa do painel do cliente (spec P, D4 e D17): as mensagens e as passagens para a equipe na língua do dono do negócio, e as ações dela
 // (Eu respondo, Devolver à IA, Pausar a IA, responder, bloquear, apagar os dados). Em tela cheia no celular, com "Voltar". Nada da conversa vai
 // para o armazenamento do navegador nem para o título da aba; a imagem fica só em blob na memória e é revogada ao sair.
 @Component({

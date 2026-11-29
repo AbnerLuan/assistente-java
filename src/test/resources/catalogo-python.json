@@ -536,7 +536,7 @@
   },
   {
    "funcao": "cliente_equipe",
-   "rotulo": "Equipe da clínica",
+   "rotulo": "Equipe do cliente",
    "perfis": [
     "ATENDIMENTO"
    ],
@@ -1004,7 +1004,7 @@
    },
    {
     "funcao": "cliente_equipe",
-    "rotulo": "Equipe da clínica",
+    "rotulo": "Equipe do cliente",
     "niveis": [
      "ver",
      "editar"

@@ -23,7 +23,7 @@ export function termoEmDia(termo: TermoVigente, aceites: { documento: string; ve
   const doTermo = aceites.filter((a) => a.documento === termo.documento);
   return doTermo.some((a) => a.versao === termo.versao) || (!termo.exige_novo_aceite && doTermo.length > 0);
 }
-const APELIDO_PADRAO = 'WhatsApp da clínica';
+const APELIDO_PADRAO = 'Seu WhatsApp';
 const INTERVALO_DA_LISTA_MS = 15_000;
 
 // Meu WhatsApp (spec P, P2, D8): o número da clínica, conectado ou não, e o caminho para conectar ou reconectar com o QR em tela cheia. O termo de conexão vem antes de conectar.
@@ -66,7 +66,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
             <i class="pi pi-info-circle" aria-hidden="true"></i><span>{{ avisoDoTermo }}</span>
           </p>
         }
-        <p>Leia e aceite antes de conectar o WhatsApp da clínica.</p>
+        <p>Leia e aceite antes de conectar o seu WhatsApp.</p>
         <app-texto-do-termo [blocos]="blocosDoTermo()" data-termo-texto />
         <div class="wa-aceite-vaga">
         <div class="wa-aceite" data-aceite>
@@ -138,7 +138,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
         </section>
       } @empty {
         <section class="otz-card" aria-labelledby="wa-novo" data-sem-numero tabindex="-1">
-          <h2 class="otz-secao__titulo" id="wa-novo">Conectar o WhatsApp da clínica</h2>
+          <h2 class="otz-secao__titulo" id="wa-novo">Conectar o seu WhatsApp</h2>
           @if (termoPendente()) {
             <p class="otz-kpi__referencia" data-depois-do-termo>
               Depois de aceitar o termo, você conecta o WhatsApp aqui, em 2 minutos.
@@ -147,7 +147,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
             <ol class="wa-passos" data-passos-de-conexao>
               <li>
                 <i class="pi pi-mobile" aria-hidden="true"></i>
-                <span><strong>1.</strong> Pegue o celular da clínica</span>
+                <span><strong>1.</strong> Pegue o celular com o WhatsApp que vai ser conectado</span>
               </li>
               <li>
                 <i class="pi pi-cog" aria-hidden="true"></i>

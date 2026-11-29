@@ -182,7 +182,7 @@ function dataDoAceite(iso: string): string {
 
     @if (painel.painel()?.responsavel && !euService.trocarSenha()) {
       <section class="cliente-secao" aria-labelledby="secao-clinica" data-secao="clinica">
-        <h2 class="cliente-secao__titulo" id="secao-clinica">A clínica no painel</h2>
+        <h2 class="cliente-secao__titulo" id="secao-clinica">Seu negócio no painel</h2>
         <app-identidade-do-cliente />
       </section>
     }

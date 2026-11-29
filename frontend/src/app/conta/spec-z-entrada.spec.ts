@@ -336,14 +336,14 @@ describe('Cadastro e termos (Z): E7, E8, E11, E12', () => {
     }
   });
 
-  it('CAZ.12: o passo 3 diz o que acontece depois, e é "clínica" em todo o cadastro (nunca "negócio")', async () => {
+  it('CAZ.12: o passo 3 diz o que acontece depois, e o cadastro fala "negócio" (spec N: nunca "clínica")', async () => {
     expect([...PASSOS_DO_CADASTRO]).toEqual([
       'Confirme seu e-mail.',
-      'Conte sobre a sua clínica.',
+      'Conte sobre o seu negócio.',
       'A gente libera o acesso e você conecta o WhatsApp.',
     ]);
     for (const arq of ['src/app/conta/cadastro.page.ts', 'src/app/shared/entrada/passos-do-cadastro.ts', 'src/app/conta/ativacao.page.ts']) {
-      expect(await lerArquivo(arq), arq).not.toMatch(/neg[óo]cio/i);
+      expect(await lerArquivo(arq), arq).not.toMatch(/clínica/i);
     }
   });
 

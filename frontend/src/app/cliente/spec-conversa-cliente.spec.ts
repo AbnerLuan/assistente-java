@@ -1,4 +1,4 @@
-// Spec P, CAP.5 e CAP.6 (painel do cliente, conversa): a língua da dona da clínica, as ações que chamam o estado certo, os botões que somem sem a permissão
+// Spec P, CAP.5 e CAP.6 (painel do cliente, conversa): a língua do dono do negócio, as ações que chamam o estado certo, os botões que somem sem a permissão
 // e nada da conversa no armazenamento do navegador. Componente real, API simulada (HttpTestingController), só dados sintéticos.
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';

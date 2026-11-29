@@ -37,7 +37,7 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
   silenciada: ['silenciada'],
 };
 
-// Conversas (spec P, D4): as do próprio cliente, por situação, na língua da dona da clínica. A lista se atualiza sozinha.
+// Conversas (spec P, D4): as do próprio cliente, por situação, na língua do dono do negócio. A lista se atualiza sozinha.
 @Component({
   selector: 'app-conversas-do-cliente',
   imports: [RouterLink, DatePipe],
@@ -76,7 +76,7 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
         @if (semWhatsapp()) {
           <p class="otz-estado__titulo">Nenhuma conversa por aqui</p>
           <p class="otz-estado__texto" data-sem-whatsapp>
-            Conecte o WhatsApp da clínica para as conversas aparecerem aqui.
+            Conecte o seu WhatsApp para as conversas aparecerem aqui.
           </p>
           @if (painel.temNoMenu('whatsapp')) {
             <a class="otz-botao cliente-alvo" routerLink="/cliente/whatsapp" data-conectar-whatsapp

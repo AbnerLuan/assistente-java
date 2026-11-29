@@ -560,7 +560,7 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
     fixture.destroy();
   });
 
-  it('o erro do servidor vira frase da dona da clínica e o botão volta', async () => {
+  it('o erro do servidor vira frase do dono do negócio e o botão volta', async () => {
     const e = (status: number, corpo: unknown) => new HttpErrorResponse({ status, error: corpo });
     expect(erroDoLogo(e(413, { detail: 'logo_grande_demais' }))).toContain('até 256 KB');
     expect(erroDoLogo(e(415, { detail: 'formato_nao_suportado' }))).toContain('PNG, JPEG ou WebP');

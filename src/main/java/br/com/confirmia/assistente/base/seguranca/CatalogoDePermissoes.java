@@ -168,7 +168,7 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos"));
 		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
-		adicionar(funcoes, "cliente_equipe", "Equipe da clínica", ATENDIMENTO_SO, "atendimento", Map.of(),
+		adicionar(funcoes, "cliente_equipe", "Equipe do cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/cliente/usuarios"),
 				rotas(

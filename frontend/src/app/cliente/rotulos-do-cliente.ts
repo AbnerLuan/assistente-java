@@ -5,7 +5,7 @@ import {
   EventoAtendimento,
 } from '../core/api';
 
-// Spec P, D4: a língua da dona da clínica. Nada de "técnico", "integração", "sombra", "sistema da empresa", "jid", "instância" ou "webhook".
+// Spec P, D4: a língua do dono do negócio. Nada de "técnico", "integração", "sombra", "sistema da empresa", "jid", "instância" ou "webhook".
 
 export type SituacaoDaConversa = 'ia' | 'equipe' | 'silenciada' | 'esperando';
 
@@ -37,7 +37,7 @@ export const ESTADO_PARA_O_BOTAO: Record<'assumir' | 'devolver' | 'pausar', Esta
   pausar: 'silenciada',
 };
 
-// O motivo que o sistema grava vira uma frase da dona da clínica. O motivo livre (o que a empresa mandou) aparece como veio.
+// O motivo que o sistema grava vira uma frase do dono do negócio. O motivo livre (o que a empresa mandou) aparece como veio.
 const MOTIVOS: Record<string, string> = {
   limite_hora: 'muitas respostas em pouco tempo',
   erro_ia: 'a IA teve um problema',
@@ -48,7 +48,7 @@ const MOTIVOS: Record<string, string> = {
   falha_cadastro: 'falta um ajuste no cadastro. Fale com a gente',
 };
 
-// A fila do servidor já traz o texto da equipe técnica no lugar do código: o mesmo texto vira a frase da dona da clínica.
+// A fila do servidor já traz o texto da equipe técnica no lugar do código: o mesmo texto vira a frase do dono do negócio.
 const TEXTO_DA_EQUIPE: Record<string, string> = {
   'limite de respostas por hora': MOTIVOS['limite_hora'],
   'falhas seguidas do sistema da empresa': MOTIVOS['erro_ia'],
@@ -112,7 +112,7 @@ export function situacaoDoDetalhe(
   return situacaoDaConversa(d);
 }
 
-// Como a IA responde (spec P, D6), na língua da dona da clínica. "acompanhado" é o que a equipe configurou: só ela muda.
+// Como a IA responde (spec P, D6), na língua do dono do negócio. "acompanhado" é o que a equipe configurou: só ela muda.
 export const ROTULO_DO_COMO_RESPONDE: Record<string, { titulo: string; texto: string }> = {
   ia_primeiro: { titulo: 'A IA responde primeiro', texto: 'A IA atende assim que o cliente escreve; a equipe assume quando quiser.' },
   humano_primeiro: {

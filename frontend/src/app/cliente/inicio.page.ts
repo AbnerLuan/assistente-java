@@ -33,14 +33,14 @@ const TEXTO_DOS_PASSOS: Record<PassoDoInicio['passo'], TextoDoPasso> = {
     botao: 'Ler e aceitar',
   },
   conectar: {
-    titulo: 'Conectar o WhatsApp da clínica',
-    tituloFeito: 'WhatsApp da clínica conectado',
-    apoio: 'Leva 2 minutos. Tenha o celular da clínica em mãos',
+    titulo: 'Conectar o seu WhatsApp',
+    tituloFeito: 'WhatsApp conectado',
+    apoio: 'Leva 2 minutos. Tenha em mãos o celular com o WhatsApp que vai ser conectado',
     botao: 'Conectar agora',
   },
   instrucoes: {
-    titulo: 'Contar à IA como a clínica atende',
-    tituloFeito: 'IA já sabe como a clínica atende',
+    titulo: 'Contar à IA como você atende',
+    tituloFeito: 'A IA já sabe como você atende',
     apoio: 'Serviços, preços e horário. Já deixamos um modelo pronto',
     botao: 'Revisar',
   },
@@ -61,7 +61,7 @@ const DESTINO_DOS_PASSOS: Record<PassoDoInicio['passo'], string | null> = {
 };
 
 export const COMO_TESTAR =
-  'Pegue outro celular (não o da clínica) e mande uma mensagem para o número do WhatsApp da clínica. Em instantes a IA responde, e a conversa aparece em Conversas.';
+  'Pegue outro celular (não o conectado) e mande uma mensagem para o número do seu WhatsApp. Em instantes a IA responde, e a conversa aparece em Conversas.';
 
 // "4 a mais que no período anterior": a comparação lida de relance (U2.4). Plural sem ordem de grandeza: é só contagem.
 export function comparacaoComAnterior(atual: number, anterior: number): string {
@@ -93,10 +93,10 @@ export function duracaoLegivel(segundos: number | null): string {
 // A frase do destaque (D7): o número que o playbook usa no terceiro dia.
 export function fraseDoDestaque(n: number): string {
   if (n === 0)
-    return 'Nenhum cliente precisou de atendimento enquanto a clínica estava fechada neste período.';
+    return 'Nenhum cliente precisou de atendimento fora do horário de atendimento neste período.';
   return n === 1
-    ? '1 cliente foi atendido enquanto a clínica estava fechada'
-    : `${n} clientes foram atendidos enquanto a clínica estava fechada`;
+    ? '1 cliente foi atendido fora do horário de atendimento'
+    : `${n} clientes foram atendidos fora do horário de atendimento`;
 }
 
 // O Início do painel do cliente (spec P, D7): os números da promessa, com o atendimento fora do horário em destaque. Nunca em dólar.
@@ -268,8 +268,8 @@ export function fraseDoDestaque(n: number): string {
       <section class="otz-card cliente-destaque" aria-labelledby="destaque" data-destaque>
         @if (i.fora_do_horario === null) {
           <p class="cliente-destaque__frase" id="destaque" data-sem-horario>
-            Defina o horário de atendimento para ver quantos clientes foram atendidos enquanto a
-            clínica estava fechada.
+            Defina o horário de atendimento para ver quantos clientes foram atendidos fora do
+            horário de atendimento.
           </p>
           @if (painel.temNoMenu('configurar')) {
             <a

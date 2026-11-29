@@ -160,7 +160,7 @@ export class VerificarPage {
     if (campo) this.email.set(campo.value);
     const email = this.email().trim();
     if (!email || !EMAIL.test(email)) {
-      this.erroDoEmail.set(email ? 'Falta o final do e-mail, como em nome@clinica.com.br.' : 'Digite seu e-mail.');
+      this.erroDoEmail.set(email ? 'Falta o final do e-mail, como em nome@empresa.com.br.' : 'Digite seu e-mail.');
       campo?.focus();
       return;
     }
