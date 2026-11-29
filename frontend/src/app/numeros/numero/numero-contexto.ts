@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { InjectionToken, Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { ConfigAtendimento, ConfigAtendimentoAlteracao, ModoAtendimento, ResumoDoNumero } from '../../core/api';
 import { EuService } from '../../core/eu.service';
@@ -18,6 +18,9 @@ export const MODO_CURTO: Record<ModoAtendimento, string> = {
   humano_primeiro: 'Colaborador primeiro',
   so_fora_do_horario: 'Só fora do horário',
 };
+
+// Spec O, O3: a raiz das URLs da página do número. Em Números (a instalação) é /numeros; na ficha do cliente, aberta pelo "ver como", é a rota do painel do cliente.
+export const RAIZ_DO_NUMERO = new InjectionToken<string>('raiz-do-numero', { providedIn: 'root', factory: () => '/numeros' });
 
 // Spec 38: o que a página do número e as abas dividem: o número aberto, a configuração salva e o resumo.
 // Fornecido pela NumeroPage; cada aba grava só os campos dela (o PUT da configuração aceita envio parcial).

@@ -64,6 +64,7 @@ export class AcessoPage {
 const DESTINOS = new Map([
   ['configurar', '/cliente/configurar'],
   ['ia', '/cliente/ia-avancada'],
+  ['whatsapp', '/cliente/whatsapp'],
 ]);
 
 function lerDestino(fragmento: string): string {

@@ -6,6 +6,8 @@ import { ExigenciaDaRota, permissaoGuard } from './core/permissao.guard';
 import { alteracoesPendentesGuard } from './shared/alteracoes-pendentes.guard';
 import { soNoModoClienteGuard } from './cliente/modo.guard';
 import { pendenteGuard } from './conta/pendente.guard';
+import { ABAS_DO_NUMERO } from './numeros/numero/rotas-do-numero';
+import { RAIZ_DO_NUMERO } from './numeros/numero/numero-contexto';
 
 // Spec 13: o que cada tela pede (core/permissao.guard.ts); o servidor confere de novo na API.
 function exige(exigencia: ExigenciaDaRota): ExigenciaDaRota {
@@ -165,10 +167,25 @@ export const routes: Routes = [
           import('./cliente/numeros-ignorados.page').then((m) => m.NumerosIgnoradosPage),
       },
       {
+        // Spec O, O3: Meu WhatsApp é a aba Conexão do cliente; a equipe, no "ver como" (ficha › WhatsApp e IA), abre a mesma página do número com todas as abas
         path: 'whatsapp',
-        title: 'Meu WhatsApp',
         data: { funcao: 'numeros' },
-        loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Meu WhatsApp',
+            loadComponent: () => import('./cliente/whatsapp.page').then((m) => m.WhatsappPage),
+          },
+          {
+            path: 'numero/:numeroId',
+            title: 'WhatsApp e IA',
+            canActivate: [soNoVerComoGuard],
+            providers: [{ provide: RAIZ_DO_NUMERO, useValue: '/cliente/whatsapp/numero' }],
+            loadComponent: () => import('./numeros/numero/numero.page').then((m) => m.NumeroPage),
+            children: ABAS_DO_NUMERO,
+          },
+        ],
       },
       {
         path: 'equipe',
@@ -407,59 +424,7 @@ export const routes: Routes = [
             data: exige({ funcoes: ['numeros', 'atendimento_config', 'atendimento_bloqueios'] }),
             canActivate: [soAtendimentoGuard],
             loadComponent: () => import('./numeros/numero/numero.page').then((m) => m.NumeroPage),
-            children: [
-              {
-                path: '',
-                pathMatch: 'full',
-                loadComponent: () => import('./numeros/numero/aba-resumo').then((m) => m.AbaResumo),
-              },
-              {
-                path: 'conexao',
-                data: exige({ funcoes: ['numeros'] }),
-                loadComponent: () =>
-                  import('./numeros/numero/aba-conexao').then((m) => m.AbaConexao),
-              },
-              {
-                path: 'quem-responde',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () =>
-                  import('./numeros/numero/aba-quem-responde').then((m) => m.AbaQuemResponde),
-              },
-              {
-                path: 'limites',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () =>
-                  import('./numeros/numero/aba-limites').then((m) => m.AbaLimites),
-              },
-              {
-                path: 'horario',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () =>
-                  import('./numeros/numero/aba-horario').then((m) => m.AbaHorario),
-              },
-              {
-                path: 'equipe',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () => import('./numeros/numero/aba-equipe').then((m) => m.AbaEquipe),
-              },
-              {
-                path: 'contatos',
-                data: exige({ funcoes: ['atendimento_bloqueios', 'atendimento_config'] }),
-                loadComponent: () =>
-                  import('./numeros/numero/aba-contatos').then((m) => m.AbaContatos),
-              },
-              {
-                path: 'comandos',
-                data: exige({ funcoes: ['atendimento_config'] }),
-                canDeactivate: [alteracoesPendentesGuard],
-                loadComponent: () =>
-                  import('./numeros/numero/aba-comandos').then((m) => m.AbaComandos),
-              },
-            ],
+            children: ABAS_DO_NUMERO,
           },
         ],
       },

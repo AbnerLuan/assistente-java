@@ -136,8 +136,9 @@ function digitar(f: ComponentFixture<unknown>, seletor: string, valor: string): 
 }
 
 function enviar(f: ComponentFixture<unknown>, indice: 0 | 1): void {
-  const forms = el(f).querySelectorAll<HTMLFormElement>('form');
-  forms[indice].dispatchEvent(new Event('submit', { cancelable: true }));
+  // Spec O, O3: a lista "Não é cliente" também tem formulário; o do bloqueio se acha pelo nome
+  const form = indice === 1 ? el(f).querySelector<HTMLFormElement>('form[aria-label="Bloquear contato"]')! : el(f).querySelectorAll<HTMLFormElement>('form')[indice];
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
 }
 
 // Spec 32 (CA32.5): bloquear pela configuração pergunta antes; aqui se envia e se confirma.
@@ -417,8 +418,8 @@ describe('Spec 04 config: bloqueios', () => {
       await bombear(f);
       expect(el(f).querySelector('#bloqueio-jid')!.getAttribute('aria-invalid')).toBe('true');
       expect(el(f).querySelector('#bloqueio-jid-erro')).not.toBeNull();
-      const forms = el(f).querySelectorAll('form');
-      expect(botao(f, 'Bloquear', forms[1]).disabled).toBe(true);
+      const formDoBloqueio = el(f).querySelector('form[aria-label="Bloquear contato"]')!;
+      expect(botao(f, 'Bloquear', formDoBloqueio).disabled).toBe(true);
       enviar(f, 1);
       await bombear(f);
       http.expectNone((r) => r.method === 'POST');
@@ -430,8 +431,8 @@ describe('Spec 04 config: bloqueios', () => {
     const f = await abrir();
     digitar(f, '#bloqueio-jid', '    ');
     await bombear(f);
-    const forms = el(f).querySelectorAll('form');
-    expect(botao(f, 'Bloquear', forms[1]).disabled).toBe(true);
+    const formDoBloqueio = el(f).querySelector('form[aria-label="Bloquear contato"]')!;
+    expect(botao(f, 'Bloquear', formDoBloqueio).disabled).toBe(true);
     expect(el(f).querySelector('#bloqueio-jid-erro')).toBeNull();
     enviar(f, 1);
     await bombear(f);
