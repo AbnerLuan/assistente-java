@@ -221,6 +221,7 @@ public final class CatalogoDePermissoes {
 				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
 				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes", "GET /api/equipe/suporte/clientes/{id}",
 				"POST /api/equipe/suporte/clientes/{id}/atendimentos", "GET /api/equipe/cadastros", "GET /api/equipe/cadastros/aprovados",
+				"GET /api/equipe/atualizacoes",
 				"GET /api/equipe/cadastros/{id}",
 				"POST /api/equipe/cadastros/{id}/aprovar",
 				"POST /api/equipe/cadastros/{id}/recusar",

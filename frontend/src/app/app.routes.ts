@@ -495,6 +495,13 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/previa-da-regua.page').then((m) => m.PreviaDaReguaPage),
       },
       {
+        // Spec H: o que mudou no sistema (só a equipe; o servidor responde 403 "master" aos demais)
+        path: 'equipe/atualizacoes',
+        title: 'Atualizações',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/atualizacoes.page').then((m) => m.AtualizacoesPage),
+      },
+      {
         // Spec T2: a paleta do painel da equipe (só a equipe; o servidor responde 403 "master" aos demais)
         path: 'equipe/cores',
         title: 'Cores do painel',

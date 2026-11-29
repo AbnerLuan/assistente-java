@@ -5,6 +5,7 @@ import {
   AcessoAberto,
   AceiteManualNovo,
   AtendimentoNovo,
+  ListaDeAtualizacoes,
   ClienteCriado,
   ClienteDoSuporte,
   ClienteNovo,
@@ -36,6 +37,11 @@ export class EquipeService {
   // Spec C3: a fila de aprovação (só a equipe; o servidor responde 403 "master" aos demais)
   cadastros(): Observable<FilaDeCadastros> {
     return this.http.get<FilaDeCadastros>('/api/equipe/cadastros');
+  }
+
+  // Spec H: o que mudou no sistema (só a equipe)
+  atualizacoes(): Observable<ListaDeAtualizacoes> {
+    return this.http.get<ListaDeAtualizacoes>('/api/equipe/atualizacoes');
   }
 
   // Spec K1, G3: os aprovados dos últimos 7 dias
