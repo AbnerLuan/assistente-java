@@ -21,6 +21,8 @@ Legenda da coluna **Menu**:
 | `/entrar` | nenhum | — | pública | Troca o passe do outro painel (seletor de perfil do topo) por uma sessão; abre por navegação do seletor. |
 | `/acesso` | nenhum | acesso da equipe ao cliente (F4) | pública (o acesso vem no fragmento) | A aba do "ver como" abre pelo botão da ficha do cliente (`/equipe/clientes/:id`). |
 | `/cadastro` | nenhum | `assistente.conta.cadastro-aberto` | pública | Link "Criar conta" do login (só com a chave ligada, lida em `/api/conta/config`); na raiz do domínio, `/cadastro` redireciona para cá. |
+| `/termos/:documento` | nenhum | — | pública | Leitura pública da versão vigente (U1): link do cadastro, do passo "Termos" da ativação e da raiz do domínio (`/termos/**` redireciona para cá). |
+| `/termos/:documento/:versao` | nenhum | — | pública | Versão guardada de um documento (U1), aberta pelos mesmos links. |
 | `/conta/verificar` | nenhum | `cadastro-aberto` | pública | Link do e-mail de confirmação (`#t=`). |
 | `/conta/google` | nenhum | login com Google | pública | Retorno do Google (`#c=`), nunca aberto à mão. |
 | `/conta/senha` | nenhum | — | pública | "Esqueci a senha" do login e links dos e-mails de convite e redefinição. |
