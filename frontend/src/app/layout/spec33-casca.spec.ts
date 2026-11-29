@@ -304,6 +304,30 @@ describe('CA33.3 menu "Conta" em tela estreita', () => {
     f.destroy();
   });
 
+  it('CAT2_9_master_no_atendimento_ve_os_itens_da_equipe_e_cores_do_painel_no_menu_conta', async () => {
+    simularLargura(true);
+    comoEu(master());
+    const f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 1 } }));
+    botaoConta(f)!.click();
+    await estabilizar(f);
+    const hrefs = Array.from(painel(f)!.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('/equipe/cores');
+    expect(hrefs).toContain('/equipe/clientes');
+    expect(hrefs).toContain('/equipe/cadastros');
+    expect(txt(painel(f)!.querySelector('a[href="/equipe/cores"]'))).toContain('Cores do painel');
+    f.destroy();
+  });
+
+  it('CAT2_9_no_pessoal_o_menu_conta_nao_tem_cores_do_painel', async () => {
+    simularLargura(true);
+    comoEu(master());
+    const f = await abrir(status('PESSOAL'));
+    botaoConta(f)!.click();
+    await estabilizar(f);
+    expect(painel(f)!.querySelector('a[href="/equipe/cores"]')).toBeNull();
+    f.destroy();
+  });
+
   it('CA33_3_usuario_com_logs_ve_so_logs_login_trocar_senha_e_sair', async () => {
     simularLargura(true);
     comoEu(usuario({ logs: 'ver' }));
