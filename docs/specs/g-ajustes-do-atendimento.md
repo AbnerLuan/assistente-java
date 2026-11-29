@@ -2,7 +2,7 @@
 
 Pedido: `docs/pedidos/2026-11-28-ajustes/spec-g-ajustes-do-atendimento.md` (Abner, 2026-11-29). Três entregas, uma
 branch e um PR cada: **G1** `spec-g1-depois-de-conectar` (implementada), **G2** `spec-g2-configurar-por-etapas`,
-**G3** `spec-g3-ia-por-conversa`. Esta spec é uma só; cada entrega implementa só a sua parte.
+**G3** `spec-g3-ia-por-conversa` (implementada). Esta spec é uma só; cada entrega implementa só a sua parte.
 
 ## Objetivo
 
@@ -62,7 +62,7 @@ não responde, também alcançável pela conversa.
    Alterar" que abre o seletor no lugar. Quem nunca mexe não vê o campo.
 7. Celular: abas com rolagem horizontal sem cortar texto, alvos de 44 px, botão Salvar sempre visível ao fim da etapa.
 
-### G3 — IA por conversa e números que a IA não responde (para o agente da G3)
+### G3 — IA por conversa e números que a IA não responde (implementada)
 
 1. Regra única: um contato pode estar marcado "IA não responde" para um número conectado. Tabela nova (próxima
    migração livre na hora da branch), com `tenant_id` e a política de isolamento: `numero_id`, `contato` (só dígitos
@@ -80,6 +80,15 @@ não responde, também alcançável pela conversa.
    Brasil por padrão) e "Remover". Grava na mesma regra do item 1; desligar pela conversa aparece aqui também. Limite
    de 200 por número conectado.
 5. Grupos continuam como hoje (fora deste item).
+
+**Como ficou (G3, 29/11):** migração V35 (`contato_ignorado`, só SELECT, INSERT e DELETE para a aplicação); `ContatosIgnorados` (validação, chave de comparação com ou sem o nono dígito, limite de 200); a regra vale ao registrar a mensagem
+(`ModuloAtendimento`), ao preparar o pedido (`PreparacaoDoPedido`), antes de cada envio (`ConferenciaDoEnvio`, motivo `ia_desligada`) e fora das métricas, de "cliente esperando", da retomada e do envio em massa. Rotas
+`GET|POST /api/atendimento/numeros/{numero_id}/ignorados`, `DELETE .../ignorados/{contato}` e `PUT /api/atendimento/conversas/{conversa_id}/configuracao`; `ia_desligada` na lista e no detalhe da conversa. No painel: bloco
+"Configurar esta conversa" na conversa, marca "IA desligada" na lista e o componente `NumerosIgnorados` (a etapa de Configurar a IA, que a G2 monta; até lá em `/cliente/numeros-ignorados`). Decisões em `docs/pendencias.md`, "Spec G3".
+
+**Matriz CA → teste (G3):** CAG3.1 `ContatosIgnoradosNoAtendimentoTest` (cag3_1_*); CAG3.2 `ContatosIgnoradosNoAtendimentoTest` (cag3_2_*); CAG3.3 `IgnoradosDaIaRotasTest` (cag3_3_*), `MigracaoDaV35Test`, `spec-g3-ia-por-conversa.spec.ts`;
+CAG3.4 `ContatosIgnoradosEntreClientesTest`, `RotasEntreClientesAtendimentoTest`, `MigracaoDaV35Test`; CAG3.5 `IgnoradosDaIaRotasTest` (cag3_5_*), `spec-g3-ia-por-conversa.spec.ts`; CAG3.6 `ContatosIgnoradosNoAtendimentoTest` (cag3_6_*);
+CAG3.7 `IgnoradosDaIaRotasTest` (cag3_7_*), `spec-g3-ia-por-conversa.spec.ts`.
 
 ## Fora do escopo
 
