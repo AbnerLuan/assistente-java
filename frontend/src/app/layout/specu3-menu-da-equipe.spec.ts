@@ -176,6 +176,29 @@ describe('CAU3.1 grupo "Deu Retorno" no menu lateral da equipe', () => {
   });
 });
 
+describe('CAU3.4 Termos na barra larga', () => {
+  it('no ATENDIMENTO o topo da barra larga tem o link Termos (antes só no menu Conta da tela estreita); no PESSOAL não', async () => {
+    const f = await abrir(status('ATENDIMENTO', { suporte: true }), usuario({ numeros: 'ver' }));
+    expect(el(f).querySelector('header [data-termos]')!.getAttribute('href')).toBe('/conta/termos');
+    f.destroy();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', component: Vazio }]),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        { provide: StatusService, useValue: falso },
+        { provide: AguardandoService, useValue: new AguardandoFalso() },
+        { provide: NAVEGAR_PARA_FORA, useValue: vi.fn() },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const pessoal = await abrir(status('PESSOAL'), usuario({ conversas: 'ver' }));
+    expect(el(pessoal).querySelector('header [data-termos]')).toBeNull();
+    pessoal.destroy();
+  });
+});
+
 describe('CAU3.2 contador de Cadastros', () => {
   const contador = (f: ComponentFixture<unknown>) => el(f).querySelector<HTMLElement>('[data-contador="cadastros"]');
 

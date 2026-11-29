@@ -450,6 +450,10 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
               }
             }
             <span class="shell__sessao-acoes">
+              @if (noAtendimento()) {
+                <!-- Spec U3, CAU3.4: os termos também na barra larga (antes só havia no menu Conta da tela estreita) -->
+                <a class="shell__link" routerLink="/conta/termos" data-termos>Termos</a>
+              }
               @if (euService.eu()?.tipo === 'usuario') {
                 <a class="shell__link" routerLink="/senha">Trocar senha</a>
               }
