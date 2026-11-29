@@ -235,8 +235,8 @@ describe('P2: Configurar a IA e Meu WhatsApp no menu', () => {
       'configurar',
       'whatsapp',
       'plano',
-      'ajuda',
       'conta',
+      'ajuda',
       'suporte',
       'sair',
     ]);

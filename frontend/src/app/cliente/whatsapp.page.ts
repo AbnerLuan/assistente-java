@@ -11,6 +11,8 @@ import { TEXTO_MINIMO } from './texto-minimo';
 import { mensagemErro } from '../shared/erro';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { QrTelaCheia } from './qr-tela-cheia';
+import { Bloco, separarCabecalho } from '../termos/markdown-de-termos';
+import { TextoDoTermo } from '../termos/texto-do-termo';
 
 // O termo de conexão do WhatsApp (C1, W4): precisa estar em dia antes de conectar
 export const TERMO_DE_RISCO = 'termo-de-risco-da-conexao';
@@ -28,7 +30,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
 // Apagar, desligar e desconectar o número são da equipe: não há botão para isso. O identificador da conexão é preenchido sozinho e nunca aparece.
 @Component({
   selector: 'app-whatsapp-do-cliente',
-  imports: [DatePipe, QrTelaCheia],
+  imports: [DatePipe, QrTelaCheia, TextoDoTermo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
   styles: `
@@ -38,6 +40,12 @@ const INTERVALO_DA_LISTA_MS = 15_000;
     .wa-passos li { display: flex; align-items: center; gap: var(--otz-space-xs); }
     .wa-passos .pi { font-size: 1.25rem; }
     .wa-mostrar { margin-top: var(--otz-space-sm, 1rem); align-self: flex-start; }
+    /* Q3, M1: o texto corre na página, sem caixa com rolagem. No celular "Li e aceito" fica fixo no pé, logo acima da barra de baixo (o lugar dele no cartão guarda a vaga, para o fim do texto não ficar escondido); no computador vem depois do texto */
+    .wa-aceite { display: flex; flex-direction: column; gap: var(--otz-space-xs); margin-top: var(--otz-space-md); }
+    @media (max-width: 44.999rem) {
+      .wa-aceite-vaga { min-height: calc(var(--otz-control-height-lg) + var(--otz-space-md) * 2); }
+      .wa-aceite { position: fixed; right: 0; bottom: calc(var(--otz-control-height-lg) + var(--otz-space-xs)); left: 0; z-index: 1; margin: 0; padding: var(--otz-space-sm) var(--otz-space-md); background-color: var(--otz-color-bg-surface); border-top: var(--otz-border-width-thin) solid var(--otz-color-border-divider); }
+    }
   `,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Meu WhatsApp</h1>
@@ -57,20 +65,24 @@ const INTERVALO_DA_LISTA_MS = 15_000;
           </p>
         }
         <p>Leia e aceite antes de conectar o WhatsApp da clínica.</p>
-        <pre class="cliente-termo" tabindex="0" data-termo-texto>{{ textoDoTermo() }}</pre>
-        @if (podeAceitar()) {
-          <button
-            type="button"
-            class="otz-botao cliente-alvo"
-            data-aceitar
-            [disabled]="aceitando()"
-            (click)="aceitar(termo)"
-          >
-            {{ aceitando() ? 'Registrando…' : 'Li e aceito' }}
-          </button>
-        } @else {
-          <p class="otz-kpi__referencia" data-so-responsavel>Peça ao responsável da conta para aceitar este termo.</p>
-        }
+        <app-texto-do-termo [blocos]="blocosDoTermo()" data-termo-texto />
+        <div class="wa-aceite-vaga">
+        <div class="wa-aceite" data-aceite>
+          @if (podeAceitar()) {
+            <button
+              type="button"
+              class="otz-botao cliente-alvo"
+              data-aceitar
+              [disabled]="aceitando()"
+              (click)="aceitar(termo)"
+            >
+              {{ aceitando() ? 'Registrando…' : 'Li e aceito' }}
+            </button>
+          } @else {
+            <p class="otz-kpi__referencia" data-so-responsavel>Peça ao responsável da conta para aceitar este termo.</p>
+          }
+        </div>
+        </div>
       </section>
     }
 
@@ -177,7 +189,7 @@ export class WhatsappPage {
   protected readonly termoPendente = signal<TermoVigente | null>(null);
   // Aceitou uma versão anterior e a vigente exige novo aceite: só então o aviso de que o termo mudou
   protected readonly termoAtualizado = signal(false);
-  protected readonly textoDoTermo = signal('');
+  protected readonly blocosDoTermo = signal<Bloco[]>([]);
   // Só o responsável aceita (o servidor confere de novo: 403 "responsavel")
   protected readonly podeAceitar = computed(() => this.painel.painel()?.responsavel === true);
 
@@ -217,7 +229,7 @@ export class WhatsappPage {
           this.conta
             .texto(termo.documento, termo.versao)
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({ next: (t) => this.textoDoTermo.set(t), error: () => this.textoDoTermo.set('') });
+            .subscribe({ next: (t) => this.blocosDoTermo.set(separarCabecalho(t).blocos), error: () => this.blocosDoTermo.set([]) });
         },
         error: () => this.termoPendente.set(null),
       });
