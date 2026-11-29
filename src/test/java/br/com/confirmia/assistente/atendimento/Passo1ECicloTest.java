@@ -277,7 +277,7 @@ class Passo1ECicloTest extends BaseDoAgendador {
 	@Test
 	void ca12_26_no_empresa_a_nuvem_nunca_e_chamada_mesmo_com_a_chave_e_nenhuma_linha_vai_para_uso() {
 		assertThat(provedor.nuvemAtiva()).isFalse();
-		config(numA, "modo", "sombra", "ia_instrucoes", "INSTR", "ia_base", "BASE", "ia_modelo", "claude-haiku-4-5");
+		config(numA, "modo", "sombra", "ia_instrucoes", "INSTR", "ia_base", "## Serviços e preços\nBASE", "ia_modelo", "claude-haiku-4-5");
 		cicloCom("oi");
 		ligar("ia_primeiro");
 		cicloCom("de novo");
