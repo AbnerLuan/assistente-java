@@ -109,6 +109,15 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
           A saúde de cada clínica num só lugar. Os números são uma fotografia, atualizada a cada poucos minutos.
         </p>
       </div>
+      <!-- Spec U3, D12: "Novo cliente" e "Registrar aceite" saíram do menu e vivem aqui -->
+      <div class="otz-cabecalho-pagina__acoes">
+        <a class="otz-botao" routerLink="/equipe/clientes/novo" data-novo-cliente>
+          <i class="pi pi-user-plus" aria-hidden="true"></i>Novo cliente
+        </a>
+        <a class="otz-botao otz-botao--secundario" routerLink="/equipe/clientes/aceite" data-registrar-aceite>
+          <i class="pi pi-file-edit" aria-hidden="true"></i>Registrar aceite
+        </a>
+      </div>
     </header>
 
     <section class="otz-card" aria-labelledby="clientes-lista">

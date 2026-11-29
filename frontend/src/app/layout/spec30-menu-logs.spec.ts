@@ -8,6 +8,8 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AguardandoService } from '../atendimento/aguardando.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { CadastrosAguardandoFalso } from '../test/cadastros-aguardando-falso';
 import { authInterceptor } from '../core/auth.interceptor';
 import { NAVEGAR_PARA_FORA } from '../core/auth.service';
 import { Eu, Status } from '../core/api';
@@ -62,6 +64,7 @@ function configurar(): void {
       provideHttpClientTesting(),
       { provide: StatusService, useValue: falso },
       { provide: AguardandoService, useValue: new AguardandoFalso() },
+      { provide: CadastrosAguardandoService, useValue: new CadastrosAguardandoFalso() },
       { provide: NAVEGAR_PARA_FORA, useValue: vi.fn() },
     ],
   });
@@ -125,7 +128,7 @@ describe('Spec 30: item "Logs" na barra', () => {
       comoEu(master());
       const f = await abrir(perfil);
       expect(hrefsAdm(f, perfil)).toEqual(
-        perfil === 'ATENDIMENTO' ? ['/logs', '/usuarios', '/auditoria', '/equipe/clientes', '/equipe/cadastros', '/equipe/clientes/novo'] : ['/usuarios', '/auditoria', '/logs'],
+        perfil === 'ATENDIMENTO' ? ['/logs', '/usuarios', '/auditoria'] : ['/usuarios', '/auditoria', '/logs'],
       );
       const a = logsEm(f, perfil)!;
       expect(a.classList.contains(perfil === 'ATENDIMENTO' ? 'otz-sidebar__item' : 'otz-botao--icone')).toBe(true);

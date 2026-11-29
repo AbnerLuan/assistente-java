@@ -32,14 +32,16 @@
   max-width: 100%;
   overflow-wrap: anywhere;
   font: var(--otz-typography-caption);
-  line-height: 1.1;
+  line-height: var(--otz-font-line-height-xs);
 }
 
 .shell__rotulo--longo {
   display: none;
 }
 
-.shell__administracao {
+/* Spec U3: o grupo "Deu Retorno" (a equipe) tem o mesmo desenho do grupo Administração. */
+.shell__administracao,
+.shell__equipe {
   display: flex;
   flex-direction: column;
   gap: var(--otz-space-2xs);

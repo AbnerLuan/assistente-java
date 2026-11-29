@@ -12,6 +12,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideMarkdown } from 'ngx-markdown';
 import { of } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { CadastrosAguardandoFalso } from '../test/cadastros-aguardando-falso';
 import { Confirmacao } from '../shared/confirmacao';
 import { Conversa, Eu, FuncaoDoCatalogo, PerfilInstalacao, Status } from '../core/api';
 import { authInterceptor } from '../core/auth.interceptor';
@@ -82,6 +84,7 @@ describe('CA29.9 menu Conversas (técnico)', () => {
         provideHttpClientTesting(),
         { provide: StatusService, useValue: falso },
         { provide: AguardandoService, useValue: new AguardandoFalso() },
+        { provide: CadastrosAguardandoService, useValue: new CadastrosAguardandoFalso() },
         { provide: NAVEGAR_PARA_FORA, useValue: vi.fn() },
       ],
     });

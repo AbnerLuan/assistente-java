@@ -7,6 +7,8 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AguardandoService } from '../atendimento/aguardando.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { CadastrosAguardandoFalso } from '../test/cadastros-aguardando-falso';
 import { authInterceptor } from '../core/auth.interceptor';
 import { NAVEGAR_PARA_FORA } from '../core/auth.service';
 import { Eu, FuncaoPainel, Status } from '../core/api';
@@ -80,6 +82,7 @@ beforeEach(() => {
       provideHttpClientTesting(),
       { provide: StatusService, useValue: falso },
       { provide: AguardandoService, useValue: new AguardandoFalso() },
+      { provide: CadastrosAguardandoService, useValue: new CadastrosAguardandoFalso() },
       { provide: NAVEGAR_PARA_FORA, useValue: vi.fn() },
     ],
   });
@@ -160,10 +163,10 @@ describe('CA38.4 menu: grupo Administração conforme as permissões', () => {
     expect(g.getAttribute('role')).toBe('group');
     expect((g.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Administração');
     expect(document.getElementById(g.getAttribute('aria-labelledby')!)).toBe(g.querySelector('.shell__grupo-titulo'));
-    expect(Array.from(g.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/logs', '/usuarios', '/auditoria', '/equipe/clientes', '/equipe/cadastros', '/equipe/clientes/novo']);
+    expect(Array.from(g.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/logs', '/usuarios', '/auditoria']);
     // É o último bloco da barra e vem depois da Documentação
     const todos = links(f).map(longo);
-    expect(todos.slice(-7)).toEqual(['Documentação', 'Logs', 'Usuários', 'Auditoria', 'Clientes', 'Cadastros', 'Novo cliente']);
+    expect(todos.slice(-7)).toEqual(['Documentação', 'Cadastros', 'Planos e preços', 'Prévia da régua', 'Logs', 'Usuários', 'Auditoria']);
     expect(el(f).querySelector('header nav[aria-label="Administração do painel"]')).toBeNull();
     expect(el(f).querySelector('header a[href="/logs"], header a[href="/usuarios"], header a[href="/auditoria"]')).toBeNull();
     f.destroy();

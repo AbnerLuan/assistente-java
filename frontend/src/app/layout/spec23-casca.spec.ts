@@ -11,6 +11,8 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Route, Router, provideRouter } from '@angular/router';
 import { AguardandoService } from '../atendimento/aguardando.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { CadastrosAguardandoFalso } from '../test/cadastros-aguardando-falso';
 import { routes } from '../app.routes';
 import { authInterceptor } from '../core/auth.interceptor';
 import { NAVEGAR_PARA_FORA } from '../core/auth.service';
@@ -70,6 +72,7 @@ beforeEach(() => {
       provideHttpClientTesting(),
       { provide: StatusService, useValue: falso },
       { provide: AguardandoService, useValue: new AguardandoFalso() },
+      { provide: CadastrosAguardandoService, useValue: new CadastrosAguardandoFalso() },
       { provide: NAVEGAR_PARA_FORA, useValue: vi.fn() },
     ],
   });
