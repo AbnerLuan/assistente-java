@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Memória do contato
+- Para: clientes e equipe
+- A IA passa a lembrar de cada contato entre conversas: como ele prefere ser chamado, o que já se interessou, preferência de dia e horário. Nunca guarda saúde, documentos, dados financeiros, religião, orientação nem nada de menor de idade.
+- Na conversa, a seção Memória mostra o que foi guardado e deixa corrigir, adicionar, apagar um fato ou apagar tudo. Em Configurar a IA, "Lembrar dos contatos entre conversas" liga ou desliga por número.
+- Nas retomadas e no envio em massa, o texto pode usar `{nome}` (o nome preferido, ou o do WhatsApp); nenhum outro dado da memória vai para mensagem em massa.
+- Começa desligada: só liga depois que os termos de uso e a política de privacidade forem atualizados.
+- O que fazer: atualizar os termos e a política antes de ligar; depois, testar com o número de teste.
+
 ## 2026-11-29 — Cadastro mais curto e base da IA por seções
 - Para: clientes e equipe
 - O cadastro não pede mais serviços e perguntas frequentes. Depois de conectar o WhatsApp, o Início leva a "Contar à IA sobre o seu negócio", onde a base é escrita por seções (serviços e preços, perguntas frequentes, endereço, formas de pagamento e outras informações).
