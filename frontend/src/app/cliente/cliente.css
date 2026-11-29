@@ -344,6 +344,8 @@ input[type='checkbox'] {
 
 /* Link em forma de botão ("Ler o documento"): alvo de 40 px, do tamanho do texto */
 .cliente-link {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
   min-height: var(--otz-control-height);
   padding: var(--otz-space-none);
@@ -408,6 +410,14 @@ input[type='checkbox'] {
   font: var(--otz-typography-label);
 }
 
-.otz-card > .otz-secao__acoes {
-  margin-top: var(--otz-space-xs);
+/* W5, respiro antes da ação: 16 px entre o último texto do cartão e o botão ou link de ação (regra do painel, não ajuste por tela) */
+:is(.otz-card, .cliente-linha) > :is(.otz-botao, .cliente-link, .otz-secao__acoes):not(:first-child) {
+  margin-top: var(--otz-space-md);
+}
+
+/* W5: estado vazio à esquerda, sob o título e no mesmo recuo dos cartões */
+.otz-estado {
+  align-items: flex-start;
+  padding-inline: var(--otz-space-none);
+  text-align: left;
 }

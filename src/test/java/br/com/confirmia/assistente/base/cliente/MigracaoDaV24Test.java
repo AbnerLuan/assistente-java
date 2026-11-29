@@ -86,8 +86,9 @@ class MigracaoDaV24Test {
 	void d16_o_responsavel_de_cada_cliente_que_nao_e_a_instalacao_ganha_cliente_equipe_editar_e_so_ele() {
 		var banco = bancoNaV23();
 		var dono = banco.comoDonoSemCliente();
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V24, a V25, a V26, a V27, a V28, a V29 , a V30 e a V32 são as novas sobre a V23")
-				.isEqualTo(8);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
+				.as("a V24, a V25, a V26, a V27, a V28, a V29 , a V30, a V31 e a V32 são as novas sobre a V23")
+				.isEqualTo(9);
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("32");
 		assertThat(um(s,

@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
 public abstract class BaseDoCadastro extends BaseDaConta {
 
 	@TestConfiguration
-	static class ConfigDoCarteiro {
+	public static class ConfigDoCarteiro {
 
 		@Bean
 		@Primary

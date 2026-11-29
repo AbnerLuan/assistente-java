@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,8 +29,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.databind.JsonNode;
 
 /**
- * {@code /api/cliente/usuarios*} (spec P, P4, D16): a equipe da clínica. Só o responsável da conta (função {@code cliente_equipe}); sem {@code DELETE}: desativa-se por
- * {@code ativo = false} e o histórico de auditoria fica. Só existem fora da instalação e com a chave do painel do cliente ligada (senão, 404 antes da permissão).
+ * {@code /api/cliente/usuarios*} (spec P, P4, D16): a equipe da clínica. Só o responsável da conta (função {@code cliente_equipe}); o convite é por e-mail (spec E: convidar,
+ * reenviar, cancelar) e a pessoa escolhe a senha pelo link; sem {@code DELETE} da pessoa: desativa-se por {@code ativo = false} e o histórico de auditoria fica. Só existem fora da instalação e com a chave do painel do cliente ligada (senão, 404 antes da permissão).
  */
 @RestController
 @NoPerfilAtendimento
@@ -90,8 +91,35 @@ class EquipeDaClinicaController {
 		erros.lancarSeHouver();
 		var convite = equipe.convidar(sessao(requisicao), java.util.Objects.requireNonNull(nome), java.util.Objects.requireNonNull(email),
 				java.util.Objects.requireNonNull(perfil));
-		// A senha temporária só existe nesta resposta: nunca num cache
 		return ResponseEntity.status(HttpStatus.CREATED).header("Cache-Control", "no-store").contentType(MediaType.APPLICATION_JSON).body(convite);
+	}
+
+	/** Reenvia o convite de quem ainda não entrou (link novo; o anterior deixa de valer). */
+	@PostMapping(ROTA + "/{id}/convite")
+	@SoNoAtendimento
+	@SoComPainelDoCliente(foraDaInstalacao = true)
+	@ExigePermissao(funcao = "cliente_equipe", nivel = "editar")
+	ResponseEntity<EquipeDaClinica.Convite> reenviar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+		semPainel();
+		var erros = new Erros();
+		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
+		erros.lancarSeHouver();
+		var convite = equipe.reenviar(sessao(requisicao), java.util.Objects.requireNonNull(id));
+		return ResponseEntity.ok().header("Cache-Control", "no-store").contentType(MediaType.APPLICATION_JSON).body(convite);
+	}
+
+	/** Cancela o convite de quem ainda não entrou: a pessoa sai da equipe. */
+	@DeleteMapping(ROTA + "/{id}/convite")
+	@SoNoAtendimento
+	@SoComPainelDoCliente(foraDaInstalacao = true)
+	@ExigePermissao(funcao = "cliente_equipe", nivel = "editar")
+	ResponseEntity<Map<String, Boolean>> cancelar(@PathVariable("id") String idBruto, HttpServletRequest requisicao) {
+		semPainel();
+		var erros = new Erros();
+		Long id = Pydantic.inteiroDoCaminho(erros, "id", idBruto, 1, Long.MAX_VALUE);
+		erros.lancarSeHouver();
+		equipe.cancelarConvite(sessao(requisicao), java.util.Objects.requireNonNull(id));
+		return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(Map.of("ok", true));
 	}
 
 	@PutMapping(ROTA + "/{id}")

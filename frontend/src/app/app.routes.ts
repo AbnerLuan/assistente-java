@@ -52,6 +52,12 @@ export const routes: Routes = [
     loadComponent: () => import('./conta/verificar.page').then((m) => m.VerificarPage),
   },
   {
+    // Spec E: o link do convite da Equipe (e-mail) cai aqui com o token no fragmento; público (o aceite é que abre a sessão), fora do casco
+    path: 'conta/convite',
+    title: 'Convite',
+    loadComponent: () => import('./conta/convite.page').then((m) => m.ConvitePage),
+  },
+  {
     // Spec C, C4: o retorno do Google cai aqui com o código de troca no fragmento; público (a troca é que abre a sessão)
     path: 'conta/google',
     title: 'Entrar com Google',

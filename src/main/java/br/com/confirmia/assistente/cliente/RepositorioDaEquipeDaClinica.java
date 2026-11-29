@@ -79,6 +79,22 @@ class RepositorioDaEquipeDaClinica {
 		return jdbc.sql("SELECT cliente_do_login(?) IS NOT NULL OR login_da_equipe(?)").params(login, login).query(Boolean.class).single();
 	}
 
+	/** O login é de alguém da equipe deste cliente? O RLS esconde os outros clientes, então a resposta é só sobre quem o responsável já vê na lista. */
+	boolean loginNestaEquipe(String login) {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM painel_usuario WHERE login = ?)").param(login).query(Boolean.class).single();
+	}
+
+	/** O e-mail já é uma conta (login de qualquer cliente, membro da equipe da operação ou identidade de e-mail de alguém)? Nunca se revela qual (spec E, D6). */
+	boolean emailTemConta(String email) {
+		return jdbc.sql("SELECT cliente_do_login(?) IS NOT NULL OR login_da_equipe(?) OR cliente_da_identidade('email', ?) IS NOT NULL")
+				.params(email, email, email).query(Boolean.class).single();
+	}
+
+	/** Apaga o usuário (e, em cascata, a grade e a identidade): só o convite pendente cancelado, que nunca entrou. */
+	void apagarUsuario(long id) {
+		jdbc.sql("DELETE FROM painel_usuario WHERE id = ?").param(id).update();
+	}
+
 	/** Cria o usuário (ativo, com troca de senha obrigatória) e a grade; 0 se o login foi tomado no meio. Chame dentro da transação. */
 	long criar(String login, String nome, String senhaHash, Map<String, String> grade) {
 		var agora = OffsetDateTime.now(relogio);

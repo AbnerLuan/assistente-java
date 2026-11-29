@@ -50,8 +50,8 @@ class MigracaoDaV23Test {
 		executar(banco.comoSuperusuario(), "INSERT INTO painel_do_cliente (tenant_id, instrucoes_revisadas_em) VALUES (1, '2026-10-01T10:00:00')");
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
-				.as("a V23, a V24, a V25, a V26, a V27, a V28, a V29 , a V30 e a V32 são as novas sobre a V22")
-				.isEqualTo(9);
+				.as("a V23, a V24, a V25, a V26, a V27, a V28, a V29 , a V30, a V31 e a V32 são as novas sobre a V22")
+				.isEqualTo(10);
 
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("32");

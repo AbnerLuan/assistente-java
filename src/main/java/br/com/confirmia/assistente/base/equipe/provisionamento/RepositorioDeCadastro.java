@@ -211,8 +211,64 @@ class RepositorioDeCadastro {
 				.params(agora.minusHours(48), agora.minusDays(7)).update();
 	}
 
+	/** Poupa o convite da Equipe ainda não usado (spec E, D8): vencido, ele segue "pendente" na lista até ser reenviado ou cancelado. */
 	int apagarCodigosVelhos(OffsetDateTime agora) {
-		return jdbc.sql("DELETE FROM equipe.codigo WHERE coalesce(usado_em, expira_em) < ?").param(agora.minusDays(7)).update();
+		return jdbc.sql("DELETE FROM equipe.codigo WHERE coalesce(usado_em, expira_em) < ? AND NOT (tipo = 'convite' AND usado_em IS NULL)")
+				.param(agora.minusDays(7)).update();
+	}
+
+	// --- convite da Equipe (spec E): as funções da V31 valem na sessão do cliente (só os códigos convite dele); alvoDoConvite e o aceite, na camada da equipe ---
+
+	/** Grava o convite de um usuário do cliente da conexão (função da V31). Nulo se o usuário não é do cliente. */
+	@Nullable
+	Long emitirConvite(String hash, long usuarioId, OffsetDateTime expiraEm, OffsetDateTime agora) {
+		return jdbc.sql("SELECT equipe.emitir_convite(?, ?, ?, ?)").params(hash, usuarioId, momento(expiraEm), momento(agora)).query(Long.class).optional()
+				.orElse(null);
+	}
+
+	/** Os convites não usados do cliente da conexão: usuário e o fim do prazo do mais novo (vencido também conta). */
+	java.util.Map<Long, OffsetDateTime> convitesPendentes() {
+		var mapa = new java.util.LinkedHashMap<Long, OffsetDateTime>();
+		jdbc.sql("SELECT r_usuario, r_expira_em FROM equipe.convites_pendentes()").query((rs, i) -> {
+			mapa.put(rs.getLong("r_usuario"), rs.getObject("r_expira_em", OffsetDateTime.class));
+			return null;
+		}).list();
+		return mapa;
+	}
+
+	/** Apaga os convites não usados do usuário. */
+	int apagarConvitesDoUsuario(long usuarioId) {
+		return jdbc.sql("SELECT equipe.descartar_convites(?, NULL)").param(usuarioId).query(Integer.class).single();
+	}
+
+	/** Apaga os convites não usados do usuário anteriores a {@code codigoNovo}: dois reenvios ao mesmo tempo deixam o mais novo valendo. */
+	int apagarConvitesAnterioresA(long usuarioId, long codigoNovo) {
+		return jdbc.sql("SELECT equipe.descartar_convites(?, ?)").params(usuarioId, codigoNovo).query(Integer.class).single();
+	}
+
+	void apagarConvite(long codigoId) {
+		jdbc.sql("SELECT equipe.descartar_convite(?)").param(codigoId).query(Integer.class).single();
+	}
+
+	/** O nome do cliente da conexão (o RLS mostra só a linha dele), para o texto do e-mail. */
+	Optional<String> nomeDoClienteAtual() {
+		return jdbc.sql("SELECT nome FROM public.cliente WHERE id = app_cliente_atual()").query(String.class).optional();
+	}
+
+	/** O dono de um convite ainda válido (e só convite: o link de redefinição não abre esta rota). */
+	Optional<AlvoDoCodigo> alvoDoConvite(String hash, OffsetDateTime agora) {
+		return jdbc.sql("SELECT cliente_id, usuario_id FROM equipe.codigo WHERE hash = ? AND tipo = 'convite' AND usado_em IS NULL AND expira_em > ?")
+				.params(hash, agora).query((rs, i) -> new AlvoDoCodigo(rs.getLong("cliente_id"), rs.getLong("usuario_id"))).optional();
+	}
+
+	/** A pessoa provou o e-mail ao abrir o link: a identidade de e-mail passa a valer (o "esqueci a senha" a encontra). Roda no cliente. */
+	void verificarIdentidadeDeEmail(long usuarioId, String email, OffsetDateTime agora) {
+		jdbc.sql("INSERT INTO identidade_do_usuario (usuario_id, tipo, valor, verificado_em, criado_em) VALUES (?, 'email', ?, ?, ?) ON CONFLICT DO NOTHING")
+				.params(usuarioId, email, agora, agora).update();
+	}
+
+	void registrarEntrada(long usuarioId, OffsetDateTime agora) {
+		jdbc.sql("UPDATE painel_usuario SET ultimo_login_em = ? WHERE id = ?").params(agora, usuarioId).update();
 	}
 
 	int apagarTentativasVelhas(OffsetDateTime agora) {

@@ -67,4 +67,17 @@ class NomeDaClinicaNaAprovacaoTest extends BaseDaAtivacao {
 		assertThat(escalarNaCamada(Boolean.class, "SELECT equipe.nomear_cliente_da_clinica(?, '   ')", p.clienteId())).as("nome vazio").isFalse();
 		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT nome FROM cliente")).isEqualTo("Clínica Caio");
 	}
+
+	@Test
+	void caq1_1_quebra_fora_da_camada_da_equipe_nao_troca_o_nome() {
+		var p = novoPendente("duda@clinica.com.br");
+		preencherEEnviar(p, "Clínica Duda");
+		garantirOPlanoDaAprovacao();
+		assertThat(status(aprovarNoPlano(p.clienteId(), PLANO_DA_APROVACAO))).isEqualTo(200);
+		// sessão do cliente, sem a camada da equipe: a função recusa (false) e o nome fica como a aprovação deixou
+		boolean trocou = Boolean.TRUE
+				.equals(escalarNoCliente(p.clienteId(), Boolean.class, "SELECT equipe.nomear_cliente_da_clinica(?, 'Nome Invasor')", p.clienteId()));
+		assertThat(trocou).as("fora da camada da equipe a função não troca").isFalse();
+		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT nome FROM cliente")).isEqualTo("Clínica Duda");
+	}
 }
