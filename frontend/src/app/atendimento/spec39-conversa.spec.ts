@@ -176,8 +176,8 @@ describe('CA39.5 conversa: colunas e abas', () => {
     expect(q![1]).toMatch(/\.atendimento-conversa__lateral\s*\{\s*display:\s*block/);
     expect(q![1]).toMatch(/\.atendimento-conversa__detalhes\s*\{\s*display:\s*none/);
     expect(q![1]).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(20rem,\s*26rem\)/);
-    // envio fixo no rodapé da coluna
-    expect(q![1]).toMatch(/\.atendimento-conversa__envio\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/);
+    // Spec U3 (CAU3.5): o envio era sticky e passava por cima do histórico; agora é a coluna flex com o histórico rolando e o formulário fixo embaixo (specu3-conversa-css.spec.ts)
+    expect(q![1]).not.toMatch(/position:\s*sticky/);
   });
 
   it('CA39.5 trocar de conversa volta à aba Situação e fecha "Detalhes"', async () => {

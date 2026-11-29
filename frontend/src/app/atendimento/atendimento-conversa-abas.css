@@ -1,7 +1,12 @@
 /* Spec 39: colunas (principal + lateral com abas) quando há largura; senão a lateral abre por "Detalhes". */
 :host { container-type: inline-size; }
-.atendimento-conversa__corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--otz-space-lg); align-items: start; }
+.atendimento-conversa__corpo { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: var(--otz-space-lg); min-height: 0; align-items: stretch; }
 .atendimento-conversa__principal, .atendimento-conversa__lateral { min-width: 0; }
+/* Spec U3 (CAU3.5): o principal é a coluna do histórico (rola por dentro) e do formulário (fixo embaixo); o painel lateral segue o conteúdo, sem rolagem própria. */
+.atendimento-conversa__principal { display: flex; flex-direction: column; min-height: 0; }
+.atendimento-conversa__lateral { align-self: start; }
+/* As três abas cabem na largura do painel: quebram de linha em vez de ganhar barra de rolagem (o otz-abas rola na horizontal por padrão). */
+.atendimento-conversa__lateral .otz-abas { flex-wrap: wrap; overflow: visible; }
 .atendimento-conversa__lateral { display: none; }
 .atendimento-conversa__lateral--aberta { display: block; }
 .atendimento-conversa__painel[hidden] { display: none; }
@@ -16,11 +21,15 @@
 .atendimento-conversa__tecnico { margin-top: var(--otz-space-2xs); font: var(--otz-typography-caption); color: var(--otz-color-text-secondary); }
 .atendimento-conversa__tecnico > span { display: block; }
 @media (min-width: 1024px) { .atendimento-conversa__voltar { display: none; } }
+/* Com largura, o botão Enviar fica ao lado da caixa (a conversa ganha a altura do botão em baixo); o aviso de envio ocupa a linha de baixo. */
+@container (min-width: 36rem) {
+  .atendimento-conversa__envio { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--otz-space-md); align-items: center; }
+  .atendimento-conversa__envio > .otz-campo { grid-column: 1; grid-row: 1; }
+  .atendimento-conversa__envio > .atendimento-conversa__envio-acoes { grid-column: 2; grid-row: 1; }
+  .atendimento-conversa__envio > [data-envio-feedback] { grid-column: 1 / -1; grid-row: 2; }
+}
 @container (min-width: 52rem) {
-  .atendimento-conversa__corpo { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); }
+  .atendimento-conversa__corpo { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); grid-template-rows: minmax(0, 1fr); }
   .atendimento-conversa__lateral { display: block; }
   .atendimento-conversa__detalhes { display: none; }
-  .atendimento-conversa__historico { display: flex; flex-direction: column; }
-  .atendimento-conversa__mensagens { max-height: calc(100vh - 24rem); }
-  .atendimento-conversa__envio { position: sticky; bottom: 0; padding-top: var(--otz-space-sm); background-color: var(--otz-color-bg-surface); }
 }

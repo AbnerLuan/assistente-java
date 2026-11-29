@@ -314,7 +314,7 @@ interface SituacaoPedido {
               <textarea
                 id="atendimento-envio-texto"
                 class="otz-campo__controle atendimento-conversa__envio-texto"
-                rows="3"
+                rows="2"
                 [value]="texto()"
                 [readOnly]="enviando()"
                 aria-describedby="atendimento-envio-apoio atendimento-envio-contador"

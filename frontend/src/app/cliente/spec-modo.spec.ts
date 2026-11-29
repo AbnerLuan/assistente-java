@@ -172,12 +172,12 @@ describe('CAP.2: o servidor diz o modo e o painel obedece', () => {
     });
   }
 
-  it('modo cliente: as telas do cliente abrem (Conversas, Esperando você, Minha conta) e a tela desconhecida de /cliente volta ao Início', async () => {
+  it('modo cliente: as telas do cliente abrem (Conversas, Esperando você, Minha conta) e a tela desconhecida de /cliente fica no endereço ("Página não encontrada", spec U3)', async () => {
     iniciar();
     expect(await navegar('/cliente/conversas')).toBe('/cliente/conversas');
     expect(await navegar('/cliente/esperando')).toBe('/cliente/esperando');
     expect(await navegar('/cliente/conta')).toBe('/cliente/conta');
-    expect(await navegar('/cliente/nao-existe')).toBe('/cliente');
+    expect(await navegar('/cliente/nao-existe')).toBe('/cliente/nao-existe');
   });
 
   it('modo cliente: sem a função da tela, volta para a primeira do menu (sem laço)', async () => {

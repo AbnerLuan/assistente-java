@@ -412,7 +412,9 @@ jobs:
           esperar "$T" || falhou "o transcritor não ficou healthy em 120 s (/saude)"
           docker exec "$T" python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:9000/saude', timeout=4).read().decode())" \
             | grep -q '"ok": true' || falhou "GET /saude do transcritor"
-          [ "$(docker exec "$J" curl -fsS -m 4 http://127.0.0.1:8000/)" = '{"status":"ok"}' ] || falhou 'GET / diferente de {"status":"ok"}'
+          # Spec U3, D10: a saúde é /saude no ATENDIMENTO; a prova sobe o PESSOAL (sem PERFIL), que só tem o ping em /. Vale um dos dois.
+          saude=$(docker exec "$J" curl -fsS -m 4 http://127.0.0.1:8000/saude 2>/dev/null || docker exec "$J" curl -fsS -m 4 http://127.0.0.1:8000/)
+          [ "$saude" = '{"status":"ok"}' ] || falhou 'GET /saude (ou GET / no PESSOAL) diferente de {"status":"ok"}'
           # Spec F1c: a aplicação conecta como o usuário da aplicação (não o dono) e o histórico do Flyway é do dono
           [ "$(docker exec "$P" psql -U postgres -d assistente_prova -tAc "SELECT count(*) > 0 FROM pg_stat_activity WHERE usename = 'prova_app'")" = t ] \
             || falhou "a aplicação não conectou como prova_app"
@@ -513,7 +515,7 @@ jobs:
           ssh -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "${VPS_USER:-deploy}@$VPS_HOST" "deploy $GITHUB_SHA" | tee "$RUNNER_TEMP/deploy.txt"
           grep '^ESTADO=' "$RUNNER_TEMP/deploy.txt" | sed 's/^/::notice::/' || true
       # Último passo: a produção responde? Antes da troca prova que o deploy do Java não derrubou o PESSOAL (ainda no
-      # Python); depois, prova o Java. Healthcheck (GET /) e um GET autenticado com o usuário sintético do painel.
+      # Python); depois, prova o Java. Healthcheck (GET /saude ou GET /) e um GET autenticado com o usuário sintético do painel.
       # SMOKE_URL (variável, opcional), SMOKE_USUARIO e SMOKE_SENHA (secrets). Sem eles, só o healthcheck roda.
       # Token e corpos nunca são impressos.
       - name: Smoke pós-deploy
@@ -524,10 +526,11 @@ jobs:
           SMOKE_SENHA: ${{ secrets.SMOKE_SENHA }}
         run: |
           for i in $(seq 1 30); do
-            if curl -fsS -m 10 -o /dev/null "$SMOKE_URL/"; then ok=1; break; fi
+            # Spec U3, D10: /saude (ATENDIMENTO) ou a raiz (PESSOAL e a imagem anterior, que só tem o ping nela)
+            if curl -fsS -m 10 -o /dev/null "$SMOKE_URL/saude" || curl -fsS -m 10 -o /dev/null "$SMOKE_URL/"; then ok=1; break; fi
             sleep 10
           done
-          [ "${ok:-}" = 1 ] || { echo "::error::healthcheck (GET /) não respondeu em 5 min"; exit 1; }
+          [ "${ok:-}" = 1 ] || { echo "::error::healthcheck (GET /saude ou GET /) não respondeu em 5 min"; exit 1; }
           echo "healthcheck: ok"
           if [ -z "$SMOKE_USUARIO" ] || [ -z "$SMOKE_SENHA" ]; then
             echo "::notice::credenciais de smoke ausentes — GET autenticado pulado"; exit 0

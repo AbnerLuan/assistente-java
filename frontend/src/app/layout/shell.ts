@@ -18,6 +18,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
 import { AuthService, MOTIVO_RENOVAR, NAVEGAR_PARA_FORA, voltaInterna } from '../core/auth.service';
 import { ROTAS_SO_PESSOAL } from '../core/perfil.guard';
 import { nomeDaMarca } from '../core/marca.service';
@@ -68,6 +69,10 @@ interface ItemDoMenu {
   curto?: string;
   // Spec 13: só o administrador (Usuários e Auditoria).
   master?: boolean;
+  // Spec U3 (CAU3.2): mostra quantos cadastros aguardam a aprovação da equipe.
+  contadorCadastros?: boolean;
+  // Spec U3 (CAU3.1): o item só aparece com esta chave ligada em /api/status.recursos; desligada, a tela daria 404 na API.
+  recurso?: 'suporte';
 }
 
 // Só no perfil ATENDIMENTO (/api/status.perfil), no topo: é a tela principal dessa instalação.
@@ -112,12 +117,18 @@ const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
   { rota: '/logs', rotulo: 'Logs', curto: 'Logs', icone: 'pi-list', funcao: 'logs' },
   { rota: '/usuarios', rotulo: 'Usuários', curto: 'Usuários', icone: 'pi-users', master: true },
   { rota: '/auditoria', rotulo: 'Auditoria', curto: 'Auditoria', icone: 'pi-history', master: true },
-  // Correção (2026-11-28): Clientes, Cadastros e Novo cliente (spec C1 e C3) também na barra larga; antes só existiam no menu "Conta" da tela estreita.
-  { rota: '/equipe/clientes', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true },
-  { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true },
-  { rota: '/equipe/clientes/novo', rotulo: 'Novo cliente', curto: 'Novo', icone: 'pi-user-plus', master: true },
   // Spec T2: a paleta do painel da equipe
   { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
+];
+
+// Spec U3, D12: o grupo "Deu Retorno", só para o administrador (a equipe) no ATENDIMENTO. Clientes só com a chave do suporte ligada; Cadastros leva o contador dos que
+// aguardam a aprovação; Planos e preços e a Prévia da régua não têm chave própria (as rotas respondem sempre; só as do Asaas dão 404 com a chave dele desligada).
+// "Novo cliente" e "Registrar aceite" são botões da tela de Clientes.
+const ITENS_DEU_RETORNO: ItemDoMenu[] = [
+  { rota: '/equipe/clientes', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true, recurso: 'suporte' },
+  { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true, contadorCadastros: true },
+  { rota: '/equipe/planos', rotulo: 'Planos e preços', curto: 'Planos', icone: 'pi-tag', master: true },
+  { rota: '/equipe/cobranca/previa', rotulo: 'Prévia da régua', curto: 'Régua', icone: 'pi-calendar', master: true },
 ];
 
 const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {
@@ -354,9 +365,11 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
                   <a class="shell__conta-item" routerLink="/equipe/clientes/novo" (click)="fecharConta()">
                     <i class="pi pi-user-plus" aria-hidden="true"></i>Novo cliente
                   </a>
-                  <a class="shell__conta-item" routerLink="/equipe/clientes" (click)="fecharConta()">
-                    <i class="pi pi-building" aria-hidden="true"></i>Clientes
-                  </a>
+                  @if (statusService.status()?.recursos?.suporte === true) {
+                    <a class="shell__conta-item" routerLink="/equipe/clientes" (click)="fecharConta()">
+                      <i class="pi pi-building" aria-hidden="true"></i>Clientes
+                    </a>
+                  }
                   <a class="shell__conta-item" routerLink="/equipe/cadastros" (click)="fecharConta()">
                     <i class="pi pi-inbox" aria-hidden="true"></i>Cadastros
                   </a>
@@ -445,6 +458,10 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
               }
             }
             <span class="shell__sessao-acoes">
+              @if (noAtendimento()) {
+                <!-- Spec U3, CAU3.4: os termos também na barra larga (antes só havia no menu Conta da tela estreita) -->
+                <a class="shell__link" routerLink="/conta/termos" data-termos>Termos</a>
+              }
               @if (euService.eu()?.tipo === 'usuario') {
                 <a class="shell__link" routerLink="/senha">Trocar senha</a>
               }
@@ -459,6 +476,15 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
       <nav class="shell__menu" aria-label="Seções do painel">
         @for (item of menu(); track item.rota) {
           <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+        }
+        @if (deuRetorno().length) {
+          <!-- Spec U3, D12: o grupo da equipe, antes da Administração -->
+          <div class="shell__equipe" role="group" aria-labelledby="shell-deu-retorno" data-grupo="deu-retorno">
+            <span class="shell__grupo-titulo" id="shell-deu-retorno">Deu Retorno</span>
+            @for (item of deuRetorno(); track item.rota) {
+              <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+            }
+          </div>
         }
         @if (administracao().length) {
           <!-- Spec 38, D2: Logs, Usuários e Auditoria, no fim da barra -->
@@ -484,6 +510,11 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
         <!-- Spec 38, D1: o rótulo é visível; a partir de 1024 px o inteiro, abaixo o curto -->
         <span class="shell__rotulo shell__rotulo--longo" aria-hidden="true">{{ item.rotulo }}</span>
         <span class="shell__rotulo shell__rotulo--curto" aria-hidden="true">{{ item.curto ?? item.rotulo }}</span>
+        @if (item.contadorCadastros && cadastros.temFila()) {
+          <span class="otz-tag otz-tag--erro otz-tag--pequena shell__contador" data-contador="cadastros" aria-hidden="true">
+            {{ cadastros.total() }}
+          </span>
+        }
         @if (item.contador && aguardando.temFila()) {
           <!-- TODO(design-system): contador no item do menu -->
           <span class="otz-tag otz-tag--erro otz-tag--pequena shell__contador" data-contador="aguardando" aria-hidden="true">
@@ -513,6 +544,7 @@ export class Shell {
   protected readonly statusService = inject(StatusService);
   protected readonly euService = inject(EuService);
   protected readonly aguardando = inject(AguardandoService);
+  protected readonly cadastros = inject(CadastrosAguardandoService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly tema = inject(TemaService);
@@ -539,6 +571,13 @@ export class Shell {
     );
   });
 
+  // Spec U3, D12: o grupo "Deu Retorno" (a equipe), no ATENDIMENTO e só para o administrador; cada item com a chave dele ligada.
+  protected readonly deuRetorno = computed(() => {
+    if (this.perfil() !== 'ATENDIMENTO' || this.euService.eu()?.tipo !== 'master') return [];
+    const recursos = this.statusService.status()?.recursos;
+    return ITENS_DEU_RETORNO.filter((item) => !item.recurso || recursos?.[item.recurso] === true);
+  });
+
   // Segmentos da URL atual, sem query nem fragmento
   private readonly caminho = toSignal(
     this.router.events.pipe(
@@ -549,7 +588,7 @@ export class Shell {
   );
   protected readonly ativo = computed(() =>
     itemAtivo(
-      [...this.menu(), ...this.administracao()].map((item) => item.rota),
+      [...this.menu(), ...this.deuRetorno(), ...this.administracao()].map((item) => item.rota),
       this.caminho(),
     ),
   );
@@ -585,6 +624,11 @@ export class Shell {
       // Spec 13: sem a função da fila, o contador nem consulta (o servidor responderia 403)
       const ativo = this.noAtendimento() && this.euService.pode('atendimento_fila');
       untracked(() => this.aguardando.acompanhar(ativo));
+    });
+    // Spec U3, CAU3.2: o contador de Cadastros só existe para a equipe no ATENDIMENTO; ao sair, para de consultar.
+    effect(() => {
+      const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
+      untracked(() => this.cadastros.acompanhar(ativo));
     });
     // Spec T2: no ATENDIMENTO o casco da equipe usa a marca Deu Retorno (data-tema no <html>, a paleta da instalação); no PESSOAL o atributo nunca existe. Sai junto com o casco.
     effect(() => {
@@ -701,6 +745,7 @@ export class Shell {
 
   // O nome vai no aria-label e no title; o da fila leva o número junto.
   protected rotuloDoItem(item: ItemDoMenu): string {
+    if (item.contadorCadastros && this.cadastros.temFila()) return `${item.rotulo}: ${this.cadastros.total()}`;
     return item.contador && this.aguardando.temFila() ? `${item.rotulo}: ${this.aguardando.total()}` : item.rotulo;
   }
 

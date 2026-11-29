@@ -27,8 +27,12 @@ class CA19_3_ArquivosDoCaddy(unittest.TestCase):
     def test_CA19_3_2_aberto_e_o_miolo_do_proxy_do_atendimento(self):
         aberto = (CADDY / "atendimento-aberto.caddy").read_bytes().decode("utf-8")
         for pedaco in ("encode zstd gzip", "reverse_proxy atendimento:8000", "@retorno path /gateway/retorno",
-                       "max_size 64KB", "respond 404", "@painel path / /admin /admin/* /api/*"):
+                       "max_size 64KB", "respond 404", "@painel path / /admin /admin/* /api/* /saude /cadastro /login /termos/*"):
             self.assertIn(pedaco, aberto)
+        # a versao de antes fica guardada: e a copia que ja esta em uso na VPS e continua valendo como "aberto"
+        anterior = (CADDY / "atendimento-aberto-anterior.caddy").read_bytes().decode("utf-8")
+        self.assertIn("@painel path / /admin /admin/* /api/*\n", anterior)
+        self.assertNotIn("/saude", anterior)
 
     def test_CA19_3_3_o_caddyfile_difere_so_no_import_do_bloco(self):
         t = ler(CADDY / "Caddyfile")
@@ -410,6 +414,72 @@ class CA19_6_AbrirEDesligar(Base):
                 self.assertEqual(a.caddy_atual(), "fechado")
                 self.assertEqual(a.estado_do_marcador(), "ligado")
                 self.assertEqual(len([1 for _, l in a.comandos_docker() if "caddy reload" in l]), 2)
+
+    def test_CAU3_6_abrir_e_conferir_aceitam_a_saude_nova_e_a_raiz_da_imagem_antiga(self):
+        # Spec U3, D10: a imagem antiga não tem /saude (404) e responde o ping na raiz; a nova responde /saude e a raiz redireciona (302)
+        for env in ({"FAKE_SEM_SAUDE": "1"}, {"FAKE_RAIZ_302": "1"}):
+            with self.subTest(env=env):
+                a = self.preparar()
+                a.marcador("ligado")
+                r = self.abrir(a, **env)
+                self.assertEqual(r.returncode, 0, self.saida(r))
+                self.assertEqual(a.caddy_atual(), "aberto")
+                a = self.preparar()
+                a.marcador("ligado")
+                r = self.conferir(a, **env)
+                self.assertEqual(r.returncode, 0, self.saida(r))
+
+    def test_CAU3_6_raiz_302_vale_de_reserva_quando_o_saude_falha(self):
+        # imagem sem /saude e a raiz do ATENDIMENTO redirecionando (302): o dominio ainda conta como de pe
+        a = self.preparar()
+        a.marcador("ligado")
+        r = self.abrir(a, FAKE_SEM_SAUDE="1", FAKE_RAIZ_302="1")
+        self.assertEqual(r.returncode, 0, self.saida(r))
+        self.assertEqual(a.caddy_atual(), "aberto")
+
+    def test_CAU3_6_o_aberto_novo_repassa_as_portas_e_a_copia_antiga_nao(self):
+        a = self.preparar()
+        a.marcador("aberto")
+        a.abrir_caddy_anterior()
+        matcher = [l for l in a.estado_caddy.read_text(encoding="utf-8").splitlines() if "@painel path" in l][0]
+        for caminho in ("/saude", "/cadastro", "/login", "/termos/*"):
+            self.assertNotIn(caminho, matcher)
+        a.abrir_caddy()
+        matcher = [l for l in a.estado_caddy.read_text(encoding="utf-8").splitlines() if "@painel path" in l][0]
+        for caminho in ("/saude", "/cadastro", "/login", "/termos/*"):
+            self.assertIn(caminho, matcher)
+
+    def test_CAU3_6_caddy_antigo_em_uso_continua_aberto_para_o_conferir(self):
+        a = self.preparar()
+        a.marcador("aberto")
+        a.abrir_caddy_anterior()
+        r = self.conferir(a)
+        self.assertEqual(r.returncode, 0, self.saida(r))
+        self.assertIn("estado do Caddy: aberto", self.saida(r))
+
+    def test_CAU3_6_reaplicar_caddy_troca_a_copia_antiga_pela_nova_com_validate_e_reload(self):
+        a = self.preparar()
+        a.marcador("aberto")
+        a.abrir_caddy_anterior()
+        r = a.atend("reaplicar-caddy")
+        self.assertEqual(r.returncode, 0, self.saida(r))
+        self.assertEqual(a.caddy_atual(), "aberto")
+        cmds = [l for _, l in a.comandos_docker()]
+        self.assertTrue([l for l in cmds if "caddy validate" in l])
+        self.assertTrue([l for l in cmds if "caddy reload" in l])
+
+    def test_CAU3_6_reaplicar_caddy_nao_mexe_quando_nao_e_a_copia_antiga_do_aberto(self):
+        for estado, preparar in (("aberto", "novo"), ("ligado", "fechado"), ("aberto", "fechado")):
+            with self.subTest(estado=estado, caddy=preparar):
+                a = self.preparar()
+                a.marcador(estado)
+                if preparar == "novo":
+                    a.abrir_caddy()
+                antes = a.estado_caddy.read_bytes()
+                r = a.atend("reaplicar-caddy")
+                self.assertEqual(r.returncode, 0, self.saida(r))
+                self.assertEqual(a.estado_caddy.read_bytes(), antes)
+                self.assertFalse([l for _, l in a.comandos_docker() if "caddy reload" in l])
 
     def test_CA19_6_5_abrir_recusa_sem_ligado_ou_ja_aberto(self):
         for estado in (None, "aberto"):

@@ -55,7 +55,9 @@ const ILUSTRACOES = 'otz/ilustracoes';
   selector: 'app-atendimento-lista-page',
   imports: [DatePipe, RouterLink, RouterLinkActive, RouterOutlet, SeloEstado, ComoFunciona, Ajuda, AtualizacaoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./atendimento-lista.page.css', './atendimento-lista-fila.css'],
+  styleUrls: ['./atendimento-lista.page.css', './atendimento-lista-fila.css', './atendimento-lista-conversa.css'],
+  // Spec U3 (CAU3.5): com a conversa aberta, o corpo ocupa a altura que sobra no conteúdo (a conversa rola o histórico por dentro)
+  host: { '[class.atendimento-lista__host--com-detalhe]': 'comDetalhe()' },
   template: `
     <header class="otz-cabecalho-pagina">
       <div>

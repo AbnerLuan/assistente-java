@@ -3,6 +3,7 @@
 #   atendimento.sh ligar [--confirmo-modos]   sobe o assistente-java-atendimento SEM tráfego público (o Caddy segue no 503)
 #   atendimento.sh conferir                   só leitura: saúde, GET /, Evolution, contagens, ERROR do log, estado do Caddy
 #   atendimento.sh abrir                      exige `ligado` e um conferir verde; troca o Caddy para o proxy (validate + reload)
+#   atendimento.sh reaplicar-caddy             (do deploy) regrava a cópia antiga do aberto com a nova
 #   atendimento.sh desligar                   fecha o Caddy (503) e para e remove SÓ o serviço do atendimento; o volume fica
 # O estado é o arquivo /opt/assistente-java/.atendimento (`<ligado|aberto> <data> <sha>`): só este script o cria, troca e remove. O estado do Caddy é o deploy/vps/caddy/estado/atendimento.caddy, cópia de atendimento-fechado.caddy ou -aberto.caddy.
 # O banco que ele lê (spec F1d): com a imagem do PostgreSQL (label br.com.confirmia.banco=pg1) o do assistente_atendimento no container postgres
@@ -147,9 +148,23 @@ estado_do_caddy() {
     local arq=$PASTA/deploy/vps/caddy/estado/atendimento.caddy
     [[ -f $arq ]] || { echo ausente; return 0; }
     if cmp -s "$arq" "$PASTA/deploy/vps/caddy/atendimento-fechado.caddy"; then echo fechado
-    elif cmp -s "$arq" "$PASTA/deploy/vps/caddy/atendimento-aberto.caddy"; then echo aberto
+    elif cmp -s "$arq" "$PASTA/deploy/vps/caddy/atendimento-aberto.caddy" || cmp -s "$arq" "$PASTA/deploy/vps/caddy/atendimento-aberto-anterior.caddy"; then echo aberto
     else echo desconhecido
     fi
+}
+
+# Spec U3: a cópia em uso é a versão anterior do aberto (sem /saude, /cadastro, /login e /termos)? O deploy a regrava com a nova depois da imagem saudável
+caddy_e_o_aberto_anterior() {
+    cmp -s "$PASTA/deploy/vps/caddy/estado/atendimento.caddy" "$PASTA/deploy/vps/caddy/atendimento-aberto-anterior.caddy"
+}
+
+# Chamado pelo atualizar-java.sh (que já tem a trava) depois de a imagem nova ficar saudável: com o domínio aberto numa cópia antiga do aberto, põe a nova
+# (validate + reload, como o abrir). Fora disso não faz nada
+reaplicar_caddy() {
+    [[ $(atendimento_estado) == aberto ]] || return 0
+    caddy_e_o_aberto_anterior || return 0
+    echo "==> Caddy: regravando o estado aberto com as rotas novas (/saude, /cadastro, /login, /termos)"
+    trocar_caddy aberto
 }
 
 validar_caddy() { compose_atend exec -T caddy caddy validate "${CADDY_CONFIG[@]}" >/dev/null 2>&1; }
@@ -182,7 +197,8 @@ trocar_caddy() {
     rm -f "$anterior"
 }
 
-# Confere pelo Caddy, com o Host de cada endereço de ATENDIMENTO_ENDERECO, que / dá 200 e o /gateway/retorno não dá 502
+# Confere pelo Caddy, com o Host de cada endereço de ATENDIMENTO_ENDERECO, que /saude dá 200 (na imagem antiga, que ainda não tem /saude, vale o / dando 200)
+# e o /gateway/retorno não dá 502
 verificar_dominio() {
     local lista endereco base opcoes codigo retorno ok=0
     IFS=, read -ra lista <<<"$(valor_env ATENDIMENTO_ENDERECO)"
@@ -196,9 +212,14 @@ verificar_dominio() {
             base=https://$endereco
             opcoes=(--resolve "$endereco:443:127.0.0.1")
         fi
-        codigo=$(curl -sk -m 10 -o /dev/null -w '%{http_code}' "${opcoes[@]}" "$base/")
+        codigo=$(curl -sk -m 10 -o /dev/null -w '%{http_code}' "${opcoes[@]}" "$base/saude")
+        # Reserva (imagem sem /saude): a raiz dá 200 (ping da imagem antiga) ou 302 para /admin/ (ATENDIMENTO novo)
+        if [[ $codigo != 200 ]]; then
+            codigo=$(curl -sk -m 10 -o /dev/null -w '%{http_code}' "${opcoes[@]}" "$base/")
+            [[ $codigo != 302 ]] || codigo=200
+        fi
         retorno=$(curl -sk -m 10 -o /dev/null -w '%{http_code}' "${opcoes[@]}" "$base/gateway/retorno")
-        if [[ $codigo != 200 ]]; then echo "ERRO: $endereco: GET / deu HTTP ${codigo:-sem resposta} (esperado 200)"; ok=1; fi
+        if [[ $codigo != 200 ]]; then echo "ERRO: $endereco: GET /saude (e GET /) deu HTTP ${codigo:-sem resposta} (esperado 200)"; ok=1; fi
         if [[ -z $retorno || $retorno == 502 ]]; then echo "ERRO: $endereco: /gateway/retorno deu HTTP ${retorno:-sem resposta}"; ok=1; fi
     done
     return $ok
@@ -490,8 +511,10 @@ conferir_tudo() {
     echo "serviço $SERVICO: ${estado:-parado}"
     [[ $estado == healthy ]] || PROBLEMAS+=("$SERVICO: ${estado:-parado}")
 
-    raiz=$(compose_atend exec -T caddy wget -qO- http://atendimento:8000/ 2>/dev/null || true)
-    if [[ -n $raiz ]]; then echo "GET / pelo Caddy: ok"; else PROBLEMAS+=("GET / pelo Caddy (atendimento:8000) sem resposta"); fi
+    # Spec U3, D10: /saude na imagem nova; a antiga só tem o ping em / (o contrário vale na volta do rollback)
+    raiz=$(compose_atend exec -T caddy wget -qO- http://atendimento:8000/saude 2>/dev/null || true)
+    [[ -n $raiz ]] || raiz=$(compose_atend exec -T caddy wget -qO- http://atendimento:8000/ 2>/dev/null || true)
+    if [[ -n $raiz ]]; then echo "GET /saude pelo Caddy: ok"; else PROBLEMAS+=("GET /saude pelo Caddy (atendimento:8000) sem resposta"); fi
 
     cid=$(compose_atend ps -q "$SERVICO" 2>/dev/null || true)
     if [[ -n $cid ]]; then
@@ -597,6 +620,7 @@ principal() {
     case $sub in
         ligar) pegar_trava || return 1; decidir_modo; recusar_estado_impossivel || return 1; ligar "$@" ;;
         conferir) decidir_modo; recusar_estado_impossivel || return 1; conferir ;;
+        reaplicar-caddy) reaplicar_caddy ;;
         abrir) pegar_trava || return 1; decidir_modo; recusar_estado_impossivel || return 1; abrir ;;
         desligar) pegar_trava || return 1; desligar ;;
         *) echo "uso: atendimento.sh ligar [--confirmo-modos] | conferir | abrir | desligar" >&2; return 1 ;;

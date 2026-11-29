@@ -1,0 +1,6 @@
+/* Spec U3 (CAU3.5): conversa aberta = o corpo ocupa a altura do conteúdo e cada coluna rola por dentro, sem o formulário da conversa passar por cima do histórico. */
+:host(.atendimento-lista__host--com-detalhe) { flex: 1 1 auto; min-height: 0; }
+:host(.atendimento-lista__host--com-detalhe) .otz-cabecalho-pagina__subtitulo { display: none; }
+.atendimento-lista__corpo--com-detalhe { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.atendimento-lista__corpo--com-detalhe .atendimento-lista__detalhe { min-height: 0; }
+.atendimento-lista__corpo--com-detalhe .atendimento-lista__lista { min-height: 0; overflow-y: auto; }

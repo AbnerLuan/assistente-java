@@ -408,8 +408,10 @@ describe('Spec 10: troca de perfil na mesma aba', () => {
     expect(rotulos(f)).toEqual(COMUNS);
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
-    // Sessão do dono: o grupo Administração (Spec 38, D2) vem no fim da barra
-    expect(rotulos(f)).toEqual([...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria', 'Clientes', 'Cadastros', 'Novo cliente', 'Cores do painel']);
+    // Sessão do dono: o grupo "Deu Retorno" (spec U3, D12; Clientes só com a chave do suporte) e o grupo Administração (Spec 38, D2) vêm no fim da barra
+    expect(rotulos(f)).toEqual([...MENU_ATENDIMENTO, 'Cadastros', 'Planos e preços', 'Prévia da régua', 'Logs', 'Usuários', 'Auditoria', 'Cores do painel']);
+    // Spec U3, CAU3.2: a equipe no ATENDIMENTO acompanha a fila de cadastros
+    http.expectOne('/api/equipe/cadastros').flush({ aprovados_na_semana: 0, cadastros: [] });
     http.expectOne(URL_AGUARDANDO).flush([{ conversa_id: 5 }]);
     await bombear(f);
     // Spec 18: o número vai no aria-label e no title do item; o contador visual é aria-hidden

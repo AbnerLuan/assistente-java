@@ -154,6 +154,11 @@ principal() {
             banco_pg_marcar "$inst" "$sha" "$COPIA"
         done
         docker image prune -f >/dev/null
+        # Spec U3: com o atendimento aberto numa cópia antiga do Caddy, regrava a nova (as rotas /saude, /cadastro, /login e /termos); não é motivo de reverter a troca
+        # (só chama o atendimento.sh quando há o que regravar: ele é outro processo e carrega o comum.sh de novo)
+        if [[ $(atendimento_estado) == aberto ]] && cmp -s "$PASTA/deploy/vps/caddy/estado/atendimento.caddy" "$PASTA/deploy/vps/caddy/atendimento-aberto-anterior.caddy"; then
+            bash "$PASTA/deploy/vps/atendimento.sh" reaplicar-caddy || echo "AVISO: não consegui regravar o Caddy aberto; rode atendimento.sh reaplicar-caddy"
+        fi
         echo "ESTADO=trocado"
         return 0
     fi

@@ -67,8 +67,10 @@ class CA18_20_Dockerfile(unittest.TestCase):
         self.assertRegex(self.f, r"JAVA_TOOL_OPTIONS[= ]\"?" + re.escape(JTO))
 
     def test_CA18_20_8_healthcheck(self):
-        self.assertRegex(self.f, r"HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 "
-                                  r"CMD curl -fsS -m 4 http://127\.0\.0\.1:8000/")
+        # Spec U3, D10: /saude (ATENDIMENTO) e, na falta dela, a raiz (PESSOAL e a imagem anterior); a própria imagem decide, sem depender do script
+        self.assertRegex(self.f, r"(?m)^HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 "
+                                  r"CMD curl -fsS -m 4 http://127\.0\.0\.1:8000/saude "
+                                  r"\|\| curl -fsS -m 4 http://127\.0\.0\.1:8000/$")
 
     def test_CA18_20_9_entrypoint_em_forma_exec_com_java_pid_1(self):
         self.assertIn('ENTRYPOINT ["java", "-jar", "/app/assistente.jar"]', self.f)

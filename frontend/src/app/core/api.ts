@@ -24,6 +24,8 @@ export interface Status {
   outro_painel?: boolean;
   // Spec 33: números ativos e quantos estão conectados (status salvo). Ausente em backend anterior.
   numeros?: { conectados: number; ativos: number };
+  // Spec U3: só no ATENDIMENTO; as chaves que o menu da equipe precisa saber (suporte ligado = a lista de Clientes existe). Ausente em backend anterior.
+  recursos?: { suporte: boolean };
 }
 
 // POST /api/auth/passe: a URL do outro painel, já com o passe de 60 s no fragmento.

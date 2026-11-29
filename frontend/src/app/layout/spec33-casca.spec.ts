@@ -6,6 +6,8 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AguardandoService } from '../atendimento/aguardando.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { CadastrosAguardandoFalso } from '../test/cadastros-aguardando-falso';
 import { authInterceptor } from '../core/auth.interceptor';
 import { NAVEGAR_PARA_FORA } from '../core/auth.service';
 import { Eu, Status } from '../core/api';
@@ -96,6 +98,7 @@ beforeEach(() => {
       provideHttpClientTesting(),
       { provide: StatusService, useValue: falso },
       { provide: AguardandoService, useValue: new AguardandoFalso() },
+      { provide: CadastrosAguardandoService, useValue: new CadastrosAguardandoFalso() },
       { provide: NAVEGAR_PARA_FORA, useValue: vi.fn() },
     ],
   });
@@ -307,7 +310,8 @@ describe('CA33.3 menu "Conta" em tela estreita', () => {
   it('CAT2_9_master_no_atendimento_ve_os_itens_da_equipe_e_cores_do_painel_no_menu_conta', async () => {
     simularLargura(true);
     comoEu(master());
-    const f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 1 } }));
+    // Spec U3: Clientes só com a chave do suporte ligada
+    const f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 1 }, recursos: { suporte: true } }));
     botaoConta(f)!.click();
     await estabilizar(f);
     const hrefs = Array.from(painel(f)!.querySelectorAll('a')).map((a) => a.getAttribute('href'));

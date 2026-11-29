@@ -222,13 +222,24 @@ describe('Spec 10: CA10.4 rota inicial e coringa', () => {
     ['ATENDIMENTO', '/atendimento/indicadores'],
     ['PESSOAL', '/conversas'],
   ] as const) {
-    for (const u of ['/', '', '/rota-que-nao-existe', '/a/b/c', '/%F0%9F%8E%89', '/agentes-x', '/docs/../nada']) {
+    for (const u of ['/', '']) {
       it(`CA10.4 ${perfil}: "${u}" vai para ${destino}`, async () => {
         configurar();
         resposta = perfil;
         const r = await navegar(u);
         expect(r.terminou).toBe(true);
         expect(url()).toBe(destino);
+      });
+    }
+    // Spec U3, D11 (CAU3.7): endereço que não existe não volta em silêncio para a tela inicial; fica onde está e a rota curinga mostra "Página não encontrada"
+    for (const u of ['/rota-que-nao-existe', '/a/b/c', '/%F0%9F%8E%89', '/agentes-x', '/docs/../nada']) {
+      it(`CAU3.7 ${perfil}: "${u}" não vai para ${destino} (fica no endereço, na curinga da página não encontrada)`, async () => {
+        configurar();
+        resposta = perfil;
+        const r = await navegar(u);
+        expect(r.terminou).toBe(true);
+        expect(url()).toBe(u);
+        expect(url()).not.toBe(destino);
       });
     }
   }

@@ -12,6 +12,8 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AguardandoService } from '../atendimento/aguardando.service';
+import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
+import { CadastrosAguardandoFalso } from '../test/cadastros-aguardando-falso';
 import { authInterceptor } from '../core/auth.interceptor';
 import { NAVEGAR_PARA_FORA } from '../core/auth.service';
 import { Eu, FuncaoPainel, Status } from '../core/api';
@@ -69,6 +71,7 @@ function configurar(): void {
       provideHttpClientTesting(),
       { provide: StatusService, useValue: falso },
       { provide: AguardandoService, useValue: fila },
+      { provide: CadastrosAguardandoService, useValue: new CadastrosAguardandoFalso() },
       { provide: NAVEGAR_PARA_FORA, useValue: vi.fn() },
     ],
   });
@@ -141,16 +144,19 @@ const PRINCIPAL_ATENDIMENTO = [
   ['Conversas (técnico)', '/conversas', 'pi-comments'],
   ['Documentação', '/docs', 'pi-book'],
 ];
+// Spec U3, D12: o grupo "Deu Retorno" (a equipe) vem antes da Administração; Clientes só com a chave do suporte (status.recursos.suporte)
+const DEU_RETORNO = [
+  ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
+  ['Planos e preços', '/equipe/planos', 'pi-tag'],
+  ['Prévia da régua', '/equipe/cobranca/previa', 'pi-calendar'],
+];
 const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],
   ['Usuários', '/usuarios', 'pi-users'],
   ['Auditoria', '/auditoria', 'pi-history'],
-  ['Clientes', '/equipe/clientes', 'pi-building'],
-  ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
-  ['Novo cliente', '/equipe/clientes/novo', 'pi-user-plus'],
   ['Cores do painel', '/equipe/cores', 'pi-palette'],
 ];
-const ATENDIMENTO = [...PRINCIPAL_ATENDIMENTO, ...ADMINISTRACAO];
+const ATENDIMENTO = [...PRINCIPAL_ATENDIMENTO, ...DEU_RETORNO, ...ADMINISTRACAO];
 const PESSOAL = ['Conversas', 'Agentes', 'Serviços', 'Números', 'Custos', 'Documentação'];
 
 beforeEach(() => configurar());

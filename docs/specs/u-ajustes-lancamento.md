@@ -124,7 +124,7 @@ passos, desenhar o símbolo da marca, ligar ou desligar chave em produção.
 
 ## Verificação ponta a ponta
 `python scripts/suite.py tudo`, `ng build`, `npm run lint:css`; screenshots antes e depois em 360 px e desktop das
-telas tocadas. Depois do deploy: `curl -I https://app.deuretorno.com.br/` (302), `/saude`, o favicon sob `/admin/`,
+telas tocadas. Depois do deploy: `curl -s -o /dev/null -w '%{http_code}' https://app.deuretorno.com.br/` (302; o `HEAD` dá 405 de propósito), `/saude`, o favicon sob `/admin/`,
 `/admin/termos/privacidade` e a tela da ativação no celular.
 
 ## U4, tela de espera (pedido de 28/11, spec 2, item 3)

@@ -43,5 +43,5 @@ LABEL br.com.confirmia.banco="pg1"
 LABEL br.com.confirmia.flyway="30"
 USER app
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD curl -fsS -m 4 http://127.0.0.1:8000/
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD curl -fsS -m 4 http://127.0.0.1:8000/saude || curl -fsS -m 4 http://127.0.0.1:8000/
 ENTRYPOINT ["java", "-jar", "/app/assistente.jar"]
