@@ -15,8 +15,8 @@ class FiltroDeSensiveisTest {
 	private static final List<String> SENSIVEIS = List.of("Tem rosácea", "Tem rosacea e faz tratamento", "É alérgica a látex", "Está grávida de 3 meses",
 			"Gestante, 20 semanas",
 			"Toma medicamento para pressão alta", "Tem diabetes", "Fez cirurgia no joelho", "Tem depressão e ansiedade", "Resultado do exame saiu ontem",
-			"Tem acne severa",
-			"Sofre de melasma", "Usa anticoncepcional", "Pele sensível, reage a tudo", "Está com HIV", "Faz quimioterapia",
+			"Toma roacutan para acne", "Tem acne por causa do hipotireoidismo", "Tem melasma por causa da pílula",
+			"Usa anticoncepcional", "Está com HIV", "Faz quimioterapia",
 			"CPF 529.982.247-26", "O CPF dela é 52998224726", "RG 12.345.678-9", "Passaporte BR123456", "Enviou o documento de identidade",
 			"CNPJ 11.222.333/0001-81",
 			"Cartão de crédito 4539 1488 0343 6467", "Paga com cartão Visa", "Conta bancária no Itaú, agência 1234", "Chave pix é o e-mail dela",
@@ -46,6 +46,8 @@ class FiltroDeSensiveisTest {
 			// falso positivo do revisor: tempo de casa e periodicidade não são idade de pessoa
 			"Cliente há 2 anos", "Faz há 5 anos que é cliente", "Cliente com 2 anos de casa", "A cada 3 meses faz retoque", "Não vem há 6 meses",
 			"Voltou depois de 8 meses",
+			"Quer tratar acne", "Tem melasma no rosto, quer clarear", "Quer tratar manchas e rugas", "Pele sensível e oleosa, quer limpeza",
+			"Interesse em tratar flacidez, celulite e estrias", "Quer reduzir gordura localizada",
 			"Tem 18 anos", "Tem 20 anos e quer peeling", "Telefone 11999998888", "Protocolo 20261016", "Conta com desconto de fidelidade",
 			"Quer o convite do evento");
 
