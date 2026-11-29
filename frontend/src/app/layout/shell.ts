@@ -76,6 +76,10 @@ interface ItemDoMenu {
   seloAtualizacoes?: boolean;
   // Spec U3 (CAU3.1): o item só aparece com esta chave ligada em /api/status.recursos; desligada, a tela daria 404 na API.
   recurso?: 'suporte';
+  // Spec O1: o item mora no grupo "Deu Retorno (demonstração)" da barra
+  demonstracao?: boolean;
+  // Spec O1 (D8): fora do menu até a aba equivalente existir (Envio em massa até a O5); a rota continua
+  oculto?: boolean;
 }
 
 // Só no perfil ATENDIMENTO (/api/status.perfil), no topo: é a tela principal dessa instalação.
@@ -112,6 +116,8 @@ const ITENS_ATENDIMENTO: ItemDoMenu[] = [
     curto: 'Envios',
     icone: 'pi-send',
     funcao: 'atendimento_envio_massa',
+    // Spec O1: fora do menu até a O5 (a rota /atendimento/envios continua)
+    oculto: true,
   },
 ];
 
@@ -179,11 +185,14 @@ const MENU_COMUM = MENU.filter((item) => !item.soPessoal);
 // Spec 29: no ATENDIMENTO, Conversas é a visão técnica, ao lado do menu Atendimento (o mesmo rótulo
 // do catálogo de permissões).
 const ITEM = (rota: string) => MENU.find((item) => item.rota === rota)!;
+// Spec O1: tudo o que opera os números da instalação fica sob "Deu Retorno (demonstração)"; Documentação fica solta.
 const MENU_ATENDIMENTO: ItemDoMenu[] = [
-  ITEM_VISAO_GERAL,
-  ITEM('/numeros'),
-  ...ITENS_ATENDIMENTO,
-  { ...ITEM('/conversas'), rotulo: 'Conversas (todas)', curto: 'Todas' },
+  ...[
+    ITEM_VISAO_GERAL,
+    ITEM('/numeros'),
+    ...ITENS_ATENDIMENTO,
+    { ...ITEM('/conversas'), rotulo: 'Conversas (técnico)', curto: 'Técnico' },
+  ].map((item) => ({ ...item, demonstracao: true })),
   ITEM('/docs'),
 ];
 
@@ -490,7 +499,16 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
             }
           </div>
         }
-        @for (item of menu(); track item.rota) {
+        @if (menuDemonstracao().length) {
+          <!-- Spec O1: a operação dos números da instalação, que é a conta de demonstração do Deu Retorno -->
+          <div class="shell__equipe" role="group" aria-labelledby="shell-demonstracao" data-grupo="demonstracao">
+            <span class="shell__grupo-titulo" id="shell-demonstracao">Deu Retorno (demonstração)</span>
+            @for (item of menuDemonstracao(); track item.rota) {
+              <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
+            }
+          </div>
+        }
+        @for (item of menuSolto(); track item.rota) {
           <ng-container *ngTemplateOutlet="itemMenu; context: { $implicit: item }" />
         }
         @if (administracao().length) {
@@ -571,8 +589,10 @@ export class Shell {
     const doPerfil = perfil === 'ATENDIMENTO' ? MENU_ATENDIMENTO : perfil === 'PESSOAL' ? MENU : MENU_COMUM;
     // Spec 13: lido aqui para o computed acompanhar o /api/eu
     this.euService.eu();
-    return doPerfil.filter((item) => !item.funcao || this.euService.pode(item.funcao));
+    return doPerfil.filter((item) => !item.oculto && (!item.funcao || this.euService.pode(item.funcao)));
   });
+  protected readonly menuDemonstracao = computed(() => this.menu().filter((item) => item.demonstracao));
+  protected readonly menuSolto = computed(() => this.menu().filter((item) => !item.demonstracao));
   // Spec 38, D2: só no ATENDIMENTO; Usuários e Auditoria só para o administrador, Logs para quem tem a função.
   protected readonly administracao = computed(() => {
     if (this.perfil() !== 'ATENDIMENTO') return [];

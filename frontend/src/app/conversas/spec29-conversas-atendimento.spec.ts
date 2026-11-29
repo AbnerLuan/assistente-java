@@ -1,4 +1,4 @@
-// QA da spec 29 (painel): Conversas (todas) no ATENDIMENTO. CA29.9 (menu com o item só para quem
+// QA da spec 29 (painel): Conversas (técnico) no ATENDIMENTO. CA29.9 (menu com o item só para quem
 // tem a função, com o rótulo do perfil), CA29.10 (no ATENDIMENTO, sem "Nova conversa" e sem os
 // seletores de destino, sem pedir /api/agentes nem /api/servicos, para o usuário com editar e para o
 // master; no PESSOAL, tudo como hoje) e CA29.11 (grade de Usuários com a descrição técnica no
@@ -61,7 +61,7 @@ afterEach(() => {
 // =============================================================================================
 // CA29.9 menu
 // =============================================================================================
-describe('CA29.9 menu Conversas (todas)', () => {
+describe('CA29.9 menu Conversas (técnico)', () => {
   class StatusFalso {
     readonly status = signal<Status | null>(null);
     readonly erro = signal(false);
@@ -108,7 +108,7 @@ describe('CA29.9 menu Conversas (todas)', () => {
     it(`test_ca29_9_atendimento_usuario_com_conversas_${nivel}_ve_conversas_tecnico`, async () => {
       const itens = await menu('ATENDIMENTO', usuario({ conversas: nivel }));
       expect(itens).toEqual([
-        { rotulo: 'Conversas (todas)', href: '/conversas' },
+        { rotulo: 'Conversas (técnico)', href: '/conversas' },
         { rotulo: 'Documentação', href: '/docs' },
       ]);
     });
@@ -117,14 +117,14 @@ describe('CA29.9 menu Conversas (todas)', () => {
   it('test_ca29_9_atendimento_usuario_sem_conversas_nao_ve_o_item', async () => {
     const itens = await menu('ATENDIMENTO', usuario({ atendimento_conversas: 'editar', numeros: 'editar' }));
     expect(itens.map((i) => i.href)).not.toContain('/conversas');
-    expect(itens.map((i) => i.rotulo)).not.toContain('Conversas (todas)');
+    expect(itens.map((i) => i.rotulo)).not.toContain('Conversas (técnico)');
     expect(itens.map((i) => i.rotulo)).not.toContain('Conversas');
   });
 
   it('test_ca29_9_atendimento_master_ve_conversas_tecnico', async () => {
     const atend = await menu('ATENDIMENTO', master('ATENDIMENTO'));
-    expect(atend.find((i) => i.href === '/conversas')?.rotulo).toBe('Conversas (todas)');
-    expect(atend.filter((i) => i.rotulo === 'Conversas (todas)').length).toBe(1);
+    expect(atend.find((i) => i.href === '/conversas')?.rotulo).toBe('Conversas (técnico)');
+    expect(atend.filter((i) => i.rotulo === 'Conversas (técnico)').length).toBe(1);
   });
 
   it('test_ca29_9_pessoal_o_item_continua_conversas', async () => {
@@ -393,7 +393,7 @@ describe('CA29.11 grade de permissões', () => {
     ],
     ATENDIMENTO: [
       { funcao: 'numeros', rotulo: 'Números', niveis: ['ver', 'editar'] },
-      { funcao: 'conversas', rotulo: 'Conversas (todas)', niveis: ['ver', 'editar'] },
+      { funcao: 'conversas', rotulo: 'Conversas (técnico)', niveis: ['ver', 'editar'] },
       { funcao: 'atendimento_conversas', rotulo: 'Conversas do atendimento', niveis: ['ver', 'editar'] },
     ],
   };
@@ -434,7 +434,7 @@ describe('CA29.11 grade de permissões', () => {
   it('test_ca29_11_atendimento_linha_conversas_tecnico_com_a_descricao_propria', async () => {
     const f = await grade('ATENDIMENTO');
     const raiz = f.nativeElement as HTMLElement;
-    expect(texto(raiz.querySelector('#rotulo-conversas'))).toBe('Conversas (todas)');
+    expect(texto(raiz.querySelector('#rotulo-conversas'))).toBe('Conversas (técnico)');
     const apoio = raiz.querySelector('#descricao-conversas');
     expect(apoio?.getAttribute('data-apoio')).toBe('usuarios.funcao.conversas_tecnico');
     expect(texto(apoio)).toContain('Conversas do atendimento');

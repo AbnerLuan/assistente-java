@@ -28,9 +28,9 @@ const COMUNS = ['Conversas', 'Números', 'Documentação'];
 const HREF_COMUNS = ['/conversas', '/numeros', '/docs'];
 // Spec 14: "Visão geral" é o primeiro item do atendimento (sessão de administrador pode tudo)
 // Spec 18: "Aguardando atendente" virou "Esperando a equipe" e "Modo sombra" entra logo depois
-// Spec 29: no ATENDIMENTO, o item /conversas se chama "Conversas (todas)"
-const COMUNS_NO_ATENDIMENTO = ['Conversas (todas)', 'Números', 'Documentação'];
-// Spec 26: "Envio em massa" entra logo depois de Sugestões da IA (Spec 38: era "Modo sombra")
+// Spec 29: no ATENDIMENTO, o item /conversas se chama "Conversas (técnico)"
+const COMUNS_NO_ATENDIMENTO = ['Conversas (técnico)', 'Números', 'Documentação'];
+// Spec 26: "Envio em massa" entrava logo depois de Sugestões da IA; Spec O1: fora do menu até a O5 (a rota continua)
 // Spec 38 (D2): Números vem logo depois da Visão geral; Logs, Usuários e Auditoria vão para o grupo Administração
 const MENU_ATENDIMENTO_PRINCIPAL = [
   'Visão geral',
@@ -38,8 +38,7 @@ const MENU_ATENDIMENTO_PRINCIPAL = [
   'Atendimento',
   'Esperando a equipe',
   'Sugestões da IA',
-  'Envio em massa',
-  'Conversas (todas)',
+  'Conversas (técnico)',
   'Documentação',
 ];
 // Estas sessões não são do dono nem têm a função logs: sem o grupo Administração (CA38.4 cobre o grupo)
@@ -50,7 +49,6 @@ const HREF_ATENDIMENTO = [
   '/atendimento',
   '/atendimento/aguardando',
   '/atendimento/sombra',
-  '/atendimento/envios',
   '/conversas',
   '/docs',
 ];

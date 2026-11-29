@@ -5,6 +5,7 @@ import { ContaService } from '../conta/conta.service';
 import { Avisos } from '../shared/avisos';
 import { mensagemErro } from '../shared/erro';
 import { EquipeService } from './equipe.service';
+import { nomeDoCliente } from '../core/nome-do-cliente';
 
 // Spec C1, D8: o aceite "por escrito no WhatsApp" que a equipe registra pelo cliente, com a evidência.
 @Component({
@@ -63,7 +64,7 @@ import { EquipeService } from './equipe.service';
           <select class="otz-campo__controle" id="aceite-cliente" required (change)="cliente.set(valorDe($event))" [attr.aria-invalid]="invalido('cliente') ? true : null">
             <option value="">Escolha o cliente</option>
             @for (c of clientesFiltrados(); track c.id) {
-              <option [value]="'' + c.id" [selected]="cliente() === '' + c.id">{{ c.nome }}</option>
+              <option [value]="'' + c.id" [selected]="cliente() === '' + c.id">{{ nome(c) }}</option>
             }
           </select>
           @if (erroClientes()) {
@@ -120,13 +121,14 @@ export class AceiteManualPage {
   // A busca por nome não tira da lista o cliente já escolhido (senão o campo "perderia" a escolha).
   protected readonly clientesFiltrados = computed(() => {
     const termo = this.busca().trim().toLocaleLowerCase('pt-BR');
-    return this.clientes().filter((c) => !termo || c.nome.toLocaleLowerCase('pt-BR').includes(termo) || '' + c.id === this.cliente());
+    return this.clientes().filter((c) => !termo || nomeDoCliente(c).toLocaleLowerCase('pt-BR').includes(termo) || '' + c.id === this.cliente());
   });
   protected readonly documento = signal('');
   protected readonly evidencia = signal('');
   protected readonly tentou = signal(false);
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);
+  protected readonly nome = nomeDoCliente;
   protected readonly feito = signal<string | null>(null);
 
   constructor() {
@@ -187,9 +189,9 @@ export class AceiteManualPage {
       .registrarAceite(id, { documento: termo.documento, versao: termo.versao, evidencia: this.evidencia().trim() })
       .subscribe({
         next: () => {
-          const nome = this.clientes().find((c) => c.id === id)?.nome ?? `número ${id}`;
+          const nomeDoAceite = nomeDoCliente(this.clientes().find((c) => c.id === id)) || `número ${id}`;
           this.enviando.set(false);
-          this.feito.set(`Aceite de "${termo.titulo}" (versão ${termo.versao}) registrado para ${nome}.`);
+          this.feito.set(`Aceite de "${termo.titulo}" (versão ${termo.versao}) registrado para ${nomeDoAceite}.`);
           this.avisos.sucesso('Aceite registrado.');
           this.documento.set('');
           this.evidencia.set('');

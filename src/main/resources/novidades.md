@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Menu da equipe: demonstração e Conversas (técnico)
+- Para: equipe
+- No menu, os itens que operam a conta de demonstração (Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Conversas) ficam agrupados sob "Deu Retorno (demonstração)", e a lista de Clientes mostra essa conta com esse nome.
+- "Conversas (todas)" passou a se chamar "Conversas (técnico)", porque mostra só as conversas desta conta.
+- O Envio em massa saiu do menu por enquanto: ele passará a ser liberado cliente a cliente.
+- O que fazer: nada; se precisar do Envio em massa agora, fale com quem mantém o sistema.
+
 ## 2026-11-29 — Explicação de cada camada da IA
 - Para: equipe
 - Em Configurações da IA e na ficha do cliente (IA avançado) há um ícone "i" em cada camada, explicando o que ela faz: as regras fixas e as regras do segmento valem na hora; os textos do modelo são copiados quando o número nasce e só chegam a um cliente atual pelo "Aplicar" na ficha, nos campos que ele não mudou.
