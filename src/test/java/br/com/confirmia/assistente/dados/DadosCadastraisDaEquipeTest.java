@@ -1,0 +1,104 @@
+package br.com.confirmia.assistente.dados;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import br.com.confirmia.assistente.base.teste.BaseDaAtivacao;
+import br.com.confirmia.assistente.base.teste.CepFalso;
+
+/**
+ * Spec D, D1, as rotas da equipe e a aprovação: CAD1.10 (a versão 1 da aprovação), a ficha com o histórico e os campos alterados, a gravação pela equipe (a versão leva o membro), 404 e
+ * 422, e a repetição no Asaas com a chave desligada. Tudo sintético.
+ */
+class DadosCadastraisDaEquipeTest extends BaseDaAtivacao {
+
+	static final CepFalso CEP = new CepFalso();
+
+	@DynamicPropertySource
+	static void cep(DynamicPropertyRegistry registro) {
+		registro.add("assistente.cep.url", CEP::urlBase);
+	}
+
+	private String rota(long cliente) {
+		return "/api/equipe/clientes/" + cliente + "/dados-cadastrais";
+	}
+
+	@Test
+	void cad1_10_aprovar_um_cadastro_cria_a_versao_1_com_origem_aprovacao_do_que_o_formulario_trouxe() {
+		var p = novoPendente("ana.souza@clinica.com.br");
+		preencherEEnviar(p, "Clínica Aurora");
+		garantirOPlanoDaAprovacao();
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.dados_cadastrais WHERE cliente_id = ?", p.clienteId())).as("antes da aprovação")
+				.isZero();
+		assertThat(status(aprovarNoPlano(p.clienteId(), PLANO_DA_APROVACAO))).isEqualTo(200);
+		var linhas = linhasNaCamada("SELECT * FROM equipe.dados_cadastrais WHERE cliente_id = ?", p.clienteId());
+		assertThat(linhas).hasSize(1);
+		assertThat(linhas.getFirst()).containsEntry("versao", 1).containsEntry("origem", "aprovacao").containsEntry("alterado_por_tipo", "equipe")
+				.containsEntry("alterado_por_id", 1L).containsEntry("tipo_pessoa", "juridica").containsEntry("nome_do_negocio", "Clínica Aurora")
+				.containsEntry("nome_legal", "Clínica Aurora Estética Ltda").containsEntry("documento", "11222333000181")
+				.containsEntry("cidade", "Cidade de Teste")
+				.containsEntry("responsavel_nome", "Dra. Ana").containsEntry("responsavel_email", "ana.souza@clinica.com.br")
+				.containsEntry("email_fiscal", "ana.souza@clinica.com.br");
+		// a conta de cobrança não muda de fonte
+		assertThat(linhasNaCamada("SELECT razao_social, documento FROM equipe.conta WHERE cliente_id = ?", p.clienteId()).getFirst())
+				.containsEntry("razao_social", "Clínica Aurora Estética Ltda").containsEntry("documento", "11222333000181");
+		// recusar não cria versão
+		var q = novoPendente("bia@clinica.com.br");
+		preencherEEnviar(q, "Clínica Boreal");
+		assertThat(status(recusar(q.clienteId(), "motivo de teste"))).isEqualTo(200);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.dados_cadastrais WHERE cliente_id = ?", q.clienteId())).isZero();
+	}
+
+	@Test
+	void a_equipe_le_a_vigente_com_o_historico_e_os_campos_alterados_e_grava_com_o_membro() {
+		var c = criarCliente("Clínica A", "a@exemplo.com.br");
+		var vazia = enviar("GET", rota(c.clienteId()), tokenDaEquipe(), (String) null);
+		assertThat(status(vazia)).as(texto(vazia)).isEqualTo(200);
+		assertThat(corpo(vazia).get("historico")).isEmpty();
+		assertThat(corpo(vazia).get("asaas").get("ligado").asBoolean()).isFalse();
+		assertThat(status(enviar("PUT", rota(c.clienteId()), tokenDaEquipe(), json("cidade", "Cidade A", "responsavel_telefone", "11911110001"))))
+				.isEqualTo(200);
+		var r = enviar("PUT", rota(c.clienteId()), tokenDaEquipe(), json("cidade", "Cidade B"));
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(corpo(r).get("versao").asInt()).isEqualTo(2);
+		var ficha = corpo(enviar("GET", rota(c.clienteId()), tokenDaEquipe(), (String) null));
+		var historico = ficha.get("historico");
+		assertThat(historico).hasSize(2);
+		assertThat(historico.get(0).get("versao").asInt()).as("a mais nova primeiro").isEqualTo(2);
+		assertThat(historico.get(0).get("campos_alterados").valueStream().map(n -> n.asString()).toList()).containsExactly("cidade");
+		assertThat(historico.get(0).get("alterado_por_tipo").asString()).isEqualTo("equipe");
+		assertThat(historico.get(0).get("alterado_por_id").asLong()).isEqualTo(1);
+		assertThat(historico.get(0).get("alterado_por_login").isNull()).isFalse();
+		assertThat(historico.get(0).get("origem").asString()).isEqualTo("equipe");
+		assertThat(historico.get(0).get("dados").get("cidade").asString()).isEqualTo("Cidade B");
+		assertThat(historico.get(1).get("campos_alterados").valueStream().map(n -> n.asString()).toList()).containsExactlyInAnyOrder("cidade",
+				"responsavel_telefone");
+		assertThat(historico.get(1).get("dados").get("cidade").asString()).as("a anterior segue igual").isEqualTo("Cidade A");
+		assertThat(ficha.get("dados").get("cidade").asString()).isEqualTo("Cidade B");
+		assertThat(ficha.get("faltando")).isNotEmpty();
+	}
+
+	@Test
+	void cliente_inexistente_e_404_dado_invalido_e_422_e_o_asaas_desligado_e_404() {
+		assertThat(status(enviar("GET", rota(99_999), tokenDaEquipe(), (String) null))).isEqualTo(404);
+		assertThat(status(enviar("PUT", rota(99_999), tokenDaEquipe(), json("cidade", "X")))).isEqualTo(404);
+		var c = criarCliente("Clínica A", "a@exemplo.com.br");
+		var invalido = enviar("PUT", rota(c.clienteId()), tokenDaEquipe(), json("documento", "52998224726"));
+		assertThat(status(invalido)).isEqualTo(422);
+		assertThat(corpo(invalido).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"documento\"]");
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.dados_cadastrais WHERE cliente_id = ?", c.clienteId())).isZero();
+		assertThat(status(enviar("POST", rota(c.clienteId()) + "/asaas", tokenDaEquipe(), (String) null))).isEqualTo(404);
+		assertThat(status(enviar("GET", rota(c.clienteId()), null, (String) null))).isEqualTo(401);
+	}
+
+	@Test
+	void a_busca_de_cep_da_equipe_responde_como_a_do_cliente() {
+		var r = enviar("GET", "/api/equipe/cep/01001000", tokenDaEquipe(), (String) null);
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(corpo(r).get("estado").asString()).isEqualTo("achado");
+		assertThat(texto(enviar("GET", "/api/equipe/cep/99999999", tokenDaEquipe(), (String) null))).isEqualTo("{\"estado\":\"nao_encontrado\"}");
+	}
+}

@@ -1,9 +1,8 @@
 # D — Dados cadastrais do cliente (negócio, responsável, cobrança) com histórico
 
-> Pedido do Abner em 2026-11-29. Para o Claude Code: gerar a spec do repositório com `/abner:spec` a partir deste arquivo
-> (sugestão de nome: `docs/specs/d-dados-cadastrais.md`, entregas D1, D2 e D3, uma branch e um PR cada).
-> Estado lido da `origin/main` em `d5e46fe1` (PR #91). Partir da main depois do merge das Q1 a Q4, que mexem em
-> `conta.page.ts`, no formulário de ativação e reservam a `V32`.
+> Pedido do Abner em 2026-11-29. Três entregas, uma branch e um PR cada: D1 (banco, regras e API; branch `spec-d1-dados-cadastrais`, migração `V33`),
+> D2 (Minha conta) e D3 (Equipe). Estado: a D1 está implementada; a D2 e a D3 dependem das rotas descritas em "Formato das rotas da D1".
+> D7 (sem bloqueio duro) e D10 (CEP pelo servidor) foram adotadas; as decisões de implementação estão em `docs/pendencias.md`, seção "Spec D".
 
 ## Objetivo
 
@@ -155,7 +154,7 @@ apagada; a cobrança no Asaas e a ficha da equipe usam sempre a versão vigente.
 
 ## Arquivos e interfaces
 
-- Migração: próximo número livre no momento da branch (a `V31` é da spec E e a `V32` da Q1; provável `V33`). Tabela,
+- Migração `V33` (a `V31` é da spec E e a `V32` da Q1). Tabela,
   RLS, concessões (`SELECT`, `INSERT`), funções de leitura/gravação para o próprio cliente, carga inicial e alteração
   de `equipe.aprovar_cliente`. Conferir a `ConferenciaDoIsolamento` e a tabela de compatibilidade do deploy.
 - Java (perfil atendimento): pacote novo ao lado de `base/equipe/cobranca` para o repositório, a regra de "completo",
@@ -166,6 +165,23 @@ apagada; a cobrança no Asaas e a ficha da equipe usam sempre a versão vigente.
 - Front: `frontend/src/app/cliente/conta.page.ts` (blocos novos; vale extrair um componente por bloco),
   `plano.page.ts` (linha da nota), a lista de primeiros passos do Início, a ficha do cliente e a cobrança em
   `frontend/src/app/equipe/`. Estilo `otz-`, sem classe nova se já houver equivalente.
+
+## Formato das rotas da D1
+
+Cliente (`@SoNoAtendimento`, permissão `LIVRE`; erros no formato `{"detail": ...}`, `422` com `loc` `["body", "<campo>"]`):
+
+- `GET /api/conta/dados-cadastrais` -> `{versao | null, atualizado_em | null, dados{18 campos}, completo, faltando[], pode_trocar_documento, somente_leitura}`. Usuário que não é o responsável recebe só `{versao, atualizado_em, dados{nome_do_negocio}, somente_leitura: true}`.
+- `PUT /api/conta/dados-cadastrais` com qualquer dos 18 campos (ausente mantém, vazio ou `null` limpa); devolve a mesma visão do GET. `403 responsavel` (não é o responsável), `403 somente_leitura` (sessão de acesso da equipe), `409 documento_bloqueado` (D6), `409 conflito_de_versao`, `422`.
+- `GET /api/conta/cep/{cep}` -> `{estado: "achado", logradouro, bairro, cidade, uf, codigo_ibge}` | `{estado: "nao_encontrado"}` | `{estado: "indisponivel"}`; `422` se o CEP não tem 8 dígitos.
+
+Equipe (`403 master` fora do membro na instalação dele):
+
+- `GET /api/equipe/clientes/{id}/dados-cadastrais` -> a visão do cliente com `historico[]` (mais nova primeiro: `versao`, `criado_em`, `alterado_por_tipo`, `alterado_por_id`, `alterado_por_login`, `origem`, `campos_alterados[]`, `dados{}`) e `asaas{ligado, pendente}`; `404`.
+- `PUT /api/equipe/clientes/{id}/dados-cadastrais` (mesmo corpo; sem a trava da D6; a versão leva o membro).
+- `POST /api/equipe/clientes/{id}/dados-cadastrais/asaas` -> `{atualizado: true}`; `409 nao_ligado`, `502 asaas_indisponivel`, `404` com o Asaas desligado.
+- `GET /api/equipe/cep/{cep}` (igual ao do cliente).
+
+Os campos: `tipo_pessoa`, `nome_do_negocio`, `nome_legal`, `documento`, `responsavel_nome`, `responsavel_papel`, `responsavel_telefone`, `responsavel_email`, `responsavel_cpf`, `cep`, `logradouro`, `numero`, `complemento`, `bairro`, `cidade`, `uf`, `codigo_ibge`, `email_fiscal`.
 
 ## Critérios de aceite
 
