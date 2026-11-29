@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@a
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { TelaEntrada } from '../shared/entrada/tela-entrada';
+import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
 import { TermoVigente } from '../core/api';
 import { ContaService } from './conta.service';
 import { lerTokenDoLink } from './hash-do-link';
@@ -13,44 +13,63 @@ const DO_CADASTRO = ['termos-de-uso', 'privacidade'];
 // e-mail no cadastro. O token sai da barra de endereço na hora e vai por POST.
 @Component({
   selector: 'app-verificar-page',
-  imports: [TelaEntrada, RouterLink],
+  imports: [MolduraDeEntrada, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .verificar__aceite {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--dr-esp-3);
+      font-size: var(--dr-tx-14);
+      line-height: var(--dr-lh-20);
+      color: var(--dr-petroleo);
+    }
+    .verificar__aceite input {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--dr-petroleo);
+    }
+  `,
   template: `
-    <app-tela-entrada titulo="Confirmar e-mail" subtitulo="Escolha a senha da sua conta.">
-      <section class="otz-card">
-        @if (vencido()) {
-          <div class="otz-estado" role="alert" data-link-vencido>
-            <p class="otz-estado__titulo">Link vencido ou já usado</p>
-            <p class="otz-estado__texto">Peça um novo link criando a conta de novo.</p>
-            <a class="otz-botao" routerLink="/cadastro">Criar conta</a>
+    <app-moldura-de-entrada>
+      @if (vencido()) {
+        <div class="dr-cabecalho" role="alert" data-link-vencido>
+          <h1 class="dr-titulo">Link vencido ou já usado</h1>
+          <p class="dr-subtitulo">Peça um novo link criando a conta de novo.</p>
+        </div>
+        <a class="dr-botao" routerLink="/cadastro">Criar conta</a>
+      } @else {
+        <div class="dr-cabecalho">
+          <h1 class="dr-titulo">Confirmar e-mail</h1>
+          <p class="dr-subtitulo">Escolha a senha da sua conta.</p>
+        </div>
+        <form class="dr-form" novalidate (submit)="$event.preventDefault(); enviar()">
+          @if (erro(); as mensagem) {
+            <p class="dr-aviso dr-aviso--erro" role="alert" data-erro>{{ mensagem }}</p>
+          }
+          <div class="dr-campo">
+            <label class="dr-campo__rotulo" for="senha">Senha (de 10 a 128 caracteres)</label>
+            <input class="dr-campo__controle" id="senha" name="senha" type="password" autocomplete="new-password" [value]="senha()" (input)="senha.set(valor($event))" />
           </div>
-        } @else {
-          <form class="otz-grade" novalidate (submit)="$event.preventDefault(); enviar()">
-            @if (erro(); as mensagem) {
-              <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro><span>{{ mensagem }}</span></div>
-            }
-            <div class="otz-campo">
-              <label class="otz-campo__rotulo" for="senha">Senha (de 10 a 128 caracteres)</label>
-              <input class="otz-campo__controle" id="senha" name="senha" type="password" autocomplete="new-password" [value]="senha()" (input)="senha.set(valor($event))" />
-            </div>
-            <div class="otz-campo">
-              <label class="otz-campo__rotulo" for="confirmar">Repita a senha</label>
-              <input class="otz-campo__controle" id="confirmar" name="confirmar" type="password" autocomplete="new-password" [value]="confirmar()" (input)="confirmar.set(valor($event))" />
-            </div>
-            <label class="otz-campo__rotulo" data-aceite>
-              <input type="checkbox" [checked]="aceitou()" (change)="aceitou.set(marcado($event))" />
+          <div class="dr-campo">
+            <label class="dr-campo__rotulo" for="confirmar">Repita a senha</label>
+            <input class="dr-campo__controle" id="confirmar" name="confirmar" type="password" autocomplete="new-password" [value]="confirmar()" (input)="confirmar.set(valor($event))" />
+          </div>
+          <label class="verificar__aceite" data-aceite>
+            <input type="checkbox" [checked]="aceitou()" (change)="aceitou.set(marcado($event))" />
+            <span>
               Li e aceito os
               @for (t of termosDoCadastro(); track t.documento; let ultimo = $last) {
                 <a [routerLink]="['/termos', t.documento, t.versao]" target="_blank" rel="noopener">{{ t.titulo }}</a>{{ ultimo ? '' : ' e a ' }}
               }
-            </label>
-            <div class="otz-secao__acoes">
-              <button class="otz-botao" type="submit" [disabled]="enviando()">Confirmar e entrar</button>
-            </div>
-          </form>
-        }
-      </section>
-    </app-tela-entrada>
+            </span>
+          </label>
+          <button class="dr-botao" type="submit" [disabled]="enviando()" [attr.aria-busy]="enviando() ? 'true' : null">Confirmar e entrar</button>
+        </form>
+      }
+    </app-moldura-de-entrada>
   `,
 })
 export class VerificarPage {

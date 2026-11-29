@@ -160,10 +160,10 @@ describe('CA38.4 menu: grupo Administração conforme as permissões', () => {
     expect(g.getAttribute('role')).toBe('group');
     expect((g.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Administração');
     expect(document.getElementById(g.getAttribute('aria-labelledby')!)).toBe(g.querySelector('.shell__grupo-titulo'));
-    expect(Array.from(g.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/logs', '/usuarios', '/auditoria']);
+    expect(Array.from(g.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/logs', '/usuarios', '/auditoria', '/equipe/clientes', '/equipe/cadastros', '/equipe/clientes/novo']);
     // É o último bloco da barra e vem depois da Documentação
     const todos = links(f).map(longo);
-    expect(todos.slice(-4)).toEqual(['Documentação', 'Logs', 'Usuários', 'Auditoria']);
+    expect(todos.slice(-7)).toEqual(['Documentação', 'Logs', 'Usuários', 'Auditoria', 'Clientes', 'Cadastros', 'Novo cliente']);
     expect(el(f).querySelector('header nav[aria-label="Administração do painel"]')).toBeNull();
     expect(el(f).querySelector('header a[href="/logs"], header a[href="/usuarios"], header a[href="/auditoria"]')).toBeNull();
     f.destroy();

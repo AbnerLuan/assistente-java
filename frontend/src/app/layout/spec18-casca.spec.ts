@@ -145,6 +145,9 @@ const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],
   ['Usuários', '/usuarios', 'pi-users'],
   ['Auditoria', '/auditoria', 'pi-history'],
+  ['Clientes', '/equipe/clientes', 'pi-building'],
+  ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
+  ['Novo cliente', '/equipe/clientes/novo', 'pi-user-plus'],
 ];
 const ATENDIMENTO = [...PRINCIPAL_ATENDIMENTO, ...ADMINISTRACAO];
 const PESSOAL = ['Conversas', 'Agentes', 'Serviços', 'Números', 'Custos', 'Documentação'];
@@ -491,13 +494,22 @@ describe('CA18.3 contador da fila no item', () => {
   });
 });
 
+describe('CAU2.1 marca do topo por perfil', () => {
+  it('no PESSOAL o topo continua "Assistente"', async () => {
+    comoEu(master());
+    const f = await abrir(status('PESSOAL'));
+    expect(texto(el(f).querySelector('header.otz-topbar .otz-topbar__marca'))).toBe('Assistente');
+    f.destroy();
+  });
+});
+
 // ==========================================================================================
 describe('CA18.2/CA18.3 topbar', () => {
-  it('marca "Assistente", estado em otz-tag com ícone e texto, contagem, ajudas topo.whatsapp e topo.perfil', async () => {
+  it('marca "Deu Retorno" no ATENDIMENTO (spec U, D6), estado em otz-tag com ícone e texto, contagem, ajudas topo.whatsapp e topo.perfil', async () => {
     comoEu(master());
     const f = await abrir(status('ATENDIMENTO', { outro_painel: true }));
     const topo = el(f).querySelector('header.otz-topbar')!;
-    expect(texto(topo.querySelector('.otz-topbar__marca'))).toBe('Assistente');
+    expect(texto(topo.querySelector('.otz-topbar__marca'))).toBe('Deu Retorno');
     const tag = topo.querySelector('[data-estado]')!;
     expect(tag.classList.contains('otz-tag')).toBe(true);
     expect(tag.querySelector('i.pi.pi-whatsapp')).not.toBeNull();

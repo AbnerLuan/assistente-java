@@ -20,6 +20,7 @@ import { filter, map } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService, MOTIVO_RENOVAR, NAVEGAR_PARA_FORA, voltaInterna } from '../core/auth.service';
 import { ROTAS_SO_PESSOAL } from '../core/perfil.guard';
+import { nomeDaMarca } from '../core/marca.service';
 import { StatusService, perfilDoStatus } from '../core/status.service';
 import { EstadoEvolution, FuncaoPainel, PerfilInstalacao } from '../core/api';
 import { EuService } from '../core/eu.service';
@@ -110,6 +111,10 @@ const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
   { rota: '/logs', rotulo: 'Logs', curto: 'Logs', icone: 'pi-list', funcao: 'logs' },
   { rota: '/usuarios', rotulo: 'Usuários', curto: 'Usuários', icone: 'pi-users', master: true },
   { rota: '/auditoria', rotulo: 'Auditoria', curto: 'Auditoria', icone: 'pi-history', master: true },
+  // Correção (2026-11-28): Clientes, Cadastros e Novo cliente (spec C1 e C3) também na barra larga; antes só existiam no menu "Conta" da tela estreita.
+  { rota: '/equipe/clientes', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true },
+  { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true },
+  { rota: '/equipe/clientes/novo', rotulo: 'Novo cliente', curto: 'Novo', icone: 'pi-user-plus', master: true },
 ];
 
 const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {
@@ -208,7 +213,7 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
   styleUrls: ['./shell.css', './shell-menu.css'],
   template: `
     <header class="otz-topbar">
-      <span class="otz-topbar__marca">Assistente</span>
+      <span class="otz-topbar__marca">{{ nomeDaMarca() }}</span>
       <div class="otz-topbar__acoes shell__acoes">
         @if (statusService.status(); as s) {
           @if (s.numeros && noAtendimento()) {
@@ -506,6 +511,7 @@ export class Shell {
     this.auth.autenticado() ? perfilDoStatus(this.statusService.status()) : null,
   );
   protected readonly noAtendimento = computed(() => this.perfil() === 'ATENDIMENTO');
+  protected readonly nomeDaMarca = computed(() => nomeDaMarca(this.perfil()));
   protected readonly menu = computed(() => {
     const perfil = this.perfil();
     const doPerfil = perfil === 'ATENDIMENTO' ? MENU_ATENDIMENTO : perfil === 'PESSOAL' ? MENU : MENU_COMUM;

@@ -21,6 +21,7 @@ import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 import br.com.confirmia.assistente.base.equipe.cobranca.Cobranca;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
+import br.com.confirmia.assistente.base.whatsapp.Telefones;
 import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
 import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
 
@@ -108,6 +109,24 @@ public class Aprovacao {
 	public Cadastro ficha(long clienteId) {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> ativacoes.registroDoCliente(clienteId).flatMap(this::carregar)
 				.orElseThrow(() -> new ErroHttp(404, "Cadastro não encontrado")));
+	}
+
+	/**
+	 * Os outros cadastros com o mesmo WhatsApp no formulário (spec U, D8): só um aviso para a equipe decidir na aprovação, nunca bloqueia. Compara o celular já normalizado
+	 * ({@code 55} + 11 dígitos), então um formulário salvo antes da normalização também conta.
+	 */
+	public List<Cadastro> comOMesmoWhatsapp(Cadastro cadastro) {
+		String procurado = celularDe(cadastro);
+		if (procurado == null) {
+			return List.of();
+		}
+		return ContextoDoCliente.naCamadaDaEquipe(() -> ativacoes.idsComDadosExceto(cadastro.id()).stream().map(ativacoes::registroDoCliente)
+				.flatMap(Optional::stream).map(this::carregar).flatMap(Optional::stream).filter(outro -> procurado.equals(celularDe(outro))).toList());
+	}
+
+	private static @Nullable String celularDe(Cadastro cadastro) {
+		String texto = cadastro.formulario().respostas().get(FormularioDeAtivacao.WHATSAPP);
+		return texto == null ? null : Telefones.celular(texto);
 	}
 
 	/** Quantos cadastros foram aprovados nos últimos 7 dias. */

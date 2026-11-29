@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
+import br.com.confirmia.assistente.base.whatsapp.Telefones;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -80,8 +81,6 @@ public class FormularioDeAtivacao {
 	private static final Pattern SO_ASCII = Pattern.compile("\\p{ASCII}*");
 	private static final Pattern DOCUMENTO_VALIDO = Pattern.compile("[0-9A-Z]{11}|[0-9A-Z]{14}");
 	private static final Pattern PONTUACAO_DO_DOCUMENTO = Pattern.compile("[.\\-/\\s]");
-	private static final Pattern PONTUACAO_DO_TELEFONE = Pattern.compile("[()\\s+.\\-]");
-	private static final Pattern TELEFONE_VALIDO = Pattern.compile("[0-9]{10,13}");
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final JdbcClient jdbc;
@@ -137,10 +136,8 @@ public class FormularioDeAtivacao {
 
 	private @Nullable String normalizar(String campo, String texto, Erros erros, List<Object> loc) {
 		return switch (campo) {
-			case DOCUMENTO -> soSe(documentoEmMaiusculas(texto), DOCUMENTO_VALIDO,
-					"Value error, informe o CPF (11 dígitos) ou o CNPJ (14 caracteres)", erros, loc);
-			case WHATSAPP ->
-				soSe(PONTUACAO_DO_TELEFONE.matcher(texto).replaceAll(""), TELEFONE_VALIDO, "Value error, informe o celular com DDD (só números)", erros, loc);
+			case DOCUMENTO -> documento(documentoEmMaiusculas(texto), erros, loc);
+			case WHATSAPP -> celular(texto, erros, loc);
 			case CONVERSAS_POR_DIA -> umDe(texto, FAIXAS, erros, loc);
 			case NICHO -> umDe(texto, propriedades.nichos(), erros, loc);
 			default -> texto;
@@ -156,13 +153,27 @@ public class FormularioDeAtivacao {
 		return SO_ASCII.matcher(limpo).matches() ? limpo.toUpperCase(Locale.ROOT) : limpo;
 	}
 
-	/** O valor se casa com o padrão; senão registra a mensagem e devolve nulo. */
-	private static @Nullable String soSe(String valor, Pattern padrao, String mensagem, Erros erros, List<Object> loc) {
-		if (padrao.matcher(valor).matches()) {
-			return valor;
+	/** O CPF ou CNPJ sem pontuação; com dígito verificador errado, sequência repetida ou tamanho fora de 11 e 14, registra "CPF inválido" ou "CNPJ inválido". */
+	private static @Nullable String documento(String documento, Erros erros, List<Object> loc) {
+		if (!DOCUMENTO_VALIDO.matcher(documento).matches()) {
+			erros.adicionar(loc, documento.length() <= 11 ? DocumentosFiscais.CPF_INVALIDO : DocumentosFiscais.CNPJ_INVALIDO);
+			return null;
 		}
-		erros.adicionar(loc, mensagem);
-		return null;
+		String erro = DocumentosFiscais.erro(documento);
+		if (erro != null) {
+			erros.adicionar(loc, erro);
+			return null;
+		}
+		return documento;
+	}
+
+	/** O celular gravado como a conexão o usa: {@code 55} + DDD + número (13 dígitos). */
+	private static @Nullable String celular(String texto, Erros erros, List<Object> loc) {
+		String celular = Telefones.celular(texto);
+		if (celular == null) {
+			erros.adicionar(loc, "Value error, informe o celular com DDD e o 9, como (11) 91234-5678");
+		}
+		return celular;
 	}
 
 	/** O texto se é um dos valores permitidos (a mensagem do {@code Literal} de sempre); senão registra o erro e devolve nulo. */

@@ -3,11 +3,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { CampoDoFormulario, FormularioDeAtivacao, RespostasDoFormulario } from '../core/api';
-import { TelaEntrada } from '../shared/entrada/tela-entrada';
+import { mascararCelular, erroDoCelular } from '../shared/documento/celular';
+import { erroDoDocumento, mascararDocumento } from '../shared/documento/documento';
+import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
+import { PassosDoCadastro } from '../shared/entrada/passos-do-cadastro';
 import { mensagemErro } from '../shared/erro';
 import { ContaService } from './conta.service';
 
-type TipoDeCampo = 'texto' | 'celular' | 'area' | 'faixa' | 'nicho';
+type TipoDeCampo = 'texto' | 'celular' | 'documento' | 'area' | 'faixa' | 'nicho';
 
 interface CampoDaTela {
   nome: CampoDoFormulario;
@@ -30,7 +33,7 @@ const PASSOS: Passo[] = [
     campos: [
       { nome: 'nome_da_clinica', rotulo: 'Nome da clínica', tipo: 'texto', obrigatorio: true },
       { nome: 'razao_social', rotulo: 'Razão social', tipo: 'texto', obrigatorio: true },
-      { nome: 'documento', rotulo: 'CNPJ ou CPF', tipo: 'texto', obrigatorio: true, ajuda: 'Pode digitar com pontos e traço.' },
+      { nome: 'documento', rotulo: 'CNPJ ou CPF', tipo: 'documento', obrigatorio: true, ajuda: 'Só os números (o CNPJ novo também tem letras). A pontuação entra sozinha.' },
       { nome: 'cidade', rotulo: 'Cidade', tipo: 'texto', obrigatorio: true },
     ],
   },
@@ -38,7 +41,7 @@ const PASSOS: Passo[] = [
     titulo: 'Atendimento',
     campos: [
       { nome: 'nicho', rotulo: 'Tipo de clínica', tipo: 'nicho', obrigatorio: true },
-      { nome: 'whatsapp', rotulo: 'WhatsApp que será conectado', tipo: 'celular', obrigatorio: true, ajuda: 'Com DDD. É o número que o Deu Retorno vai atender.' },
+      { nome: 'whatsapp', rotulo: 'WhatsApp que será conectado', tipo: 'celular', obrigatorio: true, ajuda: 'Com DDD e o 9. É o número que o Deu Retorno vai atender.' },
       { nome: 'horario_de_atendimento', rotulo: 'Horário de atendimento', tipo: 'area', obrigatorio: true, ajuda: 'Por exemplo: segunda a sexta, das 9h às 18h.' },
       { nome: 'conversas_por_dia', rotulo: 'Conversas novas por dia', tipo: 'faixa', obrigatorio: true },
     ],
@@ -62,88 +65,118 @@ const FAIXAS: { valor: string; rotulo: string }[] = [
 
 @Component({
   selector: 'app-ativacao-page',
-  imports: [TelaEntrada, RouterLink],
+  imports: [MolduraDeEntrada, PassosDoCadastro, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .ativacao__acoes {
+      display: flex;
+      flex-direction: column;
+      gap: var(--dr-esp-3);
+    }
+    .ativacao__progresso {
+      margin: 0;
+    }
+    .ativacao__aceite {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--dr-esp-3);
+      font-size: var(--dr-tx-14);
+      line-height: var(--dr-lh-20);
+      color: var(--dr-petroleo);
+    }
+    .ativacao__aceite input {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--dr-petroleo);
+    }
+    .ativacao__titulo:focus {
+      outline: none;
+    }
+  `,
   template: `
-    <app-tela-entrada titulo="Ativar a conta" subtitulo="Conte um pouco sobre a clínica. Leva poucos minutos e você pode continuar depois.">
-      <section class="otz-card" aria-labelledby="ativacao-passo">
-        @if (carregando()) {
-          <div class="otz-estado" role="status" aria-busy="true"><p class="otz-estado__titulo">Carregando</p></div>
-        } @else if (erroCarga(); as mensagem) {
-          <div class="otz-estado" role="alert" data-erro-carga>
-            <p class="otz-estado__titulo">Não conseguimos abrir o formulário</p>
-            <p class="otz-estado__texto">{{ mensagem }}</p>
-            <button class="otz-botao otz-botao--secundario" type="button" (click)="carregar()">Tentar de novo</button>
-          </div>
-        } @else {
-          <div class="otz-secao__cabecalho">
-            <h2 class="otz-secao__titulo" id="ativacao-passo" data-titulo-do-passo>{{ titulo() }}</h2>
-            <p class="otz-campo__apoio" data-progresso>Passo {{ passo() + 1 }} de {{ total }}</p>
-          </div>
-          <form class="otz-grade" novalidate (submit)="$event.preventDefault(); continuar()">
-            @if (erro(); as mensagem) {
-              <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro>
-                <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span>
+    <app-moldura-de-entrada>
+      <div class="dr-cabecalho">
+        <h1 class="dr-titulo">Ativar a conta</h1>
+        <p class="dr-subtitulo">Conte um pouco sobre a clínica. Leva poucos minutos e você pode continuar depois.</p>
+      </div>
+      @if (carregando()) {
+        <p class="dr-nota" role="status" aria-busy="true">Carregando</p>
+      } @else if (erroCarga(); as mensagem) {
+        <div class="dr-form" role="alert" data-erro-carga>
+          <p class="dr-aviso dr-aviso--erro">Não conseguimos abrir o formulário. {{ mensagem }}</p>
+          <button class="dr-botao dr-botao--contorno" type="button" (click)="carregar()">Tentar de novo</button>
+        </div>
+      } @else {
+        <div>
+          <h2 class="dr-campo__rotulo" id="ativacao-passo" data-titulo-do-passo>{{ titulo() }}</h2>
+          <p class="dr-nota ativacao__progresso" data-progresso>Passo {{ passo() + 1 }} de {{ total }}</p>
+        </div>
+        <form class="dr-form" novalidate (submit)="$event.preventDefault(); continuar()">
+          @if (erro(); as mensagem) {
+            <p class="dr-aviso dr-aviso--erro" role="alert" data-erro>{{ mensagem }}</p>
+          }
+          @if (noPassoDosTermos()) {
+            <p class="dr-nota">Para enviar, leia e aceite cada documento.</p>
+            @for (t of aceitesDoEnvio(); track t.documento) {
+              <label class="ativacao__aceite" data-aceite [attr.data-documento]="t.documento">
+                <input type="checkbox" [checked]="aceitou(t.documento)" (change)="marcar(t.documento, marcado($event))" />
+                <span>Li e aceito <a [routerLink]="['/termos', t.documento, t.versao]" target="_blank" rel="noopener">{{ t.titulo }}</a></span>
+              </label>
+            }
+          } @else {
+            @for (c of camposDoPasso(); track c.nome) {
+              <div class="dr-campo" [class.dr-campo--invalido]="invalido(c)">
+                <label class="dr-campo__rotulo" [for]="'campo-' + c.nome">{{ c.rotulo }}{{ c.obrigatorio ? '' : ' (opcional)' }}</label>
+                @switch (c.tipo) {
+                  @case ('area') {
+                    <textarea class="dr-campo__controle dr-campo__controle--area" rows="4" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))"></textarea>
+                  }
+                  @case ('faixa') {
+                    <select class="dr-campo__controle" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" (change)="digitar(c.nome, valorDe($event))">
+                      <option value="" [selected]="!valor(c.nome)">Escolha</option>
+                      @for (f of faixas; track f.valor) {
+                        <option [value]="f.valor" [selected]="valor(c.nome) === f.valor">{{ f.rotulo }}</option>
+                      }
+                    </select>
+                  }
+                  @case ('nicho') {
+                    <select class="dr-campo__controle" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" (change)="digitar(c.nome, valorDe($event))">
+                      <option value="estetica" [selected]="valor(c.nome) !== 'outro'">Estética</option>
+                    </select>
+                  }
+                  @case ('celular') {
+                    <input class="dr-campo__controle" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(11) 91234-5678" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
+                  }
+                  @case ('documento') {
+                    <input class="dr-campo__controle" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="18" placeholder="CPF ou CNPJ" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
+                  }
+                  @default {
+                    <input class="dr-campo__controle" maxlength="150" autocomplete="off" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))" />
+                  }
+                }
+                @if (mensagemDoCampo(c); as texto) {
+                  <p class="dr-campo__erro" data-erro-campo>{{ texto }}</p>
+                } @else if (c.ajuda) {
+                  <p class="dr-campo__dica">{{ c.ajuda }}</p>
+                }
               </div>
             }
-            @if (noPassoDosTermos()) {
-              <p class="otz-campo__apoio">Para enviar, leia e aceite cada documento.</p>
-              @for (t of aceitesDoEnvio(); track t.documento) {
-                <label class="otz-campo__rotulo" data-aceite [attr.data-documento]="t.documento">
-                  <input type="checkbox" [checked]="aceitou(t.documento)" (change)="marcar(t.documento, marcado($event))" />
-                  Li e aceito
-                  <a [routerLink]="['/termos', t.documento, t.versao]" target="_blank" rel="noopener">{{ t.titulo }}</a>
-                </label>
-              }
-            } @else {
-              @for (c of camposDoPasso(); track c.nome) {
-                <div class="otz-campo" [class.otz-campo--invalido]="invalido(c)">
-                  <label class="otz-campo__rotulo" [for]="'campo-' + c.nome">{{ c.rotulo }}{{ c.obrigatorio ? '' : ' (opcional)' }}</label>
-                  @switch (c.tipo) {
-                    @case ('area') {
-                      <textarea class="otz-campo__controle" rows="4" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))"></textarea>
-                    }
-                    @case ('faixa') {
-                      <select class="otz-campo__controle" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" (change)="digitar(c.nome, valorDe($event))">
-                        <option value="" [selected]="!valor(c.nome)">Escolha</option>
-                        @for (f of faixas; track f.valor) {
-                          <option [value]="f.valor" [selected]="valor(c.nome) === f.valor">{{ f.rotulo }}</option>
-                        }
-                      </select>
-                    }
-                    @case ('nicho') {
-                      <select class="otz-campo__controle" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" (change)="digitar(c.nome, valorDe($event))">
-                        <option value="estetica" [selected]="valor(c.nome) !== 'outro'">Estética</option>
-                      </select>
-                    }
-                    @case ('celular') {
-                      <input class="otz-campo__controle" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))" />
-                    }
-                    @default {
-                      <input class="otz-campo__controle" maxlength="150" autocomplete="off" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))" />
-                    }
-                  }
-                  @if (invalido(c)) {
-                    <p class="otz-campo__erro"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Preencha este campo.</span></p>
-                  } @else if (c.ajuda) {
-                    <p class="otz-campo__apoio">{{ c.ajuda }}</p>
-                  }
-                </div>
-              }
+          }
+          <div class="ativacao__acoes">
+            <button class="dr-botao" type="submit" data-continuar [disabled]="salvando()" [attr.aria-busy]="salvando() ? 'true' : null">
+              {{ salvando() ? 'Salvando…' : noPassoDosTermos() ? 'Enviar para aprovação' : 'Continuar' }}
+            </button>
+            @if (passo() > 0) {
+              <button class="dr-botao dr-botao--contorno" type="button" data-voltar [disabled]="salvando()" (click)="voltar()">Voltar</button>
             }
-            <div class="otz-secao__acoes">
-              @if (passo() > 0) {
-                <button class="otz-botao otz-botao--secundario" type="button" data-voltar [disabled]="salvando()" (click)="voltar()">Voltar</button>
-              }
-              <button class="otz-botao" type="submit" data-continuar [disabled]="salvando()" [attr.aria-busy]="salvando() ? 'true' : null">
-                {{ salvando() ? 'Salvando…' : noPassoDosTermos() ? 'Enviar para aprovação' : 'Continuar' }}
-              </button>
-            </div>
-          </form>
-        }
-      </section>
-      <p class="otz-campo__apoio"><a routerLink="/conta/aguardando">Voltar para a tela de espera</a> · <a href="#" (click)="sair($event)">Sair</a></p>
-    </app-tela-entrada>
+          </div>
+        </form>
+      }
+      <p class="dr-nota dr-nota--centro"><a routerLink="/conta/aguardando">Voltar para a tela de espera</a> · <a href="" (click)="sair($event)">Sair</a></p>
+      <app-passos-do-cadastro titulo="Falta pouco" [atual]="1" />
+    </app-moldura-de-entrada>
   `,
 })
 export class AtivacaoPage {
@@ -163,6 +196,7 @@ export class AtivacaoPage {
   protected readonly salvando = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly tentou = signal(false);
+  private readonly tocados = signal<Set<string>>(new Set());
 
   protected readonly noPassoDosTermos = computed(() => this.passo() >= PASSOS.length);
   protected readonly camposDoPasso = computed(() => PASSOS[this.passo()]?.campos ?? []);
@@ -181,7 +215,11 @@ export class AtivacaoPage {
           void this.router.navigateByUrl('/conta/aguardando');
           return;
         }
-        this.respostas.set({ nicho: 'estetica', ...f.respostas });
+        // O servidor guarda o celular como 55 + 11 dígitos e o documento sem pontuação: o rascunho volta com a máscara, para a edição partir do número da pessoa
+        const r: RespostasDoFormulario = { nicho: 'estetica', ...f.respostas };
+        if (r.whatsapp) r.whatsapp = mascararCelular(r.whatsapp);
+        if (r.documento) r.documento = mascararDocumento(r.documento);
+        this.respostas.set(r);
         this.aceitesDoEnvio.set(f.aceites_do_envio);
         this.carregando.set(false);
       },
@@ -221,8 +259,31 @@ export class AtivacaoPage {
     });
   }
 
+  protected tocar(campo: CampoDoFormulario): void {
+    this.tocados.update((t) => new Set(t).add(campo));
+  }
+
+  // O campo com máscara mostra o que a pessoa digitou já formatado (o valor do input é refeito: letra no celular some na hora)
+  protected digitarMascarado(campo: CampoDaTela, e: Event): void {
+    const el = e.target as HTMLInputElement;
+    const mascarado = campo.tipo === 'celular' ? mascararCelular(el.value) : mascararDocumento(el.value);
+    el.value = mascarado;
+    this.digitar(campo.nome, mascarado);
+  }
+
+  // O que está errado no campo: obrigatório vazio (depois de tentar avançar) ou o formato (também ao sair do campo)
+  protected mensagemDoCampo(campo: CampoDaTela): string | null {
+    const escrito = this.valor(campo.nome).trim();
+    const mostrar = this.tentou() || this.tocados().has(campo.nome);
+    if (!escrito) return this.tentou() && campo.obrigatorio ? 'Preencha este campo.' : null;
+    if (!mostrar) return null;
+    if (campo.tipo === 'documento') return erroDoDocumento(escrito);
+    if (campo.tipo === 'celular') return erroDoCelular(escrito);
+    return null;
+  }
+
   protected invalido(campo: CampoDaTela): boolean {
-    return this.tentou() && campo.obrigatorio && !this.valor(campo.nome).trim();
+    return this.mensagemDoCampo(campo) !== null;
   }
 
   protected voltar(): void {

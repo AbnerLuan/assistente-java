@@ -125,7 +125,7 @@ describe('Spec 30: item "Logs" na barra', () => {
       comoEu(master());
       const f = await abrir(perfil);
       expect(hrefsAdm(f, perfil)).toEqual(
-        perfil === 'ATENDIMENTO' ? ['/logs', '/usuarios', '/auditoria'] : ['/usuarios', '/auditoria', '/logs'],
+        perfil === 'ATENDIMENTO' ? ['/logs', '/usuarios', '/auditoria', '/equipe/clientes', '/equipe/cadastros', '/equipe/clientes/novo'] : ['/usuarios', '/auditoria', '/logs'],
       );
       const a = logsEm(f, perfil)!;
       expect(a.classList.contains(perfil === 'ATENDIMENTO' ? 'otz-sidebar__item' : 'otz-botao--icone')).toBe(true);

@@ -15,6 +15,7 @@ import { LIMITES_SENHA } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
 import { Apoio } from '../shared/ajuda/apoio';
+import { MarcaService } from '../core/marca.service';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
 import { Avisos } from '../shared/avisos';
 import { mensagemErro } from '../shared/erro';
@@ -31,7 +32,7 @@ import { avisarPrimeiroErro } from '../shared/foco-erro';
     <app-tela-entrada titulo="Trocar senha" subtitulo="Crie uma senha nova para entrar no painel.">
       <section class="otz-card" aria-labelledby="senha-marca">
         <div class="otz-secao__cabecalho">
-          <p class="otz-secao__titulo" id="senha-marca" data-marca>Assistente</p>
+          <p class="otz-secao__titulo" id="senha-marca" data-marca>{{ marca.nome() }}</p>
           @if (euService.trocarSenha()) {
             <span class="otz-tag otz-tag--externo otz-tag--pequena senha__tag">
               <i class="pi pi-clock" aria-hidden="true"></i>Senha provisória
@@ -156,6 +157,7 @@ import { avisarPrimeiroErro } from '../shared/foco-erro';
   `,
 })
 export class SenhaPage {
+  protected readonly marca = inject(MarcaService);
   protected readonly auth = inject(AuthService);
   protected readonly euService = inject(EuService);
   private readonly router = inject(Router);

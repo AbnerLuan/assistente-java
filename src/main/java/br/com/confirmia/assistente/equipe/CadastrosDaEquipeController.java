@@ -80,6 +80,14 @@ class CadastrosDaEquipeController {
 			return (Map<String, Object>) item;
 		}).toList());
 		saida.put("aprovados_na_semana", aprovacao.aprovadosNaSemana());
+		// Spec U, D8: o mesmo WhatsApp em outro cadastro é aviso para a equipe, não bloqueio
+		saida.put("whatsapp_em_outros_cadastros", aprovacao.comOMesmoWhatsapp(cadastro).stream().map(outro -> {
+			var item = new LinkedHashMap<String, Object>();
+			item.put("id", outro.id());
+			item.put("nome", outro.nome());
+			item.put("situacao", outro.situacao());
+			return (Map<String, Object>) item;
+		}).toList());
 		return saida;
 	}
 
