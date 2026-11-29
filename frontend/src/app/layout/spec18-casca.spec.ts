@@ -151,6 +151,7 @@ const DEU_RETORNO = [
   ['Prévia dos avisos de cobrança', '/equipe/cobranca/previa', 'pi-calendar'],
   ['Atualizações', '/equipe/atualizacoes', 'pi-megaphone'],
   ['Cores do painel', '/equipe/cores', 'pi-palette'],
+  ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
 ];
 const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],

@@ -199,6 +199,29 @@ class GoldenAtendimentoTest extends GoldenBase {
 			m.put(rota,
 					"rota nova dos dados cadastrais (spec D, D1), sem comportamento do Python para comparar, com datas e versões geradas: coberta por DadosCadastraisDoClienteTest e DadosCadastraisDaEquipeTest");
 		}
+		for (String rota : new String[]{
+				"GET /api/equipe/ia/regras-fixas",
+				"PUT /api/equipe/ia/regras-fixas/rascunho",
+				"DELETE /api/equipe/ia/regras-fixas/rascunho",
+				"POST /api/equipe/ia/regras-fixas/previa",
+				"POST /api/equipe/ia/regras-fixas/publicar",
+				"GET /api/equipe/ia/regras-fixas/versoes",
+				"GET /api/equipe/ia/regras-fixas/versoes/{versao}",
+				"POST /api/equipe/ia/regras-fixas/versoes/{versao}/voltar",
+				"GET /api/equipe/ia/segmentos",
+				"GET /api/equipe/ia/segmentos/{segmento}",
+				"PUT /api/equipe/ia/segmentos/{segmento}/rascunho",
+				"DELETE /api/equipe/ia/segmentos/{segmento}/rascunho",
+				"POST /api/equipe/ia/segmentos/{segmento}/previa",
+				"POST /api/equipe/ia/segmentos/{segmento}/publicar",
+				"GET /api/equipe/ia/segmentos/{segmento}/versoes",
+				"GET /api/equipe/ia/segmentos/{segmento}/versoes/{versao}",
+				"POST /api/equipe/ia/segmentos/{segmento}/versoes/{versao}/voltar",
+				"GET /api/equipe/ia/ajustes-padrao",
+				"PUT /api/equipe/ia/ajustes-padrao"}) {
+			m.put(rota,
+					"rota nova da I2 (Configurações › IA), só da equipe, sem comportamento do Python para comparar, com versões e datas geradas: coberta por ConfiguracoesDaIaTest");
+		}
 		m.put("GET /api/conta/cobranca", "rota nova da cobrança (spec A, Asaas), sem comportamento do Python para comparar: coberta por CobrancaDoClienteTest");
 		m.put("POST /api/asaas/webhook",
 				"rota nova da cobrança (spec A, Asaas): recebe o evento do Asaas com o token dele e responde 200 sempre: coberta por ReceptorDoAsaasTest");

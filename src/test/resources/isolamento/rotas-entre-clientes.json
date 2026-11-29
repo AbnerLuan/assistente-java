@@ -816,6 +816,63 @@
   "PUT /api/equipe/tema": {
    "classe": "equipe"
   },
+  "GET /api/equipe/ia/regras-fixas": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/ia/regras-fixas/rascunho": {
+   "classe": "equipe"
+  },
+  "DELETE /api/equipe/ia/regras-fixas/rascunho": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/regras-fixas/previa": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/regras-fixas/publicar": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/regras-fixas/versoes": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/regras-fixas/versoes/{versao}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/regras-fixas/versoes/{versao}/voltar": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/segmentos": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/segmentos/{segmento}": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/ia/segmentos/{segmento}/rascunho": {
+   "classe": "equipe"
+  },
+  "DELETE /api/equipe/ia/segmentos/{segmento}/rascunho": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/segmentos/{segmento}/previa": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/segmentos/{segmento}/publicar": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/segmentos/{segmento}/versoes": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/segmentos/{segmento}/versoes/{versao}": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/ia/segmentos/{segmento}/versoes/{versao}/voltar": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/ia/ajustes-padrao": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/ia/ajustes-padrao": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/planos": {
    "classe": "equipe"
   },

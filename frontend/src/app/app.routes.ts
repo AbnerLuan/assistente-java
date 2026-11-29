@@ -510,6 +510,13 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/cores-da-equipe.page').then((m) => m.CoresDaEquipePage),
       },
       {
+        // Spec I2: Configurações › IA (só a equipe; o servidor responde 403 "master" aos demais e 403 "administrador" a quem não publica)
+        path: 'equipe/ia',
+        title: 'Configurações da IA',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/configuracoes-da-ia.page').then((m) => m.ConfiguracoesDaIaPage),
+      },
+      {
         // Spec C1: só o administrador (a equipe); o servidor responde 403 "master" aos demais.
         path: 'equipe/clientes/novo',
         title: 'Novo cliente',
