@@ -1,5 +1,29 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Cadastro mais curto e base da IA por seções
+- Para: clientes e equipe
+- O cadastro não pede mais serviços e perguntas frequentes. Depois de conectar o WhatsApp, o Início leva a "Contar à IA sobre o seu negócio", onde a base é escrita por seções (serviços e preços, perguntas frequentes, endereço, formas de pagamento e outras informações).
+- As respostas que o cliente já tinha dado aparecem como sugestão nessas seções, para conferir e salvar.
+- A IA só responde quando a seção "Serviços e preços" está preenchida.
+- O que fazer: pedir ao cliente que preencha "Serviços e preços" antes de ligar a IA no modo real.
+
+## 2026-11-29 — IA avançada na ficha do cliente
+- Para: equipe
+- Cada número nasce já com as instruções, a base e a mensagem do modelo do segmento, com a versão registrada.
+- Na ficha do cliente, o bloco "IA (avançado)" mostra a versão do modelo que o cliente usa, avisa quando há versão nova e deixa aplicar só o que o cliente não mudou. Mostra também os ajustes próprios e o histórico.
+- O que fazer: ao publicar um modelo novo, conferir na ficha quem está para trás e aplicar.
+
+## 2026-11-29 — IA por conversa e números que a IA não responde
+- Para: clientes
+- Em cada conversa dá para ligar ou desligar a IA só ali, e a lista mostra uma marca nas conversas em que ela está desligada.
+- Em Configurar a IA, a etapa "Números ignorados" lista os contatos que a IA nunca responde (fornecedores, familiares), com adicionar e remover.
+
+## 2026-11-29 — Configurações da IA
+- Para: equipe
+- Nova tela com as regras fixas da IA, os modelos de cada segmento e os ajustes padrão. Cada mudança tem rascunho, prévia do que a IA recebe, motivo e histórico de versões, e dá para voltar a uma versão anterior.
+- Só o administrador publica; os demais da equipe apenas leem.
+- O que fazer: publicar mudanças só depois de ver a prévia.
+
 ## 2026-11-29 — IA em camadas e prévia do que a IA recebe
 - Para: equipe
 - As regras da IA agora ficam em camadas: regras fixas do sistema, modelo do segmento e o que o cliente configura, cada uma com versão publicada.
