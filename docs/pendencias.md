@@ -1254,3 +1254,14 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - "Quem aceitou" o termo mostra a origem do aceite, não o nome.
 - Convite da Equipe sem e-mail: o responsável recebe a senha provisória e a repassa (e-mail de convite seria spec própria).
 - 2026-11-29 · spec U (U5) · decisão do dono: compactar a conversa do atendimento (`/atendimento/:id`) para o histórico ganhar altura (meta 400 px a 1920×889 e 300 px a 1366×768); a reserva da Iza não vale nessa tela
+
+## Spec B (plano na aprovação, 29/11): decisões
+
+- 2026-11-29 · spec B · decisão do dono (opção B): a equipe escolhe o plano na aprovação do cadastro e a assinatura em teste nasce junto, pelo mesmo serviço do "Criar assinatura" (`Cobranca`), sem duplicar regra. Spec: `docs/specs/b-plano-na-aprovacao.md`.
+- **Pré-seleção:** não há plano "padrão" no modelo; vem marcado o mais barato (menor preço mensal vigente). Se o dono quiser um padrão, é uma coluna nova (migração) em spec própria.
+- **Periodicidade e prazo:** mensal, `teste_ate = hoje + 29` (30 dias contando hoje, o "dia 1 de 30" da W3). Mudar para anual ou estender o teste continua na tela Cobrança.
+- **Atomicidade:** aprovação e assinatura numa transação só; falha ao criar a assinatura desfaz a aprovação. Plano inválido dá 422 antes de aprovar.
+- **Corpo ausente:** `POST .../aprovar` sem corpo dá 422 com loc `["body"]` (o corpo inteiro é obrigatório); `{}` dá loc `["body","plano"]`. Plano inexistente, inativo ou sem preço dá loc `["body","plano"]` e msg com o motivo.
+- **Já com assinatura viva:** aprova sem criar outra (o plano enviado ainda é conferido). Com `cartao-na-ativacao` ligada, a assinatura já existe antes da aprovação e este é o caminho normal.
+- **Auditoria:** a aprovação passa a deixar duas linhas da equipe no cliente (a aprovação e a criação da assinatura); o teste da fila foi ajustado.
+- **Sem migração, sem rota nova:** a lista da ficha usa `GET /api/equipe/planos`; `CatalogoDePermissoes` não muda. O link "Fale com a gente" na tela Plano já existe (W3).
