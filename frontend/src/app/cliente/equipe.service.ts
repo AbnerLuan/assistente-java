@@ -36,7 +36,7 @@ export const ROTULO_DO_PERFIL: Record<PerfilDaEquipe, string> = {
 };
 
 export const DESCRICAO_DO_PERFIL: Record<PerfilConcedivel, string> = {
-  recepcao: 'Atende as conversas, responde aos pacientes e vê quem está esperando.',
+  recepcao: 'Atende as conversas, responde aos clientes e vê quem está esperando.',
   gestao:
     'Tudo da recepção, mais configurar a IA, cuidar do WhatsApp e do que a IA não deve responder.',
 };

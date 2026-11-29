@@ -75,9 +75,11 @@
   overflow-x: hidden;
 }
 
+/* U1, D13: o rodapé fica no fim da área de conteúdo (margin-top: auto), não solto no meio quando a tela é curta */
 .cliente-rodape {
-  margin: var(--otz-space-lg) var(--otz-space-none) var(--otz-space-none);
-  font: var(--otz-typography-caption);
+  margin: auto var(--otz-space-none) var(--otz-space-none);
+  padding-top: var(--otz-space-lg);
+  font: var(--otz-typography-dense);
   color: var(--otz-color-text-secondary);
   text-align: center;
 }
@@ -137,8 +139,14 @@
   gap: var(--otz-space-none);
   min-width: var(--otz-control-height-lg);
   padding: var(--otz-space-2xs);
-  font: var(--otz-typography-caption);
+  font: var(--otz-typography-dense);
   text-align: center;
+}
+
+/* U1: nada abaixo de 14 px (a etiqueta pequena e o ícone dela eram 12) */
+.otz-tag--pequena,
+.otz-tag--pequena .pi {
+  font-size: var(--otz-font-size-sm);
 }
 
 .cliente-contador {

@@ -156,15 +156,21 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     fixture.destroy();
   });
 
-  it('sem nome ou com e-mail ruim, o botão de convidar fica desligado e nada é enviado', async () => {
+  it('CAU1.11: e-mail ruim mostra "Confira o e-mail" ao sair do campo; o botão fica ativo, leva o foco ao campo e nada é enviado', async () => {
     const { el, fixture } = await abrir();
+    document.body.appendChild(el);
     const botao = el.querySelector('[data-convidar-enviar]') as HTMLButtonElement;
-    expect(botao.disabled).toBe(true);
+    expect(botao.disabled).toBe(false);
     digitar(el, '#equipe-nome', 'Paula');
     digitar(el, '#equipe-email', 'sem-arroba');
+    (el.querySelector('#equipe-email') as HTMLInputElement).dispatchEvent(new Event('blur'));
     await estabilizar(fixture);
-    expect(botao.disabled).toBe(true);
+    expect(texto(el.querySelector('[data-erro-email]'))).toContain('Confira o e-mail');
+    botao.click();
+    await estabilizar(fixture);
+    expect(document.activeElement).toBe(el.querySelector('#equipe-email'));
     http.expectNone('/api/cliente/usuarios');
+    el.remove();
     fixture.destroy();
   });
 

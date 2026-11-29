@@ -111,7 +111,7 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
     const { el, fixture } = await abrirPlano(PAINEL, USO);
     expect(texto(el.querySelector('[data-respostas]'))).toBe('120');
     expect(texto(el.querySelector('[data-mes]'))).toContain('outubro de 2026');
-    expect(texto(el.querySelector('[data-franquia]'))).toContain('3000');
+    expect(texto(el.querySelector('[data-franquia]'))).toContain('3.000');
     expect((el.querySelector('[data-barra]') as HTMLProgressElement).value).toBe(120);
     expect(el.querySelector('[data-situacao]')).toBeNull();
     expect(texto(el)).not.toMatch(/US\$|\$|dólar|dolar|token/i);
@@ -127,7 +127,7 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
 
   it('uso acima da franquia: a barra para no fim e o número real aparece', async () => {
     const { el, fixture } = await abrirPlano(PAINEL, { ...USO, respostas_da_ia: 3500 });
-    expect(texto(el.querySelector('[data-respostas]'))).toBe('3500');
+    expect(texto(el.querySelector('[data-respostas]'))).toBe('3.500');
     expect((el.querySelector('[data-barra]') as HTMLProgressElement).value).toBe(3000);
     fixture.destroy();
   });
@@ -149,7 +149,6 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
   it('erro ou resposta estranha no uso: aviso discreto, a tela não quebra', async () => {
     const { el, fixture } = await abrirPlano(PAINEL, 'falha');
     expect(el.querySelector('[data-uso-indisponivel]')).not.toBeNull();
-    expect(el.querySelector('[data-assinatura]')).not.toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
     const estranho = await abrirPlano(PAINEL, { respostas_da_ia: 'muitas', situacao: 'caos' });
@@ -157,9 +156,10 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
     estranho.fixture.destroy();
   });
 
-  it('o responsável vê "Minha assinatura": sem a A1, "em breve" e sem quebrar', async () => {
-    const { el, fixture } = await abrirPlano(PAINEL, USO);
-    expect(texto(el.querySelector('[data-assinatura]'))).toContain('Assinatura: em breve');
+  it('CAU1.9: sem cobrança ligada, o cartão "Minha assinatura" não aparece e não há "Em breve"', async () => {
+    const { el, fixture } = await abrirPlano(PAINEL, USO, 404);
+    expect(el.querySelector('[data-assinatura]')).toBeNull();
+    expect(texto(el)).not.toMatch(/em breve/i);
     fixture.destroy();
   });
 
@@ -294,9 +294,11 @@ describe('CAP.20: Ajuda', () => {
     expect(topicosValidos([])).toEqual([]);
   });
 
-  it('arquivo ausente ou quebrado: aviso e o contato do suporte, sem erro na tela', async () => {
+  it('CAU1.6: arquivo ausente ou quebrado: só o cartão de contato, sem frase de erro', async () => {
     const { el, fixture } = await abrirAjuda(404);
-    expect(el.querySelector('[data-sem-ajuda]')).not.toBeNull();
+    expect(el.querySelector('[data-sem-ajuda]')).toBeNull();
+    expect(texto(el)).not.toContain('não está disponível');
+    expect(el.querySelectorAll('[data-topico]').length).toBe(0);
     expect(el.querySelector('[data-suporte] a')?.getAttribute('href')).toBe(PAINEL.suporte?.link);
     fixture.destroy();
   });

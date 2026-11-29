@@ -30,6 +30,7 @@ const FILTROS: Filtro[] = [
   selector: 'app-conversas-do-cliente',
   imports: [RouterLink, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'cliente-larga' },
   styleUrl: './cliente.css',
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Conversas</h1>

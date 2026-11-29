@@ -22,7 +22,8 @@ export const OPCOES_DE_TEMA: readonly OpcaoDeTema[] = [
     rotulo: 'Deu Retorno escuro',
     descricao: 'As cores da marca no escuro',
   },
-  { id: 'otimiza', rotulo: 'Otimiza', descricao: 'Verde, o visual de antes' },
+  // O id 'otimiza' está gravado e não muda; o cliente vê só "Verde" (U1, D5)
+  { id: 'otimiza', rotulo: 'Verde', descricao: 'Outra opção de cores, em tons de verde' },
 ];
 
 export function temaValido(valor: unknown): valor is TemaDoPainel {

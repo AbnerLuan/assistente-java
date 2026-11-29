@@ -68,10 +68,6 @@ const escolher = (el: HTMLElement, id: string) => {
   radio.checked = true;
   radio.dispatchEvent(new Event('change', { bubbles: true }));
 };
-const salvar = (el: HTMLElement) =>
-  (el.querySelector('[data-form-cores]') as HTMLFormElement).dispatchEvent(
-    new Event('submit', { cancelable: true }),
-  );
 
 beforeEach(() => html().removeAttribute('data-tema'));
 afterEach(() => {
@@ -102,23 +98,28 @@ describe('CAT.10: "Cores do painel" em Minha conta', () => {
     fixture.destroy();
   });
 
-  it('o tema que está na tela vem marcado; salvar só liga depois de mudar a escolha', async () => {
+  it('CAU1.4: o tema que está na tela vem marcado, não há botão "Salvar cores" e clicar no que já vale não grava', async () => {
     const { el, fixture } = await abrir(PAINEL, 'deu-retorno-escuro');
     expect(radios(el).find((r) => r.checked)?.value).toBe('deu-retorno-escuro');
-    const botao = el.querySelector('[data-salvar-cores]') as HTMLButtonElement;
-    expect(botao.disabled).toBe(true);
-    escolher(el, 'otimiza');
-    await estabilizar(fixture);
-    expect(botao.disabled).toBe(false);
-    expect(radios(el).find((r) => r.checked)?.value).toBe('otimiza');
+    expect(el.querySelector('[data-salvar-cores]')).toBeNull();
+    expect(texto(el.querySelector('[data-cores]'))).not.toContain('Salvar cores');
+    escolher(el, 'deu-retorno-escuro');
+    http.expectNone('/api/cliente/identidade');
+    fixture.destroy();
+  });
+
+  it('CAU1.7: a paleta otimiza aparece como "Verde", sem "Otimiza" nem "visual de antes"', async () => {
+    const { el, fixture } = await abrir(PAINEL);
+    const cartao = el.querySelector('[data-tema-opcao="otimiza"]')!.closest('label')!;
+    expect(texto(cartao)).toContain('Verde');
+    expect(texto(cartao)).toContain('Outra opção de cores, em tons de verde');
+    expect(texto(el.querySelector('[data-cores]'))).not.toMatch(/Otimiza|visual de antes/);
     fixture.destroy();
   });
 
   it('o responsável escolhe e salva: o PUT leva só o tema e o painel muda na hora', async () => {
     const { el, fixture } = await abrir(PAINEL);
     escolher(el, 'deu-retorno-escuro');
-    await estabilizar(fixture);
-    salvar(el);
     const pedido = http.expectOne('/api/cliente/identidade');
     expect(pedido.request.method).toBe('PUT');
     expect(pedido.request.body).toEqual({ tema: 'deu-retorno-escuro' });
@@ -141,8 +142,6 @@ describe('CAT.10: "Cores do painel" em Minha conta', () => {
     const { el, fixture } = await abrir(PAINEL);
     for (const id of ['otimiza', 'deu-retorno']) {
       escolher(el, id);
-      await estabilizar(fixture);
-      salvar(el);
       const pedido = http.expectOne('/api/cliente/identidade');
       expect(pedido.request.body).toEqual({ tema: id });
       pedido.flush({ tema: id });
@@ -160,7 +159,7 @@ describe('CAT.10: "Cores do painel" em Minha conta', () => {
     expect(radios(el).every((r) => r.disabled)).toBe(true);
     expect(el.querySelector('[data-salvar-cores]')).toBeNull();
     expect(el.querySelector('[data-so-leitura-cores]')).not.toBeNull();
-    salvar(el);
+    escolher(el, 'deu-retorno');
     http.expectNone('/api/cliente/identidade');
     fixture.destroy();
   });
@@ -169,14 +168,13 @@ describe('CAT.10: "Cores do painel" em Minha conta', () => {
     const { el, fixture } = await abrir(PAINEL);
     escolher(el, 'otimiza');
     await estabilizar(fixture);
-    salvar(el);
     http
       .expectOne('/api/cliente/identidade')
       .flush({ detail: 'responsavel' }, { status: 403, statusText: 'Forbidden' });
     await estabilizar(fixture);
     expect(texto(el.querySelector('[data-erro="cores"]'))).toContain('Só o responsável');
     expect(html().getAttribute('data-tema')).toBe('deu-retorno');
-    expect((el.querySelector('[data-salvar-cores]') as HTMLButtonElement).disabled).toBe(false);
+    expect(radios(el).find((r) => r.checked)?.value).toBe('deu-retorno');
     fixture.destroy();
   });
 
