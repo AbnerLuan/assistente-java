@@ -148,12 +148,15 @@ const ADMINISTRACAO = [
   ['Clientes', '/equipe/clientes', 'pi-building'],
   ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
   ['Novo cliente', '/equipe/clientes/novo', 'pi-user-plus'],
+  ['Cores do painel', '/equipe/cores', 'pi-palette'],
 ];
 const ATENDIMENTO = [...PRINCIPAL_ATENDIMENTO, ...ADMINISTRACAO];
 const PESSOAL = ['Conversas', 'Agentes', 'Serviços', 'Números', 'Custos', 'Documentação'];
 
 beforeEach(() => configurar());
 afterEach(() => {
+  // Spec T2: a equipe (master) no ATENDIMENTO lê a paleta da instalação; aqui não interessa
+  http.match('/api/equipe/tema');
   http.verify();
   localStorage.clear();
 });
@@ -505,7 +508,7 @@ describe('CAU2.1 marca do topo por perfil', () => {
 
 // ==========================================================================================
 describe('CA18.2/CA18.3 topbar', () => {
-  it('marca "Deu Retorno" no ATENDIMENTO (spec U, D6), estado em otz-tag com ícone e texto, contagem, ajudas topo.whatsapp e topo.perfil', async () => {
+  it('marca "Deu Retorno" no ATENDIMENTO (spec U, D6; spec T2), estado em otz-tag com ícone e texto, contagem, ajudas topo.whatsapp e topo.perfil', async () => {
     comoEu(master());
     const f = await abrir(status('ATENDIMENTO', { outro_painel: true }));
     const topo = el(f).querySelector('header.otz-topbar')!;
@@ -648,6 +651,11 @@ describe('Spec 18: conteúdo das telas ainda não migradas', () => {
       '/usuarios',
       '/auditoria',
       '/docs',
+      // Spec T2: as telas da equipe já são do design system (sem o texto fixo do legado, que ficava ilegível no escuro)
+      '/equipe/cores',
+      '/equipe/clientes',
+      '/equipe/clientes/novo',
+      '/equipe/cadastros',
     ]) {
       await ir(f, url);
       expect(main().classList.contains('shell__conteudo--legado'), url).toBe(false);
@@ -723,7 +731,8 @@ describe('Spec 18: casca sem pedidos próprios', () => {
     const f = await abrir(status('ATENDIMENTO'));
     falso.status.set(status('PESSOAL'));
     await estabilizar(f);
-    expect(http.match(() => true).map((r) => r.request.url)).toEqual([]);
+    // Spec T2: a equipe (master) no ATENDIMENTO lê só a paleta da instalação
+    expect(http.match(() => true).map((r) => r.request.url)).toEqual(['/api/equipe/tema']);
     f.destroy();
   });
 });

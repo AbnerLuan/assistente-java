@@ -113,6 +113,11 @@ class RepositorioDoPainel {
 				.orElse(new Identidade(null, false, TEMA_PADRAO));
 	}
 
+	/** Só o tema do cliente do contexto (spec T2: a paleta da equipe é a da instalação); sem a linha, o padrão. */
+	String tema() {
+		return identidade().tema();
+	}
+
 	/** O logo do cliente do contexto (o RLS filtra: nunca o de outro cliente). */
 	Optional<Logo> logo() {
 		return jdbc.sql("SELECT logo, logo_tipo, logo_sha256 FROM painel_do_cliente WHERE logo IS NOT NULL")
