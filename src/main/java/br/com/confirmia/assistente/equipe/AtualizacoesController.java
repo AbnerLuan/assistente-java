@@ -39,6 +39,7 @@ class AtualizacoesController {
 			item.put("linhas", e.linhas());
 			item.put("o_que_fazer", e.oQueFazer());
 			item.put("pr", e.pr());
+			item.put("numero", e.numero());
 			return (Map<String, Object>) item;
 		}).toList());
 		return saida;

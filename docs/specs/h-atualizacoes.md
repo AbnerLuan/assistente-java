@@ -64,12 +64,15 @@ no ar e sem trabalho manual do dono.
 - **CAH.4** O teste do arquivo falha se o formato estiver quebrado ou se a entrada do topo não tiver data, título e ao menos uma linha; a conferência do PR (`conferir_novidade.py`, no passo do
   `/abner:entrega`) falha num PR que mudou o produto sem entrada.
 - **CAH.5** Só membros da equipe (sessão da equipe sem acesso a cliente) acessam a rota; usuário do painel e sessão de acesso recebem 403, sem token 401.
+- **CAH.6** Número visível: cada atualização mostra "#N" antes do título (`id="att-N"`, linkável por `/equipe/atualizacoes#att-N`). N é a posição contando da mais antiga (a última do arquivo é #1),
+  entre as entradas válidas (a descartada não ocupa número); é estável porque as novas entram sempre em cima. Calculado no servidor (campo `numero`).
 
 ## Testes exigidos
 - CAH.1, CAH.3 → `NovidadesDoSistemaTest` (unidade do leitor: campos, opcionais, entradas quebradas, texto vazio) e `AtualizacoesDaEquipeTest` (rota: forma e ordem).
 - CAH.2 → `spec-h-atualizacoes.spec.ts` (tela: lista, filtro, "O que fazer", etiqueta, marca por membro, vazio e erro) e `spec-h-selo-atualizacoes.spec.ts` (selo no menu). Sem rota de escrita: não
   há integração de marca de visto.
 - CAH.4 → `NovidadesDoSistemaTest.cah4_*` (o arquivo da imagem) e `scripts/tests/test_novidade.py`.
+- CAH.6 → `NovidadesDoSistemaTest.cah6_*`, `AtualizacoesDaEquipeTest` (campo `numero`) e `spec-h-atualizacoes.spec.ts` ("#N" e `id`).
 - CAH.5 → `AtualizacoesDaEquipeTest.cah5_*`; `ContratoDasRotas*Test`, `RotasEntreClientes*Test`, `CatalogoDePermissoes*Test` e o golden cobrem a rota nova.
 - Specs de menu atualizadas (10, 18, 30, 33, 38, U3): item novo e a consulta do selo.
 

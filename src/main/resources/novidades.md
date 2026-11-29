@@ -1,5 +1,10 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Número em cada atualização
+- Para: equipe
+- Cada atualização mostra o seu número (#12, por exemplo), para citar numa conversa: "veja a att #12".
+- O número não muda quando chegam atualizações novas.
+
 ## 2026-11-29 — IA em camadas e prévia do que a IA recebe
 - Para: equipe
 - As regras da IA agora ficam em camadas: regras fixas do sistema, modelo do segmento e o que o cliente configura, cada uma com versão publicada.
