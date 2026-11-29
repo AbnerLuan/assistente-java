@@ -1293,6 +1293,7 @@ export interface AtualizacaoDoSistema {
   linhas: string[];
   o_que_fazer: string | null;
   pr: number | null;
+  numero: number; // posição contando da mais antiga (#1)
 }
 
 export interface ListaDeAtualizacoes {

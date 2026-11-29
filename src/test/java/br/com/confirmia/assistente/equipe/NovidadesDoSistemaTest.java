@@ -57,6 +57,31 @@ class NovidadesDoSistemaTest {
 	}
 
 	@Test
+	void cah6_numero_conta_da_mais_antiga_e_a_descartada_nao_ocupa_numero() {
+		var texto = """
+				## 2026-11-29 — C
+				- Para: equipe
+				- x
+
+				## 2026-11-28 — quebrada
+				- Para: gente
+				- x
+
+				## 2026-11-27 — B
+				- Para: equipe
+				- x
+
+				## 2026-11-26 — A
+				- Para: equipe
+				- x
+
+				""";
+		var leitura = NovidadesDoSistema.ler(texto);
+		assertThat(leitura.entradas()).extracting(NovidadesDoSistema.Entrada::titulo).containsExactly("C", "B", "A");
+		assertThat(leitura.entradas()).extracting(NovidadesDoSistema.Entrada::numero).containsExactly(3, 2, 1);
+	}
+
+	@Test
 	void cah3_texto_vazio_ou_nulo_nao_lanca() {
 		assertThat(NovidadesDoSistema.ler("").entradas()).isEmpty();
 		assertThat(NovidadesDoSistema.ler(null).entradas()).isEmpty();

@@ -30,8 +30,11 @@ public class NovidadesDoSistema {
 	private static final Pattern SEPARADOR_DE_DESTINATARIOS = Pattern.compile("[,;|/]|\\se\\s");
 	private static final Pattern PR = Pattern.compile("^<!--\\s*pr:\\s*(\\d+)\\s*-->$");
 
-	/** Uma entrada da lista; {@code pr} é nulo quando o comentário não existe. */
-	public record Entrada(LocalDate data, String titulo, List<String> para, List<String> linhas, @Nullable String oQueFazer, @Nullable Integer pr) {
+	/**
+	 * Uma entrada da lista; {@code pr} é nulo quando o comentário não existe. {@code numero} é a posição contando da mais antiga (a última do arquivo é 1) entre as entradas válidas: como
+	 * as novas entram sempre em cima, o número de uma entrada não muda quando outras chegam. Uma entrada descartada não ocupa número.
+	 */
+	public record Entrada(LocalDate data, String titulo, List<String> para, List<String> linhas, @Nullable String oQueFazer, @Nullable Integer pr, int numero) {
 	}
 
 	/** O que o arquivo deu: as entradas válidas na ordem do arquivo e uma mensagem por entrada descartada. */
@@ -89,7 +92,12 @@ public class NovidadesDoSistema {
 				erros.add("entrada \"" + bloco.get(0) + "\" descartada: " + erro.get(0));
 			}
 		}
-		return new Leitura(entradas, erros);
+		var numeradas = new ArrayList<Entrada>();
+		for (int i = 0; i < entradas.size(); i++) {
+			var e = entradas.get(i);
+			numeradas.add(new Entrada(e.data(), e.titulo(), e.para(), e.linhas(), e.oQueFazer(), e.pr(), entradas.size() - i));
+		}
+		return new Leitura(numeradas, erros);
 	}
 
 	private static @Nullable Entrada entrada(List<String> bloco, List<String> erro) {
@@ -141,7 +149,7 @@ public class NovidadesDoSistema {
 			erro.add("falta ao menos uma linha de efeito");
 			return null;
 		}
-		return new Entrada(data, cabecalho.group(2).strip(), para, List.copyOf(linhas), oQueFazer, pr);
+		return new Entrada(data, cabecalho.group(2).strip(), para, List.copyOf(linhas), oQueFazer, pr, 0);
 	}
 
 	/** "clientes", "equipe" ou os dois ("clientes, equipe" ou "clientes e equipe"); qualquer outra palavra invalida a linha. */

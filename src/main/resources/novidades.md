@@ -1,5 +1,10 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Número em cada atualização
+- Para: equipe
+- Cada atualização mostra o seu número (#12, por exemplo), para citar numa conversa: "veja a att #12".
+- O número não muda quando chegam atualizações novas.
+
 ## 2026-11-29 — Cadastro mais curto e base da IA por seções
 - Para: clientes e equipe
 - O cadastro não pede mais serviços e perguntas frequentes. Depois de conectar o WhatsApp, o Início leva a "Contar à IA sobre o seu negócio", onde a base é escrita por seções (serviços e preços, perguntas frequentes, endereço, formas de pagamento e outras informações).

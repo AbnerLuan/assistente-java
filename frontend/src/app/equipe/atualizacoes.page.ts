@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
 import { AtualizacaoDoSistema } from '../core/api';
 import { mensagemErro } from '../shared/erro';
 import { AtualizacoesService, chaveDaAtualizacao } from './atualizacoes.service';
@@ -90,8 +91,9 @@ export function dataDaAtualizacao(iso: string): string {
       } @else {
         <ul class="atualizacoes__lista">
           @for (a of visiveis(); track chave(a)) {
-            <li class="otz-card" data-atualizacao>
+            <li class="otz-card" data-atualizacao [attr.id]="'att-' + a.numero">
               <div class="atualizacoes__topo">
+                <span class="otz-campo__apoio" data-numero>#{{ a.numero }}</span>
                 <strong data-titulo>{{ a.titulo }}</strong>
                 <span class="otz-campo__apoio" data-data>{{ data(a.data) }}</span>
                 @if (eraNova(a)) {
@@ -121,6 +123,7 @@ export function dataDaAtualizacao(iso: string): string {
 export class AtualizacoesPage implements OnInit {
   private readonly equipe = inject(EquipeService);
   private readonly vistas = inject(AtualizacoesService);
+  private readonly rolagem = inject(ViewportScroller);
 
   protected readonly filtros = FILTROS;
   protected readonly filtro = signal<Filtro>('todas');
@@ -150,6 +153,11 @@ export class AtualizacoesPage implements OnInit {
         this.lista.set(lista);
         this.vistas.marcarComoVistas(lista);
         this.carregando.set(false);
+        // Link /equipe/atualizacoes#att-N: depois de desenhar a lista, rola até o item.
+        const alvo = typeof location === 'undefined' ? '' : location.hash.slice(1);
+        if (/^att-\d+$/.test(alvo)) {
+          setTimeout(() => this.rolagem.scrollToAnchor(alvo));
+        }
       },
       error: (e: unknown) => {
         this.erro.set(mensagemErro(e, 'Não foi possível carregar as atualizações. Tente de novo.'));

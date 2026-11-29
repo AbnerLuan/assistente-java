@@ -18,9 +18,10 @@ const LISTA = {
       linhas: ['Agora dá para desligar a IA numa conversa.', 'Fica na tela de Conversas.'],
       o_que_fazer: 'Avisar as clínicas que usam o WhatsApp para coisas pessoais.',
       pr: 93,
+      numero: 3,
     },
-    { data: '2026-11-28', titulo: 'Fila de cadastros', para: ['equipe'], linhas: ['A equipe aprova na tela Cadastros.'], o_que_fazer: null, pr: null },
-    { data: '2026-11-27', titulo: 'Para todos', para: ['clientes', 'equipe'], linhas: ['Uma linha.'], o_que_fazer: null, pr: 1 },
+    { data: '2026-11-28', titulo: 'Fila de cadastros', para: ['equipe'], linhas: ['A equipe aprova na tela Cadastros.'], o_que_fazer: null, pr: null, numero: 2 },
+    { data: '2026-11-27', titulo: 'Para todos', para: ['clientes', 'equipe'], linhas: ['Uma linha.'], o_que_fazer: null, pr: 1, numero: 1 },
   ],
 };
 
@@ -51,6 +52,12 @@ afterEach(() => {
 });
 
 describe('Spec H: tela Atualizações', () => {
+  it('CAH.6: mostra "#N" antes do título, na ordem recebida, e o item tem id att-N', () => {
+    const f = abrir();
+    expect(qa(f, '[data-atualizacao] [data-numero]').map((e) => e.textContent!.trim())).toEqual(['#3', '#2', '#1']);
+    expect(qa(f, '[data-atualizacao]').map((e) => e.id)).toEqual(['att-3', 'att-2', 'att-1']);
+  });
+
   it('lista as entradas na ordem recebida, com a data legível, as linhas e o "O que fazer" em destaque', () => {
     const f = abrir();
     expect(titulos(f)).toEqual(['Configuração por conversa', 'Fila de cadastros', 'Para todos']);

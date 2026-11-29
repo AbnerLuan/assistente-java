@@ -8350,7 +8350,7 @@
   },
   "/api/equipe/atualizacoes": {
    "get": {
-    "description": "O que mudou no sistema, lido do novidades.md que vai na imagem: data (AAAA-MM-DD), titulo, para (clientes e/ou equipe), linhas, o_que_fazer (ou null) e pr (ou null), da mais recente para a mais antiga. Entrada com formato quebrado fica de fora. Só a sessão da equipe, sem acesso a um cliente (spec H).",
+    "description": "O que mudou no sistema, lido do novidades.md que vai na imagem: data (AAAA-MM-DD), titulo, para (clientes e/ou equipe), linhas, o_que_fazer (ou null), pr (ou null) e numero (posição contando da mais antiga, que é 1), da mais recente para a mais antiga. Entrada com formato quebrado fica de fora. Só a sessão da equipe, sem acesso a um cliente (spec H).",
     "operationId": "listar_atualizacoes_api_equipe_atualizacoes_get",
     "parameters": [
      {

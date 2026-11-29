@@ -20,12 +20,15 @@ class AtualizacoesDaEquipeTest extends BaseDaConta {
 		var lista = corpo(r).get("atualizacoes");
 		assertThat(lista.size()).isGreaterThan(1);
 		var topo = lista.get(0);
-		assertThat(topo.propertyNames()).containsExactly("data", "titulo", "para", "linhas", "o_que_fazer", "pr");
+		assertThat(topo.propertyNames()).containsExactly("data", "titulo", "para", "linhas", "o_que_fazer", "pr", "numero");
 		assertThat(topo.get("data").asString()).matches("[0-9]{4}-[0-9]{2}-[0-9]{2}");
 		assertThat(topo.get("titulo").asString()).isNotBlank();
 		assertThat(topo.get("para").isArray()).isTrue();
 		assertThat(topo.get("linhas").size()).isBetween(1, 4);
+		assertThat(topo.get("numero").asInt()).isEqualTo(lista.size());
+		assertThat(lista.get(lista.size() - 1).get("numero").asInt()).isEqualTo(1);
 		for (int i = 1; i < lista.size(); i++) {
+			assertThat(lista.get(i).get("numero").asInt()).isEqualTo(lista.get(i - 1).get("numero").asInt() - 1);
 			assertThat(lista.get(i).get("data").asString()).isLessThanOrEqualTo(lista.get(i - 1).get("data").asString());
 		}
 	}
