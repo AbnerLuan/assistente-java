@@ -372,13 +372,14 @@ export class InicioPage {
     () => this.responsavel() && (this.passos() ?? []).some((p) => p.passo === 'conectar' && p.feito === true),
   );
   protected readonly saudacao = computed(() => {
-    // Pedido do dono (28/11, spec 2, item 4): o primeiro nome da pessoa (/api/eu) e o nome da clínica
+    // Spec Q1 (A2): o primeiro nome da pessoa (/api/eu), com a inicial maiúscula (o Google entrega "abner"); a frase não leva o nome da clínica nem artigo
     const c = this.painel.painel()?.cliente;
     const clinica = c?.nome_exibicao || c?.nome;
     // Spec K1: no "Ver como" o /api/eu é o da equipe ("Administrador"): a saudação é a do cliente, só com o nome da clínica
-    const pessoa = this.auth.emModoAcesso() ? '' : (this.eu.eu()?.nome ?? '').trim().split(/\s+/)[0];
+    const primeiro = this.auth.emModoAcesso() ? '' : (this.eu.eu()?.nome ?? '').trim().split(/\s+/)[0];
+    const pessoa = primeiro ? primeiro.charAt(0).toLocaleUpperCase('pt-BR') + primeiro.slice(1) : '';
     const ola = pessoa ? `Olá, ${pessoa}.` : clinica ? `Olá, ${clinica}.` : 'Olá.';
-    const ia = pessoa && clinica ? `a IA da ${clinica}` : 'a IA';
+    const ia = 'a IA';
     const n = this.pendentes();
     if (n === 0) return `${ola} Tudo pronto para ${ia} atender.`;
     return `${ola} Falta${n === 1 ? '' : 'm'} ${n} passo${n === 1 ? '' : 's'} para ${ia} começar a atender.`;

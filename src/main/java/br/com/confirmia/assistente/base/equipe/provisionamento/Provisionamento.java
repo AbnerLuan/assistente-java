@@ -128,7 +128,7 @@ public class Provisionamento {
 	 * banco ({@code equipe.aprovar_cliente}), a conta de cobrança com a razão social e o documento do formulário. {@code 404} se o cliente não existe; {@code 409} se não está pendente
 	 * ou a ativação já foi decidida (aprovar e recusar ao mesmo tempo: uma ganha, a outra recebe isto).
 	 */
-	void aprovar(long clienteId, SessaoDaEquipe membro, String razaoSocial, String documento, String emailDeCobranca) {
+	void aprovar(long clienteId, SessaoDaEquipe membro, String razaoSocial, String documento, String emailDeCobranca, @Nullable String nomeDaClinica) {
 		ContextoDoCliente.naCamadaDaEquipe(() -> {
 			if (ativacoes.porCliente(clienteId).isEmpty()) {
 				throw new ErroHttp(404, "Cliente não encontrado");
@@ -136,6 +136,10 @@ public class Provisionamento {
 			if (!ativacoes.aprovar(clienteId, membro.membroId(), Sessao.PREFIXO_DA_EQUIPE + membro.login(), agora(), grade(), razaoSocial, documento,
 					emailDeCobranca)) {
 				throw new ErroHttp(409, "O cliente não está pendente ou já foi aprovado ou recusado");
+			}
+			// Spec Q1 (A1): o cliente nasceu com o nome da pessoa; a partir da aprovação ele se chama como a clínica (cliente criado pela equipe mantém o nome dela)
+			if (nomeDaClinica != null && !nomeDaClinica.isBlank()) {
+				ativacoes.nomearPelaClinica(clienteId, nomeDaClinica);
 			}
 			LOG.info("Cliente {} aprovado", clienteId);
 			return null;

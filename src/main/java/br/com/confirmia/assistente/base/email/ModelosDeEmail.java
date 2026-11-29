@@ -78,12 +78,19 @@ public final class ModelosDeEmail {
 				"Aviso automático, um por dia.");
 	}
 
-	/** O e-mail ao cliente quando a equipe aprova o cadastro (D11): o link do painel. */
-	public static Email contaAtivada(String para, String nome, String link, String chave) {
-		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Olá, " + nome + "!",
-				"A equipe do Deu Retorno ativou a sua conta. Entre no painel e conecte o seu WhatsApp quando estiver com o celular na mão.", "Entrar no painel",
-				link,
-				"Em caso de dúvida, responda esta mensagem.");
+	/** O e-mail de contato da Deu Retorno (spec U4, D15): o mesmo que o painel mostra na espera; público. */
+	public static final String EMAIL_DE_CONTATO = "contato@deuretorno.com.br";
+
+	/**
+	 * O e-mail ao cliente quando a equipe aprova o cadastro (D11): o link do painel. O remetente é {@code nao-responda@}, então o rodapé não pede resposta: manda "falar com a gente" pelo
+	 * e-mail de contato e, se configurado, pelo WhatsApp (spec Q1, A4). Com {@code emTeste} (a aprovação criou a assinatura em teste), diz que o teste de 30 dias começa hoje.
+	 */
+	public static Email contaAtivada(String para, String nome, String link, String chave, boolean emTeste, @Nullable String whatsapp) {
+		String texto = "A equipe do Deu Retorno ativou a sua conta. Entre no painel e conecte o seu WhatsApp quando estiver com o celular na mão."
+				+ (emTeste ? " Seu teste de 30 dias começa hoje." : "");
+		String rodape = "Em caso de dúvida, fale com a gente: " + (whatsapp == null ? "" : "WhatsApp https://wa.me/" + whatsapp + " ou ") + "e-mail "
+				+ EMAIL_DE_CONTATO + ".";
+		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Olá, " + nome + "!", texto, "Entrar no painel", link, rodape);
 	}
 
 	/** O e-mail neutro quando a equipe recusa o cadastro (D10): nunca leva o motivo interno. */

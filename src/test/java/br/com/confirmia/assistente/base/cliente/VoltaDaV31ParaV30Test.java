@@ -20,7 +20,7 @@ import br.com.confirmia.assistente.base.teste.SementeDeTodasAsTabelas;
 
 /**
  * CAE.11 (spec E): a volta de 31 para a 30. A V31 só acrescenta uma política a {@code equipe.codigo}; a imagem anterior sobe sobre o banco na V31 sem aplicar nada, valida, e o login e a
- * escrita de negócio funcionam como nela. O elo {@code 31) echo 30} está no {@code atualizar-java.sh} e o rótulo da imagem é 31.
+ * escrita de negócio funcionam como nela. O elo {@code 31) echo 30} está no {@code atualizar-java.sh} e o rótulo da imagem é 32 (a V32 da Q1 veio depois).
  */
 class VoltaDaV31ParaV30Test {
 
@@ -32,7 +32,7 @@ class VoltaDaV31ParaV30Test {
 				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 31 é de versão futura para a imagem anterior").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V31 segue aplicada").isEqualTo("31");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V31 segue aplicada").isEqualTo("32");
 	}
 
 	@Test
@@ -61,6 +61,6 @@ class VoltaDaV31ParaV30Test {
 	@Test
 	void o_elo_31_para_30_e_o_rotulo_da_imagem_existem() throws IOException {
 		assertThat(Files.readString(Path.of("deploy/vps/atualizar-java.sh"))).contains("31) echo 30 ;;");
-		assertThat(Files.readString(Path.of("Dockerfile"))).contains("LABEL br.com.confirmia.flyway=\"31\"");
+		assertThat(Files.readString(Path.of("Dockerfile"))).contains("LABEL br.com.confirmia.flyway=\"32\"");
 	}
 }
