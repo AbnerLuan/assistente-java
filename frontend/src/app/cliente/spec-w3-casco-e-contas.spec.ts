@@ -280,17 +280,31 @@ describe('Minha conta em seções (CAW3.3)', () => {
       http.expectOne('/api/conta/termos').flush([]);
       http.expectOne('/api/conta/aceites').flush([]);
     }
+    // Spec D, D2: a ficha cadastral (o responsável a recebe inteira; os outros, só o nome do negócio)
+    for (const r of http.match('/api/conta/dados-cadastrais'))
+      r.flush(
+        painel.responsavel
+          ? { versao: 1, atualizado_em: null, dados: {}, completo: false, faltando: [], somente_leitura: false }
+          : { versao: 1, atualizado_em: null, dados: { nome_do_negocio: 'Negócio' }, somente_leitura: true },
+      );
     for (const outro of http.match(() => true))
       outro.flush({ nome: 'Clínica', nome_exibicao: null, tem_logo: false, tema: 'deu-retorno' });
     await estabilizar(fixture);
     return { http, fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('o responsável vê Seus dados, A clínica no painel e Documentos, nessa ordem', async () => {
+  it('o responsável vê Seus dados, os dados cadastrais, A clínica no painel e Documentos, nessa ordem', async () => {
     const { el, fixture } = await abrir(RESPONSAVEL);
     expect(
       Array.from(el.querySelectorAll('[data-secao] > h2')).map((t) => texto(t)),
-    ).toEqual(['Seus dados', 'A clínica no painel', 'Documentos']);
+    ).toEqual([
+      'Seus dados',
+      'Dados do negócio',
+      'Responsável',
+      'Dados de cobrança',
+      'A clínica no painel',
+      'Documentos',
+    ]);
     // a seção da clínica traz logo, nome e cores
     const clinica = el.querySelector('[data-secao="clinica"]')!;
     expect(clinica.querySelector('[data-identidade]')).not.toBeNull();
@@ -303,11 +317,11 @@ describe('Minha conta em seções (CAW3.3)', () => {
     fixture.destroy();
   });
 
-  it('a recepção não vê "A clínica no painel": só Seus dados e Documentos', async () => {
+  it('a recepção não vê "A clínica no painel": só Seus dados, Dados do negócio e Documentos', async () => {
     const { el, fixture } = await abrir(RECEPCAO);
     expect(
       Array.from(el.querySelectorAll('[data-secao] > h2')).map((t) => texto(t)),
-    ).toEqual(['Seus dados', 'Documentos']);
+    ).toEqual(['Seus dados', 'Dados do negócio', 'Documentos']);
     expect(el.querySelector('[data-secao="clinica"]')).toBeNull();
     expect(el.querySelector('[data-cores]')).toBeNull();
     fixture.destroy();

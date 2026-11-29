@@ -1,7 +1,7 @@
 # D — Dados cadastrais do cliente (negócio, responsável, cobrança) com histórico
 
 > Pedido do Abner em 2026-11-29. Três entregas, uma branch e um PR cada: D1 (banco, regras e API; branch `spec-d1-dados-cadastrais`, migração `V33`),
-> D2 (Minha conta) e D3 (Equipe). Estado: a D1 está implementada; a D2 e a D3 dependem das rotas descritas em "Formato das rotas da D1".
+> D2 (Minha conta) e D3 (Equipe). Estado: a D1 e a D2 estão implementadas; a D3 depende das rotas descritas em "Formato das rotas da D1".
 > D7 (sem bloqueio duro) e D10 (CEP pelo servidor) foram adotadas; as decisões de implementação estão em `docs/pendencias.md`, seção "Spec D".
 
 ## Objetivo
