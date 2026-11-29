@@ -1117,3 +1117,17 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - 2026-11-28 · spec T · falhas que JÁ existem na base (`spec-y-cadastro-marca`, 8a618172) e não são da T: `IsolamentoNoBancoTest` (painel_auditoria update e leitura sem cliente), `MigracaoDaV4eV5Test` (contagem 25 x 27), `ResolvedorDoClienteTest` (colunas do papel resolvedor com `painel_auditoria`) e `ClienteDaInstalacaoQuebraQaTest` (SemClienteNoContexto): vêm da V28 (auditoria só inclusão) e do filtro do cliente da instalação · achado da sessão, tratar na branch dona
 - 2026-11-28 · spec T · `cliente.css` já estourava o orçamento de 4 kB do componente antes da T (4,23 kB); a T pôs os estilos novos em `cores-do-painel.css` para não piorar · achado da sessão
 - 2026-11-28 · spec T · também já falha na base `GoldenAtendimentoTest.ca22c_6` (rotas `/api/equipe/planos*` da cobrança sem golden no contrato do ATENDIMENTO): da spec A, não da T · achado da sessão
+
+## Spec U2 (primeira experiência, 28/11)
+
+- **Nome na saudação:** a API do painel não entrega o nome da pessoa (só `cliente.nome` e `nome_exibicao`). A saudação usa o nome de exibição da clínica ("Olá, Clínica Sorriso. Faltam 3 passos..."). Para o nome da pessoa seria preciso expor o nome no `/api/cliente/painel` (mudança de contrato, fica para spec própria).
+- **"Tem conversa" no Início:** a API não traz o total de conversas. Vale "algum número do Início diferente de zero" (atendidas nos dois períodos, esperando agora, sem resposta agora, passadas para a equipe). Cliente cujas únicas conversas são mais antigas que 14 dias vê "Seus números aparecem aqui..." até chegar uma nova; aceito.
+- **Contador nos filtros de Conversas:** a API não tem contagem por situação. O número vem da última lista carregada em "Todas" (até 1 página; com mais páginas aparece "N+"). Com um filtro ativo, os outros mantêm a última contagem conhecida.
+- **Rótulo "IA pausada":** trocado em `ROTULO_DA_SITUACAO.silenciada`, então vale também para a etiqueta de cada conversa e para a tela da conversa, não só para o filtro.
+- **Termo no Início:** o passo pendente chama-se "Aceitar o termo de uso do WhatsApp" (o dossiê só dá o texto do passo feito; "termo de risco" assustava).
+- **Quarto passo:** "Como testar" abre a instrução na própria tela (não há rota nova). O passo só some quando o servidor o marca como feito.
+- **Esconder estes passos:** só com `conectar` feito e só para o responsável (o servidor recusa os demais).
+- **Definir horário:** leva a `/cliente/configurar?passo=3` (Configurar a IA lê `passo` de 1 a 4 e ignora o resto). Sem `configurar` no menu, o botão não aparece.
+- **Nome do número:** o campo saiu de Meu WhatsApp; o corpo do `conectar-novo` continua levando `apelido: "WhatsApp da clínica"`.
+- **Texto mínimo de 14 px:** as páginas da U2 elevam as classes de referência, rótulo, etiqueta e hora para 14 px em CSS da própria página (`cliente/texto-minimo.ts`), sem tocar em `cliente.css`. Se a U1 fizer isso globalmente, o arquivo pode ser removido. O rodapé "Deu Retorno" (12 px) é da D13 (U1).
+- **Configurar a IA sem número:** só o texto e o botão "Conectar WhatsApp" (liberar edição sem número segue fora do escopo).

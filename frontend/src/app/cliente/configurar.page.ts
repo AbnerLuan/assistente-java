@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NumerosService } from '../numeros/numeros.service';
 import { mensagemErro } from '../shared/erro';
 import {
@@ -69,10 +69,12 @@ export function erroAmigavel(erro: unknown): string {
 
     @if (semNumero()) {
       <div class="otz-estado" data-sem-numero>
-        <p class="otz-estado__titulo">Conecte o seu WhatsApp primeiro</p>
-        <p class="otz-estado__texto">A configuração vale para o número da clínica.</p>
+        <p class="otz-estado__titulo">Conecte o WhatsApp da clínica primeiro</p>
+        <p class="otz-estado__texto">
+          Primeiro conecte o WhatsApp da clínica; depois você ajusta como a IA responde.
+        </p>
         @if (painel.temNoMenu('whatsapp')) {
-          <a class="otz-botao cliente-alvo" routerLink="/cliente/whatsapp">Meu WhatsApp</a>
+          <a class="otz-botao cliente-alvo" routerLink="/cliente/whatsapp">Conectar WhatsApp</a>
         }
       </div>
     } @else if (erroDeCarga(); as mensagem) {
@@ -326,6 +328,9 @@ export class ConfigurarPage {
   private carregadoDe: number | null = null;
 
   constructor() {
+    // O Início leva ao horário (?passo=3); passo fora de 1 a 4 é ignorado
+    const pedido = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('passo'));
+    if (Number.isInteger(pedido) && pedido >= 1 && pedido <= this.total) this.passo.set(pedido);
     this.numeros.carregar();
     effect(() => {
       const id = this.numeroId();

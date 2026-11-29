@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TEXTO_MINIMO } from './texto-minimo';
 import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap, timer } from 'rxjs';
 import { mensagemErro } from '../shared/erro';
@@ -11,20 +12,66 @@ import {
 } from './inicio.service';
 import { PainelDoClienteService, PassoDoInicio } from './painel-do-cliente.service';
 
-const ROTULO_DOS_PASSOS: Record<PassoDoInicio['passo'], string> = {
-  termo: 'Aceitar o termo de risco da conexão',
-  conectar: 'Conectar o WhatsApp da clínica',
-  instrucoes: 'Revisar as instruções da IA',
-  teste: 'Fazer uma conversa de teste',
+// Os textos dos passos (dossiê 4.1): título, apoio, botão. O termo some do vocabulário de risco: o responsável só "lê e aceita".
+interface TextoDoPasso {
+  titulo: string;
+  tituloFeito: string;
+  apoio: string | null;
+  botao: string;
+}
+
+const TEXTO_DOS_PASSOS: Record<PassoDoInicio['passo'], TextoDoPasso> = {
+  termo: {
+    titulo: 'Aceitar o termo de uso do WhatsApp',
+    tituloFeito: 'Termo de uso do WhatsApp aceito',
+    apoio: 'O responsável lê e aceita em um minuto',
+    botao: 'Ler e aceitar',
+  },
+  conectar: {
+    titulo: 'Conectar o WhatsApp da clínica',
+    tituloFeito: 'WhatsApp da clínica conectado',
+    apoio: 'Leva 2 minutos. Tenha o celular da clínica em mãos',
+    botao: 'Conectar agora',
+  },
+  instrucoes: {
+    titulo: 'Contar à IA como a clínica atende',
+    tituloFeito: 'IA já sabe como a clínica atende',
+    apoio: 'Serviços, preços e horário. Já deixamos um modelo pronto',
+    botao: 'Revisar',
+  },
+  teste: {
+    titulo: 'Fazer uma conversa de teste',
+    tituloFeito: 'Conversa de teste feita',
+    apoio: 'Mande uma mensagem de outro celular e veja a IA responder',
+    botao: 'Como testar',
+  },
 };
 
-// Onde cada passo se faz (spec P, P2): o termo e a conexão em Meu WhatsApp, as instruções em Configurar a IA
+// Onde cada passo se faz (spec P, P2): o termo e a conexão em Meu WhatsApp, as instruções em Configurar a IA. O teste abre a instrução na própria tela.
 const DESTINO_DOS_PASSOS: Record<PassoDoInicio['passo'], string | null> = {
   termo: '/cliente/whatsapp',
   conectar: '/cliente/whatsapp',
   instrucoes: '/cliente/configurar',
   teste: null,
 };
+
+export const COMO_TESTAR =
+  'Pegue outro celular (não o da clínica) e mande uma mensagem para o número do WhatsApp da clínica. Em instantes a IA responde, e a conversa aparece em Conversas.';
+
+// "4 a mais que no período anterior": a comparação lida de relance (U2.4). Plural sem ordem de grandeza: é só contagem.
+export function comparacaoComAnterior(atual: number, anterior: number): string {
+  const d = atual - anterior;
+  if (d === 0) return 'Igual ao período anterior';
+  return `${Math.abs(d)} a ${d > 0 ? 'mais' : 'menos'} que no período anterior`;
+}
+
+// Para o tempo da primeira resposta, menos é melhor
+export function comparacaoDoTempo(atual: number | null, anterior: number | null): string {
+  if (atual === null || anterior === null) return 'Sem período anterior para comparar';
+  const d = Math.round(atual) - Math.round(anterior);
+  if (d === 0) return 'Igual ao período anterior';
+  return `${duracaoLegivel(Math.abs(d))} ${d < 0 ? 'mais rápido' : 'mais lento'} que no período anterior`;
+}
 
 // "1 min 30 s", "45 s": o tempo da primeira resposta como a dona lê.
 export function duracaoLegivel(segundos: number | null): string {
@@ -53,23 +100,115 @@ export function fraseDoDestaque(n: number): string {
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
+  styles: `
+    ${TEXTO_MINIMO}
+    [data-primeiros-passos] { display: flex; flex-direction: column; gap: var(--otz-space-sm, 1rem); }
+    .inicio-saudacao { margin: 0; font: var(--otz-typography-section-title); }
+    .inicio-passo { align-items: flex-start; flex-wrap: wrap; padding-block: var(--otz-space-2xs); }
+    .inicio-passo__texto { display: flex; flex-direction: column; flex: 1 1 14rem; gap: var(--otz-space-3xs, 0.25rem); }
+    .inicio-passo__titulo { font-weight: 600; }
+    .inicio-passo .otz-botao { flex: 0 0 auto; }
+    .inicio-esconder { align-self: flex-start; background: none; border: 0; padding: var(--otz-space-2xs) 0; font: inherit; color: var(--otz-color-text-link-strong); text-decoration: underline; cursor: pointer; min-height: var(--otz-control-height-lg); }
+  `,
   template: `
     <div class="cliente-cabecalho">
       <h1 class="otz-cabecalho-pagina__titulo">Início</h1>
-      <span class="otz-segmentado" role="group" aria-label="Período">
-        @for (p of periodos; track p) {
-          <button
-            type="button"
-            class="otz-segmentado__opcao cliente-alvo"
-            [attr.aria-pressed]="dias() === p"
-            [attr.data-dias]="p"
-            (click)="dias.set(p)"
-          >
-            {{ p }} dias
+      @if (temConversa()) {
+        <span class="otz-segmentado" role="group" aria-label="Período">
+          @for (p of periodos; track p) {
+            <button
+              type="button"
+              class="otz-segmentado__opcao cliente-alvo"
+              [attr.aria-pressed]="dias() === p"
+              [attr.data-dias]="p"
+              (click)="dias.set(p)"
+            >
+              {{ p }} dias
+            </button>
+          }
+        </span>
+      }
+    </div>
+
+    @if (passos(); as lista) {
+      <p class="inicio-saudacao" data-saudacao>{{ saudacao() }}</p>
+      <section class="otz-card" aria-labelledby="primeiros-passos" data-primeiros-passos>
+        <div class="otz-secao__cabecalho">
+          <h2 class="otz-secao__titulo" id="primeiros-passos">Primeiros passos</h2>
+          <span class="otz-kpi__referencia" data-progresso>{{ feitos() }} de {{ lista.length }}</span>
+        </div>
+        <progress
+          class="cliente-progresso"
+          [value]="feitos()"
+          [max]="lista.length"
+          aria-label="Passos feitos"
+        ></progress>
+        <ul class="cliente-passos">
+          @for (p of lista; track p.passo) {
+            <li
+              class="cliente-passo inicio-passo"
+              [attr.data-passo]="p.passo"
+              [attr.data-feito]="p.feito === null ? 'a-confirmar' : p.feito"
+            >
+              <i
+                class="pi"
+                [class.pi-check-circle]="p.feito === true"
+                [class.pi-circle]="p.feito !== true"
+                aria-hidden="true"
+              ></i>
+              <span class="inicio-passo__texto">
+                <span class="inicio-passo__titulo">{{
+                  p.feito === true ? texto(p.passo).tituloFeito : texto(p.passo).titulo
+                }}</span>
+                @if (p.feito !== true && texto(p.passo).apoio; as apoio) {
+                  <span class="otz-kpi__referencia">{{ apoio }}</span>
+                }
+                @if (p.passo === 'teste' && p.feito !== true && comoTestar()) {
+                  <span class="otz-mensagem" data-como-testar role="note">
+                    <i class="pi pi-info-circle" aria-hidden="true"></i>
+                    <span>{{ textoComoTestar }}</span>
+                  </span>
+                }
+              </span>
+              @if (p.feito !== true) {
+                @if (destino(p.passo); as rota) {
+                  <a
+                    class="otz-botao cliente-alvo"
+                    [class.otz-botao--secundario]="p.passo !== proximo()"
+                    [routerLink]="rota"
+                    data-acao-do-passo
+                    >{{ texto(p.passo).botao }}</a
+                  >
+                } @else {
+                  <button
+                    type="button"
+                    class="otz-botao cliente-alvo"
+                    [class.otz-botao--secundario]="p.passo !== proximo()"
+                    [attr.aria-expanded]="comoTestar()"
+                    data-acao-do-passo
+                    (click)="comoTestar.set(!comoTestar())"
+                  >
+                    {{ texto(p.passo).botao }}
+                  </button>
+                }
+              }
+              <span class="otz-sr-only">{{ p.feito === true ? ': feito' : ': falta fazer' }}</span>
+            </li>
+          }
+        </ul>
+        @if (suporte(); as s) {
+          <p class="otz-kpi__referencia">
+            Precisa de ajuda com algum passo?
+            <a [href]="s.link" target="_blank" rel="noopener noreferrer">Fale com a gente</a>
+          </p>
+        }
+        @if (podeEsconder()) {
+          <button type="button" class="inicio-esconder" data-dispensar (click)="dispensar()">
+            Esconder estes passos
           </button>
         }
-      </span>
-    </div>
+      </section>
+    }
 
     @if (erro()) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="inicio">
@@ -78,12 +217,26 @@ export function fraseDoDestaque(n: number): string {
     }
 
     @if (inicio(); as i) {
+      @if (!temConversa()) {
+        <div class="otz-estado" data-sem-conversa>
+          <p class="otz-estado__texto">Seus números aparecem aqui depois da primeira conversa.</p>
+        </div>
+      } @else {
       <section class="otz-card cliente-destaque" aria-labelledby="destaque" data-destaque>
         @if (i.fora_do_horario === null) {
           <p class="cliente-destaque__frase" id="destaque" data-sem-horario>
-            Configure o horário de atendimento para ver quantos clientes foram atendidos enquanto a
+            Defina o horário de atendimento para ver quantos clientes foram atendidos enquanto a
             clínica estava fechada.
           </p>
+          @if (painel.temNoMenu('configurar')) {
+            <a
+              class="otz-botao cliente-alvo"
+              routerLink="/cliente/configurar"
+              [queryParams]="{ passo: 3 }"
+              data-definir-horario
+              >Definir horário</a
+            >
+          }
         } @else {
           <p class="cliente-destaque__numero otz-num" id="destaque">{{ i.fora_do_horario }}</p>
           <p class="cliente-destaque__frase">{{ frase() }}</p>
@@ -95,12 +248,12 @@ export function fraseDoDestaque(n: number): string {
         <section class="otz-kpi" data-cartao="atendidas">
           <p class="otz-kpi__rotulo">Conversas atendidas</p>
           <p class="otz-kpi__valor">{{ i.atendidas }}</p>
-          <p class="otz-kpi__referencia">Período anterior: {{ i.anterior.atendidas }}</p>
+          <p class="otz-kpi__referencia">{{ comparacaoComAnterior(i.atendidas, i.anterior.atendidas) }}</p>
         </section>
         <section class="otz-kpi" data-cartao="primeira-resposta">
           <p class="otz-kpi__rotulo">Tempo da primeira resposta</p>
           <p class="otz-kpi__valor">{{ tempo() }}</p>
-          <p class="otz-kpi__referencia">Período anterior: {{ tempoAnterior() }}</p>
+          <p class="otz-kpi__referencia">{{ comparacaoDoTempo(i.primeira_resposta_mediana_s, i.anterior.primeira_resposta_mediana_s) }}</p>
         </section>
         <a class="otz-kpi cliente-kpi-link" routerLink="/cliente/esperando" data-cartao="esperando">
           <p class="otz-kpi__rotulo">Esperando você agora</p>
@@ -121,60 +274,15 @@ export function fraseDoDestaque(n: number): string {
           <p class="otz-kpi__valor">{{ i.proximos_passos ? i.proximos_passos.pre_agendados + ' pré-agendados · ' + i.proximos_passos.marcados + ' marcados' : 'Em breve' }}</p>
         </section>
       </div>
+      }
     } @else if (!erro()) {
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
-    }
-
-    @if (passos(); as lista) {
-      <section class="otz-card" aria-labelledby="primeiros-passos" data-primeiros-passos>
-        <div class="otz-secao__cabecalho">
-          <h2 class="otz-secao__titulo" id="primeiros-passos">Primeiros passos</h2>
-          @if (responsavel()) {
-            <button
-              type="button"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              data-dispensar
-              (click)="dispensar()"
-            >
-              Dispensar
-            </button>
-          }
-        </div>
-        <ul class="cliente-passos">
-          @for (p of lista; track p.passo) {
-            <li
-              class="cliente-passo"
-              [attr.data-passo]="p.passo"
-              [attr.data-feito]="p.feito === null ? 'a-confirmar' : p.feito"
-            >
-              <i
-                class="pi"
-                [class.pi-check-circle]="p.feito === true"
-                [class.pi-circle]="p.feito !== true"
-                aria-hidden="true"
-              ></i>
-              @if (destino(p.passo); as rota) {
-                <a [routerLink]="rota">{{ rotuloDoPasso(p.passo) }}</a>
-              } @else {
-                <span>{{ rotuloDoPasso(p.passo) }}</span>
-              }
-              <span class="otz-sr-only">{{ p.feito === true ? ': feito' : ': falta fazer' }}</span>
-            </li>
-          }
-        </ul>
-        @if (suporte(); as s) {
-          <p class="otz-kpi__referencia">
-            Precisa de ajuda com algum passo?
-            <a [href]="s.link" target="_blank" rel="noopener noreferrer">Fale com a gente</a>
-          </p>
-        }
-      </section>
     }
   `,
 })
 export class InicioPage {
   private readonly servico = inject(InicioService);
-  private readonly painel = inject(PainelDoClienteService);
+  protected readonly painel = inject(PainelDoClienteService);
 
   protected readonly periodos: DiasDoInicio[] = [7, 30];
   protected readonly dias = signal<DiasDoInicio>(7);
@@ -187,16 +295,41 @@ export class InicioPage {
   protected readonly tempo = computed(() =>
     duracaoLegivel(this.inicio()?.primeira_resposta_mediana_s ?? null),
   );
-  protected readonly tempoAnterior = computed(() =>
-    duracaoLegivel(this.inicio()?.anterior.primeira_resposta_mediana_s ?? null),
-  );
   protected readonly responsavel = computed(() => this.painel.painel()?.responsavel === true);
   protected readonly suporte = computed(() => this.painel.painel()?.suporte ?? null);
   // O cartão some quando os passos conferíveis estão feitos (o servidor manda null) ou quando a pessoa o dispensa
   protected readonly passos = computed(() =>
     this.dispensado() ? null : (this.painel.painel()?.primeiros_passos ?? null),
   );
-  protected readonly rotuloDoPasso = (passo: PassoDoInicio['passo']) => ROTULO_DOS_PASSOS[passo];
+  protected readonly texto = (passo: PassoDoInicio['passo']) => TEXTO_DOS_PASSOS[passo];
+  protected readonly textoComoTestar = COMO_TESTAR;
+  protected readonly comparacaoComAnterior = comparacaoComAnterior;
+  protected readonly comparacaoDoTempo = comparacaoDoTempo;
+  protected readonly comoTestar = signal(false);
+  protected readonly feitos = computed(() => (this.passos() ?? []).filter((p) => p.feito === true).length);
+  protected readonly pendentes = computed(() => (this.passos() ?? []).length - this.feitos());
+  // Só o próximo passo tem o botão principal
+  protected readonly proximo = computed(() => (this.passos() ?? []).find((p) => p.feito !== true)?.passo ?? null);
+  // "Esconder estes passos" só depois de o WhatsApp estar conectado (e só o responsável: o servidor recusa os outros)
+  protected readonly podeEsconder = computed(
+    () => this.responsavel() && (this.passos() ?? []).some((p) => p.passo === 'conectar' && p.feito === true),
+  );
+  protected readonly saudacao = computed(() => {
+    const c = this.painel.painel()?.cliente;
+    const nome = c?.nome_exibicao || c?.nome;
+    const ola = nome ? `Olá, ${nome}.` : 'Olá.';
+    const n = this.pendentes();
+    if (n === 0) return `${ola} Tudo pronto para a IA atender.`;
+    return `${ola} Falta${n === 1 ? '' : 'm'} ${n} passo${n === 1 ? '' : 's'} para a IA começar a atender.`;
+  });
+  // A API não traz o total de conversas: vale qualquer número do Início diferente de zero (dois períodos e as filas de agora)
+  protected readonly temConversa = computed(() => {
+    const i = this.inicio();
+    return (
+      !!i &&
+      i.atendidas + i.anterior.atendidas + i.esperando_agora + i.sem_resposta_agora + i.passadas_para_a_equipe > 0
+    );
+  });
   // Cada passo leva à tela onde ele se faz (P2); o teste é só conversar com o número da clínica
   protected readonly destino = (passo: PassoDoInicio['passo']): string | null => DESTINO_DOS_PASSOS[passo];
 
