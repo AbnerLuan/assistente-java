@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { ContaService } from '../conta/conta.service';
@@ -12,12 +12,19 @@ import { mensagemErro } from '../shared/erro';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { QrTelaCheia } from './qr-tela-cheia';
 
-// O termo de risco da conexão (C1): precisa estar aceito antes de conectar
+// O termo de conexão do WhatsApp (C1, W4): precisa estar em dia antes de conectar
 export const TERMO_DE_RISCO = 'termo-de-risco-da-conexao';
+export const AVISO_DO_TERMO_ATUALIZADO = 'Atualizamos este termo. Leia e aceite de novo para continuar.';
+
+// A mesma regra do servidor (RegistroDeAceites.emDia): em dia = aceitou a versão vigente, ou aceitou uma anterior e a vigente não exige novo aceite
+export function termoEmDia(termo: TermoVigente, aceites: { documento: string; versao: string }[]): boolean {
+  const doTermo = aceites.filter((a) => a.documento === termo.documento);
+  return doTermo.some((a) => a.versao === termo.versao) || (!termo.exige_novo_aceite && doTermo.length > 0);
+}
 const APELIDO_PADRAO = 'WhatsApp da clínica';
 const INTERVALO_DA_LISTA_MS = 15_000;
 
-// Meu WhatsApp (spec P, P2, D8): o número da clínica, conectado ou não, e o caminho para conectar ou reconectar com o QR em tela cheia. O termo de risco vem antes de conectar.
+// Meu WhatsApp (spec P, P2, D8): o número da clínica, conectado ou não, e o caminho para conectar ou reconectar com o QR em tela cheia. O termo de conexão vem antes de conectar.
 // Apagar, desligar e desconectar o número são da equipe: não há botão para isso. O identificador da conexão é preenchido sozinho e nunca aparece.
 @Component({
   selector: 'app-whatsapp-do-cliente',
@@ -44,6 +51,11 @@ const INTERVALO_DA_LISTA_MS = 15_000;
     @if (termoPendente(); as termo) {
       <section class="otz-card" aria-labelledby="wa-termo" data-termo>
         <h2 class="otz-secao__titulo" id="wa-termo">{{ termo.titulo }}</h2>
+        @if (termoAtualizado()) {
+          <p class="otz-mensagem" role="note" data-termo-atualizado>
+            <i class="pi pi-info-circle" aria-hidden="true"></i><span>{{ avisoDoTermo }}</span>
+          </p>
+        }
         <p>Leia e aceite antes de conectar o WhatsApp da clínica.</p>
         <pre class="cliente-termo" tabindex="0" data-termo-texto>{{ textoDoTermo() }}</pre>
         @if (podeAceitar()) {
@@ -66,7 +78,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
     } @else {
       @for (n of numeros.lista(); track n.id) {
-        <section class="otz-card" [attr.data-numero]="n.id" aria-label="Seu número">
+        <section class="otz-card" [attr.data-numero]="n.id" aria-label="Seu número" tabindex="-1">
           <div class="otz-secao__cabecalho">
             <h2 class="otz-secao__titulo">{{ n.apelido }}</h2>
             <span
@@ -89,12 +101,12 @@ const INTERVALO_DA_LISTA_MS = 15_000;
           @if (dica(n); as d) {
             <p class="otz-kpi__referencia" data-dica>{{ d }}</p>
           }
-          @if (n.status !== 'conectado') {
+          @if (n.status !== 'conectado' && !termoPendente()) {
             <button
               type="button"
               class="otz-botao cliente-alvo"
               data-reconectar
-              [disabled]="trabalhando() || !!termoPendente()"
+              [disabled]="trabalhando()"
               (click)="reconectar(n.id)"
             >
               <i class="pi pi-refresh" aria-hidden="true"></i>Reconectar
@@ -102,34 +114,40 @@ const INTERVALO_DA_LISTA_MS = 15_000;
           }
         </section>
       } @empty {
-        <section class="otz-card" aria-labelledby="wa-novo" data-sem-numero>
+        <section class="otz-card" aria-labelledby="wa-novo" data-sem-numero tabindex="-1">
           <h2 class="otz-secao__titulo" id="wa-novo">Conectar o WhatsApp da clínica</h2>
-          <ol class="wa-passos" data-passos-de-conexao>
-            <li>
-              <i class="pi pi-mobile" aria-hidden="true"></i>
-              <span><strong>1.</strong> Pegue o celular da clínica</span>
-            </li>
-            <li>
-              <i class="pi pi-cog" aria-hidden="true"></i>
-              <span><strong>2.</strong> No WhatsApp, abra Aparelhos conectados › Conectar um aparelho</span>
-            </li>
-            <li>
-              <i class="pi pi-qrcode" aria-hidden="true"></i>
-              <span><strong>3.</strong> Aponte a câmera para o código que vai aparecer aqui</span>
-            </li>
-          </ol>
-          <p class="otz-kpi__referencia" data-tranquilizador>
-            Você continua usando o WhatsApp no celular normalmente. Dá para desconectar quando quiser.
-          </p>
-          <button
-            type="button"
-            class="otz-botao cliente-alvo wa-mostrar"
-            data-conectar
-            [disabled]="trabalhando() || !!termoPendente()"
-            (click)="conectar()"
-          >
-            {{ trabalhando() ? 'Preparando…' : 'Mostrar o código' }}
-          </button>
+          @if (termoPendente()) {
+            <p class="otz-kpi__referencia" data-depois-do-termo>
+              Depois de aceitar o termo, você conecta o WhatsApp aqui, em 2 minutos.
+            </p>
+          } @else {
+            <ol class="wa-passos" data-passos-de-conexao>
+              <li>
+                <i class="pi pi-mobile" aria-hidden="true"></i>
+                <span><strong>1.</strong> Pegue o celular da clínica</span>
+              </li>
+              <li>
+                <i class="pi pi-cog" aria-hidden="true"></i>
+                <span><strong>2.</strong> No WhatsApp, abra Aparelhos conectados › Conectar um aparelho</span>
+              </li>
+              <li>
+                <i class="pi pi-qrcode" aria-hidden="true"></i>
+                <span><strong>3.</strong> Aponte a câmera para o código que vai aparecer aqui</span>
+              </li>
+            </ol>
+            <p class="otz-kpi__referencia" data-tranquilizador>
+              Você continua usando o WhatsApp no celular normalmente. Dá para desconectar quando quiser.
+            </p>
+            <button
+              type="button"
+              class="otz-botao cliente-alvo wa-mostrar"
+              data-conectar
+              [disabled]="trabalhando()"
+              (click)="conectar()"
+            >
+              {{ trabalhando() ? 'Preparando…' : 'Mostrar o código' }}
+            </button>
+          }
         </section>
       }
     }
@@ -144,6 +162,8 @@ export class WhatsappPage {
   private readonly conta = inject(ContaService);
   private readonly painel = inject(PainelDoClienteService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  protected readonly avisoDoTermo = AVISO_DO_TERMO_ATUALIZADO;
 
   protected readonly rotulos = ROTULO_STATUS;
   protected readonly carregando = computed(() => this.numeros.carregando() && this.numeros.lista().length === 0);
@@ -155,6 +175,8 @@ export class WhatsappPage {
 
   private readonly prefixo = signal<string | null>(null);
   protected readonly termoPendente = signal<TermoVigente | null>(null);
+  // Aceitou uma versão anterior e a vigente exige novo aceite: só então o aviso de que o termo mudou
+  protected readonly termoAtualizado = signal(false);
   protected readonly textoDoTermo = signal('');
   // Só o responsável aceita (o servidor confere de novo: 403 "responsavel")
   protected readonly podeAceitar = computed(() => this.painel.painel()?.responsavel === true);
@@ -186,10 +208,11 @@ export class WhatsappPage {
         next: ([termos, aceites]) => {
           const termo = termos.find((t) => t.documento === TERMO_DE_RISCO);
           // Sem o termo publicado não há o que mostrar: o servidor decide ao conectar
-          if (!termo || aceites.some((a) => a.documento === termo.documento && a.versao === termo.versao)) {
+          if (!termo || termoEmDia(termo, aceites)) {
             this.termoPendente.set(null);
             return;
           }
+          this.termoAtualizado.set(aceites.some((a) => a.documento === termo.documento));
           this.termoPendente.set(termo);
           this.conta
             .texto(termo.documento, termo.versao)
@@ -208,6 +231,9 @@ export class WhatsappPage {
       next: () => {
         this.aceitando.set(false);
         this.termoPendente.set(null);
+        this.termoAtualizado.set(false);
+        // O cartão de conectar aparece no lugar do termo e recebe o foco (W4)
+        afterNextRender(() => document.querySelector<HTMLElement>('[data-sem-numero], [data-numero]')?.focus(), { injector: this.injector });
         // O primeiro passo "aceitar o termo" muda no servidor
         this.painel.carregar(true).subscribe();
       },
@@ -265,7 +291,7 @@ export class WhatsappPage {
   private erroDaConexao(e: unknown): string {
     const detalhe = e instanceof HttpErrorResponse ? (e.error as { detail?: unknown } | null)?.detail : null;
     if (e instanceof HttpErrorResponse && e.status === 409) {
-      if (detalhe === 'aceite_pendente') return 'Antes de conectar, o responsável precisa aceitar o termo de risco.';
+      if (detalhe === 'aceite_pendente') return 'Antes de conectar, o responsável precisa aceitar o termo de conexão do WhatsApp.';
       if (detalhe === 'limite_de_numeros') return 'O seu plano já está com o número de WhatsApp em uso. Fale com a gente.';
       return 'Já existe uma conexão sendo criada. Aguarde um instante e tente de novo.';
     }

@@ -87,7 +87,7 @@ class ConfirmacaoDoAceiteTest extends BaseDosAvisos {
 		esperarConfirmacoes(1);
 		var email = confirmacoes().getFirst();
 		assertThat(email.para()).isEqualTo("resp@clinica.exemplo.test");
-		assertThat(email.texto()).contains("Termo de risco da conexão do WhatsApp, versão 2");
+		assertThat(email.texto()).contains("Termo de conexão do WhatsApp, versão 2");
 		assertThat(carteiro.enviados()).extracting(Email::para).doesNotContain("equipe@exemplo.test");
 	}
 

@@ -37,7 +37,7 @@
   },
   {
    "codigo": "termo-de-risco-da-conexao",
-   "titulo": "Termo de risco da conexão do WhatsApp",
+   "titulo": "Termo de conexão do WhatsApp",
    "versao": "2",
    "exige_novo_aceite": false,
    "sha256": "ed73a35f5344749a8b5a0b59755490c8d11a9bf89e7baf5c809e7b26689cbcca"
