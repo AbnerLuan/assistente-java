@@ -167,7 +167,7 @@ interface SituacaoPedido {
   selector: 'app-atendimento-conversa-page',
   imports: [DatePipe, RouterLink, SeloEstado, Ajuda, Apoio, BolhaMensagem, AtualizacaoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./atendimento-conversa.page.css', './atendimento-conversa-abas.css'],
+  styleUrls: ['./atendimento-conversa.page.css', './atendimento-conversa-abas.css', './atendimento-conversa-compacta.css'],
   template: `
     @if (idInvalido()) {
       <section class="otz-card" aria-label="Conversa">
@@ -218,6 +218,7 @@ interface SituacaoPedido {
               <span>{{ d.numero_apelido }}</span>
             }
           </p>
+          <app-atualizacao class="atendimento-conversa__atualizacao" [atualizadoEm]="atualizadoEm()" [falhaDesde]="falhaDesde()" />
         </div>
         <div class="otz-cabecalho-pagina__acoes">
           <a class="otz-botao otz-botao--secundario atendimento-conversa__voltar" routerLink="/atendimento" data-voltar-lista>
@@ -236,12 +237,10 @@ interface SituacaoPedido {
         </div>
       </header>
 
-      <app-atualizacao [atualizadoEm]="atualizadoEm()" [falhaDesde]="falhaDesde()" />
-
       <div class="atendimento-conversa__corpo">
         <div class="atendimento-conversa__principal">
       <section class="otz-card atendimento-conversa__historico" aria-labelledby="atendimento-conversa-historico">
-        <div class="otz-secao__cabecalho">
+        <div class="otz-sr-only">
           <h3 class="otz-secao__titulo" id="atendimento-conversa-historico">Histórico</h3>
         </div>
         @if (!itens().length) {

@@ -1261,3 +1261,4 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - **Estados vazios** pelo `.otz-estado` do `cliente.css` (à esquerda, sem recuo lateral): vale para as três telas pedidas e para qualquer outra do painel que o use.
 - **Rodapé**: à esquerda, `max-width: 75rem` (a coluna larga). Nas telas de 960 px o texto fica no mesmo eixo, porque só a borda esquerda importa.
 - Orçamento de CSS: `cliente.css` 7,01 kB e `shell-do-cliente.css` 5,61 kB (aviso em 4 kB, erro em 8 kB).
+- 2026-11-29 · spec U (U5) · decisão do dono: compactar a conversa do atendimento (`/atendimento/:id`) para o histórico ganhar altura (meta 400 px a 1920×889 e 300 px a 1366×768); a reserva da Iza não vale nessa tela
