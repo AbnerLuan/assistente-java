@@ -5,6 +5,7 @@ import {
   Bloqueio,
   ConfigAtendimento,
   ConfigAtendimentoAlteracao,
+  ContatoIgnorado,
   ConversaAtendimento,
   CustosNumero,
   DetalheAtendimento,
@@ -254,6 +255,27 @@ export class AtendimentoService {
 
   mudarEstado(id: number, estado: EstadoAtendimento): Observable<ConversaAtendimento> {
     return this.http.post<ConversaAtendimento>(`${BASE}/conversas/${id}/estado`, { estado });
+  }
+
+  // Spec G (G3): apelido da conversa e "IA responde" (false põe o contato na lista de números que a IA não responde). Só envia o que mudou.
+  configurarConversa(
+    id: number,
+    alteracao: { apelido?: string | null; ia_responde?: boolean },
+  ): Observable<ConversaAtendimento> {
+    return this.http.put<ConversaAtendimento>(`${BASE}/conversas/${id}/configuracao`, alteracao);
+  }
+
+  // Spec G (G3): os números que a IA não responde, por número conectado.
+  ignorados(numeroId: number): Observable<ContatoIgnorado[]> {
+    return this.http.get<ContatoIgnorado[]>(`${BASE}/numeros/${numeroId}/ignorados`);
+  }
+
+  ignorar(numeroId: number, contato: string, apelido: string | null): Observable<ContatoIgnorado> {
+    return this.http.post<ContatoIgnorado>(`${BASE}/numeros/${numeroId}/ignorados`, { contato, apelido });
+  }
+
+  deixarDeIgnorar(numeroId: number, contato: string): Observable<unknown> {
+    return this.http.delete(`${BASE}/numeros/${numeroId}/ignorados/${encodeURIComponent(contato)}`);
   }
 
   config(numeroId: number): Observable<ConfigAtendimento> {

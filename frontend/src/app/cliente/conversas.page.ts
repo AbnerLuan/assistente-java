@@ -12,7 +12,12 @@ import {
   INTERVALO_ATENDIMENTO_MS,
 } from '../atendimento/atendimento.service';
 import { nomeDoChat } from '../shared/telefone';
-import { ROTULO_DA_SITUACAO, TAG_DA_SITUACAO, situacaoDaConversa } from './rotulos-do-cliente';
+import {
+  ROTULO_DA_SITUACAO,
+  ROTULO_IA_DESLIGADA,
+  TAG_DA_SITUACAO,
+  situacaoDaConversa,
+} from './rotulos-do-cliente';
 
 interface Filtro {
   rotulo: string;
@@ -44,7 +49,11 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'cliente-larga' },
   styleUrl: './cliente.css',
-  styles: TEXTO_MINIMO,
+  // As duas etiquetas da linha (IA desligada e a situação) ficam juntas e quebram sem estourar a largura (o cliente.css está no teto do orçamento)
+  styles: [
+    TEXTO_MINIMO,
+    '.cliente-linha__tags { display: inline-flex; flex-wrap: wrap; gap: var(--otz-space-2xs); }',
+  ],
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Conversas</h1>
     @if (mostrarFiltros()) {
@@ -104,9 +113,16 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
           >
             <span class="cliente-linha__topo">
               <span class="cliente-linha__nome">{{ nome(c.jid, c.nome) }}</span>
-              <span class="otz-tag otz-tag--pequena" [class]="tag(c)" data-situacao>{{
-                rotulo(c)
-              }}</span>
+              <span class="cliente-linha__tags">
+                @if (c.ia_desligada) {
+                  <span class="otz-tag otz-tag--pequena otz-tag--neutra" data-ia-desligada>{{
+                    iaDesligada
+                  }}</span>
+                }
+                <span class="otz-tag otz-tag--pequena" [class]="tag(c)" data-situacao>{{
+                  rotulo(c)
+                }}</span>
+              </span>
             </span>
             @if (c.ultima_mensagem) {
               <span class="cliente-linha__previa">{{ c.ultima_mensagem }}</span>
@@ -182,6 +198,7 @@ export class ConversasPage implements OnInit {
   }
 
   protected readonly nome = nomeDoChat;
+  protected readonly iaDesligada = ROTULO_IA_DESLIGADA;
   protected readonly rotulo = (c: Parameters<typeof situacaoDaConversa>[0]) =>
     ROTULO_DA_SITUACAO[situacaoDaConversa(c)];
   protected readonly tag = (c: Parameters<typeof situacaoDaConversa>[0]) =>
