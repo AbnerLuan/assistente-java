@@ -119,6 +119,8 @@ const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
   { rota: '/auditoria', rotulo: 'Auditoria', curto: 'Auditoria', icone: 'pi-history', master: true },
   // Spec T2: a paleta do painel da equipe
   { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
+  // Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão)
+  { rota: '/equipe/ia', rotulo: 'Configurações da IA', curto: 'IA', icone: 'pi-sliders-h', master: true },
 ];
 
 // Spec U3, D12: o grupo "Deu Retorno", só para o administrador (a equipe) no ATENDIMENTO. Clientes só com a chave do suporte ligada; Cadastros leva o contador dos que

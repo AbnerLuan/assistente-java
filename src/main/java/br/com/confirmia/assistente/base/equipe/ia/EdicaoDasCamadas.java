@@ -24,7 +24,6 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 public class EdicaoDasCamadas {
 
 	public static final String CAMADA_REGRAS_FIXAS = "regras_fixas";
-	private static final String ISO = "to_char(%s AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')";
 
 	/** Uma versão das regras fixas; {@code texto} vem vazio na lista do histórico. */
 	public record VersaoDasRegras(int versao, String texto, int tamanho, String publicadoEm, @Nullable String publicadoPor, String motivo) {
@@ -48,8 +47,6 @@ public class EdicaoDasCamadas {
 		public static final Uso NENHUM = new Uso(0, 0);
 	}
 
-	private static final String QUEM = "(SELECT m.nome FROM equipe.membro m WHERE m.id = %s)";
-
 	private static final RowMapper<VersaoDasRegras> REGRAS = (rs, i) -> new VersaoDasRegras(rs.getInt("versao"), rs.getString("texto"), rs.getInt("tamanho"),
 			rs.getString("em"), rs.getString("quem"), rs.getString("motivo"));
 
@@ -69,11 +66,11 @@ public class EdicaoDasCamadas {
 	}
 
 	private static String iso(String coluna) {
-		return ISO.formatted(coluna);
+		return "to_char(" + coluna + " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')";
 	}
 
 	private static String quem(String coluna) {
-		return QUEM.formatted(coluna);
+		return "(SELECT m.nome FROM equipe.membro m WHERE m.id = " + coluna + ")";
 	}
 
 	// --- regras fixas ---
@@ -151,7 +148,7 @@ public class EdicaoDasCamadas {
 				}
 			}
 			var saida = new LinkedHashMap<String, Uso>();
-			numeros.forEach((segmento, n) -> saida.put(segmento, new Uso(porCliente.get(segmento), n)));
+			numeros.forEach((segmento, n) -> saida.put(segmento, new Uso(porCliente.getOrDefault(segmento, 0), n)));
 			return saida;
 		});
 	}
@@ -167,7 +164,8 @@ public class EdicaoDasCamadas {
 	public void gravarRascunho(String camada, String conteudoJson, @Nullable Integer baseVersao, java.time.OffsetDateTime agora, long membroId) {
 		ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("INSERT INTO equipe.ia_rascunho (camada, conteudo, base_versao, atualizado_em, atualizado_por) "
 				+ "VALUES (?, ?::jsonb, ?, ?, ?) ON CONFLICT (camada) DO UPDATE SET conteudo = EXCLUDED.conteudo, base_versao = EXCLUDED.base_versao, "
-				+ "atualizado_em = EXCLUDED.atualizado_em, atualizado_por = EXCLUDED.atualizado_por").params(camada, conteudoJson, baseVersao, agora, membroId)
+				+ "atualizado_em = EXCLUDED.atualizado_em, atualizado_por = EXCLUDED.atualizado_por")
+				.params(java.util.Arrays.<@Nullable Object>asList(camada, conteudoJson, baseVersao, agora, membroId))
 				.update());
 	}
 

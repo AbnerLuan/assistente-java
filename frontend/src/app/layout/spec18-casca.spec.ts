@@ -155,6 +155,7 @@ const ADMINISTRACAO = [
   ['Usuários', '/usuarios', 'pi-users'],
   ['Auditoria', '/auditoria', 'pi-history'],
   ['Cores do painel', '/equipe/cores', 'pi-palette'],
+  ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
 ];
 const ATENDIMENTO = [...PRINCIPAL_ATENDIMENTO, ...DEU_RETORNO, ...ADMINISTRACAO];
 const PESSOAL = ['Conversas', 'Agentes', 'Serviços', 'Números', 'Custos', 'Documentação'];

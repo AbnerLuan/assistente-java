@@ -105,6 +105,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/planos` | equipe: Deu Retorno > Planos e preços | — (só as rotas do Asaas dão 404 com `cobranca.asaas.ativo` desligada) | `master` | — |
 | `/equipe/cobranca/previa` | equipe: Deu Retorno > Prévia da régua | — (leitura; a régua em `desligada` só não envia) | `master` | — |
 | `/equipe/cores` | equipe: grupo Administração (ATENDIMENTO) e menu Conta da tela estreita: Cores do painel | — (rota da T2; 404 no PESSOAL) | `master` | — |
+| `/equipe/ia` | equipe: grupo Administração (ATENDIMENTO): Configurações da IA (regras fixas, modelos de segmento, ajustes padrão) | — (rota da I2; 404 no PESSOAL) | `master` | — |
 | `/equipe/clientes/novo` | nenhum | — | `master` | Botão "Novo cliente" da tela de Clientes (D12) e item do menu Conta da tela estreita. |
 | `/equipe/clientes/aceite` | nenhum | — | `master` | Botão "Registrar aceite" da tela de Clientes (D12). |
 | `/equipe/clientes/:id` | nenhum | `suporte.ativo` | `master` | Linha da lista de Clientes (ficha do cliente). |

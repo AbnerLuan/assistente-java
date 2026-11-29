@@ -476,14 +476,14 @@ public class ConfiguracoesDaIa {
 					saida.put(chave, valor.asString());
 				}
 				case "decimal" -> {
-					if (!valor.isNumber() || valor.doubleValue() < ajuste.minimo().doubleValue()) {
+					if (!valor.isNumber() || valor.doubleValue() < java.util.Objects.requireNonNull(ajuste.minimo()).doubleValue()) {
 						throw new ErroHttp(422, "ajuste_invalido");
 					}
 					saida.put(chave, valor.doubleValue());
 				}
 				default -> {
-					if (!valor.isIntegralNumber() || !valor.canConvertToInt() || valor.intValue() < ajuste.minimo().intValue()
-							|| valor.intValue() > ajuste.maximo().intValue()) {
+					if (!valor.isIntegralNumber() || !valor.canConvertToInt() || valor.intValue() < java.util.Objects.requireNonNull(ajuste.minimo()).intValue()
+							|| valor.intValue() > java.util.Objects.requireNonNull(ajuste.maximo()).intValue()) {
 						throw new ErroHttp(422, "ajuste_invalido");
 					}
 					saida.put(chave, valor.intValue());
