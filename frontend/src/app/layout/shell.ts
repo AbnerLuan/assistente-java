@@ -186,6 +186,8 @@ const TELAS_NO_DESIGN_SYSTEM = [
   '/servicos',
   '/conversas',
   '/custos',
+  // Spec T2: as telas da equipe (/equipe/*) já usam o design system
+  '/equipe',
 ];
 
 function segmentos(rota: string): string[] {

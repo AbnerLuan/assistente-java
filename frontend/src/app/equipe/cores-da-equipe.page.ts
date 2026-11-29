@@ -23,6 +23,22 @@ export function erroDoTemaDaEquipe(e: unknown): string {
   selector: 'app-cores-da-equipe-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../cliente/cliente.css', '../cliente/cores-do-painel.css'],
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: var(--otz-space-lg);
+      min-width: 0;
+    }
+    .cores-equipe__form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--otz-space-lg);
+    }
+    .cores-equipe__form > button {
+      align-self: flex-start;
+    }
+  `,
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
@@ -33,7 +49,7 @@ export function erroDoTemaDaEquipe(e: unknown): string {
     <section class="otz-card" aria-labelledby="cores-equipe-titulo" data-cores-equipe>
       <h2 class="otz-secao__titulo" id="cores-equipe-titulo">Escolha as cores</h2>
       <form
-        class="otz-grade"
+        class="cores-equipe__form"
         novalidate
         (submit)="$event.preventDefault(); salvar()"
         data-form-cores

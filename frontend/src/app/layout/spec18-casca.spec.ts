@@ -642,6 +642,11 @@ describe('Spec 18: conteúdo das telas ainda não migradas', () => {
       '/usuarios',
       '/auditoria',
       '/docs',
+      // Spec T2: as telas da equipe já são do design system (sem o texto fixo do legado, que ficava ilegível no escuro)
+      '/equipe/cores',
+      '/equipe/clientes',
+      '/equipe/clientes/novo',
+      '/equipe/cadastros',
     ]) {
       await ir(f, url);
       expect(main().classList.contains('shell__conteudo--legado'), url).toBe(false);
