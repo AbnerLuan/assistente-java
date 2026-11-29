@@ -75,7 +75,7 @@ import { ContaService } from './conta.service';
             <p class="dr-nota" data-o-que-acontece>
               Agora a equipe confere os dados do formulário e configura a IA da sua clínica.
             </p>
-            <p class="dr-nota" data-prazo>A equipe responde em até 1 dia útil.</p>
+            <p class="dr-nota" data-prazo>A equipe responde em até 24 horas.</p>
             <p class="dr-nota" data-deixe-pronto>
               Enquanto isso, deixe pronto: o celular da clínica em mãos, para ler o QR Code do
               WhatsApp, e a pessoa que vai revisar as instruções da IA.

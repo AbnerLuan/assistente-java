@@ -39,7 +39,7 @@ describe('Tela de espera (U4)', () => {
   it('CAU4.1 enviado: o que acontece, o prazo, o que deixar pronto e o contato', () => {
     const el = abrir('enviado');
     expect(el.querySelector('[data-o-que-acontece]')?.textContent).toContain('configura');
-    expect(el.querySelector('[data-prazo]')?.textContent).toContain('em até 1 dia útil');
+    expect(el.querySelector('[data-prazo]')?.textContent).toContain('em até 24 horas');
     const pronto = el.querySelector('[data-deixe-pronto]')?.textContent ?? '';
     expect(pronto).toContain('celular da clínica');
     expect(pronto).toContain('QR Code');

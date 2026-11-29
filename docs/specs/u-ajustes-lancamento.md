@@ -131,7 +131,7 @@ telas tocadas. Depois do deploy: `curl -I https://app.deuretorno.com.br/` (302),
 Entrega própria, branch `spec-u4-espera`; só toca `conta/aguardando.page.ts`, o `ContaController` e o contrato em texto.
 - **D14.** Na espera, depois de o formulário ser enviado, a tela diz: (a) o que acontece agora (a equipe confere os dados
   e configura a IA); (b) em quanto tempo a equipe responde, com texto que não promete o que o código não garante:
-  "em até 1 dia útil" (o dono confirma, ver `docs/pendencias.md`); (c) o que deixar pronto: o celular da clínica em
+  "em até 24 horas" (confirmado pelo dono em 28/11); (c) o que deixar pronto: o celular da clínica em
   mãos para ler o QR Code do WhatsApp e quem vai revisar as instruções da IA; (d) o contato do suporte. Antes do envio
   a tela continua levando ao formulário, sem o bloco novo.
 - **D15.** Contato do suporte: o e-mail `contato@deuretorno.com.br` aparece sempre; o WhatsApp só quando
