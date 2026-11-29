@@ -116,6 +116,8 @@ DECLARE
   v_login     text;
   v_origem    text;
   v_nome_cli  text;
+  v_novo      jsonb;
+  v_vigente   jsonb;
 BEGIN
   IF equipe.app_camada_atual() IS DISTINCT FROM 'equipe' OR p_cliente IS NULL THEN
     RETURN 0;
@@ -130,11 +132,19 @@ BEGIN
     SELECT nome INTO v_nome_cli FROM public.cliente WHERE id = p_cliente;
     v_negocio := v_nome_cli;
   END IF;
-  RETURN equipe.inserir_versao_dos_dados(p_cliente, jsonb_build_object(
+  v_novo := jsonb_build_object(
       'tipo_pessoa', CASE length(v_documento) WHEN 11 THEN 'fisica' WHEN 14 THEN 'juridica' END,
       'nome_do_negocio', v_negocio, 'nome_legal', v_razao, 'documento', v_documento,
       'responsavel_nome', v_nome, 'responsavel_email', v_login, 'cidade', v_cidade,
-      'email_fiscal', coalesce(v_cobranca, v_login)), NULL, p_tipo, p_id, p_origem, p_momento);
+      'email_fiscal', coalesce(v_cobranca, v_login));
+  -- Já existe versão (o cliente pendente salvou telefone e CEP antes da aprovação, ou a carga da migração gravou a dele): a ficha da aprovação só PREENCHE o que a vigente tem
+  -- vazio; o que a pessoa já preencheu nunca é sobrescrito
+  SELECT (to_jsonb(d) - ARRAY['id', 'cliente_id', 'versao', 'criado_em', 'alterado_por_tipo', 'alterado_por_id', 'origem']) INTO v_vigente
+    FROM equipe.dados_cadastrais d WHERE d.cliente_id = p_cliente ORDER BY d.versao DESC LIMIT 1;
+  IF v_vigente IS NOT NULL THEN
+    v_novo := jsonb_strip_nulls(v_novo) || jsonb_strip_nulls(v_vigente);
+  END IF;
+  RETURN equipe.inserir_versao_dos_dados(p_cliente, v_novo, NULL, p_tipo, p_id, p_origem, p_momento);
 END
 $$;
 
@@ -159,6 +169,7 @@ DECLARE
   v_atual  equipe.dados_cadastrais;
   v_novo   equipe.dados_cadastrais;
   v_versao integer;
+  v_conta_doc text;
 BEGIN
   IF p_cliente IS NULL OR p_dados IS NULL OR p_momento IS NULL
      OR NOT ((p_tipo = 'cliente' AND NOT v_camada AND p_cliente = public.app_cliente_atual()) OR (p_tipo = 'equipe' AND v_camada))
@@ -167,9 +178,14 @@ BEGIN
   END IF;
   SELECT * INTO v_atual FROM equipe.dados_cadastrais WHERE cliente_id = p_cliente ORDER BY versao DESC LIMIT 1;
   v_novo := jsonb_populate_record(NULL::equipe.dados_cadastrais, p_dados);
+  -- D6: a trava olha a versão vigente E a conta de cobrança (se a equipe apagou o documento da ficha, a conta ainda guarda o que vale)
+  SELECT documento INTO v_conta_doc FROM equipe.conta WHERE cliente_id = p_cliente;
   IF p_tipo = 'cliente'
      AND ((v_atual.tipo_pessoa IS NOT NULL AND v_novo.tipo_pessoa IS DISTINCT FROM v_atual.tipo_pessoa)
-          OR (v_atual.documento IS NOT NULL AND v_novo.documento IS DISTINCT FROM v_atual.documento))
+          OR (v_atual.documento IS NOT NULL AND v_novo.documento IS DISTINCT FROM v_atual.documento)
+          OR (v_conta_doc IS NOT NULL AND ((v_novo.documento IS NOT NULL AND v_novo.documento <> v_conta_doc)
+              OR (v_novo.tipo_pessoa IS NOT NULL AND v_novo.tipo_pessoa IS DISTINCT FROM v_atual.tipo_pessoa
+                  AND v_novo.tipo_pessoa IS DISTINCT FROM CASE length(v_conta_doc) WHEN 11 THEN 'fisica' WHEN 14 THEN 'juridica' END))))
      AND EXISTS (SELECT 1 FROM equipe.pagamento g WHERE g.cliente_id = p_cliente AND g.estado = 'pago') THEN
     RETURN jsonb_build_object('resultado', 'bloqueada');
   END IF;
@@ -212,6 +228,11 @@ BEGIN
       VALUES (p_cliente, p_razao_social, p_documento, p_email_cobranca, momento, momento);
   END IF;
   PERFORM equipe.versao_inicial_dos_dados(p_cliente, 'aprovacao', momento, 'equipe', p_membro_id);
+  -- D8: a conta segue a versão vigente (o que o cliente pendente já tinha preenchido vale mais que o formulário)
+  UPDATE equipe.conta c SET razao_social = coalesce(nullif(d.nome_legal, ''), c.razao_social), documento = coalesce(nullif(d.documento, ''), c.documento),
+      email_cobranca = coalesce(nullif(d.email_fiscal, ''), c.email_cobranca)
+    FROM (SELECT nome_legal, documento, email_fiscal FROM equipe.dados_cadastrais WHERE cliente_id = p_cliente ORDER BY versao DESC LIMIT 1) d
+    WHERE c.cliente_id = p_cliente;
   RETURN true;
 END
 $$;

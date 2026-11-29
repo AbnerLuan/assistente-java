@@ -269,6 +269,14 @@ class DadosCadastraisDoClienteTest extends BaseDaCobranca {
 		assertThat(texto(lento)).isEqualTo("{\"estado\":\"indisponivel\"}");
 		assertThat(ms).as("o tempo limite é de 3 s, sem repetição").isBetween(2_500L, 4_400L);
 		assertThat(CEP.pedidos()).hasSize(5);
+		// conexão lenta que pinga: cada leitura chega a tempo, mas o limite de 3 s vale para o pedido TODO
+		CEP.reiniciar();
+		CEP.gotejar(true);
+		inicio = System.nanoTime();
+		var pingando = obter("/api/conta/cep/01001000", t);
+		ms = (System.nanoTime() - inicio) / 1_000_000;
+		assertThat(texto(pingando)).isEqualTo("{\"estado\":\"indisponivel\"}");
+		assertThat(ms).as("limite total de 3 s").isBetween(2_500L, 4_400L);
 		assertThat(status(obter("/api/conta/cep/123", t))).as("CEP fora do formato").isEqualTo(422);
 		assertThat(status(obter("/api/conta/cep/01001000", null))).isEqualTo(401);
 	}
@@ -315,6 +323,57 @@ class DadosCadastraisDoClienteTest extends BaseDaCobranca {
 		assertThat(status(repetir)).as(texto(repetir)).isEqualTo(200);
 		assertThat(ASAAS.cliente(idNoAsaas)).containsEntry("mobilePhone", "11911110003");
 		assertThat(escalarNaCamada(Boolean.class, "SELECT dados_no_asaas_pendente FROM equipe.conta WHERE cliente_id = ?", c.clienteId())).isFalse();
+	}
+
+	@Test
+	void duas_versoes_seguidas_o_asaas_fica_com_a_ultima_mesmo_com_o_asaas_lento() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		String t = responsavel(c);
+		assertThat(status(enviar("PUT", ROTA, t, json("responsavel_telefone", "11911110001")))).isEqualTo(200);
+		assinar(c.clienteId(), "2026-12-05");
+		assertThat(status(naEquipe("POST", "/api/equipe/clientes/" + c.clienteId() + "/assinatura/asaas", json("forma", "cartao")))).isEqualTo(200);
+		String idNoAsaas = ASAAS.idDoCliente();
+		ASAAS.demorarTudo(300);
+		for (String tel : List.of("11911110002", "11911110003", "11911110004")) {
+			assertThat(status(enviar("PUT", ROTA, t, json("responsavel_telefone", tel)))).isEqualTo(200);
+		}
+		esperar("os envios", () -> ASAAS.pedidos("POST", "/customers/").size() >= 1
+				&& "11911110004".equals(String.valueOf(ASAAS.cliente(idNoAsaas).get("mobilePhone"))));
+		// dá tempo de uma thread atrasada atropelar, se houvesse ordem trocada
+		try {
+			Thread.sleep(1_500);
+		}
+		catch (InterruptedException interrompido) {
+			Thread.currentThread().interrupt();
+		}
+		assertThat(ASAAS.cliente(idNoAsaas)).containsEntry("mobilePhone", "11911110004");
+		var corpos = ASAAS.pedidos("POST", "/customers/").stream().map(p -> p.json().get("mobilePhone").asString()).toList();
+		assertThat(corpos).isSorted().last().isEqualTo("11911110004");
+		assertThat(escalarNaCamada(Boolean.class, "SELECT dados_no_asaas_pendente FROM equipe.conta WHERE cliente_id = ?", c.clienteId())).isFalse();
+	}
+
+	@Test
+	void cad1_7_a_trava_olha_tambem_a_conta_se_a_equipe_apagou_o_documento_da_ficha_o_cliente_nao_o_troca() {
+		var c = clienteComConta("Clínica A", "a@exemplo.com.br");
+		String t = responsavel(c);
+		assertThat(status(enviar("PUT", ROTA, t, json("tipo_pessoa", "juridica", "documento", CNPJ)))).isEqualTo(200);
+		long assinatura = assinar(c.clienteId(), "2026-12-05");
+		naCamada(j -> j.sql("INSERT INTO equipe.pagamento (assinatura_id, cliente_id, valor_centavos, forma, estado, vencimento, pago_em, criado_em) "
+				+ "VALUES (?, ?, 100, 'pix', 'pago', date '2026-11-20', now(), now())").params(assinatura, c.clienteId()).update());
+		var apagou = naEquipe("PUT", "/api/equipe/clientes/" + c.clienteId() + "/dados-cadastrais", json("tipo_pessoa", null, "documento", null));
+		assertThat(status(apagou)).as(texto(apagou)).isEqualTo(200);
+		assertThat(corpo(obter(ROTA, t)).get("dados").get("documento").isNull()).isTrue();
+		assertThat(escalarNaCamada(String.class, "SELECT documento FROM equipe.conta WHERE cliente_id = ?", c.clienteId())).as("a conta guarda o que vale")
+				.isEqualTo(CNPJ);
+		long antes = versoes(c.clienteId());
+		var outro = enviar("PUT", ROTA, t, json("tipo_pessoa", "fisica", "documento", CPF));
+		assertThat(status(outro)).as(texto(outro)).isEqualTo(409);
+		assertThat(detalhe(outro)).isEqualTo("documento_bloqueado");
+		assertThat(status(enviar("PUT", ROTA, t, json("documento", CPF)))).as("documento diferente do da conta").isEqualTo(409);
+		assertThat(versoes(c.clienteId())).isEqualTo(antes);
+		assertThat(status(enviar("PUT", ROTA, t, json("responsavel_telefone", "11911110001")))).as("o resto segue livre").isEqualTo(200);
+		assertThat(status(enviar("PUT", ROTA, t, json("tipo_pessoa", "juridica", "documento", CNPJ)))).as("repor o mesmo documento da conta não é troca")
+				.isEqualTo(200);
 	}
 
 	@Test

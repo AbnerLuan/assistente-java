@@ -75,6 +75,8 @@ class IsolamentoPorClienteNoFonteTest {
 
 	/** Threads que não tocam em tabela de negócio: a lista é fechada (arquivo novo com thread entra aqui só com motivo). */
 	private static final List<String> SEM_BANCO = List.of(
+			// spec D (D1): a busca de CEP roda o pedido ao ViaCEP numa thread só para cobrir o limite TOTAL de 3 s; não toca em banco
+			"br/com/confirmia/assistente/base/equipe/cadastral/BuscaDeCep.java",
 			// espera o prazo do desligamento do Spring: só chama stop()
 			"br/com/confirmia/assistente/webhook/DrenagemDoWebhook.java",
 			// F3a: o laço fica fora de qualquer cliente de propósito; cada volta liga o cliente pelo PercursoDosClientes

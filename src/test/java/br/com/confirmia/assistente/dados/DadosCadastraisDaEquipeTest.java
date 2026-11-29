@@ -53,6 +53,25 @@ class DadosCadastraisDaEquipeTest extends BaseDaAtivacao {
 	}
 
 	@Test
+	void a_aprovacao_preenche_so_o_que_esta_vazio_e_nao_apaga_o_que_o_cliente_pendente_salvou() {
+		var p = novoPendente("ana.souza@clinica.com.br");
+		preencherEEnviar(p, "Clínica Aurora");
+		var salvo = enviar("PUT", "/api/conta/dados-cadastrais", p.sessao(),
+				json("responsavel_telefone", "11911110001", "cep", "01001000", "nome_do_negocio", "Nome do Cliente"));
+		assertThat(status(salvo)).as(texto(salvo)).isEqualTo(200);
+		garantirOPlanoDaAprovacao();
+		assertThat(status(aprovarNoPlano(p.clienteId(), PLANO_DA_APROVACAO))).isEqualTo(200);
+		var linhas = linhasNaCamada("SELECT * FROM equipe.dados_cadastrais WHERE cliente_id = ? ORDER BY versao", p.clienteId());
+		assertThat(linhas).hasSize(2);
+		assertThat(linhas.get(1)).containsEntry("origem", "aprovacao").containsEntry("responsavel_telefone", "11911110001").containsEntry("cep", "01001000")
+				.containsEntry("nome_do_negocio", "Nome do Cliente").as("o que estava vazio vem do formulário")
+				.containsEntry("nome_legal", "Clínica Aurora Estética Ltda")
+				.containsEntry("documento", "11222333000181").containsEntry("responsavel_nome", "Dra. Ana");
+		assertThat(linhasNaCamada("SELECT razao_social, documento FROM equipe.conta WHERE cliente_id = ?", p.clienteId()).getFirst())
+				.containsEntry("razao_social", "Clínica Aurora Estética Ltda").containsEntry("documento", "11222333000181");
+	}
+
+	@Test
 	void a_equipe_le_a_vigente_com_o_historico_e_os_campos_alterados_e_grava_com_o_membro() {
 		var c = criarCliente("Clínica A", "a@exemplo.com.br");
 		var vazia = enviar("GET", rota(c.clienteId()), tokenDaEquipe(), (String) null);

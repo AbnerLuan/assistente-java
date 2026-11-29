@@ -23,6 +23,7 @@ public final class CepFalso implements AutoCloseable {
 	private volatile int statusFixo;
 	private volatile String corpoFixo = "";
 	private volatile long demora;
+	private volatile boolean gotejar;
 
 	public CepFalso() {
 		try {
@@ -48,6 +49,7 @@ public final class CepFalso implements AutoCloseable {
 		statusFixo = 0;
 		corpoFixo = "";
 		demora = 0;
+		gotejar = false;
 		pedidos.clear();
 	}
 
@@ -58,6 +60,11 @@ public final class CepFalso implements AutoCloseable {
 
 	public void demorar(long milissegundos) {
 		this.demora = milissegundos;
+	}
+
+	/** Responde 200 e pinga um byte por segundo por 8 s: cada leitura chega a tempo, o total não. */
+	public void gotejar(boolean ligado) {
+		this.gotejar = ligado;
 	}
 
 	public List<String> pedidos() {
@@ -78,6 +85,25 @@ public final class CepFalso implements AutoCloseable {
 		}
 		catch (InterruptedException interrompido) {
 			Thread.currentThread().interrupt();
+			return;
+		}
+		if (gotejar) {
+			try {
+				troca.getResponseHeaders().add("Content-Type", "application/json");
+				troca.sendResponseHeaders(200, 0);
+				var saida = troca.getResponseBody();
+				for (int i = 0; i < 8; i++) {
+					saida.write(' ');
+					saida.flush();
+					Thread.sleep(1000);
+				}
+			}
+			catch (IOException | InterruptedException clienteSaiu) {
+				// o prazo estourou do lado de lá
+			}
+			finally {
+				troca.close();
+			}
 			return;
 		}
 		int status = 200;

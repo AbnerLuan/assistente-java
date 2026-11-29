@@ -26,6 +26,8 @@ public class DadosNoAsaas {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 
+	/** Um envio por vez por cliente: a leitura da versão vigente e o POST acontecem sob o mesmo lock, então um envio atrasado nunca leva dado mais velho que o de outro. */
+	private final java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.locks.ReentrantLock> travas = new java.util.concurrent.ConcurrentHashMap<>();
 	private final ClienteDoAsaas asaas;
 	private final RepositorioDosDados dados;
 
@@ -87,6 +89,17 @@ public class DadosNoAsaas {
 	}
 
 	private boolean enviar(long clienteId) {
+		var trava = travas.computeIfAbsent(clienteId, id -> new java.util.concurrent.locks.ReentrantLock());
+		trava.lock();
+		try {
+			return enviarSobTrava(clienteId);
+		}
+		finally {
+			trava.unlock();
+		}
+	}
+
+	private boolean enviarSobTrava(long clienteId) {
 		var preparo = ContextoDoCliente.naCamadaDaEquipe(() -> {
 			var conta = dados.contaNoAsaas(clienteId);
 			if (conta.isEmpty() || conta.get().asaasClienteId() == null) {

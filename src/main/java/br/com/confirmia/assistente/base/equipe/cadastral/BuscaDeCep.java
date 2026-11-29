@@ -32,13 +32,16 @@ public class BuscaDeCep {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 	private static final JsonMapper JSON = JsonMapper.builder().build();
+	private static final java.util.concurrent.Executor EXECUTOR = r -> Thread.ofVirtual().name("busca-de-cep").start(r);
 
 	private final String url;
 	private final CloseableHttpClient http;
+	private final Duration prazo;
 
 	BuscaDeCep(@Value("${assistente.cep.url:https://viacep.com.br/ws}") String url, @Value("${assistente.cep.prazo:3s}") Duration prazo) {
 		this.url = url.strip().replaceAll("/+$", "");
 		this.http = ClienteHttp.criar(prazo);
+		this.prazo = prazo;
 	}
 
 	@PreDestroy
@@ -49,11 +52,35 @@ public class BuscaDeCep {
 	/** O resultado: {@code estado} e, só no {@code achado}, o endereço. */
 	public Map<String, @Nullable Object> buscar(String cep) {
 		var saida = new LinkedHashMap<String, @Nullable Object>();
+		var pedido = new org.apache.hc.client5.http.classic.methods.HttpGet(URI.create(url + "/" + cep + "/json/"));
 		try {
-			var pedido = ClassicHttpRequests.create("GET", URI.create(url + "/" + cep + "/json/"));
 			pedido.addHeader("Accept", "application/json");
-			Object[] lida = http.execute(pedido,
-					r -> new Object[]{r.getCode(), r.getEntity() == null ? "" : EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8)});
+			// O limite vale para o pedido INTEIRO (conexão, cabeçalho e corpo): o prazo do cliente HTTP é por leitura, e uma resposta que pinga um byte por vez não o estouraria nunca
+			var andamento = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+				try {
+					return http.execute(pedido,
+							r -> new Object[]{r.getCode(), r.getEntity() == null ? "" : EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8)});
+				}
+				catch (IOException erro) {
+					throw new java.io.UncheckedIOException(erro);
+				}
+			}, EXECUTOR);
+			Object[] lida;
+			try {
+				lida = andamento.get(prazo.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+			}
+			catch (java.util.concurrent.TimeoutException estourou) {
+				pedido.abort();
+				return indisponivel(saida, "tempo esgotado");
+			}
+			catch (java.util.concurrent.ExecutionException falhou) {
+				return indisponivel(saida, falhou.getCause() == null ? "falha" : falhou.getCause().getClass().getSimpleName());
+			}
+			catch (InterruptedException interrompido) {
+				Thread.currentThread().interrupt();
+				pedido.abort();
+				return indisponivel(saida, "interrompida");
+			}
 			int status = (Integer) lida[0];
 			if (status == 404 || status == 400) {
 				saida.put("estado", "nao_encontrado");
@@ -79,7 +106,7 @@ public class BuscaDeCep {
 			saida.put("codigo_ibge", texto(no, "ibge"));
 			return saida;
 		}
-		catch (IOException | RuntimeException erro) {
+		catch (RuntimeException erro) {
 			// só o tipo: a mensagem pode trazer a URL (e nela o CEP)
 			return indisponivel(saida, erro.getClass().getSimpleName());
 		}

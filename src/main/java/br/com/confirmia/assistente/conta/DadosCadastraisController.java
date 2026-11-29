@@ -38,8 +38,10 @@ class DadosCadastraisController {
 	private final DadosCadastrais dados;
 	private final BuscaDeCep cep;
 	private final Permissoes permissoes;
+	private final ContaDoCliente conta;
 
-	DadosCadastraisController(DadosCadastrais dados, BuscaDeCep cep, Permissoes permissoes) {
+	DadosCadastraisController(DadosCadastrais dados, BuscaDeCep cep, Permissoes permissoes, ContaDoCliente conta) {
+		this.conta = conta;
 		this.dados = dados;
 		this.cep = cep;
 		this.permissoes = permissoes;
@@ -47,7 +49,7 @@ class DadosCadastraisController {
 
 	private boolean responsavel(Sessao sessao) {
 		Map<String, String> funcoes = sessao.dono() ? permissoes.doMaster() : permissoes.efetivas(sessao.usuarioId());
-		return Permissoes.ehResponsavel(funcoes);
+		return Permissoes.ehResponsavel(funcoes) || (sessao.usuarioId() != null && conta.responsavelDoPendente(sessao.usuarioId()));
 	}
 
 	private static boolean verComo(Sessao sessao) {
