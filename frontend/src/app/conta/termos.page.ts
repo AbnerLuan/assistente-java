@@ -40,7 +40,7 @@ import { ContaService } from './conta.service';
       <div>
         <h1 class="otz-cabecalho-pagina__titulo">Termos</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
-          Os documentos do serviço. O termo de risco da conexão precisa estar aceito antes de conectar o número.
+          Os documentos do serviço. O termo de conexão do WhatsApp precisa estar aceito antes de conectar o número.
         </p>
       </div>
     </header>
