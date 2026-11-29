@@ -1,7 +1,7 @@
 # O — Operação por cliente: as telas da equipe dentro da ficha de cada cliente
 
-Origem: pedido do dono, 29/11/2026 (`docs/pedidos/2026-11-28-ajustes/spec-o-operacao-por-cliente.md`). Seis entregas, uma branch e um PR cada, na ordem
-**O1 → O6** (`spec-o1-nomes-e-menu`, `spec-o2-...` etc.). Esta spec fecha o que vale para todas e detalha a **O1** (implementada); as demais ficam em escopo e CAs, e quem
+Origem: pedido do dono, 29/11/2026 (`docs/pedidos/2026-11-28-ajustes/spec-o-operacao-por-cliente.md`). Sete entregas, uma branch e um PR cada, na ordem
+**O1 → O7** (`spec-o1-nomes-e-menu`, `spec-o2-...` etc.). Esta spec fecha o que vale para todas e detalha a **O1** (implementada); as demais ficam em escopo e CAs, e quem
 as implementar completa os arquivos e as decisões de detalhe em `docs/pendencias.md` ("Spec O").
 
 ## Objetivo
@@ -71,8 +71,18 @@ nova (próxima migração livre, sem `tenant_id`, schema `equipe`, só inclusão
 Ficha › **Técnico**: Conversas (técnico) do cliente e Logs filtrados por aquele cliente (por `tenant_id` e pelos números dele), com nível e período; logs sem cliente só em
 Administração › Logs. Administração › Logs e Auditoria ganham o filtro "por cliente". Quando cada aba existir (D8), o item sai do grupo "Deu Retorno (demonstração)".
 
+### O7 — Mais de um WhatsApp por cliente (pedido do dono, 29/11, 18h22: entra na V1)
+1. Em **Acessos do cliente** (O5), a função "Números de WhatsApp" com um limite (padrão 1). A equipe aumenta o limite por cliente, com motivo; o preço do número adicional é
+   combinado à parte por enquanto (sem cobrança automática; deixar o campo de preço por número em Planos e preços para a cobrança usar depois).
+2. **Meu WhatsApp** (página do número da O3) vira lista quando o cliente tem mais de um: cada número com estado, apelido ("Recepção", "Dra. Ana") e "Conectar outro número"
+   enquanto não atingir o limite; atingido, o botão some com a frase "Fale com a gente para liberar mais números".
+3. **Seletor de número** onde hoje se assume um só: Configurar a IA (cada número tem a sua configuração; botão "Copiar a configuração de outro número"), Conversas (filtro por
+   número, padrão "Todos"), Início e Relatórios (padrão "Todos", com a opção de ver um número) e números ignorados (por número).
+4. Termo de conexão: aceito uma vez por cliente vale para os números novos (conferir com o `exige_novo_aceite` do manifesto dos termos); cada número novo passa pelo QR.
+5. A equipe vê e opera todos os números do cliente na ficha (O3), como hoje na página do número.
+
 ## Fora do escopo
-- Mais de um WhatsApp por cliente e provedor de IA por cliente (V2).
+- Cobrança automática do número adicional (o preço fica cadastrado; cobrar depois) e provedor de IA por cliente (V2).
 - Responder conversa pelo painel da equipe (continua pelo celular do cliente).
 - Mudar o isolamento do banco.
 - Renomear `cliente.nome` no banco (D9) e qualquer migração na O1.
@@ -81,7 +91,7 @@ Administração › Logs. Administração › Logs e Auditoria ganham o filtro "
 - **O1:** `frontend/src/app/layout/shell.ts` (grupo `data-grupo="demonstracao"`, item `oculto`, `menuDemonstracao`/`menuSolto`); `frontend/src/app/core/nome-do-cliente.ts` (novo);
   `equipe/clientes.page.ts`, `ficha-cliente.page.ts`, `cobranca-do-cliente.page.ts`, `aceite-manual.page.ts` (exibição); `CatalogoDePermissoes.java` (rótulo);
   `src/test/resources/catalogo-python.json` e `golden/atendimento/get-api-eu.json`; `docs/guias/guia-atendimento.md`; `docs/reestruturacao/inventario-rotas.md`; `novidades.md`.
-- **O2 a O6:** front em `frontend/src/app/equipe/` (ficha com abas, Acessos do cliente, fila geral), `atendimento/`, `numeros/numero/*`, `cliente/whatsapp.page.ts`,
+- **O2 a O7:** front em `frontend/src/app/equipe/` (ficha com abas, Acessos do cliente, fila geral), `atendimento/`, `numeros/numero/*`, `cliente/whatsapp.page.ts`,
   `cliente/inicio.page.ts`, `cliente/relatorios/`; back: a barreira da spec P passa a consultar "equipe em sessão de acesso" e "função liberada para o cliente", tabela de funções
   liberadas (schema `equipe`), fila geral na camada da equipe (só contagens e ids) e filtro de log por cliente. Migrações novas a partir da V37 (a O1 não usa nenhuma).
 
@@ -100,6 +110,10 @@ Administração › Logs. Administração › Logs e Auditoria ganham o filtro "
 - **CAO5.2** Ligar Envio em massa para um cliente faz o item aparecer no painel dele e as rotas aceitarem; desligar faz sumir e as rotas recusarem; as duas ações exigem motivo e ficam
   registradas.
 - **CAO6.1** Logs na ficha só trazem linhas daquele cliente (teste com linhas de dois clientes).
+- **CAO7.1** Com limite 1, "Conectar outro número" não aparece e a rota de criar número recusa (403).
+- **CAO7.2** Com limite 2, o cliente conecta o segundo número e configura a IA de cada um separadamente.
+- **CAO7.3** Conversas, Início e Relatórios somam todos os números em "Todos" e mostram só um quando filtrado.
+- **CAO7.4** O cliente nunca vê nem opera número de outro cliente (teste de isolamento).
 - **CAO.T** Para cada aba nova: um usuário de um cliente nunca recebe dados de outro, e um usuário de cliente nunca alcança função técnica não liberada (teste de isolamento e de
   permissão por rota).
 
