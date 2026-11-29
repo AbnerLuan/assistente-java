@@ -782,6 +782,9 @@
   "GET /api/equipe/cadastros": {
    "classe": "equipe"
   },
+  "GET /api/equipe/cadastros/aprovados": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/cadastros/{id}": {
    "classe": "equipe"
   },

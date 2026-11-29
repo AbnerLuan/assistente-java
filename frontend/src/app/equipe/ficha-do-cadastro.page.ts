@@ -7,6 +7,8 @@ import { mensagemErro } from '../shared/erro';
 import { CobrancaDaEquipeService, PlanoDaEquipe } from './cobranca.service';
 import { EquipeService } from './equipe.service';
 import { rotuloDaFaixa } from './faixas';
+import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
+import { dataHoraSp, documentoLegivel, linkDoWhatsapp, rotuloDoNicho, whatsappLegivel } from '../shared/formatos-da-equipe';
 
 const ROTULOS: Record<CampoDoFormulario, string> = {
   nome_da_clinica: 'Nome da clínica',
@@ -27,7 +29,7 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
 // motivo de 3 a 500 caracteres, que fica só com a equipe (a pessoa recebe um e-mail neutro).
 @Component({
   selector: 'app-ficha-do-cadastro-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ProximoPassoDaEquipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -46,7 +48,9 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
     <header class="otz-cabecalho-pagina">
       <div>
         <h1 class="otz-cabecalho-pagina__titulo">Ficha do cadastro</h1>
-        <p class="otz-cabecalho-pagina__subtitulo"><a routerLink="/equipe/cadastros">Voltar para a fila</a></p>
+      </div>
+      <div class="otz-cabecalho-pagina__acoes">
+        <a class="otz-botao otz-botao--secundario" data-voltar routerLink="/equipe/cadastros">Voltar para a fila</a>
       </div>
     </header>
 
@@ -65,19 +69,30 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
         </div>
         <dl class="otz-grade">
           <div><dt>Responsável</dt><dd data-responsavel>{{ f.responsavel.nome }} ({{ f.responsavel.email }})</dd></div>
-          <div><dt>Cadastro criado em</dt><dd>{{ f.criado_em }}</dd></div>
+          <div><dt>Cadastro criado em</dt><dd data-criado-em>{{ data(f.criado_em) }}</dd></div>
           <div>
             <dt>Formulário</dt>
-            <dd data-estado-do-formulario>{{ f.formulario.estado === 'enviado' ? 'Enviado em ' + f.formulario.enviado_em : f.formulario.estado === 'rascunho' ? 'Em preenchimento' : 'Não preenchido' }}</dd>
+            <dd data-estado-do-formulario>{{ f.formulario.estado === 'enviado' ? 'Enviado em ' + data(f.formulario.enviado_em) : f.formulario.estado === 'rascunho' ? 'Em preenchimento' : 'Não preenchido' }}</dd>
           </div>
           <div>
             <dt>Aceites</dt>
             <dd data-aceites>{{ f.aceites_em_dia ? 'Todos os documentos vigentes aceitos' : 'Há documentos vigentes sem aceite' }}</dd>
           </div>
+          @if (f.aprovado_em) {
+            <div><dt>Aprovado</dt><dd data-aprovado>{{ f.aprovado_por ? 'por ' + f.aprovado_por + ' em ' : 'em ' }}{{ data(f.aprovado_em) }}</dd></div>
+          }
+          @if (f.recusado_em) {
+            <div><dt>Recusado em</dt><dd data-recusado>{{ data(f.recusado_em) }}</dd></div>
+          }
           @if (f.motivo_da_recusa) {
             <div><dt>Motivo da recusa</dt><dd data-motivo>{{ f.motivo_da_recusa }}</dd></div>
           }
         </dl>
+        @if (f.aprovado_em && f.situacao !== 'pendente') {
+          <div class="otz-secao__acoes">
+            <a class="otz-botao otz-botao--secundario" data-ficha-do-cliente [routerLink]="['/equipe/clientes', f.id]">Ficha do cliente</a>
+          </div>
+        }
         @if (f.abaixo_do_criterio) {
           <div class="otz-mensagem otz-mensagem--aviso" role="status" data-abaixo>
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i
@@ -104,6 +119,10 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
         }
       </section>
 
+      @if (f.proximo_passo === 'aplicar_modelo') {
+        <app-proximo-passo-da-equipe [clienteId]="f.id" [nicho]="f.nicho" />
+      }
+
       <section class="otz-card" aria-labelledby="ficha-respostas">
         <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-respostas">Respostas do formulário</h2></div>
         <dl class="otz-grade">
@@ -111,7 +130,17 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
             @if (f.respostas[campo]) {
               <div [attr.data-resposta]="campo">
                 <dt>{{ rotulos[campo] }}</dt>
-                <dd class="ficha__resposta">{{ campo === 'conversas_por_dia' ? rotuloDaFaixa(f.respostas[campo]!) : f.respostas[campo] }}</dd>
+                @if (campo === 'whatsapp') {
+                  <dd class="ficha__resposta" data-whatsapp>
+                    @if (linkDoWhatsapp(f.respostas[campo]); as link) {
+                      <a [href]="link" target="_blank" rel="noopener noreferrer">{{ whatsappLegivel(f.respostas[campo]) }}</a>
+                    } @else {
+                      {{ f.respostas[campo] }}
+                    }
+                  </dd>
+                } @else {
+                  <dd class="ficha__resposta">{{ campo === 'conversas_por_dia' ? rotuloDaFaixa(f.respostas[campo]!) : campo === 'documento' ? documentoLegivel(f.respostas[campo]) : campo === 'nicho' ? rotuloDoNicho(f.respostas[campo]) : f.respostas[campo] }}</dd>
+                }
               </div>
             }
           }
@@ -171,6 +200,11 @@ export class FichaDoCadastroPage {
   protected readonly campos = Object.keys(ROTULOS) as CampoDoFormulario[];
   protected readonly rotulos = ROTULOS;
   protected readonly rotuloDaFaixa = rotuloDaFaixa;
+  protected readonly data = dataHoraSp;
+  protected readonly linkDoWhatsapp = linkDoWhatsapp;
+  protected readonly whatsappLegivel = whatsappLegivel;
+  protected readonly documentoLegivel = documentoLegivel;
+  protected readonly rotuloDoNicho = rotuloDoNicho;
   protected readonly ficha = signal<FichaDoCadastro | null>(null);
   protected readonly carregando = signal(true);
   protected readonly erroCarga = signal<string | null>(null);

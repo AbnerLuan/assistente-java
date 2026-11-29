@@ -11,6 +11,7 @@ import {
   InicioService,
 } from './inicio.service';
 import { PainelDoClienteService, PassoDoInicio } from './painel-do-cliente.service';
+import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
 
 // O apoio do passo do termo para quem não é o responsável (W4): só ele aceita
@@ -295,6 +296,7 @@ export class InicioPage {
   private readonly servico = inject(InicioService);
   protected readonly painel = inject(PainelDoClienteService);
   private readonly eu = inject(EuService);
+  private readonly auth = inject(AuthService);
 
   protected readonly periodos: DiasDoInicio[] = [7, 30];
   protected readonly dias = signal<DiasDoInicio>(7);
@@ -338,7 +340,8 @@ export class InicioPage {
     // Pedido do dono (28/11, spec 2, item 4): o primeiro nome da pessoa (/api/eu) e o nome da clínica
     const c = this.painel.painel()?.cliente;
     const clinica = c?.nome_exibicao || c?.nome;
-    const pessoa = (this.eu.eu()?.nome ?? '').trim().split(/\s+/)[0];
+    // Spec K1: no "Ver como" o /api/eu é o da equipe ("Administrador"): a saudação é a do cliente, só com o nome da clínica
+    const pessoa = this.auth.emModoAcesso() ? '' : (this.eu.eu()?.nome ?? '').trim().split(/\s+/)[0];
     const ola = pessoa ? `Olá, ${pessoa}.` : clinica ? `Olá, ${clinica}.` : 'Olá.';
     const ia = pessoa && clinica ? `a IA da ${clinica}` : 'a IA';
     const n = this.pendentes();

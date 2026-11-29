@@ -43,7 +43,8 @@ export class AcessoPage {
 
   constructor() {
     const documento = inject(DOCUMENT);
-    const token = lerToken(documento.location.hash);
+    const fragmento = documento.location.hash;
+    const token = lerToken(fragmento);
     const janela = documento.defaultView;
     janela?.history.replaceState(
       janela.history.state,
@@ -55,8 +56,15 @@ export class AcessoPage {
       return;
     }
     this.auth.entrarComAcesso(token);
-    void this.router.navigateByUrl('/cliente', { replaceUrl: true });
+    void this.router.navigateByUrl(DESTINOS.get(lerDestino(fragmento)) ?? '/cliente', { replaceUrl: true });
   }
+}
+
+// Spec K1, G4: onde a aba abre (lista fechada; qualquer outro valor cai no Início do cliente)
+const DESTINOS = new Map([['configurar', '/cliente/configurar']]);
+
+function lerDestino(fragmento: string): string {
+  return new URLSearchParams(fragmento.replace(/^#/, '')).get('ir') ?? '';
 }
 
 // "#acesso=abc" → "abc"; vazio ou ausente → null.

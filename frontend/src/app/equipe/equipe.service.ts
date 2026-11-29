@@ -10,6 +10,7 @@ import {
   ClienteNovo,
   DecisaoDoCadastro,
   FichaDoCadastro,
+  ListaDeAprovados,
   FichaDoCliente,
   FilaDeCadastros,
 } from '../core/api';
@@ -35,6 +36,11 @@ export class EquipeService {
   // Spec C3: a fila de aprovação (só a equipe; o servidor responde 403 "master" aos demais)
   cadastros(): Observable<FilaDeCadastros> {
     return this.http.get<FilaDeCadastros>('/api/equipe/cadastros');
+  }
+
+  // Spec K1, G3: os aprovados dos últimos 7 dias
+  aprovados(): Observable<ListaDeAprovados> {
+    return this.http.get<ListaDeAprovados>('/api/equipe/cadastros/aprovados');
   }
 
   cadastro(id: number): Observable<FichaDoCadastro> {

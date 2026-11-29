@@ -1282,3 +1282,14 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - **Já com assinatura viva:** aprova sem criar outra (o plano enviado ainda é conferido). Com `cartao-na-ativacao` ligada, a assinatura já existe antes da aprovação e este é o caminho normal.
 - **Auditoria:** a aprovação passa a deixar duas linhas da equipe no cliente (a aprovação e a criação da assinatura); o teste da fila foi ajustado.
 - **Sem migração, sem rota nova:** a lista da ficha usa `GET /api/equipe/planos`; `CatalogoDePermissoes` não muda. O link "Fale com a gente" na tela Plano já existe (W3).
+
+## Spec K1 (cadastros e ficha da equipe, 29/11): decisões
+
+- 2026-11-29 · Spec K1 · decisão da sessão (recomendação, dono pediu autonomia): G3 = aba "Aprovados" em Cadastros (últimos 7 dias, a mesma conta do "N aprovado(s)", que vira link) + "Respostas do cadastro" na ficha do cliente. Rota nova `GET /api/equipe/cadastros/aprovados`, sem migração.
+- **G4, próximo passo:** o modelo do nicho só se aplica por `POST /api/atendimento/numeros/{numero_id}/modelo` (VE D10), dentro do cliente, e não há tela para isso. O botão leva ao "Ver como" (modo ver) já em Configurar a IA (`#acesso=...&ir=configurar`, lista fechada); a Ju passa a editar e aplica pela API. **Pendência:** botão "Aplicar o modelo" na Configurar a IA quando a equipe está em acesso (spec própria). Critério de "feito": algum número do cliente com `nicho_aplicado_em`; cliente sem número continua com o passo pendente.
+- **Aviso à equipe de cadastro enviado:** já existia (D20, e-mail ao `assistente.conta.email-da-equipe`; nunca WhatsApp). A K1 só põe o link da ficha e testa que não vai dado da pessoa. Se `EMAIL_DA_EQUIPE` não estiver definido na VPS, o aviso não sai (é a operação do dono conferir).
+- **Contador do menu:** já existia (U3); passou a contar só formulário enviado.
+- **Custo em reais:** a cotação já existia na tela Custos (localStorage, padrão R$ 5,50, sem rede); a ficha reutiliza (`shared/formatos-da-equipe.ts`) e diz qual usou. Uma propriedade de servidor não foi criada: seria segunda fonte da mesma taxa.
+- **"Ver como", saudação:** só o nome da clínica; o primeiro nome do responsável exigiria o `/api/eu` ou o painel levar o nome na sessão de acesso (mudança de contrato), fica para depois.
+- **Datas:** `America/Sao_Paulo`; texto sem deslocamento (colunas de texto) fica como veio. "Atualizado às HH:MM de DD/MM/AAAA" na fotografia.
+

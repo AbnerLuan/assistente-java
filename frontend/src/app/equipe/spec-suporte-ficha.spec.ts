@@ -120,7 +120,7 @@ describe('Ficha do cliente (S2)', () => {
     expect(texto(q('[data-bloco=cobranca]'))).toContain('R$ 297,00/mês');
     expect(el().querySelectorAll('[data-cobrancas] li').length).toBe(2);
     expect(texto(q('[data-bloco=numeros]'))).toContain('1 de 2');
-    expect(texto(q('[data-bloco=limites]'))).toContain('US$ 17,00 de US$ 20,00 (85%)');
+    expect(texto(q('[data-bloco=limites]'))).toContain('R$ 93,50 de R$ 110,00 (85%)');
     expect(texto(q('[data-avisos]'))).toContain('Custo de IA do mês: 1 no mês');
     expect(texto(q('[data-acessos]'))).toContain('Ju');
     expect(texto(q('[data-acessos]'))).toContain('conferir a pedido');
@@ -132,7 +132,7 @@ describe('Ficha do cliente (S2)', () => {
     criar();
     http.expectOne('/api/equipe/suporte/clientes/1').flush(FICHA);
     f.detectChanges();
-    expect(texto(q('[data-cobranca-link]'))).toContain('Cobrança do cliente');
+    expect(texto(q('[data-cobranca-link]'))).toContain('Abrir cobrança');
     expect(q('[data-cobranca-link] a')?.getAttribute('href')).toBe('/equipe/clientes/1/cobranca');
     expect(el().querySelectorAll('[data-bloco=cobranca] button').length).toBe(0);
   });

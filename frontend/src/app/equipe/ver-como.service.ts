@@ -15,7 +15,8 @@ export class VerComoService {
   readonly abrindo = signal<number | null>(null);
   readonly erro = signal<string | null>(null);
 
-  abrir(clienteId: number): void {
+  // Spec K1, G4: com `destino`, a aba abre direto na tela pedida (hoje só a Configurar a IA); o servidor não participa, é só a primeira tela do painel do cliente.
+  abrir(clienteId: number, destino?: 'configurar'): void {
     if (this.abrindo() !== null) return;
     this.erro.set(null);
     // A aba se abre já, dentro do clique (depois de uma chamada assíncrona o navegador a trataria como pop-up); o endereço vem com a resposta
@@ -37,7 +38,10 @@ export class VerComoService {
       next: (acesso) => {
         this.abrindo.set(null);
         aba.location.href =
-          this.local.prepareExternalUrl('/acesso') + '#acesso=' + encodeURIComponent(acesso.token);
+          this.local.prepareExternalUrl('/acesso') +
+          '#acesso=' +
+          encodeURIComponent(acesso.token) +
+          (destino ? '&ir=' + destino : '');
       },
       error: (e: unknown) => {
         this.abrindo.set(null);

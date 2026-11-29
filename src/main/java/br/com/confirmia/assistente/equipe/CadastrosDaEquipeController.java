@@ -59,6 +59,23 @@ class CadastrosDaEquipeController {
 		return saida;
 	}
 
+	/** Spec K1, G3: os aprovados dos últimos 7 dias (os mesmos que a fila conta), com quem aprovou e quando, para chegar à ficha depois da decisão. */
+	@GetMapping(ROTA + "/aprovados")
+	@SoNoAtendimento
+	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
+	Map<String, Object> aprovados() {
+		var aprovados = aprovacao.aprovados();
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("aprovados_na_semana", aprovados.aprovadosNaSemana());
+		saida.put("cadastros", aprovados.cadastros().stream().map(c -> {
+			var item = resumo(c);
+			item.put("aprovado_em", c.aprovadoEm());
+			item.put("aprovado_por", c.aprovadoPor());
+			return (Map<String, Object>) item;
+		}).toList());
+		return saida;
+	}
+
 	@GetMapping(ROTA + "/{id}")
 	@SoNoAtendimento
 	@ExigePermissao(funcao = CatalogoDePermissoes.EQUIPE)
@@ -69,6 +86,9 @@ class CadastrosDaEquipeController {
 		var cadastro = aprovacao.ficha(Objects.requireNonNull(id));
 		var saida = resumo(cadastro);
 		saida.put("aprovado_em", cadastro.aprovadoEm());
+		saida.put("aprovado_por", cadastro.aprovadoPor());
+		// Spec K1, G4: o que a equipe ainda precisa fazer depois de aprovar (null quando não há)
+		saida.put("proximo_passo", aprovacao.faltaAplicarOModelo(cadastro) ? Aprovacao.PASSO_APLICAR_MODELO : null);
 		saida.put("recusado_em", cadastro.recusadoEm());
 		saida.put("motivo_da_recusa", cadastro.motivoDaRecusa());
 		saida.put("respostas", cadastro.formulario().respostas());

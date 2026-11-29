@@ -164,7 +164,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 					"rota nova da C4 (spec C), sem comportamento do Python para comparar, com state, nonce, PKCE e código de uso único aleatórios, e só com a chave assistente.conta.google.ativo ligada: coberta por GoogleFluxoTest e GoogleContaTest");
 		}
 		for (String rota : new String[]{"GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar", "GET /api/equipe/cadastros",
-				"GET /api/equipe/cadastros/{id}", "POST /api/equipe/cadastros/{id}/aprovar", "POST /api/equipe/cadastros/{id}/recusar"}) {
+				"GET /api/equipe/cadastros/aprovados", "GET /api/equipe/cadastros/{id}", "POST /api/equipe/cadastros/{id}/aprovar",
+				"POST /api/equipe/cadastros/{id}/recusar"}) {
 			m.put(rota,
 					"rota nova da C3 (spec C), sem comportamento do Python para comparar, com datas e ids gerados (a aprovação leva o plano e cria a assinatura em teste, spec B): coberta por FormularioDeAtivacaoTest, FilaDeAprovacaoTest e AprovacaoComPlanoTest");
 		}

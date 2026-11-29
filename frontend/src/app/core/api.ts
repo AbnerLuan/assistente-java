@@ -1156,8 +1156,20 @@ export interface AtendimentoDeSuporte {
   membro: string;
 }
 
+// Spec K1: o cadastro por trás do cliente (clínica e responsável, do formulário) e o que a equipe ainda precisa fazer depois de aprovar.
+export interface FichaCadastro {
+  clinica: string | null;
+  responsavel: { nome: string; email: string; whatsapp: string | null };
+  formulario_estado: 'nenhum' | 'rascunho' | 'enviado';
+  aprovado_por: string | null;
+}
+
+export type ProximoPassoDaEquipe = 'aplicar_modelo';
+
 export interface FichaDoCliente {
   cliente: { id: number; nome: string; situacao: string; criado_em: string | null };
+  cadastro?: FichaCadastro | null;
+  proximo_passo?: ProximoPassoDaEquipe | null;
   conta: FichaConta | null;
   assinatura: FichaAssinatura | null;
   resumo: Omit<ClienteDoSuporte, 'id' | 'nome' | 'situacao'> | null;
@@ -1263,8 +1275,22 @@ export interface FilaDeCadastros {
   cadastros: ResumoDoCadastro[];
 }
 
+// Spec K1, G3: os aprovados dos últimos 7 dias (GET /api/equipe/cadastros/aprovados), com quem aprovou e quando.
+export interface AprovadoDoCadastro extends ResumoDoCadastro {
+  aprovado_em: string | null;
+  aprovado_por: string | null;
+}
+
+export interface ListaDeAprovados {
+  aprovados_na_semana: number;
+  cadastros: AprovadoDoCadastro[];
+}
+
 export interface FichaDoCadastro extends ResumoDoCadastro {
   aprovado_em: string | null;
+  // Spec K1: quem aprovou (nome do membro) e o próximo passo da equipe (null quando não há)
+  aprovado_por?: string | null;
+  proximo_passo?: ProximoPassoDaEquipe | null;
   recusado_em: string | null;
   motivo_da_recusa: string | null;
   respostas: RespostasDoFormulario;

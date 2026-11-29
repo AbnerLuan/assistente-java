@@ -4,8 +4,20 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CanalDoSuporte, FichaDoCliente } from '../core/api';
 import { mensagemErro } from '../shared/erro';
-import { formatarUsd } from '../shared/moeda';
+import {
+  cotacaoDoDolar,
+  dataHoraSp,
+  documentoLegivel,
+  horaSp,
+  linkDoWhatsapp,
+  rotuloDaOrigem,
+  rotuloDoNicho,
+  diaSp,
+  whatsappLegivel,
+} from '../shared/formatos-da-equipe';
+import { formatarBrl } from '../shared/moeda';
 import { EquipeService } from './equipe.service';
+import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
 import { VerComoService } from './ver-como.service';
 
 const CANAIS: { valor: CanalDoSuporte; rotulo: string }[] = [
@@ -28,7 +40,7 @@ const RESUMO_MAXIMO = 500;
 // O registro de atendimento (D6) não se edita; o resumo é texto livre e o aviso da D7 fica sempre à vista, junto do campo. As ações de cobrança são as da assinatura (D5).
 @Component({
   selector: 'app-ficha-cliente-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ProximoPassoDaEquipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -63,11 +75,21 @@ const RESUMO_MAXIMO = 500;
       margin: 0;
       overflow-wrap: anywhere;
     }
+    .ficha__dl dd.ficha__email {
+      overflow-wrap: break-word;
+    }
+    .ficha__responsavel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--otz-space-sm);
+      margin: var(--otz-space-xs) 0 0;
+    }
   `,
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo">{{ ficha()?.cliente?.nome ?? 'Ficha do cliente' }}</h1>
+        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || ficha()?.cliente?.nome || 'Ficha do cliente' }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           @if (ficha(); as f) {
             Situação: {{ f.cliente.situacao }}
@@ -75,6 +97,17 @@ const RESUMO_MAXIMO = 500;
             O que a equipe precisa para atender um chamado.
           }
         </p>
+        @if (ficha()?.cadastro; as c) {
+          <p class="ficha__responsavel" data-responsavel>
+            <span>Responsável: {{ c.responsavel.nome }}</span>
+            @if (c.responsavel.whatsapp) {
+              <span data-whatsapp>{{ whatsapp(c.responsavel.whatsapp) }}</span>
+              @if (linkDoWhatsapp(c.responsavel.whatsapp); as link) {
+                <a class="otz-botao otz-botao--secundario" data-abrir-conversa [href]="link" target="_blank" rel="noopener noreferrer">Abrir conversa</a>
+              }
+            }
+          </p>
+        }
       </div>
       <div class="otz-cabecalho-pagina__acoes">
         <button
@@ -86,6 +119,9 @@ const RESUMO_MAXIMO = 500;
         >
           Ver como
         </button>
+        @if (ficha()?.cadastro) {
+          <a class="otz-botao otz-botao--secundario" data-respostas-do-cadastro [routerLink]="['/equipe/cadastros', clienteId]">Respostas do cadastro</a>
+        }
         <a class="otz-botao otz-botao--secundario" routerLink="/equipe/clientes">Voltar à lista</a>
       </div>
     </header>
@@ -101,6 +137,9 @@ const RESUMO_MAXIMO = 500;
         <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
       </div>
     } @else if (ficha(); as f) {
+      @if (f.proximo_passo === 'aplicar_modelo') {
+        <app-proximo-passo-da-equipe [clienteId]="clienteId" [nicho]="f.conta?.nicho ?? null" [comLinkDasRespostas]="!!f.cadastro" />
+      }
       <div class="ficha__grade">
         <section class="otz-card" aria-labelledby="ficha-conta" data-bloco="conta">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-conta">Conta</h2></div>
@@ -109,13 +148,13 @@ const RESUMO_MAXIMO = 500;
               <dt>Razão social</dt>
               <dd>{{ c.razao_social ?? '—' }}</dd>
               <dt>Documento</dt>
-              <dd>{{ c.documento ?? '—' }}</dd>
+              <dd data-documento>{{ documento(c.documento) }}</dd>
               <dt>E-mail de cobrança</dt>
-              <dd>{{ c.email_cobranca ?? '—' }}</dd>
+              <dd class="ficha__email" data-email>{{ c.email_cobranca ?? '—' }}</dd>
               <dt>Nicho</dt>
-              <dd>{{ c.nicho ?? '—' }}</dd>
+              <dd data-nicho>{{ nicho(c.nicho) }}</dd>
               <dt>Origem</dt>
-              <dd>{{ c.origem ?? '—' }}</dd>
+              <dd data-origem>{{ origem(c.origem) }}</dd>
               <dt>Aprovado em</dt>
               <dd>{{ data(c.aprovado_em) }}</dd>
               <dt>Cadastrado em</dt>
@@ -149,9 +188,10 @@ const RESUMO_MAXIMO = 500;
           } @else {
             <p data-sem-assinatura>Sem assinatura.</p>
           }
-          <p class="otz-campo__ajuda" data-cobranca-link>
-            <a [routerLink]="['/equipe/clientes', clienteId, 'cobranca']">Cobrança do cliente: cortesia, baixa manual, suspender, reativar, cancelar e ligar no Asaas</a>
-          </p>
+          <div class="otz-secao__acoes" data-cobranca-link>
+            <a class="otz-botao otz-botao--secundario" data-abrir-cobranca [routerLink]="['/equipe/clientes', clienteId, 'cobranca']">Abrir cobrança</a>
+          </div>
+          <p class="otz-campo__ajuda">Cortesia, baixa manual, suspender, reativar, cancelar e ligar no Asaas.</p>
         </section>
 
         <section class="otz-card" aria-labelledby="ficha-numeros" data-bloco="numeros">
@@ -160,7 +200,7 @@ const RESUMO_MAXIMO = 500;
             <dl class="ficha__dl">
               <dt>Conectados</dt>
               <dd>{{ r.numeros_conectados ?? '—' }} de {{ r.numeros_total ?? '—' }}</dd>
-              <dt>Pior status</dt>
+              <dt>Situação da conexão</dt>
               <dd>{{ r.numero_pior_status ?? '—' }}</dd>
               <dt>Última recebida</dt>
               <dd>{{ data(r.ultima_recebida_em) }}</dd>
@@ -171,7 +211,7 @@ const RESUMO_MAXIMO = 500;
               <dt>Dia do teste</dt>
               <dd>{{ r.dia_do_teste ?? '—' }}</dd>
             </dl>
-            <p class="otz-campo__ajuda">Fotografia de {{ data(r.calculado_em) }}.</p>
+            <p class="otz-campo__ajuda" data-atualizado>Atualizado às {{ hora(r.calculado_em) }} de {{ diaDaFoto(r.calculado_em) }}.</p>
           } @else {
             <p data-sem-fotografia>A primeira fotografia deste cliente ainda não foi tirada.</p>
           }
@@ -183,9 +223,10 @@ const RESUMO_MAXIMO = 500;
             <dl class="ficha__dl">
               <dt>Custo de IA do mês</dt>
               <dd>
-                {{ custo(r.custo_ia_mes_usd) }}@if (r.limite_custo_ia_usd !== null) { de {{ custo(r.limite_custo_ia_usd) }} ({{ r.custo_ia_percentual ?? 0 }}%) }
+                <span data-custo>{{ custo(r.custo_ia_mes_usd) }}@if (r.limite_custo_ia_usd !== null) { de {{ custo(r.limite_custo_ia_usd) }} ({{ r.custo_ia_percentual ?? 0 }}%) }</span>
               </dd>
             </dl>
+            <p class="otz-campo__ajuda" data-cotacao>Em reais pela cotação de {{ reaisDe(cotacao) }} por dólar, a mesma da tela Custos (estimativa, sem consulta externa).</p>
           }
           @if (tiposDeAviso(f).length) {
             <ul class="ficha__lista" data-avisos>
@@ -382,10 +423,18 @@ export class FichaClientePage {
     return CANAIS.find((c) => c.valor === canal)?.rotulo ?? canal;
   }
 
-  // "2026-10-15T13:50:00" -> "15/10/2026 13:50"
-  protected data(iso: string | null): string {
-    const m = iso?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
-    return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}` : '—';
+  protected readonly data = dataHoraSp;
+  protected readonly hora = horaSp;
+  protected readonly diaDaFoto = diaSp;
+  protected readonly documento = documentoLegivel;
+  protected readonly nicho = rotuloDoNicho;
+  protected readonly origem = rotuloDaOrigem;
+  protected readonly whatsapp = whatsappLegivel;
+  protected readonly linkDoWhatsapp = linkDoWhatsapp;
+  protected readonly cotacao = cotacaoDoDolar();
+
+  protected reaisDe(valor: number): string {
+    return formatarBrl(valor);
   }
 
   // "2026-10-15" -> "15/10/2026"
@@ -398,7 +447,8 @@ export class FichaClientePage {
     return 'R$ ' + (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  // Em reais, pela cotação que a tela Custos guarda (ou a padrão): uma estimativa, sem consulta externa
   protected custo(usd: number | null): string {
-    return formatarUsd(usd === null ? null : Number(usd));
+    return formatarBrl(usd === null ? null : Number(usd) * this.cotacao);
   }
 }
