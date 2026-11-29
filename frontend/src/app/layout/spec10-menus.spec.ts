@@ -27,19 +27,19 @@ const URL_AGUARDANDO = '/api/atendimento/aguardando';
 const COMUNS = ['Conversas', 'Números', 'Documentação'];
 const HREF_COMUNS = ['/conversas', '/numeros', '/docs'];
 // Spec 14: "Visão geral" é o primeiro item do atendimento (sessão de administrador pode tudo)
-// Spec 18: "Aguardando atendente" virou "Aguardando colaborador" e "Modo sombra" entra logo depois
-// Spec 29: no ATENDIMENTO, o item /conversas se chama "Conversas (técnico)"
-const COMUNS_NO_ATENDIMENTO = ['Conversas (técnico)', 'Números', 'Documentação'];
+// Spec 18: "Aguardando atendente" virou "Esperando a equipe" e "Modo sombra" entra logo depois
+// Spec 29: no ATENDIMENTO, o item /conversas se chama "Conversas (todas)"
+const COMUNS_NO_ATENDIMENTO = ['Conversas (todas)', 'Números', 'Documentação'];
 // Spec 26: "Envio em massa" entra logo depois de Sugestões da IA (Spec 38: era "Modo sombra")
 // Spec 38 (D2): Números vem logo depois da Visão geral; Logs, Usuários e Auditoria vão para o grupo Administração
 const MENU_ATENDIMENTO_PRINCIPAL = [
   'Visão geral',
   'Números',
   'Atendimento',
-  'Aguardando colaborador',
+  'Esperando a equipe',
   'Sugestões da IA',
   'Envio em massa',
-  'Conversas (técnico)',
+  'Conversas (todas)',
   'Documentação',
 ];
 // Estas sessões não são do dono nem têm a função logs: sem o grupo Administração (CA38.4 cobre o grupo)
@@ -168,7 +168,7 @@ describe('Spec 10: perfilDoStatus', () => {
 describe('Spec 10: menu por perfil', () => {
   beforeEach(() => configurar());
 
-  it('CA10.1 ATENDIMENTO: exatamente Visão geral, Atendimento, Aguardando colaborador, Modo sombra, Envio em massa, Conversas, Números e Documentação, nessa ordem', async () => {
+  it('CA10.1 ATENDIMENTO: exatamente Visão geral, Atendimento, Esperando a equipe, Modo sombra, Envio em massa, Conversas, Números e Documentação, nessa ordem', async () => {
     const f = await abrir();
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
@@ -408,16 +408,16 @@ describe('Spec 10: troca de perfil na mesma aba', () => {
     expect(rotulos(f)).toEqual(COMUNS);
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
-    // Sessão do dono: o grupo "Deu Retorno" (spec U3, D12; Clientes só com a chave do suporte) e o grupo Administração (Spec 38, D2) vêm no fim da barra
-    expect(rotulos(f)).toEqual([...MENU_ATENDIMENTO, 'Cadastros', 'Planos e preços', 'Prévia da régua', 'Logs', 'Usuários', 'Auditoria', 'Cores do painel']);
+    // Sessão do dono: o grupo "Deu Retorno" abre a barra (spec U3, D12 e K3; Clientes só com a chave do suporte; Cores do painel junto) e o grupo Administração (Spec 38, D2) fecha
+    expect(rotulos(f)).toEqual(['Cadastros', 'Planos e preços', 'Prévia dos avisos de cobrança', 'Cores do painel', ...MENU_ATENDIMENTO, 'Logs', 'Usuários', 'Auditoria']);
     // Spec U3, CAU3.2: a equipe no ATENDIMENTO acompanha a fila de cadastros
     http.expectOne('/api/equipe/cadastros').flush({ aprovados_na_semana: 0, cadastros: [] });
     http.expectOne(URL_AGUARDANDO).flush([{ conversa_id: 5 }]);
     await bombear(f);
     // Spec 18: o número vai no aria-label e no title do item; o contador visual é aria-hidden
     const item = contador(f)!.closest('a')!;
-    expect(item.getAttribute('aria-label')).toBe('Aguardando colaborador: 1');
-    expect(item.getAttribute('title')).toBe('Aguardando colaborador: 1');
+    expect(item.getAttribute('aria-label')).toBe('Esperando a equipe: 1');
+    expect(item.getAttribute('title')).toBe('Esperando a equipe: 1');
     expect(contador(f)!.getAttribute('aria-hidden')).toBe('true');
     f.destroy();
   });
@@ -444,7 +444,7 @@ describe('Spec 10: troca de perfil na mesma aba', () => {
 describe('Spec 10: contador de Aguardando e seletor da spec 09 continuam', () => {
   beforeEach(() => configurar());
 
-  it('contador no item Aguardando colaborador do ATENDIMENTO; fila vazia não mostra contador', async () => {
+  it('contador no item Esperando a equipe do ATENDIMENTO; fila vazia não mostra contador', async () => {
     const f = await abrir();
     responderStatus(status('ATENDIMENTO'));
     await bombear(f);
@@ -461,8 +461,8 @@ describe('Spec 10: contador de Aguardando e seletor da spec 09 continuam', () =>
     expect(c.textContent!.trim()).toBe('3');
     expect(c.closest('a')!.getAttribute('href')).toBe('/atendimento/aguardando');
     // Spec 18: o número vai no aria-label e no title do item; o contador visual é aria-hidden
-    expect(c.closest('a')!.getAttribute('aria-label')).toBe('Aguardando colaborador: 3');
-    expect(c.closest('a')!.getAttribute('title')).toBe('Aguardando colaborador: 3');
+    expect(c.closest('a')!.getAttribute('aria-label')).toBe('Esperando a equipe: 3');
+    expect(c.closest('a')!.getAttribute('title')).toBe('Esperando a equipe: 3');
     expect(c.getAttribute('aria-hidden')).toBe('true');
     expect(el(f).querySelectorAll('[data-contador]').length).toBe(1);
     f.destroy();

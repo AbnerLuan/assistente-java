@@ -392,7 +392,7 @@ describe('CA20.9 conversa: cabeçalho e Situação', () => {
     f.destroy();
   });
 
-  it('Situação (h3): tag do estado; "Aguardando colaborador" só com humano + aguardando_humano_desde; "Contato bloqueado" só bloqueado', async () => {
+  it('Situação (h3): tag do estado; "Esperando a equipe" só com humano + aguardando_humano_desde; "Contato bloqueado" só bloqueado', async () => {
     const casos: [Partial<DetalheAtendimento>, boolean, boolean][] = [
       [{ estado: 'humano', aguardando_humano_desde: '2026-10-16T09:30:00' }, true, false],
       [{ estado: 'humano', aguardando_humano_desde: null }, false, false],
@@ -408,7 +408,7 @@ describe('CA20.9 conversa: cabeçalho e Situação', () => {
       const tagAguardando = contadores.querySelector('[data-aguardando]');
       expect(!!tagAguardando, JSON.stringify(extra)).toBe(aguardando);
       if (tagAguardando) {
-        expect(texto(tagAguardando)).toBe('Aguardando colaborador');
+        expect(texto(tagAguardando)).toBe('Esperando a equipe');
         expect(tagAguardando.classList.contains('otz-tag--externo')).toBe(true);
         expect(tagAguardando.querySelector('i.pi-clock')).not.toBeNull();
       }

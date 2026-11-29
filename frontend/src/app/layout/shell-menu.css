@@ -50,6 +50,15 @@
   border-top: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
 }
 
+/* Spec K3: o grupo da equipe abre a barra; a divisória fica embaixo, separando-o do menu comum. */
+.shell__equipe {
+  margin-top: var(--otz-space-none);
+  padding-top: var(--otz-space-none);
+  padding-bottom: var(--otz-space-xs);
+  border-top: none;
+  border-bottom: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+}
+
 /* No trilho estreito o título não cabe: a borda separa o grupo e o aria-labelledby continua dando o nome. */
 .shell__grupo-titulo {
   display: none;

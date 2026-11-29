@@ -376,7 +376,7 @@ interface SituacaoPedido {
             <app-selo-estado [estado]="d.estado" [pequena]="false" />
             @if (d.estado === 'humano' && d.aguardando_humano_desde) {
               <span class="otz-tag otz-tag--externo" data-aguardando>
-                <i class="pi pi-clock" aria-hidden="true"></i>Aguardando colaborador
+                <i class="pi pi-clock" aria-hidden="true"></i>Esperando a equipe
               </span>
             }
             @if (d.bloqueado) {
@@ -468,7 +468,7 @@ interface SituacaoPedido {
           </div>
           <div class="otz-secao__acoes">
             @if (podeVerTecnica()) {
-              <!-- Spec 40, D6: a ponte para Conversas (técnico), só para quem tem a permissão -->
+              <!-- Spec 40, D6: a ponte para Conversas (todas), só para quem tem a permissão -->
               <a
                 class="otz-botao otz-botao--secundario"
                 data-ver-tecnica

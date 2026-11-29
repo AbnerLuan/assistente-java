@@ -25,8 +25,13 @@ ler datas, WhatsApp, documento e custos como pessoa, ser avisada quando um cadas
   front sem mudar contrato, então fica para depois).
 - Datas em São Paulo (`America/Sao_Paulo`), `29/11/2026 08:15`; texto sem deslocamento fica como veio. Sem migração.
 
-### K2 e K3
+### K2
 - A completar por quem implementar (ver Escopo).
+
+### K3 (decisões em `docs/pendencias.md`, "Spec K3")
+- Só front, sem contrato. Cidade e WhatsApp do responsável **não entram** (a API da lista não os entrega; ficam para spec que acrescente os campos).
+- "Dia X de 30", destaque do dia 26 em diante; custo em reais pela cotação da tela Custos; etiqueta de situação em 14 px; Atenção só quando há; busca e ordenação no navegador.
+- Menu da equipe no topo, com "Cores do painel" junto; "Termos" e "Sair" com área de botão; Cores salva ao clicar; bolhas como no WhatsApp; vocabulário novo (só textos visíveis).
 
 ## Escopo
 
@@ -85,8 +90,20 @@ ler datas, WhatsApp, documento e custos como pessoa, ser avisada quando um cadas
 - **CAK1.8** O contador do item "Cadastros" conta só os pendentes com formulário enviado.
 - **CAK1.9** Na sessão de acesso da equipe, a saudação do Início é a do cliente (nome da clínica), nunca "Administrador".
 
-### K2 e K3
-- A definir por quem implementar (CAK2.n e CAK3.n).
+### K2
+- A definir por quem implementar (CAK2.n).
+
+### K3
+- **CAK3.1** Dada a lista de clientes, então a situação (ativo, pendente, suspenso) é uma etiqueta colorida, com o texto, ao lado do nome, em 14 px no mínimo (sem texto de 11 px).
+- **CAK3.2** Dado o dia do teste, então a lista diz "Dia X de 30"; do dia 26 em diante o texto vai em destaque; dia 0 ou sem dado é traço.
+- **CAK3.3** Dado o custo de IA, então a lista o mostra em reais pela cotação da tela Custos (padrão R$ 5,50), com o percentual do limite; nunca em dólar.
+- **CAK3.4** Dado que nenhum cliente da lista pede atenção, então a coluna "Atenção" não existe; quando algum pede, ela vem logo depois do nome.
+- **CAK3.5** Dada a lista carregada, então a busca pelo nome (sem acento nem caixa) e a ordenação (servidor, nome, fim do teste, custo) funcionam no navegador, sem novo pedido.
+- **CAK3.6** Dada a tabela, então "Ficha" e "Ver como" têm espaço entre eles e a primeira coluna não tem o fundo do cabeçalho.
+- **CAK3.7** Dado o painel da equipe, então o menu abre com o bloco "Deu Retorno" (Clientes, Cadastros, Planos e preços, Prévia dos avisos de cobrança, Cores do painel); "Termos" e "Sair" sob o nome têm área de botão; e a conversa do Atendimento mostra o cliente à esquerda e a equipe (e a IA) à direita.
+- **CAK3.8** Dado "Cores do painel" da equipe, então escolher uma paleta já salva (PUT) e mostra "Cores salvas", sem botão "Salvar cores"; erro do servidor volta à paleta gravada.
+- **CAK3.9** Os textos visíveis dizem "Esperando a equipe", "Conversas (todas)", "avisos de cobrança" e "atualização" onde diziam "Aguardando colaborador", "Conversas (técnico)", "régua" e "fotografia"; rotas e contrato intactos.
+- **CAK3.10** Cidade e WhatsApp do responsável na lista: não entregues nesta spec (a API não os tem); registrado nas pendências.
 
 ## Testes exigidos
 
@@ -95,6 +112,7 @@ ler datas, WhatsApp, documento e custos como pessoa, ser avisada quando um cadas
   pendente fora), `aprovado_por`, `proximo_passo` antes e depois do modelo aplicado, e-mail com link e sem dado sensível, 403/401.
 - CAK1.5 (servidor) → `CadastrosEFichaK1Test.cak1_5`: `cadastro` e `proximo_passo` na ficha do cliente; cliente da instalação com `null`.
 - Contrato: `ContratoDasRotas*Test`, `RotasEntreClientes*Test` e o golden (`GoldenAtendimentoTest`, mapa de rotas sem comparação) com a rota nova.
+- K3: CAK3.1 a 3.6 e 3.9 → `equipe/spec-k3-lista-e-acabamento.spec.ts`; CAK3.7 → o mesmo spec (CSS e ordem do menu) e `layout/spec10, 18, 30, 38` e `specu3-menu-da-equipe`; CAK3.8 → `equipe/cores-da-equipe.page.spec.ts`. Suíte inteira: `npx ng test --watch=false`.
 - CAK1.1, 1.3, 1.4, 1.5, 1.8, 1.9 (painel) → `equipe/spec-k1-cadastros-e-ficha.spec.ts`: formatos (fuso, WhatsApp, documento, rótulos, cotação), ficha do cadastro, fila com a aba
   Aprovados, contador, ficha do cliente, destino do "Ver como" (inclusive valor fora da lista) e saudação em acesso. Ajustes nos specs antigos que esperavam US$, o link longo da cobrança
   e o contador de fila sem o estado do formulário.

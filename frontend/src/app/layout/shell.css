@@ -59,6 +59,20 @@
   cursor: pointer;
 }
 
+/* Spec K3: "Termos", "Sair" e "Trocar senha" sob o nome, com área de clique de botão (eram dois links pequenos). */
+.shell__sessao-acoes .shell__link {
+  padding: var(--otz-space-2xs) var(--otz-space-sm);
+  border: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+  border-radius: var(--otz-radius-lg, 999px);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.shell__sessao-acoes .shell__link:hover {
+  border-color: var(--otz-color-border-active);
+  text-decoration: underline;
+}
+
 .shell__link:hover {
   color: var(--otz-color-text-link-strong);
 }

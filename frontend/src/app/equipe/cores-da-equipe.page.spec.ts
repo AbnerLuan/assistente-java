@@ -34,24 +34,20 @@ describe('CAT2.10: Cores do painel da equipe', () => {
       expect(q(f, `[data-tema-previa="${id}"]`), id).not.toBeNull();
     }
     expect((q(f, '[data-tema-opcao="deu-retorno-escuro"]') as HTMLInputElement).checked).toBe(true);
-    expect((q(f, '[data-salvar-cores]') as HTMLButtonElement).disabled).toBe(true);
+    expect(q(f, '[data-salvar-cores]')).toBeNull();
   });
 
-  it('escolher e salvar chama o PUT e aplica o tema na hora (casco da equipe aberto)', () => {
+  it('CAK3.8: escolher já salva, sem botão: chama o PUT e aplica o tema na hora (casco da equipe aberto)', () => {
     const f = abrir();
     TestBed.inject(TemaService).aplicar('deu-retorno');
     (q(f, '[data-tema-opcao="otimiza"]') as HTMLInputElement).click();
-    f.detectChanges();
-    const botao = q(f, '[data-salvar-cores]') as HTMLButtonElement;
-    expect(botao.disabled).toBe(false);
-    botao.click();
     const r = http.expectOne('/api/equipe/tema');
     expect(r.request.method).toBe('PUT');
     expect(r.request.body).toEqual({ tema: 'otimiza' });
     r.flush({ tema: 'otimiza' });
     f.detectChanges();
     expect(html().getAttribute('data-tema')).toBe('otimiza');
-    expect(q(f, '[data-salvo-cores]')).not.toBeNull();
+    expect(q(f, '[data-salvo-cores]').textContent).toContain('Cores salvas');
   });
 
   it('erro do servidor aparece e o tema da tela não muda', () => {
@@ -59,10 +55,10 @@ describe('CAT2.10: Cores do painel da equipe', () => {
     TestBed.inject(TemaService).aplicar('deu-retorno');
     (q(f, '[data-tema-opcao="otimiza"]') as HTMLInputElement).click();
     f.detectChanges();
-    (q(f, '[data-salvar-cores]') as HTMLButtonElement).click();
     http.expectOne('/api/equipe/tema').flush({ detail: 'x' }, { status: 422, statusText: 'x' });
     f.detectChanges();
     expect(q(f, '[data-erro="cores"]').textContent).toContain('três opções');
     expect(html().getAttribute('data-tema')).toBe('deu-retorno');
+    expect((q(f, '[data-tema-opcao="deu-retorno"]') as HTMLInputElement).checked).toBe(true);
   });
 });

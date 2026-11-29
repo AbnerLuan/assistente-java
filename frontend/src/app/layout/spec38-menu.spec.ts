@@ -114,17 +114,17 @@ const curto = (a: Element) => (a.querySelector('.shell__rotulo--curto')?.textCon
 const grupoAdm = (f: ComponentFixture<unknown>) => el(f).querySelector('aside .shell__administracao');
 
 describe('CA38.4 menu: rótulo visível e ordem da D2', () => {
-  it('CA38.4 ATENDIMENTO: Visão geral, Números, Atendimento, Aguardando, Sugestões da IA, Envio em massa, Conversas (técnico), Documentação', async () => {
+  it('CA38.4 ATENDIMENTO: Visão geral, Números, Atendimento, Aguardando, Sugestões da IA, Envio em massa, Conversas (todas), Documentação', async () => {
     const f = await abrir('ATENDIMENTO', usuario(TUDO));
     const principal = links(f).filter((a) => !a.closest('.shell__administracao'));
     expect(principal.map(longo)).toEqual([
       'Visão geral',
       'Números',
       'Atendimento',
-      'Aguardando colaborador',
+      'Esperando a equipe',
       'Sugestões da IA',
       'Envio em massa',
-      'Conversas (técnico)',
+      'Conversas (todas)',
       'Documentação',
     ]);
     expect(grupoAdm(f)).toBeNull(); // sem logs e sem ser o dono
@@ -165,10 +165,10 @@ describe('CA38.4 menu: grupo Administração conforme as permissões', () => {
     expect(g.getAttribute('role')).toBe('group');
     expect((g.querySelector('.shell__grupo-titulo')?.textContent ?? '').trim()).toBe('Administração');
     expect(document.getElementById(g.getAttribute('aria-labelledby')!)).toBe(g.querySelector('.shell__grupo-titulo'));
-    expect(Array.from(g.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/logs', '/usuarios', '/auditoria', '/equipe/cores']);
+    expect(Array.from(g.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/logs', '/usuarios', '/auditoria']);
     // É o último bloco da barra e vem depois da Documentação
     const todos = links(f).map(longo);
-    expect(todos.slice(-8)).toEqual(['Documentação', 'Cadastros', 'Planos e preços', 'Prévia da régua', 'Logs', 'Usuários', 'Auditoria', 'Cores do painel']);
+    expect(todos.slice(-4)).toEqual(['Documentação', 'Logs', 'Usuários', 'Auditoria']);
     expect(el(f).querySelector('header nav[aria-label="Administração do painel"]')).toBeNull();
     expect(el(f).querySelector('header a[href="/logs"], header a[href="/usuarios"], header a[href="/auditoria"]')).toBeNull();
     f.destroy();

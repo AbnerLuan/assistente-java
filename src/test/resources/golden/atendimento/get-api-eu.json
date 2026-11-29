@@ -32,7 +32,7 @@
       "niveis" : [ "ver", "editar" ]
     }, {
       "funcao" : "conversas",
-      "rotulo" : "Conversas (técnico)",
+      "rotulo" : "Conversas (todas)",
       "niveis" : [ "ver", "editar" ]
     }, {
       "funcao" : "atendimento_indicadores",

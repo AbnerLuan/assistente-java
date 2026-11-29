@@ -213,7 +213,7 @@ const RESUMO_MAXIMO = 500;
             </dl>
             <p class="otz-campo__ajuda" data-atualizado>Atualizado às {{ hora(r.calculado_em) }} de {{ diaDaFoto(r.calculado_em) }}.</p>
           } @else {
-            <p data-sem-fotografia>A primeira fotografia deste cliente ainda não foi tirada.</p>
+            <p data-sem-fotografia>A primeira atualização deste cliente ainda não foi feita.</p>
           }
         </section>
 

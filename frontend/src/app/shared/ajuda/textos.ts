@@ -619,7 +619,7 @@ export const TEXTOS = {
       () =>
         'A equipe é avisada no grupo interno e, sem resposta, recebe realertas, até ' +
         `${R.avisosPorTransferencia} avisos por transferência.`,
-      'O cliente fica em Aguardando colaborador até alguém responder, silenciar a conversa ou devolver à IA.',
+      'O cliente fica em Esperando a equipe até alguém responder, silenciar a conversa ou devolver à IA.',
     ],
     docs: { ATENDIMENTO: 'Transferência para um atendente' },
   },

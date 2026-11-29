@@ -19,19 +19,19 @@
   background-color: var(--otz-color-bg-surface);
 }
 
-/* O cliente de um lado; a IA e o colaborador do outro. */
+/* Spec K3, como no WhatsApp: o cliente à esquerda; a IA e a equipe à direita. */
 .bolha-mensagem--contato {
-  align-self: flex-end;
+  align-self: flex-start;
   border-color: var(--otz-color-border-divider);
   background-color: var(--otz-color-bg-subtle);
 }
 
 .bolha-mensagem--ia {
-  align-self: flex-start;
+  align-self: flex-end;
 }
 
 .bolha-mensagem--atendente {
-  align-self: flex-start;
+  align-self: flex-end;
   border-color: var(--otz-color-border-active);
   background-color: var(--otz-color-bg-selected);
 }

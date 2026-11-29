@@ -465,7 +465,7 @@ function itensDoMenu(f: ComponentFixture<unknown>): string[] {
   });
 }
 
-describe('Spec 07: contador "Aguardando colaborador" no menu', () => {
+describe('Spec 07: contador "Esperando a equipe" no menu', () => {
   it('ATENDIMENTO: item logo depois de Atendimento, com o contador da fila', async () => {
     const f = await abrirShell('ATENDIMENTO');
     http.expectOne(`${BASE}/aguardando`).flush([aguardando(10), aguardando(11)]);
@@ -475,15 +475,15 @@ describe('Spec 07: contador "Aguardando colaborador" no menu', () => {
     expect(itens[0]).toBe('Visão geral');
     expect(itens[1]).toBe('Números'); // Spec 38 (D2)
     expect(itens[2]).toBe('Atendimento');
-    // Spec 18: "Aguardando atendente" virou "Aguardando colaborador"
-    expect(itens[3]).toBe('Aguardando colaborador 2');
+    // Spec 18: "Aguardando atendente" virou "Esperando a equipe"
+    expect(itens[3]).toBe('Esperando a equipe 2');
     const contador = el(f).querySelector('[data-contador="aguardando"]')!;
     expect(contador.textContent!.trim()).toBe('2');
     const link = Array.from(el(f).querySelectorAll<HTMLAnchorElement>('aside nav a'))[3];
     expect(link.getAttribute('href')).toBe('/atendimento/aguardando');
     // Spec 18: o número vai no aria-label (e no title) do link; o contador visual sai do leitor
-    expect(link.getAttribute('aria-label')).toBe('Aguardando colaborador: 2');
-    expect(link.getAttribute('title')).toBe('Aguardando colaborador: 2');
+    expect(link.getAttribute('aria-label')).toBe('Esperando a equipe: 2');
+    expect(link.getAttribute('title')).toBe('Esperando a equipe: 2');
     expect(contador.getAttribute('aria-hidden')).toBe('true');
     expect(link.contains(contador)).toBe(true);
     f.destroy();
@@ -493,10 +493,10 @@ describe('Spec 07: contador "Aguardando colaborador" no menu', () => {
     const f = await abrirShell('ATENDIMENTO');
     http.expectOne(`${BASE}/aguardando`).flush({ detail: 'x' }, { status: 500, statusText: 'x' });
     await bombear(f);
-    expect(itensDoMenu(f)[3]).toBe('Aguardando colaborador');
+    expect(itensDoMenu(f)[3]).toBe('Esperando a equipe');
     expect(el(f).querySelector('[data-contador="aguardando"]')).toBeNull();
     const link = Array.from(el(f).querySelectorAll<HTMLAnchorElement>('aside nav a'))[3];
-    expect(link.getAttribute('aria-label')).toBe('Aguardando colaborador');
+    expect(link.getAttribute('aria-label')).toBe('Esperando a equipe');
     f.destroy();
   });
 

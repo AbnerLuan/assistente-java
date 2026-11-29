@@ -1289,6 +1289,40 @@ Fonte: `docs/pedidos/2026-11-28-ajustes/dossie-uiux-rodada-3.md`; spec em `docs/
 - 2026-11-29 · Spec W4 · golden do painel não mudou (o cenário sintético tem `primeiros_passos: null`); o e-mail de confirmação do aceite passa a dizer "Termo de conexão do WhatsApp" (vem do título do manifesto) · achado da sessão
 - 2026-11-29 · spec U (U5) · decisão do dono: compactar a conversa do atendimento (`/atendimento/:id`) para o histórico ganhar altura (meta 400 px a 1920×889 e 300 px a 1366×768); a reserva da Iza não vale nessa tela
 
+## Spec B (plano na aprovação, 29/11): decisões
+
+- 2026-11-29 · spec B · decisão do dono (opção B): a equipe escolhe o plano na aprovação do cadastro e a assinatura em teste nasce junto, pelo mesmo serviço do "Criar assinatura" (`Cobranca`), sem duplicar regra. Spec: `docs/specs/b-plano-na-aprovacao.md`.
+- **Pré-seleção:** não há plano "padrão" no modelo; vem marcado o mais barato (menor preço mensal vigente). Se o dono quiser um padrão, é uma coluna nova (migração) em spec própria.
+- **Periodicidade e prazo:** mensal, `teste_ate = hoje + 29` (30 dias contando hoje, o "dia 1 de 30" da W3). Mudar para anual ou estender o teste continua na tela Cobrança.
+- **Atomicidade:** aprovação e assinatura numa transação só; falha ao criar a assinatura desfaz a aprovação. Plano inválido dá 422 antes de aprovar.
+- **Corpo ausente:** `POST .../aprovar` sem corpo dá 422 com loc `["body"]` (o corpo inteiro é obrigatório); `{}` dá loc `["body","plano"]`. Plano inexistente, inativo ou sem preço dá loc `["body","plano"]` e msg com o motivo.
+- **Já com assinatura viva:** aprova sem criar outra (o plano enviado ainda é conferido). Com `cartao-na-ativacao` ligada, a assinatura já existe antes da aprovação e este é o caminho normal.
+- **Auditoria:** a aprovação passa a deixar duas linhas da equipe no cliente (a aprovação e a criação da assinatura); o teste da fila foi ajustado.
+- **Sem migração, sem rota nova:** a lista da ficha usa `GET /api/equipe/planos`; `CatalogoDePermissoes` não muda. O link "Fale com a gente" na tela Plano já existe (W3).
+
+## Spec K1 (cadastros e ficha da equipe, 29/11): decisões
+
+- 2026-11-29 · Spec K1 · decisão da sessão (recomendação, dono pediu autonomia): G3 = aba "Aprovados" em Cadastros (últimos 7 dias, a mesma conta do "N aprovado(s)", que vira link) + "Respostas do cadastro" na ficha do cliente. Rota nova `GET /api/equipe/cadastros/aprovados`, sem migração.
+- **G4, próximo passo:** o modelo do nicho só se aplica por `POST /api/atendimento/numeros/{numero_id}/modelo` (VE D10), dentro do cliente, e não há tela para isso. O botão leva ao "Ver como" (modo ver) já em Configurar a IA (`#acesso=...&ir=configurar`, lista fechada); a Ju passa a editar e aplica pela API. **Pendência:** botão "Aplicar o modelo" na Configurar a IA quando a equipe está em acesso (spec própria). Critério de "feito": algum número do cliente com `nicho_aplicado_em`; cliente sem número continua com o passo pendente.
+- **Aviso à equipe de cadastro enviado:** já existia (D20, e-mail ao `assistente.conta.email-da-equipe`; nunca WhatsApp). A K1 só põe o link da ficha e testa que não vai dado da pessoa. Se `EMAIL_DA_EQUIPE` não estiver definido na VPS, o aviso não sai (é a operação do dono conferir).
+- **Contador do menu:** já existia (U3); passou a contar só formulário enviado.
+- **Custo em reais:** a cotação já existia na tela Custos (localStorage, padrão R$ 5,50, sem rede); a ficha reutiliza (`shared/formatos-da-equipe.ts`) e diz qual usou. Uma propriedade de servidor não foi criada: seria segunda fonte da mesma taxa.
+- **"Ver como", saudação:** só o nome da clínica; o primeiro nome do responsável exigiria o `/api/eu` ou o painel levar o nome na sessão de acesso (mudança de contrato), fica para depois.
+- **Datas:** `America/Sao_Paulo`; texto sem deslocamento (colunas de texto) fica como veio. "Atualizado às HH:MM de DD/MM/AAAA" na fotografia.
+
+
+## Spec K3 (lista de clientes e acabamento da equipe, 29/11): decisões
+- 2026-11-29 · Spec K3 · **Cidade e WhatsApp do responsável na lista: não entram.** `GET /api/equipe/suporte/clientes` não os entrega (vêm do cadastro, que só a ficha lê); a K3 é só front e a spec manda não mudar contrato por isso. Fica pendente para uma spec que acrescente os dois campos à lista (servidor, `openapi-atendimento.json` e `ClienteDoSuporte` juntos) · implementador
+- 2026-11-29 · Spec K3 · "Dia X de 30": o teste dura 30 dias (constante `DIAS_DO_TESTE`); do dia 26 em diante vai em destaque (cor de aviso e negrito, nunca só cor: o texto diz o dia). Dia 0 ou sem dado vira traço (o "Dia 0" do dossiê era o cliente sem assinatura, G1); acima de 30 diz "Passou dos 30 dias" · implementador
+- 2026-11-29 · Spec K3 · Custo em reais pela cotação da tela Custos (`cotacaoDoDolar()`, padrão R$ 5,50), sem a explicação longa da ficha · implementador
+- 2026-11-29 · Spec K3 · Etiqueta de situação com as variantes `otz-tag` já existentes (ativo = concluído, pendente = andamento, suspenso = erro, encerrado = neutra), em 14 px (`typography-dense`, sem a variante pequena de 12 px) · implementador
+- 2026-11-29 · Spec K3 · Busca e ordenação no navegador sobre a lista carregada; o filtro de situação continua no servidor. Ordens: servidor (atenção primeiro), nome, fim do teste mais perto, custo · implementador
+- 2026-11-29 · Spec K3 · Menu: o grupo "Deu Retorno" (Clientes, Cadastros, Planos e preços, Prévia dos avisos de cobrança, Cores do painel) abre a barra; a divisória fica embaixo dele. "Cores do painel" saiu da Administração. A U3 já tinha criado o grupo; a K3 só moveu a ordem e o item · implementador
+- 2026-11-29 · Spec K3 · Vocabulário só nos textos visíveis (rotas e chaves intactas): "Esperando a equipe", "Conversas (todas)" (rótulo curto "Todas"), "Prévia dos avisos de cobrança" (curto "Avisos"), "atualização" no lugar de "fotografia" na lista e na ficha. O selo `fotografia_falhou` já se chamava "Dados desatualizados" · implementador
+- 2026-11-29 · Spec K3 · Bolhas: o inverso vale para todas as telas que usam o componente de bolha (Atendimento e Conversas): cliente à esquerda, IA e equipe à direita · implementador
+- 2026-11-29 · Spec K3 · Cores do painel da equipe salva ao escolher, como no cliente; se o servidor recusar, a escolha volta à gravada e a mensagem aparece · implementador
+- 2026-11-29 · spec U (U5) · decisão do dono: compactar a conversa do atendimento (`/atendimento/:id`) para o histórico ganhar altura (meta 400 px a 1920×889 e 300 px a 1366×768); a reserva da Iza não vale nessa tela
+
 ## Spec Q2 (cadastro e ativação, 29/11): decisões
 
 - 2026-11-29 · Spec Q2 · C1: a correção da Z (`.dr-tela a.dr-botao { color: var(--dr-petroleo) }`) já vale para todo `a.dr-botao` (toda tela da entrada está dentro de `.dr-tela`, pela moldura); nada mudou em `dr.css`. Teste novo monta `a.dr-botao` e `button.dr-botao` com o CSS real e confere a mesma cor; sem a regra ele falha. Medido no navegador: "Preencher o formulário" petróleo sobre coral, contraste 4,85.

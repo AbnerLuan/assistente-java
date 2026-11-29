@@ -10,8 +10,8 @@ import { CobrancaDaEquipeService, LinhaDaPrevia } from './cobranca.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="otz-cabecalho-pagina">
-      <h1 class="otz-cabecalho-pagina__titulo">Prévia da régua</h1>
-      <p class="otz-cabecalho-pagina__subtitulo">O que a régua mudaria hoje; nada é gravado.</p>
+      <h1 class="otz-cabecalho-pagina__titulo">Prévia dos avisos de cobrança</h1>
+      <p class="otz-cabecalho-pagina__subtitulo">O que os avisos de cobrança mudariam hoje; nada é gravado.</p>
     </header>
     @if (erro()) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro><i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span></div>

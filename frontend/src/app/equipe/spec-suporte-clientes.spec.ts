@@ -90,7 +90,7 @@ describe('Lista de clientes da equipe (S1)', () => {
     expect(texto(linhas[0])).toContain('Em teste');
     expect(texto(linhas[0])).toContain('1 de 2 conectados (desconectado)');
     expect(texto(linhas[0])).toContain('15/10 13:00');
-    expect(texto(linhas[0])).toContain('US$ 17,00 (85%)');
+    expect(texto(linhas[0])).toContain('R$ 93,50 (85%)');
     expect(texto(linhas[0])).toContain('Número desconectado');
     expect(texto(linhas[0])).toContain('Custo de IA a 80%');
     expect(texto(linhas[1])).toContain('Sem assinatura');
@@ -119,7 +119,7 @@ describe('Lista de clientes da equipe (S1)', () => {
     expect(texto(el().querySelector('[data-vazio]'))).toContain('Nenhum cliente');
   });
 
-  it('antes da primeira fotografia os campos aparecem como traço, sem "atualizado há"', () => {
+  it('antes da primeira atualização os campos aparecem como traço, sem "atualizado há"', () => {
     http.expectOne('/api/equipe/suporte/clientes').flush([
       cliente({
         numeros_total: null,
@@ -154,12 +154,12 @@ describe('Lista de clientes da equipe (S1)', () => {
     expect(el().textContent).not.toMatch(/whatsapp\.net|jid|telefone/i);
   });
 
-  it('a primeira fotografia que falhou mostra "sem fotografia ainda" e nenhum "atualizado há"', () => {
+  it('a primeira atualização que falhou mostra "sem atualização ainda" e nenhum "atualizado há"', () => {
     http.expectOne('/api/equipe/suporte/clientes').flush([
       cliente({ numeros_total: null, numeros_conectados: null, calculado_em: null, atualizado_ha_s: null, erro_em: '2026-10-15T14:30:00', atencao: ['fotografia_falhou'] }),
     ]);
     f.detectChanges();
-    expect(texto(el().querySelector('[data-cliente]'))).toContain('Sem fotografia ainda');
+    expect(texto(el().querySelector('[data-cliente]'))).toContain('Sem atualização ainda');
     expect(texto(el().querySelector('[data-cliente]'))).toContain('Dados desatualizados');
     expect(el().querySelector('[data-atualizado]')).toBeNull();
   });
