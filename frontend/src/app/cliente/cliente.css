@@ -255,3 +255,108 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* ---- W1: medidas do painel do cliente ---- */
+/* Largura do conteúdo: 960 px nas telas de formulário, 1.200 px no Início e em Conversas (classe cliente-larga no host) */
+:host {
+  max-width: 60rem;
+}
+
+:host(.cliente-larga) {
+  max-width: 75rem;
+}
+
+/* Botão: 40 px no computador, largura do texto entre 120 e 320 px, nunca esticado pela grade; só-ícone fica como está */
+.otz-botao:not(.otz-botao--icone) {
+  width: fit-content;
+  min-width: 7.5rem;
+  max-width: 20rem;
+  min-height: var(--otz-control-height);
+}
+
+/* Formulário em uma coluna; campo de texto até 420 px */
+.otz-grade {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+input.otz-campo__controle,
+select.otz-campo__controle {
+  max-width: 26.25rem;
+}
+
+/* A tela estreita (a mesma do menu de baixo): botão de 48 px na largura toda */
+@media (max-width: 63.999rem) {
+  .otz-botao:not(.otz-botao--icone) {
+    width: 100%;
+    min-height: var(--otz-control-height-lg);
+    max-width: none;
+  }
+}
+
+/* Texto: nada abaixo de 14 px; subtítulo de página em 16 px */
+.otz-kpi__referencia,
+.otz-kpi__rotulo,
+.otz-tag--pequena {
+  font: var(--otz-typography-dense);
+}
+
+.otz-cabecalho-pagina__subtitulo {
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-body);
+  color: var(--otz-color-text-secondary);
+}
+
+/* Rádio e caixa de seleção de 20 px, com a linha inteira clicável (o rótulo envolve o controle) */
+input[type='radio'],
+input[type='checkbox'] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--otz-color-action-primary-bg);
+}
+
+/* Campo de senha com o botão de mostrar ao lado */
+.cliente-senha-campo {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  max-width: 26.25rem;
+}
+
+.cliente-senha-campo .otz-campo__controle {
+  flex: 1 1 auto;
+}
+
+/* A barra do uso (D8): trilho visível, preenchimento coral; em 0 o trilho fica vazio */
+.cliente-progresso {
+  appearance: none;
+  border: var(--otz-border-width-thin) solid var(--otz-color-border-control);
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-bg-app);
+  overflow: hidden;
+}
+
+.cliente-progresso::-webkit-progress-bar {
+  background-color: var(--otz-color-bg-app);
+}
+
+.cliente-progresso::-webkit-progress-value {
+  background-color: var(--otz-color-action-primary-bg);
+}
+
+.cliente-progresso::-moz-progress-bar {
+  background-color: var(--otz-color-action-primary-bg);
+}
+
+/* Link em forma de botão ("Ler o documento"): alvo de 40 px, do tamanho do texto */
+.cliente-link {
+  align-self: flex-start;
+  min-height: var(--otz-control-height);
+  padding: var(--otz-space-none);
+  border: none;
+  background: transparent;
+  color: var(--otz-color-text-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -4,7 +4,7 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
 import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from './uso.service';
 
 // Plano e pagamento (spec P, P3, D9 e D11; spec A, D19): o uso da IA no mês em cima (sem dólar, sem o valor do limite) e a "Minha assinatura" do responsável (plano, valor, próximo vencimento, aviso de reajuste e as faturas).
-// Cliente sem assinatura (a equipe ainda não ligou a cobrança): "em breve". Nada de cancelar nem trocar cartão: "fale com a gente" (D11).
+// Cliente sem assinatura (a equipe ainda não ligou a cobrança): o cartão não aparece (W1, D7). Nada de cancelar nem trocar cartão: "fale com a gente" (D11).
 @Component({
   selector: 'app-plano-do-cliente',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,11 +15,11 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
     <section class="otz-card" aria-labelledby="plano-uso" data-uso>
       <h2 class="otz-secao__titulo" id="plano-uso">Uso da IA neste mês</h2>
       @if (usoService.uso(); as u) {
-        <p class="cliente-destaque__numero" data-respostas>{{ u.respostas_da_ia }}</p>
+        <p class="cliente-destaque__numero" data-respostas>{{ milhar(u.respostas_da_ia) }}</p>
         <p class="otz-kpi__referencia" data-mes>
           respostas da IA em {{ mes() }}
           @if (u.franquia !== null) {
-            <span data-franquia> de {{ u.franquia }} incluídas no seu plano</span>
+            <span data-franquia> de {{ milhar(u.franquia) }} incluídas no seu plano</span>
           }
         </p>
         @if (u.franquia !== null) {
@@ -50,7 +50,7 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
       }
     </section>
 
-    @if (painel.painel()?.responsavel) {
+    @if (painel.painel()?.responsavel && cobranca.dados()) {
       <section class="otz-card" aria-labelledby="plano-assinatura" data-assinatura>
         <h2 class="otz-secao__titulo" id="plano-assinatura">Minha assinatura</h2>
         @if (cobranca.faixa(); as f) {
@@ -102,11 +102,6 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
               }
             </ul>
           }
-        } @else if (!cobranca.faixa()) {
-          <p data-em-breve>
-            Assinatura: em breve. Aqui você vai ver o seu plano, o valor, o próximo vencimento e as
-            faturas.
-          </p>
         }
       </section>
     }
@@ -128,6 +123,11 @@ export class PlanoPage {
   protected readonly painel = inject(PainelDoClienteService);
 
   protected readonly textoAlto = TEXTO_DO_USO_ALTO;
+
+  // "3.000", com ponto de milhar (W1)
+  protected milhar(n: number): string {
+    return n.toLocaleString('pt-BR');
+  }
 
   protected reais(centavos: number): string {
     return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

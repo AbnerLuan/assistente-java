@@ -116,7 +116,7 @@
 
 .relatorio-rodape {
   text-align: right;
-  font: var(--otz-typography-caption);
+  font: var(--otz-typography-dense);
   color: var(--otz-color-text-secondary);
 }
 

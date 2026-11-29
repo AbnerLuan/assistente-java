@@ -99,6 +99,7 @@ export function fraseDoDestaque(n: number): string {
   selector: 'app-inicio-do-cliente',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'cliente-larga' },
   styleUrl: './cliente.css',
   styles: `
     ${TEXTO_MINIMO}
@@ -267,14 +268,18 @@ export function fraseDoDestaque(n: number): string {
           <p class="otz-kpi__valor">{{ i.passadas_para_a_equipe }}</p>
           <p class="otz-kpi__referencia">Neste período</p>
         </section>
-        <section class="otz-kpi" data-cartao="retomadas">
-          <p class="otz-kpi__rotulo">Clientes retomados</p>
-          <p class="otz-kpi__valor">{{ i.retomadas ? i.retomadas.responderam + ' de ' + i.retomadas.enviadas + ' responderam' : 'Em breve' }}</p>
-        </section>
-        <section class="otz-kpi" data-cartao="proximos-passos">
-          <p class="otz-kpi__rotulo">Próximos passos marcados</p>
-          <p class="otz-kpi__valor">{{ i.proximos_passos ? i.proximos_passos.pre_agendados + ' pré-agendados · ' + i.proximos_passos.marcados + ' marcados' : 'Em breve' }}</p>
-        </section>
+        @if (i.retomadas; as r) {
+          <section class="otz-kpi" data-cartao="retomadas">
+            <p class="otz-kpi__rotulo">Clientes retomados</p>
+            <p class="otz-kpi__valor">{{ r.responderam + ' de ' + r.enviadas + ' responderam' }}</p>
+          </section>
+        }
+        @if (i.proximos_passos; as pp) {
+          <section class="otz-kpi" data-cartao="proximos-passos">
+            <p class="otz-kpi__rotulo">Próximos passos marcados</p>
+            <p class="otz-kpi__valor">{{ pp.pre_agendados + ' pré-agendados · ' + pp.marcados + ' marcados' }}</p>
+          </section>
+        }
       </div>
       }
     } @else if (!erro()) {

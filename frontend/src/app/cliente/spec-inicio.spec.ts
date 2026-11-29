@@ -102,11 +102,12 @@ describe('Início: os números da promessa', () => {
     fixture.destroy();
   });
 
-  it('retomadas e próximos passos dizem "Em breve", sem número inventado', async () => {
+  it('CAW1.9: retomadas e próximos passos desligados somem, sem "Em breve"', async () => {
     preparar();
     const { el, fixture } = await abrirInicio();
-    expect(texto(el.querySelector('[data-cartao="retomadas"]'))).toContain('Em breve');
-    expect(texto(el.querySelector('[data-cartao="proximos-passos"]'))).toContain('Em breve');
+    expect(el.querySelector('[data-cartao="retomadas"]')).toBeNull();
+    expect(el.querySelector('[data-cartao="proximos-passos"]')).toBeNull();
+    expect(texto(el)).not.toMatch(/em breve/i);
     fixture.destroy();
   });
 

@@ -42,6 +42,7 @@ const CHAVE_DO_FILTRO: Record<string, string[]> = {
   selector: 'app-conversas-do-cliente',
   imports: [RouterLink, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'cliente-larga' },
   styleUrl: './cliente.css',
   styles: TEXTO_MINIMO,
   template: `
