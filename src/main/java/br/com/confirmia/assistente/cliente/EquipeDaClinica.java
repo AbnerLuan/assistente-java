@@ -159,7 +159,9 @@ class EquipeDaClinica {
 		transacao.executeWithoutResult(status -> {
 			repositorio.travarEquipe();
 			exigirAutorizado(ator);
-			repositorio.obter(id).orElseThrow(() -> new ErroHttp(404, NAO_ENCONTRADO));
+			if (repositorio.obter(id).isEmpty()) {
+				throw new ErroHttp(404, NAO_ENCONTRADO);
+			}
 			exigirPendente(id);
 			if (ator.usuarioId() != null && ator.usuarioId() == id) {
 				throw new ErroHttp(409, "proprio_responsavel");

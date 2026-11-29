@@ -229,10 +229,9 @@ class RepositorioDeCadastro {
 	/** Os convites não usados do cliente da conexão: usuário e o fim do prazo do mais novo (vencido também conta). */
 	java.util.Map<Long, OffsetDateTime> convitesPendentes() {
 		var mapa = new java.util.LinkedHashMap<Long, OffsetDateTime>();
-		jdbc.sql("SELECT r_usuario, r_expira_em FROM equipe.convites_pendentes()").query((rs, i) -> {
+		jdbc.sql("SELECT r_usuario, r_expira_em FROM equipe.convites_pendentes()").query(rs -> {
 			mapa.put(rs.getLong("r_usuario"), rs.getObject("r_expira_em", OffsetDateTime.class));
-			return null;
-		}).list();
+		});
 		return mapa;
 	}
 
