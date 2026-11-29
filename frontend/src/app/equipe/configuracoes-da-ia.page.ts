@@ -178,7 +178,8 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
     @if (aba() === 'regras') {
       @if (regras(); as r) {
         <section class="otz-card" aria-labelledby="ia-regras" data-aba-regras>
-          <h2 class="otz-secao__titulo" id="ia-regras">Regras fixas (versão {{ r.publicada.versao }}) <app-ajuda chave="ia.camada.regras" /></h2>
+          <h2 class="otz-secao__titulo" id="ia-regras">Regras fixas (versão {{ r.publicada.versao }})</h2>
+          <p class="otz-kpi__referencia"><app-ajuda chave="ia.camada.regras" [comRotulo]="true" /></p>
           <p class="otz-kpi__referencia">Valem para todos os clientes. Publicada em {{ r.publicada.publicado_em }}@if (r.publicada.publicado_por) { por {{ r.publicada.publicado_por }} } · {{ r.publicada.motivo }}</p>
           @if (r.rascunho) {
             <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ r.rascunho.atualizado_em }}@if (r.rascunho.atualizado_por) { por {{ r.rascunho.atualizado_por }} }.</p>
@@ -238,7 +239,12 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
 
     @if (aba() === 'segmentos') {
       <section class="otz-card" data-aba-segmentos>
-        <h2 class="otz-secao__titulo">Modelos de segmento <app-ajuda chave="ia.camada.segmento.regras" /> <app-ajuda chave="ia.camada.segmento.textos" /></h2>
+        <h2 class="otz-secao__titulo">Modelos de segmento</h2>
+        <p class="otz-kpi__referencia">
+          <app-ajuda chave="ia.camada.segmento.regras" [comRotulo]="true" />
+          <app-ajuda chave="ia.camada.segmento.textos" [comRotulo]="true" />
+          <app-ajuda chave="ia.camada.cliente" [comRotulo]="true" />
+        </p>
         <ul class="ia__lista">
           @for (s of segmentos(); track s.segmento) {
             <li class="ia__linha" [attr.data-segmento]="s.segmento">
@@ -363,7 +369,8 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
     @if (aba() === 'ajustes') {
       @if (ajustes(); as aj) {
         <section class="otz-card" data-aba-ajustes>
-          <h2 class="otz-secao__titulo">Ajustes padrão@if (aj.publicada) { (versão {{ aj.publicada.versao }}) } <app-ajuda chave="ia.camada.ajustes" /></h2>
+          <h2 class="otz-secao__titulo">Ajustes padrão@if (aj.publicada) { (versão {{ aj.publicada.versao }}) }</h2>
+          <p class="otz-kpi__referencia"><app-ajuda chave="ia.camada.ajustes" [comRotulo]="true" /></p>
           <p class="otz-kpi__referencia">Valem para quem não tem ajuste próprio. Cada publicação vira uma versão nova.</p>
           <fieldset class="ia__secao" [disabled]="!aj.pode_publicar">
             @for (c of aj.campos; track c.chave) {
