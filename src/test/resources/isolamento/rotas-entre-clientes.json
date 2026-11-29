@@ -251,6 +251,18 @@
   "GET /": {
    "classe": "global"
   },
+  "GET /cadastro": {
+   "classe": "global"
+  },
+  "GET /login": {
+   "classe": "global"
+  },
+  "GET /saude": {
+   "classe": "global"
+  },
+  "GET /termos/{caminho}": {
+   "classe": "global"
+  },
   "GET /admin": {
    "classe": "global"
   },
