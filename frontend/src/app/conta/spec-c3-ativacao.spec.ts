@@ -64,7 +64,7 @@ describe('Formulário de ativação (C3)', () => {
     submeter(f);
     http.expectNone('/api/conta/ativacao');
     expect(el.querySelector('[data-erro]')?.textContent).toContain('Corrija os campos marcados');
-    expect(el.querySelectorAll('.dr-campo--invalido').length).toBe(3);
+    expect(el.querySelectorAll('.dr-campo--invalido').length).toBe(4);
   });
 
   it('cada passo salva o rascunho e o último pede os quatro aceites e envia; a tela vai para a espera', () => {
@@ -73,6 +73,7 @@ describe('Formulário de ativação (C3)', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     digitar(el, 'nome_da_clinica', ' Clínica Aurora ');
+    digitar(el, 'razao_social', 'Aurora Estética Ltda');
     digitar(el, 'documento', '11.222.333/0001-81');
     digitar(el, 'cidade', 'Cidade de Teste');
     submeter(f);
@@ -80,7 +81,7 @@ describe('Formulário de ativação (C3)', () => {
     expect(r.request.method).toBe('PUT');
     // só o que foi escrito (cortado nas pontas), mais o nicho que já vem escolhido
     expect(r.request.body).toEqual({
-      respostas: { nicho: 'estetica', nome_da_clinica: 'Clínica Aurora', documento: '11.222.333/0001-81', cidade: 'Cidade de Teste' },
+      respostas: { nicho: 'estetica', nome_da_clinica: 'Clínica Aurora', razao_social: 'Aurora Estética Ltda', documento: '11.222.333/0001-81', cidade: 'Cidade de Teste' },
     });
     r.flush(vazio('rascunho'));
     f.detectChanges();

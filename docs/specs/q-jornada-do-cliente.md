@@ -129,14 +129,14 @@ Comece cada entrega depois do merge do que ela toca: a Q2 depende da Z (`dr.css`
 
 **Objetivo.** Cadastro e ativação sem ponto de parada: botão legível, uma só indicação de progresso, erro por campo com foco, aceite único.
 
-**Decisões fechadas.** Aceite único (uma caixa, quatro documentos, mesmo corpo de envio; a confirmar com o advogado). Horário montado como texto no formato atual, sem mudar contrato. Razão social rotulada "(opcional)" e completada com o nome da clínica no envio, porque o servidor ainda a exige. Nome e e-mail da conta Google na tela do aceite dependem de o servidor mandá-los (entrega própria). Detalhes em `docs/pendencias.md`, seção "Spec Q2".
+**Decisões fechadas.** Aceite único (uma caixa, quatro documentos, mesmo corpo de envio; a confirmar com o advogado). Horário montado como texto no formato atual, sem mudar contrato. Razão social continua obrigatória (o servidor a exige e ela vai para a cobrança); o "opcional" do C9 e do CAQ2.5 espera entrega de servidor e banco. Nome e e-mail da conta Google na tela do aceite dependem de o servidor mandá-los (entrega própria). Detalhes em `docs/pendencias.md`, seção "Spec Q2".
 
 **Escopo.** C1, C2, C3, C5, C6 a C8, C9 a C13, C12 (sem mudar contrato), C14, C15, C16, C17; C4 só registrado nas pendências.
 
-**Fora do escopo.** Mudança de contrato e de servidor (razão social opcional de verdade, `nome` e `email` no 409 do Google, horário estruturado); polling da espera (Q1); tudo da Q3 e da Q4.
+**Fora do escopo.** Mudança de contrato e de servidor (razão social opcional (servidor e banco), `nome` e `email` no 409 do Google, horário estruturado); polling da espera (Q1); tudo da Q3 e da Q4.
 
 **Arquivos.** `conta/{aguardando,ativacao,google}.page.ts`, `shared/entrada/passos-do-cadastro.{ts,css}`, `shared/entrada/horario-de-atendimento.ts` (novo). `styles/dr/dr.css` não mudou (a regra da Z já cobre todo `a.dr-botao`).
 
-**Critérios.** CAQ2.1 a CAQ2.7 (acima). Teste: `conta/spec-q2-cadastro-e-ativacao.spec.ts` (e os specs de ativação, espera e Google atualizados).
+**Critérios.** CAQ2.1 a CAQ2.7 (acima), com o CAQ2.5 ajustado: "Tipo de clínica" não aparece e "Razão social" vem depois do CPF/CNPJ, obrigatória, com a dica "Para CPF, use o seu nome completo.". Teste: `conta/spec-q2-cadastro-e-ativacao.spec.ts` (e os specs de ativação, espera e Google atualizados).
 
 **Verificação.** `npx ng test` dos specs de `conta`, `shared/entrada` e `login`; `npx ng build`; capturas 1920×889 e 400×858 da espera (antes e depois do formulário), dos quatro passos e da tela do Google.

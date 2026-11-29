@@ -116,7 +116,7 @@ describe('Ativação (Q2)', () => {
       caixa.dispatchEvent(new Event('change'));
     }
   };
-  const PASSO1 = { nome_da_clinica: 'Clínica Aurora', documento: '11222333000181', cidade: 'Cidade de Teste' };
+  const PASSO1 = { nome_da_clinica: 'Clínica Aurora', documento: '11222333000181', razao_social: 'Aurora Estética Ltda', cidade: 'Cidade de Teste' };
 
   it('CAQ2.2 ao trocar de passo: rola ao topo e o foco vai ao título do passo', async () => {
     const { f, el } = abrir('rascunho', PASSO1);
@@ -143,11 +143,12 @@ describe('Ativação (Q2)', () => {
     await submeter(f);
     http.expectNone('/api/conta/ativacao');
     const mensagens = Array.from(el.querySelectorAll('[data-erro-campo]')).map((m) => m.textContent?.trim());
-    expect(mensagens).toEqual(['Digite o nome da clínica.', 'Digite o CNPJ ou o CPF.', 'Digite a cidade.']);
+    expect(mensagens).toEqual(['Digite o nome da clínica.', 'Digite o CNPJ ou o CPF.', 'Digite a razão social.', 'Digite a cidade.']);
     expect(el.querySelector('[data-erro]')?.textContent).toContain('Corrija os campos marcados.');
     expect(document.activeElement).toBe(el.querySelector('[data-campo="nome_da_clinica"]'));
     digitar(el, 'nome_da_clinica', 'Clínica Aurora');
     digitar(el, 'documento', '11.222.333/0001-81');
+    digitar(el, 'razao_social', 'Aurora Estética Ltda');
     f.detectChanges();
     expect(el.querySelector('[data-erro]')).not.toBeNull();
     digitar(el, 'cidade', 'Cidade de Teste');
@@ -192,17 +193,17 @@ describe('Ativação (Q2)', () => {
     expect(navegar).toHaveBeenCalledWith('/conta/aguardando');
   });
 
-  it('CAQ2.5 nicho único: "Tipo de clínica" não aparece; razão social é opcional, vem depois do documento e o envio a completa com o nome da clínica', async () => {
+  it('CAQ2.5 nicho único: "Tipo de clínica" não aparece; razão social é obrigatória, vem depois do documento e vai como escrita', async () => {
     const { f, el } = abrir('rascunho', PASSO1);
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const ordem = Array.from(el.querySelectorAll('[data-campo]')).map((c) => c.getAttribute('data-campo'));
     expect(ordem).toEqual(['nome_da_clinica', 'documento', 'razao_social', 'cidade']);
     expect(el.textContent).toContain('Digite só os números.');
-    expect(el.querySelector('label[for="campo-razao_social"]')?.textContent).toContain('(opcional)');
+    expect(el.textContent).toContain('Para CPF, use o seu nome completo.');
+    expect(el.querySelector('label[for="campo-razao_social"]')?.textContent).not.toContain('(opcional)');
     await submeter(f);
-    // passo 1 passou com a razão social vazia e ela não vai no rascunho
     const r = http.expectOne('/api/conta/ativacao');
-    expect(r.request.body.respostas.razao_social).toBeUndefined();
+    expect(r.request.body.respostas.razao_social).toBe('Aurora Estética Ltda');
     r.flush(formulario('rascunho'));
     f.detectChanges();
     expect(el.querySelector('[data-campo="nicho"]')).toBeNull();
@@ -224,13 +225,13 @@ describe('Ativação (Q2)', () => {
     await submeter(f);
     http.expectOne('/api/conta/ativacao').flush(formulario('rascunho'));
     f.detectChanges();
-    // último passo: aceita e envia; o PUT final leva a razão social igual ao nome
+    // último passo: aceita e envia
     (el.querySelector('[data-aceite] input') as HTMLInputElement).checked = true;
     el.querySelector('[data-aceite] input')!.dispatchEvent(new Event('change'));
     f.detectChanges();
     await submeter(f);
     const ultimo = http.expectOne('/api/conta/ativacao');
-    expect(ultimo.request.body.respostas.razao_social).toBe('Clínica Aurora');
+    expect(ultimo.request.body.respostas.razao_social).toBe('Aurora Estética Ltda');
     ultimo.flush(formulario('rascunho'));
     http.expectOne('/api/conta/ativacao/enviar').flush(formulario('enviado'));
   });

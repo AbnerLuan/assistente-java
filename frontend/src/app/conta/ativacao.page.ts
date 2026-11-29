@@ -48,7 +48,7 @@ const PASSOS: Passo[] = [
     campos: [
       { nome: 'nome_da_clinica', rotulo: 'Nome da clínica', tipo: 'texto', obrigatorio: true, vazio: 'Digite o nome da clínica.' },
       { nome: 'documento', rotulo: 'CNPJ ou CPF', tipo: 'documento', obrigatorio: true, ajuda: 'Digite só os números.', vazio: 'Digite o CNPJ ou o CPF.' },
-      { nome: 'razao_social', rotulo: 'Razão social', tipo: 'texto', obrigatorio: false, ajuda: 'Se não souber, deixe em branco: usamos o nome da clínica.' },
+      { nome: 'razao_social', rotulo: 'Razão social', tipo: 'texto', obrigatorio: true, ajuda: 'Para CPF, use o seu nome completo.', vazio: 'Digite a razão social.' },
       { nome: 'cidade', rotulo: 'Cidade', tipo: 'texto', obrigatorio: true, vazio: 'Digite a cidade.' },
     ],
   },
@@ -529,7 +529,7 @@ export class AtivacaoPage {
   protected continuarDepois(e: Event): void {
     e.preventDefault();
     const ir = () => void this.router.navigateByUrl('/conta/aguardando');
-    const rascunho = this.respostasParaEnviar(false);
+    const rascunho = this.respostasParaEnviar();
     const escrito = Object.entries(rascunho).some(([campo, v]) => campo !== 'nicho' && !!v);
     if (!escrito || this.salvando()) {
       ir();
@@ -555,7 +555,7 @@ export class AtivacaoPage {
     }
     this.erro.set(null);
     this.salvando.set(true);
-    this.servico.salvarAtivacao(this.respostasParaEnviar(this.noPassoDosTermos())).subscribe({
+    this.servico.salvarAtivacao(this.respostasParaEnviar()).subscribe({
       next: () => {
         if (!this.noPassoDosTermos()) {
           this.salvando.set(false);
@@ -578,13 +578,12 @@ export class AtivacaoPage {
     });
   }
 
-  // O que vai ao servidor: só o que foi escrito (campo vazio sai do rascunho). No envio, a razão social em branco leva o nome da clínica: o servidor ainda exige o campo
-  private respostasParaEnviar(noEnvio: boolean): RespostasDoFormulario {
+  // O que vai ao servidor: só o que foi escrito (campo vazio sai do rascunho)
+  private respostasParaEnviar(): RespostasDoFormulario {
     const saida: RespostasDoFormulario = {};
     for (const [campo, valor] of Object.entries(this.respostas())) {
       if (valor && valor.trim()) saida[campo as CampoDoFormulario] = valor.trim();
     }
-    if (noEnvio && !saida.razao_social && saida.nome_da_clinica) saida.razao_social = saida.nome_da_clinica;
     return saida;
   }
 
