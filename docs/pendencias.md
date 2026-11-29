@@ -1118,7 +1118,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - 2026-11-28 · spec T · `cliente.css` já estourava o orçamento de 4 kB do componente antes da T (4,23 kB); a T pôs os estilos novos em `cores-do-painel.css` para não piorar · achado da sessão
 - 2026-11-28 · spec T · também já falha na base `GoldenAtendimentoTest.ca22c_6` (rotas `/api/equipe/planos*` da cobrança sem golden no contrato do ATENDIMENTO): da spec A, não da T · achado da sessão
 
-## Spec U2 (primeira experiência, 28/11)
+## Spec W2 (primeira experiência, 28/11)
 
 - **Nome na saudação:** a API do painel não entrega o nome da pessoa (só `cliente.nome` e `nome_exibicao`). A saudação usa o nome de exibição da clínica ("Olá, Clínica Sorriso. Faltam 3 passos..."). Para o nome da pessoa seria preciso expor o nome no `/api/cliente/painel` (mudança de contrato, fica para spec própria).
 - **"Tem conversa" no Início:** a API não traz o total de conversas. Vale "algum número do Início diferente de zero" (atendidas nos dois períodos, esperando agora, sem resposta agora, passadas para a equipe). Cliente cujas únicas conversas são mais antigas que 14 dias vê "Seus números aparecem aqui..." até chegar uma nova; aceito.

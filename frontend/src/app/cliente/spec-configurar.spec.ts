@@ -110,7 +110,7 @@ describe('Configurar a IA: carga e passos', () => {
     fixture.destroy();
   });
 
-  it('CAU2.4: ?passo=3 (vindo do Início, "Definir horário") abre direto no horário; passo inválido abre no 1', async () => {
+  it('CAW2.4: ?passo=3 (vindo do Início, "Definir horário") abre direto no horário; passo inválido abre no 1', async () => {
     preparar();
     await TestBed.inject(Router).navigateByUrl('/cliente/configurar?passo=3');
     const { el, fixture } = await abrir();

@@ -443,7 +443,7 @@ describe('Meu WhatsApp: estado do número', () => {
     fixture.destroy();
   });
 
-  it('CAU2.6: sem número mostra os três passos, a frase tranquilizadora e "Mostrar o código", sem o campo de nome', async () => {
+  it('CAW2.6: sem número mostra os três passos, a frase tranquilizadora e "Mostrar o código", sem o campo de nome', async () => {
     preparar();
     const { el, fixture } = await abrir({ aceites: [ACEITE] });
     expect(el.querySelector('[data-sem-numero]')).not.toBeNull();

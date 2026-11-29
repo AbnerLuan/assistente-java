@@ -390,7 +390,7 @@ describe('U2: primeira experiência', () => {
     ],
   };
 
-  it('CAU2.1: o cartão de passos vem logo depois da saudação, com "X de 4" e só o próximo passo em botão principal', async () => {
+  it('CAW2.1: o cartão de passos vem logo depois da saudação, com "X de 4" e só o próximo passo em botão principal', async () => {
     preparar(PASSOS_NOVOS);
     const { el, fixture } = await abrirInicio(SEM_CONVERSA);
     expect(texto(el.querySelector('[data-saudacao]'))).toBe(
@@ -408,7 +408,7 @@ describe('U2: primeira experiência', () => {
     fixture.destroy();
   });
 
-  it('CAU2.1: a recepção (sem Meu WhatsApp nem Configurar a IA no menu) não vê botão que leva a tela que ela não tem', async () => {
+  it('CAW2.1: a recepção (sem Meu WhatsApp nem Configurar a IA no menu) não vê botão que leva a tela que ela não tem', async () => {
     preparar({ ...PASSOS_NOVOS, responsavel: false, menu: ['inicio', 'conversas'] });
     const { el, fixture } = await abrirInicio(SEM_CONVERSA);
     const botoes = Array.from(el.querySelectorAll('[data-acao-do-passo]')) as HTMLElement[];
@@ -427,7 +427,7 @@ describe('U2: primeira experiência', () => {
     fixture.destroy();
   });
 
-  it('CAU2.2: sem WhatsApp conectado não há "Esconder estes passos"; conectado, o link aparece no pé do cartão', async () => {
+  it('CAW2.2: sem WhatsApp conectado não há "Esconder estes passos"; conectado, o link aparece no pé do cartão', async () => {
     preparar(PASSOS_NOVOS);
     const sem = await abrirInicio(SEM_CONVERSA);
     expect(sem.el.querySelector('[data-dispensar]')).toBeNull();
@@ -444,7 +444,7 @@ describe('U2: primeira experiência', () => {
     com.fixture.destroy();
   });
 
-  it('CAU2.3: sem nenhuma conversa não há cartões de números nem seletor de período', async () => {
+  it('CAW2.3: sem nenhuma conversa não há cartões de números nem seletor de período', async () => {
     preparar(PASSOS_NOVOS);
     const { el, fixture } = await abrirInicio(SEM_CONVERSA);
     expect(el.querySelector('[data-cartao]')).toBeNull();
@@ -456,7 +456,7 @@ describe('U2: primeira experiência', () => {
     fixture.destroy();
   });
 
-  it('CAU2.4: com conversas e sem horário, o destaque tem o botão "Definir horário" que leva ao horário', async () => {
+  it('CAW2.4: com conversas e sem horário, o destaque tem o botão "Definir horário" que leva ao horário', async () => {
     preparar({ ...PAINEL, menu: ['inicio', 'configurar'], primeiros_passos: null });
     const { el, fixture } = await abrirInicio({ ...INICIO, fora_do_horario: null });
     const botao = el.querySelector('[data-destaque] [data-definir-horario]') as HTMLAnchorElement;
@@ -465,7 +465,7 @@ describe('U2: primeira experiência', () => {
     fixture.destroy();
   });
 
-  it('CAU2.4: sem "configurar" no menu o destaque não tem o botão "Definir horário"', async () => {
+  it('CAW2.4: sem "configurar" no menu o destaque não tem o botão "Definir horário"', async () => {
     preparar({ ...PAINEL, menu: ['inicio'], primeiros_passos: null });
     const { el, fixture } = await abrirInicio({ ...INICIO, fora_do_horario: null });
     expect(el.querySelector('[data-sem-horario]')).not.toBeNull();
@@ -508,7 +508,7 @@ describe('U2: Conversas vazia', () => {
     return { el: fixture.nativeElement as HTMLElement, fixture };
   }
 
-  it('CAU2.5: vazia e sem WhatsApp conectado: sem filtros e com o botão "Conectar WhatsApp"', async () => {
+  it('CAW2.5: vazia e sem WhatsApp conectado: sem filtros e com o botão "Conectar WhatsApp"', async () => {
     preparar({ ...PAINEL, menu: ['inicio', 'conversas', 'whatsapp'] });
     const { el, fixture } = await abrirConversas([], []);
     expect(el.querySelector('[role="group"]')).toBeNull();
@@ -562,7 +562,7 @@ describe('U2: Conversas vazia', () => {
     fixture.destroy();
   });
 
-  it('CAU2.5: com conversas os filtros aparecem, "IA pausada" no lugar de "Sem resposta automática", com contador', async () => {
+  it('CAW2.5: com conversas os filtros aparecem, "IA pausada" no lugar de "Sem resposta automática", com contador', async () => {
     preparar();
     const conv = (id: number, estado: string, aguardando: string | null) => ({
       conversa_id: id,
