@@ -41,7 +41,7 @@ class OperacoesDoNumeroDoClienteTest extends NumerosComEvolution {
 		banco.semearComoDono(B, "INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (" + NUMERO_DE_B
 				+ ", 'atend-c2-1', 'B1', false, true, 'conectado', now())");
 		banco.semearComoDono(B,
-				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 		// um usuário da instalação (cliente 1) com numeros editar, de controle
 		banco.semearComoDono(1,
 				"INSERT INTO painel_usuario (login, nome, senha_hash, trocar_senha, criado_em, atualizado_em) VALUES ('a@exemplo.com.br', 'A', 'x', false, now(), now())");

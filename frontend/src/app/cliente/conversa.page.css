@@ -1,0 +1,61 @@
+/* ---- W3: conversa aberta (Mais opções e "O que aconteceu" recolhido) ---- */
+.cliente-mais-opcoes {
+  position: relative;
+}
+
+.cliente-mais-opcoes__menu {
+  position: absolute;
+  top: 100%;
+  left: var(--otz-space-none);
+  z-index: var(--otz-z-index-dropdown, 10);
+  display: flex;
+  flex-direction: column;
+  min-width: 18rem;
+  margin-top: var(--otz-space-2xs);
+  padding: var(--otz-space-2xs);
+  border-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-overlay);
+}
+
+.cliente-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-control-height-lg);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border: none;
+  border-radius: var(--otz-radius-control);
+  background: transparent;
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cliente-menu-item:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.cliente-menu-item--perigo {
+  color: var(--otz-color-text-danger);
+}
+
+.cliente-recolher {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-control-height);
+  padding: var(--otz-space-none);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* W3: na conversa aberta, a etiqueta da situação e o cabeçalho das mensagens (autor e hora) também ficam em 14 px */
+.cliente-mensagens {
+  --otz-typography-caption: var(--otz-typography-dense);
+  --otz-font-size-xs: var(--otz-font-size-sm);
+}

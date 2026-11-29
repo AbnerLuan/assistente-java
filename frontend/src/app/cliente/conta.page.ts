@@ -1,14 +1,36 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { LIMITES_SENHA } from '../core/api';
+import { forkJoin } from 'rxjs';
+import { AceiteDoCliente, LIMITES_SENHA } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
+import { ContaService } from '../conta/conta.service';
 import { mensagemErro } from '../shared/erro';
 import { IdentidadeDoClienteCard } from './identidade-do-cliente';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
-// Minha conta (spec P, D4): quem sou, a troca da própria senha e o contato do suporte. Com a senha provisória (trocar_senha) é a única tela que abre,
+// Minha conta (spec P, D4; W1): quem sou, a troca da própria senha e os documentos que a clínica aceitou. O "Sair" e o contato do suporte ficam no menu. Com a senha provisória (trocar_senha) é a única tela que abre,
 // dentro do painel do cliente; depois da troca, cai no Início.
+// De onde veio o aceite (a API não guarda o nome de quem aceitou, só a origem)
+const ORIGEM_DO_ACEITE: Record<AceiteDoCliente['origem'], string> = {
+  cadastro: 'aceito no cadastro',
+  painel: 'aceito no painel',
+  manual: 'registrado pela equipe do Deu Retorno',
+};
+
+interface DocumentoAceito {
+  documento: string;
+  versao: string;
+  titulo: string;
+  data: string;
+  quem: string;
+}
+
+function dataDoAceite(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('pt-BR');
+}
+
 @Component({
   selector: 'app-conta-do-cliente',
   imports: [IdentidadeDoClienteCard],
@@ -16,16 +38,30 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
   styleUrl: './cliente.css',
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Minha conta</h1>
-    <section class="otz-card" aria-labelledby="conta-quem" data-quem>
-      <h2 class="otz-secao__titulo" id="conta-quem">{{ euService.eu()?.nome }}</h2>
-      @if (euService.eu()?.login; as login) {
-        <p class="otz-kpi__referencia">Entra com: {{ login }}</p>
-      }
-    </section>
+    <section class="cliente-secao" aria-labelledby="secao-dados" data-secao="dados">
+      <h2 class="cliente-secao__titulo" id="secao-dados">Seus dados</h2>
+      <div class="otz-card" data-quem>
+        <h3 class="otz-secao__titulo">{{ euService.eu()?.nome }}</h3>
+        @if (euService.eu()?.login; as login) {
+          <p class="otz-kpi__referencia">E-mail de acesso: {{ login }}</p>
+        }
+        @if (!painel.painel()?.ver_como && !formularioDaSenha()) {
+          <div class="otz-secao__acoes">
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-abrir-senha
+              (click)="senhaAberta.set(true)"
+            >
+              Trocar senha
+            </button>
+          </div>
+        }
+      </div>
 
-    @if (!painel.painel()?.ver_como) {
-      <section class="otz-card" aria-labelledby="conta-senha">
-        <h2 class="otz-secao__titulo" id="conta-senha">Trocar a senha</h2>
+    @if (!painel.painel()?.ver_como && formularioDaSenha()) {
+      <section class="otz-card" aria-labelledby="conta-senha" data-cartao-senha>
+        <h3 class="otz-secao__titulo" id="conta-senha">Trocar a senha</h3>
         @if (euService.trocarSenha()) {
           <div class="otz-mensagem otz-mensagem--info" role="status" data-aviso="provisoria">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
@@ -40,39 +76,86 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
           }
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="conta-atual">Senha atual</label>
-            <input
-              class="otz-campo__controle"
-              id="conta-atual"
-              type="password"
-              autocomplete="current-password"
-              [value]="atual()"
-              (input)="atual.set(valorDe($event))"
-            />
+            <div class="cliente-senha-campo">
+              <input
+                class="otz-campo__controle"
+                id="conta-atual"
+                [type]="mostrar().atual ? 'text' : 'password'"
+                autocomplete="current-password"
+                [value]="atual()"
+                (input)="atual.set(valorDe($event))"
+              />
+              <button
+                type="button"
+                class="otz-botao otz-botao--icone"
+                [attr.aria-label]="mostrar().atual ? 'Esconder a senha atual' : 'Mostrar a senha atual'"
+                [attr.aria-pressed]="mostrar().atual"
+                data-mostrar="atual"
+                (click)="alternar('atual')"
+              >
+                <i class="pi" [class]="mostrar().atual ? 'pi-eye-slash' : 'pi-eye'" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
-          <div class="otz-campo">
+          <div class="otz-campo" [class.otz-campo--invalido]="novaCurta()">
             <label class="otz-campo__rotulo" for="conta-nova">Senha nova</label>
-            <input
-              class="otz-campo__controle"
-              id="conta-nova"
-              type="password"
-              autocomplete="new-password"
-              [maxLength]="limites.maximo"
-              [value]="nova()"
-              (input)="nova.set(valorDe($event))"
-            />
-            <p class="otz-kpi__referencia">Pelo menos {{ limites.minimo }} caracteres.</p>
+            <div class="cliente-senha-campo">
+              <input
+                class="otz-campo__controle"
+                id="conta-nova"
+                [type]="mostrar().nova ? 'text' : 'password'"
+                autocomplete="new-password"
+                [maxLength]="limites.maximo"
+                [attr.aria-invalid]="novaCurta() ? 'true' : null"
+                [value]="nova()"
+                (input)="nova.set(valorDe($event))"
+                (blur)="novaTocada.set(true)"
+              />
+              <button
+                type="button"
+                class="otz-botao otz-botao--icone"
+                [attr.aria-label]="mostrar().nova ? 'Esconder a senha nova' : 'Mostrar a senha nova'"
+                [attr.aria-pressed]="mostrar().nova"
+                data-mostrar="nova"
+                (click)="alternar('nova')"
+              >
+                <i class="pi" [class]="mostrar().nova ? 'pi-eye-slash' : 'pi-eye'" aria-hidden="true"></i>
+              </button>
+            </div>
+            @if (novaCurta()) {
+              <p class="otz-campo__erro" data-erro-tamanho>
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i
+                ><span>A senha nova precisa ter pelo menos {{ limites.minimo }} caracteres.</span>
+              </p>
+            } @else {
+              <p class="otz-kpi__referencia">Pelo menos {{ limites.minimo }} caracteres.</p>
+            }
           </div>
           <div class="otz-campo" [class.otz-campo--invalido]="naoConfere()">
             <label class="otz-campo__rotulo" for="conta-confirmacao">Repita a senha nova</label>
-            <input
-              class="otz-campo__controle"
-              id="conta-confirmacao"
-              type="password"
-              autocomplete="new-password"
-              [maxLength]="limites.maximo"
-              [value]="confirmacao()"
-              (input)="confirmacao.set(valorDe($event))"
-            />
+            <div class="cliente-senha-campo">
+              <input
+                class="otz-campo__controle"
+                id="conta-confirmacao"
+                [type]="mostrar().confirmacao ? 'text' : 'password'"
+                autocomplete="new-password"
+                [maxLength]="limites.maximo"
+                [value]="confirmacao()"
+                (input)="confirmacao.set(valorDe($event))"
+              />
+              <button
+                type="button"
+                class="otz-botao otz-botao--icone"
+                [attr.aria-label]="
+                  mostrar().confirmacao ? 'Esconder a repetição da senha' : 'Mostrar a repetição da senha'
+                "
+                [attr.aria-pressed]="mostrar().confirmacao"
+                data-mostrar="confirmacao"
+                (click)="alternar('confirmacao')"
+              >
+                <i class="pi" [class]="mostrar().confirmacao ? 'pi-eye-slash' : 'pi-eye'" aria-hidden="true"></i>
+              </button>
+            </div>
             @if (naoConfere()) {
               <p class="otz-campo__erro">
                 <i class="pi pi-exclamation-circle" aria-hidden="true"></i
@@ -80,45 +163,79 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
               </p>
             }
           </div>
-          <button
-            type="submit"
-            class="otz-botao cliente-alvo"
-            [disabled]="!podeEnviar() || enviando()"
-            data-trocar
-          >
-            {{ enviando() ? 'Trocando…' : 'Trocar senha' }}
-          </button>
+          <div class="otz-secao__acoes">
+            <button
+              type="submit"
+              class="otz-botao cliente-alvo"
+              [disabled]="!podeEnviar() || enviando()"
+              data-trocar
+            >
+              {{ enviando() ? 'Trocando…' : 'Salvar a senha nova' }}
+            </button>
+            @if (!euService.trocarSenha()) {
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                data-fechar-senha
+                (click)="fecharSenha()"
+              >
+                Cancelar
+              </button>
+            }
+          </div>
         </form>
       </section>
     }
-
-    <app-identidade-do-cliente />
-
-    <section class="otz-card" aria-labelledby="conta-termo" data-termo>
-      <h2 class="otz-secao__titulo" id="conta-termo">Termo de risco da conexão</h2>
-      <p>
-        O termo aparece aqui assim que a sua conta estiver liberada para conectar o WhatsApp da
-        clínica.
-      </p>
     </section>
 
-    @if (painel.painel()?.suporte; as s) {
-      <section class="otz-card" aria-labelledby="conta-suporte" data-suporte>
-        <h2 class="otz-secao__titulo" id="conta-suporte">Precisa de ajuda?</h2>
-        <p>Fale com a gente pelo WhatsApp.</p>
-        <a class="otz-botao cliente-alvo" [href]="s.link" target="_blank" rel="noopener noreferrer"
-          ><i class="pi pi-whatsapp" aria-hidden="true"></i>Fale com a gente</a
-        >
+    @if (painel.painel()?.responsavel && !euService.trocarSenha()) {
+      <section class="cliente-secao" aria-labelledby="secao-clinica" data-secao="clinica">
+        <h2 class="cliente-secao__titulo" id="secao-clinica">A clínica no painel</h2>
+        <app-identidade-do-cliente />
       </section>
     }
-    <button
-      type="button"
-      class="otz-botao otz-botao--secundario cliente-alvo"
-      data-sair
-      (click)="auth.sair()"
-    >
-      <i class="pi pi-sign-out" aria-hidden="true"></i>Sair
-    </button>
+
+    @if (!euService.trocarSenha()) {
+    <section class="cliente-secao" aria-labelledby="secao-documentos" data-secao="documentos">
+      <h2 class="cliente-secao__titulo" id="secao-documentos">Documentos</h2>
+      <div class="otz-card" data-documentos>
+      @if (documentosFalhou()) {
+        <p class="otz-kpi__referencia" data-documentos-indisponiveis>
+          Não foi possível ler os documentos agora. Tente de novo em instantes.
+        </p>
+      } @else if (documentos(); as lista) {
+        @if (lista.length) {
+          <ul class="cliente-lista">
+            @for (d of lista; track d.documento + d.versao) {
+              <li class="cliente-linha" data-documento [attr.data-documento-id]="d.documento">
+                <span class="cliente-linha__nome">{{ d.titulo }}</span>
+                <span class="otz-kpi__referencia" data-documento-detalhe>
+                  Versão {{ d.versao }} · aceito em {{ d.data }} · {{ d.quem }}
+                </span>
+                <button
+                  type="button"
+                  class="cliente-link"
+                  data-ler
+                  [attr.aria-expanded]="aberto() === d.documento + d.versao"
+                  (click)="ler(d)"
+                >
+                  {{ aberto() === d.documento + d.versao ? 'Fechar' : 'Ler o documento' }}
+                </button>
+                @if (aberto() === d.documento + d.versao) {
+                  <pre class="cliente-termo" tabindex="0" data-documento-texto>{{ texto() ?? 'Carregando…' }}</pre>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p data-sem-documentos>Nenhum documento aceito ainda.</p>
+        }
+      } @else {
+        <p class="otz-kpi__referencia" data-documentos-carregando>Carregando…</p>
+      }
+      </div>
+    </section>
+    }
   `,
 })
 export class ContaPage {
@@ -126,13 +243,32 @@ export class ContaPage {
   protected readonly euService = inject(EuService);
   protected readonly painel = inject(PainelDoClienteService);
   private readonly router = inject(Router);
+  private readonly contaService = inject(ContaService);
 
   protected readonly limites = LIMITES_SENHA;
   protected readonly atual = signal('');
   protected readonly nova = signal('');
   protected readonly confirmacao = signal('');
   protected readonly enviando = signal(false);
+  // W3: os campos da senha só aparecem depois de "Trocar senha" (com a senha provisória, já abertos)
+  protected readonly senhaAberta = signal(false);
+  protected readonly formularioDaSenha = computed(
+    () => this.senhaAberta() || this.euService.trocarSenha(),
+  );
   protected readonly erro = signal<string | null>(null);
+
+  // D10: o erro de tamanho aparece ao sair do campo, não só a dica
+  protected readonly novaTocada = signal(false);
+  protected readonly mostrar = signal({ atual: false, nova: false, confirmacao: false });
+  protected readonly novaCurta = computed(
+    () => this.novaTocada() && this.nova().length > 0 && this.nova().length < LIMITES_SENHA.minimo,
+  );
+
+  // D6: os documentos aceitos (título, versão, data, de onde veio o aceite) e a leitura do texto
+  protected readonly documentos = signal<DocumentoAceito[] | null>(null);
+  protected readonly documentosFalhou = signal(false);
+  protected readonly aberto = signal<string | null>(null);
+  protected readonly texto = signal<string | null>(null);
 
   protected readonly naoConfere = computed(
     () => !!this.confirmacao() && this.confirmacao() !== this.nova(),
@@ -143,6 +279,55 @@ export class ContaPage {
       this.nova().length >= LIMITES_SENHA.minimo &&
       this.nova() === this.confirmacao(),
   );
+
+  constructor() {
+    // Com a senha provisória o servidor recusa os aceites (403 trocar_senha): nem pede, e a seção não aparece
+    if (this.euService.trocarSenha()) return;
+    forkJoin({ termos: this.contaService.termos(), aceites: this.contaService.aceites() }).subscribe({
+      next: ({ termos, aceites }) =>
+        this.documentos.set(
+          aceites.map((a) => ({
+            documento: a.documento,
+            versao: a.versao,
+            titulo: termos.find((t) => t.documento === a.documento)?.titulo ?? a.documento,
+            data: dataDoAceite(a.aceito_em),
+            quem: ORIGEM_DO_ACEITE[a.origem] ?? 'aceito pela clínica',
+          })),
+        ),
+      error: () => this.documentosFalhou.set(true),
+    });
+  }
+
+  protected fecharSenha(): void {
+    this.senhaAberta.set(false);
+    this.atual.set('');
+    this.nova.set('');
+    this.confirmacao.set('');
+    this.novaTocada.set(false);
+    this.erro.set(null);
+  }
+
+  protected alternar(campo: 'atual' | 'nova' | 'confirmacao'): void {
+    this.mostrar.update((m) => ({ ...m, [campo]: !m[campo] }));
+  }
+
+  protected ler(d: DocumentoAceito): void {
+    const chave = d.documento + d.versao;
+    if (this.aberto() === chave) {
+      this.aberto.set(null);
+      return;
+    }
+    this.aberto.set(chave);
+    this.texto.set(null);
+    this.contaService.texto(d.documento, d.versao).subscribe({
+      next: (md) => {
+        if (this.aberto() === chave) this.texto.set(md);
+      },
+      error: (e: unknown) => {
+        if (this.aberto() === chave) this.texto.set(mensagemErro(e, 'Não foi possível abrir o texto.'));
+      },
+    });
+  }
 
   protected valorDe(evento: Event): string {
     return (evento.target as HTMLInputElement).value;

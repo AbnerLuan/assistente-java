@@ -12,6 +12,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { interval } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService } from '../core/auth.service';
+import { EuService } from '../core/eu.service';
 import { NumerosService } from '../numeros/numeros.service';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { FaixaVerComo } from './faixa-ver-como/faixa-ver-como';
@@ -20,8 +21,9 @@ import { ItemDoMenuDoCliente, PainelDoClienteService } from './painel-do-cliente
 import { TemaService } from './tema.service';
 import { UsoService } from './uso.service';
 
-// Spec P, D10: abaixo de 1024 px a barra fica embaixo (Início, Conversas, Esperando você e Mais); a partir dela, menu lateral com os mesmos itens.
-const MEDIA_ESTREITA = '(max-width: 63.999rem)';
+// Spec P, D10 (W3, item 6): abaixo de 720 px a barra fica embaixo (Início, Conversas, Esperando você e Mais); a partir dela, menu lateral com os mesmos
+// itens. Era 1024 px; o menu lateral (15 rem) já deixa ~450 px de conteúdo em 720 px. O `cliente.css` repete este valor.
+export const MEDIA_ESTREITA = '(max-width: 44.999rem)';
 
 interface ItemDaBarra {
   id: 'inicio' | 'conversas' | 'esperando';
@@ -88,13 +90,49 @@ const ITENS: ItemDaBarra[] = [
   },
 ];
 
+// W3, item 2: o menu lateral em blocos. Cada bloco só mostra o que o servidor manda no `menu` (mais o que vale para qualquer pessoa: Plano,
+// Minha conta e Ajuda); bloco sem item não aparece. Fale com a gente e Sair ficam no pé, separados.
+interface ItemDoBloco {
+  id: string;
+  rota: string;
+  rotulo: string;
+  icone: string;
+  exato: boolean;
+  sempre: boolean;
+}
+
+const BLOCOS: { id: string; titulo: string; itens: string[] }[] = [
+  { id: 'dia', titulo: 'Dia a dia', itens: ['inicio', 'conversas', 'esperando', 'relatorios'] },
+  { id: 'ajustes', titulo: 'Ajustes', itens: ['configurar', 'whatsapp', 'equipe'] },
+  { id: 'conta', titulo: 'Conta', itens: ['plano', 'conta', 'ajuda'] },
+];
+
+const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
+  [
+    ...ITENS.map((i) => ({ ...i, sempre: false })),
+    ...ITENS_DO_MAIS.map((i) => ({ ...i, exato: false, sempre: !!i.sempre })),
+    {
+      id: 'conta',
+      rota: '/cliente/conta',
+      rotulo: 'Minha conta',
+      icone: 'pi-user',
+      exato: false,
+      sempre: false,
+    },
+  ].map((i) => [i.id, i]),
+);
+
 // O painel do cliente (spec P, D2 e D10): outro casco do mesmo app, desenhado para 360 px. O topo leva o nome da clínica (o logo vem na P3),
 // as faixas empilham em ordem de gravidade, e "Deu Retorno" fica pequeno no rodapé (não é white-label).
 @Component({
   selector: 'app-shell-do-cliente',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, FaixaVerComo],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'cliente-app' },
+  host: {
+    class: 'cliente-app',
+    '(document:click)': 'fecharPessoaFora($event)',
+    '(keydown.escape)': 'pessoaAberta.set(false)',
+  },
   styleUrl: './shell-do-cliente.css',
   template: `
     @if (painel()?.ver_como || auth.emModoAcesso()) {
@@ -117,6 +155,66 @@ const ITENS: ItemDaBarra[] = [
         >
           Telas da equipe
         </button>
+      }
+      @if (!estreita()) {
+        <div class="cliente-topo__direita" data-topo-direita>
+          @if (situacaoDoWhatsapp(); as s) {
+            <a
+              class="cliente-whatsapp"
+              routerLink="/cliente/whatsapp"
+              [attr.data-situacao]="s.id"
+              data-whatsapp-situacao
+            >
+              <span class="cliente-whatsapp__ponto" aria-hidden="true"></span>{{ s.texto }}
+            </a>
+          }
+          @if (nomeDaPessoa(); as pessoa) {
+            <div class="cliente-pessoa" data-pessoa-caixa>
+              <button
+                type="button"
+                class="cliente-pessoa__botao"
+                aria-haspopup="menu"
+                aria-controls="cliente-pessoa-menu"
+                [attr.aria-expanded]="pessoaAberta()"
+                data-pessoa
+                (click)="pessoaAberta.set(!pessoaAberta())"
+              >
+                <i class="pi pi-user" aria-hidden="true"></i
+                ><span class="cliente-pessoa__nome" data-pessoa-nome>{{ pessoa }}</span
+                ><i class="pi pi-angle-down" aria-hidden="true"></i>
+              </button>
+              @if (pessoaAberta()) {
+                <div
+                  class="cliente-pessoa__menu"
+                  id="cliente-pessoa-menu"
+                  role="menu"
+                  data-pessoa-menu
+                >
+                  @if (painelService.temNoMenu('conta')) {
+                    <a
+                      class="cliente-item"
+                      role="menuitem"
+                      routerLink="/cliente/conta"
+                      data-pessoa-item="conta"
+                      (click)="pessoaAberta.set(false)"
+                    >
+                      <i class="pi pi-user" aria-hidden="true"></i><span>Minha conta</span>
+                    </a>
+                  }
+                  <button
+                    type="button"
+                    class="cliente-item"
+                    role="menuitem"
+                    data-pessoa-item="sair"
+                    (click)="auth.sair()"
+                  >
+                    <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
       }
     </header>
 
@@ -170,56 +268,47 @@ const ITENS: ItemDaBarra[] = [
     <div class="cliente-corpo">
       @if (!estreita()) {
         <nav class="cliente-lateral" aria-label="Menu do painel" data-menu="lateral">
-          @for (item of itens(); track item.id) {
-            <a
-              class="cliente-item"
-              [routerLink]="item.rota"
-              routerLinkActive="cliente-item--ativo"
-              [routerLinkActiveOptions]="{ exact: item.exato }"
-              [attr.data-item]="item.id"
-            >
-              <i class="pi" [class]="item.icone" aria-hidden="true"></i>
-              <span>{{ item.rotulo }}</span>
-              @if (item.id === 'esperando' && aguardando.temFila()) {
-                <span class="otz-tag otz-tag--erro otz-tag--pequena" data-contador="esperando">{{
-                  aguardando.total()
-                }}</span>
+          @for (bloco of blocos(); track bloco.id) {
+            <div class="cliente-bloco" role="group" [attr.aria-labelledby]="'bloco-' + bloco.id">
+              <p class="cliente-bloco__titulo" [id]="'bloco-' + bloco.id" data-bloco-titulo>
+                {{ bloco.titulo }}
+              </p>
+              @for (item of bloco.itens; track item.id) {
+                <a
+                  class="cliente-item"
+                  [routerLink]="item.rota"
+                  routerLinkActive="cliente-item--ativo"
+                  [routerLinkActiveOptions]="{ exact: item.exato }"
+                  [attr.data-item]="item.id"
+                >
+                  <i class="pi" [class]="item.icone" aria-hidden="true"></i>
+                  <span>{{ item.rotulo }}</span>
+                  @if (item.id === 'esperando' && aguardando.temFila()) {
+                    <span class="otz-tag otz-tag--erro otz-tag--pequena" data-contador="esperando">{{
+                      aguardando.total()
+                    }}</span>
+                  }
+                </a>
               }
-            </a>
+            </div>
           }
-          @for (item of itensDoMais(); track item.id) {
-            <a
-              class="cliente-item"
-              [routerLink]="item.rota"
-              routerLinkActive="cliente-item--ativo"
-              [attr.data-item]="item.id"
-            >
-              <i class="pi" [class]="item.icone" aria-hidden="true"></i
-              ><span>{{ item.rotulo }}</span>
-            </a>
-          }
-          <a
-            class="cliente-item"
-            routerLink="/cliente/conta"
-            routerLinkActive="cliente-item--ativo"
-            data-item="conta"
-          >
-            <i class="pi pi-user" aria-hidden="true"></i><span>Minha conta</span>
-          </a>
-          @if (painel()?.suporte; as s) {
-            <a
-              class="cliente-item"
-              [href]="s.link"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-item="suporte"
-            >
-              <i class="pi pi-whatsapp" aria-hidden="true"></i><span>Fale com a gente</span>
-            </a>
-          }
-          <button type="button" class="cliente-item" data-item="sair" (click)="auth.sair()">
-            <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
-          </button>
+          <div class="cliente-pe" data-pe>
+            @if (painel()?.suporte; as s) {
+              <a
+                class="cliente-item"
+                [href]="s.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-item="suporte"
+              >
+                <i class="pi pi-whatsapp" aria-hidden="true"></i><span>Fale com a gente</span
+                ><i class="pi pi-external-link cliente-item__fora" aria-hidden="true"></i>
+              </a>
+            }
+            <button type="button" class="cliente-item" data-item="sair" (click)="auth.sair()">
+              <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
+            </button>
+          </div>
         </nav>
       }
       <main class="cliente-conteudo">
@@ -331,6 +420,39 @@ export class ShellDoCliente {
   protected readonly faixaDeUso = this.uso.faixa;
   protected readonly maisAberto = signal(false);
   protected readonly estreita = signal(true);
+  private readonly euService = inject(EuService);
+  // W3, item 1: o menu da pessoa no topo (Minha conta e Sair)
+  protected readonly pessoaAberta = signal(false);
+  protected readonly nomeDaPessoa = computed(() => {
+    const eu = this.euService.eu();
+    return eu?.nome?.trim() || eu?.login?.trim() || '';
+  });
+  // W3, item 1: a situação do WhatsApp no topo. Só para quem lê os números (Meu WhatsApp no menu) e depois da primeira leitura
+  protected readonly situacaoDoWhatsapp = computed(() => {
+    if (!this.painelService.temNoMenu('whatsapp') || !this.numeros.atualizadoEm()) return null;
+    const ativos = this.numeros.lista().filter((n) => n.ativo);
+    if (!ativos.length) return { id: 'nenhum', texto: 'WhatsApp: não conectado' };
+    if (ativos.some((n) => n.status === 'desconectado'))
+      return { id: 'desconectado', texto: 'WhatsApp: Desconectado' };
+    if (ativos.some((n) => n.status === 'conectando'))
+      return { id: 'conectando', texto: 'WhatsApp: Conectando…' };
+    if (ativos.every((n) => n.status === 'conectado'))
+      return { id: 'conectado', texto: 'WhatsApp: Conectado' };
+    return null;
+  });
+  // Os blocos do menu lateral: só o que o servidor manda (e o que vale para todos), sem bloco vazio
+  protected readonly blocos = computed(() =>
+    BLOCOS.map((b) => ({
+      id: b.id,
+      titulo: b.titulo,
+      itens: b.itens
+        .map((id) => ITENS_DOS_BLOCOS.get(id))
+        .filter(
+          (i): i is ItemDoBloco =>
+            !!i && (i.sempre || this.painelService.temNoMenu(i.id as ItemDoMenuDoCliente)),
+        ),
+    })).filter((b) => b.itens.length),
+  );
 
   protected readonly nomeDaClinica = computed(() => {
     const c = this.painel()?.cliente;
@@ -396,6 +518,12 @@ export class ShellDoCliente {
     const ouvinte = (e: { matches: boolean }) => this.estreita.set(e.matches);
     consulta.addEventListener('change', ouvinte);
     this.destroyRef.onDestroy(() => consulta.removeEventListener('change', ouvinte));
+  }
+
+  protected fecharPessoaFora(evento: Event): void {
+    if (!this.pessoaAberta()) return;
+    const alvo = evento.target as Element | null;
+    if (!alvo?.closest?.('[data-pessoa-caixa]')) this.pessoaAberta.set(false);
   }
 
   // D18: a equipe que olha o painel do cliente abre as telas dela, no mesmo cliente.

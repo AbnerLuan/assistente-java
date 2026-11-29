@@ -55,8 +55,8 @@ public abstract class BaseDaAtivacao extends BaseDoCadastro {
 
 	/** Os quatro documentos do envio na versão vigente. */
 	protected static List<Map<String, String>> aceitesDoEnvio() {
-		return List.of(Map.of("documento", "contrato-de-servico", "versao", "1"), Map.of("documento", "tratamento-de-dados", "versao", "1"),
-				Map.of("documento", "termo-do-teste", "versao", "1"), Map.of("documento", "termo-de-risco-da-conexao", "versao", "1"));
+		return List.of(Map.of("documento", "contrato-de-servico", "versao", "2"), Map.of("documento", "tratamento-de-dados", "versao", "2"),
+				Map.of("documento", "termo-do-teste", "versao", "2"), Map.of("documento", "termo-de-risco-da-conexao", "versao", "2"));
 	}
 
 	protected MvcResult salvarRascunho(Pendente p, Map<String, Object> respostas) {

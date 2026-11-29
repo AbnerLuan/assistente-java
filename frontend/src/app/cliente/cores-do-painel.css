@@ -37,8 +37,8 @@
 
 .cliente-cor__radio {
   align-self: flex-start;
-  width: var(--otz-control-target-min);
-  height: var(--otz-control-target-min);
+  width: 1.25rem;
+  height: 1.25rem;
   accent-color: var(--otz-color-action-primary-bg);
 }
 

@@ -1,7 +1,7 @@
 // Spec P, P4 no front: a tela Equipe da clínica (CAP.21 e CAP.22, D16): lista, convidar com os perfis prontos, mudar o perfil, desativar e a senha temporária mostrada uma vez com "Copiar".
 // Componentes reais, API simulada, dados sintéticos (example.com).
 import { Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -86,6 +86,12 @@ function digitar(el: HTMLElement, seletor: string, valor: string): void {
   campo.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+// W3: o formulário de convite abre pelo botão "Convidar pessoa"
+async function abrirOConvite(el: HTMLElement, fixture: ComponentFixture<EquipePage>): Promise<void> {
+  (el.querySelector('[data-abrir-convite]') as HTMLButtonElement).click();
+  await estabilizar(fixture);
+}
+
 beforeEach(() => {
   escrever = vi.fn(() => Promise.resolve());
   Object.defineProperty(navigator, 'clipboard', {
@@ -123,6 +129,7 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
 
   it('convidar manda nome, e-mail e perfil, e mostra a senha temporária uma vez, com copiar', async () => {
     const { el, fixture } = await abrir();
+    await abrirOConvite(el, fixture);
     digitar(el, '#equipe-nome', 'Paula Nova');
     digitar(el, '#equipe-email', 'paula@example.com');
     (el.querySelector('[data-perfil-opcao="gestao"] input') as HTMLInputElement).click();
@@ -146,7 +153,9 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     await estabilizar(fixture);
     expect(escrever).toHaveBeenCalledWith('Senha-Exemplo-123');
     expect(texto(el.querySelector('[data-copiar]'))).toBe('Copiada');
-    // o formulário volta ao começo
+    // o formulário fecha e volta ao começo
+    expect(el.querySelector('#equipe-nome')).toBeNull();
+    await abrirOConvite(el, fixture);
     expect((el.querySelector('#equipe-nome') as HTMLInputElement).value).toBe('');
     // "já anotei" tira a senha da tela e ela não volta
     (el.querySelector('[data-anotei]') as HTMLButtonElement).click();
@@ -156,20 +165,28 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     fixture.destroy();
   });
 
-  it('sem nome ou com e-mail ruim, o botão de convidar fica desligado e nada é enviado', async () => {
+  it('CAW1.11: e-mail ruim mostra "Confira o e-mail" ao sair do campo; o botão fica ativo, leva o foco ao campo e nada é enviado', async () => {
     const { el, fixture } = await abrir();
+    document.body.appendChild(el);
+    await abrirOConvite(el, fixture);
     const botao = el.querySelector('[data-convidar-enviar]') as HTMLButtonElement;
-    expect(botao.disabled).toBe(true);
+    expect(botao.disabled).toBe(false);
     digitar(el, '#equipe-nome', 'Paula');
     digitar(el, '#equipe-email', 'sem-arroba');
+    (el.querySelector('#equipe-email') as HTMLInputElement).dispatchEvent(new Event('blur'));
     await estabilizar(fixture);
-    expect(botao.disabled).toBe(true);
+    expect(texto(el.querySelector('[data-erro-email]'))).toContain('Confira o e-mail');
+    botao.click();
+    await estabilizar(fixture);
+    expect(document.activeElement).toBe(el.querySelector('#equipe-email'));
     http.expectNone('/api/cliente/usuarios');
+    el.remove();
     fixture.destroy();
   });
 
   it('o limite de pessoas, o e-mail repetido e o acesso acima do seu viram frases claras', async () => {
     const { el, fixture } = await abrir();
+    await abrirOConvite(el, fixture);
     digitar(el, '#equipe-nome', 'Paula');
     digitar(el, '#equipe-email', 'paula@example.com');
     await estabilizar(fixture);
@@ -279,8 +296,51 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     const { el, fixture } = await abrir({ ...PAINEL, ver_como: { modo: 'ver' } });
     expect(el.querySelectorAll('[data-pessoa]')).toHaveLength(3);
     expect(el.querySelector('[data-convidar]')).toBeNull();
+    expect(el.querySelector('[data-abrir-convite]')).toBeNull();
     expect(el.querySelector('[data-desativar]')).toBeNull();
     expect(el.querySelector('[data-senha-nova]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('W3 item 4 (Equipe): subtítulo novo, nome e etiquetas na mesma linha, convite fechado até "Convidar pessoa"', async () => {
+    const { el, fixture } = await abrir();
+    expect(texto(el.querySelector('[data-explicacao]'))).toBe(
+      'Quem pode usar o painel da clínica. Cada pessoa entra com o próprio e-mail e escolhe a própria senha no primeiro acesso.',
+    );
+    const linha = el.querySelector('[data-pessoa="4"] [data-nome-e-etiquetas]')!;
+    expect(linha.querySelector('[data-nome]')).not.toBeNull();
+    expect(linha.querySelector('[data-perfil]')).not.toBeNull();
+    expect(linha.querySelector('[data-voce]')).not.toBeNull();
+    // o e-mail fica abaixo, fora da linha do nome
+    expect(linha.querySelector('[data-login]')).toBeNull();
+    expect(el.querySelector('[data-convidar]')).toBeNull();
+    expect(texto(el.querySelector('[data-abrir-convite]'))).toBe('Convidar pessoa');
+    fixture.destroy();
+  });
+
+  it('o convite abre em uma coluna, com Recepção e Gestão como dois cartões clicáveis e o texto de como a pessoa entra', async () => {
+    const { el, fixture } = await abrir();
+    await abrirOConvite(el, fixture);
+    // o botão que abriu sai: um botão principal por tela
+    expect(el.querySelector('[data-abrir-convite]')).toBeNull();
+    const cartoes = el.querySelectorAll('label[data-perfil-opcao]');
+    expect(Array.from(cartoes).map((c) => c.getAttribute('data-perfil-opcao'))).toEqual([
+      'recepcao',
+      'gestao',
+    ]);
+    expect(texto(cartoes[0])).toContain('Recepção');
+    expect(texto(cartoes[1])).toContain('Gestão');
+    expect(texto(el.querySelector('[data-explicacao-convite]'))).toContain('senha provisória');
+    // clicar no cartão marca o perfil
+    (cartoes[1] as HTMLElement).click();
+    await estabilizar(fixture);
+    expect((cartoes[1].querySelector('input') as HTMLInputElement).checked).toBe(true);
+    expect(cartoes[1].classList.contains('cliente-perfil--escolhido')).toBe(true);
+    // cancelar fecha o convite e traz o botão de volta
+    (el.querySelector('[data-cancelar-convite]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-convidar]')).toBeNull();
+    expect(el.querySelector('[data-abrir-convite]')).not.toBeNull();
     fixture.destroy();
   });
 

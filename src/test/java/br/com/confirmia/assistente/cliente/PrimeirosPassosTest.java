@@ -50,7 +50,7 @@ class PrimeirosPassosTest extends BaseDoPainelDoCliente {
 
 	private static void aceitarOTermo(long cliente) {
 		PostgresDeTeste.compartilhado().semearComoDono(cliente,
-				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 	}
 
 	@Test

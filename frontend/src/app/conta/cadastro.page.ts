@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
 import { PassosDoCadastro } from '../shared/entrada/passos-do-cadastro';
 import { TermoVigente } from '../core/api';
@@ -27,7 +28,7 @@ const ICONE_ERRO = 'M12 7.5v5.5M12 16.5v.5';
 // A resposta é sempre a mesma (202), exista o e-mail ou não: a tela nunca diz que um e-mail já tem conta.
 @Component({
   selector: 'app-cadastro-page',
-  imports: [MolduraDeEntrada, PassosDoCadastro, BotaoDoGoogle],
+  imports: [MolduraDeEntrada, PassosDoCadastro, BotaoDoGoogle, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .cadastro__envelope {
@@ -181,13 +182,13 @@ const ICONE_ERRO = 'M12 7.5v5.5M12 16.5v.5';
         <p class="dr-nota dr-nota--aceite" data-aceite-cadastro>
           Ao confirmar o e-mail, você lê e aceita os
           @if (termoDeUso(); as t) {
-            <a [href]="linkDoTermo(t)" target="_blank" rel="noopener">Termos de uso</a>
+            <a [routerLink]="linkDoTermo(t)" target="_blank" rel="noopener">Termos de uso</a>
           } @else {
             Termos de uso
           }
           e a
           @if (politica(); as t) {
-            <a [href]="linkDoTermo(t)" target="_blank" rel="noopener">Política de privacidade</a>.
+            <a [routerLink]="linkDoTermo(t)" target="_blank" rel="noopener">Política de privacidade</a>.
           } @else {
             Política de privacidade.
           }
@@ -249,7 +250,7 @@ export class CadastroPage {
   }
 
   protected linkDoTermo(t: TermoVigente): string {
-    return `/api/conta/termos/${encodeURIComponent(t.documento)}/${encodeURIComponent(t.versao)}`;
+    return `/termos/${encodeURIComponent(t.documento)}/${encodeURIComponent(t.versao)}`;
   }
 
   protected enviar(): void {
