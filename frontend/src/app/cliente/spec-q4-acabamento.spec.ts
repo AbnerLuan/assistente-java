@@ -230,7 +230,7 @@ describe('CAQ4.3: os passos do Início (N15, N16, N17)', () => {
     const trilho = css.slice(css.lastIndexOf('.cliente-progresso {'));
     const r = trilho.slice(0, trilho.indexOf('}'));
     expect(r).toContain('border: none');
-    expect(r).toContain('background-color: var(--otz-color-bg-app)');
+    expect(r).toContain('background-color: var(--otz-color-border-divider)'); // Q1: o trilho é o cinza da linha (o creme do fundo não aparecia)
     const el = await abrirInicio();
     const barra = el.querySelector('progress.cliente-progresso') as HTMLProgressElement;
     expect(barra.value).toBe(0);
