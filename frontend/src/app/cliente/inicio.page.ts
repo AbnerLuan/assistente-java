@@ -113,7 +113,9 @@ export function fraseDoDestaque(n: number): string {
     .inicio-passo__texto { display: flex; flex-direction: column; flex: 1 1 14rem; gap: var(--otz-space-3xs, 0.25rem); }
     .inicio-passo__titulo { font-weight: 600; }
     .inicio-passo .otz-botao { flex: 0 0 auto; }
-    .inicio-esconder { align-self: flex-start; background: none; border: 0; padding: var(--otz-space-2xs) 0; font: inherit; color: var(--otz-color-text-link-strong); text-decoration: underline; cursor: pointer; min-height: var(--otz-control-height-lg); }
+    @media (min-width: 45rem) { .inicio-passo .otz-botao.cliente-alvo { flex: 0 0 9.375rem; width: 9.375rem; } }
+    .inicio-passo .otz-botao .pi { margin-inline-start: var(--otz-space-2xs); }
+    .inicio-esconder { align-self: flex-start; background: none; border: 0; padding: var(--otz-space-2xs) 0; font: inherit; font-weight: 600; color: var(--otz-color-text-link-strong); text-decoration: underline; cursor: pointer; min-height: var(--otz-control-height-lg); }
   `,
   template: `
     <div class="cliente-cabecalho">
@@ -195,7 +197,14 @@ export function fraseDoDestaque(n: number): string {
                     data-acao-do-passo
                     (click)="comoTestar.set(!comoTestar())"
                   >
-                    {{ texto(p.passo).botao }}
+                    {{ texto(p.passo).botao
+                    }}<i
+                      class="pi"
+                      [class.pi-angle-up]="comoTestar()"
+                      [class.pi-angle-down]="!comoTestar()"
+                      aria-hidden="true"
+                      data-seta
+                    ></i>
                   </button>
                 }
               }

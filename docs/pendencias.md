@@ -1271,3 +1271,15 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - 2026-11-29 · Spec W4 · testes antigos que codificavam "versão anterior não vale" (`NumeroDeClienteNovoQuebraQaTest` com aceite da versão `0`; `spec-whatsapp` com versão `0`) foram ajustados: com `exige_novo_aceite: false` a anterior vale; o caso "anterior com novo aceite exigido" usa o manifesto `termos-w4-exige` · decisão da sessão
 - 2026-11-29 · Spec W4 · golden do painel não mudou (o cenário sintético tem `primeiros_passos: null`); o e-mail de confirmação do aceite passa a dizer "Termo de conexão do WhatsApp" (vem do título do manifesto) · achado da sessão
 - 2026-11-29 · spec U (U5) · decisão do dono: compactar a conversa do atendimento (`/atendimento/:id`) para o histórico ganhar altura (meta 400 px a 1920×889 e 300 px a 1366×768); a reserva da Iza não vale nessa tela
+
+## Spec Q4 (acabamento do painel, 29/11)
+
+- 2026-11-29 · Spec Q4 · N6: a caixa "Li e entendi que o WhatsApp pode bloquear o número" mora em `whatsapp.page` (único lugar do painel onde o aceite é feito); "Aceitar e continuar" fica desabilitado até marcá-la, e `aceitar()` também recusa sem a caixa. Quem aceitou na ativação tem o termo em dia, então o cartão do termo (e a caixa) nem aparece. Só front, sem contrato · decisão da sessão
+- 2026-11-29 · Spec Q4 · N13: o Esc passou a ser ouvido no `document` (não só no host do casco), porque na vistoria o foco estava fora do casco; ao fechar por Esc o foco volta ao botão do nome · decisão da sessão
+- 2026-11-29 · Spec Q4 · N14: o "Sair" saiu do pé do menu lateral (tela larga). No celular não existe menu do nome, então o "Sair" do "Mais" fica. O pé do menu lateral só existe com o link de suporte (sem ele, sem pé vazio com linha) · decisão da sessão
+- 2026-11-29 · Spec Q4 · N15: o trilho da barra de progresso (Início e uso em Plano, a mesma classe `.cliente-progresso`) perdeu o contorno e segue com o fundo `--otz-color-bg-app`; a altura já era 8 px · decisão da sessão
+- 2026-11-29 · Spec Q4 · N16: botões dos passos com 150 px (9,375 rem) só a partir de 45 rem; no celular a largura é da Q3 (botão só no próximo passo) · decisão da sessão
+- 2026-11-29 · Spec Q4 · N22: o estilo único de link/botão-link ficou em negrito 600 (`.cliente-link` e "Esconder estes passos"), como os outros botões; links dentro de frase ("Fale com a gente" no Início) seguem como texto · decisão da sessão (o dossiê dizia "um estilo", sem dizer qual: escolhi o peso dos botões)
+- 2026-11-29 · Spec Q4 · N20/N21: a divisória some pelo `:last-child`; o texto de último acesso é da Q1 e não foi tocado aqui · decisão da sessão
+- 2026-11-29 · Spec Q4 · **N23 pendente do dono:** o passo 2 de Meu WhatsApp continua com o texto atual ("No WhatsApp, abra Aparelhos conectados › Conectar um aparelho"). Falta o rótulo exato do aplicativo e onde fica no Android e no iPhone. Há um comentário no template (`whatsapp.page.ts`, que o Angular não renderiza) marcando "N23 pendente"; nada aparece ao cliente · pendência do dono
+- 2026-11-29 · Spec Q4 · orçamento de CSS: `cliente.css` 7,01 kB e `shell-do-cliente.css` 5,90 kB (aviso em 4 kB, erro em 8 kB)

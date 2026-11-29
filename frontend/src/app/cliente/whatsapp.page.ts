@@ -37,6 +37,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
     .wa-passos { display: flex; flex-direction: column; gap: var(--otz-space-xs); margin: 0; padding: 0; list-style: none; }
     .wa-passos li { display: flex; align-items: center; gap: var(--otz-space-xs); }
     .wa-passos .pi { font-size: 1.25rem; }
+    .wa-entendi { display: flex; align-items: flex-start; gap: var(--otz-space-xs); min-height: var(--otz-control-height-lg); cursor: pointer; }
     .wa-mostrar { margin-top: var(--otz-space-sm, 1rem); align-self: flex-start; }
   `,
   template: `
@@ -59,14 +60,23 @@ const INTERVALO_DA_LISTA_MS = 15_000;
         <p>Leia e aceite antes de conectar o WhatsApp da clínica.</p>
         <pre class="cliente-termo" tabindex="0" data-termo-texto>{{ textoDoTermo() }}</pre>
         @if (podeAceitar()) {
+          <label class="wa-entendi" data-entendi-rotulo>
+            <input
+              type="checkbox"
+              data-entendi
+              [checked]="entendi()"
+              (change)="entendi.set(marcada($event))"
+            />
+            <span>Li e entendi que o WhatsApp pode bloquear o número</span>
+          </label>
           <button
             type="button"
             class="otz-botao cliente-alvo"
             data-aceitar
-            [disabled]="aceitando()"
+            [disabled]="aceitando() || !entendi()"
             (click)="aceitar(termo)"
           >
-            {{ aceitando() ? 'Registrando…' : 'Li e aceito' }}
+            {{ aceitando() ? 'Registrando…' : 'Aceitar e continuar' }}
           </button>
         } @else {
           <p class="otz-kpi__referencia" data-so-responsavel>Peça ao responsável da conta para aceitar este termo.</p>
@@ -128,6 +138,7 @@ const INTERVALO_DA_LISTA_MS = 15_000;
               </li>
               <li>
                 <i class="pi pi-cog" aria-hidden="true"></i>
+                <!-- N23 pendente: o rótulo exato do aplicativo e onde fica no Android e no iPhone vêm do dono (docs/pendencias.md, "Spec Q4") -->
                 <span><strong>2.</strong> No WhatsApp, abra Aparelhos conectados › Conectar um aparelho</span>
               </li>
               <li>
@@ -170,6 +181,8 @@ export class WhatsappPage {
   protected readonly erro = signal<string | null>(null);
   protected readonly trabalhando = signal(false);
   protected readonly aceitando = signal(false);
+  // Q4, N6: o aceite consciente. A caixa só existe no aceite feito aqui; quem aceitou na ativação nunca vê este cartão
+  protected readonly entendi = signal(false);
   protected readonly apelido = signal(APELIDO_PADRAO);
   protected readonly qr = signal<{ id: number; codigo: string | null } | null>(null);
 
@@ -195,6 +208,10 @@ export class WhatsappPage {
 
   protected dica(n: Parameters<typeof dicaDoMotivo>[0]): string | null {
     return dicaDoMotivo(n);
+  }
+
+  protected marcada(evento: Event): boolean {
+    return (evento.target as HTMLInputElement).checked;
   }
 
   protected valorDe(evento: Event): string {
@@ -224,7 +241,7 @@ export class WhatsappPage {
   }
 
   protected aceitar(termo: TermoVigente): void {
-    if (this.aceitando()) return;
+    if (this.aceitando() || !this.entendi()) return;
     this.aceitando.set(true);
     this.erro.set(null);
     this.conta.aceitar([{ documento: termo.documento, versao: termo.versao }]).subscribe({
@@ -232,6 +249,7 @@ export class WhatsappPage {
         this.aceitando.set(false);
         this.termoPendente.set(null);
         this.termoAtualizado.set(false);
+        this.entendi.set(false);
         // O cartão de conectar aparece no lugar do termo e recebe o foco (W4)
         afterNextRender(() => document.querySelector<HTMLElement>('[data-sem-numero], [data-numero]')?.focus(), { injector: this.injector });
         // O primeiro passo "aceitar o termo" muda no servidor

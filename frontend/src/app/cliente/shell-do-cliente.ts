@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -91,7 +92,7 @@ const ITENS: ItemDaBarra[] = [
 ];
 
 // W3, item 2: o menu lateral em blocos. Cada bloco só mostra o que o servidor manda no `menu` (mais o que vale para qualquer pessoa: Plano,
-// Minha conta e Ajuda); bloco sem item não aparece. Fale com a gente e Sair ficam no pé, separados.
+// Minha conta e Ajuda); bloco sem item não aparece. Fale com a gente fica no pé, separado (o Sair é do menu do nome, Q4 N14).
 interface ItemDoBloco {
   id: string;
   rota: string;
@@ -131,7 +132,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
   host: {
     class: 'cliente-app',
     '(document:click)': 'fecharPessoaFora($event)',
-    '(keydown.escape)': 'pessoaAberta.set(false)',
+    '(document:keydown.escape)': 'fecharPessoaComEsc()',
   },
   styleUrl: './shell-do-cliente.css',
   template: `
@@ -292,8 +293,8 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
               }
             </div>
           }
-          <div class="cliente-pe" data-pe>
-            @if (painel()?.suporte; as s) {
+          @if (painel()?.suporte; as s) {
+            <div class="cliente-pe" data-pe>
               <a
                 class="cliente-item"
                 [href]="s.link"
@@ -304,11 +305,8 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
                 <i class="pi pi-whatsapp" aria-hidden="true"></i><span>Fale com a gente</span
                 ><i class="pi pi-external-link cliente-item__fora" aria-hidden="true"></i>
               </a>
-            }
-            <button type="button" class="cliente-item" data-item="sair" (click)="auth.sair()">
-              <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
-            </button>
-          </div>
+            </div>
+          }
         </nav>
       }
       <main class="cliente-conteudo">
@@ -413,6 +411,7 @@ export class ShellDoCliente {
   private readonly uso = inject(UsoService);
   private readonly tema = inject(TemaService);
   private readonly router = inject(Router);
+  private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly painel = this.painelService.painel;
@@ -518,6 +517,13 @@ export class ShellDoCliente {
     const ouvinte = (e: { matches: boolean }) => this.estreita.set(e.matches);
     consulta.addEventListener('change', ouvinte);
     this.destroyRef.onDestroy(() => consulta.removeEventListener('change', ouvinte));
+  }
+
+  // Q4, N13: Esc fecha o menu do nome e devolve o foco ao botão que o abriu
+  protected fecharPessoaComEsc(): void {
+    if (!this.pessoaAberta()) return;
+    this.pessoaAberta.set(false);
+    this.raiz.nativeElement.querySelector<HTMLElement>('[data-pessoa]')?.focus();
   }
 
   protected fecharPessoaFora(evento: Event): void {

@@ -225,8 +225,7 @@ function erroDaEquipe(e: unknown, padrao: string): string {
       <section class="otz-card" id="equipe-convidar" aria-labelledby="equipe-convidar-titulo" data-convidar>
         <h2 class="otz-secao__titulo" id="equipe-convidar-titulo">Convidar pessoa</h2>
         <p class="otz-kpi__referencia" data-explicacao-convite>
-          Você recebe uma senha provisória para passar à pessoa. Ela entra com o e-mail e escolhe a
-          própria senha no primeiro acesso.
+          Você recebe uma senha provisória para passar à pessoa.
         </p>
         <form class="otz-grade" novalidate (submit)="$event.preventDefault(); convidar()" data-form>
           @if (erroDoConvite()) {

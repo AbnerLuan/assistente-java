@@ -221,6 +221,11 @@
   border-block-end: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
 }
 
+/* Q4, N20: sem divisória depois da última pessoa */
+.cliente-pessoa:last-child {
+  border-block-end: none;
+}
+
 .cliente-pessoa--inativa {
   opacity: 0.7;
 }
@@ -321,10 +326,10 @@ input[type='checkbox'] {
   flex: 1 1 auto;
 }
 
-/* A barra do uso (D8): trilho visível, preenchimento coral; em 0 o trilho fica vazio */
+/* A barra do uso e dos primeiros passos (D8; Q4, N15): trilho preenchido e sem contorno (vazia, o contorno parecia campo de texto), preenchimento coral */
 .cliente-progresso {
   appearance: none;
-  border: var(--otz-border-width-thin) solid var(--otz-color-border-control);
+  border: none;
   border-radius: var(--otz-radius-pill);
   background-color: var(--otz-color-bg-app);
   overflow: hidden;
@@ -342,7 +347,7 @@ input[type='checkbox'] {
   background-color: var(--otz-color-action-primary-bg);
 }
 
-/* Link em forma de botão ("Ler o documento"): alvo de 40 px, do tamanho do texto */
+/* Link em forma de botão ("Ler o documento"): alvo de 40 px, do tamanho do texto. Q4, N22: o mesmo estilo de todo link do painel (cor, sublinhado e peso 600) */
 .cliente-link {
   display: inline-flex;
   align-items: center;
@@ -353,6 +358,7 @@ input[type='checkbox'] {
   background: transparent;
   color: var(--otz-color-text-link);
   font: inherit;
+  font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }

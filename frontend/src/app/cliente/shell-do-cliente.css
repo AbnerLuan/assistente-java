@@ -215,8 +215,15 @@
   background-color: var(--otz-color-feedback-error-text);
 }
 
-.cliente-whatsapp[data-situacao='conectando'] .cliente-whatsapp__ponto {
+.cliente-whatsapp[data-situacao='conectando'] .cliente-whatsapp__ponto,
+.cliente-whatsapp[data-situacao='nenhum'] .cliente-whatsapp__ponto {
   background-color: var(--otz-color-feedback-warning-text);
+}
+
+/* Q4, N18: é um link para Meu WhatsApp; o sublinhado ao passar o mouse (ou focar) mostra isso */
+.cliente-whatsapp:hover,
+.cliente-whatsapp:focus-visible {
+  text-decoration: underline;
 }
 
 .cliente-pessoa {
