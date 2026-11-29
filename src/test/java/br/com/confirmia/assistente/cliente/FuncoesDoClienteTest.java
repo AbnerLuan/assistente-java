@@ -87,6 +87,10 @@ class FuncoesDoClienteTest extends BaseDoPainelDoCliente {
 		String tokenDeA = usuarioDoCliente(1, USUARIO_DE_A, "ana.a", todasAsFuncoes());
 		int passou = 0;
 		for (Chamada c : rotasTecnicas()) {
+			// spec I1, CAI1.4: a prévia do contexto é só da equipe; usuário de cliente (inclusive o da instalação) recebe 403 por desenho, não pela barreira das funções técnicas
+			if (c.rota().caminho().equals("/api/atendimento/numeros/{numero_id}/contexto")) {
+				continue;
+			}
 			var r = chamar(c, tokenDeA);
 			boolean barrada = status(r) == 403 && texto(r).equals("{\"detail\":\"" + c.funcao() + "\"}");
 			assertThat(barrada).as(c.rota().toString()).isFalse();

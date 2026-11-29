@@ -409,7 +409,7 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
   it('W3 item 4 (Equipe): subtítulo novo, nome e etiquetas na mesma linha, convite fechado até "Convidar pessoa"', async () => {
     const { el, fixture } = await abrir();
     expect(texto(el.querySelector('[data-explicacao]'))).toBe(
-      'Quem pode usar o painel da clínica. Cada pessoa recebe um convite por e-mail e escolhe a própria senha.',
+      'Quem pode usar o painel. Cada pessoa recebe um convite por e-mail e escolhe a própria senha.',
     );
     const linha = el.querySelector('[data-pessoa="4"] [data-nome-e-etiquetas]')!;
     expect(linha.querySelector('[data-nome]')).not.toBeNull();

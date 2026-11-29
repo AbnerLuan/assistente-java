@@ -11,7 +11,7 @@ import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
 import { dataHoraSp, documentoLegivel, linkDoWhatsapp, rotuloDoNicho, whatsappLegivel } from '../shared/formatos-da-equipe';
 
 const ROTULOS: Record<CampoDoFormulario, string> = {
-  nome_da_clinica: 'Nome da clínica',
+  nome_da_clinica: 'Nome do negócio',
   razao_social: 'Razão social',
   documento: 'CNPJ ou CPF',
   cidade: 'Cidade',

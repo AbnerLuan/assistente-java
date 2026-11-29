@@ -247,6 +247,7 @@ describe('K2: Cobrança do cliente', () => {
     http.expectOne('/api/equipe/clientes/7/cobranca').flush(ficha);
     http.expectOne('/api/equipe/suporte/clientes/7').flush({ cliente: { id: 7, nome, situacao: 'ativo', criado_em: null } });
     http.expectOne('/api/equipe/planos').flush(PLANOS);
+    http.expectOne('/api/equipe/clientes/7/dados-cadastrais').flush({ detail: 'x' }, { status: 500, statusText: 'Erro' });
     f.detectChanges();
     return f;
   }
@@ -263,6 +264,7 @@ describe('K2: Cobrança do cliente', () => {
     http.expectOne('/api/equipe/clientes/7/cobranca').flush(SEM_ASSINATURA);
     http.expectOne('/api/equipe/suporte/clientes/7').flush({ detail: 'x' }, { status: 500, statusText: 'Erro' });
     http.expectOne('/api/equipe/planos').flush(PLANOS);
+    http.expectOne('/api/equipe/clientes/7/dados-cadastrais').flush({ detail: 'x' }, { status: 500, statusText: 'Erro' });
     f.detectChanges();
     expect(texto(q(f, 'h1'))).toBe('Cobrança do cliente');
   });

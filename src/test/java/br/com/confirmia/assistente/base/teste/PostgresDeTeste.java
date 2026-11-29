@@ -511,6 +511,10 @@ public final class PostgresDeTeste {
 					inserir.setString(2, hash);
 					inserir.executeUpdate();
 				}
+				// Volta às camadas da IA da carga da V34: sai o que o teste publicou e os rascunhos
+				s.execute("DELETE FROM equipe.ia_regras_fixas_versao WHERE versao > 1");
+				s.execute("DELETE FROM equipe.ia_modelo_segmento_versao WHERE NOT (segmento = 'estetica' AND versao = 1)");
+				s.execute("DELETE FROM equipe.ia_rascunho");
 			}
 			finally {
 				s.execute("select set_config('app.camada', '', false)");
@@ -572,7 +576,10 @@ public final class PostgresDeTeste {
 				try (Statement s = dono.createStatement();
 						ResultSet rs = s.executeQuery("SELECT tablename FROM pg_tables WHERE schemaname = 'equipe' ORDER BY tablename")) {
 					while (rs.next()) {
-						tabelas.add("equipe.\"" + rs.getString(1) + "\"");
+						// As camadas da IA (V34) trazem a versão 1 da migração: não se truncam, só se desfaz o que o teste publicou (semearODonoNaConexao)
+						if (!rs.getString(1).startsWith("ia_")) {
+							tabelas.add("equipe.\"" + rs.getString(1) + "\"");
+						}
 					}
 				}
 				truncar = "TRUNCATE " + String.join(", ", tabelas) + " RESTART IDENTITY";

@@ -15,6 +15,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.cadastral.RegrasDosDados;
+import br.com.confirmia.assistente.base.equipe.cadastral.DadosCadastrais;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumoDoCliente;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumosDosClientes;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumosDosClientes.ClienteNaLista;
@@ -33,10 +35,12 @@ public class ListaDeClientes {
 	static final int LIMIAR_DO_CUSTO = 80;
 
 	private final ResumosDosClientes resumos;
+	private final DadosCadastrais dadosCadastrais;
 	private final Clock relogio;
 
-	ListaDeClientes(ResumosDosClientes resumos, Clock relogio) {
+	ListaDeClientes(ResumosDosClientes resumos, DadosCadastrais dadosCadastrais, Clock relogio) {
 		this.resumos = resumos;
+		this.dadosCadastrais = dadosCadastrais;
 		this.relogio = relogio;
 	}
 
@@ -45,10 +49,16 @@ public class ListaDeClientes {
 
 	public List<Map<String, Object>> listar(@Nullable String situacao) {
 		var itens = new ArrayList<Item>();
+		// Uma leitura só para a lista inteira (a tela não faz um pedido por cliente): o que falta na ficha cadastral vigente de cada um
+		Map<Long, List<String>> faltando = dadosCadastrais.faltandoDosClientes();
 		for (ClienteNaLista cliente : resumos.listar(situacao)) {
 			ResumoDoCliente resumo = cliente.resumo();
 			List<String> atencao = atencao(resumo);
-			itens.add(new Item(cliente.nome(), cliente.id(), !atencao.isEmpty(), corpo(cliente, resumo, atencao)));
+			var corpo = corpo(cliente, resumo, atencao);
+			List<String> falta = faltando.getOrDefault(cliente.id(), RegrasDosDados.faltando(Map.of()));
+			corpo.put("dados_completos", falta.isEmpty());
+			corpo.put("dados_faltando", falta);
+			itens.add(new Item(cliente.nome(), cliente.id(), !atencao.isEmpty(), corpo));
 		}
 		itens.sort(Comparator.comparing(Item::atencao).reversed().thenComparing(Item::nome, String.CASE_INSENSITIVE_ORDER).thenComparingLong(Item::id));
 		return itens.stream().map(Item::corpo).toList();

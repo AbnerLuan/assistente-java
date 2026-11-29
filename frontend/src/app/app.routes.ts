@@ -147,6 +147,7 @@ export const routes: Routes = [
         title: 'Configurar a IA',
         data: { funcao: 'cliente_config' },
         loadComponent: () => import('./cliente/configurar.page').then((m) => m.ConfigurarPage),
+        canDeactivate: [alteracoesPendentesGuard],
       },
       {
         path: 'whatsapp',
@@ -493,6 +494,13 @@ export const routes: Routes = [
         title: 'Prévia dos avisos de cobrança',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/previa-da-regua.page').then((m) => m.PreviaDaReguaPage),
+      },
+      {
+        // Spec H: o que mudou no sistema (só a equipe; o servidor responde 403 "master" aos demais)
+        path: 'equipe/atualizacoes',
+        title: 'Atualizações',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/atualizacoes.page').then((m) => m.AtualizacoesPage),
       },
       {
         // Spec T2: a paleta do painel da equipe (só a equipe; o servidor responde 403 "master" aos demais)

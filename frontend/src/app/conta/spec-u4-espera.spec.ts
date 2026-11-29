@@ -41,7 +41,7 @@ describe('Tela de espera (U4)', () => {
     expect(el.querySelector('.dr-subtitulo')?.textContent).toContain('configurando a IA');
     expect(el.querySelector('[data-prazo]')?.textContent).toContain('em até 24 horas');
     const pronto = el.querySelector('[data-deixe-pronto]')?.textContent ?? '';
-    expect(pronto).toContain('celular da clínica');
+    expect(pronto).toContain('celular com o WhatsApp que vai ser conectado');
     expect(pronto).toContain('QR Code');
     expect(pronto).toContain('instruções da IA');
     expect(el.querySelector('[data-suporte]')).not.toBeNull();

@@ -9,10 +9,10 @@ import org.jspecify.annotations.Nullable;
  * 2.229/2024 (12 caracteres {@code [0-9A-Z]} e 2 dígitos verificadores): cada caractere vale o código ASCII menos 48, com os pesos de 2 a 9 do módulo 11 (o CNPJ só de números é o mesmo
  * cálculo). Recebe o documento já sem pontuação e em maiúsculas.
  */
-final class DocumentosFiscais {
+public final class DocumentosFiscais {
 
-	static final String CPF_INVALIDO = "Value error, CPF inválido";
-	static final String CNPJ_INVALIDO = "Value error, CNPJ inválido";
+	public static final String CPF_INVALIDO = "Value error, CPF inválido";
+	public static final String CNPJ_INVALIDO = "Value error, CNPJ inválido";
 
 	private static final Pattern CPF = Pattern.compile("[0-9]{11}");
 	private static final Pattern CNPJ = Pattern.compile("[0-9A-Z]{12}[0-9]{2}");
@@ -21,14 +21,14 @@ final class DocumentosFiscais {
 	}
 
 	/** A mensagem do erro, ou nulo se o documento vale: até 11 caracteres é CPF, acima é CNPJ. */
-	static @Nullable String erro(String documento) {
+	public static @Nullable String erro(String documento) {
 		if (documento.length() <= 11) {
 			return cpfValido(documento) ? null : CPF_INVALIDO;
 		}
 		return cnpjValido(documento) ? null : CNPJ_INVALIDO;
 	}
 
-	static boolean cpfValido(String cpf) {
+	public static boolean cpfValido(String cpf) {
 		if (!CPF.matcher(cpf).matches() || repetido(cpf)) {
 			return false;
 		}
@@ -37,7 +37,7 @@ final class DocumentosFiscais {
 		return valor(cpf.charAt(9)) == primeiro && valor(cpf.charAt(10)) == segundo;
 	}
 
-	static boolean cnpjValido(String cnpj) {
+	public static boolean cnpjValido(String cnpj) {
 		if (!CNPJ.matcher(cnpj).matches() || repetido(cnpj)) {
 			return false;
 		}

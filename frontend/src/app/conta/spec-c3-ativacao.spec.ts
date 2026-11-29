@@ -59,7 +59,7 @@ describe('Formulário de ativação (C3)', () => {
   it('campo obrigatório vazio não salva nem avança e marca os campos', () => {
     const f = abrir();
     const el = f.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Sua clínica');
+    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Seu negócio');
     expect(el.querySelector('[data-progresso]')?.textContent).toContain('Passo 1 de 4');
     submeter(f);
     http.expectNone('/api/conta/ativacao');
@@ -144,7 +144,7 @@ describe('Formulário de ativação (C3)', () => {
     f.detectChanges();
     el.querySelector<HTMLButtonElement>('[data-voltar]')!.click();
     f.detectChanges();
-    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Sua clínica');
+    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Seu negócio');
     expect(el.querySelector<HTMLInputElement>('[data-campo="cidade"]')!.value).toBe('C');
   });
 

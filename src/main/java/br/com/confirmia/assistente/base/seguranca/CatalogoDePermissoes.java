@@ -157,7 +157,8 @@ public final class CatalogoDePermissoes {
 						"GET /api/atendimento/numeros/{numero_id}/config", "GET /api/atendimento/numeros/{numero_id}/grupos",
 						"GET /api/atendimento/numeros/{numero_id}/custos", "GET /api/atendimento/comandos",
 						"GET /api/atendimento/modos", "GET /api/atendimento/numeros/resumo",
-						"GET /api/atendimento/numeros/{numero_id}/retomada", "GET /api/atendimento/nichos"),
+						"GET /api/atendimento/numeros/{numero_id}/retomada", "GET /api/atendimento/nichos",
+						"GET /api/atendimento/numeros/{numero_id}/contexto"),
 				rotas(
 						"PUT /api/atendimento/numeros/{numero_id}/config", "PUT /api/atendimento/numeros/{numero_id}/retomada",
 						"POST /api/atendimento/numeros/{numero_id}/modelo"));
@@ -168,7 +169,7 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"PUT /api/cliente/atendimento/{numero_id}", "POST /api/cliente/primeiros-passos"));
 		// Spec P, P4 (D16): a equipe da clínica. Só o responsável da conta recebe (os perfis prontos Recepção e Gestão não têm); o painel mostra "Equipe" só a quem tem
-		adicionar(funcoes, "cliente_equipe", "Equipe da clínica", ATENDIMENTO_SO, "atendimento", Map.of(),
+		adicionar(funcoes, "cliente_equipe", "Equipe do cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/cliente/usuarios"),
 				rotas(
@@ -213,6 +214,8 @@ public final class CatalogoDePermissoes {
 				"GET /api/cliente/uso", "GET /api/cliente/identidade", "PUT /api/cliente/identidade", "GET /api/cliente/identidade/logo",
 				// Spec A (cobrança), D19: a faixa de cobrança de qualquer usuário; só o responsável recebe o resto (conferido no código)
 				"GET /api/conta/cobranca",
+				// Spec D (dados cadastrais): qualquer usuário lê (o responsável recebe a ficha toda) e busca o CEP; o PUT confere o responsável e o "ver como" no código
+				"GET /api/conta/dados-cadastrais", "PUT /api/conta/dados-cadastrais", "GET /api/conta/cep/{cep}",
 				"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
@@ -221,9 +224,14 @@ public final class CatalogoDePermissoes {
 				"DELETE /api/equipe/acessos/{id}", "GET /api/equipe/clientes", "POST /api/equipe/clientes", "POST /api/equipe/clientes/{id}/aceites",
 				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes", "GET /api/equipe/suporte/clientes/{id}",
 				"POST /api/equipe/suporte/clientes/{id}/atendimentos", "GET /api/equipe/cadastros", "GET /api/equipe/cadastros/aprovados",
+				"GET /api/equipe/atualizacoes",
 				"GET /api/equipe/cadastros/{id}",
 				"POST /api/equipe/cadastros/{id}/aprovar",
 				"POST /api/equipe/cadastros/{id}/recusar",
+				// Spec D (dados cadastrais): a ficha vigente com o histórico, a gravação, a repetição no Asaas e a busca de CEP
+				"GET /api/equipe/clientes/{id}/dados-cadastrais", "PUT /api/equipe/clientes/{id}/dados-cadastrais",
+				"POST /api/equipe/clientes/{id}/dados-cadastrais/asaas",
+				"GET /api/equipe/cep/{cep}",
 				// Spec A (cobrança): planos e preços, a assinatura de um cliente, as condições, a baixa manual, a régua e o Asaas
 				"GET /api/equipe/planos", "POST /api/equipe/planos", "PATCH /api/equipe/planos/{codigo}", "POST /api/equipe/planos/{codigo}/precos",
 				"GET /api/equipe/planos/{codigo}/assinaturas", "GET /api/equipe/clientes/{id}/cobranca", "POST /api/equipe/clientes/{id}/assinatura",

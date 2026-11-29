@@ -7,6 +7,7 @@ import { mensagemErro } from '../shared/erro';
 import { cotacaoDoDolar } from '../shared/formatos-da-equipe';
 import { formatarBrl } from '../shared/moeda';
 import { EquipeService } from './equipe.service';
+import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
 import { VerComoService } from './ver-como.service';
 
 const SELOS: Record<SeloDeAtencao, string> = {
@@ -64,7 +65,7 @@ function simples(t: string): string {
 // Cartões no celular, tabela no computador. A ficha (S2) é o botão de cada cliente; o "ver como" entra com a S3.
 @Component({
   selector: 'app-clientes-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SeloDadosIncompletosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -166,7 +167,7 @@ function simples(t: string): string {
       <div>
         <h1 class="otz-cabecalho-pagina__titulo">Clientes</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
-          A saúde de cada clínica num só lugar. Os números são uma atualização recente, refeita a cada poucos minutos.
+          A saúde de cada cliente num só lugar. Os números são uma atualização recente, refeita a cada poucos minutos.
         </p>
       </div>
       <!-- Spec U3, D12: "Novo cliente" e "Registrar aceite" saíram do menu e vivem aqui -->
@@ -269,6 +270,7 @@ function simples(t: string): string {
                         @for (s of c.atencao; track s) {
                           <span class="clientes__selo" data-selo>{{ rotuloDoSelo(s) }}</span>
                         }
+                        <app-selo-dados-incompletos [faltando]="c.dados_faltando" />
                       </span>
                     </td>
                   }
@@ -307,11 +309,12 @@ function simples(t: string): string {
                 {{ c.nome }}
                 <span class="otz-tag clientes__etiqueta" [class]="etiqueta(c)" data-situacao>{{ rotuloDaSituacao(c.situacao) }}</span>
               </h3>
-              @if (c.atencao.length) {
+              @if (c.atencao.length || c.dados_faltando?.length) {
                 <span class="clientes__selos">
                   @for (s of c.atencao; track s) {
                     <span class="clientes__selo" data-selo>{{ rotuloDoSelo(s) }}</span>
                   }
+                  <app-selo-dados-incompletos [faltando]="c.dados_faltando" />
                 </span>
               }
               <dl>
@@ -384,7 +387,7 @@ export class ClientesPage {
   });
 
   // Spec K3: a coluna "Atenção" só existe quando algum cliente da lista pede atenção.
-  protected readonly haAtencao = computed(() => this.visiveis().some((c) => c.atencao.length > 0));
+  protected readonly haAtencao = computed(() => this.visiveis().some((c) => c.atencao.length > 0 || !!c.dados_faltando?.length));
 
   // A atualização mais velha da lista, em texto ("3 min"); sem fotografia ainda, nada.
   protected readonly atualizadoHa = computed(() => {

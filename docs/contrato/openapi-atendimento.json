@@ -3876,6 +3876,56 @@
     "summary": "Aplicar Modelo"
    }
   },
+  "/api/atendimento/numeros/{numero_id}/contexto": {
+   "get": {
+    "description": "A prévia do contexto de um número (equipe): os blocos do system exatamente como a IA os recebe (regras fixas, regras do segmento, instruções e base, na ordem de sempre, com o cache) e as versões das camadas de onde saíram. 200 {numero_id, regras_fixas_versao, segmento, segmento_versao, system}; 403 sessão que não é da equipe; 404 número inexistente. Só leitura.",
+    "operationId": "previa_do_contexto_api_atendimento_numeros__numero_id__contexto_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Previa Do Contexto"
+   }
+  },
   "/api/atendimento/numeros/{numero_id}/retomada": {
    "get": {
     "description": "A retomada do número: ligada, até 3 tentativas {apos_dias, texto}, janela, dias da semana e o motivo da pausa. 404 com a chave assistente.retomada.ativo desligada.",
@@ -8009,6 +8059,38 @@
     "summary": "Encerrar Acesso"
    }
   },
+  "/api/equipe/atualizacoes": {
+   "get": {
+    "description": "O que mudou no sistema, lido do novidades.md que vai na imagem: data (AAAA-MM-DD), titulo, para (clientes e/ou equipe), linhas, o_que_fazer (ou null) e pr (ou null), da mais recente para a mais antiga. Entrada com formato quebrado fica de fora. Só a sessão da equipe, sem acesso a um cliente (spec H).",
+    "operationId": "listar_atualizacoes_api_equipe_atualizacoes_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     }
+    },
+    "summary": "Listar Atualizacoes"
+   }
+  },
   "/api/equipe/cadastros": {
    "get": {
     "description": "A fila de aprovação: os clientes pendentes, do mais antigo ao mais novo, com o resumo do formulário, a marca de enviado, os aceites em dia e quantos foram aprovados nos últimos 7 dias. Só a sessão da equipe, sem acesso a um cliente (spec C, C3, D10).",
@@ -11576,6 +11658,376 @@
      }
     },
     "summary": "Cobranca Do Cliente"
+   }
+  },
+  "/api/conta/dados-cadastrais": {
+   "get": {
+    "description": "Os dados cadastrais vigentes do cliente (spec D, D1): versao, atualizado_em, dados, completo, faltando, pode_trocar_documento e somente_leitura. Só o responsável recebe a ficha toda; os outros usuários recebem só dados.nome_do_negocio.",
+    "operationId": "ler_dados_cadastrais_api_conta_dados_cadastrais_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ler Dados Cadastrais"
+   },
+   "put": {
+    "description": "Salva os dados cadastrais como versão nova (spec D, D1; só o responsável: 403 responsavel; a sessão de acesso da equipe: 403 somente_leitura). Corpo: qualquer dos campos tipo_pessoa (fisica|juridica), nome_do_negocio, nome_legal, documento (CPF ou CNPJ), responsavel_nome, responsavel_papel (dono|socio|gerente|outro), responsavel_telefone (10 ou 11 dígitos), responsavel_email, responsavel_cpf, cep (8 dígitos), logradouro, numero, complemento, bairro, cidade, uf, codigo_ibge, email_fiscal. Campo ausente mantém o valor vigente; texto vazio ou null o limpa; o salvamento grava a ficha inteira como versão nova (mesmo conteúdo não cria versão). 422 com o campo no loc se algum valor preenchido é inválido. 409 documento_bloqueado: com pagamento confirmado o cliente não troca tipo_pessoa nem documento; 409 conflito_de_versao: duas gravações ao mesmo tempo. Devolve a mesma visão do GET.",
+    "operationId": "salvar_dados_cadastrais_api_conta_dados_cadastrais_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Salvar Dados Cadastrais"
+   }
+  },
+  "/api/conta/cep/{cep}": {
+   "get": {
+    "description": "Busca de CEP pelo servidor (spec D, D1, D10; ViaCEP, tempo limite de 3 s, sem repetição): estado achado (com logradouro, bairro, cidade, uf, codigo_ibge), nao_encontrado ou indisponivel. Sempre 200 para um CEP de 8 dígitos; nunca 5xx.",
+    "operationId": "buscar_cep_api_conta_cep__cep__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cep",
+      "required": true,
+      "schema": {
+       "title": "Cep",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Buscar Cep"
+   }
+  },
+  "/api/equipe/clientes/{id}/dados-cadastrais": {
+   "get": {
+    "description": "A ficha cadastral do cliente para a equipe (spec D, D1): a visão do cliente (versao, dados, completo, faltando, pode_trocar_documento), o historico (versões da mais nova para a mais antiga, com criado_em, alterado_por_tipo, alterado_por_id, alterado_por_login, origem, campos_alterados e dados) e asaas {ligado, pendente}. 403 master; 404.",
+    "operationId": "ler_dados_cadastrais_da_equipe_api_equipe_clientes__id__dados_cadastrais_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ler Dados Cadastrais Da Equipe"
+   },
+   "put": {
+    "description": "A equipe salva a ficha cadastral do cliente (spec D, D1): mesmas regras do PUT do cliente, sem a trava de tipo e documento depois do pagamento; a versão leva o membro. Corpo: qualquer dos campos tipo_pessoa (fisica|juridica), nome_do_negocio, nome_legal, documento (CPF ou CNPJ), responsavel_nome, responsavel_papel (dono|socio|gerente|outro), responsavel_telefone (10 ou 11 dígitos), responsavel_email, responsavel_cpf, cep (8 dígitos), logradouro, numero, complemento, bairro, cidade, uf, codigo_ibge, email_fiscal. Campo ausente mantém o valor vigente; texto vazio ou null o limpa; o salvamento grava a ficha inteira como versão nova (mesmo conteúdo não cria versão). 422 com o campo no loc se algum valor preenchido é inválido. 403 master; 404.",
+    "operationId": "salvar_dados_cadastrais_da_equipe_api_equipe_clientes__id__dados_cadastrais_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Salvar Dados Cadastrais Da Equipe"
+   }
+  },
+  "/api/equipe/clientes/{id}/dados-cadastrais/asaas": {
+   "post": {
+    "description": "Repete a atualização do cliente no Asaas que falhou depois de uma versão nova (spec D, D1, item 10): 200 {atualizado: true}; 409 nao_ligado; 502 asaas_indisponivel; 404 com a chave do Asaas desligada; 403 master.",
+    "operationId": "atualizar_dados_no_asaas_api_equipe_clientes__id__dados_cadastrais_asaas_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     },
+     "502": {
+      "description": "Bad Gateway"
+     }
+    },
+    "summary": "Atualizar Dados No Asaas"
+   }
+  },
+  "/api/equipe/cep/{cep}": {
+   "get": {
+    "description": "A busca de CEP para o formulário da equipe (spec D, D1): igual à de /api/conta/cep/{cep}. 403 master.",
+    "operationId": "buscar_cep_da_equipe_api_equipe_cep__cep__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "cep",
+      "required": true,
+      "schema": {
+       "title": "Cep",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Buscar Cep Da Equipe"
    }
   },
   "/api/asaas/webhook": {

@@ -7,6 +7,7 @@ import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.cobranca.Cobranca;
 import br.com.confirmia.assistente.base.equipe.cobranca.FatosDaCobranca;
 import br.com.confirmia.assistente.base.equipe.cobranca.RepositorioDaCobranca;
+import br.com.confirmia.assistente.base.equipe.cadastral.RepositorioDosDados;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import tools.jackson.databind.JsonNode;
 
@@ -37,9 +39,11 @@ public class LigacaoNoAsaas {
 	private final RepositorioDoAsaas repositorioDoAsaas;
 	private final Cobranca cobranca;
 	private final AplicadorDePagamentos aplicador;
+	private final RepositorioDosDados dados;
 
 	LigacaoNoAsaas(ClienteDoAsaas asaas, RepositorioDaCobranca repositorio, RepositorioDoAsaas repositorioDoAsaas, Cobranca cobranca,
-			AplicadorDePagamentos aplicador) {
+			AplicadorDePagamentos aplicador, RepositorioDosDados dados) {
+		this.dados = dados;
 		this.asaas = asaas;
 		this.repositorio = repositorio;
 		this.repositorioDoAsaas = repositorioDoAsaas;
@@ -48,7 +52,7 @@ public class LigacaoNoAsaas {
 	}
 
 	/** O que a leitura da ligação traz. */
-	private record Leitura(FatosDaCobranca fatos, RepositorioDoAsaas.Conta conta) {
+	private record Leitura(FatosDaCobranca fatos, RepositorioDoAsaas.Conta conta, @Nullable Map<String, @Nullable String> versao) {
 	}
 
 	public Map<String, Object> ligar(long clienteId, String forma, Cobranca.Quem quem) {
@@ -67,7 +71,8 @@ public class LigacaoNoAsaas {
 			if (conta.documento().isBlank() || conta.emailCobranca().isBlank() || conta.razaoSocial().isBlank()) {
 				throw new ErroHttp(422, "dados_de_cobranca");
 			}
-			return new Leitura(f, conta);
+			var vigente = dados.vigente(clienteId);
+			return new Leitura(f, conta, vigente == null ? null : vigente.dados());
 		});
 		long assinaturaId = lida.fatos().assinatura().id();
 		// Só uma ligação por vez: duas ao mesmo tempo criariam dois clientes e duas assinaturas no Asaas. A segunda recebe 409 e nunca faz um segundo POST (a marca vale 2 minutos)
@@ -100,10 +105,8 @@ public class LigacaoNoAsaas {
 			if (asaasCliente == null) {
 				String referencia = "dr-cliente-" + clienteId;
 				JsonNode achado = asaas.buscarCliente(referencia).orElseGet(() -> {
-					var corpo = new LinkedHashMap<String, Object>();
-					corpo.put("name", lida.conta().razaoSocial());
-					corpo.put("cpfCnpj", lida.conta().documento().replaceAll("\\D", ""));
-					corpo.put("email", lida.conta().emailCobranca());
+					// O cliente nasce com o que a versão vigente dos dados cadastrais traz (telefone, CEP, número, complemento); sem versão, só o da conta
+					var corpo = DadosNoAsaas.corpoDoCliente(lida.conta(), lida.versao());
 					corpo.put("externalReference", referencia);
 					corpo.put("notificationDisabled", false);
 					return asaas.criarCliente(corpo);

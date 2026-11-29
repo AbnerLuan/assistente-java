@@ -413,6 +413,9 @@
   "POST /api/atendimento/numeros/{numero_id}/modelo": {
    "classe": "por_id"
   },
+  "GET /api/atendimento/numeros/{numero_id}/contexto": {
+   "classe": "por_id"
+  },
   "GET /api/atendimento/numeros/{numero_id}/custos": {
    "classe": "por_id"
   },
@@ -804,6 +807,9 @@
   "POST /api/equipe/cadastros/{id}/recusar": {
    "classe": "equipe"
   },
+  "GET /api/equipe/atualizacoes": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/tema": {
    "classe": "equipe"
   },
@@ -860,6 +866,27 @@
   },
   "GET /api/conta/cobranca": {
    "classe": "global"
+  },
+  "GET /api/conta/dados-cadastrais": {
+   "classe": "global"
+  },
+  "PUT /api/conta/dados-cadastrais": {
+   "classe": "escrita"
+  },
+  "GET /api/conta/cep/{cep}": {
+   "classe": "global"
+  },
+  "GET /api/equipe/clientes/{id}/dados-cadastrais": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/clientes/{id}/dados-cadastrais": {
+   "classe": "equipe"
+  },
+  "POST /api/equipe/clientes/{id}/dados-cadastrais/asaas": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/cep/{cep}": {
+   "classe": "equipe"
   },
   "POST /api/asaas/webhook": {
    "classe": "sem_sessao",

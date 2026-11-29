@@ -64,6 +64,8 @@ function preparar(id = '7'): void {
 }
 
 afterEach(() => {
+  // Spec D, D3: a leitura dos dados cadastrais (bloco da ficha e selo da cobrança) tem spec própria; aqui só se descarta
+  http.match((r) => r.url.endsWith('/dados-cadastrais'));
   http.verify();
   localStorage.clear();
 });

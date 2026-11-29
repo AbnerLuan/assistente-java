@@ -133,7 +133,7 @@ describe('Ativação (Q2)', () => {
     el.querySelector<HTMLButtonElement>('[data-voltar]')!.click();
     f.detectChanges();
     await f.whenStable();
-    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Sua clínica');
+    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Seu negócio');
     expect(document.activeElement).toBe(el.querySelector('[data-titulo-do-passo]'));
     rolar.mockRestore();
   });
@@ -143,7 +143,7 @@ describe('Ativação (Q2)', () => {
     await submeter(f);
     http.expectNone('/api/conta/ativacao');
     const mensagens = Array.from(el.querySelectorAll('[data-erro-campo]')).map((m) => m.textContent?.trim());
-    expect(mensagens).toEqual(['Digite o nome da clínica.', 'Digite o CNPJ ou o CPF.', 'Digite a razão social.', 'Digite a cidade.']);
+    expect(mensagens).toEqual(['Digite o nome do negócio.', 'Digite o CNPJ ou o CPF.', 'Digite a razão social.', 'Digite a cidade.']);
     expect(el.querySelector('[data-erro]')?.textContent).toContain('Corrija os campos marcados.');
     expect(document.activeElement).toBe(el.querySelector('[data-campo="nome_da_clinica"]'));
     digitar(el, 'nome_da_clinica', 'Clínica Aurora');
@@ -193,7 +193,21 @@ describe('Ativação (Q2)', () => {
     expect(navegar).toHaveBeenCalledWith('/conta/aguardando');
   });
 
-  it('CAQ2.5 nicho único: "Tipo de clínica" não aparece; razão social é obrigatória, vem depois do documento e vai como escrita', async () => {
+  it('CAN.3: o passo 1 diz "Nome do negócio" e, com mais de um segmento, o passo 2 pergunta "Segmento" (chaves intactas)', async () => {
+    const { f, el } = abrir('rascunho', PASSO1);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    expect(el.querySelector('label[for="campo-nome_da_clinica"]')?.textContent).toContain('Nome do negócio');
+    expect(el.querySelector('[data-campo="nome_da_clinica"]')).not.toBeNull();
+    (f.componentInstance as unknown as { nichos: string[] }).nichos = ['estetica', 'outro'];
+    await submeter(f);
+    http.expectOne('/api/conta/ativacao').flush(formulario('rascunho'));
+    f.detectChanges();
+    expect(el.querySelector('label[for="campo-nicho"]')?.textContent).toContain('Segmento');
+    expect(el.querySelector('[data-campo="nicho"]')).not.toBeNull();
+    expect(el.textContent).not.toMatch(/clínica/i);
+  });
+
+  it('CAQ2.5 nicho único: "Segmento" não aparece; razão social é obrigatória, vem depois do documento e vai como escrita', async () => {
     const { f, el } = abrir('rascunho', PASSO1);
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const ordem = Array.from(el.querySelectorAll('[data-campo]')).map((c) => c.getAttribute('data-campo'));
@@ -316,7 +330,7 @@ describe('Ativação (Q2)', () => {
     const nome = el.querySelector('[data-campo="nome_da_clinica"]')!;
     expect(nome.getAttribute('aria-invalid')).toBe('true');
     expect(nome.getAttribute('aria-describedby')).toBe('erro-nome_da_clinica');
-    expect(el.querySelector('#erro-nome_da_clinica')?.textContent).toContain('Digite o nome da clínica');
+    expect(el.querySelector('#erro-nome_da_clinica')?.textContent).toContain('Digite o nome do negócio');
     expect(el.querySelector('[data-campo="documento"]')?.getAttribute('aria-describedby')).toBe('erro-documento');
     // horário
     digitar(el, 'nome_da_clinica', 'A');

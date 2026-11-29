@@ -1104,6 +1104,9 @@ export interface ClienteDoSuporte {
   atualizado_ha_s: number | null;
   erro_em: string | null;
   atencao: SeloDeAtencao[];
+  // Spec D, D3: o que falta na ficha cadastral vigente (campos obrigatórios); a lista traz pronto, sem um pedido por cliente
+  dados_completos?: boolean;
+  dados_faltando?: string[];
 }
 
 // Spec Suporte, S2: a ficha do cliente (GET /api/equipe/suporte/clientes/{id}) e o registro de atendimento do suporte.
@@ -1270,6 +1273,20 @@ export interface ResumoDoCadastro {
   abaixo_do_criterio: boolean;
 }
 
+// Spec H: GET /api/equipe/atualizacoes, do novidades.md da imagem (a mais recente primeiro). `data` é AAAA-MM-DD.
+export interface AtualizacaoDoSistema {
+  data: string;
+  titulo: string;
+  para: ('clientes' | 'equipe')[];
+  linhas: string[];
+  o_que_fazer: string | null;
+  pr: number | null;
+}
+
+export interface ListaDeAtualizacoes {
+  atualizacoes: AtualizacaoDoSistema[];
+}
+
 export interface FilaDeCadastros {
   aprovados_na_semana: number;
   cadastros: ResumoDoCadastro[];
@@ -1304,3 +1321,54 @@ export interface DecisaoDoCadastro {
   ok: boolean;
   email_enviado: boolean;
 }
+
+// Spec D, D3: os dados cadastrais do cliente como a equipe vê (GET /api/equipe/clientes/{id}/dados-cadastrais): a versão vigente, o histórico e a situação no Asaas.
+export type CampoCadastral =
+  | 'tipo_pessoa'
+  | 'nome_do_negocio'
+  | 'nome_legal'
+  | 'documento'
+  | 'responsavel_nome'
+  | 'responsavel_papel'
+  | 'responsavel_telefone'
+  | 'responsavel_email'
+  | 'responsavel_cpf'
+  | 'cep'
+  | 'logradouro'
+  | 'numero'
+  | 'complemento'
+  | 'bairro'
+  | 'cidade'
+  | 'uf'
+  | 'codigo_ibge'
+  | 'email_fiscal';
+
+export type DadosCadastrais = Record<CampoCadastral, string | null>;
+
+export interface VersaoDosDados {
+  versao: number;
+  criado_em: string;
+  alterado_por_tipo: 'cliente' | 'equipe' | 'sistema';
+  alterado_por_id: number | null;
+  alterado_por_login: string | null;
+  origem: 'painel' | 'equipe' | 'aprovacao' | 'migracao';
+  campos_alterados: CampoCadastral[];
+  dados: DadosCadastrais;
+}
+
+export interface DadosCadastraisDaEquipe {
+  versao: number | null;
+  atualizado_em: string | null;
+  dados: DadosCadastrais;
+  completo: boolean;
+  faltando: CampoCadastral[];
+  pode_trocar_documento: boolean;
+  somente_leitura: boolean;
+  historico: VersaoDosDados[];
+  asaas: { ligado: boolean; pendente: boolean };
+}
+
+export type ResultadoDoCep =
+  | { estado: 'achado'; logradouro: string; bairro: string; cidade: string; uf: string; codigo_ibge: string }
+  | { estado: 'nao_encontrado' }
+  | { estado: 'indisponivel' };

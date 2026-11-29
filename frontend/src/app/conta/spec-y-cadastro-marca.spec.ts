@@ -55,7 +55,7 @@ describe('Cadastro com a marca (Y): estrutura', () => {
     expect(campo(el, 'nome').getAttribute('autocomplete')).toBe('name');
     const email = campo(el, 'email');
     expect([email.type, email.getAttribute('autocomplete'), email.getAttribute('inputmode')]).toEqual(['email', 'email', 'email']);
-    expect(email.getAttribute('placeholder')).toBe('voce@suaclinica.com.br');
+    expect(email.getAttribute('placeholder')).toBe('voce@seunegocio.com.br');
     expect(email.getAttribute('aria-describedby')).toBe('dica-email');
     // o logo é o SVG do kit, nunca o nome digitado
     const logo = el.querySelector<HTMLImageElement>('img.moldura__logo')!;
@@ -67,7 +67,7 @@ describe('Cadastro com a marca (Y): estrutura', () => {
     expect(texto(el)).toContain('30 dias de teste. A cobrança só começa no dia 31.');
     expect(Array.from(el.querySelectorAll('.passos__texto')).map(texto)).toEqual([
       'Confirme seu e-mail.',
-      'Conte sobre a sua clínica.',
+      'Conte sobre o seu negócio.',
       'A gente libera o acesso e você conecta o WhatsApp.',
     ]);
     // "Já tem conta? Entrar" leva ao login
@@ -104,7 +104,7 @@ describe('Cadastro com a marca (Y): validação', () => {
     expect(el.querySelector('[data-erro-email]')).toBeNull();
     sair(el, 'email');
     f.detectChanges();
-    expect(texto(el.querySelector('[data-erro-email]'))).toBe('Falta o final do e-mail, como em nome@clinica.com.br.');
+    expect(texto(el.querySelector('[data-erro-email]'))).toBe('Falta o final do e-mail, como em nome@empresa.com.br.');
     expect(campo(el, 'email').getAttribute('aria-invalid')).toBe('true');
     expect(campo(el, 'email').getAttribute('aria-describedby')).toBe('erro-email dica-email');
     digitar(el, 'email', 'ana@clinica.com.br');

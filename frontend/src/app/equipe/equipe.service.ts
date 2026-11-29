@@ -5,14 +5,17 @@ import {
   AcessoAberto,
   AceiteManualNovo,
   AtendimentoNovo,
+  ListaDeAtualizacoes,
   ClienteCriado,
   ClienteDoSuporte,
   ClienteNovo,
+  DadosCadastraisDaEquipe,
   DecisaoDoCadastro,
   FichaDoCadastro,
   ListaDeAprovados,
   FichaDoCliente,
   FilaDeCadastros,
+  ResultadoDoCep,
 } from '../core/api';
 
 // Spec C1: rotas da equipe sobre clientes. Nada daqui guarda a resposta: a senha temporária fica só na tela que a pediu.
@@ -36,6 +39,11 @@ export class EquipeService {
   // Spec C3: a fila de aprovação (só a equipe; o servidor responde 403 "master" aos demais)
   cadastros(): Observable<FilaDeCadastros> {
     return this.http.get<FilaDeCadastros>('/api/equipe/cadastros');
+  }
+
+  // Spec H: o que mudou no sistema (só a equipe)
+  atualizacoes(): Observable<ListaDeAtualizacoes> {
+    return this.http.get<ListaDeAtualizacoes>('/api/equipe/atualizacoes');
   }
 
   // Spec K1, G3: os aprovados dos últimos 7 dias
@@ -72,6 +80,23 @@ export class EquipeService {
       `/api/equipe/suporte/clientes/${clienteId}/atendimentos`,
       atendimento,
     );
+  }
+
+  // Spec D, D3: os dados cadastrais do cliente (vigente + histórico + Asaas), a gravação pela equipe, a nova tentativa no Asaas e a busca de CEP
+  dadosCadastrais(clienteId: number): Observable<DadosCadastraisDaEquipe> {
+    return this.http.get<DadosCadastraisDaEquipe>(`/api/equipe/clientes/${clienteId}/dados-cadastrais`);
+  }
+
+  salvarDadosCadastrais(clienteId: number, campos: Partial<Record<string, string | null>>): Observable<DadosCadastraisDaEquipe> {
+    return this.http.put<DadosCadastraisDaEquipe>(`/api/equipe/clientes/${clienteId}/dados-cadastrais`, campos);
+  }
+
+  atualizarNoAsaas(clienteId: number): Observable<{ atualizado: boolean }> {
+    return this.http.post<{ atualizado: boolean }>(`/api/equipe/clientes/${clienteId}/dados-cadastrais/asaas`, {});
+  }
+
+  cep(cep: string): Observable<ResultadoDoCep> {
+    return this.http.get<ResultadoDoCep>(`/api/equipe/cep/${cep}`);
   }
 
   // Spec T2: a paleta do painel da equipe (uma só para a instalação)

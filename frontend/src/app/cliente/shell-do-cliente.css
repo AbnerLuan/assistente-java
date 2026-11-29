@@ -22,7 +22,7 @@
   box-shadow: var(--otz-shadow-card);
 }
 
-/* O logo da clínica (P3, D15): cabe na altura do topo, sem esticar */
+/* O logo do negócio (P3, D15): cabe na altura do topo, sem esticar */
 .cliente-topo__logo {
   flex: 0 0 auto;
   max-width: 8rem;

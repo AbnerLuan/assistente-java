@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { DadosCadastraisService } from './dados-cadastrais.service';
+import { documentoEscondido } from './dados-cadastrais';
 import { FaixaDaCobrancaService } from './faixa-de-cobranca.service';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from './uso.service';
@@ -7,6 +10,7 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
 // Cliente sem assinatura (a equipe ainda não ligou a cobrança): o cartão não aparece (W1, D7). Nada de cancelar nem trocar cartão: "fale com a gente" (D11).
 @Component({
   selector: 'app-plano-do-cliente',
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
   template: `
@@ -125,6 +129,27 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
       </section>
     }
 
+    @if (notaFiscal(); as nota) {
+      <section class="otz-card" aria-labelledby="plano-nota" data-nota-fiscal>
+        <h2 class="otz-secao__titulo" id="plano-nota">Nota fiscal</h2>
+        @if (nota.completo) {
+          <p data-nota-linha>
+            Nota fiscal em nome de {{ nota.nome }}, {{ nota.documento }}.
+            @if (!painel.painel()?.ver_como) {
+              <a class="cliente-link" routerLink="/cliente/conta" data-nota-alterar>Alterar</a>
+            }
+          </p>
+        } @else {
+          <p data-nota-linha>
+            Faltam dados para a sua nota fiscal.
+            @if (!painel.painel()?.ver_como) {
+              <a class="cliente-link" routerLink="/cliente/conta" data-nota-completar>Completar</a>
+            }
+          </p>
+        }
+      </section>
+    }
+
     <section class="otz-card" aria-labelledby="plano-ajuda" data-fale-com-a-gente>
       <h2 class="otz-secao__titulo" id="plano-ajuda">Precisa mudar algo no plano?</h2>
       <p>Para cancelar, mudar de plano ou trocar a forma de pagamento, fale com a gente.</p>
@@ -140,6 +165,18 @@ export class PlanoPage {
   protected readonly usoService = inject(UsoService);
   protected readonly cobranca = inject(FaixaDaCobrancaService);
   protected readonly painel = inject(PainelDoClienteService);
+  private readonly dadosCadastrais = inject(DadosCadastraisService);
+
+  // Spec D, D2.9: a linha da nota fiscal, só para quem recebe a ficha inteira (o responsável); no "Ver como" fica a leitura
+  protected readonly notaFiscal = computed(() => {
+    const v = this.dadosCadastrais.visao();
+    if (!v || v.completo === undefined) return null;
+    return {
+      completo: v.completo,
+      nome: v.dados.nome_legal ?? '',
+      documento: documentoEscondido(v.dados.documento),
+    };
+  });
 
   protected readonly textoAlto = TEXTO_DO_USO_ALTO;
 
@@ -187,5 +224,6 @@ export class PlanoPage {
   constructor() {
     this.usoService.carregar();
     this.cobranca.carregar();
+    this.dadosCadastrais.carregar();
   }
 }

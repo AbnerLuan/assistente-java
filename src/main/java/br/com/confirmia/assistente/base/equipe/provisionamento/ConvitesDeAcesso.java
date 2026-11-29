@@ -89,7 +89,7 @@ public class ConvitesDeAcesso {
 		if (!disponivel()) {
 			throw new ErroHttp(503, EnvioDeEmail.INDISPONIVEL);
 		}
-		String clinica = repositorio.nomeDoClienteAtual().orElse("sua clínica");
+		String clinica = repositorio.nomeDoClienteAtual().orElse("");
 		limites.emailPorEndereco(email);
 		envio.enviar(ModelosDeEmail.conviteDaClinica(email, nome, clinica, links.convite(convite.token()), "convite:" + codigoId), Classe.CADASTRO);
 	}

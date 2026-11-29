@@ -387,7 +387,7 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 
-/* ---- W3: seções de Minha conta (Seus dados, A clínica no painel, Documentos) ---- */
+/* ---- W3: seções de Minha conta (Seus dados, Seu negócio no painel, Documentos) ---- */
 .cliente-secao {
   display: flex;
   flex-direction: column;

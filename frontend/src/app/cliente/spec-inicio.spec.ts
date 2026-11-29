@@ -1,4 +1,4 @@
-// Spec P, CAP.4 no front, D7, D9 e D14 (Início, Conversas e Esperando você): o destaque "N clientes foram atendidos enquanto a clínica estava fechada", os números sem dólar,
+// Spec P, CAP.4 no front, D7, D9 e D14 (Início, Conversas e Esperando você): o destaque "N clientes foram atendidos fora do horário de atendimento", os números sem dólar,
 // "em breve" no que ainda não existe, os primeiros passos e as listas com a língua da dona. Componentes reais, API simulada, dados sintéticos.
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -92,7 +92,7 @@ describe('Início: os números da promessa', () => {
     preparar();
     const { el, fixture } = await abrirInicio();
     expect(texto(el.querySelector('[data-destaque]'))).toContain(
-      '5 clientes foram atendidos enquanto a clínica estava fechada',
+      '5 clientes foram atendidos fora do horário de atendimento',
     );
     expect(texto(el.querySelector('[data-cartao="atendidas"]'))).toContain('12');
     expect(texto(el.querySelector('[data-cartao="atendidas"]'))).toContain('4 a mais que no período anterior');
@@ -140,15 +140,15 @@ describe('Início: os números da promessa', () => {
       .flush({ ...INICIO, fora_do_horario: 1 });
     await estabilizar(fixture);
     expect(texto(el.querySelector('[data-destaque]'))).toContain(
-      '1 cliente foi atendido enquanto a clínica estava fechada',
+      '1 cliente foi atendido fora do horário de atendimento',
     );
     fixture.destroy();
   });
 
   it('a frase e a duração ficam na língua da dona', () => {
     expect(fraseDoDestaque(0)).toContain('Nenhum cliente');
-    expect(fraseDoDestaque(1)).toBe('1 cliente foi atendido enquanto a clínica estava fechada');
-    expect(fraseDoDestaque(7)).toBe('7 clientes foram atendidos enquanto a clínica estava fechada');
+    expect(fraseDoDestaque(1)).toBe('1 cliente foi atendido fora do horário de atendimento');
+    expect(fraseDoDestaque(7)).toBe('7 clientes foram atendidos fora do horário de atendimento');
     expect(duracaoLegivel(null)).toBe('—');
     expect(duracaoLegivel(45)).toBe('45 s');
     expect(duracaoLegivel(120)).toBe('2 min');
@@ -431,7 +431,7 @@ describe('U2: primeira experiência', () => {
     expect(botoes.map((b) => b.classList.contains('otz-botao'))).toEqual([true, false, false]);
     expect(botoes.map((b) => b.classList.contains('inicio-seta'))).toEqual([false, true, true]);
     expect(texto(el.querySelector('[data-passo="conectar"]'))).toContain(
-      'Leva 2 minutos. Tenha o celular da clínica em mãos',
+      'Leva 2 minutos. Tenha em mãos o celular com o WhatsApp que vai ser conectado',
     );
     fixture.destroy();
   });
@@ -544,7 +544,7 @@ describe('U2: Conversas vazia', () => {
     expect(texto(botao)).toBe('Conectar WhatsApp');
     expect(botao.getAttribute('href')).toBe('/cliente/whatsapp');
     expect(texto(el.querySelector('[data-vazio]'))).toContain(
-      'Conecte o WhatsApp da clínica para as conversas aparecerem aqui.',
+      'Conecte o seu WhatsApp para as conversas aparecerem aqui.',
     );
     fixture.destroy();
   });

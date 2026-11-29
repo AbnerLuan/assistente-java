@@ -23,7 +23,7 @@ function paraBase64(bytes: Uint8Array): string {
   return btoa(texto);
 }
 
-// O que o servidor respondeu ao logo, na língua da dona da clínica (413 grande, 415 tipo, 422 dimensões ou campo).
+// O que o servidor respondeu ao logo, na língua do dono do negócio (413 grande, 415 tipo, 422 dimensões ou campo).
 export function erroDoLogo(e: unknown): string {
   const status = e instanceof HttpErrorResponse ? e.status : 0;
   if (status === 413) return 'O logo é grande demais. Use uma imagem de até 256 KB.';
@@ -72,7 +72,7 @@ export function erroDoTema(e: unknown): string {
       }
       <div class="identidade-logo">
         @if (logoVisto(); as url) {
-          <img class="cliente-logo-previa" [src]="url" alt="Logo da clínica" data-logo-previa />
+          <img class="cliente-logo-previa" [src]="url" alt="Logo do negócio" data-logo-previa />
         } @else {
           <p class="otz-kpi__referencia" data-sem-logo>Ainda sem logo.</p>
         }
@@ -197,7 +197,7 @@ export function erroDoTema(e: unknown): string {
         </fieldset>
         @if (podeEditar()) {
           <p class="otz-kpi__referencia" id="cores-ajuda">
-            A escolha vale para todas as pessoas da sua clínica e é salva na hora.
+            A escolha vale para todas as pessoas da sua equipe e é salva na hora.
           </p>
         } @else {
           <p class="otz-kpi__referencia" id="cores-ajuda" data-so-leitura-cores>

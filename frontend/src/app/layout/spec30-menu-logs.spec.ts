@@ -119,6 +119,8 @@ beforeEach(() => configurar());
 afterEach(() => {
   // Spec T2: a equipe (master) no ATENDIMENTO lê a paleta da instalação; aqui não interessa
   http.match('/api/equipe/tema');
+  // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
+  http.match('/api/equipe/atualizacoes');
   http.verify();
   localStorage.clear();
 });

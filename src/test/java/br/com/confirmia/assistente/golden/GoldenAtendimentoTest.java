@@ -111,6 +111,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.remove("GET /api/docs/integracao");
 		m.put("GET /api/docs/integracao", "devolve markdown (arquivo de docs/), não JSON");
 		// Spec U3, D10: as portas da raiz são redirects 302 sem corpo (cobertos por PortasDoAtendimentoTest)
+		m.put("GET " + A + "/numeros/{numero_id}/contexto",
+				"devolve o system montado com o texto das regras fixas publicadas (conteúdo que muda por publicação); coberto por IaEmCamadasTest");
 		m.put("GET /", "x-compat: redirect 302 sem corpo para /admin/ (PortasDoAtendimentoTest)");
 		m.put("GET /cadastro", "x-compat: redirect 302 sem corpo para /admin/cadastro (PortasDoAtendimentoTest)");
 		m.put("GET /login", "x-compat: redirect 302 sem corpo para /admin/login (PortasDoAtendimentoTest)");
@@ -187,6 +189,15 @@ class GoldenAtendimentoTest extends GoldenBase {
 		for (String rota : new String[]{"GET /api/equipe/tema", "PUT /api/equipe/tema"}) {
 			m.put(rota,
 					"rota nova da T2 (paleta do painel da equipe), só da equipe, sem comportamento do Python para comparar: coberta por TemaDaEquipeTest e TemaDaEquipeNoPessoalTest");
+		}
+		m.put("GET /api/equipe/atualizacoes",
+				"rota nova da spec H (Atualizações), só da equipe, sem comportamento do Python para comparar, com o conteúdo do novidades.md: coberta por AtualizacoesDaEquipeTest e NovidadesDoSistemaTest");
+		for (String rota : new String[]{"GET /api/conta/dados-cadastrais", "PUT /api/conta/dados-cadastrais", "GET /api/conta/cep/{cep}",
+				"GET /api/equipe/clientes/{id}/dados-cadastrais", "PUT /api/equipe/clientes/{id}/dados-cadastrais",
+				"POST /api/equipe/clientes/{id}/dados-cadastrais/asaas",
+				"GET /api/equipe/cep/{cep}"}) {
+			m.put(rota,
+					"rota nova dos dados cadastrais (spec D, D1), sem comportamento do Python para comparar, com datas e versões geradas: coberta por DadosCadastraisDoClienteTest e DadosCadastraisDaEquipeTest");
 		}
 		m.put("GET /api/conta/cobranca", "rota nova da cobrança (spec A, Asaas), sem comportamento do Python para comparar: coberta por CobrancaDoClienteTest");
 		m.put("POST /api/asaas/webhook",

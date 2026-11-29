@@ -113,6 +113,8 @@ async function clicar(f: ComponentFixture<unknown>, perfil: string): Promise<voi
 
 afterEach(() => {
   http?.match('/api/equipe/tema');
+  // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
+  http?.match('/api/equipe/atualizacoes');
   http?.verify();
   localStorage.clear();
 });

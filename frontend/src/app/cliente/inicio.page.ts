@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TEXTO_MINIMO } from './texto-minimo';
 import { RouterLink } from '@angular/router';
@@ -13,6 +13,7 @@ import {
 import { PainelDoClienteService, PassoDoInicio } from './painel-do-cliente.service';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
+import { DadosCadastraisService } from './dados-cadastrais.service';
 
 // O apoio do passo do termo para quem não é o responsável (W4): só ele aceita
 const APOIO_DO_TERMO_SEM_RESPONSAVEL = 'Peça ao responsável da conta para aceitar.';
@@ -33,14 +34,14 @@ const TEXTO_DOS_PASSOS: Record<PassoDoInicio['passo'], TextoDoPasso> = {
     botao: 'Ler e aceitar',
   },
   conectar: {
-    titulo: 'Conectar o WhatsApp da clínica',
-    tituloFeito: 'WhatsApp da clínica conectado',
-    apoio: 'Leva 2 minutos. Tenha o celular da clínica em mãos',
+    titulo: 'Conectar o seu WhatsApp',
+    tituloFeito: 'WhatsApp conectado',
+    apoio: 'Leva 2 minutos. Tenha em mãos o celular com o WhatsApp que vai ser conectado',
     botao: 'Conectar agora',
   },
   instrucoes: {
-    titulo: 'Contar à IA como a clínica atende',
-    tituloFeito: 'IA já sabe como a clínica atende',
+    titulo: 'Contar à IA como você atende',
+    tituloFeito: 'A IA já sabe como você atende',
     apoio: 'Serviços, preços e horário. Já deixamos um modelo pronto',
     botao: 'Revisar',
   },
@@ -61,7 +62,7 @@ const DESTINO_DOS_PASSOS: Record<PassoDoInicio['passo'], string | null> = {
 };
 
 export const COMO_TESTAR =
-  'Pegue outro celular (não o da clínica) e mande uma mensagem para o número do WhatsApp da clínica. Em instantes a IA responde, e a conversa aparece em Conversas.';
+  'Pegue outro celular (não o conectado) e mande uma mensagem para o número do seu WhatsApp. Em instantes a IA responde, e a conversa aparece em Conversas.';
 
 // "4 a mais que no período anterior": a comparação lida de relance (U2.4). Plural sem ordem de grandeza: é só contagem.
 export function comparacaoComAnterior(atual: number, anterior: number): string {
@@ -93,10 +94,10 @@ export function duracaoLegivel(segundos: number | null): string {
 // A frase do destaque (D7): o número que o playbook usa no terceiro dia.
 export function fraseDoDestaque(n: number): string {
   if (n === 0)
-    return 'Nenhum cliente precisou de atendimento enquanto a clínica estava fechada neste período.';
+    return 'Nenhum cliente precisou de atendimento fora do horário de atendimento neste período.';
   return n === 1
-    ? '1 cliente foi atendido enquanto a clínica estava fechada'
-    : `${n} clientes foram atendidos enquanto a clínica estava fechada`;
+    ? '1 cliente foi atendido fora do horário de atendimento'
+    : `${n} clientes foram atendidos fora do horário de atendimento`;
 }
 
 // O Início do painel do cliente (spec P, D7): os números da promessa, com o atendimento fora do horário em destaque. Nunca em dólar.
@@ -147,20 +148,24 @@ export function fraseDoDestaque(n: number): string {
       }
     </div>
 
-    @if (passos(); as lista) {
+    @if (passos() || faltamDados()) {
       <section class="otz-card" aria-labelledby="primeiros-passos" data-primeiros-passos>
         <div class="otz-secao__cabecalho">
           <h2 class="otz-secao__titulo" id="primeiros-passos">Primeiros passos</h2>
-          <span class="otz-kpi__referencia" data-progresso>{{ feitos() }} de {{ lista.length }}</span>
+          @if (passos(); as lista) {
+            <span class="otz-kpi__referencia" data-progresso>{{ feitos() }} de {{ lista.length }}</span>
+          }
         </div>
-        <progress
-          class="cliente-progresso"
-          [value]="feitos()"
-          [max]="lista.length"
-          aria-label="Passos feitos"
-        ></progress>
+        @if (passos(); as lista) {
+          <progress
+            class="cliente-progresso"
+            [value]="feitos()"
+            [max]="lista.length"
+            aria-label="Passos feitos"
+          ></progress>
+        }
         <ul class="cliente-passos">
-          @for (p of lista; track p.passo) {
+          @for (p of passos() ?? []; track p.passo) {
             <li
               class="cliente-passo inicio-passo"
               [attr.data-passo]="p.passo"
@@ -238,6 +243,24 @@ export function fraseDoDestaque(n: number): string {
               <span class="otz-sr-only">{{ p.feito === true ? ': feito' : ': falta fazer' }}</span>
             </li>
           }
+          @if (faltamDados()) {
+            <!-- Spec D, D2.9: o aviso dos dados da nota fiscal; some quando a ficha está completa -->
+            <li class="cliente-passo inicio-passo" data-passo="dados" data-feito="false">
+              <i class="pi pi-circle" aria-hidden="true"></i>
+              <span class="inicio-passo__texto">
+                <span class="inicio-passo__titulo">Complete os dados para a nota fiscal</span>
+                <span class="otz-kpi__referencia">Leva alguns minutos. Usamos estes dados para emitir a sua nota fiscal.</span>
+              </span>
+              <a
+                class="otz-botao cliente-alvo"
+                [class.otz-botao--secundario]="proximo() !== null"
+                routerLink="/cliente/conta"
+                data-acao-do-passo
+                >Completar</a
+              >
+              <span class="otz-sr-only">: falta fazer</span>
+            </li>
+          }
         </ul>
         @if (suporte(); as s) {
           <p class="otz-kpi__referencia inicio-ajuda">
@@ -268,8 +291,8 @@ export function fraseDoDestaque(n: number): string {
       <section class="otz-card cliente-destaque" aria-labelledby="destaque" data-destaque>
         @if (i.fora_do_horario === null) {
           <p class="cliente-destaque__frase" id="destaque" data-sem-horario>
-            Defina o horário de atendimento para ver quantos clientes foram atendidos enquanto a
-            clínica estava fechada.
+            Defina o horário de atendimento para ver quantos clientes foram atendidos fora do
+            horário de atendimento.
           </p>
           @if (painel.temNoMenu('configurar')) {
             <a
@@ -332,6 +355,12 @@ export class InicioPage {
   protected readonly painel = inject(PainelDoClienteService);
   private readonly eu = inject(EuService);
   private readonly auth = inject(AuthService);
+  private readonly dadosCadastrais = inject(DadosCadastraisService);
+
+  // Spec D, D2.9: só o responsável (fora do "Ver como") recebe o aviso, e só enquanto a ficha não está completa
+  protected readonly faltamDados = computed(
+    () => this.responsavel() && !this.painel.painel()?.ver_como && this.dadosCadastrais.faltaCompletar(),
+  );
 
   protected readonly periodos: DiasDoInicio[] = [7, 30];
   protected readonly dias = signal<DiasDoInicio>(7);
@@ -374,11 +403,11 @@ export class InicioPage {
   protected readonly saudacao = computed(() => {
     // Spec Q1 (A2): o primeiro nome da pessoa (/api/eu), com a inicial maiúscula (o Google entrega "abner"); a frase não leva o nome da clínica nem artigo
     const c = this.painel.painel()?.cliente;
-    const clinica = c?.nome_exibicao || c?.nome;
+    const nomeDoNegocio = c?.nome_exibicao || c?.nome;
     // Spec K1: no "Ver como" o /api/eu é o da equipe ("Administrador"): a saudação é a do cliente, só com o nome da clínica
     const primeiro = this.auth.emModoAcesso() ? '' : (this.eu.eu()?.nome ?? '').trim().split(/\s+/)[0];
     const pessoa = primeiro ? primeiro.charAt(0).toLocaleUpperCase('pt-BR') + primeiro.slice(1) : '';
-    const ola = pessoa ? `Olá, ${pessoa}.` : clinica ? `Olá, ${clinica}.` : 'Olá.';
+    const ola = pessoa ? `Olá, ${pessoa}.` : nomeDoNegocio ? `Olá, ${nomeDoNegocio}.` : 'Olá.';
     const ia = 'a IA';
     const n = this.pendentes();
     if (n === 0) return `${ola} Tudo pronto para ${ia} atender.`;
@@ -396,6 +425,10 @@ export class InicioPage {
   protected readonly destino = (passo: PassoDoInicio['passo']): string | null => DESTINO_DOS_PASSOS[passo];
 
   constructor() {
+    // A ficha só se lê para quem a recebe inteira; o painel pode chegar depois da tela
+    effect(() => {
+      if (this.responsavel() && !this.painel.painel()?.ver_como) untracked(() => this.dadosCadastrais.carregar());
+    });
     // Atualiza a cada 60 s e ao trocar o período; a falha de uma atualização não apaga o que está na tela
     toObservable(this.dias)
       .pipe(

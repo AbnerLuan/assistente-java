@@ -46,7 +46,7 @@ public final class ModelosDeEmail {
 	public static Email conviteDaClinica(String para, String nome, String clinica, String link, String chave) {
 		String quem = clinica.replaceAll("\\s+", " ").strip();
 		return montar(para, "Convite para o painel do Deu Retorno", chave, "Olá, " + nome + "!",
-				"Você foi convidado(a) para usar o painel do Deu Retorno de " + quem
+				"Você foi convidado(a) para usar o painel do Deu Retorno " + (quem.isEmpty() ? "do seu negócio" : "de " + quem)
 						+ ". Escolha a sua senha para entrar. O link vale por 72 horas e só pode ser usado uma vez.",
 				"Escolher minha senha", link, "Se você não esperava este convite, ignore esta mensagem.");
 	}

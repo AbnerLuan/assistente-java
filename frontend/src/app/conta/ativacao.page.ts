@@ -37,16 +37,16 @@ interface Passo {
   campos: CampoDaTela[];
 }
 
-// Os tipos de clínica que o produto atende hoje: com um só, a pergunta não aparece e a resposta vai escolhida (Spec Q2, C10)
+// Os segmentos que o produto atende hoje: com um só, a pergunta não aparece e a resposta vai escolhida (Spec Q2, C10)
 const NICHOS = ['estetica'];
 
 // Spec C, C3 (D9): o formulário de ativação em passos, pensado para o celular (uma coluna, um assunto por vez, o rascunho salvo a cada passo). O último passo pede o aceite dos
 // documentos e envia: depois de enviado só a equipe muda, e a pessoa fica na tela de espera. Spec Q2: erro por campo com foco, barra "Passo X de 4", horário por dias e faixas e um aceite só.
 const PASSOS: Passo[] = [
   {
-    titulo: 'Sua clínica',
+    titulo: 'Seu negócio',
     campos: [
-      { nome: 'nome_da_clinica', rotulo: 'Nome da clínica', tipo: 'texto', obrigatorio: true, vazio: 'Digite o nome da clínica.' },
+      { nome: 'nome_da_clinica', rotulo: 'Nome do negócio', tipo: 'texto', obrigatorio: true, vazio: 'Digite o nome do negócio.' },
       { nome: 'documento', rotulo: 'CNPJ ou CPF', tipo: 'documento', obrigatorio: true, ajuda: 'Digite só os números.', vazio: 'Digite o CNPJ ou o CPF.' },
       { nome: 'razao_social', rotulo: 'Razão social', tipo: 'texto', obrigatorio: true, ajuda: 'Para CPF, use o seu nome completo.', vazio: 'Digite a razão social.' },
       { nome: 'cidade', rotulo: 'Cidade', tipo: 'texto', obrigatorio: true, vazio: 'Digite a cidade.' },
@@ -55,8 +55,8 @@ const PASSOS: Passo[] = [
   {
     titulo: 'Atendimento',
     campos: [
-      { nome: 'nicho', rotulo: 'Tipo de clínica', tipo: 'nicho', obrigatorio: true },
-      { nome: 'whatsapp', rotulo: 'WhatsApp que será conectado', tipo: 'celular', obrigatorio: true, ajuda: 'Com DDD e o 9. É o número que o Deu Retorno vai atender.', vazio: 'Digite o WhatsApp da clínica.' },
+      { nome: 'nicho', rotulo: 'Segmento', tipo: 'nicho', obrigatorio: true },
+      { nome: 'whatsapp', rotulo: 'WhatsApp que será conectado', tipo: 'celular', obrigatorio: true, ajuda: 'Com DDD e o 9. É o número que o Deu Retorno vai atender.', vazio: 'Digite o seu WhatsApp.' },
       { nome: 'horario_de_atendimento', rotulo: 'Horário de atendimento', tipo: 'horario', obrigatorio: true, vazio: 'Marque os dias e escolha o horário.' },
       { nome: 'conversas_por_dia', rotulo: 'Quantas pessoas novas chamam por dia, mais ou menos?', tipo: 'faixa', obrigatorio: true, vazio: 'Escolha uma opção.' },
     ],
@@ -71,7 +71,7 @@ const PASSOS: Passo[] = [
         obrigatorio: true,
         exemplo: 'Limpeza de pele: R$ 150\nDepilação a laser: a partir de R$ 90 por sessão\nNão divulgamos preço no WhatsApp: a equipe passa o valor na avaliação',
         ajuda: 'Pode ser do seu jeito; a gente organiza. Se preferir não divulgar preço no WhatsApp, diga qual é a política.',
-        vazio: 'Conte os serviços da clínica.',
+        vazio: 'Conte os serviços do seu negócio.',
       },
       { nome: 'perguntas_frequentes', rotulo: 'Perguntas que os clientes mais fazem', tipo: 'area', obrigatorio: false },
       { nome: 'como_conheceu', rotulo: 'Como conheceu o Deu Retorno?', tipo: 'texto', obrigatorio: false },
@@ -228,7 +228,7 @@ const RESUMO_DOS_DOCUMENTOS: Record<string, string> = {
     <app-moldura-de-entrada>
       <div class="dr-cabecalho">
         <h1 class="dr-titulo">Ativar a conta</h1>
-        <p class="dr-subtitulo">Conte um pouco sobre a clínica. Leva poucos minutos e você pode continuar depois.</p>
+        <p class="dr-subtitulo">Conte um pouco sobre o seu negócio. Leva poucos minutos e você pode continuar depois.</p>
       </div>
       @if (carregando()) {
         <p class="dr-nota" role="status" aria-busy="true">Carregando</p>

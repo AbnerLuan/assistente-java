@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ComAlteracoesPendentes } from '../shared/alteracoes-pendentes.guard';
 import { NumerosService } from '../numeros/numeros.service';
 import { mensagemErro } from '../shared/erro';
 import {
@@ -10,8 +11,10 @@ import {
   DiaDaSemana,
   FUSOS_DO_BRASIL,
   FaixaDeHorario,
+  GravacaoDoAtendimento,
   HorarioDoCliente,
 } from './configurar.service';
+import { iaPorConfigurar } from './depois-de-conectar';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { ROTULO_DO_COMO_RESPONDE } from './rotulos-do-cliente';
 
@@ -29,6 +32,16 @@ const MODOS_ESCOLHIDOS: ComoResponde[] = ['ia_primeiro', 'humano_primeiro', 'so_
 const LIMITE_INSTRUCOES = 4000;
 const LIMITE_INFORMACOES = 30000;
 const LIMITE_MENSAGEM = 500;
+
+// Spec G2: as etapas fixas, na ordem da tela. O nome vai em ?etapa=; o número (?passo=) continua valendo.
+export type Etapa = 'como' | 'sabe' | 'horario' | 'mensagens';
+export const ETAPAS: { nome: Etapa; rotulo: string }[] = [
+  { nome: 'como', rotulo: 'Como responde' },
+  { nome: 'sabe', rotulo: 'O que a IA sabe' },
+  { nome: 'horario', rotulo: 'Horário' },
+  { nome: 'mensagens', rotulo: 'Mensagens' },
+];
+const FUSO_PADRAO = 'America/Sao_Paulo';
 
 // Duas faixas por dia bastam para manhã e tarde; o que vier a mais do servidor é preservado na gravação
 interface DiaEditavel {
@@ -52,7 +65,7 @@ export function fraseDoHorario(como: string): string {
   return 'A IA responde sempre; nestes horários a equipe também está disponível para assumir.';
 }
 
-// O 422 de IA sem provedor fala em "nuvem" e "endpoint": a dona da clínica lê "fale com a gente"
+// O 422 de IA sem provedor fala em "nuvem" e "endpoint": o dono do negócio lê "fale com a gente"
 export function erroAmigavel(erro: unknown): string {
   const texto = mensagemErro(erro, 'Não foi possível salvar. Tente de novo.');
   return /n[ãa]o configurad/i.test(texto) ? 'A IA ainda não pode ser ligada neste número. Fale com a gente.' : texto;
@@ -63,7 +76,37 @@ export function erroAmigavel(erro: unknown): string {
   selector: 'app-configurar-do-cliente',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'avisarAoFecharAba($event)' },
   styleUrl: './cliente.css',
+  styles: `
+/* Spec G2: as etapas da configuração. A faixa rola dentro dela; a página não ganha barra horizontal. */
+.cliente-abas {
+  max-width: 100%;
+}
+
+.cliente-abas__aba {
+  flex: none;
+  min-height: var(--otz-control-height-lg);
+  white-space: nowrap;
+}
+
+.cliente-abas__aba:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.cliente-troca {
+  flex-wrap: wrap;
+}
+
+/* O Salvar da etapa fica à vista ao fim dela, mesmo com a etapa mais longa que a tela */
+.cliente-acoes--fixa {
+  position: sticky;
+  bottom: var(--otz-space-none);
+  padding-block: var(--otz-space-sm);
+  background-color: var(--otz-color-bg-surface);
+}
+  `,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Configurar a IA</h1>
 
@@ -84,11 +127,39 @@ export function erroAmigavel(erro: unknown): string {
     } @else if (carregando()) {
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
     } @else {
-      <p class="otz-kpi__referencia" data-passo-atual>Passo {{ passo() }} de {{ total }}</p>
+      <div class="otz-abas cliente-abas" role="tablist" aria-label="Etapas da configuração" data-abas>
+        @for (e of etapas; track e.nome; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            class="otz-abas__aba cliente-abas__aba"
+            [attr.data-etapa]="e.nome"
+            [attr.aria-selected]="passo() === i + 1"
+            [disabled]="guiado() && i + 1 > passo()"
+            (click)="irPara(i + 1)"
+          >
+            {{ e.rotulo }}
+          </button>
+        }
+      </div>
+      @if (guiado()) {
+        <p class="otz-kpi__referencia" data-passo-atual>Passo {{ passo() }} de {{ total }}</p>
+      }
+
+      @if (pendente() !== null) {
+        <div class="otz-mensagem otz-mensagem--aviso cliente-troca" role="alertdialog" aria-label="Alterações não salvas" data-troca>
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>Você tem alterações não salvas nesta etapa.</span>
+          <span class="cliente-acoes">
+            <button type="button" class="otz-botao cliente-alvo" data-troca-salvar [disabled]="salvando()" (click)="trocarSalvando()">Salvar</button>
+            <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-troca-descartar (click)="trocarDescartando()">Descartar</button>
+          </span>
+        </div>
+      }
 
       @if (salvo()) {
         <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-salvo>
-          <i class="pi pi-check-circle" aria-hidden="true"></i><span>Configuração salva.</span>
+          <i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ textoSalvo() }}</span>
         </div>
       }
       @if (erro()) {
@@ -97,7 +168,7 @@ export function erroAmigavel(erro: unknown): string {
         </div>
       }
 
-      <form class="otz-grade" novalidate (submit)="$event.preventDefault(); avancar()" data-form>
+      <form class="otz-grade" novalidate (submit)="$event.preventDefault(); enviar()" data-form>
         @switch (passo()) {
           @case (1) {
             <section class="otz-card" aria-labelledby="cfg-como" data-passo="como">
@@ -143,7 +214,7 @@ export function erroAmigavel(erro: unknown): string {
                 </p>
               </div>
               <div class="otz-campo">
-                <label class="otz-campo__rotulo" for="cfg-informacoes">Informações da clínica</label>
+                <label class="otz-campo__rotulo" for="cfg-informacoes">Informações do negócio</label>
                 <textarea
                   class="otz-campo__controle"
                   id="cfg-informacoes"
@@ -202,14 +273,22 @@ export function erroAmigavel(erro: unknown): string {
                   </li>
                 }
               </ul>
-              <div class="otz-campo">
-                <label class="otz-campo__rotulo" for="cfg-fuso">Fuso horário</label>
-                <select class="otz-campo__controle" id="cfg-fuso" (change)="fuso.set(valorDe($event))">
-                  @for (f of fusos(); track f.valor) {
-                    <option [value]="f.valor" [selected]="fuso() === f.valor">{{ f.rotulo }}</option>
-                  }
-                </select>
-              </div>
+              <p class="otz-kpi__referencia" data-fuso-resumo>
+                Fuso: {{ rotuloDoFuso() }}.
+                @if (!editandoFuso()) {
+                  <button type="button" class="cliente-link" data-fuso-alterar (click)="editandoFuso.set(true)">Alterar</button>
+                }
+              </p>
+              @if (editandoFuso()) {
+                <div class="otz-campo">
+                  <label class="otz-campo__rotulo" for="cfg-fuso">Fuso horário</label>
+                  <select class="otz-campo__controle" id="cfg-fuso" (change)="fuso.set(valorDe($event))">
+                    @for (f of fusos(); track f.valor) {
+                      <option [value]="f.valor" [selected]="fuso() === f.valor">{{ f.rotulo }}</option>
+                    }
+                  </select>
+                </div>
+              }
               <div class="otz-card" data-previa aria-live="polite">
                 <h3 class="otz-secao__titulo">Como vai ficar</h3>
                 <ul class="cliente-lista">
@@ -264,17 +343,32 @@ export function erroAmigavel(erro: unknown): string {
           }
         }
 
-        <div class="cliente-acoes">
-          @if (passo() > 1) {
-            <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-voltar (click)="voltar()">
-              Voltar
-            </button>
-          }
-          @if (passo() < total) {
-            <button type="submit" class="otz-botao cliente-alvo" data-continuar>Continuar</button>
+        <div class="cliente-acoes cliente-acoes--fixa">
+          @if (guiado()) {
+            @if (passo() > 1) {
+              <button type="button" class="otz-botao otz-botao--secundario cliente-alvo" data-voltar (click)="voltar()">
+                Voltar
+              </button>
+            }
+            @if (passo() < total) {
+              <button type="submit" class="otz-botao cliente-alvo" data-continuar>Continuar</button>
+            } @else {
+              <button type="submit" class="otz-botao cliente-alvo" data-salvar [disabled]="salvando()">
+                {{ salvando() ? 'Salvando…' : 'Salvar' }}
+              </button>
+            }
           } @else {
             <button type="submit" class="otz-botao cliente-alvo" data-salvar [disabled]="salvando()">
               {{ salvando() ? 'Salvando…' : 'Salvar' }}
+            </button>
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-descartar
+              [disabled]="!sujaAgora()"
+              (click)="descartar(passo())"
+            >
+              Descartar alterações
             </button>
           }
         </div>
@@ -282,7 +376,7 @@ export function erroAmigavel(erro: unknown): string {
     }
   `,
 })
-export class ConfigurarPage {
+export class ConfigurarPage implements ComAlteracoesPendentes {
   private readonly servico = inject(ConfigurarService);
   private readonly numeros = inject(NumerosService);
   protected readonly painel = inject(PainelDoClienteService);
@@ -296,6 +390,12 @@ export class ConfigurarPage {
   protected readonly limiteMensagem = LIMITE_MENSAGEM;
 
   protected readonly passo = signal(1);
+  protected readonly etapas = ETAPAS;
+  // Modo guiado (D5): enquanto a IA nunca foi salva (o passo "revisar as instruções" do Início ainda aberto)
+  protected readonly guiado = computed(() => iaPorConfigurar(this.painel.painel()));
+  protected readonly pendente = signal<number | null>(null);
+  protected readonly editandoFuso = signal(false);
+  protected readonly textoSalvo = signal('Salvo.');
   protected readonly carregando = signal(true);
   protected readonly salvando = signal(false);
   protected readonly salvo = signal(false);
@@ -322,15 +422,31 @@ export class ConfigurarPage {
   );
   protected readonly frase = computed(() => fraseDoHorario(this.acompanhado() ? 'acompanhado' : this.como()));
   protected readonly resumo = resumoDoDia;
-  protected readonly mensagemVazia = computed(() => this.passo() === this.total && this.tentouSalvar() && !this.mensagemAoPassar().trim());
+  protected readonly mensagemVazia = computed(() => ETAPAS[this.passo() - 1].nome === 'mensagens' && this.tentouSalvar() && !this.mensagemAoPassar().trim());
   private readonly tentouSalvar = signal(false);
+  protected readonly rotuloDoFuso = computed(() =>
+    this.fuso() === FUSO_PADRAO ? 'Horário de Brasília' : (this.fusos().find((f) => f.valor === this.fuso())?.rotulo ?? this.fuso()),
+  );
+
+  // O que cada etapa tem na tela agora e o que estava salvo: a diferença é "alteração não salva"
+  private readonly base = signal<Record<Etapa, string> | null>(null);
+  private readonly suja = computed(() => {
+    const base = this.base();
+    const agora = this.fotografia();
+    return (Object.keys(agora) as Etapa[]).filter((e) => base !== null && base[e] !== agora[e]);
+  });
+  protected readonly sujaAgora = computed(() => this.suja().includes(ETAPAS[this.passo() - 1].nome));
+  private ultima: AtendimentoDoCliente | null = null;
 
   private carregadoDe: number | null = null;
 
   constructor() {
     // O Início leva ao horário (?passo=3); passo fora de 1 a 4 é ignorado
-    const pedido = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('passo'));
-    if (Number.isInteger(pedido) && pedido >= 1 && pedido <= this.total) this.passo.set(pedido);
+    const consulta = inject(ActivatedRoute).snapshot.queryParamMap;
+    const porNome = ETAPAS.findIndex((e) => e.nome === consulta.get('etapa'));
+    const pedido = Number(consulta.get('passo'));
+    if (porNome >= 0) this.passo.set(porNome + 1);
+    else if (Number.isInteger(pedido) && pedido >= 1 && pedido <= this.total) this.passo.set(pedido);
     this.numeros.carregar();
     effect(() => {
       const id = this.numeroId();
@@ -363,20 +479,91 @@ export class ConfigurarPage {
   }
 
   private aplicar(c: AtendimentoDoCliente): void {
-    this.acompanhado.set(c.como_responde === 'acompanhado');
-    if (c.como_responde !== 'acompanhado') this.como.set(c.como_responde);
-    this.instrucoes.set(c.instrucoes ?? '');
-    this.informacoes.set(c.informacoes ?? '');
-    this.fuso.set(c.fuso || 'America/Sao_Paulo');
-    this.mensagemAoPassar.set(c.mensagem_ao_passar ?? '');
-    this.avisarMin.set(c.avisar_sem_resposta_min ?? 10);
-    this.dias.set(
-      DIAS_DA_SEMANA.map((dia) => {
-        const faixas = (c.horario?.[dia] ?? []).map((f) => [f[0], f[1]] as FaixaDeHorario);
-        return { dia, aberto: faixas.length > 0, faixas };
-      }),
-    );
+    this.ultima = c;
+    for (const e of ETAPAS) this.aplicarEtapa(c, e.nome);
     this.horarioOriginal = c.horario;
+    this.base.set(this.fotografia());
+  }
+
+  private aplicarEtapa(c: AtendimentoDoCliente, etapa: Etapa): void {
+    if (etapa === 'como') {
+      this.acompanhado.set(c.como_responde === 'acompanhado');
+      if (c.como_responde !== 'acompanhado') this.como.set(c.como_responde);
+    } else if (etapa === 'sabe') {
+      this.instrucoes.set(c.instrucoes ?? '');
+      this.informacoes.set(c.informacoes ?? '');
+    } else if (etapa === 'horario') {
+      this.fuso.set(c.fuso || FUSO_PADRAO);
+      this.dias.set(
+        DIAS_DA_SEMANA.map((dia) => {
+          const faixas = (c.horario?.[dia] ?? []).map((f) => [f[0], f[1]] as FaixaDeHorario);
+          return { dia, aberto: faixas.length > 0, faixas };
+        }),
+      );
+    } else {
+      this.mensagemAoPassar.set(c.mensagem_ao_passar ?? '');
+      this.avisarMin.set(c.avisar_sem_resposta_min ?? 10);
+    }
+  }
+
+  private fotografia(): Record<Etapa, string> {
+    return {
+      como: JSON.stringify([this.acompanhado() ? null : this.como()]),
+      sabe: JSON.stringify([this.instrucoes(), this.informacoes()]),
+      horario: JSON.stringify([this.horarioParaGravar(), this.fuso()]),
+      mensagens: JSON.stringify([this.mensagemAoPassar(), this.avisarMin()]),
+    };
+  }
+
+  alteracoesPendentes(): boolean {
+    return this.suja().length > 0;
+  }
+
+  protected avisarAoFecharAba(evento: BeforeUnloadEvent): void {
+    if (this.alteracoesPendentes()) evento.preventDefault();
+  }
+
+  // Aba clicada: no guiado só a atual e as anteriores; no livre, com alteração na etapa, pergunta antes
+  protected irPara(destino: number): void {
+    if (destino === this.passo()) return;
+    if (this.guiado()) {
+      if (destino < this.passo()) this.mudarDeEtapa(destino);
+      return;
+    }
+    if (this.sujaAgora()) this.pendente.set(destino);
+    else this.mudarDeEtapa(destino);
+  }
+
+  private mudarDeEtapa(destino: number): void {
+    this.pendente.set(null);
+    this.salvo.set(false);
+    this.erro.set(null);
+    this.tentouSalvar.set(false);
+    this.passo.set(destino);
+  }
+
+  protected descartar(passo: number): void {
+    if (this.ultima) this.aplicarEtapa(this.ultima, ETAPAS[passo - 1].nome);
+    this.base.set(this.fotografia());
+    this.tentouSalvar.set(false);
+    this.erro.set(null);
+  }
+
+  protected trocarDescartando(): void {
+    const destino = this.pendente();
+    this.descartar(this.passo());
+    if (destino !== null) this.mudarDeEtapa(destino);
+  }
+
+  protected trocarSalvando(): void {
+    const destino = this.pendente();
+    if (destino === null) return;
+    this.salvar(() => this.mudarDeEtapa(destino));
+  }
+
+  protected enviar(): void {
+    if (this.guiado()) this.avancar();
+    else this.salvar();
   }
 
   private horarioOriginal: HorarioDoCliente | null = null;
@@ -437,30 +624,36 @@ export class ConfigurarPage {
     return horario;
   }
 
-  private salvar(): void {
+  // Guiado: grava tudo no fim. Livre: grava só os campos da etapa aberta; as outras ficam como estão no servidor.
+  private salvar(depois?: () => void): void {
     this.tentouSalvar.set(true);
+    const etapa = ETAPAS[this.passo() - 1].nome;
+    const guiado = this.guiado();
+    const incluir = (e: Etapa): boolean => guiado || e === etapa;
     // A mensagem ao passar para a equipe é obrigatória: confere antes do PUT
-    if (!this.mensagemAoPassar().trim()) return;
+    if (incluir('mensagens') && !this.mensagemAoPassar().trim()) return;
     const id = this.numeroId();
     if (id === null || this.salvando()) return;
     this.salvando.set(true);
     this.erro.set(null);
-    const corpo = {
-      ...(this.acompanhado() ? {} : { como_responde: this.como() }),
-      instrucoes: this.instrucoes(),
-      informacoes: this.informacoes(),
-      horario: this.horarioParaGravar(),
-      fuso: this.fuso(),
-      mensagem_ao_passar: this.mensagemAoPassar().trim(),
-      avisar_sem_resposta_min: this.avisarMin(),
+    const corpo: GravacaoDoAtendimento = {
+      ...(incluir('como') && !this.acompanhado() ? { como_responde: this.como() } : {}),
+      ...(incluir('sabe') ? { instrucoes: this.instrucoes(), informacoes: this.informacoes() } : {}),
+      ...(incluir('horario') ? { horario: this.horarioParaGravar(), fuso: this.fuso() } : {}),
+      ...(incluir('mensagens')
+        ? { mensagem_ao_passar: this.mensagemAoPassar().trim(), avisar_sem_resposta_min: this.avisarMin() }
+        : {}),
     };
     this.servico.gravar(id, corpo).subscribe({
       next: (c) => {
         this.salvando.set(false);
-        this.salvo.set(true);
+        this.textoSalvo.set(guiado ? 'Configuração salva.' : 'Salvo.');
         this.aplicar(c);
+        this.salvo.set(true);
+        this.editandoFuso.set(false);
         // Salvar pela primeira vez marca o passo "revisar as instruções": o painel se relê para o Início refletir
         this.painel.carregar(true).subscribe();
+        depois?.();
       },
       error: (e: unknown) => {
         this.salvando.set(false);
