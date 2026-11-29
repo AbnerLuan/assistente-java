@@ -14,7 +14,7 @@ import tarfile
 import unittest
 from pathlib import Path
 
-from falsos import SHA, Ambiente, posix
+from falsos import RAIZ, SHA, Ambiente, posix
 from falsos18d import Ambiente18d, HC_MONITOR, TesteComBash
 from falsos19 import (CABECALHO_AGE, FAKE_CURL19, ENDERECOS, ENV_JAVA, SERVICO, VOLUME, Ambiente19, TesteAtendimento,
                       _escrever, marcar)
@@ -122,6 +122,18 @@ class CA19_10_DeployComOAtendimentoLigado(TesteComBash):
             for l in a.chamadas("docker"):
                 self.assertNotRegex(l, r"\b(evolution|postgres|redis|caddy)\b")
                 self.assertNotRegex(l, r"\bdown\b")
+
+    def test_CAU3_6_deploy_saudavel_regrava_o_caddy_aberto_antigo_com_as_rotas_novas(self):
+        # Spec U3: a copia do aberto em uso na VPS e a de antes da U3; o deploy a troca pela nova depois da imagem saudavel (e so nesse caso)
+        caddy = RAIZ / "deploy" / "vps" / "caddy"
+        a = self.preparar("aberto")
+        estado = a.pasta / "deploy" / "vps" / "caddy" / "estado" / "atendimento.caddy"
+        estado.parent.mkdir(parents=True, exist_ok=True)
+        estado.write_bytes((caddy / "atendimento-aberto-anterior.caddy").read_bytes())
+        r = self.rodar(a)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(estado.read_bytes(), (caddy / "atendimento-aberto.caddy").read_bytes())
+        self.assertIn("ESTADO=trocado", r.stdout)
 
     def test_CA19_10_4_marcador_ligado_garante_o_estado_do_caddy(self):
         a = self.preparar()

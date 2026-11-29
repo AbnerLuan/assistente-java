@@ -12,5 +12,6 @@ curl -s -m 10 http://127.0.0.1:8080/instance/connectionState/principal -H apikey
 curl -s -m 10 http://127.0.0.1:8080/webhook/find/principal -H apikey: chave-evolution-sintetica-456
 cwd=<TMP>/opt/assistente-java docker compose --project-directory <TMP>/opt/assistente-java --file <TMP>/opt/assistente-java/deploy/vps/docker-compose.yml logs --since 5m evolution
 curl -s -m 10 -o /dev/null -w %{http_code} https://203.0.113.10/saude
+curl -s -m 10 -o /dev/null -w %{http_code} https://203.0.113.10/
 curl -fsS -m 10 --retry 3 --data-raw redis: unhealthy
 whatsapp: close (reler o QR no Manager) https://hc.example/ping/monitor/fail

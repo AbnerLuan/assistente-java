@@ -204,6 +204,15 @@ por() { # por "a=b,c=d" chave padrao
 # Spec U3, D10: FAKE_SEM_SAUDE = a imagem antiga (sem /saude, 404); FAKE_RAIZ_302 = a imagem nova do ATENDIMENTO (a raiz redireciona)
 if [[ "$url" == */saude && -n "${FAKE_SEM_SAUDE:-}" ]]; then printf '404'; exit 0; fi
 if [[ "$url" == */ && -n "${FAKE_RAIZ_302:-}" ]]; then printf '302'; exit 0; fi
+# O Caddy do dominio do atendimento: so repassa o que o `@painel path ...` (e o /gateway/retorno) do estado em uso lista; o resto e 404
+if [[ "$url" == https://atend* || "$url" == http://127.0.0.1/* ]] && [[ -n "${FAKE_ESTADO_CADDY:-}" && -f "$FAKE_ESTADO_CADDY" ]]; then
+  resto="${url#*://}"; caminho="/${resto#*/}"; [[ "$resto" == */* ]] || caminho="/"
+  linha=$(grep -m1 '@painel path' "$FAKE_ESTADO_CADDY" || true)
+  if [[ -n $linha && $caminho != /gateway/retorno ]]; then
+    serve=0; for padrao in ${linha#*path}; do case "$caminho" in $padrao) serve=1 ;; esac; done
+    ((serve)) || { printf '404'; exit 0; }
+  fi
+fi
 case "$url" in
   */instance/connectionState/*)
     inst="${url##*/}"
@@ -312,6 +321,11 @@ class Ambiente19(Ambiente18d):
         self.estado_caddy.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(RAIZ / "deploy" / "vps" / "caddy" / "atendimento-aberto.caddy", self.estado_caddy)
 
+    def abrir_caddy_anterior(self):
+        """O aberto de antes da U3 (sem /saude, /cadastro, /login e /termos): a cópia que já está em uso na VPS."""
+        self.estado_caddy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(RAIZ / "deploy" / "vps" / "caddy" / "atendimento-aberto-anterior.caddy", self.estado_caddy)
+
     def caddy_atual(self):
         """fechado, aberto ou None (sem o arquivo)."""
         if not self.estado_caddy.exists():
@@ -321,11 +335,13 @@ class Ambiente19(Ambiente18d):
         for nome in ("fechado", "aberto"):
             if v == (caddy / f"atendimento-{nome}.caddy").read_bytes():
                 return nome
+        if v == (caddy / "atendimento-aberto-anterior.caddy").read_bytes():
+            return "aberto-anterior"
         return "outro"
 
     # ---- execucao -----------------------------------------------------------------------------------------
     def rodar(self, script, *args, env=None, **kw):
-        e = {"FAKE_DADOS": posix(self.dados), "ATENDIMENTO_MEMINFO": posix(self.meminfo)}
+        e = {"FAKE_DADOS": posix(self.dados), "ATENDIMENTO_MEMINFO": posix(self.meminfo), "FAKE_ESTADO_CADDY": posix(self.estado_caddy)}
         e.update(env or {})
         return super().rodar(script, *args, env=e, **kw)
 

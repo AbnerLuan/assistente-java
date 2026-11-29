@@ -1,0 +1,30 @@
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Como no painel pessoal: o /webhook do atendimento fica só na rede do compose, para a Evolution
+	@painel path / /admin /admin/* /api/*
+	handle @painel {
+		reverse_proxy atendimento:8000
+	}
+
+	# Spec 28 e 28b: o retorno do gateway da empresa (callback numa URL fixa, autenticado pelo token
+	# no cabeçalho Authorization: Bearer e pela cifra). Só aqui, no atendimento; corpo acima de 64 KB
+	# nem chega ao bot. Este site não tem a diretiva log (sem access log), e o access log do Caddy,
+	# se ligado, já redige o Authorization (log_credentials fica desligado)
+	@retorno path /gateway/retorno
+	handle @retorno {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy atendimento:8000
+	}
+
+	handle {
+		respond 404
+	}

@@ -68,7 +68,11 @@ fi
 codigo_da_saude() {
     local base=$1 codigo
     codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "${base}saude")
-    [[ $codigo == 200 ]] || codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$base")
+    if [[ $codigo != 200 ]]; then
+        codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$base")
+        # o ATENDIMENTO novo redireciona a raiz para /admin/ (302): é de pé
+        [[ $codigo != 302 ]] || codigo=200
+    fi
     printf '%s' "$codigo"
 }
 

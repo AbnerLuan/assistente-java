@@ -8,7 +8,8 @@
 	}
 
 	# Como no painel pessoal: o /webhook do atendimento fica só na rede do compose, para a Evolution
-	@painel path / /admin /admin/* /api/*
+	# Spec U3, D10: /saude, /cadastro, /login e /termos/* também chegam ao Java (a raiz redireciona para /admin/; a saúde e os endereços públicos da raiz são dele)
+	@painel path / /admin /admin/* /api/* /saude /cadastro /login /termos/*
 	handle @painel {
 		reverse_proxy atendimento:8000
 	}
