@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { TEXTO_MINIMO } from './texto-minimo';
 import { RouterLink } from '@angular/router';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { nomeDoChat } from '../shared/telefone';
@@ -11,8 +12,12 @@ import { motivoDaFila, motivoEhAutomatico } from './rotulos-do-cliente';
   imports: [RouterLink, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
+  styles: TEXTO_MINIMO,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Esperando você</h1>
+    <p class="otz-kpi__referencia" data-subtitulo>
+      Clientes que a IA passou para a equipe e ainda não tiveram resposta.
+    </p>
     @if (fila.erro(); as e) {
       <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="fila">
         <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ e }}</span>
@@ -22,6 +27,7 @@ import { motivoDaFila, motivoEhAutomatico } from './rotulos-do-cliente';
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
     } @else if (!fila.lista().length && !fila.erro()) {
       <div class="otz-estado" data-vazio>
+        <i class="pi pi-check-circle" aria-hidden="true" data-icone-em-dia></i>
         <p class="otz-estado__titulo">Ninguém esperando por você</p>
         <p class="otz-estado__texto">
           Quando a IA passar uma conversa para a sua equipe, ela aparece aqui.
