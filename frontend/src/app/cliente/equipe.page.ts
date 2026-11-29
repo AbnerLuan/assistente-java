@@ -52,8 +52,8 @@ function erroDaEquipe(e: unknown, padrao: string): string {
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Equipe</h1>
     <p class="otz-cabecalho-pagina__subtitulo" data-explicacao>
-      Quem pode usar o painel da clínica. Cada pessoa entra com o próprio e-mail e uma senha
-      temporária, que ela troca no primeiro acesso.
+      Quem pode usar o painel da clínica. Cada pessoa entra com o próprio e-mail e escolhe a
+      própria senha no primeiro acesso.
     </p>
 
     @if (senhaMostrada(); as s) {
@@ -96,7 +96,20 @@ function erroDaEquipe(e: unknown, padrao: string): string {
     }
 
     <section class="otz-card" aria-labelledby="equipe-lista" data-lista>
-      <h2 class="otz-secao__titulo" id="equipe-lista">Pessoas</h2>
+      <div class="cliente-cabecalho">
+        <h2 class="otz-secao__titulo" id="equipe-lista">Pessoas</h2>
+        @if (podeMexer() && !conviteAberto()) {
+          <button
+            type="button"
+            class="otz-botao cliente-alvo"
+            data-abrir-convite
+            aria-controls="equipe-convidar"
+            (click)="abrirConvite()"
+          >
+            Convidar pessoa
+          </button>
+        }
+      </div>
       @if (equipe.lista(); as pessoas) {
         <ul class="cliente-passos" data-pessoas>
           @for (p of pessoas; track p.id) {
@@ -106,22 +119,22 @@ function erroDaEquipe(e: unknown, padrao: string): string {
               [class.cliente-pessoa--inativa]="!p.ativo"
             >
               <div class="cliente-pessoa__quem">
-                <strong data-nome>{{ p.nome }}</strong>
+                <div class="cliente-pessoa__estado" data-nome-e-etiquetas>
+                  <strong data-nome>{{ p.nome }}</strong>
+                  <span class="otz-tag otz-tag--pequena otz-tag--novo" data-perfil>{{
+                    rotuloDe(p)
+                  }}</span>
+                  @if (!p.ativo) {
+                    <span class="otz-tag otz-tag--pequena otz-tag--neutra" data-desativada
+                      >Desativada</span
+                    >
+                  }
+                  @if (euMesmo(p)) {
+                    <span class="otz-tag otz-tag--pequena" data-voce>Você</span>
+                  }
+                </div>
                 <span class="otz-kpi__referencia" data-login>{{ p.login }}</span>
                 <span class="otz-kpi__referencia" data-ultimo-acesso>{{ ultimoAcesso(p) }}</span>
-              </div>
-              <div class="cliente-pessoa__estado">
-                <span class="otz-tag otz-tag--pequena otz-tag--novo" data-perfil>{{
-                  rotuloDe(p)
-                }}</span>
-                @if (!p.ativo) {
-                  <span class="otz-tag otz-tag--pequena otz-tag--neutra" data-desativada
-                    >Desativada</span
-                  >
-                }
-                @if (euMesmo(p)) {
-                  <span class="otz-tag otz-tag--pequena" data-voce>Você</span>
-                }
               </div>
               @if (podeMexer() && !euMesmo(p)) {
                 <div class="cliente-pessoa__acoes">
@@ -208,9 +221,13 @@ function erroDaEquipe(e: unknown, padrao: string): string {
       }
     </section>
 
-    @if (podeMexer()) {
-      <section class="otz-card" aria-labelledby="equipe-convidar" data-convidar>
-        <h2 class="otz-secao__titulo" id="equipe-convidar">Convidar uma pessoa</h2>
+    @if (podeMexer() && conviteAberto()) {
+      <section class="otz-card" id="equipe-convidar" aria-labelledby="equipe-convidar-titulo" data-convidar>
+        <h2 class="otz-secao__titulo" id="equipe-convidar-titulo">Convidar pessoa</h2>
+        <p class="otz-kpi__referencia" data-explicacao-convite>
+          Você recebe uma senha provisória para passar à pessoa. Ela entra com o e-mail e escolhe a
+          própria senha no primeiro acesso.
+        </p>
         <form class="otz-grade" novalidate (submit)="$event.preventDefault(); convidar()" data-form>
           @if (erroDoConvite()) {
             <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="convite">
@@ -260,23 +277,29 @@ function erroDaEquipe(e: unknown, padrao: string): string {
               <p class="otz-kpi__referencia">A pessoa entra no painel com este e-mail.</p>
             }
           </div>
-          <fieldset class="otz-campo" data-perfis>
+          <fieldset class="otz-campo cliente-perfis" data-perfis>
             <legend class="otz-campo__rotulo">O que a pessoa faz</legend>
-            @for (perfil of perfis; track perfil) {
-              <label class="cliente-opcao" [attr.data-perfil-opcao]="perfil">
-                <input
-                  type="radio"
-                  name="equipe-perfil"
-                  [value]="perfil"
-                  [checked]="perfilEscolhido() === perfil"
-                  (change)="perfilEscolhido.set(perfil)"
-                />
-                <span
-                  ><strong>{{ rotulos[perfil] }}</strong
-                  >: {{ descricoes[perfil] }}</span
+            <div class="cliente-perfis__cartoes">
+              @for (perfil of perfis; track perfil) {
+                <label
+                  class="cliente-perfil"
+                  [class.cliente-perfil--escolhido]="perfilEscolhido() === perfil"
+                  [attr.data-perfil-opcao]="perfil"
                 >
-              </label>
-            }
+                  <input
+                    type="radio"
+                    name="equipe-perfil"
+                    [value]="perfil"
+                    [checked]="perfilEscolhido() === perfil"
+                    (change)="perfilEscolhido.set(perfil)"
+                  />
+                  <span class="cliente-perfil__texto"
+                    ><strong>{{ rotulos[perfil] }}</strong
+                    ><span>{{ descricoes[perfil] }}</span></span
+                  >
+                </label>
+              }
+            </div>
           </fieldset>
           <div class="otz-secao__acoes">
             <button
@@ -285,7 +308,15 @@ function erroDaEquipe(e: unknown, padrao: string): string {
               data-convidar-enviar
               [disabled]="ocupado()"
             >
-              {{ ocupado() ? 'Convidando…' : 'Convidar pessoa' }}
+              {{ ocupado() ? 'Convidando…' : 'Enviar convite' }}
+            </button>
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-cancelar-convite
+              (click)="fecharConvite()"
+            >
+              Cancelar
             </button>
           </div>
         </form>
@@ -308,6 +339,8 @@ export class EquipePage {
   protected readonly email = signal('');
   protected readonly perfilEscolhido = signal<PerfilConcedivel>('recepcao');
   protected readonly ocupado = signal(false);
+  // W3: o formulário de convite abre pelo botão "Convidar pessoa" (em uma coluna)
+  protected readonly conviteAberto = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly erroDoConvite = signal<string | null>(null);
   protected readonly confirmando = signal<number | null>(null);
@@ -358,6 +391,20 @@ export class EquipePage {
       : `Último acesso: ${data.toLocaleDateString('pt-BR')}`;
   }
 
+  protected abrirConvite(): void {
+    this.conviteAberto.set(true);
+  }
+
+  protected fecharConvite(): void {
+    this.conviteAberto.set(false);
+    this.nome.set('');
+    this.email.set('');
+    this.nomeTocado.set(false);
+    this.emailTocado.set(false);
+    this.erroDoConvite.set(null);
+    this.perfilEscolhido.set('recepcao');
+  }
+
   protected convidar(): void {
     if (this.ocupado()) return;
     if (!this.podeConvidar()) {
@@ -375,11 +422,7 @@ export class EquipePage {
       next: (convite) => {
         this.ocupado.set(false);
         this.mostrar({ nome, login: convite.login, senha: convite.senha_temporaria, nova: false });
-        this.nome.set('');
-        this.email.set('');
-        this.nomeTocado.set(false);
-        this.emailTocado.set(false);
-        this.perfilEscolhido.set('recepcao');
+        this.fecharConvite();
       },
       error: (e: unknown) => {
         this.ocupado.set(false);

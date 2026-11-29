@@ -41,8 +41,8 @@ function simularLargura(pixels: number): void {
     configurable: true,
     writable: true,
     value: (media: string) => ({
-      // "(max-width: 63.999rem)": estreita até 1023 px (1 rem = 16 px)
-      matches: pixels <= 63.999 * 16,
+      // "(max-width: 44.999rem)": estreita até 719 px (1 rem = 16 px)
+      matches: pixels <= 44.999 * 16,
       media,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
@@ -127,8 +127,8 @@ describe('CAP.9: o casco do cliente no celular e no computador', () => {
       'Conversas',
       'Esperando você3',
       'Plano e pagamento',
-      'Ajuda',
       'Minha conta',
+      'Ajuda',
       'Fale com a gente',
       'Sair',
     ]);

@@ -118,6 +118,13 @@
   width: 15rem;
   padding: var(--otz-space-md) var(--otz-space-xs);
   background-color: var(--otz-color-bg-surface);
+  /* W3: o menu acompanha a rolagem e o pé (Fale com a gente e Sair) fica no fim da tela */
+  position: sticky;
+  top: var(--otz-space-none);
+  align-self: flex-start;
+  box-sizing: border-box;
+  height: calc(100vh - 4rem);
+  overflow-y: auto;
 }
 
 .cliente-barra {
@@ -166,4 +173,117 @@
   border-radius: var(--otz-radius-card);
   background-color: var(--otz-color-bg-surface);
   box-shadow: var(--otz-shadow-overlay);
+}
+
+/* ---- W3: topo com a situação do WhatsApp e a pessoa; menu lateral em blocos ---- */
+.cliente-topo__direita {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--otz-space-md);
+  margin-inline-start: auto;
+}
+
+.cliente-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  font: var(--otz-typography-dense);
+  color: var(--otz-color-text-default);
+  text-decoration: none;
+}
+
+.cliente-whatsapp__ponto {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--otz-radius-pill);
+  background-color: var(--otz-color-text-secondary);
+}
+
+.cliente-whatsapp[data-situacao='conectado'] .cliente-whatsapp__ponto {
+  background-color: var(--otz-color-feedback-success-text);
+}
+
+.cliente-whatsapp[data-situacao='desconectado'] .cliente-whatsapp__ponto {
+  background-color: var(--otz-color-feedback-error-text);
+}
+
+.cliente-whatsapp[data-situacao='conectando'] .cliente-whatsapp__ponto {
+  background-color: var(--otz-color-feedback-warning-text);
+}
+
+.cliente-pessoa {
+  position: relative;
+}
+
+.cliente-pessoa__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--otz-space-2xs);
+  min-height: var(--otz-control-height);
+  padding: var(--otz-space-none) var(--otz-space-xs);
+  border: none;
+  border-radius: var(--otz-radius-control);
+  background: transparent;
+  color: var(--otz-color-text-default);
+  font: var(--otz-typography-body);
+  cursor: pointer;
+}
+
+.cliente-pessoa__botao:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.cliente-pessoa__nome {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cliente-pessoa__menu {
+  position: absolute;
+  top: 100%;
+  right: var(--otz-space-none);
+  z-index: var(--otz-z-index-drawer);
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: var(--otz-space-2xs);
+  border-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-surface);
+  box-shadow: var(--otz-shadow-overlay);
+}
+
+.cliente-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+}
+
+.cliente-bloco + .cliente-bloco {
+  margin-top: var(--otz-space-sm);
+}
+
+.cliente-bloco__titulo {
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  font: var(--otz-typography-dense);
+  font-weight: 600;
+  color: var(--otz-color-text-secondary);
+}
+
+.cliente-pe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  margin-top: auto;
+  padding-top: var(--otz-space-sm);
+  border-top: var(--otz-border-width-thin) solid var(--otz-color-border-divider);
+}
+
+.cliente-item__fora {
+  margin-inline-start: auto;
+  font-size: var(--otz-font-size-sm);
+  color: var(--otz-color-text-secondary);
 }
