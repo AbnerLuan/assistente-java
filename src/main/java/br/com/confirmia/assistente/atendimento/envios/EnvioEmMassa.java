@@ -4,6 +4,7 @@ import java.math.BigInteger;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -442,5 +443,18 @@ public class EnvioEmMassa {
 		return jdbc.sql("SELECT count(*) FROM atendimento_envio_item i JOIN atendimento_envio_lote l ON l.id = i.lote_id "
 				+ "WHERE l.numero_id = ? AND i.estado IN ('enviando','enviado','incerto') AND i.reservado_em >= ? AND i.reservado_em < ?")
 				.params(numeroId, hoje.toString(), hoje.plusDays(1).toString()).query(Integer.class).single();
+	}
+
+	static boolean naJanela(LoteDoEnvio lote, LocalDateTime momento) {
+		int agora = momento.getHour() * 60 + momento.getMinute();
+		return EnvioEmMassa.minutos(lote.janelaInicio()) <= agora && agora < EnvioEmMassa.minutos(lote.janelaFim());
+	}
+
+	/** A próxima abertura: hoje, se a janela ainda não abriu; senão amanhã. */
+	static LocalDateTime proximaAbertura(LoteDoEnvio lote, LocalDateTime momento) {
+		int minutos = EnvioEmMassa.minutos(lote.janelaInicio());
+		LocalTime inicio = LocalTime.of(minutos / 60, minutos % 60);
+		var dia = momento.toLocalTime().isBefore(inicio) ? momento.toLocalDate() : momento.toLocalDate().plusDays(1);
+		return LocalDateTime.of(dia, inicio);
 	}
 }

@@ -4,7 +4,6 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -186,19 +185,6 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 
 	// --- janela, teto e recuperação ---
 
-	private static boolean naJanela(LoteDoEnvio lote, LocalDateTime momento) {
-		int agora = momento.getHour() * 60 + momento.getMinute();
-		return EnvioEmMassa.minutos(lote.janelaInicio()) <= agora && agora < EnvioEmMassa.minutos(lote.janelaFim());
-	}
-
-	/** A próxima abertura: hoje, se a janela ainda não abriu; senão amanhã. */
-	private static LocalDateTime proximaAbertura(LoteDoEnvio lote, LocalDateTime momento) {
-		int minutos = EnvioEmMassa.minutos(lote.janelaInicio());
-		LocalTime inicio = LocalTime.of(minutos / 60, minutos % 60);
-		var dia = momento.toLocalTime().isBefore(inicio) ? momento.toLocalDate() : momento.toLocalDate().plusDays(1);
-		return LocalDateTime.of(dia, inicio);
-	}
-
 	/** Item 'enviando' há mais que o prazo: o processo caiu depois da reserva. Pode ter saído: 'incerto', nunca reenviado. */
 	public void recuperarVencidos() {
 		String limite = TempoDoEnvio.formatar(LocalDateTime.now(relogio).minusSeconds(PRAZO_DE_UM_ENVIO));
@@ -235,8 +221,8 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 					return false;
 				}
 				LocalDateTime espera = null;
-				if (!naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA || regra.tetoDoClienteNoDia()) {
-					espera = proximaAbertura(lote, momento).plusSeconds(sorteio.randint(0, lote.intervaloMinS()));
+				if (!EnvioEmMassa.naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA || regra.tetoDoClienteNoDia()) {
+					espera = EnvioEmMassa.proximaAbertura(lote, momento).plusSeconds(sorteio.randint(0, lote.intervaloMinS()));
 				}
 				else {
 					espera = regra.esperaPelasMensagensDaHora(momento);
