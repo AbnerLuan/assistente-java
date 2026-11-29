@@ -41,7 +41,7 @@ interface Passo {
 const NICHOS = ['estetica'];
 
 // Spec C, C3 (D9): o formulário de ativação em passos, pensado para o celular (uma coluna, um assunto por vez, o rascunho salvo a cada passo). O último passo pede o aceite dos
-// documentos e envia: depois de enviado só a equipe muda, e a pessoa fica na tela de espera. Spec Q2: erro por campo com foco, barra "Passo X de 4", horário por dias e faixas e um aceite só.
+// documentos e envia: depois de enviado só a equipe muda, e a pessoa fica na tela de espera. Spec Q2: erro por campo com foco, barra "Passo X de N" (dois passos mais os documentos; spec I, I4: sem o passo de serviços), horário por dias e faixas e um aceite só.
 const PASSOS: Passo[] = [
   {
     titulo: 'Seu negócio',
@@ -59,21 +59,6 @@ const PASSOS: Passo[] = [
       { nome: 'whatsapp', rotulo: 'WhatsApp que será conectado', tipo: 'celular', obrigatorio: true, ajuda: 'Com DDD e o 9. É o número que o Deu Retorno vai atender.', vazio: 'Digite o seu WhatsApp.' },
       { nome: 'horario_de_atendimento', rotulo: 'Horário de atendimento', tipo: 'horario', obrigatorio: true, vazio: 'Marque os dias e escolha o horário.' },
       { nome: 'conversas_por_dia', rotulo: 'Quantas pessoas novas chamam por dia, mais ou menos?', tipo: 'faixa', obrigatorio: true, vazio: 'Escolha uma opção.' },
-    ],
-  },
-  {
-    titulo: 'Serviços',
-    campos: [
-      {
-        nome: 'servicos_e_precos',
-        rotulo: 'Serviços e preços',
-        tipo: 'area',
-        obrigatorio: true,
-        exemplo: 'Limpeza de pele: R$ 150\nDepilação a laser: a partir de R$ 90 por sessão\nNão divulgamos preço no WhatsApp: a equipe passa o valor na avaliação',
-        ajuda: 'Pode ser do seu jeito; a gente organiza. Se preferir não divulgar preço no WhatsApp, diga qual é a política.',
-        vazio: 'Conte os serviços do seu negócio.',
-      },
-      { nome: 'perguntas_frequentes', rotulo: 'Perguntas que os clientes mais fazem', tipo: 'area', obrigatorio: false },
       { nome: 'como_conheceu', rotulo: 'Como conheceu o Deu Retorno?', tipo: 'texto', obrigatorio: false },
     ],
   },

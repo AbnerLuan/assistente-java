@@ -1268,6 +1268,8 @@ export interface ResumoDoCadastro {
   };
   aceites_em_dia: boolean;
   abaixo_do_criterio: boolean;
+  // Spec I, I4: algum número do cliente tem "Serviços e preços" na base da IA
+  base_da_ia_preenchida: boolean;
 }
 
 export interface FilaDeCadastros {

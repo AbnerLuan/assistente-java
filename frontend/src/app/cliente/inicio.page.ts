@@ -38,6 +38,13 @@ const TEXTO_DOS_PASSOS: Record<PassoDoInicio['passo'], TextoDoPasso> = {
     apoio: 'Leva 2 minutos. Tenha em mãos o celular com o WhatsApp que vai ser conectado',
     botao: 'Conectar agora',
   },
+  // Spec I, I4 (D7): sem "Serviços e preços" a IA não responde
+  base: {
+    titulo: 'Contar à IA sobre o seu negócio',
+    tituloFeito: 'A IA já conhece o seu negócio',
+    apoio: 'Serviços e preços. Sem isso a IA não responde',
+    botao: 'Contar agora',
+  },
   instrucoes: {
     titulo: 'Contar à IA como você atende',
     tituloFeito: 'A IA já sabe como você atende',
@@ -56,6 +63,7 @@ const TEXTO_DOS_PASSOS: Record<PassoDoInicio['passo'], TextoDoPasso> = {
 const DESTINO_DOS_PASSOS: Record<PassoDoInicio['passo'], string | null> = {
   termo: '/cliente/whatsapp',
   conectar: '/cliente/whatsapp',
+  base: '/cliente/configurar',
   instrucoes: '/cliente/configurar',
   teste: null,
 };
@@ -190,11 +198,11 @@ export function fraseDoDestaque(n: number): string {
                 @if (destino(p.passo); as rota) {
                   @if (temNoMenuDe(p.passo)) {
                     @if (p.passo === proximo()) {
-                      <a class="otz-botao cliente-alvo" [routerLink]="rota" data-acao-do-passo>{{
+                      <a class="otz-botao cliente-alvo" [routerLink]="rota" [queryParams]="consultaDoPasso(p.passo)" data-acao-do-passo>{{
                         texto(p.passo).botao
                       }}</a>
                     } @else {
-                      <a class="inicio-seta" [routerLink]="rota" data-acao-do-passo
+                      <a class="inicio-seta" [routerLink]="rota" [queryParams]="consultaDoPasso(p.passo)" data-acao-do-passo
                         >{{ texto(p.passo).botao }}<i class="pi pi-angle-right" aria-hidden="true"></i
                       ></a>
                     }
@@ -355,6 +363,11 @@ export class InicioPage {
     return passo === 'termo' && !this.responsavel() ? { ...texto, apoio: APOIO_DO_TERMO_SEM_RESPONSAVEL } : texto;
   };
   // O botão só aparece se a pessoa tem a tela de destino no menu (a recepção não tem Meu WhatsApp nem Configurar a IA)
+  // O passo da base leva direto à etapa "O que a IA sabe" (I4)
+  protected consultaDoPasso(passo: PassoDoInicio['passo']): Record<string, string> | null {
+    return passo === 'base' ? { etapa: 'sabe' } : null;
+  }
+
   protected temNoMenuDe(passo: PassoDoInicio['passo']): boolean {
     const destino = DESTINO_DOS_PASSOS[passo];
     return !destino || this.painel.temNoMenu(destino === '/cliente/whatsapp' ? 'whatsapp' : 'configurar');

@@ -193,7 +193,8 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 	@Test
 	void d14_o_termo_e_conferido_no_aceite_e_o_cartao_so_some_com_os_quatro_passos() {
 		numeroDoCliente(2, 201, "atend-b1", "conectado");
-		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO painel_do_cliente (instrucoes_revisadas_em) VALUES (now())");
+		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO painel_do_cliente (instrucoes_revisadas_em) VALUES (now())",
+				"UPDATE atendimento_config SET ia_base = E'## Serviços e preços\nLimpeza de pele: R$ 150' WHERE numero_id = 201");
 		assertThat(passos(tokenDeB)).contains("{\"passo\":\"termo\",\"feito\":false}").contains("{\"passo\":\"teste\",\"feito\":false}");
 		conversaComResposta(2, 291, 201, "5542999991291@s.whatsapp.net", "2026-10-14T21:00:00", 2);
 		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE mensagem SET wa_msg_id = 'w-b' WHERE conversa_id = 291 AND papel = 'assistant'",

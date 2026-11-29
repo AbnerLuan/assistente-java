@@ -21,9 +21,10 @@ import br.com.confirmia.assistente.base.email.EnvioDeEmail;
 import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 import br.com.confirmia.assistente.base.equipe.cobranca.Cobranca;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
-import br.com.confirmia.assistente.base.whatsapp.Telefones;
 import br.com.confirmia.assistente.base.termos.DocumentosVigentes;
 import br.com.confirmia.assistente.base.termos.RegistroDeAceites;
+import br.com.confirmia.assistente.base.texto.SecoesDaBase;
+import br.com.confirmia.assistente.base.whatsapp.Telefones;
 
 /**
  * A fila de aprovação da equipe (spec C, C3, D10 e D20): os clientes {@code pendente} com o resumo do formulário, a ficha de um cadastro, aprovar e recusar. A equipe lê o cliente
@@ -48,7 +49,7 @@ public class Aprovacao {
 	public record Cadastro(long id, String nome, String situacao, String origem, String nicho, String criadoEm, @Nullable String aprovadoEm,
 			@Nullable String recusadoEm, @Nullable String motivoDaRecusa, @Nullable String aprovadoPor, Responsavel responsavel,
 			FormularioDeAtivacao.Formulario formulario,
-			List<RegistroDeAceites.Aceite> aceites, boolean aceitesEmDia, boolean abaixoDoCriterio) {
+			List<RegistroDeAceites.Aceite> aceites, boolean aceitesEmDia, boolean abaixoDoCriterio, boolean baseDaIaPreenchida) {
 	}
 
 	/** A fila: os pendentes do mais antigo ao mais novo e quantos foram aprovados nos últimos 7 dias. */
@@ -235,6 +236,12 @@ public class Aprovacao {
 		return OffsetDateTime.now(relogio).minusDays(DIAS_DO_RITMO);
 	}
 
+	/** Spec I, I4: algum número do cliente do contexto tem "Serviços e preços" na base (sem número ainda, não preenchida). */
+	private boolean baseDaIaPreenchida() {
+		return jdbc.sql("SELECT ia_base FROM atendimento_config WHERE ia_base IS NOT NULL").query(String.class).list().stream()
+				.anyMatch(SecoesDaBase::temServicos);
+	}
+
 	/** Lê o que é do cliente (situação, usuário responsável, formulário, aceites), de dentro dele; vazio se o cliente não existe mais. */
 	private Optional<Cadastro> carregar(RepositorioDeAtivacao.Registro registro) {
 		return ContextoDoCliente.entrarNoCliente(new IdDoCliente(registro.clienteId()), () -> {
@@ -252,7 +259,7 @@ public class Aprovacao {
 			boolean abaixo = FormularioDeAtivacao.FAIXA_ABAIXO_DO_CRITERIO.equals(preenchido.respostas().get(FormularioDeAtivacao.CONVERSAS_POR_DIA));
 			return Optional.of(new Cadastro(registro.clienteId(), cliente.get()[0], cliente.get()[1], registro.origem(), registro.nicho(), registro.criadoEm(),
 					registro.aprovadoEm(), registro.recusadoEm(), registro.motivoDaRecusa(), registro.aprovadoPor(), responsavel, preenchido, feitos, emDia,
-					abaixo));
+					abaixo, baseDaIaPreenchida()));
 		});
 	}
 }

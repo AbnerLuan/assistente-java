@@ -23,13 +23,13 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * O formulário de ativação do cliente (spec C, C3, D9): uma linha por cliente em {@code formulario_de_ativacao}, com as respostas num jsonb, a versão do formulário e o momento do
  * envio. Tudo roda no cliente do contexto (o RLS devolve só o próprio formulário); quem chama liga o cliente. O rascunho muda a cada passo; depois de enviado só a equipe muda (nenhuma
- * rota do cliente o altera). Os campos são os da versão 1: o que a equipe precisa para decidir e para montar o modelo do nicho.
+ * rota do cliente o altera). Os campos são os da versão 2: o que a equipe precisa para decidir e para montar o modelo do nicho.
  */
 @Component
 public class FormularioDeAtivacao {
 
-	/** A versão dos campos abaixo: sobe quando um campo muda de sentido. */
-	public static final int VERSAO = 1;
+	/** A versão dos campos abaixo: sobe quando um campo muda de sentido (2: sem o passo de serviços). */
+	public static final int VERSAO = 2;
 
 	/** Os documentos que se aceitam no envio do formulário (D8). */
 	public static final List<String> DOCUMENTOS_DO_ENVIO = List.of("contrato-de-servico", "tratamento-de-dados", "termo-do-teste", "termo-de-risco-da-conexao");
@@ -54,11 +54,14 @@ public class FormularioDeAtivacao {
 	public record Campo(String nome, int maximo, boolean obrigatorio) {
 	}
 
-	/** Os campos da versão 1, na ordem em que a tela os mostra. */
+	/**
+	 * Os campos, na ordem em que a tela os mostra. Na versão 2 (spec I, I4) o passo de serviços saiu: {@code servicos_e_precos} e {@code perguntas_frequentes} não são exigidos e a
+	 * tela não os envia mais; continuam aceitos e legíveis para as respostas já enviadas na versão 1 (a ficha da equipe e a base do cliente).
+	 */
 	public static final List<Campo> CAMPOS = List.of(new Campo(NOME_DA_CLINICA, 120, true), new Campo(RAZAO_SOCIAL, 150, true), new Campo(DOCUMENTO, 30, true),
 			new Campo(CIDADE, 80, true), new Campo(NICHO, 30, true), new Campo(WHATSAPP, 30, true), new Campo(HORARIO, 300, true),
-			new Campo(CONVERSAS_POR_DIA, 20, true), new Campo(SERVICOS_E_PRECOS, 4000, true), new Campo(PERGUNTAS_FREQUENTES, 4000, false),
-			new Campo(COMO_CONHECEU, 200, false));
+			new Campo(CONVERSAS_POR_DIA, 20, true), new Campo(SERVICOS_E_PRECOS, 4000, false),
+			new Campo(PERGUNTAS_FREQUENTES, 4000, false), new Campo(COMO_CONHECEU, 200, false));
 
 	/** O estado do formulário do cliente: nenhum (nunca salvo), rascunho ou enviado. */
 	public enum Estado {

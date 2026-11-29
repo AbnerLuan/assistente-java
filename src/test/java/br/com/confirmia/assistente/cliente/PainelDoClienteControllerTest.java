@@ -101,7 +101,7 @@ class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 	void cap14_primeiros_passos_sao_conferidos_nos_fatos_do_proprio_cliente() {
 		var passos = corpo(painelComo(tokenDeB)).get("primeiros_passos");
 		assertThat(passos.toString()).isEqualTo(
-				"[{\"passo\":\"termo\",\"feito\":false},{\"passo\":\"conectar\",\"feito\":false},{\"passo\":\"instrucoes\",\"feito\":false},{\"passo\":\"teste\",\"feito\":false}]");
+				"[{\"passo\":\"termo\",\"feito\":false},{\"passo\":\"conectar\",\"feito\":false},{\"passo\":\"base\",\"feito\":false},{\"passo\":\"instrucoes\",\"feito\":false},{\"passo\":\"teste\",\"feito\":false}]");
 		// o que A faz nunca marca passo de B
 		numeroDoCliente(1, 101, "atend-a1", "conectado");
 		// P2 (D14): o passo das instruções é a revisão gravada em painel_do_cliente (não mais o texto), e o termo é o aceite da versão vigente
@@ -113,7 +113,10 @@ class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 		assertThat(corpo(painelComo(tokenDeB)).get("primeiros_passos").toString()).isEqualTo(passos.toString());
 		// B conecta, revisa as instruções e a IA responde: o cartão some
 		numeroDoCliente(2, 201, "atend-b1", "conectado");
-		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO painel_do_cliente (instrucoes_revisadas_em) VALUES (now())",
+		// spec I, I4 (D7): o passo da base é "Serviços e preços" escrito na base do número
+		PostgresDeTeste.compartilhado().semearComoDono(2,
+				"UPDATE atendimento_config SET ia_base = E'## Serviços e preços\nLimpeza de pele: R$ 150' WHERE numero_id = 201",
+				"INSERT INTO painel_do_cliente (instrucoes_revisadas_em) VALUES (now())",
 				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 		conversaComResposta(2, 291, 201, "55429999291@s.whatsapp.net", "2026-10-14T21:00:00", 2);
 		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE mensagem SET wa_msg_id = 'w-b' WHERE conversa_id = 291 AND papel = 'assistant'",

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.base.erro.Erros;
+import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.json.JsonDoPythonLido;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
@@ -20,6 +21,7 @@ import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SoComPainelDoCliente;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
+import br.com.confirmia.assistente.base.texto.SecoesDaBase;
 import br.com.confirmia.assistente.cliente.PainelDoCliente;
 import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,11 +42,13 @@ class AtendimentoDoClienteController {
 	private final GravacaoDaConfig gravacao;
 	private final NumerosDoPerfil doPerfil;
 	private final PainelDoCliente painel;
+	private final FormularioDeAtivacao formulario;
 
-	AtendimentoDoClienteController(GravacaoDaConfig gravacao, NumerosDoPerfil doPerfil, PainelDoCliente painel) {
+	AtendimentoDoClienteController(GravacaoDaConfig gravacao, NumerosDoPerfil doPerfil, PainelDoCliente painel, FormularioDeAtivacao formulario) {
 		this.gravacao = gravacao;
 		this.doPerfil = doPerfil;
 		this.painel = painel;
+		this.formulario = formulario;
 	}
 
 	@GetMapping(ROTA)
@@ -55,7 +59,29 @@ class AtendimentoDoClienteController {
 		exigirPainelDoCliente();
 		long id = idDoCaminho(idBruto);
 		doPerfil.numeroExistente(id);
-		return doCliente(gravacao.saida(id));
+		return comRespostasDoCadastro(doCliente(gravacao.saida(id)));
+	}
+
+	/**
+	 * Spec I, I4: as respostas do cadastro de antes (serviços, perguntas e o horário em texto) aparecem nas seções vazias da base, para a pessoa conferir e salvar; nada é gravado na
+	 * leitura e o que já está escrito nunca é trocado. O horário só entra enquanto não há grade de horários.
+	 */
+	private Map<String, Object> comRespostasDoCadastro(Map<String, Object> saida) {
+		var respostas = formulario.ler().respostas();
+		if (respostas.isEmpty()) {
+			return saida;
+		}
+		boolean haGrade = saida.get("horario") instanceof Map<?, ?> grade
+				&& grade.entrySet().stream()
+						.anyMatch(e -> !"feriados".equals(e.getKey()) && e.getValue() instanceof java.util.Collection<?> faixas && !faixas.isEmpty());
+		String base = textoOuVazio(saida.get("informacoes"));
+		String semeada = SecoesDaBase.semear(base, respostas.get(FormularioDeAtivacao.SERVICOS_E_PRECOS),
+				respostas.get(FormularioDeAtivacao.PERGUNTAS_FREQUENTES),
+				respostas.get(FormularioDeAtivacao.HORARIO), haGrade);
+		if (semeada != null && !semeada.equals(base)) {
+			saida.put("informacoes", semeada);
+		}
+		return saida;
 	}
 
 	@PutMapping(ROTA)

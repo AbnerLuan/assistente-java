@@ -14,6 +14,7 @@ import {
   GravacaoDoAtendimento,
   HorarioDoCliente,
 } from './configurar.service';
+import { LIMITE_DA_SECAO, SECOES_DA_BASE, SecaoDaBase, TextosDaBase, comporBase, lerBase, preenchida } from './base-da-ia';
 import { iaPorConfigurar } from './depois-de-conectar';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { ROTULO_DO_COMO_RESPONDE } from './rotulos-do-cliente';
@@ -30,7 +31,6 @@ const ROTULO_DO_DIA: Record<DiaDaSemana, string> = {
 
 const MODOS_ESCOLHIDOS: ComoResponde[] = ['ia_primeiro', 'humano_primeiro', 'so_fora_do_horario', 'desligado'];
 const LIMITE_INSTRUCOES = 4000;
-const LIMITE_INFORMACOES = 30000;
 const LIMITE_MENSAGEM = 500;
 
 // Spec G2: as etapas fixas, na ordem da tela. O nome vai em ?etapa=; o número (?passo=) continua valendo.
@@ -213,20 +213,29 @@ export function erroAmigavel(erro: unknown): string {
                   Como ela deve falar e o que nunca deve fazer. {{ instrucoes().length }}/{{ limiteInstrucoes }}
                 </p>
               </div>
-              <div class="otz-campo">
-                <label class="otz-campo__rotulo" for="cfg-informacoes">Informações do negócio</label>
-                <textarea
-                  class="otz-campo__controle"
-                  id="cfg-informacoes"
-                  rows="8"
-                  [maxLength]="limiteInformacoes"
-                  [value]="informacoes()"
-                  (input)="informacoes.set(valorDe($event))"
-                ></textarea>
-                <p class="otz-kpi__referencia">
-                  Serviços, preços e perguntas frequentes. {{ informacoes().length }}/{{ limiteInformacoes }}
-                </p>
-              </div>
+              <h3 class="otz-secao__titulo" data-base-titulo>Sobre o seu negócio</h3>
+              <p class="otz-kpi__referencia">O que a IA sabe do seu negócio. Escreva do seu jeito, o exemplo em cinza é só uma dica.</p>
+              @if (!servicosPreenchidos()) {
+                <div class="otz-mensagem otz-mensagem--aviso" role="status" data-sem-servicos>
+                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i
+                  ><span>Sem "Serviços e preços" a IA não responde. Preencha esta seção e salve.</span>
+                </div>
+              }
+              @for (s of secoes; track s.id) {
+                <div class="otz-campo" [attr.data-secao]="s.id">
+                  <label class="otz-campo__rotulo" [for]="'cfg-secao-' + s.id">{{ s.titulo }}</label>
+                  <textarea
+                    class="otz-campo__controle"
+                    [id]="'cfg-secao-' + s.id"
+                    rows="4"
+                    [maxLength]="limiteDaSecao"
+                    [attr.placeholder]="s.exemplo"
+                    [value]="textos()[s.id]"
+                    (input)="mudarSecao(s.id, valorDe($event))"
+                  ></textarea>
+                  <p class="otz-kpi__referencia" data-contador>{{ textos()[s.id].length }}/{{ limiteDaSecao }}</p>
+                </div>
+              }
             </section>
           }
           @case (3) {
@@ -386,7 +395,8 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   protected readonly rotulos = ROTULO_DO_COMO_RESPONDE;
   protected readonly rotuloDoDia = ROTULO_DO_DIA;
   protected readonly limiteInstrucoes = LIMITE_INSTRUCOES;
-  protected readonly limiteInformacoes = LIMITE_INFORMACOES;
+  protected readonly limiteDaSecao = LIMITE_DA_SECAO;
+  protected readonly secoes = SECOES_DA_BASE;
   protected readonly limiteMensagem = LIMITE_MENSAGEM;
 
   protected readonly passo = signal(1);
@@ -405,7 +415,10 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
   protected readonly como = signal<ComoResponde>('ia_primeiro');
   protected readonly acompanhado = signal(false);
   protected readonly instrucoes = signal('');
-  protected readonly informacoes = signal('');
+  // A base em seções (I4); o servidor guarda o texto composto (informacoes)
+  protected readonly textos = signal<TextosDaBase>(lerBase(''));
+  protected readonly informacoes = computed(() => comporBase(this.textos()));
+  protected readonly servicosPreenchidos = computed(() => preenchida(this.textos().servicos));
   protected readonly dias = signal<DiaEditavel[]>([]);
   protected readonly fuso = signal('America/Sao_Paulo');
   protected readonly mensagemAoPassar = signal('');
@@ -491,7 +504,7 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
       if (c.como_responde !== 'acompanhado') this.como.set(c.como_responde);
     } else if (etapa === 'sabe') {
       this.instrucoes.set(c.instrucoes ?? '');
-      this.informacoes.set(c.informacoes ?? '');
+      this.textos.set(lerBase(c.informacoes));
     } else if (etapa === 'horario') {
       this.fuso.set(c.fuso || FUSO_PADRAO);
       this.dias.set(
@@ -570,6 +583,10 @@ export class ConfigurarPage implements ComAlteracoesPendentes {
 
   protected valorDe(evento: Event): string {
     return (evento.target as HTMLInputElement).value;
+  }
+
+  protected mudarSecao(id: SecaoDaBase, valor: string): void {
+    this.textos.update((t) => ({ ...t, [id]: valor }));
   }
 
   protected numeroDe(evento: Event): number {

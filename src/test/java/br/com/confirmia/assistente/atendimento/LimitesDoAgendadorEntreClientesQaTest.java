@@ -31,7 +31,8 @@ class LimitesDoAgendadorEntreClientesQaTest extends BaseDaNuvem {
 		banco.semearComoDono(2,
 				"INSERT INTO numero (id, instancia, apelido, principal, ativo, status, criado_em) VALUES (" + NUMERO_DE_B
 						+ ", 'atend-cliente-b', 'B', false, true, 'conectado', now())",
-				"INSERT INTO atendimento_config (numero_id, modo, atualizado_em) VALUES (" + NUMERO_DE_B + ", 'ia_primeiro', now())",
+				"INSERT INTO atendimento_config (numero_id, modo, ia_base, atualizado_em) VALUES (" + NUMERO_DE_B
+						+ ", 'ia_primeiro', E'## Serviços e preços\nLimpeza de pele: R$ 150', now())",
 				"INSERT INTO conversa (id, numero_id, jid, apelido, tipo_jid, destino_tipo, destino_modulo, autorizada, criada_em) VALUES (" + CONVERSA_DE_B
 						+ ", " + NUMERO_DE_B + ", '" + CLI2 + "', 'B', 'individual', 'MODULO', 'atendimento', true, now())",
 				"INSERT INTO atendimento_conversa (conversa_id, estado, responder_em, atualizado_em) VALUES (" + CONVERSA_DE_B
