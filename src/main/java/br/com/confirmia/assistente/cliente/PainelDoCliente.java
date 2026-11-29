@@ -144,7 +144,7 @@ public class PainelDoCliente {
 		if (repositorio.primeirosPassosDispensados()) {
 			return null;
 		}
-		var passos = List.of(new Passo("termo", aceites.aceitouAVigente(PortaoDoNumeroNovo.TERMO_DE_RISCO)),
+		var passos = List.of(new Passo("termo", aceites.emDia(PortaoDoNumeroNovo.TERMO_DE_RISCO)),
 				new Passo("conectar", repositorio.temNumeroConectado()),
 				new Passo("instrucoes", repositorio.instrucoesRevisadas()), new Passo("teste", repositorio.temEnvioDaIa()));
 		boolean todosFeitos = passos.stream().allMatch(p -> p.feito() == null || p.feito());

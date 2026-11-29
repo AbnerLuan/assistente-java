@@ -2,8 +2,14 @@
 :host {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  /* W5: o casco ocupa a janela; só o conteúdo rola. Topo e menu lateral ficam no lugar, sem faixa sem fundo */
+  height: 100vh;
+  height: 100dvh;
   background-color: var(--otz-color-bg-app);
+}
+
+:host > * {
+  flex-shrink: 0;
 }
 
 .cliente-topo {
@@ -73,15 +79,19 @@
   /* Reserva a barra de baixo no celular; nenhuma rolagem horizontal */
   padding-bottom: var(--otz-iza-reserve);
   overflow-x: hidden;
+  overflow-y: auto;
+  /* W5: o campo em foco não fica sob a barra de baixo */
+  scroll-padding-block-end: var(--otz-iza-reserve);
 }
 
 /* W1, D13: o rodapé fica no fim da área de conteúdo (margin-top: auto), não solto no meio quando a tela é curta */
 .cliente-rodape {
   margin: auto var(--otz-space-none) var(--otz-space-none);
+  max-width: 75rem;
   padding-top: var(--otz-space-lg);
   font: var(--otz-typography-dense);
   color: var(--otz-color-text-secondary);
-  text-align: center;
+  text-align: left;
 }
 
 /* Alvo de toque: 48 px (o mínimo do manual é 44) */
@@ -118,12 +128,9 @@
   width: 15rem;
   padding: var(--otz-space-md) var(--otz-space-xs);
   background-color: var(--otz-color-bg-surface);
-  /* W3: o menu acompanha a rolagem e o pé (Fale com a gente e Sair) fica no fim da tela */
-  position: sticky;
-  top: var(--otz-space-none);
-  align-self: flex-start;
+  /* W5: o menu ocupa o resto da altura, abaixo do topo; o pé (Fale com a gente e Sair) fica no fim */
+  flex: none;
   box-sizing: border-box;
-  height: calc(100vh - 4rem);
   overflow-y: auto;
 }
 
@@ -286,4 +293,22 @@
   margin-inline-start: auto;
   font-size: var(--otz-font-size-sm);
   color: var(--otz-color-text-secondary);
+}
+
+/* W5: na impressão (relatório) o casco de altura da janela não corta o conteúdo */
+@media print {
+  :host {
+    height: auto;
+    min-height: auto;
+  }
+
+  .cliente-corpo {
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .cliente-conteudo {
+    height: auto;
+    overflow: visible;
+  }
 }
