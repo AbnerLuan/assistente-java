@@ -1,5 +1,5 @@
 // Conversor de markdown dos termos (spec U, U1, D5): só o que os documentos usam (títulos, parágrafos, listas, citação,
-// linha, negrito, itálico, links). Devolve uma estrutura, nunca HTML: a tela a desenha com o template do Angular, então
+// linha, tabela, negrito, itálico, links). Devolve uma estrutura, nunca HTML: a tela a desenha com o template do Angular, então
 // qualquer "<script>" ou "<b>" do texto aparece como texto. Link só se for caminho do app, https ou mailto.
 
 export type Trecho =
@@ -13,7 +13,18 @@ export type Bloco =
   | { tipo: 'paragrafo'; trechos: Trecho[] }
   | { tipo: 'lista'; itens: Trecho[][] }
   | { tipo: 'citacao'; linhas: Trecho[][] }
+  | { tipo: 'tabela'; cabecalho: Trecho[][]; linhas: Trecho[][][] }
   | { tipo: 'linha' };
+
+// Uma linha de tabela do markdown: "| a | b |" vira ["a", "b"]; a separadora "|---|:--:|" não é célula
+const SEPARADORA = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
+function celulas(linha: string): string[] {
+  return linha
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((c) => c.trim());
+}
 
 const LINK_SEGURO = /^(\/(?!\/)[\w\-./?=&#%]*|https:\/\/[^\s]+|mailto:[^\s]+)$/;
 
@@ -51,14 +62,32 @@ export function blocosDe(markdown: string): Bloco[] {
   let paragrafo: string[] = [];
   let lista: Trecho[][] | null = null;
   let citacao: Trecho[][] | null = null;
+  let tabela: string[] | null = null;
 
   const fechar = () => {
-    if (paragrafo.length) blocos.push({ tipo: 'paragrafo', trechos: trechosDe(paragrafo.join(' ')) });
+    if (paragrafo.length)
+      blocos.push({ tipo: 'paragrafo', trechos: trechosDe(paragrafo.join(' ')) });
     if (lista) blocos.push({ tipo: 'lista', itens: lista });
     if (citacao) blocos.push({ tipo: 'citacao', linhas: citacao });
+    if (tabela) {
+      // Só é tabela com o cabeçalho e a separadora; sem elas, as linhas voltam a ser texto
+      if (tabela.length >= 2 && SEPARADORA.test(tabela[1])) {
+        const larg = celulas(tabela[0]).length;
+        const ajustar = (cs: string[]) =>
+          Array.from({ length: larg }, (_, i) => trechosDe(cs[i] ?? ''));
+        blocos.push({
+          tipo: 'tabela',
+          cabecalho: ajustar(celulas(tabela[0])),
+          linhas: tabela.slice(2).map((l) => ajustar(celulas(l))),
+        });
+      } else {
+        blocos.push({ tipo: 'paragrafo', trechos: trechosDe(tabela.join(' ')) });
+      }
+    }
     paragrafo = [];
     lista = null;
     citacao = null;
+    tabela = null;
   };
 
   for (const bruta of linhas) {
@@ -66,6 +95,12 @@ export function blocosDe(markdown: string): Bloco[] {
     let m: RegExpMatchArray | null;
     if (!linha) {
       fechar();
+    } else if (linha.startsWith('|')) {
+      if (!tabela) {
+        fechar();
+        tabela = [];
+      }
+      tabela.push(linha);
     } else if ((m = linha.match(/^(#{1,3})\s+(.*)$/))) {
       fechar();
       blocos.push({ tipo: 'titulo', nivel: m[1].length as 1 | 2 | 3, trechos: trechosDe(m[2]) });
@@ -85,7 +120,7 @@ export function blocosDe(markdown: string): Bloco[] {
       }
       citacao.push(trechosDe(m[1]));
     } else {
-      if (lista || citacao) fechar();
+      if (lista || citacao || tabela) fechar();
       paragrafo.push(linha);
     }
   }

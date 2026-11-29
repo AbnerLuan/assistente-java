@@ -52,6 +52,26 @@ import { Bloco, blocosDe } from './markdown-de-termos';
       border-left: 4px solid var(--dr-coral-700);
       background: var(--dr-coral-100);
     }
+    .termo__tabela {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .termo__tabela table {
+      border-collapse: collapse;
+      font-size: 0.9em;
+    }
+    .termo__tabela th,
+    .termo__tabela td {
+      padding: var(--dr-esp-2) var(--dr-esp-3);
+      border: 1px solid var(--dr-cinza-petroleo);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: normal;
+      min-width: 8rem;
+    }
+    .termo__tabela th {
+      background: var(--dr-coral-100);
+    }
     .termo__texto hr {
       width: 100%;
       border: 0;
@@ -61,7 +81,9 @@ import { Bloco, blocosDe } from './markdown-de-termos';
   template: `
     <app-moldura-de-entrada pergunta="Já tem conta?" linkTexto="Entrar" linkRota="/login">
       @if (carregando()) {
-        <p class="dr-subtitulo" role="status" aria-busy="true" data-carregando>Carregando o documento…</p>
+        <p class="dr-subtitulo" role="status" aria-busy="true" data-carregando>
+          Carregando o documento…
+        </p>
       } @else if (naoEncontrado()) {
         <div class="dr-cabecalho" role="alert" data-nao-encontrado>
           <h1 class="dr-titulo">Documento não encontrado</h1>
@@ -77,34 +99,96 @@ import { Bloco, blocosDe } from './markdown-de-termos';
         <article class="termo" data-termo>
           <div class="dr-cabecalho">
             <h1 class="dr-titulo" data-titulo>{{ titulo() }}</h1>
-            <p class="termo__meta" data-meta>Versão {{ versao() }}@if (data()) { · vigente desde {{ data() }} }</p>
+            <p class="termo__meta" data-meta>
+              Versão {{ versao() }}
+              @if (data()) {
+                · vigente desde {{ data() }}
+              }
+            </p>
           </div>
           <div class="termo__texto" data-texto>
             @for (b of blocos(); track $index) {
               @switch (b.tipo) {
                 @case ('titulo') {
                   @if (b.nivel === 3) {
-                    <h3><ng-container [ngTemplateOutlet]="inline" [ngTemplateOutletContext]="{ t: b.trechos }" /></h3>
+                    <h3>
+                      <ng-container
+                        [ngTemplateOutlet]="inline"
+                        [ngTemplateOutletContext]="{ t: b.trechos }"
+                      />
+                    </h3>
                   } @else {
-                    <h2><ng-container [ngTemplateOutlet]="inline" [ngTemplateOutletContext]="{ t: b.trechos }" /></h2>
+                    <h2>
+                      <ng-container
+                        [ngTemplateOutlet]="inline"
+                        [ngTemplateOutletContext]="{ t: b.trechos }"
+                      />
+                    </h2>
                   }
                 }
                 @case ('paragrafo') {
-                  <p><ng-container [ngTemplateOutlet]="inline" [ngTemplateOutletContext]="{ t: b.trechos }" /></p>
+                  <p>
+                    <ng-container
+                      [ngTemplateOutlet]="inline"
+                      [ngTemplateOutletContext]="{ t: b.trechos }"
+                    />
+                  </p>
                 }
                 @case ('lista') {
                   <ul>
                     @for (item of b.itens; track $index) {
-                      <li><ng-container [ngTemplateOutlet]="inline" [ngTemplateOutletContext]="{ t: item }" /></li>
+                      <li>
+                        <ng-container
+                          [ngTemplateOutlet]="inline"
+                          [ngTemplateOutletContext]="{ t: item }"
+                        />
+                      </li>
                     }
                   </ul>
                 }
                 @case ('citacao') {
                   <blockquote>
                     @for (l of b.linhas; track $index) {
-                      <p><ng-container [ngTemplateOutlet]="inline" [ngTemplateOutletContext]="{ t: l }" /></p>
+                      <p>
+                        <ng-container
+                          [ngTemplateOutlet]="inline"
+                          [ngTemplateOutletContext]="{ t: l }"
+                        />
+                      </p>
                     }
                   </blockquote>
+                }
+                @case ('tabela') {
+                  <div class="termo__tabela" data-tabela>
+                    <table>
+                      <thead>
+                        <tr>
+                          @for (c of b.cabecalho; track $index) {
+                            <th scope="col">
+                              <ng-container
+                                [ngTemplateOutlet]="inline"
+                                [ngTemplateOutletContext]="{ t: c }"
+                              />
+                            </th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (l of b.linhas; track $index) {
+                          <tr>
+                            @for (c of l; track $index) {
+                              <td>
+                                <ng-container
+                                  [ngTemplateOutlet]="inline"
+                                  [ngTemplateOutletContext]="{ t: c }"
+                                />
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
                 }
                 @case ('linha') {
                   <hr />
@@ -115,6 +199,8 @@ import { Bloco, blocosDe } from './markdown-de-termos';
         </article>
       }
     </app-moldura-de-entrada>
+    <!-- Cada trecho dentro de um elemento: o espaço do template fica em nós só de espaço, que o Angular descarta
+         (texto solto levava o espaço junto e saía "Ltda ," depois do negrito) -->
     <ng-template #inline let-t="t">
       @for (x of t; track $index) {
         @switch (x.tipo) {
@@ -132,7 +218,7 @@ import { Bloco, blocosDe } from './markdown-de-termos';
             }
           }
           @default {
-            {{ x.texto }}
+            <ng-container>{{ x.texto }}</ng-container>
           }
         }
       }
@@ -187,8 +273,15 @@ export class TermoPublicoPage {
           blocos.shift();
         }
         const meta = blocos[0];
-        if (meta?.tipo === 'paragrafo' && /^Versão\s/.test(meta.trechos.map((t) => t.texto).join(''))) {
-          data = meta.trechos.map((t) => t.texto).join('').match(/\d{2}\/\d{2}\/\d{4}/)?.[0] ?? null;
+        if (
+          meta?.tipo === 'paragrafo' &&
+          /^Versão\s/.test(meta.trechos.map((t) => t.texto).join(''))
+        ) {
+          data =
+            meta.trechos
+              .map((t) => t.texto)
+              .join('')
+              .match(/\d{2}\/\d{2}\/\d{4}/)?.[0] ?? null;
           blocos.shift();
         }
         this.titulo.set(titulo || documento);
@@ -197,7 +290,8 @@ export class TermoPublicoPage {
         this.blocos.set(blocos);
         this.carregando.set(false);
       },
-      error: (e) => this.parar(e instanceof HttpErrorResponse && (e.status === 404 || e.status === 400)),
+      error: (e) =>
+        this.parar(e instanceof HttpErrorResponse && (e.status === 404 || e.status === 400)),
     });
   }
 
