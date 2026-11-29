@@ -322,7 +322,7 @@ describe('N19 a N22: Configurar sem número, Equipe e link', () => {
     const subtitulo = ts.slice(ts.indexOf('data-explicacao>'), ts.indexOf('</p>', ts.indexOf('data-explicacao>')));
     expect(subtitulo).toContain('escolhe a');
     const convite = ts.slice(ts.indexOf('data-explicacao-convite>'), ts.indexOf('</p>', ts.indexOf('data-explicacao-convite>')));
-    expect(convite).toContain('senha provisória para passar à pessoa');
+    expect(convite).toContain('link para escolher a própria senha');
     expect(convite).not.toContain('primeiro acesso');
   });
 

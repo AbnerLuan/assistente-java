@@ -284,10 +284,12 @@ describe('Q3, Meu WhatsApp com o termo pendente (400 px)', () => {
     const publica = await lerArquivo('src/app/termos/termo-publico.page.ts');
     const painel = await lerArquivo('src/app/cliente/whatsapp.page.ts');
     const conta = await lerArquivo('src/app/cliente/conta.page.ts');
-    for (const ts of [publica, painel, conta]) {
+    for (const ts of [publica, painel]) {
       expect(ts).toContain("from '../termos/texto-do-termo'".replace('../termos', ts === publica ? '.' : '../termos'));
       expect(ts).toContain('separarCabecalho');
     }
+    // Minha conta (Spec Z, N1): "Ler" leva à leitura pública do documento, em vez de abrir o texto na linha
+    expect(conta).toContain("[routerLink]=\"['/termos', d.documento, d.versao]\"");
   });
 });
 
@@ -298,7 +300,7 @@ describe('Q3, Minha conta e campos (estrutura e CSS)', () => {
     expect(secao).toContain('class="conta-documentos"');
     expect(secao).not.toContain('otz-card');
     expect(secao).not.toContain('cliente-linha');
-    expect(secao).toContain("'Ler'");
+    expect(secao).toContain('>Ler</a');
     const css = await lerArquivo('src/app/cliente/conta.page.css');
     expect(css).toMatch(/\.conta-documento \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
     // o campo de arquivo fica escondido: quem aparece é o botão
