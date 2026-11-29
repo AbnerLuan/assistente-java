@@ -3349,7 +3349,7 @@
   },
   "/api/atendimento/nichos": {
    "get": {
-    "description": "Os modelos de nicho do repositório: [{nicho, versao, nome}]. 404 com a chave assistente.modelo-de-nicho.ativo desligada.",
+    "description": "Os modelos de segmento publicados (a última versão de cada um, lida do banco): [{nicho, versao, nome}]. 404 com a chave assistente.modelo-de-nicho.ativo desligada.",
     "operationId": "listar_nichos_api_atendimento_nichos_get",
     "parameters": [
      {
@@ -11795,6 +11795,106 @@
     },
     "summary": "Termos (porta da raiz)",
     "x-compat": "endereço público da raiz do domínio que leva ao app em /admin (spec U3, D10)"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/agente": {
+   "get": {
+    "description": "O agente do número na ficha da equipe, bloco IA (avançado): a versão do modelo que o cliente tem e a publicada, a diferença quando há modelo novo (por campo: atualiza se o cliente não mexeu, mantem se o cliente escreveu o dele), os ajustes próprios do cliente ao lado do padrão e o histórico de quem mexeu e quando. 200 {numero_id, segmento, nome_do_modelo, versao_do_cliente, versao_publicada, atualizacao, ajustes, historico}; 403 sessão que não é da equipe; 404 número inexistente ou com a chave assistente.modelo-de-nicho.ativo desligada. Só leitura.",
+    "operationId": "agente_do_numero_api_atendimento_numeros__numero_id__agente_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Agente Do Numero"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/agente/aplicar": {
+   "post": {
+    "description": "Aplica ao número o modelo publicado em versão nova (equipe): atualiza só as seções que o cliente não mudou (instruções, base, mensagem, retomada), mantém o que ele escreveu e passa a versão do número à publicada. 200 {atualizados, mantidos, versao}; 403 sessão que não é da equipe; 404 número inexistente, sem modelo aplicado ou com a chave assistente.modelo-de-nicho.ativo desligada; 409 o número já está na versão publicada. Não tem corpo.",
+    "operationId": "aplicar_versao_do_modelo_api_atendimento_numeros__numero_id__agente_aplicar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Aplicar Versao Do Modelo"
    }
   }
  }

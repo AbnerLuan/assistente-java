@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -78,13 +79,14 @@ public class Aprovacao {
 	private final LinksDaConta links;
 	private final Clock relogio;
 	private final ObjectProvider<Cobranca> cobranca;
+	private final ApplicationEventPublisher eventos;
 	private final boolean cartaoNaAtivacao;
 	/** O WhatsApp da empresa (só dígitos), para o "fale com a gente" do e-mail; nulo se não configurado ou inválido. */
 	private final @Nullable String suporteWhatsapp;
 
 	Aprovacao(RepositorioDeAtivacao ativacoes, Provisionamento provisionamento, FormularioDeAtivacao formulario, RegistroDeAceites aceites,
 			DocumentosVigentes termos,
-			JdbcClient jdbc, EnvioDeEmail envio, LinksDaConta links, Clock relogio, ObjectProvider<Cobranca> cobranca,
+			JdbcClient jdbc, EnvioDeEmail envio, LinksDaConta links, Clock relogio, ObjectProvider<Cobranca> cobranca, ApplicationEventPublisher eventos,
 			@Value("${assistente.cobranca.cartao-na-ativacao:false}") boolean cartaoNaAtivacao,
 			@Value("${assistente.painel-cliente.suporte-whatsapp:}") String suporteWhatsapp) {
 		this.ativacoes = ativacoes;
@@ -97,6 +99,7 @@ public class Aprovacao {
 		this.links = links;
 		this.relogio = relogio;
 		this.cobranca = cobranca;
+		this.eventos = eventos;
 		this.cartaoNaAtivacao = cartaoNaAtivacao;
 		this.suporteWhatsapp = suporteWhatsapp.strip().matches("[0-9]{10,15}") ? suporteWhatsapp.strip() : null;
 	}
@@ -194,8 +197,25 @@ public class Aprovacao {
 		boolean emTeste = cobranca.getObject().aprovarComAssinatura(clienteId, plano, new Cobranca.Quem(membro.membroId(), membro.login()),
 				() -> provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email(),
 						respostas.get(FormularioDeAtivacao.NOME_DA_CLINICA)));
+		nascerOAgente(clienteId, cadastro.nicho());
 		return new Decisao(avisarOCliente(ModelosDeEmail.contaAtivada(cadastro.responsavel().email(), cadastro.responsavel().nome(), links.entrar(),
 				"ativada:" + clienteId, emTeste, suporteWhatsapp), clienteId));
+	}
+
+	/**
+	 * Spec I3: o agente dos números que o cliente já tem nasce do modelo do segmento publicado ({@link ClienteAprovado}, tratado no atendimento). Os números conectados depois
+	 * nascem ao serem criados. Nunca desfaz a aprovação: uma falha vira aviso no log.
+	 */
+	private void nascerOAgente(long clienteId, String segmento) {
+		try {
+			ContextoDoCliente.naCamadaDaEquipe(() -> ContextoDoCliente.entrarNoCliente(new IdDoCliente(clienteId), () -> {
+				eventos.publishEvent(new ClienteAprovado(clienteId, segmento));
+				return null;
+			}));
+		}
+		catch (RuntimeException falha) {
+			LOG.warn("O agente do cliente {} não nasceu na aprovação ({})", clienteId, falha.getClass().getSimpleName());
+		}
 	}
 
 	/** Recusa o cadastro com o motivo (3 a 500 caracteres, que a rota confere): o cliente vira {@code encerrado} e a pessoa recebe um e-mail neutro, sem o motivo. */

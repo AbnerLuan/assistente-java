@@ -51,9 +51,10 @@ class RevisaoDaAplicacaoTest extends BaseDoNicho {
 	@Test
 	void VE_D10_o_post_e_o_get_mantem_a_ordem_dos_campos_do_contrato() throws Exception {
 		var r = aplicar(numA, "{\"nicho\":\"estetica\"}");
-		assertThat(r.getResponse().getContentAsString()).startsWith("{\"preenchidos\":[").contains("\"nicho\":\"estetica\",\"versao\":1}");
+		assertThat(r.getResponse().getContentAsString()).startsWith("{\"preenchidos\":[")
+				.contains("\"nicho\":\"estetica\",\"versao\":" + versaoPublicada + "}");
 		assertThat(get(ROTA_DA_LISTA, tokenDoDono()).getResponse().getContentAsString())
-				.isEqualTo("[{\"nicho\":\"estetica\",\"versao\":1,\"nome\":\"Estética\"}]");
+				.isEqualTo("[{\"nicho\":\"estetica\",\"versao\":" + versaoPublicada + ",\"nome\":\"Estética\"}]");
 	}
 
 	@Test

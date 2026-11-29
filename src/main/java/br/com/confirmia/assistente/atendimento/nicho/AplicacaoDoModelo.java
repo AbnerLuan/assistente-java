@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Aplicar o modelo do nicho a um número (D10), ação da equipe: copia as instruções, a base, a mensagem ao passar para a equipe e a retomada (sempre
+ * Aplicar o modelo do nicho publicado (spec I3: lido do banco, não dos arquivos) a um número (D10), ação da equipe: copia as instruções, a base, a mensagem ao passar para a equipe e a retomada (sempre
  * desligada) do modelo para o número e grava {@code nicho}, {@code nicho_versao} e {@code nicho_aplicado_em}. Sem {@code sobrescrever}, só os campos
  * vazios são preenchidos (as mensagens padrão de número novo, a do código e a da V1, contam como vazias); com ele, os quatro são trocados e o "antes" volta para quem audita. As
  * regras do nicho não são copiadas: são lidas do modelo a cada pedido ({@link RegrasDoNicho}). Tudo numa transação, com a linha da config travada (FOR UPDATE), inclusive a linha do "antes" da
@@ -66,7 +66,7 @@ public class AplicacaoDoModelo {
 	public record Aplicado(List<String> preenchidos, String nicho, int versao, Map<String, Object> antes) {
 	}
 
-	private final ModelosDeNicho modelos;
+	private final ModelosPublicados modelos;
 	private final ConfigDoAtendimento configs;
 	private final ConfiguracaoDaRetomada retomada;
 	private final TransactionTemplate transacao;
@@ -74,7 +74,8 @@ public class AplicacaoDoModelo {
 	private final Clock relogio;
 	private final JdbcClient jdbc;
 
-	AplicacaoDoModelo(ModelosDeNicho modelos, ConfigDoAtendimento configs, ConfiguracaoDaRetomada retomada, TransactionTemplate transacao, Auditoria auditoria,
+	AplicacaoDoModelo(ModelosPublicados modelos, ConfigDoAtendimento configs, ConfiguracaoDaRetomada retomada, TransactionTemplate transacao,
+			Auditoria auditoria,
 			Clock relogio, JdbcClient jdbc) {
 		this.modelos = modelos;
 		this.configs = configs;
@@ -105,7 +106,15 @@ public class AplicacaoDoModelo {
 	 * auditoria na mesma transação.
 	 */
 	public Aplicado aplicar(long numeroId, String nicho, boolean sobrescrever, @Nullable Sessao quem) {
-		ModeloDeNicho modelo = modelos.modelo(nicho).orElseThrow(() -> new ErroHttp(404, "nicho_desconhecido"));
+		return aplicar(numeroId, nicho, sobrescrever, quem, false);
+	}
+
+	/**
+	 * Com {@code nascimento} (spec I3: o agente do número nasce do modelo publicado ao conectar o número) o texto vai como está, marcador {@code [...]} e tudo: o cliente
+	 * completa no painel, e o número nasce desligado. A aplicação manual da equipe continua recusando o modelo com marcador.
+	 */
+	public Aplicado aplicar(long numeroId, String nicho, boolean sobrescrever, @Nullable Sessao quem, boolean nascimento) {
+		ModeloDeNicho modelo = modelos.publicado(nicho).orElseThrow(() -> new ErroHttp(404, "nicho_desconhecido"));
 		return transacao.execute(status -> {
 			// A linha da config fica travada até o fim: um PUT /config concorrente espera, e o que ele gravar antes é lido aqui (sem sobrescrever, não se perde)
 			configs.garantirConfig(numeroId);
@@ -144,7 +153,7 @@ public class AplicacaoDoModelo {
 			if (copiaRetomada && modelo.tentativas().stream().anyMatch(t -> temMarcador(t.texto()))) {
 				incompletos.add(CAMPO_RETOMADA);
 			}
-			if (!incompletos.isEmpty()) {
+			if (!nascimento && !incompletos.isEmpty()) {
 				throw new ModeloIncompleto(incompletos);
 			}
 			campos.put("nicho", modelo.nicho());
