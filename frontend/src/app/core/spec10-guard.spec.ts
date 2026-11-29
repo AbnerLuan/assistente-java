@@ -324,9 +324,19 @@ describe('Spec 10: o guard espera o status', () => {
 
   it('sem sessão, /agentes e "" vão para /login sem pedir o status', async () => {
     configurar({ sessao: false });
-    for (const u of ['/agentes', '/', '/custos', '/nao-existe']) {
+    for (const u of ['/agentes', '/', '/custos']) {
       await navegar(u);
       expect(url(), u).toBe('/login');
+    }
+    http.expectNone('/api/status');
+  });
+
+  it('Spec Z, E14: sem sessão, um endereço que não existe fica onde está (a "Página não encontrada" pública), sem ir ao login nem pedir o status', async () => {
+    configurar({ sessao: false });
+    for (const u of ['/nao-existe', '/agente/um', '/qualquer/coisa/aqui']) {
+      await navegar(u);
+      expect(url(), u).toBe(u);
+      expect(TestBed.inject(Router).routerState.snapshot.root.firstChild?.title, u).toBe('Página não encontrada');
     }
     http.expectNone('/api/status');
   });

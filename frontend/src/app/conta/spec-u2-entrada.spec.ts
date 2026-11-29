@@ -145,6 +145,12 @@ describe('CAU2.4 e CAU2.5 campos do formulário de ativação', () => {
     f.nativeElement.querySelector('form')!.dispatchEvent(new Event('submit'));
     f.detectChanges();
   };
+  // Spec Q2 (C12): o horário vem dos dias e das horas, não de um texto livre
+  function marcarSegunda(f: { nativeElement: HTMLElement }) {
+    const dia = f.nativeElement.querySelector<HTMLInputElement>('[data-dia="0"]')!;
+    dia.checked = true;
+    dia.dispatchEvent(new Event('change'));
+  }
   function preencherPasso1(f: { nativeElement: HTMLElement }, documento: string) {
     digitar(f, 'nome_da_clinica', 'Clínica Aurora');
     digitar(f, 'razao_social', 'Aurora Ltda');
@@ -234,7 +240,7 @@ describe('CAU2.4 e CAU2.5 campos do formulário de ativação', () => {
 
   it('DDD inexistente, sem o 9, curto e repetido dão erro e não salvam', () => {
     const f = noPasso2();
-    digitar(f, 'horario_de_atendimento', 'Seg a sex, 9h às 18h');
+    marcarSegunda(f);
     digitar(f, 'conversas_por_dia', '10_a_30');
     for (const [numero, erro] of [
       ['10912345678', 'DDD inválido'],
@@ -252,7 +258,7 @@ describe('CAU2.4 e CAU2.5 campos do formulário de ativação', () => {
   it('celular válido segue para o servidor', () => {
     const f = noPasso2();
     digitar(f, 'whatsapp', '44998765432');
-    digitar(f, 'horario_de_atendimento', 'Seg a sex, 9h às 18h');
+    marcarSegunda(f);
     digitar(f, 'conversas_por_dia', '10_a_30');
     submeter(f);
     const r = http.expectOne('/api/conta/ativacao');
@@ -263,7 +269,7 @@ describe('CAU2.4 e CAU2.5 campos do formulário de ativação', () => {
   it('o 422 do servidor aparece na tela', () => {
     const f = noPasso2();
     digitar(f, 'whatsapp', '44998765432');
-    digitar(f, 'horario_de_atendimento', 'Seg a sex');
+    marcarSegunda(f);
     digitar(f, 'conversas_por_dia', '10_a_30');
     submeter(f);
     http.expectOne('/api/conta/ativacao').flush(

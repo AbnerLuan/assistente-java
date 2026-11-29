@@ -129,8 +129,13 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("POST /api/cliente/usuarios", foraDaInstalacao + "EquipeDaClinicaTest");
 		m.put("PUT /api/cliente/usuarios/{id}", foraDaInstalacao + "EquipeDaClinicaTest");
 		m.put("POST /api/cliente/usuarios/{id}/senha", foraDaInstalacao + "EquipeDaClinicaTest");
+		m.put("POST /api/cliente/usuarios/{id}/convite", foraDaInstalacao + "ConviteDaEquipeTest (reenvia o e-mail com um token novo a cada chamada)");
+		m.put("DELETE /api/cliente/usuarios/{id}/convite", foraDaInstalacao + "ConviteDaEquipeTest");
+		m.put("POST /api/conta/convite/aceitar",
+				"rota nova da spec E, sem comportamento do Python para comparar, com token de uso único e senha aleatórios, e só com a chave do painel do cliente ligada: coberta por ConviteDaEquipeTest");
 		m.put("GET /api/conta/termos", "só o perfil ATENDIMENTO, texto novo da C1 (spec C): coberto por AceitesTest");
-		m.put("GET /api/conta/termos/{documento}/{versao}", "devolve markdown, não JSON (spec C, C1): coberto por AceitesTest");
+		m.put("GET /api/conta/termos/{documento}/{versao}",
+				"devolve markdown, não JSON (spec C, C1); versão anterior só para quem a aceitou (spec Z, N1): coberto por AceitesTest");
 		m.put("GET /api/conta", "rota nova da C1 (spec C), o prefixo da conexão do cliente, sem comportamento do Python para comparar: coberta por ContaTest");
 		m.put("GET /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
 		m.put("POST /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
@@ -164,9 +169,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 					"rota nova da C4 (spec C), sem comportamento do Python para comparar, com state, nonce, PKCE e código de uso único aleatórios, e só com a chave assistente.conta.google.ativo ligada: coberta por GoogleFluxoTest e GoogleContaTest");
 		}
 		for (String rota : new String[]{"GET /api/conta/ativacao", "PUT /api/conta/ativacao", "POST /api/conta/ativacao/enviar", "GET /api/equipe/cadastros",
-				"GET /api/equipe/cadastros/{id}", "POST /api/equipe/cadastros/{id}/aprovar", "POST /api/equipe/cadastros/{id}/recusar"}) {
+				"GET /api/equipe/cadastros/aprovados", "GET /api/equipe/cadastros/{id}", "POST /api/equipe/cadastros/{id}/aprovar",
+				"POST /api/equipe/cadastros/{id}/recusar"}) {
 			m.put(rota,
-					"rota nova da C3 (spec C), sem comportamento do Python para comparar, com datas e ids gerados: coberta por FormularioDeAtivacaoTest e FilaDeAprovacaoTest");
+					"rota nova da C3 (spec C), sem comportamento do Python para comparar, com datas e ids gerados (a aprovação leva o plano e cria a assinatura em teste, spec B): coberta por FormularioDeAtivacaoTest, FilaDeAprovacaoTest e AprovacaoComPlanoTest");
 		}
 		for (String rota : new String[]{"GET /api/equipe/planos", "POST /api/equipe/planos", "PATCH /api/equipe/planos/{codigo}",
 				"POST /api/equipe/planos/{codigo}/precos", "GET /api/equipe/planos/{codigo}/assinaturas", "GET /api/equipe/clientes/{id}/cobranca",

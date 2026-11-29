@@ -31,6 +31,12 @@ export class TituloDaPagina extends TitleStrategy {
     this.aplicar();
   }
 
+  // Spec Z, E10: a tela que só sabe o nome depois de carregar (o documento dos termos) troca o nome da aba; a próxima navegação volta ao título da rota
+  definirNome(nome: string): void {
+    this.nome = nome;
+    this.aplicar();
+  }
+
   private aplicar(): void {
     const nome = this.nome;
     if (nome === undefined) return;

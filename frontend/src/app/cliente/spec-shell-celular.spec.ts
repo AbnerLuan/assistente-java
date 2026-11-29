@@ -6,7 +6,8 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AguardandoService } from '../atendimento/aguardando.service';
-import { estabilizar, lerArquivo, texto } from '../test/spec40';
+import { EuService } from '../core/eu.service';
+import { estabilizar, lerArquivo, texto, usuario } from '../test/spec40';
 import { faixaDaCobranca } from './faixa-de-cobranca.service';
 import {
   PAINEL_DE_OPERACAO,
@@ -95,7 +96,7 @@ describe('CAP.9: o casco do cliente no celular e no computador', () => {
     expect(el.querySelector('[data-menu="lateral"]')).toBeNull();
     const barra = el.querySelector('[data-menu="barra"]')!;
     const itens = Array.from(barra.querySelectorAll('[data-item]')).map((i) => texto(i));
-    expect(itens).toEqual(['Início', 'Conversas', 'Esperando você3', 'Mais']);
+    expect(itens).toEqual(['Início', 'Conversas', 'Esperando3', 'Mais']);
     expect(texto(barra.querySelector('[data-contador="esperando"]'))).toBe('3');
   });
 
@@ -107,8 +108,8 @@ describe('CAP.9: o casco do cliente no celular e no computador', () => {
     const mais = el.querySelector('[data-mais]')!;
     expect(Array.from(mais.querySelectorAll('[data-item]')).map((i) => texto(i))).toEqual([
       'Plano e pagamento',
-      'Ajuda',
       'Minha conta',
+      'Ajuda',
       'Fale com a gente',
       'Sair',
     ]);
@@ -130,7 +131,6 @@ describe('CAP.9: o casco do cliente no celular e no computador', () => {
       'Minha conta',
       'Ajuda',
       'Fale com a gente',
-      'Sair',
     ]);
   });
 
@@ -211,7 +211,12 @@ describe('CAP.6: Sair apaga o token', () => {
   it('"Sair" do menu apaga a sessão guardada no navegador', async () => {
     const el = await abrir(1024);
     expect(localStorage.getItem('assistente.token')).toBe('tok');
-    (el.querySelector('[data-item="sair"]') as HTMLButtonElement).click();
+    // Q4, N14: na tela larga o "Sair" mora no menu do nome
+    TestBed.inject(EuService).eu.set(usuario({}, 'ATENDIMENTO'));
+    await estabilizar(fixture);
+    (el.querySelector('[data-pessoa]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    (el.querySelector('[data-pessoa-item="sair"]') as HTMLButtonElement).click();
     await estabilizar(fixture);
     expect(localStorage.getItem('assistente.token')).toBeNull();
     expect(localStorage.getItem('assistente.expira_em')).toBeNull();

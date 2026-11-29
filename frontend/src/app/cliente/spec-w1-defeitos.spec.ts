@@ -177,7 +177,7 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
     fixture.destroy();
   });
 
-  it('CAW1.8: com o termo aceito na ativação, lista o documento, a versão, a data e de onde veio, com link para ler', async () => {
+  it('CAW1.8: com o termo aceito na ativação, lista o documento, a versão e a data, em uma linha, com "Ler"', async () => {
     const { http, el, fixture } = await abrir(PAINEL, [
       { documento: 'termo-de-risco-da-conexao', versao: '1', aceito_em: '2026-11-25T12:00:00Z', origem: 'painel' },
     ]);
@@ -185,12 +185,13 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
     expect(linha).toContain('Termo de conexão do WhatsApp');
     expect(linha).toContain('Versão 1');
     expect(linha).toMatch(/25\/11\/2026/);
-    expect(linha).toContain('aceito no painel');
-    (el.querySelector('[data-ler]') as HTMLButtonElement).click();
-    await estabilizar(fixture);
-    http.expectOne('/api/conta/termos/termo-de-risco-da-conexao/1').flush('Texto do termo, sintético.');
-    await estabilizar(fixture);
-    expect(texto(el.querySelector('[data-documento-texto]'))).toContain('Texto do termo, sintético.');
+    expect(linha).not.toContain('aceito no painel');
+    // Spec Z, N1: "Ler o documento" abre a tela pública dos termos na versão aceita, não o markdown cru
+    const ler = el.querySelector('[data-ler]') as HTMLAnchorElement;
+    expect(ler.getAttribute('href')).toBe('/termos/termo-de-risco-da-conexao/1');
+    expect(ler.getAttribute('target')).toBe('_blank');
+    expect(el.querySelector('[data-documento-texto]')).toBeNull();
+    http.expectNone('/api/conta/termos/termo-de-risco-da-conexao/1');
     expect(texto(el)).not.toContain('O termo aparece aqui');
     fixture.destroy();
   });
@@ -255,7 +256,7 @@ describe('Plano (CAW1.9, CAW1.10)', () => {
   it('D8: o CSS da barra dá trilho visível e preenchimento coral', async () => {
     const css = await lerArquivo('src/app/cliente/cliente.css');
     expect(css).toMatch(/\.cliente-progresso::-webkit-progress-value\s*\{\s*background-color: var\(--otz-color-action-primary-bg\)/);
-    expect(css).toMatch(/\.cliente-progresso::-webkit-progress-bar\s*\{\s*background-color: var\(--otz-color-bg-app\)/);
+    expect(css).toMatch(/\.cliente-progresso::-webkit-progress-bar\s*\{\s*background-color: var\(--otz-color-border-divider\)/);
   });
 });
 

@@ -150,6 +150,10 @@ export class CobrancaDaEquipeService {
     return this.http.post(`/api/equipe/planos/${codigo}/precos`, corpo);
   }
 
+  assinaturasDoPlano(codigo: string): Observable<{ cliente_id: number; assinatura_id: number }[]> {
+    return this.http.get<{ cliente_id: number; assinatura_id: number }[]>(`/api/equipe/planos/${codigo}/assinaturas`);
+  }
+
   previa(): Observable<LinhaDaPrevia[]> {
     return this.http.get<LinhaDaPrevia[]>('/api/equipe/cobranca/previa');
   }

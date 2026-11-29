@@ -13,9 +13,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CustoDoDia } from '../core/api';
 import { EuService } from '../core/eu.service';
+import { CHAVE_COTACAO, cotacaoDoDolar } from '../shared/formatos-da-equipe';
 import { formatarBrl, formatarInteiro, formatarUsd, lerUsd } from '../shared/moeda';
 import { nomeDoChat } from '../shared/telefone';
-import { COTACAO_USD_BRL_PADRAO } from '../shared/ajuda/textos';
 import { AgentesService } from '../agentes/agentes.service';
 import { CustosService, PERIODOS_CUSTOS } from './custos.service';
 import { AjudaImports, ChaveAjuda } from '../shared/ajuda';
@@ -29,16 +29,7 @@ function diaCurto(dia: string): string {
   return `${d}/${mes}`;
 }
 
-const CHAVE_COTACAO = 'assistente.cotacao_usd_brl';
-
-function lerCotacao(): number {
-  try {
-    const v = Number(localStorage.getItem(CHAVE_COTACAO));
-    return Number.isFinite(v) && v > 0 ? v : COTACAO_USD_BRL_PADRAO;
-  } catch {
-    return COTACAO_USD_BRL_PADRAO;
-  }
-}
+const lerCotacao = cotacaoDoDolar;
 
 // Spec 24b: design system. Destaques em otz-kpi e tabelas em otz-tabela-rolagem.
 // TODO(design-system): gráfico de barras (docs/pendencias.md, seção 10). "Por dia" fica em barras

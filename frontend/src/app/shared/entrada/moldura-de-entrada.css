@@ -65,8 +65,8 @@
 .moldura__rotulo {
   margin: 0;
   font-weight: var(--dr-peso-negrito);
-  font-size: var(--dr-tx-13);
-  line-height: var(--dr-lh-18);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dr-coral);
@@ -131,6 +131,20 @@
   gap: var(--dr-esp-5);
 }
 
+/* Spec Z, E8: sem o bloco de venda, só o cabeçalho com o logo, em faixa no topo (no computador também) */
+.moldura--curta {
+  flex-direction: column;
+}
+
+.moldura--curta .moldura__marca {
+  flex: none;
+  padding: var(--dr-esp-4) var(--dr-esp-coluna-x);
+}
+
+.moldura--curta .moldura__conteudo {
+  flex: 1 1 auto;
+}
+
 @media (max-width: 820px) {
   .moldura {
     flex-direction: column;
@@ -158,6 +172,10 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+
+  .moldura--curta .moldura__marca {
+    padding: var(--dr-esp-4) var(--dr-esp-5);
   }
 
   .moldura__chamada {

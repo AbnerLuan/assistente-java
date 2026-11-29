@@ -25,6 +25,7 @@ Legenda da coluna **Menu**:
 | `/termos/:documento/:versao` | nenhum | — | pública | Versão guardada de um documento (U1), aberta pelos mesmos links. |
 | `/conta/verificar` | nenhum | `cadastro-aberto` | pública | Link do e-mail de confirmação (`#t=`). |
 | `/conta/google` | nenhum | login com Google | pública | Retorno do Google (`#c=`), nunca aberto à mão. |
+| `/conta/convite` | nenhum | — | pública | Link do e-mail de convite da Equipe (`#t=`): a pessoa escolhe a senha e entra (spec E). |
 | `/conta/senha` | nenhum | — | pública | "Esqueci a senha" do login e links dos e-mails de convite e redefinição. |
 | `/conta/aguardando` | nenhum | — | `authGuard` | Destino automático do cliente pendente (o `pendenteGuard` leva para cá em vez de "Sem acesso"). |
 | `/conta/ativacao` | nenhum | — | `authGuard` | Botão da tela "Aguardando ativação". |

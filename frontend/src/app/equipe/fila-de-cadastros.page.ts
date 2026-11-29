@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FilaDeCadastros } from '../core/api';
+import { FilaDeCadastros, ListaDeAprovados } from '../core/api';
 import { mensagemErro } from '../shared/erro';
 import { EquipeService } from './equipe.service';
 import { rotuloDaFaixa } from './faixas';
+import { dataHoraSp } from '../shared/formatos-da-equipe';
 
 // Spec C, C3 (D10): a fila de aprovação da equipe. Lista os clientes pendentes do mais antigo ao mais novo, com a marca de formulário enviado, o resumo e o ritmo da semana. O
 // "no máximo 5 aprovados por semana" só avisa aqui: nada trava o botão de aprovar.
@@ -25,6 +26,20 @@ import { rotuloDaFaixa } from './faixas';
       list-style: none;
       margin: 0;
       padding: 0;
+    }
+    .fila__abas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--otz-space-sm);
+    }
+    .fila__link {
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      text-decoration: underline;
+      cursor: pointer;
     }
     .fila__item {
       display: flex;
@@ -53,13 +68,45 @@ import { rotuloDaFaixa } from './faixas';
       <div class="otz-mensagem" [class.otz-mensagem--aviso]="f.aprovados_na_semana >= 5" [class.otz-mensagem--info]="f.aprovados_na_semana < 5" role="status" data-ritmo>
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         <span>
-          {{ f.aprovados_na_semana }} aprovado(s) nos últimos 7 dias.
+          @if (f.aprovados_na_semana > 0) {
+            <button type="button" class="fila__link" data-ver-aprovados (click)="abrirAba('aprovados')">{{ f.aprovados_na_semana }} aprovado(s) nos últimos 7 dias</button>.
+          } @else {
+            {{ f.aprovados_na_semana }} aprovado(s) nos últimos 7 dias.
+          }
           @if (f.aprovados_na_semana >= 5) {
             O combinado é no máximo 5 por semana: é só um aviso, a decisão é da equipe.
           }
         </span>
       </div>
-      @if (!f.cadastros.length) {
+      <div class="fila__abas" role="group" aria-label="Lista de cadastros">
+        <button type="button" class="otz-botao" [class.otz-botao--secundario]="aba() !== 'fila'" data-aba="fila" [attr.aria-pressed]="aba() === 'fila'" (click)="abrirAba('fila')">Para aprovar</button>
+        <button type="button" class="otz-botao" [class.otz-botao--secundario]="aba() !== 'aprovados'" data-aba="aprovados" [attr.aria-pressed]="aba() === 'aprovados'" (click)="abrirAba('aprovados')">Aprovados</button>
+      </div>
+      @if (aba() === 'aprovados') {
+        @if (erroAprovados(); as mensagem) {
+          <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro-aprovados>
+            <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ mensagem }}</span>
+          </div>
+        } @else if (!aprovados()) {
+          <div class="otz-estado" role="status" aria-busy="true"><p class="otz-estado__titulo">Carregando os aprovados</p></div>
+        } @else if (!aprovados()!.cadastros.length) {
+          <div class="otz-estado" data-vazia-aprovados><p class="otz-estado__titulo">Nenhum cadastro aprovado nos últimos 7 dias</p></div>
+        } @else {
+          <section class="otz-card" aria-label="Cadastros aprovados nos últimos 7 dias">
+            <ul class="fila__lista">
+              @for (c of aprovados()!.cadastros; track c.id) {
+                <li class="fila__item" data-aprovado [attr.data-id]="c.id">
+                  <strong>{{ c.formulario.resumo.nome_da_clinica || c.nome }}</strong>
+                  <span>{{ c.formulario.resumo.cidade || 'sem cidade' }}</span>
+                  <span class="otz-campo__apoio" data-aprovado-em>Aprovado {{ c.aprovado_por ? 'por ' + c.aprovado_por + ' em ' : 'em ' }}{{ data(c.aprovado_em) }}</span>
+                  <a class="otz-botao otz-botao--secundario" [routerLink]="['/equipe/cadastros', c.id]" data-abrir>Respostas do cadastro</a>
+                  <a class="otz-botao otz-botao--secundario" [routerLink]="['/equipe/clientes', c.id]" data-abrir-cliente>Ficha do cliente</a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      } @else if (!f.cadastros.length) {
         <div class="otz-estado" data-vazia><p class="otz-estado__titulo">Nenhum cadastro esperando</p></div>
       } @else {
         <section class="otz-card" aria-label="Cadastros pendentes">
@@ -83,7 +130,7 @@ import { rotuloDaFaixa } from './faixas';
                 <span class="otz-tag" [class.otz-tag--sucesso]="c.aceites_em_dia" [class.otz-tag--externo]="!c.aceites_em_dia" data-aceites>
                   {{ c.aceites_em_dia ? 'Aceites em dia' : 'Aceites pendentes' }}
                 </span>
-                <span class="otz-campo__apoio">{{ c.criado_em }}</span>
+                <span class="otz-campo__apoio">{{ data(c.criado_em) }}</span>
                 <a class="otz-botao otz-botao--secundario" [routerLink]="['/equipe/cadastros', c.id]" data-abrir>Abrir ficha</a>
               </li>
             }
@@ -98,6 +145,10 @@ export class FilaDeCadastrosPage {
   protected readonly fila = signal<FilaDeCadastros | null>(null);
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
+  protected readonly aba = signal<'fila' | 'aprovados'>('fila');
+  protected readonly aprovados = signal<ListaDeAprovados | null>(null);
+  protected readonly erroAprovados = signal<string | null>(null);
+  protected readonly data = dataHoraSp;
 
   constructor() {
     this.carregar();
@@ -105,6 +156,17 @@ export class FilaDeCadastrosPage {
 
   protected rotulo(faixa: string): string {
     return rotuloDaFaixa(faixa);
+  }
+
+  // Spec K1, G3: "Aprovados" lê a lista na primeira vez que se abre (e de novo a cada abertura, para pegar quem acabou de ser aprovado)
+  protected abrirAba(aba: 'fila' | 'aprovados'): void {
+    this.aba.set(aba);
+    if (aba !== 'aprovados') return;
+    this.erroAprovados.set(null);
+    this.servico.aprovados().subscribe({
+      next: (l) => this.aprovados.set(l),
+      error: (e: unknown) => this.erroAprovados.set(mensagemErro(e, 'Não conseguimos carregar os aprovados. Tente de novo em instantes.')),
+    });
   }
 
   protected carregar(): void {

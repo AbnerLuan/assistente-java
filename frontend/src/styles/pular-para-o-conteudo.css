@@ -1,0 +1,25 @@
+/* Spec Z: o link fica fora da tela e aparece no canto quando o teclado chega nele. Só tokens do otz. */
+.otz-pular {
+  position: fixed;
+  top: var(--otz-space-sm, 8px);
+  left: var(--otz-space-sm, 8px);
+  z-index: 1000;
+  padding: 10px 16px;
+  color: var(--otz-color-text-link, #1d4ed8);
+  background: var(--otz-color-bg-surface, #fff);
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: underline;
+  transform: translateY(-200%);
+}
+
+.otz-pular:focus {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .otz-pular {
+    transition: transform 0.1s;
+  }
+}

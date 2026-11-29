@@ -102,7 +102,7 @@ describe('Meu WhatsApp: o termo de conexão vem antes de conectar', () => {
     expect(texto(el.querySelector('[data-termo-texto]'))).toContain('Texto do termo de risco sintético.');
     expect(el.querySelector('[data-conectar]')).toBeNull();
     expect(el.querySelector('[data-passos-de-conexao]')).toBeNull();
-    expect(Array.from(el.querySelectorAll('button')).some((b) => b.disabled)).toBe(false);
+    expect(Array.from(el.querySelectorAll<HTMLButtonElement>('button:not([data-aceitar])')).some((b) => b.disabled)).toBe(false);
     expect(texto(el.querySelector('[data-depois-do-termo]'))).toBe(
       'Depois de aceitar o termo, você conecta o WhatsApp aqui, em 2 minutos.',
     );
@@ -114,6 +114,8 @@ describe('Meu WhatsApp: o termo de conexão vem antes de conectar', () => {
   it('o responsável aceita: POST do aceite da versão vigente, o termo some, o painel é relido e conectar se habilita', async () => {
     preparar();
     const { el, fixture } = await abrir();
+    (el.querySelector('[data-entendi]') as HTMLInputElement).click();
+    await estabilizar(fixture);
     (el.querySelector('[data-aceitar]') as HTMLButtonElement).click();
     await estabilizar(fixture);
     const pedido = http.expectOne('/api/conta/aceites');
@@ -142,6 +144,8 @@ describe('Meu WhatsApp: o termo de conexão vem antes de conectar', () => {
   it('falha ao registrar o aceite mostra o erro e o termo continua pendente', async () => {
     preparar();
     const { el, fixture } = await abrir();
+    (el.querySelector('[data-entendi]') as HTMLInputElement).click();
+    await estabilizar(fixture);
     (el.querySelector('[data-aceitar]') as HTMLButtonElement).click();
     await estabilizar(fixture);
     http.expectOne('/api/conta/aceites').flush({ detail: 'responsavel' }, { status: 403, statusText: 'Forbidden' });

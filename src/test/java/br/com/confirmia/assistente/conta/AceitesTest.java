@@ -51,13 +51,60 @@ class AceitesTest extends BaseDaConta {
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(r.getResponse().getContentType()).startsWith("text/markdown");
 		assertThat(texto(r)).startsWith("# Termos de uso");
-		// CAU1.2 (spec U): a versão 1 segue servida
-		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", null))).isEqualTo(200);
+		// Spec Z, N1: a versão 1 deixou de ser pública (só o cliente que a aceitou a lê; ver n1_...)
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", null))).isEqualTo(404);
 		for (String caminho : List.of("/api/conta/termos/termos-de-uso/3", "/api/conta/termos/nao-existe/2", "/api/conta/termos/termos-de-uso/..%2F1",
 				"/api/conta/termos/..%2Ftermos/1", "/api/conta/termos/termos-de-uso/%00")) {
 			// o firewall do Spring recusa a barra codificada (400) antes de chegar à rota; o resto é 404
 			assertThat(status(obter(caminho, null))).as(caminho).isIn(400, 404);
 		}
+	}
+
+	/** Spec Z, N1 (CAZ.16): a vigente é de todos; uma versão anterior só do cliente cujo aceite registrado é dela; o resto é o 404 de versão que não existe. */
+	@Test
+	void n1_versao_anterior_so_para_o_cliente_que_a_aceitou() {
+		var a = criarCliente("Clínica A", "a@exemplo.com.br");
+		var b = criarCliente("Clínica B", "b@exemplo.com.br");
+		liberarDaTrocaDeSenha(a);
+		liberarDaTrocaDeSenha(b);
+		PostgresDeTeste.compartilhado().semearComoDono(a.clienteId(),
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termos-de-uso', '1', 'x', now(), 'painel')");
+		String doA = tokenDoUsuarioNoCliente(a.usuarioId());
+		String doB = tokenDoUsuarioNoCliente(b.usuarioId());
+		// anônimo: a vigente lê; a v1 e a que não existe dão o mesmo 404, com o mesmo corpo
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", null))).isEqualTo(200);
+		var anonimoV1 = obter("/api/conta/termos/termos-de-uso/1", null);
+		var inexistente = obter("/api/conta/termos/termos-de-uso/9", null);
+		assertThat(status(anonimoV1)).isEqualTo(404);
+		assertThat(texto(anonimoV1)).isEqualTo(texto(inexistente));
+		// o cliente que aceitou a v1 a lê (e a vigente também)
+		var lida = obter("/api/conta/termos/termos-de-uso/1", doA);
+		assertThat(status(lida)).isEqualTo(200);
+		assertThat(lida.getResponse().getContentType()).startsWith("text/markdown");
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", doA))).isEqualTo(200);
+		// ele só lê o que aceitou: outro documento na v1 segue 404
+		assertThat(status(obter("/api/conta/termos/privacidade/1", doA))).isEqualTo(404);
+		// outro cliente, a equipe e um token inválido: 404
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", doB))).isEqualTo(404);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", tokenDoDono()))).isEqualTo(404);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", "token-que-nao-vale"))).isEqualTo(404);
+		// token vencido do cliente que aceitou a v1: v1 dá 404, a vigente segue pública
+		long agora = relogio.instant().getEpochSecond();
+		String vencido = assinar(CABECALHO, "{\"sub\":\"u:" + a.usuarioId() + "\",\"v\":1,\"iat\":" + (agora - 7200) + ",\"exp\":" + (agora - 3600) + "}",
+				SEGREDO);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/1", vencido))).isEqualTo(404);
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", vencido))).isEqualTo(200);
+		// o 404 é idêntico (status, corpo e tipo) para anônimo e para usuário autenticado, exista ou não a versão
+		String corpoEsperado = texto(inexistente);
+		for (String token : new String[]{null, doB}) {
+			for (String caminho : new String[]{"/api/conta/termos/termos-de-uso/1", "/api/conta/termos/termos-de-uso/9", "/api/conta/termos/nao-existe/1"}) {
+				var r = obter(caminho, token);
+				assertThat(status(r)).as(caminho).isEqualTo(404);
+				assertThat(texto(r)).as(caminho).isEqualTo(corpoEsperado);
+				assertThat(r.getResponse().getContentType()).as(caminho).isEqualTo(inexistente.getResponse().getContentType());
+			}
+		}
+		assertThat(status(obter("/api/conta/termos/termos-de-uso/2", "token-que-nao-vale"))).isEqualTo(200);
 	}
 
 	@Test

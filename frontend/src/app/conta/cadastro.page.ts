@@ -24,7 +24,7 @@ const DO_CADASTRO = ['termos-de-uso', 'privacidade'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ICONE_ERRO = 'M12 7.5v5.5M12 16.5v.5';
 
-// Spec C, C2 e spec Y (marca): a pessoa informa só o nome e o e-mail; a senha e o aceite dos termos vêm na tela que o link do e-mail abre (quem aceita é quem abre o link).
+// Spec C, C2 e spec Y (marca): a pessoa informa só o nome e o e-mail; a senha e o aceite dos termos vêm na tela que o link do e-mail abre (quem aceita é quem abre o link: a caixa "Li e aceito" está lá, em conta/verificar.page.ts; spec Z, E7).
 // A resposta é sempre a mesma (202), exista o e-mail ou não: a tela nunca diz que um e-mail já tem conta.
 @Component({
   selector: 'app-cadastro-page',
@@ -66,7 +66,7 @@ const ICONE_ERRO = 'M12 7.5v5.5M12 16.5v.5';
     }
   `,
   template: `
-    <app-moldura-de-entrada pergunta="Já tem conta?" linkTexto="Entrar" linkRota="/login">
+    <app-moldura-de-entrada pergunta="Já tem conta?" linkTexto="Entrar" linkRota="/login" [venda]="true">
       @if (enviado()) {
         <span class="cadastro__envelope" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 8 8 6 8-6" /></svg>
@@ -180,7 +180,7 @@ const ICONE_ERRO = 'M12 7.5v5.5M12 16.5v.5';
           <p class="dr-nota dr-nota--centro">30 dias de teste. A cobrança só começa no dia 31.</p>
         </form>
         <p class="dr-nota dr-nota--aceite" data-aceite-cadastro>
-          Ao confirmar o e-mail, você lê e aceita os
+          Depois de confirmar o e-mail, você marca a caixa “Li e aceito” para os
           @if (termoDeUso(); as t) {
             <a [routerLink]="linkDoTermo(t)" target="_blank" rel="noopener">Termos de uso</a>
           } @else {

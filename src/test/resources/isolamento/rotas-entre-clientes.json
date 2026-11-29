@@ -483,6 +483,12 @@
   "POST /api/cliente/usuarios/{id}/senha": {
    "classe": "por_id"
   },
+  "POST /api/cliente/usuarios/{id}/convite": {
+   "classe": "por_id"
+  },
+  "DELETE /api/cliente/usuarios/{id}/convite": {
+   "classe": "por_id"
+  },
   "GET /api/cliente/inicio": {
    "classe": "global"
   },
@@ -714,7 +720,7 @@
   },
   "GET /api/conta/termos/{documento}/{versao}": {
    "classe": "sem_sessao",
-   "coberta_por": "AceitesTest (rota pública, sem sessão)"
+   "coberta_por": "AceitesTest (rota pública, sem sessão; a versão anterior só para o cliente que a aceitou)"
   },
   "GET /api/conta": {
    "classe": "global"
@@ -767,6 +773,10 @@
    "classe": "sem_sessao",
    "coberta_por": "RedefinicaoDeSenhaTest (rota pública, sem sessão)"
   },
+  "POST /api/conta/convite/aceitar": {
+   "classe": "sem_sessao",
+   "coberta_por": "ConviteDaEquipeTest (rota pública, sem sessão)"
+  },
   "GET /api/conta/situacao": {
    "classe": "global"
   },
@@ -780,6 +790,9 @@
    "classe": "escrita"
   },
   "GET /api/equipe/cadastros": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/cadastros/aprovados": {
    "classe": "equipe"
   },
   "GET /api/equipe/cadastros/{id}": {

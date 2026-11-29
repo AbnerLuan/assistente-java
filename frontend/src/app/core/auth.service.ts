@@ -112,6 +112,13 @@ export class AuthService {
       .pipe(tap((r) => this.gravar(r, false)));
   }
 
+  // Spec E: abrir o link do convite da Equipe grava a senha escolhida aqui e já devolve a sessão, gravada pelo mesmo caminho do login (a pessoa cai no painel).
+  aceitarConvite(token: string, senha: string): Observable<LoginResposta> {
+    return this.http
+      .post<LoginResposta>('/api/conta/convite/aceitar', { token, senha })
+      .pipe(tap((r) => this.gravar(r, false)));
+  }
+
   // Spec C, C4 (D7): o código de troca do retorno do Google vira a sessão (a mesma gravação do login). Sem aceites na primeira volta; um usuário novo recebe 409 aceite_pendente
   // com os documentos e repete a troca com os aceites.
   trocarCodigoDoGoogle(codigo: string, aceites?: { documento: string; versao: string }[]): Observable<LoginResposta> {

@@ -37,6 +37,8 @@ public class Aprovacao {
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
 	private static final int LIMITE_DA_FILA = 200;
 	private static final long DIAS_DO_RITMO = 7;
+	/** O código do "próximo passo da equipe" depois de aprovar (spec K1, G4); o texto e o botão são do painel. */
+	public static final String PASSO_APLICAR_MODELO = "aplicar_modelo";
 
 	/** A pessoa que se cadastrou (o primeiro usuário do cliente). */
 	public record Responsavel(String nome, String email) {
@@ -44,12 +46,22 @@ public class Aprovacao {
 
 	/** Um cadastro da fila ou a ficha dele. {@code motivoDaRecusa} só existe para a equipe, em cadastro recusado. */
 	public record Cadastro(long id, String nome, String situacao, String origem, String nicho, String criadoEm, @Nullable String aprovadoEm,
-			@Nullable String recusadoEm, @Nullable String motivoDaRecusa, Responsavel responsavel, FormularioDeAtivacao.Formulario formulario,
+			@Nullable String recusadoEm, @Nullable String motivoDaRecusa, @Nullable String aprovadoPor, Responsavel responsavel,
+			FormularioDeAtivacao.Formulario formulario,
 			List<RegistroDeAceites.Aceite> aceites, boolean aceitesEmDia, boolean abaixoDoCriterio) {
 	}
 
 	/** A fila: os pendentes do mais antigo ao mais novo e quantos foram aprovados nos últimos 7 dias. */
 	public record Fila(int aprovadosNaSemana, List<Cadastro> cadastros) {
+	}
+
+	/** Os aprovados dos últimos 7 dias, os mais recentes primeiro (a mesma conta do {@code aprovadosNaSemana}). */
+	public Fila aprovados() {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> {
+			var desde = desdeDoRitmo();
+			var cadastros = ativacoes.aprovadasDesde(desde, LIMITE_DA_FILA).stream().map(this::carregar).flatMap(Optional::stream).toList();
+			return new Fila(ativacoes.aprovadosDesde(desde), cadastros);
+		});
 	}
 
 	/** O desfecho de aprovar ou recusar: o e-mail ao cliente saiu? */
@@ -67,11 +79,14 @@ public class Aprovacao {
 	private final Clock relogio;
 	private final ObjectProvider<Cobranca> cobranca;
 	private final boolean cartaoNaAtivacao;
+	/** O WhatsApp da empresa (só dígitos), para o "fale com a gente" do e-mail; nulo se não configurado ou inválido. */
+	private final @Nullable String suporteWhatsapp;
 
 	Aprovacao(RepositorioDeAtivacao ativacoes, Provisionamento provisionamento, FormularioDeAtivacao formulario, RegistroDeAceites aceites,
 			DocumentosVigentes termos,
 			JdbcClient jdbc, EnvioDeEmail envio, LinksDaConta links, Clock relogio, ObjectProvider<Cobranca> cobranca,
-			@Value("${assistente.cobranca.cartao-na-ativacao:false}") boolean cartaoNaAtivacao) {
+			@Value("${assistente.cobranca.cartao-na-ativacao:false}") boolean cartaoNaAtivacao,
+			@Value("${assistente.painel-cliente.suporte-whatsapp:}") String suporteWhatsapp) {
 		this.ativacoes = ativacoes;
 		this.provisionamento = provisionamento;
 		this.formulario = formulario;
@@ -83,6 +98,7 @@ public class Aprovacao {
 		this.relogio = relogio;
 		this.cobranca = cobranca;
 		this.cartaoNaAtivacao = cartaoNaAtivacao;
+		this.suporteWhatsapp = suporteWhatsapp.strip().matches("[0-9]{10,15}") ? suporteWhatsapp.strip() : null;
 	}
 
 	/** Os clientes {@code pendente}, do mais antigo ao mais novo (D10). Só a equipe na instalação dela chega aqui (a rota confere). */
@@ -111,6 +127,23 @@ public class Aprovacao {
 				.orElseThrow(() -> new ErroHttp(404, "Cadastro não encontrado")));
 	}
 
+	/** O cadastro de um cliente, se ele tem ativação (o cliente da instalação e o criado antes da ativação não têm). */
+	public Optional<Cadastro> doCliente(long clienteId) {
+		return ContextoDoCliente.naCamadaDaEquipe(() -> ativacoes.registroDoCliente(clienteId).flatMap(this::carregar));
+	}
+
+	/**
+	 * Aprovado e ainda sem o modelo do nicho aplicado em nenhum número (spec K1, G4): o "próximo passo da equipe". A aplicação grava {@code nicho_aplicado_em} na configuração do número
+	 * (VE, D10); sem número ainda, o passo continua pendente. Lê de dentro do cliente, como o resto da ficha.
+	 */
+	public boolean faltaAplicarOModelo(Cadastro cadastro) {
+		if (cadastro.aprovadoEm() == null || !"ativo".equals(cadastro.situacao())) {
+			return false;
+		}
+		return ContextoDoCliente.naCamadaDaEquipe(() -> ContextoDoCliente.entrarNoCliente(new IdDoCliente(cadastro.id()),
+				() -> !jdbc.sql("SELECT EXISTS (SELECT 1 FROM atendimento_config WHERE nicho_aplicado_em IS NOT NULL)").query(Boolean.class).single()));
+	}
+
 	/**
 	 * Os outros cadastros com o mesmo WhatsApp no formulário (spec U, D8): só um aviso para a equipe decidir na aprovação, nunca bloqueia. Compara o celular já normalizado
 	 * ({@code 55} + 11 dígitos), então um formulário salvo antes da normalização também conta.
@@ -136,9 +169,10 @@ public class Aprovacao {
 
 	/**
 	 * Aprova o cadastro (D10): precisa estar {@code pendente} com o formulário enviado ({@code 409} senão). Libera o cliente (permissões da D13, conta de cobrança com a razão social e o
-	 * documento do formulário, auditoria) e manda "conta ativada" ao responsável. O "no máximo 5 por semana" só avisa na fila: a rota não recusa o sexto.
+	 * documento do formulário, auditoria), cria a assinatura em teste de 30 dias no plano escolhido (spec B; {@code 422} com loc {@code plano} se ele não vale, e nada é aprovado)
+	 * e manda "conta ativada" ao responsável. O "no máximo 5 por semana" só avisa na fila: a rota não recusa o sexto.
 	 */
-	public Decisao aprovar(long clienteId, SessaoDaEquipe membro) {
+	public Decisao aprovar(long clienteId, SessaoDaEquipe membro, String plano) {
 		var cadastro = ficha(clienteId);
 		if (!"pendente".equals(cadastro.situacao())) {
 			throw new ErroHttp(409, "O cliente não está pendente ou já foi aprovado ou recusado");
@@ -156,9 +190,12 @@ public class Aprovacao {
 			// Spec A, A4 (D9): com a chave ligada, a aprovação espera o cartão confirmado pelo Asaas ou a cortesia
 			throw new ErroHttp(409, "cobranca_pendente");
 		}
-		provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email());
+		// Spec B: a assinatura em teste nasce na mesma transação da aprovação, pelo mesmo caminho do "Criar assinatura" (se uma falha, a outra desfaz)
+		boolean emTeste = cobranca.getObject().aprovarComAssinatura(clienteId, plano, new Cobranca.Quem(membro.membroId(), membro.login()),
+				() -> provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email(),
+						respostas.get(FormularioDeAtivacao.NOME_DA_CLINICA)));
 		return new Decisao(avisarOCliente(ModelosDeEmail.contaAtivada(cadastro.responsavel().email(), cadastro.responsavel().nome(), links.entrar(),
-				"ativada:" + clienteId), clienteId));
+				"ativada:" + clienteId, emTeste, suporteWhatsapp), clienteId));
 	}
 
 	/** Recusa o cadastro com o motivo (3 a 500 caracteres, que a rota confere): o cliente vira {@code encerrado} e a pessoa recebe um e-mail neutro, sem o motivo. */
@@ -180,7 +217,7 @@ public class Aprovacao {
 	public boolean avisarEnvioDoFormulario(String clinica) {
 		long clienteId = ContextoDoCliente.exigir().valor();
 		int aprovados = ativacoes.aprovadosDesde(desdeDoRitmo());
-		return envio.avisarAEquipe(para -> ModelosDeEmail.cadastroEnviado(para, clinica, clienteId, aprovados));
+		return envio.avisarAEquipe(para -> ModelosDeEmail.cadastroEnviado(para, clinica, clienteId, aprovados, links.ficha(clienteId)));
 	}
 
 	private boolean avisarOCliente(br.com.confirmia.assistente.base.email.Email email, long clienteId) {
@@ -214,7 +251,8 @@ public class Aprovacao {
 					.allMatch(v -> feitos.stream().anyMatch(a -> a.documento().equals(v.codigo()) && a.versao().equals(v.versao())));
 			boolean abaixo = FormularioDeAtivacao.FAIXA_ABAIXO_DO_CRITERIO.equals(preenchido.respostas().get(FormularioDeAtivacao.CONVERSAS_POR_DIA));
 			return Optional.of(new Cadastro(registro.clienteId(), cliente.get()[0], cliente.get()[1], registro.origem(), registro.nicho(), registro.criadoEm(),
-					registro.aprovadoEm(), registro.recusadoEm(), registro.motivoDaRecusa(), responsavel, preenchido, feitos, emDia, abaixo));
+					registro.aprovadoEm(), registro.recusadoEm(), registro.motivoDaRecusa(), registro.aprovadoPor(), responsavel, preenchido, feitos, emDia,
+					abaixo));
 		});
 	}
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
@@ -8,6 +8,7 @@ import { ContaService } from './conta.service';
 import { lerTokenDoLink } from './hash-do-link';
 
 const DO_CADASTRO = ['termos-de-uso', 'privacidade'];
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Spec C, C2 (D5): o link do e-mail abre /admin/conta/verificar#t=<token>. Quem abre o link escolhe a senha: a conta nasce com a senha dela, nunca com a de quem só digitou o
 // e-mail no cadastro. O token sai da barra de endereço na hora e vai por POST.
@@ -37,9 +38,50 @@ const DO_CADASTRO = ['termos-de-uso', 'privacidade'];
       @if (vencido()) {
         <div class="dr-cabecalho" role="alert" data-link-vencido>
           <h1 class="dr-titulo">Link vencido ou já usado</h1>
-          <p class="dr-subtitulo">Peça um novo link criando a conta de novo.</p>
+          <p class="dr-subtitulo">Se você já confirmou o e-mail, é só entrar. Se o link venceu, peça outro.</p>
         </div>
-        <a class="dr-botao" routerLink="/cadastro">Criar conta</a>
+        <a class="dr-botao" routerLink="/login" data-ja-confirmei>Já confirmei: Entrar</a>
+        <p class="dr-divisor">ou</p>
+        @if (reenviado()) {
+          <p class="dr-aviso dr-aviso--info" role="status" data-link-reenviado>
+            <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>
+            <span>Se esse e-mail tem um cadastro esperando confirmação, enviamos um novo link. Olhe também a caixa de spam.</span>
+          </p>
+        } @else {
+          <form class="dr-form" novalidate [attr.aria-busy]="reenviando() ? 'true' : null" (submit)="$event.preventDefault(); reenviar()">
+            <div class="dr-campo" [class.dr-campo--invalido]="erroDoEmail()">
+              <label class="dr-campo__rotulo" for="email-novo-link">E-mail do cadastro</label>
+              <input
+                #campoEmail
+                class="dr-campo__controle"
+                id="email-novo-link"
+                name="email"
+                type="email"
+                inputmode="email"
+                maxlength="60"
+                autocomplete="email"
+                autocapitalize="none"
+                spellcheck="false"
+                [attr.aria-invalid]="erroDoEmail() ? 'true' : null"
+                [attr.aria-describedby]="erroDoEmail() ? 'erro-email-novo-link' : null"
+                [value]="email()"
+                (input)="email.set(valor($event)); erroDoEmail.set(null)"
+              />
+              @if (erroDoEmail(); as mensagem) {
+                <p class="dr-campo__erro" id="erro-email-novo-link" data-erro-email>
+                  <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.5" /></svg>
+                  <span>{{ mensagem }}</span>
+                </p>
+              }
+            </div>
+            @if (erroDoReenvio(); as mensagem) {
+              <p class="dr-aviso dr-aviso--erro" role="alert" data-erro-reenvio>{{ mensagem }}</p>
+            }
+            <button class="dr-botao dr-botao--contorno" type="submit" [disabled]="reenviando()" [attr.aria-busy]="reenviando() ? 'true' : null" data-enviar-outro-link>
+              {{ reenviando() ? 'Enviando…' : 'Enviar outro link' }}
+            </button>
+          </form>
+        }
       } @else {
         <div class="dr-cabecalho">
           <h1 class="dr-titulo">Confirmar e-mail</h1>
@@ -83,11 +125,19 @@ export class VerificarPage {
   protected readonly vencido = signal(this.token === null);
   protected readonly aceitou = signal(false);
   protected readonly termosDoCadastro = signal<TermoVigente[]>([]);
+  // Spec Z, E5: "Enviar outro link" no link vencido; a resposta é sempre a mesma (a tela nunca diz se o e-mail tem cadastro)
+  protected readonly email = signal('');
+  protected readonly erroDoEmail = signal<string | null>(null);
+  protected readonly erroDoReenvio = signal<string | null>(null);
+  protected readonly reenviando = signal(false);
+  protected readonly reenviado = signal(false);
+  private readonly campoEmail = viewChild<ElementRef<HTMLInputElement>>('campoEmail');
+  private readonly conta = inject(ContaService);
 
   constructor() {
     // Os termos são públicos; quem abre o link aceita aqui (o aceite é de quem escolhe a senha, com o IP e o momento desta tela)
     if (this.token) {
-      inject(ContaService)
+      this.conta
         .termos()
         .subscribe({
           next: (termos) => this.termosDoCadastro.set(termos.filter((t) => DO_CADASTRO.includes(t.documento))),
@@ -102,6 +152,43 @@ export class VerificarPage {
 
   protected valor(e: Event): string {
     return (e.target as HTMLInputElement).value;
+  }
+
+  protected reenviar(): void {
+    if (this.reenviando()) return;
+    const campo = this.campoEmail()?.nativeElement;
+    if (campo) this.email.set(campo.value);
+    const email = this.email().trim();
+    if (!email || !EMAIL.test(email)) {
+      this.erroDoEmail.set(email ? 'Falta o final do e-mail, como em nome@clinica.com.br.' : 'Digite seu e-mail.');
+      campo?.focus();
+      return;
+    }
+    this.reenviando.set(true);
+    this.erroDoReenvio.set(null);
+    this.conta.reenviar(email).subscribe({
+      next: () => {
+        this.reenviando.set(false);
+        this.reenviado.set(true);
+      },
+      error: (e: unknown) => {
+        this.reenviando.set(false);
+        const status = e instanceof HttpErrorResponse ? e.status : 0;
+        // O servidor recusou o e-mail (422): o erro fica sob o campo, como no cadastro
+        if (status === 422) {
+          this.erroDoEmail.set('Confira o e-mail: sem acento nem +, até 60 caracteres.');
+          this.campoEmail()?.nativeElement.focus();
+          return;
+        }
+        this.erroDoReenvio.set(
+          status === 429
+            ? 'Muitas tentativas. Espere um pouco e tente de novo.'
+            : status === 404
+              ? 'O cadastro está fechado no momento.'
+              : 'Não deu para enviar agora. Tente de novo em instantes.',
+        );
+      },
+    });
   }
 
   protected enviar(): void {

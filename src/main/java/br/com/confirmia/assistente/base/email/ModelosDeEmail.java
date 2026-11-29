@@ -42,6 +42,15 @@ public final class ModelosDeEmail {
 				"Definir minha senha", link, "Se você não esperava este convite, ignore esta mensagem.");
 	}
 
+	/** O convite para a equipe de uma clínica (spec E): a pessoa escolhe a senha pelo link, válido por 72 horas e de uso único. */
+	public static Email conviteDaClinica(String para, String nome, String clinica, String link, String chave) {
+		String quem = clinica.replaceAll("\\s+", " ").strip();
+		return montar(para, "Convite para o painel do Deu Retorno", chave, "Olá, " + nome + "!",
+				"Você foi convidado(a) para usar o painel do Deu Retorno de " + quem
+						+ ". Escolha a sua senha para entrar. O link vale por 72 horas e só pode ser usado uma vez.",
+				"Escolher minha senha", link, "Se você não esperava este convite, ignore esta mensagem.");
+	}
+
 	/** O aviso à equipe quando a cota de e-mails do período passa de 80% (D17, D20). */
 	public static Email avisoDaCota(String para, String periodo, int limite) {
 		return montar(para, "Deu Retorno: cota de e-mails em 80%", "cota:" + periodo, "Cota de e-mails em 80%",
@@ -50,14 +59,14 @@ public final class ModelosDeEmail {
 				"Aviso automático.");
 	}
 
-	/** O aviso à equipe quando um cliente envia o formulário de ativação (D20): o nome da clínica e o ritmo de aprovação da semana (o "no máximo 5" só avisa). */
-	public static Email cadastroEnviado(String para, String nomeDaClinica, long clienteId, int aprovadosNaSemana) {
+	/** O aviso à equipe quando um cliente envia o formulário de ativação (D20): o nome da clínica, o ritmo de aprovação da semana (o "no máximo 5" só avisa) e o link da ficha (spec K1; nenhum dado da pessoa). */
+	public static Email cadastroEnviado(String para, String nomeDaClinica, long clienteId, int aprovadosNaSemana, String linkDaFicha) {
 		// O nome é texto livre do cliente: uma linha só no assunto (sem quebra de linha) e escapado no HTML
 		String clinica = nomeDaClinica.replaceAll("\\s+", " ").strip();
 		return montar(para, "Deu Retorno: cadastro enviado por " + clinica, "cadastro-enviado:" + clienteId, "Cadastro enviado",
 				clinica + " enviou o cadastro (cliente " + clienteId + "). " + aprovadosNaSemana
 						+ " aprovado(s) nos últimos 7 dias. Veja a ficha na fila de cadastros do painel.",
-				null, null, "Aviso automático.");
+				"Abrir a ficha", linkDaFicha, "Aviso automático.");
 	}
 
 	/** O aviso à equipe quando o total diário de cadastros novos estoura (D16, D20): um por dia. */
@@ -69,12 +78,19 @@ public final class ModelosDeEmail {
 				"Aviso automático, um por dia.");
 	}
 
-	/** O e-mail ao cliente quando a equipe aprova o cadastro (D11): o link do painel. */
-	public static Email contaAtivada(String para, String nome, String link, String chave) {
-		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Olá, " + nome + "!",
-				"A equipe do Deu Retorno ativou a sua conta. Entre no painel e conecte o seu WhatsApp quando estiver com o celular na mão.", "Entrar no painel",
-				link,
-				"Em caso de dúvida, responda esta mensagem.");
+	/** O e-mail de contato da Deu Retorno (spec U4, D15): o mesmo que o painel mostra na espera; público. */
+	public static final String EMAIL_DE_CONTATO = "contato@deuretorno.com.br";
+
+	/**
+	 * O e-mail ao cliente quando a equipe aprova o cadastro (D11): o link do painel. O remetente é {@code nao-responda@}, então o rodapé não pede resposta: manda "falar com a gente" pelo
+	 * e-mail de contato e, se configurado, pelo WhatsApp (spec Q1, A4). Com {@code emTeste} (a aprovação criou a assinatura em teste), diz que o teste de 30 dias começa hoje.
+	 */
+	public static Email contaAtivada(String para, String nome, String link, String chave, boolean emTeste, @Nullable String whatsapp) {
+		String texto = "A equipe do Deu Retorno ativou a sua conta. Entre no painel e conecte o seu WhatsApp quando estiver com o celular na mão."
+				+ (emTeste ? " Seu teste de 30 dias começa hoje." : "");
+		String rodape = "Em caso de dúvida, fale com a gente: " + (whatsapp == null ? "" : "WhatsApp https://wa.me/" + whatsapp + " ou ") + "e-mail "
+				+ EMAIL_DE_CONTATO + ".";
+		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Olá, " + nome + "!", texto, "Entrar no painel", link, rodape);
 	}
 
 	/** O e-mail neutro quando a equipe recusa o cadastro (D10): nunca leva o motivo interno. */

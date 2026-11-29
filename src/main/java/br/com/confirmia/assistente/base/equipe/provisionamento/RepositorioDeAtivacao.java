@@ -84,6 +84,11 @@ class RepositorioDeAtivacao {
 				.params(clienteId, membroId, loginDoMembro, momento, grade, razaoSocial, documento, emailDeCobranca).query(Boolean.class).single());
 	}
 
+	/** O nome da clínica do formulário vira o nome do cliente aprovado por autocadastro (V32, spec Q1). Falso se o cliente é da equipe, não está ativo ou o nome vem vazio. */
+	boolean nomearPelaClinica(long clienteId, String nomeDaClinica) {
+		return Boolean.TRUE.equals(jdbc.sql("SELECT equipe.nomear_cliente_da_clinica(?, ?)").params(clienteId, nomeDaClinica).query(Boolean.class).single());
+	}
+
 	/** A recusa atômica (V22): situação {@code encerrado}, motivo só na ativação, auditoria no cliente. Falso, sem gravar nada, se o cliente não está pendente. */
 	boolean recusar(long clienteId, String loginDoMembro, String momento, String motivo) {
 		return Boolean.TRUE.equals(
@@ -98,14 +103,24 @@ class RepositorioDeAtivacao {
 
 	/** O que a equipe guarda de uma ativação, para a fila e a ficha. */
 	record Registro(long clienteId, long responsavelUsuarioId, String nicho, String origem, String criadoEm, @Nullable String aprovadoEm,
-			@Nullable String recusadoEm, @Nullable String motivoDaRecusa) {
+			@Nullable String recusadoEm, @Nullable String motivoDaRecusa, @Nullable String aprovadoPor) {
 	}
 
-	private static final String COLUNAS = "cliente_id, responsavel_usuario_id, nicho, origem, criado_em, aprovado_em, recusado_em, motivo_recusa";
+	/** {@code aprovado_por_nome} é o nome do membro da equipe que aprovou (a coluna guarda só o id). */
+	private static final String COLUNAS = "cliente_id, responsavel_usuario_id, nicho, origem, criado_em, aprovado_em, recusado_em, motivo_recusa, "
+			+ "(SELECT m.nome FROM equipe.membro m WHERE m.id = equipe.ativacao.aprovado_por) AS aprovado_por_nome";
 
 	private static Registro registro(ResultSet rs) throws SQLException {
 		return new Registro(rs.getLong("cliente_id"), rs.getLong("responsavel_usuario_id"), rs.getString("nicho"), rs.getString("origem"),
-				rs.getString("criado_em"), rs.getString("aprovado_em"), rs.getString("recusado_em"), rs.getString("motivo_recusa"));
+				rs.getString("criado_em"), rs.getString("aprovado_em"), rs.getString("recusado_em"), rs.getString("motivo_recusa"),
+				rs.getString("aprovado_por_nome"));
+	}
+
+	/** As ativações aprovadas desde o momento, as mais recentes primeiro: as mesmas que {@link #aprovadosDesde} conta (autocadastro). */
+	List<Registro> aprovadasDesde(OffsetDateTime desde, int limite) {
+		return jdbc.sql("SELECT " + COLUNAS
+				+ " FROM equipe.ativacao WHERE origem = 'autocadastro' AND aprovado_em >= ? ORDER BY aprovado_em DESC, cliente_id DESC LIMIT ?")
+				.params(desde, limite).query((rs, i) -> registro(rs)).list();
 	}
 
 	/** As ativações ainda sem decisão (nem aprovadas nem recusadas), do cadastro mais antigo ao mais novo. */

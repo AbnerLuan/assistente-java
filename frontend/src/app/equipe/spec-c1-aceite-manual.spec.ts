@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { TermoVigente } from '../core/api';
+import { ClienteDoSuporte, TermoVigente } from '../core/api';
 import { authInterceptor } from '../core/auth.interceptor';
 import { Avisos } from '../shared/avisos';
 import { AceiteManualPage } from './aceite-manual.page';
@@ -12,6 +12,11 @@ const TERMOS: TermoVigente[] = [
   { documento: 'termos-de-uso', titulo: 'Termos de uso', versao: '1', sha256: 'a'.repeat(64), exige_novo_aceite: false },
   { documento: 'termo-de-risco-da-conexao', titulo: 'Termo de risco da conexão', versao: '2', sha256: 'b'.repeat(64), exige_novo_aceite: true },
 ];
+
+const CLIENTES = [
+  { id: 7, nome: 'Studio Aurora', situacao: 'ativo' },
+  { id: 9, nome: 'Clínica Brisa', situacao: 'ativo' },
+] as ClienteDoSuporte[];
 
 let http: HttpTestingController;
 let f: ComponentFixture<AceiteManualPage>;
@@ -51,6 +56,7 @@ function criar(cliente?: string): void {
   http = TestBed.inject(HttpTestingController);
   f = TestBed.createComponent(AceiteManualPage);
   f.detectChanges();
+  http.expectOne('/api/equipe/suporte/clientes').flush(CLIENTES);
   http.expectOne('/api/conta/termos').flush(TERMOS);
   f.detectChanges();
 }
@@ -63,7 +69,7 @@ afterEach(() => {
 describe('Registrar aceite manual (C1)', () => {
   it('lista os documentos vigentes e traz o cliente do link', () => {
     criar('7');
-    expect(q<HTMLInputElement>('#aceite-cliente')!.value).toBe('7');
+    expect(q<HTMLSelectElement>('#aceite-cliente')!.value).toBe('7');
     const opcoes = Array.from(el().querySelectorAll('#aceite-documento option')).map((o) => texto(o));
     expect(opcoes).toEqual(['Escolha o documento', 'Termos de uso (versão 1)', 'Termo de risco da conexão (versão 2)']);
   });
@@ -96,12 +102,12 @@ describe('Registrar aceite manual (C1)', () => {
     expect(q<HTMLInputElement>('#aceite-evidencia')!.value).toBe('');
   });
 
-  it('404 (cliente inexistente) mostra o erro do servidor', () => {
-    criar('99');
+  it('404 (cliente que sumiu depois de listado) mostra o erro do servidor', () => {
+    criar('9');
     escolher('termos-de-uso');
     digitar('aceite-evidencia', 'WhatsApp');
     q<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
-    http.expectOne('/api/equipe/clientes/99/aceites').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
+    http.expectOne('/api/equipe/clientes/9/aceites').flush({ detail: 'Cliente não encontrado' }, { status: 404, statusText: 'Not Found' });
     f.detectChanges();
     expect(texto(q('[data-erro]'))).toBe('Cliente não encontrado');
     expect(q('[data-feito]')).toBeNull();

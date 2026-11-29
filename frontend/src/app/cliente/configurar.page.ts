@@ -69,9 +69,9 @@ export function erroAmigavel(erro: unknown): string {
 
     @if (semNumero()) {
       <div class="otz-estado" data-sem-numero>
-        <p class="otz-estado__titulo">Conecte o WhatsApp da clínica primeiro</p>
+        <p class="otz-estado__titulo">Falta conectar o WhatsApp</p>
         <p class="otz-estado__texto">
-          Primeiro conecte o WhatsApp da clínica; depois você ajusta como a IA responde.
+          Depois disso você ajusta aqui como a IA responde.
         </p>
         @if (painel.temNoMenu('whatsapp')) {
           <a class="otz-botao cliente-alvo" routerLink="/cliente/whatsapp">Conectar WhatsApp</a>

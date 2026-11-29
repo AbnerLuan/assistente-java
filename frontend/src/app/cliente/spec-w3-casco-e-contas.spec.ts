@@ -219,7 +219,6 @@ describe('o casco do cliente (CAW3.1, CAW3.2)', () => {
     const pe = lateral.querySelector('[data-pe]')!;
     expect(Array.from(pe.querySelectorAll('[data-item]')).map((x) => texto(x))).toEqual([
       'Fale com a gente',
-      'Sair',
     ]);
     const suporte = pe.querySelector('[data-item="suporte"]')!;
     expect(suporte.getAttribute('target')).toBe('_blank');
@@ -392,6 +391,14 @@ describe('Plano: o dia do teste no primeiro cartão (CAW3.4)', () => {
     expect(texto(el.querySelector('[data-primeira-cobranca]'))).toContain('28/12/2026');
     expect(texto(el.querySelector('[data-primeira-cobranca]'))).toContain('R$');
     expect(texto(el.querySelector('[data-primeira-cobranca]'))).toContain('297,00');
+    fixture.destroy();
+  });
+
+  it('CAB.7: a assinatura criada na aprovação (teste_ate = hoje + 29) aparece como "Teste grátis: dia 1 de 30"', async () => {
+    hoje(2026, 11, 29);
+    const { el, fixture } = await abrir(RESPONSAVEL, { ...TESTE, teste_ate: '2026-12-28', proximo_vencimento: '2026-12-29' });
+    expect(texto(el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis: dia 1 de 30');
+    expect(texto(el.querySelector('[data-teste-ate]'))).toBe('O teste vai até 28/12/2026.');
     fixture.destroy();
   });
 

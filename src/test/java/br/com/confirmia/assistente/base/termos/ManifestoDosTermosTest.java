@@ -42,6 +42,7 @@ class ManifestoDosTermosTest {
 	}
 
 	@Test
+	// O serviço lê a versão antiga; quem a pode ver pela API é o TermosController (spec Z, N1: só o cliente que a aceitou, AceitesTest)
 	void versao_antiga_continua_legivel_e_a_que_nao_existe_nao() throws Exception {
 		var termos = manifesto("termos-de-teste");
 		assertThat(termos.texto("termos-de-uso", "1")).contains("# Termos de uso v1 (de teste)\n");

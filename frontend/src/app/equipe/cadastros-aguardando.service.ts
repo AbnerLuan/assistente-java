@@ -7,8 +7,8 @@ import { EquipeService } from './equipe.service';
 // O contador do item "Cadastros" se atualiza neste intervalo enquanto o painel está aberto para a equipe.
 export const INTERVALO_CADASTROS_MS = 60_000;
 
-// Spec U3, D12 e CAU3.2: quantos cadastros aguardam a aprovação da equipe (o tamanho da fila de GET /api/equipe/cadastros, a mesma da tela
-// "Cadastros para aprovar"). O Shell liga o acompanhamento só para o administrador no ATENDIMENTO; falha de rede não derruba nem zera o número.
+// Spec U3, D12 e CAU3.2: quantos cadastros aguardam a aprovação da equipe (da fila de GET /api/equipe/cadastros, a mesma da tela
+// "Cadastros para aprovar"; desde a K1, só os de formulário enviado). O Shell liga o acompanhamento só para o administrador no ATENDIMENTO; falha de rede não derruba nem zera o número.
 @Injectable({ providedIn: 'root' })
 export class CadastrosAguardandoService {
   private readonly equipe = inject(EquipeService);
@@ -45,7 +45,8 @@ export class CadastrosAguardandoService {
         ),
       )
       .subscribe((fila: FilaDeCadastros | null) => {
-        if (fila && Array.isArray(fila.cadastros)) this.total.set(fila.cadastros.length);
+        // Spec K1: o contador conta quem já enviou o formulário (esperando a equipe); quem ainda preenche não pede nada da equipe
+        if (fila && Array.isArray(fila.cadastros)) this.total.set(fila.cadastros.filter((c) => c.formulario?.estado === 'enviado').length);
       });
   }
 }
