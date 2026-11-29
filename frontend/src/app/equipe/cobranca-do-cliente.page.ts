@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { mensagemErro } from '../shared/erro';
-import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca.service';
+import { CobrancaDaEquipeService, FichaDaCobranca, PlanoDaEquipe, dia, reais } from './cobranca.service';
+import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
+import { centavosDeReais, reaisDeCentavos } from './dinheiro';
+import { EquipeService } from './equipe.service';
 
 // Spec A, A1 e A2: a tela "Cobrança" do cliente (só a equipe; o servidor responde 403 "master" aos demais). Mostra o estado, o teste, as condições vigentes e encerradas, o valor de hoje e
 // do próximo vencimento, as cobranças e o histórico de eventos, e dá as ações com motivo (cortesia, baixa manual, suspender, reativar, cancelar, ligar no Asaas, sincronizar).
 @Component({
   selector: 'app-cobranca-do-cliente-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ConfirmacaoComMotivo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -22,6 +25,12 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
       gap: var(--otz-space-sm);
       align-items: center;
     }
+    .cobranca__form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--otz-space-md);
+      max-width: 26.25rem;
+    }
     .cobranca__lista {
       list-style: none;
       margin: 0;
@@ -34,7 +43,7 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo">Cobrança do cliente {{ clienteId }}</h1>
+        <h1 class="otz-cabecalho-pagina__titulo">{{ nome() ? 'Cobrança de ' + nome() : 'Cobrança do cliente' }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           <a routerLink="/equipe/clientes">Voltar para a lista de clientes</a>
         </p>
@@ -70,21 +79,17 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
             }
             <div><dt>Asaas</dt><dd data-asaas>{{ a.ligada_no_asaas ? 'ligada (' + a.forma + ')' : 'não ligada' }}</dd></div>
           </dl>
-          <div class="otz-campo">
-            <label class="otz-campo__rotulo" for="cob-motivo">Motivo (3 a 500 caracteres, para suspender, reativar, cancelar, baixa e cortesia)</label>
-            <input class="otz-campo__controle" id="cob-motivo" maxlength="500" autocomplete="off" [value]="motivo()" (input)="motivo.set(valorDe($event))" />
-          </div>
           <div class="cobranca__acoes">
             @if (a.estado !== 'suspensa' && a.estado !== 'cancelada') {
-              <button class="otz-botao otz-botao--secundario" type="button" data-suspender (click)="agir('suspender')">Suspender</button>
+              <button class="otz-botao otz-botao--secundario" type="button" data-suspender (click)="pedirAgir('suspender')">Suspender</button>
             }
             @if (a.estado === 'suspensa' && a.suspensa_por === 'equipe') {
-              <button class="otz-botao" type="button" data-reativar (click)="agir('reativar')">Reativar</button>
+              <button class="otz-botao" type="button" data-reativar (click)="pedirAgir('reativar')">Reativar</button>
             }
             @if (a.estado !== 'cancelada') {
-              <button class="otz-botao otz-botao--secundario" type="button" data-cancelar-fim (click)="cancelar('fim_do_periodo')">Cancelar no fim do período</button>
-              <button class="otz-botao otz-botao--secundario" type="button" data-cancelar-agora (click)="cancelar('agora')">Cancelar agora</button>
-              <button class="otz-botao otz-botao--secundario" type="button" data-cortesia (click)="cortesia()">Dar cortesia (até o fim do teste)</button>
+              <button class="otz-botao otz-botao--secundario" type="button" data-cancelar-fim (click)="pedirCancelar('fim_do_periodo')">Cancelar no fim do período</button>
+              <button class="otz-botao otz-botao--perigo" type="button" data-cancelar-agora (click)="pedirCancelar('agora')">Cancelar agora</button>
+              <button class="otz-botao otz-botao--secundario" type="button" data-cortesia (click)="pedirCortesia()">Dar cortesia (até o fim do teste)</button>
             }
             @if (!a.ligada_no_asaas && a.estado !== 'cancelada') {
               <button class="otz-botao" type="button" data-ligar-cartao (click)="ligar('cartao')">Ligar no Asaas (cartão)</button>
@@ -94,6 +99,11 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
               <button class="otz-botao otz-botao--secundario" type="button" data-sincronizar (click)="sincronizar()">Sincronizar</button>
             }
           </div>
+          @if (pendente(); as c) {
+            @if (c.onde === 'assinatura') {
+            <app-confirmacao-com-motivo [titulo]="c.titulo" [mensagem]="c.mensagem" [rotulo]="c.rotulo" [perigo]="c.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            }
+          }
           @if (f.cortesias_no_mes >= 3) {
             <p class="otz-campo__ajuda" data-aviso-cortesias>Já foram {{ f.cortesias_no_mes }} cortesias neste mês (o combinado é no máximo 3; só um aviso).</p>
           }
@@ -107,12 +117,17 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
                 <li>
                   {{ c.tipo }}@if (c.valor !== null) { · {{ c.valor }} } · {{ dia(c.inicio) }} a {{ c.fim ? dia(c.fim) : 'sem prazo' }} · {{ c.motivo }}
                   @if (c.encerrada_em) { · encerrada ({{ c.motivo_do_encerramento }}) }
-                  @else { <button class="otz-botao otz-botao--secundario" type="button" (click)="encerrar(c.id)">Encerrar</button> }
+                  @else { <button class="otz-botao otz-botao--secundario" type="button" (click)="pedirEncerrar(c.id)">Encerrar</button> }
                 </li>
               }
             </ul>
           } @else {
             <p>Nenhuma condição.</p>
+          }
+          @if (pendente(); as c) {
+            @if (c.onde === 'condicoes') {
+            <app-confirmacao-com-motivo [titulo]="c.titulo" [mensagem]="c.mensagem" [rotulo]="c.rotulo" [perigo]="c.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            }
           }
         </section>
 
@@ -128,12 +143,26 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
             <p>Nenhuma cobrança gerada.</p>
           }
           <h3 class="otz-secao__titulo">Baixa manual (Pix direto)</h3>
-          <div class="cobranca__acoes">
-            <input class="otz-campo__controle" aria-label="Valor em centavos" inputmode="numeric" placeholder="Valor em centavos" [value]="valorBaixa()" (input)="valorBaixa.set(valorDe($event))" />
-            <input class="otz-campo__controle" aria-label="Vencimento" type="date" [value]="vencimentoBaixa()" (input)="vencimentoBaixa.set(valorDe($event))" />
-            <input class="otz-campo__controle" aria-label="Pago em" type="date" [value]="pagoEmBaixa()" (input)="pagoEmBaixa.set(valorDe($event))" />
-            <button class="otz-botao" type="button" data-baixa (click)="baixa()">Registrar baixa</button>
+          <div class="cobranca__form">
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="baixa-valor">Valor (em reais)</label>
+              <input class="otz-campo__controle" id="baixa-valor" data-baixa-valor inputmode="decimal" autocomplete="off" placeholder="R$ 297,00" [value]="valorBaixa()" (input)="valorBaixa.set(valorDe($event))" (blur)="arrumarBaixa()" />
+            </div>
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="baixa-vencimento">Vencimento</label>
+              <input class="otz-campo__controle" id="baixa-vencimento" type="date" [value]="vencimentoBaixa()" (input)="vencimentoBaixa.set(valorDe($event))" />
+            </div>
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="baixa-pago-em">Pago em</label>
+              <input class="otz-campo__controle" id="baixa-pago-em" type="date" [value]="pagoEmBaixa()" (input)="pagoEmBaixa.set(valorDe($event))" />
+            </div>
+            <div><button class="otz-botao" type="button" data-baixa (click)="pedirBaixa()">Registrar baixa</button></div>
           </div>
+          @if (pendente(); as c) {
+            @if (c.onde === 'pagamentos') {
+            <app-confirmacao-com-motivo [titulo]="c.titulo" [mensagem]="c.mensagem" [rotulo]="c.rotulo" [perigo]="c.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            }
+          }
         </section>
 
         <section class="otz-card" aria-labelledby="cob-eventos" data-eventos>
@@ -148,14 +177,27 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
         <section class="otz-card" aria-labelledby="cob-nova" data-sem-assinatura>
           <h2 class="otz-secao__titulo" id="cob-nova">Sem assinatura</h2>
           <p>Este cliente ainda não tem assinatura: a cobrança nunca o toca. Crie a assinatura para começar o teste.</p>
-          <div class="cobranca__acoes">
-            <input class="otz-campo__controle" aria-label="Plano" placeholder="Código do plano" [value]="plano()" (input)="plano.set(valorDe($event))" />
-            <select class="otz-campo__controle" aria-label="Periodicidade" (change)="periodicidade.set(valorDe($event))">
-              <option value="mensal" selected>Mensal</option>
-              <option value="anual">Anual</option>
-            </select>
-            <input class="otz-campo__controle" aria-label="Teste até" type="date" [value]="testeAte()" (input)="testeAte.set(valorDe($event))" />
-            <button class="otz-botao" type="button" data-criar-assinatura (click)="criar()">Criar assinatura</button>
+          <div class="cobranca__form">
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="nova-plano">Plano</label>
+              <select class="otz-campo__controle" id="nova-plano" data-plano (change)="plano.set(valorDe($event))">
+                @for (p of planos(); track p.codigo) {
+                  <option [value]="p.codigo" [selected]="p.codigo === plano()">{{ p.nome }}</option>
+                }
+              </select>
+            </div>
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="nova-periodicidade">Periodicidade</label>
+              <select class="otz-campo__controle" id="nova-periodicidade" (change)="periodicidade.set(valorDe($event))">
+                <option value="mensal" selected>Mensal</option>
+                <option value="anual">Anual</option>
+              </select>
+            </div>
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="nova-teste">Fim do teste (o teste vai até esta data)</label>
+              <input class="otz-campo__controle" id="nova-teste" type="date" [value]="testeAte()" (input)="testeAte.set(valorDe($event))" />
+            </div>
+            <div><button class="otz-botao" type="button" data-criar-assinatura (click)="criar()">Criar assinatura</button></div>
           </div>
         </section>
       }
@@ -166,13 +208,16 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
 })
 export class CobrancaDoClientePage {
   private readonly servico = inject(CobrancaDaEquipeService);
+  private readonly equipe = inject(EquipeService);
   protected readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   protected readonly ficha = signal<FichaDaCobranca | null>(null);
   protected readonly erro = signal('');
   protected readonly ok = signal('');
-  protected readonly motivo = signal('');
-  protected readonly plano = signal('estetica-essencial');
+  protected readonly nome = signal('');
+  protected readonly planos = signal<PlanoDaEquipe[]>([]);
+  protected readonly pendente = signal<Pendencia | null>(null);
+  protected readonly plano = signal('');
   protected readonly periodicidade = signal('mensal');
   protected readonly testeAte = signal('');
   protected readonly valorBaixa = signal('');
@@ -180,10 +225,19 @@ export class CobrancaDoClientePage {
   protected readonly pagoEmBaixa = signal('');
   protected readonly dia = dia;
   protected readonly reais = reais;
-  protected readonly motivoValido = computed(() => this.motivo().trim().length >= 3 && this.motivo().trim().length <= 500);
 
   constructor() {
     this.carregar();
+    // O nome no título: se a ficha do suporte não vier, o título fica sem o nome (a tela continua).
+    this.equipe.ficha(this.clienteId).subscribe({ next: (f) => this.nome.set(f.cliente.nome), error: () => undefined });
+    this.servico.planos().subscribe({
+      next: (lista) => {
+        const ativos = lista.filter((p) => p.ativo);
+        this.planos.set(ativos);
+        if (!this.plano() && ativos.length) this.plano.set(ativos[0].codigo);
+      },
+      error: () => undefined,
+    });
   }
 
   protected valorDe(evento: Event): string {
@@ -211,43 +265,72 @@ export class CobrancaDoClientePage {
     };
   }
 
-  private exigirMotivo(): boolean {
-    if (this.motivoValido()) return true;
-    this.erro.set('Informe o motivo (3 a 500 caracteres).');
-    return false;
-  }
-
   protected criar(): void {
+    this.erro.set('');
+    if (!this.plano()) {
+      this.erro.set('Escolha o plano.');
+      return;
+    }
     if (!this.testeAte()) {
       this.erro.set('Informe até quando vai o teste.');
       return;
     }
-    this.servico.criarAssinatura(this.clienteId, this.plano().trim(), this.periodicidade(), this.testeAte()).subscribe(this.feito('Assinatura criada.'));
+    this.servico.criarAssinatura(this.clienteId, this.plano(), this.periodicidade(), this.testeAte()).subscribe(this.feito('Assinatura criada.'));
   }
 
-  protected agir(acao: 'suspender' | 'reativar'): void {
-    if (this.exigirMotivo()) this.servico.acao(this.clienteId, acao, this.motivo().trim()).subscribe(this.feito('Feito.'));
+  // R2: cada ação pede o motivo na própria confirmação.
+  private pedir(onde: Onde, titulo: string, mensagem: string, rotulo: string, perigo: boolean, agir: (motivo: string) => void): void {
+    this.erro.set('');
+    this.ok.set('');
+    this.pendente.set({ onde, titulo, mensagem, rotulo, perigo, agir });
   }
 
-  protected cancelar(quando: 'agora' | 'fim_do_periodo'): void {
-    if (this.exigirMotivo()) this.servico.cancelar(this.clienteId, this.motivo().trim(), quando).subscribe(this.feito('Cancelamento registrado.'));
+  protected confirmar(motivo: string): void {
+    const c = this.pendente();
+    this.pendente.set(null);
+    c?.agir(motivo);
   }
 
-  protected cortesia(): void {
-    if (this.exigirMotivo()) this.servico.criarCondicao(this.clienteId, { tipo: 'cortesia', motivo: this.motivo().trim() }).subscribe(this.feito('Cortesia dada.'));
+  protected pedirAgir(acao: 'suspender' | 'reativar'): void {
+    const suspender = acao === 'suspender';
+    this.pedir('assinatura', suspender ? 'Suspender a assinatura' : 'Reativar a assinatura', '', suspender ? 'Suspender' : 'Reativar', false, (m) =>
+      this.servico.acao(this.clienteId, acao, m).subscribe(this.feito('Feito.')),
+    );
   }
 
-  protected encerrar(condicao: number): void {
-    if (this.exigirMotivo()) this.servico.encerrarCondicao(this.clienteId, condicao, this.motivo().trim()).subscribe(this.feito('Condição encerrada.'));
+  protected pedirCancelar(quando: 'agora' | 'fim_do_periodo'): void {
+    const agora = quando === 'agora';
+    this.pedir('assinatura', agora ? 'Cancelar a assinatura agora' : 'Cancelar no fim do período', agora ? 'O cancelamento vale já.' : 'A assinatura segue até o fim do período pago.', agora ? 'Cancelar agora' : 'Cancelar no fim do período', agora, (m) =>
+      this.servico.cancelar(this.clienteId, m, quando).subscribe(this.feito('Cancelamento registrado.')),
+    );
   }
 
-  protected baixa(): void {
-    const valor = Number(this.valorBaixa());
-    if (!Number.isInteger(valor) || valor <= 0 || !this.vencimentoBaixa() || !this.pagoEmBaixa()) {
-      this.erro.set('Informe o valor em centavos, o vencimento e a data do pagamento.');
+  protected pedirCortesia(): void {
+    this.pedir('assinatura', 'Dar cortesia', 'A cortesia vale até o fim do teste.', 'Dar cortesia', false, (m) =>
+      this.servico.criarCondicao(this.clienteId, { tipo: 'cortesia', motivo: m }).subscribe(this.feito('Cortesia dada.')),
+    );
+  }
+
+  protected pedirEncerrar(condicao: number): void {
+    this.pedir('condicoes', 'Encerrar a condição', '', 'Encerrar', false, (m) => this.servico.encerrarCondicao(this.clienteId, condicao, m).subscribe(this.feito('Condição encerrada.')));
+  }
+
+  protected arrumarBaixa(): void {
+    const c = centavosDeReais(this.valorBaixa());
+    if (c !== null) this.valorBaixa.set(reaisDeCentavos(c));
+  }
+
+  protected pedirBaixa(): void {
+    const centavos = centavosDeReais(this.valorBaixa());
+    if (centavos === null || centavos <= 0 || !this.vencimentoBaixa() || !this.pagoEmBaixa()) {
+      this.erro.set('Informe o valor em reais, o vencimento e a data do pagamento.');
       return;
     }
-    if (this.exigirMotivo()) this.servico.baixaManual(this.clienteId, valor, this.vencimentoBaixa(), this.pagoEmBaixa(), this.motivo().trim()).subscribe(this.feito('Baixa registrada.'));
+    const vencimento = this.vencimentoBaixa();
+    const pagoEm = this.pagoEmBaixa();
+    this.pedir('pagamentos', 'Registrar baixa manual', `Valor ${reaisDeCentavos(centavos)}, vencimento ${dia(vencimento)}, pago em ${dia(pagoEm)}.`, 'Registrar baixa', false, (m) =>
+      this.servico.baixaManual(this.clienteId, centavos, vencimento, pagoEm, m).subscribe(this.feito('Baixa registrada.')),
+    );
   }
 
   protected ligar(forma: 'cartao' | 'boleto'): void {
@@ -257,4 +340,15 @@ export class CobrancaDoClientePage {
   protected sincronizar(): void {
     this.servico.sincronizar(this.clienteId).subscribe(this.feito('Sincronizado com o Asaas.'));
   }
+}
+
+type Onde = 'assinatura' | 'condicoes' | 'pagamentos';
+
+interface Pendencia {
+  onde: Onde;
+  titulo: string;
+  mensagem: string;
+  rotulo: string;
+  perigo: boolean;
+  agir: (motivo: string) => void;
 }

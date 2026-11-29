@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { TermoVigente } from '../core/api';
+import { ClienteDoSuporte, TermoVigente } from '../core/api';
 import { ContaService } from '../conta/conta.service';
 import { Avisos } from '../shared/avisos';
 import { mensagemErro } from '../shared/erro';
@@ -16,6 +16,12 @@ import { EquipeService } from './equipe.service';
       flex-direction: column;
       gap: var(--otz-space-lg);
       min-width: 0;
+    }
+    .aceite__form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--otz-space-lg);
+      max-width: 26.25rem;
     }
   `,
   template: `
@@ -37,7 +43,7 @@ import { EquipeService } from './equipe.service';
           <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erroTermos() }}</span>
         </div>
       }
-      <form class="otz-grade" novalidate (submit)="$event.preventDefault(); registrar()">
+      <form class="aceite__form" novalidate (submit)="$event.preventDefault(); registrar()">
         @if (erro()) {
           <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro>
             <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
@@ -48,12 +54,23 @@ import { EquipeService } from './equipe.service';
             <i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ feito() }}</span>
           </div>
         }
+        <div class="otz-campo">
+          <label class="otz-campo__rotulo" for="aceite-busca">Buscar cliente pelo nome</label>
+          <input class="otz-campo__controle" id="aceite-busca" autocomplete="off" placeholder="Parte do nome" [value]="busca()" (input)="busca.set(valorDe($event))" />
+        </div>
         <div class="otz-campo" [class.otz-campo--invalido]="invalido('cliente')">
-          <label class="otz-campo__rotulo" for="aceite-cliente">Número do cliente</label>
-          <input class="otz-campo__controle" id="aceite-cliente" inputmode="numeric" autocomplete="off" required
-            [value]="cliente()" (input)="cliente.set(valorDe($event))" [attr.aria-invalid]="invalido('cliente') ? true : null" />
+          <label class="otz-campo__rotulo" for="aceite-cliente">Cliente</label>
+          <select class="otz-campo__controle" id="aceite-cliente" required (change)="cliente.set(valorDe($event))" [attr.aria-invalid]="invalido('cliente') ? true : null">
+            <option value="">Escolha o cliente</option>
+            @for (c of clientesFiltrados(); track c.id) {
+              <option [value]="'' + c.id" [selected]="cliente() === '' + c.id">{{ c.nome }}</option>
+            }
+          </select>
+          @if (erroClientes()) {
+            <p class="otz-campo__erro" data-erro-clientes><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ erroClientes() }}</span></p>
+          }
           @if (invalido('cliente')) {
-            <p class="otz-campo__erro"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Informe o número do cliente.</span></p>
+            <p class="otz-campo__erro"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>Escolha o cliente.</span></p>
           }
         </div>
         <div class="otz-campo" [class.otz-campo--invalido]="invalido('documento')">
@@ -94,6 +111,14 @@ export class AceiteManualPage {
   protected readonly termos = signal<TermoVigente[]>([]);
   protected readonly erroTermos = signal<string | null>(null);
   protected readonly cliente = signal('');
+  protected readonly clientes = signal<ClienteDoSuporte[]>([]);
+  protected readonly erroClientes = signal<string | null>(null);
+  protected readonly busca = signal('');
+  // A busca por nome não tira da lista o cliente já escolhido (senão o campo "perderia" a escolha).
+  protected readonly clientesFiltrados = computed(() => {
+    const termo = this.busca().trim().toLocaleLowerCase('pt-BR');
+    return this.clientes().filter((c) => !termo || c.nome.toLocaleLowerCase('pt-BR').includes(termo) || '' + c.id === this.cliente());
+  });
   protected readonly documento = signal('');
   protected readonly evidencia = signal('');
   protected readonly tentou = signal(false);
@@ -104,6 +129,10 @@ export class AceiteManualPage {
   constructor() {
     const doLink = inject(ActivatedRoute).snapshot.queryParamMap.get('cliente');
     if (doLink && /^\d+$/.test(doLink)) this.cliente.set(doLink);
+    this.equipe.clientesDoSuporte().subscribe({
+      next: (c) => this.clientes.set(c),
+      error: (e: unknown) => this.erroClientes.set(mensagemErro(e, 'Não foi possível carregar os clientes.')),
+    });
     this.conta.termos().subscribe({
       next: (t) => this.termos.set(t),
       error: (e: unknown) => this.erroTermos.set(mensagemErro(e, 'Não foi possível carregar os documentos.')),
@@ -142,8 +171,9 @@ export class AceiteManualPage {
       .registrarAceite(id, { documento: termo.documento, versao: termo.versao, evidencia: this.evidencia().trim() })
       .subscribe({
         next: () => {
+          const nome = this.clientes().find((c) => c.id === id)?.nome ?? `número ${id}`;
           this.enviando.set(false);
-          this.feito.set(`Aceite de "${termo.titulo}" (versão ${termo.versao}) registrado para o cliente ${id}.`);
+          this.feito.set(`Aceite de "${termo.titulo}" (versão ${termo.versao}) registrado para ${nome}.`);
           this.avisos.sucesso('Aceite registrado.');
           this.documento.set('');
           this.evidencia.set('');
