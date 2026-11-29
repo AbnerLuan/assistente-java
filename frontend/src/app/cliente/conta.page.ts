@@ -6,6 +6,7 @@ import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
 import { ContaService } from '../conta/conta.service';
 import { mensagemErro } from '../shared/erro';
+import { DadosCadastraisBlocos } from './dados-cadastrais-blocos';
 import { IdentidadeDoClienteCard } from './identidade-do-cliente';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
@@ -25,7 +26,7 @@ function dataDoAceite(iso: string): string {
 
 @Component({
   selector: 'app-conta-do-cliente',
-  imports: [IdentidadeDoClienteCard, RouterLink],
+  imports: [DadosCadastraisBlocos, IdentidadeDoClienteCard, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./cliente.css', './conta.page.css'],
   template: `
@@ -179,6 +180,10 @@ function dataDoAceite(iso: string): string {
       </section>
     }
     </section>
+
+    @if (!euService.trocarSenha()) {
+      <app-dados-cadastrais-blocos />
+    }
 
     @if (painel.painel()?.responsavel && !euService.trocarSenha()) {
       <section class="cliente-secao" aria-labelledby="secao-clinica" data-secao="clinica">

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TEXTO_MINIMO } from './texto-minimo';
 import { RouterLink } from '@angular/router';
@@ -13,6 +13,7 @@ import {
 import { PainelDoClienteService, PassoDoInicio } from './painel-do-cliente.service';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
+import { DadosCadastraisService } from './dados-cadastrais.service';
 
 // O apoio do passo do termo para quem não é o responsável (W4): só ele aceita
 const APOIO_DO_TERMO_SEM_RESPONSAVEL = 'Peça ao responsável da conta para aceitar.';
@@ -147,20 +148,24 @@ export function fraseDoDestaque(n: number): string {
       }
     </div>
 
-    @if (passos(); as lista) {
+    @if (passos() || faltamDados()) {
       <section class="otz-card" aria-labelledby="primeiros-passos" data-primeiros-passos>
         <div class="otz-secao__cabecalho">
           <h2 class="otz-secao__titulo" id="primeiros-passos">Primeiros passos</h2>
-          <span class="otz-kpi__referencia" data-progresso>{{ feitos() }} de {{ lista.length }}</span>
+          @if (passos(); as lista) {
+            <span class="otz-kpi__referencia" data-progresso>{{ feitos() }} de {{ lista.length }}</span>
+          }
         </div>
-        <progress
-          class="cliente-progresso"
-          [value]="feitos()"
-          [max]="lista.length"
-          aria-label="Passos feitos"
-        ></progress>
+        @if (passos(); as lista) {
+          <progress
+            class="cliente-progresso"
+            [value]="feitos()"
+            [max]="lista.length"
+            aria-label="Passos feitos"
+          ></progress>
+        }
         <ul class="cliente-passos">
-          @for (p of lista; track p.passo) {
+          @for (p of passos() ?? []; track p.passo) {
             <li
               class="cliente-passo inicio-passo"
               [attr.data-passo]="p.passo"
@@ -236,6 +241,24 @@ export function fraseDoDestaque(n: number): string {
                 }
               }
               <span class="otz-sr-only">{{ p.feito === true ? ': feito' : ': falta fazer' }}</span>
+            </li>
+          }
+          @if (faltamDados()) {
+            <!-- Spec D, D2.9: o aviso dos dados da nota fiscal; some quando a ficha está completa -->
+            <li class="cliente-passo inicio-passo" data-passo="dados" data-feito="false">
+              <i class="pi pi-circle" aria-hidden="true"></i>
+              <span class="inicio-passo__texto">
+                <span class="inicio-passo__titulo">Complete os dados para a nota fiscal</span>
+                <span class="otz-kpi__referencia">Leva alguns minutos. Usamos estes dados para emitir a sua nota fiscal.</span>
+              </span>
+              <a
+                class="otz-botao cliente-alvo"
+                [class.otz-botao--secundario]="proximo() !== null"
+                routerLink="/cliente/conta"
+                data-acao-do-passo
+                >Completar</a
+              >
+              <span class="otz-sr-only">: falta fazer</span>
             </li>
           }
         </ul>
@@ -332,6 +355,12 @@ export class InicioPage {
   protected readonly painel = inject(PainelDoClienteService);
   private readonly eu = inject(EuService);
   private readonly auth = inject(AuthService);
+  private readonly dadosCadastrais = inject(DadosCadastraisService);
+
+  // Spec D, D2.9: só o responsável (fora do "Ver como") recebe o aviso, e só enquanto a ficha não está completa
+  protected readonly faltamDados = computed(
+    () => this.responsavel() && !this.painel.painel()?.ver_como && this.dadosCadastrais.faltaCompletar(),
+  );
 
   protected readonly periodos: DiasDoInicio[] = [7, 30];
   protected readonly dias = signal<DiasDoInicio>(7);
@@ -396,6 +425,10 @@ export class InicioPage {
   protected readonly destino = (passo: PassoDoInicio['passo']): string | null => DESTINO_DOS_PASSOS[passo];
 
   constructor() {
+    // A ficha só se lê para quem a recebe inteira; o painel pode chegar depois da tela
+    effect(() => {
+      if (this.responsavel() && !this.painel.painel()?.ver_como) untracked(() => this.dadosCadastrais.carregar());
+    });
     // Atualiza a cada 60 s e ao trocar o período; a falha de uma atualização não apaga o que está na tela
     toObservable(this.dias)
       .pipe(
