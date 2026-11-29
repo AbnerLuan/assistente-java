@@ -52,7 +52,9 @@ describe('Tela de espera (U4)', () => {
       TestBed.resetTestingModule();
       const el = abrir(estado);
       expect(el.querySelector('[data-preencher]')?.getAttribute('href')).toBe('/conta/ativacao');
-            expect(el.querySelector('[data-prazo]')).toBeNull();
+      expect(el.querySelector('.dr-subtitulo')?.textContent).not.toContain('configurando a IA');
+      expect(el.querySelector('[data-proximos-passos]')).toBeNull();
+      expect(el.querySelector('[data-prazo]')).toBeNull();
       expect(el.querySelector('[data-deixe-pronto]')).toBeNull();
       http.verify();
     }

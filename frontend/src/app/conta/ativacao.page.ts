@@ -280,10 +280,10 @@ const RESUMO_DOS_DOCUMENTOS: Record<string, string> = {
                   }
                   @switch (c.tipo) {
                     @case ('area') {
-                      <textarea class="dr-campo__controle dr-campo__controle--area" rows="4" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.placeholder]="c.exemplo ?? null" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))"></textarea>
+                      <textarea class="dr-campo__controle dr-campo__controle--area" rows="4" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.placeholder]="c.exemplo ?? null" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))"></textarea>
                     }
                     @case ('faixa') {
-                      <select class="dr-campo__controle" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" (change)="digitar(c.nome, valorDe($event))">
+                      <select class="dr-campo__controle" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" (change)="digitar(c.nome, valorDe($event))">
                         <option value="" [selected]="!valor(c.nome)">Escolha</option>
                         @for (f of faixas; track f.valor) {
                           <option [value]="f.valor" [selected]="valor(c.nome) === f.valor">{{ f.rotulo }}</option>
@@ -296,17 +296,17 @@ const RESUMO_DOS_DOCUMENTOS: Record<string, string> = {
                       </select>
                     }
                     @case ('celular') {
-                      <input class="dr-campo__controle" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(11) 91234-5678" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
+                      <input class="dr-campo__controle" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(11) 91234-5678" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
                     }
                     @case ('documento') {
-                      <input class="dr-campo__controle" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="18" placeholder="CPF ou CNPJ" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
+                      <input class="dr-campo__controle" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="18" placeholder="CPF ou CNPJ" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" [value]="valor(c.nome)" (input)="digitarMascarado(c, $event)" (blur)="tocar(c.nome)" />
                     }
                     @case ('horario') {
                       @if (horarioLivre()) {
-                        <textarea class="dr-campo__controle dr-campo__controle--area" rows="3" maxlength="300" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" aria-labelledby="rotulo-horario" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))"></textarea>
+                        <textarea class="dr-campo__controle dr-campo__controle--area" rows="3" maxlength="300" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" aria-labelledby="rotulo-horario" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))"></textarea>
                         <button class="dr-botao dr-botao--contorno" type="button" data-horario-escolher (click)="escolherHorario()">Escolher os dias e as horas</button>
                       } @else {
-                        <div class="horario" role="group" aria-labelledby="rotulo-horario" data-horario>
+                        <div class="horario" role="group" aria-labelledby="rotulo-horario" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" data-horario>
                           @for (faixa of horario(); track $index; let i = $index) {
                             <div class="horario__faixa" data-faixa>
                               <div class="horario__dias" role="group" [attr.aria-label]="'Dias do horário ' + (i + 1)">
@@ -320,11 +320,11 @@ const RESUMO_DOS_DOCUMENTOS: Record<string, string> = {
                               <div class="horario__horas">
                                 <label class="horario__hora dr-campo__rotulo">
                                   Abre às
-                                  <input class="dr-campo__controle" type="time" [attr.data-de]="i" [value]="faixa.de" (input)="mudarHora(i, 'de', valorDe($event))" />
+                                  <input class="dr-campo__controle" type="time" [attr.data-de]="i" [attr.aria-label]="'Abre às (faixa ' + (i + 1) + ')'" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" [value]="faixa.de" (input)="mudarHora(i, 'de', valorDe($event))" />
                                 </label>
                                 <label class="horario__hora dr-campo__rotulo">
                                   Fecha às
-                                  <input class="dr-campo__controle" type="time" [attr.data-ate]="i" [value]="faixa.ate" (input)="mudarHora(i, 'ate', valorDe($event))" />
+                                  <input class="dr-campo__controle" type="time" [attr.data-ate]="i" [attr.aria-label]="'Fecha às (faixa ' + (i + 1) + ')'" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" [value]="faixa.ate" (input)="mudarHora(i, 'ate', valorDe($event))" />
                                 </label>
                               </div>
                               @if (horario().length > 1) {
@@ -339,13 +339,13 @@ const RESUMO_DOS_DOCUMENTOS: Record<string, string> = {
                       }
                     }
                     @default {
-                      <input class="dr-campo__controle" maxlength="150" autocomplete="off" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))" />
+                      <input class="dr-campo__controle" maxlength="150" autocomplete="off" [id]="'campo-' + c.nome" [attr.data-campo]="c.nome" [attr.aria-invalid]="invalido(c) ? 'true' : null" [attr.aria-describedby]="descricao(c)" [value]="valor(c.nome)" (input)="digitar(c.nome, valorDe($event))" />
                     }
                   }
                   @if (mensagemDoCampo(c); as texto) {
-                    <p class="dr-campo__erro" data-erro-campo>{{ texto }}</p>
+                    <p class="dr-campo__erro" [id]="'erro-' + c.nome" data-erro-campo>{{ texto }}</p>
                   } @else if (c.ajuda) {
-                    <p class="dr-campo__dica">{{ c.ajuda }}</p>
+                    <p class="dr-campo__dica" [id]="'dica-' + c.nome">{{ c.ajuda }}</p>
                   }
                 </div>
               }
@@ -388,6 +388,8 @@ export class AtivacaoPage {
   protected readonly horario = signal<FaixaDeHorario[]>([faixaVazia()]);
   // O rascunho escrito de outro jeito fica no texto livre até a pessoa escolher os dias e as horas
   protected readonly horarioLivre = signal(false);
+  // O horário que veio do servidor: fica no rascunho se nenhuma faixa estiver completa
+  private horarioSalvo = '';
   protected readonly carregando = signal(true);
   protected readonly erroCarga = signal<string | null>(null);
   protected readonly salvando = signal(false);
@@ -420,6 +422,7 @@ export class AtivacaoPage {
         if (r.documento) r.documento = mascararDocumento(r.documento);
         this.respostas.set(r);
         const escrito = r.horario_de_atendimento?.trim();
+        this.horarioSalvo = escrito ?? '';
         if (escrito) {
           const lido = lerHorario(escrito);
           if (lido) this.horario.set(lido);
@@ -470,7 +473,8 @@ export class AtivacaoPage {
   // O horário por dias e faixas: cada mudança remonta o texto que o servidor guarda (vazio enquanto alguma faixa estiver incompleta)
   private atualizarHorario(faixas: FaixaDeHorario[]): void {
     this.horario.set(faixas);
-    this.digitar('horario_de_atendimento', montarHorario(faixas));
+    // Só as faixas completas viram texto: a vazia ou pela metade não apaga o que já vale
+    this.digitar('horario_de_atendimento', montarHorario(faixas.filter((f) => erroDaFaixa(f) === null)));
   }
 
   protected marcarDia(faixa: number, dia: number, marcado: boolean): void {
@@ -514,6 +518,14 @@ export class AtivacaoPage {
     return null;
   }
 
+  // Liga o campo à sua dica e ao seu erro (o leitor de tela lê os dois ao entrar nele)
+  protected descricao(campo: CampoDaTela): string | null {
+    const ids: string[] = [];
+    if (this.mensagemDoCampo(campo)) ids.push('erro-' + campo.nome);
+    else if (campo.ajuda) ids.push('dica-' + campo.nome);
+    return ids.length > 0 ? ids.join(' ') : null;
+  }
+
   protected invalido(campo: CampoDaTela): boolean {
     return this.mensagemDoCampo(campo) !== null;
   }
@@ -525,18 +537,23 @@ export class AtivacaoPage {
     this.irParaOTitulo();
   }
 
-  // O rascunho do passo atual vai ao servidor se houver o que guardar (a falha não impede de sair: o que já foi salvo continua valendo)
+  // O rascunho do passo atual vai ao servidor se houver o que guardar; se o servidor recusar, a pessoa fica na tela com o erro (nada se perde em silêncio)
   protected continuarDepois(e: Event): void {
     e.preventDefault();
     const ir = () => void this.router.navigateByUrl('/conta/aguardando');
     const rascunho = this.respostasParaEnviar();
+    // O que está com formato errado (documento ou celular incompletos) fica fora: o servidor recusaria o rascunho todo
+    for (const c of this.camposDoPasso()) {
+      const v = rascunho[c.nome];
+      if (v && ((c.tipo === 'documento' && erroDoDocumento(v)) || (c.tipo === 'celular' && erroDoCelular(v)))) delete rascunho[c.nome];
+    }
     const escrito = Object.entries(rascunho).some(([campo, v]) => campo !== 'nicho' && !!v);
     if (!escrito || this.salvando()) {
       ir();
       return;
     }
     this.salvando.set(true);
-    this.servico.salvarAtivacao(rascunho).subscribe({ next: ir, error: ir });
+    this.servico.salvarAtivacao(rascunho).subscribe({ next: ir, error: (e: unknown) => this.falhou(e) });
   }
 
   // Cada passo salva o rascunho (o servidor guarda o que vier); o último passo salva e envia
@@ -584,6 +601,7 @@ export class AtivacaoPage {
     for (const [campo, valor] of Object.entries(this.respostas())) {
       if (valor && valor.trim()) saida[campo as CampoDoFormulario] = valor.trim();
     }
+    if (!saida.horario_de_atendimento && this.horarioSalvo && !this.horarioLivre()) saida.horario_de_atendimento = this.horarioSalvo;
     return saida;
   }
 

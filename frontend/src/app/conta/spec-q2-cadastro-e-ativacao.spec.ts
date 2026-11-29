@@ -275,6 +275,68 @@ describe('Ativação (Q2)', () => {
     expect(navegar).toHaveBeenCalledWith('/conta/aguardando');
   });
 
+  it('C14 "Continuar depois" não manda campo com formato errado e, se o servidor recusar, a pessoa fica na tela com o erro', () => {
+    const { el } = abrir();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    digitar(el, 'nome_da_clinica', 'Clínica Aurora');
+    digitar(el, 'documento', '1122');
+    el.querySelector<HTMLAnchorElement>('[data-continuar-depois]')!.click();
+    const r = http.expectOne('/api/conta/ativacao');
+    expect(r.request.body.respostas.documento).toBeUndefined();
+    expect(r.request.body.respostas.nome_da_clinica).toBe('Clínica Aurora');
+    r.flush({ detail: [{ loc: ['body', 'respostas', 'cidade'], msg: 'Value error, inválido' }] }, { status: 422, statusText: 'Unprocessable Entity' });
+    expect(navegar).not.toHaveBeenCalled();
+    expect(document.body.contains(el)).toBe(true);
+  });
+
+  it('C12 faixa vazia adicionada não apaga o horário salvo no "Continuar depois"', async () => {
+    const { f, el } = abrir('rascunho', { ...PASSO1, whatsapp: '5511912345678', conversas_por_dia: '10_a_30', horario_de_atendimento: 'Segunda a sexta, das 9h às 18h' });
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await submeter(f);
+    http.expectOne('/api/conta/ativacao').flush(formulario('rascunho'));
+    f.detectChanges();
+    el.querySelector<HTMLButtonElement>('[data-adicionar-faixa]')!.click();
+    f.detectChanges();
+    // a faixa nova (sábado) é completa; desmarca o sábado para ficar vazia
+    const sabado = el.querySelectorAll<HTMLElement>('[data-faixa]')[1].querySelector<HTMLInputElement>('[data-dia="5"]')!;
+    sabado.checked = false;
+    sabado.dispatchEvent(new Event('change'));
+    el.querySelector<HTMLAnchorElement>('[data-continuar-depois]')!.click();
+    const r = http.expectOne('/api/conta/ativacao');
+    expect(r.request.body.respostas.horario_de_atendimento).toBe('Segunda a sexta, das 9h às 18h');
+    r.flush(formulario('rascunho'));
+    expect(navegar).toHaveBeenCalledWith('/conta/aguardando');
+  });
+
+  it('acessibilidade: cada campo liga à dica e ao erro; o horário tem aria-invalid e rótulos por faixa', async () => {
+    const { f, el } = abrir();
+    expect(el.querySelector('[data-campo="documento"]')?.getAttribute('aria-describedby')).toBe('dica-documento');
+    expect(el.querySelector('#dica-documento')?.textContent).toContain('Digite só os números');
+    await submeter(f);
+    const nome = el.querySelector('[data-campo="nome_da_clinica"]')!;
+    expect(nome.getAttribute('aria-invalid')).toBe('true');
+    expect(nome.getAttribute('aria-describedby')).toBe('erro-nome_da_clinica');
+    expect(el.querySelector('#erro-nome_da_clinica')?.textContent).toContain('Digite o nome da clínica');
+    expect(el.querySelector('[data-campo="documento"]')?.getAttribute('aria-describedby')).toBe('erro-documento');
+    // horário
+    digitar(el, 'nome_da_clinica', 'A');
+    digitar(el, 'documento', '11.222.333/0001-81');
+    digitar(el, 'razao_social', 'B');
+    digitar(el, 'cidade', 'C');
+    await submeter(f);
+    http.expectOne('/api/conta/ativacao').flush(formulario('rascunho'));
+    f.detectChanges();
+    await submeter(f);
+    const grupo = el.querySelector('[data-horario]')!;
+    expect(grupo.getAttribute('aria-invalid')).toBe('true');
+    expect(grupo.getAttribute('aria-describedby')).toBe('erro-horario_de_atendimento');
+    expect(el.querySelector('[data-de="0"]')?.getAttribute('aria-invalid')).toBe('true');
+    el.querySelector<HTMLButtonElement>('[data-adicionar-faixa]')!.click();
+    f.detectChanges();
+    expect(el.querySelector('[data-de="1"]')?.getAttribute('aria-label')).toBe('Abre às (faixa 2)');
+    expect(el.querySelector('[data-ate="1"]')?.getAttribute('aria-label')).toBe('Fecha às (faixa 2)');
+  });
+
   describe('C12 horário por dias e faixas (o texto gravado e o contrato seguem os mesmos)', () => {
     it('monta e lê de volta o texto', () => {
       const faixas = [comDias([0, 1, 2, 3, 4], '09:00', '18:00'), comDias([5], '09:00', '13:30')];
