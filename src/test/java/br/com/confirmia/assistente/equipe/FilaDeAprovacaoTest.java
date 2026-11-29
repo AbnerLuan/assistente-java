@@ -114,7 +114,7 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 		assertThat(ficha.get("id").asLong()).isEqualTo(p.clienteId());
 		assertThat(ficha.get("respostas").get("razao_social").asString()).isEqualTo("Clínica Aurora Estética Ltda");
 		assertThat(ficha.get("respostas").get("documento").asString()).isEqualTo("11222333000181");
-		assertThat(ficha.get("respostas").get("whatsapp").asString()).isEqualTo("11912345678");
+		assertThat(ficha.get("respostas").get("whatsapp").asString()).isEqualTo("5511912345678");
 		assertThat(ficha.get("aceites")).hasSize(6);
 		assertThat(ficha.get("aceites_em_dia").asBoolean()).isTrue();
 		assertThat(ficha.get("aprovados_na_semana").asInt()).isZero();
@@ -355,5 +355,27 @@ class FilaDeAprovacaoTest extends BaseDaAtivacao {
 		assertThat(escalarNoCliente(aprovado.clienteId(), Long.class, "SELECT count(*) FROM painel_usuario")).isEqualTo(1L);
 		// no dia seguinte não há mais o que fazer
 		assertThat(ForaDoContexto.chamar(() -> parte.expurgar())).isEmpty();
+	}
+
+	@Test
+	void cau2_5_a_ficha_avisa_quando_o_whatsapp_ja_esta_em_outro_cadastro_e_nao_bloqueia() {
+		var a = novoPendente("a@clinica.com.br");
+		var b = novoPendente("b@clinica.com.br");
+		var c = novoPendente("c@clinica.com.br");
+		preencherEEnviar(a, "Clínica A");
+		preencherEEnviar(b, "Clínica B");
+		var outro = respostasCompletas("Clínica C");
+		outro.put("whatsapp", "(21) 99876-5432");
+		assertThat(status(salvarRascunho(c, outro))).isEqualTo(200);
+
+		var fichaA = corpo(obter("/api/equipe/cadastros/" + a.clienteId(), tokenDaEquipe()));
+		var avisos = fichaA.get("whatsapp_em_outros_cadastros");
+		assertThat(avisos).hasSize(1);
+		assertThat(avisos.get(0).get("id").asLong()).isEqualTo(b.clienteId());
+		assertThat(avisos.get(0).get("situacao").asString()).isEqualTo("pendente");
+		assertThat(corpo(obter("/api/equipe/cadastros/" + b.clienteId(), tokenDaEquipe())).get("whatsapp_em_outros_cadastros")).hasSize(1);
+		assertThat(corpo(obter("/api/equipe/cadastros/" + c.clienteId(), tokenDaEquipe())).get("whatsapp_em_outros_cadastros")).isEmpty();
+		// aviso, não bloqueio: aprovar o cadastro repetido continua valendo
+		assertThat(status(enviar("POST", "/api/equipe/cadastros/" + a.clienteId() + "/aprovar", tokenDaEquipe(), (String) null))).isEqualTo(200);
 	}
 }
