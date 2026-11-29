@@ -1,5 +1,5 @@
 // Spec A (cobrança): as telas da equipe (cobrança do cliente, planos e preços, prévia da régua). API simulada; dados sintéticos.
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
@@ -68,12 +68,20 @@ afterEach(() => {
   localStorage.clear();
 });
 
+// Spec K2: a tela lê também o nome do cliente (ficha do suporte) e os planos ativos (lista do plano na criação).
+function abrirCobranca(ficha: FichaDaCobranca): ComponentFixture<CobrancaDoClientePage> {
+  const f = TestBed.createComponent(CobrancaDoClientePage);
+  http.expectOne('/api/equipe/clientes/7/cobranca').flush(ficha);
+  http.expectOne('/api/equipe/suporte/clientes/7').flush({ cliente: { id: 7, nome: 'Studio Aurora', situacao: 'ativo', criado_em: null } });
+  http.expectOne('/api/equipe/planos').flush(PLANOS);
+  f.detectChanges();
+  return f;
+}
+
 describe('spec A: a tela Cobrança do cliente', () => {
   it('mostra o estado, o valor, o aviso da quarta cortesia e as ações', () => {
     preparar();
-    const f = TestBed.createComponent(CobrancaDoClientePage);
-    http.expectOne('/api/equipe/clientes/7/cobranca').flush(FICHA);
-    f.detectChanges();
+    const f = abrirCobranca(FICHA);
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('[data-estado]')?.textContent).toContain('teste');
     expect(el.querySelector('[data-valor-hoje]')?.textContent).toContain('297,00');
@@ -83,20 +91,20 @@ describe('spec A: a tela Cobrança do cliente', () => {
     expect(el.querySelector('[data-ligar-cartao]')).not.toBeNull();
   });
 
-  it('suspender sem motivo não chama a API e com motivo faz o POST e relê', () => {
+  it('suspender pede o motivo na confirmação: sem motivo não chama a API, com motivo faz o POST e relê', () => {
     preparar();
-    const f = TestBed.createComponent(CobrancaDoClientePage);
-    http.expectOne('/api/equipe/clientes/7/cobranca').flush(FICHA);
-    f.detectChanges();
+    const f = abrirCobranca(FICHA);
     const el = f.nativeElement as HTMLElement;
     (el.querySelector('[data-suspender]') as HTMLButtonElement).click();
     f.detectChanges();
-    expect(el.querySelector('[data-erro]')?.textContent).toContain('motivo');
+    (el.querySelector('[data-confirmar]') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el.querySelector('[data-erro-motivo]')?.textContent).toContain('motivo');
     http.expectNone('/api/equipe/clientes/7/assinatura/suspender');
-    const campo = el.querySelector('#cob-motivo') as HTMLInputElement;
+    const campo = el.querySelector('[data-motivo]') as HTMLInputElement;
     campo.value = 'pedido do cliente';
     campo.dispatchEvent(new Event('input'));
-    (el.querySelector('[data-suspender]') as HTMLButtonElement).click();
+    (el.querySelector('[data-confirmar]') as HTMLButtonElement).click();
     const pedido = http.expectOne('/api/equipe/clientes/7/assinatura/suspender');
     expect(pedido.request.body).toEqual({ motivo: 'pedido do cliente' });
     pedido.flush({ estado: 'suspensa' });
@@ -105,9 +113,7 @@ describe('spec A: a tela Cobrança do cliente', () => {
 
   it('sem assinatura mostra o formulário de criação', () => {
     preparar();
-    const f = TestBed.createComponent(CobrancaDoClientePage);
-    http.expectOne('/api/equipe/clientes/7/cobranca').flush({ assinatura: null, condicoes: [], pagamentos: [], eventos: [], cortesias_no_mes: 0 });
-    f.detectChanges();
+    const f = abrirCobranca({ assinatura: null, condicoes: [], pagamentos: [], eventos: [], cortesias_no_mes: 0 });
     expect((f.nativeElement as HTMLElement).querySelector('[data-sem-assinatura]')).not.toBeNull();
   });
 
@@ -115,13 +121,15 @@ describe('spec A: a tela Cobrança do cliente', () => {
     preparar();
     const f = TestBed.createComponent(CobrancaDoClientePage);
     http.expectOne('/api/equipe/clientes/7/cobranca').flush({ detail: 'master' }, { status: 403, statusText: 'Forbidden' });
+    http.expectOne('/api/equipe/suporte/clientes/7').flush({ detail: 'master' }, { status: 403, statusText: 'Forbidden' });
+    http.expectOne('/api/equipe/planos').flush({ detail: 'master' }, { status: 403, statusText: 'Forbidden' });
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('[data-erro]')?.textContent).toContain('master');
   });
 });
 
 describe('spec A: planos e preços e a prévia da régua', () => {
-  it('lista as versões com motivo e o vigente; criar versão exige o valor e o motivo', () => {
+  it('lista as versões com motivo e o vigente; criar versão exige o preço', () => {
     preparar();
     const f = TestBed.createComponent(PlanosPage);
     http.expectOne('/api/equipe/planos').flush(PLANOS);
@@ -131,7 +139,7 @@ describe('spec A: planos e preços e a prévia da régua', () => {
     expect(el.textContent).toContain('preço de teste');
     (el.querySelector('[data-novo-preco]') as HTMLButtonElement).click();
     f.detectChanges();
-    expect(el.querySelector('[data-erro]')?.textContent).toContain('valor');
+    expect(el.querySelector('[data-erro]')?.textContent).toContain('preço');
     http.expectNone('/api/equipe/planos/estetica-essencial/precos');
   });
 
