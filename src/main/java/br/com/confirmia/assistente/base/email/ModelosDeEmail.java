@@ -111,6 +111,11 @@ public final class ModelosDeEmail {
 				"Aviso automático.");
 	}
 
+	/** O alerta à equipe sobre um cliente (spec L, antes montado à mão em {@code AlertasDaEquipe}): o texto e o botão para a ficha. O assunto e a chave vêm prontos. */
+	public static Email alertaDaEquipe(String para, String assunto, String texto, String linkDaFicha, String chave) {
+		return montar(para, assunto, chave, "Cliente precisa de atenção", texto, "Abrir a ficha do cliente", linkDaFicha, "Aviso automático.");
+	}
+
 	/** Um aviso simples da cobrança (spec A, D16), à equipe ou ao responsável: título e texto já prontos, sem botão. Nunca leva documento, link de fatura nem dado de cartão. */
 	public static Email aviso(String para, String assunto, String chave, String titulo, String texto) {
 		return montar(para, assunto, chave, titulo, texto, null, null, "Aviso automático.");

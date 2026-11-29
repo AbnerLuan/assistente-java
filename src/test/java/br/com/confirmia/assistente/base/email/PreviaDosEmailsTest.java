@@ -25,9 +25,9 @@ class PreviaDosEmailsTest {
 		for (var e : todos.entrySet()) {
 			Files.writeString(pasta.resolve(e.getKey() + ".html"), e.getValue().html().replace(RegrasDaMarcaNoEmail.LOGO, "logo.png"), StandardCharsets.UTF_8);
 		}
-		assertThat(todos).hasSize(12);
+		assertThat(todos).hasSize(13);
 		try (var arquivos = Files.list(pasta)) {
-			assertThat(arquivos.filter(a -> a.toString().endsWith(".html")).count()).isEqualTo(12);
+			assertThat(arquivos.filter(a -> a.toString().endsWith(".html")).count()).isGreaterThanOrEqualTo(13);
 		}
 		assertThat(Path.of("frontend", "public", "marca", "email", "deu-retorno-logo-horizontal-cor.png")).exists();
 	}

@@ -64,7 +64,7 @@ public class AvisosDaCobranca {
 		try {
 			envio.enviar(ModelosDeEmail.aviso(para, "Deu Retorno: novo valor da sua assinatura", "cobranca:reajuste:" + assinaturaId + ":" + aPartirDe,
 					"Novo valor da assinatura", "O valor da sua assinatura passa a ser " + valor + " a partir do vencimento de " + aPartirDe.format(DATA)
-							+ ". Se tiver dúvida, responda este e-mail."),
+							+ ". Se tiver dúvida, fale com a gente: " + ModelosDeEmail.EMAIL_DE_CONTATO + "."),
 					Classe.OPERACAO);
 			return true;
 		}

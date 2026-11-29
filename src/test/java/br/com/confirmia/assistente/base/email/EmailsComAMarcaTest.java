@@ -30,6 +30,8 @@ class EmailsComAMarcaTest {
 		m.put("cadastroRecusado", ModelosDeEmail.cadastroRecusado("ana@exemplo.test", "Ana", "recusado:7"));
 		m.put("aviso",
 				ModelosDeEmail.aviso("equipe@exemplo.test", "Deu Retorno: aviso", "aviso:1", "Pagamento em atraso", "A cobrança de 2026-11 não foi paga."));
+		m.put("alertaDaEquipe", ModelosDeEmail.alertaDaEquipe("equipe@exemplo.test", "Deu Retorno: Marcenaria Aurora precisa de atenção",
+				"Cliente Marcenaria Aurora: WhatsApp desconectado.", "https://app.exemplo/admin/equipe/clientes/7", "alerta:7:desconectado:2026-11-29"));
 		return m;
 	}
 
@@ -44,8 +46,20 @@ class EmailsComAMarcaTest {
 				"contaAtivadaSemTeste"}) {
 			RegrasDaMarcaNoEmail.conferirLinkEmTexto(nome, todos().get(nome), LINK);
 		}
+		RegrasDaMarcaNoEmail.conferirLinkEmTexto("alertaDaEquipe", todos().get("alertaDaEquipe"), "https://app.exemplo/admin/equipe/clientes/7");
 		for (String nome : new String[]{"avisoDaCota", "limiteDeCadastros", "cadastroRecusado", "aviso"}) {
 			assertThat(todos().get(nome).html()).as(nome).doesNotContain("bgcolor=\"#FF5A36\"");
+		}
+	}
+
+	/** CAL.4 nos textos que quem chama passa ao modelo: nenhum literal de produção manda "responder" (o remetente é nao-responda@, sem reply_to garantido). */
+	@Test
+	void cal4_nenhum_texto_de_quem_chama_pede_resposta() throws java.io.IOException {
+		var pedidos = java.util.regex.Pattern.compile("\"[^\"\\n]*\\b[Rr]esponda (este|esta|essa|esse|a nós|à gente)\\b[^\"\\n]*\"");
+		try (var arquivos = java.nio.file.Files.walk(java.nio.file.Path.of("src", "main", "java"))) {
+			for (var arquivo : arquivos.filter(a -> a.toString().endsWith(".java")).toList()) {
+				assertThat(pedidos.matcher(java.nio.file.Files.readString(arquivo)).find()).as(arquivo.toString()).isFalse();
+			}
 		}
 	}
 
