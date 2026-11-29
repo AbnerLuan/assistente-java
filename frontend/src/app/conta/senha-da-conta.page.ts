@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { TelaEntrada } from '../shared/entrada/tela-entrada';
+import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
 import { ContaService } from './conta.service';
 import { lerTokenDoLink } from './hash-do-link';
 
@@ -9,40 +9,41 @@ import { lerTokenDoLink } from './hash-do-link';
 // pessoa entra pela tela de login.
 @Component({
   selector: 'app-senha-da-conta-page',
-  imports: [TelaEntrada, RouterLink],
+  imports: [MolduraDeEntrada, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-tela-entrada [titulo]="token ? 'Escolher nova senha' : 'Esqueci a senha'" subtitulo="Conta do Deu Retorno">
-      <section class="otz-card">
-        @if (pronto()) {
-          <div class="otz-estado" role="status" data-pronto>
-            <p class="otz-estado__titulo">{{ token ? 'Senha trocada' : 'Verifique seu e-mail' }}</p>
-            <p class="otz-estado__texto">
-              {{ token ? 'Entre com a senha nova.' : 'Se houver uma conta com esse e-mail, enviamos um link (vale por 1 hora).' }}
-            </p>
-            <a class="otz-botao" routerLink="/login">Ir para o login</a>
-          </div>
-        } @else {
-          <form class="otz-grade" novalidate (submit)="$event.preventDefault(); enviar()">
-            @if (erro(); as mensagem) {
-              <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro><span>{{ mensagem }}</span></div>
+    <app-moldura-de-entrada>
+      @if (pronto()) {
+        <div class="dr-cabecalho" role="status" data-pronto>
+          <h1 class="dr-titulo">{{ token ? 'Senha trocada' : 'Verifique seu e-mail' }}</h1>
+          <p class="dr-subtitulo">
+            {{ token ? 'Entre com a senha nova.' : 'Se houver uma conta com esse e-mail, enviamos um link (vale por 1 hora).' }}
+          </p>
+        </div>
+        <a class="dr-botao" routerLink="/login">Ir para o login</a>
+      } @else {
+        <div class="dr-cabecalho">
+          <h1 class="dr-titulo">{{ token ? 'Escolher nova senha' : 'Esqueci a senha' }}</h1>
+          <p class="dr-subtitulo">Conta do Deu Retorno</p>
+        </div>
+        <form class="dr-form" novalidate (submit)="$event.preventDefault(); enviar()">
+          @if (erro(); as mensagem) {
+            <p class="dr-aviso dr-aviso--erro" role="alert" data-erro>{{ mensagem }}</p>
+          }
+          <div class="dr-campo">
+            @if (token) {
+              <label class="dr-campo__rotulo" for="senha">Senha nova (de 10 a 128 caracteres)</label>
+              <input class="dr-campo__controle" id="senha" name="senha" type="password" autocomplete="new-password" [value]="valorDoCampo()" (input)="valorDoCampo.set(valor($event))" />
+            } @else {
+              <label class="dr-campo__rotulo" for="email">E-mail</label>
+              <input class="dr-campo__controle" id="email" name="email" type="email" autocomplete="email" autocapitalize="none" [value]="valorDoCampo()" (input)="valorDoCampo.set(valor($event))" />
             }
-            <div class="otz-campo">
-              @if (token) {
-                <label class="otz-campo__rotulo" for="senha">Senha nova (de 10 a 128 caracteres)</label>
-                <input class="otz-campo__controle" id="senha" name="senha" type="password" autocomplete="new-password" [value]="valorDoCampo()" (input)="valorDoCampo.set(valor($event))" />
-              } @else {
-                <label class="otz-campo__rotulo" for="email">E-mail</label>
-                <input class="otz-campo__controle" id="email" name="email" type="email" autocomplete="email" autocapitalize="none" [value]="valorDoCampo()" (input)="valorDoCampo.set(valor($event))" />
-              }
-            </div>
-            <div class="otz-secao__acoes">
-              <button class="otz-botao" type="submit" [disabled]="enviando()">{{ token ? 'Trocar a senha' : 'Enviar o link' }}</button>
-            </div>
-          </form>
-        }
-      </section>
-    </app-tela-entrada>
+          </div>
+          <button class="dr-botao" type="submit" [disabled]="enviando()" [attr.aria-busy]="enviando() ? 'true' : null">{{ token ? 'Trocar a senha' : 'Enviar o link' }}</button>
+        </form>
+        <p class="dr-nota dr-nota--centro"><a routerLink="/login">Voltar ao login</a></p>
+      }
+    </app-moldura-de-entrada>
   `,
 })
 export class SenhaDaContaPage {
