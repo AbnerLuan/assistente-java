@@ -120,6 +120,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/atualizacoes` | equipe: grupo Deu Retorno (ATENDIMENTO), com o selo "Novo": Atualizações | — (rota da spec H; 404 no PESSOAL) | `master` | — |
 | `/equipe/cores` | equipe: grupo Administração (ATENDIMENTO) e menu Conta da tela estreita: Cores do painel | — (rota da T2; 404 no PESSOAL) | `master` | — |
 | `/equipe/ia` | equipe: grupo Deu Retorno (ATENDIMENTO): Configurações da IA (regras fixas, modelos de segmento, ajustes padrão) | — (rota da I2; 404 no PESSOAL) | `master` | — |
+| `/equipe/membros` | equipe: grupo Deu Retorno (ATENDIMENTO): Membros da equipe (permissão de publicar a IA) | — (rota da I2c; 404 no PESSOAL) | `master` | — |
 | `/equipe/clientes/novo` | nenhum | — | `master` | Botão "Novo cliente" da tela de Clientes (D12) e item do menu Conta da tela estreita. |
 | `/equipe/clientes/aceite` | nenhum | — | `master` | Botão "Registrar aceite" da tela de Clientes (D12). |
 | `/equipe/clientes/:id` | nenhum | `suporte.ativo` | `master` | Linha da lista de Clientes (ficha do cliente). |
@@ -127,6 +128,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/clientes/:id/conversas` | nenhum | `suporte.ativo` | `master` | Aba "Conversas" da ficha do cliente (spec O4): a tela de Atendimento no contexto do cliente, pelo acesso de ver da F4; `?estado=aguardando` abre no filtro "Esperando a equipe". |
 | `/equipe/clientes/:id/conversas/:id` | nenhum | `suporte.ativo` | `master` | A conversa aberta dentro da aba "Conversas" (só leitura). |
 | `/equipe/clientes/:id/indicadores` | nenhum | `suporte.ativo` | `master` | Aba "Indicadores" da ficha do cliente (spec O4): a Visão geral no contexto do cliente, com a Saúde do sistema. |
+| `/equipe/clientes/:id/whatsapp-e-ia` | nenhum | `suporte.ativo` | `master` | Aba "WhatsApp e IA" da ficha do cliente (spec O3): abre a página do número pelo "ver como". |
 | `/equipe/clientes/:id/cobranca` | nenhum | — | `master` | Link "Cobrança do cliente" da ficha do cliente. |
 | `/equipe/cadastros/:id` | nenhum | — | `master` | Botão "Abrir ficha" da fila de Cadastros. |
 
