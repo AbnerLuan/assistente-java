@@ -100,13 +100,15 @@ public class EdicaoDasCamadas {
 			+ "mensagem_transferencia, ajustes::text AS ajustes, " + iso("publicado_em") + " AS em, " + quem("publicado_por") + " AS quem, motivo";
 
 	public List<VersaoDoModelo> historicoDoSegmento(String segmento) {
-		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT " + COLUNAS_DO_MODELO + " FROM equipe.ia_modelo_segmento_versao WHERE segmento = ? ORDER BY versao DESC")
-				.param(segmento).query(MODELO).list());
+		return ContextoDoCliente.naCamadaDaEquipe(
+				() -> jdbc.sql("SELECT " + COLUNAS_DO_MODELO + " FROM equipe.ia_modelo_segmento_versao WHERE segmento = ? ORDER BY versao DESC")
+						.param(segmento).query(MODELO).list());
 	}
 
 	public Optional<VersaoDoModelo> versaoDoSegmento(String segmento, int versao) {
-		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("SELECT " + COLUNAS_DO_MODELO + " FROM equipe.ia_modelo_segmento_versao WHERE segmento = ? AND versao = ?")
-				.params(segmento, versao).query(MODELO).optional());
+		return ContextoDoCliente
+				.naCamadaDaEquipe(() -> jdbc.sql("SELECT " + COLUNAS_DO_MODELO + " FROM equipe.ia_modelo_segmento_versao WHERE segmento = ? AND versao = ?")
+						.params(segmento, versao).query(MODELO).optional());
 	}
 
 	public Optional<VersaoDoModelo> ultimaDoSegmento(String segmento) {
@@ -116,15 +118,17 @@ public class EdicaoDasCamadas {
 
 	/** Os segmentos que têm versão publicada ou rascunho, por chave; {@code reservado} fica de fora (a linha dos ajustes padrão). */
 	public List<SegmentoNaLista> segmentos(String reservado) {
-		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("""
-				SELECT s.segmento, u.nome, u.versao, EXISTS (SELECT 1 FROM equipe.ia_rascunho r WHERE r.camada = 'segmento:' || s.segmento) AS com_rascunho
-				FROM (SELECT segmento FROM equipe.ia_modelo_segmento_versao
-				      UNION SELECT substring(camada FROM 10) FROM equipe.ia_rascunho WHERE camada LIKE 'segmento:%') s
-				LEFT JOIN LATERAL (SELECT v.nome, v.versao FROM equipe.ia_modelo_segmento_versao v WHERE v.segmento = s.segmento ORDER BY v.versao DESC LIMIT 1) u ON true
-				WHERE s.segmento <> ? ORDER BY s.segmento""").param(reservado).query((rs, i) -> {
-			int versao = rs.getInt("versao");
-			return new SegmentoNaLista(rs.getString("segmento"), rs.getString("nome"), rs.wasNull() ? null : versao, rs.getBoolean("com_rascunho"));
-		}).list());
+		return ContextoDoCliente.naCamadaDaEquipe(() -> jdbc
+				.sql("""
+						SELECT s.segmento, u.nome, u.versao, EXISTS (SELECT 1 FROM equipe.ia_rascunho r WHERE r.camada = 'segmento:' || s.segmento) AS com_rascunho
+						FROM (SELECT segmento FROM equipe.ia_modelo_segmento_versao
+						      UNION SELECT substring(camada FROM 10) FROM equipe.ia_rascunho WHERE camada LIKE 'segmento:%') s
+						LEFT JOIN LATERAL (SELECT v.nome, v.versao FROM equipe.ia_modelo_segmento_versao v WHERE v.segmento = s.segmento ORDER BY v.versao DESC LIMIT 1) u ON true
+						WHERE s.segmento <> ? ORDER BY s.segmento""")
+				.param(reservado).query((rs, i) -> {
+					int versao = rs.getInt("versao");
+					return new SegmentoNaLista(rs.getString("segmento"), rs.getString("nome"), rs.wasNull() ? null : versao, rs.getBoolean("com_rascunho"));
+				}).list());
 	}
 
 	/**
@@ -138,7 +142,8 @@ public class EdicaoDasCamadas {
 			var porCliente = new LinkedHashMap<String, Integer>();
 			for (long id : clientes) {
 				var doCliente = ContextoDoCliente.entrarNoCliente(new IdDoCliente(id),
-						() -> jdbc.sql("SELECT nicho, count(*) AS n FROM atendimento_config WHERE nicho IS NOT NULL GROUP BY nicho").query((rs, i) -> Map.entry(rs.getString(1), rs.getInt(2)))
+						() -> jdbc.sql("SELECT nicho, count(*) AS n FROM atendimento_config WHERE nicho IS NOT NULL GROUP BY nicho")
+								.query((rs, i) -> Map.entry(rs.getString(1), rs.getInt(2)))
 								.list());
 				for (var linha : doCliente) {
 					numeros.merge(linha.getKey(), linha.getValue(), Integer::sum);
@@ -162,7 +167,8 @@ public class EdicaoDasCamadas {
 	public void gravarRascunho(String camada, String conteudoJson, @Nullable Integer baseVersao, java.time.OffsetDateTime agora, long membroId) {
 		ContextoDoCliente.naCamadaDaEquipe(() -> jdbc.sql("INSERT INTO equipe.ia_rascunho (camada, conteudo, base_versao, atualizado_em, atualizado_por) "
 				+ "VALUES (?, ?::jsonb, ?, ?, ?) ON CONFLICT (camada) DO UPDATE SET conteudo = EXCLUDED.conteudo, base_versao = EXCLUDED.base_versao, "
-				+ "atualizado_em = EXCLUDED.atualizado_em, atualizado_por = EXCLUDED.atualizado_por").params(camada, conteudoJson, baseVersao, agora, membroId).update());
+				+ "atualizado_em = EXCLUDED.atualizado_em, atualizado_por = EXCLUDED.atualizado_por").params(camada, conteudoJson, baseVersao, agora, membroId)
+				.update());
 	}
 
 	public void apagarRascunho(String camada) {

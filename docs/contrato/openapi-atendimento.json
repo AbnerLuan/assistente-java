@@ -11747,6 +11747,1316 @@
     "summary": "Gravar Tema Da Equipe"
    }
   },
+  "/api/equipe/ia/regras-fixas": {
+   "get": {
+    "description": "As regras fixas da IA (spec I2): a versão publicada, o rascunho e se quem pergunta pode publicar. Só a equipe.",
+    "operationId": "api_equipe_ia_regras_fixas_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/regras-fixas/rascunho": {
+   "put": {
+    "description": "Salva o rascunho (só o administrador; 403 administrador aos demais).",
+    "operationId": "api_equipe_ia_regras_fixas_rascunho_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "RascunhoDasRegrasIn",
+        "type": "object",
+        "properties": {
+         "texto": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "base_versao": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "required": true
+    }
+   },
+   "delete": {
+    "description": "Descarta o rascunho (só o administrador).",
+    "operationId": "api_equipe_ia_regras_fixas_rascunho_delete",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/regras-fixas/previa": {
+   "post": {
+    "description": "Um contexto de exemplo montado com o texto da tela; só calcula, nada é gravado.",
+    "operationId": "api_equipe_ia_regras_fixas_previa_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "PreviaDasRegrasIn",
+        "type": "object",
+        "properties": {
+         "texto": {
+          "type": "string",
+          "maxLength": 20000
+         }
+        },
+        "required": [
+         "texto"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/ia/regras-fixas/publicar": {
+   "post": {
+    "description": "Publica uma versão nova com o motivo; vale para todos na resposta seguinte. Só o administrador. 409 versao_mudou se outra versão saiu depois do rascunho; no modelo, 409 texto_pendente com trecho entre colchetes sem confirmar_texto_pendente.",
+    "operationId": "api_equipe_ia_regras_fixas_publicar_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "409": {
+      "description": "Versão mudou ou texto pendente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "PublicarRegrasIn",
+        "type": "object",
+        "properties": {
+         "texto": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "base_versao": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "texto",
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/ia/regras-fixas/versoes": {
+   "get": {
+    "description": "O histórico de versões, da mais nova para a mais antiga.",
+    "operationId": "api_equipe_ia_regras_fixas_versoes_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/regras-fixas/versoes/{versao}": {
+   "get": {
+    "description": "Uma versão com o conteúdo completo.",
+    "operationId": "api_equipe_ia_regras_fixas_versoes_versao_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "versao",
+      "required": true,
+      "schema": {
+       "title": "Versao",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/regras-fixas/versoes/{versao}/voltar": {
+   "post": {
+    "description": "Publica uma versão nova igual à escolhida (nada se apaga). Só o administrador.",
+    "operationId": "api_equipe_ia_regras_fixas_versoes_versao_voltar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "versao",
+      "required": true,
+      "schema": {
+       "title": "Versao",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "409": {
+      "description": "Versão mudou ou texto pendente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "VoltarVersaoIn",
+        "type": "object",
+        "properties": {
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "confirmar_texto_pendente": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/ia/segmentos": {
+   "get": {
+    "description": "Os modelos de segmento (spec I2): chave, nome, versão publicada, se há rascunho e quantos clientes e números usam. Só a equipe.",
+    "operationId": "api_equipe_ia_segmentos_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/segmentos/{segmento}": {
+   "get": {
+    "description": "Um modelo de segmento (spec I2): a versão publicada, o rascunho e o uso. Só a equipe; 404 sem versão nem rascunho.",
+    "operationId": "api_equipe_ia_segmentos_segmento_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "segmento",
+      "required": true,
+      "schema": {
+       "title": "Segmento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/segmentos/{segmento}/rascunho": {
+   "put": {
+    "description": "Salva o rascunho (só o administrador; 403 administrador aos demais).",
+    "operationId": "api_equipe_ia_segmentos_segmento_rascunho_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "segmento",
+      "required": true,
+      "schema": {
+       "title": "Segmento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "RascunhoDoModeloIn",
+        "type": "object",
+        "properties": {
+         "nome": {
+          "type": "string",
+          "maxLength": 80
+         },
+         "regras": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "instrucoes": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "mensagem_transferencia": {
+          "type": "string",
+          "maxLength": 500
+         },
+         "base_secoes": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+           "type": "object",
+           "properties": {
+            "chave": {
+             "type": "string",
+             "maxLength": 40
+            },
+            "titulo": {
+             "type": "string",
+             "maxLength": 80
+            },
+            "texto": {
+             "type": "string",
+             "maxLength": 20000
+            }
+           }
+          }
+         },
+         "retomadas": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+           "type": "object",
+           "properties": {
+            "apos_dias": {
+             "type": "integer"
+            },
+            "texto": {
+             "type": "string",
+             "maxLength": 500
+            }
+           }
+          }
+         },
+         "ajustes": {
+          "type": "object"
+         },
+         "base_versao": {
+          "type": "integer"
+         }
+        }
+       }
+      }
+     },
+     "required": true
+    }
+   },
+   "delete": {
+    "description": "Descarta o rascunho (só o administrador).",
+    "operationId": "api_equipe_ia_segmentos_segmento_rascunho_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "segmento",
+      "required": true,
+      "schema": {
+       "title": "Segmento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/segmentos/{segmento}/previa": {
+   "post": {
+    "description": "Um contexto de exemplo montado com o texto da tela; só calcula, nada é gravado.",
+    "operationId": "api_equipe_ia_segmentos_segmento_previa_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "segmento",
+      "required": true,
+      "schema": {
+       "title": "Segmento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "PreviaDoModeloIn",
+        "type": "object",
+        "properties": {
+         "nome": {
+          "type": "string",
+          "maxLength": 80
+         },
+         "regras": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "instrucoes": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "mensagem_transferencia": {
+          "type": "string",
+          "maxLength": 500
+         },
+         "base_secoes": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+           "type": "object",
+           "properties": {
+            "chave": {
+             "type": "string",
+             "maxLength": 40
+            },
+            "titulo": {
+             "type": "string",
+             "maxLength": 80
+            },
+            "texto": {
+             "type": "string",
+             "maxLength": 20000
+            }
+           }
+          }
+         },
+         "retomadas": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+           "type": "object",
+           "properties": {
+            "apos_dias": {
+             "type": "integer"
+            },
+            "texto": {
+             "type": "string",
+             "maxLength": 500
+            }
+           }
+          }
+         },
+         "ajustes": {
+          "type": "object"
+         }
+        }
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/ia/segmentos/{segmento}/publicar": {
+   "post": {
+    "description": "Publica uma versão nova com o motivo; vale para todos na resposta seguinte. Só o administrador. 409 versao_mudou se outra versão saiu depois do rascunho; no modelo, 409 texto_pendente com trecho entre colchetes sem confirmar_texto_pendente.",
+    "operationId": "api_equipe_ia_segmentos_segmento_publicar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "segmento",
+      "required": true,
+      "schema": {
+       "title": "Segmento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "409": {
+      "description": "Versão mudou ou texto pendente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "PublicarModeloIn",
+        "type": "object",
+        "properties": {
+         "nome": {
+          "type": "string",
+          "maxLength": 80
+         },
+         "regras": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "instrucoes": {
+          "type": "string",
+          "maxLength": 20000
+         },
+         "mensagem_transferencia": {
+          "type": "string",
+          "maxLength": 500
+         },
+         "base_secoes": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+           "type": "object",
+           "properties": {
+            "chave": {
+             "type": "string",
+             "maxLength": 40
+            },
+            "titulo": {
+             "type": "string",
+             "maxLength": 80
+            },
+            "texto": {
+             "type": "string",
+             "maxLength": 20000
+            }
+           }
+          }
+         },
+         "retomadas": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+           "type": "object",
+           "properties": {
+            "apos_dias": {
+             "type": "integer"
+            },
+            "texto": {
+             "type": "string",
+             "maxLength": 500
+            }
+           }
+          }
+         },
+         "ajustes": {
+          "type": "object"
+         },
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "base_versao": {
+          "type": "integer"
+         },
+         "confirmar_texto_pendente": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "nome",
+         "regras",
+         "mensagem_transferencia",
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/ia/segmentos/{segmento}/versoes": {
+   "get": {
+    "description": "O histórico de versões, da mais nova para a mais antiga.",
+    "operationId": "api_equipe_ia_segmentos_segmento_versoes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "segmento",
+      "required": true,
+      "schema": {
+       "title": "Segmento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/segmentos/{segmento}/versoes/{versao}": {
+   "get": {
+    "description": "Uma versão com o conteúdo completo.",
+    "operationId": "api_equipe_ia_segmentos_segmento_versoes_versao_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "segmento",
+      "required": true,
+      "schema": {
+       "title": "Segmento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "versao",
+      "required": true,
+      "schema": {
+       "title": "Versao",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   }
+  },
+  "/api/equipe/ia/segmentos/{segmento}/versoes/{versao}/voltar": {
+   "post": {
+    "description": "Publica uma versão nova igual à escolhida (nada se apaga). Só o administrador.",
+    "operationId": "api_equipe_ia_segmentos_segmento_versoes_versao_voltar_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "segmento",
+      "required": true,
+      "schema": {
+       "title": "Segmento",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "versao",
+      "required": true,
+      "schema": {
+       "title": "Versao",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "404": {
+      "description": "Segmento ou versão inexistente"
+     },
+     "409": {
+      "description": "Versão mudou ou texto pendente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "VoltarVersaoIn",
+        "type": "object",
+        "properties": {
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "confirmar_texto_pendente": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/equipe/ia/ajustes-padrao": {
+   "get": {
+    "description": "Os ajustes padrão da IA (spec I2): valores em vigor, campos com explicação e limites, modelos e histórico. PUT publica uma versão nova (motivo obrigatório; só o administrador).",
+    "operationId": "api_equipe_ia_ajustes_padrao_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA"
+   },
+   "put": {
+    "description": "Os ajustes padrão da IA (spec I2): valores em vigor, campos com explicação e limites, modelos e histórico. PUT publica uma versão nova (motivo obrigatório; só o administrador).",
+    "operationId": "api_equipe_ia_ajustes_padrao_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; gravar e publicar, só o administrador"
+     },
+     "409": {
+      "description": "Versão mudou ou texto pendente"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurações da IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "AjustesPadraoIn",
+        "type": "object",
+        "properties": {
+         "ajustes": {
+          "type": "object"
+         },
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         },
+         "base_versao": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "ajustes",
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
   "/saude": {
    "get": {
     "operationId": "saude_saude_get",

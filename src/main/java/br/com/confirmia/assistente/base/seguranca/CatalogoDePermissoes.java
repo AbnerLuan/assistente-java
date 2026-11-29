@@ -233,7 +233,27 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/assinatura/reativar", "POST /api/equipe/clientes/{id}/assinatura/cancelar", "GET /api/equipe/cobranca/previa",
 				"POST /api/equipe/clientes/{id}/assinatura/asaas", "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar",
 				// Spec T2: a paleta do painel da equipe (uma só para a instalação)
-				"GET /api/equipe/tema", "PUT /api/equipe/tema");
+				"GET /api/equipe/tema", "PUT /api/equipe/tema",
+				// Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão); gravar e publicar só o administrador, conferido no código
+				"GET /api/equipe/ia/regras-fixas",
+				"PUT /api/equipe/ia/regras-fixas/rascunho",
+				"DELETE /api/equipe/ia/regras-fixas/rascunho",
+				"POST /api/equipe/ia/regras-fixas/previa",
+				"POST /api/equipe/ia/regras-fixas/publicar",
+				"GET /api/equipe/ia/regras-fixas/versoes",
+				"GET /api/equipe/ia/regras-fixas/versoes/{versao}",
+				"POST /api/equipe/ia/regras-fixas/versoes/{versao}/voltar",
+				"GET /api/equipe/ia/segmentos",
+				"GET /api/equipe/ia/segmentos/{segmento}",
+				"PUT /api/equipe/ia/segmentos/{segmento}/rascunho",
+				"DELETE /api/equipe/ia/segmentos/{segmento}/rascunho",
+				"POST /api/equipe/ia/segmentos/{segmento}/previa",
+				"POST /api/equipe/ia/segmentos/{segmento}/publicar",
+				"GET /api/equipe/ia/segmentos/{segmento}/versoes",
+				"GET /api/equipe/ia/segmentos/{segmento}/versoes/{versao}",
+				"POST /api/equipe/ia/segmentos/{segmento}/versoes/{versao}/voltar",
+				"GET /api/equipe/ia/ajustes-padrao",
+				"PUT /api/equipe/ia/ajustes-padrao");
 		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
 				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(

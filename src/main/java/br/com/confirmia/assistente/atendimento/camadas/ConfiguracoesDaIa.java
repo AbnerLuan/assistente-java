@@ -65,17 +65,23 @@ public class ConfiguracoesDaIa {
 	}
 
 	static final List<Ajuste> AJUSTES = List.of(
-			new Ajuste("ia_modelo", "Modelo de IA", "O modelo que responde aos clientes de quem não escolheu outro.", "modelo", null, null, IaNaNuvem.MODELO_PADRAO),
-			new Ajuste("limite_diario_usd", "Limite diário de custo (US$)", "Quanto a IA pode gastar por dia em cada número; passou, ela para até o dia seguinte.", "decimal", 0, null,
+			new Ajuste("ia_modelo", "Modelo de IA", "O modelo que responde aos clientes de quem não escolheu outro.", "modelo", null, null,
+					IaNaNuvem.MODELO_PADRAO),
+			new Ajuste("limite_diario_usd", "Limite diário de custo (US$)",
+					"Quanto a IA pode gastar por dia em cada número; passou, ela para até o dia seguinte.", "decimal", 0, null,
 					1.0),
-			new Ajuste("agrupamento_s", "Tempo para juntar mensagens (segundos)", "Quanto a IA espera o cliente terminar de escrever antes de responder tudo de uma vez.",
+			new Ajuste("agrupamento_s", "Tempo para juntar mensagens (segundos)",
+					"Quanto a IA espera o cliente terminar de escrever antes de responder tudo de uma vez.",
 					"inteiro", 2, 120, 8),
-			new Ajuste("carencia_s", "Espera depois que uma pessoa responde (segundos)", "Quanto a IA espera depois de uma pessoa da empresa escrever, antes de voltar a responder.",
+			new Ajuste("carencia_s", "Espera depois que uma pessoa responde (segundos)",
+					"Quanto a IA espera depois de uma pessoa da empresa escrever, antes de voltar a responder.",
 					"inteiro", 0, 1800, 120),
-			new Ajuste("retorno_ia_min", "Tempo para a IA voltar (minutos)", "Depois que uma pessoa assume a conversa, em quanto tempo sem resposta a IA volta a atender.",
+			new Ajuste("retorno_ia_min", "Tempo para a IA voltar (minutos)",
+					"Depois que uma pessoa assume a conversa, em quanto tempo sem resposta a IA volta a atender.",
 					"inteiro", 1, 1440, 30),
 			new Ajuste("max_respostas_hora", "Respostas por hora", "O máximo de respostas da IA por hora em cada número.", "inteiro", 1, 500, 30),
-			new Ajuste("max_turnos_ia", "Turnos por conversa", "Quantas vezes seguidas a IA responde numa conversa antes de passar para uma pessoa.", "inteiro", 2, 50, 12));
+			new Ajuste("max_turnos_ia", "Turnos por conversa", "Quantas vezes seguidas a IA responde numa conversa antes de passar para uma pessoa.", "inteiro",
+					2, 50, 12));
 
 	private final CamadasDaIa camadas;
 	private final EdicaoDasCamadas edicao;
@@ -84,7 +90,8 @@ public class ConfiguracoesDaIa {
 	private final ClienteAnthropicModelos modelos;
 	private final Clock relogio;
 
-	ConfiguracoesDaIa(CamadasDaIa camadas, EdicaoDasCamadas edicao, PublicacaoDasCamadas publicacao, EscolhaDoProvedor provedor, ClienteAnthropicModelos modelos,
+	ConfiguracoesDaIa(CamadasDaIa camadas, EdicaoDasCamadas edicao, PublicacaoDasCamadas publicacao, EscolhaDoProvedor provedor,
+			ClienteAnthropicModelos modelos,
 			Clock relogio) {
 		this.camadas = camadas;
 		this.edicao = edicao;
@@ -271,7 +278,8 @@ public class ConfiguracoesDaIa {
 	}
 
 	private static Config exemplo(String instrucoes, String base) {
-		return new Config(0L, "desligado", 0L, 1.0, 8, 120, 30, "{}", "America/Sao_Paulo", 30, 12, "", 10, "", "", instrucoes, base, "", "atendimento", "[]", null, null, null);
+		return new Config(0L, "desligado", 0L, 1.0, 8, 120, 30, "{}", "America/Sao_Paulo", 30, 12, "", 10, "", "", instrucoes, base, "", "atendimento", "[]",
+				null, null, null);
 	}
 
 	private static Map<String, Object> previa(List<Map<String, Object>> system) {
@@ -640,8 +648,10 @@ public class ConfiguracoesDaIa {
 		}
 		ObjectNode validos = ajustes(enviados, true);
 		conferirBase(inteiroOuNulo(corpo, "base_versao"), edicao.ultimaDoSegmento(SEGMENTO_DOS_AJUSTES).map(VersaoDoModelo::versao).orElse(null));
-		publicacao.publicarSegmento(SEGMENTO_DOS_AJUSTES, new ModeloParaPublicar("Ajustes padrão", "Esta linha só guarda os ajustes padrão da IA; não é um segmento.", "", "[]",
-				"[]", "", validos.toString()), motivo, membro.membroId());
+		publicacao.publicarSegmento(SEGMENTO_DOS_AJUSTES,
+				new ModeloParaPublicar("Ajustes padrão", "Esta linha só guarda os ajustes padrão da IA; não é um segmento.", "", "[]",
+						"[]", "", validos.toString()),
+				motivo, membro.membroId());
 		return ajustesPadrao(membro);
 	}
 }
