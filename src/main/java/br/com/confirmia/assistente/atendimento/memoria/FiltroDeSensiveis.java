@@ -38,11 +38,11 @@ public final class FiltroDeSensiveis {
 			"pressao arterial", "cancer", "tumor",
 			"hepatite", "depress", "ansiedad", "transtorno", "bipolar", "esquizofren", "autis", "tdah", "epilep", "asma", "bronquite", "rinite", "dermatite",
 			"psoriase",
-			"rosacea", "vitiligo", "melasma", "acne", "doenc", "doent", "diagnostic", "sintoma", "medicament", "remedio", "medicacao", "antibiotic",
+			"rosacea", "vitiligo", "doenc", "doent", "diagnostic", "sintoma", "medicament", "remedio", "medicacao", "antibiotic",
 			"anticoncepcional",
 			"tratamento medico", "cirurgi", "cirurgic", "internad", "internac", "hospital", "exame", "laudo", "biopsia", "quimioterapia", "radioterapia",
 			"enxaqueca",
-			"colesterol", "insulina", "tireoid", "lupus", "queloide", "cicatrizacao", "pele sensivel", "sensibilidade", "problema de saude", "condicao medica",
+			"colesterol", "insulina", "tireoid", "lupus", "queloide", "cicatrizacao", "sensibilidade", "problema de saude", "condicao medica",
 			"deficiencia",
 			"cadeirante", "tabagis", "dependencia quimica", "usa droga", "uso de droga", "psiquiatr", "psicolog", "prontuario",
 			// documento
