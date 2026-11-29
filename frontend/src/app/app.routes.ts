@@ -149,6 +149,12 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/configurar.page').then((m) => m.ConfigurarPage),
       },
       {
+        path: 'ia-avancada',
+        title: 'IA (avançado)',
+        data: { funcao: 'cliente_config' },
+        loadComponent: () => import('./cliente/ia-avancada.page').then((m) => m.IaAvancadaPage),
+      },
+      {
         path: 'whatsapp',
         title: 'Meu WhatsApp',
         data: { funcao: 'numeros' },

@@ -61,7 +61,10 @@ export class AcessoPage {
 }
 
 // Spec K1, G4: onde a aba abre (lista fechada; qualquer outro valor cai no Início do cliente)
-const DESTINOS = new Map([['configurar', '/cliente/configurar']]);
+const DESTINOS = new Map([
+  ['configurar', '/cliente/configurar'],
+  ['ia', '/cliente/ia-avancada'],
+]);
 
 function lerDestino(fragmento: string): string {
   return new URLSearchParams(fragmento.replace(/^#/, '')).get('ir') ?? '';

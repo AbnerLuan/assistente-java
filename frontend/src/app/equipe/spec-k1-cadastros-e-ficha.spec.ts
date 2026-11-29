@@ -389,6 +389,7 @@ describe('"Ver como" com destino (K1)', () => {
   it('CAK1.3: a aba lê o destino da lista fechada e cai no Início para qualquer outro valor', () => {
     for (const [hash, esperado] of [
       ['#acesso=tok&ir=configurar', '/cliente/configurar'],
+      ['#acesso=tok&ir=ia', '/cliente/ia-avancada'],
       ['#acesso=tok&ir=constructor', '/cliente'],
       ['#acesso=tok&ir=//outro.site', '/cliente'],
       ['#acesso=tok', '/cliente'],

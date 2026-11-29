@@ -217,6 +217,17 @@ const RESUMO_MAXIMO = 500;
           }
         </section>
 
+        <section class="otz-card" aria-labelledby="ficha-ia" data-bloco="ia-avancada">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-ia">IA (avançado)</h2></div>
+          <p>Prévia do contexto completo, instruções e base, ajustes próprios, o modelo do segmento (versão nova disponível e "Aplicar") e o histórico de alterações.</p>
+          <div class="otz-secao__acoes">
+            <button type="button" class="otz-botao" data-abrir-ia [disabled]="verComo.abrindo() !== null" (click)="verComo.abrir(clienteId, 'ia')">
+              Abrir IA (avançado)
+            </button>
+          </div>
+          <p class="otz-campo__ajuda">Abre o "Ver como" do cliente nesta tela. Para salvar instruções e base ou aplicar o modelo, passe a editar na faixa do topo.</p>
+        </section>
+
         <section class="otz-card" aria-labelledby="ficha-limites" data-bloco="limites">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-limites">Limites e avisos</h2></div>
           @if (f.resumo; as r) {
