@@ -145,6 +145,8 @@ const PRINCIPAL_ATENDIMENTO = [
 ];
 // Spec U3, D12 e K3: o grupo "Deu Retorno" (a equipe) abre a barra, com "Cores do painel" junto; Clientes só com a chave do suporte (status.recursos.suporte)
 const DEU_RETORNO = [
+  // Spec O, O4: a fila única de todos os clientes, logo depois de Clientes (que só aparece com a chave do suporte)
+  ['Esperando a equipe (todos os clientes)', '/equipe/esperando', 'pi-clock'],
   ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
   ['Planos e preços', '/equipe/planos', 'pi-tag'],
   ['Prévia dos avisos de cobrança', '/equipe/cobranca/previa', 'pi-calendar'],

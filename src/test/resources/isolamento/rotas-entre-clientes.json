@@ -513,6 +513,15 @@
   "GET /api/cliente/inicio": {
    "classe": "global"
   },
+  "GET /api/cliente/indicadores": {
+   "classe": "lista"
+  },
+  "GET /api/cliente/indicadores.csv": {
+   "classe": "lista"
+  },
+  "GET /api/cliente/indicadores/por-atendente": {
+   "classe": "lista"
+  },
   "GET /api/cliente/painel": {
    "classe": "global"
   },
@@ -610,6 +619,9 @@
    "classe": "equipe"
   },
   "POST /api/equipe/suporte/clientes/{id}/atendimentos": {
+   "classe": "equipe"
+  },
+  "GET /api/equipe/esperando": {
    "classe": "equipe"
   },
   "GET /api/equipe/acesso-atual": {

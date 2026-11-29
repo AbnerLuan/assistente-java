@@ -123,7 +123,8 @@ public final class CatalogoDePermissoes {
 		adicionar(funcoes, "atendimento_indicadores", "Visão geral do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/indicadores", "GET /api/atendimento/indicadores/sem-resposta",
-						"GET /api/atendimento/indicadores.csv", "GET /api/cliente/inicio"),
+						"GET /api/atendimento/indicadores.csv", "GET /api/cliente/inicio", "GET /api/cliente/indicadores", "GET /api/cliente/indicadores.csv",
+						"GET /api/cliente/indicadores/por-atendente"),
 				rotas());
 		adicionar(funcoes, "atendimento_conversas", "Conversas do atendimento", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
@@ -229,6 +230,8 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/acesso", "GET /api/equipe/suporte/clientes", "GET /api/equipe/suporte/clientes/{id}",
 				"POST /api/equipe/suporte/clientes/{id}/atendimentos", "GET /api/equipe/cadastros", "GET /api/equipe/cadastros/aprovados",
 				"GET /api/equipe/atualizacoes",
+				// Spec O, O4: a fila única de conversas esperando a equipe, de todos os clientes
+				"GET /api/equipe/esperando",
 				"GET /api/equipe/cadastros/{id}",
 				"POST /api/equipe/cadastros/{id}/aprovar",
 				"POST /api/equipe/cadastros/{id}/recusar",

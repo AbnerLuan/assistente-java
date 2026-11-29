@@ -42,6 +42,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/cliente/conversas` | cliente: Conversas | painel-cliente | `atendimento_conversas` | — |
 | `/cliente/conversas/:id` | nenhum | painel-cliente | `atendimento_conversas` | Detalhe aberto pela lista de Conversas e por "Esperando você". |
 | `/cliente/esperando` | cliente: Esperando você (contador) | painel-cliente | `atendimento_fila` | — |
+| `/cliente/indicadores` | nenhum | painel-cliente | `atendimento_indicadores` | Link "Ver todos os indicadores" do Início (spec O4: mapa por dia e hora, conversas por dia, % resolvida pela IA, motivos, espera; por atendente só do responsável). |
 | `/cliente/relatorios` | cliente: Relatórios | `assistente.relatorios.ativo` | `cliente_relatorio` | — |
 | `/cliente/relatorios/:id` | nenhum | `relatorios.ativo` | `cliente_relatorio` | Detalhe aberto pela lista. |
 | `/cliente/configurar` | cliente: Configurar a IA | painel-cliente | `cliente_config` | — |
@@ -104,6 +105,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | Rota | Menu | Chave | Função / guard | Motivo de não ter item |
 |---|---|---|---|---|
 | `/equipe/clientes` | equipe: Deu Retorno > Clientes | `assistente.suporte.ativo` (`/api/status` `recursos.suporte`) | `master` | — (some com a chave desligada: a lista dá 404 na API) |
+| `/equipe/esperando` | equipe: Deu Retorno > Esperando a equipe (todos os clientes) | — (a rota lê cada cliente na camada da equipe) | `master` | — |
 | `/equipe/cadastros` | equipe: Deu Retorno > Cadastros (contador dos que aguardam) | — (a fila responde sempre) | `master` | — |
 | `/equipe/planos` | equipe: Deu Retorno > Planos e preços | — (só as rotas do Asaas dão 404 com `cobranca.asaas.ativo` desligada) | `master` | — |
 | `/equipe/cobranca/previa` | equipe: Deu Retorno > Prévia da régua | — (leitura; a régua em `desligada` só não envia) | `master` | — |
@@ -114,6 +116,9 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/equipe/clientes/aceite` | nenhum | — | `master` | Botão "Registrar aceite" da tela de Clientes (D12). |
 | `/equipe/clientes/:id` | nenhum | `suporte.ativo` | `master` | Linha da lista de Clientes (ficha do cliente). |
 | `/equipe/clientes/:id/qualidade-da-ia` | nenhum | `suporte.ativo` | `master` | Aba "Qualidade da IA" da ficha do cliente (spec O2). |
+| `/equipe/clientes/:id/conversas` | nenhum | `suporte.ativo` | `master` | Aba "Conversas" da ficha do cliente (spec O4): a tela de Atendimento no contexto do cliente, pelo acesso de ver da F4; `?estado=aguardando` abre no filtro "Esperando a equipe". |
+| `/equipe/clientes/:id/conversas/:id` | nenhum | `suporte.ativo` | `master` | A conversa aberta dentro da aba "Conversas" (só leitura). |
+| `/equipe/clientes/:id/indicadores` | nenhum | `suporte.ativo` | `master` | Aba "Indicadores" da ficha do cliente (spec O4): a Visão geral no contexto do cliente, com a Saúde do sistema. |
 | `/equipe/clientes/:id/cobranca` | nenhum | — | `master` | Link "Cobrança do cliente" da ficha do cliente. |
 | `/equipe/cadastros/:id` | nenhum | — | `master` | Botão "Abrir ficha" da fila de Cadastros. |
 

@@ -1,0 +1,70 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "periodo" : {
+      "desde" : "2026-10-06",
+      "ate" : "2026-10-12",
+      "dias" : 7
+    },
+    "numero_id" : null,
+    "numeros" : [ {
+      "numero_id" : 1,
+      "apelido" : "Principal"
+    }, {
+      "numero_id" : 2,
+      "apelido" : "Secundário"
+    } ],
+    "conversas_atendidas" : 1,
+    "mapa_hora" : [ [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ] ],
+    "por_dia" : [ {
+      "dia" : "2026-10-06",
+      "conversas" : 0,
+      "respondidas_ia" : 0,
+      "respondidas_equipe" : 0
+    }, {
+      "dia" : "2026-10-07",
+      "conversas" : 0,
+      "respondidas_ia" : 0,
+      "respondidas_equipe" : 0
+    }, {
+      "dia" : "2026-10-08",
+      "conversas" : 0,
+      "respondidas_ia" : 0,
+      "respondidas_equipe" : 0
+    }, {
+      "dia" : "2026-10-09",
+      "conversas" : 0,
+      "respondidas_ia" : 0,
+      "respondidas_equipe" : 0
+    }, {
+      "dia" : "2026-10-10",
+      "conversas" : 0,
+      "respondidas_ia" : 0,
+      "respondidas_equipe" : 0
+    }, {
+      "dia" : "2026-10-11",
+      "conversas" : 0,
+      "respondidas_ia" : 0,
+      "respondidas_equipe" : 0
+    }, {
+      "dia" : "2026-10-12",
+      "conversas" : 1,
+      "respondidas_ia" : 1,
+      "respondidas_equipe" : 0
+    } ],
+    "resolvidas_pela_ia" : {
+      "ligada" : true,
+      "conversas" : 1,
+      "resolvidas" : 1,
+      "taxa" : 1.0
+    },
+    "transferencias" : {
+      "total" : 0,
+      "por_motivo" : [ ]
+    },
+    "espera_apos_transferencia" : {
+      "mediana_s" : null,
+      "amostras" : 0
+    }
+  }
+}

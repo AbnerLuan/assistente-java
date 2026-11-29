@@ -112,6 +112,14 @@ export const routes: Routes = [
         loadComponent: () => import('./cliente/inicio.page').then((m) => m.InicioPage),
       },
       {
+        // Spec O, O4 (CAO4.2): os indicadores do cliente (fora do menu; abre pelo Início)
+        path: 'indicadores',
+        title: 'Indicadores',
+        data: { funcao: 'atendimento_indicadores' },
+        loadComponent: () =>
+          import('./cliente/indicadores/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
+      },
+      {
         path: 'conversas',
         title: 'Conversas',
         data: { funcao: 'atendimento_conversas' },
@@ -564,6 +572,39 @@ export const routes: Routes = [
         canDeactivate: [alteracoesPendentesGuard],
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/qualidade-da-ia/qualidade-da-ia.page').then((m) => m.QualidadeDaIaPage),
+      },
+      {
+        // Spec O, O4: a aba Conversas da ficha (a tela de Atendimento no contexto do cliente, pelo acesso de ver da equipe); a conversa abre na rota filha, dentro da lista
+        path: 'equipe/clientes/:id/conversas',
+        title: 'Conversas do cliente',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () =>
+          import('./equipe/operacao-na-ficha/conversas-do-cliente.page').then((m) => m.ConversasDoClientePage),
+        children: [
+          {
+            path: ':id',
+            title: 'Conversa do cliente',
+            loadComponent: () =>
+              import('./atendimento/atendimento-conversa.page').then((m) => m.AtendimentoConversaPage),
+          },
+        ],
+      },
+      {
+        // Spec O, O4: a aba Indicadores da ficha (a Visão geral no contexto do cliente, com a "Saúde do sistema", pelo acesso de ver da equipe)
+        path: 'equipe/clientes/:id/indicadores',
+        title: 'Indicadores do cliente',
+        canDeactivate: [alteracoesPendentesGuard],
+        data: exige({ master: true }),
+        loadComponent: () =>
+          import('./equipe/operacao-na-ficha/indicadores-do-cliente.page').then((m) => m.IndicadoresDoClientePage),
+      },
+      {
+        // Spec O, O4 (CAO4.1): a fila única "Esperando a equipe (todos os clientes)"; só a equipe (o servidor responde 403 "master" aos demais)
+        path: 'equipe/esperando',
+        title: 'Esperando a equipe (todos os clientes)',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/esperando-geral.page').then((m) => m.EsperandoGeralPage),
       },
       {
         // Spec Suporte, S2: a ficha do cliente (depois de 'novo' e 'aceite', que são rotas fixas)

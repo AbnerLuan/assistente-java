@@ -1,0 +1,12 @@
+{
+  "status" : 200,
+  "corpo" : {
+    "periodo" : {
+      "desde" : "2026-10-06",
+      "ate" : "2026-10-12",
+      "dias" : 7
+    },
+    "numero_id" : null,
+    "atendentes" : [ ]
+  }
+}

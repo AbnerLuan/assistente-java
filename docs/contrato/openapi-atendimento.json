@@ -5324,6 +5324,279 @@
     "summary": "Inicio Do Cliente"
    }
   },
+  "/api/cliente/indicadores": {
+   "get": {
+    "description": "Os indicadores do painel do cliente (spec O, O4): mapa por dia da semana e hora, conversas por dia, quanto a IA resolveu sozinha, motivos de transferência na língua do dono e espera depois da transferência, no período (sem datas, os últimos 7 dias) e só dos números do cliente. Nunca traz saúde do sistema, p90, falhas nem custo. 404 com a chave assistente.painel-cliente.ativo desligada; 422 para data ou período inválido; 404 para número que não é do cliente.",
+    "operationId": "indicadores_do_cliente_api_cliente_indicadores_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicadores Do Cliente"
+   }
+  },
+  "/api/cliente/indicadores.csv": {
+   "get": {
+    "description": "O CSV dos indicadores do painel do cliente (spec O, O4): uma linha por dia e número, com ';' e BOM, só com colunas na língua do dono (sem p90, falha, custo, telefone nem nome de contato).",
+    "operationId": "indicadores_do_cliente_csv_api_cliente_indicadores_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/csv": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicadores Do Cliente Csv"
+   }
+  },
+  "/api/cliente/indicadores/por-atendente": {
+   "get": {
+    "description": "Conversas e tempo de resposta de cada pessoa da equipe no período (spec O, O4). Só o responsável da conta: 403 \"responsavel\" para os outros e para a equipe no \"ver como\" só de ver.",
+    "operationId": "indicadores_por_atendente_api_cliente_indicadores_por_atendente_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "desde",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desde"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ate"
+      }
+     },
+     {
+      "in": "query",
+      "name": "numero_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 9223372036854775807,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Numero Id"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Indicadores Por Atendente"
+   }
+  },
   "/api/cliente/painel": {
    "get": {
     "description": "O modo do painel, decidido no servidor (spec P, D3): cliente (chave assistente.painel-cliente.ativo ligada e sessão de cliente que não é o da instalação, ou acesso da equipe a ele) ou operacao. Com o menu, os primeiros passos e o link do suporte (WhatsApp da empresa, só link).",
@@ -9140,6 +9413,35 @@
      }
     },
     "summary": "Registrar Atendimento De Suporte"
+   }
+  },
+  "/api/equipe/esperando": {
+   "get": {
+    "description": "A fila única \"Esperando a equipe\" de todos os clientes (spec O, O4): conversas que a IA passou para a equipe e ainda não foram respondidas, a espera maior primeiro, com o nome do cliente em cada linha. Só contagens e nomes de contato (nunca texto de mensagem, telefone ou jid); fora os contatos ignorados e bloqueados. Só o membro da equipe na instalação dele (403 \"master\" aos demais).",
+    "operationId": "esperando_de_todos_os_clientes_api_equipe_esperando_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Esperando De Todos Os Clientes"
    }
   },
   "/api/eu": {

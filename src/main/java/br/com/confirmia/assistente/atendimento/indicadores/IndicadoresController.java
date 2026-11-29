@@ -76,18 +76,56 @@ class IndicadoresController {
 	@GetMapping(ROTA)
 	@SoNoAtendimento
 	@ExigePermissao(funcao = "atendimento_indicadores", nivel = "ver")
-	Map<String, Object> indicadores(HttpServletRequest requisicao) {
+	Map<String, Object> indicadores(HttpServletRequest requisicao, @RequestAttribute(Sessao.ATRIBUTO) Sessao sessao) {
 		Pedido p = ler(requisicao, true);
 		var periodo = periodo(p);
 		if (p.numeroId() != null) {
 			doPerfil.numeroExistente(p.numeroId());
 		}
 		PeriodoDosIndicadores.conferirExtremos(periodo, p.soSaude());
+		boolean doCliente = soParaOCliente(sessao);
 		if (p.soSaude()) {
+			if (doCliente) {
+				// Spec O, O4: a saúde do sistema é só da equipe
+				throw new ErroHttp(403, "atendimento_indicadores");
+			}
 			return saudeESombra.soSaude(periodo, p.numeroId());
 		}
 		PeriodoDosIndicadores.anterior(periodo);
-		return calculo.indicadores(periodo, p.numeroId());
+		var corpo = calculo.indicadores(periodo, p.numeroId());
+		return doCliente ? semOTecnico(corpo) : corpo;
+	}
+
+	/** Usuário de cliente (não a equipe, nem a sessão de acesso dela, nem a instalação): o que é técnico fica só para a equipe (spec O, O4). */
+	private boolean soParaOCliente(Sessao sessao) {
+		return painelDoCliente.ativo() && !permissoes.daInstalacao() && !sessao.dono();
+	}
+
+	/** Tira saúde do sistema, sombra e todo p90 (de tempos e de duração): o resto da conta segue igual. */
+	private static Map<String, Object> semOTecnico(Map<String, Object> corpo) {
+		var saida = new java.util.LinkedHashMap<String, Object>();
+		corpo.forEach((chave, valor) -> {
+			if (!"saude".equals(chave) && !"sombra".equals(chave)) {
+				saida.put(chave, semP90(valor));
+			}
+		});
+		return saida;
+	}
+
+	private static Object semP90(Object valor) {
+		if (valor instanceof Map<?, ?> mapa) {
+			var copia = new java.util.LinkedHashMap<String, Object>();
+			mapa.forEach((k, v) -> {
+				if (!"p90_s".equals(k) && !"p90".equals(k)) {
+					copia.put(String.valueOf(k), semP90(v));
+				}
+			});
+			return copia;
+		}
+		if (valor instanceof java.util.List<?> lista) {
+			return lista.stream().map(IndicadoresController::semP90).toList();
+		}
+		return valor;
 	}
 
 	@GetMapping(ROTA + "/sem-resposta")

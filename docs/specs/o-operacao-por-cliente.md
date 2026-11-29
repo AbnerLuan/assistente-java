@@ -63,6 +63,8 @@ equipe). No painel do cliente entram: mapa por dia da semana e hora; conversas p
 transferência (mediana); por atendente (só o responsável da conta); período (hoje, 7, 30 dias, personalizado) e CSV. Ficam só na equipe: saúde do sistema, p90 técnico, sem resposta
 por falha e custo de IA em dólar.
 
+**Implementação (O4):** sem migração. Back: `GET /api/equipe/esperando` (`suporte/EsperandoDeTodosOsClientes`, lendo cada cliente por `base/equipe/suporte/LeituraEmCadaCliente`), `GET /api/cliente/indicadores`, `.csv` e `/por-atendente` (`atendimento/indicadores/IndicadoresDoCliente*`). Front: abas Conversas e Indicadores da ficha (`equipe/operacao-na-ficha/`, contexto em `atendimento/contexto-da-ficha.ts`), fila geral (`equipe/esperando-geral.*`, menu Deu Retorno) e `cliente/indicadores/` (link no Início). Testes: `EsperandoEntreClientesTest` (CAO4.1, CAO.T), `IndicadoresDoClienteTest` (CAO4.2, CAO.T), `rotas-entre-clientes.json`, golden das rotas do cliente, `spec-o4-ficha.spec.ts`, `spec-o4-esperando-geral.spec.ts` e `spec-o4-indicadores-do-cliente.spec.ts`. Decisões em `docs/pendencias.md` ("Spec O4").
+
 ### O5 — Acessos do cliente (funções liberadas)
 Administração › **Acessos do cliente**: por cliente, as funções extras com chave liga/desliga, motivo obrigatório, quem e quando, todas desligadas por padrão; primeira função:
 Envio em massa (lista feita para crescer). Ligada, o item aparece no painel do cliente e as rotas aceitam o usuário dele; desligada, some e as rotas recusam (403), mesmo com a URL
