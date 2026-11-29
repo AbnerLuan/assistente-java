@@ -288,7 +288,7 @@ describe('Spec 27: configuração do número de comandos', () => {
     for (const t of ESCONDIDOS_EM_COMANDOS.filter((x) => x !== 'Modo')) expect(titulos(f)).not.toContain(t);
     expect(titulos(f)).toContain('Modo'); // Spec 37 (D8): a seção Modo continua, desabilitada
     expect(titulos(f)).toContain('Comandos de tarefas');
-    expect(titulos(f)).toContain('Contatos bloqueados');
+    expect(titulos(f)).toContain('Pediu para não ser atendido');
     expect(texto($(f, '#config-comandos-explicacao'))).toBe(EXPLICACAO);
     expect($(f, 'app-como-funciona[data-como-funciona="atendimento.comandos.comoFunciona"]')).not.toBeNull();
     f.destroy();

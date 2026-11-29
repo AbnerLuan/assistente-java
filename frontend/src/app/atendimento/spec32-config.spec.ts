@@ -141,7 +141,7 @@ function enviar(f: ComponentFixture<unknown>): void {
 }
 
 function enviarBloqueio(f: ComponentFixture<unknown>): void {
-  el(f).querySelectorAll<HTMLFormElement>('form')[1].dispatchEvent(new Event('submit', { cancelable: true }));
+  el(f).querySelector<HTMLFormElement>('form[aria-label="Bloquear contato"]')!.dispatchEvent(new Event('submit', { cancelable: true }));
 }
 
 function tag(f: { nativeElement: unknown }): HTMLElement | null {

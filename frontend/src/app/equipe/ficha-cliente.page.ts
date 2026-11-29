@@ -224,6 +224,17 @@ const RESUMO_MAXIMO = 500;
           }
         </section>
 
+        <section class="otz-card" aria-labelledby="ficha-whatsapp" data-bloco="whatsapp-e-ia">
+          <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-whatsapp">WhatsApp e IA</h2></div>
+          <p>A página do número com todas as abas: resumo, conexão, quem responde, limites, horário, equipe, contatos e comandos, com desconectar, excluir, modo sombra e limites.</p>
+          <div class="otz-secao__acoes">
+            <button type="button" class="otz-botao" data-abrir-whatsapp [disabled]="verComo.abrindo() !== null" (click)="verComo.abrir(clienteId, 'whatsapp')">
+              Abrir WhatsApp e IA
+            </button>
+          </div>
+          <p class="otz-campo__ajuda">Abre o "Ver como" do cliente nesta tela. Para mudar o que for do número, passe a editar na faixa do topo: cada ação fica na auditoria do cliente e as que apagam ou desconectam pedem confirmação.</p>
+        </section>
+
         <section class="otz-card" aria-labelledby="ficha-ia" data-bloco="ia-avancada">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-ia">IA (avançado)</h2></div>
           <p>Prévia do contexto completo, instruções e base, ajustes próprios, o modelo do segmento (versão nova disponível e "Aplicar") e o histórico de alterações.</p>

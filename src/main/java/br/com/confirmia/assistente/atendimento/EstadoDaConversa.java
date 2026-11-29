@@ -113,14 +113,18 @@ public class EstadoDaConversa {
 	}
 
 	boolean bloqueado(long numeroId, String jid) {
-		return jdbc.sql("SELECT 1 FROM bloqueio_contato WHERE numero_id = ? AND jid = ?").params(numeroId, jid)
-				.query(Integer.class).optional().isPresent();
+		// A mesma chave da lista "Não é cliente": o celular brasileiro com ou sem o nono dígito é o mesmo contato (spec O, O3)
+		return jdbc.sql(
+				"SELECT 1 FROM bloqueio_contato WHERE numero_id = ? AND " + ContatosIgnorados.chaveSql("jid") + " = " + ContatosIgnorados.chaveSql("?::text")
+						+ " LIMIT 1")
+				.params(numeroId, jid).query(Integer.class).optional().isPresent();
 	}
 
 	/** Linha de estado da conversa: 'ia', ou 'silenciada' se o contato está bloqueado no número. */
 	void garantirLinha(ConversaDoModulo conversa) {
 		jdbc.sql("INSERT INTO atendimento_conversa (conversa_id, estado, atualizado_em) "
-				+ "SELECT ?, CASE WHEN EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = ? AND b.jid = ?) "
+				+ "SELECT ?, CASE WHEN EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = ? AND " + ContatosIgnorados.chaveSql("b.jid") + " = "
+				+ ContatosIgnorados.chaveSql("?::text") + ") "
 				+ "THEN 'silenciada' ELSE 'ia' END, ? WHERE true ON CONFLICT(conversa_id) DO NOTHING")
 				.params(conversa.id(), conversa.numeroId(), conversa.jid(), agora()).update();
 	}

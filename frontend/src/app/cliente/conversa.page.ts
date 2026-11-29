@@ -164,7 +164,7 @@ function finalDoTelefone(jid: string): string {
               class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
               [attr.aria-checked]="iaResponde()"
               data-ia-sim
-              [disabled]="ocupado() || !podeMudarEstado()"
+              [disabled]="ocupado() || !podeMudarIa()"
               (click)="definirIa(true)"
             >
               @if (iaResponde()) {
@@ -178,7 +178,7 @@ function finalDoTelefone(jid: string): string {
               class="otz-botao otz-botao--secundario cliente-alvo cliente-opcao"
               [attr.aria-checked]="!iaResponde()"
               data-ia-nao
-              [disabled]="ocupado() || !podeMudarEstado()"
+              [disabled]="ocupado() || !podeMudarIa()"
               (click)="definirIa(false)"
             >
               @if (!iaResponde()) {
@@ -495,6 +495,10 @@ export class ConversaPage {
   );
   protected readonly podeMudarEstado = computed(() =>
     this.euService.podeEditar('atendimento_conversas'),
+  );
+  // "IA responde" grava na lista "Não é cliente": o servidor pede a função das listas além da das conversas (spec O, O3)
+  protected readonly podeMudarIa = computed(
+    () => this.euService.podeEditar('atendimento_conversas') && this.euService.podeEditar('atendimento_bloqueios'),
   );
   protected readonly podeEnviar = computed(() => this.euService.podeEditar('atendimento_envio'));
   protected readonly podeBloquear = computed(() =>

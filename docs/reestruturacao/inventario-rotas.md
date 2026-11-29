@@ -49,6 +49,14 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/cliente/ia-avancada` | nenhum | painel-cliente | `cliente_config`, só no "Ver como" da equipe (spec I3) | Aberta pelo bloco "IA (avançado)" da ficha do cliente; fora do "Ver como" não abre. |
 | `/cliente/numeros-ignorados` | nenhum | painel-cliente | `atendimento_bloqueios` | Link direto (spec G3); a mesma lista é a etapa "Números ignorados" de Configurar a IA, fora do modo guiado. |
 | `/cliente/whatsapp` | cliente: Meu WhatsApp | painel-cliente | `numeros` | — |
+| `/cliente/whatsapp/numero/:numeroId` | nenhum | painel-cliente | `numeros`; só em acesso da equipe | Página do número (spec O, O3), só na aba do "ver como" da equipe: o atalho está em Meu WhatsApp e na ficha do cliente (WhatsApp e IA). |
+| `/cliente/whatsapp/numero/:numeroId/conexao` | nenhum | painel-cliente | `numeros`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
+| `/cliente/whatsapp/numero/:numeroId/quem-responde` | nenhum | painel-cliente | `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
+| `/cliente/whatsapp/numero/:numeroId/limites` | nenhum | painel-cliente | `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
+| `/cliente/whatsapp/numero/:numeroId/horario` | nenhum | painel-cliente | `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
+| `/cliente/whatsapp/numero/:numeroId/equipe` | nenhum | painel-cliente | `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
+| `/cliente/whatsapp/numero/:numeroId/contatos` | nenhum | painel-cliente | `atendimento_bloqueios` ou `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
+| `/cliente/whatsapp/numero/:numeroId/comandos` | nenhum | painel-cliente | `atendimento_config`; só em acesso da equipe | Aba da página do número, na ficha do cliente (ver como). |
 | `/cliente/numeros-ignorados` | cliente: Números ignorados (a IA não responde; spec G3) | painel-cliente | `atendimento_bloqueios` | — |
 | `/cliente/equipe` | cliente: Equipe | painel-cliente | `cliente_equipe` | — |
 | `/cliente/plano` | cliente: Plano e pagamento | painel-cliente | qualquer usuário do cliente | — |
@@ -73,7 +81,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/conversas/:id/memoria/resumo` | nenhum | — | `conversas` | Aba da Memória. |
 | `/atendimento/indicadores` | equipe (ATENDIMENTO): Visão geral | — | `atendimento_indicadores` | — |
 | `/atendimento/sombra` | equipe (ATENDIMENTO): Sugestões da IA | — | `atendimento_sombra` | — |
-| `/atendimento/envios` | nenhum (Spec O1: fora do menu até a O5; a rota e a permissão continuam) | — | `atendimento_envio_massa` | Spec O1: Envio em massa fora do menu até a O5 (a rota continua). |
+| `/atendimento/envios` | nenhum (Spec O1: fora do menu até a O5; a rota e a permissão continuam) | — | `atendimento_envio_massa` | Fora do menu até a O5 liberar a função por cliente; a rota e a permissão continuam. |
 | `/atendimento/envios/novo` | nenhum | — | `atendimento_envio_massa` (editar) | Botão da lista de Envio em massa. |
 | `/atendimento/envios/:id` | nenhum | — | `atendimento_envio_massa` | Linha da lista de Envio em massa. |
 | `/atendimento/aguardando` | equipe (ATENDIMENTO): Aguardando colaborador (contador) | — | `atendimento_fila` | — |

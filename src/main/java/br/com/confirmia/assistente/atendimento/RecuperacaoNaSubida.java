@@ -46,10 +46,11 @@ public class RecuperacaoNaSubida {
 	private final ConferenciaDoEnvio conferencia;
 	private final TransferenciaAutomatica automaticas;
 	private final PercursoDosClientes percurso;
+	private final ContatosIgnorados ignorados;
 
 	RecuperacaoNaSubida(RepositorioDePedidos pedidos, Clock relogio, EstadoDaConversa estado, ConfigDoAtendimento configs, Modos modos,
 			Transferencias transferencias, Realertas realertas, EstadoDoAgendador memoria, ConferenciaDoEnvio conferencia,
-			TransferenciaAutomatica automaticas, PercursoDosClientes percurso) {
+			TransferenciaAutomatica automaticas, PercursoDosClientes percurso, ContatosIgnorados ignorados) {
 		this.pedidos = pedidos;
 		this.relogio = relogio;
 		this.estado = estado;
@@ -61,6 +62,7 @@ public class RecuperacaoNaSubida {
 		this.conferencia = conferencia;
 		this.automaticas = automaticas;
 		this.percurso = percurso;
+		this.ignorados = ignorados;
 	}
 
 	private ProximosPassos proximosPassos;
@@ -128,8 +130,9 @@ public class RecuperacaoNaSubida {
 			boolean refeito = estado.emTransacao(() -> {
 				pedidos.descartarComoInterrompido(p.id());
 				EstadoDaConversa.LinhaDeEstado atual = estado.linha(p.conversaId());
+				// Spec O, O3: contato da lista "Não é cliente" não ganha pedido novo (a IA não responde a ele)
 				if (refazer && p.concluidoEm().compareTo(recente) >= 0 && atual != null && "ia".equals(atual.estado())
-						&& pedidos.ultimaEDoCliente(p.conversaId())) {
+						&& !ignorados.ignoradaDaConversa(p.conversaId()) && pedidos.ultimaEDoCliente(p.conversaId())) {
 					pedidos.reagendar(p.conversaId(), momento);
 					return true;
 				}
@@ -168,13 +171,20 @@ public class RecuperacaoNaSubida {
 	private List<Long> recuperarTransferencias() {
 		var transferidas = new ArrayList<Long>();
 		for (RepositorioDePedidos.Marcado p : pedidos.transferenciasPedidasEmEnvio()) {
+			// Spec O, O3: contato da lista "Não é cliente" nunca fica "esperando a equipe": a transferência que a recuperação recriaria não vale
+			if (ignorados.ignoradaDaConversa(p.conversaId())) {
+				continue;
+			}
 			if (transferirRecuperada(p.conversaId(), p.motivo(), pedidos.resumoDaTransferenciaEmEnvio(p.conversaId()).orElse(null))) {
 				transferidas.add(p.conversaId());
 			}
 		}
 		for (RepositorioDePedidos.Marcado a : pedidos.automaticasEmEnvio(MARCA_AUTOMATICA)) {
 			String motivo = a.motivo().substring(MARCA_AUTOMATICA.length());
-			if (estado.transferir(a.conversaId(), motivo, "sistema")) {
+			if (ignorados.ignoradaDaConversa(a.conversaId())) {
+				automaticas.desmarcarAutomatica(a.conversaId(), a.motivo(), null);
+			}
+			else if (estado.transferir(a.conversaId(), motivo, "sistema")) {
 				transferidas.add(a.conversaId());
 			}
 			else {

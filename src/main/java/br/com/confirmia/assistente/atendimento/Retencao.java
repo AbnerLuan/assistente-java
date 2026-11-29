@@ -242,6 +242,11 @@ public class Retencao {
 			parametros.add(numeroId);
 			jdbc.sql("DELETE FROM atendimento_envio_item WHERE (jid = ? OR telefone IN (" + marcas + ")) AND lote_id IN "
 					+ "(SELECT id FROM atendimento_envio_lote WHERE numero_id = ?)").params(parametros).update();
+			// Spec O, O3: a linha de "Não é cliente" (contato_ignorado) é dado do titular e sai com ele, com ou sem o nono dígito; o bloqueio ("Pediu para não ser
+			// atendido") é a lista de supressão e fica, como logo abaixo
+			jdbc.sql("DELETE FROM contato_ignorado WHERE numero_id = ? AND " + ContatosIgnorados.chaveSql("contato") + " = "
+					+ ContatosIgnorados.chaveSql("?::text"))
+					.params(numeroId, jid).update();
 			// VR (LGPD): a lista de supressão fica (apagá-la voltaria a mandar mensagem a quem pediu para parar), mas sem o telefone em claro:
 			// o jid vira "hmac1:<hex>" (HMAC com o segredo da instalação, por cliente) e a conferência de elegibilidade da retomada casa também por esse valor
 			// Idempotente: se o hash já existe (excluído, voltou, pediu para parar de novo e foi excluído outra vez), o INSERT não faz nada e o DELETE tira o jid em claro

@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Uma página só para o número do WhatsApp
+- Para: clientes e equipe
+- Em "Meu WhatsApp" o cliente continua vendo o estado do número, o código para conectar e o termo; a equipe, na ficha do cliente, abre "WhatsApp e IA" com todas as abas do número, inclusive desconectar, excluir e limites.
+- A lista "IA não responde" ficou igual nos dois lados, com dois tipos: "Não é cliente" (colegas, família, fornecedores; o cliente adiciona e remove) e "Pediu para não ser atendido" (só a equipe bloqueia e desbloqueia).
+- Mudar "IA responde" numa conversa agora exige a permissão das listas, e o contato bloqueado vale com ou sem o nono dígito.
+- O que fazer: nada.
+
 ## 2026-11-29 — Quem publica a IA
 - Para: equipe
 - O dono da equipe pode deixar outro membro (por exemplo, a Ju) publicar as Configurações da IA. Na tela "Membros da equipe" ele liga ou desliga "Pode publicar a IA", sempre com um motivo; fica registrado quem mudou e quando.

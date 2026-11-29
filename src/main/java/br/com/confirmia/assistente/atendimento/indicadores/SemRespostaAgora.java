@@ -99,7 +99,8 @@ public class SemRespostaAgora {
 				+ "AND ((m.papel = 'user' AND m.criado_em <= ?) "
 				+ "OR (a.estado = 'humano' AND a.aguardando_humano_desde IS NOT NULL AND a.aguardando_humano_desde <= ?)) "
 				+ "AND (a.responder_em IS NULL OR a.responder_em <= ?) "
-				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND b.jid = c.jid) "
+				+ "AND NOT EXISTS (SELECT 1 FROM bloqueio_contato b WHERE b.numero_id = c.numero_id AND " + ContatosIgnorados.chaveSql("b.jid") + " = "
+				+ ContatosIgnorados.chaveSql("c.jid") + ") "
 				// Spec G (G3): contato da lista "a IA não responde" não é cliente esperando
 				+ "AND " + ContatosIgnorados.semIgnorados("c") + " "
 				+ "AND NOT EXISTS (SELECT 1 FROM atendimento_pedido p WHERE p.conversa_id = a.conversa_id "

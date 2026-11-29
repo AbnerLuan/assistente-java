@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ROTULO_STATUS } from '../numeros.service';
-import { MODO_CURTO, NumeroContexto } from './numero-contexto';
+import { MODO_CURTO, NumeroContexto, RAIZ_DO_NUMERO } from './numero-contexto';
 import { ROTULO_HORARIO, textoDoMotivo } from './motivo-ia';
 
 interface ItemFaltando {
@@ -78,7 +78,7 @@ interface ItemFaltando {
             <li [attr.data-item]="item.chave">
               {{ item.texto }}
               @if (item.aba) {
-                <a [routerLink]="['/numeros', ctx.numeroId(), item.aba]">Resolver</a>
+                <a [routerLink]="[raiz, ctx.numeroId(), item.aba]">Resolver</a>
               }
             </li>
           }
@@ -96,6 +96,7 @@ interface ItemFaltando {
 })
 export class AbaResumo {
   protected readonly ctx = inject(NumeroContexto);
+  protected readonly raiz = inject(RAIZ_DO_NUMERO);
   protected readonly modos = MODO_CURTO;
   protected readonly horarios = ROTULO_HORARIO;
   protected readonly texto = (m: Parameters<typeof textoDoMotivo>[0]) => textoDoMotivo(m, this.ctx.config()?.carencia_s);

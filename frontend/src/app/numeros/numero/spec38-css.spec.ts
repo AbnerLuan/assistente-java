@@ -44,7 +44,8 @@ const COMPONENTES: [string[], RegExp][] = [
       'src/app/numeros/numero/aba-contatos.ts',
       'src/app/numeros/numero/aba-comandos.ts',
     ],
-    /^(otz-|pi$|pi-|numero__|aba__|aba-|horario__)/,
+    // A aba Conexão é também o Meu WhatsApp do cliente (spec O, O3): as classes dele (cliente-alvo, wa-*) vêm junto
+    /^(otz-|pi$|pi-|numero__|aba__|aba-|horario__|cliente-|wa-)/,
   ],
 ];
 

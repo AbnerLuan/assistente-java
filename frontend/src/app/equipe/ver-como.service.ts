@@ -16,7 +16,7 @@ export class VerComoService {
   readonly erro = signal<string | null>(null);
 
   // Spec K1, G4: com `destino`, a aba abre direto na tela pedida (a Configurar a IA ou, spec I3, a IA avançada); o servidor não participa, é só a primeira tela do painel do cliente.
-  abrir(clienteId: number, destino?: 'configurar' | 'ia'): void {
+  abrir(clienteId: number, destino?: 'configurar' | 'ia' | 'whatsapp'): void {
     if (this.abrindo() !== null) return;
     this.erro.set(null);
     // A aba se abre já, dentro do clique (depois de uma chamada assíncrona o navegador a trataria como pop-up); o endereço vem com a resposta

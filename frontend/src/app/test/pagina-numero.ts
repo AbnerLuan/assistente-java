@@ -187,6 +187,8 @@ export interface Dados {
   // Conversas silenciadas e bloqueios por número
   silenciadas?: Record<number, unknown[]>;
   bloqueios?: Record<number, unknown[]>;
+  // Números que a IA não responde ("Não é cliente") por número
+  ignorados?: Record<number, unknown[]>;
   grupos?: unknown[];
 }
 
@@ -210,6 +212,12 @@ export function responderTudo(http: HttpTestingController, d: Dados = {}): void 
       .forEach((r) => {
         const id = Number(/numeros\/(\d+)\/bloqueios/.exec(r.request.url)![1]);
         r.flush(d.bloqueios?.[id] ?? []);
+      });
+    http
+      .match((r) => r.method === 'GET' && /\/numeros\/\d+\/ignorados$/.test(r.url))
+      .forEach((r) => {
+        const id = Number(/numeros\/(\d+)\/ignorados/.exec(r.request.url)![1]);
+        r.flush(d.ignorados?.[id] ?? []);
       });
     http
       .match((r) => r.method === 'GET' && r.url === `${BASE}/conversas`)
