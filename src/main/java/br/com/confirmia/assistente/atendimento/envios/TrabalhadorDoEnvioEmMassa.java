@@ -221,7 +221,8 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 					return false;
 				}
 				LocalDateTime espera = null;
-				if (!EnvioEmMassa.naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA || regra.tetoDoClienteNoDia()) {
+				if (!EnvioEmMassa.naJanela(lote, momento) || regra.enviadosHoje(lote.numeroId()) >= EnvioEmMassa.MAX_POR_NUMERO_POR_DIA
+						|| regra.tetoDoClienteNoDia()) {
 					espera = EnvioEmMassa.proximaAbertura(lote, momento).plusSeconds(sorteio.randint(0, lote.intervaloMinS()));
 				}
 				else {
