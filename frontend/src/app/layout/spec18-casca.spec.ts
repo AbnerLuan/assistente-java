@@ -497,9 +497,18 @@ describe('CA18.3 contador da fila no item', () => {
   });
 });
 
+describe('CAU2.1 marca do topo por perfil', () => {
+  it('no PESSOAL o topo continua "Assistente"', async () => {
+    comoEu(master());
+    const f = await abrir(status('PESSOAL'));
+    expect(texto(el(f).querySelector('header.otz-topbar .otz-topbar__marca'))).toBe('Assistente');
+    f.destroy();
+  });
+});
+
 // ==========================================================================================
 describe('CA18.2/CA18.3 topbar', () => {
-  it('marca "Deu Retorno" no ATENDIMENTO (spec T2), estado em otz-tag com ícone e texto, contagem, ajudas topo.whatsapp e topo.perfil', async () => {
+  it('marca "Deu Retorno" no ATENDIMENTO (spec U, D6; spec T2), estado em otz-tag com ícone e texto, contagem, ajudas topo.whatsapp e topo.perfil', async () => {
     comoEu(master());
     const f = await abrir(status('ATENDIMENTO', { outro_painel: true }));
     const topo = el(f).querySelector('header.otz-topbar')!;

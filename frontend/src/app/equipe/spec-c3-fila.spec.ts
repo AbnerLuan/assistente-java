@@ -117,6 +117,21 @@ describe('Ficha do cadastro (C3)', () => {
     return f;
   }
 
+  it('avisa quando o WhatsApp já está em outro cadastro, com link para ele, sem bloquear os botões', () => {
+    const f = abrir(ficha({ whatsapp_em_outros_cadastros: [{ id: 12, nome: 'Clínica Outra', situacao: 'pendente' }] }));
+    const el = f.nativeElement as HTMLElement;
+    const aviso = el.querySelector('[data-whatsapp-repetido]')!;
+    expect(aviso.textContent).toContain('já está em outro cadastro');
+    expect(aviso.querySelector('a')?.textContent).toContain('Clínica Outra');
+    expect(aviso.querySelector('a')?.getAttribute('href')).toBe('/equipe/cadastros/12');
+    expect(el.querySelector<HTMLButtonElement>('[data-aprovar]')!.disabled).toBe(false);
+  });
+
+  it('sem outro cadastro com o WhatsApp, nenhum aviso', () => {
+    const f = abrir(ficha({ whatsapp_em_outros_cadastros: [] }));
+    expect((f.nativeElement as HTMLElement).querySelector('[data-whatsapp-repetido]')).toBeNull();
+  });
+
   it('mostra o formulário inteiro, o responsável e os botões; aprovar chama a rota e volta à fila', () => {
     const f = abrir();
     const el = f.nativeElement as HTMLElement;
