@@ -124,13 +124,15 @@ describe('Início: relê o painel e esconde "Dispensar" de quem não é o respon
     fixture.destroy();
   });
 
-  it('o responsável vê "Dispensar"; quem não é (a equipe no "ver") não vê', async () => {
+  it('o responsável vê "Esconder estes passos"; quem não é (a equipe no "ver") não vê', async () => {
     for (const [responsavel, existe] of [
       [true, true],
       [false, false],
     ] as const) {
       TestBed.resetTestingModule();
-      const fixture = await abrir({ ...PAINEL, responsavel });
+      // U2.2: o link só existe com o WhatsApp conectado
+      const conectado = (PAINEL.primeiros_passos ?? []).map((p) => (p.passo === 'conectar' ? { ...p, feito: true } : p));
+      const fixture = await abrir({ ...PAINEL, responsavel, primeiros_passos: conectado });
       http.expectOne((r) => r.url === '/api/cliente/inicio').flush(INICIO);
       await estabilizar(fixture);
       const el = fixture.nativeElement as HTMLElement;
