@@ -24,7 +24,9 @@ import { lerTokenDoLink } from './hash-do-link';
       } @else {
         <div class="dr-cabecalho">
           <h1 class="dr-titulo">{{ token ? 'Escolher nova senha' : 'Esqueci a senha' }}</h1>
-          <p class="dr-subtitulo">Conta do Deu Retorno</p>
+          <p class="dr-subtitulo">
+            {{ token ? 'Escolha a senha nova da sua conta.' : 'Digite o e-mail da sua conta. Enviamos um link para você criar uma senha nova.' }}
+          </p>
         </div>
         <form class="dr-form" novalidate (submit)="$event.preventDefault(); enviar()">
           @if (erro(); as mensagem) {

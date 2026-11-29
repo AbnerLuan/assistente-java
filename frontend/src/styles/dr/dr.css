@@ -135,10 +135,46 @@
   pointer-events: none;
 }
 
+/* Olho de mostrar a senha: dentro do campo, à direita, com alvo de toque de 44 px */
+.dr-campo__controle--olho {
+  padding-right: 52px;
+}
+
+.dr-tela .dr-campo__controle--olho:focus-visible,
+.dr-tela .dr-campo--invalido .dr-campo__controle--olho {
+  padding-right: 51px;
+}
+
+.dr-campo__olho {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--dr-cinza-petroleo);
+  background: transparent;
+  border: 0;
+  border-radius: var(--dr-raio-campo);
+  cursor: pointer;
+}
+
+.dr-campo__olho svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dr-campo__olho:hover {
+  color: var(--dr-petroleo);
+}
+
 .dr-campo__dica {
   margin: 0;
-  font-size: var(--dr-tx-13);
-  line-height: var(--dr-lh-18);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
   color: var(--dr-cinza-petroleo);
 }
 
@@ -147,8 +183,8 @@
   display: flex;
   align-items: flex-start;
   gap: var(--dr-esp-rotulo);
-  font-size: var(--dr-tx-13);
-  line-height: var(--dr-lh-18);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
   color: var(--dr-erro-texto);
 }
 
@@ -179,6 +215,11 @@
   border-radius: var(--dr-raio-campo);
   cursor: pointer;
   text-decoration: none;
+}
+
+/* Link com cara de botão: o `.dr-tela a` pintaria o texto de coral escuro sobre o fundo coral (contraste 1,99) */
+.dr-tela a.dr-botao {
+  color: var(--dr-petroleo);
 }
 
 .dr-botao:disabled {
@@ -231,8 +272,8 @@
   align-items: center;
   gap: var(--dr-esp-3);
   margin: 0;
-  font-size: var(--dr-tx-13);
-  line-height: var(--dr-lh-18);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
   color: var(--dr-cinza-petroleo);
 }
 
@@ -279,8 +320,8 @@
 
 .dr-nota {
   margin: 0;
-  font-size: var(--dr-tx-13);
-  line-height: var(--dr-lh-18);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
   color: var(--dr-cinza-petroleo);
 }
 

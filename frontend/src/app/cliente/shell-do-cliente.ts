@@ -135,6 +135,8 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
   },
   styleUrl: './shell-do-cliente.css',
   template: `
+    <!-- Spec Z: o teclado pula o topo e o menu e cai no conteúdo (o estilo é o .otz-pular, em styles/pular-para-o-conteudo.css) -->
+    <a class="otz-pular" href="#conteudo-principal" (click)="$event.preventDefault(); principal.focus()" data-pular>Pular para o conteúdo</a>
     @if (painel()?.ver_como || auth.emModoAcesso()) {
       <app-faixa-ver-como />
     }
@@ -278,6 +280,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
                   class="cliente-item"
                   [routerLink]="item.rota"
                   routerLinkActive="cliente-item--ativo"
+                  ariaCurrentWhenActive="page"
                   [routerLinkActiveOptions]="{ exact: item.exato }"
                   [attr.data-item]="item.id"
                 >
@@ -311,7 +314,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
           </div>
         </nav>
       }
-      <main class="cliente-conteudo">
+      <main #principal class="cliente-conteudo" id="conteudo-principal" tabindex="-1">
         @if (auth.acessoEncerrado()) {
           <p class="cliente-rodape" data-acesso-encerrado>
             O acesso da equipe a este cliente terminou.
@@ -373,6 +376,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
             class="cliente-item cliente-item--barra"
             [routerLink]="item.rota"
             routerLinkActive="cliente-item--ativo"
+                  ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="{ exact: item.exato }"
             [attr.data-item]="item.id"
             (click)="maisAberto.set(false)"

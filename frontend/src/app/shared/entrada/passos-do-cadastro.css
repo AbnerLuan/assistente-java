@@ -11,8 +11,8 @@
   margin: 0;
   font-family: var(--dr-fonte-texto);
   font-weight: var(--dr-peso-negrito);
-  font-size: var(--dr-tx-12);
-  line-height: var(--dr-lh-16);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--dr-cinza-petroleo);
@@ -80,8 +80,8 @@
   margin-left: auto;
   padding: var(--dr-esp-1) var(--dr-esp-balao-y);
   font-weight: var(--dr-peso-semi);
-  font-size: var(--dr-tx-12);
-  line-height: var(--dr-lh-16);
+  font-size: var(--dr-tx-14);
+  line-height: var(--dr-lh-20);
   color: var(--dr-aviso-texto);
   background: var(--dr-aviso-fundo);
   border-radius: var(--dr-raio-pilula);

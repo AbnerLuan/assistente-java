@@ -45,9 +45,9 @@ import { lerErroDoGoogle } from '../conta/hash-do-link';
       >
         <div class="dr-cabecalho">
           <h1 class="dr-titulo">Entrar</h1>
-          <p class="dr-subtitulo">Entre com o seu usuário e senha para abrir o painel.</p>
+          <p class="dr-subtitulo">Entre com seu e-mail e senha para abrir o painel.</p>
         </div>
-        <app-botao-do-google divisor="ou com seu usuário" [config]="config" />
+        <app-botao-do-google divisor="ou com seu e-mail" [config]="config" />
         <form
           class="dr-form"
           novalidate
@@ -73,12 +73,13 @@ import { lerErroDoGoogle } from '../conta/hash-do-link';
             </p>
           }
           <div class="dr-campo" [class.dr-campo--invalido]="usuarioFaltando()">
-            <label class="dr-campo__rotulo" for="usuario">Usuário</label>
+            <label class="dr-campo__rotulo" for="usuario">E-mail</label>
             <input
               #campoUsuario
               class="dr-campo__controle"
               id="usuario"
               type="text"
+              inputmode="email"
               name="usuario"
               autocomplete="username"
               autocapitalize="none"
@@ -88,33 +89,55 @@ import { lerErroDoGoogle } from '../conta/hash-do-link';
               [attr.aria-describedby]="usuarioFaltando() ? 'erro-usuario' : null"
               [attr.disabled]="enviando() ? '' : null"
               [value]="usuario()"
-              (input)="usuario.set(valorDe($event))"
+              (input)="usuario.set(valorDe($event)); usuarioFaltando.set(false)"
               (change)="usuario.set(valorDe($event))"
             />
             @if (usuarioFaltando()) {
               <p class="dr-campo__erro" id="erro-usuario">
                 <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path [attr.d]="iconeErro" /></svg>
-                <span>Informe o usuário.</span>
+                <span>Digite seu e-mail.</span>
               </p>
             }
           </div>
-          <div class="dr-campo" [class.dr-campo--invalido]="erroDeCampo()">
+          <div class="dr-campo" [class.dr-campo--invalido]="erroDeCampo() || senhaFaltando()">
             <label class="dr-campo__rotulo" for="senha">Senha</label>
-            <input
-              #campoSenha
-              class="dr-campo__controle"
-              id="senha"
-              type="password"
-              name="senha"
-              autocomplete="current-password"
-              [attr.aria-invalid]="erroDeCampo() ? true : null"
-              [attr.aria-describedby]="erroDeCampo() ? 'erro-login' : null"
-              [attr.disabled]="enviando() ? '' : null"
-              [value]="senha()"
-              (input)="senha.set(valorDe($event))"
-              (change)="senha.set(valorDe($event))"
-              required
-            />
+            <div class="dr-campo__caixa">
+              <input
+                #campoSenha
+                class="dr-campo__controle dr-campo__controle--olho"
+                id="senha"
+                [type]="senhaVisivel() ? 'text' : 'password'"
+                name="senha"
+                autocomplete="current-password"
+                [attr.aria-invalid]="erroDeCampo() || senhaFaltando() ? true : null"
+                [attr.aria-describedby]="erroDeCampo() ? 'erro-login' : senhaFaltando() ? 'erro-senha' : null"
+                [attr.disabled]="enviando() ? '' : null"
+                [value]="senha()"
+                (input)="senha.set(valorDe($event)); senhaFaltando.set(false)"
+                (change)="senha.set(valorDe($event))"
+                required
+              />
+              <button
+                class="dr-campo__olho"
+                type="button"
+                data-mostrar-senha
+                [attr.aria-label]="senhaVisivel() ? 'Esconder a senha' : 'Mostrar a senha'"
+                [attr.aria-pressed]="senhaVisivel()"
+                (click)="senhaVisivel.set(!senhaVisivel())"
+              >
+                @if (senhaVisivel()) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A9.8 9.8 0 0 1 12 5c5 0 8.5 4.3 9.5 7a11.6 11.6 0 0 1-2.6 3.9M6.3 6.4A11.8 11.8 0 0 0 2.5 12c1 2.7 4.5 7 9.5 7a9.6 9.6 0 0 0 4-.9" /></svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12C3.5 9.3 7 5 12 5s8.5 4.3 9.5 7c-1 2.7-4.5 7-9.5 7s-8.5-4.3-9.5-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+                }
+              </button>
+            </div>
+            @if (senhaFaltando()) {
+              <p class="dr-campo__erro" id="erro-senha" data-erro-senha>
+                <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path [attr.d]="iconeErro" /></svg>
+                <span>Digite sua senha.</span>
+              </p>
+            }
             @if (erroDeCampo()) {
               <p class="dr-campo__erro" id="erro-login" role="alert">
                 <svg class="dr-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path [attr.d]="iconeErro" /></svg>
@@ -125,7 +148,7 @@ import { lerErroDoGoogle } from '../conta/hash-do-link';
           @if (aviso && comSessao) {
             <button class="dr-botao dr-botao--contorno" type="button" (click)="continuar()">Continuar neste painel</button>
           }
-          <button class="dr-botao" type="submit" [disabled]="enviando() || !senha()" [attr.aria-busy]="enviando() ? 'true' : null">
+          <button class="dr-botao" type="submit" [disabled]="enviando()" [attr.aria-busy]="enviando() ? 'true' : null">
             @if (enviando()) {
               <svg class="dr-giro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" /></svg>
               Entrando…
@@ -134,7 +157,7 @@ import { lerErroDoGoogle } from '../conta/hash-do-link';
             }
           </button>
         </form>
-        <app-links-de-conta [config]="config" />
+        <app-links-de-conta [config]="config" [comCriar]="false" />
       </app-moldura-de-entrada>
     } @else {
     <app-tela-entrada titulo="Entrar" subtitulo="Entre com o seu usuário e senha para abrir o painel.">
@@ -249,6 +272,8 @@ export class LoginPage {
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly usuarioFaltando = signal(false);
+  protected readonly senhaFaltando = signal(false);
+  protected readonly senhaVisivel = signal(false);
   // Spec Y: a marca Deu Retorno só no ATENDIMENTO, que é onde GET /api/conta/config existe (no PESSOAL dá 404 e o login fica como sempre foi);
   // a mesma resposta serve ao botão do Google e aos links de conta
   // undefined: ainda consultando; null: sem a rota (PESSOAL) ou a consulta falhou
@@ -305,13 +330,20 @@ export class LoginPage {
     const senha = this.campoSenha()?.nativeElement;
     if (usuario) this.usuario.set(usuario.value);
     if (senha) this.senha.set(senha.value);
-    if (!this.senha() || this.enviando()) return;
-    if (!this.usuario().trim()) {
-      this.usuarioFaltando.set(true);
-      afterNextRender({ write: () => this.campoUsuario()?.nativeElement.focus() }, { injector: this.injector });
+    if (this.enviando()) return;
+    // Spec Z, E2: campo vazio avisa e leva o foco ao primeiro vazio, como o cadastro faz (a tela sem a marca não tem o botão ativo sem senha: não muda)
+    const semUsuario = !this.usuario().trim();
+    const semSenha = !this.senha();
+    if (semSenha && this.config() === null) return;
+    if (semUsuario || semSenha) {
+      this.usuarioFaltando.set(semUsuario);
+      this.senhaFaltando.set(semSenha);
+      const primeiro = semUsuario ? this.campoUsuario() : this.campoSenha();
+      afterNextRender({ write: () => primeiro?.nativeElement.focus() }, { injector: this.injector });
       return;
     }
     this.usuarioFaltando.set(false);
+    this.senhaFaltando.set(false);
     this.enviando.set(true);
     this.erro.set(null);
     this.erroDeCampo.set(false);

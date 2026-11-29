@@ -55,15 +55,15 @@ describe('CAU3.7 página não encontrada', () => {
 describe('CAU3.7 as curingas do app', () => {
   const curingas = (rs: Route[]): Route[] => rs.flatMap((r) => [...(r.path === '**' ? [r] : []), ...curingas(r.children ?? [])]);
 
-  it('as duas curingas (operação e cliente) abrem a página não encontrada e nenhuma redireciona em silêncio', async () => {
+  it('as curingas (operação, cliente e a pública, de quem está sem sessão) abrem a página não encontrada e nenhuma redireciona em silêncio', async () => {
     const lista = curingas(routes);
-    expect(lista).toHaveLength(2);
+    expect(lista).toHaveLength(3);
     for (const r of lista) {
       expect(r.redirectTo).toBeUndefined();
       expect(r.canActivate ?? []).toEqual([]);
       expect(r.title).toBe('Página não encontrada');
       expect(await r.loadComponent!()).toBe(NaoEncontradaPage);
     }
-    expect(lista.map((r) => r.data?.['inicio'] ?? '/')).toEqual(['/cliente', '/']);
+    expect(lista.map((r) => r.data?.['inicio'] ?? '/')).toEqual(['/cliente', '/', '/']);
   });
 });
