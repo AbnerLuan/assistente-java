@@ -71,6 +71,19 @@
   font-weight: var(--dr-peso-semi);
 }
 
+.passos__item--feito .passos__numero {
+  color: var(--dr-petroleo);
+}
+
+.passos__so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .passos__item--depois .passos__numero,
 .passos__item--depois .passos__texto {
   color: var(--dr-cinza-petroleo);

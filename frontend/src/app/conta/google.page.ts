@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
@@ -9,6 +9,13 @@ interface DocumentoPendente {
   documento: string;
   titulo: string;
   versao: string;
+}
+
+// "abner santos" vira "Abner": o Google entrega o nome como a pessoa o digitou
+function primeiroNome(valor: unknown): string | null {
+  if (typeof valor !== 'string') return null;
+  const primeiro = valor.trim().split(/\s+/)[0];
+  return primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1) : null;
 }
 
 type Estado = 'trocando' | 'aceites' | 'erro';
@@ -46,8 +53,11 @@ type Estado = 'trocando' | 'aceites' | 'erro';
         }
         @case ('aceites') {
           <div class="dr-cabecalho">
-            <h1 class="dr-titulo">Entrar com Google</h1>
-            <p class="dr-subtitulo">Só mais um passo. Para criar a sua conta com o Google, leia e aceite os documentos abaixo.</p>
+            <h1 class="dr-titulo" data-quase-la>{{ saudacao() }}</h1>
+            @if (email(); as conta) {
+              <p class="dr-nota" data-conta-google>{{ conta }}</p>
+            }
+            <p class="dr-subtitulo">Para criar a conta, leia e aceite:</p>
           </div>
           <form class="dr-form" novalidate (submit)="$event.preventDefault(); aceitar()">
             @if (erro(); as mensagem) {
@@ -82,6 +92,10 @@ export class GooglePage {
   private readonly codigo: string | null = lerCodigoDoGoogle(inject(DOCUMENT));
   protected readonly estado = signal<Estado>('trocando');
   protected readonly documentos = signal<DocumentoPendente[]>([]);
+  // O servidor pode mandar quem é a conta do Google (nome e e-mail) junto dos documentos; sem isso a tela fica só com "Quase lá"
+  protected readonly nome = signal<string | null>(null);
+  protected readonly email = signal<string | null>(null);
+  protected readonly saudacao = computed(() => (this.nome() ? `Quase lá, ${this.nome()}` : 'Quase lá'));
   protected readonly aceitou = signal(false);
   protected readonly enviando = signal(false);
   protected readonly erro = signal<string | null>(null);
@@ -97,6 +111,8 @@ export class GooglePage {
       error: (e: unknown) => {
         if (e instanceof HttpErrorResponse && e.status === 409 && e.error?.detail === 'aceite_pendente') {
           this.documentos.set(Array.isArray(e.error.documentos) ? (e.error.documentos as DocumentoPendente[]) : []);
+          this.nome.set(primeiroNome(e.error.nome));
+          this.email.set(typeof e.error.email === 'string' && e.error.email.trim() ? e.error.email.trim() : null);
           this.estado.set('aceites');
         } else {
           this.falhar(e);

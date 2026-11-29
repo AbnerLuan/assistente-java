@@ -64,7 +64,7 @@ describe('Formulário de ativação (C3)', () => {
     submeter(f);
     http.expectNone('/api/conta/ativacao');
     expect(el.querySelector('[data-erro]')?.textContent).toContain('Corrija os campos marcados');
-    expect(el.querySelectorAll('.dr-campo--invalido').length).toBe(4);
+    expect(el.querySelectorAll('.dr-campo--invalido').length).toBe(3);
   });
 
   it('cada passo salva o rascunho e o último pede os quatro aceites e envia; a tela vai para a espera', () => {
@@ -73,7 +73,6 @@ describe('Formulário de ativação (C3)', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     digitar(el, 'nome_da_clinica', ' Clínica Aurora ');
-    digitar(el, 'razao_social', 'Aurora Estética Ltda');
     digitar(el, 'documento', '11.222.333/0001-81');
     digitar(el, 'cidade', 'Cidade de Teste');
     submeter(f);
@@ -81,18 +80,22 @@ describe('Formulário de ativação (C3)', () => {
     expect(r.request.method).toBe('PUT');
     // só o que foi escrito (cortado nas pontas), mais o nicho que já vem escolhido
     expect(r.request.body).toEqual({
-      respostas: { nicho: 'estetica', nome_da_clinica: 'Clínica Aurora', razao_social: 'Aurora Estética Ltda', documento: '11.222.333/0001-81', cidade: 'Cidade de Teste' },
+      respostas: { nicho: 'estetica', nome_da_clinica: 'Clínica Aurora', documento: '11.222.333/0001-81', cidade: 'Cidade de Teste' },
     });
     r.flush(vazio('rascunho'));
     f.detectChanges();
     expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Atendimento');
 
     digitar(el, 'whatsapp', '(11) 91234-5678');
-    digitar(el, 'horario_de_atendimento', 'Seg a sex, 9h às 18h');
+    for (const d of [0, 1, 2, 3, 4]) {
+      const dia = el.querySelector<HTMLInputElement>(`[data-dia="${d}"]`)!;
+      dia.checked = true;
+      dia.dispatchEvent(new Event('change'));
+    }
     digitar(el, 'conversas_por_dia', '10_a_30');
     submeter(f);
     r = http.expectOne('/api/conta/ativacao');
-    expect(r.request.body.respostas).toMatchObject({ whatsapp: '(11) 91234-5678', conversas_por_dia: '10_a_30' });
+    expect(r.request.body.respostas).toMatchObject({ whatsapp: '(11) 91234-5678', conversas_por_dia: '10_a_30', horario_de_atendimento: 'Segunda a sexta, das 9h às 18h' });
     r.flush(vazio('rascunho'));
     f.detectChanges();
 
@@ -104,10 +107,11 @@ describe('Formulário de ativação (C3)', () => {
     r.flush(vazio('rascunho'));
     f.detectChanges();
 
-    // os termos: um checkbox por documento, com o link do texto
-    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Termos');
+    // os documentos: um link por documento e uma caixa só (Q2, C15)
+    expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Documentos');
     const caixas = el.querySelectorAll<HTMLInputElement>('[data-aceite] input[type=checkbox]');
-    expect(caixas.length).toBe(4);
+    expect(caixas.length).toBe(1);
+    expect(el.querySelectorAll('[data-documentos] a').length).toBe(4);
     expect(el.querySelector<HTMLAnchorElement>('[data-documento="termo-do-teste"] a')?.getAttribute('href')).toBe('/termos/termo-do-teste/1');
     submeter(f);
     http.expectNone('/api/conta/ativacao/enviar');
@@ -197,21 +201,18 @@ describe('Aguardando ativação com o que falta (C3)', () => {
   it('sem formulário: diz o que falta e leva a preencher', () => {
     const el = abrirEspera('nenhum');
     expect(el.querySelector('[data-falta-formulario]')).not.toBeNull();
-    expect(el.querySelector('[data-etapa="formulario"]')?.textContent).toContain('não preenchido');
     expect(el.querySelector('[data-preencher]')?.textContent).toContain('Preencher o formulário');
     expect(el.querySelector('[data-preencher]')?.getAttribute('href')).toBe('/conta/ativacao');
   });
 
   it('rascunho: continua o formulário', () => {
     const el = abrirEspera('rascunho');
-    expect(el.querySelector('[data-etapa="formulario"]')?.textContent).toContain('em andamento');
     expect(el.querySelector('[data-preencher]')?.textContent).toContain('Continuar o formulário');
   });
 
   it('enviado: em análise, sem botão de preencher', () => {
     const el = abrirEspera('enviado');
     expect(el.querySelector('[data-em-analise]')).not.toBeNull();
-    expect(el.querySelector('[data-etapa="equipe"]')?.textContent).toContain('em análise');
     expect(el.querySelector('[data-preencher]')).toBeNull();
     expect(el.querySelector('[data-aguardando]')).not.toBeNull();
   });

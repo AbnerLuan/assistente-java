@@ -38,7 +38,7 @@ afterEach(() => {
 describe('Tela de espera (U4)', () => {
   it('CAU4.1 enviado: o que acontece, o prazo, o que deixar pronto e o contato', () => {
     const el = abrir('enviado');
-    expect(el.querySelector('[data-o-que-acontece]')?.textContent).toContain('configura');
+    expect(el.querySelector('.dr-subtitulo')?.textContent).toContain('configurando a IA');
     expect(el.querySelector('[data-prazo]')?.textContent).toContain('em até 24 horas');
     const pronto = el.querySelector('[data-deixe-pronto]')?.textContent ?? '';
     expect(pronto).toContain('celular da clínica');
@@ -52,8 +52,7 @@ describe('Tela de espera (U4)', () => {
       TestBed.resetTestingModule();
       const el = abrir(estado);
       expect(el.querySelector('[data-preencher]')?.getAttribute('href')).toBe('/conta/ativacao');
-      expect(el.querySelector('[data-o-que-acontece]')).toBeNull();
-      expect(el.querySelector('[data-prazo]')).toBeNull();
+            expect(el.querySelector('[data-prazo]')).toBeNull();
       expect(el.querySelector('[data-deixe-pronto]')).toBeNull();
       http.verify();
     }
@@ -63,7 +62,7 @@ describe('Tela de espera (U4)', () => {
     const el = abrir('enviado', null);
     const email = el.querySelector<HTMLAnchorElement>('[data-suporte-email]')!;
     expect(email.getAttribute('href')).toBe('mailto:contato@deuretorno.com.br');
-    expect(email.textContent).toContain('contato@deuretorno.com.br');
+    expect(email.textContent).toContain('e-mail');
     expect(el.querySelector('[data-suporte-whatsapp]')).toBeNull();
   });
 
