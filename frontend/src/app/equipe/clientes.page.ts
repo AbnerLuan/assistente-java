@@ -6,6 +6,7 @@ import { ClienteDoSuporte, SeloDeAtencao } from '../core/api';
 import { mensagemErro } from '../shared/erro';
 import { formatarUsd } from '../shared/moeda';
 import { EquipeService } from './equipe.service';
+import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
 import { VerComoService } from './ver-como.service';
 
 const SELOS: Record<SeloDeAtencao, string> = {
@@ -38,7 +39,7 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
 // Cartões no celular, tabela no computador. A ficha (S2) é o botão de cada cliente; o "ver como" entra com a S3.
 @Component({
   selector: 'app-clientes-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SeloDadosIncompletosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -188,6 +189,7 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
                       @for (s of c.atencao; track s) {
                         <span class="clientes__selo" data-selo>{{ rotuloDoSelo(s) }}</span>
                       }
+                      <app-selo-dados-incompletos [faltando]="c.dados_faltando" />
                     </span>
                   </td>
                   <td>
@@ -212,11 +214,12 @@ const SITUACOES = ['ativo', 'pendente', 'suspenso', 'encerrado'];
           @for (c of clientes(); track c.id) {
             <article class="otz-card clientes__cartao" data-cartao [attr.data-id]="c.id">
               <h3 class="otz-secao__titulo">{{ c.nome }} <small>{{ c.situacao }}</small></h3>
-              @if (c.atencao.length) {
+              @if (c.atencao.length || c.dados_faltando?.length) {
                 <span class="clientes__selos">
                   @for (s of c.atencao; track s) {
                     <span class="clientes__selo" data-selo>{{ rotuloDoSelo(s) }}</span>
                   }
+                  <app-selo-dados-incompletos [faltando]="c.dados_faltando" />
                 </span>
               }
               <dl>

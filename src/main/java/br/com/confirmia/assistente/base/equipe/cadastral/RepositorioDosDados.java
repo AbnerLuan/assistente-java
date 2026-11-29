@@ -105,6 +105,20 @@ public class RepositorioDosDados {
 				}).list();
 	}
 
+	/** O que falta, por cliente, na versão vigente (uma leitura só, para a lista da equipe); cliente sem versão falta tudo. Camada da equipe. */
+	public Map<Long, List<String>> faltandoDosClientes() {
+		var colunas = String.join(", ", RegrasDosDados.CAMPOS);
+		var faltando = new LinkedHashMap<Long, List<String>>();
+		jdbc.sql("SELECT DISTINCT ON (cliente_id) cliente_id, " + colunas + " FROM equipe.dados_cadastrais ORDER BY cliente_id, versao DESC").query(rs -> {
+			var ficha = new LinkedHashMap<String, @Nullable String>();
+			for (String campo : RegrasDosDados.CAMPOS) {
+				ficha.put(campo, rs.getString(campo));
+			}
+			faltando.put(rs.getLong("cliente_id"), RegrasDosDados.faltando(ficha));
+		});
+		return faltando;
+	}
+
 	/** O que a conta guarda do Asaas: o id do cliente lá (vazio se não está ligado) e se a última atualização falhou. */
 	public record ContaNoAsaas(@Nullable String asaasClienteId, boolean pendente, String razaoSocial, String documento, String emailCobranca) {
 	}

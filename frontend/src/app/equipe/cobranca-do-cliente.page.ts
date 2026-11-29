@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DadosCadastraisDaEquipe } from '../core/api';
 import { mensagemErro } from '../shared/erro';
 import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca.service';
+import { EquipeService } from './equipe.service';
+import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
 
 // Spec A, A1 e A2: a tela "Cobrança" do cliente (só a equipe; o servidor responde 403 "master" aos demais). Mostra o estado, o teste, as condições vigentes e encerradas, o valor de hoje e
 // do próximo vencimento, as cobranças e o histórico de eventos, e dá as ações com motivo (cortesia, baixa manual, suspender, reativar, cancelar, ligar no Asaas, sincronizar).
 @Component({
   selector: 'app-cobranca-do-cliente-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SeloDadosIncompletosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -37,6 +40,7 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
         <h1 class="otz-cabecalho-pagina__titulo">Cobrança do cliente {{ clienteId }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           <a routerLink="/equipe/clientes">Voltar para a lista de clientes</a>
+          <app-selo-dados-incompletos [faltando]="dados()?.faltando" />
         </p>
       </div>
     </header>
@@ -166,9 +170,12 @@ import { CobrancaDaEquipeService, FichaDaCobranca, dia, reais } from './cobranca
 })
 export class CobrancaDoClientePage {
   private readonly servico = inject(CobrancaDaEquipeService);
+  private readonly equipe = inject(EquipeService);
   protected readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   protected readonly ficha = signal<FichaDaCobranca | null>(null);
+  // Spec D, D3: só para o selo "Dados incompletos"; se a leitura falhar, a cobrança segue sem o selo
+  protected readonly dados = signal<DadosCadastraisDaEquipe | null>(null);
   protected readonly erro = signal('');
   protected readonly ok = signal('');
   protected readonly motivo = signal('');
@@ -184,6 +191,7 @@ export class CobrancaDoClientePage {
 
   constructor() {
     this.carregar();
+    this.equipe.dadosCadastrais(this.clienteId).subscribe({ next: (d) => this.dados.set(d), error: () => this.dados.set(null) });
   }
 
   protected valorDe(evento: Event): string {

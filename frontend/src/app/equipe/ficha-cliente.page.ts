@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CanalDoSuporte, FichaDoCliente } from '../core/api';
 import { mensagemErro } from '../shared/erro';
 import { formatarUsd } from '../shared/moeda';
+import { DadosCadastraisDaEquipeComponent } from './dados-cadastrais-da-equipe';
 import { EquipeService } from './equipe.service';
 import { VerComoService } from './ver-como.service';
 
@@ -28,7 +29,7 @@ const RESUMO_MAXIMO = 500;
 // O registro de atendimento (D6) não se edita; o resumo é texto livre e o aviso da D7 fica sempre à vista, junto do campo. As ações de cobrança são as da assinatura (D5).
 @Component({
   selector: 'app-ficha-cliente-page',
-  imports: [RouterLink],
+  imports: [RouterLink, DadosCadastraisDaEquipeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -125,6 +126,8 @@ const RESUMO_MAXIMO = 500;
             <p data-sem-conta>Sem dados de conta cadastrados.</p>
           }
         </section>
+
+        <app-dados-cadastrais-da-equipe [clienteId]="clienteId" />
 
         <section class="otz-card" aria-labelledby="ficha-cobranca" data-bloco="cobranca">
           <div class="otz-secao__cabecalho"><h2 class="otz-secao__titulo" id="ficha-cobranca">Cobrança</h2></div>
