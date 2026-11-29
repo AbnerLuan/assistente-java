@@ -272,7 +272,9 @@ public final class CatalogoDePermissoes {
 				"GET /api/equipe/ia/segmentos/{segmento}/versoes/{versao}",
 				"POST /api/equipe/ia/segmentos/{segmento}/versoes/{versao}/voltar",
 				"GET /api/equipe/ia/ajustes-padrao",
-				"PUT /api/equipe/ia/ajustes-padrao");
+				"PUT /api/equipe/ia/ajustes-padrao",
+				// Spec I2, CAI2.5: quem da equipe pode publicar a IA (só o dono liga e desliga, conferido no código)
+				"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia");
 		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
 				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(

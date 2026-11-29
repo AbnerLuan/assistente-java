@@ -27,7 +27,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * As rotas de Configurações › IA da equipe (spec I2): {@code /api/equipe/ia/...}. Só a sessão da equipe sem acesso a cliente ({@code 403 "master"} aos demais); quem não é
- * administrador (papel {@code dono}) lê e recebe {@code 403 "administrador"} ao gravar, descartar ou publicar. A prévia só calcula: não grava nada.
+ * administrador (papel {@code dono} ou com a permissão "pode publicar a IA") lê e recebe {@code 403 "administrador"} ao gravar, descartar ou publicar. A prévia só calcula: não grava nada.
  */
 @RestController
 @NoPerfilAtendimento
@@ -82,7 +82,7 @@ class ConfiguracoesDaIaController {
 	@ComCorpoJson
 	Map<String, Object> salvarRascunhoDasRegras(HttpServletRequest requisicao) {
 		var quem = membro(requisicao);
-		ConfiguracoesDaIa.exigirAdministrador(quem);
+		configuracoes.exigirAdministrador(quem);
 		return configuracoes.salvarRascunhoDasRegras(quem, corpo(requisicao));
 	}
 
@@ -109,7 +109,7 @@ class ConfiguracoesDaIaController {
 	@ComCorpoJson
 	Map<String, Object> publicarRegras(HttpServletRequest requisicao) {
 		var quem = membro(requisicao);
-		ConfiguracoesDaIa.exigirAdministrador(quem);
+		configuracoes.exigirAdministrador(quem);
 		return configuracoes.publicarRegras(quem, corpo(requisicao));
 	}
 
@@ -133,7 +133,7 @@ class ConfiguracoesDaIaController {
 	@ComCorpoJson
 	Map<String, Object> voltarRegras(@PathVariable("versao") String versao, HttpServletRequest requisicao) {
 		var quem = membro(requisicao);
-		ConfiguracoesDaIa.exigirAdministrador(quem);
+		configuracoes.exigirAdministrador(quem);
 		return configuracoes.voltarRegras(quem, versao(versao), corpo(requisicao));
 	}
 
@@ -159,7 +159,7 @@ class ConfiguracoesDaIaController {
 	@ComCorpoJson
 	Map<String, Object> salvarRascunhoDoSegmento(@PathVariable("segmento") String segmento, HttpServletRequest requisicao) {
 		var quem = membro(requisicao);
-		ConfiguracoesDaIa.exigirAdministrador(quem);
+		configuracoes.exigirAdministrador(quem);
 		return configuracoes.salvarRascunhoDoSegmento(quem, segmento, corpo(requisicao));
 	}
 
@@ -186,7 +186,7 @@ class ConfiguracoesDaIaController {
 	@ComCorpoJson
 	Map<String, Object> publicarSegmento(@PathVariable("segmento") String segmento, HttpServletRequest requisicao) {
 		var quem = membro(requisicao);
-		ConfiguracoesDaIa.exigirAdministrador(quem);
+		configuracoes.exigirAdministrador(quem);
 		return configuracoes.publicarSegmento(quem, segmento, corpo(requisicao));
 	}
 
@@ -210,7 +210,7 @@ class ConfiguracoesDaIaController {
 	@ComCorpoJson
 	Map<String, Object> voltarSegmento(@PathVariable("segmento") String segmento, @PathVariable("versao") String versao, HttpServletRequest requisicao) {
 		var quem = membro(requisicao);
-		ConfiguracoesDaIa.exigirAdministrador(quem);
+		configuracoes.exigirAdministrador(quem);
 		return configuracoes.voltarSegmento(quem, segmento, versao(versao), corpo(requisicao));
 	}
 
@@ -229,7 +229,7 @@ class ConfiguracoesDaIaController {
 	@ComCorpoJson
 	Map<String, Object> publicarAjustes(HttpServletRequest requisicao) {
 		var quem = membro(requisicao);
-		ConfiguracoesDaIa.exigirAdministrador(quem);
+		configuracoes.exigirAdministrador(quem);
 		return configuracoes.publicarAjustesPadrao(quem, corpo(requisicao));
 	}
 }

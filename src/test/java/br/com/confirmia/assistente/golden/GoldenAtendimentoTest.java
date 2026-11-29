@@ -259,6 +259,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 			m.put(rota,
 					"rota nova da I2 (Configurações › IA), só da equipe, sem comportamento do Python para comparar, com versões e datas geradas: coberta por ConfiguracoesDaIaTest");
 		}
+		for (String rota : new String[]{"GET /api/equipe/membros", "PUT /api/equipe/membros/{id}/publicar-ia"}) {
+			m.put(rota,
+					"rota nova da I2 (CAI2.5: quem da equipe pode publicar a IA), só do dono, sem comportamento do Python para comparar, com ids e datas gerados: coberta por QuemPublicaAIaTest");
+		}
 		m.put("GET /api/conta/cobranca", "rota nova da cobrança (spec A, Asaas), sem comportamento do Python para comparar: coberta por CobrancaDoClienteTest");
 		m.put("POST /api/asaas/webhook",
 				"rota nova da cobrança (spec A, Asaas): recebe o evento do Asaas com o token dele e responde 200 sempre: coberta por ReceptorDoAsaasTest");

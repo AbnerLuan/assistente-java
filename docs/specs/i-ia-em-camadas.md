@@ -59,6 +59,7 @@ Formulário de ativação sem o passo "Serviços" ("Como conheceu" no fim do pas
 - **CAI2.2** Publicar exige motivo; "Voltar para a versão 2" cria a versão N+1 com o texto da 2.
 - **CAI2.3** Publicar modelo com `[` `]` pede confirmação.
 - **CAI2.4** Cada camada tem um ícone "i" de ajuda (botão com `aria-label`, abre ao focar ou tocar, fecha com Esc) em Configurações da IA e na ficha › IA (avançado), explicando o que vale na hora e o que só chega pelo Aplicar; os ajustes padrão dizem que ainda não são aplicados aos números. O diálogo de publicar o modelo diz o mesmo. Catálogo de ajuda (`ia.camada.*`).
+- **CAI2.5** (V38) O dono liga ou desliga, com motivo, a permissão "pode publicar a IA" de um membro (tela Membros da equipe; desligada por padrão). Com ela ligada o membro faz o que o dono faz nas rotas de Configurações › IA, o histórico mostra quem publicou e a mudança fica registrada (quem, quando, por quê); desligada, volta a 403 `administrador`; o membro não liga a própria; usuário de cliente recebe 403 `master`.
 - **CAI3.1** Aprovar um cadastro cria o agente do número a partir do modelo publicado e grava a versão.
 - **CAI3.2** Modelo publicado em versão nova: a ficha mostra a diferença; "Aplicar" atualiza só as seções que o cliente não mudou.
 - **CAI3.3** A prévia do contexto na ficha é igual ao que a IA recebe.

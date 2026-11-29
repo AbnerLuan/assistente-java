@@ -144,6 +144,8 @@ const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
   // Spec I2: Configurações › IA (regras fixas, modelos de segmento e ajustes padrão)
   { rota: '/equipe/ia', rotulo: 'Configurações da IA', curto: 'IA', icone: 'pi-sliders-h', master: true },
+  // Spec I2, CAI2.5: quem da equipe pode publicar a IA (a tela é do dono; o servidor recusa os demais com 403 "administrador")
+  { rota: '/equipe/membros', rotulo: 'Membros da equipe', curto: 'Membros', icone: 'pi-id-card', master: true },
 ];
 
 const ROTULO_PERFIL: Record<PerfilInstalacao, string> = {

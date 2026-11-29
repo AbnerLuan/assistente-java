@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Quem publica a IA
+- Para: equipe
+- O dono da equipe pode deixar outro membro (por exemplo, a Ju) publicar as Configurações da IA. Na tela "Membros da equipe" ele liga ou desliga "Pode publicar a IA", sempre com um motivo; fica registrado quem mudou e quando.
+- Com a chave ligada, o membro grava, publica e volta versões como o dono, e o histórico de cada publicação mostra quem a fez. Desligada (o padrão), ele só lê.
+- O que fazer: ligar a chave só para quem vai cuidar das regras e modelos.
+
 ## 2026-11-29 — Memória do contato
 - Para: clientes e equipe
 - A IA passa a lembrar de cada contato entre conversas: como ele prefere ser chamado, o que já se interessou, preferência de dia e horário. Nunca guarda saúde, documentos, dados financeiros, religião, orientação nem nada de menor de idade.

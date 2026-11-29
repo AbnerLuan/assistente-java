@@ -14604,6 +14604,127 @@
     }
    }
   },
+  "/api/equipe/membros": {
+   "get": {
+    "description": "Os membros ativos da equipe com a permissão \"pode publicar a IA\" de hoje (spec I2, CAI2.5). Só o administrador (o dono).",
+    "operationId": "api_equipe_membros_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Membros da equipe"
+   }
+  },
+  "/api/equipe/membros/{id}/publicar-ia": {
+   "put": {
+    "description": "Liga ou desliga \"pode publicar a IA\" de um membro, com motivo; cada mudança é uma linha nova do histórico (quem e quando). Só o administrador (o dono).",
+    "operationId": "api_equipe_membros_id_publicar_ia_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe; só o administrador"
+     },
+     "404": {
+      "description": "Membro inexistente ou inativo"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Pode publicar a IA",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "title": "PublicarIaIn",
+        "type": "object",
+        "properties": {
+         "ligada": {
+          "type": "boolean"
+         },
+         "motivo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         }
+        },
+        "required": [
+         "ligada",
+         "motivo"
+        ]
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
   "/saude": {
    "get": {
     "operationId": "saude_saude_get",

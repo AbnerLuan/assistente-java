@@ -153,6 +153,7 @@ const DEU_RETORNO = [
   ['Atualizações', '/equipe/atualizacoes', 'pi-megaphone'],
   ['Cores do painel', '/equipe/cores', 'pi-palette'],
   ['Configurações da IA', '/equipe/ia', 'pi-sliders-h'],
+  ['Membros da equipe', '/equipe/membros', 'pi-id-card'],
 ];
 const ADMINISTRACAO = [
   ['Logs', '/logs', 'pi-list'],

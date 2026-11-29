@@ -927,6 +927,12 @@
   "PUT /api/equipe/ia/ajustes-padrao": {
    "classe": "equipe"
   },
+  "GET /api/equipe/membros": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/membros/{id}/publicar-ia": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/planos": {
    "classe": "equipe"
   },

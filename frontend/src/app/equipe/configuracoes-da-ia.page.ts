@@ -21,7 +21,7 @@ type Aba = 'regras' | 'segmentos' | 'ajustes';
 
 // O que o servidor devolve em código vira frase para a equipe.
 const FRASES: Record<string, string> = {
-  administrador: 'Só o administrador grava e publica. Você pode ver tudo, mas não alterar.',
+  administrador: 'Só o administrador, ou quem ele autorizar, grava e publica. Você pode ver tudo, mas não alterar.',
   master: 'Só a equipe acessa as configurações da IA.',
   motivo_obrigatorio: 'Informe o motivo (3 a 500 caracteres).',
   motivo_invalido: 'O motivo precisa ter de 3 a 500 caracteres.',
@@ -168,7 +168,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
       <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-ok><i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ ok() }}</span></div>
     }
     @if (somenteLeitura()) {
-      <div class="otz-mensagem otz-mensagem--info" role="status" data-somente-leitura><i class="pi pi-lock" aria-hidden="true"></i><span>Você pode ver tudo, mas só o administrador grava e publica.</span></div>
+      <div class="otz-mensagem otz-mensagem--info" role="status" data-somente-leitura><i class="pi pi-lock" aria-hidden="true"></i><span>Você pode ver tudo, mas só o administrador, ou quem ele autorizar, grava e publica.</span></div>
     }
 
     @if (pendente(); as p) {

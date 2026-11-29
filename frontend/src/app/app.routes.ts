@@ -533,6 +533,13 @@ export const routes: Routes = [
         loadComponent: () => import('./equipe/cores-da-equipe.page').then((m) => m.CoresDaEquipePage),
       },
       {
+        // Spec I2, CAI2.5: quem da equipe pode publicar a IA (só a equipe; o servidor responde 403 "administrador" a quem não é o dono)
+        path: 'equipe/membros',
+        title: 'Membros da equipe',
+        data: exige({ master: true }),
+        loadComponent: () => import('./equipe/membros-da-equipe.page').then((m) => m.MembrosDaEquipePage),
+      },
+      {
         // Spec I2: Configurações › IA (só a equipe; o servidor responde 403 "master" aos demais e 403 "administrador" a quem não publica)
         path: 'equipe/ia',
         title: 'Configurações da IA',
