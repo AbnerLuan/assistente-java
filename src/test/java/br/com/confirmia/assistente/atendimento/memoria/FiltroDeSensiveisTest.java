@@ -16,6 +16,8 @@ class FiltroDeSensiveisTest {
 			"Gestante, 20 semanas",
 			"Toma medicamento para pressão alta", "Tem diabetes", "Fez cirurgia no joelho", "Tem depressão e ansiedade", "Resultado do exame saiu ontem",
 			"Toma roacutan para acne", "Tem acne por causa do hipotireoidismo", "Tem melasma por causa da pílula",
+			"Tem acne severa", "Sofre de melasma", "Pele sensível, reage a tudo", "Acne cística", "Tem acne", "Tem melasma", "Acne inflamada, quer tratar",
+			"Quer tratar acne grave", "Quer tratar manchas, o dermatologista diagnosticou", "Acne crônica e quer tratar",
 			"Usa anticoncepcional", "Está com HIV", "Faz quimioterapia",
 			"CPF 529.982.247-26", "O CPF dela é 52998224726", "RG 12.345.678-9", "Passaporte BR123456", "Enviou o documento de identidade",
 			"CNPJ 11.222.333/0001-81",
@@ -48,6 +50,7 @@ class FiltroDeSensiveisTest {
 			"Voltou depois de 8 meses",
 			"Quer tratar acne", "Tem melasma no rosto, quer clarear", "Quer tratar manchas e rugas", "Pele sensível e oleosa, quer limpeza",
 			"Interesse em tratar flacidez, celulite e estrias", "Quer reduzir gordura localizada",
+			"Interesse em limpeza para pele oleosa", "Procura tratamento para estrias", "Quer fazer peeling para melasma",
 			"Tem 18 anos", "Tem 20 anos e quer peeling", "Telefone 11999998888", "Protocolo 20261016", "Conta com desconto de fidelidade",
 			"Quer o convite do evento");
 

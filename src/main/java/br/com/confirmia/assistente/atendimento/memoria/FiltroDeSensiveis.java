@@ -74,6 +74,16 @@ public final class FiltroDeSensiveis {
 
 	private static final Pattern DOS_PREFIXOS = Pattern.compile("(?<![a-z0-9])(?:" + String.join("|", PREFIXOS.stream().map(Pattern::quote).toList()) + ")");
 	private static final Pattern DAS_PALAVRAS = Pattern.compile("(?<![a-z0-9])(?:" + String.join("|", PALAVRAS) + ")(?![a-z0-9])");
+	/**
+	 * Queixas estéticas (acne, melasma, manchas, pele sensível/oleosa/seca, rugas, flacidez, celulite, estrias, gordura localizada): só valem como interesse de procedimento, nunca como
+	 * descrição de condição. Passam com a moldura de interesse ("quer tratar", "interesse em", "procura") e sem descritor clínico; do contrário, são barradas.
+	 */
+	private static final Pattern ESTETICO = Pattern
+			.compile("(?<![a-z0-9])(?:acne|melasma|mancha|pele sensivel|pele oleosa|pele seca|ruga|flacidez|celulite|estria|gordura localizada)");
+	private static final Pattern INTERESSE = Pattern
+			.compile("(?<![a-z0-9])(?:quer|queria|querem|gostaria|interesse|interessad[oa]|procura|busca|deseja|pretende)(?![a-z0-9])");
+	private static final Pattern CLINICO = Pattern.compile(
+			"(?<![a-z0-9])(?:severa|severo|grave|cistic[oa]|cronic[oa]|sofre|sofrendo|diagnostic|reage a tudo|inflamad[oa]|dermatologista)");
 	private static final Pattern CPF = Pattern.compile("(?<!\\d)\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}(?!\\d)");
 	private static final Pattern CNPJ = Pattern.compile("(?<!\\d)\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2}(?!\\d)");
 	private static final Pattern RG = Pattern.compile("(?<!\\d)\\d{1,2}\\.\\d{3}\\.\\d{3}-[0-9x](?![0-9a-z])");
@@ -106,6 +116,9 @@ public final class FiltroDeSensiveis {
 		String n = normalizar(texto);
 		if (DOS_PREFIXOS.matcher(n).find() || DAS_PALAVRAS.matcher(n).find() || CPF.matcher(n).find() || CNPJ.matcher(n).find() || RG.matcher(n).find()
 				|| MESES_DE_VIDA.matcher(n).find() || CONTA_COM_NUMERO.matcher(n).find() || RG_PARCIAL.matcher(n).find()) {
+			return true;
+		}
+		if (ESTETICO.matcher(n).find() && (!INTERESSE.matcher(n).find() || CLINICO.matcher(n).find())) {
 			return true;
 		}
 		Matcher idade = IDADE.matcher(n);
