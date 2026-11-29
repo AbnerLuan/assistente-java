@@ -1003,7 +1003,6 @@ painel/ClienteAnthropicModelos.java | NullAway | initializer method does not gua
 painel/ClienteAnthropicModelos.java | NullAway | passing @Nullable parameter 'depois' where @NonNull is required
 painel/ClienteAnthropicModelos.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 painel/PainelEstatico.java | DoNotCallSuggester | Methods that always throw an exception should be annotated with @DoNotCall to prevent calls at compilation time vs. at runtime (note that adding @DoNotCall will break any existing callers of this API)
-painel/PainelEstatico.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 painel/StatusController.java | NullAway | returning @Nullable expression from method with @NonNull return type
 servicos/EncaminhamentoHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 servicos/EncaminhamentoHttp.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required

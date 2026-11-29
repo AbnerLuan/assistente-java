@@ -5,14 +5,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import br.com.confirmia.assistente.base.email.Email;
+import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 
 /**
- * Os e-mails dos avisos jurídicos (spec J): texto simples, em HTML e em texto puro, no estilo de {@code ModelosDeEmail}. Nenhum traz valor em reais nem dado do
+ * Os e-mails dos avisos jurídicos (spec J): texto simples, em HTML e em texto puro, no molde único de {@code ModelosDeEmail} (spec L). Nenhum traz valor em reais nem dado do
  * contato; os links vão por extenso no texto puro.
  */
 final class ModelosDeAvisoJuridico {
 
-	private static final String COR = "#0f766e";
 	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
 	/** Um documento aceito: o título, a versão e o link da versão. */
@@ -39,40 +39,26 @@ final class ModelosDeAvisoJuridico {
 	/** A confirmação do aceite: cada documento com a versão e o link do texto aceito. */
 	static Email confirmacaoDoAceite(String para, List<DocumentoAceito> documentos, String chave) {
 		var linhas = new StringBuilder();
-		var html = new StringBuilder();
+		var blocos = new StringBuilder();
+		String abertura = "Recebemos o seu aceite dos documentos abaixo. Guarde este e-mail: ele traz a versão que você aceitou e o link do texto dela.";
+		blocos.append(ModelosDeEmail.paragrafo(abertura));
 		for (DocumentoAceito d : documentos) {
 			linhas.append("- ").append(d.titulo()).append(", versão ").append(d.versao()).append(": ").append(d.link()).append('\n');
-			html.append("<li>").append(escapar(d.titulo())).append(", versão ").append(escapar(d.versao())).append(": <a href=\"").append(escapar(d.link()))
-					.append("\">")
-					.append(escapar(d.link())).append("</a></li>");
+			blocos.append(ModelosDeEmail.paragrafoComLink(d.titulo() + ", versão " + d.versao() + ":", d.link()));
 		}
-		String abertura = "Recebemos o seu aceite dos documentos abaixo. Guarde este e-mail: ele traz a versão que você aceitou e o link do texto dela.";
-		String puro = "Aceite registrado\n\n" + abertura + "\n\n" + linhas
-				+ "\nO aceite fica registrado com a data, o IP e a versão. Se não foi você, avise o suporte.\n";
-		String corpo = "<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937\">"
-				+ "<p style=\"font-family:Sora,Arial,sans-serif;font-size:18px;font-weight:700;color:" + COR + "\">Deu Retorno</p>"
-				+ "<h1 style=\"font-family:Sora,Arial,sans-serif;font-size:20px\">Aceite registrado</h1><p>" + escapar(abertura) + "</p><ul>" + html + "</ul>"
-				+ "<p style=\"font-size:12px;color:#6b7280\">O aceite fica registrado com a data, o IP e a versão. Se não foi você, avise o suporte.</p></div>";
-		return new Email(para, "Deu Retorno: aceite registrado", corpo, puro, chave);
+		String rodape = "O aceite fica registrado com a data, o IP e a versão. Se não foi você, avise o suporte.";
+		String puro = "Aceite registrado\n\n" + abertura + "\n\n" + linhas + "\n" + rodape + "\n";
+		return new Email(para, "Deu Retorno: aceite registrado", ModelosDeEmail.html("Aceite registrado", blocos.toString(), null, null, rodape), puro, chave);
 	}
 
 	private static Email montar(String para, String assunto, String chave, String titulo, List<String> paragrafos, String botao, String link, String rodape) {
-		var html = new StringBuilder("<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937\">"
-				+ "<p style=\"font-family:Sora,Arial,sans-serif;font-size:18px;font-weight:700;color:" + COR + "\">Deu Retorno</p>"
-				+ "<h1 style=\"font-family:Sora,Arial,sans-serif;font-size:20px\">" + escapar(titulo) + "</h1>");
+		var blocos = new StringBuilder();
 		var puro = new StringBuilder(titulo + "\n\n");
 		for (String p : paragrafos) {
-			html.append("<p>").append(escapar(p)).append("</p>");
+			blocos.append(ModelosDeEmail.paragrafo(p));
 			puro.append(p).append("\n\n");
 		}
-		html.append("<p><a href=\"").append(escapar(link)).append("\" style=\"display:inline-block;background:").append(COR)
-				.append(";color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none\">").append(escapar(botao)).append("</a></p>")
-				.append("<p style=\"font-size:12px;color:#6b7280\">").append(escapar(rodape)).append("</p></div>");
 		puro.append(rodape).append('\n');
-		return new Email(para, assunto, html.toString(), puro.toString(), chave);
-	}
-
-	private static String escapar(String texto) {
-		return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+		return new Email(para, assunto, ModelosDeEmail.html(titulo, blocos.toString(), botao, link, rodape), puro.toString(), chave);
 	}
 }

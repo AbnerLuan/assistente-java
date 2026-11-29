@@ -3,12 +3,23 @@ package br.com.confirmia.assistente.base.email;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Os e-mails do cadastro (spec C, C2, D17): texto simples, em HTML e em texto puro, com a marca. Sora e Inter caem para as fontes do sistema (e-mail não carrega fonte). Nenhum
+ * Os e-mails do sistema (spec C, C2, D17; spec L): HTML e texto puro, num molde só com as cores e o logo da marca. Sora e Inter caem para Arial (e-mail não carrega fonte). Nenhum
  * leva o token fora do link; o nome da pessoa entra escapado no HTML.
  */
 public final class ModelosDeEmail {
 
-	private static final String COR = "#0f766e";
+	// As cores do manual da marca (spec L, D2): nenhuma outra
+	private static final String AREIA = "#FAF6F0";
+	private static final String BRANCO = "#FFFFFF";
+	private static final String LINHA = "#E4DBCD";
+	private static final String PETROLEO = "#0F2A30";
+	private static final String APOIO = "#4A5B5E";
+	private static final String CORAL = "#FF5A36";
+	private static final String LINK_DE_TEXTO = "#B4320F";
+	private static final String TITULO = "font-family:Sora,Arial,sans-serif;";
+	private static final String TEXTO = "font-family:Inter,Arial,sans-serif;";
+	/** O PNG do logo em 2x (spec L, D3, D9), servido pela rota estática do painel. */
+	private static final String LOGO = "https://app.deuretorno.com.br/admin/marca/email/deu-retorno-logo-horizontal-cor.png";
 
 	private ModelosDeEmail() {
 	}
@@ -86,17 +97,18 @@ public final class ModelosDeEmail {
 	 * e-mail de contato e, se configurado, pelo WhatsApp (spec Q1, A4). Com {@code emTeste} (a aprovação criou a assinatura em teste), diz que o teste de 30 dias começa hoje.
 	 */
 	public static Email contaAtivada(String para, String nome, String link, String chave, boolean emTeste, @Nullable String whatsapp) {
-		String texto = "A equipe do Deu Retorno ativou a sua conta. Entre no painel e conecte o seu WhatsApp quando estiver com o celular na mão."
-				+ (emTeste ? " Seu teste de 30 dias começa hoje." : "");
+		String texto = "Entre no painel e conecte o seu WhatsApp. Leva 2 minutos, com o celular na mão."
+				+ (emTeste ? " Seu teste grátis de 30 dias começa hoje." : "");
 		String rodape = "Em caso de dúvida, fale com a gente: " + (whatsapp == null ? "" : "WhatsApp https://wa.me/" + whatsapp + " ou ") + "e-mail "
 				+ EMAIL_DE_CONTATO + ".";
-		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Olá, " + nome + "!", texto, "Entrar no painel", link, rodape);
+		return montar(para, "Sua conta no Deu Retorno foi ativada", chave, "Sua conta está ativa, " + nome + "!", texto, "Entrar no painel", link, rodape);
 	}
 
 	/** O e-mail neutro quando a equipe recusa o cadastro (D10): nunca leva o motivo interno. */
 	public static Email cadastroRecusado(String para, String nome, String chave) {
 		return montar(para, "Sobre o seu cadastro no Deu Retorno", chave, "Olá, " + nome + "!",
-				"Não conseguimos ativar a sua conta agora. Se quiser conversar sobre isso, responda esta mensagem.", null, null, "Aviso automático.");
+				"Não conseguimos ativar a sua conta agora. Se quiser conversar sobre isso, fale com a gente: " + EMAIL_DE_CONTATO + ".", null, null,
+				"Aviso automático.");
 	}
 
 	/** Um aviso simples da cobrança (spec A, D16), à equipe ou ao responsável: título e texto já prontos, sem botão. Nunca leva documento, link de fatura nem dado de cartão. */
@@ -106,16 +118,63 @@ public final class ModelosDeEmail {
 
 	private static Email montar(String para, String assunto, String chave, String titulo, String texto, @Nullable String botao, @Nullable String link,
 			String rodape) {
-		String html = "<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937\">"
-				+ "<p style=\"font-family:Sora,Arial,sans-serif;font-size:18px;font-weight:700;color:" + COR + "\">Deu Retorno</p>"
-				+ "<h1 style=\"font-family:Sora,Arial,sans-serif;font-size:20px\">" + escapar(titulo) + "</h1><p>" + escapar(texto) + "</p>"
-				+ (link == null ? "" : "<p><a href=\"" + escapar(link) + "\" style=\"display:inline-block;background:" + COR
-						+ ";color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none\">" + escapar(botao == null ? "" : botao)
-						+ "</a></p><p style=\"font-size:12px;color:#6b7280\">"
-						+ escapar(link) + "</p>")
-				+ "<p style=\"font-size:12px;color:#6b7280\">" + escapar(rodape) + "</p></div>";
+		String html = html(titulo, paragrafo(texto), botao, link, rodape);
 		String puro = titulo + "\n\n" + texto + "\n" + (link == null ? "" : "\n" + botao + ": " + link + "\n") + "\n" + rodape + "\n";
 		return new Email(para, assunto, html, puro, chave);
+	}
+
+	/**
+	 * O molde único de todos os e-mails do sistema (spec L, D2 a D5): faixa do topo com o logo, cartão branco com título, blocos, botão coral opcional (com o endereço também em texto) e
+	 * o rodapé da marca. Tabelas e CSS inline, que é o que Gmail, Outlook e Apple Mail entendem. Os blocos já vêm em HTML (use {@link #paragrafo} e {@link #paragrafoComLink}); o
+	 * título, o botão, o link e o rodapé são escapados aqui.
+	 */
+	public static String html(String titulo, String blocosHtml, @Nullable String botao, @Nullable String link, String rodape) {
+		var h = new StringBuilder(2048);
+		h.append("<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
+				.append("<meta name=\"color-scheme\" content=\"light only\"><meta name=\"supported-color-schemes\" content=\"light only\"><title>")
+				.append(escapar(titulo))
+				.append("</title></head><body style=\"margin:0;padding:0;background-color:").append(AREIA).append("\">")
+				.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"").append(AREIA)
+				.append("\" style=\"background-color:").append(AREIA).append("\"><tr><td align=\"center\" style=\"padding:24px 12px\">")
+				.append("<table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:560px\">")
+				.append("<tr><td align=\"left\" style=\"padding:0 0 20px 4px\"><img src=\"").append(LOGO).append("\" alt=\"Deu Retorno\" width=\"140\" ")
+				.append("style=\"display:block;border:0;width:140px;max-width:140px;height:auto\"></td></tr>")
+				.append("<tr><td bgcolor=\"").append(BRANCO).append("\" style=\"background-color:").append(BRANCO).append(";border:1px solid ").append(LINHA)
+				.append(";border-radius:12px;padding:32px;").append(TEXTO).append("font-size:16px;line-height:1.5;color:").append(PETROLEO).append("\">")
+				.append("<h1 style=\"margin:0 0 16px;").append(TITULO).append("font-size:22px;line-height:1.3;font-weight:700;color:").append(PETROLEO)
+				.append("\">")
+				.append(escapar(titulo)).append("</h1>").append(blocosHtml);
+		if (link != null) {
+			// Botão "à prova de bala": o fundo está na célula, não no link (o Outlook ignora o fundo do <a>); 14 + 20 + 14 = 48 px de altura
+			h.append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:24px 0 8px\"><tr><td bgcolor=\"")
+					.append(CORAL)
+					.append("\" style=\"background-color:").append(CORAL).append(";border-radius:8px\"><a href=\"").append(escapar(link))
+					.append("\" style=\"display:inline-block;padding:14px 28px;").append(TEXTO).append("font-size:16px;line-height:20px;font-weight:700;color:")
+					.append(PETROLEO)
+					.append(";text-decoration:none\">").append(escapar(botao == null ? "" : botao)).append("</a></td></tr></table>")
+					.append("<p style=\"margin:8px 0 0;font-size:13px;line-height:1.4;color:").append(APOIO)
+					.append("\">Se o botão não abrir, copie este endereço: <a href=\"")
+					.append(escapar(link)).append("\" style=\"color:").append(LINK_DE_TEXTO).append(";word-break:break-all\">").append(escapar(link))
+					.append("</a></p>");
+		}
+		h.append("<p style=\"margin:24px 0 0;font-size:13px;line-height:1.4;color:").append(APOIO).append("\">").append(escapar(rodape))
+				.append("</p></td></tr>")
+				.append("<tr><td style=\"padding:20px 4px 0;").append(TEXTO).append("font-size:12px;line-height:1.5;color:").append(APOIO)
+				.append("\">Deu Retorno · Atendimento que dá retorno.<br>")
+				.append(EMAIL_DE_CONTATO).append("</td></tr></table></td></tr></table></body></html>");
+		return h.toString();
+	}
+
+	/** Um parágrafo do cartão (texto escapado). */
+	public static String paragrafo(String texto) {
+		return "<p style=\"margin:0 0 16px\">" + escapar(texto) + "</p>";
+	}
+
+	/** Um parágrafo que termina num link de texto em coral 700 (texto e link escapados). */
+	public static String paragrafoComLink(String texto, String link) {
+		return "<p style=\"margin:0 0 16px\">" + escapar(texto) + " <a href=\"" + escapar(link) + "\" style=\"color:" + LINK_DE_TEXTO
+				+ ";word-break:break-all\">" + escapar(link)
+				+ "</a></p>";
 	}
 
 	private static String escapar(String texto) {
