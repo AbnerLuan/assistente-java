@@ -110,3 +110,72 @@ Três entregas, nesta ordem, **um PR cada**: **W1** defeitos e regras de tela; *
 - `python scripts/suite.py painel` e `npx ng build`.
 - Capturas de antes e depois, em 1920×945 e em 360×740, de: Início (com e sem passos), Meu WhatsApp, Minha conta, Equipe, Plano, Ajuda. Anexe ao PR.
 - Depois do deploy, com o "Cliente Teste" de produção: Ajuda carrega; Minha conta sem botões gigantes; Início abre nos passos. No celular da Ju: o cartão de passos aparece sem rolar e o que há atrás do "Mais".
+
+---
+
+# W4 e W5 — Passo do termo e acabamento do casco
+
+> Rascunho do dono (29/11/2026), acrescentado à spec W. Um PR cada. Origem: itens 3 a 8 da rodada 2 da vistoria, em `docs/pedidos/2026-11-28-ajustes/dossie-uiux-rodada-2.md` (lá são N3, N4, N5, N9, N7 e N8). Conferido na `origin/main` em `143db713` (PR #89), com um cliente recém-aprovado, sem WhatsApp conectado, em 1920×889, tema claro.
+
+## Objetivo (W4 e W5)
+O primeiro passo do cliente (aceitar o termo e conectar o WhatsApp) está confuso: o mesmo documento tem três nomes, um termo já aceito é pedido de novo sem explicação e o botão de conectar fica apagado sem dizer por quê. E o casco tem três defeitos de acabamento: o topo some ao rolar, botões encostam no texto e o conteúdo se alinha em três eixos diferentes. Resultado esperado: o cliente entende o passo do termo sem ajuda e as telas ficam alinhadas e com respiro.
+
+## Decisões (W4 e W5)
+- **Nome do termo (recomendação do dono, adotada; o dono pode trocar):** no painel, **"Termo de conexão do WhatsApp"** em todo lugar. Hoje são três: "termo de uso do WhatsApp" (`cliente/inicio.page.ts`), "Termo de risco da conexão do WhatsApp" (`titulo` no `termos/manifesto.json`, que alimenta Meu WhatsApp e Documentos) e "Termo de ciência de risco" (título dentro do texto). O título dentro do texto jurídico **não muda** nesta entrega.
+- **Versão nova só pede aceite de novo quando o manifesto manda.** Hoje os seis documentos estão na versão 2 com `exige_novo_aceite: false`, mas o portão do número e o passo "termo" do Início usam `aceites.aceitouAVigente(TERMO_DE_RISCO)` (`cliente/PainelDoCliente.java`), que ignora essa chave. Regra: o passo e o portão valem como cumpridos se o cliente aceitou a versão vigente **ou** aceitou uma versão anterior e a vigente tem `exige_novo_aceite: false`. É a mesma regra que `conta/ContaDoCliente.java` já aplica aos outros documentos.
+- **Quando o manifesto exigir novo aceite,** a tela diz que o termo mudou. Não há campo de "o que mudou" no manifesto; nesta entrega a frase é fixa.
+- **Alinhamento: tudo à esquerda, num eixo só.** A coluna de conteúdo continua à esquerda (960 ou 1.200 px). Os estados vazios e o rodapé passam a seguir a coluna.
+- **Respiro antes da ação:** 16 px entre o último texto de um cartão e o botão ou link de ação, como regra do CSS do painel do cliente.
+
+## Escopo
+
+### W4 — O passo do termo (front e servidor)
+1. **Um nome só.** Trocar o `titulo` de `termo-de-risco-da-conexao` no manifesto e o texto do passo no Início ("Aceitar o termo de conexão do WhatsApp"). Varrer `frontend/src/app/cliente/`, `conta/`, `equipe/` e os e-mails por "termo de risco" e "termo de uso do WhatsApp". Conferir se o `sha256` do manifesto é só do texto do documento; se o título entrar na conta, parar e avisar o dono.
+2. **Portão e passo pela regra da decisão.** Um ponto único que responde "o termo de conexão está em dia para este cliente?", usado pelo passo "termo" de `PainelDoCliente.primeirosPassos()`, pelo `PortaoDoNumeroNovo` e pelo que `whatsapp.page.ts` consulta para montar `termoPendente`.
+3. **Termo atualizado com novo aceite exigido:** acima do texto, o aviso "Atualizamos este termo. Leia e aceite de novo para continuar." Só aparece para quem já aceitou uma versão anterior.
+4. **Texto de apoio do passo no Início por papel:** para o responsável, "Leia e aceite, leva um minuto."; para quem não é, "Peça ao responsável da conta para aceitar."
+5. **Botão apagado sem motivo** (`cliente/whatsapp.page.ts`): com termo pendente, o cartão "Conectar o WhatsApp da clínica" **não mostra** os três passos nem "Mostrar o código"; mostra só a linha "Depois de aceitar o termo, você conecta o WhatsApp aqui, em 2 minutos." Sem termo pendente, o cartão aparece como hoje, com o botão ativo.
+6. **Depois do aceite:** o cartão de conectar aparece e recebe o foco.
+
+### W5 — Acabamento do casco (só CSS e marcação)
+1. **Topo fixo.** O topo (`.cliente-topo`) fica fixo no alto; o menu lateral logo abaixo dele, ocupando o resto da altura, sem faixa sem fundo. Na tela estreita, a barra inferior e o topo não cobrem conteúdo.
+2. **Respiro antes da ação.** Regra no CSS do painel do cliente (medido 0 px em Meu WhatsApp, Ajuda e Plano).
+3. **Estados vazios à esquerda** em Conversas, Esperando você e Configurar a IA, sob o título da página, com o mesmo recuo dos cartões.
+4. **Rodapé no eixo da coluna**: "Deu Retorno" à esquerda, com a largura máxima da coluna.
+
+## Fora do escopo (W4 e W5)
+- O conteúdo dos documentos (lacunas, data de vigência, markdown cru: N1 e N2; tela dos termos é da U1).
+- Caixa de seleção ou rolagem obrigatória antes do "Li e aceito" (N6).
+- Itens N10 a N23 do dossiê.
+- A conversa aberta (branch `spec-u5-conversa-compacta`, outra frente).
+- Mudança no contrato da API (muda só o valor do passo "termo"; se precisar mudar formato, parar e avisar o dono).
+
+## Arquivos e interfaces (W4 e W5)
+- **W4:** `src/main/resources/termos/manifesto.json`; `cliente/PainelDoCliente.java`; `PortaoDoNumeroNovo` e o serviço de aceites que ele usa; `frontend/src/app/cliente/inicio.page.ts`, `whatsapp.page.ts`, `conta.page.ts`. Sem migração.
+- **W5:** `frontend/src/app/cliente/shell-do-cliente.{ts,css}`, `cliente.css` e os estados vazios de `conversas.page.ts`, `esperando.page.ts`, `configurar.page.ts`. Sem servidor.
+
+## Critérios de aceite (W4 e W5)
+- **CAW4.1** Dado o painel do cliente, quando se leem o passo do Início, o título em Meu WhatsApp e a lista de Documentos, então o termo tem o mesmo nome nos três, e os textos "termo de uso do WhatsApp" e "Termo de risco da conexão" não aparecem.
+- **CAW4.2** Dado um cliente que aceitou a versão 1 do termo e a vigente é a 2 com `exige_novo_aceite: false`, quando abre o Início, então o passo do termo está feito; e em Meu WhatsApp não há termo a aceitar e "Mostrar o código" está ativo.
+- **CAW4.3** Dado o mesmo cliente e a vigente com `exige_novo_aceite: true`, então o passo está pendente e Meu WhatsApp mostra o termo com o aviso "Atualizamos este termo. Leia e aceite de novo para continuar."
+- **CAW4.4** Dado um cliente que nunca aceitou o termo, então o passo está pendente, o termo aparece **sem** o aviso de atualização, e o servidor recusa a criação da conexão.
+- **CAW4.5** Dado termo pendente, quando se abre Meu WhatsApp, então não existe botão desabilitado na tela e aparece a linha "Depois de aceitar o termo, você conecta o WhatsApp aqui, em 2 minutos."
+- **CAW4.6** Dado o responsável com termo pendente, quando clica em "Li e aceito" e o aceite é gravado, então o cartão de conectar aparece com "Mostrar o código" ativo e o foco vai para ele.
+- **CAW4.7** Dado o responsável, o apoio do passo é "Leia e aceite, leva um minuto."; dado um usuário da recepção, é "Peça ao responsável da conta para aceitar."
+- **CAW5.1** Dado uma página mais alta que a janela (Minha conta), quando se rola até o fim, então o topo continua visível no alto, o menu lateral continua visível inteiro e não há faixa sem fundo abaixo dele.
+- **CAW5.2** Dado qualquer cartão do painel do cliente com texto seguido de botão ou link de ação, então a distância entre os dois é de pelo menos 16 px (conferir Meu WhatsApp, Ajuda e Plano).
+- **CAW5.3** Dado Conversas, Esperando você e Configurar a IA no estado vazio, então a borda esquerda do bloco coincide com a do título da página.
+- **CAW5.4** Dado qualquer tela, então a borda esquerda do rodapé "Deu Retorno" coincide com a da coluna de conteúdo.
+- **CAW5.5** Dado o painel em 360 px de largura, então o topo e a barra inferior não cobrem o último elemento da página nem o campo em foco.
+
+## Testes exigidos (W4 e W5)
+- CAW4.2 a CAW4.4 → teste de integração do servidor com as três situações (nunca aceitou; aceitou a anterior sem novo aceite exigido; aceitou a anterior com novo aceite exigido), para o passo do painel **e** para o portão do número. Caso de quebra: um portão que libera quem nunca aceitou.
+- CAW4.1 → varredura dos templates de `cliente/` pelos nomes antigos, e spec de `inicio.page`, `whatsapp.page` e `conta.page`.
+- CAW4.5 a CAW4.7 → spec de `whatsapp.page` e de `inicio.page`, com responsável e recepção.
+- CAW5.x → specs do casco e das três páginas conferindo classes e estrutura; a prova de medida vai nas capturas.
+- Golden: se o valor do passo "termo" mudar para o cenário sintético, regravar com o motivo no PR.
+
+## Verificação ponta a ponta (W4 e W5)
+- `python scripts/suite.py painel`; para a W4, também a suíte do backend (na CI).
+- Capturas de antes e depois em 1920×889 e 360×740: Início, Meu WhatsApp (com e sem termo pendente), Conversas vazia, Minha conta rolada até o fim, Plano, Ajuda.
+- Depois do deploy, com o "Cliente Teste" de produção (aceitou a versão 1 em 28/11): o Início mostra o passo do termo feito ("1 de 4"), Meu WhatsApp abre direto no cartão de conectar com "Mostrar o código" ativo, e Minha conta rolada mantém o topo e o menu.
