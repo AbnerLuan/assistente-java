@@ -35,10 +35,11 @@ public class PreparacaoDoPedido {
 	private final Transferencias transferencias;
 	private final NumerosDoAgendador numeros;
 	private final ConferenciaDoEnvio conferencia;
+	private final ContatosIgnorados ignorados;
 
 	PreparacaoDoPedido(RepositorioDePedidos pedidos, Clock relogio, EstadoDaConversa estado, ConfigDoAtendimento configs, Modos modos,
 			HorarioComercial horario, EscolhaDoProvedor escolha, ProvedorDoAtendimento provedor, MontagemDoPedido montagem,
-			Transferencias transferencias, NumerosDoAgendador numeros, ConferenciaDoEnvio conferencia) {
+			Transferencias transferencias, NumerosDoAgendador numeros, ConferenciaDoEnvio conferencia, ContatosIgnorados ignorados) {
 		this.pedidos = pedidos;
 		this.relogio = relogio;
 		this.estado = estado;
@@ -51,6 +52,7 @@ public class PreparacaoDoPedido {
 		this.transferencias = transferencias;
 		this.numeros = numeros;
 		this.conferencia = conferencia;
+		this.ignorados = ignorados;
 	}
 
 	private String agora() {
@@ -161,6 +163,11 @@ public class PreparacaoDoPedido {
 			}
 			String momento = agora();
 			pedidos.zerarResponderEm(conversaId, momento);
+			// Contato da lista "a IA não responde" (spec G, G3): mesmo com um pedido agendado antes da marca, nada é pedido nem enviado
+			if (ignorados.ignorado(conversa.numeroId(), conversa.jid())) {
+				log.info("Atendimento: conversa {} de contato que a IA não responde: nenhum pedido", conversaId);
+				return null;
+			}
 			ConfigDoAtendimento.Config cfg = configs.config(conversa.numeroId());
 			if (!"sombra".equals(cfg.modo()) && !modos.real(cfg.modo())) {
 				log.info("Atendimento: pedido da conversa {} descartado (modo {})", conversaId, cfg.modo());

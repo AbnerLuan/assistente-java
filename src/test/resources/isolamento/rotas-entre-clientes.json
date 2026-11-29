@@ -398,6 +398,18 @@
   "DELETE /api/atendimento/numeros/{numero_id}/bloqueios/{jid}": {
    "classe": "por_id"
   },
+  "GET /api/atendimento/numeros/{numero_id}/ignorados": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/numeros/{numero_id}/ignorados": {
+   "classe": "por_id"
+  },
+  "DELETE /api/atendimento/numeros/{numero_id}/ignorados/{contato}": {
+   "classe": "por_id"
+  },
+  "PUT /api/atendimento/conversas/{conversa_id}/configuracao": {
+   "classe": "por_id"
+  },
   "GET /api/atendimento/numeros/{numero_id}/config": {
    "classe": "por_id"
   },

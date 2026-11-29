@@ -214,6 +214,11 @@ public class EstadoDaConversa {
 		return texto == null || texto.isEmpty() ? null : texto;
 	}
 
+	/** O apelido da conversa (vazio limpa: o nome do contato volta na próxima mensagem dele). */
+	void definirApelido(long conversaId, String apelido) {
+		jdbc.sql("UPDATE conversa SET apelido = nullif(?, '') WHERE id = ?").params(apelido, conversaId).update();
+	}
+
 	private void tocarConversa(long conversaId) {
 		jdbc.sql("UPDATE conversa SET ultima_mensagem_em = ? WHERE id = ?").params(agora(), conversaId).update();
 	}

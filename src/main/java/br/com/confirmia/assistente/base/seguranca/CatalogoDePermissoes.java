@@ -131,7 +131,8 @@ public final class CatalogoDePermissoes {
 						"GET /api/atendimento/conversas/{conversa_id}/mensagens",
 						"GET /api/atendimento/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem"),
 				rotas(
-						"POST /api/atendimento/conversas/{conversa_id}/estado"));
+						"POST /api/atendimento/conversas/{conversa_id}/estado",
+						"PUT /api/atendimento/conversas/{conversa_id}/configuracao"));
 		adicionar(funcoes, "atendimento_envio", "Enviar mensagem ao cliente", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(),
 				rotas(
@@ -176,10 +177,13 @@ public final class CatalogoDePermissoes {
 						"POST /api/cliente/usuarios/{id}/convite", "DELETE /api/cliente/usuarios/{id}/convite"));
 		adicionar(funcoes, "atendimento_bloqueios", "Bloqueios", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
-						"GET /api/atendimento/numeros/{numero_id}/bloqueios"),
+						"GET /api/atendimento/numeros/{numero_id}/bloqueios",
+						"GET /api/atendimento/numeros/{numero_id}/ignorados"),
 				rotas(
 						"POST /api/atendimento/numeros/{numero_id}/bloqueios",
-						"DELETE /api/atendimento/numeros/{numero_id}/bloqueios/{jid}"));
+						"DELETE /api/atendimento/numeros/{numero_id}/bloqueios/{jid}",
+						"POST /api/atendimento/numeros/{numero_id}/ignorados",
+						"DELETE /api/atendimento/numeros/{numero_id}/ignorados/{contato}"));
 		adicionar(funcoes, "atendimento_exclusao", "Exclusão de dados (LGPD)", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(),
 				rotas(

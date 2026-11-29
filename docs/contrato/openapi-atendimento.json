@@ -377,6 +377,62 @@
     "title": "ConfigIn",
     "type": "object"
    },
+   "ContatoIgnoradoIn": {
+    "additionalProperties": false,
+    "properties": {
+     "apelido": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Apelido"
+     },
+     "contato": {
+      "title": "Contato",
+      "type": "string"
+     }
+    },
+    "required": [
+     "contato"
+    ],
+    "title": "ContatoIgnoradoIn",
+    "type": "object"
+   },
+   "ConversaConfigIn": {
+    "additionalProperties": false,
+    "properties": {
+     "apelido": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Apelido"
+     },
+     "ia_responde": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ia Responde"
+     }
+    },
+    "title": "ConversaConfigIn",
+    "type": "object"
+   },
    "ConversaIn": {
     "properties": {
      "apelido": {
@@ -2311,6 +2367,69 @@
     "summary": "Obter Conversa"
    }
   },
+  "/api/atendimento/conversas/{conversa_id}/configuracao": {
+   "put": {
+    "description": "A configuração da conversa (spec G, G3): apelido (null limpa) e ia_responde (false põe o contato na lista de números que a IA não responde, true tira). Devolve a conversa, com ia_desligada.",
+    "operationId": "configurar_conversa_api_atendimento_conversas__conversa_id__configuracao_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "conversa_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Conversa Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConversaConfigIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Configurar Conversa"
+   }
+  },
   "/api/atendimento/conversas/{conversa_id}/estado": {
    "post": {
     "description": "Com 'ia' (\"Devolver à IA\"), o cliente deixa de aguardar o humano. Nada é enviado ao cliente.",
@@ -3799,6 +3918,176 @@
      }
     },
     "summary": "Listar Grupos"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/ignorados": {
+   "get": {
+    "description": "Os contatos que a IA não responde neste número (spec G, G3): contato (só dígitos com DDI ou <id>@lid), apelido, criado_em.",
+    "operationId": "listar_ignorados_api_atendimento_numeros__numero_id__ignorados_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Listar Ignorados"
+   },
+   "post": {
+    "description": "Põe um contato na lista: a IA não responde mais, e a mensagem dele continua chegando em Conversas. 201. 422 com loc body.contato se o número é inválido (sem DDD, dígitos demais), repetido (com ou sem o nono dígito) ou se o número já tem 200 contatos; body.apelido se passa de 60 caracteres.",
+    "operationId": "incluir_ignorado_api_atendimento_numeros__numero_id__ignorados_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ContatoIgnoradoIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Incluir Ignorado"
+   }
+  },
+  "/api/atendimento/numeros/{numero_id}/ignorados/{contato}": {
+   "delete": {
+    "description": "Tira o contato da lista: a IA volta a responder as mensagens seguintes (não as antigas). 404 se não estava.",
+    "operationId": "remover_ignorado_api_atendimento_numeros__numero_id__ignorados__contato__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "contato",
+      "required": true,
+      "schema": {
+       "title": "Contato",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remover Ignorado"
    }
   },
   "/api/atendimento/numeros/{numero_id}/modelo": {

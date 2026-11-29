@@ -32,6 +32,7 @@ public class ModuloAtendimento {
 	private final ConfigDoAtendimento configs;
 	private final ComandosDoAtendente comandos;
 	private final RepositorioDeNumeros numeros;
+	private ContatosIgnorados ignorados;
 	private ContatosDaRetomada retomada;
 
 	ModuloAtendimento(EstadoDaConversa estado, ConfigDoAtendimento configs, ComandosDoAtendente comandos,
@@ -40,6 +41,12 @@ public class ModuloAtendimento {
 		this.configs = configs;
 		this.comandos = comandos;
 		this.numeros = numeros;
+	}
+
+	/** Por método, como a retomada: a lista de números que a IA não responde é da G3 e o módulo continua construído do mesmo jeito. */
+	@Autowired
+	void ignorados(ContatosIgnorados ignorados) {
+		this.ignorados = ignorados;
 	}
 
 	/** Por método (não pelo construtor): a retomada é da fatia VR e o módulo continua construído do mesmo jeito sem ela. */
@@ -79,6 +86,11 @@ public class ModuloAtendimento {
 			estado.emTransacao(() -> {
 				// Já registrada (reprocesso do webhook, D17): a resposta já foi agendada na primeira vez
 				if (!estado.registrarCliente(conversa, entrada)) {
+					return;
+				}
+				// Contato da lista "a IA não responde" (spec G, G3): a mensagem fica na conversa, mas nada é agendado, e a retomada nem o vê
+				if (ignorados.ignorado(conversa.numeroId(), conversa.jid())) {
+					ignorados.registrarEvento(conversa.id());
 					return;
 				}
 				// A resposta do contato encerra a retomada, e "não quero" a para (VR, D4 e D7); desligada, não faz nada

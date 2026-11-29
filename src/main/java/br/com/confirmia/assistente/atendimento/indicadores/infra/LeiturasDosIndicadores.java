@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import br.com.confirmia.assistente.atendimento.ContatosIgnorados;
 import br.com.confirmia.assistente.atendimento.Realertas;
 import br.com.confirmia.assistente.atendimento.indicadores.CalculoDosIndicadores;
 import br.com.confirmia.assistente.atendimento.indicadores.MomentoDoBanco;
@@ -41,7 +42,7 @@ public class LeiturasDosIndicadores {
 	public Map<Long, ConversaLinha> conversas(Long numeroId) {
 		String filtro = numeroId == null ? "" : " AND c.numero_id = ?";
 		var consulta = jdbc.sql("SELECT c.id, c.numero_id, c.criada_em FROM atendimento_conversa a JOIN conversa c "
-				+ "ON c.id = a.conversa_id WHERE true" + filtro);
+				+ "ON c.id = a.conversa_id WHERE " + ContatosIgnorados.semIgnorados("c") + filtro);
 		if (numeroId != null) {
 			consulta = consulta.param(numeroId);
 		}
@@ -61,7 +62,7 @@ public class LeiturasDosIndicadores {
 		var porConversa = new LinkedHashMap<Long, List<Msg>>();
 		jdbc.sql("SELECT m.id, m.conversa_id, m.papel, m.criado_em FROM mensagem m "
 				+ "JOIN atendimento_conversa a ON a.conversa_id = m.conversa_id JOIN conversa c ON c.id = m.conversa_id "
-				+ "WHERE m.criado_em >= ? AND m.criado_em < ?" + filtro + " ORDER BY m.conversa_id, m.id")
+				+ "WHERE m.criado_em >= ? AND m.criado_em < ? AND " + ContatosIgnorados.semIgnorados("c") + filtro + " ORDER BY m.conversa_id, m.id")
 				.params(params).query((rs, i) -> {
 					MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
 					if (em != null) {
@@ -83,7 +84,7 @@ public class LeiturasDosIndicadores {
 		var porConversa = new LinkedHashMap<Long, List<Evento>>();
 		jdbc.sql("SELECT e.id, e.conversa_id, e.tipo, e.para, e.origem, e.dados_json, e.criado_em FROM atendimento_evento e "
 				+ "JOIN conversa c ON c.id = e.conversa_id "
-				+ "WHERE e.tipo IN ('estado_alterado', ?) AND e.criado_em >= ? AND e.criado_em < ?" + filtro
+				+ "WHERE e.tipo IN ('estado_alterado', ?) AND e.criado_em >= ? AND e.criado_em < ? AND " + ContatosIgnorados.semIgnorados("c") + filtro
 				+ " ORDER BY e.conversa_id, e.id")
 				.params(params).query((rs, i) -> {
 					MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
