@@ -779,6 +779,12 @@
   "POST /api/equipe/cadastros/{id}/recusar": {
    "classe": "equipe"
   },
+  "GET /api/equipe/tema": {
+   "classe": "equipe"
+  },
+  "PUT /api/equipe/tema": {
+   "classe": "equipe"
+  },
   "GET /api/equipe/planos": {
    "classe": "equipe"
   },

@@ -67,6 +67,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Spec T2: a equipe (master) no ATENDIMENTO lê a paleta da instalação; aqui não interessa
+  http.match('/api/equipe/tema');
   http.verify();
   localStorage.clear();
 });

@@ -27,6 +27,7 @@ import { EstadoEvolution, FuncaoPainel, PerfilInstalacao } from '../core/api';
 import { EuService } from '../core/eu.service';
 import { mensagemErro } from '../shared/erro';
 import { Ajuda } from '../shared/ajuda/ajuda';
+import { TemaService } from '../cliente/tema.service';
 
 // Spec 33: abaixo de 48rem o topo troca administração e sessão pelo menu "Conta".
 const MEDIA_ESTREITA = '(max-width: 47.999rem)';
@@ -116,6 +117,8 @@ const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
   { rota: '/logs', rotulo: 'Logs', curto: 'Logs', icone: 'pi-list', funcao: 'logs' },
   { rota: '/usuarios', rotulo: 'Usuários', curto: 'Usuários', icone: 'pi-users', master: true },
   { rota: '/auditoria', rotulo: 'Auditoria', curto: 'Auditoria', icone: 'pi-history', master: true },
+  // Spec T2: a paleta do painel da equipe
+  { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
 ];
 
 // Spec U3, D12: o grupo "Deu Retorno", só para o administrador (a equipe) no ATENDIMENTO. Clientes só com a chave do suporte ligada; Cadastros leva o contador dos que
@@ -195,6 +198,8 @@ const TELAS_NO_DESIGN_SYSTEM = [
   '/servicos',
   '/conversas',
   '/custos',
+  // Spec T2: as telas da equipe (/equipe/*) já usam o design system
+  '/equipe',
 ];
 
 function segmentos(rota: string): string[] {
@@ -224,7 +229,7 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
   styleUrls: ['./shell.css', './shell-menu.css'],
   template: `
     <header class="otz-topbar">
-      <span class="otz-topbar__marca">{{ nomeDaMarca() }}</span>
+      <span class="otz-topbar__marca" data-marca>{{ nomeDaMarca() }}</span>
       <div class="otz-topbar__acoes shell__acoes">
         @if (statusService.status(); as s) {
           @if (s.numeros && noAtendimento()) {
@@ -367,6 +372,9 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
                   }
                   <a class="shell__conta-item" routerLink="/equipe/cadastros" (click)="fecharConta()">
                     <i class="pi pi-inbox" aria-hidden="true"></i>Cadastros
+                  </a>
+                  <a class="shell__conta-item" routerLink="/equipe/cores" (click)="fecharConta()">
+                    <i class="pi pi-palette" aria-hidden="true"></i>Cores do painel
                   </a>
                 }
                 @if (noAtendimento()) {
@@ -539,6 +547,7 @@ export class Shell {
   protected readonly cadastros = inject(CadastrosAguardandoService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly tema = inject(TemaService);
   private readonly perfil = computed(() =>
     this.auth.autenticado() ? perfilDoStatus(this.statusService.status()) : null,
   );
@@ -621,6 +630,13 @@ export class Shell {
       const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
       untracked(() => this.cadastros.acompanhar(ativo));
     });
+    // Spec T2: no ATENDIMENTO o casco da equipe usa a marca Deu Retorno (data-tema no <html>, a paleta da instalação); no PESSOAL o atributo nunca existe. Sai junto com o casco.
+    effect(() => {
+      const atendimento = this.noAtendimento();
+      const equipe = this.euService.eu()?.tipo === 'master';
+      untracked(() => (atendimento ? this.tema.iniciarDaEquipe(equipe) : this.tema.limpar()));
+    });
+    this.destroyRef.onDestroy(() => this.tema.limpar());
     // Spec 10: o ATENDIMENTO pode chegar depois (primeira consulta com erro, guard já liberou); a
     // tela de Agentes, Serviços ou Custos aberta não existe nesse perfil e cai no atendimento.
     effect(() => {

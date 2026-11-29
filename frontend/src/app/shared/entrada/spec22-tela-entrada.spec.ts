@@ -344,6 +344,8 @@ describe('CA22.2 e CA22.20 nas fontes', () => {
       // Spec 24b: entram /conversas e /custos
       '/conversas',
       '/custos',
+      // Spec T2: as telas da equipe
+      '/equipe',
     ]);
   });
 

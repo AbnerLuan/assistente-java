@@ -112,6 +112,7 @@ async function clicar(f: ComponentFixture<unknown>, perfil: string): Promise<voi
 }
 
 afterEach(() => {
+  http?.match('/api/equipe/tema');
   http?.verify();
   localStorage.clear();
 });

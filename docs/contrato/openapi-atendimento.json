@@ -1249,6 +1249,26 @@
     ],
     "title": "ValidationError",
     "type": "object"
+   },
+   "TemaDaEquipeIn": {
+    "additionalProperties": false,
+    "properties": {
+     "tema": {
+      "description": "A paleta do painel da equipe (spec T2): deu-retorno, deu-retorno-escuro ou otimiza; outro valor ou ausente, 422.",
+      "enum": [
+       "deu-retorno",
+       "deu-retorno-escuro",
+       "otimiza"
+      ],
+      "title": "Tema",
+      "type": "string"
+     }
+    },
+    "required": [
+     "tema"
+    ],
+    "title": "TemaDaEquipeIn",
+    "type": "object"
    }
   }
  },
@@ -11348,6 +11368,98 @@
      }
     },
     "summary": "Webhook Do Asaas"
+   }
+  },
+  "/api/equipe/tema": {
+   "get": {
+    "description": "A paleta do painel da equipe (spec T2): {tema}, uma só para a instalação; deu-retorno se nunca escolheram. Só a sessão da equipe, sem acesso a um cliente; 404 no PESSOAL.",
+    "operationId": "ler_tema_da_equipe_api_equipe_tema_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ler Tema Da Equipe"
+   },
+   "put": {
+    "description": "Troca a paleta do painel da equipe (spec T2): corpo {tema} com deu-retorno, deu-retorno-escuro ou otimiza (outro valor, 422); responde {tema}. Vale para toda a equipe. Só a sessão da equipe, sem acesso a um cliente; 404 no PESSOAL.",
+    "operationId": "gravar_tema_da_equipe_api_equipe_tema_put",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TemaDaEquipeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Só a equipe"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Gravar Tema Da Equipe"
    }
   },
   "/saude": {

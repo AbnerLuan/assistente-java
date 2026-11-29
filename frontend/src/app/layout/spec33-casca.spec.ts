@@ -106,6 +106,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Spec T2: a equipe (master) no ATENDIMENTO lê a paleta da instalação; aqui não interessa
+  http.match('/api/equipe/tema');
   http.verify();
   localStorage.clear();
   if (original) Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: original });
@@ -302,6 +304,31 @@ describe('CA33.3 menu "Conta" em tela estreita', () => {
     expect(txt(p.querySelector('[data-quem]'))).toContain('Administrador');
     expect(p.querySelector('[data-sair]')).not.toBeNull();
     expect(p.querySelector('a[href="/senha"]')).toBeNull(); // master não troca senha
+    f.destroy();
+  });
+
+  it('CAT2_9_master_no_atendimento_ve_os_itens_da_equipe_e_cores_do_painel_no_menu_conta', async () => {
+    simularLargura(true);
+    comoEu(master());
+    // Spec U3: Clientes só com a chave do suporte ligada
+    const f = await abrir(status('ATENDIMENTO', { numeros: { conectados: 1, ativos: 1 }, recursos: { suporte: true } }));
+    botaoConta(f)!.click();
+    await estabilizar(f);
+    const hrefs = Array.from(painel(f)!.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('/equipe/cores');
+    expect(hrefs).toContain('/equipe/clientes');
+    expect(hrefs).toContain('/equipe/cadastros');
+    expect(txt(painel(f)!.querySelector('a[href="/equipe/cores"]'))).toContain('Cores do painel');
+    f.destroy();
+  });
+
+  it('CAT2_9_no_pessoal_o_menu_conta_nao_tem_cores_do_painel', async () => {
+    simularLargura(true);
+    comoEu(master());
+    const f = await abrir(status('PESSOAL'));
+    botaoConta(f)!.click();
+    await estabilizar(f);
+    expect(painel(f)!.querySelector('a[href="/equipe/cores"]')).toBeNull();
     f.destroy();
   });
 
