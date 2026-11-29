@@ -294,3 +294,21 @@
   font-size: var(--otz-font-size-sm);
   color: var(--otz-color-text-secondary);
 }
+
+/* W5: na impressão (relatório) o casco de altura da janela não corta o conteúdo */
+@media print {
+  :host {
+    height: auto;
+    min-height: auto;
+  }
+
+  .cliente-corpo {
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .cliente-conteudo {
+    height: auto;
+    overflow: visible;
+  }
+}
