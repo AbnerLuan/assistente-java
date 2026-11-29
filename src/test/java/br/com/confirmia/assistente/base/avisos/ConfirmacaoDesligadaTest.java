@@ -26,9 +26,9 @@ class ConfirmacaoDesligadaTest extends BaseDoCadastro {
 		var a = criarCliente("Clínica do Aceite", "resp@clinica.exemplo.test");
 		liberarDaTrocaDeSenha(a);
 		assertThat(status(enviar("POST", "/api/conta/aceites", tokenDoUsuarioNoCliente(a.usuarioId()),
-				json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "1")))))).isEqualTo(201);
+				json("documentos", List.of(Map.of("documento", "termo-do-teste", "versao", "2")))))).isEqualTo(201);
 		assertThat(status(enviar("POST", "/api/equipe/clientes/" + a.clienteId() + "/aceites", tokenDaEquipe(),
-				json("documento", "termos-de-uso", "versao", "1", "evidencia", "Aceitou por escrito no WhatsApp")))).isEqualTo(201);
+				json("documento", "termos-de-uso", "versao", "2", "evidencia", "Aceitou por escrito no WhatsApp")))).isEqualTo(201);
 
 		Thread.sleep(700);
 		assertThat(saiuConfirmacao()).isFalse();

@@ -155,7 +155,7 @@ class EnsaioPainelDoClienteTest extends BaseDoEnsaio {
 		assertThat(status(httpGet("/api/equipe/clientes", a.token))).isEqualTo(403);
 		assertThat(status(http("POST", "/api/equipe/clientes/" + b.clienteId + "/acesso", a.token, mapa("modo", "ver", "motivo", "x")))).isEqualTo(403);
 		assertThat(status(http("POST", "/api/equipe/clientes/" + a.clienteId + "/aceites", a.token,
-				mapa("documento", "termos-de-uso", "versao", "1", "evidencia", "x")))).isEqualTo(403);
+				mapa("documento", "termos-de-uso", "versao", "2", "evidencia", "x")))).isEqualTo(403);
 		// token vencido ou de outra assinatura: 401
 		assertThat(status(httpGet("/api/cliente/painel", a.token + "x"))).isEqualTo(401);
 		assertThat(status(httpGet("/api/cliente/painel", null))).isEqualTo(401);

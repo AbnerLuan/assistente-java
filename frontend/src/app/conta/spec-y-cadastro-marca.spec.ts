@@ -85,7 +85,7 @@ describe('Cadastro com a marca (Y): estrutura', () => {
   it('a frase do aceite liga às versões vigentes dos termos; se a consulta falha, fica sem link', () => {
     const { el } = abrir();
     const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('[data-aceite-cadastro] a')).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/api/conta/termos/termos-de-uso/1', '/api/conta/termos/privacidade/1']);
+    expect(links).toEqual(['/termos/termos-de-uso/1', '/termos/privacidade/1']);
     expect(texto(el.querySelector('[data-aceite-cadastro]'))).toBe(
       'Ao confirmar o e-mail, você lê e aceita os Termos de uso e a Política de privacidade.',
     );

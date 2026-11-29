@@ -161,7 +161,7 @@ class CriacaoDeClientePelaEquipeTest extends BaseDaConta {
 	void cac3_usuario_do_painel_recebe_403_master_nas_duas_rotas() {
 		long id = criarUsuario("ana.painel", Map.of("numeros", "editar"));
 		for (String[] rota : new String[][]{{"/api/equipe/clientes", corpoDoCliente("X", "estetica", "Y", "y@exemplo.com.br")},
-				{"/api/equipe/clientes/1/aceites", json("documento", "termos-de-uso", "versao", "1", "evidencia", "x")}}) {
+				{"/api/equipe/clientes/1/aceites", json("documento", "termos-de-uso", "versao", "2", "evidencia", "x")}}) {
 			var r = enviar("POST", rota[0], tokenDoUsuarioNoCliente(id), rota[1]);
 			assertThat(status(r)).as(rota[0]).isEqualTo(403);
 			assertThat(detalhe(r)).isEqualTo("master");

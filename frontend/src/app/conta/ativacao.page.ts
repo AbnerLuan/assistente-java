@@ -122,7 +122,7 @@ const FAIXAS: { valor: string; rotulo: string }[] = [
             @for (t of aceitesDoEnvio(); track t.documento) {
               <label class="ativacao__aceite" data-aceite [attr.data-documento]="t.documento">
                 <input type="checkbox" [checked]="aceitou(t.documento)" (change)="marcar(t.documento, marcado($event))" />
-                <span>Li e aceito <a [href]="'/api/conta/termos/' + t.documento + '/' + t.versao" target="_blank" rel="noopener">{{ t.titulo }}</a></span>
+                <span>Li e aceito <a [routerLink]="['/termos', t.documento, t.versao]" target="_blank" rel="noopener">{{ t.titulo }}</a></span>
               </label>
             }
           } @else {

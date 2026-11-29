@@ -108,7 +108,7 @@ describe('Formulário de ativação (C3)', () => {
     expect(el.querySelector('[data-titulo-do-passo]')?.textContent).toContain('Termos');
     const caixas = el.querySelectorAll<HTMLInputElement>('[data-aceite] input[type=checkbox]');
     expect(caixas.length).toBe(4);
-    expect(el.querySelector<HTMLAnchorElement>('[data-documento="termo-do-teste"] a')?.getAttribute('href')).toBe('/api/conta/termos/termo-do-teste/1');
+    expect(el.querySelector<HTMLAnchorElement>('[data-documento="termo-do-teste"] a')?.getAttribute('href')).toBe('/termos/termo-do-teste/1');
     submeter(f);
     http.expectNone('/api/conta/ativacao/enviar');
     expect(el.querySelector('[data-erro]')?.textContent).toContain('Aceite todos os documentos');

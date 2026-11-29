@@ -36,6 +36,17 @@ export const routes: Routes = [
     loadComponent: () => import('./conta/cadastro.page').then((m) => m.CadastroPage),
   },
   {
+    // Spec U, U1: a leitura pública dos termos (sem login): a versão vigente ou uma versão guardada
+    path: 'termos/:documento',
+    title: 'Termos',
+    loadComponent: () => import('./termos/termo-publico.page').then((m) => m.TermoPublicoPage),
+  },
+  {
+    path: 'termos/:documento/:versao',
+    title: 'Termos',
+    loadComponent: () => import('./termos/termo-publico.page').then((m) => m.TermoPublicoPage),
+  },
+  {
     path: 'conta/verificar',
     title: 'Confirmar e-mail',
     loadComponent: () => import('./conta/verificar.page').then((m) => m.VerificarPage),
