@@ -7,6 +7,7 @@ import { ContaService } from '../conta/conta.service';
 import { TermoVigente } from '../core/api';
 import { NumerosService, ROTULO_STATUS, dicaDoMotivo, mensagemNumeros } from '../numeros/numeros.service';
 import { proximoComPrefixo } from '../numeros/novo-numero.dialog';
+import { TEXTO_MINIMO } from './texto-minimo';
 import { mensagemErro } from '../shared/erro';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 import { QrTelaCheia } from './qr-tela-cheia';
@@ -23,6 +24,14 @@ const INTERVALO_DA_LISTA_MS = 15_000;
   imports: [DatePipe, QrTelaCheia],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
+  styles: `
+    ${TEXTO_MINIMO}
+    [data-sem-numero] { display: flex; flex-direction: column; gap: var(--otz-space-sm, 1rem); }
+    .wa-passos { display: flex; flex-direction: column; gap: var(--otz-space-xs); margin: 0; padding: 0; list-style: none; }
+    .wa-passos li { display: flex; align-items: center; gap: var(--otz-space-xs); }
+    .wa-passos .pi { font-size: 1.25rem; }
+    .wa-mostrar { margin-top: var(--otz-space-sm, 1rem); align-self: flex-start; }
+  `,
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Meu WhatsApp</h1>
 
@@ -95,25 +104,31 @@ const INTERVALO_DA_LISTA_MS = 15_000;
       } @empty {
         <section class="otz-card" aria-labelledby="wa-novo" data-sem-numero>
           <h2 class="otz-secao__titulo" id="wa-novo">Conectar o WhatsApp da clínica</h2>
-          <p>Use o celular da clínica: o código aparece nesta tela.</p>
-          <div class="otz-campo">
-            <label class="otz-campo__rotulo" for="wa-apelido">Nome deste número</label>
-            <input
-              class="otz-campo__controle"
-              id="wa-apelido"
-              maxlength="80"
-              [value]="apelido()"
-              (input)="apelido.set(valorDe($event))"
-            />
-          </div>
+          <ol class="wa-passos" data-passos-de-conexao>
+            <li>
+              <i class="pi pi-mobile" aria-hidden="true"></i>
+              <span><strong>1.</strong> Pegue o celular da clínica</span>
+            </li>
+            <li>
+              <i class="pi pi-cog" aria-hidden="true"></i>
+              <span><strong>2.</strong> No WhatsApp, abra Aparelhos conectados › Conectar um aparelho</span>
+            </li>
+            <li>
+              <i class="pi pi-qrcode" aria-hidden="true"></i>
+              <span><strong>3.</strong> Aponte a câmera para o código que vai aparecer aqui</span>
+            </li>
+          </ol>
+          <p class="otz-kpi__referencia" data-tranquilizador>
+            Você continua usando o WhatsApp no celular normalmente. Dá para desconectar quando quiser.
+          </p>
           <button
             type="button"
-            class="otz-botao cliente-alvo"
+            class="otz-botao cliente-alvo wa-mostrar"
             data-conectar
-            [disabled]="trabalhando() || !!termoPendente() || !apelido().trim()"
+            [disabled]="trabalhando() || !!termoPendente()"
             (click)="conectar()"
           >
-            {{ trabalhando() ? 'Preparando…' : 'Conectar meu WhatsApp' }}
+            {{ trabalhando() ? 'Preparando…' : 'Mostrar o código' }}
           </button>
         </section>
       }

@@ -3,7 +3,7 @@
 import { Component } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Numero } from '../core/api';
@@ -110,6 +110,21 @@ describe('Configurar a IA: carga e passos', () => {
     fixture.destroy();
   });
 
+  it('CAW2.4: ?passo=3 (vindo do Início, "Definir horário") abre direto no horário; passo inválido abre no 1', async () => {
+    preparar();
+    await TestBed.inject(Router).navigateByUrl('/cliente/configurar?passo=3');
+    const { el, fixture } = await abrir();
+    expect(texto(el.querySelector('[data-passo-atual]'))).toBe('Passo 3 de 4');
+    expect(el.querySelector('[data-passo="horario"]')).not.toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    preparar();
+    await TestBed.inject(Router).navigateByUrl('/cliente/configurar?passo=9');
+    const invalido = await abrir();
+    expect(texto(invalido.el.querySelector('[data-passo-atual]'))).toBe('Passo 1 de 4');
+    invalido.fixture.destroy();
+  });
+
   it('caminha pelos quatro passos e cada um mostra só os campos da D6', async () => {
     preparar();
     const { el, fixture } = await abrir();
@@ -143,6 +158,11 @@ describe('Configurar a IA: carga e passos', () => {
     const { el, fixture } = await abrir(null, []);
     expect(el.querySelector('[data-sem-numero]')).not.toBeNull();
     expect(el.querySelector('[data-sem-numero] a')?.getAttribute('href')).toBe('/cliente/whatsapp');
+    // U2.8: botão com verbo e a frase de dossiê 4.4
+    expect(texto(el.querySelector('[data-sem-numero] a'))).toBe('Conectar WhatsApp');
+    expect(texto(el.querySelector('[data-sem-numero]'))).toContain(
+      'Primeiro conecte o WhatsApp da clínica; depois você ajusta como a IA responde.',
+    );
     http.expectNone((r) => r.url.startsWith('/api/cliente/atendimento'));
     fixture.destroy();
   });
