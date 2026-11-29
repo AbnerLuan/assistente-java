@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.atendimento;
 import java.time.Clock;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -69,7 +70,7 @@ public class BloqueiosDeContato {
 	}
 
 	/** A linha de bloqueio do contato (a forma do jid que está guardada), por qualquer forma equivalente do jid; null se não há. */
-	private String jidGuardado(long numeroId, String jid) {
+	private @Nullable String jidGuardado(long numeroId, String jid) {
 		return jdbc.sql("SELECT jid FROM bloqueio_contato WHERE numero_id = ? AND " + ContatosIgnorados.chaveSql("jid") + " = "
 				+ ContatosIgnorados.chaveSql("?::text") + " ORDER BY criado_em LIMIT 1").params(numeroId, jid).query(String.class).optional().orElse(null);
 	}
