@@ -25,7 +25,13 @@ const PERFIS: PerfilConcedivel[] = ['recepcao', 'gestao'];
 const MAXIMO_DO_NOME = 80;
 const EMAIL_VALIDO = /^\S+@\S+\.\S+$/;
 
-// A senha que aparece uma vez: de quem é, e o texto. Só vive neste signal; sai da tela ao dispensar, ao sair da página ou ao gerar outra.
+// O convite que acabou de sair (spec E): só o e-mail. Nenhuma senha nem link aparece.
+interface ConviteEnviado {
+  email: string;
+  reenvio: boolean;
+}
+
+// A senha que aparece uma vez (só a "senha nova" de quem já entrou): de quem é, e o texto. Só vive neste signal; sai da tela ao dispensar, ao sair da página ou ao gerar outra.
 interface SenhaMostrada {
   nome: string;
   login: string;
@@ -43,8 +49,9 @@ function erroDaEquipe(e: unknown, padrao: string): string {
   return mensagemErro(e, padrao);
 }
 
-// Equipe da clínica (spec P, P4, D16): só o responsável da conta. Convida, muda o perfil (Recepção ou Gestão), desativa e gera senha nova. Nunca mostra a grade de funções.
-// A senha temporária aparece uma vez, com "Copiar", e some. O servidor confere tudo de novo (limite, último responsável, acesso acima do seu).
+// Equipe da clínica (spec P, P4, D16; E): só o responsável da conta. Convida por e-mail (a pessoa escolhe a própria senha pelo link), reenvia ou cancela o convite de quem ainda não entrou,
+// muda o perfil (Recepção ou Gestão), desativa e gera senha nova para quem já entrou. Nunca mostra a grade de funções.
+// A senha nova aparece uma vez, com "Copiar", e some; o convite nunca mostra senha. O servidor confere tudo de novo (limite, último responsável, acesso acima do seu).
 @Component({
   selector: 'app-equipe-do-cliente',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,9 +59,32 @@ function erroDaEquipe(e: unknown, padrao: string): string {
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Equipe</h1>
     <p class="otz-cabecalho-pagina__subtitulo" data-explicacao>
-      Quem pode usar o painel da clínica. Cada pessoa entra com o próprio e-mail e escolhe a
-      própria senha no primeiro acesso.
+      Quem pode usar o painel da clínica. Cada pessoa recebe um convite por e-mail e escolhe a
+      própria senha.
     </p>
+
+    @if (conviteEnviado(); as c) {
+      <section class="otz-card" aria-labelledby="equipe-enviado" role="status" data-convite-enviado>
+        <h2 class="otz-secao__titulo" id="equipe-enviado">
+          {{ c.reenvio ? 'Convite reenviado para ' : 'Convite enviado para ' }}
+          <strong data-email-enviado>{{ c.email }}</strong>
+        </h2>
+        <p>
+          A pessoa recebe um e-mail com um link para escolher a própria senha e entrar. O link vale
+          por 72 horas e só pode ser usado uma vez.
+        </p>
+        <div class="otz-secao__acoes">
+          <button
+            type="button"
+            class="otz-botao otz-botao--secundario cliente-alvo"
+            data-entendi
+            (click)="dispensarConvite()"
+          >
+            Entendi
+          </button>
+        </div>
+      </section>
+    }
 
     @if (senhaMostrada(); as s) {
       <section class="otz-card" aria-labelledby="equipe-senha" role="status" data-senha-temporaria>
@@ -129,6 +159,11 @@ function erroDaEquipe(e: unknown, padrao: string): string {
                       >Desativada</span
                     >
                   }
+                  @if (p.convite_pendente) {
+                    <span class="otz-tag otz-tag--pequena otz-tag--neutra" data-convite-pendente>{{
+                      conviteVencido(p) ? 'Convite vencido' : 'Convite pendente'
+                    }}</span>
+                  }
                   @if (euMesmo(p)) {
                     <span class="otz-tag otz-tag--pequena" data-voce>Você</span>
                   }
@@ -154,7 +189,26 @@ function erroDaEquipe(e: unknown, padrao: string): string {
                       }
                     </select>
                   }
-                  @if (confirmando() === p.id) {
+                  @if (p.convite_pendente) {
+                    <button
+                      type="button"
+                      class="otz-botao otz-botao--secundario cliente-alvo"
+                      data-reenviar-convite
+                      [disabled]="ocupado()"
+                      (click)="reenviar(p)"
+                    >
+                      Reenviar convite
+                    </button>
+                    <button
+                      type="button"
+                      class="otz-botao otz-botao--secundario cliente-alvo"
+                      data-cancelar-convite-da-pessoa
+                      [disabled]="ocupado()"
+                      (click)="cancelarConvite(p)"
+                    >
+                      Cancelar convite
+                    </button>
+                  } @else if (confirmando() === p.id) {
                     <p class="otz-kpi__referencia" data-confirmacao>
                       Desativar {{ p.nome }}? A pessoa sai do painel na hora.
                     </p>
@@ -225,8 +279,8 @@ function erroDaEquipe(e: unknown, padrao: string): string {
       <section class="otz-card" id="equipe-convidar" aria-labelledby="equipe-convidar-titulo" data-convidar>
         <h2 class="otz-secao__titulo" id="equipe-convidar-titulo">Convidar pessoa</h2>
         <p class="otz-kpi__referencia" data-explicacao-convite>
-          Você recebe uma senha provisória para passar à pessoa. Ela entra com o e-mail e escolhe a
-          própria senha no primeiro acesso.
+          A pessoa recebe um e-mail com um link para escolher a própria senha e entrar no painel.
+          O link vale por 72 horas.
         </p>
         <form class="otz-grade" novalidate (submit)="$event.preventDefault(); convidar()" data-form>
           @if (erroDoConvite()) {
@@ -345,6 +399,7 @@ export class EquipePage {
   protected readonly erroDoConvite = signal<string | null>(null);
   protected readonly confirmando = signal<number | null>(null);
   protected readonly senhaMostrada = signal<SenhaMostrada | null>(null);
+  protected readonly conviteEnviado = signal<ConviteEnviado | null>(null);
   protected readonly copiada = signal(false);
   protected readonly erroCopia = signal(false);
 
@@ -366,6 +421,7 @@ export class EquipePage {
     // A senha nunca fica para depois: ao sair da tela, some
     inject(DestroyRef).onDestroy(() => {
       this.senhaMostrada.set(null);
+      this.conviteEnviado.set(null);
       this.equipe.limpar();
     });
   }
@@ -381,6 +437,15 @@ export class EquipePage {
 
   protected rotuloDe(p: PessoaDaEquipe): string {
     return ROTULO_DO_PERFIL[p.perfil] ?? 'Personalizado';
+  }
+
+  protected conviteVencido(p: PessoaDaEquipe): boolean {
+    const fim = p.convite_expira_em ? new Date(p.convite_expira_em).getTime() : NaN;
+    return !Number.isNaN(fim) && fim <= Date.now();
+  }
+
+  protected dispensarConvite(): void {
+    this.conviteEnviado.set(null);
   }
 
   protected ultimoAcesso(p: PessoaDaEquipe): string {
@@ -421,7 +486,8 @@ export class EquipePage {
     this.equipe.convidar(nome, this.email().trim(), this.perfilEscolhido()).subscribe({
       next: (convite) => {
         this.ocupado.set(false);
-        this.mostrar({ nome, login: convite.login, senha: convite.senha_temporaria, nova: false });
+        this.senhaMostrada.set(null);
+        this.conviteEnviado.set({ email: convite.email, reenvio: false });
         this.fecharConvite();
       },
       error: (e: unknown) => {
@@ -445,12 +511,33 @@ export class EquipePage {
     this.agir(this.equipe.mudar(p.id, { ativo: true }), 'reativar');
   }
 
+  protected reenviar(p: PessoaDaEquipe): void {
+    this.ocupado.set(true);
+    this.erro.set(null);
+    this.equipe.reenviarConvite(p.id).subscribe({
+      next: (convite) => {
+        this.ocupado.set(false);
+        this.conviteEnviado.set({ email: convite.email, reenvio: true });
+      },
+      error: (e: unknown) => {
+        this.ocupado.set(false);
+        this.erro.set(erroDaEquipe(e, 'Não foi possível reenviar o convite. Tente de novo.'));
+      },
+    });
+  }
+
+  protected cancelarConvite(p: PessoaDaEquipe): void {
+    this.conviteEnviado.set(null);
+    this.agir(this.equipe.cancelarConvite(p.id), 'cancelar o convite');
+  }
+
   protected gerarSenha(p: PessoaDaEquipe): void {
     this.ocupado.set(true);
     this.erro.set(null);
     this.equipe.novaSenha(p.id).subscribe({
       next: (r) => {
         this.ocupado.set(false);
+        this.conviteEnviado.set(null);
         this.mostrar({ nome: p.nome, login: p.login, senha: r.senha_temporaria, nova: true });
       },
       error: (e: unknown) => {

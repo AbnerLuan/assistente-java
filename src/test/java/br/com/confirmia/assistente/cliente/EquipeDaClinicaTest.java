@@ -65,7 +65,16 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 	private long convidarOk(String token, String nome, String email, String perfil) {
 		var r = convidar(token, nome, email, perfil);
 		assertThat(status(r)).as(texto(r)).isEqualTo(201);
-		return corpo(r).get("id").asLong();
+		return idDoLogin(email);
+	}
+
+	private static long idDoLogin(String login) {
+		return Long.parseLong(comoSuperusuario("SELECT id FROM painel_usuario WHERE login = '" + login + "'"));
+	}
+
+	/** A pessoa abre o link do convite que acabou de sair e escolhe a senha (spec E): devolve a resposta do aceite (a sessão). */
+	private MvcResult aceitarOUltimoConvite(String senha) {
+		return pedirFora("POST", "/api/conta/convite/aceitar", null, "{\"token\":\"" + carteiro.tokenDoUltimo() + "\",\"senha\":\"" + senha + "\"}");
 	}
 
 	private MvcResult mudar(String token, long id, String corpo) {
@@ -117,10 +126,9 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		assertThat(status(r)).isEqualTo(201);
 		var nomes = new ArrayList<String>();
 		corpo(r).propertyNames().forEach(nomes::add);
-		assertThat(nomes).containsExactly("id", "login", "senha_temporaria");
-		assertThat(corpo(r).get("login").asString()).isEqualTo("rita@clinica-b.example.com");
-		assertThat(r.getResponse().getHeader("Cache-Control")).contains("no-store");
-		long id = corpo(r).get("id").asLong();
+		assertThat(nomes).containsExactly("email", "enviado");
+		assertThat(corpo(r).get("email").asString()).isEqualTo("rita@clinica-b.example.com");
+		long id = idDoLogin("rita@clinica-b.example.com");
 		assertThat(gradeGravada(id)).isEqualTo(gradeEsperada(RECEPCAO));
 		assertThat(comoSuperusuario("SELECT tenant_id || ':' || ativo || ':' || trocar_senha FROM painel_usuario WHERE id = " + id)).isEqualTo("2:true:true");
 	}
@@ -138,45 +146,40 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void cap21_a_senha_temporaria_entra_uma_vez_e_nunca_vai_para_banco_log_nem_auditoria(CapturedOutput saida) {
+	void cap21_o_convite_nao_leva_senha_e_a_senha_nova_de_quem_ja_entrou_aparece_so_na_resposta_e_nunca_vai_para_banco_log_nem_auditoria(CapturedOutput saida) {
 		var r = convidar(responsavelDeB, "Rita Recepcao", "rita@clinica-b.example.com", "recepcao");
-		String senha = corpo(r).get("senha_temporaria").asString();
-		assertThat(senha).hasSize(16).matches("[A-Za-z0-9_-]+").isNotEqualTo(senha.toLowerCase());
-		long convidado = corpo(r).get("id").asLong();
-		assertThat(comoSuperusuario(
-				"SELECT count(*) FROM painel_usuario WHERE senha_hash = '" + senha + "' OR (id = " + convidado + " AND senha_hash NOT LIKE 'scrypt$%')"))
-				.isEqualTo("0");
-		assertThat(comoSuperusuario("SELECT count(*) FROM painel_auditoria WHERE row_to_json(painel_auditoria)::text LIKE '%" + senha + "%'")).isEqualTo("0");
+		assertThat(texto(r)).doesNotContain("senha");
+		long id = idDoLogin("rita@clinica-b.example.com");
+		assertThat(comoSuperusuario("SELECT count(*) FROM painel_usuario WHERE id = " + id + " AND senha_hash NOT LIKE 'scrypt$%'")).isEqualTo("0");
 		assertThat(comoSuperusuario("SELECT count(*) FROM painel_auditoria WHERE rota = '/api/cliente/usuarios' AND metodo = 'POST' AND status = 201"))
 				.isEqualTo("1");
 		// a lista nunca devolve a senha nem o hash
-		assertThat(texto(obterFora(ROTA, responsavelDeB))).doesNotContain(senha).doesNotContain("senha").doesNotContain("scrypt");
-		// a senha nova também aparece só na resposta
-		long id = corpo(r).get("id").asLong();
+		assertThat(texto(obterFora(ROTA, responsavelDeB))).doesNotContain("senha").doesNotContain("scrypt");
+		// quem ainda não abriu o convite não recebe senha nova; depois de entrar, a senha nova aparece só na resposta
+		assertThat(status(senhaNova(responsavelDeB, id))).isEqualTo(409);
+		assertThat(status(aceitarOUltimoConvite("a-senha-que-a-rita-escolheu-1"))).isEqualTo(200);
 		String novaSenha = corpo(senhaNova(responsavelDeB, id)).get("senha_temporaria").asString();
 		assertThat(comoSuperusuario("SELECT count(*) FROM painel_auditoria WHERE row_to_json(painel_auditoria)::text LIKE '%" + novaSenha + "%'"))
 				.isEqualTo("0");
-		assertThat(saida.getAll()).doesNotContain(senha).doesNotContain(novaSenha);
+		assertThat(saida.getAll()).doesNotContain(novaSenha).doesNotContain("a-senha-que-a-rita-escolheu-1");
 	}
 
 	@Test
-	void cap21_o_convidado_entra_com_a_senha_temporaria_e_ve_so_o_que_a_recepcao_ve() {
-		var r = convidar(responsavelDeB, "Rita Recepcao", "rita@clinica-b.example.com", "recepcao");
-		var login = entrar("rita@clinica-b.example.com", corpo(r).get("senha_temporaria").asString());
-		assertThat(status(login)).as(texto(login)).isEqualTo(200);
-		String token = corpo(login).get("token").asString();
+	void cap21_o_convidado_entra_pelo_link_e_ve_so_o_que_a_recepcao_ve() {
+		convidar(responsavelDeB, "Rita Recepcao", "rita@clinica-b.example.com", "recepcao");
+		var aceito = aceitarOUltimoConvite("a-senha-que-a-rita-escolheu-1");
+		assertThat(status(aceito)).as(texto(aceito)).isEqualTo(200);
+		String token = corpo(aceito).get("token").asString();
 		var painel = painelComo(token);
 		assertThat(corpo(painel).get("modo").asString()).isEqualTo("cliente");
 		assertThat(corpo(painel).get("responsavel").asBoolean()).isFalse();
 		assertThat(menuDe(painel)).containsExactly("inicio", "conversas", "esperando", "conta");
-		// com a troca de senha pendente só alcança o que a troca permite; trocada, não alcança a equipe
-		var preso = obterFora(ROTA, token);
-		assertThat(status(preso)).isEqualTo(403);
-		assertThat(corpo(preso).get("detail").asString()).isEqualTo("trocar_senha");
-		comoSuperusuarioExecutar("UPDATE painel_usuario SET trocar_senha = false WHERE login = 'rita@clinica-b.example.com'");
+		// a troca de senha já foi a do link; a recepção não alcança a equipe
 		var livre = obterFora(ROTA, token);
 		assertThat(status(livre)).isEqualTo(403);
 		assertThat(corpo(livre).get("detail").asString()).isEqualTo("cliente_equipe");
+		// e a mesma senha entra pela tela de login
+		assertThat(status(entrar("rita@clinica-b.example.com", "a-senha-que-a-rita-escolheu-1"))).isEqualTo(200);
 	}
 
 	@Test
@@ -195,7 +198,7 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		assertThat(status(r)).isEqualTo(200);
 		var nomes = new ArrayList<String>();
 		corpo(r).get(0).propertyNames().forEach(nomes::add);
-		assertThat(nomes).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em");
+		assertThat(nomes).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em");
 		var perfis = new LinkedHashMap<String, String>();
 		corpo(r).forEach(u -> perfis.put(u.get("login").asString(), u.get("perfil").asString()));
 		assertThat(perfis).containsEntry("bia.b", "responsavel").containsEntry("rita@clinica-b.example.com", "recepcao")
@@ -241,19 +244,25 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void cap21_login_repetido_em_qualquer_cliente_ou_na_equipe_da_409_sem_criar_nada() {
+	void cap21_login_repetido_na_propria_equipe_da_409_e_em_outro_cliente_ou_na_equipe_da_operacao_da_409_email_ja_tem_conta_sem_criar_nada() {
 		comoSuperusuarioExecutar("UPDATE painel_usuario SET login = 'ana@clinica-a.example.com' WHERE id = " + USUARIO_DE_A,
 				"UPDATE painel_usuario SET login = 'cris@clinica-c.example.com' WHERE id = " + RESPONSAVEL_DE_C);
 		convidarOk(responsavelDeB, "Rita", "rita@clinica-b.example.com", "recepcao");
 		criarMembro("membro.equipe@deuretorno.example.com");
 		String antes = comoSuperusuario("SELECT count(*) FROM painel_usuario");
-		for (String email : new String[]{"rita@clinica-b.example.com", "RITA@Clinica-B.example.com", "  rita@clinica-b.example.com  ",
-				"ana@clinica-a.example.com",
-				"cris@clinica-c.example.com", "membro.equipe@deuretorno.example.com"}) {
+		for (String email : new String[]{"rita@clinica-b.example.com", "RITA@Clinica-B.example.com", "  rita@clinica-b.example.com  "}) {
 			var r = convidar(responsavelDeB, "Outra", email, "recepcao");
 			assertThat(status(r)).as(email).isEqualTo(409);
 			assertThat(corpo(r).get("detail").asString()).isEqualTo("Já existe um usuário com esse login");
 		}
+		// outro cliente e equipe da operação: 409 honesto, sem criar nem enviar (spec E, D6)
+		carteiro.zerar();
+		for (String email : new String[]{"ana@clinica-a.example.com", "cris@clinica-c.example.com", "membro.equipe@deuretorno.example.com"}) {
+			var r = convidar(responsavelDeB, "Outra", email, "recepcao");
+			assertThat(status(r)).as(email).isEqualTo(409);
+			assertThat(corpo(r).get("detail").asString()).isEqualTo("email_ja_tem_conta");
+		}
+		assertThat(carteiro.enviados()).isEmpty();
 		assertThat(comoSuperusuario("SELECT count(*) FROM painel_usuario")).isEqualTo(antes);
 	}
 
@@ -356,14 +365,14 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 
 	@Test
 	void cap22_desativar_derruba_a_sessao_aberta_e_o_login_dela() {
-		var convite = convidar(responsavelDeB, "Rita", "rita@clinica-b.example.com", "recepcao");
-		long id = corpo(convite).get("id").asLong();
-		String senha = corpo(convite).get("senha_temporaria").asString();
-		String token = tokenDoUsuario(id);
+		long id = convidarOk(responsavelDeB, "Rita", "rita@clinica-b.example.com", "recepcao");
+		String senha = "a-senha-que-a-rita-escolheu-1";
+		assertThat(status(aceitarOUltimoConvite(senha))).isEqualTo(200);
+		String token = tokenDoUsuario(id, 2);
 		assertThat(status(painelComo(token))).isEqualTo(200);
 		assertThat(status(mudar(responsavelDeB, id, "{\"ativo\":false}"))).isEqualTo(200);
 		assertThat(status(painelComo(token))).as("a sessão aberta caiu").isEqualTo(401);
-		assertThat(comoSuperusuario("SELECT versao_sessao FROM painel_usuario WHERE id = " + id)).isEqualTo("2");
+		assertThat(comoSuperusuario("SELECT versao_sessao FROM painel_usuario WHERE id = " + id)).isEqualTo("3");
 		assertThat(status(entrar("rita@clinica-b.example.com", senha))).as("desativada, não entra").isBetween(401, 403);
 		// o histórico fica: não há DELETE e a linha segue lá
 		assertThat(status(pedirFora("DELETE", ROTA + "/" + id, responsavelDeB, null))).isIn(404, 405);
@@ -375,9 +384,9 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 
 	@Test
 	void cap22_a_senha_nova_obriga_a_troca_e_a_antiga_deixa_de_valer() {
-		var convite = convidar(responsavelDeB, "Rita", "rita@clinica-b.example.com", "recepcao");
-		long id = corpo(convite).get("id").asLong();
-		String antiga = corpo(convite).get("senha_temporaria").asString();
+		long id = convidarOk(responsavelDeB, "Rita", "rita@clinica-b.example.com", "recepcao");
+		String antiga = "a-senha-que-a-rita-escolheu-1";
+		assertThat(status(aceitarOUltimoConvite(antiga))).isEqualTo(200);
 		var nova = senhaNova(responsavelDeB, id);
 		assertThat(status(nova)).isEqualTo(200);
 		assertThat(nova.getResponse().getHeader("Cache-Control")).contains("no-store");
@@ -386,7 +395,7 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		assertThat(status(entrar("rita@clinica-b.example.com", antiga))).isEqualTo(401);
 		assertThat(status(entrar("rita@clinica-b.example.com", novaSenha))).isEqualTo(200);
 		assertThat(comoSuperusuario("SELECT trocar_senha FROM painel_usuario WHERE id = " + id)).isEqualTo("t");
-		assertThat(comoSuperusuario("SELECT versao_sessao FROM painel_usuario WHERE id = " + id)).isEqualTo("2");
+		assertThat(comoSuperusuario("SELECT versao_sessao FROM painel_usuario WHERE id = " + id)).isEqualTo("3");
 	}
 
 	@Test
@@ -502,16 +511,22 @@ class EquipeDaClinicaTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
-	void d16_a_equipe_em_acesso_ver_so_le_e_em_editar_convida_no_cliente_e_a_auditoria_leva_o_login_dela() {
+	void d16_a_equipe_em_acesso_ver_so_le_e_em_editar_mexe_na_equipe_do_cliente_mas_nao_convida_e_a_auditoria_leva_o_login_dela() {
+		long rita = convidarOk(responsavelDeB, "Rita", "rita@clinica-b.example.com", "recepcao");
 		String ver = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "ver", null));
 		assertThat(status(obterFora(ROTA, ver))).isEqualTo(200);
-		var recusado = convidar(ver, "Rita", "rita@clinica-b.example.com", "recepcao");
+		var recusado = convidar(ver, "Gil", "gil@clinica-b.example.com", "gestao");
 		assertThat(status(recusado)).isEqualTo(403);
 		assertThat(corpo(recusado).get("detail").asString()).isEqualTo("somente_leitura");
-		String editar = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "editar", "convidar a recepcao a pedido da clinica"));
-		long id = convidarOk(editar, "Rita", "rita@clinica-b.example.com", "recepcao");
-		assertThat(comoSuperusuario("SELECT tenant_id FROM painel_usuario WHERE id = " + id)).isEqualTo("2");
-		assertThat(comoSuperusuario("SELECT login FROM painel_auditoria WHERE tenant_id = 2 AND metodo = 'POST' AND rota = '/api/cliente/usuarios'"))
+		String editar = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "editar", "ajustar a equipe a pedido da clinica"));
+		// o e-mail e a cota rodam na camada da equipe: o convite é do responsável da clínica (spec E)
+		var convite = convidar(editar, "Gil", "gil@clinica-b.example.com", "gestao");
+		assertThat(status(convite)).isEqualTo(403);
+		assertThat(corpo(convite).get("detail").asString()).isEqualTo("convite_so_do_responsavel");
+		assertThat(comoSuperusuario("SELECT count(*) FROM painel_usuario WHERE login = 'gil@clinica-b.example.com'")).isEqualTo("0");
+		assertThat(status(mudar(editar, rita, "{\"nome\":\"Rita Souza\"}"))).isEqualTo(200);
+		assertThat(comoSuperusuario("SELECT tenant_id FROM painel_usuario WHERE id = " + rita)).isEqualTo("2");
+		assertThat(comoSuperusuario("SELECT login FROM painel_auditoria WHERE tenant_id = 2 AND metodo = 'PUT' AND rota = '/api/cliente/usuarios/{id}'"))
 				.isEqualTo("equipe:dono");
 	}
 

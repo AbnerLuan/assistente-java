@@ -483,6 +483,12 @@
   "POST /api/cliente/usuarios/{id}/senha": {
    "classe": "por_id"
   },
+  "POST /api/cliente/usuarios/{id}/convite": {
+   "classe": "por_id"
+  },
+  "DELETE /api/cliente/usuarios/{id}/convite": {
+   "classe": "por_id"
+  },
   "GET /api/cliente/inicio": {
    "classe": "global"
   },
@@ -766,6 +772,10 @@
   "POST /api/conta/senha/redefinir": {
    "classe": "sem_sessao",
    "coberta_por": "RedefinicaoDeSenhaTest (rota pública, sem sessão)"
+  },
+  "POST /api/conta/convite/aceitar": {
+   "classe": "sem_sessao",
+   "coberta_por": "ConviteDaEquipeTest (rota pública, sem sessão)"
   },
   "GET /api/conta/situacao": {
    "classe": "global"

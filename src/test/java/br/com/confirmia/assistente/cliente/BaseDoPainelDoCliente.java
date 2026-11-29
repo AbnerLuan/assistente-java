@@ -5,20 +5,29 @@ import java.util.ArrayList;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 
 import br.com.confirmia.assistente.base.seguranca.CatalogoDePermissoes;
+import br.com.confirmia.assistente.base.teste.BaseDoCadastro;
+import br.com.confirmia.assistente.base.teste.CarteiroFalso;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 import br.com.confirmia.assistente.base.teste.TesteDaEquipe;
 
 /**
  * Base dos testes do painel do cliente (spec P): ATENDIMENTO, o cliente 1 (a instalação, "A") e o cliente 2 ("B", um cliente que não é o da instalação), cada um com um usuário.
- * Relógio fixo (quinta 15/10/2026 14:30), sem rede, nenhum dado real: telefones e nomes sintéticos. O número do suporte é fictício.
+ * Relógio fixo (quinta 15/10/2026 14:30), sem rede, nenhum dado real: telefones e nomes sintéticos. O número do suporte é fictício. O carteiro de e-mail é o falso (spec E: o convite da
+ * Equipe sai por e-mail), na memória do processo.
  */
 @TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste",
-		"assistente.painel-cliente.suporte-whatsapp=5500000000000"})
+		"assistente.painel-cliente.suporte-whatsapp=5500000000000", "assistente.email.segundo-plano=false"})
+@Import(BaseDoCadastro.ConfigDoCarteiro.class)
 abstract class BaseDoPainelDoCliente extends TesteDaEquipe {
+
+	@Autowired
+	protected CarteiroFalso carteiro;
 
 	protected static final long USUARIO_DE_B = 290;
 	protected static final long USUARIO_DE_A = 190;
@@ -28,6 +37,7 @@ abstract class BaseDoPainelDoCliente extends TesteDaEquipe {
 
 	@BeforeEach
 	void semearOsClientes() {
+		carteiro.zerar();
 		relogio.definir(LocalDateTime.of(2026, 10, 15, 14, 30, 0));
 		criarCliente(2, "Clinica Sintetica B", "ativo");
 	}

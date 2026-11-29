@@ -1252,6 +1252,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 
 - ~~Saudação do Início com o nome da clínica~~: superado na W3 — o `/api/eu` traz o nome, e a saudação usa o primeiro nome da pessoa e o nome da clínica.
 - "Quem aceitou" o termo mostra a origem do aceite, não o nome.
+- Convite da Equipe sem e-mail: o responsável recebe a senha provisória e a repassa (e-mail de convite seria spec própria). **Superado na spec E (29/11):** o convite passou a ser por e-mail.
 - Convite da Equipe sem e-mail: o responsável recebe a senha provisória e a repassa (e-mail de convite seria spec própria).
 - 2026-11-29 · spec U (U5) · decisão do dono: compactar a conversa do atendimento (`/atendimento/:id`) para o histórico ganhar altura (meta 400 px a 1920×889 e 300 px a 1366×768); a reserva da Iza não vale nessa tela
 
@@ -1299,3 +1300,21 @@ Fonte: `docs/pedidos/2026-11-28-ajustes/dossie-uiux-rodada-3.md`; spec em `docs/
 - 2026-11-29 · Spec Q2 · C14, "Continuar depois" guarda o rascunho do passo atual (PUT) antes de levar à espera; antes tira os campos com formato errado (documento e celular incompletos) e as faixas de horário vazias ou incompletas (o horário já salvo fica); se o servidor recusar mesmo assim, a pessoa fica na tela com o erro. "Voltar" só aparece do passo 2 em diante; no passo 1 a saída é "Continuar depois". O "Sair" ficou só na tela de espera.
 - 2026-11-29 · Spec Q2 · C6 a C8: o quadro "Onde você está" é a única indicação na espera (✓ no feito, "Agora" no atual, passo 1 "Conta criada"); sai o quadro "Falta pouco" do formulário e entra a barra de quatro partes com "Passo X de 4" em 14 px. C16, C17: prazo e "deixe pronto" em 16 px logo abaixo do título; o contato virou "Fale com a gente pelo WhatsApp ou por e-mail." (o endereço fica no link). Nada da entrada abaixo de 14 px (medido no navegador nas telas da espera, da ativação e do Google; teste lê os CSS e os componentes).
 - 2026-11-29 · Spec Q2 · `aguardando.page.ts`: só o template e um estilo mudaram; o construtor (consulta da situação) não foi tocado, para a Q1 (polling e "Sua conta foi ativada") entrar sem conflito.
+
+## Spec E (convite da Equipe por e-mail, 29/11): decisões
+
+Spec: `docs/specs/e-convite-por-email.md`. Pedido do dono em 29/11; decisões pela recomendação, registradas aqui.
+
+- **Mecanismo:** o mesmo token da redefinição de senha (32 bytes, só o SHA-256 em `equipe.codigo` tipo `convite`, fragmento `#t=`, uso único), 72 h, e-mail pelo mesmo carteiro e cota (`CADASTRO`). Sem senha provisória na tela nem na resposta; a pessoa nasce com uma senha aleatória que ninguém conhece até abrir o link.
+- **Migração V31 (e não política nova):** a camada da equipe não abre dentro da sessão do cliente, e a imagem anterior confere "exatamente a política `camada_da_equipe`" em `equipe.codigo` na subida; mudar a política derrubaria a volta de 31 para 30. A V31 só acrescenta quatro funções do resolvedor (`emitir_convite`, `convites_pendentes`, `descartar_convites`, `descartar_convite`), que valem só para o cliente da conexão. A frente `spec-b-plano-na-aprovacao` usa a V32.
+- **Conta existente (revisto pelo coordenador, 29/11):** `409 email_ja_tem_conta` (sem criar nem enviar) em vez de responder igual ao sucesso, que não escondia nada. Toda tentativa de convite conta no limite de convites por responsável por hora (padrão 20, `429` depois) e fica na auditoria. E-mail da própria equipe segue `409 Já existe um usuário com esse login`.
+- **Limites de convite (ajuste final, 29/11):** toda tentativa conta por responsável (8/h), por cliente (10/h e 30/dia, somando os responsáveis; `assistente.conta.taxa.convites-por-*`), `429` depois. E-mail de outro cliente e de membro da equipe da operação dão exatamente a mesma resposta (`409 email_ja_tem_conta`, mesmo corpo, mesmos cabeçalhos, mesma linha de auditoria; a consulta é uma só).
+- **E-mail fora do ar:** o convite não é criado (usuário e código desfeitos), `503 email_indisponivel`, a tela manda tentar de novo; se nem desfazer der certo, `503 convite_pendente_sem_envio` (a pessoa fica pendente, para reenviar; nunca se diz "nada criado" sem ser verdade). No reenvio os links anteriores saem na mesma transação que grava o novo, antes do envio (nunca dois links valendo); se o e-mail falha, a pessoa segue pendente e reenvia de novo. O aceite apaga os outros convites da pessoa.
+- **Link inválido:** `410 link_vencido` só ao enviar a senha (a tela não consulta o token antes: o token só viaja por `POST`); a tela diz "Link vencido ou já usado. Peça um novo convite ao responsável".
+- **Pendente vencido:** segue pendente na lista ("Convite vencido", com Reenviar e Cancelar). Por isso o expurgo diário poupa o código `convite` não usado; cancelar apaga a pessoa e o código.
+- **Equipe da operação em "ver como" (editar):** não convida nem reenvia (`403 convite_so_do_responsavel`): o e-mail e a cota rodam na camada da equipe, que não abre dentro de uma sessão de acesso. Antes ela convidava (com senha provisória); quem precisar de convite pela operação usa a criação de cliente (spec C) ou pede ao responsável.
+- **Taxa:** cada convite e reenvio conta no limite de 3 e-mails por hora por endereço (o mesmo do "esqueci a senha"); estourou, `429`.
+- **Identidade:** ao aceitar, a identidade de e-mail da pessoa fica verificada (ela provou o e-mail), então "esqueci a senha" passa a funcionar para ela.
+- **Gerar senha nova** segue só para quem já entrou (com senha provisória na tela); para quem tem convite pendente, `409 convite_pendente`. Desativar descarta o convite.
+- **Rota pública do aceite** (`POST /api/conta/convite/aceitar`) depende só de `assistente.painel-cliente.ativo`, não da chave do cadastro (que a produção mantém fechada).
+- **Fora do escopo, a avisar:** o texto do e-mail leva o nome da clínica (`cliente.nome`), não o nome de exibição do painel.

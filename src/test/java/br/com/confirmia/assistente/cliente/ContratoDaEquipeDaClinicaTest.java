@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
 class ContratoDaEquipeDaClinicaTest extends BaseDoPainelDoCliente {
 
 	private static final List<String> ROTAS = List.of("GET /api/cliente/usuarios", "POST /api/cliente/usuarios", "PUT /api/cliente/usuarios/{id}",
-			"POST /api/cliente/usuarios/{id}/senha");
+			"POST /api/cliente/usuarios/{id}/senha", "POST /api/cliente/usuarios/{id}/convite", "DELETE /api/cliente/usuarios/{id}/convite");
 
 	private static JsonNode json(String caminho) throws Exception {
 		return JSON.readTree(Files.readString(Path.of(caminho)));
@@ -38,9 +38,20 @@ class ContratoDaEquipeDaClinicaTest extends BaseDoPainelDoCliente {
 			assertThat(json("docs/contrato/openapi-pessoal.json").get("paths").has(caminho)).as("PESSOAL: " + rota).isFalse();
 		}
 		var post = paths.get("/api/cliente/usuarios").get("post").get("responses");
-		for (String status : List.of("201", "403", "404", "409", "422")) {
+		for (String status : List.of("201", "403", "404", "409", "422", "429", "503")) {
 			assertThat(post.has(status)).as("POST usuarios " + status).isTrue();
 		}
+		for (String metodo : List.of("post", "delete")) {
+			var convite = paths.get("/api/cliente/usuarios/{id}/convite").get(metodo).get("responses");
+			for (String status : List.of("200", "403", "404")) {
+				assertThat(convite.has(status)).as(metodo + " convite " + status).isTrue();
+			}
+		}
+		var aceitar = paths.get("/api/conta/convite/aceitar").get("post").get("responses");
+		for (String status : List.of("200", "404", "410", "422")) {
+			assertThat(aceitar.has(status)).as("aceitar convite " + status).isTrue();
+		}
+		assertThat(json("docs/contrato/openapi-pessoal.json").get("paths").has("/api/conta/convite/aceitar")).isFalse();
 		var put = paths.get("/api/cliente/usuarios/{id}").get("put").get("responses");
 		for (String status : List.of("200", "403", "404", "409", "422")) {
 			assertThat(put.has(status)).as("PUT usuarios " + status).isTrue();
@@ -66,7 +77,8 @@ class ContratoDaEquipeDaClinicaTest extends BaseDoPainelDoCliente {
 	void d19_o_catalogo_liga_cada_rota_a_cliente_equipe_no_nivel_certo() {
 		assertThat(CatalogoDePermissoes.exigencia("GET", "/api/cliente/usuarios")).containsExactly("cliente_equipe", "ver");
 		for (String[] rota : new String[][]{{"POST", "/api/cliente/usuarios"}, {"PUT", "/api/cliente/usuarios/{id}"},
-				{"POST", "/api/cliente/usuarios/{id}/senha"}}) {
+				{"POST", "/api/cliente/usuarios/{id}/senha"}, {"POST", "/api/cliente/usuarios/{id}/convite"},
+				{"DELETE", "/api/cliente/usuarios/{id}/convite"}}) {
 			assertThat(CatalogoDePermissoes.exigencia(rota[0], rota[1])).as(rota[0] + " " + rota[1]).containsExactly("cliente_equipe", "editar");
 		}
 	}
@@ -81,12 +93,12 @@ class ContratoDaEquipeDaClinicaTest extends BaseDoPainelDoCliente {
 		assertThat(status(convite)).as(texto(convite)).isEqualTo(201);
 		var chaves = new java.util.ArrayList<String>();
 		corpo(convite).propertyNames().forEach(chaves::add);
-		assertThat(chaves).containsExactly("id", "login", "senha_temporaria");
+		assertThat(chaves).containsExactly("email", "enviado");
 		var lista = corpo(obterFora("/api/cliente/usuarios", token));
 		assertThat(lista.isArray()).isTrue();
 		var itens = new java.util.ArrayList<String>();
 		lista.get(0).propertyNames().forEach(itens::add);
-		assertThat(itens).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em");
+		assertThat(itens).containsExactly("id", "nome", "login", "perfil", "ativo", "ultimo_login_em", "convite_pendente", "convite_expira_em");
 		var erro = pedirFora("POST", "/api/cliente/usuarios", token, "{}");
 		assertThat(status(erro)).isEqualTo(422);
 		assertThat(corpo(erro).get("detail").isArray()).as("422 no formato do Pydantic").isTrue();

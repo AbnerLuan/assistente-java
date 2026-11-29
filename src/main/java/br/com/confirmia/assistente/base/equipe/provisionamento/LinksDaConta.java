@@ -24,6 +24,11 @@ class LinksDaConta {
 		return propriedades.enderecoPublico() + "/admin/conta/senha#t=" + token;
 	}
 
+	/** A tela em que a pessoa convidada para a equipe de uma clínica escolhe a senha e entra (spec E). */
+	String convite(String token) {
+		return propriedades.enderecoPublico() + "/admin/conta/convite#t=" + token;
+	}
+
 	String entrar() {
 		return propriedades.enderecoPublico() + "/admin/login";
 	}
