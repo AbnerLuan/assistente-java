@@ -48,7 +48,7 @@ import { NumerosDoCliente } from './numeros-do-cliente';
     <header class="otz-cabecalho-pagina">
       <div>
         <h1 class="otz-cabecalho-pagina__titulo" data-titulo>Conversas</h1>
-        <p class="otz-cabecalho-pagina__subtitulo" data-cliente>{{ nomeDoCliente(nome()) }}</p>
+        <p class="otz-cabecalho-pagina__subtitulo" data-cliente>{{ nomeDoCliente(cliente()) }}</p>
       </div>
       <div class="otz-cabecalho-pagina__acoes">
         <a class="otz-botao otz-botao--secundario" [routerLink]="['/equipe/clientes', clienteId()]">Voltar à ficha</a>
@@ -71,7 +71,7 @@ export class ConversasDoCliente implements OnInit {
   readonly clienteId = input.required<number>();
 
   protected readonly nomeDoCliente = nomeDoCliente;
-  protected readonly nome = signal<string | null>(null);
+  protected readonly cliente = signal<{ id: number; nome: string } | null>(null);
 
   constructor() {
     // Com o acesso aberto, carrega os números do cliente (o filtro por número da lista)
@@ -88,7 +88,7 @@ export class ConversasDoCliente implements OnInit {
   }
 
   ngOnInit(): void {
-    this.equipe.ficha(this.clienteId()).subscribe({ next: (f) => this.nome.set(f.cliente.nome), error: () => undefined });
+    this.equipe.ficha(this.clienteId()).subscribe({ next: (f) => this.cliente.set(f.cliente), error: () => undefined });
     this.acesso.abrir(this.clienteId());
   }
 }

@@ -83,7 +83,7 @@ const LIMIAR_MIN = 10;
             @for (c of fila.clientes; track c.cliente_id) {
               <li data-cliente-com-fila [attr.data-cliente]="c.cliente_id">
                 <a class="otz-botao otz-botao--secundario" [routerLink]="['/equipe/clientes', c.cliente_id, 'conversas']" [queryParams]="{ estado: 'aguardando' }">
-                  {{ nomeDoCliente(c.nome) }} · {{ c.total }}
+                  {{ nomeDoCliente({ id: c.cliente_id, nome: c.nome }) }} · {{ c.total }}
                 </a>
               </li>
             }
@@ -106,7 +106,7 @@ const LIMIAR_MIN = 10;
               <tbody>
                 @for (c of fila.conversas; track c.cliente_id + '-' + c.conversa_id) {
                   <tr data-conversa [attr.data-cliente]="c.cliente_id">
-                    <td data-cliente-da-linha>{{ nomeDoCliente(c.cliente_nome) }}</td>
+                    <td data-cliente-da-linha>{{ nomeDoCliente({ id: c.cliente_id, nome: c.cliente_nome }) }}</td>
                     <td>{{ c.nome || 'Sem nome' }}</td>
                     <td>{{ c.numero_apelido }}</td>
                     <td>
@@ -120,7 +120,7 @@ const LIMIAR_MIN = 10;
                     </td>
                     <td>
                       <a class="otz-botao otz-botao--secundario" data-acao="abrir" [routerLink]="['/equipe/clientes', c.cliente_id, 'conversas', c.conversa_id]"
-                        [attr.aria-label]="'Abrir a conversa de ' + (c.nome || 'contato sem nome') + ' na ficha de ' + nomeDoCliente(c.cliente_nome)">Abrir</a>
+                        [attr.aria-label]="'Abrir a conversa de ' + (c.nome || 'contato sem nome') + ' na ficha de ' + nomeDoCliente({ id: c.cliente_id, nome: c.cliente_nome })">Abrir</a>
                     </td>
                   </tr>
                 }
