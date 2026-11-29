@@ -227,8 +227,9 @@ public class Cobranca {
 			});
 		}
 		catch (ErroHttp recusa) {
-			if (recusa.status() == 422 && List.of("plano_inexistente", "plano_inativo", "plano_sem_preco").contains(recusa.getMessage())) {
-				throw new ErroDeValidacao(List.of(new ErroDeCampo(List.of("body", "plano"), recusa.getMessage())));
+			String motivo = recusa.getMessage();
+			if (recusa.status() == 422 && motivo != null && List.of("plano_inexistente", "plano_inativo", "plano_sem_preco").contains(motivo)) {
+				throw new ErroDeValidacao(List.of(new ErroDeCampo(List.of("body", "plano"), motivo)));
 			}
 			throw recusa;
 		}
