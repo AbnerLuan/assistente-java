@@ -182,7 +182,8 @@ trocar_caddy() {
     rm -f "$anterior"
 }
 
-# Confere pelo Caddy, com o Host de cada endereço de ATENDIMENTO_ENDERECO, que / dá 200 e o /gateway/retorno não dá 502
+# Confere pelo Caddy, com o Host de cada endereço de ATENDIMENTO_ENDERECO, que /saude dá 200 (na imagem antiga, que ainda não tem /saude, vale o / dando 200)
+# e o /gateway/retorno não dá 502
 verificar_dominio() {
     local lista endereco base opcoes codigo retorno ok=0
     IFS=, read -ra lista <<<"$(valor_env ATENDIMENTO_ENDERECO)"
@@ -196,9 +197,10 @@ verificar_dominio() {
             base=https://$endereco
             opcoes=(--resolve "$endereco:443:127.0.0.1")
         fi
-        codigo=$(curl -sk -m 10 -o /dev/null -w '%{http_code}' "${opcoes[@]}" "$base/")
+        codigo=$(curl -sk -m 10 -o /dev/null -w '%{http_code}' "${opcoes[@]}" "$base/saude")
+        [[ $codigo == 200 ]] || codigo=$(curl -sk -m 10 -o /dev/null -w '%{http_code}' "${opcoes[@]}" "$base/")
         retorno=$(curl -sk -m 10 -o /dev/null -w '%{http_code}' "${opcoes[@]}" "$base/gateway/retorno")
-        if [[ $codigo != 200 ]]; then echo "ERRO: $endereco: GET / deu HTTP ${codigo:-sem resposta} (esperado 200)"; ok=1; fi
+        if [[ $codigo != 200 ]]; then echo "ERRO: $endereco: GET /saude (e GET /) deu HTTP ${codigo:-sem resposta} (esperado 200)"; ok=1; fi
         if [[ -z $retorno || $retorno == 502 ]]; then echo "ERRO: $endereco: /gateway/retorno deu HTTP ${retorno:-sem resposta}"; ok=1; fi
     done
     return $ok
@@ -490,8 +492,10 @@ conferir_tudo() {
     echo "serviço $SERVICO: ${estado:-parado}"
     [[ $estado == healthy ]] || PROBLEMAS+=("$SERVICO: ${estado:-parado}")
 
-    raiz=$(compose_atend exec -T caddy wget -qO- http://atendimento:8000/ 2>/dev/null || true)
-    if [[ -n $raiz ]]; then echo "GET / pelo Caddy: ok"; else PROBLEMAS+=("GET / pelo Caddy (atendimento:8000) sem resposta"); fi
+    # Spec U3, D10: /saude na imagem nova; a antiga só tem o ping em / (o contrário vale na volta do rollback)
+    raiz=$(compose_atend exec -T caddy wget -qO- http://atendimento:8000/saude 2>/dev/null || true)
+    [[ -n $raiz ]] || raiz=$(compose_atend exec -T caddy wget -qO- http://atendimento:8000/ 2>/dev/null || true)
+    if [[ -n $raiz ]]; then echo "GET /saude pelo Caddy: ok"; else PROBLEMAS+=("GET /saude pelo Caddy (atendimento:8000) sem resposta"); fi
 
     cid=$(compose_atend ps -q "$SERVICO" 2>/dev/null || true)
     if [[ -n $cid ]]; then

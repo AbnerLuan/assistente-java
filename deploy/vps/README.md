@@ -158,10 +158,10 @@ O deploy automático da 19a não exige nenhum passo manual no `caddy`: o Caddyfi
 3. `atendimento.sh ligar` (sem tráfego público; o domínio segue em `503`). Pré-condições, backup frio cifrado do volume
    (`atendimento-pre-ligar-<data>.tar.gz.age`), a contagem de números por modo e a espera do `healthy`. Se houver número em modo com IA
    (fora de `desligado` e `sombra`), recusa sem `--confirmo-modos` (DD19.2). Memória livre abaixo de 768 MB (`ATENDIMENTO_MEMORIA_MIN_MB`) recusa.
-4. `atendimento.sh conferir`: só leitura (saúde, `GET /` de dentro do Caddy, `connectionState` e webhook de cada `atend-*`, `contar.sh`,
+4. `atendimento.sh conferir`: só leitura (saúde, `GET /saude` de dentro do Caddy (`GET /` na imagem antiga), `connectionState` e webhook de cada `atend-*`, `contar.sh`,
    linhas `ERROR` do `log_servidor`, estado do Caddy). O serviço não publica porta: antes de abrir, quem confere é o script.
 5. `atendimento.sh abrir`: exige `ligado` e o conferir verde; troca o `deploy/vps/caddy/estado/atendimento.caddy` para o `aberto` (arquivo temporário e
-   `mv`), roda `caddy validate` e `caddy reload` (sem reiniciar o container) e confere pelo Caddy, com o `Host` de cada endereço, que `/` dá
+   `mv`), roda `caddy validate` e `caddy reload` (sem reiniciar o container) e confere pelo Caddy, com o `Host` de cada endereço, que `/saude` (ou `/`, na imagem antiga) dá
    `200` e `/gateway/retorno` não dá `502`. Se algo falhar, volta o `fechado`.
 6. O teste do dono (DD19.6), o `monitorar.sh` com saída `0` e o `backup.sh` à mão gerando os dois `.age`. A DD19.6: de um celular, uma
    mensagem a um número do atendimento em `sombra`; a conversa no painel do atendimento, a sugestão (se o provedor estiver configurado) e

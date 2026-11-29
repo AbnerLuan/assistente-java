@@ -15,6 +15,7 @@ Variaveis de roteiro (todas opcionais), alem das da 18d:
   FAKE_ATEND_CODIGO     HTTP do dominio do atendimento (padrao 200)   FAKE_RETORNO_CODIGO  HTTP do /gateway/retorno (401)
   FAKE_AGE_FALHA        o age falha no meio                           FAKE_SEM_AGE         `age --version` falha
   FAKE_RAIZ             corpo do GET / pelo caddy (vazio = falha: use FAKE_RAIZ_VAZIA)
+  FAKE_SEM_SAUDE        a imagem antiga: /saude dá 404       FAKE_RAIZ_302   a imagem nova do ATENDIMENTO: a raiz dá 302
 """
 import os
 import shutil
@@ -144,6 +145,7 @@ case "$1" in
         args="$*"
         if [[ "$args" == *" caddy wget"* || "$args" == caddy\ wget* || "$args" == *"-T caddy wget"* ]]; then
           [[ -z "${FAKE_RAIZ_VAZIA:-}" ]] || exit 1
+          [[ -z "${FAKE_SEM_SAUDE:-}" || "$args" != */saude* ]] || exit 1
           echo "${FAKE_RAIZ:-{\"status\":\"ok\"}}"; exit 0
         elif [[ "$args" == *"caddy validate"* ]]; then
           [[ -z "${FAKE_VALIDATE_FALHA:-}" ]] || exit 1; exit 0
@@ -199,6 +201,9 @@ done
 por() { # por "a=b,c=d" chave padrao
   local par; for par in ${1//,/ }; do [[ ${par%%=*} == "$2" ]] && { echo "${par#*=}"; return; }; done; echo "$3"
 }
+# Spec U3, D10: FAKE_SEM_SAUDE = a imagem antiga (sem /saude, 404); FAKE_RAIZ_302 = a imagem nova do ATENDIMENTO (a raiz redireciona)
+if [[ "$url" == */saude && -n "${FAKE_SEM_SAUDE:-}" ]]; then printf '404'; exit 0; fi
+if [[ "$url" == */ && -n "${FAKE_RAIZ_302:-}" ]]; then printf '302'; exit 0; fi
 case "$url" in
   */instance/connectionState/*)
     inst="${url##*/}"

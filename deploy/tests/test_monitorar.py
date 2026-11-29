@@ -75,6 +75,14 @@ class CA18_34_Saude(Base):
         r = self.rodar(a, FAKE_PAINEL_CODIGO="502")
         self.reportou(a, r, "painel https://203.0.113.10/: HTTP 502")
 
+    def test_CAU3_6_saude_nos_dois_sentidos_da_troca_de_imagem(self):
+        # imagem antiga (sem /saude, a raiz é o ping 200) com o script novo, e imagem nova do ATENDIMENTO (/saude 200, a raiz redireciona)
+        for var in ("FAKE_SEM_SAUDE", "FAKE_RAIZ_302"):
+            with self.subTest(var):
+                a = self.preparar()
+                r = self.rodar(a, **{var: "1"})
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_CA18_34_7_sem_hc_monitor_url_nao_chama_o_ping(self):
         a = self.preparar()
         a.escrever_env("\n".join(l for l in (a.pasta / ".env").read_text(encoding="utf-8").splitlines()

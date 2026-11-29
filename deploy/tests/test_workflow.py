@@ -136,6 +136,14 @@ class CA18_21_Publicar(unittest.TestCase):
         self.assertIn("/app/static/index.html", b)
         self.assertIn("sha256sum guia.md guia-atendimento.md contrato-gateway-empresa.md", b)
 
+    def test_CAU3_6_saude_do_atendimento_na_prova_e_no_smoke(self):
+        # Spec U3, D10: a prova e o smoke consultam /saude e, na falta dela (PESSOAL e a imagem anterior), a raiz
+        pub = job("publicar")
+        self.assertIn("http://127.0.0.1:8000/saude 2>/dev/null || docker exec", pub)
+        self.assertNotIn("curl -fsS -m 4 http://127.0.0.1:8000/)\" = '{\"status\":\"ok\"}'", pub)
+        smoke = run_do(passo(job("deploy"), "Smoke"))
+        self.assertIn('"$SMOKE_URL/saude" || curl -fsS -m 10 -o /dev/null "$SMOKE_URL/"', smoke)
+
     def test_CA18_21_7_prova_no_ci_antes_de_publicar(self):
         b = job("publicar")
         for trecho in ("--assistente.numeros.tarefas-de-fundo=false", "--assistente.lembretes.tarefas-de-fundo=false",
@@ -258,8 +266,10 @@ class CA18_29_Smoke(TesteComBash):
         a, r = self.executar(FAKE_HEALTH_FALHA="1")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("::error::", r.stdout + r.stderr)
+        # Spec U3, D10: cada tentativa consulta /saude e, na falta dela, a raiz (PESSOAL e a imagem anterior): 30 tentativas, 60 pedidos
         saude = [l for l in a.chamadas("curl") if "/api/" not in l]
-        self.assertEqual(len(saude), 30, saude)
+        self.assertEqual(len([l for l in saude if l.endswith("/saude")]), 30, saude)
+        self.assertEqual(len([l for l in saude if not l.endswith("/saude")]), 30, saude)
 
     def test_CA18_29_9_sem_credenciais_para_depois_do_healthcheck(self):
         a, r = self.executar(SMOKE_USUARIO="", SMOKE_SENHA="")

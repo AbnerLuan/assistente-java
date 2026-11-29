@@ -63,9 +63,18 @@ if ((conflitos >= LIMITE_440)); then
     fi
 fi
 
+# Spec U3, D10: o ATENDIMENTO responde a saúde em /saude e a raiz redireciona; o PESSOAL e as imagens antigas só têm o ping em /.
+# Vale o /saude 200 ou, na falta dele, o código da raiz: o script novo com a imagem antiga (e o contrário, na volta) passa nos dois sentidos.
+codigo_da_saude() {
+    local base=$1 codigo
+    codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "${base}saude")
+    [[ $codigo == 200 ]] || codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$base")
+    printf '%s' "$codigo"
+}
+
 # O caminho de fora: Caddy + certificado + assistente-java
 if [[ -n $IP ]]; then
-    codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "https://$IP/")
+    codigo=$(codigo_da_saude "https://$IP/")
     [[ $codigo == 200 ]] || problemas+=("painel https://$IP/: HTTP $codigo")
 fi
 
@@ -88,7 +97,7 @@ if [[ $atendimento != desligado ]]; then
             [[ -n $endereco ]] || continue
             url=$endereco/
             [[ $endereco == http*://* ]] || url=https://$endereco/
-            codigo=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$url")
+            codigo=$(codigo_da_saude "$url")
             [[ $codigo == 200 ]] || problemas+=("atendimento $url: HTTP $codigo")
         done
     fi

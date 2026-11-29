@@ -120,6 +120,9 @@ for a in "$@"; do
     %\{http_code\}) codigo=1 ;;
   esac
 done
+# Spec U3, D10: FAKE_SEM_SAUDE = a imagem antiga (sem /saude, 404); FAKE_RAIZ_302 = a imagem nova do ATENDIMENTO (a raiz redireciona)
+if [[ "$url" == */saude && -n "${FAKE_SEM_SAUDE:-}" ]]; then printf '404'; exit 0; fi
+if [[ "$url" == */ && -n "${FAKE_RAIZ_302:-}" ]]; then printf '302'; exit 0; fi
 case "$url" in
   */instance/connectionState/*)
     [[ -z "${FAKE_CONEXAO_MUDA:-}" ]] || exit 7

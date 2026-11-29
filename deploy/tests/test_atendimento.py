@@ -411,6 +411,20 @@ class CA19_6_AbrirEDesligar(Base):
                 self.assertEqual(a.estado_do_marcador(), "ligado")
                 self.assertEqual(len([1 for _, l in a.comandos_docker() if "caddy reload" in l]), 2)
 
+    def test_CAU3_6_abrir_e_conferir_aceitam_a_saude_nova_e_a_raiz_da_imagem_antiga(self):
+        # Spec U3, D10: a imagem antiga não tem /saude (404) e responde o ping na raiz; a nova responde /saude e a raiz redireciona (302)
+        for env in ({"FAKE_SEM_SAUDE": "1"}, {"FAKE_RAIZ_302": "1"}):
+            with self.subTest(env=env):
+                a = self.preparar()
+                a.marcador("ligado")
+                r = self.abrir(a, **env)
+                self.assertEqual(r.returncode, 0, self.saida(r))
+                self.assertEqual(a.caddy_atual(), "aberto")
+                a = self.preparar()
+                a.marcador("ligado")
+                r = self.conferir(a, **env)
+                self.assertEqual(r.returncode, 0, self.saida(r))
+
     def test_CA19_6_5_abrir_recusa_sem_ligado_ou_ja_aberto(self):
         for estado in (None, "aberto"):
             with self.subTest(estado=estado):
