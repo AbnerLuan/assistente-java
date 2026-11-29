@@ -64,7 +64,7 @@ describe('Formulário de ativação (C3)', () => {
     submeter(f);
     http.expectNone('/api/conta/ativacao');
     expect(el.querySelector('[data-erro]')?.textContent).toContain('Corrija os campos marcados');
-    expect(el.querySelectorAll('.otz-campo--invalido').length).toBe(4);
+    expect(el.querySelectorAll('.dr-campo--invalido').length).toBe(4);
   });
 
   it('cada passo salva o rascunho e o último pede os quatro aceites e envia; a tela vai para a espera', () => {
@@ -158,7 +158,7 @@ describe('Formulário de ativação (C3)', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     digitar(el, 'nome_da_clinica', 'A');
     digitar(el, 'razao_social', 'B');
-    digitar(el, 'documento', '123');
+    digitar(el, 'documento', '11.222.333/0001-81');
     digitar(el, 'cidade', 'C');
     submeter(f);
     http.expectOne('/api/conta/ativacao').flush(

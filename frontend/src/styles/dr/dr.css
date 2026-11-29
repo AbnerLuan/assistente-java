@@ -94,6 +94,16 @@
   border-radius: var(--dr-raio-campo);
 }
 
+/* Texto de várias linhas: a altura segue o conteúdo */
+.dr-campo__controle--area {
+  height: auto;
+  min-height: 112px;
+  padding-top: var(--dr-esp-3);
+  padding-bottom: var(--dr-esp-3);
+  line-height: var(--dr-lh-24);
+  resize: vertical;
+}
+
 .dr-campo__controle::placeholder {
   color: var(--dr-borda-campo);
 }

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService, MOTIVO_OUTRO_PAINEL } from '../core/auth.service';
+import { MarcaService } from '../core/marca.service';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
 
 // Spec 09: o outro painel abre /admin/entrar#passe=<passe>. O passe vale 60 s e uma vez só.
@@ -15,7 +16,7 @@ import { TelaEntrada } from '../shared/entrada/tela-entrada';
     >
       <section class="otz-card" aria-labelledby="entrar-marca">
         <div class="otz-secao__cabecalho">
-          <p class="otz-secao__titulo" id="entrar-marca" data-marca>Assistente</p>
+          <p class="otz-secao__titulo" id="entrar-marca" data-marca>{{ marca.nome() }}</p>
           <span class="otz-tag otz-tag--andamento otz-tag--pequena">
             <i class="pi pi-spinner" aria-hidden="true"></i>Entrando
           </span>
@@ -29,6 +30,7 @@ import { TelaEntrada } from '../shared/entrada/tela-entrada';
   `,
 })
 export class EntrarPage {
+  protected readonly marca = inject(MarcaService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
