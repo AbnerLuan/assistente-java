@@ -58,8 +58,9 @@ public class Aprovacao {
 	/** Os aprovados dos últimos 7 dias, os mais recentes primeiro (a mesma conta do {@code aprovadosNaSemana}). */
 	public Fila aprovados() {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
-			var cadastros = ativacoes.aprovadasDesde(desdeDoRitmo(), LIMITE_DA_FILA).stream().map(this::carregar).flatMap(Optional::stream).toList();
-			return new Fila(cadastros.size(), cadastros);
+			var desde = desdeDoRitmo();
+			var cadastros = ativacoes.aprovadasDesde(desde, LIMITE_DA_FILA).stream().map(this::carregar).flatMap(Optional::stream).toList();
+			return new Fila(ativacoes.aprovadosDesde(desde), cadastros);
 		});
 	}
 
