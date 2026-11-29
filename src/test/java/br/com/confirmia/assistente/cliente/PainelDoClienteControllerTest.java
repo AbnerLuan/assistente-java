@@ -106,7 +106,7 @@ class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 		numeroDoCliente(1, 101, "atend-a1", "conectado");
 		// P2 (D14): o passo das instruções é a revisão gravada em painel_do_cliente (não mais o texto), e o termo é o aceite da versão vigente
 		PostgresDeTeste.compartilhado().semearComoDono(1, "INSERT INTO painel_do_cliente (instrucoes_revisadas_em) VALUES (now())",
-				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 		conversaComResposta(1, 191, 101, "55429999191@s.whatsapp.net", "2026-10-14T21:00:00", 2);
 		PostgresDeTeste.compartilhado().semearComoDono(1, "UPDATE mensagem SET wa_msg_id = 'w-a' WHERE conversa_id = 191 AND papel = 'assistant'",
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (101, 'w-a', 191, now())");
@@ -114,7 +114,7 @@ class PainelDoClienteControllerTest extends BaseDoPainelDoCliente {
 		// B conecta, revisa as instruções e a IA responde: o cartão some
 		numeroDoCliente(2, 201, "atend-b1", "conectado");
 		PostgresDeTeste.compartilhado().semearComoDono(2, "INSERT INTO painel_do_cliente (instrucoes_revisadas_em) VALUES (now())",
-				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 		conversaComResposta(2, 291, 201, "55429999291@s.whatsapp.net", "2026-10-14T21:00:00", 2);
 		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE mensagem SET wa_msg_id = 'w-b' WHERE conversa_id = 291 AND papel = 'assistant'",
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (201, 'w-b', 291, now())");

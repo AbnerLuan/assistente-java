@@ -42,7 +42,7 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 		}
 		if (termoAceito) {
 			banco.semearComoDono(B,
-					"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+					"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 		}
 		try (var c = banco.comoSuperusuario().getConnection(); var s = c.createStatement();
 				var rs = s.executeQuery("SELECT id FROM painel_usuario WHERE tenant_id = " + B)) {
@@ -145,7 +145,7 @@ class NumeroDeClienteNovoTest extends NumerosComEvolution {
 		assertThat(corpo(r).get("detail").asString()).isEqualTo("aceite_pendente");
 		assertThat(ativosDeB()).isZero();
 		PostgresDeTeste.compartilhado().semearComoDono(B,
-				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 		var de_novo = pelaEquipeEmB("{\"ativo\":true}");
 		assertThat(status(de_novo)).as(texto(de_novo)).isEqualTo(200);
 		assertThat(ativosDeB()).isEqualTo(1);

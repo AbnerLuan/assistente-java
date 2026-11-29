@@ -43,7 +43,7 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		}
 		if (termo) {
 			banco.semearComoDono(B,
-					"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+					"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 		}
 		usuarioDeB = longo("SELECT id FROM painel_usuario WHERE tenant_id = " + B);
 		usuarioDeA = longo("SELECT id FROM painel_usuario WHERE tenant_id = 3");
@@ -149,7 +149,7 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 	@Test
 	void cac6_o_cliente_a_nao_usa_o_prefixo_do_b_nem_o_b_o_do_a() {
 		semear(10, true);
-		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')", 3);
+		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')", 3);
 		var r = como(usuarioDeA, "POST", "/api/numeros", json("instancia", "atend-c2-1", "apelido", "A"));
 		assertThat(status(r)).isEqualTo(422);
 		assertThat(texto(r)).contains("atend-c3-").doesNotContain("atend-c2-");
@@ -170,14 +170,14 @@ class NumeroDeClienteNovoQuebraQaTest extends NumerosComEvolution {
 		// outro documento, versao antiga ou o aceite de outro cliente nao valem
 		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termos-de-uso', '1', 'x', now(), 'manual')", B);
 		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '0', 'x', now(), 'manual')", B);
-		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')", 3);
+		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')", 3);
 		for (String rota : List.of("/api/numeros/conectar-novo", "/api/numeros")) {
 			var r = comoB(rota, "atend-c2-1");
 			assertThat(status(r)).as(rota).isEqualTo(409);
 			assertThat(corpo(r).get("detail").asString()).isEqualTo("aceite_pendente");
 		}
 		assertThat(evo.pedidos()).isEmpty();
-		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')", B);
+		banco("INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')", B);
 		assertThat(statusOuExcecao("/api/numeros", "atend-c2-1")).isEqualTo(201);
 	}
 

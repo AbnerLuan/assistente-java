@@ -200,7 +200,7 @@ class PainelDoClienteQaTest extends BaseDoPainelDoCliente {
 				"INSERT INTO mensagem_enviada (numero_id, wa_msg_id, conversa_id, enviada_em) VALUES (201, 'w-b', 291, now())");
 		assertThat(painel(tokenDeB).get("primeiros_passos").isNull()).as("sem o aceite do termo o cartão fica").isFalse();
 		PostgresDeTeste.compartilhado().semearComoDono(2,
-				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '1', 'x', now(), 'manual')");
+				"INSERT INTO aceite (documento, versao, sha256, aceito_em, origem) VALUES ('termo-de-risco-da-conexao', '2', 'x', now(), 'manual')");
 		assertThat(painel(tokenDeB).get("primeiros_passos").isNull()).isTrue();
 	}
 
