@@ -9,17 +9,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import br.com.confirmia.assistente.base.teste.TesteBase;
 
-/** CA18.1 e CA18.2 no perfil ATENDIMENTO: o {@code GET /} e o redirect de {@code /admin} valem nos dois perfis (D1, D3). */
+/** CA18.2 no perfil ATENDIMENTO: o redirect de {@code /admin} vale nos dois perfis (D3). O {@code GET /} do ATENDIMENTO mudou na spec U3: {@link PortasDoAtendimentoTest}. */
 @TestPropertySource(properties = {"assistente.perfil=ATENDIMENTO", "assistente.evolution-instance=atend-teste"})
 class RaizDoAtendimentoTest extends TesteBase {
-
-	@Test
-	void ca18_1_get_raiz_sem_token_no_atendimento_devolve_status_ok() throws Exception {
-		MvcResult r = mvc.perform(MockMvcRequestBuilders.get("/")).andReturn();
-		assertThat(status(r)).isEqualTo(200);
-		assertThat(texto(r)).isEqualTo("{\"status\":\"ok\"}");
-		assertThat(r.getResponse().getContentType()).isEqualTo("application/json");
-	}
 
 	@Test
 	void ca18_2_admin_no_atendimento_redireciona_307() throws Exception {

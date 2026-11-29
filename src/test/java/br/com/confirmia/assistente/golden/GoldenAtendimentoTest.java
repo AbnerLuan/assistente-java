@@ -27,6 +27,9 @@ class GoldenAtendimentoTest extends GoldenBase {
 	@Override
 	Map<String, String> gets() {
 		var m = RotasComuns.gets();
+		// Spec U3, D10: no ATENDIMENTO a raiz redireciona (vai para excluidas) e a saúde é /saude
+		m.remove("/");
+		m.put("/saude", "/saude");
 		m.put(A + "/aguardando", A + "/aguardando");
 		m.put(A + "/assistente", A + "/assistente");
 		m.put(A + "/assistente/fios", A + "/assistente/fios");
@@ -107,6 +110,11 @@ class GoldenAtendimentoTest extends GoldenBase {
 		var m = new TreeMap<>(RotasComuns.excluidas());
 		m.remove("GET /api/docs/integracao");
 		m.put("GET /api/docs/integracao", "devolve markdown (arquivo de docs/), não JSON");
+		// Spec U3, D10: as portas da raiz são redirects 302 sem corpo (cobertos por PortasDoAtendimentoTest)
+		m.put("GET /", "x-compat: redirect 302 sem corpo para /admin/ (PortasDoAtendimentoTest)");
+		m.put("GET /cadastro", "x-compat: redirect 302 sem corpo para /admin/cadastro (PortasDoAtendimentoTest)");
+		m.put("GET /login", "x-compat: redirect 302 sem corpo para /admin/login (PortasDoAtendimentoTest)");
+		m.put("GET /termos/{caminho}", "x-compat: redirect 302 sem corpo para /admin/termos/... (PortasDoAtendimentoTest)");
 		m.put("GET " + A + "/conversas/{conversa_id}/mensagens/{mensagem_id}/imagem", "devolve a imagem (binário) quando existe; só o 404 tem golden");
 		// As rotas do painel do cliente que só existem fora da instalação (spec P, D3, foraDaInstalacao): a sessão do dono deste teste é a do cliente da instalação e recebe 404 nelas.
 		String foraDaInstalacao = "só do cliente que não é o da instalação (404 para a sessão do dono deste cenário, que é a da instalação): coberta por ";

@@ -1260,18 +1260,13 @@
  "paths": {
   "/": {
    "get": {
-    "operationId": "ping__get",
     "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      },
-      "description": "Successful Response"
+     "302": {
+      "description": "Redireciona para /admin/ (a porta do app)"
      }
     },
-    "summary": "Ping"
+    "summary": "Raiz (redireciona para o app)",
+    "x-compat": "ATENDIMENTO: a raiz do domínio leva ao app; a saúde é /saude (spec U3, D10). No PESSOAL segue o ping"
    },
    "head": {
     "responses": {
@@ -11353,6 +11348,56 @@
      }
     },
     "summary": "Webhook Do Asaas"
+   }
+  },
+  "/saude": {
+   "get": {
+    "operationId": "saude_saude_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Saúde",
+    "x-compat": "saúde da instalação ATENDIMENTO, no lugar do GET / (spec U3, D10)"
+   }
+  },
+  "/cadastro": {
+   "get": {
+    "responses": {
+     "302": {
+      "description": "Redireciona para /admin/cadastro"
+     }
+    },
+    "summary": "Cadastro (porta da raiz)",
+    "x-compat": "endereço público da raiz do domínio que leva ao app em /admin (spec U3, D10)"
+   }
+  },
+  "/login": {
+   "get": {
+    "responses": {
+     "302": {
+      "description": "Redireciona para /admin/login"
+     }
+    },
+    "summary": "Entrar (porta da raiz)",
+    "x-compat": "endereço público da raiz do domínio que leva ao app em /admin (spec U3, D10)"
+   }
+  },
+  "/termos/{caminho}": {
+   "get": {
+    "responses": {
+     "302": {
+      "description": "Redireciona para /admin/termos/..."
+     }
+    },
+    "summary": "Termos (porta da raiz)",
+    "x-compat": "endereço público da raiz do domínio que leva ao app em /admin (spec U3, D10)"
    }
   }
  }

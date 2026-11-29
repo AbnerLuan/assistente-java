@@ -20,10 +20,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.confirmia.assistente.base.config.Perfil;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 
 /**
- * GET /, GET /admin e GET /admin/** (py:main.py:253-295, spec 18b D3): o ping do healthcheck, o redirect e o build do Angular
+ * GET /, GET /admin e GET /admin/** (py:main.py:253-295, spec 18b D3): o ping do healthcheck (só no PESSOAL; no ATENDIMENTO a raiz redireciona), o redirect e o build do Angular
  * lido do disco ({@code assistente.painel.dir}). Fora do catálogo de permissões: o interceptor só vigia /api/**.
  */
 @RestController
@@ -43,9 +44,11 @@ final class PainelEstatico {
 			Map.entry("csv", "text/csv"), Map.entry("wasm", "application/wasm"), Map.entry("pdf", "application/pdf"));
 
 	private final Path pasta;
+	private final Perfil perfil;
 
-	PainelEstatico(@Value("${assistente.painel.dir:static}") String dir) {
+	PainelEstatico(@Value("${assistente.painel.dir:static}") String dir, Perfil perfil) {
 		this.pasta = Path.of(dir).toAbsolutePath().normalize();
+		this.perfil = perfil;
 	}
 
 	/** O caminho_relativo_seguro do Python (py:main.py:261-269), conferido só na string: sem drive, raiz, UNC, ".." ou segmento vazio. */
@@ -62,8 +65,15 @@ final class PainelEstatico {
 		return true;
 	}
 
+	/**
+	 * No PESSOAL, o ping de sempre. No ATENDIMENTO (spec U3, D10) a raiz do domínio é a porta do app: 302 para {@code /admin/}; a saúde
+	 * passou para {@code /saude} ({@link PortasDoAtendimento}).
+	 */
 	@GetMapping("/")
 	ResponseEntity<byte[]> ping() {
+		if (perfil.atendimento()) {
+			return ResponseEntity.status(302).header(HttpHeaders.LOCATION, "/admin/").build();
+		}
 		return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body("{\"status\":\"ok\"}".getBytes(StandardCharsets.UTF_8));
 	}
 
