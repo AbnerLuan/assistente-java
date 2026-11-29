@@ -15,7 +15,7 @@ import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * Spec I2, CAI2.5 e a V38 (quem publica a IA): a tabela {@code equipe.membro_permissao} nasce sobre a V36 sem mexer em nada que já existe (a V37 é de outra frente), só abre na
+ * Spec I2, CAI2.5 e a V38 (quem publica a IA): a tabela {@code equipe.membro_permissao} nasce sobre a V37 sem mexer em nada que já existe, só abre na
  * camada da equipe, só aceita inclusão (a auditoria não se corrige), recusa permissão desconhecida, motivo vazio e membro inexistente, e nasce vazia (ninguém publica por padrão).
  */
 class MigracaoDaV38Test {
@@ -49,11 +49,11 @@ class MigracaoDaV38Test {
 	}
 
 	@Test
-	void a_v38_e_a_unica_nova_sobre_a_v36_nasce_vazia_e_com_rls_forcado() {
+	void a_v38_e_a_unica_nova_sobre_a_v37_nasce_vazia_e_com_rls_forcado() {
 		var banco = PostgresDeTeste.vazio();
 		var dono = banco.comoDonoSemCliente();
-		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "36");
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V38 é nova sobre a V36 (a V37 é de outra frente)").isEqualTo(1);
+		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "37");
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V38 é nova sobre a V37").isEqualTo(1);
 		var s = banco.comoSuperusuario();
 		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("38");
 		assertThat(um(banco.comoDonoNaCamada(), "SELECT count(*) FROM equipe.membro_permissao")).as("ninguém publica por padrão").isEqualTo("0");

@@ -46,9 +46,9 @@ class MigracaoDaV37Test {
 		var dono = banco.comoDonoSemCliente();
 		SchemaDoPostgres.aplicarAte(dono, PostgresDeTeste.APP, "36");
 		banco.semearComoDono(1, NUMERO_1, CONVERSA_1);
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("só a V37 é nova sobre a V36").isEqualTo(1);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).as("a V37 e a V38 são novas sobre a V36").isEqualTo(2);
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("37");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("38");
 		assertThat(um(s, "SELECT count(*) FROM conversa")).isEqualTo("1");
 		for (String t : new String[]{"memoria_fato", "memoria_contato", "memoria_numero"}) {
 			assertThat(um(s, "SELECT count(*) FROM " + t)).as(t + " nasce vazia").isEqualTo("0");
