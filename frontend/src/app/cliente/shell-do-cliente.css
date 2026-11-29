@@ -75,7 +75,7 @@
   overflow-x: hidden;
 }
 
-/* U1, D13: o rodapé fica no fim da área de conteúdo (margin-top: auto), não solto no meio quando a tela é curta */
+/* W1, D13: o rodapé fica no fim da área de conteúdo (margin-top: auto), não solto no meio quando a tela é curta */
 .cliente-rodape {
   margin: auto var(--otz-space-none) var(--otz-space-none);
   padding-top: var(--otz-space-lg);
@@ -143,7 +143,7 @@
   text-align: center;
 }
 
-/* U1: nada abaixo de 14 px (a etiqueta pequena e o ícone dela eram 12) */
+/* W1: nada abaixo de 14 px (a etiqueta pequena e o ícone dela eram 12) */
 .otz-tag--pequena,
 .otz-tag--pequena .pi {
   font-size: var(--otz-font-size-sm);

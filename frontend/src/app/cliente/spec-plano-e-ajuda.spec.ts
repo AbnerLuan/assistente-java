@@ -156,7 +156,7 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
     estranho.fixture.destroy();
   });
 
-  it('CAU1.9: sem cobrança ligada, o cartão "Minha assinatura" não aparece e não há "Em breve"', async () => {
+  it('CAW1.9: sem cobrança ligada, o cartão "Minha assinatura" não aparece e não há "Em breve"', async () => {
     const { el, fixture } = await abrirPlano(PAINEL, USO, 404);
     expect(el.querySelector('[data-assinatura]')).toBeNull();
     expect(texto(el)).not.toMatch(/em breve/i);
@@ -294,7 +294,7 @@ describe('CAP.20: Ajuda', () => {
     expect(topicosValidos([])).toEqual([]);
   });
 
-  it('CAU1.6: arquivo ausente ou quebrado: só o cartão de contato, sem frase de erro', async () => {
+  it('CAW1.6: arquivo ausente ou quebrado: só o cartão de contato, sem frase de erro', async () => {
     const { el, fixture } = await abrirAjuda(404);
     expect(el.querySelector('[data-sem-ajuda]')).toBeNull();
     expect(texto(el)).not.toContain('não está disponível');

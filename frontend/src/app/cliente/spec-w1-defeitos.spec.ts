@@ -1,5 +1,5 @@
-// Spec U, entrega U1: defeitos e regras de tela do painel do cliente (CAU1.1 a CAU1.13).
-// O ambiente de teste não calcula layout (jsdom): as medidas (CAU1.1 a CAU1.3) são conferidas pelas regras do CSS e pela forma dos templates, lidos do disco;
+// Spec W, entrega W1: defeitos e regras de tela do painel do cliente (CAW1.1 a CAW1.13).
+// O ambiente de teste não calcula layout (jsdom): as medidas (CAW1.1 a CAW1.3) são conferidas pelas regras do CSS e pela forma dos templates, lidos do disco;
 // as medidas reais saem nas capturas da verificação ponta a ponta. Componentes reais, API simulada, dados sintéticos.
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -67,7 +67,7 @@ function preparar(painel: PainelDoCliente = PAINEL): HttpTestingController {
 
 afterEach(() => localStorage.clear());
 
-describe('CAU1.1 e CAU1.2: botões e campos com medida', () => {
+describe('CAW1.1 e CAW1.2: botões e campos com medida', () => {
   it('nenhum botão é filho direto de uma grade de campos (otz-grade), em nenhum template do cliente', async () => {
     for (const arq of PAGINAS) {
       const html = await templateDe(arq);
@@ -106,7 +106,7 @@ describe('CAU1.1 e CAU1.2: botões e campos com medida', () => {
   });
 });
 
-describe('CAU1.3: nada abaixo de 14 px', () => {
+describe('CAW1.3: nada abaixo de 14 px', () => {
   it('nenhum CSS do cliente usa a legenda de 12 px e as dicas, os números e as etiquetas saem em 14 px', async () => {
     for (const arq of [
       'cliente.css',
@@ -123,7 +123,7 @@ describe('CAU1.3: nada abaixo de 14 px', () => {
   });
 });
 
-describe('CAU1.9 e CAU1.13: vocabulário', () => {
+describe('CAW1.9 e CAW1.13: vocabulário', () => {
   it('nenhum texto do painel do cliente diz "Em breve" nem "pacientes"', async () => {
     for (const arq of [...PAGINAS, 'equipe.service.ts', 'rotulos-do-cliente.ts', 'inicio.service.ts', 'tema.service.ts']) {
       const codigo = await lerArquivo(`src/app/cliente/${arq}`);
@@ -133,7 +133,7 @@ describe('CAU1.9 e CAU1.13: vocabulário', () => {
   });
 });
 
-describe('CAU1.6: Ajuda sob /admin', () => {
+describe('CAW1.6: Ajuda sob /admin', () => {
   it('o pedido é relativo e, sob o base href /admin/, cai em /admin/ajuda/cliente.json', () => {
     const http = preparar();
     TestBed.inject(AjudaService).carregar();
@@ -144,7 +144,7 @@ describe('CAU1.6: Ajuda sob /admin', () => {
   });
 });
 
-describe('Minha conta (CAU1.5, CAU1.8, CAU1.12)', () => {
+describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
   async function abrir(painel: PainelDoCliente = PAINEL, aceites: object[] = []) {
     const http = preparar(painel);
     TestBed.inject(EuService).eu.set({
@@ -161,7 +161,7 @@ describe('Minha conta (CAU1.5, CAU1.8, CAU1.12)', () => {
     return { http, fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('CAU1.5: sem botão "Sair" e sem o cartão "Precisa de ajuda?"; "E-mail de acesso" no lugar de "Entra com"', async () => {
+  it('CAW1.5: sem botão "Sair" e sem o cartão "Precisa de ajuda?"; "E-mail de acesso" no lugar de "Entra com"', async () => {
     const { el, fixture } = await abrir();
     expect(el.querySelector('[data-sair]')).toBeNull();
     expect(el.querySelector('[data-suporte]')).toBeNull();
@@ -171,7 +171,7 @@ describe('Minha conta (CAU1.5, CAU1.8, CAU1.12)', () => {
     fixture.destroy();
   });
 
-  it('CAU1.8: com o termo aceito na ativação, lista o documento, a versão, a data e de onde veio, com link para ler', async () => {
+  it('CAW1.8: com o termo aceito na ativação, lista o documento, a versão, a data e de onde veio, com link para ler', async () => {
     const { http, el, fixture } = await abrir(PAINEL, [
       { documento: 'termo-de-risco-da-conexao', versao: '1', aceito_em: '2026-11-25T12:00:00Z', origem: 'cadastro' },
     ]);
@@ -189,14 +189,14 @@ describe('Minha conta (CAU1.5, CAU1.8, CAU1.12)', () => {
     fixture.destroy();
   });
 
-  it('CAU1.8: sem aceites, diz que não há documento aceito', async () => {
+  it('CAW1.8: sem aceites, diz que não há documento aceito', async () => {
     const { el, fixture } = await abrir();
     expect(el.querySelector('[data-documento]')).toBeNull();
     expect(texto(el.querySelector('[data-sem-documentos]'))).toContain('Nenhum documento aceito');
     fixture.destroy();
   });
 
-  it('CAU1.12: senha nova curta mostra o erro de tamanho ao sair do campo; cada campo tem o botão de mostrar', async () => {
+  it('CAW1.12: senha nova curta mostra o erro de tamanho ao sair do campo; cada campo tem o botão de mostrar', async () => {
     const { el, fixture } = await abrir();
     const nova = el.querySelector('#conta-nova') as HTMLInputElement;
     nova.value = 'abc';
@@ -219,7 +219,7 @@ describe('Minha conta (CAU1.5, CAU1.8, CAU1.12)', () => {
   });
 });
 
-describe('Plano (CAU1.9, CAU1.10)', () => {
+describe('Plano (CAW1.9, CAW1.10)', () => {
   async function abrir(respostas: number) {
     const http = preparar();
     const fixture = TestBed.createComponent(PlanoPage);

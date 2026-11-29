@@ -98,7 +98,7 @@ describe('CAT.10: "Cores do painel" em Minha conta', () => {
     fixture.destroy();
   });
 
-  it('CAU1.4: o tema que está na tela vem marcado, não há botão "Salvar cores" e clicar no que já vale não grava', async () => {
+  it('CAW1.4: o tema que está na tela vem marcado, não há botão "Salvar cores" e clicar no que já vale não grava', async () => {
     const { el, fixture } = await abrir(PAINEL, 'deu-retorno-escuro');
     expect(radios(el).find((r) => r.checked)?.value).toBe('deu-retorno-escuro');
     expect(el.querySelector('[data-salvar-cores]')).toBeNull();
@@ -108,7 +108,7 @@ describe('CAT.10: "Cores do painel" em Minha conta', () => {
     fixture.destroy();
   });
 
-  it('CAU1.7: a paleta otimiza aparece como "Verde", sem "Otimiza" nem "visual de antes"', async () => {
+  it('CAW1.7: a paleta otimiza aparece como "Verde", sem "Otimiza" nem "visual de antes"', async () => {
     const { el, fixture } = await abrir(PAINEL);
     const cartao = el.querySelector('[data-tema-opcao="otimiza"]')!.closest('label')!;
     expect(texto(cartao)).toContain('Verde');

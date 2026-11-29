@@ -9,7 +9,7 @@ import { mensagemErro } from '../shared/erro';
 import { IdentidadeDoClienteCard } from './identidade-do-cliente';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
-// Minha conta (spec P, D4; U1): quem sou, a troca da própria senha e os documentos que a clínica aceitou. O "Sair" e o contato do suporte ficam no menu. Com a senha provisória (trocar_senha) é a única tela que abre,
+// Minha conta (spec P, D4; W1): quem sou, a troca da própria senha e os documentos que a clínica aceitou. O "Sair" e o contato do suporte ficam no menu. Com a senha provisória (trocar_senha) é a única tela que abre,
 // dentro do painel do cliente; depois da troca, cai no Início.
 // De onde veio o aceite (a API não guarda o nome de quem aceitou, só a origem)
 const ORIGEM_DO_ACEITE: Record<AceiteDoCliente['origem'], string> = {

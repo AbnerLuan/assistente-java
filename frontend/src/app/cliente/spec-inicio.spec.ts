@@ -95,7 +95,7 @@ describe('Início: os números da promessa', () => {
     fixture.destroy();
   });
 
-  it('CAU1.9: retomadas e próximos passos desligados somem, sem "Em breve"', async () => {
+  it('CAW1.9: retomadas e próximos passos desligados somem, sem "Em breve"', async () => {
     preparar();
     const { el, fixture } = await abrirInicio();
     expect(el.querySelector('[data-cartao="retomadas"]')).toBeNull();

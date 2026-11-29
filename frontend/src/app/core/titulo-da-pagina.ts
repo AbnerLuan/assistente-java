@@ -5,7 +5,7 @@ import { EuService } from './eu.service';
 
 export const MARCA_NO_TITULO = 'Deu Retorno';
 
-// U1, D12: no ATENDIMENTO o título da aba leva a marca ("Início · Deu Retorno"); no PESSOAL fica só o nome da tela, como sempre.
+// W1, D12: no ATENDIMENTO o título da aba leva a marca ("Início · Deu Retorno"); no PESSOAL fica só o nome da tela, como sempre.
 // O perfil vem do /api/eu: antes do login (Entrar, Criar conta) ainda não se sabe, e o título segue sem a marca.
 @Injectable({ providedIn: 'root' })
 export class TituloDaPagina extends TitleStrategy {

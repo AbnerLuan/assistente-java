@@ -156,7 +156,7 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     fixture.destroy();
   });
 
-  it('CAU1.11: e-mail ruim mostra "Confira o e-mail" ao sair do campo; o botão fica ativo, leva o foco ao campo e nada é enviado', async () => {
+  it('CAW1.11: e-mail ruim mostra "Confira o e-mail" ao sair do campo; o botão fica ativo, leva o foco ao campo e nada é enviado', async () => {
     const { el, fixture } = await abrir();
     document.body.appendChild(el);
     const botao = el.querySelector('[data-convidar-enviar]') as HTMLButtonElement;

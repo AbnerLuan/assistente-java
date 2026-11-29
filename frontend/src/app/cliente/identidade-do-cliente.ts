@@ -248,7 +248,7 @@ export class IdentidadeDoClienteCard {
     this.trocarPrevia(URL.createObjectURL(arquivo));
   }
 
-  // U1, D1: escolher a paleta aplica e grava na hora (não há botão de salvar). Clicar na que já vale não faz nada.
+  // W1, D1: escolher a paleta aplica e grava na hora (não há botão de salvar). Clicar na que já vale não faz nada.
   protected escolherTema(tema: TemaDoPainel): void {
     if (this.salvandoTema() || !this.podeEditar()) return;
     if (tema === (this.temaDoPainel.tema() ?? TEMA_PADRAO)) return;

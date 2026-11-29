@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AjudaService } from './ajuda.service';
 import { PainelDoClienteService } from './painel-do-cliente.service';
 
-// Ajuda (spec P, P3, D13): vídeos curtos e textos, de um arquivo empacotado com o front (sem backend). O vídeo abre em nova aba; nenhum iframe de terceiro no painel. Se a carga falhar, sobra só o cartão de contato (U1, D4: sem frase de erro).
+// Ajuda (spec P, P3, D13): vídeos curtos e textos, de um arquivo empacotado com o front (sem backend). O vídeo abre em nova aba; nenhum iframe de terceiro no painel. Se a carga falhar, sobra só o cartão de contato (W1, D4: sem frase de erro).
 @Component({
   selector: 'app-ajuda-do-cliente',
   changeDetection: ChangeDetectionStrategy.OnPush,

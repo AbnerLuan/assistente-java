@@ -16,7 +16,7 @@ export interface InicioDoCliente extends NumerosDoPeriodo {
   sem_resposta_agora: number;
   passadas_para_a_equipe: number;
   anterior: NumerosDoPeriodo;
-  // Ficam null até o bloco "atendimento que vende": a tela esconde o cartão, sem número inventado (U1, D7).
+  // Ficam null até o bloco "atendimento que vende": a tela esconde o cartão, sem número inventado (W1, D7).
   retomadas: { enviadas: number; responderam: number } | null;
   proximos_passos: { pre_agendados: number; marcados: number } | null;
 }

@@ -256,7 +256,7 @@
   user-select: all;
 }
 
-/* ---- U1: medidas do painel do cliente ---- */
+/* ---- W1: medidas do painel do cliente ---- */
 /* Largura do conteúdo: 960 px nas telas de formulário, 1.200 px no Início e em Conversas (classe cliente-larga no host) */
 :host {
   max-width: 60rem;

@@ -30,7 +30,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     ),
-    // U1, D12: o título da aba leva a marca no ATENDIMENTO
+    // W1, D12: o título da aba leva a marca no ATENDIMENTO
     { provide: TitleStrategy, useExisting: TituloDaPagina },
     provideHttpClient(withInterceptors([authInterceptor])),
     provideMarkdown(),

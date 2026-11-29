@@ -4,7 +4,7 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
 import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from './uso.service';
 
 // Plano e pagamento (spec P, P3, D9 e D11; spec A, D19): o uso da IA no mês em cima (sem dólar, sem o valor do limite) e a "Minha assinatura" do responsável (plano, valor, próximo vencimento, aviso de reajuste e as faturas).
-// Cliente sem assinatura (a equipe ainda não ligou a cobrança): o cartão não aparece (U1, D7). Nada de cancelar nem trocar cartão: "fale com a gente" (D11).
+// Cliente sem assinatura (a equipe ainda não ligou a cobrança): o cartão não aparece (W1, D7). Nada de cancelar nem trocar cartão: "fale com a gente" (D11).
 @Component({
   selector: 'app-plano-do-cliente',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,7 +124,7 @@ export class PlanoPage {
 
   protected readonly textoAlto = TEXTO_DO_USO_ALTO;
 
-  // "3.000", com ponto de milhar (U1)
+  // "3.000", com ponto de milhar (W1)
   protected milhar(n: number): string {
     return n.toLocaleString('pt-BR');
   }

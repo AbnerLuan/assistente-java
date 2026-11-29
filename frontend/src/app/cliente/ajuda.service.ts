@@ -11,7 +11,7 @@ export interface TopicoDeAjuda {
   video: string | null;
 }
 
-// Relativo de propósito (U1, D4): o app é servido sob /admin/ e o navegador resolve o caminho pelo <base href>; com a barra na frente o pedido ia para a raiz e dava 404.
+// Relativo de propósito (W1, D4): o app é servido sob /admin/ e o navegador resolve o caminho pelo <base href>; com a barra na frente o pedido ia para a raiz e dava 404.
 export const URL_DA_AJUDA = 'ajuda/cliente.json';
 
 // O arquivo é conteúdo editável por gente: só passa o que tem a forma esperada, e o link do vídeo só se for https.
