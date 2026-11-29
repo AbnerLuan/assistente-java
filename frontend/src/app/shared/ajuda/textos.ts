@@ -941,7 +941,7 @@ export const TEXTOS = {
     nivel: 'apoio',
     perfil: 'ATENDIMENTO',
     texto:
-      'A Equipe no painel do cliente: convidar, mudar o perfil (Recepção ou Gestão), desativar e gerar senha nova para a sua equipe. Só o responsável da conta tem; nunca vale para funções técnicas.',
+      'A Equipe no painel do cliente: convidar, mudar o perfil (Recepção ou Gestão), desativar e gerar senha nova para as pessoas do cliente. Só o responsável da conta tem; nunca vale para funções técnicas.',
   },
   'usuarios.funcao.atendimento_integracao': {
     nivel: 'apoio',

@@ -374,11 +374,11 @@ export class InicioPage {
   protected readonly saudacao = computed(() => {
     // Spec Q1 (A2): o primeiro nome da pessoa (/api/eu), com a inicial maiúscula (o Google entrega "abner"); a frase não leva o nome da clínica nem artigo
     const c = this.painel.painel()?.cliente;
-    const clinica = c?.nome_exibicao || c?.nome;
+    const nomeDoNegocio = c?.nome_exibicao || c?.nome;
     // Spec K1: no "Ver como" o /api/eu é o da equipe ("Administrador"): a saudação é a do cliente, só com o nome da clínica
     const primeiro = this.auth.emModoAcesso() ? '' : (this.eu.eu()?.nome ?? '').trim().split(/\s+/)[0];
     const pessoa = primeiro ? primeiro.charAt(0).toLocaleUpperCase('pt-BR') + primeiro.slice(1) : '';
-    const ola = pessoa ? `Olá, ${pessoa}.` : clinica ? `Olá, ${clinica}.` : 'Olá.';
+    const ola = pessoa ? `Olá, ${pessoa}.` : nomeDoNegocio ? `Olá, ${nomeDoNegocio}.` : 'Olá.';
     const ia = 'a IA';
     const n = this.pendentes();
     if (n === 0) return `${ola} Tudo pronto para ${ia} atender.`;
