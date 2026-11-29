@@ -39,7 +39,7 @@
 
 ## 2026-11-28 — Cores do painel do cliente
 - Para: clientes
-- O responsável pela conta escolhe a paleta do painel da clínica; a escolha vale para todos que entram nele.
+- O responsável pela conta escolhe a paleta do painel do negócio; a escolha vale para todos que entram nele.
 <!-- pr: 77 -->
 
 ## 2026-11-28 — Tela de criar conta com a marca
@@ -53,9 +53,9 @@
 - O registro de acesso ao painel é guardado por 6 meses e depois apagado.
 <!-- pr: 75 -->
 
-## 2026-11-28 — Equipe da clínica
+## 2026-11-28 — Equipe do negócio
 - Para: clientes
-- A dona da clínica convida e remove as pessoas que usam o painel dela, na tela Equipe.
+- A dona do negócio convida e remove as pessoas que usam o painel dela, na tela Equipe.
 <!-- pr: 72 -->
 
 ## 2026-11-28 — Plano e ajuda no painel do cliente
@@ -65,19 +65,19 @@
 
 ## 2026-11-28 — Formulário de ativação e fila de aprovação
 - Para: equipe
-- A clínica preenche o formulário de ativação e a equipe aprova ou recusa na tela Cadastros.
+- O negócio preenche o formulário de ativação e a equipe aprova ou recusa na tela Cadastros.
 - Ao aprovar, a equipe escolhe o plano e o teste de 30 dias já começa.
 - O que fazer: Olhar a fila de Cadastros todo dia.
 <!-- pr: 70 -->
 
 ## 2026-11-28 — Relatórios de resultado
 - Para: clientes
-- No dia 3, 10 e 20 do teste, e depois todo mês, a clínica recebe uma tela com o que o Deu Retorno fez por ela.
+- No dia 3, 10 e 20 do teste, e depois todo mês, o negócio recebe uma tela com o que o Deu Retorno fez por ela.
 <!-- pr: 69 -->
 
 ## 2026-11-28 — Configurar a IA pelo painel
 - Para: clientes
-- A clínica ajusta sozinha o jeito da IA atender: apresentação, horários, serviços e regras.
+- O negócio ajusta sozinho o jeito da IA atender: apresentação, horários, serviços e regras.
 <!-- pr: 68 -->
 
 ## 2026-11-27 — Suporte: lista de clientes, ficha e Ver como
@@ -87,18 +87,18 @@
 
 ## 2026-11-27 — Cadastro por e-mail
 - Para: clientes
-- A clínica cria a conta com e-mail e senha e confirma o e-mail antes de seguir.
+- O negócio cria a conta com e-mail e senha e confirma o e-mail antes de seguir.
 <!-- pr: 65 -->
 
 ## 2026-11-27 — Painel do cliente, primeira versão
 - Para: clientes
-- A dona da clínica tem um painel com os números do que o Deu Retorno entregou, as conversas, a IA, o WhatsApp e o plano.
+- A dona do negócio tem um painel com os números do que o Deu Retorno entregou, as conversas, a IA, o WhatsApp e o plano.
 <!-- pr: 62 -->
 
 ## 2026-11-27 — Próximo passo marcado e modelo de estética
 - Para: clientes
 - A IA fecha a conversa com um próximo passo (nome, procedimento e horário preferido) e passa para a equipe com um resumo.
-- A configuração já nasce com o modelo de clínica de estética preenchido.
+- A configuração já nasce com o modelo de negócio de estética preenchido.
 <!-- pr: 61 -->
 
 ## 2026-11-26 — Retomada de quem sumiu

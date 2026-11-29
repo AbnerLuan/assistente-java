@@ -20,7 +20,7 @@ no ar e sem trabalho manual do dono.
   CI faz checkout raso (sem a main) e roda só quando mudam arquivos fora de docs; comparar lá seria frágil e quebraria PRs legítimos de refatoração (D4: "ou não entra"). Então a comparação
   vira `scripts/conferir_novidade.py`, rodado pelo passo novo do `/abner:entrega` antes do PR (sai com 1 se mudou `src/main/**` ou `frontend/src/**` e o `novidades.md` não mudou; `--interna`
   dispensa), com a regra testada em `scripts/tests/test_novidade.py`. A CI não roda a comparação.
-- **Publicação:** `ci_afeta_producao.py` passa a tratar `src/**` como "vai na imagem": um PR que muda só o `novidades.md` (um `.md`) também publica e faz deploy.
+- **Publicação:** `ci_afeta_producao.py` passa a tratar `src/main/resources/novidades.md` como "vai na imagem": um PR que muda só o `novidades.md` (um `.md`) também publica e faz deploy.
 
 ## Escopo
 1. Formato do arquivo (mais recente em cima; comentário de abertura permitido):
