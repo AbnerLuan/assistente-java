@@ -43,7 +43,7 @@ class VoltaDoSuporteTest {
 				.isZero();
 		anterior.validate();
 		assertThat(anterior.info().current().getVersion().getVersion()).as("a V18 e a V19 seguem aplicadas, até a V26 (P2, R1, C3, P3, P4, S4 R3 e J)")
-				.isEqualTo("37");
+				.isEqualTo("36");
 	}
 
 	@Test

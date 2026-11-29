@@ -1,4 +1,4 @@
--- O agente do cliente nasce do modelo do segmento (spec I3; V34 é da I1, a V33, a V35 e a V36 são de outras entregas em andamento). Três leituras para quem roda na sessão
+-- O agente do cliente nasce do modelo do segmento (spec I3; V34 é da I1, a V33 e a V35 são de outras entregas em andamento). Três leituras para quem roda na sessão
 -- de um cliente ou no "ver como" da equipe (a camada da equipe não se abre ali), todas SECURITY DEFINER do resolvedor, só leitura:
 --
 --   * equipe.ia_segmento_versao(segmento, versao): uma versão específica do modelo (a "Modelo vN disponível" compara a versão do cliente com a publicada);
@@ -10,7 +10,7 @@
 -- ligado a um cliente sem ativação (a instalação) nem a quem já tem nicho (aplicado pela equipe).
 --
 -- Compatível com a imagem anterior (V34): só funções novas, uma permissão de coluna e valores em colunas que ela já lê (nicho, nicho_versao). A volta para a anterior fica
--- com o elo 37 -> 36 de deploy/vps/atualizar-java.sh (a 36 é reservada a outra entrega).
+-- com o elo 36 -> 35 de deploy/vps/atualizar-java.sh (a 35 é reservada a outra entrega).
 
 GRANT USAGE, CREATE ON SCHEMA equipe TO ${usuario_resolvedor};
 

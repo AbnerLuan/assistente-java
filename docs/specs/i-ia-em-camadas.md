@@ -2,7 +2,7 @@
 
 Pedido do dono de 29/11 (`docs/pedidos/2026-11-28-ajustes/spec-i-ia-em-camadas.md`). Quatro entregas, uma branch e um PR cada, nesta ordem: **I1** (`spec-i1-ia-em-camadas`, esta entrega), I2, I3 e I4. A I4 só começa depois da Q2 e da G2 (etapas de Configurar a IA) estarem na main. Só a I1 está implementada nesta branch; as demais ficam descritas para que a I1 deixe o que elas consomem.
 
-**I3 (`spec-i3-agente-do-cliente`):** implementada sobre a I1; decisões, a migração V37 (funções de leitura e ligação dos números existentes) e o que ficou para a I4 estão em `docs/pendencias.md`, seção "Spec I3".
+**I3 (`spec-i3-agente-do-cliente`):** implementada sobre a I1; decisões, a migração V36 (funções de leitura e ligação dos números existentes) e o que ficou para a I4 estão em `docs/pendencias.md`, seção "Spec I3".
 
 ## Objetivo
 O que a IA recebe vem de quatro lugares que ninguém vê junto: regras fixas numa constante (`IaNaNuvem.REGRAS`), regras do segmento em arquivos (`nichos/estetica/*`), e as instruções e a base de cada número (`atendimento_config`). As respostas do passo 3 do cadastro (serviços e preços, perguntas frequentes) não chegam à IA. Resultado esperado: todas as camadas visíveis e editáveis numa tela de Configurações no admin, com versão; o agente de cada cliente nasce do modelo do segmento; o cadastro perde o passo 3 e o cliente conta sobre o negócio dentro do painel, direto no que a IA usa.

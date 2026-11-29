@@ -49,11 +49,11 @@ class MigracaoDaV30Test {
 		executar(banco.comoSuperusuario(), "INSERT INTO painel_do_cliente (tenant_id, nome_exibicao) VALUES (1, 'Clinica Sintetica')");
 
 		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP))
-				.as("a V30, a V31 (convite da equipe), a V32 (que não mexe na tabela do tema) , a V34 (I1, que também não) e a V37 (I3) são novas sobre a V29")
+				.as("a V30, a V31 (convite da equipe), a V32 (que não mexe na tabela do tema) , a V34 (I1, que também não) e a V36 (I3) são novas sobre a V29")
 				.isEqualTo(5);
 
 		var s = banco.comoSuperusuario();
-		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("37");
+		assertThat(um(s, "SELECT max(version::int)::text FROM flyway_schema_history WHERE success")).isEqualTo("36");
 		assertThat(um(s, "SELECT nome_exibicao || '/' || tema FROM painel_do_cliente WHERE tenant_id = 1")).isEqualTo("Clinica Sintetica/deu-retorno");
 		assertThat(um(s,
 				"SELECT data_type || ':' || is_nullable || ':' || column_default FROM information_schema.columns WHERE table_name = 'painel_do_cliente' AND column_name = 'tema'"))

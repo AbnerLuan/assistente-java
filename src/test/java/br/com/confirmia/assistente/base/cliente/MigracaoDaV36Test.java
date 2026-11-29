@@ -14,11 +14,11 @@ import br.com.confirmia.assistente.base.banco.migracao.SchemaDoPostgres;
 import br.com.confirmia.assistente.base.teste.PostgresDeTeste;
 
 /**
- * Spec I3 (V37, agente do cliente): a migração liga ao segmento (e à versão 1) os números de cliente com ativação que ainda não tinham nicho, sem mudar o texto deles; não liga
+ * Spec I3 (V36, agente do cliente): a migração liga ao segmento (e à versão 1) os números de cliente com ativação que ainda não tinham nicho, sem mudar o texto deles; não liga
  * quem não tem ativação, quem tem segmento sem modelo publicado nem quem já tinha nicho. As três funções de leitura valem de dentro de um cliente, e a do segmento do cliente devolve
  * só o do próprio cliente.
  */
-class MigracaoDaV37Test {
+class MigracaoDaV36Test {
 
 	private static String um(DataSource fonte, String consulta) {
 		try (Connection c = fonte.getConnection(); Statement s = c.createStatement(); var rs = s.executeQuery(consulta)) {
