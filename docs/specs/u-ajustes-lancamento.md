@@ -126,3 +126,25 @@ passos, desenhar o símbolo da marca, ligar ou desligar chave em produção.
 `python scripts/suite.py tudo`, `ng build`, `npm run lint:css`; screenshots antes e depois em 360 px e desktop das
 telas tocadas. Depois do deploy: `curl -I https://app.deuretorno.com.br/` (302), `/saude`, o favicon sob `/admin/`,
 `/admin/termos/privacidade` e a tela da ativação no celular.
+
+## U4, tela de espera (pedido de 28/11, spec 2, item 3)
+Entrega própria, branch `spec-u4-espera`; só toca `conta/aguardando.page.ts`, o `ContaController` e o contrato em texto.
+- **D14.** Na espera, depois de o formulário ser enviado, a tela diz: (a) o que acontece agora (a equipe confere os dados
+  e configura a IA); (b) em quanto tempo a equipe responde, com texto que não promete o que o código não garante:
+  "em até 1 dia útil" (o dono confirma, ver `docs/pendencias.md`); (c) o que deixar pronto: o celular da clínica em
+  mãos para ler o QR Code do WhatsApp e quem vai revisar as instruções da IA; (d) o contato do suporte. Antes do envio
+  a tela continua levando ao formulário, sem o bloco novo.
+- **D15.** Contato do suporte: o e-mail `contato@deuretorno.com.br` aparece sempre; o WhatsApp só quando
+  `assistente.painel-cliente.suporte-whatsapp` (variável `SUPORTE_WHATSAPP`) estiver configurado, como link
+  `https://wa.me/<número>`. O número nunca fica no código.
+- **D16.** O front sabe disso por um campo novo `suporte` em `GET /api/conta/situacao` (`{email, whatsapp}`, `whatsapp`
+  `null` sem configuração; só dígitos, 10 a 15, senão `null`). O schema da resposta no contrato é livre (`{}`), então
+  `openapi-atendimento.json` só ganha o texto da descrição, sem mudar rota, parâmetro nem status.
+- **CAU4.1** Enviado o formulário, a espera mostra os quatro itens da D14 (o que acontece, prazo, o que deixar pronto,
+  contato); antes do envio mostra o link do formulário e não mostra o bloco.
+- **CAU4.2** `GET /api/conta/situacao` traz `suporte.email = contato@deuretorno.com.br` e `suporte.whatsapp = null`
+  sem configuração; o e-mail aparece sempre na tela.
+- **CAU4.3** Com `SUPORTE_WHATSAPP` válido, `suporte.whatsapp` traz o número e a tela mostra o link `wa.me`; sem ele
+  a tela não mostra link de WhatsApp. Valor inválido vira `null`.
+- **CAU4.4** PESSOAL sem mudança (a rota segue 404) e contrato verde.
+- Testes: Java em `conta/` (CAU4.2, CAU4.3, CAU4.4); spec Angular da espera (CAU4.1 a CAU4.3).
