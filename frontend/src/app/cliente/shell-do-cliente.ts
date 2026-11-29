@@ -9,8 +9,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { interval } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, interval, map, startWith } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
@@ -30,6 +31,8 @@ interface ItemDaBarra {
   id: 'inicio' | 'conversas' | 'esperando';
   rota: string;
   rotulo: string;
+  // Q3, M3: o nome que cabe numa linha na barra de baixo ("Esperando você" quebrava em duas)
+  rotuloDaBarra: string;
   icone: string;
   exato: boolean;
 }
@@ -74,11 +77,19 @@ const ITENS_DO_MAIS: ItemDoMais[] = [
 ];
 
 const ITENS: ItemDaBarra[] = [
-  { id: 'inicio', rota: '/cliente', rotulo: 'Início', icone: 'pi-home', exato: true },
+  {
+    id: 'inicio',
+    rota: '/cliente',
+    rotulo: 'Início',
+    rotuloDaBarra: 'Início',
+    icone: 'pi-home',
+    exato: true,
+  },
   {
     id: 'conversas',
     rota: '/cliente/conversas',
     rotulo: 'Conversas',
+    rotuloDaBarra: 'Conversas',
     icone: 'pi-comments',
     exato: false,
   },
@@ -86,6 +97,7 @@ const ITENS: ItemDaBarra[] = [
     id: 'esperando',
     rota: '/cliente/esperando',
     rotulo: 'Esperando você',
+    rotuloDaBarra: 'Esperando',
     icone: 'pi-clock',
     exato: false,
   },
@@ -110,7 +122,14 @@ const BLOCOS: { id: string; titulo: string; itens: string[] }[] = [
 
 const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
   [
-    ...ITENS.map((i) => ({ ...i, sempre: false })),
+    ...ITENS.map((i) => ({
+      id: i.id,
+      rota: i.rota,
+      rotulo: i.rotulo,
+      icone: i.icone,
+      exato: i.exato,
+      sempre: false,
+    })),
     ...ITENS_DO_MAIS.map((i) => ({ ...i, exato: false, sempre: !!i.sempre })),
     {
       id: 'conta',
@@ -132,7 +151,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
   host: {
     class: 'cliente-app',
     '(document:click)': 'fecharPessoaFora($event)',
-    '(document:keydown.escape)': 'fecharPessoaComEsc()',
+    '(document:keydown.escape)': 'aoApertarEsc()',
   },
   styleUrl: './shell-do-cliente.css',
   template: `
@@ -157,7 +176,19 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
           Telas da equipe
         </button>
       }
-      @if (!estreita()) {
+      @if (estreita()) {
+        @if (situacaoDoWhatsapp(); as s) {
+          <a
+            class="cliente-whatsapp cliente-whatsapp--topo"
+            routerLink="/cliente/whatsapp"
+            [attr.data-situacao]="s.id"
+            [attr.aria-label]="s.texto"
+            data-whatsapp-situacao
+          >
+            <span class="cliente-whatsapp__ponto" aria-hidden="true"></span>{{ s.curto }}
+          </a>
+        }
+      } @else {
         <div class="cliente-topo__direita" data-topo-direita>
           @if (situacaoDoWhatsapp(); as s) {
             <a
@@ -323,6 +354,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
 
     @if (estreita()) {
       @if (maisAberto()) {
+        <div class="cliente-mais-fundo" data-mais-fundo (click)="fecharMais()"></div>
         <div
           class="cliente-mais"
           id="cliente-mais"
@@ -330,39 +362,41 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
           aria-label="Mais opções"
           data-mais
         >
-          @for (item of itensDoMais(); track item.id) {
-            <a
-              class="cliente-item"
-              [routerLink]="item.rota"
-              (click)="maisAberto.set(false)"
-              [attr.data-item]="item.id"
-            >
-              <i class="pi" [class]="item.icone" aria-hidden="true"></i
-              ><span>{{ item.rotulo }}</span>
-            </a>
+          @for (bloco of blocosDoMais(); track bloco.id) {
+            <div class="cliente-bloco" role="group" [attr.aria-labelledby]="'mais-' + bloco.id">
+              <p class="cliente-bloco__titulo" [id]="'mais-' + bloco.id" data-bloco-titulo>
+                {{ bloco.titulo }}
+              </p>
+              @for (item of bloco.itens; track item.id) {
+                <a
+                  class="cliente-item"
+                  [routerLink]="item.rota"
+                  routerLinkActive="cliente-item--ativo"
+                  (click)="maisAberto.set(false)"
+                  [attr.data-item]="item.id"
+                >
+                  <i class="pi" [class]="item.icone" aria-hidden="true"></i
+                  ><span>{{ item.rotulo }}</span>
+                </a>
+              }
+            </div>
           }
-          <a
-            class="cliente-item"
-            routerLink="/cliente/conta"
-            (click)="maisAberto.set(false)"
-            data-item="conta"
-          >
-            <i class="pi pi-user" aria-hidden="true"></i><span>Minha conta</span>
-          </a>
-          @if (painel()?.suporte; as s) {
-            <a
-              class="cliente-item"
-              [href]="s.link"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-item="suporte"
-            >
-              <i class="pi pi-whatsapp" aria-hidden="true"></i><span>Fale com a gente</span>
-            </a>
-          }
-          <button type="button" class="cliente-item" data-item="sair" (click)="auth.sair()">
-            <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
-          </button>
+          <div class="cliente-pe" data-pe>
+            @if (painel()?.suporte; as s) {
+              <a
+                class="cliente-item"
+                [href]="s.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-item="suporte"
+              >
+                <i class="pi pi-whatsapp" aria-hidden="true"></i><span>Fale com a gente</span>
+              </a>
+            }
+            <button type="button" class="cliente-item" data-item="sair" (click)="auth.sair()">
+              <i class="pi pi-sign-out" aria-hidden="true"></i><span>Sair</span>
+            </button>
+          </div>
         </div>
       }
       <nav class="cliente-barra" aria-label="Menu do painel" data-menu="barra">
@@ -376,7 +410,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
             (click)="maisAberto.set(false)"
           >
             <i class="pi" [class]="item.icone" aria-hidden="true"></i>
-            <span>{{ item.rotulo }}</span>
+            <span>{{ item.rotuloDaBarra }}</span>
             @if (item.id === 'esperando' && aguardando.temFila()) {
               <span
                 class="otz-tag otz-tag--erro otz-tag--pequena cliente-contador"
@@ -389,6 +423,8 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
         <button
           type="button"
           class="cliente-item cliente-item--barra"
+          [class.cliente-item--ativo]="maisMarcado()"
+          [attr.aria-current]="dentroDoMais() ? 'page' : null"
           data-item="mais"
           aria-haspopup="true"
           aria-controls="cliente-mais"
@@ -430,13 +466,13 @@ export class ShellDoCliente {
   protected readonly situacaoDoWhatsapp = computed(() => {
     if (!this.painelService.temNoMenu('whatsapp') || !this.numeros.atualizadoEm()) return null;
     const ativos = this.numeros.lista().filter((n) => n.ativo);
-    if (!ativos.length) return { id: 'nenhum', texto: 'WhatsApp: não conectado' };
+    if (!ativos.length) return { id: 'nenhum', texto: 'WhatsApp: não conectado', curto: 'Não conectado' };
     if (ativos.some((n) => n.status === 'desconectado'))
-      return { id: 'desconectado', texto: 'WhatsApp: Desconectado' };
+      return { id: 'desconectado', texto: 'WhatsApp: Desconectado', curto: 'Desconectado' };
     if (ativos.some((n) => n.status === 'conectando'))
-      return { id: 'conectando', texto: 'WhatsApp: Conectando…' };
+      return { id: 'conectando', texto: 'WhatsApp: Conectando…', curto: 'Conectando…' };
     if (ativos.every((n) => n.status === 'conectado'))
-      return { id: 'conectado', texto: 'WhatsApp: Conectado' };
+      return { id: 'conectado', texto: 'WhatsApp: Conectado', curto: 'Conectado' };
     return null;
   });
   // Os blocos do menu lateral: só o que o servidor manda (e o que vale para todos), sem bloco vazio
@@ -453,6 +489,29 @@ export class ShellDoCliente {
     })).filter((b) => b.itens.length),
   );
 
+  // Q3, M5: o "Mais" do celular tem os blocos do menu lateral; o que já está na barra (Início, Conversas, Esperando) não repete
+  protected readonly blocosDoMais = computed(() =>
+    this.blocos()
+      .map((b) => ({ ...b, itens: b.itens.filter((i) => !ITENS.some((n) => n.id === i.id)) }))
+      .filter((b) => b.itens.length),
+  );
+  // Q3, M4: a tela atual está dentro do "Mais" (qualquer rota do menu que não é da barra)
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly dentroDoMais = computed(() => {
+    const caminho = this.url().split(/[?#]/)[0];
+    return [...ITENS_DO_MAIS.map((i) => i.rota), '/cliente/conta'].some(
+      (rota) => caminho === rota || caminho.startsWith(rota + '/'),
+    );
+  });
+  protected readonly maisMarcado = computed(() => this.dentroDoMais() || this.maisAberto());
+
   protected readonly nomeDaClinica = computed(() => {
     const c = this.painel()?.cliente;
     return c?.nome_exibicao?.trim() || c?.nome || '';
@@ -462,11 +521,6 @@ export class ShellDoCliente {
     ITENS.filter((i) => this.painelService.temNoMenu(i.id)),
   );
 
-  protected readonly itensDoMais = computed(() =>
-    ITENS_DO_MAIS.filter(
-      (i) => i.sempre || this.painelService.temNoMenu(i.id as ItemDoMenuDoCliente),
-    ),
-  );
   // Algum número ativo do cliente desconectado: a IA não responde (D8). Sem número ainda, ou sem leitura, nada a avisar
   protected readonly whatsappDesconectado = computed(() =>
     this.numeros.lista().some((n) => n.ativo && n.status === 'desconectado'),
@@ -519,11 +573,19 @@ export class ShellDoCliente {
     this.destroyRef.onDestroy(() => consulta.removeEventListener('change', ouvinte));
   }
 
-  // Q4, N13: Esc fecha o menu do nome e devolve o foco ao botão que o abriu
-  protected fecharPessoaComEsc(): void {
-    if (!this.pessoaAberta()) return;
-    this.pessoaAberta.set(false);
-    this.raiz.nativeElement.querySelector<HTMLElement>('[data-pessoa]')?.focus();
+  protected fecharMais(): void {
+    this.maisAberto.set(false);
+  }
+
+  // Esc fecha o menu da pessoa (Q4, N13: o foco volta ao botão do nome) e o "Mais" (o foco volta ao botão da barra). Ouvido no documento: o foco pode estar fora do casco
+  protected aoApertarEsc(): void {
+    if (this.pessoaAberta()) {
+      this.pessoaAberta.set(false);
+      this.raiz.nativeElement.querySelector<HTMLElement>('[data-pessoa]')?.focus();
+    }
+    if (!this.maisAberto()) return;
+    this.maisAberto.set(false);
+    document.querySelector<HTMLElement>('[data-menu="barra"] [data-item="mais"]')?.focus();
   }
 
   protected fecharPessoaFora(evento: Event): void {

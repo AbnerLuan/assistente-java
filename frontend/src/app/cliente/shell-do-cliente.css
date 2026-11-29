@@ -136,6 +136,7 @@
 
 .cliente-barra {
   position: fixed;
+  z-index: 3;
   right: var(--otz-space-none);
   bottom: var(--otz-space-none);
   left: var(--otz-space-none);
@@ -155,6 +156,14 @@
   padding: var(--otz-space-2xs);
   font: var(--otz-typography-dense);
   text-align: center;
+  white-space: nowrap;
+}
+
+/* Q3, M14: no celular o rodapé não encosta na barra de baixo */
+@media (max-width: 44.999rem) {
+  .cliente-rodape {
+    padding-bottom: var(--otz-space-md);
+  }
 }
 
 /* W1: nada abaixo de 14 px (a etiqueta pequena e o ícone dela eram 12) */
@@ -169,17 +178,35 @@
   right: var(--otz-space-2xs);
 }
 
+/* Q3, M5: o "Mais" é uma folha de baixo com os blocos do menu lateral; o fundo escurece e o toque fora fecha. A barra fica acima, para o botão continuar à mão */
+.cliente-mais-fundo {
+  position: fixed;
+  inset: var(--otz-space-none);
+  z-index: 1;
+  background-color: var(--otz-color-bg-mask);
+}
+
 .cliente-mais {
   position: fixed;
-  right: var(--otz-space-xs);
+  right: var(--otz-space-none);
   bottom: calc(var(--otz-control-height-lg) + var(--otz-space-md));
+  left: var(--otz-space-none);
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  min-width: 14rem;
-  padding: var(--otz-space-2xs);
-  border-radius: var(--otz-radius-card);
+  max-height: calc(100dvh - var(--otz-control-height-lg) - var(--otz-space-xl));
+  padding: var(--otz-space-xs);
+  overflow-y: auto;
+  border-radius: var(--otz-radius-card) var(--otz-radius-card) var(--otz-space-none) var(--otz-space-none);
   background-color: var(--otz-color-bg-surface);
   box-shadow: var(--otz-shadow-overlay);
+}
+
+/* Q3, M2: no celular a situação do WhatsApp vai à direita do nome, curta */
+.cliente-whatsapp--topo {
+  flex: 0 0 auto;
+  min-height: var(--otz-control-height-lg);
+  margin-inline-start: auto;
 }
 
 /* ---- W3: topo com a situação do WhatsApp e a pessoa; menu lateral em blocos ---- */

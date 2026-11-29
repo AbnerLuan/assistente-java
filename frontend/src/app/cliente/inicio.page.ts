@@ -113,13 +113,22 @@ export function fraseDoDestaque(n: number): string {
     .inicio-passo__texto { display: flex; flex-direction: column; flex: 1 1 14rem; gap: var(--otz-space-3xs, 0.25rem); }
     .inicio-passo__titulo { font-weight: 600; }
     .inicio-passo .otz-botao { flex: 0 0 auto; }
-    @media (min-width: 45rem) { .inicio-passo .otz-botao.cliente-alvo { flex: 0 0 9.375rem; width: 9.375rem; padding-inline: var(--otz-space-xs); white-space: nowrap; } }
-    .inicio-passo .otz-botao .pi { margin-inline-start: var(--otz-space-2xs); }
+    /* Q3, M7: só o próximo passo tem botão; os outros são uma linha com seta. M13: o link de ajuda não quebra no meio */
+    .inicio-seta { display: inline-flex; align-items: center; align-self: center; gap: var(--otz-space-2xs); min-height: var(--otz-control-height-lg); padding: var(--otz-space-none); border: 0; background: none; font: inherit; font-weight: 600; color: var(--otz-color-text-link-strong); text-decoration: none; cursor: pointer; }
+    .inicio-seta:hover { text-decoration: underline; }
+    .inicio-ajuda a { white-space: nowrap; }
     .inicio-esconder { align-self: flex-start; background: none; border: 0; padding: var(--otz-space-2xs) 0; font: inherit; font-weight: 600; color: var(--otz-color-text-link-strong); text-decoration: underline; cursor: pointer; min-height: var(--otz-control-height-lg); }
+    /* Q4, N16: na tela larga o botão e a linha com seta ocupam a mesma coluna de 150 px, então as bordas dos passos alinham */
+    @media (min-width: 45rem) { .inicio-passo .otz-botao.cliente-alvo, .inicio-passo .inicio-seta { flex: 0 0 9.375rem; width: 9.375rem; padding-inline: var(--otz-space-xs); white-space: nowrap; } .inicio-passo .inicio-seta { justify-content: center; } }
+    .inicio-passo .otz-botao .pi { margin-inline-start: var(--otz-space-2xs); }
   `,
   template: `
     <div class="cliente-cabecalho">
-      <h1 class="otz-cabecalho-pagina__titulo">Início</h1>
+      @if (passos()) {
+        <h1 class="otz-cabecalho-pagina__titulo inicio-saudacao" data-saudacao>{{ saudacao() }}</h1>
+      } @else {
+        <h1 class="otz-cabecalho-pagina__titulo">Início</h1>
+      }
       @if (temConversa()) {
         <span class="otz-segmentado" role="group" aria-label="Período">
           @for (p of periodos; track p) {
@@ -138,7 +147,6 @@ export function fraseDoDestaque(n: number): string {
     </div>
 
     @if (passos(); as lista) {
-      <p class="inicio-saudacao" data-saudacao>{{ saudacao() }}</p>
       <section class="otz-card" aria-labelledby="primeiros-passos" data-primeiros-passos>
         <div class="otz-secao__cabecalho">
           <h2 class="otz-secao__titulo" id="primeiros-passos">Primeiros passos</h2>
@@ -180,19 +188,37 @@ export function fraseDoDestaque(n: number): string {
               @if (p.feito !== true) {
                 @if (destino(p.passo); as rota) {
                   @if (temNoMenuDe(p.passo)) {
-                  <a
-                    class="otz-botao cliente-alvo"
-                    [class.otz-botao--secundario]="p.passo !== proximo()"
-                    [routerLink]="rota"
-                    data-acao-do-passo
-                    >{{ texto(p.passo).botao }}</a
-                  >
+                    @if (p.passo === proximo()) {
+                      <a class="otz-botao cliente-alvo" [routerLink]="rota" data-acao-do-passo>{{
+                        texto(p.passo).botao
+                      }}</a>
+                    } @else {
+                      <a class="inicio-seta" [routerLink]="rota" data-acao-do-passo
+                        >{{ texto(p.passo).botao }}<i class="pi pi-angle-right" aria-hidden="true"></i
+                      ></a>
+                    }
                   }
-                } @else {
+                } @else if (p.passo === proximo()) {
                   <button
                     type="button"
                     class="otz-botao cliente-alvo"
-                    [class.otz-botao--secundario]="p.passo !== proximo()"
+                    [attr.aria-expanded]="comoTestar()"
+                    data-acao-do-passo
+                    (click)="comoTestar.set(!comoTestar())"
+                  >
+                    {{ texto(p.passo).botao
+                    }}<i
+                      class="pi"
+                      [class.pi-angle-up]="comoTestar()"
+                      [class.pi-angle-down]="!comoTestar()"
+                      aria-hidden="true"
+                      data-seta
+                    ></i>
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="inicio-seta"
                     [attr.aria-expanded]="comoTestar()"
                     data-acao-do-passo
                     (click)="comoTestar.set(!comoTestar())"
@@ -213,7 +239,7 @@ export function fraseDoDestaque(n: number): string {
           }
         </ul>
         @if (suporte(); as s) {
-          <p class="otz-kpi__referencia">
+          <p class="otz-kpi__referencia inicio-ajuda">
             Precisa de ajuda com algum passo?
             <a [href]="s.link" target="_blank" rel="noopener noreferrer">Fale com a gente</a>
           </p>

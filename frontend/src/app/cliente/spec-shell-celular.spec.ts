@@ -96,7 +96,7 @@ describe('CAP.9: o casco do cliente no celular e no computador', () => {
     expect(el.querySelector('[data-menu="lateral"]')).toBeNull();
     const barra = el.querySelector('[data-menu="barra"]')!;
     const itens = Array.from(barra.querySelectorAll('[data-item]')).map((i) => texto(i));
-    expect(itens).toEqual(['Início', 'Conversas', 'Esperando você3', 'Mais']);
+    expect(itens).toEqual(['Início', 'Conversas', 'Esperando3', 'Mais']);
     expect(texto(barra.querySelector('[data-contador="esperando"]'))).toBe('3');
   });
 
@@ -108,8 +108,8 @@ describe('CAP.9: o casco do cliente no celular e no computador', () => {
     const mais = el.querySelector('[data-mais]')!;
     expect(Array.from(mais.querySelectorAll('[data-item]')).map((i) => texto(i))).toEqual([
       'Plano e pagamento',
-      'Ajuda',
       'Minha conta',
+      'Ajuda',
       'Fale com a gente',
       'Sair',
     ]);

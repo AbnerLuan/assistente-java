@@ -183,15 +183,6 @@
   padding-left: var(--otz-space-lg);
 }
 
-.cliente-termo {
-  max-height: 18rem;
-  margin: var(--otz-space-none);
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: var(--otz-typography-dense);
-}
-
 .cliente-faixa-whatsapp {
   display: flex;
   flex-wrap: wrap;
@@ -280,6 +271,39 @@
 input.otz-campo__controle,
 select.otz-campo__controle {
   max-width: 26.25rem;
+}
+
+/* Q3, M12: um só estilo de campo no produto, o de caixa da entrada (borda inteira, canto de 12 px, 48 px); a linha embaixo do otz sai */
+input.otz-campo__controle,
+select.otz-campo__controle,
+textarea.otz-campo__controle {
+  box-sizing: border-box;
+  min-height: var(--otz-control-height-lg);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-card);
+}
+
+textarea.otz-campo__controle {
+  padding-block: var(--otz-space-xs);
+}
+
+input.otz-campo__controle:focus-visible,
+select.otz-campo__controle:focus-visible,
+textarea.otz-campo__controle:focus-visible {
+  border-color: var(--otz-color-border-active);
+  outline-width: var(--otz-focus-width);
+  outline-style: solid;
+  outline-color: var(--otz-color-focus-ring);
+  outline-offset: var(--otz-focus-offset);
+}
+
+.otz-campo--invalido input.otz-campo__controle,
+.otz-campo--invalido select.otz-campo__controle,
+.otz-campo--invalido textarea.otz-campo__controle {
+  border-color: var(--otz-input-border-color-invalid);
 }
 
 /* A tela estreita (a mesma do menu de baixo): botão de 48 px na largura toda */

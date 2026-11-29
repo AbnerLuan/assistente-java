@@ -515,16 +515,15 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
       cliente: { nome: 'Clínica Exemplo', nome_exibicao: 'Aurora Estética', tem_logo: false },
     });
     await estabilizar(fixture);
-    expect(el.querySelector('[data-salvo]')).not.toBeNull();
+    // Q3, M10: o aviso é "Salvo" (e o campo não tem botão "Salvar o nome")
+    expect(texto(el.querySelector('[data-salvo]'))).toBe('Salvo');
+    expect(el.querySelector('[data-salvar-identidade]')).toBeNull();
 
-    // sem arquivo escolhido, "Enviar o logo" não faz nada
-    expect((el.querySelector('[data-enviar-logo]') as HTMLButtonElement).disabled).toBe(true);
+    // Q3, M9: não há botão "Enviar o logo": o arquivo escolhido já é enviado, com a miniatura na tela
+    expect(el.querySelector('[data-enviar-logo]')).toBeNull();
     escolherArquivo(el, png(4));
     await estabilizar(fixture);
     expect(el.querySelector('[data-logo-previa]')?.getAttribute('src')).toBe('blob:exemplo-1');
-    (el.querySelector('[data-form-logo]') as HTMLFormElement).dispatchEvent(
-      new Event('submit', { cancelable: true }),
-    );
     const com = http.expectOne('/api/cliente/identidade');
     expect(com.request.body).toEqual({ logo_base64: btoa('') });
     com.flush({ nome: 'Clínica Exemplo', nome_exibicao: 'Aurora Estética', tem_logo: true });
@@ -601,9 +600,6 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
     const { el, fixture } = await abrirCartao(PAINEL);
     escolherArquivo(el, png(4));
     await estabilizar(fixture);
-    (el.querySelector('[data-form-logo]') as HTMLFormElement).dispatchEvent(
-      new Event('submit', { cancelable: true }),
-    );
     http
       .expectOne('/api/cliente/identidade')
       .flush(
@@ -612,7 +608,8 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
       );
     await estabilizar(fixture);
     expect(texto(el.querySelector('[data-erro="identidade"]'))).toContain('PNG, JPEG ou WebP');
-    expect((el.querySelector('[data-enviar-logo]') as HTMLButtonElement).disabled).toBe(false);
+    expect((el.querySelector('[data-escolher-logo]') as HTMLButtonElement).disabled).toBe(false);
+    expect(el.querySelector('[data-logo-previa]')).toBeNull();
     fixture.destroy();
   });
 });

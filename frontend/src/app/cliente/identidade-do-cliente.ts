@@ -52,51 +52,50 @@ export function erroDoTema(e: unknown): string {
   selector: 'app-identidade-do-cliente',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./cliente.css', './cores-do-painel.css'],
+  styles: `
+    .identidade-logo { display: flex; flex-direction: column; gap: var(--otz-space-xs); align-items: flex-start; }
+    .identidade-logo__acoes { display: flex; flex-wrap: wrap; gap: var(--otz-space-xs); align-self: stretch; }
+    [data-salvo] { min-height: 1.5rem; margin: 0; }
+  `,
   template: `
     <section class="otz-card" aria-labelledby="logo-titulo" data-identidade>
       <h3 class="otz-secao__titulo" id="logo-titulo">Logo</h3>
-      @if (logoVisto(); as url) {
-        <img class="cliente-logo-previa" [src]="url" alt="Logo da clínica" data-logo-previa />
-      } @else {
-        <p class="otz-kpi__referencia" data-sem-logo>Ainda sem logo.</p>
+      @if (erroLogo()) {
+        <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="identidade">
+          <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erroLogo() }}</span>
+        </div>
       }
-      @if (podeEditar()) {
-        <form
-          class="otz-grade"
-          novalidate
-          (submit)="$event.preventDefault(); salvarLogo()"
-          data-form-logo
-        >
-          @if (erroLogo()) {
-            <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="identidade">
-              <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erroLogo() }}</span>
-            </div>
-          }
-          @if (logoSalvo()) {
-            <div class="otz-mensagem otz-mensagem--info" role="status" data-salvo-logo>
-              <i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ logoSalvo() }}</span>
-            </div>
-          }
-          <div class="otz-campo">
-            <label class="otz-campo__rotulo" for="identidade-logo">Escolher um arquivo</label>
-            <input
-              class="otz-campo__controle"
-              id="identidade-logo"
-              type="file"
-              [accept]="aceitos"
-              (change)="escolher($event)"
-              data-arquivo
-            />
-            <p class="otz-kpi__referencia">PNG, JPEG ou WebP, até 256 KB.</p>
-          </div>
-          <div class="otz-secao__acoes">
+      @if (logoSalvo()) {
+        <div class="otz-mensagem otz-mensagem--info" role="status" data-salvo-logo>
+          <i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ logoSalvo() }}</span>
+        </div>
+      }
+      <div class="identidade-logo">
+        @if (logoVisto(); as url) {
+          <img class="cliente-logo-previa" [src]="url" alt="Logo da clínica" data-logo-previa />
+        } @else {
+          <p class="otz-kpi__referencia" data-sem-logo>Ainda sem logo.</p>
+        }
+        @if (podeEditar()) {
+          <!-- Q3, M9: o campo de arquivo do navegador fica escondido; o botão abre a escolha e o logo é enviado ao escolher -->
+          <input
+            #arquivo
+            hidden
+            type="file"
+            id="identidade-logo"
+            [accept]="aceitos"
+            (change)="escolher($event)"
+            data-arquivo
+          />
+          <div class="identidade-logo__acoes" data-form-logo>
             <button
-              type="submit"
-              class="otz-botao cliente-alvo"
-              [disabled]="salvandoLogo() || !logoNovo()"
-              data-enviar-logo
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              [disabled]="salvandoLogo()"
+              (click)="arquivo.click()"
+              data-escolher-logo
             >
-              {{ salvandoLogo() ? 'Enviando…' : 'Enviar o logo' }}
+              {{ salvandoLogo() ? 'Enviando…' : temLogoNaTela() ? 'Trocar' : 'Escolher logo' }}
             </button>
             @if (temLogoNaTela()) {
               <button
@@ -106,16 +105,17 @@ export function erroDoTema(e: unknown): string {
                 (click)="removerLogo()"
                 data-remover-logo
               >
-                Remover o logo
+                Remover
               </button>
             }
           </div>
-        </form>
-      } @else {
-        <p class="otz-kpi__referencia" data-so-leitura>
-          Só o responsável pela conta troca o logo e o nome.
-        </p>
-      }
+          <p class="otz-kpi__referencia">PNG, JPEG ou WebP, até 256 KB.</p>
+        } @else {
+          <p class="otz-kpi__referencia" data-so-leitura>
+            Só o responsável pela conta troca o logo e o nome.
+          </p>
+        }
+      </div>
     </section>
     @if (podeEditar()) {
       <section class="otz-card" aria-labelledby="nome-titulo" data-nome-da-clinica>
@@ -131,11 +131,6 @@ export function erroDoTema(e: unknown): string {
               <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
             </div>
           }
-          @if (salvo()) {
-            <div class="otz-mensagem otz-mensagem--info" role="status" data-salvo>
-              <i class="pi pi-check-circle" aria-hidden="true"></i><span>Nome salvo.</span>
-            </div>
-          }
           <div class="otz-campo">
             <label class="otz-campo__rotulo" for="identidade-nome">Nome que aparece no topo</label>
             <input
@@ -146,18 +141,17 @@ export function erroDoTema(e: unknown): string {
               [maxLength]="maximoDoNome"
               [placeholder]="painel.painel()?.cliente?.nome ?? ''"
               [value]="nome()"
-              (input)="nome.set(valorDe($event))"
+              (input)="nome.set(valorDe($event)); salvo.set(false)"
+              (blur)="salvar()"
             />
-          </div>
-          <div class="otz-secao__acoes">
-            <button
-              type="submit"
-              class="otz-botao cliente-alvo"
-              [disabled]="salvando()"
-              data-salvar-identidade
-            >
-              {{ salvando() ? 'Salvando…' : 'Salvar o nome' }}
-            </button>
+            <!-- Q3, M10: salva ao sair do campo; o aviso fica no lugar, sem empurrar a tela -->
+            <p class="otz-kpi__referencia" role="status" data-salvo>
+              @if (salvando()) {
+                Salvando…
+              } @else if (salvo()) {
+                <i class="pi pi-check" aria-hidden="true"></i> Salvo
+              }
+            </p>
           </div>
         </form>
       </section>
@@ -221,6 +215,8 @@ export class IdentidadeDoClienteCard {
   protected readonly aceitos = ACEITOS;
   protected readonly maximoDoNome = MAXIMO_DO_NOME;
   protected readonly nome = signal(this.painel.painel()?.cliente?.nome_exibicao ?? '');
+  // O que o servidor tem hoje: ao sair do campo, só grava se mudou
+  private nomeGravado = (this.painel.painel()?.cliente?.nome_exibicao ?? '').trim();
   // undefined = mantém; null = tira; texto = troca
   private readonly logoNovo = signal<string | null | undefined>(undefined);
   private readonly previaNova = signal<string | null>(null);
@@ -261,6 +257,7 @@ export class IdentidadeDoClienteCard {
     return (evento.target as HTMLInputElement).value;
   }
 
+  // Q3, M9: escolher o arquivo já o envia (sem o segundo botão "Enviar o logo")
   protected async escolher(evento: Event): Promise<void> {
     const entrada = evento.target as HTMLInputElement;
     const arquivo = entrada.files?.[0];
@@ -280,6 +277,8 @@ export class IdentidadeDoClienteCard {
     const bytes = new Uint8Array(await arquivo.arrayBuffer());
     this.logoNovo.set(paraBase64(bytes));
     this.trocarPrevia(URL.createObjectURL(arquivo));
+    entrada.value = '';
+    this.salvarLogo();
   }
 
   // W1, D1: escolher a paleta aplica e grava na hora (não há botão de salvar). Clicar na que já vale não faz nada.
@@ -345,7 +344,9 @@ export class IdentidadeDoClienteCard {
       },
       error: (e: unknown) => {
         this.salvandoLogo.set(false);
-        if (logo === null) this.logoNovo.set(undefined);
+        // Falhou: volta ao logo que o servidor tem (sem a prévia do arquivo que não subiu)
+        this.logoNovo.set(undefined);
+        this.trocarPrevia(null);
         this.erroLogo.set(erroDoLogo(e));
       },
     });
@@ -360,15 +361,17 @@ export class IdentidadeDoClienteCard {
 
   // Só o nome vai no corpo (o logo tem o envio dele)
   protected salvar(): void {
-    if (this.salvando()) return;
+    const nome = this.nome().trim();
+    // Q3, M10: ao sair do campo só grava se o nome mudou
+    if (this.salvando() || nome === this.nomeGravado) return;
     this.salvando.set(true);
     this.erro.set(null);
     this.salvo.set(false);
-    const nome = this.nome().trim();
     this.identidade.gravar({ nome_exibicao: nome || null }).subscribe({
       next: () => {
         this.salvando.set(false);
         this.salvo.set(true);
+        this.nomeGravado = nome;
       },
       error: (e: unknown) => {
         this.salvando.set(false);
