@@ -12,7 +12,9 @@ import { ContaService } from './conta.service';
   template: `
     @if (aberto()) {
       <p class="otz-campo__apoio" data-links-de-conta>
-        <a routerLink="/cadastro" data-criar-conta>Criar conta</a> ·
+        @if (comCriar()) {
+          <a routerLink="/cadastro" data-criar-conta>Criar conta</a> ·
+        }
         <a routerLink="/conta/senha" data-esqueci-senha>Esqueci a senha</a>
       </p>
     }
@@ -21,6 +23,8 @@ import { ContaService } from './conta.service';
 export class LinksDeConta implements OnInit {
   // A config que a tela já consultou (null: não há); sem ela, os links consultam sozinhos
   readonly config = input<ConfigDaConta | null | undefined>(undefined);
+  // Spec Z, E13: na moldura da marca o "Criar conta" já está no topo; abaixo do botão fica só o "Esqueci a senha"
+  readonly comCriar = input(true);
   private readonly conta = inject(ContaService);
   private readonly consultada = signal<ConfigDaConta | null>(null);
   protected readonly aberto = computed(() => (this.config() !== undefined ? this.config() : this.consultada())?.cadastro_aberto === true);

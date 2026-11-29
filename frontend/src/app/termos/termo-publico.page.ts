@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TituloDaPagina } from '../core/titulo-da-pagina';
 import { MolduraDeEntrada } from '../shared/entrada/moldura-de-entrada';
 import { ContaService } from '../conta/conta.service';
 import { Bloco, blocosDe } from './markdown-de-termos';
@@ -21,6 +22,35 @@ import { Bloco, blocosDe } from './markdown-de-termos';
       gap: var(--dr-esp-4);
       min-width: 0;
       overflow-wrap: anywhere;
+    }
+    .termo__voltar {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    .termo__indice {
+      padding: var(--dr-esp-4);
+      background: var(--dr-areia-200);
+      border-radius: var(--dr-raio-bloco);
+    }
+    .termo__indice h2 {
+      margin: 0 0 var(--dr-esp-2);
+      font-family: var(--dr-fonte-titulo);
+      font-size: var(--dr-tx-16);
+    }
+    .termo__indice ol {
+      margin: 0;
+      padding-left: var(--dr-esp-5);
+      display: flex;
+      flex-direction: column;
+    }
+    .termo__indice a {
+      display: inline-block;
+      padding: var(--dr-esp-1) 0;
+    }
+    .termo__texto h2 {
+      scroll-margin-top: var(--dr-esp-4);
     }
     .termo__meta {
       margin: 0;
@@ -97,6 +127,7 @@ import { Bloco, blocosDe } from './markdown-de-termos';
         </div>
       } @else {
         <article class="termo" data-termo>
+          <a class="termo__voltar" routerLink="/cadastro" (click)="voltar($event)" data-voltar>← Voltar</a>
           <div class="dr-cabecalho">
             <h1 class="dr-titulo" data-titulo>{{ titulo() }}</h1>
             <p class="termo__meta" data-meta>
@@ -106,6 +137,18 @@ import { Bloco, blocosDe } from './markdown-de-termos';
               }
             </p>
           </div>
+          @if (secoes().length > 2) {
+            <nav class="termo__indice" aria-labelledby="termo-indice" data-indice>
+              <h2 id="termo-indice">Neste documento</h2>
+              <ol>
+                @for (secao of secoes(); track secao.id) {
+                  <li>
+                    <a [href]="caminho() + '#' + secao.id" (click)="irPara($event, secao.id)">{{ secao.texto }}</a>
+                  </li>
+                }
+              </ol>
+            </nav>
+          }
           <div class="termo__texto" data-texto>
             @for (b of blocos(); track $index) {
               @switch (b.tipo) {
@@ -118,7 +161,7 @@ import { Bloco, blocosDe } from './markdown-de-termos';
                       />
                     </h3>
                   } @else {
-                    <h2>
+                    <h2 [attr.id]="'secao-' + $index" tabindex="-1">
                       <ng-container
                         [ngTemplateOutlet]="inline"
                         [ngTemplateOutletContext]="{ t: b.trechos }"
@@ -237,6 +280,16 @@ export class TermoPublicoPage {
   protected readonly versao = signal('');
   protected readonly data = signal<string | null>(null);
   protected readonly blocos = signal<Bloco[]>([]);
+  // O índice do topo: os títulos de nível 2 do próprio documento (o id é o do h2 correspondente)
+  protected readonly secoes = computed(() =>
+    this.blocos().flatMap((b, i) =>
+      b.tipo === 'titulo' && b.nivel === 2
+        ? [{ id: `secao-${i}`, texto: b.trechos.map((t) => t.texto).join('') }]
+        : [],
+    ),
+  );
+  private readonly documentoDoDom = inject(DOCUMENT);
+  private readonly tituloDaPagina = inject(TituloDaPagina);
 
   constructor() {
     this.rota.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => {
@@ -289,10 +342,32 @@ export class TermoPublicoPage {
         this.data.set(data);
         this.blocos.set(blocos);
         this.carregando.set(false);
+        // O documento abre com "# Termos de uso — Deu Retorno": na aba fica só o nome dele (a marca vem do TituloDaPagina)
+        this.tituloDaPagina.definirNome(this.titulo().replace(/\s+[—–-]\s+Deu Retorno$/, ''));
       },
       error: (e) =>
         this.parar(e instanceof HttpErrorResponse && (e.status === 404 || e.status === 400)),
     });
+  }
+
+  protected caminho(): string {
+    return this.documentoDoDom.location.pathname;
+  }
+
+  // O "Voltar" desfaz a navegação de dentro do app; a página aberta direto (uma aba nova do cadastro, um link) vai ao cadastro
+  protected voltar(evento: Event): void {
+    const interna = ((this.documentoDoDom.defaultView?.history.state as { navigationId?: number } | null)?.navigationId ?? 1) > 1;
+    if (!interna) return;
+    evento.preventDefault();
+    this.documentoDoDom.defaultView?.history.back();
+  }
+
+  protected irPara(evento: Event, id: string): void {
+    const alvo = this.documentoDoDom.getElementById(id);
+    if (!alvo) return;
+    evento.preventDefault();
+    alvo.scrollIntoView({ behavior: 'auto', block: 'start' });
+    alvo.focus({ preventScroll: true });
   }
 
   private parar(naoEncontrado: boolean): void {

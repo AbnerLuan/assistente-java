@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AceiteDoCliente, LIMITES_SENHA } from '../core/api';
 import { AuthService } from '../core/auth.service';
@@ -33,7 +33,7 @@ function dataDoAceite(iso: string): string {
 
 @Component({
   selector: 'app-conta-do-cliente',
-  imports: [IdentidadeDoClienteCard],
+  imports: [IdentidadeDoClienteCard, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './cliente.css',
   template: `
@@ -212,18 +212,15 @@ function dataDoAceite(iso: string): string {
                 <span class="otz-kpi__referencia" data-documento-detalhe>
                   Versão {{ d.versao }} · aceito em {{ d.data }} · {{ d.quem }}
                 </span>
-                <button
-                  type="button"
+                <!-- Spec Z, N1: a leitura é a tela pública dos termos (a versão aceita), não o markdown cru -->
+                <a
                   class="cliente-link"
+                  [routerLink]="['/termos', d.documento, d.versao]"
+                  target="_blank"
+                  rel="noopener"
                   data-ler
-                  [attr.aria-expanded]="aberto() === d.documento + d.versao"
-                  (click)="ler(d)"
+                  >Ler o documento</a
                 >
-                  {{ aberto() === d.documento + d.versao ? 'Fechar' : 'Ler o documento' }}
-                </button>
-                @if (aberto() === d.documento + d.versao) {
-                  <pre class="cliente-termo" tabindex="0" data-documento-texto>{{ texto() ?? 'Carregando…' }}</pre>
-                }
               </li>
             }
           </ul>
@@ -267,8 +264,6 @@ export class ContaPage {
   // D6: os documentos aceitos (título, versão, data, de onde veio o aceite) e a leitura do texto
   protected readonly documentos = signal<DocumentoAceito[] | null>(null);
   protected readonly documentosFalhou = signal(false);
-  protected readonly aberto = signal<string | null>(null);
-  protected readonly texto = signal<string | null>(null);
 
   protected readonly naoConfere = computed(
     () => !!this.confirmacao() && this.confirmacao() !== this.nova(),
@@ -309,24 +304,6 @@ export class ContaPage {
 
   protected alternar(campo: 'atual' | 'nova' | 'confirmacao'): void {
     this.mostrar.update((m) => ({ ...m, [campo]: !m[campo] }));
-  }
-
-  protected ler(d: DocumentoAceito): void {
-    const chave = d.documento + d.versao;
-    if (this.aberto() === chave) {
-      this.aberto.set(null);
-      return;
-    }
-    this.aberto.set(chave);
-    this.texto.set(null);
-    this.contaService.texto(d.documento, d.versao).subscribe({
-      next: (md) => {
-        if (this.aberto() === chave) this.texto.set(md);
-      },
-      error: (e: unknown) => {
-        if (this.aberto() === chave) this.texto.set(mensagemErro(e, 'Não foi possível abrir o texto.'));
-      },
-    });
   }
 
   protected valorDe(evento: Event): string {

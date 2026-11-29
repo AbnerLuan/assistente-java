@@ -186,11 +186,12 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
     expect(linha).toContain('Versão 1');
     expect(linha).toMatch(/25\/11\/2026/);
     expect(linha).toContain('aceito no painel');
-    (el.querySelector('[data-ler]') as HTMLButtonElement).click();
-    await estabilizar(fixture);
-    http.expectOne('/api/conta/termos/termo-de-risco-da-conexao/1').flush('Texto do termo, sintético.');
-    await estabilizar(fixture);
-    expect(texto(el.querySelector('[data-documento-texto]'))).toContain('Texto do termo, sintético.');
+    // Spec Z, N1: "Ler o documento" abre a tela pública dos termos na versão aceita, não o markdown cru
+    const ler = el.querySelector('[data-ler]') as HTMLAnchorElement;
+    expect(ler.getAttribute('href')).toBe('/termos/termo-de-risco-da-conexao/1');
+    expect(ler.getAttribute('target')).toBe('_blank');
+    expect(el.querySelector('[data-documento-texto]')).toBeNull();
+    http.expectNone('/api/conta/termos/termo-de-risco-da-conexao/1');
     expect(texto(el)).not.toContain('O termo aparece aqui');
     fixture.destroy();
   });

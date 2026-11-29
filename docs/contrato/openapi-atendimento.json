@@ -6434,7 +6434,7 @@
   },
   "/api/conta/termos/{documento}/{versao}": {
    "get": {
-    "description": "O texto (markdown) de uma versão. Pública (spec C, C1).",
+    "description": "O texto (markdown) de uma versão. Pública (spec C, C1) para a versão vigente; uma versão anterior só para a sessão do cliente que a aceitou, e qualquer outro caso é 404, igual a versão que não existe (spec Z, N1).",
     "operationId": "texto_do_termo_api_conta_termos__documento___versao__get",
     "parameters": [
      {

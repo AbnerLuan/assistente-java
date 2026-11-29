@@ -37,7 +37,7 @@ const URLS = [
   '/conversas/120363-1234567890@g.us',
   '/conversas/5511999990000@s.whatsapp.net/memoria/fatos',
   '/servicos',
-  '/rota-que-nao-existe',
+  // '/rota-que-nao-existe' não vai mais ao login: spec Z, E14 (core/spec10-guard.spec.ts)
   '/docs/../agentes',
 ];
 

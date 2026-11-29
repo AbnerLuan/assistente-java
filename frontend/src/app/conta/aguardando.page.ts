@@ -23,6 +23,12 @@ import { ContaService } from './conta.service';
       flex-direction: column;
       gap: var(--dr-esp-1);
     }
+    .espera__texto {
+      margin: 0;
+      font-size: var(--dr-tx-16);
+      line-height: var(--dr-lh-24);
+      color: var(--dr-petroleo);
+    }
   `,
   template: `
     <app-moldura-de-entrada>
@@ -33,8 +39,8 @@ import { ContaService } from './conta.service';
               Recebemos o seu cadastro
             </h1>
             <p class="dr-subtitulo">
-              A equipe do Deu Retorno está analisando. Avisaremos por e-mail quando a conta estiver
-              ativa; depois é só entrar.
+              A equipe do Deu Retorno está analisando os dados da clínica e configurando a IA.
+              Avisaremos por e-mail quando a conta estiver ativa; depois é só entrar.
             </p>
           } @else {
             <h1 class="dr-titulo" id="aguardando-titulo" data-falta-formulario>
@@ -50,57 +56,38 @@ import { ContaService } from './conta.service';
         }
       </div>
       @if (situacao(); as s) {
-        <app-passos-do-cadastro titulo="Onde você está" [atual]="passoAtual()" />
-        <div class="espera__etapas" data-etapas>
-          <p class="dr-nota" data-etapa="email">E-mail confirmado</p>
-          <p class="dr-nota" data-etapa="formulario">
-            Formulário de ativação:
-            {{
-              s.formulario === 'enviado'
-                ? 'enviado'
-                : s.formulario === 'rascunho'
-                  ? 'em andamento'
-                  : 'não preenchido'
-            }}
-          </p>
-          <p class="dr-nota" data-etapa="equipe">
-            Aprovação da equipe:
-            {{ s.formulario === 'enviado' ? 'em análise' : 'depois do formulário' }}
-          </p>
-        </div>
-      }
-      @if (situacao(); as s) {
         @if (s.formulario === 'enviado') {
           <section class="espera__etapas" data-proximos-passos>
-            <p class="dr-nota" data-o-que-acontece>
-              Agora a equipe confere os dados do formulário e configura a IA da sua clínica.
-            </p>
-            <p class="dr-nota" data-prazo>A equipe responde em até 24 horas.</p>
-            <p class="dr-nota" data-deixe-pronto>
+            <p class="espera__texto" data-prazo>A equipe responde em até 24 horas.</p>
+            <p class="espera__texto" data-deixe-pronto>
               Enquanto isso, deixe pronto: o celular da clínica em mãos, para ler o QR Code do
               WhatsApp, e a pessoa que vai revisar as instruções da IA.
             </p>
-            <p class="dr-nota" data-suporte>
-              Dúvidas? Fale com a gente:
-              <a
-                class="dr-link-alvo"
-                data-suporte-email
-                [href]="'mailto:' + (s.suporte?.email ?? emailDoSuporte)"
-                >{{ s.suporte?.email ?? emailDoSuporte }}</a
-              >
-              @if (s.suporte?.whatsapp; as numero) {
-                ou
-                <a
-                  class="dr-link-alvo"
-                  data-suporte-whatsapp
-                  [href]="'https://wa.me/' + numero"
-                  target="_blank"
-                  rel="noopener"
-                  >WhatsApp</a
-                >
-              }
-            </p>
           </section>
+        }
+        <app-passos-do-cadastro titulo="Onde você está" [atual]="passoAtual()" />
+        @if (s.formulario === 'enviado') {
+          <p class="dr-nota dr-nota--centro" data-suporte>
+            Fale com a gente
+            @if (s.suporte?.whatsapp; as numero) {
+              pelo
+              <a
+                data-suporte-whatsapp
+                [href]="'https://wa.me/' + numero"
+                target="_blank"
+                rel="noopener"
+                >WhatsApp</a
+              >
+              ou por
+            } @else {
+              por
+            }
+            <a
+              data-suporte-email
+              [href]="'mailto:' + (s.suporte?.email ?? emailDoSuporte)"
+              >e-mail</a
+            >.
+          </p>
         }
       }
       <div class="espera__acoes">
