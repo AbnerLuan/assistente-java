@@ -42,6 +42,15 @@ public final class ModelosDeEmail {
 				"Definir minha senha", link, "Se você não esperava este convite, ignore esta mensagem.");
 	}
 
+	/** O convite para a equipe de uma clínica (spec E): a pessoa escolhe a senha pelo link, válido por 72 horas e de uso único. */
+	public static Email conviteDaClinica(String para, String nome, String clinica, String link, String chave) {
+		String quem = clinica.replaceAll("\\s+", " ").strip();
+		return montar(para, "Convite para o painel do Deu Retorno", chave, "Olá, " + nome + "!",
+				"Você foi convidado(a) para usar o painel do Deu Retorno de " + quem
+						+ ". Escolha a sua senha para entrar. O link vale por 72 horas e só pode ser usado uma vez.",
+				"Escolher minha senha", link, "Se você não esperava este convite, ignore esta mensagem.");
+	}
+
 	/** O aviso à equipe quando a cota de e-mails do período passa de 80% (D17, D20). */
 	public static Email avisoDaCota(String para, String periodo, int limite) {
 		return montar(para, "Deu Retorno: cota de e-mails em 80%", "cota:" + periodo, "Cota de e-mails em 80%",

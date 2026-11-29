@@ -172,7 +172,8 @@ public final class CatalogoDePermissoes {
 				rotas(
 						"GET /api/cliente/usuarios"),
 				rotas(
-						"POST /api/cliente/usuarios", "PUT /api/cliente/usuarios/{id}", "POST /api/cliente/usuarios/{id}/senha"));
+						"POST /api/cliente/usuarios", "PUT /api/cliente/usuarios/{id}", "POST /api/cliente/usuarios/{id}/senha",
+						"POST /api/cliente/usuarios/{id}/convite", "DELETE /api/cliente/usuarios/{id}/convite"));
 		adicionar(funcoes, "atendimento_bloqueios", "Bloqueios", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(
 						"GET /api/atendimento/numeros/{numero_id}/bloqueios"),
@@ -241,7 +242,7 @@ public final class CatalogoDePermissoes {
 		SEM_SESSAO = conjunto(
 				"GET /", "GET /admin", "GET /admin/{caminho:path}", "GET /api/conta/termos", "GET /api/conta/termos/{documento}/{versao}",
 				"POST /api/auth/login", "POST /api/auth/passe/trocar", "GET /api/conta/config", "POST /api/conta/cadastro", "POST /api/conta/verificar",
-				"POST /api/conta/verificar/reenviar", "POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir",
+				"POST /api/conta/verificar/reenviar", "POST /api/conta/senha/esqueci", "POST /api/conta/senha/redefinir", "POST /api/conta/convite/aceitar",
 				"GET /api/conta/google/inicio", "GET /api/conta/google/retorno", "POST /api/conta/google/trocar",
 				"POST /gateway/retorno", "POST /gateway/retorno/", "POST /webhook", "POST /webhook/evolution/{instancia}/{token}",
 				// Spec A (cobrança), A3: o webhook do Asaas, autenticado pelo token do próprio webhook (cabeçalho asaas-access-token), nunca por sessão
