@@ -1,9 +1,12 @@
 /* Conversa do atendimento (spec 20): só classes otz-* e tokens do design system. */
 :host {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--otz-space-lg);
   min-width: 0;
+  /* Spec U3 (CAU3.5): a conversa cabe na altura do conteúdo; quem rola é o histórico, não a página */
+  min-height: 0;
 }
 .atendimento-conversa__titulos {
   min-width: 0;
@@ -17,16 +20,27 @@
   align-items: center;
   gap: var(--otz-space-2xs);
 }
-/* O histórico rola por dentro do card, sem empurrar o resto da página. */
+/* O histórico rola sozinho por dentro do card (ocupa o que sobra entre o cabeçalho e o formulário); nunca passa por baixo do formulário. */
+.atendimento-conversa__historico {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
 .atendimento-conversa__mensagens {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--otz-space-xs);
-  max-height: 60vh;
+  /* Em tela muito baixa o histórico não some: a página rola no lugar */
+  min-height: 12rem;
   margin: 0;
   padding: 0 var(--otz-space-2xs) 0 0;
   overflow-y: auto;
   list-style: none;
+}
+.atendimento-conversa__mensagens > li {
+  flex-shrink: 0;
 }
 .atendimento-conversa__mensagem {
   display: flex;
@@ -63,15 +77,16 @@
 .otz-tabela-rolagem {
   position: relative;
 }
-/* Spec 25: caixa de envio no rodapé do histórico. */
+/* Spec 25: caixa de envio no rodapé do histórico (fixa embaixo: o histórico é que rola). */
 .atendimento-conversa__envio {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: var(--otz-space-xs);
   margin-top: var(--otz-space-md);
 }
 .atendimento-conversa__envio-texto {
-  min-height: 5rem;
+  min-height: 4rem;
   resize: vertical;
 }
 .atendimento-conversa__envio-rodape {
