@@ -35,6 +35,11 @@ class AgenteDoClienteTest extends BaseDoNicho {
 	private MontagemDoContexto montagem;
 
 	private int aplicada;
+	private int publicada;
+
+	private static String para(int versao) {
+		return "{\"para\":" + versao + "}";
+	}
 
 	@BeforeEach
 	void numeroComOModeloAplicado() {
@@ -45,14 +50,20 @@ class AgenteDoClienteTest extends BaseDoNicho {
 
 	/** Publica uma versão nova do modelo com o que o teste muda (instruções, base e mensagem), repetindo o resto. */
 	private int publicarVersaoNova() {
+		return publicarVersaoNova(INSTRUCOES_NOVAS, "Mensagem nova ao passar para a equipe.", null);
+	}
+
+	/** Com {@code retomadaNova} (JSON), troca as retomadas da versão nova; senão repete as do modelo. */
+	private int publicarVersaoNova(String instrucoes, String mensagem, String retomadaNova) {
 		var m = modelos.modelo("estetica").orElseThrow();
 		var secao = JSON.createObjectNode().put("chave", "base").put("titulo", "Base de conhecimento").put("texto", BASE_NOVA);
 		var retomadas = JSON.createArrayNode();
 		m.tentativas().forEach(t -> retomadas.addObject().put("apos_dias", t.aposDias()).put("texto", t.texto()));
-		return publicacao.publicarSegmento("estetica",
-				new ModeloParaPublicar(m.nome(), m.regras(), INSTRUCOES_NOVAS, JSON.createArrayNode().add(secao).toString(),
-						retomadas.toString(), "Mensagem nova ao passar para a equipe.", "{}"),
+		publicada = publicacao.publicarSegmento("estetica",
+				new ModeloParaPublicar(m.nome(), m.regras(), instrucoes, JSON.createArrayNode().add(secao).toString(),
+						retomadaNova == null ? retomadas.toString() : retomadaNova, mensagem, "{}"),
 				"versão nova do teste", 1L);
+		return publicada;
 	}
 
 	private JsonNode estado() {
@@ -70,7 +81,7 @@ class AgenteDoClienteTest extends BaseDoNicho {
 		assertThat(e.path("atualizacao").isNull()).isTrue();
 		assertThat(e.path("ajustes").path("padrao").path("max_turnos_ia").asInt()).isEqualTo(12);
 		assertThat(e.path("ajustes").path("proprios").path("max_turnos_ia").isNull()).as("vazio = padrão").isTrue();
-		var estadoDoAplicar = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), "");
+		var estadoDoAplicar = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(aplicada));
 		assertThat(status(estadoDoAplicar)).as("já está na versão publicada").isEqualTo(409);
 	}
 
@@ -90,7 +101,7 @@ class AgenteDoClienteTest extends BaseDoNicho {
 		assertThat(situacao(dif, "ia_base")).as("o cliente escreveu a dele").isEqualTo("mantem");
 		assertThat(situacao(dif, "retomada")).as("a retomada não mudou na versão nova").isNull();
 
-		var r = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), "");
+		var r = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(publicada));
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(json(r).path("versao").asInt()).isEqualTo(nova);
 		assertThat(json(r).path("atualizados").toString()).isEqualTo("[\"ia_instrucoes\",\"mensagem_transferencia\"]");
@@ -102,14 +113,14 @@ class AgenteDoClienteTest extends BaseDoNicho {
 		assertThat(((Number) linha.get("nicho_versao")).intValue()).isEqualTo(nova);
 
 		// de novo: já está na versão publicada, nada muda
-		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), ""))).isEqualTo(409);
+		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(publicada)))).isEqualTo(409);
 		assertThat(estado().path("atualizacao").isNull()).isTrue();
 	}
 
 	@Test
 	void cai3_2_sem_o_cliente_ter_mexido_o_aplicar_atualiza_tudo_o_que_mudou() {
 		int nova = publicarVersaoNova();
-		var r = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), "");
+		var r = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(publicada));
 		assertThat(status(r)).isEqualTo(200);
 		assertThat(json(r).path("atualizados").toString()).isEqualTo("[\"ia_instrucoes\",\"ia_base\",\"mensagem_transferencia\"]");
 		assertThat(json(r).path("mantidos").size()).isZero();
@@ -120,7 +131,7 @@ class AgenteDoClienteTest extends BaseDoNicho {
 	@Test
 	void o_historico_mostra_quem_aplicou_o_modelo_e_a_atualizacao() {
 		publicarVersaoNova();
-		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), ""))).isEqualTo(200);
+		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(publicada)))).isEqualTo(200);
 		var historico = estado().path("historico");
 		assertThat(historico.toString()).contains("Atualização do modelo aplicada").contains("Modelo aplicado");
 		assertThat(historico.get(0).path("quando").asString()).isNotBlank();
@@ -131,7 +142,7 @@ class AgenteDoClienteTest extends BaseDoNicho {
 	void cai3_3_a_previa_da_ficha_e_o_que_a_ia_recebe() {
 		jdbc.sql("UPDATE atendimento_config SET ia_base = ? WHERE numero_id = ?").params(BASE_DO_CLIENTE, numA).update();
 		publicarVersaoNova();
-		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), ""))).isEqualTo(200);
+		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(publicada)))).isEqualTo(200);
 		var previa = json(get("/api/atendimento/numeros/" + numA + "/contexto", tokenDoDono()));
 		var recebido = montagem.montar(configs.config(numA));
 		assertThat(previa.path("system").toString()).isEqualTo(JSON.writeValueAsString(recebido.system()));
@@ -144,7 +155,7 @@ class AgenteDoClienteTest extends BaseDoNicho {
 		long usuario = criarUsuario("editor", java.util.Map.of("atendimento_config", "editar"));
 		assertThat(status(get(ROTA.formatted(numA), null))).isEqualTo(401);
 		assertThat(status(get(ROTA.formatted(numA), tokenDoUsuario(usuario)))).isEqualTo(403);
-		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoUsuario(usuario), ""))).isEqualTo(403);
+		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoUsuario(usuario), para(1)))).isEqualTo(403);
 		assertThat(status(get(ROTA.formatted(999999), tokenDoDono()))).isEqualTo(404);
 		assertThat(status(get("/api/atendimento/numeros/abc/agente", tokenDoDono()))).isEqualTo(422);
 	}
@@ -155,7 +166,48 @@ class AgenteDoClienteTest extends BaseDoNicho {
 		var e = estado();
 		assertThat(e.path("segmento").isNull()).isTrue();
 		assertThat(e.path("atualizacao").isNull()).isTrue();
-		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), ""))).isEqualTo(404);
+		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(1)))).isEqualTo(404);
+	}
+
+	@Test
+	void um_texto_novo_com_marcador_recusa_o_aplicar_inteiro_sem_gravar_nada() {
+		jdbc.sql("UPDATE atendimento_config SET ia_base = ? WHERE numero_id = ?").params(BASE_DO_CLIENTE, numA).update();
+		int nova = publicarVersaoNova("Instruções novas [A ESCREVER]", "Mensagem nova.", null);
+		var antes = linhaDaConfig(numA);
+		var r = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(nova));
+		assertThat(status(r)).isEqualTo(422);
+		assertThat(json(r).path("detail").asString()).isEqualTo("modelo_incompleto: ia_instrucoes");
+		assertThat(linhaDaConfig(numA)).as("nada foi gravado, nem a versão").isEqualTo(antes);
+	}
+
+	@Test
+	void marcador_so_na_retomada_tambem_recusa_antes_de_gravar() {
+		int nova = publicarVersaoNova(INSTRUCOES_NOVAS, "Mensagem nova.", "[{\"apos_dias\":1,\"texto\":\"Oi [A ESCREVER]\"}]");
+		var antes = linhaDaConfig(numA);
+		var r = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(nova));
+		assertThat(status(r)).isEqualTo(422);
+		assertThat(json(r).path("detail").asString()).isEqualTo("modelo_incompleto: retomada");
+		assertThat(linhaDaConfig(numA)).as("nem as instruções nem a mensagem, que estavam sem marcador, foram trocadas").isEqualTo(antes);
+	}
+
+	@Test
+	void o_aplicar_recusa_quando_a_versao_publicada_mudou_depois_da_ficha() {
+		int vista = publicarVersaoNova();
+		int outra = publicarVersaoNova("Outras instruções", "Outra mensagem.", null);
+		assertThat(outra).isEqualTo(vista + 1);
+		var antes = linhaDaConfig(numA);
+		var r = post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(vista));
+		assertThat(status(r)).isEqualTo(409);
+		assertThat(json(r).path("detail").asString()).isEqualTo("versao_mudou");
+		assertThat(linhaDaConfig(numA)).isEqualTo(antes);
+		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), para(outra)))).isEqualTo(200);
+	}
+
+	@Test
+	void o_aplicar_sem_a_versao_no_corpo_e_422() {
+		publicarVersaoNova();
+		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), "{}"))).isEqualTo(422);
+		assertThat(status(post(ROTA.formatted(numA) + "/aplicar", tokenDoDono(), "{\"para\":\"x\"}"))).isEqualTo(422);
 	}
 
 	private static String situacao(JsonNode diferencas, String campo) {

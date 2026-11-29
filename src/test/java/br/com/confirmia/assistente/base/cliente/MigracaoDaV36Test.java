@@ -94,4 +94,22 @@ class MigracaoDaV36Test {
 		// a tabela continua fechada para a sessão do cliente (o RLS da camada não devolve linha)
 		assertThat(um(b, "SELECT count(*) FROM equipe.ativacao")).isEqualTo("0");
 	}
+
+	@Test
+	void as_tres_funcoes_sao_security_definer_com_search_path_fixo_e_sem_execute_para_public() {
+		var banco = PostgresDeTeste.migrado();
+		var s = banco.comoSuperusuario();
+		String funcoes = "p.pronamespace = 'equipe'::regnamespace AND p.proname IN ('ia_segmento_versao', 'ia_segmentos_publicados', 'ia_segmento_do_cliente_atual')";
+		assertThat(um(s, "SELECT count(*) FROM pg_proc p WHERE " + funcoes)).isEqualTo("3");
+		assertThat(um(s, "SELECT count(*) FROM pg_proc p WHERE " + funcoes + " AND p.prosecdef")).as("SECURITY DEFINER").isEqualTo("3");
+		assertThat(um(s, "SELECT count(*) FROM pg_proc p WHERE " + funcoes + " AND p.proconfig::text LIKE '%search_path=pg_catalog, pg_temp%'"))
+				.as("search_path fixo")
+				.isEqualTo("3");
+		assertThat(um(s, "SELECT count(*) FROM pg_proc p, aclexplode(p.proacl) a WHERE " + funcoes + " AND a.grantee = 0 AND a.privilege_type = 'EXECUTE'"))
+				.as("sem EXECUTE para PUBLIC").isEqualTo("0");
+		assertThat(um(s, "SELECT count(*) FROM pg_proc p WHERE " + funcoes + " AND pg_get_userbyid(p.proowner) = '" + SchemaDoPostgres.PAPEL_RESOLVEDOR + "'"))
+				.as("do resolvedor").isEqualTo("3");
+		assertThat(um(s, "SELECT count(*) FROM pg_proc p WHERE " + funcoes + " AND has_function_privilege('" + PostgresDeTeste.APP + "', p.oid, 'EXECUTE')"))
+				.as("a aplicação executa").isEqualTo("3");
+	}
 }

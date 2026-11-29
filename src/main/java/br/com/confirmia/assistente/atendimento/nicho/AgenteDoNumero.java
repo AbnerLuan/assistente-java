@@ -239,11 +239,20 @@ public class AgenteDoNumero {
 		};
 	}
 
+	private static boolean comMarcador(String campo, ModeloDeNicho modelo) {
+		return switch (campo) {
+			case AplicacaoDoModelo.CAMPO_INSTRUCOES -> AplicacaoDoModelo.temMarcador(modelo.instrucoes());
+			case AplicacaoDoModelo.CAMPO_BASE -> AplicacaoDoModelo.temMarcador(modelo.base());
+			case AplicacaoDoModelo.CAMPO_MENSAGEM -> AplicacaoDoModelo.temMarcador(modelo.mensagemTransferencia());
+			default -> modelo.tentativas().stream().anyMatch(t -> AplicacaoDoModelo.temMarcador(t.texto()));
+		};
+	}
+
 	/**
 	 * O "Aplicar" da ficha: atualiza para a versão publicada só o que o cliente não mudou (instruções, base, mensagem e retomada) e deixa o resto como está; a versão do número
-	 * passa à publicada. 404 se o número não tem nicho ou o modelo não existe; 409 se já está na versão publicada. Numa transação, com a linha da config travada.
+	 * passa à publicada. 404 se o número não tem nicho ou o modelo não existe; 409 se já está na versão publicada ou se a publicada não é a {@code para} que a ficha viu (versao_mudou); 422 modelo_incompleto se um texto a copiar tem [...]. Numa transação, com a linha da config travada.
 	 */
-	public Aplicado aplicarNovaVersao(long numeroId) {
+	public Aplicado aplicarNovaVersao(long numeroId, int para) {
 		return transacao.execute(status -> {
 			configs.garantirConfig(numeroId);
 			jdbc.sql("SELECT numero_id FROM atendimento_config WHERE numero_id = ? FOR UPDATE").param(numeroId).query(Long.class).single();
@@ -257,12 +266,26 @@ public class AgenteDoNumero {
 			if (publicado.versao() <= versaoDoCliente) {
 				throw new ErroHttp(409, "modelo_ja_atualizado");
 			}
+			if (para != publicado.versao()) {
+				throw new ErroHttp(409, "versao_mudou");
+			}
 			ModeloDeNicho aplicado = modelos.daVersao(segmento, versaoDoCliente).orElseThrow(() -> new ErroHttp(404, "versao_do_modelo_desconhecida"));
 			RetomadaSaida retomadaAtual = retomada.ler(numeroId);
 			var campos = new LinkedHashMap<String, Object>();
 			var atualizados = new ArrayList<String>();
 			var mantidos = new ArrayList<String>();
-			for (Diferenca d : diferencas(config, retomadaAtual, aplicado, publicado)) {
+			List<Diferenca> diferencas = diferencas(config, retomadaAtual, aplicado, publicado);
+			// Um texto que vai ser copiado e ainda tem marcador [...] a escrever recusa o Aplicar inteiro, antes de gravar qualquer coisa (como a aplicação manual)
+			var incompletos = new ArrayList<String>();
+			for (Diferenca d : diferencas) {
+				if ("atualiza".equals(d.situacao()) && comMarcador(d.campo(), publicado)) {
+					incompletos.add(d.campo());
+				}
+			}
+			if (!incompletos.isEmpty()) {
+				throw new AplicacaoDoModelo.ModeloIncompleto(incompletos);
+			}
+			for (Diferenca d : diferencas) {
 				if ("mantem".equals(d.situacao())) {
 					mantidos.add(d.campo());
 					continue;

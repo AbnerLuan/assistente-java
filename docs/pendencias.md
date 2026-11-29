@@ -1423,3 +1423,4 @@ Spec: `docs/specs/e-convite-por-email.md`. Pedido do dono em 29/11; decisões pe
 - **Fora desta entrega (ficam para a I4):** seções guiadas da base (a v1 tem uma seção só), respostas do cadastro indo para a base, trava D7.
 - **Testes novos:** `AgenteDoClienteTest`, `AgenteDoClienteDesligadoTest` (nicho), `NascimentoDoAgenteTest` (equipe), `MigracaoDaV36Test`, specs do Angular `spec-i3-ia-avancada` e `spec-i3-ficha`; `BaseDoNicho` publica a versão completa de `nichos-completos` em cada teste (a v1 da carga tem marcador).
 - **Pendências que não são código:** nenhuma nova.
+- **Revisão da I3 (29/11):** o Aplicar recusa com 422 `modelo_incompleto` (campos) se um texto a copiar tem `[...]`, antes de gravar qualquer coisa (retomada incluída); recebe `para` (versão vista na ficha) e responde 409 `versao_mudou` se a publicada mudou; a migração foi renumerada para V36; `/cliente/ia-avancada` só abre na aba do Ver como (`soNoVerComoGuard`).

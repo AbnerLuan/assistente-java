@@ -313,8 +313,11 @@ export class IaAvancadaPage {
   protected aplicar(): void {
     const id = this.numeroId();
     if (id === null || this.ocupado()) return;
+    // A versão que a ficha mostra: se outra saiu no meio, o servidor recusa (versao_mudou)
+    const para = this.agente()?.atualizacao?.para;
+    if (para === undefined) return;
     this.comecar();
-    this.servico.aplicar(id).subscribe({
+    this.servico.aplicar(id, para).subscribe({
       next: (r) => {
         this.ocupado.set(false);
         this.mensagem.set(

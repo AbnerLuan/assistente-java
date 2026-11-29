@@ -7,7 +7,10 @@ import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import br.com.confirmia.assistente.atendimento.nicho.AgenteDoNumero;
+import br.com.confirmia.assistente.atendimento.nicho.AplicacaoDoModelo;
 import br.com.confirmia.assistente.base.cliente.ContextoDoCliente;
 import br.com.confirmia.assistente.base.cliente.IdDoCliente;
 import br.com.confirmia.assistente.base.equipe.ia.CamadasDaIa;
@@ -30,6 +33,10 @@ class NascimentoDoAgenteTest extends BaseDaAtivacao {
 	private CamadasDaIa camadas;
 	@Autowired
 	private ApplicationEventPublisher eventos;
+	@MockitoSpyBean
+	private AplicacaoDoModelo aplicacao;
+	@MockitoSpyBean
+	private AgenteDoNumero agente;
 
 	private Pendente pendenteEnviado() {
 		var p = novoPendente("ana" + System.nanoTime() + "@exemplo.com.br");
@@ -64,6 +71,9 @@ class NascimentoDoAgenteTest extends BaseDaAtivacao {
 		var modelo = camadas.segmentoPublicado("estetica").orElseThrow();
 		var c = config(p.clienteId(), numero);
 		assertThat(c.get("nicho")).isEqualTo("estetica");
+		assertThat(linhasNoCliente(p.clienteId(), "SELECT modo FROM atendimento_config WHERE numero_id = ?", numero).getFirst().get("modo"))
+				.as("o número nasce desligado")
+				.isEqualTo("desligado");
 		assertThat(((Number) c.get("nicho_versao")).intValue()).as("grava a versão do modelo usada").isEqualTo(modelo.versao());
 		assertThat(c.get("ia_instrucoes")).isEqualTo(modelo.instrucoes());
 		assertThat((String) c.get("ia_base")).isNotBlank();
@@ -100,6 +110,34 @@ class NascimentoDoAgenteTest extends BaseDaAtivacao {
 		var b = config(p.clienteId(), ligado);
 		assertThat(b.get("ia_instrucoes")).isEqualTo("Já ligado");
 		assertThat(b.get("ia_base")).isNull();
+	}
+
+	@Test
+	void falha_ao_copiar_o_modelo_nao_derruba_a_aprovacao_nem_a_criacao_do_numero() {
+		var p = pendenteEnviado();
+		long existente = semearNumero(p.clienteId());
+		org.mockito.Mockito.doThrow(new IllegalStateException("falha de teste")).when(aplicacao).aplicar(org.mockito.ArgumentMatchers.anyLong(),
+				org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.any(),
+				org.mockito.ArgumentMatchers.anyBoolean());
+		var r = aprovar(p.clienteId());
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT situacao FROM cliente")).isEqualTo("ativo");
+		assertThat(config(p.clienteId(), existente).get("nicho")).as("sem agente, mas o número e a configuração existem").isNull();
+
+		long novo = semearNumero(p.clienteId());
+		ForaDoContexto.executar(() -> ContextoDoCliente.executar(new IdDoCliente(p.clienteId()), () -> eventos.publishEvent(new NumeroCriado(novo))));
+		assertThat(config(p.clienteId(), novo).get("nicho")).isNull();
+	}
+
+	@Test
+	void falha_no_tratamento_do_evento_de_aprovacao_nao_desfaz_a_aprovacao() {
+		var p = pendenteEnviado();
+		semearNumero(p.clienteId());
+		org.mockito.Mockito.doThrow(new IllegalStateException("falha de teste")).when(agente).nascer(org.mockito.ArgumentMatchers.anyLong());
+		var r = aprovar(p.clienteId());
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT situacao FROM cliente")).isEqualTo("ativo");
+		assertThat(escalarNaCamada(Boolean.class, "SELECT aprovado_em IS NOT NULL FROM equipe.ativacao WHERE cliente_id = ?", p.clienteId())).isTrue();
 	}
 
 	@Test

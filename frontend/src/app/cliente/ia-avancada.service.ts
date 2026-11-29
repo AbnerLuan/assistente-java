@@ -48,10 +48,10 @@ export class IaAvancadaService {
     return this.http.get<AgenteDoNumero>(`/api/atendimento/numeros/${numeroId}/agente`);
   }
 
-  aplicar(numeroId: number): Observable<AplicacaoDoModeloNova> {
+  aplicar(numeroId: number, para: number): Observable<AplicacaoDoModeloNova> {
     return this.http.post<AplicacaoDoModeloNova>(
       `/api/atendimento/numeros/${numeroId}/agente/aplicar`,
-      null,
+      { para },
     );
   }
 

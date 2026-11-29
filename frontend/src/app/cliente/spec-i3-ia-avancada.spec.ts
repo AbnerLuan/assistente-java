@@ -115,6 +115,7 @@ describe('IA (avançado) na ficha (I3)', () => {
     (el.querySelector('[data-aplicar]') as HTMLButtonElement).click();
     const r = http.expectOne('/api/atendimento/numeros/7/agente/aplicar');
     expect(r.request.method).toBe('POST');
+    expect(r.request.body).toEqual({ para: 3 });
     r.flush({ atualizados: ['ia_instrucoes'], mantidos: ['ia_base'], versao: 3 });
     await estabilizar(fixture, 2);
     expect(texto(el.querySelector('[data-feito]'))).toContain(

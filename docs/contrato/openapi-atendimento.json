@@ -11849,7 +11849,7 @@
   },
   "/api/atendimento/numeros/{numero_id}/agente/aplicar": {
    "post": {
-    "description": "Aplica ao número o modelo publicado em versão nova (equipe): atualiza só as seções que o cliente não mudou (instruções, base, mensagem, retomada), mantém o que ele escreveu e passa a versão do número à publicada. 200 {atualizados, mantidos, versao}; 403 sessão que não é da equipe; 404 número inexistente, sem modelo aplicado ou com a chave assistente.modelo-de-nicho.ativo desligada; 409 o número já está na versão publicada. Não tem corpo.",
+    "description": "Aplica ao número o modelo publicado em versão nova (equipe): atualiza só as seções que o cliente não mudou (instruções, base, mensagem, retomada), mantém o que ele escreveu e passa a versão do número à publicada. Corpo {para}: a versão publicada que a ficha mostrava. 200 {atualizados, mantidos, versao}; 403 sessão que não é da equipe; 404 número inexistente, sem modelo aplicado ou com a chave assistente.modelo-de-nicho.ativo desligada; 409 o número já está na versão publicada, ou a publicada não é a do corpo (versao_mudou); 422 corpo inválido ou, quando um texto a copiar ainda tem marcador [...], {\"detail\": \"modelo_incompleto: <campos>\"} sem gravar nada.",
     "operationId": "aplicar_versao_do_modelo_api_atendimento_numeros__numero_id__agente_aplicar_post",
     "parameters": [
      {
@@ -11892,9 +11892,33 @@
        }
       },
       "description": "Validation Error"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "409": {
+      "description": "modelo_ja_atualizado ou versao_mudou"
      }
     },
-    "summary": "Aplicar Versao Do Modelo"
+    "summary": "Aplicar Versao Do Modelo",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "para": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "para"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    }
    }
   }
  }

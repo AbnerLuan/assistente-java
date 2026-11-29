@@ -97,7 +97,7 @@ public class AplicacaoDoModelo {
 		return m;
 	}
 
-	private static boolean temMarcador(String texto) {
+	static boolean temMarcador(String texto) {
 		return MARCADOR.matcher(texto).find();
 	}
 
