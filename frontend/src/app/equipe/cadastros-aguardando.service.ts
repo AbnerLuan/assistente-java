@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Subscription, catchError, of, switchMap, timer } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { EMPTY, Subscription, catchError, of, switchMap, timer } from 'rxjs';
 import { FilaDeCadastros } from '../core/api';
 import { EquipeService } from './equipe.service';
 
@@ -27,7 +28,22 @@ export class CadastrosAguardandoService {
     }
     if (this.acompanhamento) return;
     this.acompanhamento = timer(0, INTERVALO_CADASTROS_MS)
-      .pipe(switchMap(() => this.equipe.cadastros().pipe(catchError(() => of(null)))))
+      .pipe(
+        switchMap(() =>
+          this.equipe.cadastros().pipe(
+            catchError((e: unknown) => {
+              // 401, 403 e 404 não passam com o tempo (sessão vencida, sem permissão, rota inexistente): para de consultar. Rede e 5xx tentam de novo no próximo intervalo.
+              if (e instanceof HttpErrorResponse && [401, 403, 404].includes(e.status)) {
+                this.acompanhamento?.unsubscribe();
+                this.acompanhamento = null;
+                this.total.set(null);
+                return EMPTY;
+              }
+              return of(null);
+            }),
+          ),
+        ),
+      )
       .subscribe((fila: FilaDeCadastros | null) => {
         if (fila && Array.isArray(fila.cadastros)) this.total.set(fila.cadastros.length);
       });

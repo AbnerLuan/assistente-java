@@ -233,6 +233,31 @@ describe('CAU3.2 contador de Cadastros', () => {
     }
   });
 
+  it('401, 403 e 404 param a consulta; erro de rede e 5xx tentam de novo no intervalo seguinte', async () => {
+    vi.useFakeTimers();
+    try {
+      const servico = TestBed.inject(CadastrosAguardandoService);
+      for (const codigo of [401, 403, 404]) {
+        servico.acompanhar(true);
+        await vi.advanceTimersByTimeAsync(0);
+        http.expectOne(URL_CADASTROS).flush({ detail: 'x' }, { status: codigo, statusText: 'x' });
+        await vi.advanceTimersByTimeAsync(INTERVALO_CADASTROS_MS * 3);
+        http.expectNone(URL_CADASTROS);
+      }
+      servico.acompanhar(true);
+      await vi.advanceTimersByTimeAsync(0);
+      http.expectOne(URL_CADASTROS).flush('x', { status: 503, statusText: 'Indisponível' });
+      await vi.advanceTimersByTimeAsync(INTERVALO_CADASTROS_MS);
+      http.expectOne(URL_CADASTROS).error(new ProgressEvent('error'));
+      await vi.advanceTimersByTimeAsync(INTERVALO_CADASTROS_MS);
+      http.expectOne(URL_CADASTROS).flush(cadastros(5));
+      expect(servico.total()).toBe(5);
+      servico.acompanhar(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('falha ao consultar a fila não derruba o menu nem zera o número que já estava', async () => {
     const servico = TestBed.inject(CadastrosAguardandoService);
     const f = await abrir(status('ATENDIMENTO', { suporte: true }), master());
