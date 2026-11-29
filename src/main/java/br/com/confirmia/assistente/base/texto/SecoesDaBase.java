@@ -97,6 +97,11 @@ public final class SecoesDaBase {
 		return texto != null && !texto.isBlank() && !MARCADOR.matcher(texto).find();
 	}
 
+	/** O texto ainda tem um "a escrever" do modelo, como {@code [A JU ESCREVE]}. */
+	public static boolean comMarcador(String texto) {
+		return MARCADOR.matcher(texto).find();
+	}
+
 	/** A seção "Serviços e preços" está preenchida (D7): sem ela a IA não responde. */
 	public static boolean temServicos(@Nullable String base) {
 		return preenchida(ler(base).get(Secao.SERVICOS));

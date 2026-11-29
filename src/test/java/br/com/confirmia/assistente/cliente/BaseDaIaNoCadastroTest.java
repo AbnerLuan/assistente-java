@@ -57,9 +57,8 @@ class BaseDaIaNoCadastroTest extends BaseDoPainelDoCliente {
 	@Test
 	void cai42_o_que_o_cliente_escreveu_nunca_e_trocado() {
 		base("## Serviços e preços\nDepilação: R$ 90\n\n## Outras informações\nAbrimos aos sábados");
-		// serviços e "Outras informações" ficam; só as perguntas, que estavam vazias, entram
-		assertThat(informacoes()).isEqualTo(
-				"## Serviços e preços\nDepilação: R$ 90\n\n## Perguntas frequentes\nA avaliação é gratuita? Sim.\n\n## Outras informações\nAbrimos aos sábados");
+		// base já gravada pelo cliente (sem marcador): nada é sugerido, nem nas seções vazias
+		assertThat(informacoes()).isEqualTo("## Serviços e preços\nDepilação: R$ 90\n\n## Outras informações\nAbrimos aos sábados");
 	}
 
 	@Test
@@ -68,6 +67,20 @@ class BaseDaIaNoCadastroTest extends BaseDoPainelDoCliente {
 		PostgresDeTeste.compartilhado().semearComoDono(2,
 				"UPDATE atendimento_config SET horario_json = '{\"seg\":[[\"08:00\",\"12:00\"]]}'::jsonb WHERE numero_id = " + NUMERO);
 		assertThat(informacoes()).isEqualTo("## Serviços e preços\nLimpeza de pele: R$ 150\n\n## Perguntas frequentes\nA avaliação é gratuita? Sim.");
+	}
+
+	@Test
+	void cai42_salvar_outra_etapa_antes_nao_some_com_a_sugestao_mas_salvar_a_base_mesmo_vazia_some() {
+		var r = pedirFora("PUT", ROTA, token, "{\"instrucoes\":\"Fale com carinho\"}");
+		assertThat(status(r)).as(texto(r)).isEqualTo(200);
+		assertThat(comoSuperusuario("SELECT ia_base IS NULL FROM atendimento_config WHERE numero_id = " + NUMERO)).as("o PUT das instruções não toca a base")
+				.isEqualTo("t");
+		assertThat(corpo(pedirFora("GET", ROTA, token, null)).get("base_sugerida").asBoolean()).isTrue();
+		// salvar a etapa da base com tudo apagado grava um espaço (nunca NULL) e a sugestão não volta
+		assertThat(status(pedirFora("PUT", ROTA, token, "{\"informacoes\":\"\"}"))).isEqualTo(200);
+		assertThat(comoSuperusuario("SELECT ia_base IS NULL FROM atendimento_config WHERE numero_id = " + NUMERO)).isEqualTo("f");
+		assertThat(corpo(pedirFora("GET", ROTA, token, null)).has("base_sugerida")).isFalse();
+		assertThat(informacoes().strip()).isEmpty();
 	}
 
 	@Test
