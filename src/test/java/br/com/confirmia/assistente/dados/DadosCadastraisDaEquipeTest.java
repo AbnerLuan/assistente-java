@@ -72,6 +72,35 @@ class DadosCadastraisDaEquipeTest extends BaseDaAtivacao {
 	}
 
 	@Test
+	void a_aprovacao_trata_tipo_e_documento_como_par_e_o_segundo_usuario_do_pendente_nao_salva() {
+		// CPF salvo pelo cliente + CNPJ no formulário: fica o par do cliente (CPF, física)
+		var a = novoPendente("par.a@clinica.com.br");
+		preencherEEnviar(a, "Clínica Par A");
+		assertThat(status(enviar("PUT", "/api/conta/dados-cadastrais", a.sessao(), json("tipo_pessoa", "fisica", "documento", "52998224725")))).isEqualTo(200);
+		// o segundo usuário do cliente pendente não é o responsável
+		br.com.confirmia.assistente.base.teste.PostgresDeTeste.compartilhado().semearComoDono(a.clienteId(),
+				"INSERT INTO painel_usuario (tenant_id, login, nome, senha_hash, ativo, trocar_senha, criado_em, atualizado_em) VALUES (" + a.clienteId()
+						+ ", 'segundo@clinica.com.br', 'Segundo', 'scrypt$16384$8$1$AQIDBAUGBwgJCgsMDQ4PEA==$YhHCjuDqrsFWqvK5aBStudLELmXFQGmaTuEiEhOXfpA=', TRUE, FALSE, '2026-01-01', '2026-01-01')");
+		long segundo = escalarNoCliente(a.clienteId(), Long.class, "SELECT id FROM painel_usuario WHERE login = 'segundo@clinica.com.br'");
+		var negado = enviar("PUT", "/api/conta/dados-cadastrais", tokenDoUsuarioNoCliente(segundo), json("cidade", "X"));
+		assertThat(status(negado)).isEqualTo(403);
+		assertThat(detalhe(negado)).isEqualTo("responsavel");
+		garantirOPlanoDaAprovacao();
+		assertThat(status(aprovarNoPlano(a.clienteId(), PLANO_DA_APROVACAO))).isEqualTo(200);
+		assertThat(linhasNaCamada("SELECT tipo_pessoa, documento FROM equipe.dados_cadastrais WHERE cliente_id = ? ORDER BY versao DESC LIMIT 1", a.clienteId())
+				.getFirst())
+				.containsEntry("tipo_pessoa", "fisica").containsEntry("documento", "52998224725");
+		// tipo física sem documento + CNPJ no formulário: vale o par do formulário (CNPJ, jurídica)
+		var b = novoPendente("par.b@clinica.com.br");
+		preencherEEnviar(b, "Clínica Par B");
+		assertThat(status(enviar("PUT", "/api/conta/dados-cadastrais", b.sessao(), json("tipo_pessoa", "fisica")))).isEqualTo(200);
+		assertThat(status(aprovarNoPlano(b.clienteId(), PLANO_DA_APROVACAO))).isEqualTo(200);
+		assertThat(linhasNaCamada("SELECT tipo_pessoa, documento FROM equipe.dados_cadastrais WHERE cliente_id = ? ORDER BY versao DESC LIMIT 1", b.clienteId())
+				.getFirst())
+				.containsEntry("tipo_pessoa", "juridica").containsEntry("documento", "11222333000181");
+	}
+
+	@Test
 	void a_equipe_le_a_vigente_com_o_historico_e_os_campos_alterados_e_grava_com_o_membro() {
 		var c = criarCliente("Clínica A", "a@exemplo.com.br");
 		var vazia = enviar("GET", rota(c.clienteId()), tokenDaEquipe(), (String) null);

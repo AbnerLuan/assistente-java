@@ -143,6 +143,10 @@ BEGIN
     FROM equipe.dados_cadastrais d WHERE d.cliente_id = p_cliente ORDER BY d.versao DESC LIMIT 1;
   IF v_vigente IS NOT NULL THEN
     v_novo := jsonb_strip_nulls(v_novo) || jsonb_strip_nulls(v_vigente);
+    -- tipo_pessoa e documento são um PAR: com documento na mescla (o da vigente, ou o do formulário se a vigente não tinha), o tipo é o derivado dele; nunca grava par incoerente
+    IF length(v_novo ->> 'documento') IN (11, 14) THEN
+      v_novo := v_novo || jsonb_build_object('tipo_pessoa', CASE length(v_novo ->> 'documento') WHEN 11 THEN 'fisica' ELSE 'juridica' END);
+    END IF;
   END IF;
   RETURN equipe.inserir_versao_dos_dados(p_cliente, v_novo, NULL, p_tipo, p_id, p_origem, p_momento);
 END
