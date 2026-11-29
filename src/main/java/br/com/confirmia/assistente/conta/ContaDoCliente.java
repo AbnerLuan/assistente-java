@@ -167,6 +167,11 @@ class ContaDoCliente {
 		}
 	}
 
+	/** Cliente {@code pendente}: ainda não há permissões (a aprovação as dá), então o responsável é o primeiro usuário, como no formulário de ativação. */
+	boolean responsavelDoPendente(long usuarioId) {
+		return "pendente".equals(jdbc.sql("SELECT situacao FROM cliente").query(String.class).single()) && ehResponsavel(usuarioId);
+	}
+
 	private boolean ehResponsavel(long usuarioId) {
 		Long primeiro = jdbc.sql("SELECT min(id) FROM painel_usuario").query(Long.class).single();
 		return primeiro != null && primeiro == usuarioId;

@@ -213,6 +213,8 @@ public final class CatalogoDePermissoes {
 				"GET /api/cliente/uso", "GET /api/cliente/identidade", "PUT /api/cliente/identidade", "GET /api/cliente/identidade/logo",
 				// Spec A (cobrança), D19: a faixa de cobrança de qualquer usuário; só o responsável recebe o resto (conferido no código)
 				"GET /api/conta/cobranca",
+				// Spec D (dados cadastrais): qualquer usuário lê (o responsável recebe a ficha toda) e busca o CEP; o PUT confere o responsável e o "ver como" no código
+				"GET /api/conta/dados-cadastrais", "PUT /api/conta/dados-cadastrais", "GET /api/conta/cep/{cep}",
 				"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar");
 		SO_MASTER = conjunto(
 				"DELETE /api/usuarios/{id}", "GET /api/auditoria", "GET /api/usuarios", "GET /api/usuarios/{id}",
@@ -225,6 +227,10 @@ public final class CatalogoDePermissoes {
 				"GET /api/equipe/cadastros/{id}",
 				"POST /api/equipe/cadastros/{id}/aprovar",
 				"POST /api/equipe/cadastros/{id}/recusar",
+				// Spec D (dados cadastrais): a ficha vigente com o histórico, a gravação, a repetição no Asaas e a busca de CEP
+				"GET /api/equipe/clientes/{id}/dados-cadastrais", "PUT /api/equipe/clientes/{id}/dados-cadastrais",
+				"POST /api/equipe/clientes/{id}/dados-cadastrais/asaas",
+				"GET /api/equipe/cep/{cep}",
 				// Spec A (cobrança): planos e preços, a assinatura de um cliente, as condições, a baixa manual, a régua e o Asaas
 				"GET /api/equipe/planos", "POST /api/equipe/planos", "PATCH /api/equipe/planos/{codigo}", "POST /api/equipe/planos/{codigo}/precos",
 				"GET /api/equipe/planos/{codigo}/assinaturas", "GET /api/equipe/clientes/{id}/cobranca", "POST /api/equipe/clientes/{id}/assinatura",

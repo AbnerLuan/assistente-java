@@ -150,6 +150,11 @@ public class ClienteDoAsaas {
 		return chamar("POST", "/customers", corpo);
 	}
 
+	/** Atualiza o cliente já criado: no Asaas a atualização é {@code POST /customers/{id}} (o mesmo verbo das de assinatura e cobrança). */
+	public JsonNode atualizarCliente(String asaasClienteId, Map<String, Object> corpo) {
+		return chamar("POST", "/customers/" + q(asaasClienteId), corpo);
+	}
+
 	public Optional<JsonNode> buscarAssinatura(String externalReference) {
 		return paginado("/subscriptions", "externalReference=" + q(externalReference)).stream().findFirst();
 	}

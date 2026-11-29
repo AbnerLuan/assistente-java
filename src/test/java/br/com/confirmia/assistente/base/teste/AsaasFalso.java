@@ -199,6 +199,11 @@ public final class AsaasFalso implements AutoCloseable {
 		return new ArrayList<>(cobrancas.keySet());
 	}
 
+	/** O cliente como o falso o guarda (o que o último POST trouxe, somado). */
+	public Map<String, Object> cliente(String id) {
+		return clientes.get(id);
+	}
+
 	public String idDoCliente() {
 		return clientes.keySet().stream().findFirst().orElseThrow();
 	}
@@ -300,6 +305,14 @@ public final class AsaasFalso implements AutoCloseable {
 				if (metodo.equals("GET")) {
 					return lista(clientes.values().stream()
 							.filter(c -> p.get("externalReference") == null || p.get("externalReference").equals(c.get("externalReference"))).toList());
+				}
+				if (partes.length == 2) {
+					var existente = clientes.get(partes[1]);
+					if (existente == null) {
+						return 404;
+					}
+					existente.putAll(JSON.readValue(corpo, Map.class));
+					return existente;
 				}
 				var novo = new LinkedHashMap<String, Object>(JSON.readValue(corpo, Map.class));
 				String id = "cus_teste_" + sequencia.incrementAndGet();
