@@ -1,0 +1,44 @@
+/* Q3, M8 e N10: os documentos de Minha conta, uma linha cada (nome, versão e data à esquerda, "Ler" à direita) */
+.conta-documentos {
+  display: flex;
+  flex-direction: column;
+  margin: var(--otz-space-none);
+  padding: var(--otz-space-none);
+  list-style: none;
+}
+
+.conta-documento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--otz-space-sm);
+  padding-block: var(--otz-space-2xs);
+  border-block-end: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+}
+
+.conta-documento:last-child {
+  border-block-end: none;
+}
+
+.conta-documento__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.conta-documento__nome {
+  font: var(--otz-typography-label);
+}
+
+.conta-documento__ler {
+  align-self: center;
+  min-height: var(--otz-control-height-lg);
+  padding-inline: var(--otz-space-xs);
+}
+
+/* O texto aberto ocupa a largura toda da linha */
+.conta-documento__texto-aberto {
+  grid-column: 1 / -1;
+  margin: var(--otz-space-xs) var(--otz-space-none) var(--otz-space-none);
+}

@@ -403,18 +403,23 @@ describe('U2: primeira experiência', () => {
     fixture.destroy();
   });
 
-  it('CAW2.1: o cartão de passos vem logo depois da saudação, com "X de 4" e só o próximo passo em botão principal', async () => {
+  it('CAW2.1: a saudação é o título da página, o cartão de passos vem logo depois, com "X de 4" e só o próximo passo em botão', async () => {
     preparar(PASSOS_NOVOS);
     const { el, fixture } = await abrirInicio(SEM_CONVERSA);
     expect(texto(el.querySelector('[data-saudacao]'))).toBe(
       'Olá, Clínica Exemplo. Faltam 3 passos para a IA começar a atender.',
     );
+    // Q3, M6: a saudação é o h1 (sai o "Início") e o cartão vem logo depois do cabeçalho
     const saudacao = el.querySelector('[data-saudacao]') as HTMLElement;
-    expect(saudacao.nextElementSibling?.hasAttribute('data-primeiros-passos')).toBe(true);
+    expect(saudacao.tagName).toBe('H1');
+    expect(texto(el.querySelector('h1'))).not.toBe('Início');
+    expect(saudacao.parentElement?.nextElementSibling?.hasAttribute('data-primeiros-passos')).toBe(true);
     expect(texto(el.querySelector('[data-progresso]'))).toBe('1 de 4');
     const botoes = Array.from(el.querySelectorAll('[data-acao-do-passo]')) as HTMLElement[];
     expect(botoes.map((b) => texto(b))).toEqual(['Conectar agora', 'Revisar', 'Como testar']);
-    expect(botoes.map((b) => b.classList.contains('otz-botao--secundario'))).toEqual([false, true, true]);
+    // Q3, M7: só o próximo passo é botão; os outros são linha com seta
+    expect(botoes.map((b) => b.classList.contains('otz-botao'))).toEqual([true, false, false]);
+    expect(botoes.map((b) => b.classList.contains('inicio-seta'))).toEqual([false, true, true]);
     expect(texto(el.querySelector('[data-passo="conectar"]'))).toContain(
       'Leva 2 minutos. Tenha o celular da clínica em mãos',
     );

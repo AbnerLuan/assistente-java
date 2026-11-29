@@ -177,7 +177,7 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
     fixture.destroy();
   });
 
-  it('CAW1.8: com o termo aceito na ativação, lista o documento, a versão, a data e de onde veio, com link para ler', async () => {
+  it('CAW1.8: com o termo aceito na ativação, lista o documento, a versão e a data, em uma linha, com "Ler"', async () => {
     const { http, el, fixture } = await abrir(PAINEL, [
       { documento: 'termo-de-risco-da-conexao', versao: '1', aceito_em: '2026-11-25T12:00:00Z', origem: 'painel' },
     ]);
@@ -185,7 +185,7 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
     expect(linha).toContain('Termo de conexão do WhatsApp');
     expect(linha).toContain('Versão 1');
     expect(linha).toMatch(/25\/11\/2026/);
-    expect(linha).toContain('aceito no painel');
+    expect(linha).not.toContain('aceito no painel');
     // Spec Z, N1: "Ler o documento" abre a tela pública dos termos na versão aceita, não o markdown cru
     const ler = el.querySelector('[data-ler]') as HTMLAnchorElement;
     expect(ler.getAttribute('href')).toBe('/termos/termo-de-risco-da-conexao/1');

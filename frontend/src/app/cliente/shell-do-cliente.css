@@ -46,6 +46,7 @@
   background: transparent;
   color: var(--otz-color-text-link);
   font: inherit;
+  font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -136,6 +137,7 @@
 
 .cliente-barra {
   position: fixed;
+  z-index: 3;
   right: var(--otz-space-none);
   bottom: var(--otz-space-none);
   left: var(--otz-space-none);
@@ -155,6 +157,23 @@
   padding: var(--otz-space-2xs);
   font: var(--otz-typography-dense);
   text-align: center;
+  white-space: nowrap;
+}
+
+/* Q3, M14: no celular o rodapé não encosta na barra de baixo */
+@media (max-width: 44.999rem) {
+  .cliente-rodape {
+    padding-bottom: var(--otz-space-md);
+  }
+}
+
+/* Q3 (revisão): com o aceite do termo fixo no pé (celular), a área que rola reserva também a altura dele (caixa + botão), senão ele cobre o fim da página:
+   o rodapé "Fale com a gente" e o foco por Tab ficariam escondidos. A página de Meu WhatsApp marca a classe wa-com-aceite enquanto o termo está pendente */
+@media (max-width: 44.999rem) {
+  :host ::ng-deep .cliente-conteudo:has(.wa-com-aceite) {
+    padding-bottom: calc(var(--otz-iza-reserve) + var(--otz-control-height-lg) * 2 + var(--otz-space-md) * 3);
+    scroll-padding-block-end: calc(var(--otz-iza-reserve) + var(--otz-control-height-lg) * 2 + var(--otz-space-md) * 3);
+  }
 }
 
 /* W1: nada abaixo de 14 px (a etiqueta pequena e o ícone dela eram 12) */
@@ -169,17 +188,35 @@
   right: var(--otz-space-2xs);
 }
 
+/* Q3, M5: o "Mais" é uma folha de baixo com os blocos do menu lateral; o fundo escurece e o toque fora fecha. A barra fica acima, para o botão continuar à mão */
+.cliente-mais-fundo {
+  position: fixed;
+  inset: var(--otz-space-none);
+  z-index: 1;
+  background-color: var(--otz-color-bg-mask);
+}
+
 .cliente-mais {
   position: fixed;
-  right: var(--otz-space-xs);
+  right: var(--otz-space-none);
   bottom: calc(var(--otz-control-height-lg) + var(--otz-space-md));
+  left: var(--otz-space-none);
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  min-width: 14rem;
-  padding: var(--otz-space-2xs);
-  border-radius: var(--otz-radius-card);
+  max-height: calc(100dvh - var(--otz-control-height-lg) - var(--otz-space-xl));
+  padding: var(--otz-space-xs);
+  overflow-y: auto;
+  border-radius: var(--otz-radius-card) var(--otz-radius-card) var(--otz-space-none) var(--otz-space-none);
   background-color: var(--otz-color-bg-surface);
   box-shadow: var(--otz-shadow-overlay);
+}
+
+/* Q3, M2: no celular a situação do WhatsApp vai à direita do nome, curta */
+.cliente-whatsapp--topo {
+  flex: 0 0 auto;
+  min-height: var(--otz-control-height-lg);
+  margin-inline-start: auto;
 }
 
 /* ---- W3: topo com a situação do WhatsApp e a pessoa; menu lateral em blocos ---- */
@@ -215,8 +252,15 @@
   background-color: var(--otz-color-feedback-error-text);
 }
 
-.cliente-whatsapp[data-situacao='conectando'] .cliente-whatsapp__ponto {
+.cliente-whatsapp[data-situacao='conectando'] .cliente-whatsapp__ponto,
+.cliente-whatsapp[data-situacao='nenhum'] .cliente-whatsapp__ponto {
   background-color: var(--otz-color-feedback-warning-text);
+}
+
+/* Q4, N18: é um link para Meu WhatsApp; o sublinhado ao passar o mouse (ou focar) mostra isso */
+.cliente-whatsapp:hover,
+.cliente-whatsapp:focus-visible {
+  text-decoration: underline;
 }
 
 .cliente-pessoa {

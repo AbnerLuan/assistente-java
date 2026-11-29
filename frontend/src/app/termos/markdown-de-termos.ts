@@ -127,3 +127,28 @@ export function blocosDe(markdown: string): Bloco[] {
   fechar();
   return blocos;
 }
+
+// O arquivo abre com "# Título" e uma linha "Versão ... · data": viram o cabeçalho da tela; o resto é o texto.
+// Quem já mostra o título (a leitura pública, o termo do painel) usa o que sobra em `blocos`.
+export function separarCabecalho(markdown: string): {
+  titulo: string | null;
+  data: string | null;
+  blocos: Bloco[];
+} {
+  const blocos = blocosDe(markdown);
+  let titulo: string | null = null;
+  let data: string | null = null;
+  if (blocos[0]?.tipo === 'titulo' && blocos[0].nivel === 1) {
+    titulo = blocos[0].trechos.map((t) => t.texto).join('');
+    blocos.shift();
+  }
+  const meta = blocos[0];
+  if (meta?.tipo === 'paragrafo') {
+    const linha = meta.trechos.map((t) => t.texto).join('');
+    if (/^Versão\s/.test(linha)) {
+      data = linha.match(/\d{2}\/\d{2}\/\d{4}/)?.[0] ?? null;
+      blocos.shift();
+    }
+  }
+  return { titulo, data, blocos };
+}

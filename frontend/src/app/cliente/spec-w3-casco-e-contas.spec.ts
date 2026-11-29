@@ -219,7 +219,6 @@ describe('o casco do cliente (CAW3.1, CAW3.2)', () => {
     const pe = lateral.querySelector('[data-pe]')!;
     expect(Array.from(pe.querySelectorAll('[data-item]')).map((x) => texto(x))).toEqual([
       'Fale com a gente',
-      'Sair',
     ]);
     const suporte = pe.querySelector('[data-item="suporte"]')!;
     expect(suporte.getAttribute('target')).toBe('_blank');

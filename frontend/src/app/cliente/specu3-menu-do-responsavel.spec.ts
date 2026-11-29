@@ -101,11 +101,12 @@ describe('CAU3.3 menu do responsável de um cliente recém-aprovado', () => {
   it('a 360 px (celular): a barra tem o essencial e o "Mais" guarda o resto, sem faltar nenhum item', async () => {
     const el = await abrir(360);
     const barra = rotulos(el.querySelector('[data-menu="barra"]')!);
-    expect(barra).toEqual(['Início', 'Conversas', 'Esperando você', 'Mais']);
+    expect(barra).toEqual(['Início', 'Conversas', 'Esperando', 'Mais']);
     (el.querySelector('[data-item="mais"]') as HTMLButtonElement).click();
     await estabilizar(fixture);
     const mais = rotulos(el.querySelector('[data-mais]')!);
-    const visiveis = [...barra.filter((r) => r !== 'Mais'), ...mais];
+    // Q3, M3: na barra o rótulo é curto ("Esperando"); o item é o mesmo
+    const visiveis = [...barra.filter((r) => r !== 'Mais').map((r) => (r === 'Esperando' ? 'Esperando você' : r)), ...mais];
     for (const rotulo of TUDO) expect(visiveis, rotulo).toContain(rotulo);
   });
 

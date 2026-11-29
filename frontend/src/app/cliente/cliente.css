@@ -183,15 +183,6 @@
   padding-left: var(--otz-space-lg);
 }
 
-.cliente-termo {
-  max-height: 18rem;
-  margin: var(--otz-space-none);
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: var(--otz-typography-dense);
-}
-
 .cliente-faixa-whatsapp {
   display: flex;
   flex-wrap: wrap;
@@ -219,6 +210,11 @@
   gap: var(--otz-space-xs);
   padding-block: var(--otz-space-xs);
   border-block-end: var(--otz-border-width-thin) solid var(--otz-color-border-subtle);
+}
+
+/* Q4, N20: sem divisória depois da última pessoa */
+.cliente-pessoa:last-child {
+  border-block-end: none;
 }
 
 .cliente-pessoa--inativa {
@@ -277,6 +273,39 @@ select.otz-campo__controle {
   max-width: 26.25rem;
 }
 
+/* Q3, M12: um só estilo de campo no produto, o de caixa da entrada (borda inteira, canto de 12 px, 48 px); a linha embaixo do otz sai */
+input.otz-campo__controle,
+select.otz-campo__controle,
+textarea.otz-campo__controle {
+  box-sizing: border-box;
+  min-height: var(--otz-control-height-lg);
+  padding: var(--otz-space-none) var(--otz-space-sm);
+  border-width: var(--otz-border-width-thin);
+  border-style: solid;
+  border-color: var(--otz-color-border-control);
+  border-radius: var(--otz-radius-card);
+}
+
+textarea.otz-campo__controle {
+  padding-block: var(--otz-space-xs);
+}
+
+input.otz-campo__controle:focus-visible,
+select.otz-campo__controle:focus-visible,
+textarea.otz-campo__controle:focus-visible {
+  border-color: var(--otz-color-border-active);
+  outline-width: var(--otz-focus-width);
+  outline-style: solid;
+  outline-color: var(--otz-color-focus-ring);
+  outline-offset: var(--otz-focus-offset);
+}
+
+.otz-campo--invalido input.otz-campo__controle,
+.otz-campo--invalido select.otz-campo__controle,
+.otz-campo--invalido textarea.otz-campo__controle {
+  border-color: var(--otz-input-border-color-invalid);
+}
+
 /* A tela estreita (a mesma do menu de baixo): botão de 48 px na largura toda */
 @media (max-width: 44.999rem) {
   .otz-botao:not(.otz-botao--icone) {
@@ -321,10 +350,10 @@ input[type='checkbox'] {
   flex: 1 1 auto;
 }
 
-/* A barra do uso (D8): trilho visível, preenchimento coral; em 0 o trilho fica vazio */
+/* A barra do uso e dos primeiros passos (D8; Q4, N15): trilho preenchido e sem contorno (vazia, o contorno parecia campo de texto), preenchimento coral */
 .cliente-progresso {
   appearance: none;
-  border: var(--otz-border-width-thin) solid var(--otz-color-border-control);
+  border: none;
   border-radius: var(--otz-radius-pill);
   background-color: var(--otz-color-bg-app);
   overflow: hidden;
@@ -342,7 +371,7 @@ input[type='checkbox'] {
   background-color: var(--otz-color-action-primary-bg);
 }
 
-/* Link em forma de botão ("Ler o documento"): alvo de 40 px, do tamanho do texto */
+/* Link em forma de botão ("Ler o documento"): alvo de 40 px, do tamanho do texto. Q4, N22: o mesmo estilo de todo link do painel (cor, sublinhado e peso 600) */
 .cliente-link {
   display: inline-flex;
   align-items: center;
@@ -353,6 +382,7 @@ input[type='checkbox'] {
   background: transparent;
   color: var(--otz-color-text-link);
   font: inherit;
+  font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }

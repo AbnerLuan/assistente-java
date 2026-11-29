@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { AceiteDoCliente, LIMITES_SENHA } from '../core/api';
+import { LIMITES_SENHA } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
 import { ContaService } from '../conta/conta.service';
@@ -11,19 +11,11 @@ import { PainelDoClienteService } from './painel-do-cliente.service';
 
 // Minha conta (spec P, D4; W1): quem sou, a troca da própria senha e os documentos que a clínica aceitou. O "Sair" e o contato do suporte ficam no menu. Com a senha provisória (trocar_senha) é a única tela que abre,
 // dentro do painel do cliente; depois da troca, cai no Início.
-// De onde veio o aceite (a API não guarda o nome de quem aceitou, só a origem)
-const ORIGEM_DO_ACEITE: Record<AceiteDoCliente['origem'], string> = {
-  cadastro: 'aceito no cadastro',
-  painel: 'aceito no painel',
-  manual: 'registrado pela equipe do Deu Retorno',
-};
-
 interface DocumentoAceito {
   documento: string;
   versao: string;
   titulo: string;
   data: string;
-  quem: string;
 }
 
 function dataDoAceite(iso: string): string {
@@ -35,7 +27,7 @@ function dataDoAceite(iso: string): string {
   selector: 'app-conta-do-cliente',
   imports: [IdentidadeDoClienteCard, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './cliente.css',
+  styleUrls: ['./cliente.css', './conta.page.css'],
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Minha conta</h1>
     <section class="cliente-secao" aria-labelledby="secao-dados" data-secao="dados">
@@ -198,28 +190,32 @@ function dataDoAceite(iso: string): string {
     @if (!euService.trocarSenha()) {
     <section class="cliente-secao" aria-labelledby="secao-documentos" data-secao="documentos">
       <h2 class="cliente-secao__titulo" id="secao-documentos">Documentos</h2>
-      <div class="otz-card" data-documentos>
+      <div data-documentos>
       @if (documentosFalhou()) {
         <p class="otz-kpi__referencia" data-documentos-indisponiveis>
           Não foi possível ler os documentos agora. Tente de novo em instantes.
         </p>
       } @else if (documentos(); as lista) {
         @if (lista.length) {
-          <ul class="cliente-lista">
+          <!-- Q3, M8 e N10: uma linha por documento (nome, versão e data, "Ler"), sem cartão dentro de cartão -->
+          <ul class="conta-documentos">
             @for (d of lista; track d.documento + d.versao) {
-              <li class="cliente-linha" data-documento [attr.data-documento-id]="d.documento">
-                <span class="cliente-linha__nome">{{ d.titulo }}</span>
-                <span class="otz-kpi__referencia" data-documento-detalhe>
-                  Versão {{ d.versao }} · aceito em {{ d.data }} · {{ d.quem }}
+              <li class="conta-documento" data-documento [attr.data-documento-id]="d.documento">
+                <span class="conta-documento__texto">
+                  <span class="conta-documento__nome">{{ d.titulo }}</span>
+                  <span class="otz-kpi__referencia" data-documento-detalhe>
+                    Versão {{ d.versao }} · {{ d.data }}
+                  </span>
                 </span>
                 <!-- Spec Z, N1: a leitura é a tela pública dos termos (a versão aceita), não o markdown cru -->
                 <a
-                  class="cliente-link"
+                  class="cliente-link conta-documento__ler"
                   [routerLink]="['/termos', d.documento, d.versao]"
                   target="_blank"
                   rel="noopener"
                   data-ler
-                  >Ler o documento</a
+                  [attr.aria-label]="'Ler ' + d.titulo"
+                  >Ler</a
                 >
               </li>
             }
@@ -286,7 +282,6 @@ export class ContaPage {
             versao: a.versao,
             titulo: termos.find((t) => t.documento === a.documento)?.titulo ?? a.documento,
             data: dataDoAceite(a.aceito_em),
-            quem: ORIGEM_DO_ACEITE[a.origem] ?? 'aceito pela clínica',
           })),
         ),
       error: () => this.documentosFalhou.set(true),
