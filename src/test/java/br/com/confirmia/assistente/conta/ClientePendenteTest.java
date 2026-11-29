@@ -48,7 +48,10 @@ class ClientePendenteTest extends BaseDoCadastro {
 		String token = corpo(login).get("token").asString();
 		var situacao = obter("/api/conta/situacao", token);
 		assertThat(status(situacao)).isEqualTo(200);
-		assertThat(corpo(situacao).propertyNames()).containsExactly("situacao", "formulario", "aceites_pendentes");
+		assertThat(corpo(situacao).propertyNames()).containsExactly("situacao", "formulario", "aceites_pendentes", "suporte");
+		// CAU4.2: o e-mail do suporte vem sempre; sem SUPORTE_WHATSAPP configurado o WhatsApp é nulo
+		assertThat(corpo(situacao).get("suporte").get("email").asString()).isEqualTo("contato@deuretorno.com.br");
+		assertThat(corpo(situacao).get("suporte").get("whatsapp").isNull()).isTrue();
 		assertThat(corpo(situacao).get("situacao").asString()).isEqualTo("pendente");
 		assertThat(corpo(situacao).get("formulario").asString()).isEqualTo("nenhum");
 		assertThat(corpo(situacao).get("aceites_pendentes")).isEmpty();
