@@ -19,7 +19,7 @@ import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 class ContaController {
 
 	/** O e-mail do suporte da Deu Retorno (spec U4, D15): público nos termos, sempre mostrado; só o WhatsApp vem da configuração. */
-	static final String EMAIL_DO_SUPORTE = "contato@deuretorno.com.br";
+	static final String EMAIL_DO_SUPORTE = br.com.confirmia.assistente.base.email.ModelosDeEmail.EMAIL_DE_CONTATO;
 
 	private final PortaoDoNumeroNovo portao;
 	private final ContaDoCliente conta;

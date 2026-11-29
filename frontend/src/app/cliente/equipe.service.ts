@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 
 // Spec P, P4 (D16): a equipe da clínica. Dois perfis prontos em vez da grade de funções; o responsável vem da conta e não se concede por aqui.
+// Spec E: o convite é por e-mail; a pessoa escolhe a própria senha pelo link, e nenhuma senha provisória aparece no convite.
 export type PerfilDaEquipe = 'recepcao' | 'gestao' | 'responsavel' | 'personalizado';
 export type PerfilConcedivel = 'recepcao' | 'gestao';
 
@@ -13,13 +14,15 @@ export interface PessoaDaEquipe {
   perfil: PerfilDaEquipe;
   ativo: boolean;
   ultimo_login_em: string | null;
+  // Spec E: a pessoa ainda não abriu o link do convite (vencido também conta; convite_expira_em é o fim do prazo)
+  convite_pendente?: boolean;
+  convite_expira_em?: string | null;
 }
 
-// A senha temporária só existe nesta resposta: o serviço nunca a guarda, quem chama a mostra uma vez
+// O convite enviado: só o e-mail e o aviso de que saiu (nenhuma senha, nenhum link)
 export interface ConviteDaEquipe {
-  id: number;
-  login: string;
-  senha_temporaria: string;
+  email: string;
+  enviado: boolean;
 }
 
 export interface MudancaNaEquipe {
@@ -66,8 +69,20 @@ export function mensagemDaEquipe(status: number, detalhe: unknown): string | nul
       return 'Você não pode desativar nem rebaixar a si mesmo, nem gerar a sua própria senha por aqui.';
     if (detalhe === 'ultimo_responsavel')
       return 'A clínica precisa de pelo menos um responsável ativo.';
+    if (detalhe === 'convite_pendente')
+      return 'Esta pessoa ainda não abriu o convite. Reenvie o convite em vez de gerar uma senha.';
+    if (detalhe === 'email_ja_tem_conta')
+      return 'Esse e-mail já tem conta no Deu Retorno. Use outro e-mail.';
     return 'Já existe uma pessoa com esse e-mail.';
   }
+  // Spec E: o e-mail não saiu (provedor fora do ar ou cota); nada foi criado, e a pessoa nunca recebe senha por outro caminho
+  if (status === 503 && detalhe === 'email_indisponivel')
+    return 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.';
+  if (status === 503 && detalhe === 'convite_pendente_sem_envio')
+    return 'A pessoa foi adicionada, mas o e-mail não saiu. Use "Reenviar convite" na lista.';
+  if (status === 429) return 'Muitas tentativas de convite. Espere um pouco e tente de novo.';
+  if (status === 403 && detalhe === 'convite_so_do_responsavel')
+    return 'Só o responsável da clínica envia convites.';
   if (status === 403 && detalhe === 'perfil_acima_do_seu')
     return 'Você não pode dar um acesso maior do que o seu.';
   if (status === 403 && detalhe === 'cliente_pendente')
@@ -105,6 +120,19 @@ export class EquipeService {
   mudar(id: number, mudanca: MudancaNaEquipe): Observable<PessoaDaEquipe> {
     return this.http
       .put<PessoaDaEquipe>(`${URL_DA_EQUIPE}/${id}`, mudanca)
+      .pipe(tap(() => this.carregar()));
+  }
+
+  // Spec E: reenviar manda um link novo e o anterior deixa de valer; cancelar tira a pessoa que nunca entrou
+  reenviarConvite(id: number): Observable<ConviteDaEquipe> {
+    return this.http
+      .post<ConviteDaEquipe>(`${URL_DA_EQUIPE}/${id}/convite`, {})
+      .pipe(tap(() => this.carregar()));
+  }
+
+  cancelarConvite(id: number): Observable<{ ok: boolean }> {
+    return this.http
+      .delete<{ ok: boolean }>(`${URL_DA_EQUIPE}/${id}/convite`)
       .pipe(tap(() => this.carregar()));
   }
 

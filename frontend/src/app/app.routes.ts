@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.guard';
+import { authGuard, cascoDaOperacaoGuard } from './core/auth.guard';
 import { soAtendimentoGuard, soPessoalGuard, telaInicialGuard } from './core/perfil.guard';
 import { ExigenciaDaRota, permissaoGuard } from './core/permissao.guard';
 import { alteracoesPendentesGuard } from './shared/alteracoes-pendentes.guard';
@@ -50,6 +50,12 @@ export const routes: Routes = [
     path: 'conta/verificar',
     title: 'Confirmar e-mail',
     loadComponent: () => import('./conta/verificar.page').then((m) => m.VerificarPage),
+  },
+  {
+    // Spec E: o link do convite da Equipe (e-mail) cai aqui com o token no fragmento; público (o aceite é que abre a sessão), fora do casco
+    path: 'conta/convite',
+    title: 'Convite',
+    loadComponent: () => import('./conta/convite.page').then((m) => m.ConvitePage),
   },
   {
     // Spec C, C4: o retorno do Google cai aqui com o código de troca no fragmento; público (a troca é que abre a sessão)
@@ -181,6 +187,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
+    canMatch: [cascoDaOperacaoGuard],
     canActivate: [authGuard],
     canActivateChild: [authGuard, permissaoGuard],
     children: [
@@ -545,5 +552,11 @@ export const routes: Routes = [
         loadComponent: () => import('./layout/nao-encontrada.page').then((m) => m.NaoEncontradaPage),
       },
     ],
+  },
+  {
+    // Spec Z, E14: endereço que não existe, para quem está sem sessão (o casco da operação só casa com o que é dele): "Página não encontrada" em vez do login em silêncio
+    path: '**',
+    title: 'Página não encontrada',
+    loadComponent: () => import('./layout/nao-encontrada-publica.page').then((m) => m.NaoEncontradaPublicaPage),
   },
 ];

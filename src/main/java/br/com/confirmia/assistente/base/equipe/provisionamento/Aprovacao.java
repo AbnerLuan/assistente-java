@@ -58,8 +58,9 @@ public class Aprovacao {
 	/** Os aprovados dos últimos 7 dias, os mais recentes primeiro (a mesma conta do {@code aprovadosNaSemana}). */
 	public Fila aprovados() {
 		return ContextoDoCliente.naCamadaDaEquipe(() -> {
-			var cadastros = ativacoes.aprovadasDesde(desdeDoRitmo(), LIMITE_DA_FILA).stream().map(this::carregar).flatMap(Optional::stream).toList();
-			return new Fila(cadastros.size(), cadastros);
+			var desde = desdeDoRitmo();
+			var cadastros = ativacoes.aprovadasDesde(desde, LIMITE_DA_FILA).stream().map(this::carregar).flatMap(Optional::stream).toList();
+			return new Fila(ativacoes.aprovadosDesde(desde), cadastros);
 		});
 	}
 
@@ -78,11 +79,14 @@ public class Aprovacao {
 	private final Clock relogio;
 	private final ObjectProvider<Cobranca> cobranca;
 	private final boolean cartaoNaAtivacao;
+	/** O WhatsApp da empresa (só dígitos), para o "fale com a gente" do e-mail; nulo se não configurado ou inválido. */
+	private final @Nullable String suporteWhatsapp;
 
 	Aprovacao(RepositorioDeAtivacao ativacoes, Provisionamento provisionamento, FormularioDeAtivacao formulario, RegistroDeAceites aceites,
 			DocumentosVigentes termos,
 			JdbcClient jdbc, EnvioDeEmail envio, LinksDaConta links, Clock relogio, ObjectProvider<Cobranca> cobranca,
-			@Value("${assistente.cobranca.cartao-na-ativacao:false}") boolean cartaoNaAtivacao) {
+			@Value("${assistente.cobranca.cartao-na-ativacao:false}") boolean cartaoNaAtivacao,
+			@Value("${assistente.painel-cliente.suporte-whatsapp:}") String suporteWhatsapp) {
 		this.ativacoes = ativacoes;
 		this.provisionamento = provisionamento;
 		this.formulario = formulario;
@@ -94,6 +98,7 @@ public class Aprovacao {
 		this.relogio = relogio;
 		this.cobranca = cobranca;
 		this.cartaoNaAtivacao = cartaoNaAtivacao;
+		this.suporteWhatsapp = suporteWhatsapp.strip().matches("[0-9]{10,15}") ? suporteWhatsapp.strip() : null;
 	}
 
 	/** Os clientes {@code pendente}, do mais antigo ao mais novo (D10). Só a equipe na instalação dela chega aqui (a rota confere). */
@@ -186,10 +191,11 @@ public class Aprovacao {
 			throw new ErroHttp(409, "cobranca_pendente");
 		}
 		// Spec B: a assinatura em teste nasce na mesma transação da aprovação, pelo mesmo caminho do "Criar assinatura" (se uma falha, a outra desfaz)
-		cobranca.getObject().aprovarComAssinatura(clienteId, plano, new Cobranca.Quem(membro.membroId(), membro.login()),
-				() -> provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email()));
+		boolean emTeste = cobranca.getObject().aprovarComAssinatura(clienteId, plano, new Cobranca.Quem(membro.membroId(), membro.login()),
+				() -> provisionamento.aprovar(clienteId, membro, razaoSocial, documento, cadastro.responsavel().email(),
+						respostas.get(FormularioDeAtivacao.NOME_DA_CLINICA)));
 		return new Decisao(avisarOCliente(ModelosDeEmail.contaAtivada(cadastro.responsavel().email(), cadastro.responsavel().nome(), links.entrar(),
-				"ativada:" + clienteId), clienteId));
+				"ativada:" + clienteId, emTeste, suporteWhatsapp), clienteId));
 	}
 
 	/** Recusa o cadastro com o motivo (3 a 500 caracteres, que a rota confere): o cliente vira {@code encerrado} e a pessoa recebe um e-mail neutro, sem o motivo. */

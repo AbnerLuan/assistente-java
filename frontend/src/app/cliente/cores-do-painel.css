@@ -73,3 +73,29 @@
   border-radius: var(--otz-radius-pill);
   background-color: var(--previa-acao);
 }
+
+/* Q3, M8: no celular cada opção é uma linha (marca, prévia, nome e descrição), não um cartão alto; Minha conta fica curta */
+@media (max-width: 44.999rem) {
+  .cliente-cores {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--otz-space-xs);
+  }
+
+  .cliente-cor {
+    display: grid;
+    grid-template-columns: auto 5rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--otz-space-xs);
+    row-gap: var(--otz-space-none);
+    padding: var(--otz-space-xs);
+  }
+
+  .cliente-cor__radio,
+  .cliente-previa {
+    grid-row: 1 / span 2;
+  }
+
+  .cliente-cor__radio {
+    align-self: center;
+  }
+}

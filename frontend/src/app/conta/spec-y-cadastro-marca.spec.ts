@@ -67,8 +67,8 @@ describe('Cadastro com a marca (Y): estrutura', () => {
     expect(texto(el)).toContain('30 dias de teste. A cobrança só começa no dia 31.');
     expect(Array.from(el.querySelectorAll('.passos__texto')).map(texto)).toEqual([
       'Confirme seu e-mail.',
-      'Conte sobre o seu negócio.',
-      'A gente configura e libera o acesso.',
+      'Conte sobre a sua clínica.',
+      'A gente libera o acesso e você conecta o WhatsApp.',
     ]);
     // "Já tem conta? Entrar" leva ao login
     expect(el.querySelector('[data-moldura-link] a')?.getAttribute('href')).toBe('/login');
@@ -87,7 +87,7 @@ describe('Cadastro com a marca (Y): estrutura', () => {
     const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('[data-aceite-cadastro] a')).map((a) => a.getAttribute('href'));
     expect(links).toEqual(['/termos/termos-de-uso/1', '/termos/privacidade/1']);
     expect(texto(el.querySelector('[data-aceite-cadastro]'))).toBe(
-      'Ao confirmar o e-mail, você lê e aceita os Termos de uso e a Política de privacidade.',
+      'Depois de confirmar o e-mail, você marca a caixa “Li e aceito” para os Termos de uso e a Política de privacidade.',
     );
     TestBed.resetTestingModule();
     const sem = abrir(false, null);

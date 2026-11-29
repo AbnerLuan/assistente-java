@@ -57,12 +57,12 @@ class PerfisDaEquipeTest {
 	}
 
 	@Test
-	void d16_cliente_equipe_e_funcao_so_do_atendimento_com_as_quatro_rotas() {
+	void d16_cliente_equipe_e_funcao_so_do_atendimento_com_as_rotas_da_equipe_e_do_convite() {
 		var f = CatalogoDePermissoes.FUNCOES.get("cliente_equipe");
 		assertThat(f.perfis()).containsExactly("ATENDIMENTO");
 		assertThat(f.ver()).extracting(Object::toString).containsExactly("GET /api/cliente/usuarios");
 		assertThat(f.editar()).extracting(Object::toString).containsExactly("POST /api/cliente/usuarios", "PUT /api/cliente/usuarios/{id}",
-				"POST /api/cliente/usuarios/{id}/senha");
+				"POST /api/cliente/usuarios/{id}/senha", "POST /api/cliente/usuarios/{id}/convite", "DELETE /api/cliente/usuarios/{id}/convite");
 		assertThat(FuncoesDoCliente.tecnica("cliente_equipe")).isFalse();
 		assertThat(CatalogoDePermissoes.funcoesDoPerfil("PESSOAL")).doesNotContain("cliente_equipe");
 	}

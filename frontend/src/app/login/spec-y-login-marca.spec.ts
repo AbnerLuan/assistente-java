@@ -62,10 +62,10 @@ describe('Login com a marca (Y)', () => {
     expect(el.querySelector('[data-moldura-link-celular]')).toBeNull();
   });
 
-  it('com Google, o botão e o divisor "ou com seu usuário"', () => {
+  it('com Google, o botão e o divisor "ou com seu e-mail" (spec Z, E1)', () => {
     const { el } = abrir({ cadastro_aberto: true, google: true });
     expect(el.querySelector('[data-entrar-google]')?.getAttribute('href')).toBe('/api/conta/google/inicio');
-    expect(texto(el.querySelector('[data-divisor-google]'))).toBe('ou com seu usuário');
+    expect(texto(el.querySelector('[data-divisor-google]'))).toBe('ou com seu e-mail');
   });
 
   it('no PESSOAL (config 404) o login fica no layout de sempre', () => {

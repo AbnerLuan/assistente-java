@@ -57,6 +57,17 @@ class CadastrosEFichaK1Test extends BaseDaAtivacao {
 	}
 
 	@Test
+	void cak1_1_ordem_a_lista_vem_do_aprovado_mais_recente_ao_mais_antigo() {
+		var primeiro = aprovado("primeiro@clinica.com.br", "Clínica Primeira");
+		relogio.avancar(Duration.ofHours(3));
+		var segundo = aprovado("segundo@clinica.com.br", "Clínica Segunda");
+		var itens = corpo(obter("/api/equipe/cadastros/aprovados", tokenDaEquipe())).get("cadastros");
+		assertThat(itens).hasSize(2);
+		assertThat(itens.get(0).get("id").asLong()).isEqualTo(segundo.clienteId());
+		assertThat(itens.get(1).get("id").asLong()).isEqualTo(primeiro.clienteId());
+	}
+
+	@Test
 	void cak1_2_a_ficha_do_cadastro_diz_quem_aprovou_e_o_proximo_passo_some_com_o_modelo_aplicado() {
 		var p = aprovado("ana@clinica.com.br", "Clínica Aurora");
 		var ficha = corpo(obter("/api/equipe/cadastros/" + p.clienteId(), tokenDaEquipe()));
@@ -134,7 +145,9 @@ class CadastrosEFichaK1Test extends BaseDaAtivacao {
 		var acesso = enviar("POST", "/api/equipe/clientes/" + p.clienteId() + "/acesso", tokenDaEquipe(), json("modo", "ver", "motivo", "suporte do teste"));
 		assertThat(status(acesso)).isEqualTo(201);
 		for (String token : new String[]{tokenDoUsuarioNoCliente(ativo.usuarioId()), p.sessao(), corpo(acesso).get("token").asString()}) {
-			assertThat(status(obter("/api/equipe/cadastros/aprovados", token))).isEqualTo(403);
+			var negado = obter("/api/equipe/cadastros/aprovados", token);
+			assertThat(status(negado)).isEqualTo(403);
+			assertThat(detalhe(negado)).isEqualTo("master");
 		}
 		assertThat(status(obter("/api/equipe/cadastros/aprovados", null))).isEqualTo(401);
 	}

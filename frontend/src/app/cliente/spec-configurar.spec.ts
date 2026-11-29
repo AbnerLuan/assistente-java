@@ -161,8 +161,9 @@ describe('Configurar a IA: carga e passos', () => {
     // U2.8: botão com verbo e a frase de dossiê 4.4
     expect(texto(el.querySelector('[data-sem-numero] a'))).toBe('Conectar WhatsApp');
     expect(texto(el.querySelector('[data-sem-numero]'))).toContain(
-      'Primeiro conecte o WhatsApp da clínica; depois você ajusta como a IA responde.',
+      'Falta conectar o WhatsApp',
     );
+    expect(texto(el.querySelector('[data-sem-numero]'))).toContain('Depois disso você ajusta aqui como a IA responde.');
     http.expectNone((r) => r.url.startsWith('/api/cliente/atendimento'));
     fixture.destroy();
   });

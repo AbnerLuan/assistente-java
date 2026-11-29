@@ -129,8 +129,13 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put("POST /api/cliente/usuarios", foraDaInstalacao + "EquipeDaClinicaTest");
 		m.put("PUT /api/cliente/usuarios/{id}", foraDaInstalacao + "EquipeDaClinicaTest");
 		m.put("POST /api/cliente/usuarios/{id}/senha", foraDaInstalacao + "EquipeDaClinicaTest");
+		m.put("POST /api/cliente/usuarios/{id}/convite", foraDaInstalacao + "ConviteDaEquipeTest (reenvia o e-mail com um token novo a cada chamada)");
+		m.put("DELETE /api/cliente/usuarios/{id}/convite", foraDaInstalacao + "ConviteDaEquipeTest");
+		m.put("POST /api/conta/convite/aceitar",
+				"rota nova da spec E, sem comportamento do Python para comparar, com token de uso único e senha aleatórios, e só com a chave do painel do cliente ligada: coberta por ConviteDaEquipeTest");
 		m.put("GET /api/conta/termos", "só o perfil ATENDIMENTO, texto novo da C1 (spec C): coberto por AceitesTest");
-		m.put("GET /api/conta/termos/{documento}/{versao}", "devolve markdown, não JSON (spec C, C1): coberto por AceitesTest");
+		m.put("GET /api/conta/termos/{documento}/{versao}",
+				"devolve markdown, não JSON (spec C, C1); versão anterior só para quem a aceitou (spec Z, N1): coberto por AceitesTest");
 		m.put("GET /api/conta", "rota nova da C1 (spec C), o prefixo da conexão do cliente, sem comportamento do Python para comparar: coberta por ContaTest");
 		m.put("GET /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");
 		m.put("POST /api/conta/aceites", "rota nova da C1 (spec C), sem comportamento do Python para comparar: coberta por AceitesTest");

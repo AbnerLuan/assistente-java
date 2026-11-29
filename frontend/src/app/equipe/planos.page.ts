@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { mensagemErro } from '../shared/erro';
 import { CobrancaDaEquipeService, PlanoDaEquipe, dia, reais } from './cobranca.service';
+import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
+import { centavosDeReais, reaisDeCentavos } from './dinheiro';
 
 // Spec A, D15: "Planos e preços". As versões de preço com data, motivo e autor; o preço novo com a escolha do que acontece com as assinaturas existentes; ligar e desligar o plano.
 // Nenhum preço mora no painel: tudo vem da API (o preço é do banco).
 @Component({
   selector: 'app-planos-page',
-  imports: [],
+  imports: [ConfirmacaoComMotivo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -21,6 +23,12 @@ import { CobrancaDaEquipeService, PlanoDaEquipe, dia, reais } from './cobranca.s
       gap: var(--otz-space-sm);
       align-items: center;
     }
+    .planos__form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--otz-space-md);
+      max-width: 26.25rem;
+    }
   `,
   template: `
     <header class="otz-cabecalho-pagina">
@@ -32,16 +40,12 @@ import { CobrancaDaEquipeService, PlanoDaEquipe, dia, reais } from './cobranca.s
     @if (ok()) {
       <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-ok><i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ ok() }}</span></div>
     }
-    <div class="otz-campo">
-      <label class="otz-campo__rotulo" for="planos-motivo">Motivo (3 a 500 caracteres)</label>
-      <input class="otz-campo__controle" id="planos-motivo" maxlength="500" autocomplete="off" [value]="motivo()" (input)="motivo.set(valorDe($event))" />
-    </div>
     @for (p of planos(); track p.codigo) {
       <section class="otz-card" [attr.data-plano]="p.codigo">
         <h2 class="otz-secao__titulo">{{ p.nome }} ({{ p.codigo }}) · {{ p.ativo ? 'ativo' : 'inativo' }}</h2>
         <p data-vigentes>Vigente: mensal {{ reais(p.vigentes.mensal) }} · anual {{ reais(p.vigentes.anual) }}</p>
         <div class="planos__linha">
-          <button class="otz-botao otz-botao--secundario" type="button" data-ligar (click)="ligar(p)">{{ p.ativo ? 'Desligar o plano' : 'Ligar o plano' }}</button>
+          <button class="otz-botao" [class.otz-botao--secundario]="!p.ativo" type="button" data-ligar [class.otz-botao--perigo]="p.ativo" (click)="pedirLigar(p)">{{ p.ativo ? 'Desligar o plano' : 'Ligar o plano' }}</button>
         </div>
         <ul>
           @for (v of p.precos; track v.id) {
@@ -52,23 +56,47 @@ import { CobrancaDaEquipeService, PlanoDaEquipe, dia, reais } from './cobranca.s
           }
         </ul>
         <h3 class="otz-secao__titulo">Preço novo</h3>
-        <div class="planos__linha">
-          <select class="otz-campo__controle" aria-label="Periodicidade" (change)="periodicidade.set(valorDe($event))">
-            <option value="mensal" selected>Mensal</option>
-            <option value="anual">Anual</option>
-          </select>
-          <input class="otz-campo__controle" aria-label="Valor em centavos" inputmode="numeric" placeholder="Valor em centavos" [value]="valor()" (input)="valor.set(valorDe($event))" />
-          <input class="otz-campo__controle" aria-label="Vale a partir de" type="date" [value]="desde()" (input)="desde.set(valorDe($event))" />
-          <select class="otz-campo__controle" aria-label="Assinaturas existentes" (change)="aplicacao.set(valorDe($event))">
-            <option value="novas" selected>Só as assinaturas novas</option>
-            <option value="todas_em_dias">Todas, daqui a X dias (com aviso)</option>
-            <option value="todas_agora">Todas, já no próximo vencimento</option>
-          </select>
-          @if (aplicacao() === 'todas_em_dias') {
-            <input class="otz-campo__controle" aria-label="Dias de aviso" inputmode="numeric" placeholder="Dias (1 a 365)" [value]="dias()" (input)="dias.set(valorDe($event))" />
+        <div class="planos__form">
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="preco-periodicidade-{{ p.codigo }}">Periodicidade</label>
+            <select class="otz-campo__controle" id="preco-periodicidade-{{ p.codigo }}" (change)="mudar(p.codigo, 'periodicidade', valorDe($event))">
+              <option value="mensal" [selected]="f(p.codigo).periodicidade === 'mensal'">Mensal</option>
+              <option value="anual" [selected]="f(p.codigo).periodicidade === 'anual'">Anual</option>
+            </select>
+          </div>
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="preco-valor-{{ p.codigo }}">Preço (em reais)</label>
+            <input class="otz-campo__controle" id="preco-valor-{{ p.codigo }}" data-valor inputmode="decimal" autocomplete="off" placeholder="R$ 297,00" [value]="f(p.codigo).valor" (input)="mudar(p.codigo, 'valor', valorDe($event))" (blur)="arrumarValor(p.codigo)" />
+          </div>
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="preco-desde-{{ p.codigo }}">Vale a partir de (vazio = hoje)</label>
+            <input class="otz-campo__controle" id="preco-desde-{{ p.codigo }}" type="date" [value]="f(p.codigo).desde" (input)="mudar(p.codigo, 'desde', valorDe($event))" />
+          </div>
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="preco-aplicacao-{{ p.codigo }}">Assinaturas existentes</label>
+            <select class="otz-campo__controle" id="preco-aplicacao-{{ p.codigo }}" (change)="mudar(p.codigo, 'aplicacao', valorDe($event))">
+              <option value="novas" [selected]="f(p.codigo).aplicacao === 'novas'">Só as assinaturas novas</option>
+              <option value="todas_em_dias" [selected]="f(p.codigo).aplicacao === 'todas_em_dias'">Todas, daqui a X dias (com aviso)</option>
+              <option value="todas_agora" [selected]="f(p.codigo).aplicacao === 'todas_agora'">Todas, já no próximo vencimento</option>
+            </select>
+          </div>
+          @if (f(p.codigo).aplicacao === 'todas_em_dias') {
+            <div class="otz-campo">
+              <label class="otz-campo__rotulo" for="preco-dias-{{ p.codigo }}">Dias de aviso (1 a 365)</label>
+              <input class="otz-campo__controle" id="preco-dias-{{ p.codigo }}" inputmode="numeric" [value]="f(p.codigo).dias" (input)="mudar(p.codigo, 'dias', valorDe($event))" />
+            </div>
           }
-          <button class="otz-botao" type="button" data-novo-preco (click)="novoPreco(p)">Criar a versão</button>
+          <div>
+            <button class="otz-botao" type="button" data-novo-preco (click)="pedirPreco(p)">Criar a versão</button>
+          </div>
         </div>
+        @if (pendente(); as c) {
+          @if (c.plano === p.codigo) {
+            @for (x of [c]; track x.id) {
+              <app-confirmacao-com-motivo [titulo]="x.titulo" [mensagem]="x.mensagem" [rotulo]="x.rotulo" [perigo]="x.perigo" (confirmada)="confirmar($event)" (cancelada)="pendente.set(null)" />
+            }
+          }
+        }
       </section>
     }
   `,
@@ -78,12 +106,9 @@ export class PlanosPage {
   protected readonly planos = signal<PlanoDaEquipe[]>([]);
   protected readonly erro = signal('');
   protected readonly ok = signal('');
-  protected readonly motivo = signal('');
-  protected readonly periodicidade = signal('mensal');
-  protected readonly valor = signal('');
-  protected readonly desde = signal('');
-  protected readonly aplicacao = signal('novas');
-  protected readonly dias = signal('');
+  protected readonly pendente = signal<Pendencia | null>(null);
+  // O formulário de preço é de cada plano: o que se digita num não vai para o outro.
+  private readonly formularios = signal<Record<string, FormularioDePreco>>({});
   protected readonly dia = dia;
   protected readonly reais = reais;
 
@@ -116,27 +141,106 @@ export class PlanosPage {
     };
   }
 
-  private motivoOk(): boolean {
-    const tamanho = this.motivo().trim().length;
-    if (tamanho >= 3 && tamanho <= 500) return true;
-    this.erro.set('Informe o motivo (3 a 500 caracteres).');
-    return false;
+  protected f(codigo: string): FormularioDePreco {
+    return this.formularios()[codigo] ?? { periodicidade: 'mensal', valor: '', desde: '', aplicacao: 'novas', dias: '' };
   }
 
-  protected ligar(p: PlanoDaEquipe): void {
-    if (this.motivoOk()) this.servico.ligarPlano(p.codigo, !p.ativo, this.motivo().trim()).subscribe(this.feito('Plano atualizado.'));
+  protected mudar(codigo: string, campo: keyof FormularioDePreco, valor: string): void {
+    this.formularios.update((atual) => ({ ...atual, [codigo]: { ...this.f(codigo), [campo]: valor } }));
   }
 
-  protected novoPreco(p: PlanoDaEquipe): void {
-    const valor = Number(this.valor());
-    if (!Number.isInteger(valor) || valor <= 0) {
-      this.erro.set('Informe o valor em centavos.');
+  protected arrumarValor(codigo: string): void {
+    const c = centavosDeReais(this.f(codigo).valor);
+    if (c !== null) this.mudar(codigo, 'valor', reaisDeCentavos(c));
+  }
+
+  // R3: a confirmação diz o nome do plano e quantas assinaturas ele tem (a contagem vem da API; não canceladas).
+  protected pedirLigar(p: PlanoDaEquipe): void {
+    this.erro.set('');
+    this.ok.set('');
+    if (!p.ativo) {
+      this.pendente.set({ id: ++proximaPendencia, plano: p.codigo, titulo: `Ligar o plano ${p.nome}`, mensagem: `O plano ${p.nome} volta a ser oferecido.`, rotulo: 'Ligar o plano', perigo: false, agir: (m) => this.servico.ligarPlano(p.codigo, true, m).subscribe(this.feito('Plano atualizado.')) });
       return;
     }
-    if (!this.motivoOk()) return;
-    const corpo: Record<string, unknown> = { periodicidade: this.periodicidade(), valor_centavos: valor, aplicacao: this.aplicacao(), motivo: this.motivo().trim() };
-    if (this.desde()) corpo['vigente_desde'] = this.desde();
-    if (this.aplicacao() === 'todas_em_dias') corpo['dias_para_existentes'] = Number(this.dias());
-    this.servico.novoPreco(p.codigo, corpo).subscribe(this.feito('Versão de preço criada.'));
+    this.servico.assinaturasDoPlano(p.codigo).subscribe({
+      next: (assinaturas) => {
+        const n = assinaturas.length;
+        const quantas = n === 0 ? 'Ele não tem assinaturas.' : n === 1 ? 'Ele tem 1 assinatura.' : `Ele tem ${n} assinaturas.`;
+        this.pendente.set({ id: ++proximaPendencia, plano: p.codigo, titulo: `Desligar o plano ${p.nome}?`, mensagem: quantas, rotulo: 'Desligar o plano', perigo: true, agir: (m) => this.servico.ligarPlano(p.codigo, false, m).subscribe(this.feito('Plano atualizado.')) });
+      },
+      error: (e: unknown) => this.erro.set(mensagemErro(e, 'Não foi possível contar as assinaturas do plano.')),
+    });
   }
+
+  // R1: o valor digitado em reais vira centavos inteiros; a confirmação repete o preço, para quem e desde quando.
+  protected pedirPreco(p: PlanoDaEquipe): void {
+    this.erro.set('');
+    this.ok.set('');
+    const form = this.f(p.codigo);
+    const centavos = centavosDeReais(form.valor);
+    if (centavos === null || centavos <= 0) {
+      this.erro.set('Informe o preço em reais, por exemplo 297,00.');
+      return;
+    }
+    const dias = Number(form.dias);
+    if (form.aplicacao === 'todas_em_dias' && (!Number.isInteger(dias) || dias < 1 || dias > 365)) {
+      this.erro.set('Informe os dias de aviso (1 a 365).');
+      return;
+    }
+    const corpo: Record<string, unknown> = { periodicidade: form.periodicidade, valor_centavos: centavos, aplicacao: form.aplicacao };
+    if (form.desde) corpo['vigente_desde'] = form.desde;
+    if (form.aplicacao === 'todas_em_dias') corpo['dias_para_existentes'] = dias;
+    const inicio = form.desde ? form.desde : hojeIso();
+    const periodo = form.periodicidade === 'anual' ? 'anual' : 'mensal';
+    const preco = reaisDeCentavos(centavos);
+    const mensagem =
+      form.aplicacao === 'novas'
+        ? `Novo preço ${periodo}: ${preco}, para assinaturas novas, a partir de ${diaMes(inicio)}.`
+        : form.aplicacao === 'todas_em_dias'
+          ? `Novo preço ${periodo}: ${preco}, para assinaturas novas a partir de ${diaMes(inicio)} e para as existentes a partir de ${diaMes(somarDias(inicio, dias))} (com aviso).`
+          : `Novo preço ${periodo}: ${preco}, para assinaturas novas a partir de ${diaMes(inicio)} e para as existentes já no próximo vencimento.`;
+    this.pendente.set({ id: ++proximaPendencia, plano: p.codigo, titulo: `Novo preço de ${p.nome}`, mensagem, rotulo: 'Criar a versão', perigo: false, agir: (m) => this.servico.novoPreco(p.codigo, { ...corpo, motivo: m }).subscribe(this.feito('Versão de preço criada.')) });
+  }
+
+  protected confirmar(motivo: string): void {
+    const c = this.pendente();
+    this.pendente.set(null);
+    c?.agir(motivo);
+  }
+}
+
+let proximaPendencia = 0;
+
+interface FormularioDePreco {
+  periodicidade: string;
+  valor: string;
+  desde: string;
+  aplicacao: string;
+  dias: string;
+}
+
+interface Pendencia {
+  id: number;
+  plano: string;
+  titulo: string;
+  mensagem: string;
+  rotulo: string;
+  perigo: boolean;
+  agir: (motivo: string) => void;
+}
+
+function hojeIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function somarDias(iso: string, dias: number): string {
+  const [a, m, d] = iso.split('-').map(Number);
+  const x = new Date(a, m - 1, d + dias);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+
+function diaMes(iso: string): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[2]}/${m[1]}` : iso;
 }

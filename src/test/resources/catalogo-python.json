@@ -558,6 +558,14 @@
     [
      "POST",
      "/api/cliente/usuarios/{id}/senha"
+    ],
+    [
+     "POST",
+     "/api/cliente/usuarios/{id}/convite"
+    ],
+    [
+     "DELETE",
+     "/api/cliente/usuarios/{id}/convite"
     ]
    ],
    "modulo": "atendimento",
