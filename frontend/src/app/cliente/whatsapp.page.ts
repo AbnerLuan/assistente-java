@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ContaService } from '../conta/conta.service';
 import { TermoVigente } from '../core/api';
@@ -10,6 +11,7 @@ import { proximoComPrefixo } from '../numeros/novo-numero.dialog';
 import { TEXTO_MINIMO } from './texto-minimo';
 import { mensagemErro } from '../shared/erro';
 import { PainelDoClienteService } from './painel-do-cliente.service';
+import { ROTA_CONFIGURAR_A_IA, TEXTO_IA_POR_CONFIGURAR, iaPorConfigurar } from './depois-de-conectar';
 import { QrTelaCheia } from './qr-tela-cheia';
 import { Bloco, separarCabecalho } from '../termos/markdown-de-termos';
 import { TextoDoTermo } from '../termos/texto-do-termo';
@@ -26,11 +28,11 @@ export function termoEmDia(termo: TermoVigente, aceites: { documento: string; ve
 const APELIDO_PADRAO = 'Seu WhatsApp';
 const INTERVALO_DA_LISTA_MS = 15_000;
 
-// Meu WhatsApp (spec P, P2, D8): o número da clínica, conectado ou não, e o caminho para conectar ou reconectar com o QR em tela cheia. O termo de conexão vem antes de conectar.
+// Meu WhatsApp (spec P, P2, D8): o número do negócio, conectado ou não, e o caminho para conectar ou reconectar com o QR em tela cheia. O termo de conexão vem antes de conectar.
 // Apagar, desligar e desconectar o número são da equipe: não há botão para isso. O identificador da conexão é preenchido sozinho e nunca aparece.
 @Component({
   selector: 'app-whatsapp-do-cliente',
-  imports: [DatePipe, QrTelaCheia, TextoDoTermo],
+  imports: [DatePipe, QrTelaCheia, RouterLink, TextoDoTermo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.wa-com-aceite]': 'termoPendente() !== null' },
   styleUrl: './cliente.css',
@@ -95,6 +97,14 @@ const INTERVALO_DA_LISTA_MS = 15_000;
         </div>
         </div>
       </section>
+    }
+
+    @if (proximoPasso()) {
+      <div class="otz-mensagem otz-mensagem--sucesso" role="status" data-proximo-passo>
+        <i class="pi pi-check-circle" aria-hidden="true"></i>
+        <span>WhatsApp conectado! {{ textoPorConfigurar }}</span>
+        <a class="otz-botao cliente-alvo" [routerLink]="rotaConfigurar" data-configurar-ia>Configurar a IA</a>
+      </div>
     }
 
     @if (carregando()) {
@@ -190,6 +200,12 @@ export class WhatsappPage {
   protected readonly avisoDoTermo = AVISO_DO_TERMO_ATUALIZADO;
 
   protected readonly rotulos = ROTULO_STATUS;
+  // G1: com o número conectado e a IA ainda sem instruções, o próximo passo fica aqui (também depois de fechar o QR)
+  protected readonly textoPorConfigurar = TEXTO_IA_POR_CONFIGURAR;
+  protected readonly rotaConfigurar = ROTA_CONFIGURAR_A_IA;
+  protected readonly proximoPasso = computed(
+    () => this.numeros.lista().some((n) => n.status === 'conectado') && iaPorConfigurar(this.painel.painel()),
+  );
   protected readonly carregando = computed(() => this.numeros.carregando() && this.numeros.lista().length === 0);
   protected readonly erro = signal<string | null>(null);
   protected readonly trabalhando = signal(false);
