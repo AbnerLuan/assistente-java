@@ -48,6 +48,7 @@ const PAINEL: PainelDoCliente = {
   cliente: { nome: 'Clínica Exemplo', nome_exibicao: null, tem_logo: false },
   responsavel: true,
   menu: ['inicio', 'conversas', 'configurar', 'whatsapp', 'conta'],
+  primeiros_passos: [{ passo: 'instrucoes', feito: false }],
 };
 
 let http: HttpTestingController;
@@ -282,6 +283,8 @@ describe('Configurar a IA: horário com prévia', () => {
     const { el, fixture } = await abrir({ ...CONFIG, fuso: 'Etc/Estranho' });
     await avancar(fixture, el);
     await avancar(fixture, el);
+    (el.querySelector('[data-fuso-alterar]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
     const opcoes = Array.from(el.querySelectorAll('#cfg-fuso option')).map((o) => (o as HTMLOptionElement).value);
     expect(opcoes[0]).toBe('Etc/Estranho');
     expect(opcoes).toContain('America/Sao_Paulo');

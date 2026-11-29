@@ -1,7 +1,7 @@
 # G — Ajustes do atendimento: depois de conectar, Configurar a IA por etapas (com o fuso) e números que a IA não responde
 
 Pedido: `docs/pedidos/2026-11-28-ajustes/spec-g-ajustes-do-atendimento.md` (Abner, 2026-11-29). Três entregas, uma
-branch e um PR cada: **G1** `spec-g1-depois-de-conectar` (implementada), **G2** `spec-g2-configurar-por-etapas`,
+branch e um PR cada: **G1** `spec-g1-depois-de-conectar` (implementada), **G2** `spec-g2-configurar-por-etapas` (implementada),
 **G3** `spec-g3-ia-por-conversa`. Esta spec é uma só; cada entrega implementa só a sua parte.
 
 ## Objetivo
@@ -46,7 +46,7 @@ não responde, também alcançável pela conversa.
 4. Texto de apoio: "A IA ainda não está respondendo. Falta dizer como ela deve atender." (só quando não configurada).
    Se a IA já estiver configurada: "Pronto. A IA volta a responder neste número."
 
-### G2 — Configurar a IA por etapas (com o fuso) (para o agente da G2)
+### G2 — Configurar a IA por etapas (com o fuso) (implementada)
 
 1. Etapas fixas no topo, como abas roláveis no celular: **Como responde**, **O que a IA sabe**, **Horário**,
    **Mensagens**, **Números ignorados** (a do G3; sem a G3 na main, a aba não aparece). A etapa atual fica marcada; o
