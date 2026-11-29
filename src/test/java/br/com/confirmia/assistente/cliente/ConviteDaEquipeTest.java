@@ -367,16 +367,61 @@ class ConviteDaEquipeTest extends BaseDoPainelDoCliente {
 	}
 
 	@Test
+	void cae7_outro_cliente_e_equipe_da_operacao_tem_a_mesma_resposta_sem_nada_que_distinga_os_dois() {
+		usuarioDoCliente(3, 391, "dona@clinica-c.example.com", RECEPCAO);
+		criarMembro("membro@deuretorno.example.com");
+		var deOutroCliente = convidar(responsavelDeB, "Outra Pessoa", "dona@clinica-c.example.com", "recepcao");
+		var daEquipe = convidar(responsavelDeB, "Outra Pessoa", "membro@deuretorno.example.com", "recepcao");
+		assertThat(status(deOutroCliente)).isEqualTo(409);
+		assertThat(status(daEquipe)).isEqualTo(409);
+		assertThat(texto(daEquipe)).isEqualTo(texto(deOutroCliente));
+		assertThat(daEquipe.getResponse().getHeaderNames()).containsExactlyInAnyOrderElementsOf(deOutroCliente.getResponse().getHeaderNames());
+		// a auditoria que o cliente enxerga é a mesma: rota, método e status, sem o e-mail nem o motivo
+		assertThat(comoSuperusuario(
+				"SELECT count(DISTINCT row_to_json(a)::jsonb - 'id' - 'criado_em' - 'em') FROM painel_auditoria a WHERE rota = '/api/cliente/usuarios' AND status = 409"))
+				.isEqualTo("1");
+	}
+
+	@Test
 	void cae7_toda_tentativa_de_convite_conta_no_limite_por_responsavel_por_hora_e_depois_dele_429() {
 		usuarioDoCliente(3, 391, "dona@clinica-c.example.com", RECEPCAO);
-		for (int i = 0; i < 20; i++) {
+		for (int i = 0; i < 8; i++) {
 			assertThat(status(convidar(responsavelDeB, "Outra Pessoa", "dona@clinica-c.example.com", "recepcao"))).isEqualTo(409);
 		}
-		var r = convidar(responsavelDeB, "Outra Pessoa", "dona@clinica-c.example.com", "recepcao");
-		assertThat(status(r)).isEqualTo(429);
+		assertThat(status(convidar(responsavelDeB, "Outra Pessoa", "dona@clinica-c.example.com", "recepcao"))).isEqualTo(429);
 		// o limite é de cada responsável: o de outra clínica segue livre
 		assertThat(status(convidar(responsavelDeC, "Rita", "rita@clinica-c.example.com", "recepcao"))).isEqualTo(201);
 		assertThat(usuariosComLogin("dona@clinica-c.example.com")).isEqualTo("1");
+	}
+
+	@Test
+	void cae7_o_limite_vale_tambem_por_cliente_10_por_hora_e_30_por_dia_somando_os_responsaveis() {
+		usuarioDoCliente(3, 391, "dona@clinica-c.example.com", RECEPCAO);
+		var grade = new LinkedHashMap<>(funcoesDoCliente());
+		grade.put("cliente_config", "editar");
+		grade.put("cliente_equipe", "editar");
+		usuarioDoCliente(2, 292, "bia2.b", grade);
+		String bia2 = tokenDoUsuario(292);
+		for (int i = 0; i < 8; i++) {
+			assertThat(status(convidar(responsavelDeB, "Outra", "dona@clinica-c.example.com", "recepcao"))).isEqualTo(409);
+		}
+		for (int i = 0; i < 2; i++) {
+			assertThat(status(convidar(bia2, "Outra", "dona@clinica-c.example.com", "recepcao"))).isEqualTo(409);
+		}
+		// a segunda responsável tem só 2 tentativas, mas o cliente já fez 10 na hora
+		assertThat(status(convidar(bia2, "Outra", "dona@clinica-c.example.com", "recepcao"))).isEqualTo(429);
+		assertThat(status(convidar(responsavelDeC, "Rita", "rita@clinica-c.example.com", "recepcao"))).as("outro cliente").isEqualTo(201);
+		// por dia: mais 2 horas de 10 tentativas fecham 30; a seguinte, numa hora livre, ainda dá 429
+		for (int hora = 1; hora <= 2; hora++) {
+			relogio.definir(LocalDateTime.of(2026, 10, 15, 14, 30, 0).plusMinutes(61L * hora));
+			String a = tokenDoUsuario(USUARIO_DE_B);
+			String b = tokenDoUsuario(292);
+			for (int i = 0; i < 10; i++) {
+				assertThat(status(convidar(i % 2 == 0 ? a : b, "Outra", "dona@clinica-c.example.com", "recepcao"))).isEqualTo(409);
+			}
+		}
+		relogio.definir(LocalDateTime.of(2026, 10, 15, 14, 30, 0).plusMinutes(61L * 3));
+		assertThat(status(convidar(tokenDoUsuario(USUARIO_DE_B), "Outra", "dona@clinica-c.example.com", "recepcao"))).isEqualTo(429);
 	}
 
 	@Test

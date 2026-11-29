@@ -36,6 +36,8 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 	static final String EMAIL_ENVIADO = "email_enviado";
 	static final String AVISO = "aviso";
 	static final String CONVITE_POR_RESPONSAVEL = "convite_responsavel";
+	static final String CONVITE_POR_CLIENTE_HORA = "convite_cliente_hora";
+	static final String CONVITE_POR_CLIENTE_DIA = "convite_cliente_dia";
 	static final String GOOGLE_RETORNO_POR_IP = "google_retorno_ip";
 	static final String GOOGLE_TROCA_POR_IP = "google_troca_ip";
 	private static final String TOTAL = "total";
@@ -68,6 +70,9 @@ public class LimitesDeTaxa implements ContadorDeEnvios {
 	/** Uma tentativa de convite deste responsável (spec E, D6), com sucesso ou não: até {@code convitesPorResponsavelPorHora} por hora, para a rota não servir de sonda de contas. */
 	void convitePorResponsavel(long clienteId, long usuarioId) {
 		tentar(CONVITE_POR_RESPONSAVEL, hmac.de(clienteId + ":" + usuarioId), taxa.convitesPorResponsavelPorHora(), Duration.ofHours(1));
+		// E o teto do cliente todo (vários responsáveis não somam sondas): por hora e por dia
+		tentar(CONVITE_POR_CLIENTE_HORA, hmac.de("cliente:" + clienteId), taxa.convitesPorClientePorHora(), Duration.ofHours(1));
+		tentar(CONVITE_POR_CLIENTE_DIA, hmac.de("cliente:" + clienteId), taxa.convitesPorClientePorDia(), Duration.ofDays(1));
 	}
 
 	/** Um e-mail pedido deste IP: até {@code emailsPorIpPorHora} por hora. */

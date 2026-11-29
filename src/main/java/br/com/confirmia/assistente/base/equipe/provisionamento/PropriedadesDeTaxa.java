@@ -10,5 +10,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("assistente.conta.taxa")
 public record PropriedadesDeTaxa(@DefaultValue("5") int cadastrosPorIpPorHora, @DefaultValue("3") int emailsPorEnderecoPorHora,
 		@DefaultValue("20") int emailsPorIpPorHora, @DefaultValue("30") int cadastrosPorDia, @DefaultValue("10") int trocasDoGooglePorIpPorMinuto,
-		@DefaultValue("20") int convitesPorResponsavelPorHora) {
+		@DefaultValue("8") int convitesPorResponsavelPorHora,
+		@DefaultValue("10") int convitesPorClientePorHora, @DefaultValue("30") int convitesPorClientePorDia) {
 }
