@@ -1,0 +1,118 @@
+<!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
+
+## 2026-11-29 — Menu Atualizações
+- Para: equipe
+- Agora a equipe tem o menu Atualizações, com tudo o que mudou no sistema em frases curtas.
+- Um selo "Novo" no menu mostra quantas novidades você ainda não viu.
+- O que fazer: Abrir Atualizações de vez em quando e avisar os clientes do que for para eles.
+
+## 2026-11-29 — Primeiro passo mais claro
+- Para: clientes
+- O passo de aceitar o termo e conectar o WhatsApp ficou mais claro, e o botão de conectar explica por que ainda não pode ser usado.
+<!-- pr: 92 -->
+
+## 2026-11-29 — Menu da equipe organizado
+- Para: equipe
+- O menu da equipe ganhou o bloco Deu Retorno, com Clientes, Cadastros, Planos e preços e a Prévia dos avisos de cobrança.
+<!-- pr: 85 -->
+
+## 2026-11-29 — Conversa mais compacta e espera explicada
+- Para: clientes
+- A conversa ocupa menos espaço na tela e, enquanto a resposta não chega, o painel avisa que está esperando.
+<!-- pr: 90 -->
+
+## 2026-11-28 — Termos e tabelas mais legíveis
+- Para: clientes
+- Os termos de uso e a política de privacidade passaram a mostrar as tabelas de forma legível, inclusive no celular.
+<!-- pr: 88 -->
+
+## 2026-11-28 — Primeira experiência no painel
+- Para: clientes
+- Quem entra pela primeira vez vê o próximo passo logo na tela inicial e não encontra mais textos de "em breve".
+- Os botões e campos têm tamanho certo para o celular.
+<!-- pr: 82 -->
+
+## 2026-11-28 — Cores do painel da equipe
+- Para: equipe
+- A equipe escolhe a paleta do próprio painel (clara, escura ou a antiga), e o topo mostra a marca Deu Retorno.
+<!-- pr: 80 -->
+
+## 2026-11-28 — Cores do painel do cliente
+- Para: clientes
+- O responsável pela conta escolhe a paleta do painel da clínica; a escolha vale para todos que entram nele.
+<!-- pr: 77 -->
+
+## 2026-11-28 — Tela de criar conta com a marca
+- Para: clientes
+- A tela de criar conta e a de entrar ficaram com a cara da Deu Retorno.
+<!-- pr: 76 -->
+
+## 2026-11-28 — Avisos antes do fim do teste
+- Para: clientes
+- O responsável recebe um e-mail 3 dias antes de o teste acabar e outro a cada aceite dos termos.
+- O registro de acesso ao painel é guardado por 6 meses e depois apagado.
+<!-- pr: 75 -->
+
+## 2026-11-28 — Equipe da clínica
+- Para: clientes
+- A dona da clínica convida e remove as pessoas que usam o painel dela, na tela Equipe.
+<!-- pr: 72 -->
+
+## 2026-11-28 — Plano e ajuda no painel do cliente
+- Para: clientes
+- O cliente vê o plano, o dia do teste e a forma de pagamento, e tem uma página de ajuda.
+<!-- pr: 71 -->
+
+## 2026-11-28 — Formulário de ativação e fila de aprovação
+- Para: equipe
+- A clínica preenche o formulário de ativação e a equipe aprova ou recusa na tela Cadastros.
+- Ao aprovar, a equipe escolhe o plano e o teste de 30 dias já começa.
+- O que fazer: Olhar a fila de Cadastros todo dia.
+<!-- pr: 70 -->
+
+## 2026-11-28 — Relatórios de resultado
+- Para: clientes
+- No dia 3, 10 e 20 do teste, e depois todo mês, a clínica recebe uma tela com o que o Deu Retorno fez por ela.
+<!-- pr: 69 -->
+
+## 2026-11-28 — Configurar a IA pelo painel
+- Para: clientes
+- A clínica ajusta sozinha o jeito da IA atender: apresentação, horários, serviços e regras.
+<!-- pr: 68 -->
+
+## 2026-11-27 — Suporte: lista de clientes, ficha e Ver como
+- Para: equipe
+- A equipe vê todos os clientes com os sinais de saúde de cada um, abre a ficha e entra no painel do cliente com o Ver como.
+<!-- pr: 66 -->
+
+## 2026-11-27 — Cadastro por e-mail
+- Para: clientes
+- A clínica cria a conta com e-mail e senha e confirma o e-mail antes de seguir.
+<!-- pr: 65 -->
+
+## 2026-11-27 — Painel do cliente, primeira versão
+- Para: clientes
+- A dona da clínica tem um painel com os números do que o Deu Retorno entregou, as conversas, a IA, o WhatsApp e o plano.
+<!-- pr: 62 -->
+
+## 2026-11-27 — Próximo passo marcado e modelo de estética
+- Para: clientes
+- A IA fecha a conversa com um próximo passo (nome, procedimento e horário preferido) e passa para a equipe com um resumo.
+- A configuração já nasce com o modelo de clínica de estética preenchido.
+<!-- pr: 61 -->
+
+## 2026-11-26 — Retomada de quem sumiu
+- Para: clientes
+- A IA volta a falar com quem parou de responder, em 1, 3 e 7 dias, e para quando a pessoa responde ou diz que não quer.
+<!-- pr: 57 -->
+
+## 2026-11-26 — Equipe e acesso aos clientes
+- Para: equipe
+- A equipe entra no painel de um cliente por um caminho registrado, que fica na auditoria do cliente.
+<!-- pr: 56 -->
+
+## 2026-11-25 — Cobrança pelo Asaas
+- Para: equipe
+- Cada cliente tem assinatura (teste de 30 dias, plano e forma de pagamento) cobrada pelo Asaas.
+- No 5º dia de atraso o cliente é suspenso e volta sozinho quando paga.
+- O que fazer: Acompanhar suspensos e dar baixa ou cortesia na tela de cobrança do cliente.
