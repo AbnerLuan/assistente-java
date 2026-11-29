@@ -90,7 +90,7 @@ public final class CatalogoDePermissoes {
 						"GET /api/numeros/{id}/qr", "POST /api/numeros", "POST /api/numeros/conectar-novo", "PATCH /api/numeros/{id}",
 						"POST /api/numeros/{id}/sincronizar-webhook", "POST /api/numeros/{id}/desconectar",
 						"POST /api/numeros/{id}/reconectar", "DELETE /api/numeros/{id}"));
-		adicionar(funcoes, "conversas", "Conversas", AMBOS, null, Map.of("ATENDIMENTO", "Conversas (todas)"),
+		adicionar(funcoes, "conversas", "Conversas", AMBOS, null, Map.of("ATENDIMENTO", "Conversas (técnico)"),
 				rotas(
 						"GET /api/conversas", "GET /api/conversas/{id}", "GET /api/conversas/{id}/mensagens",
 						"GET /api/conversas/{id}/fatos", "GET /api/conversas/{id}/perfil", "GET /api/conversas/{id}/resumo",

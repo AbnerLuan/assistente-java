@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Menu da equipe: demonstração e Conversas (técnico)
+- Para: equipe
+- No menu, os itens que operam a conta de demonstração (Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Conversas) ficam agrupados sob "Deu Retorno (demonstração)", e a lista de Clientes mostra essa conta com esse nome.
+- "Conversas (todas)" passou a se chamar "Conversas (técnico)", porque mostra só as conversas desta conta.
+- O Envio em massa saiu do menu por enquanto: ele passará a ser liberado cliente a cliente.
+- O que fazer: nada; se precisar do Envio em massa agora, fale com quem mantém o sistema.
+
 ## 2026-11-29 — Cadastro mais curto e base da IA por seções
 - Para: clientes e equipe
 - O cadastro não pede mais serviços e perguntas frequentes. Depois de conectar o WhatsApp, o Início leva a "Contar à IA sobre o seu negócio", onde a base é escrita por seções (serviços e preços, perguntas frequentes, endereço, formas de pagamento e outras informações).

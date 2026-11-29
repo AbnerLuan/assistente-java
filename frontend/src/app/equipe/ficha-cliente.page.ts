@@ -20,6 +20,7 @@ import { DadosCadastraisDaEquipeComponent } from './dados-cadastrais-da-equipe';
 import { EquipeService } from './equipe.service';
 import { ProximoPassoDaEquipe } from './proximo-passo-da-equipe';
 import { VerComoService } from './ver-como.service';
+import { nomeDoCliente } from '../core/nome-do-cliente';
 
 const CANAIS: { valor: CanalDoSuporte; rotulo: string }[] = [
   { valor: 'whatsapp', rotulo: 'WhatsApp' },
@@ -90,7 +91,7 @@ const RESUMO_MAXIMO = 500;
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || ficha()?.cliente?.nome || 'Ficha do cliente' }}</h1>
+        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || nome(ficha()?.cliente?.nome) || 'Ficha do cliente' }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           @if (ficha(); as f) {
             Situação: {{ f.cliente.situacao }}
@@ -338,6 +339,7 @@ export class FichaClientePage {
   protected readonly clienteId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   protected readonly canais = CANAIS;
+  protected readonly nome = nomeDoCliente;
   protected readonly ficha = signal<FichaDoCliente | null>(null);
   protected readonly erro = signal<string | null>(null);
 

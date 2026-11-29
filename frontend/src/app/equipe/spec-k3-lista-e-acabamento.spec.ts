@@ -194,7 +194,8 @@ describe('CAK3.7 acabamento: sessão, menu e bolhas (CSS)', () => {
 
   it('o grupo da equipe vem antes dos itens comuns no menu', async () => {
     const ts = await lerArquivo('src/app/layout/shell.ts');
-    expect(ts.indexOf('data-grupo="deu-retorno"')).toBeLessThan(ts.indexOf('@for (item of menu(); track item.rota)'));
+    expect(ts.indexOf('data-grupo="deu-retorno"')).toBeLessThan(ts.indexOf('data-grupo="demonstracao"'));
+    expect(ts.indexOf('data-grupo="demonstracao"')).toBeLessThan(ts.indexOf('@for (item of menuSolto(); track item.rota)'));
     expect(ts).toMatch(/ITENS_DEU_RETORNO[\s\S]*rota: '\/equipe\/cores'/);
     expect(ts.slice(ts.indexOf('const ITENS_ADMINISTRACAO'), ts.indexOf('const ITENS_DEU_RETORNO'))).not.toContain('/equipe/cores');
   });
@@ -211,10 +212,10 @@ describe('CAK3.7 acabamento: sessão, menu e bolhas (CSS)', () => {
 });
 
 describe('CAK3.9 vocabulário', () => {
-  it('as telas e o menu usam "Esperando a equipe", "Conversas (todas)", "avisos de cobrança" e "atualização"', async () => {
+  it('as telas e o menu usam "Esperando a equipe", "Conversas (técnico)", "avisos de cobrança" e "atualização"', async () => {
     const shell = await lerArquivo('src/app/layout/shell.ts');
     expect(shell).toContain("rotulo: 'Esperando a equipe'");
-    expect(shell).toContain("rotulo: 'Conversas (todas)'");
+    expect(shell).toContain("rotulo: 'Conversas (técnico)'");
     expect(shell).toContain("rotulo: 'Prévia dos avisos de cobrança'");
     const previa = await lerArquivo('src/app/equipe/previa-da-regua.page.ts');
     expect(previa).toContain('>Prévia dos avisos de cobrança</h1>');

@@ -7,6 +7,7 @@ import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import { centavosDeReais, reaisDeCentavos } from './dinheiro';
 import { EquipeService } from './equipe.service';
 import { SeloDadosIncompletosComponent } from './selo-dados-incompletos';
+import { nomeDoCliente } from '../core/nome-do-cliente';
 
 // Spec A, A1 e A2: a tela "Cobrança" do cliente (só a equipe; o servidor responde 403 "master" aos demais). Mostra o estado, o teste, as condições vigentes e encerradas, o valor de hoje e
 // do próximo vencimento, as cobranças e o histórico de eventos, e dá as ações com motivo (cortesia, baixa manual, suspender, reativar, cancelar, ligar no Asaas, sincronizar).
@@ -240,7 +241,7 @@ export class CobrancaDoClientePage {
   constructor() {
     this.carregar();
     // O nome no título: se a ficha do suporte não vier, o título fica sem o nome (a tela continua).
-    this.equipe.ficha(this.clienteId).subscribe({ next: (f) => this.nome.set(f.cliente.nome), error: () => undefined });
+    this.equipe.ficha(this.clienteId).subscribe({ next: (f) => this.nome.set(nomeDoCliente(f.cliente.nome)), error: () => undefined });
     this.equipe.dadosCadastrais(this.clienteId).subscribe({ next: (d) => this.dados.set(d), error: () => this.dados.set(null) });
     this.servico.planos().subscribe({
       next: (lista) => {
