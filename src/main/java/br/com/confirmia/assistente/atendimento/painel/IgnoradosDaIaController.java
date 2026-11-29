@@ -25,6 +25,7 @@ import br.com.confirmia.assistente.base.erro.Erros;
 import br.com.confirmia.assistente.base.erro.Pydantic;
 import br.com.confirmia.assistente.base.seguranca.ComCorpoJson;
 import br.com.confirmia.assistente.base.seguranca.ExigePermissao;
+import br.com.confirmia.assistente.base.seguranca.Permissoes;
 import br.com.confirmia.assistente.base.seguranca.Sessao;
 import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 import br.com.confirmia.assistente.numeros.NumerosDoPerfil;
@@ -47,11 +48,13 @@ class IgnoradosDaIaController {
 	private final ContatosIgnorados ignorados;
 	private final NumerosDoPerfil doPerfil;
 	private final ConsultaDoPainel consulta;
+	private final Permissoes permissoes;
 
-	IgnoradosDaIaController(ContatosIgnorados ignorados, NumerosDoPerfil doPerfil, ConsultaDoPainel consulta) {
+	IgnoradosDaIaController(ContatosIgnorados ignorados, NumerosDoPerfil doPerfil, ConsultaDoPainel consulta, Permissoes permissoes) {
 		this.ignorados = ignorados;
 		this.doPerfil = doPerfil;
 		this.consulta = consulta;
+		this.permissoes = permissoes;
 	}
 
 	private static Map<String, Object> saida(ContatosIgnorados.Ignorado i) {
@@ -174,6 +177,10 @@ class IgnoradosDaIaController {
 			if (!mudaApelido && iaResponde == null && erros.tamanho() == 0) {
 				erros.adicionar(Pydantic.loc("body"), "Informe apelido ou ia_responde");
 			}
+		}
+		// "IA responde" grava na lista "Não é cliente": é a função das listas (atendimento_bloqueios), não só a das conversas (spec O, O3); o apelido segue sendo da conversa
+		if (iaResponde != null && requisicao.getAttribute(Sessao.ATRIBUTO) instanceof Sessao sessao) {
+			permissoes.conferir(sessao, "PUT", ROTA_DA_CONVERSA, "atendimento_bloqueios", "editar");
 		}
 		erros.lancarSeHouver();
 		ConversaDoModulo conversa = consulta.conversaParaEnvio(id);
