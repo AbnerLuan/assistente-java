@@ -64,6 +64,9 @@ class CamadaDaEquipeNoBancoTest {
 					"INSERT INTO equipe.evento_da_assinatura (assinatura_id, cliente_id, de, para, origem, em) VALUES (1, 1, 'ativa', 'ativa', 'equipe', now())");
 			s.execute(
 					"INSERT INTO equipe.evento_asaas (asaas_evento_id, tipo, tentativa_em, recebido_em) VALUES ('evt_teste_sintetico', 'PAYMENT_RECEIVED', now(), now())");
+			// a da V33 (D, dados cadastrais): uma versão
+			s.execute(
+					"INSERT INTO equipe.dados_cadastrais (cliente_id, versao, criado_em, alterado_por_tipo, origem) VALUES (1, 9, now(), 'sistema', 'migracao')");
 			// a da V27 (J): o registro de acesso dos membros
 			s.execute("INSERT INTO equipe.registro_de_acesso_do_membro (membro_id, ip, momento) VALUES (1, '203.0.113.2', now())");
 		}
@@ -102,10 +105,11 @@ class CamadaDaEquipeNoBancoTest {
 	}
 
 	@Test
-	void a_camada_tem_as_tabelas_das_v10_a_v29() {
+	void a_camada_tem_as_tabelas_das_v10_a_v33() {
 		assertThat(tabelas).containsExactly("acesso", "alerta_da_equipe", "assinatura", "atendimento_de_suporte", "ativacao", "cadastro", "codigo",
 				"condicao_comercial",
-				"conta", "evento_asaas", "evento_da_assinatura", "membro", "pagamento", "plano", "preco_do_plano", "registro_de_acesso_do_membro",
+				"conta", "dados_cadastrais", "evento_asaas", "evento_da_assinatura", "membro", "pagamento", "plano", "preco_do_plano",
+				"registro_de_acesso_do_membro",
 				"resumo_do_cliente", "tentativa");
 	}
 
