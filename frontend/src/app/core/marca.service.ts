@@ -24,7 +24,8 @@ export const ARQUIVO_EXISTE = new InjectionToken<(url: string) => Promise<boolea
   providedIn: 'root',
   factory: () => async (url: string) => {
     try {
-      const r = await fetch(url, { method: 'HEAD' });
+      // GET, não HEAD: o PainelEstatico responde 405 a HEAD sob /admin (semHead)
+      const r = await fetch(url);
       return r.ok && !(r.headers.get('content-type') ?? '').includes('text/html');
     } catch {
       return false;
