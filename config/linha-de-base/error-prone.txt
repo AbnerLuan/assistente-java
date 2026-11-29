@@ -269,7 +269,6 @@ atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'm.get("envi
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'm.get("texto")' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'nome' where @NonNull is required
-atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'null' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("cliente")' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("contexto")' where @NonNull is required
 atendimento/IaNaNuvem.java | NullAway | passing @Nullable parameter 'pedido.get("enviado_em")' where @NonNull is required

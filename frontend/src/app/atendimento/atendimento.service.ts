@@ -7,6 +7,9 @@ import {
   ConfigAtendimento,
   ConfigAtendimentoAlteracao,
   ContatoIgnorado,
+  FatoDaMemoria,
+  MemoriaDoContato,
+  MemoriaDoNumero,
   ConversaAtendimento,
   CustosNumero,
   DetalheAtendimento,
@@ -288,6 +291,42 @@ export class AtendimentoService {
 
   deixarDeIgnorar(numeroId: number, contato: string): Observable<unknown> {
     return this.http.delete(`${BASE}/numeros/${numeroId}/ignorados/${encodeURIComponent(contato)}`, this.contexto());
+  }
+
+  // Spec M: a memória do contato da conversa (ver, corrigir nome, sobre e resumo, fatos, apagar tudo) e "Lembrar dos contatos" do número.
+  memoria(conversaId: number): Observable<MemoriaDoContato> {
+    return this.http.get<MemoriaDoContato>(`${BASE}/conversas/${conversaId}/memoria`);
+  }
+
+  corrigirMemoria(
+    conversaId: number,
+    alteracao: { nome_preferido?: string | null; sobre?: string; resumo?: string },
+  ): Observable<MemoriaDoContato> {
+    return this.http.put<MemoriaDoContato>(`${BASE}/conversas/${conversaId}/memoria`, alteracao);
+  }
+
+  adicionarFatoDaMemoria(conversaId: number, texto: string): Observable<FatoDaMemoria> {
+    return this.http.post<FatoDaMemoria>(`${BASE}/conversas/${conversaId}/memoria/fatos`, { texto });
+  }
+
+  corrigirFatoDaMemoria(conversaId: number, fatoId: number, texto: string): Observable<FatoDaMemoria> {
+    return this.http.put<FatoDaMemoria>(`${BASE}/conversas/${conversaId}/memoria/fatos/${fatoId}`, { texto });
+  }
+
+  apagarFatoDaMemoria(conversaId: number, fatoId: number): Observable<unknown> {
+    return this.http.delete(`${BASE}/conversas/${conversaId}/memoria/fatos/${fatoId}`);
+  }
+
+  apagarMemoria(conversaId: number): Observable<unknown> {
+    return this.http.delete(`${BASE}/conversas/${conversaId}/memoria`);
+  }
+
+  memoriaDoNumero(numeroId: number): Observable<MemoriaDoNumero> {
+    return this.http.get<MemoriaDoNumero>(`${BASE}/numeros/${numeroId}/memoria`);
+  }
+
+  lembrarDosContatos(numeroId: number, lembrar: boolean): Observable<MemoriaDoNumero> {
+    return this.http.put<MemoriaDoNumero>(`${BASE}/numeros/${numeroId}/memoria`, { lembrar });
   }
 
   config(numeroId: number): Observable<ConfigAtendimento> {

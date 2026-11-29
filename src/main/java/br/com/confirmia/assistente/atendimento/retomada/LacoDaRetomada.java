@@ -34,6 +34,7 @@ import br.com.confirmia.assistente.atendimento.EnvioNaConversa;
 import br.com.confirmia.assistente.atendimento.EsperaDoLockDoEnvio;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.EstadoDaConversa;
+import br.com.confirmia.assistente.atendimento.memoria.NomeNoTexto;
 import br.com.confirmia.assistente.atendimento.envios.Sorteio;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes;
 import br.com.confirmia.assistente.base.cliente.PercursoDosClientes.Alcance;
@@ -107,6 +108,7 @@ public class LacoDaRetomada {
 	private final Sorteio sorteio;
 	private final TransactionTemplate transacao;
 	private final PercursoDosClientes percurso;
+	private volatile @Nullable NomeNoTexto nomes;
 
 	LacoDaRetomada(RepositorioDaRetomada repositorio, Clock relogio, PropriedadesDaRetomada propriedades, PortaoDosLimites portao,
 			LimitesDoCliente limites, ConfigDoAtendimento configs, EscolhaDoProvedor provedor, EnvioNaConversa envio, EstadoDaConversa estado,
@@ -124,6 +126,12 @@ public class LacoDaRetomada {
 		this.sorteio = sorteio;
 		this.transacao = transacao;
 		this.percurso = percurso;
+	}
+
+	/** Por método (o construtor está no store do ArchUnit): o {nome} do texto da retomada (spec M, M3). */
+	@org.springframework.beans.factory.annotation.Autowired
+	void nomes(NomeNoTexto nomes) {
+		this.nomes = nomes;
 	}
 
 	// --- o que o Agendador chama ---
@@ -370,7 +378,13 @@ public class LacoDaRetomada {
 			return false;
 		}
 		String inicio = pronta.conversa().inicioDaSequencia();
-		String texto = pronta.texto().texto();
+		// Spec M, M3: {nome} vira o nome preferido (ou o do WhatsApp); sem a chave da memória o texto é o da tentativa, byte a byte
+		String aplicado = nomes == null ? pronta.texto().texto() : nomes.aplicar(pronta.texto().texto(), conversa);
+		if (aplicado == null) {
+			// O texto era só {nome} e o contato não tem nome: nada é reservado nem enviado
+			return false;
+		}
+		String texto = aplicado;
 		var reservaId = new AtomicLong();
 		Runnable reservar = () -> {
 			// Sob o lock da conversa: o contato pode ter respondido no meio, e só quem insere a reserva envia

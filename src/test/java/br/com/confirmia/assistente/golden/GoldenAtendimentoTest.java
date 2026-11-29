@@ -44,6 +44,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put(A + "/conversas", A + "/conversas");
 		m.put(A + "/conversas/{conversa_id}", A + "/conversas/1");
 		m.put(A + "/conversas/{conversa_id}/mensagens", A + "/conversas/1/mensagens");
+		m.put(A + "/conversas/{conversa_id}/memoria", A + "/conversas/1/memoria");
+		m.put(A + "/numeros/{numero_id}/memoria", A + "/numeros/1/memoria");
 		m.put(A + "/envios", A + "/envios");
 		m.put(A + "/envios/{id}", A + "/envios/1");
 		m.put(A + "/indicadores", A + "/indicadores");
@@ -103,6 +105,25 @@ class GoldenAtendimentoTest extends GoldenBase {
 		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/configuracao", "422", "PUT", A + "/conversas/1/configuracao", "{}"));
 		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/configuracao", "404", "PUT", A + "/conversas/" + INEX + "/configuracao",
 				"{\"ia_responde\":false}"));
+		// Spec M: a memória do contato (a chave assistente.memoria-do-contato.ativo desligada, o padrão: ler e apagar valem; escrever é 404)
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria", "422", "PUT", A + "/conversas/1/memoria", "{}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria", "404", "PUT", A + "/conversas/" + INEX + "/memoria", "{\"sobre\":\"gosta de terça\"}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria", "desligada", "PUT", A + "/conversas/1/memoria", "{\"sobre\":\"gosta de terça\"}"));
+		l.add(new Erro("GET " + A + "/conversas/{conversa_id}/memoria", "404", "GET", A + "/conversas/" + INEX + "/memoria", null));
+		l.add(new Erro("DELETE " + A + "/conversas/{conversa_id}/memoria", "404", "DELETE", A + "/conversas/" + INEX + "/memoria", null));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/memoria/fatos", "422", "POST", A + "/conversas/1/memoria/fatos", "{}"));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/memoria/fatos", "404", "POST", A + "/conversas/" + INEX + "/memoria/fatos",
+				"{\"texto\":\"gosta de terça\"}"));
+		l.add(new Erro("POST " + A + "/conversas/{conversa_id}/memoria/fatos", "desligada", "POST", A + "/conversas/1/memoria/fatos",
+				"{\"texto\":\"gosta de terça\"}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria/fatos/{fato_id}", "422", "PUT", A + "/conversas/1/memoria/fatos/1", "{}"));
+		l.add(new Erro("PUT " + A + "/conversas/{conversa_id}/memoria/fatos/{fato_id}", "404", "PUT", A + "/conversas/" + INEX + "/memoria/fatos/1",
+				"{\"texto\":\"gosta de terça\"}"));
+		l.add(new Erro("DELETE " + A + "/conversas/{conversa_id}/memoria/fatos/{fato_id}", "404", "DELETE", A + "/conversas/1/memoria/fatos/" + INEX, null));
+		l.add(new Erro("GET " + A + "/numeros/{numero_id}/memoria", "404", "GET", A + "/numeros/" + INEX + "/memoria", null));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/memoria", "422", "PUT", A + "/numeros/1/memoria", "{}"));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/memoria", "404", "PUT", A + "/numeros/" + INEX + "/memoria", "{\"lembrar\":false}"));
+		l.add(new Erro("PUT " + A + "/numeros/{numero_id}/memoria", "desligada", "PUT", A + "/numeros/1/memoria", "{\"lembrar\":true}"));
 		l.add(new Erro("DELETE " + A + "/numeros/{numero_id}/bloqueios/{jid}", "404", "DELETE",
 				A + "/numeros/1/bloqueios/5599999999999@s.whatsapp.net", null));
 		l.add(new Erro("GET " + A + "/numeros/{numero_id}/config", "404", "GET", A + "/numeros/" + INEX + "/config", null));

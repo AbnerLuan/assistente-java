@@ -91,6 +91,7 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 	private final Set<Thread> emCurso = ConcurrentHashMap.newKeySet();
 	private volatile boolean rodando;
 	private volatile Thread laco;
+	private volatile br.com.confirmia.assistente.atendimento.memoria.@Nullable NomeNoTexto nomes;
 
 	TrabalhadorDoEnvioEmMassa(RepositorioDoEnvioEmMassa repositorio, Clock relogio, TransactionTemplate transacao, Sorteio sorteio, PausaDoTrabalhador pausa,
 			Monotonico monotonico, Canais canais, EnvioNaConversa envio, EstadoDaConversa estado, BloqueiosDeContato bloqueios,
@@ -113,6 +114,12 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		this.evolutionUrl = evolutionUrl;
 		this.semRede = semRede;
 		this.ligado = ligado;
+	}
+
+	/** Por método (o construtor está no store do ArchUnit): o {nome} do texto do lote (spec M, M3). */
+	@org.springframework.beans.factory.annotation.Autowired
+	void nomes(br.com.confirmia.assistente.atendimento.memoria.NomeNoTexto nomes) {
+		this.nomes = nomes;
 	}
 
 	/** A trava absoluta (D4): com {@code assistente.sem-rede} a Evolution só pode ser o loopback. A mensagem nunca leva a URL. */
@@ -328,7 +335,14 @@ public class TrabalhadorDoEnvioEmMassa implements SmartLifecycle {
 		if (conversa == null) {
 			return;
 		}
-		String texto = lote.texto();
+		// Spec M, M3: {nome} vira o nome preferido (ou o do WhatsApp); sem a chave da memória o texto é o do lote, byte a byte
+		String aplicado = nomes == null ? lote.texto() : nomes.aplicar(lote.texto(), conversa);
+		if (aplicado == null) {
+			// O texto era só {nome} e o contato não tem nome (nem preferido, nem no WhatsApp): não há o que enviar a ele
+			pular(item, lote, "sem_nome");
+			return;
+		}
+		String texto = aplicado;
 		Runnable reservar = () -> emTransacao(() -> {
 			if (repositorio.reservar(item.id(), loteId) == 0) {
 				throw new NaoReservado();
