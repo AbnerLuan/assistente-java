@@ -41,8 +41,8 @@ export class EquipeService {
     return this.http.get<FichaDoCadastro>(`/api/equipe/cadastros/${id}`);
   }
 
-  aprovar(id: number): Observable<DecisaoDoCadastro> {
-    return this.http.post<DecisaoDoCadastro>(`/api/equipe/cadastros/${id}/aprovar`, {});
+  aprovar(id: number, plano: string): Observable<DecisaoDoCadastro> {
+    return this.http.post<DecisaoDoCadastro>(`/api/equipe/cadastros/${id}/aprovar`, { plano });
   }
 
   recusar(id: number, motivo: string): Observable<DecisaoDoCadastro> {

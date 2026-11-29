@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { FichaDoCadastro, ResumoDoCadastro } from '../core/api';
 import { authInterceptor } from '../core/auth.interceptor';
+import { PlanoDaEquipe } from './cobranca.service';
 import { FichaDoCadastroPage } from './ficha-do-cadastro.page';
 import { FilaDeCadastrosPage } from './fila-de-cadastros.page';
 
@@ -107,12 +108,19 @@ describe('Fila de cadastros (C3)', () => {
   });
 });
 
+// Spec B: a ficha de um cadastro pendente lista os planos ativos com preço mensal vigente
+function plano(codigo: string, nome: string, mensal: number | null, ativo = true): PlanoDaEquipe {
+  return { codigo, nome, ativo, precos: [], vigentes: { mensal, anual: null } };
+}
+const PLANOS = [plano('completo', 'Completo', 29700), plano('essencial', 'Essencial', 14700), plano('antigo', 'Antigo', 9900, false), plano('sem-preco', 'Sem preço', null)];
+
 describe('Ficha do cadastro (C3)', () => {
-  function abrir(f0: FichaDoCadastro = ficha()) {
+  function abrir(f0: FichaDoCadastro = ficha(), planos: PlanoDaEquipe[] = PLANOS) {
     preparar('7');
     const f = TestBed.createComponent(FichaDoCadastroPage);
     f.detectChanges();
     http.expectOne('/api/equipe/cadastros/7').flush(f0);
+    if (f0.situacao === 'pendente') http.expectOne('/api/equipe/planos').flush(planos);
     f.detectChanges();
     return f;
   }
@@ -144,8 +152,41 @@ describe('Ficha do cadastro (C3)', () => {
     el.querySelector<HTMLButtonElement>('[data-aprovar]')!.click();
     const r = http.expectOne('/api/equipe/cadastros/7/aprovar');
     expect(r.request.method).toBe('POST');
+    expect(r.request.body).toEqual({ plano: 'essencial' });
     r.flush({ ok: true, email_enviado: true });
     expect(navegar).toHaveBeenCalledWith('/equipe/cadastros');
+  });
+
+  it('CAB.6: a ficha lista só os planos ativos com preço mensal, com o mais barato marcado, e aprovar envia o plano escolhido', () => {
+    const f = abrir();
+    const el = f.nativeElement as HTMLElement;
+    const caixa = el.querySelector<HTMLSelectElement>('[data-plano]')!;
+    const opcoes = Array.from(caixa.options).map((o) => o.value);
+    expect(opcoes).toEqual(['essencial', 'completo']);
+    expect(caixa.options[0].textContent).toContain('R$');
+    expect(caixa.options[0].textContent).toContain('147,00');
+    expect(caixa.value).toBe('essencial');
+    caixa.value = 'completo';
+    caixa.dispatchEvent(new Event('change'));
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    el.querySelector<HTMLButtonElement>('[data-aprovar]')!.click();
+    const r = http.expectOne('/api/equipe/cadastros/7/aprovar');
+    expect(r.request.body).toEqual({ plano: 'completo' });
+    r.flush({ ok: true, email_enviado: true });
+  });
+
+  it('CAB.6: sem plano ativo com preço, avisa e não deixa aprovar; 422 do servidor mostra que o plano não está disponível', () => {
+    let f = abrir(ficha(), [plano('antigo', 'Antigo', 9900, false)]);
+    let el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-sem-plano]')).not.toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('[data-aprovar]')!.disabled).toBe(true);
+    TestBed.resetTestingModule();
+    f = abrir();
+    el = f.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('[data-aprovar]')!.click();
+    http.expectOne('/api/equipe/cadastros/7/aprovar').flush({ detail: [{ loc: ['body', 'plano'], msg: 'plano_inativo' }] }, { status: 422, statusText: 'Unprocessable' });
+    f.detectChanges();
+    expect(el.querySelector('[data-erro]')?.textContent).toContain('plano não está disponível');
   });
 
   it('sem o formulário enviado não dá para aprovar, mas dá para recusar', () => {

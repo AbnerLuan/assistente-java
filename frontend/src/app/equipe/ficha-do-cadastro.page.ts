@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CampoDoFormulario, FichaDoCadastro } from '../core/api';
 import { Avisos } from '../shared/avisos';
 import { mensagemErro } from '../shared/erro';
+import { CobrancaDaEquipeService, PlanoDaEquipe } from './cobranca.service';
 import { EquipeService } from './equipe.service';
 import { rotuloDaFaixa } from './faixas';
 
@@ -21,6 +22,7 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
   como_conheceu: 'Como conheceu',
 };
 
+// Spec B: a aprovação envia o plano escolhido e a assinatura em teste nasce junto.
 // Spec C, C3 (D10): a ficha de um cadastro, com o formulário inteiro, os aceites e as decisões: aprovar (precisa do formulário enviado; o servidor confere) e recusar com um
 // motivo de 3 a 500 caracteres, que fica só com a equipe (a pessoa recebe um e-mail neutro).
 @Component({
@@ -127,6 +129,20 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
           @if (f.formulario.estado !== 'enviado') {
             <p class="otz-campo__apoio" data-sem-formulario>Só dá para aprovar depois de o cliente enviar o formulário. Recusar vale a qualquer momento.</p>
           }
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="plano">Plano (a assinatura nasce em teste grátis de 30 dias)</label>
+            <select class="otz-campo__controle" id="plano" data-plano [value]="plano()" (change)="plano.set(valorDe($event))">
+              @for (p of planos(); track p.codigo) {
+                <option [value]="p.codigo" [selected]="p.codigo === plano()">{{ p.nome }} ({{ reais(p.vigentes.mensal!) }} por mês)</option>
+              }
+            </select>
+            @if (planosCarregados() && !planos().length) {
+              <p class="otz-campo__erro" data-sem-plano>
+                <i class="pi pi-exclamation-circle" aria-hidden="true"></i
+                ><span>Nenhum plano ativo com preço mensal. Ative um plano em Planos e preços para poder aprovar.</span>
+              </p>
+            }
+          </div>
           <div class="otz-campo" [class.otz-campo--invalido]="motivoInvalido()">
             <label class="otz-campo__rotulo" for="motivo">Motivo (só para recusar; fica só com a equipe)</label>
             <textarea class="otz-campo__controle" id="motivo" rows="3" maxlength="500" [value]="motivo()" (input)="motivo.set(valorDe($event))"></textarea>
@@ -135,7 +151,7 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
             }
           </div>
           <div class="otz-secao__acoes">
-            <button class="otz-botao" type="button" data-aprovar [disabled]="decidindo() || f.formulario.estado !== 'enviado'" (click)="aprovar(f)">
+            <button class="otz-botao" type="button" data-aprovar [disabled]="decidindo() || f.formulario.estado !== 'enviado' || !plano()" (click)="aprovar(f)">
               {{ decidindo() ? 'Enviando…' : 'Aprovar' }}
             </button>
             <button class="otz-botao otz-botao--secundario" type="button" data-recusar [disabled]="decidindo()" (click)="recusar(f)">Recusar</button>
@@ -147,6 +163,7 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
 })
 export class FichaDoCadastroPage {
   private readonly servico = inject(EquipeService);
+  private readonly cobranca = inject(CobrancaDaEquipeService);
   private readonly avisos = inject(Avisos);
   private readonly router = inject(Router);
   private readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -161,12 +178,17 @@ export class FichaDoCadastroPage {
   protected readonly decidindo = signal(false);
   protected readonly motivo = signal('');
   protected readonly motivoInvalido = signal(false);
+  // Spec B: os planos ativos com preço mensal vigente; vem marcado o mais barato (não há plano "padrão" no modelo)
+  protected readonly planos = signal<PlanoDaEquipe[]>([]);
+  protected readonly planosCarregados = signal(false);
+  protected readonly plano = signal('');
 
   constructor() {
     this.servico.cadastro(this.id).subscribe({
       next: (f) => {
         this.ficha.set(f);
         this.carregando.set(false);
+        if (f.situacao === 'pendente') this.carregarPlanos();
       },
       error: (e: unknown) => {
         this.carregando.set(false);
@@ -177,17 +199,38 @@ export class FichaDoCadastroPage {
     });
   }
 
+  private carregarPlanos(): void {
+    this.cobranca.planos().subscribe({
+      next: (todos) => {
+        const aVenda = todos.filter((p) => p.ativo && p.vigentes.mensal != null).sort((a, b) => a.vigentes.mensal! - b.vigentes.mensal!);
+        this.planos.set(aVenda);
+        this.plano.set(aVenda[0]?.codigo ?? '');
+        this.planosCarregados.set(true);
+      },
+      error: (e: unknown) => {
+        this.planosCarregados.set(true);
+        this.erro.set(mensagemErro(e, 'Não foi possível carregar os planos. Tente de novo em instantes.'));
+      },
+    });
+  }
+
+  protected reais(centavos: number): string {
+    return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
   protected valorDe(e: Event): string {
     return (e.target as HTMLTextAreaElement).value;
   }
 
   protected aprovar(f: FichaDoCadastro): void {
-    if (this.decidindo()) return;
+    if (this.decidindo() || !this.plano()) return;
     this.decidindo.set(true);
     this.erro.set(null);
-    this.servico.aprovar(f.id).subscribe({
+    this.servico.aprovar(f.id, this.plano()).subscribe({
       next: (d) => {
-        this.avisos.sucesso(d.email_enviado ? 'Cadastro aprovado. A pessoa foi avisada por e-mail.' : 'Cadastro aprovado, mas o e-mail não saiu: avise a pessoa.');
+        this.avisos.sucesso(
+          d.email_enviado ? 'Cadastro aprovado, com o teste grátis de 30 dias. A pessoa foi avisada por e-mail.' : 'Cadastro aprovado, mas o e-mail não saiu: avise a pessoa.',
+        );
         void this.router.navigateByUrl('/equipe/cadastros');
       },
       error: (e: unknown) => this.falhou(e),
@@ -215,6 +258,8 @@ export class FichaDoCadastroPage {
     this.erro.set(
       e instanceof HttpErrorResponse && e.status === 409
         ? 'Este cadastro já foi decidido ou o formulário ainda não foi enviado. Volte para a fila e confira.'
+        : e instanceof HttpErrorResponse && e.status === 422
+          ? 'Este plano não está disponível (inativo ou sem preço mensal). Escolha outro.'
         : mensagemErro(e, 'Não foi possível concluir. Tente de novo em instantes.'),
     );
   }
