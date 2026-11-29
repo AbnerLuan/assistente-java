@@ -1,7 +1,11 @@
 package br.com.confirmia.assistente.atendimento.nicho;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.AfterEach;
@@ -10,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento.Config;
+import br.com.confirmia.assistente.base.equipe.ia.CamadasDaIa;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -25,7 +30,12 @@ class RegrasDoNichoAvisoTest {
 	void ligar() {
 		log.start();
 		((Logger) LoggerFactory.getLogger(RegrasDoNicho.class)).addAppender(log);
-		regras = new RegrasDoNicho(new PropriedadesDoNicho(true, "classpath*:nichos"), new ModelosDeNicho("classpath*:nichos"), relogio::get);
+		var camadas = mock(CamadasDaIa.class);
+		when(camadas.segmentoPublicado(anyString())).thenReturn(Optional.empty());
+		when(camadas.segmentoPublicado("estetica"))
+				.thenReturn(Optional.of(new CamadasDaIa.ModeloDoSegmento("estetica", 1, "Estética", "regras do segmento", "i",
+						"[]", "[]", "m", "{}")));
+		regras = new RegrasDoNicho(new PropriedadesDoNicho(true, "classpath*:nichos"), camadas, relogio::get);
 	}
 
 	@AfterEach

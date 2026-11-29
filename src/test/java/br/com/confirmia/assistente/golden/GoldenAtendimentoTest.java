@@ -111,6 +111,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.remove("GET /api/docs/integracao");
 		m.put("GET /api/docs/integracao", "devolve markdown (arquivo de docs/), não JSON");
 		// Spec U3, D10: as portas da raiz são redirects 302 sem corpo (cobertos por PortasDoAtendimentoTest)
+		m.put("GET " + A + "/numeros/{numero_id}/contexto",
+				"devolve o system montado com o texto das regras fixas publicadas (conteúdo que muda por publicação); coberto por IaEmCamadasTest");
 		m.put("GET /", "x-compat: redirect 302 sem corpo para /admin/ (PortasDoAtendimentoTest)");
 		m.put("GET /cadastro", "x-compat: redirect 302 sem corpo para /admin/cadastro (PortasDoAtendimentoTest)");
 		m.put("GET /login", "x-compat: redirect 302 sem corpo para /admin/login (PortasDoAtendimentoTest)");

@@ -103,7 +103,7 @@ class FusoEBancoDaAplicacaoTest extends TesteDeIntegracao {
 				assertThat(rs.getLong(1)).isEqualTo(33);
 				assertThat(rs.getString(2)).isEqualTo(PostgresDeTeste.DONO);
 				assertThat(rs.getString(3)).isEqualTo(PostgresDeTeste.DONO);
-				assertThat(rs.getString(4)).isEqualTo("33");
+				assertThat(rs.getString(4)).isEqualTo("34");
 			}
 		}
 		finally {
