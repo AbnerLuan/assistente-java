@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — E-mails com a marca do Deu Retorno
+- Para: clientes e equipe
+- Todos os e-mails do sistema (confirmação de cadastro, senha, convites, avisos de teste e de cobrança, aceite dos documentos) saem no mesmo modelo, com o logo, as cores e o rodapé do Deu Retorno.
+- O e-mail "Sua conta está ativa" mostra o próximo passo (conectar o WhatsApp, 2 minutos) e, no teste grátis, que os 30 dias começam hoje.
+- Nenhum e-mail enviado de um endereço que não recebe resposta pede para responder: o e-mail de recusa passa a indicar o contato.
+- O que fazer: depois de publicar, aprovar um cadastro de teste e abrir o e-mail no Gmail do celular e do computador.
+
 ## 2026-11-29 — Número em cada atualização
 - Para: equipe
 - Cada atualização mostra o seu número (#12, por exemplo), para citar numa conversa: "veja a att #12".

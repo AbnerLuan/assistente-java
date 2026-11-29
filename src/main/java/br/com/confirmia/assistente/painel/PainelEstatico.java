@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -106,7 +107,8 @@ final class PainelEstatico {
 				// Segunda camada: o caminho real (segue links) tem de ficar dentro da pasta
 				Path arquivo = pasta.resolve(caminho).toRealPath();
 				if (!arquivo.equals(indice.toRealPath()) && arquivo.startsWith(pasta.toRealPath()) && Files.isRegularFile(arquivo)) {
-					return resposta(arquivo, null);
+					// O logo dos e-mails (spec L) não muda de nome: cache de 7 dias só nesse caminho; o resto segue sem cabeçalho (spec 18b)
+					return resposta(arquivo, caminho.startsWith("marca/email/") ? "public, max-age=604800" : null);
 				}
 			}
 			catch (IOException | InvalidPathException naoServe) {
@@ -131,7 +133,7 @@ final class PainelEstatico {
 		return ResponseEntity.ok().headers(resposta.getHeaders()).body(trocado.getBytes(StandardCharsets.UTF_8));
 	}
 
-	private static ResponseEntity<byte[]> resposta(Path arquivo, String cache) throws IOException {
+	private static ResponseEntity<byte[]> resposta(Path arquivo, @Nullable String cache) throws IOException {
 		String nome = arquivo.getFileName().toString();
 		int ponto = nome.lastIndexOf('.');
 		String tipo = ponto < 0 ? "application/octet-stream"

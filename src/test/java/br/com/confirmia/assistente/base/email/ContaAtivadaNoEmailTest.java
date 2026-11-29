@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Spec Q1, A4 (CAQ1.3): o e-mail "conta ativada" sai de um remetente que não recebe resposta, então não pede "responda esta mensagem": manda falar com a gente pelo e-mail de contato e
- * pelo WhatsApp (se configurado) e, com assinatura em teste, diz que o teste de 30 dias começa hoje.
+ * pelo WhatsApp (se configurado) e, com assinatura em teste, diz que o teste grátis de 30 dias começa hoje (spec L: texto novo).
  */
 class ContaAtivadaNoEmailTest {
 
@@ -19,15 +19,15 @@ class ContaAtivadaNoEmailTest {
 		var e = email(true, "5511900000000");
 		for (String corpo : new String[]{e.texto(), e.html()}) {
 			assertThat(corpo).doesNotContain("responda esta mensagem").contains("Em caso de dúvida, fale com a gente:").contains("contato@deuretorno.com.br")
-					.contains("https://wa.me/5511900000000").contains("Seu teste de 30 dias começa hoje.");
+					.contains("https://wa.me/5511900000000").contains("Seu teste grátis de 30 dias começa hoje.");
 		}
 	}
 
 	@Test
 	void sem_assinatura_em_teste_nao_fala_do_teste() {
 		var e = email(false, "5511900000000");
-		assertThat(e.texto()).doesNotContain("teste de 30 dias");
-		assertThat(e.html()).doesNotContain("teste de 30 dias");
+		assertThat(e.texto()).doesNotContain("teste grátis de 30 dias");
+		assertThat(e.html()).doesNotContain("teste grátis de 30 dias");
 	}
 
 	@Test

@@ -14,6 +14,7 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.email.CotaDeEmail.Classe;
 import br.com.confirmia.assistente.base.email.Email;
 import br.com.confirmia.assistente.base.email.EnvioDeEmail;
+import br.com.confirmia.assistente.base.email.ModelosDeEmail;
 import br.com.confirmia.assistente.base.equipe.suporte.AlertasRegistrados;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumoDoCliente;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumosDosClientes;
@@ -117,17 +118,6 @@ public class AlertasDaEquipe {
 		String link = enderecoPublico + "/admin/equipe/clientes/" + cliente.id();
 		String assunto = "Deu Retorno: " + cliente.nome() + " precisa de atenção";
 		String texto = "Cliente " + cliente.nome() + ": " + TEXTO_DO_TIPO.get(tipo) + ".";
-		return montar(assunto, texto, link, "alerta:" + cliente.id() + ":" + tipo + ":" + dia);
-	}
-
-	private Email montar(String assunto, String texto, String link, String chave) {
-		String html = "<div style=\"font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1f2937\"><p>" + escapar(texto)
-				+ "</p><p><a href=\"" + escapar(link)
-				+ "\">Abrir a ficha do cliente</a></p><p style=\"font-size:12px;color:#6b7280\">Aviso automático.</p></div>";
-		return new Email(emailDaEquipe, assunto, html, texto + "\n\nFicha do cliente: " + link + "\n\nAviso automático.\n", chave);
-	}
-
-	private static String escapar(String texto) {
-		return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+		return ModelosDeEmail.alertaDaEquipe(emailDaEquipe, assunto, texto, link, "alerta:" + cliente.id() + ":" + tipo + ":" + dia);
 	}
 }
