@@ -57,10 +57,12 @@ class AprovacaoComPlanoTest extends BaseDaAtivacao {
 	void cab2_sem_corpo_sem_plano_ou_com_campo_a_mais_da_422_com_loc_e_nada_e_aprovado() {
 		var p = pendenteComFormulario();
 		var url = "/api/equipe/cadastros/" + p.clienteId() + "/aprovar";
-		assertThat(status(enviar("POST", url, tokenDaEquipe(), (String) null))).isEqualTo(422);
+		var semCorpo = enviar("POST", url, tokenDaEquipe(), (String) null);
+		assertThat(status(semCorpo)).isEqualTo(422);
+		assertThat(corpo(semCorpo).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\"]");
 		var semPlano = enviar("POST", url, tokenDaEquipe(), "{}");
 		assertThat(status(semPlano)).isEqualTo(422);
-		assertThat(corpo(semPlano).get("detail").get(0).get("loc").toString()).contains("body").contains("plano");
+		assertThat(corpo(semPlano).get("detail").get(0).get("loc").toString()).isEqualTo("[\"body\",\"plano\"]");
 		assertThat(status(enviar("POST", url, tokenDaEquipe(), json("plano", "")))).isEqualTo(422);
 		assertThat(status(enviar("POST", url, tokenDaEquipe(), "{\"plano\": 7}"))).isEqualTo(422);
 		assertThat(status(enviar("POST", url, tokenDaEquipe(), json("plano", PLANO_DA_APROVACAO, "extra", "x")))).isEqualTo(422);
@@ -72,11 +74,13 @@ class AprovacaoComPlanoTest extends BaseDaAtivacao {
 		var p = pendenteComFormulario();
 		naCamada(j -> j.sql("INSERT INTO equipe.plano (codigo, nome, ativo) VALUES ('inativo-b', 'Inativo', false), ('sem-preco-b', 'Sem preço', true)")
 				.update());
-		for (String codigo : new String[]{"nao-existe", "inativo-b", "sem-preco-b"}) {
+		for (String[] caso : new String[][]{{"nao-existe", "plano_inexistente"}, {"inativo-b", "plano_inativo"}, {"sem-preco-b", "plano_sem_preco"}}) {
+			String codigo = caso[0];
 			var r = aprovarNoPlano(p.clienteId(), codigo);
 			assertThat(status(r)).as(codigo + ": " + texto(r)).isEqualTo(422);
 			var item = corpo(r).get("detail").get(0);
-			assertThat(item.get("loc").toString()).contains("body").contains("plano");
+			assertThat(item.get("loc").toString()).isEqualTo("[\"body\",\"plano\"]");
+			assertThat(item.get("msg").asString()).isEqualTo(caso[1]);
 			naoAprovou(p);
 		}
 		// e com um plano bom a mesma ficha aprova

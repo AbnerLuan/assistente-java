@@ -157,7 +157,7 @@ describe('Ficha do cadastro (C3)', () => {
     expect(navegar).toHaveBeenCalledWith('/equipe/cadastros');
   });
 
-  it('CAB.6: a ficha lista só os planos ativos com preço mensal, com o mais barato marcado, e aprovar envia o plano escolhido', () => {
+  it('CAB.9: a ficha lista só os planos ativos com preço mensal, com o mais barato marcado, e aprovar envia o plano escolhido', () => {
     const f = abrir();
     const el = f.nativeElement as HTMLElement;
     const caixa = el.querySelector<HTMLSelectElement>('[data-plano]')!;
@@ -175,7 +175,7 @@ describe('Ficha do cadastro (C3)', () => {
     r.flush({ ok: true, email_enviado: true });
   });
 
-  it('CAB.6: sem plano ativo com preço, avisa e não deixa aprovar; 422 do servidor mostra que o plano não está disponível', () => {
+  it('CAB.9: sem plano ativo com preço, avisa e não deixa aprovar; 422 do servidor mostra que o plano não está disponível', () => {
     let f = abrir(ficha(), [plano('antigo', 'Antigo', 9900, false)]);
     let el = f.nativeElement as HTMLElement;
     expect(el.querySelector('[data-sem-plano]')).not.toBeNull();

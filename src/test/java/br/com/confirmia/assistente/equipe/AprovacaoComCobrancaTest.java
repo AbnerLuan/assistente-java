@@ -53,6 +53,7 @@ class AprovacaoComCobrancaTest extends BaseDaAtivacao {
 		var p = novoPendente("ana@clinica.com.br");
 		preencherEEnviar(p, "Clínica Aurora");
 		assinatura(p.clienteId());
+		long existente = escalarNaCamada(Long.class, "SELECT id FROM equipe.assinatura WHERE cliente_id = ?", p.clienteId());
 		// o cartão é confirmado pelo caminho de verdade: a cobrança lida do Asaas (paga, no cartão) passa pelo AplicadorDePagamentos
 		naCamada(j -> j.sql("INSERT INTO equipe.conta (cliente_id, razao_social, documento, email_cobranca, asaas_cliente_id, criado_em, atualizado_em) "
 				+ "VALUES (?, 'Aurora Ltda', '11.222.333/0001-81', 'ana@clinica.com.br', 'cus_teste_aprovacao', now(), now())").params(p.clienteId()).update());
@@ -65,6 +66,11 @@ class AprovacaoComCobrancaTest extends BaseDaAtivacao {
 		var r = aprovar(p.clienteId());
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(escalarNoCliente(p.clienteId(), String.class, "SELECT situacao FROM cliente")).isEqualTo("ativo");
+		// spec B, CAB.5: a aprovação não cria outra assinatura e a existente fica intacta
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.assinatura WHERE cliente_id = ?", p.clienteId())).isEqualTo(1L);
+		assertThat(escalarNaCamada(Long.class, "SELECT id FROM equipe.assinatura WHERE cliente_id = ?", p.clienteId())).isEqualTo(existente);
+		assertThat(escalarNaCamada(String.class, "SELECT teste_ate::date::text FROM equipe.assinatura WHERE cliente_id = ?", p.clienteId()))
+				.isEqualTo("2026-12-30");
 	}
 
 	@Test
