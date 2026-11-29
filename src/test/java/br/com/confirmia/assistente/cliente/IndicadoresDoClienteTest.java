@@ -232,4 +232,20 @@ class IndicadoresDoClienteTest extends BaseDoPainelDoCliente {
 			throw new IllegalStateException(erro);
 		}
 	}
+
+	@Test
+	void cao_t_a_rota_da_equipe_nao_entrega_saude_p90_nem_falha_ao_usuario_do_cliente_mas_entrega_a_equipe() {
+		String doCliente = texto(obterFora("/api/atendimento/indicadores" + PERIODO, tokenDoResponsavel));
+		assertThat(doCliente).doesNotContain("\"saude\"").doesNotContain("\"sombra\"").doesNotContain("p90").doesNotContain("\"falhas\":")
+				.doesNotContain("duracao_ms");
+		// o resto da conta segue: a mesma fonte do Início
+		var corpo = corpo(obterFora("/api/atendimento/indicadores" + PERIODO, tokenDoResponsavel));
+		assertThat(corpo.get("volume").get("conversas_atendidas").asInt()).isEqualTo(5);
+		assertThat(corpo.has("anterior")).isTrue();
+		assertThat(status(obterFora("/api/atendimento/indicadores" + PERIODO + "&so_saude=true", tokenDoResponsavel))).isEqualTo(403);
+		String acesso = tokenDaResposta(abrirAcesso(tokenDoDonoDaEquipe(), 2, "ver", null));
+		String daEquipe = texto(obterFora("/api/atendimento/indicadores" + PERIODO, acesso));
+		assertThat(daEquipe).contains("\"saude\"").contains("\"sombra\"").contains("p90_s").contains("duracao_ms");
+		assertThat(status(obterFora("/api/atendimento/indicadores" + PERIODO + "&so_saude=true", acesso))).isEqualTo(200);
+	}
 }
