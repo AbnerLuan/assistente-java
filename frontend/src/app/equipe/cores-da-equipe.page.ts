@@ -35,9 +35,6 @@ export function erroDoTemaDaEquipe(e: unknown): string {
       flex-direction: column;
       gap: var(--otz-space-lg);
     }
-    .cores-equipe__form > button {
-      align-self: flex-start;
-    }
   `,
   template: `
     <header class="otz-cabecalho-pagina">
@@ -51,7 +48,7 @@ export function erroDoTemaDaEquipe(e: unknown): string {
       <form
         class="cores-equipe__form"
         novalidate
-        (submit)="$event.preventDefault(); salvar()"
+        (submit)="$event.preventDefault()"
         data-form-cores
       >
         @if (erro()) {
@@ -87,14 +84,6 @@ export function erroDoTemaDaEquipe(e: unknown): string {
             </label>
           }
         </fieldset>
-        <button
-          type="submit"
-          class="otz-botao cliente-alvo"
-          [disabled]="salvando() || !mudou()"
-          data-salvar-cores
-        >
-          {{ salvando() ? 'Salvando…' : 'Salvar cores' }}
-        </button>
       </form>
     </section>
   `,
@@ -107,7 +96,7 @@ export class CoresDaEquipePage {
   private readonly gravado = signal<TemaDoPainel>(TEMA_PADRAO);
   private readonly marcado = signal<TemaDoPainel | null>(null);
   protected readonly escolhido = computed(() => this.marcado() ?? this.gravado());
-  protected readonly mudou = computed(() => this.escolhido() !== this.gravado());
+  private readonly mudou = computed(() => this.escolhido() !== this.gravado());
   protected readonly erro = signal<string | null>(null);
   protected readonly salvo = signal(false);
   protected readonly salvando = signal(false);
@@ -119,10 +108,12 @@ export class CoresDaEquipePage {
     });
   }
 
+  // Spec K3: como no painel do cliente, escolher já salva (sem botão "Salvar cores").
   protected escolher(tema: TemaDoPainel): void {
     this.marcado.set(tema);
     this.salvo.set(false);
     this.erro.set(null);
+    this.salvar();
   }
 
   protected salvar(): void {
@@ -142,6 +133,7 @@ export class CoresDaEquipePage {
       },
       error: (e: unknown) => {
         this.salvando.set(false);
+        this.marcado.set(null);
         this.erro.set(erroDoTemaDaEquipe(e));
       },
     });

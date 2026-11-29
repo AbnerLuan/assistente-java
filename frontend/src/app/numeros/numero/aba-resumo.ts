@@ -47,7 +47,7 @@ interface ItemFaltando {
             <dd data-resumo="grupo">{{ r.grupo_configurado ? 'Configurado' : 'Sem grupo' }}</dd>
           </div>
           <div>
-            <dt>Aguardando colaborador</dt>
+            <dt>Esperando a equipe</dt>
             <dd data-resumo="aguardando">{{ r.aguardando }}</dd>
           </div>
           <div>

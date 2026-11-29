@@ -1,4 +1,4 @@
-// QA da spec 21 (painel): Aguardando colaborador no design system do Otimiza (AguardandoPage).
+// QA da spec 21 (painel): Esperando a equipe no design system do Otimiza (AguardandoPage).
 // CA21.1 (só otz-/pi/aguardando__, host sem classe), CA21.9 (fila: "Na fila" com a contagem, ajudas,
 // cartões na ordem do servidor, link só no nome, realertas, prazo com ícone e "Esperando há"),
 // CA21.10 (carregando, vazio, erro, polling silencioso que recalcula a espera, "Como funciona" depois
@@ -241,7 +241,7 @@ describe('CA21.9 aguardando: a fila', () => {
     f.destroy();
   });
 
-  it('test_ca21_9_realertas_0_1_3: tag "Aguardando colaborador" sempre; realertas só com > 0', async () => {
+  it('test_ca21_9_realertas_0_1_3: tag "Esperando a equipe" sempre; realertas só com > 0', async () => {
     const f = await abrir([
       cliente(1, { alertas_enviados: 0 }),
       cliente(2, { alertas_enviados: 1 }),
@@ -249,7 +249,7 @@ describe('CA21.9 aguardando: a fila', () => {
     ]);
     const [a, b, c] = cartoes(f);
     for (const x of [a, b, c]) {
-      const tag = Array.from(x.querySelectorAll('.otz-card-tarefa__tags .otz-tag')).find((t) => texto(t) === 'Aguardando colaborador')!;
+      const tag = Array.from(x.querySelectorAll('.otz-card-tarefa__tags .otz-tag')).find((t) => texto(t) === 'Esperando a equipe')!;
       expect(tag).toBeDefined();
       expect(tag.classList.contains('otz-tag--externo')).toBe(true);
       expect(tag.querySelector('i.pi.pi-clock[aria-hidden="true"]')).not.toBeNull();

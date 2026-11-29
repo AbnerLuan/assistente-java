@@ -26,7 +26,7 @@ import { CAMPOS, campoInvalido, mudancasNumericas, textoDoCampo } from './campos
           <div class="aba__secao">
             <p class="aba__nota">
               Quando a conversa passa para um colaborador, a equipe é avisada num grupo do WhatsApp, pelo celular
-              deste número (ele precisa estar no grupo). Sem grupo, a conversa só aparece em Aguardando colaborador.
+              deste número (ele precisa estar no grupo). Sem grupo, a conversa só aparece em Esperando a equipe.
             </p>
             <div class="otz-campo">
               <div class="aba__rotulo">

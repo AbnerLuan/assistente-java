@@ -1293,3 +1293,14 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - **"Ver como", saudação:** só o nome da clínica; o primeiro nome do responsável exigiria o `/api/eu` ou o painel levar o nome na sessão de acesso (mudança de contrato), fica para depois.
 - **Datas:** `America/Sao_Paulo`; texto sem deslocamento (colunas de texto) fica como veio. "Atualizado às HH:MM de DD/MM/AAAA" na fotografia.
 
+
+## Spec K3 (lista de clientes e acabamento da equipe, 29/11): decisões
+- 2026-11-29 · Spec K3 · **Cidade e WhatsApp do responsável na lista: não entram.** `GET /api/equipe/suporte/clientes` não os entrega (vêm do cadastro, que só a ficha lê); a K3 é só front e a spec manda não mudar contrato por isso. Fica pendente para uma spec que acrescente os dois campos à lista (servidor, `openapi-atendimento.json` e `ClienteDoSuporte` juntos) · implementador
+- 2026-11-29 · Spec K3 · "Dia X de 30": o teste dura 30 dias (constante `DIAS_DO_TESTE`); do dia 26 em diante vai em destaque (cor de aviso e negrito, nunca só cor: o texto diz o dia). Dia 0 ou sem dado vira traço (o "Dia 0" do dossiê era o cliente sem assinatura, G1); acima de 30 diz "Passou dos 30 dias" · implementador
+- 2026-11-29 · Spec K3 · Custo em reais pela cotação da tela Custos (`cotacaoDoDolar()`, padrão R$ 5,50), sem a explicação longa da ficha · implementador
+- 2026-11-29 · Spec K3 · Etiqueta de situação com as variantes `otz-tag` já existentes (ativo = concluído, pendente = andamento, suspenso = erro, encerrado = neutra), em 14 px (`typography-dense`, sem a variante pequena de 12 px) · implementador
+- 2026-11-29 · Spec K3 · Busca e ordenação no navegador sobre a lista carregada; o filtro de situação continua no servidor. Ordens: servidor (atenção primeiro), nome, fim do teste mais perto, custo · implementador
+- 2026-11-29 · Spec K3 · Menu: o grupo "Deu Retorno" (Clientes, Cadastros, Planos e preços, Prévia dos avisos de cobrança, Cores do painel) abre a barra; a divisória fica embaixo dele. "Cores do painel" saiu da Administração. A U3 já tinha criado o grupo; a K3 só moveu a ordem e o item · implementador
+- 2026-11-29 · Spec K3 · Vocabulário só nos textos visíveis (rotas e chaves intactas): "Esperando a equipe", "Conversas (todas)" (rótulo curto "Todas"), "Prévia dos avisos de cobrança" (curto "Avisos"), "atualização" no lugar de "fotografia" na lista e na ficha. O selo `fotografia_falhou` já se chamava "Dados desatualizados" · implementador
+- 2026-11-29 · Spec K3 · Bolhas: o inverso vale para todas as telas que usam o componente de bolha (Atendimento e Conversas): cliente à esquerda, IA e equipe à direita · implementador
+- 2026-11-29 · Spec K3 · Cores do painel da equipe salva ao escolher, como no cliente; se o servidor recusar, a escolha volta à gravada e a mensagem aparece · implementador

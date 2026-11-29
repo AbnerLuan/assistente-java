@@ -303,7 +303,7 @@ export const routes: Routes = [
       {
         // Spec 07; também antes de 'atendimento', pelo mesmo motivo.
         path: 'atendimento/aguardando',
-        title: 'Aguardando colaborador',
+        title: 'Esperando a equipe',
         data: exige({ funcoes: ['atendimento_fila'] }),
         loadComponent: () => import('./atendimento/aguardando.page').then((m) => m.AguardandoPage),
       },
@@ -483,7 +483,7 @@ export const routes: Routes = [
       },
       {
         path: 'equipe/cobranca/previa',
-        title: 'Prévia da régua',
+        title: 'Prévia dos avisos de cobrança',
         data: exige({ master: true }),
         loadComponent: () => import('./equipe/previa-da-regua.page').then((m) => m.PreviaDaReguaPage),
       },

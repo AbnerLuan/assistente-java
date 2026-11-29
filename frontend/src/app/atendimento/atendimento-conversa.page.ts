@@ -376,7 +376,7 @@ interface SituacaoPedido {
             <app-selo-estado [estado]="d.estado" [pequena]="false" />
             @if (d.estado === 'humano' && d.aguardando_humano_desde) {
               <span class="otz-tag otz-tag--externo" data-aguardando>
-                <i class="pi pi-clock" aria-hidden="true"></i>Aguardando colaborador
+                <i class="pi pi-clock" aria-hidden="true"></i>Esperando a equipe
               </span>
             }
             @if (d.bloqueado) {
