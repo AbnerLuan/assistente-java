@@ -54,6 +54,11 @@ desconectar, excluir, modo (com sombra), limites, comandos e contatos. A aba Con
 registrar a diferença; o resultado esperado é uma fonte só (a que o cliente usa), com os registros da outra migrados, e a exclusão por titular só da equipe; se os efeitos forem
 diferentes de propósito, manter as duas com nomes que digam a diferença. Ações destrutivas (desconectar, excluir) só da equipe, com confirmação e auditoria.
 
+**O3 — o que foi feito (29/11, branch `spec-o3-pagina-do-numero`):**
+- **Lista "IA não responde" (comparação feita):** as duas tabelas ficam, sem migrar registro, porque os efeitos são diferentes de propósito. `contato_ignorado` (V35) é **"Não é cliente"**: a IA não responde, a conversa fica livre para a equipe e o contato fica fora das métricas, da retomada e do envio em massa. `bloqueio_contato` (V1) é **"Pediu para não ser atendido"**: silencia a conversa e é a lista de supressão que a exclusão por titular mantém. Uma tela só (`NumerosIgnorados`) mostra os dois tipos, igual na etapa "Números ignorados" do cliente e na aba Contatos da equipe; o cliente mexe só em "Não é cliente" e vê o outro em leitura; bloquear e desbloquear são da equipe.
+- **Servidor:** (a) a exclusão por titular apaga a linha de `contato_ignorado`; (b) `ia_responde` na configuração da conversa exige `atendimento_bloqueios` editar; (c) a recuperação na subida não recria "esperando a equipe" nem pedido para contato ignorado; (d) o bloqueio casa com e sem o nono dígito (`ContatosIgnorados.chaveSql`). Sem rota nova, sem migração.
+- **Página:** `AbaConexao` é um componente só (cliente: estado, QR, reconectar, termo, próximo passo; equipe: soma glossário, ativar/desativar, desconectar, excluir). A equipe abre "WhatsApp e IA" pela ficha (o "ver como" da F4) e vê todas as abas em `/cliente/whatsapp/numero/:numeroId`.
+
 ### O4 — Conversas, Esperando e Indicadores
 Ficha › **Conversas** (Atendimento no contexto do cliente, com o filtro "Esperando a equipe"). Menu geral › **Esperando a equipe (todos os clientes)**: uma fila só, com o nome do
 cliente em cada linha, só contagens e nomes de contato, abrindo a conversa na ficha. Ficha › **Indicadores** (a Visão geral no contexto do cliente; "Saúde do sistema" só na
@@ -109,6 +114,8 @@ Administração › Logs. Administração › Logs e Auditoria ganham o filtro "
   `/api/eu` e `catalogo-python.json` com o rótulo novo.
 - **CAO.T, CAO2.1, CAO3.2, CAO4.1, CAO5.x, CAO6.1** → integração com PostgreSQL (dois clientes, papéis diferentes, sessão de acesso da equipe), mais o inventário de rotas entre
   clientes (`isolamento/rotas-entre-clientes.json`).
+- **CAO3.1** → `numeros/numero/spec-o3-pagina-do-numero.spec.ts` (Meu WhatsApp só com a Conexão e sem ações destrutivas, componente único, "ver como" com o atalho e todas as abas, rotas, lista "IA não responde" com os dois tipos), mais os specs de Meu WhatsApp (G1, I4, W4, Q3, Q4) e das abas, que seguem verdes sobre o componente único.
+- **CAO3.2, CAO.T (O3)** → `cliente/OperacaoDoNumeroSoDaEquipeTest` (PostgreSQL, dois clientes, 403 por rota, equipe em modo editar e ver, auditoria) e os testes do servidor da O3: `RecuperacaoComContatoIgnoradoTest`, `BloqueioEListaDaIaTest`, `BloqueioNaLinhaDaConversaTest`, `BloqueioNoSemRespostaTest` e `IgnoradosDaIaRotasTest` (`ia_responde` com `atendimento_bloqueios`).
 - O resto → specs do Angular por aba.
 
 ## Verificação ponta a ponta

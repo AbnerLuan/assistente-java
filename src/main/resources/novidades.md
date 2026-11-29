@@ -1,5 +1,12 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Uma página só para o número do WhatsApp
+- Para: clientes e equipe
+- Em "Meu WhatsApp" o cliente continua vendo o estado do número, o código para conectar e o termo; a equipe, na ficha do cliente, abre "WhatsApp e IA" com todas as abas do número, inclusive desconectar, excluir e limites.
+- A lista "IA não responde" ficou igual nos dois lados, com dois tipos: "Não é cliente" (colegas, família, fornecedores; o cliente adiciona e remove) e "Pediu para não ser atendido" (só a equipe bloqueia e desbloqueia).
+- Mudar "IA responde" numa conversa agora exige a permissão das listas, e o contato bloqueado vale com ou sem o nono dígito.
+- O que fazer: nada.
+
 ## 2026-11-29 — Menu da equipe: demonstração e Conversas (técnico)
 - Para: equipe
 - No menu, os itens que operam a conta de demonstração (Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Conversas) ficam agrupados sob "Deu Retorno (demonstração)", e a lista de Clientes mostra essa conta com esse nome.
