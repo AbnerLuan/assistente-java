@@ -43,6 +43,7 @@ const PAINEL: PainelDoCliente = {
   modo: 'cliente',
   cliente: { nome: 'Clínica Exemplo', nome_exibicao: null, tem_logo: false },
   responsavel: true,
+  menu: ['inicio', 'conversas', 'configurar', 'whatsapp'],
   primeiros_passos: [
     { passo: 'termo', feito: null },
     { passo: 'conectar', feito: true },
@@ -407,6 +408,15 @@ describe('U2: primeira experiência', () => {
     fixture.destroy();
   });
 
+  it('CAU2.1: a recepção (sem Meu WhatsApp nem Configurar a IA no menu) não vê botão que leva a tela que ela não tem', async () => {
+    preparar({ ...PASSOS_NOVOS, responsavel: false, menu: ['inicio', 'conversas'] });
+    const { el, fixture } = await abrirInicio(SEM_CONVERSA);
+    const botoes = Array.from(el.querySelectorAll('[data-acao-do-passo]')) as HTMLElement[];
+    expect(botoes.map((b) => texto(b))).toEqual(['Como testar']);
+    expect(el.querySelector('[data-passo] a[href]')).toBeNull();
+    fixture.destroy();
+  });
+
   it('o passo "Como testar" abre a instrução na própria tela', async () => {
     preparar(PASSOS_NOVOS);
     const { el, fixture } = await abrirInicio(SEM_CONVERSA);
@@ -452,6 +462,14 @@ describe('U2: primeira experiência', () => {
     const botao = el.querySelector('[data-destaque] [data-definir-horario]') as HTMLAnchorElement;
     expect(texto(botao)).toBe('Definir horário');
     expect(botao.getAttribute('href')).toBe('/cliente/configurar?passo=3');
+    fixture.destroy();
+  });
+
+  it('CAU2.4: sem "configurar" no menu o destaque não tem o botão "Definir horário"', async () => {
+    preparar({ ...PAINEL, menu: ['inicio'], primeiros_passos: null });
+    const { el, fixture } = await abrirInicio({ ...INICIO, fora_do_horario: null });
+    expect(el.querySelector('[data-sem-horario]')).not.toBeNull();
+    expect(el.querySelector('[data-definir-horario]')).toBeNull();
     fixture.destroy();
   });
 
@@ -513,6 +531,34 @@ describe('U2: Conversas vazia', () => {
     );
     expect(el.querySelector('[data-conectar-whatsapp]')).toBeNull();
     expect(el.querySelector('[role="group"]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('recepção (sem Meu WhatsApp no menu): não pede os números e o vazio é o neutro', async () => {
+    preparar({ ...PAINEL, menu: ['inicio', 'conversas'] });
+    const fixture = TestBed.createComponent(ConversasPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.expectNone((r) => r.url === '/api/numeros');
+    http.expectOne((r) => r.url === '/api/atendimento/conversas').flush([]);
+    await estabilizar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(texto(el.querySelector('[data-tudo-certo]'))).toBe('Assim que um cliente escrever, a conversa aparece aqui.');
+    expect(el.querySelector('[data-conectar-whatsapp]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('erro ao ler os números (500) não conclui "sem WhatsApp": vazio neutro', async () => {
+    preparar({ ...PAINEL, menu: ['inicio', 'conversas', 'whatsapp'] });
+    const fixture = TestBed.createComponent(ConversasPage);
+    fixture.detectChanges();
+    await estabilizar(fixture, 2);
+    http.match((r) => r.url === '/api/numeros').forEach((r) => r.flush({ detail: 'erro' }, { status: 500, statusText: 'x' }));
+    http.expectOne((r) => r.url === '/api/atendimento/conversas').flush([]);
+    await estabilizar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-tudo-certo]')).not.toBeNull();
+    expect(el.querySelector('[data-conectar-whatsapp]')).toBeNull();
     fixture.destroy();
   });
 

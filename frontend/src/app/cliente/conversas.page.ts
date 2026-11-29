@@ -145,9 +145,14 @@ export class ConversasPage implements OnInit {
   protected readonly mostrarFiltros = computed(
     () => this.servico.lista().length > 0 || this.filtroAtivo() || !!this.servico.erro(),
   );
-  // Sem número conectado (lista lida, nenhum conectado): o vazio manda conectar
+  // Sem número conectado (lista lida, nenhum conectado): o vazio manda conectar. Sem o item "Meu WhatsApp" no menu (recepção)
+  // a pessoa não vê os números, e com erro na leitura não se sabe: nos dois casos o vazio é o neutro.
   protected readonly semWhatsapp = computed(
-    () => !this.numeros.carregando() && !this.numeros.lista().some((n) => n.status === 'conectado'),
+    () =>
+      this.painel.temNoMenu('whatsapp') &&
+      !this.numeros.carregando() &&
+      !this.numeros.erro() &&
+      !this.numeros.lista().some((n) => n.status === 'conectado'),
   );
 
   constructor() {
@@ -182,7 +187,7 @@ export class ConversasPage implements OnInit {
     TAG_DA_SITUACAO[situacaoDaConversa(c)];
 
   ngOnInit(): void {
-    this.numeros.carregar();
+    if (this.painel.temNoMenu('whatsapp')) this.numeros.carregar();
     this.servico.filtro.set({ numeroId: null, estado: null, busca: '' });
     this.servico.carregar();
     interval(INTERVALO_ATENDIMENTO_MS)

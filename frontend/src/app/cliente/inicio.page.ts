@@ -172,6 +172,7 @@ export function fraseDoDestaque(n: number): string {
               </span>
               @if (p.feito !== true) {
                 @if (destino(p.passo); as rota) {
+                  @if (temNoMenuDe(p.passo)) {
                   <a
                     class="otz-botao cliente-alvo"
                     [class.otz-botao--secundario]="p.passo !== proximo()"
@@ -179,6 +180,7 @@ export function fraseDoDestaque(n: number): string {
                     data-acao-do-passo
                     >{{ texto(p.passo).botao }}</a
                   >
+                  }
                 } @else {
                   <button
                     type="button"
@@ -302,6 +304,11 @@ export class InicioPage {
     this.dispensado() ? null : (this.painel.painel()?.primeiros_passos ?? null),
   );
   protected readonly texto = (passo: PassoDoInicio['passo']) => TEXTO_DOS_PASSOS[passo];
+  // O botão só aparece se a pessoa tem a tela de destino no menu (a recepção não tem Meu WhatsApp nem Configurar a IA)
+  protected temNoMenuDe(passo: PassoDoInicio['passo']): boolean {
+    const destino = DESTINO_DOS_PASSOS[passo];
+    return !destino || this.painel.temNoMenu(destino === '/cliente/whatsapp' ? 'whatsapp' : 'configurar');
+  }
   protected readonly textoComoTestar = COMO_TESTAR;
   protected readonly comparacaoComAnterior = comparacaoComAnterior;
   protected readonly comparacaoDoTempo = comparacaoDoTempo;
