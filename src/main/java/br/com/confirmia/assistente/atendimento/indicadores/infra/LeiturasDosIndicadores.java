@@ -24,7 +24,12 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 @NoPerfilAtendimento
 public class LeiturasDosIndicadores {
 
-	public record Msg(long id, String papel, MomentoDoBanco em) {
+	/** {@code autorNome}: quem escreveu, só nas mensagens do atendente (a conta "por atendente" do painel do cliente, spec O, O4). */
+	public record Msg(long id, String papel, MomentoDoBanco em, @Nullable String autorNome) {
+
+		public Msg(long id, String papel, MomentoDoBanco em) {
+			this(id, papel, em, null);
+		}
 	}
 
 	public record Evento(String tipo, String para, String origem, String dadosJson, MomentoDoBanco em) {
@@ -60,14 +65,14 @@ public class LeiturasDosIndicadores {
 			params.add(numeroId);
 		}
 		var porConversa = new LinkedHashMap<Long, List<Msg>>();
-		jdbc.sql("SELECT m.id, m.conversa_id, m.papel, m.criado_em FROM mensagem m "
+		jdbc.sql("SELECT m.id, m.conversa_id, m.papel, m.autor_nome, m.criado_em FROM mensagem m "
 				+ "JOIN atendimento_conversa a ON a.conversa_id = m.conversa_id JOIN conversa c ON c.id = m.conversa_id "
 				+ "WHERE m.criado_em >= ? AND m.criado_em < ? AND " + ContatosIgnorados.semIgnorados("c") + filtro + " ORDER BY m.conversa_id, m.id")
 				.params(params).query((rs, i) -> {
 					MomentoDoBanco em = MomentoDoBanco.ler(rs.getString("criado_em"));
 					if (em != null) {
 						porConversa.computeIfAbsent(rs.getLong("conversa_id"), k -> new ArrayList<>())
-								.add(new Msg(rs.getLong("id"), rs.getString("papel"), em));
+								.add(new Msg(rs.getLong("id"), rs.getString("papel"), em, rs.getString("autor_nome")));
 					}
 					return null;
 				}).list();

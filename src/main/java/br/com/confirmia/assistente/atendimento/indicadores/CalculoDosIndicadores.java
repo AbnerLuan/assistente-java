@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
@@ -50,8 +51,26 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 public class CalculoDosIndicadores {
 
 	static final int SEM_RESPOSTA_MIN = SemRespostaAgora.SEM_RESPOSTA_MIN;
+	/** O nome de quem respondeu pelo número sem dizer quem era (a mensagem do atendente sem {@code autor_nome}). */
+	static final String SEM_IDENTIFICACAO = "Sem identificação";
 
 	private record Cel(LocalDate dia, long numeroId) {
+	}
+
+	/** Quanto a IA resolveu sozinha: se ela estava ligada, as conversas atendidas com ela e as que ela resolveu sem passar para a equipe. */
+	record ResolvidasPelaIa(boolean ligada, int conversas, int resolvidas) {
+
+		@Nullable
+		Double taxa() {
+			return conversas == 0 ? null : ArredondamentoDoPython.round((double) resolvidas / conversas, 4);
+		}
+	}
+
+	/** O que um atendente respondeu: as conversas e o tempo da primeira resposta de cada rodada (spec O, O4, "por atendente" do painel do cliente). */
+	static final class DoAtendente {
+
+		final Set<Long> conversas = new HashSet<>();
+		final List<Double> tempos = new ArrayList<>();
 	}
 
 	/** O que se soma num dia de um número (a linha do CSV); os totais juntam as células. */
@@ -74,6 +93,7 @@ public class CalculoDosIndicadores {
 		final List<Double> esperas = new ArrayList<>();
 		int transferenciasSemResposta;
 		int transferenciasComRealerta;
+		final Map<String, DoAtendente> atendentes = new LinkedHashMap<>();
 
 		void somar(Celula o) {
 			conversas.addAll(o.conversas);
@@ -93,6 +113,11 @@ public class CalculoDosIndicadores {
 			esperas.addAll(o.esperas);
 			transferenciasSemResposta += o.transferenciasSemResposta;
 			transferenciasComRealerta += o.transferenciasComRealerta;
+			o.atendentes.forEach((nome, a) -> {
+				var meu = atendentes.computeIfAbsent(nome, k -> new DoAtendente());
+				meu.conversas.addAll(a.conversas);
+				meu.tempos.addAll(a.tempos);
+			});
 		}
 
 		int totalDeTransferencias() {
@@ -305,12 +330,27 @@ public class CalculoDosIndicadores {
 		private void mensagensDaConversa(ConversaLinha conversa, List<Msg> lista, List<Pedido> pedidosDela) {
 			long numero = conversa.numeroId();
 			Predicate<ZonedDateTime> dentro = horarios.get(numero);
+			// Por atendente: quanto o cliente esperou, desde a última mensagem dele, pela primeira mensagem de uma pessoa da equipe (a IA no meio não zera a espera)
+			Msg ultimaDoCliente = null;
+			boolean pessoaJaRespondeu = false;
 			for (Msg m : lista) {
-				if ("user".equals(m.papel()) && noPeriodo(m.em())) {
-					Celula celula = celula(m.em().data(), numero);
-					celula.mensagens++;
-					celula.conversas.add(conversa.id());
-					mapa[m.em().local().getDayOfWeek().getValue() - 1][m.em().local().getHour()]++;
+				if ("user".equals(m.papel())) {
+					ultimaDoCliente = m;
+					pessoaJaRespondeu = false;
+					if (noPeriodo(m.em())) {
+						Celula celula = celula(m.em().data(), numero);
+						celula.mensagens++;
+						celula.conversas.add(conversa.id());
+						mapa[m.em().local().getDayOfWeek().getValue() - 1][m.em().local().getHour()]++;
+					}
+				}
+				else if ("atendente".equals(m.papel()) && noPeriodo(m.em())) {
+					var doAtendente = celula(m.em().data(), numero).atendentes.computeIfAbsent(nomeDoAtendente(m), k -> new DoAtendente());
+					doAtendente.conversas.add(conversa.id());
+					if (ultimaDoCliente != null && !pessoaJaRespondeu) {
+						doAtendente.tempos.add(segundos(ultimaDoCliente.em(), m.em()));
+					}
+					pessoaJaRespondeu = true;
 				}
 			}
 			// Rodadas: a que já vinha de antes do período (a mensagem anterior é do cliente) não conta
@@ -383,6 +423,11 @@ public class CalculoDosIndicadores {
 			}
 		}
 
+		private static String nomeDoAtendente(Msg resposta) {
+			String nome = resposta.autorNome() == null ? "" : resposta.autorNome().strip();
+			return nome.isEmpty() ? SEM_IDENTIFICACAO : nome;
+		}
+
 		private double segundos(MomentoDoBanco de, MomentoDoBanco ate) {
 			return Math.max(0.0, (double) (ate.emMicros() - de.emMicros()) / 1_000_000.0);
 		}
@@ -444,6 +489,16 @@ public class CalculoDosIndicadores {
 				saida.add(d);
 			}
 			return saida;
+		}
+
+		/** A conta de quanto a IA resolveu sozinha no período (a mesma que {@code totais} põe em {@code ia}). */
+		ResolvidasPelaIa resolvidasPelaIa() {
+			return new ResolvidasPelaIa(iaLigada, baseIa, resolvidas);
+		}
+
+		/** Todas as células do período somadas (o que o painel do cliente lê). */
+		Celula total() {
+			return juntar(celulas.values().stream());
 		}
 
 		Celula celulaDe(LocalDate dia, long numero) {

@@ -37,6 +37,10 @@ class GoldenAtendimentoTest extends GoldenBase {
 		m.put(A + "/comandos", A + "/comandos");
 		m.put("/api/cliente/inicio", "/api/cliente/inicio");
 		m.put("/api/cliente/painel", "/api/cliente/painel");
+		// Spec O, O4: os indicadores do painel do cliente, o CSV e o por atendente (o dono do golden é o responsável)
+		m.put("/api/cliente/indicadores", "/api/cliente/indicadores");
+		m.put("/api/cliente/indicadores.csv", "/api/cliente/indicadores.csv");
+		m.put("/api/cliente/indicadores/por-atendente", "/api/cliente/indicadores/por-atendente");
 		m.put(A + "/conversas", A + "/conversas");
 		m.put(A + "/conversas/{conversa_id}", A + "/conversas/1");
 		m.put(A + "/conversas/{conversa_id}/mensagens", A + "/conversas/1/mensagens");
@@ -243,6 +247,8 @@ class GoldenAtendimentoTest extends GoldenBase {
 		for (String rota : new String[]{"GET /api/equipe/acesso-atual", "DELETE /api/equipe/acesso-atual", "POST /api/equipe/acesso-atual/editar"}) {
 			m.put(rota, "rota nova do suporte (spec S, S3), só da equipe em acesso ao cliente, com prazo e id gerados: coberta por AcessoAtualTest");
 		}
+		m.put("GET /api/equipe/esperando",
+				"rota nova da O4, só da equipe, lê cada cliente da camada da equipe e não tem comportamento do Python para comparar: coberta por EsperandoEntreClientesTest");
 		return m;
 	}
 }

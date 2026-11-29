@@ -46,7 +46,10 @@ class PermissoesDosIndicadoresTest extends BaseDosIndicadores {
 		assertThat(f.niveis()).containsExactly("ver");
 		assertThat(f.ver()).containsExactlyInAnyOrder(new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores"),
 				new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores/sem-resposta"),
-				new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores.csv"), new CatalogoDePermissoes.Rota("GET", "/api/cliente/inicio"));
+				new CatalogoDePermissoes.Rota("GET", "/api/atendimento/indicadores.csv"), new CatalogoDePermissoes.Rota("GET", "/api/cliente/inicio"),
+				// Spec O, O4: os indicadores do painel do cliente
+				new CatalogoDePermissoes.Rota("GET", "/api/cliente/indicadores"), new CatalogoDePermissoes.Rota("GET", "/api/cliente/indicadores.csv"),
+				new CatalogoDePermissoes.Rota("GET", "/api/cliente/indicadores/por-atendente"));
 		assertThat(f.editar()).isEmpty();
 	}
 
