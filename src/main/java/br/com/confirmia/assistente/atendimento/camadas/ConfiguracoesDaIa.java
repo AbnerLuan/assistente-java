@@ -27,6 +27,7 @@ import br.com.confirmia.assistente.base.equipe.ia.EdicaoDasCamadas.VersaoDasRegr
 import br.com.confirmia.assistente.base.equipe.ia.EdicaoDasCamadas.VersaoDoModelo;
 import br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas;
 import br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar;
+import br.com.confirmia.assistente.base.equipe.PermissoesDaEquipe;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 import br.com.confirmia.assistente.painel.ClienteAnthropicModelos;
 import br.com.confirmia.assistente.painel.Modelo;
@@ -38,7 +39,7 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Configurações › IA da equipe (spec I2): o que as três abas mostram e fazem sobre as camadas da I1. Regras fixas e modelos de segmento têm rascunho, prévia, publicação com
  * motivo, histórico e "voltar para a versão N" (que publica uma versão nova igual à escolhida); os ajustes padrão são publicados direto, também com motivo e histórico. Só o
- * administrador (o membro de papel {@code dono}) grava e publica ({@code 403 "administrador"}); os demais membros veem. Todo o SQL é de {@link EdicaoDasCamadas} e
+ * administrador (o membro de papel {@code dono}, ou o membro com "pode publicar a IA" ligada pelo dono, V38) grava e publica ({@code 403 "administrador"}); os demais membros veem. Todo o SQL é de {@link EdicaoDasCamadas} e
  * {@link PublicacaoDasCamadas}.
  *
  * <p>Os ajustes padrão moram numa linha de {@code equipe.ia_modelo_segmento_versao} com a chave reservada {@link #SEGMENTO_DOS_AJUSTES}: não é segmento (nenhum número
@@ -91,10 +92,11 @@ public class ConfiguracoesDaIa {
 	private final ClienteAnthropicModelos modelos;
 	private final RegrasDoNicho regrasDoNicho;
 	private final Clock relogio;
+	private final PermissoesDaEquipe permissoes;
 
 	ConfiguracoesDaIa(CamadasDaIa camadas, EdicaoDasCamadas edicao, PublicacaoDasCamadas publicacao, EscolhaDoProvedor provedor,
 			ClienteAnthropicModelos modelos, RegrasDoNicho regrasDoNicho,
-			Clock relogio) {
+			Clock relogio, PermissoesDaEquipe permissoes) {
 		this.camadas = camadas;
 		this.edicao = edicao;
 		this.publicacao = publicacao;
@@ -102,15 +104,17 @@ public class ConfiguracoesDaIa {
 		this.modelos = modelos;
 		this.regrasDoNicho = regrasDoNicho;
 		this.relogio = relogio;
+		this.permissoes = permissoes;
 	}
 
 	// --- quem pode ---
 
-	static boolean administrador(SessaoDaEquipe membro) {
-		return membro.papel() == PapelDaEquipe.DONO;
+	/** Quem grava e publica: o dono, ou o membro a quem o dono ligou "pode publicar a IA" (V38, CAI2.5). */
+	boolean administrador(SessaoDaEquipe membro) {
+		return membro.papel() == PapelDaEquipe.DONO || permissoes.podePublicarIa(membro.membroId());
 	}
 
-	static void exigirAdministrador(SessaoDaEquipe membro) {
+	void exigirAdministrador(SessaoDaEquipe membro) {
 		if (!administrador(membro)) {
 			throw new ErroHttp(403, ADMINISTRADOR);
 		}

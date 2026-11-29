@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Quem publica a IA
+- Para: equipe
+- O dono da equipe pode deixar outro membro (por exemplo, a Ju) publicar as Configurações da IA. Na tela "Membros da equipe" ele liga ou desliga "Pode publicar a IA", sempre com um motivo; fica registrado quem mudou e quando.
+- Com a chave ligada, o membro grava, publica e volta versões como o dono, e o histórico de cada publicação mostra quem a fez. Desligada (o padrão), ele só lê.
+- O que fazer: ligar a chave só para quem vai cuidar das regras e modelos.
+
 ## 2026-11-29 — Cadastro mais curto e base da IA por seções
 - Para: clientes e equipe
 - O cadastro não pede mais serviços e perguntas frequentes. Depois de conectar o WhatsApp, o Início leva a "Contar à IA sobre o seu negócio", onde a base é escrita por seções (serviços e preços, perguntas frequentes, endereço, formas de pagamento e outras informações).
