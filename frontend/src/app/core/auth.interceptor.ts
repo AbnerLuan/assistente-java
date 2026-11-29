@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { TOKEN_DO_CONTEXTO } from './token-do-contexto';
 import { AuthService, MOTIVO_SESSAO, URL_TROCAR_PASSE, voltaInterna } from './auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -20,13 +21,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       () => new HttpErrorResponse({ url: req.url, status: 0, statusText: 'Acesso encerrado' }),
     );
   }
-  const token = auth.token();
+  // Spec O, O2: o pedido da aba de um cliente na ficha leva o token do acesso (F4) e nunca derruba a sessão da equipe
+  const doContexto = req.context.get(TOKEN_DO_CONTEXTO);
+  const token = doContexto ?? auth.token();
 
   const pedido =
     token && !ehLogin ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   return next(pedido).pipe(
     catchError((erro: unknown) => {
+      if (doContexto) return throwError(() => erro);
       // 401 no login é senha errada, não sessão expirada: quem trata é a tela de login.
       if (erro instanceof HttpErrorResponse && erro.status === 401 && !ehLogin && auth.emModoAcesso()) {
         // O acesso venceu ou foi encerrado: a faixa diz "Acesso encerrado"; nada de login, e o storage da outra aba não é tocado

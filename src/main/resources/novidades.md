@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Qualidade da IA na ficha do cliente
+- Para: equipe
+- A ficha de cada cliente ganhou abas. Em "Qualidade da IA" aparecem as sugestões da IA daquele cliente: o que a IA faria, o que a pessoa respondeu, a avaliação (Boa, Aceitável ou Ruim) e a nota, com filtro por número e por período, e o resumo da semana.
+- A aba abre um acesso só de leitura ao cliente, registrado na auditoria dele. Para avaliar sugestões ou ligar e desligar o modo acompanhado de um número, é preciso passar a editar, com um motivo.
+- O que fazer: nada; use a aba "Qualidade da IA" na ficha em vez da tela de Sugestões da IA do menu quando o assunto for um cliente que não é a demonstração.
+
 ## 2026-11-29 — Menu da equipe: demonstração e Conversas (técnico)
 - Para: equipe
 - No menu, os itens que operam a conta de demonstração (Visão geral, Números, Atendimento, Esperando a equipe, Sugestões da IA e Conversas) ficam agrupados sob "Deu Retorno (demonstração)", e a lista de Clientes mostra essa conta com esse nome.
