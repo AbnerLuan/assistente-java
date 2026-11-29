@@ -64,10 +64,11 @@ class AtendimentoDoClienteController {
 
 	/**
 	 * Spec I, I4: as respostas do cadastro de antes (serviços, perguntas e o horário em texto) aparecem nas seções vazias da base, para a pessoa conferir e salvar; nada é gravado na
-	 * leitura e o que já está escrito nunca é trocado. O horário só entra enquanto não há grade de horários.
+	 * leitura e o que já está escrito nunca é trocado. {@code base_sugerida} marca a resposta com texto sugerido (a tela mostra "confira e salve"); depois da primeira gravação do cliente nada é sugerido. O horário só entra enquanto não há grade de horários.
 	 */
 	private Map<String, Object> comRespostasDoCadastro(Map<String, Object> saida) {
-		var respostas = formulario.ler().respostas();
+		// Só enquanto o cliente nunca salvou Configurar a IA: seção apagada e salva depois não volta
+		var respostas = painel.jaRevisouAIa() ? Map.<String, String>of() : formulario.ler().respostas();
 		if (respostas.isEmpty()) {
 			return saida;
 		}
@@ -80,6 +81,7 @@ class AtendimentoDoClienteController {
 				respostas.get(FormularioDeAtivacao.HORARIO), haGrade);
 		if (semeada != null && !semeada.equals(base)) {
 			saida.put("informacoes", semeada);
+			saida.put("base_sugerida", true);
 		}
 		return saida;
 	}

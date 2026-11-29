@@ -120,9 +120,13 @@ describe('Base da IA em seções (spec I, I4)', () => {
   });
 
   it('CAI4.3: a etapa mostra as cinco seções com exemplo como dica (placeholder), contador e o aviso de que sem serviços a IA não responde', async () => {
-    preparar([{ passo: 'instrucoes', feito: true }]);
+    preparar([
+      { passo: 'base', feito: false },
+      { passo: 'instrucoes', feito: true },
+    ]);
     const { el, fixture } = await abrirConfigurar(CONFIG);
-    (el.querySelector('[data-etapa="sabe"]') as HTMLElement).click();
+    // a base ainda sem serviços deixa a configuração guiada: o "Continuar" leva à etapa "O que a IA sabe"
+    (el.querySelector('[data-continuar]') as HTMLElement).click();
     await estabilizar(fixture);
     const secoes = Array.from(el.querySelectorAll('[data-secao]')).map((s) => s.getAttribute('data-secao'));
     expect(secoes).toEqual(['servicos', 'perguntas', 'endereco', 'pagamento', 'outras']);
@@ -134,7 +138,55 @@ describe('Base da IA em seções (spec I, I4)', () => {
     digitar(el, '#cfg-secao-servicos', 'Limpeza de pele: R$ 150');
     await estabilizar(fixture);
     expect(texto(el.querySelector('[data-secao="servicos"] [data-contador]'))).toBe('23/5000');
-    expect(el.querySelector('[data-sem-servicos]')).toBeNull();
+    // o aviso segue o estado do servidor (o passo "base" do painel), não o que está digitado
+    expect(el.querySelector('[data-sem-servicos]')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('CAI4.2: base sugerida pelo cadastro: a etapa conta como não salva, avisa "Confira e salve" e a resposta do PUT de outra etapa não apaga o texto', async () => {
+    preparar([{ passo: 'instrucoes', feito: true }]);
+    const { el, fixture } = await abrirConfigurar({ ...CONFIG, informacoes: '## Serviços e preços\nLimpeza de pele: R$ 150', base_sugerida: true });
+    (el.querySelector('[data-etapa="sabe"]') as HTMLElement).click();
+    await estabilizar(fixture);
+    expect((el.querySelector('#cfg-secao-servicos') as HTMLTextAreaElement).value).toBe('Limpeza de pele: R$ 150');
+    expect(texto(el.querySelector('[data-base-sugerida]'))).toContain('Confira e salve: a IA só responde depois de salvar');
+    // sugerida = alteração não salva: trocar de etapa pergunta antes
+    (el.querySelector('[data-etapa="horario"]') as HTMLElement).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-troca]')).not.toBeNull();
+    (el.querySelector('[data-troca-descartar]') as HTMLElement).click();
+    await estabilizar(fixture);
+    // descartar não apaga a sugestão: ela continua na tela e continua não salva
+    (el.querySelector('[data-etapa="sabe"]') as HTMLElement).click();
+    await estabilizar(fixture);
+    expect((el.querySelector('#cfg-secao-servicos') as HTMLTextAreaElement).value).toBe('Limpeza de pele: R$ 150');
+    // salvar outra etapa: a resposta do servidor (sem o texto sugerido) não apaga a tela
+    (el.querySelector('[data-etapa="mensagens"]') as HTMLElement).click();
+    await estabilizar(fixture);
+    (el.querySelector('[data-troca-descartar]') as HTMLElement)?.click();
+    await estabilizar(fixture);
+    (el.querySelector('[data-etapa="mensagens"]') as HTMLElement).click();
+    await estabilizar(fixture);
+    (el.querySelector('[data-salvar]') as HTMLElement).click();
+    const r = http.expectOne('/api/cliente/atendimento/7');
+    expect(Object.keys(r.request.body)).not.toContain('informacoes');
+    r.flush({ ...CONFIG, informacoes: '' });
+    await estabilizar(fixture);
+    http.match('/api/cliente/painel').forEach((p) => p.flush(painel([{ passo: 'instrucoes', feito: true }])));
+    await estabilizar(fixture);
+    (el.querySelector('[data-etapa="sabe"]') as HTMLElement).click();
+    await estabilizar(fixture);
+    expect((el.querySelector('#cfg-secao-servicos') as HTMLTextAreaElement).value).toBe('Limpeza de pele: R$ 150');
+    expect(el.querySelector('[data-base-sugerida]')).not.toBeNull();
+    // salvar a etapa: grava o texto e o aviso some
+    (el.querySelector('[data-salvar]') as HTMLElement).click();
+    const r2 = http.expectOne('/api/cliente/atendimento/7');
+    expect(r2.request.body.informacoes).toBe('## Serviços e preços\nLimpeza de pele: R$ 150');
+    r2.flush({ ...CONFIG, informacoes: r2.request.body.informacoes });
+    await estabilizar(fixture);
+    http.match('/api/cliente/painel').forEach((p) => p.flush(painel([])));
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-base-sugerida]')).toBeNull();
     fixture.destroy();
   });
 

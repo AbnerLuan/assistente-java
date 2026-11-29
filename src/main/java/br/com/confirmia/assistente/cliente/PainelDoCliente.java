@@ -160,6 +160,11 @@ public class PainelDoCliente {
 		return new Suporte(numero, "https://wa.me/" + numero + "?text=" + URLEncoder.encode(MENSAGEM_DO_SUPORTE, StandardCharsets.UTF_8));
 	}
 
+	/** O cliente já salvou Configurar a IA alguma vez (spec I, I4: a partir daí as respostas do cadastro não voltam a ser sugeridas na base). */
+	public boolean jaRevisouAIa() {
+		return repositorio.instrucoesRevisadas();
+	}
+
 	/**
 	 * Na primeira vez que a pessoa do cliente salva Configurar a IA, o passo "revisar as instruções" fica feito (D14). A equipe em sessão de acesso editando não conta: o passo é do cliente.
 	 */

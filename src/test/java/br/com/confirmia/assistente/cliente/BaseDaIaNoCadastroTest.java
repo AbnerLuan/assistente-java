@@ -46,6 +46,7 @@ class BaseDaIaNoCadastroTest extends BaseDoPainelDoCliente {
 	@Test
 	void cai42_as_respostas_antigas_aparecem_nas_secoes_vazias_sem_gravar_nada() {
 		base(null);
+		assertThat(corpo(pedirFora("GET", ROTA, token, null)).get("base_sugerida").asBoolean()).isTrue();
 		// sem grade de horários (o número do teste nasce com uma): o horário em texto do cadastro entra em "Outras informações"
 		PostgresDeTeste.compartilhado().semearComoDono(2, "UPDATE atendimento_config SET horario_json = '{}'::jsonb WHERE numero_id = " + NUMERO);
 		assertThat(informacoes()).isEqualTo("## Serviços e preços\nLimpeza de pele: R$ 150\n\n## Perguntas frequentes\nA avaliação é gratuita? Sim.\n\n"
@@ -75,7 +76,8 @@ class BaseDaIaNoCadastroTest extends BaseDoPainelDoCliente {
 		var r = pedirFora("PUT", ROTA, token, "{\"informacoes\":\"" + texto.replace("\n", "\\n") + "\"}");
 		assertThat(status(r)).as(texto(r)).isEqualTo(200);
 		assertThat(comoSuperusuario("SELECT ia_base FROM atendimento_config WHERE numero_id = " + NUMERO)).isEqualTo(texto);
-		// a leitura só acrescenta o que estava vazio (as perguntas e o horário do cadastro): o escrito fica como está
-		assertThat(informacoes()).contains("## Serviços e preços\nLimpeza de pele: R$ 150").contains("## Formas de pagamento\nPix");
+		// depois da primeira gravação do cliente nada é sugerido de novo: a seção apagada e salva não volta
+		assertThat(informacoes()).isEqualTo(texto);
+		assertThat(corpo(pedirFora("GET", ROTA, token, null)).has("base_sugerida")).isFalse();
 	}
 }
