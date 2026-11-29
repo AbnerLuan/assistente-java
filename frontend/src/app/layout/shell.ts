@@ -18,6 +18,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
+import { AtualizacoesService } from '../equipe/atualizacoes.service';
 import { CadastrosAguardandoService } from '../equipe/cadastros-aguardando.service';
 import { AuthService, MOTIVO_RENOVAR, NAVEGAR_PARA_FORA, voltaInterna } from '../core/auth.service';
 import { ROTAS_SO_PESSOAL } from '../core/perfil.guard';
@@ -71,6 +72,8 @@ interface ItemDoMenu {
   master?: boolean;
   // Spec U3 (CAU3.2): mostra quantos cadastros aguardam a aprovação da equipe.
   contadorCadastros?: boolean;
+  // Spec H: o selo "Novo" com quantas atualizações o membro ainda não viu.
+  seloAtualizacoes?: boolean;
   // Spec U3 (CAU3.1): o item só aparece com esta chave ligada em /api/status.recursos; desligada, a tela daria 404 na API.
   recurso?: 'suporte';
 }
@@ -127,6 +130,8 @@ const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true, contadorCadastros: true },
   { rota: '/equipe/planos', rotulo: 'Planos e preços', curto: 'Planos', icone: 'pi-tag', master: true },
   { rota: '/equipe/cobranca/previa', rotulo: 'Prévia dos avisos de cobrança', curto: 'Avisos', icone: 'pi-calendar', master: true },
+  // Spec H: o que mudou no sistema, com o selo "Novo"
+  { rota: '/equipe/atualizacoes', rotulo: 'Atualizações', curto: 'Novidades', icone: 'pi-megaphone', master: true, seloAtualizacoes: true },
   // Spec T2 (K3: junto do bloco da equipe): a paleta do painel da equipe
   { rota: '/equipe/cores', rotulo: 'Cores do painel', curto: 'Cores', icone: 'pi-palette', master: true },
 ];
@@ -515,6 +520,11 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
             {{ cadastros.total() }}
           </span>
         }
+        @if (item.seloAtualizacoes && atualizacoes.novas() > 0) {
+          <span class="otz-tag otz-tag--novo otz-tag--pequena shell__contador" data-contador="atualizacoes" aria-hidden="true">
+            Novo {{ atualizacoes.novas() }}
+          </span>
+        }
         @if (item.contador && aguardando.temFila()) {
           <!-- TODO(design-system): contador no item do menu -->
           <span class="otz-tag otz-tag--erro otz-tag--pequena shell__contador" data-contador="aguardando" aria-hidden="true">
@@ -545,6 +555,7 @@ export class Shell {
   protected readonly euService = inject(EuService);
   protected readonly aguardando = inject(AguardandoService);
   protected readonly cadastros = inject(CadastrosAguardandoService);
+  protected readonly atualizacoes = inject(AtualizacoesService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly tema = inject(TemaService);
@@ -629,6 +640,11 @@ export class Shell {
     effect(() => {
       const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
       untracked(() => this.cadastros.acompanhar(ativo));
+    });
+    // Spec H: o selo "Novo" de Atualizações só existe para a equipe no ATENDIMENTO; ao sair, para.
+    effect(() => {
+      const ativo = this.noAtendimento() && this.euService.eu()?.tipo === 'master';
+      untracked(() => this.atualizacoes.acompanhar(ativo));
     });
     // Spec T2: no ATENDIMENTO o casco da equipe usa a marca Deu Retorno (data-tema no <html>, a paleta da instalação); no PESSOAL o atributo nunca existe. Sai junto com o casco.
     effect(() => {
@@ -746,6 +762,7 @@ export class Shell {
   // O nome vai no aria-label e no title; o da fila leva o número junto.
   protected rotuloDoItem(item: ItemDoMenu): string {
     if (item.contadorCadastros && this.cadastros.temFila()) return `${item.rotulo}: ${this.cadastros.total()}`;
+    if (item.seloAtualizacoes && this.atualizacoes.novas() > 0) return `${item.rotulo}: ${this.atualizacoes.novas()} nova(s)`;
     return item.contador && this.aguardando.temFila() ? `${item.rotulo}: ${this.aguardando.total()}` : item.rotulo;
   }
 

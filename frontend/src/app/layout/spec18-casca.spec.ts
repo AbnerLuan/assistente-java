@@ -149,6 +149,7 @@ const DEU_RETORNO = [
   ['Cadastros', '/equipe/cadastros', 'pi-inbox'],
   ['Planos e preços', '/equipe/planos', 'pi-tag'],
   ['Prévia dos avisos de cobrança', '/equipe/cobranca/previa', 'pi-calendar'],
+  ['Atualizações', '/equipe/atualizacoes', 'pi-megaphone'],
   ['Cores do painel', '/equipe/cores', 'pi-palette'],
 ];
 const ADMINISTRACAO = [
@@ -163,6 +164,8 @@ beforeEach(() => configurar());
 afterEach(() => {
   // Spec T2: a equipe (master) no ATENDIMENTO lê a paleta da instalação; aqui não interessa
   http.match('/api/equipe/tema');
+  // Spec H: a equipe (master) no ATENDIMENTO consulta as atualizações para o selo do menu
+  http.match('/api/equipe/atualizacoes');
   http.verify();
   localStorage.clear();
 });
@@ -659,6 +662,7 @@ describe('Spec 18: conteúdo das telas ainda não migradas', () => {
       '/docs',
       // Spec T2: as telas da equipe já são do design system (sem o texto fixo do legado, que ficava ilegível no escuro)
       '/equipe/cores',
+      '/equipe/atualizacoes',
       '/equipe/clientes',
       '/equipe/clientes/novo',
       '/equipe/cadastros',
@@ -737,8 +741,8 @@ describe('Spec 18: casca sem pedidos próprios', () => {
     const f = await abrir(status('ATENDIMENTO'));
     falso.status.set(status('PESSOAL'));
     await estabilizar(f);
-    // Spec T2: a equipe (master) no ATENDIMENTO lê só a paleta da instalação
-    expect(http.match(() => true).map((r) => r.request.url)).toEqual(['/api/equipe/tema']);
+    // Spec T2 e H: a equipe (master) no ATENDIMENTO lê só a paleta da instalação e as atualizações (selo do menu)
+    expect(http.match(() => true).map((r) => r.request.url).sort()).toEqual(['/api/equipe/atualizacoes', '/api/equipe/tema']);
     f.destroy();
   });
 });

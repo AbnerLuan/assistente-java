@@ -1270,6 +1270,20 @@ export interface ResumoDoCadastro {
   abaixo_do_criterio: boolean;
 }
 
+// Spec H: GET /api/equipe/atualizacoes, do novidades.md da imagem (a mais recente primeiro). `data` é AAAA-MM-DD.
+export interface AtualizacaoDoSistema {
+  data: string;
+  titulo: string;
+  para: ('clientes' | 'equipe')[];
+  linhas: string[];
+  o_que_fazer: string | null;
+  pr: number | null;
+}
+
+export interface ListaDeAtualizacoes {
+  atualizacoes: AtualizacaoDoSistema[];
+}
+
 export interface FilaDeCadastros {
   aprovados_na_semana: number;
   cadastros: ResumoDoCadastro[];
