@@ -193,6 +193,20 @@ describe('Ativação (Q2)', () => {
     expect(navegar).toHaveBeenCalledWith('/conta/aguardando');
   });
 
+  it('CAN.3: o passo 1 diz "Nome do negócio" e, com mais de um segmento, o passo 2 pergunta "Segmento" (chaves intactas)', async () => {
+    const { f, el } = abrir('rascunho', PASSO1);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    expect(el.querySelector('label[for="campo-nome_da_clinica"]')?.textContent).toContain('Nome do negócio');
+    expect(el.querySelector('[data-campo="nome_da_clinica"]')).not.toBeNull();
+    (f.componentInstance as unknown as { nichos: string[] }).nichos = ['estetica', 'outro'];
+    await submeter(f);
+    http.expectOne('/api/conta/ativacao').flush(formulario('rascunho'));
+    f.detectChanges();
+    expect(el.querySelector('label[for="campo-nicho"]')?.textContent).toContain('Segmento');
+    expect(el.querySelector('[data-campo="nicho"]')).not.toBeNull();
+    expect(el.textContent).not.toMatch(/clínica/i);
+  });
+
   it('CAQ2.5 nicho único: "Segmento" não aparece; razão social é obrigatória, vem depois do documento e vai como escrita', async () => {
     const { f, el } = abrir('rascunho', PASSO1);
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);

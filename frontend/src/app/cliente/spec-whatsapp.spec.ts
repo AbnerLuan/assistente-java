@@ -220,7 +220,7 @@ describe('Meu WhatsApp: conectar e o QR em tela cheia', () => {
     expect(tela.classList.contains('cliente-qr')).toBe(true);
     expect((el.querySelector('[data-qr]') as HTMLImageElement).getAttribute('src')).toBe('data:image/png;base64,QRINICIAL');
     expect(Array.from(el.querySelectorAll('[data-passos] li')).map((l) => texto(l))).toEqual([
-      'No celular conectado, abra o WhatsApp.',
+      'No celular, abra o WhatsApp.',
       'Toque em Aparelhos conectados.',
       'Toque em Conectar um aparelho.',
       'Aponte a câmera para este código.',

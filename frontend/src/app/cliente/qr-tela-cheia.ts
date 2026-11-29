@@ -17,7 +17,7 @@ type Fase = 'aguardando' | 'esgotado' | 'conectado';
     <div class="cliente-qr" role="dialog" aria-modal="true" aria-labelledby="qr-cliente-titulo" data-qr-tela>
       <h2 class="otz-secao__titulo" id="qr-cliente-titulo">Conectar o seu WhatsApp</h2>
       <ol class="cliente-qr__passos" data-passos>
-        <li>No celular conectado, abra o WhatsApp.</li>
+        <li>No celular, abra o WhatsApp.</li>
         <li>Toque em Aparelhos conectados.</li>
         <li>Toque em Conectar um aparelho.</li>
         <li>Aponte a câmera para este código.</li>

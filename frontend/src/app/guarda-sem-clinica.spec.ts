@@ -7,9 +7,12 @@
 // termos moram no backend (src/main/resources/nichos e termos), fora do painel.
 const EXCECOES: Record<string, string> = {};
 
-// Com acento é sempre prosa. Sem acento só vale em maiúscula ("Clinica") ou em e-mail de exemplo: minúscula é identificador.
-const COM_ACENTO = /clínicas?/i;
-const SEM_ACENTO = /\bClinicas?\b|@[\w.-]*clinica|suaclinica/;
+// Qualquer grafia (clínica, Clinica, CLINICA) em texto é violação. Identificador não é: a palavra colada em outras
+// (nomeDaClinica, nome_da_clinica, data-clinica, relatorio-clinica) ou, sozinha em minúscula, nos poucos lugares de código
+// abaixo (campo da API, atributo data-secao). A regra é de identificador, não de caixa: "Clinica" e "CLINICA" sozinhas falham.
+const GRAFIA = /cl[ií]nicas?/gi;
+const COLADA = /[A-Za-z0-9_-]/;
+const SOZINHA_DE_CODIGO = [/\.clinica\b/, /^\s*clinica\??:/, /data-secao="clinica"/];
 
 function semComentario(linha: string): string {
   const t = linha.trim();
@@ -21,7 +24,19 @@ export function violacoes(nome: string, fonte: string): string[] {
   const achados: string[] = [];
   fonte.split(/\r?\n/).forEach((linha, i) => {
     const l = semComentario(linha);
-    if (COM_ACENTO.test(l) || SEM_ACENTO.test(l)) achados.push(`${nome}:${i + 1}: ${linha.trim()}`);
+    for (const m of l.matchAll(GRAFIA)) {
+      const ini = m.index ?? 0;
+      const antes = l[ini - 1] ?? '';
+      const depois = l[ini + m[0].length] ?? '';
+      const colada = COLADA.test(antes) || COLADA.test(depois);
+      const acentuada = /í/i.test(m[0]);
+      const codigo = m[0] === 'clinica' && SOZINHA_DE_CODIGO.some((r) => r.test(l));
+      const email = /@[\w.-]*clinica/i.test(l);
+      if (acentuada || email || (!colada && !codigo)) {
+        achados.push(`${nome}:${i + 1}: ${linha.trim()}`);
+        break;
+      }
+    }
   });
   return achados;
 }
@@ -65,10 +80,17 @@ describe('Spec N: o painel não diz "clínica" em texto visível', () => {
     expect(violacoes('a.ts', "placeholder=\"voce@suaclinica.com.br\"")).toHaveLength(1);
     expect(violacoes('a.ts', "erro('nome@clinica.com.br')")).toHaveLength(1);
     expect(violacoes('a.ts', "const t = 'Clinicas';")).toHaveLength(1);
+    expect(violacoes('a.ts', "const t = 'sua clinica';")).toHaveLength(1);
+    expect(violacoes('a.ts', "const t = 'CLINICA';")).toHaveLength(1);
+    expect(violacoes('a.ts', "const t = 'CLÍNICA';")).toHaveLength(1);
+    expect(violacoes('a.ts', '<h1>Clinica Aurora</h1>')).toHaveLength(1);
     expect(violacoes('a.ts', '// a dona da clínica lê isto')).toEqual([]);
     expect(violacoes('a.ts', ' * a clínica informou')).toEqual([]);
     expect(violacoes('a.ts', '<p data-clinica>{{ nomeDaClinica() }}</p>')).toEqual([]);
     expect(violacoes('a.ts', "nome_da_clinica: 'Nome do negócio'")).toEqual([]);
+    expect(violacoes('a.ts', '  clinica: string | null;')).toEqual([]);
+    expect(violacoes('a.ts', '{{ ficha()?.cadastro?.clinica }}')).toEqual([]);
+    expect(violacoes('a.ts', '<p class="relatorio-clinica">x</p>')).toEqual([]);
   });
 
   it('a lista de exceções traz o motivo de cada arquivo', () => {
