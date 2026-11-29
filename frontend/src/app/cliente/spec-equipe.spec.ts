@@ -1,4 +1,5 @@
-// Spec P, P4 no front: a tela Equipe da clínica (CAP.21 e CAP.22, D16): lista, convidar com os perfis prontos, mudar o perfil, desativar e a senha temporária mostrada uma vez com "Copiar".
+// Spec P, P4 no front: a tela Equipe da clínica (CAP.21 e CAP.22, D16): lista, convidar com os perfis prontos, mudar o perfil, desativar e a senha nova mostrada uma vez com "Copiar".
+// Spec E (CAE.12): o convite é por e-mail ("Convite enviado para ..."), com "Convite pendente", "Reenviar convite" e "Cancelar convite" na linha de quem ainda não entrou.
 // Componentes reais, API simulada, dados sintéticos (example.com).
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -52,6 +53,19 @@ const PESSOAS = [
     ultimo_login_em: '2026-10-01T09:00:00',
   },
 ];
+
+// Spec E: quem ainda não abriu o link do convite
+const PENDENTE = {
+  id: 9,
+  nome: 'Paula Pendente',
+  login: 'paula.pendente@example.com',
+  perfil: 'recepcao',
+  ativo: true,
+  ultimo_login_em: null,
+  convite_pendente: true,
+  convite_expira_em: new Date(Date.now() + 48 * 3_600_000).toISOString(),
+};
+const COM_PENDENTE = [...PESSOAS, PENDENTE];
 
 let http: HttpTestingController;
 let escrever: ReturnType<typeof vi.fn>;
@@ -127,7 +141,7 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     fixture.destroy();
   });
 
-  it('convidar manda nome, e-mail e perfil, e mostra a senha temporária uma vez, com copiar', async () => {
+  it('CAE.12: convidar manda nome, e-mail e perfil e mostra "Convite enviado para <e-mail>", sem senha nenhuma', async () => {
     const { el, fixture } = await abrir();
     await abrirOConvite(el, fixture);
     digitar(el, '#equipe-nome', 'Paula Nova');
@@ -142,26 +156,109 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
       email: 'paula@example.com',
       perfil: 'gestao',
     });
-    pedido.flush({ id: 9, login: 'paula@example.com', senha_temporaria: 'Senha-Exemplo-123' });
+    pedido.flush({ email: 'paula@example.com', enviado: true });
     http.expectOne('/api/cliente/usuarios').flush(PESSOAS);
     await estabilizar(fixture);
-    expect(texto(el.querySelector('[data-senha]'))).toBe('Senha-Exemplo-123');
-    expect(texto(el.querySelector('[data-senha-temporaria] [data-login]'))).toBe(
-      'paula@example.com',
+    expect(texto(el.querySelector('[data-convite-enviado] h2'))).toBe(
+      'Convite enviado para paula@example.com',
     );
-    (el.querySelector('[data-copiar]') as HTMLButtonElement).click();
-    await estabilizar(fixture);
-    expect(escrever).toHaveBeenCalledWith('Senha-Exemplo-123');
-    expect(texto(el.querySelector('[data-copiar]'))).toBe('Copiada');
+    expect(texto(el.querySelector('[data-convite-enviado]'))).toContain('72 horas');
+    // nenhuma senha, nem botão de copiar
+    expect(el.querySelector('[data-senha-temporaria]')).toBeNull();
+    expect(el.querySelector('[data-senha]')).toBeNull();
+    expect(el.querySelector('[data-copiar]')).toBeNull();
+    expect(texto(el)).not.toMatch(/senha provisória|senha temporária/i);
     // o formulário fecha e volta ao começo
     expect(el.querySelector('#equipe-nome')).toBeNull();
     await abrirOConvite(el, fixture);
     expect((el.querySelector('#equipe-nome') as HTMLInputElement).value).toBe('');
-    // "já anotei" tira a senha da tela e ela não volta
-    (el.querySelector('[data-anotei]') as HTMLButtonElement).click();
+    // "entendi" tira o aviso
+    (el.querySelector('[data-entendi]') as HTMLButtonElement).click();
     await estabilizar(fixture);
-    expect(el.querySelector('[data-senha-temporaria]')).toBeNull();
-    expect(texto(el)).not.toContain('Senha-Exemplo-123');
+    expect(el.querySelector('[data-convite-enviado]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('CAE.12: quem não entrou mostra "Convite pendente" com Reenviar e Cancelar, sem Desativar nem Gerar senha nova', async () => {
+    const { el, fixture } = await abrir(PAINEL, COM_PENDENTE);
+    const rita = el.querySelector('[data-pessoa="9"]')!;
+    expect(texto(rita.querySelector('[data-convite-pendente]'))).toBe('Convite pendente');
+    expect(texto(rita.querySelector('[data-reenviar-convite]'))).toBe('Reenviar convite');
+    expect(texto(rita.querySelector('[data-cancelar-convite-da-pessoa]'))).toBe(
+      'Cancelar convite',
+    );
+    expect(rita.querySelector('[data-desativar]')).toBeNull();
+    expect(rita.querySelector('[data-senha-nova]')).toBeNull();
+    // quem já entrou não tem nada de convite
+    const bia = el.querySelector('[data-pessoa="4"]')!;
+    expect(bia.querySelector('[data-convite-pendente]')).toBeNull();
+    expect(el.querySelector('[data-pessoa="8"] [data-convite-pendente]')).toBeNull();
+    expect(el.querySelector('[data-pessoa="8"] [data-reenviar-convite]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('CAE.12: convite vencido se chama "Convite vencido" e continua com Reenviar e Cancelar', async () => {
+    const vencida = {
+      ...PENDENTE,
+      convite_expira_em: new Date(Date.now() - 3_600_000).toISOString(),
+    };
+    const { el, fixture } = await abrir(PAINEL, [...PESSOAS, vencida]);
+    const rita = el.querySelector('[data-pessoa="9"]')!;
+    expect(texto(rita.querySelector('[data-convite-pendente]'))).toBe('Convite vencido');
+    expect(rita.querySelector('[data-reenviar-convite]')).not.toBeNull();
+    expect(rita.querySelector('[data-cancelar-convite-da-pessoa]')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('CAE.12: Reenviar convite chama a rota do convite e diz "Convite reenviado para <e-mail>"', async () => {
+    const { el, fixture } = await abrir(PAINEL, COM_PENDENTE);
+    (el.querySelector('[data-pessoa="9"] [data-reenviar-convite]') as HTMLButtonElement).click();
+    const pedido = http.expectOne('/api/cliente/usuarios/9/convite');
+    expect(pedido.request.method).toBe('POST');
+    pedido.flush({ email: 'paula.pendente@example.com', enviado: true });
+    http.expectOne('/api/cliente/usuarios').flush(COM_PENDENTE);
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-convite-enviado] h2'))).toBe(
+      'Convite reenviado para paula.pendente@example.com',
+    );
+    fixture.destroy();
+  });
+
+  it('CAE.12: Cancelar convite chama DELETE e relê a lista', async () => {
+    const { el, fixture } = await abrir(PAINEL, COM_PENDENTE);
+    (el.querySelector('[data-pessoa="9"] [data-cancelar-convite-da-pessoa]') as HTMLButtonElement).click();
+    const pedido = http.expectOne('/api/cliente/usuarios/9/convite');
+    expect(pedido.request.method).toBe('DELETE');
+    pedido.flush({ ok: true });
+    http.expectOne('/api/cliente/usuarios').flush(PESSOAS);
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-pessoa="9"]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('CAE.12: e-mail fora do ar no convite ou no reenvio diz para tentar de novo, e nada de senha', async () => {
+    const { el, fixture } = await abrir(PAINEL, COM_PENDENTE);
+    await abrirOConvite(el, fixture);
+    digitar(el, '#equipe-nome', 'Paula');
+    digitar(el, '#equipe-email', 'paula@example.com');
+    await estabilizar(fixture);
+    (el.querySelector('[data-convidar-enviar]') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/cliente/usuarios')
+      .flush({ detail: 'email_indisponivel' }, { status: 503, statusText: 'Service Unavailable' });
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-erro="convite"]'))).toContain('Tente de novo');
+    expect(texto(el)).not.toContain('email_indisponivel');
+    expect(el.querySelector('[data-convite-enviado]')).toBeNull();
+    (el.querySelector('[data-cancelar-convite]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    (el.querySelector('[data-pessoa="9"] [data-reenviar-convite]') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/cliente/usuarios/9/convite')
+      .flush({ detail: 'email_indisponivel' }, { status: 503, statusText: 'Service Unavailable' });
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-erro="equipe"]'))).toContain('Tente de novo');
+    expect(el.querySelector('[data-convite-enviado]')).toBeNull();
     fixture.destroy();
   });
 
@@ -199,6 +296,9 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     expect(texto(el)).not.toContain('limite_de_usuarios');
     expect(el.querySelector('[data-senha-temporaria]')).toBeNull();
     fixture.destroy();
+    expect(mensagemDaEquipe(503, 'email_indisponivel')).toContain('Tente de novo');
+    expect(mensagemDaEquipe(429, 'x')).toContain('Espere um pouco');
+    expect(mensagemDaEquipe(409, 'convite_pendente')).toContain('Reenvie o convite');
     expect(mensagemDaEquipe(409, 'Já existe um usuário com esse login')).toContain('e-mail');
     expect(mensagemDaEquipe(403, 'perfil_acima_do_seu')).toContain('acesso maior');
     expect(mensagemDaEquipe(409, 'ultimo_responsavel')).toContain('pelo menos um responsável');
@@ -305,7 +405,7 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
   it('W3 item 4 (Equipe): subtítulo novo, nome e etiquetas na mesma linha, convite fechado até "Convidar pessoa"', async () => {
     const { el, fixture } = await abrir();
     expect(texto(el.querySelector('[data-explicacao]'))).toBe(
-      'Quem pode usar o painel da clínica. Cada pessoa entra com o próprio e-mail e escolhe a própria senha no primeiro acesso.',
+      'Quem pode usar o painel da clínica. Cada pessoa recebe um convite por e-mail e escolhe a própria senha.',
     );
     const linha = el.querySelector('[data-pessoa="4"] [data-nome-e-etiquetas]')!;
     expect(linha.querySelector('[data-nome]')).not.toBeNull();
@@ -330,7 +430,8 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     ]);
     expect(texto(cartoes[0])).toContain('Recepção');
     expect(texto(cartoes[1])).toContain('Gestão');
-    expect(texto(el.querySelector('[data-explicacao-convite]'))).toContain('senha provisória');
+    expect(texto(el.querySelector('[data-explicacao-convite]'))).toContain('e-mail com um link');
+    expect(texto(el.querySelector('[data-explicacao-convite]'))).not.toContain('provisória');
     // clicar no cartão marca o perfil
     (cartoes[1] as HTMLElement).click();
     await estabilizar(fixture);
