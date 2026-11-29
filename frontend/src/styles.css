@@ -186,6 +186,16 @@
   --destructive: var(--ink);
 }
 
+/* Spec T2: com tema do painel (deu-retorno e deu-retorno-escuro), as telas spartan e o que usa bg-surface, text-ink ou border-line seguem os tokens otz do tema (o texto fixo
+   #16181d ficava ilegível no escuro). O otimiza não remapeia nada: segue idêntico ao de antes. */
+:root[data-tema]:not([data-tema='otimiza']) {
+  --ink: var(--otz-color-text-default);
+  --surface: var(--otz-color-bg-surface);
+  --canvas: var(--otz-color-bg-app);
+  --line: var(--otz-color-border-divider);
+  --muted: var(--otz-color-text-secondary);
+}
+
 @theme inline {
   --color-*: initial;
   --color-ink: var(--ink);

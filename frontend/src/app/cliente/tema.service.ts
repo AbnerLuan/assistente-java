@@ -1,4 +1,5 @@
 import { DOCUMENT } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { IdentidadeService } from './identidade.service';
@@ -29,6 +30,7 @@ export function temaValido(valor: unknown): valor is TemaDoPainel {
 }
 
 const ATRIBUTO = 'data-tema';
+export const URL_DO_TEMA_DA_EQUIPE = '/api/equipe/tema';
 
 // Spec T, D5 e D10: aplica o tema como atributo data-tema no <html>. Só o casco do cliente (ATENDIMENTO, depois do login) liga; o PESSOAL, o painel da operação, o login e o
 // cadastro nunca têm o atributo e seguem como sempre. Abre em deu-retorno e troca para o tema do cliente quando a identidade carregar; se a leitura falhar, fica em deu-retorno.
@@ -36,6 +38,7 @@ const ATRIBUTO = 'data-tema';
 export class TemaService {
   private readonly documento = inject(DOCUMENT);
   private readonly identidade = inject(IdentidadeService);
+  private readonly http = inject(HttpClient);
 
   readonly tema = signal<TemaDoPainel | null>(null);
   private leitura: Subscription | null = null;
@@ -46,6 +49,19 @@ export class TemaService {
     if (this.tema() === null) this.aplicar(TEMA_PADRAO);
     this.leitura = this.identidade.ler().subscribe({
       next: (i) => this.aplicar(temaValido(i.tema) ? i.tema : TEMA_PADRAO),
+      error: () => this.aplicar(TEMA_PADRAO),
+    });
+  }
+
+  // Spec T2: o casco da equipe (operação do ATENDIMENTO) usa a paleta da instalação, uma só para toda a equipe. O padrão já na abertura; só a sessão da equipe (master) lê o tema gravado
+  // (a rota é dela), então os demais usuários da operação ficam em deu-retorno sem consultar. Chamado de novo (o /api/eu chegou depois) não pisca: mantém o que está na tela.
+  iniciarDaEquipe(consulta: boolean): void {
+    this.leitura?.unsubscribe();
+    this.leitura = null;
+    if (this.tema() === null) this.aplicar(TEMA_PADRAO);
+    if (!consulta) return;
+    this.leitura = this.http.get<{ tema: string }>(URL_DO_TEMA_DA_EQUIPE).subscribe({
+      next: (r) => this.aplicar(temaValido(r?.tema) ? r.tema : TEMA_PADRAO),
       error: () => this.aplicar(TEMA_PADRAO),
     });
   }

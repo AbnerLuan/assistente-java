@@ -228,7 +228,9 @@ public final class CatalogoDePermissoes {
 				"POST /api/equipe/clientes/{id}/assinatura/condicoes", "POST /api/equipe/clientes/{id}/assinatura/condicoes/{cid}/encerrar",
 				"POST /api/equipe/clientes/{id}/pagamentos/manual", "POST /api/equipe/clientes/{id}/assinatura/suspender",
 				"POST /api/equipe/clientes/{id}/assinatura/reativar", "POST /api/equipe/clientes/{id}/assinatura/cancelar", "GET /api/equipe/cobranca/previa",
-				"POST /api/equipe/clientes/{id}/assinatura/asaas", "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar");
+				"POST /api/equipe/clientes/{id}/assinatura/asaas", "POST /api/equipe/clientes/{id}/assinatura/asaas/sincronizar",
+				// Spec T2: a paleta do painel da equipe (uma só para a instalação)
+				"GET /api/equipe/tema", "PUT /api/equipe/tema");
 		SO_EQUIPE_FORA_DA_INSTALACAO = conjunto(
 				"DELETE /api/numeros/{id}", "PATCH /api/numeros/{id}", "POST /api/numeros/{id}/desconectar", "POST /api/numeros/{id}/sincronizar-webhook");
 		SO_MASTER_NO_ATENDIMENTO = conjunto(

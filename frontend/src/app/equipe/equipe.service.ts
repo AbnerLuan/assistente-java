@@ -67,4 +67,13 @@ export class EquipeService {
       atendimento,
     );
   }
+
+  // Spec T2: a paleta do painel da equipe (uma só para a instalação)
+  tema(): Observable<{ tema: string }> {
+    return this.http.get<{ tema: string }>('/api/equipe/tema');
+  }
+
+  gravarTema(tema: string): Observable<{ tema: string }> {
+    return this.http.put<{ tema: string }>('/api/equipe/tema', { tema });
+  }
 }
