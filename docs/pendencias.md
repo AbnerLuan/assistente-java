@@ -1127,6 +1127,9 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - 2026-11-28 · Spec W1 · fora do escopo da W1 e deixado para a W2/W3: "Dispensar", "Passadas para a equipe", "Nome deste número", "Meu WhatsApp" como botão, "Termo de risco" no vocabulário do Início, cartão "Cancelar ou mudar a forma de pagamento" (continua coral) · decisão da sessão
 - 2026-11-28 · base · `spec22-tela-entrada.spec.ts` (`test_ca22_2_TELAS_NO_DESIGN_SYSTEM_sem_mudanca`) já falha na `spec-t2-temas-equipe` antes da W1 (lista de rotas com uma a mais) · achado da sessão
 
+- 2026-11-28 · Spec W1 · a tela Cores da equipe (`equipe/cores-da-equipe`) importa `cliente.css` e herda as regras da W1 (botões, largura, 14 px) e o rótulo "Verde" da paleta `otimiza`; mantido por coerência · decisão da sessão
+- 2026-11-28 · Spec W1 · origem do aceite: a ativação grava `painel`, então o texto é "aceito no painel"; com a senha provisória Minha conta não pede os aceites (403 `trocar_senha`) · achado do revisor
+
 
 ## Spec W2 (primeira experiência, 28/11)
 
@@ -1156,6 +1159,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - **Orçamento de CSS:** `cliente.css` está em ~6,8 kB e `shell-do-cliente.css` em ~5,6 kB (aviso em 4 kB, erro em 8 kB). A parte da conversa foi para `conversa.page.css`. Se a próxima entrega mexer em `cliente.css`, separar por tela.
 - 2026-11-28 · Spec W1 · a tela Cores da equipe (`equipe/cores-da-equipe`) importa `cliente.css` e herda as regras da W1 (botões, largura, 14 px) e o rótulo "Verde" da paleta `otimiza`; mantido por coerência · decisão da sessão
 - 2026-11-28 · Spec W1 · origem do aceite: a ativação grava `painel`, então o texto é "aceito no painel"; com a senha provisória Minha conta não pede os aceites (403 `trocar_senha`) · achado do revisor
+
 
 ### Spec W: desvios aprovados pelo dono (28/11/2026)
 
