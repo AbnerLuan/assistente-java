@@ -68,7 +68,7 @@ class MigracaoDaV4eV5Test {
 		assertThat(antes).hasSize(30);
 
 		// a V4, a V5, a V6 (F2b), a V7 (F3a), a V8 (F3b), a V9 (F3c), a V10 (F4a), a V11 e a V12 (F4b) a V13 (VR; seu seed fica de fora), a V14 (C1) e a V15 (VE, três colunas nullable), a V16 (VP), a V17 (C2) e a V18 e a V19 (suporte, tabelas do schema equipe), a V22 (C3, formulário de ativação), a V23 (P3, colunas do painel) , a V24 (P4, usuários por cliente) e a V25 (S4, alerta da equipe) , a V26 (R3, valor médio) a V27 (J, avisos jurídicos), a V28 (auditoria só inclusão) , a V29 (cobrança, Asaas) e a V30 (T, tema do painel) e a V31 (E, convite da equipe) e a V32 (nome da clínica): a V6 e a V7 só acrescentam funções SECURITY DEFINER, a V8 tabelas novas, a V9 colunas com DEFAULT e índices, e as demais o schema equipe; rodam sobre o banco com dados
-		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(34);
+		assertThat(SchemaDoPostgres.aplicar(dono, PostgresDeTeste.APP)).isEqualTo(35);
 
 		var superusuario = banco.comoSuperusuario();
 		assertThat(contagens(superusuario)).isEqualTo(antes);
