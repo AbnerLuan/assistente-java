@@ -3876,6 +3876,56 @@
     "summary": "Aplicar Modelo"
    }
   },
+  "/api/atendimento/numeros/{numero_id}/contexto": {
+   "get": {
+    "description": "A prévia do contexto de um número (equipe): os blocos do system exatamente como a IA os recebe (regras fixas, regras do segmento, instruções e base, na ordem de sempre, com o cache) e as versões das camadas de onde saíram. 200 {numero_id, regras_fixas_versao, segmento, segmento_versao, system}; 403 sessão que não é da equipe; 404 número inexistente. Só leitura.",
+    "operationId": "previa_do_contexto_api_atendimento_numeros__numero_id__contexto_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "numero_id",
+      "required": true,
+      "schema": {
+       "maximum": 9223372036854775807,
+       "minimum": 1,
+       "title": "Numero Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Authorization",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Previa Do Contexto"
+   }
+  },
   "/api/atendimento/numeros/{numero_id}/retomada": {
    "get": {
     "description": "A retomada do número: ligada, até 3 tentativas {apos_dias, texto}, janela, dias da semana e o motivo da pausa. 404 com a chave assistente.retomada.ativo desligada.",

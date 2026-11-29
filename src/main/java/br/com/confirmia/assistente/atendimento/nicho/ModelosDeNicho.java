@@ -26,9 +26,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Os modelos de nicho do repositório (D9): lê {@code <local>/<nicho>/{modelo.json, instrucoes.md, base.md, retomadas.json, mensagem_transferencia.txt,
+ * Os modelos de nicho do repositório (D9), hoje só a semente e a fonte da cópia para o número ({@link AplicacaoDoModelo}, que a I3 passa a fazer do banco): lê {@code <local>/<nicho>/{modelo.json, instrucoes.md, base.md, retomadas.json, mensagem_transferencia.txt,
  * regras.md}} uma vez, na subida. Um modelo malformado (JSON inválido, arquivo faltando ou vazio, versão ausente, nome de pasta diferente do nicho,
- * retomada que a D3 recusaria) derruba a subida: um modelo quebrado nunca chega a um cliente.
+ * retomada que a D3 recusaria) derruba a subida: um modelo quebrado nunca chega a um cliente. As regras do segmento que a IA recebe não saem daqui: saem da versão
+ * publicada no banco (spec I1, {@code CamadasDaIa}), e um teste confere que a carga da V34 é igual a estes arquivos.
  */
 @Component
 @NoPerfilAtendimento

@@ -23,7 +23,9 @@ import br.com.confirmia.assistente.ia.ErroDaAnthropic;
 import br.com.confirmia.assistente.atendimento.ContratoDaResposta.Resultado;
 import br.com.confirmia.assistente.custos.ContagensDeUso;
 import br.com.confirmia.assistente.custos.RegistroDeUso;
-import br.com.confirmia.assistente.atendimento.nicho.RegrasDoNicho;
+import br.com.confirmia.assistente.custos.RegistroDeUso.VersoesDaIa;
+import br.com.confirmia.assistente.atendimento.camadas.ContextoDaIa;
+import br.com.confirmia.assistente.atendimento.camadas.MontagemDoContexto;
 import br.com.confirmia.assistente.atendimento.retomada.ContatosDaRetomada;
 import br.com.confirmia.assistente.atendimento.retomada.PropriedadesDaRetomada;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
@@ -55,7 +57,10 @@ public class IaNaNuvem {
 	public static final Map<String, Object> FERRAMENTA = ferramenta();
 	/** A mesma ferramenta com o campo opcional {@code sem_interesse} (VR, D4): só vai ao provedor com {@code assistente.retomada.ativo}. */
 	static final Map<String, Object> FERRAMENTA_COM_SEM_INTERESSE = comSemInteresse(FERRAMENTA);
-	/** Texto de produto: muda só junto com a spec. */
+	/**
+	 * A versão 1 das regras fixas: a semente da carga da V34 (spec I1). Em produção o que vale é a última versão publicada em {@code equipe.ia_regras_fixas_versao}; esta
+	 * constante só serve de referência dos testes (o banco recém-migrado tem de ser igual a ela, byte a byte) e das sobrecargas estáticas que não leem o banco.
+	 */
 	public static final String REGRAS = """
 			Você é o atendimento automático de uma empresa no WhatsApp. A cada pedido você recebe a conversa recente entre um cliente e um número de WhatsApp da empresa e decide o que fazer com as mensagens novas do cliente, sempre pela ferramenta decidir.
 
@@ -147,12 +152,12 @@ public class IaNaNuvem {
 	private final PropriedadesDaRetomada retomada;
 	private final ContatosDaRetomada contatos;
 	private final boolean proximoPasso;
-	private final RegrasDoNicho regrasDoNicho;
+	private final MontagemDoContexto contexto;
 
 	IaNaNuvem(@Qualifier("clienteDaNuvem") ClienteAnthropic cliente, RegistroDeUso uso, JdbcClient jdbc, Monotonico monotonico,
 			@Value("${assistente.atendimento.prazo-total:300s}") Duration prazoTotal, PropriedadesDaRetomada retomada, ContatosDaRetomada contatos,
-			PropriedadesDoProximoPasso proximoPasso, RegrasDoNicho regrasDoNicho) {
-		this.regrasDoNicho = regrasDoNicho;
+			PropriedadesDoProximoPasso proximoPasso, MontagemDoContexto contexto) {
+		this.contexto = contexto;
 		this.retomada = retomada;
 		this.proximoPasso = proximoPasso.ativo();
 		this.contatos = contatos;
@@ -178,11 +183,16 @@ public class IaNaNuvem {
 	 * vale acima delas. Sem regras (sem nicho ou chave desligada), é o de sempre, byte a byte.
 	 */
 	public static List<Map<String, Object>> montarSystem(ConfigDoAtendimento.Config config, @Nullable String regrasDoNicho) {
+		return montarSystem(config, regrasDoNicho, REGRAS);
+	}
+
+	/** O mesmo, com o texto das regras fixas da versão publicada (spec I1). */
+	public static List<Map<String, Object>> montarSystem(ConfigDoAtendimento.Config config, @Nullable String regrasDoNicho, String regrasFixas) {
 		String instrucoes = ouPadrao(config.iaInstrucoes(), SEM_INSTRUCOES);
 		String base = ouPadrao(config.iaBase(), SEM_BASE);
 		var regras = new LinkedHashMap<String, Object>();
 		regras.put("type", "text");
-		regras.put("text", REGRAS);
+		regras.put("text", regrasFixas);
 		var i = new LinkedHashMap<String, Object>();
 		i.put("type", "text");
 		i.put("text", "<instrucoes_da_empresa>\n" + instrucoes + "\n</instrucoes_da_empresa>");
@@ -280,15 +290,20 @@ public class IaNaNuvem {
 
 	/** O que vai para o messages.create: só a ferramenta decidir, forçada (garantia 6). */
 	public static Map<String, Object> parametros(Map<String, Object> pedido, ConfigDoAtendimento.Config config) {
-		return parametros(pedido, config, null);
+		return parametros(pedido, config, (String) null);
 	}
 
 	/** O mesmo, com as regras do nicho do número (VE). */
 	public static Map<String, Object> parametros(Map<String, Object> pedido, ConfigDoAtendimento.Config config, @Nullable String regrasDoNicho) {
+		return parametros(pedido, config, montarSystem(config, regrasDoNicho));
+	}
+
+	/** O mesmo, com o {@code system} já montado a partir das versões publicadas (spec I1). */
+	public static Map<String, Object> parametros(Map<String, Object> pedido, ConfigDoAtendimento.Config config, List<Map<String, Object>> system) {
 		var p = new LinkedHashMap<String, Object>();
 		p.put("model", ouModelo(config));
 		p.put("max_tokens", MAX_TOKENS);
-		p.put("system", montarSystem(config, regrasDoNicho));
+		p.put("system", system);
 		p.put("messages", montarMensagens(pedido));
 		p.put("tools", List.of(FERRAMENTA));
 		var escolha = new LinkedHashMap<String, Object>();
@@ -364,9 +379,12 @@ public class IaNaNuvem {
 		String pedidoId = (String) pedido.get("pedido_id");
 		JsonNode usage = null;
 		Resultado resultado;
+		VersoesDaIa versoes = VersoesDaIa.NENHUMA;
 		var cancelavel = new ClienteAnthropic.Cancelavel();
 		try {
-			Map<String, Object> parametros = parametros(pedido, config, regrasDoNicho.doNumero(config));
+			ContextoDaIa montado = contexto.montar(config);
+			versoes = montado.versoes();
+			Map<String, Object> parametros = parametros(pedido, config, montado.system());
 			if (retomada.ativo() || proximoPasso) {
 				Map<String, Object> ferramenta = retomada.ativo() ? FERRAMENTA_COM_SEM_INTERESSE : FERRAMENTA;
 				parametros.put("tools", List.of(proximoPasso ? ProximoPasso.naFerramenta(ferramenta) : ferramenta));
@@ -378,7 +396,7 @@ public class IaNaNuvem {
 			String jid = jdbc.sql("SELECT jid FROM conversa WHERE id = ?").param(conversaId).query(String.class).optional()
 					.orElse(Retencao.JID_APAGADO);
 			// O custo já aconteceu, mesmo se a decisão vier fora do contrato
-			uso.registrar(conversaId, jid, null, modelo, tipo, usage);
+			uso.registrar(conversaId, jid, null, modelo, tipo, usage, versoes);
 			resultado = interpretar(resposta, pedidoId, proximoPasso);
 			if (resultado.semInteresse()) {
 				contatos.marcarSemInteresseDaIa(conversaId);

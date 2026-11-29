@@ -11,11 +11,13 @@ import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento;
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.ia.CamadasDaIa;
 import br.com.confirmia.assistente.base.tempo.Monotonico;
 
 /**
- * As regras herdadas do nicho do número (D10 e D11): o texto de {@code regras.md}, lido a cada pedido pela chave {@code nicho}, para entrar no
- * {@code system} antes das instruções da empresa. Sem nicho no número ou com a chave desligada, não há regra (o prompt é o de hoje).
+ * As regras herdadas do segmento do número (D10 e D11): o texto das regras da versão publicada do modelo do segmento (spec I1; a carga da V34 trouxe o de
+ * {@code regras.md}), lido do banco a cada pedido pela chave {@code nicho}, para entrar no {@code system} antes das instruções da empresa. Sem nicho no número ou com a
+ * chave desligada, não há regra (o prompt é o de hoje).
  */
 @Component
 @NoPerfilAtendimento
@@ -28,13 +30,13 @@ public class RegrasDoNicho {
 	private static final long AVISO_NANOS = 3600L * 1_000_000_000L;
 
 	private final PropriedadesDoNicho propriedades;
-	private final ModelosDeNicho modelos;
+	private final CamadasDaIa camadas;
 	private final Monotonico monotonico;
 	private final Map<Long, Long> avisados = new HashMap<>();
 
-	RegrasDoNicho(PropriedadesDoNicho propriedades, ModelosDeNicho modelos, Monotonico monotonico) {
+	RegrasDoNicho(PropriedadesDoNicho propriedades, CamadasDaIa camadas, Monotonico monotonico) {
 		this.propriedades = propriedades;
-		this.modelos = modelos;
+		this.camadas = camadas;
 		this.monotonico = monotonico;
 	}
 
@@ -53,17 +55,27 @@ public class RegrasDoNicho {
 		return propriedades.ativo();
 	}
 
+	/** As regras do segmento com a versão publicada de onde saíram. */
+	public record RegrasDoSegmento(String segmento, int versao, String texto) {
+	}
+
 	public @Nullable String doNumero(ConfigDoAtendimento.Config config) {
-		if (!propriedades.ativo() || config.nicho() == null) {
+		RegrasDoSegmento regras = doNumeroComVersao(config);
+		return regras == null ? null : regras.texto();
+	}
+
+	public @Nullable RegrasDoSegmento doNumeroComVersao(ConfigDoAtendimento.Config config) {
+		String nicho = config.nicho();
+		if (!propriedades.ativo() || nicho == null) {
 			return null;
 		}
-		var modelo = modelos.modelo(config.nicho());
+		var modelo = camadas.segmentoPublicado(nicho);
 		if (modelo.isEmpty()) {
 			if (devidoAoAviso(config.numeroId())) {
-				log.warn("Número {} com nicho '{}' sem modelo no repositório: o prompt segue sem as regras do nicho", config.numeroId(), config.nicho());
+				log.warn("Número {} com nicho '{}' sem modelo publicado: o prompt segue sem as regras do nicho", config.numeroId(), nicho);
 			}
 			return null;
 		}
-		return modelo.get().regras();
+		return new RegrasDoSegmento(nicho, modelo.get().versao(), modelo.get().regras());
 	}
 }

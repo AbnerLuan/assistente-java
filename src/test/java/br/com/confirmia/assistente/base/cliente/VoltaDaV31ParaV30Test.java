@@ -32,7 +32,7 @@ class VoltaDaV31ParaV30Test {
 				.load();
 		assertThat(anterior.migrate().migrationsExecuted).as("nada a aplicar: a 31 é de versão futura para a imagem anterior").isZero();
 		anterior.validate();
-		assertThat(anterior.info().current().getVersion().getVersion()).as("a V31 segue aplicada").isEqualTo("32");
+		assertThat(anterior.info().current().getVersion().getVersion()).as("a V31 segue aplicada").isEqualTo("34");
 	}
 
 	@Test
@@ -61,6 +61,6 @@ class VoltaDaV31ParaV30Test {
 	@Test
 	void o_elo_31_para_30_e_o_rotulo_da_imagem_existem() throws IOException {
 		assertThat(Files.readString(Path.of("deploy/vps/atualizar-java.sh"))).contains("31) echo 30 ;;");
-		assertThat(Files.readString(Path.of("Dockerfile"))).contains("LABEL br.com.confirmia.flyway=\"32\"");
+		assertThat(Files.readString(Path.of("Dockerfile"))).contains("LABEL br.com.confirmia.flyway=\"34\"");
 	}
 }

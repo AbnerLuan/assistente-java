@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,17 +36,31 @@ public class RegistroDeUso {
 		this.precos = precos;
 	}
 
+	/** As versões das camadas da IA que montaram o contexto da chamada (spec I1, CAI1.3); vazias nas chamadas que não as usam. */
+	public record VersoesDaIa(@Nullable Integer regrasFixas, @Nullable String segmento, @Nullable Integer segmentoVersao) {
+
+		public static final VersoesDaIa NENHUMA = new VersoesDaIa(null, null, null);
+	}
+
 	public void registrar(long conversaId, String jid, Long agenteId, String modelo, String tipo, JsonNode usage) {
+		registrar(conversaId, jid, agenteId, modelo, tipo, usage, VersoesDaIa.NENHUMA);
+	}
+
+	public void registrar(long conversaId, String jid, Long agenteId, String modelo, String tipo, JsonNode usage, VersoesDaIa versoes) {
 		try {
 			ContagensDeUso n = ContagensDeUso.de(usage);
 			double custo = precos.custoUsd(modelo, usage);
+			// Lista (e não varargs): as versões podem ser nulas, e o NullAway não olha dentro de uma lista
+			var valores = new java.util.ArrayList<Object>(java.util.Arrays.<Object>asList(conversaId, jid, agenteId, modelo, tipo, cabe(n.tokensEntrada()),
+					cabe(n.tokensCacheLido()), cabe(n.tokensCacheGravado()), cabe(n.tokensSaida()), cabe(n.buscasWeb()), custo,
+					LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS)));
+			valores.add(versoes.regrasFixas());
+			valores.add(versoes.segmento());
+			valores.add(versoes.segmentoVersao());
 			jdbc.sql("INSERT INTO uso (conversa_id, jid, agente_id, modelo, tipo, tokens_entrada, tokens_cache_lido, "
-					+ "tokens_cache_gravado, tokens_saida, buscas_web, custo_usd, criado_em) "
-					+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-					.params(conversaId, jid, agenteId, modelo, tipo, cabe(n.tokensEntrada()), cabe(n.tokensCacheLido()),
-							cabe(n.tokensCacheGravado()), cabe(n.tokensSaida()), cabe(n.buscasWeb()), custo,
-							LocalDateTime.now(relogio).truncatedTo(ChronoUnit.SECONDS).format(SEGUNDOS))
-					.update();
+					+ "tokens_cache_gravado, tokens_saida, buscas_web, custo_usd, criado_em, ia_regras_versao, ia_segmento, ia_segmento_versao) "
+					+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+					.params(valores).update();
 		}
 		catch (Exception falha) {
 			log.error("Falha ao registrar o custo da chamada ({}, {})", tipo, modelo, falha);
