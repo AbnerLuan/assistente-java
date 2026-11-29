@@ -145,17 +145,22 @@ describe('CAW1.6: Ajuda sob /admin', () => {
 });
 
 describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
-  async function abrir(painel: PainelDoCliente = PAINEL, aceites: object[] = []) {
+  async function abrir(painel: PainelDoCliente = PAINEL, aceites: object[] = [], trocarSenha = false) {
     const http = preparar(painel);
     TestBed.inject(EuService).eu.set({
-      tipo: 'usuario', id: 1, login: 'ana@example.com', nome: 'Ana Exemplo', trocar_senha: false, perfil: 'ATENDIMENTO', permissoes: {},
+      tipo: 'usuario', id: 1, login: 'ana@example.com', nome: 'Ana Exemplo', trocar_senha: trocarSenha, perfil: 'ATENDIMENTO', permissoes: {},
     } as unknown as Eu);
     const fixture = TestBed.createComponent(ContaPage);
     fixture.detectChanges();
-    http.expectOne('/api/conta/termos').flush([
-      { documento: 'termo-de-risco-da-conexao', titulo: 'Termo de risco da conexão', versao: '1', sha256: 'x', exige_novo_aceite: false },
-    ]);
-    http.expectOne('/api/conta/aceites').flush(aceites);
+    if (trocarSenha) {
+      http.expectNone('/api/conta/termos');
+      http.expectNone('/api/conta/aceites');
+    } else {
+      http.expectOne('/api/conta/termos').flush([
+        { documento: 'termo-de-risco-da-conexao', titulo: 'Termo de risco da conexão', versao: '1', sha256: 'x', exige_novo_aceite: false },
+      ]);
+      http.expectOne('/api/conta/aceites').flush(aceites);
+    }
     for (const outro of http.match(() => true)) outro.flush({ nome: 'Clínica', nome_exibicao: null, tem_logo: false, tema: 'deu-retorno' });
     await estabilizar(fixture);
     return { http, fixture, el: fixture.nativeElement as HTMLElement };
@@ -173,19 +178,25 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
 
   it('CAW1.8: com o termo aceito na ativação, lista o documento, a versão, a data e de onde veio, com link para ler', async () => {
     const { http, el, fixture } = await abrir(PAINEL, [
-      { documento: 'termo-de-risco-da-conexao', versao: '1', aceito_em: '2026-11-25T12:00:00Z', origem: 'cadastro' },
+      { documento: 'termo-de-risco-da-conexao', versao: '1', aceito_em: '2026-11-25T12:00:00Z', origem: 'painel' },
     ]);
     const linha = texto(el.querySelector('[data-documento]'));
     expect(linha).toContain('Termo de risco da conexão');
     expect(linha).toContain('Versão 1');
     expect(linha).toMatch(/25\/11\/2026/);
-    expect(linha).toContain('aceito na abertura da conta');
+    expect(linha).toContain('aceito no painel');
     (el.querySelector('[data-ler]') as HTMLButtonElement).click();
     await estabilizar(fixture);
     http.expectOne('/api/conta/termos/termo-de-risco-da-conexao/1').flush('Texto do termo, sintético.');
     await estabilizar(fixture);
     expect(texto(el.querySelector('[data-documento-texto]'))).toContain('Texto do termo, sintético.');
     expect(texto(el)).not.toContain('O termo aparece aqui');
+    fixture.destroy();
+  });
+
+  it('CAW1.8: com a senha provisória não pede termos nem aceites e não mostra a seção de documentos', async () => {
+    const { el, fixture } = await abrir(PAINEL, [], true);
+    expect(el.querySelector('[data-documentos]')).toBeNull();
     fixture.destroy();
   });
 
