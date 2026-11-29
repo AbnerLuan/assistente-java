@@ -352,6 +352,9 @@ export function fraseDoDestaque(n: number): string {
           </section>
         }
       </div>
+      <p class="inicio-mais-indicadores">
+        <a routerLink="/cliente/indicadores" data-ver-indicadores>Ver todos os indicadores</a>
+      </p>
       }
     } @else if (!erro()) {
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>

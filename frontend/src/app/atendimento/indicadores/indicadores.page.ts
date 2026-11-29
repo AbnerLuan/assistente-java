@@ -25,6 +25,7 @@ import {
   periodoDoFiltro,
 } from './indicadores.service';
 import { AtendimentoService, ROTULO_MODO, ROTULO_PAPEL } from '../atendimento.service';
+import { CONTEXTO_DA_FICHA } from '../contexto-da-ficha';
 import { textoDoMotivo } from '../../numeros/numero/motivo-ia';
 import { ROTULO_DESCARTE_RESPOSTA, ROTULO_ERRO_PEDIDO, rotuloDoCodigo } from '../rotulos-pedido';
 import { delta, diaCurto, inteiro, porcentagem, tempoLegivel, tendencia } from './formato';
@@ -125,7 +126,11 @@ interface Destaque {
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo">Visão geral</h1>
+        @if (ficha) {
+          <h2 class="otz-cabecalho-pagina__titulo">Visão geral</h2>
+        } @else {
+          <h1 class="otz-cabecalho-pagina__titulo">Visão geral</h1>
+        }
         <p class="otz-cabecalho-pagina__subtitulo">
           Como o atendimento está indo: quanto chegou, quanto a IA resolveu, quanto o cliente esperou e quem está sem
           resposta agora.
@@ -346,7 +351,7 @@ interface Destaque {
                     <tr>
                       <td>
                         @if (podeAbrirConversa()) {
-                          <a [routerLink]="['/atendimento', c.conversa_id]" [attr.aria-label]="'Abrir a conversa com ' + nome(c)">
+                          <a [routerLink]="[...baseDasConversas(), c.conversa_id]" [attr.aria-label]="'Abrir a conversa com ' + nome(c)">
                             @if (c.nome) {
                               {{ c.nome }}
                             } @else {
@@ -670,8 +675,11 @@ export class IndicadoresPage {
   });
   private readonly agora = signal(Date.now());
 
-  protected readonly podeAbrirConversa = computed(() => this.euService.pode('atendimento_conversas'));
-  protected readonly podeVerSombra = computed(() => this.euService.pode('atendimento_sombra'));
+  // Spec O, O4: dentro da ficha do cliente (aba Indicadores) o contexto vem de quem hospeda a tela: a conversa abre na aba Conversas da ficha e nada leva à instalação
+  protected readonly ficha = inject(CONTEXTO_DA_FICHA, { optional: true });
+  protected readonly baseDasConversas = computed(() => (this.ficha ? this.ficha.baseDasConversas() : ['/atendimento']));
+  protected readonly podeAbrirConversa = computed(() => !!this.ficha || this.euService.pode('atendimento_conversas'));
+  protected readonly podeVerSombra = computed(() => !this.ficha && this.euService.pode('atendimento_sombra'));
   protected readonly numeros = computed(() => this.servico.dados()?.numeros ?? []);
 
   protected readonly vazio = computed(() => {
@@ -771,7 +779,7 @@ export class IndicadoresPage {
     // O serviço é único no app: "Ver todas" de uma visita anterior não vale para esta
     this.servico.voltarAoInicioDaLista();
     // O motivo da queda (spec 35) vem de /api/numeros; sem a permissão, a Visão geral mostra só o status
-    if (this.euService.pode('numeros')) this.numerosServico.carregar(true);
+    if (!this.ficha && this.euService.pode('numeros')) this.numerosServico.carregar(true);
     this.carregarResumos();
     // O filtro vem da URL (link compartilhável e recarga): cada mudança nela recarrega.
     this.rota.queryParams.pipe(takeUntilDestroyed(destroyRef)).subscribe((q) => {
@@ -783,13 +791,13 @@ export class IndicadoresPage {
       .subscribe(() => {
         this.agora.set(Date.now());
         this.servico.atualizarAoVivo();
-        if (this.euService.pode('numeros')) this.numerosServico.carregar(true);
+        if (!this.ficha && this.euService.pode('numeros')) this.numerosServico.carregar(true);
         this.carregarResumos();
       });
   }
 
   private carregarResumos(): void {
-    if (!this.euService.pode('atendimento_config')) return;
+    if (this.ficha || !this.euService.pode('atendimento_config')) return;
     this.atendimento.resumoDosNumeros().subscribe({
       next: (lista) => this.resumos.set(Array.isArray(lista) ? new Map(lista.map((r) => [r.numero_id, r])) : null),
       error: () => undefined,
@@ -915,6 +923,7 @@ export class IndicadoresPage {
   // Spec 32: a rota da configuração exige atendimento_conversas (rota pai) e config ou bloqueios.
   protected readonly podeConfigurar = computed(
     () =>
+      !this.ficha &&
       this.euService.pode('atendimento_conversas') &&
       (this.euService.pode('atendimento_config') || this.euService.pode('atendimento_bloqueios')),
   );

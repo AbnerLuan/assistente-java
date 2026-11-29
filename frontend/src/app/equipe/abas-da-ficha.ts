@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-// Spec O, O2: as abas da ficha do cliente (as próximas entregas da O acrescentam as suas aqui). Cada aba é uma rota filha do cliente.
+// Spec O, O2: as abas da ficha do cliente (as próximas entregas da O acrescentam as suas aqui; a O4 trouxe Conversas e Indicadores). Cada aba é uma rota filha do cliente.
 @Component({
   selector: 'app-abas-da-ficha',
   imports: [RouterLink, RouterLinkActive],
@@ -19,6 +19,10 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         routerLinkActive="otz-botao--ativo" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Resumo</a>
       <a class="otz-botao otz-botao--secundario" data-aba="qualidade-da-ia" [routerLink]="['/equipe/clientes', clienteId(), 'qualidade-da-ia']"
         routerLinkActive="otz-botao--ativo" ariaCurrentWhenActive="page">Qualidade da IA</a>
+      <a class="otz-botao otz-botao--secundario" data-aba="conversas" [routerLink]="['/equipe/clientes', clienteId(), 'conversas']"
+        routerLinkActive="otz-botao--ativo" ariaCurrentWhenActive="page">Conversas</a>
+      <a class="otz-botao otz-botao--secundario" data-aba="indicadores" [routerLink]="['/equipe/clientes', clienteId(), 'indicadores']"
+        routerLinkActive="otz-botao--ativo" ariaCurrentWhenActive="page">Indicadores</a>
     </nav>
   `,
 })

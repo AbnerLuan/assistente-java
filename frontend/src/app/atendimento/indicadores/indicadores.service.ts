@@ -1,7 +1,9 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Indicadores, SaudeIndicadores, SemRespostaAgora, SombraIndicadores } from '../../core/api';
 import { mensagemErro } from '../../shared/erro';
+import { CONTEXTO_DA_FICHA } from '../contexto-da-ficha';
 
 const BASE = '/api/atendimento/indicadores';
 
@@ -94,6 +96,14 @@ function textoDoErro(e: unknown, padrao: string): string {
 @Injectable({ providedIn: 'root' })
 export class IndicadoresService {
   private readonly http = inject(HttpClient);
+  // Spec O, O4: na aba Indicadores da ficha o serviço é uma instância própria da aba e cada pedido leva o token do acesso da equipe a esse cliente
+  private readonly ficha = inject(CONTEXTO_DA_FICHA, { optional: true });
+  // Ao sair da aba (ou trocar de cliente) o que ainda está em voo é cancelado: nada do cliente anterior chega ao novo
+  private readonly destruida = inject(DestroyRef);
+
+  private contexto(): { context?: HttpContext } {
+    return this.ficha ? { context: this.ficha.httpContext() } : {};
+  }
 
   readonly dados = signal<Indicadores | null>(null);
   readonly carregando = signal(false);
@@ -128,7 +138,7 @@ export class IndicadoresService {
     this.ultimo = pedido;
     this.carregando.set(true);
     this.erro.set(null);
-    this.http.get<Indicadores>(BASE, { params: this.params(desde, ate, numeroId) }).subscribe({
+    this.http.get<Indicadores>(BASE, { params: this.params(desde, ate, numeroId), ...this.contexto() }).pipe(takeUntilDestroyed(this.destruida)).subscribe({
       next: (dados) => {
         if (carga !== this.carga) return;
         this.dados.set(dados);
@@ -175,7 +185,7 @@ export class IndicadoresService {
     if (!exibido || !this.dados() || this.carregando()) return;
     const carga = this.carga;
     const params = this.params(exibido.desde, exibido.ate, exibido.numeroId).set('so_saude', 'true');
-    this.http.get<{ saude: SaudeIndicadores; sombra: SombraIndicadores }>(BASE, { params }).subscribe({
+    this.http.get<{ saude: SaudeIndicadores; sombra: SombraIndicadores }>(BASE, { params, ...this.contexto() }).pipe(takeUntilDestroyed(this.destruida)).subscribe({
       next: (r) => {
         if (carga !== this.carga) return;
         this.dados.update((d) => (d ? { ...d, saude: r.saude, sombra: r.sombra } : d));
@@ -214,7 +224,7 @@ export class IndicadoresService {
       String(this.todasSemResposta() ? SEM_RESPOSTA_TODAS : SEM_RESPOSTA_NA_TELA),
     );
     if (numeroId !== null) params = params.set('numero_id', String(numeroId));
-    this.http.get<SemRespostaAgora>(`${BASE}/sem-resposta`, { params }).subscribe({
+    this.http.get<SemRespostaAgora>(`${BASE}/sem-resposta`, { params, ...this.contexto() }).pipe(takeUntilDestroyed(this.destruida)).subscribe({
       next: (r) => {
         if (carga !== this.cargaSemResposta) return;
         this.semResposta.set(r);
@@ -234,7 +244,7 @@ export class IndicadoresService {
     this.exportando.set(true);
     this.erroExportar.set(null);
     const params = this.params(ultimo.desde, ultimo.ate, ultimo.numeroId);
-    this.http.get(`${BASE}.csv`, { params, responseType: 'blob' }).subscribe({
+    this.http.get(`${BASE}.csv`, { params, responseType: 'blob', ...this.contexto() }).pipe(takeUntilDestroyed(this.destruida)).subscribe({
       next: (blob) => {
         this.exportando.set(false);
         const url = URL.createObjectURL(blob);

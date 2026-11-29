@@ -133,6 +133,8 @@ const ITENS_ADMINISTRACAO: ItemDoMenu[] = [
 // "Novo cliente" e "Registrar aceite" são botões da tela de Clientes.
 const ITENS_DEU_RETORNO: ItemDoMenu[] = [
   { rota: '/equipe/clientes', rotulo: 'Clientes', curto: 'Clientes', icone: 'pi-building', master: true, recurso: 'suporte' },
+  // Spec O, O4 (CAO4.1): a fila única de conversas esperando a equipe, de todos os clientes
+  { rota: '/equipe/esperando', rotulo: 'Esperando a equipe (todos os clientes)', curto: 'Fila geral', icone: 'pi-clock', master: true },
   { rota: '/equipe/cadastros', rotulo: 'Cadastros', curto: 'Cadastros', icone: 'pi-inbox', master: true, contadorCadastros: true },
   { rota: '/equipe/planos', rotulo: 'Planos e preços', curto: 'Planos', icone: 'pi-tag', master: true },
   { rota: '/equipe/cobranca/previa', rotulo: 'Prévia dos avisos de cobrança', curto: 'Avisos', icone: 'pi-calendar', master: true },
