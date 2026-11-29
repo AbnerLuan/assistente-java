@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
+import { MarcaService } from '../core/marca.service';
 import { TelaEntrada } from '../shared/entrada/tela-entrada';
 
 // Ilustrações do design system, copiadas para public/otz (styles/otz/VERSAO.md)
@@ -20,7 +21,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
     >
       <section class="otz-card" aria-labelledby="sem-acesso-titulo">
         <div class="otz-secao__cabecalho">
-          <p class="otz-secao__titulo" data-marca>Assistente</p>
+          <p class="otz-secao__titulo" data-marca>{{ marca.nome() }}</p>
           <!-- Spec 22: o Sair fica visível também conferindo; sair não depende do servidor -->
           <div class="otz-secao__acoes">
             <button class="otz-botao otz-botao--secundario" type="button" (click)="auth.sair()">
@@ -70,6 +71,7 @@ const ILUSTRACOES = 'otz/ilustracoes';
   `,
 })
 export class SemAcessoPage {
+  protected readonly marca = inject(MarcaService);
   protected readonly auth = inject(AuthService);
   protected readonly euService = inject(EuService);
   private readonly router = inject(Router);

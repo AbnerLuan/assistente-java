@@ -1266,6 +1266,8 @@ export interface FichaDoCadastro extends ResumoDoCadastro {
   respostas: RespostasDoFormulario;
   aceites: { documento: string; versao: string; aceito_em: string; origem: string }[];
   aprovados_na_semana: number;
+  // Spec U, D8: outros cadastros com o mesmo WhatsApp (só aviso); ausente num backend anterior
+  whatsapp_em_outros_cadastros?: { id: number; nome: string; situacao: string }[];
 }
 
 export interface DecisaoDoCadastro {
