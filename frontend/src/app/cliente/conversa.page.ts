@@ -65,7 +65,7 @@ function finalDoTelefone(jid: string): string {
   selector: 'app-conversa-do-cliente',
   imports: [RouterLink, DatePipe, BolhaMensagem],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './cliente.css',
+  styleUrls: ['./cliente.css', './conversa.page.css'],
   template: `
     <a
       class="otz-botao otz-botao--secundario cliente-alvo"
@@ -96,42 +96,124 @@ function finalDoTelefone(jid: string): string {
         </div>
       }
 
-      @if (podeMudarEstado()) {
+      @if (podeMudarEstado() || temMaisOpcoes()) {
         <div class="cliente-acoes" data-acoes>
-          @if (d.estado !== 'humano') {
-            <button
-              type="button"
-              class="otz-botao cliente-alvo"
-              data-acao="assumir"
-              [disabled]="ocupado()"
-              (click)="mudar('humano')"
-            >
-              <i class="pi pi-user" aria-hidden="true"></i>Eu respondo
-            </button>
+          @if (podeMudarEstado()) {
+            @if (d.estado !== 'humano') {
+              <button
+                type="button"
+                class="otz-botao cliente-alvo"
+                data-acao="assumir"
+                [disabled]="ocupado()"
+                (click)="mudar('humano')"
+              >
+                <i class="pi pi-user" aria-hidden="true"></i>Eu respondo
+              </button>
+            }
+            @if (d.estado !== 'ia') {
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                data-acao="devolver"
+                [disabled]="ocupado()"
+                (click)="mudar('ia')"
+              >
+                <i class="pi pi-sparkles" aria-hidden="true"></i>Devolver à IA
+              </button>
+            }
           }
-          @if (d.estado !== 'ia') {
-            <button
-              type="button"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              data-acao="devolver"
-              [disabled]="ocupado()"
-              (click)="mudar('ia')"
-            >
-              <i class="pi pi-sparkles" aria-hidden="true"></i>Devolver à IA
-            </button>
-          }
-          @if (d.estado !== 'silenciada') {
-            <button
-              type="button"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              data-acao="pausar"
-              [disabled]="ocupado()"
-              (click)="mudar('silenciada')"
-            >
-              <i class="pi pi-volume-off" aria-hidden="true"></i>Pausar a IA nesta conversa
-            </button>
+          @if (temMaisOpcoes()) {
+            <div class="cliente-mais-opcoes" data-mais-opcoes-caixa>
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                aria-haspopup="menu"
+                aria-controls="conversa-mais-opcoes"
+                [attr.aria-expanded]="maisOpcoes()"
+                data-mais-opcoes
+                (click)="maisOpcoes.set(!maisOpcoes())"
+              >
+                <i class="pi pi-ellipsis-h" aria-hidden="true"></i>Mais opções
+              </button>
+              @if (maisOpcoes()) {
+                <div
+                  class="cliente-mais-opcoes__menu"
+                  id="conversa-mais-opcoes"
+                  role="menu"
+                  data-mais-opcoes-menu
+                >
+                  @if (podeMudarEstado() && d.estado !== 'silenciada') {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="cliente-menu-item"
+                      data-acao="pausar"
+                      [disabled]="ocupado()"
+                      (click)="maisOpcoes.set(false); mudar('silenciada')"
+                    >
+                      <i class="pi pi-volume-off" aria-hidden="true"></i>Pausar a IA nesta conversa
+                    </button>
+                  }
+                  @if (podeBloquear()) {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="cliente-menu-item"
+                      data-acao="bloquear"
+                      [disabled]="ocupado()"
+                      (click)="maisOpcoes.set(false); alternarBloqueio(d)"
+                    >
+                      <i class="pi pi-ban" aria-hidden="true"></i
+                      >{{ d.bloqueado ? 'Desbloquear contato' : 'Bloquear contato' }}
+                    </button>
+                  }
+                  @if (podeApagar()) {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="cliente-menu-item cliente-menu-item--perigo"
+                      data-acao="apagar"
+                      (click)="maisOpcoes.set(false); confirmandoApagar.set(!confirmandoApagar())"
+                    >
+                      <i class="pi pi-trash" aria-hidden="true"></i>Apagar os dados do contato
+                    </button>
+                  }
+                </div>
+              }
+            </div>
           }
         </div>
+      }
+
+      @if (podeApagar()) {
+        @if (confirmandoApagar()) {
+          <form
+            class="otz-card cliente-caixa"
+            (submit)="$event.preventDefault(); apagar(d)"
+            data-confirmar-apagar
+          >
+            <p>
+              Isto apaga de vez as mensagens e o histórico deste contato. Para confirmar, digite os
+              {{ digitos }} últimos números do telefone dele.
+            </p>
+            <input
+              class="otz-campo__controle"
+              inputmode="numeric"
+              autocomplete="off"
+              [maxLength]="digitos"
+              aria-label="Últimos números do telefone"
+              [value]="confirmacao()"
+              (input)="confirmacao.set(valorDe($event))"
+            />
+            <button
+              type="submit"
+              class="otz-botao otz-botao--perigo cliente-alvo"
+              [disabled]="ocupado() || !confirmacaoConfere()"
+            >
+              Apagar
+            </button>
+          </form>
+        }
       }
 
       @if (d.mensagens_anteriores && !anteriores().length) {
@@ -166,17 +248,31 @@ function finalDoTelefone(jid: string): string {
 
       @if (eventos().length) {
         <section class="otz-card" aria-labelledby="historico-da-conversa" data-eventos>
-          <h2 class="otz-secao__titulo" id="historico-da-conversa">O que aconteceu</h2>
-          <ul class="cliente-lista">
-            @for (ev of eventos(); track ev.id) {
-              <li class="cliente-evento">
-                <time class="otz-kpi__referencia" [attr.datetime]="ev.criado_em">{{
-                  ev.criado_em | date: 'dd/MM HH:mm'
-                }}</time>
-                {{ ev.texto }}
-              </li>
-            }
-          </ul>
+          <h2 class="otz-secao__titulo" id="historico-da-conversa">
+            <button
+              type="button"
+              class="cliente-recolher"
+              aria-controls="historico-lista"
+              [attr.aria-expanded]="historicoAberto()"
+              data-historico
+              (click)="historicoAberto.set(!historicoAberto())"
+            >
+              O que aconteceu
+              <i class="pi" [class]="historicoAberto() ? 'pi-angle-up' : 'pi-angle-down'" aria-hidden="true"></i>
+            </button>
+          </h2>
+          @if (historicoAberto()) {
+            <ul class="cliente-lista" id="historico-lista" data-historico-lista>
+              @for (ev of eventos(); track ev.id) {
+                <li class="cliente-evento">
+                  <time class="otz-kpi__referencia" [attr.datetime]="ev.criado_em">{{
+                    ev.criado_em | date: 'dd/MM HH:mm'
+                  }}</time>
+                  {{ ev.texto }}
+                </li>
+              }
+            </ul>
+          }
         </section>
       }
 
@@ -203,66 +299,13 @@ function finalDoTelefone(jid: string): string {
           <button
             type="submit"
             class="otz-botao cliente-alvo"
+            [class.otz-botao--secundario]="d.estado !== 'humano'"
             [disabled]="enviando() || !texto().trim()"
             data-enviar
           >
             {{ enviando() ? 'Enviando…' : 'Enviar' }}
           </button>
         </form>
-      }
-
-      @if (podeBloquear() || podeApagar()) {
-        <section class="cliente-acoes" aria-label="Outras ações" data-outras>
-          @if (podeBloquear()) {
-            <button
-              type="button"
-              class="otz-botao otz-botao--secundario cliente-alvo"
-              data-acao="bloquear"
-              [disabled]="ocupado()"
-              (click)="alternarBloqueio(d)"
-            >
-              {{ d.bloqueado ? 'Desbloquear contato' : 'Bloquear contato' }}
-            </button>
-          }
-          @if (podeApagar()) {
-            <button
-              type="button"
-              class="otz-botao otz-botao--perigo cliente-alvo"
-              data-acao="apagar"
-              (click)="confirmandoApagar.set(!confirmandoApagar())"
-            >
-              Apagar os dados do contato
-            </button>
-          }
-        </section>
-        @if (confirmandoApagar()) {
-          <form
-            class="otz-card cliente-caixa"
-            (submit)="$event.preventDefault(); apagar(d)"
-            data-confirmar-apagar
-          >
-            <p>
-              Isto apaga de vez as mensagens e o histórico deste contato. Para confirmar, digite os
-              {{ digitos }} últimos números do telefone dele.
-            </p>
-            <input
-              class="otz-campo__controle"
-              inputmode="numeric"
-              autocomplete="off"
-              [maxLength]="digitos"
-              aria-label="Últimos números do telefone"
-              [value]="confirmacao()"
-              (input)="confirmacao.set(valorDe($event))"
-            />
-            <button
-              type="submit"
-              class="otz-botao otz-botao--perigo cliente-alvo"
-              [disabled]="ocupado() || !confirmacaoConfere()"
-            >
-              Apagar
-            </button>
-          </form>
-        }
       }
     } @else if (!erro()) {
       <div class="otz-estado" aria-busy="true"><p class="otz-estado__texto">Carregando…</p></div>
@@ -290,6 +333,9 @@ export class ConversaPage {
   protected readonly enviando = signal(false);
   protected readonly erroDoEnvio = signal<string | null>(null);
   protected readonly confirmandoApagar = signal(false);
+  // W3: pausar, bloquear e apagar ficam no menu "Mais opções"; "O que aconteceu" vem recolhido
+  protected readonly maisOpcoes = signal(false);
+  protected readonly historicoAberto = signal(false);
   protected readonly confirmacao = signal('');
   private readonly imagens = signal(new Map<number, ImagemDaBolha>());
   private chave = crypto.randomUUID();
@@ -329,6 +375,12 @@ export class ConversaPage {
     () =>
       this.euService.podeEditar('atendimento_exclusao') &&
       this.painel.painel()?.responsavel === true,
+  );
+  protected readonly temMaisOpcoes = computed(
+    () =>
+      (this.podeMudarEstado() && this.detalhe()?.estado !== 'silenciada') ||
+      this.podeBloquear() ||
+      this.podeApagar(),
   );
   protected readonly confirmacaoConfere = computed(() => {
     const d = this.detalhe();

@@ -241,13 +241,6 @@
   gap: var(--otz-space-xs);
 }
 
-.cliente-opcao {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--otz-space-xs);
-  min-height: var(--otz-control-height-lg);
-}
-
 .cliente-senha {
   margin: var(--otz-space-none);
   font: var(--otz-typography-section-title);
@@ -285,7 +278,7 @@ select.otz-campo__controle {
 }
 
 /* A tela estreita (a mesma do menu de baixo): botão de 48 px na largura toda */
-@media (max-width: 63.999rem) {
+@media (max-width: 44.999rem) {
   .otz-botao:not(.otz-botao--icone) {
     width: 100%;
     min-height: var(--otz-control-height-lg);
@@ -296,7 +289,8 @@ select.otz-campo__controle {
 /* Texto: nada abaixo de 14 px; subtítulo de página em 16 px */
 .otz-kpi__referencia,
 .otz-kpi__rotulo,
-.otz-tag--pequena {
+.otz-tag--pequena,
+.otz-tag {
   font: var(--otz-typography-dense);
 }
 
@@ -359,4 +353,61 @@ input[type='checkbox'] {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* ---- W3: seções de Minha conta (Seus dados, A clínica no painel, Documentos) ---- */
+.cliente-secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-sm);
+  min-width: 0;
+}
+
+.cliente-secao__titulo {
+  margin: var(--otz-space-none);
+  font: var(--otz-typography-section-title);
+  color: var(--otz-color-text-default);
+}
+
+/* ---- W3: Equipe (nome e etiquetas juntos; Recepção e Gestão como cartões clicáveis) ---- */
+.cliente-perfis__cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--otz-space-sm);
+}
+
+.cliente-perfil {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--otz-space-xs);
+  min-height: var(--otz-control-height-lg);
+  padding: var(--otz-space-sm);
+  border: var(--otz-border-width-thin) solid var(--otz-color-border-control);
+  border-radius: var(--otz-radius-card);
+  background-color: var(--otz-color-bg-surface);
+  cursor: pointer;
+}
+
+.cliente-perfil:hover {
+  background-color: var(--otz-color-bg-hover);
+}
+
+.cliente-perfil--escolhido {
+  border-color: var(--otz-color-border-active);
+  background-color: var(--otz-color-bg-selected);
+}
+
+.cliente-perfil__texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--otz-space-2xs);
+  font: var(--otz-typography-dense);
+}
+
+.cliente-perfil__texto strong {
+  font: var(--otz-typography-label);
+}
+
+.otz-card > .otz-secao__acoes {
+  margin-top: var(--otz-space-xs);
 }

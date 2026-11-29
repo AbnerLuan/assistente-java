@@ -155,6 +155,10 @@ describe('CAP.5: conversa no painel do cliente', () => {
     expect(texto(el.querySelector('[data-espera]'))).toContain(
       'A IA passou para a equipe: a IA teve um problema',
     );
+    // W3: "O que aconteceu" vem recolhido; abre ao clicar
+    expect(el.querySelector('[data-historico-lista]')).toBeNull();
+    (el.querySelector('[data-historico]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
     expect(texto(el.querySelector('[data-eventos]'))).toContain(
       'A IA passou para a equipe: a IA teve um problema',
     );
@@ -174,6 +178,10 @@ describe('CAP.5: conversa no painel do cliente', () => {
     );
     const rotulo = (acao: string) => texto(el.querySelector(`[data-acao="${acao}"]`));
     expect(rotulo('assumir')).toBe('Eu respondo');
+    // W3: pausar fica no menu "Mais opções"
+    expect(el.querySelector('[data-acao="pausar"]')).toBeNull();
+    (el.querySelector('[data-mais-opcoes]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
     expect(rotulo('pausar')).toBe('Pausar a IA nesta conversa');
     expect(el.querySelector('[data-acao="devolver"]')).toBeNull();
 
@@ -181,6 +189,10 @@ describe('CAP.5: conversa no painel do cliente', () => {
       ['assumir', 'humano'],
       ['pausar', 'silenciada'],
     ] as const) {
+      if (acao === 'pausar' && !el.querySelector('[data-acao="pausar"]')) {
+        (el.querySelector('[data-mais-opcoes]') as HTMLButtonElement).click();
+        await estabilizar(fixture);
+      }
       (el.querySelector(`[data-acao="${acao}"]`) as HTMLButtonElement).click();
       const req = http.expectOne('/api/atendimento/conversas/7/estado');
       expect(req.request.method).toBe('POST');
@@ -214,7 +226,7 @@ describe('CAP.5: conversa no painel do cliente', () => {
     const el = await abrir({ atendimento_indicadores: 'ver', atendimento_conversas: 'ver' });
     expect(el.querySelector('[data-acoes]')).toBeNull();
     expect(el.querySelector('[data-envio]')).toBeNull();
-    expect(el.querySelector('[data-outras]')).toBeNull();
+    expect(el.querySelector('[data-mais-opcoes]')).toBeNull();
     // ver a conversa continua valendo
     expect(texto(el)).toContain('Quero marcar uma limpeza de pele');
     fixture.destroy();
@@ -222,12 +234,16 @@ describe('CAP.5: conversa no painel do cliente', () => {
 
   it('apagar os dados do contato só aparece para o responsável e pede os 4 últimos números do telefone', async () => {
     const el = await abrir(FUNCOES_DO_CLIENTE, detalhe(), false);
+    (el.querySelector('[data-mais-opcoes]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
     expect(el.querySelector('[data-acao="apagar"]')).toBeNull();
     expect(el.querySelector('[data-acao="bloquear"]')).not.toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
 
     const doResponsavel = await abrir(FUNCOES_DO_CLIENTE, detalhe(), true);
+    (doResponsavel.querySelector('[data-mais-opcoes]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
     (doResponsavel.querySelector('[data-acao="apagar"]') as HTMLButtonElement).click();
     await estabilizar(fixture);
     const campo = doResponsavel.querySelector('[data-confirmar-apagar] input') as HTMLInputElement;
@@ -243,6 +259,83 @@ describe('CAP.5: conversa no painel do cliente', () => {
     const req = http.expectOne('/api/atendimento/contatos/3/5500000000123%40s.whatsapp.net');
     expect(req.request.method).toBe('DELETE');
     req.flush({ conversas: 1, mensagens: 2, pedidos: 0, eventos: 1, uso_anonimizado: 0 });
+    fixture.destroy();
+  });
+});
+
+describe('CAW3.5: hierarquia das ações da conversa aberta', () => {
+  // Botão principal = .otz-botao sem a variante secundária nem a de perigo
+  const principais = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('button.otz-botao, a.otz-botao')).filter(
+      (b) => !b.classList.contains('otz-botao--secundario') && !b.classList.contains('otz-botao--perigo'),
+    );
+
+  it('com a IA no comando, só "Eu respondo" é botão principal; "Devolver à IA" não aparece e "Enviar" é contorno', async () => {
+    const el = await abrir(
+      FUNCOES_DO_CLIENTE,
+      detalhe({ estado: 'ia', aguardando_humano_desde: null, motivo_transferencia: null }),
+    );
+    const botoes = principais(el);
+    expect(botoes.map((b) => texto(b))).toEqual(['Eu respondo']);
+    fixture.destroy();
+  });
+
+  it('com a conversa com a equipe, "Devolver à IA" é contorno e o botão principal é o "Enviar"', async () => {
+    const el = await abrir(
+      FUNCOES_DO_CLIENTE,
+      detalhe({ estado: 'humano', aguardando_humano_desde: null }),
+    );
+    const devolver = el.querySelector('[data-acao="devolver"]')!;
+    expect(devolver.classList.contains('otz-botao--secundario')).toBe(true);
+    expect(principais(el).map((b) => texto(b))).toEqual(['Enviar']);
+    fixture.destroy();
+  });
+
+  it('pausar, bloquear e "Apagar os dados do contato" estão dentro de "Mais opções", que abre e fecha; o responsável vê os três', async () => {
+    const el = await abrir(
+      FUNCOES_DO_CLIENTE,
+      detalhe({ estado: 'ia', aguardando_humano_desde: null, motivo_transferencia: null }),
+    );
+    expect(texto(el.querySelector('[data-mais-opcoes]'))).toBe('Mais opções');
+    expect(el.querySelector('[data-mais-opcoes-menu]')).toBeNull();
+    expect(el.querySelector('[data-acao="apagar"]')).toBeNull();
+    (el.querySelector('[data-mais-opcoes]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    const menu = el.querySelector('[data-mais-opcoes-menu]')!;
+    expect(Array.from(menu.querySelectorAll('button')).map((b) => texto(b))).toEqual([
+      'Pausar a IA nesta conversa',
+      'Bloquear contato',
+      'Apagar os dados do contato',
+    ]);
+    (el.querySelector('[data-mais-opcoes]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-mais-opcoes-menu]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('a recepção (sem ser responsável) vê Mais opções sem o apagar', async () => {
+    const el = await abrir(
+      FUNCOES_DO_CLIENTE,
+      detalhe({ estado: 'ia', aguardando_humano_desde: null, motivo_transferencia: null }),
+      false,
+    );
+    (el.querySelector('[data-mais-opcoes]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    const menu = el.querySelector('[data-mais-opcoes-menu]')!;
+    expect(texto(menu)).not.toContain('Apagar');
+    expect(texto(menu)).toContain('Pausar a IA nesta conversa');
+    fixture.destroy();
+  });
+
+  it('"O que aconteceu" vem recolhido e abre pelo cabeçalho', async () => {
+    const el = await abrir(FUNCOES_DO_CLIENTE);
+    const cabecalho = el.querySelector('[data-historico]') as HTMLButtonElement;
+    expect(cabecalho.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('[data-historico-lista]')).toBeNull();
+    cabecalho.click();
+    await estabilizar(fixture);
+    expect(cabecalho.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('[data-historico-lista]')).not.toBeNull();
     fixture.destroy();
   });
 });

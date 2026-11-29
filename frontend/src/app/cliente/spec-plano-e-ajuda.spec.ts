@@ -216,12 +216,15 @@ describe('CAP.17 e CAP.19: Plano e pagamento', () => {
 
   it('não há botão de cancelar nem de trocar cartão: só "fale com a gente" com o contato do suporte', async () => {
     const { el, fixture } = await abrirPlano(PAINEL, USO);
-    expect(texto(el)).toContain('Para cancelar ou mudar a forma de pagamento, fale com a gente');
+    expect(texto(el)).toContain('Precisa mudar algo no plano?');
+    expect(texto(el)).toContain('Para cancelar, mudar de plano ou trocar a forma de pagamento, fale com a gente');
     const botoes = Array.from(el.querySelectorAll('button, a.otz-botao')).map((b) =>
       texto(b).toLowerCase(),
     );
     expect(botoes.some((t) => /cancelar|trocar (o )?cart|mudar a forma/.test(t))).toBe(false);
     const suporte = el.querySelector('[data-fale-com-a-gente] a') as HTMLAnchorElement;
+    // W3: é um link, não um botão coral
+    expect(suporte.classList.contains('otz-botao')).toBe(false);
     expect(suporte.getAttribute('href')).toBe(PAINEL.suporte?.link);
     expect(suporte.getAttribute('rel')).toContain('noopener');
     fixture.destroy();
@@ -326,7 +329,7 @@ describe('D15: o topo do casco leva o logo e o nome', () => {
       configurable: true,
       writable: true,
       value: (media: string) => ({
-        matches: pixels <= 63.999 * 16,
+        matches: pixels <= 44.999 * 16,
         media,
         addEventListener: () => undefined,
         removeEventListener: () => undefined,
@@ -495,7 +498,7 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
     fixture.destroy();
   });
 
-  it('salvar manda o nome e o logo em base64; sem escolher arquivo, não manda logo_base64 (mantém)', async () => {
+  it('salvar o nome manda só o nome; o logo tem o envio dele e manda só o logo em base64', async () => {
     const { el, fixture } = await abrirCartao(PAINEL);
     const campo = el.querySelector('#identidade-nome') as HTMLInputElement;
     campo.value = '  Aurora Estética  ';
@@ -514,26 +517,27 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
     await estabilizar(fixture);
     expect(el.querySelector('[data-salvo]')).not.toBeNull();
 
+    // sem arquivo escolhido, "Enviar o logo" não faz nada
+    expect((el.querySelector('[data-enviar-logo]') as HTMLButtonElement).disabled).toBe(true);
     escolherArquivo(el, png(4));
     await estabilizar(fixture);
     expect(el.querySelector('[data-logo-previa]')?.getAttribute('src')).toBe('blob:exemplo-1');
-    (el.querySelector('[data-form-identidade]') as HTMLFormElement).dispatchEvent(
+    (el.querySelector('[data-form-logo]') as HTMLFormElement).dispatchEvent(
       new Event('submit', { cancelable: true }),
     );
     const com = http.expectOne('/api/cliente/identidade');
-    expect(com.request.body).toEqual({
-      nome_exibicao: 'Aurora Estética',
-      logo_base64: btoa('\u0001\u0001\u0001\u0001'),
-    });
+    expect(com.request.body).toEqual({ logo_base64: btoa('') });
     com.flush({ nome: 'Clínica Exemplo', nome_exibicao: 'Aurora Estética', tem_logo: true });
     http.expectOne('/api/cliente/painel').flush({
       ...PAINEL,
       cliente: { nome: 'Clínica Exemplo', nome_exibicao: 'Aurora Estética', tem_logo: true },
     });
+    await estabilizar(fixture);
+    expect(texto(el.querySelector('[data-salvo-logo]'))).toContain('Logo salvo');
     fixture.destroy();
   });
 
-  it('nome vazio manda null (volta ao nome do cadastro) e "Remover o logo" manda logo_base64 null', async () => {
+  it('nome vazio manda null (volta ao nome do cadastro) e "Remover o logo" tira o logo na hora, com logo_base64 null', async () => {
     const { el, fixture } = await abrirCartao({
       ...PAINEL,
       cliente: { nome: 'Clínica Exemplo', nome_exibicao: 'Antigo', tem_logo: true },
@@ -544,14 +548,16 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
     expect(campo.value).toBe('Antigo');
     campo.value = '   ';
     campo.dispatchEvent(new Event('input', { bubbles: true }));
-    (el.querySelector('[data-remover-logo]') as HTMLButtonElement).click();
-    await estabilizar(fixture);
-    expect(el.querySelector('[data-logo-previa]')).toBeNull();
     (el.querySelector('[data-form-identidade]') as HTMLFormElement).dispatchEvent(
       new Event('submit', { cancelable: true }),
     );
-    const pedido = http.expectOne('/api/cliente/identidade');
-    expect(pedido.request.body).toEqual({ nome_exibicao: null, logo_base64: null });
+    expect(http.expectOne('/api/cliente/identidade').request.body).toEqual({ nome_exibicao: null });
+
+    (el.querySelector('[data-remover-logo]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-logo-previa]')).toBeNull();
+    const remocao = http.expectOne('/api/cliente/identidade');
+    expect(remocao.request.body).toEqual({ logo_base64: null });
     fixture.destroy();
   });
 
@@ -593,7 +599,9 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
     expect(erroDoLogo(e(500, { detail: 'erro interno' }))).toBe('erro interno');
 
     const { el, fixture } = await abrirCartao(PAINEL);
-    (el.querySelector('[data-form-identidade]') as HTMLFormElement).dispatchEvent(
+    escolherArquivo(el, png(4));
+    await estabilizar(fixture);
+    (el.querySelector('[data-form-logo]') as HTMLFormElement).dispatchEvent(
       new Event('submit', { cancelable: true }),
     );
     http
@@ -604,9 +612,7 @@ describe('D15 e CAP.18: o cartão de logo e nome em Minha conta', () => {
       );
     await estabilizar(fixture);
     expect(texto(el.querySelector('[data-erro="identidade"]'))).toContain('PNG, JPEG ou WebP');
-    expect((el.querySelector('[data-salvar-identidade]') as HTMLButtonElement).disabled).toBe(
-      false,
-    );
+    expect((el.querySelector('[data-enviar-logo]') as HTMLButtonElement).disabled).toBe(false);
     fixture.destroy();
   });
 });
