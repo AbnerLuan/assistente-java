@@ -1,5 +1,11 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Explicação de cada camada da IA
+- Para: equipe
+- Em Configurações da IA e na ficha do cliente (IA avançado) há um ícone "i" em cada camada, explicando o que ela faz: as regras fixas e as regras do segmento valem na hora; os textos do modelo são copiados quando o número nasce e só chegam a um cliente atual pelo "Aplicar" na ficha, nos campos que ele não mudou.
+- Os ajustes padrão ainda não são aplicados aos números; a tela agora avisa isso.
+- O aviso ao publicar o modelo do segmento passou a dizer exatamente o que vale na hora e o que depende do "Aplicar".
+
 ## 2026-11-29 — Cadastro mais curto e base da IA por seções
 - Para: clientes e equipe
 - O cadastro não pede mais serviços e perguntas frequentes. Depois de conectar o WhatsApp, o Início leva a "Contar à IA sobre o seu negócio", onde a base é escrita por seções (serviços e preços, perguntas frequentes, endereço, formas de pagamento e outras informações).

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { Ajuda } from '../shared/ajuda/ajuda';
 import { mensagemErro } from '../shared/erro';
 import { ConfirmacaoComMotivo } from './confirmacao-com-motivo';
 import {
@@ -88,7 +89,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
 // apaga (voltar publica uma versão nova igual à escolhida). Quem não é administrador vê tudo e não vê os botões de gravar.
 @Component({
   selector: 'app-configuracoes-da-ia-page',
-  imports: [ConfirmacaoComMotivo],
+  imports: [ConfirmacaoComMotivo, Ajuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -177,7 +178,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
     @if (aba() === 'regras') {
       @if (regras(); as r) {
         <section class="otz-card" aria-labelledby="ia-regras" data-aba-regras>
-          <h2 class="otz-secao__titulo" id="ia-regras">Regras fixas (versão {{ r.publicada.versao }})</h2>
+          <h2 class="otz-secao__titulo" id="ia-regras">Regras fixas (versão {{ r.publicada.versao }}) <app-ajuda chave="ia.camada.regras" /></h2>
           <p class="otz-kpi__referencia">Valem para todos os clientes. Publicada em {{ r.publicada.publicado_em }}@if (r.publicada.publicado_por) { por {{ r.publicada.publicado_por }} } · {{ r.publicada.motivo }}</p>
           @if (r.rascunho) {
             <p class="otz-kpi__referencia" data-tem-rascunho>Rascunho salvo em {{ r.rascunho.atualizado_em }}@if (r.rascunho.atualizado_por) { por {{ r.rascunho.atualizado_por }} }.</p>
@@ -237,7 +238,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
 
     @if (aba() === 'segmentos') {
       <section class="otz-card" data-aba-segmentos>
-        <h2 class="otz-secao__titulo">Modelos de segmento</h2>
+        <h2 class="otz-secao__titulo">Modelos de segmento <app-ajuda chave="ia.camada.segmento.regras" /> <app-ajuda chave="ia.camada.segmento.textos" /></h2>
         <ul class="ia__lista">
           @for (s of segmentos(); track s.segmento) {
             <li class="ia__linha" [attr.data-segmento]="s.segmento">
@@ -362,7 +363,7 @@ function copiar(m: ModeloEmEdicao): ModeloEmEdicao {
     @if (aba() === 'ajustes') {
       @if (ajustes(); as aj) {
         <section class="otz-card" data-aba-ajustes>
-          <h2 class="otz-secao__titulo">Ajustes padrão@if (aj.publicada) { (versão {{ aj.publicada.versao }}) }</h2>
+          <h2 class="otz-secao__titulo">Ajustes padrão@if (aj.publicada) { (versão {{ aj.publicada.versao }}) } <app-ajuda chave="ia.camada.ajustes" /></h2>
           <p class="otz-kpi__referencia">Valem para quem não tem ajuste próprio. Cada publicação vira uma versão nova.</p>
           <fieldset class="ia__secao" [disabled]="!aj.pode_publicar">
             @for (c of aj.campos; track c.chave) {
@@ -657,7 +658,10 @@ export class ConfiguracoesDaIaPage {
     if (!s) return;
     this.limpar();
     const pendentes = this.pendentesDoModelo(this.modelo());
-    const linhas = [`Vale na hora para todos os clientes do segmento: ${s.uso.clientes} cliente(s), ${s.uso.numeros} número(s).`];
+    const linhas = [
+      `As regras do segmento valem na hora para os ${s.uso.numeros} número(s) de ${s.uso.clientes} cliente(s) do segmento, se as regras do nicho estiverem ligadas.`,
+      'Os textos do modelo (instruções, base, mensagem de transferência e retomada) não mudam nos números que já existem: são copiados para os números criados daqui para frente. Um cliente atual só recebe a versão nova quando a equipe clica em Aplicar na ficha dele, e só nos campos que ele não mudou.',
+    ];
     if (pendentes.length) {
       linhas.push(`Atenção: ainda há ${pendentes.length} trecho(s) entre colchetes por escrever (${pendentes.slice(0, 3).join(', ')}). Publicar assim mesmo?`);
     }
