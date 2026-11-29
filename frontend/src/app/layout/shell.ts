@@ -20,6 +20,7 @@ import { filter, map } from 'rxjs';
 import { AguardandoService } from '../atendimento/aguardando.service';
 import { AuthService, MOTIVO_RENOVAR, NAVEGAR_PARA_FORA, voltaInterna } from '../core/auth.service';
 import { ROTAS_SO_PESSOAL } from '../core/perfil.guard';
+import { nomeDaMarca } from '../core/marca.service';
 import { StatusService, perfilDoStatus } from '../core/status.service';
 import { EstadoEvolution, FuncaoPainel, PerfilInstalacao } from '../core/api';
 import { EuService } from '../core/eu.service';
@@ -212,7 +213,7 @@ export function itemAtivo(rotas: string[], caminho: string[]): string | null {
   styleUrls: ['./shell.css', './shell-menu.css'],
   template: `
     <header class="otz-topbar">
-      <span class="otz-topbar__marca">Assistente</span>
+      <span class="otz-topbar__marca">{{ nomeDaMarca() }}</span>
       <div class="otz-topbar__acoes shell__acoes">
         @if (statusService.status(); as s) {
           @if (s.numeros && noAtendimento()) {
@@ -510,6 +511,7 @@ export class Shell {
     this.auth.autenticado() ? perfilDoStatus(this.statusService.status()) : null,
   );
   protected readonly noAtendimento = computed(() => this.perfil() === 'ATENDIMENTO');
+  protected readonly nomeDaMarca = computed(() => nomeDaMarca(this.perfil()));
   protected readonly menu = computed(() => {
     const perfil = this.perfil();
     const doPerfil = perfil === 'ATENDIMENTO' ? MENU_ATENDIMENTO : perfil === 'PESSOAL' ? MENU : MENU_COMUM;

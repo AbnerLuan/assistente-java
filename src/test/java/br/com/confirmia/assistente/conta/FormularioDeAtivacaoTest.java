@@ -42,7 +42,7 @@ class FormularioDeAtivacaoTest extends BaseDaAtivacao {
 		var passo1 = salvarRascunho(p, Map.of("whatsapp", "(11) 91234-5678", "cidade", "  Cidade de Teste "));
 		assertThat(status(passo1)).as(texto(passo1)).isEqualTo(200);
 		assertThat(corpo(passo1).get("estado").asString()).isEqualTo("rascunho");
-		assertThat(corpo(passo1).get("respostas").get("whatsapp").asString()).as("só os dígitos ficam").isEqualTo("11912345678");
+		assertThat(corpo(passo1).get("respostas").get("whatsapp").asString()).as("55 + os 11 dígitos").isEqualTo("5511912345678");
 		assertThat(corpo(passo1).get("respostas").get("cidade").asString()).isEqualTo("Cidade de Teste");
 		assertThat(corpo(obter("/api/conta/situacao", p.sessao())).get("formulario").asString()).isEqualTo("rascunho");
 
@@ -262,9 +262,9 @@ class FormularioDeAtivacaoTest extends BaseDaAtivacao {
 		}
 		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM formulario_de_ativacao")).isZero();
 		// minúsculas ASCII seguem valendo e viram maiúsculas
-		var ok = salvarRascunho(p, Map.of("documento", "ab.cde.fgh/0001-ij"));
+		var ok = salvarRascunho(p, Map.of("documento", "ab.cde.fgh/0001-95"));
 		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
-		assertThat(corpo(ok).get("respostas").get("documento").asString()).isEqualTo("ABCDEFGH0001IJ");
+		assertThat(corpo(ok).get("respostas").get("documento").asString()).isEqualTo("ABCDEFGH000195");
 	}
 
 	@Test
@@ -335,5 +335,43 @@ class FormularioDeAtivacaoTest extends BaseDaAtivacao {
 	void sem_sessao_a_rota_nao_abre() {
 		assertThat(status(obter("/api/conta/ativacao", null))).isEqualTo(401);
 		assertThat(status(enviar("PUT", "/api/conta/ativacao", null, json("respostas", Map.of())))).isEqualTo(401);
+	}
+
+	@Test
+	void cau2_4_documento_com_digito_errado_ou_repetido_da_422_com_a_mensagem_e_nada_e_gravado() {
+		var p = novoPendente("ana@clinica.com.br");
+		for (String ruim : List.of("11.222.333/0001-82", "99999999999", "11111111111", "00000000000000", "529.982.247-26", "12.ABC.345/01DE-36")) {
+			var r = salvarRascunho(p, Map.of("documento", ruim));
+			assertThat(status(r)).as(ruim).isEqualTo(422);
+			assertThat(texto(r)).as(ruim).contains("Value error, ").containsPattern("C(PF|NPJ) inválido");
+		}
+		assertThat(texto(salvarRascunho(p, Map.of("documento", "99999999999")))).contains("CPF inválido");
+		assertThat(texto(salvarRascunho(p, Map.of("documento", "11222333000182")))).contains("CNPJ inválido");
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM formulario_de_ativacao")).isZero();
+	}
+
+	@Test
+	void cau2_4_cpf_e_cnpj_validos_passam_e_o_salvo_nao_tem_pontuacao() {
+		var p = novoPendente("ana@clinica.com.br");
+		var cpf = salvarRascunho(p, Map.of("documento", "529.982.247-25"));
+		assertThat(status(cpf)).as(texto(cpf)).isEqualTo(200);
+		assertThat(corpo(cpf).get("respostas").get("documento").asString()).isEqualTo("52998224725");
+		var cnpj = salvarRascunho(p, Map.of("documento", "12.abc.345/01de-35"));
+		assertThat(status(cnpj)).as(texto(cnpj)).isEqualTo(200);
+		assertThat(corpo(cnpj).get("respostas").get("documento").asString()).isEqualTo("12ABC34501DE35");
+	}
+
+	@Test
+	void cau2_5_whatsapp_invalido_da_422_e_o_valido_e_gravado_com_55() {
+		var p = novoPendente("ana@clinica.com.br");
+		for (String ruim : List.of("44999999999", "(10) 91234-5678", "(11) 1234-5678", "(11) 8123-45678", "1191234567", "(11) 99999-9999")) {
+			var r = salvarRascunho(p, Map.of("whatsapp", ruim));
+			assertThat(status(r)).as(ruim).isEqualTo(422);
+			assertThat(texto(r)).as(ruim).contains("whatsapp").contains("Value error, ");
+		}
+		assertThat(escalarNoCliente(p.clienteId(), Long.class, "SELECT count(*) FROM formulario_de_ativacao")).isZero();
+		var ok = salvarRascunho(p, Map.of("whatsapp", "+55 (44) 99876-5432"));
+		assertThat(status(ok)).as(texto(ok)).isEqualTo(200);
+		assertThat(corpo(ok).get("respostas").get("whatsapp").asString()).isEqualTo("5544998765432");
 	}
 }
