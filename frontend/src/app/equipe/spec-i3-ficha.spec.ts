@@ -51,6 +51,8 @@ describe('Ficha: IA (avançado) (I3)', () => {
     expect(el.querySelector('[data-bloco=ia-avancada]')?.textContent).toContain('IA (avançado)');
     (el.querySelector('[data-abrir-ia]') as HTMLButtonElement).click();
     expect(abrir).toHaveBeenCalledWith(3, 'ia');
+    // a ficha também pede os dados cadastrais (spec D): outro bloco, fora desta checagem
+    http.match((r) => r.url.endsWith('/dados-cadastrais'));
     http.verify();
     localStorage.clear();
   });
