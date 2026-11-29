@@ -169,6 +169,24 @@ class IaEmCamadasTest extends BaseDaNuvem {
 		assertThat(naCamada().sql("SELECT count(*) FROM equipe.ia_modelo_segmento_versao").query(Long.class).single()).isEqualTo(1L);
 	}
 
+	@Test
+	void cai1_2_segmento_com_campo_nulo_ou_json_invalido_e_422_com_o_campo_e_nada_e_gravado() {
+		var casos = Map.<String, ModeloParaPublicar>of(
+				"instrucoes_obrigatorio", new ModeloParaPublicar("n", "r", null, "[]", "[]", "m", "{}"),
+				"mensagem_transferencia_obrigatorio", new ModeloParaPublicar("n", "r", "i", "[]", "[]", null, "{}"),
+				"base_secoes_obrigatorio", new ModeloParaPublicar("n", "r", "i", null, "[]", "m", "{}"),
+				"base_secoes_invalido", new ModeloParaPublicar("n", "r", "i", "{nao e json", "[]", "m", "{}"),
+				"retomadas_invalido", new ModeloParaPublicar("n", "r", "i", "[]", "{}", "m", "{}"),
+				"ajustes_obrigatorio", new ModeloParaPublicar("n", "r", "i", "[]", "[]", "m", null),
+				"ajustes_invalido", new ModeloParaPublicar("n", "r", "i", "[]", "[]", "m", "[]"));
+		casos.forEach((campo, modelo) -> {
+			var erro = org.assertj.core.api.Assertions.catchThrowableOfType(ErroHttp.class, () -> publicacao.publicarSegmento("estetica", modelo, "m", 1L));
+			assertThat(erro.status()).as(campo).isEqualTo(422);
+			assertThat(erro.getMessage()).isEqualTo(campo);
+		});
+		assertThat(naCamada().sql("SELECT count(*) FROM equipe.ia_modelo_segmento_versao").query(Long.class).single()).isEqualTo(1L);
+	}
+
 	// --- CAI1.3 ---
 
 	@Test
