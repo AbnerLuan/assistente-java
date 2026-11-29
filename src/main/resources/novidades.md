@@ -1,5 +1,13 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — Conversas, Esperando a equipe e Indicadores
+- Para: clientes e equipe
+- Na ficha de cada cliente, a equipe ganhou as abas "Conversas" (com o filtro "Esperando a equipe") e "Indicadores" (a Visão geral daquele cliente, com a saúde do sistema). Elas abrem um acesso só de leitura ao cliente, registrado na auditoria dele.
+- No menu "Deu Retorno" há agora "Esperando a equipe (todos os clientes)": uma fila só, com o nome do cliente em cada linha e o botão "Abrir", que leva à conversa na ficha do cliente certo. Aparecem só o nome do contato e há quanto tempo ele espera.
+- No painel do cliente, "Ver todos os indicadores" (no Início) mostra quando os clientes chamam (dia da semana e hora), as conversas por dia, quanto a IA resolveu sozinha, por que ela passou para a equipe e quanto a equipe demora depois que a IA passa, para hoje, 7 ou 30 dias ou datas à escolha, com download em CSV. O responsável da conta vê também o atendimento de cada pessoa da equipe.
+- O que fazer: nada; a equipe pode usar a fila geral logo cedo para ver quem está esperando em qualquer cliente.
+
+
 ## 2026-11-29 — Qualidade da IA na ficha do cliente
 - Para: equipe
 - A ficha de cada cliente ganhou abas. Em "Qualidade da IA" aparecem as sugestões da IA daquele cliente: o que a IA faria, o que a pessoa respondeu, a avaliação (Boa, Aceitável ou Ruim) e a nota, com filtro por número e por período, e o resumo da semana.
