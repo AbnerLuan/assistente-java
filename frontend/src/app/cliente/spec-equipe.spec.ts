@@ -302,7 +302,7 @@ describe('CAP.21 e CAP.22: a tela Equipe', () => {
     fixture.destroy();
   });
 
-  it('CAW3.4 (Equipe): subtítulo novo, nome e etiquetas na mesma linha, convite fechado até "Convidar pessoa"', async () => {
+  it('W3 item 4 (Equipe): subtítulo novo, nome e etiquetas na mesma linha, convite fechado até "Convidar pessoa"', async () => {
     const { el, fixture } = await abrir();
     expect(texto(el.querySelector('[data-explicacao]'))).toBe(
       'Quem pode usar o painel da clínica. Cada pessoa entra com o próprio e-mail e escolhe a própria senha no primeiro acesso.',

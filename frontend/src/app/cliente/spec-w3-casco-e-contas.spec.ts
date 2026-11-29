@@ -193,6 +193,8 @@ describe('o casco do cliente (CAW3.1, CAW3.2)', () => {
     await estabilizar(fixture);
     expect(el.querySelector('[data-pessoa-item="conta"]')).toBeNull();
     expect(el.querySelector('[data-pessoa-item="sair"]')).not.toBeNull();
+    // a mesma regra no menu lateral
+    expect(el.querySelector('[data-menu="lateral"] [data-item="conta"]')).toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
 
@@ -332,6 +334,14 @@ describe('Minha conta em seções (CAW3.3)', () => {
     expect(provisoria.el.querySelector('[data-abrir-senha]')).toBeNull();
     expect(provisoria.el.querySelector('[data-fechar-senha]')).toBeNull();
     provisoria.fixture.destroy();
+  });
+
+  it('responsável com senha provisória não vê "A clínica no painel" e nenhum pedido de identidade é feito', async () => {
+    const { http, el, fixture } = await abrir(RESPONSAVEL, true);
+    expect(el.querySelector('[data-secao="clinica"]')).toBeNull();
+    expect(el.querySelector('[data-secao="dados"]')).not.toBeNull();
+    http.expectNone('/api/cliente/identidade');
+    fixture.destroy();
   });
 
   it('o logo tem envio próprio: a miniatura, o envio e o remover ficam num cartão, e o nome noutro', async () => {

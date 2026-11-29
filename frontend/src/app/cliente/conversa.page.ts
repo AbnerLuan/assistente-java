@@ -65,6 +65,10 @@ function finalDoTelefone(jid: string): string {
   selector: 'app-conversa-do-cliente',
   imports: [RouterLink, DatePipe, BolhaMensagem],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'fecharMaisOpcoesFora($event)',
+    '(keydown.escape)': 'maisOpcoes.set(false)',
+  },
   styleUrls: ['./cliente.css', './conversa.page.css'],
   template: `
     <a
@@ -403,6 +407,12 @@ export class ConversaPage {
       .subscribe(() => this.carregar(true));
     // Ao sair da conversa, as imagens abertas (blob na memória) são revogadas
     this.destroyRef.onDestroy(() => this.liberarImagens());
+  }
+
+  protected fecharMaisOpcoesFora(evento: Event): void {
+    if (!this.maisOpcoes()) return;
+    const alvo = evento.target as Element | null;
+    if (!alvo?.closest?.('[data-mais-opcoes-caixa]')) this.maisOpcoes.set(false);
   }
 
   protected valorDe(evento: Event): string {

@@ -327,6 +327,24 @@ describe('CAW3.5: hierarquia das ações da conversa aberta', () => {
     fixture.destroy();
   });
 
+  it('"Mais opções" fecha com Esc e com clique fora, mas não ao clicar dentro da caixa', async () => {
+    const el = await abrir(FUNCOES_DO_CLIENTE);
+    const abrirMenu = async () => {
+      (el.querySelector('[data-mais-opcoes]') as HTMLButtonElement).click();
+      await estabilizar(fixture);
+    };
+    await abrirMenu();
+    expect(el.querySelector('[data-mais-opcoes-menu]')).not.toBeNull();
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-mais-opcoes-menu]')).toBeNull();
+    await abrirMenu();
+    document.body.click();
+    await estabilizar(fixture);
+    expect(el.querySelector('[data-mais-opcoes-menu]')).toBeNull();
+    fixture.destroy();
+  });
+
   it('"O que aconteceu" vem recolhido e abre pelo cabeçalho', async () => {
     const el = await abrir(FUNCOES_DO_CLIENTE);
     const cabecalho = el.querySelector('[data-historico]') as HTMLButtonElement;

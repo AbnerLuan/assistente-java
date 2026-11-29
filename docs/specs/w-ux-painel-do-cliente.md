@@ -82,7 +82,7 @@ Três entregas, nesta ordem, **um PR cada**: **W1** defeitos e regras de tela; *
 - **CAW1.8** Dado um cliente cujo responsável aceitou o termo de risco na ativação, quando abre Minha conta, então vê o documento, a versão, a data e quem aceitou, com link para ler.
 - **CAW1.9** Dado retomada, próximo passo ou cobrança desligados, quando se abrem Início e Plano, então o texto "Em breve" não aparece em nenhum lugar do painel do cliente.
 - **CAW1.10** Dado 0 respostas usadas, então a barra de uso aparece vazia; e "3.000" aparece com ponto.
-- **CAW1.11** Dado um e-mail inválido no convite, quando o campo perde o foco, então aparece "Confira o e-mail"; e ao clicar em "Convidar pessoa" o foco vai para o campo e nada é enviado.
+- **CAW1.11** Dado um e-mail inválido no convite, quando o campo perde o foco, então aparece "Confira o e-mail"; "Convidar pessoa" abre o formulário; e ao clicar em "Enviar convite" com o campo inválido o foco vai para o campo e nada é enviado.
 - **CAW1.12** Dado uma senha nova com menos de 10 caracteres, quando o campo perde o foco, então aparece o erro de tamanho; e cada campo de senha tem o botão de mostrar.
 - **CAW1.13** Dado o painel do cliente, então a palavra "pacientes" não aparece em nenhum texto.
 - **CAW2.1** Dado um cliente com passos pendentes, quando abre o Início, então o cartão de passos é o primeiro bloco depois da saudação, mostra "X de 4", e só o próximo passo tem botão principal.

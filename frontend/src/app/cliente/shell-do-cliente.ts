@@ -117,7 +117,7 @@ const ITENS_DOS_BLOCOS = new Map<string, ItemDoBloco>(
       rotulo: 'Minha conta',
       icone: 'pi-user',
       exato: false,
-      sempre: true,
+      sempre: false,
     },
   ].map((i) => [i.id, i]),
 );
