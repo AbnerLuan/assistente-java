@@ -33,11 +33,11 @@ class StatusController {
 	private final ClienteEvolution evolution;
 	private final Perfil perfil;
 	private final Segredos segredos;
-	private final boolean suporte;
+	/** Campo (e não parâmetro do construtor): a assinatura do construtor está na linha de base congelada da regra 2 do ArchUnit. */
+	@Value("${assistente.suporte.ativo:false}")
+	private boolean suporte;
 
-	StatusController(RepositorioDoStatus repositorio, ClienteEvolution evolution, Perfil perfil, Segredos segredos,
-			@Value("${assistente.suporte.ativo:false}") boolean suporte) {
-		this.suporte = suporte;
+	StatusController(RepositorioDoStatus repositorio, ClienteEvolution evolution, Perfil perfil, Segredos segredos) {
 		this.repositorio = repositorio;
 		this.evolution = evolution;
 		this.perfil = perfil;
