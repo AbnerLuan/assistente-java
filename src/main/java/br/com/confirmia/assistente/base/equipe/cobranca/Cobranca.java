@@ -26,6 +26,8 @@ import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
 import br.com.confirmia.assistente.base.equipe.AuditoriaDoAcesso;
 import br.com.confirmia.assistente.base.equipe.cobranca.EstadoDaAssinatura.Estado;
 import br.com.confirmia.assistente.base.equipe.cobranca.ValorDaAssinatura.Condicao;
+import br.com.confirmia.assistente.base.erro.ErroDeCampo;
+import br.com.confirmia.assistente.base.erro.ErroDeValidacao;
 import br.com.confirmia.assistente.base.erro.ErroHttp;
 
 /**
@@ -191,53 +193,95 @@ public class Cobranca {
 	/** Cria a assinatura de um cliente existente (CAA.2): em {@code teste} até {@code testeAte}, na versão vigente do preço, com as condições iniciais. */
 	public Map<String, Object> criarAssinatura(long clienteId, String codigoDoPlano, String periodicidade, LocalDate testeAte, List<NovaCondicao> iniciais,
 			Quem quem) {
-		var resposta = naTransacao(() -> {
-			String situacao = repositorio.situacaoDoCliente(clienteId).orElseThrow(() -> new ErroHttp(404, "Cliente não encontrado"));
-			if (clienteId == instalacao.id().valor()) {
-				throw new ErroHttp(422, "cliente_da_instalacao");
-			}
-			if ("encerrado".equals(situacao)) {
-				throw new ErroHttp(422, "cliente_encerrado");
-			}
-			var plano = repositorio.plano(codigoDoPlano).orElseThrow(() -> new ErroHttp(422, "plano_inexistente"));
-			if (!plano.ativo()) {
-				throw new ErroHttp(422, "plano_inativo");
-			}
-			LocalDate hoje = hoje();
-			if (testeAte.isBefore(hoje)) {
-				throw new ErroHttp(422, "teste_no_passado");
-			}
-			var existente = repositorio.travarDoCliente(clienteId);
-			if (existente.isPresent()) {
-				FatosDaCobranca antiga = repositorio.fatos(clienteId);
-				if (antiga != null && !"cancelada".equals(antiga.assinatura().estado())) {
-					throw new ErroHttp(409, "assinatura_existente");
-				}
-			}
-			var versao = repositorio.precoVigente(plano.id(), periodicidade, OffsetDateTime.now(relogio))
-					.orElseThrow(() -> new ErroHttp(422, "plano_sem_preco"));
-			long id;
-			try {
-				id = repositorio.inserirAssinatura(clienteId, plano.id(), periodicidade, testeAte.atStartOfDay(relogio.getZone()).toOffsetDateTime(),
-						versao.id());
-			}
-			catch (DuplicateKeyException corrida) {
-				throw new ErroHttp(409, "assinatura_existente");
-			}
-			for (NovaCondicao c : iniciais) {
-				inserirCondicao(Objects.requireNonNull(repositorio.fatos(clienteId)), c, quem);
-			}
-			Mudanca m = recalcular(id, "equipe", quem, "assinatura criada");
-			repositorio.registrarEvento(id, clienteId, "criacao", "nenhuma", m.para(), "equipe", "assinatura criada no plano " + plano.codigo(),
-					quem.membroId());
-			var saida = new LinkedHashMap<String, Object>();
-			saida.put("assinatura_id", id);
-			saida.put("estado", m.para());
-			saida.put("preco_id", versao.id());
-			return Map.entry(m, (Map<String, Object>) saida);
-		});
+		var resposta = naTransacao(() -> criarNaTransacao(clienteId, codigoDoPlano, periodicidade, testeAte, iniciais, quem, "assinatura criada"));
 		depois(resposta.getKey(), quem, "POST", ROTA_DA_ASSINATURA);
 		return resposta.getValue();
+	}
+
+	/** Os dias do teste que a aprovação do cadastro dá (spec B, D3): o teste vai até o 30º dia contando o de hoje (a W3 mostra "dia X de 30"). */
+	public static final int DIAS_DO_TESTE_NA_APROVACAO = 30;
+
+	/**
+	 * A aprovação do cadastro com a assinatura em teste (spec B, CAB.2 a CAB.5): {@code aprovar} e a criação da assinatura (o mesmo caminho de {@link #criarAssinatura}, mensal, teste de
+	 * {@value #DIAS_DO_TESTE_NA_APROVACAO} dias) rodam <b>numa transação só</b>: se uma falha, a outra desfaz. Cliente que já tem assinatura viva não ganha outra (o plano ainda é conferido).
+	 * Plano inexistente, inativo ou sem preço vigente vira 422 com {@code loc ["body", "plano"]}. Devolve {@code true} se criou a assinatura.
+	 */
+	public boolean aprovarComAssinatura(long clienteId, String codigoDoPlano, Quem quem, Runnable aprovar) {
+		Map.Entry<Mudanca, Map<String, Object>> resposta;
+		try {
+			resposta = naTransacao(() -> {
+				var plano = repositorio.plano(codigoDoPlano).orElseThrow(() -> new ErroHttp(422, "plano_inexistente"));
+				if (!plano.ativo()) {
+					throw new ErroHttp(422, "plano_inativo");
+				}
+				if (repositorio.precoVigente(plano.id(), "mensal", OffsetDateTime.now(relogio)).isEmpty()) {
+					throw new ErroHttp(422, "plano_sem_preco");
+				}
+				aprovar.run();
+				FatosDaCobranca viva = repositorio.fatos(clienteId);
+				if (viva != null && !"cancelada".equals(viva.assinatura().estado())) {
+					return null;
+				}
+				return criarNaTransacao(clienteId, codigoDoPlano, "mensal", hoje().plusDays(DIAS_DO_TESTE_NA_APROVACAO - 1L), List.of(), quem,
+						"assinatura criada na aprovação do cadastro");
+			});
+		}
+		catch (ErroHttp recusa) {
+			if (recusa.status() == 422 && List.of("plano_inexistente", "plano_inativo", "plano_sem_preco").contains(recusa.getMessage())) {
+				throw new ErroDeValidacao(List.of(new ErroDeCampo(List.of("body", "plano"), recusa.getMessage())));
+			}
+			throw recusa;
+		}
+		if (resposta == null) {
+			return false;
+		}
+		depois(resposta.getKey(), quem, "POST", ROTA_DA_ASSINATURA);
+		return true;
+	}
+
+	/** O miolo de criar a assinatura: dentro da transação da equipe; quem chama cuida do {@link #depois}. */
+	private Map.Entry<Mudanca, Map<String, Object>> criarNaTransacao(long clienteId, String codigoDoPlano, String periodicidade, LocalDate testeAte,
+			List<NovaCondicao> iniciais, Quem quem, String motivo) {
+		String situacao = repositorio.situacaoDoCliente(clienteId).orElseThrow(() -> new ErroHttp(404, "Cliente não encontrado"));
+		if (clienteId == instalacao.id().valor()) {
+			throw new ErroHttp(422, "cliente_da_instalacao");
+		}
+		if ("encerrado".equals(situacao)) {
+			throw new ErroHttp(422, "cliente_encerrado");
+		}
+		var plano = repositorio.plano(codigoDoPlano).orElseThrow(() -> new ErroHttp(422, "plano_inexistente"));
+		if (!plano.ativo()) {
+			throw new ErroHttp(422, "plano_inativo");
+		}
+		LocalDate hoje = hoje();
+		if (testeAte.isBefore(hoje)) {
+			throw new ErroHttp(422, "teste_no_passado");
+		}
+		var existente = repositorio.travarDoCliente(clienteId);
+		if (existente.isPresent()) {
+			FatosDaCobranca antiga = repositorio.fatos(clienteId);
+			if (antiga != null && !"cancelada".equals(antiga.assinatura().estado())) {
+				throw new ErroHttp(409, "assinatura_existente");
+			}
+		}
+		var versao = repositorio.precoVigente(plano.id(), periodicidade, OffsetDateTime.now(relogio)).orElseThrow(() -> new ErroHttp(422, "plano_sem_preco"));
+		long id;
+		try {
+			id = repositorio.inserirAssinatura(clienteId, plano.id(), periodicidade, testeAte.atStartOfDay(relogio.getZone()).toOffsetDateTime(), versao.id());
+		}
+		catch (DuplicateKeyException corrida) {
+			throw new ErroHttp(409, "assinatura_existente");
+		}
+		for (NovaCondicao c : iniciais) {
+			inserirCondicao(Objects.requireNonNull(repositorio.fatos(clienteId)), c, quem);
+		}
+		Mudanca m = recalcular(id, "equipe", quem, motivo);
+		repositorio.registrarEvento(id, clienteId, "criacao", "nenhuma", m.para(), "equipe", motivo + " no plano " + plano.codigo(), quem.membroId());
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("assinatura_id", id);
+		saida.put("estado", m.para());
+		saida.put("preco_id", versao.id());
+		return Map.entry(m, (Map<String, Object>) saida);
 	}
 
 	/** Cria uma condição comercial ou a cortesia (CAA.7, CAA.33). */

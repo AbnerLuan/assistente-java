@@ -394,6 +394,14 @@ describe('Plano: o dia do teste no primeiro cartão (CAW3.4)', () => {
     fixture.destroy();
   });
 
+  it('CAB.7: a assinatura criada na aprovação (teste_ate = hoje + 29) aparece como "Teste grátis: dia 1 de 30"', async () => {
+    hoje(2026, 11, 29);
+    const { el, fixture } = await abrir(RESPONSAVEL, { ...TESTE, teste_ate: '2026-12-28', proximo_vencimento: '2026-12-29' });
+    expect(texto(el.querySelector('[data-teste-titulo]'))).toBe('Teste grátis: dia 1 de 30');
+    expect(texto(el.querySelector('[data-teste-ate]'))).toBe('O teste vai até 28/12/2026.');
+    fixture.destroy();
+  });
+
   it('o primeiro e o último dia do teste são o dia 1 e o dia 30', async () => {
     hoje(2026, 11, 28);
     let r = await abrir(RESPONSAVEL, TESTE);

@@ -59,14 +59,14 @@ public final class ModelosDeEmail {
 				"Aviso automático.");
 	}
 
-	/** O aviso à equipe quando um cliente envia o formulário de ativação (D20): o nome da clínica e o ritmo de aprovação da semana (o "no máximo 5" só avisa). */
-	public static Email cadastroEnviado(String para, String nomeDaClinica, long clienteId, int aprovadosNaSemana) {
+	/** O aviso à equipe quando um cliente envia o formulário de ativação (D20): o nome da clínica, o ritmo de aprovação da semana (o "no máximo 5" só avisa) e o link da ficha (spec K1; nenhum dado da pessoa). */
+	public static Email cadastroEnviado(String para, String nomeDaClinica, long clienteId, int aprovadosNaSemana, String linkDaFicha) {
 		// O nome é texto livre do cliente: uma linha só no assunto (sem quebra de linha) e escapado no HTML
 		String clinica = nomeDaClinica.replaceAll("\\s+", " ").strip();
 		return montar(para, "Deu Retorno: cadastro enviado por " + clinica, "cadastro-enviado:" + clienteId, "Cadastro enviado",
 				clinica + " enviou o cadastro (cliente " + clienteId + "). " + aprovadosNaSemana
 						+ " aprovado(s) nos últimos 7 dias. Veja a ficha na fila de cadastros do painel.",
-				null, null, "Aviso automático.");
+				"Abrir a ficha", linkDaFicha, "Aviso automático.");
 	}
 
 	/** O aviso à equipe quando o total diário de cadastros novos estoura (D16, D20): um por dia. */

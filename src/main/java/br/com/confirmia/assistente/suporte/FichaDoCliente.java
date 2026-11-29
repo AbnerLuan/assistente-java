@@ -9,6 +9,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import br.com.confirmia.assistente.base.config.NoPerfilAtendimento;
+import br.com.confirmia.assistente.base.equipe.provisionamento.Aprovacao;
+import br.com.confirmia.assistente.base.equipe.provisionamento.FormularioDeAtivacao;
 import br.com.confirmia.assistente.base.equipe.suporte.AtendimentosDeSuporte;
 import br.com.confirmia.assistente.base.equipe.suporte.FichasDosClientes;
 import br.com.confirmia.assistente.base.equipe.suporte.ResumoDoCliente;
@@ -34,8 +36,10 @@ public class FichaDoCliente {
 	private final FichasDosClientes fichas;
 	private final AtendimentosDeSuporte atendimentos;
 	private final ListaDeClientes lista;
+	private final Aprovacao aprovacao;
 
-	FichaDoCliente(ResumosDosClientes resumos, FichasDosClientes fichas, AtendimentosDeSuporte atendimentos, ListaDeClientes lista) {
+	FichaDoCliente(ResumosDosClientes resumos, FichasDosClientes fichas, AtendimentosDeSuporte atendimentos, ListaDeClientes lista, Aprovacao aprovacao) {
+		this.aprovacao = aprovacao;
 		this.resumos = resumos;
 		this.fichas = fichas;
 		this.atendimentos = atendimentos;
@@ -59,6 +63,9 @@ public class FichaDoCliente {
 		dados.put("criado_em", conta == null ? null : conta.get("criado_em"));
 		ficha.put("cliente", dados);
 		ficha.put("conta", conta);
+		var cadastro = aprovacao.doCliente(clienteId);
+		ficha.put("cadastro", cadastro.map(FichaDoCliente::cadastro).orElse(null));
+		ficha.put("proximo_passo", cadastro.filter(aprovacao::faltaAplicarOModelo).map(c -> Aprovacao.PASSO_APLICAR_MODELO).orElse(null));
 		ficha.put("assinatura", fichas.assinatura(clienteId));
 		ficha.put("resumo", resumo == null ? null : lista.medidas(resumo, lista.atencao(resumo)));
 		ficha.put("avisos", avisos(resumo));
@@ -68,6 +75,24 @@ public class FichaDoCliente {
 		suporte.put("ultimos", atendimentos.ultimos(clienteId, ULTIMOS).stream().map(FichaDoCliente::atendimento).toList());
 		ficha.put("suporte", suporte);
 		return Optional.of(ficha);
+	}
+
+	/**
+	 * Quem é a clínica e quem responde por ela (spec K1, G2/G3/G4), lido do cadastro: o nome da clínica do formulário, o responsável (nome, e-mail e o WhatsApp do formulário), quem
+	 * aprovou e o "próximo passo da equipe". {@code null} sem ativação (o cliente da instalação).
+	 */
+	private static Map<String, Object> cadastro(Aprovacao.Cadastro c) {
+		var respostas = c.formulario().respostas();
+		var responsavel = new LinkedHashMap<String, Object>();
+		responsavel.put("nome", c.responsavel().nome());
+		responsavel.put("email", c.responsavel().email());
+		responsavel.put("whatsapp", respostas.get(FormularioDeAtivacao.WHATSAPP));
+		var saida = new LinkedHashMap<String, Object>();
+		saida.put("clinica", respostas.get(FormularioDeAtivacao.NOME_DA_CLINICA));
+		saida.put("responsavel", responsavel);
+		saida.put("formulario_estado", c.formulario().estado().valor());
+		saida.put("aprovado_por", c.aprovadoPor());
+		return saida;
 	}
 
 	private static Map<String, Object> atendimento(AtendimentosDeSuporte.Atendimento a) {

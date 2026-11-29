@@ -47,7 +47,7 @@ function status(perfil: string, recursos?: { suporte: boolean }): Status {
 
 const cadastros = (n: number) => ({
   aprovados_na_semana: 0,
-  cadastros: Array.from({ length: n }, (_, i) => ({ id: i + 1 })),
+  cadastros: Array.from({ length: n }, (_, i) => ({ id: i + 1, formulario: { estado: 'enviado' } })),
 });
 
 beforeEach(() => {

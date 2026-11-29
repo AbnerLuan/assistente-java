@@ -29,6 +29,11 @@ class LinksDaConta {
 		return propriedades.enderecoPublico() + "/admin/conta/convite#t=" + token;
 	}
 
+	/** A ficha do cadastro no painel da equipe (o aviso "cadastro enviado"): só o id do cliente, nenhum dado da pessoa. */
+	String ficha(long clienteId) {
+		return propriedades.enderecoPublico() + "/admin/equipe/cadastros/" + clienteId;
+	}
+
 	String entrar() {
 		return propriedades.enderecoPublico() + "/admin/login";
 	}

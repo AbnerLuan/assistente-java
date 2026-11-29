@@ -1354,3 +1354,25 @@ Spec: `docs/specs/e-convite-por-email.md`. Pedido do dono em 29/11; decisões pe
 - 2026-11-29 · Spec Q4 · **N23 pendente do dono:** o passo 2 de Meu WhatsApp continua com o texto atual ("No WhatsApp, abra Aparelhos conectados › Conectar um aparelho"). Falta o rótulo exato do aplicativo e onde fica no Android e no iPhone. Há um comentário no template (`whatsapp.page.ts`, que o Angular não renderiza) marcando "N23 pendente"; nada aparece ao cliente · pendência do dono
 - 2026-11-29 · Spec Q4 · orçamento de CSS: `cliente.css` 7,76 kB e `shell-do-cliente.css` 6,41 kB depois do merge com a Q3 (aviso em 4 kB, erro em 8 kB)
 - 2026-11-29 · Spec Q4 · merge com a Q3: o Esc ficou numa função só (`aoApertarEsc`, ouvida no `document`): fecha o menu do nome (foco no botão do nome) e o "Mais" (foco no botão da barra). A faixa de aceite fixa do celular (Q3) passou a levar a caixa e o botão "Aceitar e continuar"; a vaga no cartão cresceu para os dois (`wa-aceite-vaga`). O teste da Q3 que conferia o texto "Li e aceito" foi ajustado para o botão novo · decisão da sessão
+
+## Spec B (plano na aprovação, 29/11): decisões
+
+- 2026-11-29 · spec B · decisão do dono (opção B): a equipe escolhe o plano na aprovação do cadastro e a assinatura em teste nasce junto, pelo mesmo serviço do "Criar assinatura" (`Cobranca`), sem duplicar regra. Spec: `docs/specs/b-plano-na-aprovacao.md`.
+- **Pré-seleção:** não há plano "padrão" no modelo; vem marcado o mais barato (menor preço mensal vigente). Se o dono quiser um padrão, é uma coluna nova (migração) em spec própria.
+- **Periodicidade e prazo:** mensal, `teste_ate = hoje + 29` (30 dias contando hoje, o "dia 1 de 30" da W3). Mudar para anual ou estender o teste continua na tela Cobrança.
+- **Atomicidade:** aprovação e assinatura numa transação só; falha ao criar a assinatura desfaz a aprovação. Plano inválido dá 422 antes de aprovar.
+- **Corpo ausente:** `POST .../aprovar` sem corpo dá 422 com loc `["body"]` (o corpo inteiro é obrigatório); `{}` dá loc `["body","plano"]`. Plano inexistente, inativo ou sem preço dá loc `["body","plano"]` e msg com o motivo.
+- **Já com assinatura viva:** aprova sem criar outra (o plano enviado ainda é conferido). Com `cartao-na-ativacao` ligada, a assinatura já existe antes da aprovação e este é o caminho normal.
+- **Auditoria:** a aprovação passa a deixar duas linhas da equipe no cliente (a aprovação e a criação da assinatura); o teste da fila foi ajustado.
+- **Sem migração, sem rota nova:** a lista da ficha usa `GET /api/equipe/planos`; `CatalogoDePermissoes` não muda. O link "Fale com a gente" na tela Plano já existe (W3).
+
+## Spec K1 (cadastros e ficha da equipe, 29/11): decisões
+
+- 2026-11-29 · Spec K1 · decisão da sessão (recomendação, dono pediu autonomia): G3 = aba "Aprovados" em Cadastros (últimos 7 dias, a mesma conta do "N aprovado(s)", que vira link) + "Respostas do cadastro" na ficha do cliente. Rota nova `GET /api/equipe/cadastros/aprovados`, sem migração.
+- **G4, próximo passo:** o modelo do nicho só se aplica por `POST /api/atendimento/numeros/{numero_id}/modelo` (VE D10), dentro do cliente, e não há tela para isso. O botão leva ao "Ver como" (modo ver) já em Configurar a IA (`#acesso=...&ir=configurar`, lista fechada); a Ju passa a editar e aplica pela API. **Pendência:** botão "Aplicar o modelo" na Configurar a IA quando a equipe está em acesso (spec própria). Critério de "feito": algum número do cliente com `nicho_aplicado_em`; cliente sem número continua com o passo pendente.
+- **Aviso à equipe de cadastro enviado:** já existia (D20, e-mail ao `assistente.conta.email-da-equipe`; nunca WhatsApp). A K1 só põe o link da ficha e testa que não vai dado da pessoa. Se `EMAIL_DA_EQUIPE` não estiver definido na VPS, o aviso não sai (é a operação do dono conferir).
+- **Contador do menu:** já existia (U3); passou a contar só formulário enviado.
+- **Custo em reais:** a cotação já existia na tela Custos (localStorage, padrão R$ 5,50, sem rede); a ficha reutiliza (`shared/formatos-da-equipe.ts`) e diz qual usou. Uma propriedade de servidor não foi criada: seria segunda fonte da mesma taxa.
+- **"Ver como", saudação:** só o nome da clínica; o primeiro nome do responsável exigiria o `/api/eu` ou o painel levar o nome na sessão de acesso (mudança de contrato), fica para depois.
+- **Datas:** `America/Sao_Paulo`; texto sem deslocamento (colunas de texto) fica como veio. "Atualizado às HH:MM de DD/MM/AAAA" na fotografia.
+

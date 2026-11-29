@@ -75,8 +75,27 @@ public abstract class BaseDaAtivacao extends BaseDoCadastro {
 		assertThat(status(enviado)).as(texto(enviado)).isEqualTo(200);
 	}
 
+	/** O plano que a aprovação dos testes escolhe (spec B): ativo, com preço mensal vigente. */
+	protected static final String PLANO_DA_APROVACAO = "estetica-essencial";
+
+	/** Garante o plano {@link #PLANO_DA_APROVACAO} ativo com preço mensal, sem repetir o que o teste já criou. */
+	protected void garantirOPlanoDaAprovacao() {
+		naCamada(j -> j
+				.sql("INSERT INTO equipe.plano (codigo, nome, ativo) VALUES ('" + PLANO_DA_APROVACAO + "', 'Essencial de teste', true) ON CONFLICT DO NOTHING")
+				.update());
+		naCamada(j -> j.sql("INSERT INTO equipe.preco_do_plano (plano_id, periodicidade, valor_centavos, vigente_desde, motivo, criado_em) "
+				+ "SELECT id, 'mensal', 29700, '2026-01-01T00:00:00-03:00', 'preço de teste', now() FROM equipe.plano WHERE codigo = '" + PLANO_DA_APROVACAO
+				+ "' AND NOT EXISTS (SELECT 1 FROM equipe.preco_do_plano x WHERE x.plano_id = equipe.plano.id AND x.periodicidade = 'mensal')").update());
+	}
+
+	/** Aprova no plano padrão dos testes (spec B: o corpo da aprovação leva o plano). */
 	protected MvcResult aprovar(long clienteId) {
-		return enviar("POST", "/api/equipe/cadastros/" + clienteId + "/aprovar", tokenDaEquipe(), (String) null);
+		garantirOPlanoDaAprovacao();
+		return aprovarNoPlano(clienteId, PLANO_DA_APROVACAO);
+	}
+
+	protected MvcResult aprovarNoPlano(long clienteId, String plano) {
+		return enviar("POST", "/api/equipe/cadastros/" + clienteId + "/aprovar", tokenDaEquipe(), json("plano", plano));
 	}
 
 	protected MvcResult recusar(long clienteId, String motivo) {
