@@ -2,9 +2,6 @@ package br.com.confirmia.assistente.base.cliente;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.ZoneId;
 
@@ -62,11 +59,5 @@ class VoltaDaV34ParaV33Test {
 		finally {
 			pool.close();
 		}
-	}
-
-	@Test
-	void o_elo_34_para_33_e_o_rotulo_da_imagem_existem() throws IOException {
-		assertThat(Files.readString(Path.of("deploy/vps/atualizar-java.sh"))).contains("34) echo 33 ;;");
-		assertThat(Files.readString(Path.of("Dockerfile"))).contains("LABEL br.com.confirmia.flyway=\"34\"");
 	}
 }

@@ -28,7 +28,7 @@ import br.com.confirmia.assistente.base.texto.PythonTexto;
 public class ConvitesDeAcesso {
 
 	private static final Logger LOG = LoggerFactory.getLogger("assistente");
-	static final Duration VALIDADE = Duration.ofHours(72);
+	static final Duration VALIDADE = Duration.ofDays(3);
 
 	/** O token novo antes de existir no banco: o texto só vai no e-mail; o {@code toString} o esconde de qualquer log. */
 	public record Preparado(String token, String hash, OffsetDateTime expiraEm) {
