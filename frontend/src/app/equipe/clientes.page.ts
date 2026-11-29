@@ -262,7 +262,7 @@ function simples(t: string): string {
               @for (c of visiveis(); track c.id) {
                 <tr data-cliente [attr.data-id]="c.id">
                   <th scope="row">
-                    {{ nome(c.nome) }}
+                    {{ nome(c) }}
                     <span class="otz-tag clientes__etiqueta" [class]="etiqueta(c)" data-situacao>{{ rotuloDaSituacao(c.situacao) }}</span>
                   </th>
                   @if (haAtencao()) {
@@ -307,7 +307,7 @@ function simples(t: string): string {
           @for (c of visiveis(); track c.id) {
             <article class="otz-card clientes__cartao" data-cartao [attr.data-id]="c.id">
               <h3 class="otz-secao__titulo">
-                {{ nome(c.nome) }}
+                {{ nome(c) }}
                 <span class="otz-tag clientes__etiqueta" [class]="etiqueta(c)" data-situacao>{{ rotuloDaSituacao(c.situacao) }}</span>
               </h3>
               @if (c.atencao.length || c.dados_faltando?.length) {
@@ -374,10 +374,10 @@ export class ClientesPage {
   // Spec K3: busca e ordenação no navegador, sobre a lista já carregada (o servidor só filtra a situação). "servidor" é a ordem de atenção que ele manda.
   protected readonly visiveis = computed(() => {
     const termo = simples(this.busca());
-    const lista = this.clientes().filter((c) => !termo || simples(nomeDoCliente(c.nome)).includes(termo));
+    const lista = this.clientes().filter((c) => !termo || simples(nomeDoCliente(c)).includes(termo));
     switch (this.ordem()) {
       case 'nome':
-        return [...lista].sort((a, b) => nomeDoCliente(a.nome).localeCompare(nomeDoCliente(b.nome), 'pt-BR', { sensitivity: 'base' }));
+        return [...lista].sort((a, b) => nomeDoCliente(a).localeCompare(nomeDoCliente(b), 'pt-BR', { sensitivity: 'base' }));
       case 'dia':
         // os que estão perto de fechar os 30 dias primeiro; sem teste em andamento por último
         return [...lista].sort((a, b) => (b.dia_do_teste ?? -1) - (a.dia_do_teste ?? -1));

@@ -136,7 +136,7 @@ describe('CAK3.4 coluna Atenção', () => {
 
 describe('CAK3.5 busca e ordenação no navegador', () => {
   const lista = () => [
-    cliente({ id: 1, nome: 'Clínica Beta', dia_do_teste: 10, custo_ia_mes_usd: 1, atencao: ['falhas'] }),
+    cliente({ id: 11, nome: 'Clínica Beta', dia_do_teste: 10, custo_ia_mes_usd: 1, atencao: ['falhas'] }),
     cliente({ id: 2, nome: 'Estética Alfa', dia_do_teste: 28, custo_ia_mes_usd: 9 }),
     cliente({ id: 3, nome: 'Clinica Gama', dia_do_teste: null, custo_ia_mes_usd: null }),
   ];

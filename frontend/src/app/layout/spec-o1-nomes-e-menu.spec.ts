@@ -158,8 +158,10 @@ describe('CAO1.1 menu da equipe', () => {
   });
 
   it('o cliente da instalação aparece como "Deu Retorno (demonstração)"; os outros ficam como estão', () => {
-    expect(nomeDoCliente('Cliente da instalação')).toBe('Deu Retorno (demonstração)');
-    expect(nomeDoCliente('Cliente B')).toBe('Cliente B');
+    expect(nomeDoCliente({ id: 1, nome: 'Cliente da instalação' })).toBe('Deu Retorno (demonstração)');
+    expect(nomeDoCliente({ id: 1, nome: 'Qualquer texto' })).toBe('Deu Retorno (demonstração)');
+    expect(nomeDoCliente({ id: 2, nome: 'Cliente da instalação' })).toBe('Cliente da instalação');
+    expect(nomeDoCliente({ id: 2, nome: 'Cliente B' })).toBe('Cliente B');
     expect(nomeDoCliente(undefined)).toBe('');
   });
 });

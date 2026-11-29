@@ -8,7 +8,7 @@ import { FichaDoCliente } from '../core/api';
 import { FichaClientePage } from './ficha-cliente.page';
 
 const FICHA: FichaDoCliente = {
-  cliente: { id: 1, nome: 'Clínica Sintética A', situacao: 'ativo', criado_em: '2026-09-01T10:00:00' },
+  cliente: { id: 7, nome: 'Clínica Sintética A', situacao: 'ativo', criado_em: '2026-09-01T10:00:00' },
   conta: {
     razao_social: 'Clínica A Ltda',
     documento: '00.000.000/0001-00',

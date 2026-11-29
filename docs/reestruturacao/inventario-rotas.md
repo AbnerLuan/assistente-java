@@ -72,7 +72,7 @@ O menu vem de `PainelDoCliente.menu(funcoes)` (Java); Plano e pagamento, Ajuda e
 | `/conversas/:id/memoria/resumo` | nenhum | — | `conversas` | Aba da Memória. |
 | `/atendimento/indicadores` | equipe (ATENDIMENTO): Visão geral | — | `atendimento_indicadores` | — |
 | `/atendimento/sombra` | equipe (ATENDIMENTO): Sugestões da IA | — | `atendimento_sombra` | — |
-| `/atendimento/envios` | nenhum (Spec O1: fora do menu até a O5; a rota e a permissão continuam) | — | `atendimento_envio_massa` | — |
+| `/atendimento/envios` | nenhum (Spec O1: fora do menu até a O5; a rota e a permissão continuam) | — | `atendimento_envio_massa` | Spec O1: Envio em massa fora do menu até a O5 (a rota continua). |
 | `/atendimento/envios/novo` | nenhum | — | `atendimento_envio_massa` (editar) | Botão da lista de Envio em massa. |
 | `/atendimento/envios/:id` | nenhum | — | `atendimento_envio_massa` | Linha da lista de Envio em massa. |
 | `/atendimento/aguardando` | equipe (ATENDIMENTO): Aguardando colaborador (contador) | — | `atendimento_fila` | — |

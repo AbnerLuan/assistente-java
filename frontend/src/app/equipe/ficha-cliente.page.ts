@@ -91,7 +91,7 @@ const RESUMO_MAXIMO = 500;
   template: `
     <header class="otz-cabecalho-pagina">
       <div>
-        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || nome(ficha()?.cliente?.nome) || 'Ficha do cliente' }}</h1>
+        <h1 class="otz-cabecalho-pagina__titulo" data-titulo>{{ ficha()?.cadastro?.clinica || nome(ficha()?.cliente) || 'Ficha do cliente' }}</h1>
         <p class="otz-cabecalho-pagina__subtitulo">
           @if (ficha(); as f) {
             Situação: {{ f.cliente.situacao }}

@@ -241,7 +241,7 @@ export class CobrancaDoClientePage {
   constructor() {
     this.carregar();
     // O nome no título: se a ficha do suporte não vier, o título fica sem o nome (a tela continua).
-    this.equipe.ficha(this.clienteId).subscribe({ next: (f) => this.nome.set(nomeDoCliente(f.cliente.nome)), error: () => undefined });
+    this.equipe.ficha(this.clienteId).subscribe({ next: (f) => this.nome.set(nomeDoCliente(f.cliente)), error: () => undefined });
     this.equipe.dadosCadastrais(this.clienteId).subscribe({ next: (d) => this.dados.set(d), error: () => this.dados.set(null) });
     this.servico.planos().subscribe({
       next: (lista) => {
