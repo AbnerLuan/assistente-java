@@ -143,7 +143,7 @@
    ],
    "modulo": null,
    "rotulo_por_perfil": {
-    "ATENDIMENTO": "Conversas (técnico)"
+    "ATENDIMENTO": "Conversas (todas)"
    },
    "niveis": [
     "ver",
@@ -927,7 +927,7 @@
    },
    {
     "funcao": "conversas",
-    "rotulo": "Conversas (técnico)",
+    "rotulo": "Conversas (todas)",
     "niveis": [
      "ver",
      "editar"

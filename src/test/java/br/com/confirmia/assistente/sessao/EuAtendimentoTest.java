@@ -20,7 +20,7 @@ class EuAtendimentoTest extends BaseDeSessao {
 		assertThat(eu.get("permissoes")).isEqualTo(EuTest.catalogo().get("do_master").get("ATENDIMENTO"));
 		String funcoes = eu.get("funcoes").toString();
 		assertThat(funcoes).doesNotContain("\"agentes\"").doesNotContain("\"custos\"").doesNotContain("\"servicos\"");
-		assertThat(funcoes).contains("atendimento_config").contains("Conversas (técnico)");
+		assertThat(funcoes).contains("atendimento_config").contains("Conversas (todas)");
 	}
 
 	@Test

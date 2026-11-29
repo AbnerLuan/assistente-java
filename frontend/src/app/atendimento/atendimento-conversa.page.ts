@@ -468,7 +468,7 @@ interface SituacaoPedido {
           </div>
           <div class="otz-secao__acoes">
             @if (podeVerTecnica()) {
-              <!-- Spec 40, D6: a ponte para Conversas (técnico), só para quem tem a permissão -->
+              <!-- Spec 40, D6: a ponte para Conversas (todas), só para quem tem a permissão -->
               <a
                 class="otz-botao otz-botao--secundario"
                 data-ver-tecnica

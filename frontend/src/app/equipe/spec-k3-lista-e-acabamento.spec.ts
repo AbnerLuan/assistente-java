@@ -204,6 +204,9 @@ describe('CAK3.7 acabamento: sessão, menu e bolhas (CSS)', () => {
     expect(css).toMatch(/\.bolha-mensagem--contato \{\s*align-self:\s*flex-start/);
     expect(css).toMatch(/\.bolha-mensagem--atendente \{\s*align-self:\s*flex-end/);
     expect(css).toMatch(/\.bolha-mensagem--ia \{\s*align-self:\s*flex-end/);
+    // o nome do contato fica sobre a bolha dele, à esquerda
+    const aba = await lerArquivo('src/app/conversas/memoria/mensagens.tab.css');
+    expect(aba).toMatch(/\.mensagens__autor \{[^}]*justify-content:\s*flex-start/);
   });
 });
 
