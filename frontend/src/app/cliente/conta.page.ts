@@ -38,16 +38,30 @@ function dataDoAceite(iso: string): string {
   styleUrl: './cliente.css',
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Minha conta</h1>
-    <section class="otz-card" aria-labelledby="conta-quem" data-quem>
-      <h2 class="otz-secao__titulo" id="conta-quem">{{ euService.eu()?.nome }}</h2>
-      @if (euService.eu()?.login; as login) {
-        <p class="otz-kpi__referencia">E-mail de acesso: {{ login }}</p>
-      }
-    </section>
+    <section class="cliente-secao" aria-labelledby="secao-dados" data-secao="dados">
+      <h2 class="cliente-secao__titulo" id="secao-dados">Seus dados</h2>
+      <div class="otz-card" data-quem>
+        <h3 class="otz-secao__titulo">{{ euService.eu()?.nome }}</h3>
+        @if (euService.eu()?.login; as login) {
+          <p class="otz-kpi__referencia">E-mail de acesso: {{ login }}</p>
+        }
+        @if (!painel.painel()?.ver_como && !formularioDaSenha()) {
+          <div class="otz-secao__acoes">
+            <button
+              type="button"
+              class="otz-botao otz-botao--secundario cliente-alvo"
+              data-abrir-senha
+              (click)="senhaAberta.set(true)"
+            >
+              Trocar senha
+            </button>
+          </div>
+        }
+      </div>
 
-    @if (!painel.painel()?.ver_como) {
-      <section class="otz-card" aria-labelledby="conta-senha">
-        <h2 class="otz-secao__titulo" id="conta-senha">Trocar a senha</h2>
+    @if (!painel.painel()?.ver_como && formularioDaSenha()) {
+      <section class="otz-card" aria-labelledby="conta-senha" data-cartao-senha>
+        <h3 class="otz-secao__titulo" id="conta-senha">Trocar a senha</h3>
         @if (euService.trocarSenha()) {
           <div class="otz-mensagem otz-mensagem--info" role="status" data-aviso="provisoria">
             <i class="pi pi-info-circle" aria-hidden="true"></i>
@@ -156,18 +170,35 @@ function dataDoAceite(iso: string): string {
               [disabled]="!podeEnviar() || enviando()"
               data-trocar
             >
-              {{ enviando() ? 'Trocando…' : 'Trocar senha' }}
+              {{ enviando() ? 'Trocando…' : 'Salvar a senha nova' }}
             </button>
+            @if (!euService.trocarSenha()) {
+              <button
+                type="button"
+                class="otz-botao otz-botao--secundario cliente-alvo"
+                data-fechar-senha
+                (click)="fecharSenha()"
+              >
+                Cancelar
+              </button>
+            }
           </div>
         </form>
       </section>
     }
+    </section>
 
-    <app-identidade-do-cliente />
+    @if (painel.painel()?.responsavel && !euService.trocarSenha()) {
+      <section class="cliente-secao" aria-labelledby="secao-clinica" data-secao="clinica">
+        <h2 class="cliente-secao__titulo" id="secao-clinica">A clínica no painel</h2>
+        <app-identidade-do-cliente />
+      </section>
+    }
 
     @if (!euService.trocarSenha()) {
-    <section class="otz-card" aria-labelledby="conta-documentos" data-documentos>
-      <h2 class="otz-secao__titulo" id="conta-documentos">Documentos aceitos</h2>
+    <section class="cliente-secao" aria-labelledby="secao-documentos" data-secao="documentos">
+      <h2 class="cliente-secao__titulo" id="secao-documentos">Documentos</h2>
+      <div class="otz-card" data-documentos>
       @if (documentosFalhou()) {
         <p class="otz-kpi__referencia" data-documentos-indisponiveis>
           Não foi possível ler os documentos agora. Tente de novo em instantes.
@@ -202,6 +233,7 @@ function dataDoAceite(iso: string): string {
       } @else {
         <p class="otz-kpi__referencia" data-documentos-carregando>Carregando…</p>
       }
+      </div>
     </section>
     }
   `,
@@ -218,6 +250,11 @@ export class ContaPage {
   protected readonly nova = signal('');
   protected readonly confirmacao = signal('');
   protected readonly enviando = signal(false);
+  // W3: os campos da senha só aparecem depois de "Trocar senha" (com a senha provisória, já abertos)
+  protected readonly senhaAberta = signal(false);
+  protected readonly formularioDaSenha = computed(
+    () => this.senhaAberta() || this.euService.trocarSenha(),
+  );
   protected readonly erro = signal<string | null>(null);
 
   // D10: o erro de tamanho aparece ao sair do campo, não só a dica
@@ -259,6 +296,15 @@ export class ContaPage {
         ),
       error: () => this.documentosFalhou.set(true),
     });
+  }
+
+  protected fecharSenha(): void {
+    this.senhaAberta.set(false);
+    this.atual.set('');
+    this.nova.set('');
+    this.confirmacao.set('');
+    this.novaTocada.set(false);
+    this.erro.set(null);
   }
 
   protected alternar(campo: 'atual' | 'nova' | 'confirmacao'): void {

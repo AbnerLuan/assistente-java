@@ -56,7 +56,7 @@ function simularLargura(pixels: number): void {
     configurable: true,
     writable: true,
     value: (media: string) => ({
-      matches: pixels <= 63.999 * 16,
+      matches: pixels <= 44.999 * 16,
       media,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,

@@ -1126,6 +1126,7 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - 2026-11-28 · Spec W1 · `cliente.css` passou de 4,23 kB para ~5,9 kB (orçamento: aviso em 4 kB, erro em 8 kB); se a W2/W3 empurrarem para perto de 8 kB, separar em dois arquivos · achado da sessão
 - 2026-11-28 · Spec W1 · fora do escopo da W1 e deixado para a W2/W3: "Dispensar", "Passadas para a equipe", "Nome deste número", "Meu WhatsApp" como botão, "Termo de risco" no vocabulário do Início, cartão "Cancelar ou mudar a forma de pagamento" (continua coral) · decisão da sessão
 - 2026-11-28 · base · `spec22-tela-entrada.spec.ts` (`test_ca22_2_TELAS_NO_DESIGN_SYSTEM_sem_mudanca`) já falha na `spec-t2-temas-equipe` antes da W1 (lista de rotas com uma a mais) · achado da sessão
+
 - 2026-11-28 · Spec W1 · a tela Cores da equipe (`equipe/cores-da-equipe`) importa `cliente.css` e herda as regras da W1 (botões, largura, 14 px) e o rótulo "Verde" da paleta `otimiza`; mantido por coerência · decisão da sessão
 - 2026-11-28 · Spec W1 · origem do aceite: a ativação grava `painel`, então o texto é "aceito no painel"; com a senha provisória Minha conta não pede os aceites (403 `trocar_senha`) · achado do revisor
 
@@ -1143,6 +1144,28 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - **Nome do número:** o campo saiu de Meu WhatsApp; o corpo do `conectar-novo` continua levando `apelido: "WhatsApp da clínica"`.
 - **Texto mínimo de 14 px:** as páginas da U2 elevam as classes de referência, rótulo, etiqueta e hora para 14 px em CSS da própria página (`cliente/texto-minimo.ts`), sem tocar em `cliente.css`. Se a U1 fizer isso globalmente, o arquivo pode ser removido. O rodapé "Deu Retorno" (12 px) é da D13 (U1).
 - **Configurar a IA sem número:** só o texto e o botão "Conectar WhatsApp" (liberar edição sem número segue fora do escopo).
+
+## Spec W3 (casco e telas de conta, 28/11)
+
+- **Nome da pessoa no topo:** vem de `GET /api/eu` (`nome`, com o `login` de reserva), já carregado pelo app; sem mudança de contrato. O menu da pessoa (Minha conta, Sair) só aparece em tela larga; "Minha conta" só com `conta` no menu do servidor.
+- **Situação do WhatsApp no topo:** vem da leitura de `/api/numeros` que o casco já faz a cada 15 s, só para quem tem Meu WhatsApp no menu (a recepção não vê a bolinha). Verde "Conectado", vermelha "Desconectado", amarela "Conectando", cinza "não conectado" (nenhum número ativo). Leva a Meu WhatsApp.
+- **Menu lateral em blocos:** Dia a dia (Início, Conversas, Esperando você, Relatórios) · Ajustes (Configurar a IA, Meu WhatsApp, Equipe) · Conta (Plano e pagamento, Minha conta, Ajuda) · pé (Fale com a gente, Sair). O dossiê não cita Relatórios; ficou em "Dia a dia" por ser leitura de resultado. O menu lateral é fixo na rolagem e o pé fica no fim da tela. O "Mais" da barra de baixo (360 px) não mudou.
+- **Equipe, texto do e-mail (divergência do dossiê):** a seção 4.6 manda dizer "Cada pessoa recebe um e-mail com uma senha provisória" e "Ela recebe um e-mail com o link de acesso", mas `EquipeDaClinica.convidar` não envia e-mail: devolve a senha provisória, que o responsável vê uma vez e passa à pessoa. Para não prometer o que não acontece, o subtítulo ficou "Cada pessoa entra com o próprio e-mail e escolhe a própria senha no primeiro acesso" e o convite diz "Você recebe uma senha provisória para passar à pessoa". Se o dono quiser o e-mail de verdade, é spec própria (envio de e-mail no convite). · avisar o dono
+- **Equipe, botões:** "Convidar pessoa" abre o formulário e some; o envio passou a se chamar "Enviar convite" (um botão principal por tela). O CAW1.11 (foco no campo ao enviar com erro) agora vale para "Enviar convite".
+- **Minha conta:** o logo ganhou envio próprio ("Enviar o logo", só com arquivo escolhido) e "Remover o logo" tira na hora; o nome tem cartão e botão próprios ("Salvar o nome"). Os campos de senha só aparecem depois de "Trocar senha" (com a senha provisória já vêm abertos). "A clínica no painel" só para o responsável (`painel.responsavel`). Os textos de manual do logo e do nome saíram; a prévia ao vivo do topo (dossiê 4.9) não foi feita: ficou a miniatura.
+- **Plano, API do teste:** conferido: `GET /api/conta/cobranca` já entrega `teste_ate` (todos) e, só para o responsável, `valor_centavos` e `proximo_vencimento` (sem pagamento lançado, é o fim do período grátis). Então o cartão "Teste grátis: dia X de 30" usa `teste_ate` (o teste padrão tem 30 dias e `teste_ate` é o último, início + 29: dia = 30 - dias que faltam) e "A primeira cobrança é em DD/MM/AAAA, de R$ ..." aparece só quando o responsável recebe os dois campos. Teste estendido (mais de 30 dias a correr) mostra só "Teste grátis" e o fim, sem "de 30". Sem mudança de contrato.
+- **Tela estreita:** `MEDIA_ESTREITA` baixou de `63.999rem` (1024 px) para `44.999rem` (720 px): o menu lateral de 15 rem deixa ~450 px de conteúdo e a barra de baixo continua abaixo disso. O `cliente.css` repete o corte (botão de 48 px e largura cheia) e um teste confere os dois. Verificado em 360, 760 e 1920 px, sem rolagem horizontal; a 760 px "Esperando você" quebra em duas linhas, aceitável. 360 px intacto.
+- **Conversa aberta:** só "Eu respondo" é principal (coral); "Devolver à IA" é contorno; "Mais opções" (contorno) abre Pausar a IA, Bloquear/Desbloquear contato e Apagar os dados do contato (a confirmação dos 4 dígitos continua, agora logo abaixo dos botões). "Enviar" só é principal quando a conversa já está com a equipe (senão "Eu respondo" seria o segundo coral). "O que aconteceu" vem recolhido. A etiqueta da situação e o cabeçalho das mensagens (autor, hora, etiquetas) subiram para 14 px (o CAW1.3 não tinha medido a conversa).
+- **Orçamento de CSS:** `cliente.css` está em ~6,8 kB e `shell-do-cliente.css` em ~5,6 kB (aviso em 4 kB, erro em 8 kB). A parte da conversa foi para `conversa.page.css`. Se a próxima entrega mexer em `cliente.css`, separar por tela.
+- 2026-11-28 · Spec W1 · a tela Cores da equipe (`equipe/cores-da-equipe`) importa `cliente.css` e herda as regras da W1 (botões, largura, 14 px) e o rótulo "Verde" da paleta `otimiza`; mantido por coerência · decisão da sessão
+- 2026-11-28 · Spec W1 · origem do aceite: a ativação grava `painel`, então o texto é "aceito no painel"; com a senha provisória Minha conta não pede os aceites (403 `trocar_senha`) · achado do revisor
+
+
+### Spec W: desvios aprovados pelo dono (28/11/2026)
+
+- Saudação do Início com o nome da clínica (a API não entrega o nome da pessoa).
+- "Quem aceitou" o termo mostra a origem do aceite, não o nome.
+- Convite da Equipe sem e-mail: o responsável recebe a senha provisória e a repassa (e-mail de convite seria spec própria).
 
 # Pendências e decisões
 

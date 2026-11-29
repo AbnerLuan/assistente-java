@@ -53,48 +53,32 @@ export function erroDoTema(e: unknown): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./cliente.css', './cores-do-painel.css'],
   template: `
-    <section class="otz-card" aria-labelledby="identidade-titulo" data-identidade>
-      <h2 class="otz-secao__titulo" id="identidade-titulo">Logo e nome da clínica</h2>
+    <section class="otz-card" aria-labelledby="logo-titulo" data-identidade>
+      <h3 class="otz-secao__titulo" id="logo-titulo">Logo</h3>
       @if (logoVisto(); as url) {
         <img class="cliente-logo-previa" [src]="url" alt="Logo da clínica" data-logo-previa />
       } @else {
-        <p class="otz-kpi__referencia" data-sem-logo>Sem logo: o topo mostra só o nome.</p>
+        <p class="otz-kpi__referencia" data-sem-logo>Ainda sem logo.</p>
       }
       @if (podeEditar()) {
         <form
           class="otz-grade"
           novalidate
-          (submit)="$event.preventDefault(); salvar()"
-          data-form-identidade
+          (submit)="$event.preventDefault(); salvarLogo()"
+          data-form-logo
         >
-          @if (erro()) {
+          @if (erroLogo()) {
             <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="identidade">
-              <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
+              <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erroLogo() }}</span>
             </div>
           }
-          @if (salvo()) {
-            <div class="otz-mensagem otz-mensagem--info" role="status" data-salvo>
-              <i class="pi pi-check-circle" aria-hidden="true"></i><span>Salvo.</span>
+          @if (logoSalvo()) {
+            <div class="otz-mensagem otz-mensagem--info" role="status" data-salvo-logo>
+              <i class="pi pi-check-circle" aria-hidden="true"></i><span>{{ logoSalvo() }}</span>
             </div>
           }
           <div class="otz-campo">
-            <label class="otz-campo__rotulo" for="identidade-nome">Nome que aparece no topo</label>
-            <input
-              class="otz-campo__controle"
-              id="identidade-nome"
-              type="text"
-              autocomplete="off"
-              [maxLength]="maximoDoNome"
-              [placeholder]="painel.painel()?.cliente?.nome ?? ''"
-              [value]="nome()"
-              (input)="nome.set(valorDe($event))"
-            />
-            <p class="otz-kpi__referencia">
-              Até {{ maximoDoNome }} caracteres. Vazio usa o nome do cadastro.
-            </p>
-          </div>
-          <div class="otz-campo">
-            <label class="otz-campo__rotulo" for="identidade-logo">Logo</label>
+            <label class="otz-campo__rotulo" for="identidade-logo">Escolher um arquivo</label>
             <input
               class="otz-campo__controle"
               id="identidade-logo"
@@ -103,21 +87,22 @@ export function erroDoTema(e: unknown): string {
               (change)="escolher($event)"
               data-arquivo
             />
-            <p class="otz-kpi__referencia">PNG, JPEG ou WebP, até 256 KB e 1024 x 1024 pixels.</p>
+            <p class="otz-kpi__referencia">PNG, JPEG ou WebP, até 256 KB.</p>
           </div>
           <div class="otz-secao__acoes">
             <button
               type="submit"
               class="otz-botao cliente-alvo"
-              [disabled]="salvando()"
-              data-salvar-identidade
+              [disabled]="salvandoLogo() || !logoNovo()"
+              data-enviar-logo
             >
-              {{ salvando() ? 'Salvando…' : 'Salvar logo e nome' }}
+              {{ salvandoLogo() ? 'Enviando…' : 'Enviar o logo' }}
             </button>
             @if (temLogoNaTela()) {
               <button
                 type="button"
                 class="otz-botao otz-botao--secundario cliente-alvo"
+                [disabled]="salvandoLogo()"
                 (click)="removerLogo()"
                 data-remover-logo
               >
@@ -132,8 +117,53 @@ export function erroDoTema(e: unknown): string {
         </p>
       }
     </section>
+    @if (podeEditar()) {
+      <section class="otz-card" aria-labelledby="nome-titulo" data-nome-da-clinica>
+        <h3 class="otz-secao__titulo" id="nome-titulo">Nome no topo</h3>
+        <form
+          class="otz-grade"
+          novalidate
+          (submit)="$event.preventDefault(); salvar()"
+          data-form-identidade
+        >
+          @if (erro()) {
+            <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="nome">
+              <i class="pi pi-times-circle" aria-hidden="true"></i><span>{{ erro() }}</span>
+            </div>
+          }
+          @if (salvo()) {
+            <div class="otz-mensagem otz-mensagem--info" role="status" data-salvo>
+              <i class="pi pi-check-circle" aria-hidden="true"></i><span>Nome salvo.</span>
+            </div>
+          }
+          <div class="otz-campo">
+            <label class="otz-campo__rotulo" for="identidade-nome">Nome que aparece no topo</label>
+            <input
+              class="otz-campo__controle"
+              id="identidade-nome"
+              type="text"
+              autocomplete="off"
+              [maxLength]="maximoDoNome"
+              [placeholder]="painel.painel()?.cliente?.nome ?? ''"
+              [value]="nome()"
+              (input)="nome.set(valorDe($event))"
+            />
+          </div>
+          <div class="otz-secao__acoes">
+            <button
+              type="submit"
+              class="otz-botao cliente-alvo"
+              [disabled]="salvando()"
+              data-salvar-identidade
+            >
+              {{ salvando() ? 'Salvando…' : 'Salvar o nome' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
     <section class="otz-card" aria-labelledby="cores-titulo" data-cores>
-      <h2 class="otz-secao__titulo" id="cores-titulo">Cores do painel</h2>
+      <h3 class="otz-secao__titulo" id="cores-titulo">Cores do painel</h3>
       <div class="otz-grade" data-form-cores>
         @if (erroDoTema()) {
           <div class="otz-mensagem otz-mensagem--erro" role="alert" data-erro="cores">
@@ -197,6 +227,10 @@ export class IdentidadeDoClienteCard {
   protected readonly erro = signal<string | null>(null);
   protected readonly salvo = signal(false);
   protected readonly salvando = signal(false);
+  // W3: o logo tem envio próprio (miniatura, enviar, remover); o nome, o seu
+  protected readonly erroLogo = signal<string | null>(null);
+  protected readonly logoSalvo = signal<string | null>(null);
+  protected readonly salvandoLogo = signal(false);
 
   private readonly temaDoPainel = inject(TemaService);
   protected readonly opcoes = OPCOES_DE_TEMA;
@@ -230,17 +264,17 @@ export class IdentidadeDoClienteCard {
   protected async escolher(evento: Event): Promise<void> {
     const entrada = evento.target as HTMLInputElement;
     const arquivo = entrada.files?.[0];
-    this.erro.set(null);
-    this.salvo.set(false);
+    this.erroLogo.set(null);
+    this.logoSalvo.set(null);
     if (!arquivo) return;
     if (!(TIPOS_DE_LOGO as readonly string[]).includes(arquivo.type)) {
       entrada.value = '';
-      this.erro.set('Use uma imagem PNG, JPEG ou WebP.');
+      this.erroLogo.set('Use uma imagem PNG, JPEG ou WebP.');
       return;
     }
     if (arquivo.size > LOGO_MAXIMO_BYTES) {
       entrada.value = '';
-      this.erro.set('O logo é grande demais. Use uma imagem de até 256 KB.');
+      this.erroLogo.set('O logo é grande demais. Use uma imagem de até 256 KB.');
       return;
     }
     const bytes = new Uint8Array(await arquivo.arrayBuffer());
@@ -281,10 +315,40 @@ export class IdentidadeDoClienteCard {
     });
   }
 
+  // Tira o logo na hora (sem outro clique): o corpo leva só logo_base64 nulo
   protected removerLogo(): void {
+    if (this.salvandoLogo()) return;
     this.logoNovo.set(null);
     this.trocarPrevia(null);
-    this.salvo.set(false);
+    this.gravarLogo(null, 'Logo removido.');
+  }
+
+  // Envia só o logo escolhido (o nome não vai junto)
+  protected salvarLogo(): void {
+    const logo = this.logoNovo();
+    if (this.salvandoLogo() || !logo) return;
+    this.gravarLogo(logo, 'Logo salvo.');
+  }
+
+  private gravarLogo(logo: string | null, aviso: string): void {
+    this.salvandoLogo.set(true);
+    this.erroLogo.set(null);
+    this.logoSalvo.set(null);
+    this.identidade.gravar({ logo_base64: logo }).subscribe({
+      next: () => {
+        this.salvandoLogo.set(false);
+        this.logoSalvo.set(aviso);
+        if (logo) {
+          this.logoNovo.set(undefined);
+          this.trocarPrevia(null);
+        }
+      },
+      error: (e: unknown) => {
+        this.salvandoLogo.set(false);
+        if (logo === null) this.logoNovo.set(undefined);
+        this.erroLogo.set(erroDoLogo(e));
+      },
+    });
   }
 
   // A prévia é um endereço local: solta o anterior ao trocar
@@ -294,22 +358,17 @@ export class IdentidadeDoClienteCard {
     this.previaNova.set(url);
   }
 
+  // Só o nome vai no corpo (o logo tem o envio dele)
   protected salvar(): void {
     if (this.salvando()) return;
     this.salvando.set(true);
     this.erro.set(null);
     this.salvo.set(false);
     const nome = this.nome().trim();
-    const corpo = {
-      nome_exibicao: nome || null,
-      ...(this.logoNovo() === undefined ? {} : { logo_base64: this.logoNovo() }),
-    };
-    this.identidade.gravar(corpo).subscribe({
+    this.identidade.gravar({ nome_exibicao: nome || null }).subscribe({
       next: () => {
         this.salvando.set(false);
         this.salvo.set(true);
-        this.logoNovo.set(undefined);
-        this.trocarPrevia(null);
       },
       error: (e: unknown) => {
         this.salvando.set(false);

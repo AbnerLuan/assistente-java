@@ -12,6 +12,24 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
   template: `
     <h1 class="otz-cabecalho-pagina__titulo">Plano e pagamento</h1>
 
+    @if (teste(); as t) {
+      <section class="otz-card" aria-labelledby="plano-teste" data-teste>
+        <h2 class="otz-secao__titulo" id="plano-teste" data-teste-titulo>
+          @if (t.dia !== null) {
+            Teste grátis: dia {{ t.dia }} de {{ t.total }}
+          } @else {
+            Teste grátis
+          }
+        </h2>
+        <p data-teste-ate>O teste vai até {{ t.ate }}.</p>
+        @if (t.primeiraCobranca; as c) {
+          <p data-primeira-cobranca>
+            A primeira cobrança é em {{ c.dia }}, de {{ c.valor }}.
+          </p>
+        }
+      </section>
+    }
+
     <section class="otz-card" aria-labelledby="plano-uso" data-uso>
       <h2 class="otz-secao__titulo" id="plano-uso">Uso da IA neste mês</h2>
       @if (usoService.uso(); as u) {
@@ -107,11 +125,11 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
     }
 
     <section class="otz-card" aria-labelledby="plano-ajuda" data-fale-com-a-gente>
-      <h2 class="otz-secao__titulo" id="plano-ajuda">Cancelar ou mudar a forma de pagamento</h2>
-      <p>Para cancelar ou mudar a forma de pagamento, fale com a gente.</p>
+      <h2 class="otz-secao__titulo" id="plano-ajuda">Precisa mudar algo no plano?</h2>
+      <p>Para cancelar, mudar de plano ou trocar a forma de pagamento, fale com a gente.</p>
       @if (painel.painel()?.suporte; as s) {
-        <a class="otz-botao cliente-alvo" [href]="s.link" target="_blank" rel="noopener noreferrer"
-          ><i class="pi pi-whatsapp" aria-hidden="true"></i>Fale com a gente</a
+        <a class="cliente-link" [href]="s.link" target="_blank" rel="noopener noreferrer" data-fale-link
+          >Fale com a gente</a
         >
       }
     </section>
@@ -138,6 +156,24 @@ export class PlanoPage {
     return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
   }
   protected readonly textoLimite = TEXTO_DO_LIMITE;
+  // W3: o primeiro cartão de quem está em teste. O teste padrão dura 30 dias e teste_ate é o último (início + 29). A data e o valor da primeira
+  // cobrança vêm do próprio /api/conta/cobranca (proximo_vencimento e valor_centavos, só para o responsável): sem eles, a frase não aparece.
+  protected readonly teste = computed(() => {
+    const c = this.cobranca.dados();
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(c?.teste_ate ?? '');
+    if (c?.estado !== 'teste' || !m) return null;
+    const hoje = new Date();
+    const fim = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const agora = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+    const restantes = Math.round((fim - agora) / 86_400_000);
+    // Teste estendido (mais de 30 dias a correr): não dá para dizer "dia X de 30"
+    const dia = restantes > 29 ? null : Math.min(30, Math.max(1, 30 - restantes));
+    const primeiraCobranca =
+      c.proximo_vencimento && c.valor_centavos
+        ? { dia: this.dia(c.proximo_vencimento), valor: this.reais(c.valor_centavos) }
+        : null;
+    return { dia, total: 30, ate: this.dia(c.teste_ate!), primeiraCobranca };
+  });
   protected readonly mes = computed(() => mesPorExtenso(this.usoService.uso()?.mes ?? ''));
   // A barra nunca passa da franquia (o uso pode passar dela: a franquia só informa)
   protected readonly barra = computed(() => {

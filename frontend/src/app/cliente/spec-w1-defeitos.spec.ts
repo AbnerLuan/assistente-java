@@ -84,7 +84,7 @@ describe('CAW1.1 e CAW1.2: botões e campos com medida', () => {
   it('o CSS limita o botão (40 px, 120 a 320 px; 48 px e largura cheia só na tela estreita), o campo (420 px) e o conteúdo (960 e 1.200 px)', async () => {
     const css = await lerArquivo('src/app/cliente/cliente.css');
     expect(css).toMatch(/\.otz-botao:not\(\.otz-botao--icone\)\s*\{[^}]*width: fit-content;[^}]*min-width: 7\.5rem;[^}]*max-width: 20rem;[^}]*min-height: var\(--otz-control-height\);/);
-    expect(css).toMatch(/@media \(max-width: 63\.999rem\)\s*\{\s*\.otz-botao:not\(\.otz-botao--icone\)\s*\{[^}]*width: 100%;[^}]*var\(--otz-control-height-lg\)/);
+    expect(css).toMatch(/@media \(max-width: 44.999rem\)\s*\{\s*\.otz-botao:not\(\.otz-botao--icone\)\s*\{[^}]*width: 100%;[^}]*var\(--otz-control-height-lg\)/);
     expect(css).toMatch(/input\.otz-campo__controle,\s*select\.otz-campo__controle\s*\{\s*max-width: 26\.25rem;/);
     expect(css).toMatch(/\.otz-grade\s*\{\s*grid-template-columns: minmax\(0, 1fr\);/);
     expect(css).toMatch(/:host\s*\{\s*max-width: 60rem;/);
@@ -119,7 +119,7 @@ describe('CAW1.3: nada abaixo de 14 px', () => {
       expect(css, arq).not.toMatch(/typography-caption|font-size-xs/);
     }
     const css = await lerArquivo('src/app/cliente/cliente.css');
-    expect(css).toMatch(/\.otz-kpi__referencia,\s*\.otz-kpi__rotulo,\s*\.otz-tag--pequena\s*\{\s*font: var\(--otz-typography-dense\);/);
+    expect(css).toMatch(/\.otz-kpi__referencia,\s*\.otz-kpi__rotulo,\s*\.otz-tag--pequena,\s*\.otz-tag\s*\{\s*font: var\(--otz-typography-dense\);/);
     expect(css).toMatch(/\.otz-cabecalho-pagina__subtitulo\s*\{[^}]*font: var\(--otz-typography-body\);/);
   });
 });
@@ -210,6 +210,8 @@ describe('Minha conta (CAW1.5, CAW1.8, CAW1.12)', () => {
 
   it('CAW1.12: senha nova curta mostra o erro de tamanho ao sair do campo; cada campo tem o botão de mostrar', async () => {
     const { el, fixture } = await abrir();
+    (el.querySelector('[data-abrir-senha]') as HTMLButtonElement).click();
+    await estabilizar(fixture);
     const nova = el.querySelector('#conta-nova') as HTMLInputElement;
     nova.value = 'abc';
     nova.dispatchEvent(new Event('input'));
