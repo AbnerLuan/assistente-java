@@ -1261,4 +1261,13 @@ Decisões do usuário (spec ambígua, divergência entre spec e código, escolha
 - **Estados vazios** pelo `.otz-estado` do `cliente.css` (à esquerda, sem recuo lateral): vale para as três telas pedidas e para qualquer outra do painel que o use.
 - **Rodapé**: à esquerda, `max-width: 75rem` (a coluna larga). Nas telas de 960 px o texto fica no mesmo eixo, porque só a borda esquerda importa.
 - Orçamento de CSS: `cliente.css` 7,01 kB e `shell-do-cliente.css` 5,61 kB (aviso em 4 kB, erro em 8 kB).
+
+## Spec W4 (passo do termo, 29/11): decisões
+
+- 2026-11-29 · Spec W4 · `sha256` do manifesto cobre só os bytes do `.md` (`DocumentosVigentes.hash(conteudo)`); o `titulo` não entra na conta. O título do manifesto foi trocado para "Termo de conexão do WhatsApp" sem mexer em hash nem em aceite gravado · decisão da sessão
+- 2026-11-29 · Spec W4 · ponto único no servidor: `RegistroDeAceites.emDia(documento)` (aceitou a vigente, ou aceitou outra versão e a vigente tem `exige_novo_aceite: false`), usado por `PainelDoCliente.primeirosPassos()` e `PortaoDoNumeroNovo`. Sem mudança de formato da API · decisão da sessão
+- 2026-11-29 · Spec W4 · `whatsapp.page` não tem como ler o passo do painel (`primeiros_passos` vem `null` quando tudo está feito ou dispensado), então aplica a mesma regra sobre `GET /api/conta/termos` (que já traz `exige_novo_aceite`) e `GET /api/conta/aceites`, em `termoEmDia()`; o servidor segue sendo quem decide ao conectar · decisão da sessão
+- 2026-11-29 · Spec W4 · com termo pendente, "Reconectar" de número existente também some (não fica desabilitado); o servidor nunca bloqueou a reconexão, só o cadastro e a reativação · decisão da sessão
+- 2026-11-29 · Spec W4 · testes antigos que codificavam "versão anterior não vale" (`NumeroDeClienteNovoQuebraQaTest` com aceite da versão `0`; `spec-whatsapp` com versão `0`) foram ajustados: com `exige_novo_aceite: false` a anterior vale; o caso "anterior com novo aceite exigido" usa o manifesto `termos-w4-exige` · decisão da sessão
+- 2026-11-29 · Spec W4 · golden do painel não mudou (o cenário sintético tem `primeiros_passos: null`); o e-mail de confirmação do aceite passa a dizer "Termo de conexão do WhatsApp" (vem do título do manifesto) · achado da sessão
 - 2026-11-29 · spec U (U5) · decisão do dono: compactar a conversa do atendimento (`/atendimento/:id`) para o histórico ganhar altura (meta 400 px a 1920×889 e 300 px a 1366×768); a reserva da Iza não vale nessa tela
