@@ -516,7 +516,7 @@ export class AbaConexao {
 
   protected excluir(n: Parameters<AcoesNumero['excluir']>[0]): void {
     // O número deixa de existir: a página dele não tem mais o que mostrar
-    this.acoes()?.excluir(n, () => void this.router.navigate([this.raiz]));
+    this.acoes()?.excluir(n, () => void this.router.navigate([this.raiz === '/numeros' ? '/numeros' : '/cliente/whatsapp']));
   }
 
   private erroDaConexao(e: unknown): string {

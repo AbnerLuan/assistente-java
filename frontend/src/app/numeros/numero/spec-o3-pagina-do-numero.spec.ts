@@ -185,6 +185,18 @@ describe('CAO3.1 a página do número na ficha do cliente (raiz do painel do cli
     h.expectNone((r) => r.method === 'POST' && r.url.endsWith('/desconectar'));
   });
 
+  it('excluir o número no "ver como" volta para o Meu WhatsApp do cliente, não para a lista da equipe', async () => {
+    const { http: h, confirmacao } = configurarPagina(ROTAS);
+    const pagina = await abrirPagina(h, `${RAIZ}/5/conexao`, { numeros: [num(5, 'Loja Centro')] });
+    q<HTMLButtonElement>(pagina, '[data-acao="excluir"]')!.click();
+    await estabilizar(null, 2);
+    confirmacao.responder(true);
+    await estabilizar(null, 2);
+    h.expectOne((r) => r.method === 'DELETE' && r.url === '/api/numeros/5').flush({ ok: true });
+    await estabilizar(null, 4);
+    expect(TestBed.inject(Router).url).toBe('/cliente/whatsapp');
+  });
+
   it('o usuário só com Números enxerga a aba Conexão e mais nada além do Resumo (o servidor recusa o resto: 403)', async () => {
     const { http: h } = configurarPagina(ROTAS);
     TestBed.inject(EuService).eu.set({ tipo: 'usuario', id: 9, login: 'g', nome: 'G', trocar_senha: false, permissoes: { numeros: 'editar' } } as unknown as Eu);

@@ -71,8 +71,10 @@ class BloqueioEListaDaIaTest extends BaseDoPainelDoAtendimento {
 		var r = post("/numeros/" + numA + "/bloqueios", "{\"jid\":\"" + CLI + "\"}");
 		assertThat(r.status()).as(r.corpo()).isEqualTo(201);
 		assertThat(estadoDe(numA, CLI_SEM_NONO)).as("a conversa (sem o 9) foi silenciada pelo bloqueio (com o 9)").isEqualTo("silenciada");
-		assertThat(post("/numeros/" + numA + "/bloqueios", "{\"jid\":\"" + CLI_SEM_NONO + "\"}").status()).as("a outra forma atualiza, não duplica")
-				.isEqualTo(201);
+		var outra = post("/numeros/" + numA + "/bloqueios", "{\"jid\":\"" + CLI_SEM_NONO + "\",\"motivo\":\"novo motivo\"}");
+		assertThat(outra.status()).as("a outra forma atualiza, não duplica").isEqualTo(201);
+		assertThat(outra.json().get("jid").asString()).as("devolve a linha que já existia").isEqualTo(CLI);
+		assertThat(outra.json().get("motivo").asString()).isEqualTo("novo motivo");
 		assertThat(contar("bloqueio_contato", "numero_id = ?", numA)).isEqualTo(1);
 
 		assertThat(delete("/numeros/" + numA + "/bloqueios/" + CLI_SEM_NONO).status()).isEqualTo(200);

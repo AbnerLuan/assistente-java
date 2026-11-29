@@ -153,7 +153,8 @@ export const TEXTO_PEDIU_PARA_NAO_SER_ATENDIDO =
 export class BloqueadosDoNumero {
   // O número conectado de que é a lista
   readonly numeroId = input.required<number>();
-  // A equipe bloqueia e desbloqueia; o cliente só vê (o servidor também recusa a escrita a quem não tem o nível)
+  // A equipe bloqueia e desbloqueia nesta tela; o cliente só vê. A restrição é só visual: o servidor não a impõe (quem tem atendimento_bloqueios editar ainda bloqueia e desbloqueia
+  // pela tela da conversa), até o dono decidir se tira essas ações do cliente (docs/pendencias.md, Spec O3)
   readonly equipe = input(false);
   // A página do número recarrega as conversas silenciadas depois de mexer no bloqueio
   readonly mudou = output<void>();

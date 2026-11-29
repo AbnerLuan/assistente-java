@@ -109,6 +109,13 @@ afterEach(() => {
 });
 
 describe('CAG3.5: configuração na conversa', () => {
+  it('O3: "IA responde" Sim/Não só com atendimento_bloqueios editar além de conversas editar (como o servidor)', async () => {
+    const { el, fixture } = await abrirConversa({ ...COMPLETO, atendimento_bloqueios: 'ver' }, detalhe());
+    expect((el.querySelector('[data-ia-sim]') as HTMLButtonElement).disabled).toBe(true);
+    expect((el.querySelector('[data-ia-nao]') as HTMLButtonElement).disabled).toBe(true);
+    fixture.destroy();
+  });
+
   it('"IA responde: Não" grava na hora, mostra a explicação e a marca; "Sim" desfaz', async () => {
     const { el, fixture } = await abrirConversa(COMPLETO, detalhe());
     expect(texto(el.querySelector('[data-config]'))).toContain('IA responde esta conversa');
