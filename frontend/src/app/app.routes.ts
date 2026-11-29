@@ -1,3 +1,4 @@
+import { soNoVerComoGuard } from './cliente/so-no-ver-como.guard';
 import { Routes } from '@angular/router';
 import { authGuard, cascoDaOperacaoGuard } from './core/auth.guard';
 import { soAtendimentoGuard, soPessoalGuard, telaInicialGuard } from './core/perfil.guard';
@@ -148,6 +149,13 @@ export const routes: Routes = [
         data: { funcao: 'cliente_config' },
         loadComponent: () => import('./cliente/configurar.page').then((m) => m.ConfigurarPage),
         canDeactivate: [alteracoesPendentesGuard],
+      },
+      {
+        path: 'ia-avancada',
+        title: 'IA (avançado)',
+        canActivate: [soNoVerComoGuard],
+        data: { funcao: 'cliente_config' },
+        loadComponent: () => import('./cliente/ia-avancada.page').then((m) => m.IaAvancadaPage),
       },
       {
         path: 'whatsapp',

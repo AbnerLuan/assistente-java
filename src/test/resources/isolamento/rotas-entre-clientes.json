@@ -413,6 +413,12 @@
   "POST /api/atendimento/numeros/{numero_id}/modelo": {
    "classe": "por_id"
   },
+  "GET /api/atendimento/numeros/{numero_id}/agente": {
+   "classe": "por_id"
+  },
+  "POST /api/atendimento/numeros/{numero_id}/agente/aplicar": {
+   "classe": "por_id"
+  },
   "GET /api/atendimento/numeros/{numero_id}/contexto": {
    "classe": "por_id"
   },

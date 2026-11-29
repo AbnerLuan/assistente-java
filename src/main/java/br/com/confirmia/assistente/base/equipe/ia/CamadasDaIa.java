@@ -1,5 +1,6 @@
 package br.com.confirmia.assistente.base.equipe.ia;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -45,5 +46,28 @@ public class CamadasDaIa {
 				.query((rs, n) -> new ModeloDoSegmento(segmento, rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
 						rs.getString(6), rs.getString(7), rs.getString(8)))
 				.optional();
+	}
+
+	/** Uma versão específica do modelo de um segmento (a da ficha: "Modelo vN disponível" compara a versão do cliente com a publicada). */
+	public Optional<ModeloDoSegmento> segmentoNaVersao(String segmento, int versao) {
+		return jdbc.sql("SELECT r_versao, r_nome, r_regras, r_instrucoes, r_base_secoes, r_retomadas, r_mensagem_transferencia, r_ajustes "
+				+ "FROM equipe.ia_segmento_versao(?, ?)").params(segmento, versao)
+				.query((rs, n) -> new ModeloDoSegmento(segmento, rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
+						rs.getString(6), rs.getString(7), rs.getString(8)))
+				.optional();
+	}
+
+	/** A última versão de um segmento publicado (spec I3: {@code GET /api/atendimento/nichos} lê do banco). */
+	public record SegmentoPublicado(String segmento, int versao, String nome) {
+	}
+
+	public List<SegmentoPublicado> segmentosPublicados() {
+		return jdbc.sql("SELECT r_segmento, r_versao, r_nome FROM equipe.ia_segmentos_publicados() ORDER BY r_segmento")
+				.query((rs, n) -> new SegmentoPublicado(rs.getString(1), rs.getInt(2), rs.getString(3))).list();
+	}
+
+	/** O segmento do próprio cliente do contexto (o da ativação), ou vazio se ele não tem ativação (a instalação). Nunca o de outro cliente. */
+	public Optional<String> segmentoDoClienteAtual() {
+		return jdbc.sql("SELECT equipe.ia_segmento_do_cliente_atual()").query(String.class).optional().filter(s -> !s.isBlank());
 	}
 }

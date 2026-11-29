@@ -34,7 +34,7 @@ class CamadaDaEquipeNoFonteTest {
 	private static final String CLIENTE = RAIZ + "base/cliente/";
 	/** Uma tabela, função ou schema da camada citados em SQL: {@code equipe.<nome>} ou {@code 'equipe'} (nome de schema em consulta ao catálogo). */
 	private static final Pattern SCHEMA = Pattern.compile(
-			"\\bequipe\\.(membro|resumo_do_cliente|atendimento_de_suporte|alerta_da_equipe|acesso|conta|plano|assinatura|pagamento|preco_do_plano|condicao_comercial|evento_da_assinatura|evento_asaas|mudar_situacao_da_cobranca|fatos_da_cobranca|app_camada_atual|clientes|ativacao|ia_regras_fixas_versao|ia_modelo_segmento_versao|ia_rascunho|ia_regras_fixas_publicada|ia_segmento_publicado|cadastro|codigo|tentativa|criar_cliente|criar_cliente_completo|liberar_cliente|mudar_situacao_do_cliente|verificar_cadastro|redefinir_senha|recusar_\\w+)\\b|nspname = 'equipe'|'equipe'::regnamespace");
+			"\\bequipe\\.(membro|resumo_do_cliente|atendimento_de_suporte|alerta_da_equipe|acesso|conta|plano|assinatura|pagamento|preco_do_plano|condicao_comercial|evento_da_assinatura|evento_asaas|mudar_situacao_da_cobranca|fatos_da_cobranca|app_camada_atual|clientes|ativacao|ia_regras_fixas_versao|ia_modelo_segmento_versao|ia_rascunho|ia_regras_fixas_publicada|ia_segmento_publicado|ia_segmento_versao|ia_segmentos_publicados|ia_segmento_do_cliente_atual|cadastro|codigo|tentativa|criar_cliente|criar_cliente_completo|liberar_cliente|mudar_situacao_do_cliente|verificar_cadastro|redefinir_senha|recusar_\\w+)\\b|nspname = 'equipe'|'equipe'::regnamespace");
 
 	private static List<String> ocorrencias(Pattern padrao, String... permitidos) throws IOException {
 		var achadas = new ArrayList<String>();

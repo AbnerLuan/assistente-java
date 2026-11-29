@@ -158,10 +158,10 @@ public final class CatalogoDePermissoes {
 						"GET /api/atendimento/numeros/{numero_id}/custos", "GET /api/atendimento/comandos",
 						"GET /api/atendimento/modos", "GET /api/atendimento/numeros/resumo",
 						"GET /api/atendimento/numeros/{numero_id}/retomada", "GET /api/atendimento/nichos",
-						"GET /api/atendimento/numeros/{numero_id}/contexto"),
+						"GET /api/atendimento/numeros/{numero_id}/contexto", "GET /api/atendimento/numeros/{numero_id}/agente"),
 				rotas(
 						"PUT /api/atendimento/numeros/{numero_id}/config", "PUT /api/atendimento/numeros/{numero_id}/retomada",
-						"POST /api/atendimento/numeros/{numero_id}/modelo"));
+						"POST /api/atendimento/numeros/{numero_id}/modelo", "POST /api/atendimento/numeros/{numero_id}/agente/aplicar"));
 		// Spec P, P2 (D6): o que o cliente configura sozinho (instruções, horário, como a IA responde). Não é o config técnico: o PUT estreito grava só os campos da D6
 		adicionar(funcoes, "cliente_config", "Configurar a IA", ATENDIMENTO_SO, "atendimento", Map.of(),
 				rotas(

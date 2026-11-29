@@ -36,11 +36,11 @@ class ModeloDeNichoController {
 	private static final String ROTA_DO_MODELO = "/api/atendimento/numeros/{numero_id}/modelo";
 
 	private final RegrasDoNicho regras;
-	private final ModelosDeNicho modelos;
+	private final ModelosPublicados modelos;
 	private final AplicacaoDoModelo aplicacao;
 	private final NumerosDoPerfil doPerfil;
 
-	ModeloDeNichoController(RegrasDoNicho regras, ModelosDeNicho modelos, AplicacaoDoModelo aplicacao, NumerosDoPerfil doPerfil) {
+	ModeloDeNichoController(RegrasDoNicho regras, ModelosPublicados modelos, AplicacaoDoModelo aplicacao, NumerosDoPerfil doPerfil) {
 		this.regras = regras;
 		this.modelos = modelos;
 		this.aplicacao = aplicacao;
