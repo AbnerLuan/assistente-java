@@ -1478,3 +1478,11 @@ Spec: `docs/specs/e-convite-por-email.md`. Pedido do dono em 29/11; decisões pe
 - 2026-11-29 · Spec G1 · O aviso de próximo passo em Meu WhatsApp aparece sempre que há número conectado e a IA não está configurada (não só logo após o QR): cobre "fechar e voltar" e quem volta depois · implementador
 - 2026-11-29 · Spec G1 · O número no sucesso do QR vem da lista de números (relida sozinha a cada 15 s); se ainda não chegou, a linha some. "Fechar" no sucesso só fecha; o botão principal fecha e navega. Estilo do sucesso no próprio componente (o `cliente.css` está no teto do orçamento de 8 kB) · implementador
 - 2026-11-29 · Spec G (G2/G3) · Para a G3 usar a V35 (V33 é da D, V34 da I1) com `MIGRACOES_RESERVADAS={33,34}`; a G1 não usou migração · implementador
+
+
+## Spec G2 (Configurar a IA por etapas, 29/11): decisões
+- 2026-11-29 · Spec G2 · Modo guiado = o passo `instrucoes` do painel ainda com `feito === false` (o mesmo critério da G1, `iaPorConfigurar`); depois do primeiro salvar o painel é relido e a tela vira modo livre. No guiado nada muda além das abas visíveis (só a atual e as anteriores clicam) e do "Passo N de M" · implementador
+- 2026-11-29 · Spec G2 · No modo livre o PUT leva só os campos da etapa aberta (o servidor já aceita corpo parcial), então salvar uma etapa não toca nas outras. Efeito colateral aceito: o primeiro Salvar de qualquer etapa marca o passo "revisar as instruções" como feito, como o servidor já faz · implementador
+- 2026-11-29 · Spec G2 · Quatro etapas; "Números ignorados" (G3) entra quando a G3 estiver na main (a lista `ETAPAS` e o `?etapa=` aceitam o nome novo). "Alterações não salvas" = diferença entre a tela e o último valor do servidor, por etapa; a pergunta de troca é inline (Salvar / Descartar), e a saída da página usa o `alteracoesPendentesGuard` e o `beforeunload` · implementador
+- 2026-11-29 · Spec G2 · Fuso: rótulo "Horário de Brasília" para America/Sao_Paulo; os outros usam o nome da lista (fora da lista, o identificador). Estilos novos dentro do componente (o `cliente.css` está no teto de 8 kB). O teste de 360 px confere as regras do componente e a classe `.otz-abas` (rolagem global); o teste não carrega o CSS global, então a rolagem real fica para o smoke visual · implementador
+- 2026-11-29 · Spec G2 · Sem migração, sem mudança de API ou contrato · implementador

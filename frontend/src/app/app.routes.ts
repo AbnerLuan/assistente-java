@@ -147,6 +147,7 @@ export const routes: Routes = [
         title: 'Configurar a IA',
         data: { funcao: 'cliente_config' },
         loadComponent: () => import('./cliente/configurar.page').then((m) => m.ConfigurarPage),
+        canDeactivate: [alteracoesPendentesGuard],
       },
       {
         path: 'whatsapp',
