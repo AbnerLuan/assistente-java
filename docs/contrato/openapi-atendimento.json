@@ -6388,7 +6388,7 @@
   },
   "/api/conta/situacao": {
    "get": {
-    "description": "Onde a conta está: situacao do cliente (pendente, ativo...), formulario (nenhum|rascunho|enviado) e aceites_pendentes. Livre para qualquer usuário do cliente, inclusive o de um cliente pendente (spec C, C2, D15).",
+    "description": "Onde a conta está: situacao do cliente (pendente, ativo...), formulario (nenhum|rascunho|enviado), aceites_pendentes e suporte (email e whatsapp, null sem configuração; spec U4). Livre para qualquer usuário do cliente, inclusive o de um cliente pendente (spec C, C2, D15).",
     "operationId": "situacao_api_conta_situacao_get",
     "parameters": [
      {

@@ -3,6 +3,7 @@ package br.com.confirmia.assistente.conta;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -17,16 +18,23 @@ import br.com.confirmia.assistente.base.seguranca.SoNoAtendimento;
 @NoPerfilAtendimento
 class ContaController {
 
+	/** O e-mail do suporte da Deu Retorno (spec U4, D15): público nos termos, sempre mostrado; só o WhatsApp vem da configuração. */
+	static final String EMAIL_DO_SUPORTE = "contato@deuretorno.com.br";
+
 	private final PortaoDoNumeroNovo portao;
 	private final ContaDoCliente conta;
+	private final String suporteWhatsapp;
 
-	ContaController(PortaoDoNumeroNovo portao, ContaDoCliente conta) {
+	ContaController(PortaoDoNumeroNovo portao, ContaDoCliente conta, @Value("${assistente.painel-cliente.suporte-whatsapp:}") String suporteWhatsapp) {
 		this.portao = portao;
 		this.conta = conta;
+		// Mesma regra de PainelDoClienteProperties (só dígitos, 10 a 15): inválido vira "sem WhatsApp", nunca um link quebrado
+		String numero = suporteWhatsapp.strip();
+		this.suporteWhatsapp = numero.matches("[0-9]{10,15}") ? numero : "";
 	}
 
 	/**
-	 * Onde a conta está (spec C, C2, D15): {@code situacao} do cliente, {@code formulario} ({@code nenhum|rascunho|enviado}) e os {@code aceites_pendentes}. Livre para qualquer
+	 * Onde a conta está (spec C, C2, D15): {@code situacao} do cliente, {@code formulario} ({@code nenhum|rascunho|enviado}), os {@code aceites_pendentes} e o {@code suporte} ({@code email} sempre; {@code whatsapp} só configurado, spec U4). Livre para qualquer
 	 * usuário do cliente, inclusive o de um cliente {@code pendente}: é por aqui que a tela de "aguardando ativação" sabe onde está.
 	 */
 	@GetMapping("/api/conta/situacao")
@@ -44,6 +52,10 @@ class ContaController {
 			item.put("versao", p.versao());
 			return item;
 		}).toList());
+		var suporte = new LinkedHashMap<String, Object>();
+		suporte.put("email", EMAIL_DO_SUPORTE);
+		suporte.put("whatsapp", suporteWhatsapp.isEmpty() ? null : suporteWhatsapp);
+		saida.put("suporte", suporte);
 		return saida;
 	}
 

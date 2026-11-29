@@ -1191,6 +1191,8 @@ export interface SituacaoDaConta {
   situacao: string;
   formulario: 'nenhum' | 'rascunho' | 'enviado';
   aceites_pendentes: { documento: string; titulo: string; versao: string }[];
+  // Spec U4: o contato do suporte; whatsapp só quando configurado no servidor (só dígitos, com o país)
+  suporte?: { email: string; whatsapp: string | null };
 }
 
 // Spec Suporte, S3: o "ver como" em aba separada, com faixa e confirmação de editar
