@@ -71,7 +71,7 @@ public class PortaoDoNumeroNovo {
 	}
 
 	private void conferirAceite() {
-		if (!aceites.aceitouAVigente(TERMO_DE_RISCO)) {
+		if (!aceites.emDia(TERMO_DE_RISCO)) {
 			throw new ErroHttp(409, "aceite_pendente");
 		}
 	}
