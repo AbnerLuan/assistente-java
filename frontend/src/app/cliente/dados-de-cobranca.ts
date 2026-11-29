@@ -8,6 +8,7 @@ import {
   mascararCep,
   mascararDocumentoDoTipo,
   rotuloDoFaltante,
+  UFS,
   rotuloDoTipo,
   soDigitos,
 } from './dados-cadastrais';
@@ -109,7 +110,7 @@ type SituacaoDoCep = 'buscando' | 'achado' | 'nao_encontrado' | 'indisponivel' |
                 }
               </p>
             } @else {
-              <fieldset class="dados-tipo" data-tipo>
+              <fieldset class="dados-tipo" data-tipo [attr.aria-describedby]="erroDe('tipo_pessoa') ? 'cobranca-tipo-erro' : null">
                 <legend class="otz-campo__rotulo">Tipo de pessoa</legend>
                 <label class="dados-opcao" [class.dados-opcao--escolhida]="tipo() === 'fisica'">
                   <input
@@ -117,6 +118,8 @@ type SituacaoDoCep = 'buscando' | 'achado' | 'nao_encontrado' | 'indisponivel' |
                     name="tipo_pessoa"
                     value="fisica"
                     data-tipo-opcao="fisica"
+                    [attr.aria-invalid]="erroDe('tipo_pessoa') ? 'true' : null"
+                    [attr.aria-describedby]="erroDe('tipo_pessoa') ? 'cobranca-tipo-erro' : null"
                     [checked]="tipo() === 'fisica'"
                     (change)="escolherTipo('fisica')"
                   />
@@ -134,7 +137,7 @@ type SituacaoDoCep = 'buscando' | 'achado' | 'nao_encontrado' | 'indisponivel' |
                   <span>Empresa</span>
                 </label>
                 @if (erroDe('tipo_pessoa'); as e) {
-                  <p class="otz-campo__erro" data-erro-campo>
+                  <p class="otz-campo__erro" id="cobranca-tipo-erro" data-erro-campo>
                     <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ e }}</span>
                   </p>
                 }
@@ -243,18 +246,28 @@ type SituacaoDoCep = 'buscando' | 'achado' | 'nao_encontrado' | 'indisponivel' |
               [erro]="erroDe('cidade')"
               (alterou)="definir('cidade', $event)"
             />
-            <app-campo-de-dados
-              chave="cobranca-uf"
-              campo="uf"
-              rotulo="UF"
-              autocompletar="address-level1"
-              [maximo]="2"
-              [maiusculas]="true"
-              [mascara]="mascaraDaUf"
-              [valor]="valor('uf')"
-              [erro]="erroDe('uf')"
-              (alterou)="definir('uf', $event)"
-            />
+            <div class="otz-campo" [class.otz-campo--invalido]="!!erroDe('uf')" data-campo="uf">
+              <label class="otz-campo__rotulo" for="cobranca-uf">UF</label>
+              <select
+                class="otz-campo__controle"
+                id="cobranca-uf"
+                name="uf"
+                autocomplete="address-level1"
+                [attr.aria-invalid]="erroDe('uf') ? 'true' : null"
+                [attr.aria-describedby]="erroDe('uf') ? 'cobranca-uf-erro' : null"
+                (change)="definir('uf', valorDe($event))"
+              >
+                <option value="" [selected]="!valor('uf')">Escolha</option>
+                @for (u of ufs; track u) {
+                  <option [value]="u" [selected]="valor('uf') === u">{{ u }}</option>
+                }
+              </select>
+              @if (erroDe('uf'); as e) {
+                <p class="otz-campo__erro" id="cobranca-uf-erro" data-erro-campo>
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ e }}</span>
+                </p>
+              }
+            </div>
             <app-campo-de-dados
               chave="cobranca-email"
               campo="email_fiscal"
@@ -294,11 +307,17 @@ export class DadosDeCobranca extends BaseDoBloco implements OnDestroy {
   protected readonly mensagemNaoAchou = MENSAGEM_NAO_ACHOU;
   protected readonly mensagemIndisponivel = MENSAGEM_INDISPONIVEL;
   protected readonly mascaraDoCep = mascararCep;
-  protected readonly mascaraDaUf = (t: string): string => t.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 2);
+  protected readonly ufs = UFS;
+
+  protected valorDe(evento: Event): string {
+    return (evento.target as HTMLSelectElement).value;
+  }
 
   protected readonly tipoEscolhido = signal<string>('');
   protected readonly situacaoDoCep = signal<SituacaoDoCep>(null);
   private cepBuscado = '';
+  // O CEP a que o código do IBGE do formulário pertence: mudou o CEP, o código sai
+  private cepDoIbge = '';
 
   // Em leitura vale o salvo; em edição, o que está escolhido
   protected readonly tipo = computed(() => (this.editando() ? this.tipoEscolhido() : (this.dados().tipo_pessoa ?? '')));
@@ -346,6 +365,7 @@ export class DadosDeCobranca extends BaseDoBloco implements OnDestroy {
     this.tipoEscolhido.set(this.dados().tipo_pessoa ?? '');
     this.situacaoDoCep.set(null);
     this.cepBuscado = soDigitos(this.dados().cep ?? '');
+    this.cepDoIbge = this.dados().codigo_ibge ? this.cepBuscado : '';
     this.valores.update((v) => ({ ...v, tipo_pessoa: this.tipoEscolhido() }));
   }
 
@@ -358,13 +378,19 @@ export class DadosDeCobranca extends BaseDoBloco implements OnDestroy {
   protected escolherTipo(tipo: 'fisica' | 'juridica'): void {
     if (this.tipoEscolhido() === tipo) return;
     this.tipoEscolhido.set(tipo);
-    this.valores.update((v) => ({ ...v, tipo_pessoa: tipo, documento: '' }));
+    // Voltar ao tipo salvo traz de volta o documento salvo; o outro tipo começa vazio
+    const salvo = tipo === this.dados().tipo_pessoa ? mascararDocumentoDoTipo(this.dados().documento ?? '', tipo) : '';
+    this.valores.update((v) => ({ ...v, tipo_pessoa: tipo, documento: salvo }));
     this.erros.update((e) => ({ ...e, tipo_pessoa: undefined, documento: undefined }));
   }
 
   protected aoDigitarCep(cep: string): void {
     this.definir('cep', cep);
     const digitos = soDigitos(cep);
+    if (digitos !== this.cepDoIbge) {
+      this.cepDoIbge = '';
+      this.valores.update((v) => ({ ...v, codigo_ibge: '' }));
+    }
     if (digitos.length < 8) {
       this.cepBuscado = '';
       this.situacaoDoCep.set(null);
@@ -385,6 +411,7 @@ export class DadosDeCobranca extends BaseDoBloco implements OnDestroy {
           uf: r.uf ?? '',
           codigo_ibge: r.codigo_ibge ?? '',
         }));
+        this.cepDoIbge = r.codigo_ibge ? digitos : '';
         this.erros.update((e) => ({ ...e, logradouro: undefined, bairro: undefined, cidade: undefined, uf: undefined }));
         this.situacaoDoCep.set('achado');
         this.focar('cobranca-numero');
@@ -410,7 +437,7 @@ export class DadosDeCobranca extends BaseDoBloco implements OnDestroy {
     const cep = soDigitos(this.valor('cep'));
     if (cep && cep.length !== 8) e.cep = 'O CEP tem 8 dígitos.';
     const uf = this.valor('uf').trim();
-    if (uf && uf.length !== 2) e.uf = 'Informe a sigla do estado, com 2 letras.';
+    if (uf && !(UFS as readonly string[]).includes(uf)) e.uf = 'Escolha um estado da lista.';
     const email = this.valor('email_fiscal').trim();
     if (email && !EMAIL.test(email)) e.email_fiscal = 'E-mail inválido.';
     return e;

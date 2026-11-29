@@ -103,6 +103,7 @@ const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
                 id="responsavel-papel"
                 name="responsavel_papel"
                 [attr.aria-invalid]="erroDe('responsavel_papel') ? 'true' : null"
+                [attr.aria-describedby]="erroDe('responsavel_papel') ? 'responsavel-papel-erro' : null"
                 (change)="definir('responsavel_papel', valorDe($event))"
               >
                 <option value="" [selected]="!valor('responsavel_papel')">Escolha</option>
@@ -111,7 +112,7 @@ const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
                 }
               </select>
               @if (erroDe('responsavel_papel'); as e) {
-                <p class="otz-campo__erro" data-erro-campo>
+                <p class="otz-campo__erro" id="responsavel-papel-erro" data-erro-campo>
                   <i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ e }}</span>
                 </p>
               }

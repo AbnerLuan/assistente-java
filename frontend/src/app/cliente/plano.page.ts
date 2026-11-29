@@ -135,12 +135,16 @@ import { TEXTO_DO_LIMITE, TEXTO_DO_USO_ALTO, UsoService, mesPorExtenso } from '.
         @if (nota.completo) {
           <p data-nota-linha>
             Nota fiscal em nome de {{ nota.nome }}, {{ nota.documento }}.
-            <a class="cliente-link" routerLink="/cliente/conta" data-nota-alterar>Alterar</a>
+            @if (!painel.painel()?.ver_como) {
+              <a class="cliente-link" routerLink="/cliente/conta" data-nota-alterar>Alterar</a>
+            }
           </p>
         } @else {
           <p data-nota-linha>
             Faltam dados para a sua nota fiscal.
-            <a class="cliente-link" routerLink="/cliente/conta" data-nota-completar>Completar</a>
+            @if (!painel.painel()?.ver_como) {
+              <a class="cliente-link" routerLink="/cliente/conta" data-nota-completar>Completar</a>
+            }
           </p>
         }
       </section>

@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { AuthService } from '../core/auth.service';
@@ -23,6 +23,8 @@ export class DadosCadastraisService {
   readonly falhou = signal(false);
   // Um bloco aberto por vez (D2.2)
   readonly aberto = signal<BlocoDeDados | null>(null);
+  // O último bloco salvo (para o "Dados salvos.")
+  readonly salvoEm = signal<BlocoDeDados | null>(null);
 
   // Só o responsável recebe a ficha toda (traz "completo")
   readonly completa = computed(() => this.visao()?.completo !== undefined);
@@ -35,6 +37,13 @@ export class DadosCadastraisService {
 
   private doToken: string | null = null;
   private lendo = false;
+
+  constructor() {
+    // Sair da conta apaga a ficha da memória
+    effect(() => {
+      if (!this.auth.autenticado()) untracked(() => this.limpar());
+    });
+  }
 
   // Sempre relê (a ficha muda por fora: a equipe também edita); a leitura em curso não se repete
   carregar(): void {
@@ -49,6 +58,11 @@ export class DadosCadastraisService {
     this.http.get<unknown>(URL).subscribe({
       next: (corpo) => {
         this.lendo = false;
+        // A sessão mudou durante a leitura: a resposta é de outra pessoa, descarta e lê de novo
+        if (this.auth.token() !== token) {
+          this.carregar();
+          return;
+        }
         if (valida(corpo)) {
           this.visao.set(corpo);
           this.falhou.set(false);
@@ -58,6 +72,10 @@ export class DadosCadastraisService {
       },
       error: () => {
         this.lendo = false;
+        if (this.auth.token() !== token) {
+          this.carregar();
+          return;
+        }
         if (!this.visao()) this.falhou.set(true);
       },
     });
@@ -80,6 +98,7 @@ export class DadosCadastraisService {
     this.visao.set(null);
     this.falhou.set(false);
     this.aberto.set(null);
+    this.salvoEm.set(null);
     this.doToken = null;
   }
 }

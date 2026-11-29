@@ -48,7 +48,8 @@ export abstract class BaseDoBloco {
   protected readonly erros = signal<Partial<Record<CampoCadastral, string>>>({});
   protected readonly erroGeral = signal<string | null>(null);
   protected readonly salvando = signal(false);
-  protected readonly salvo = signal(false);
+  // "Dados salvos." vale para o último bloco salvo: salvar ou abrir outro apaga a mensagem
+  protected readonly salvo = computed(() => this.servico.salvoEm() === this.bloco);
 
   protected readonly visao = this.servico.visao;
   protected readonly dados = computed(() => this.servico.visao()?.dados ?? {});
@@ -97,7 +98,7 @@ export abstract class BaseDoBloco {
     this.valores.set(novos);
     this.erros.set({});
     this.erroGeral.set(null);
-    this.salvo.set(false);
+    this.servico.salvoEm.set(null);
     this.aoAbrir();
     this.servico.aberto.set(this.bloco);
   }
@@ -131,8 +132,8 @@ export abstract class BaseDoBloco {
     this.servico.salvar(corpo).subscribe({
       next: () => {
         this.salvando.set(false);
-        this.salvo.set(true);
         this.fechar();
+        this.servico.salvoEm.set(this.bloco);
       },
       error: (e: unknown) => {
         this.salvando.set(false);

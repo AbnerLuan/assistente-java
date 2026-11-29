@@ -6,7 +6,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { Eu } from '../core/api';
+import { AuthService } from '../core/auth.service';
 import { EuService } from '../core/eu.service';
+import { DadosCadastraisService } from './dados-cadastrais.service';
 import { estabilizar, lerArquivo, texto } from '../test/spec40';
 import { ContaPage } from './conta.page';
 import {
@@ -739,5 +741,148 @@ describe('CAD2.9: celular (360 a 400 px)', () => {
       await clicar(t, b.querySelector('[data-cancelar]'));
     }
     t.fixture.destroy();
+  });
+});
+
+describe('achados do revisor da D2', () => {
+  it('voltar ao tipo salvo traz o documento salvo de volta e nunca manda documento nulo', async () => {
+    const t = await abrirConta(RESPONSAVEL, INCOMPLETA);
+    const b = bloco(t.el, 'cobranca');
+    await clicar(t, b.querySelector('[data-editar]'));
+    await clicar(t, b.querySelector('[data-tipo-opcao="juridica"]'));
+    expect(campo(b, 'documento').value).toBe('');
+    await clicar(t, b.querySelector('[data-tipo-opcao="fisica"]'));
+    expect(campo(b, 'documento').value).toBe('529.982.247-25');
+    await clicar(t, b.querySelector('[data-salvar]'));
+    const corpo = salvarPedido(t).request.body as Record<string, unknown>;
+    expect(corpo['documento']).toBe(CPF);
+    expect(corpo['tipo_pessoa']).toBe('fisica');
+    t.fixture.destroy();
+  });
+
+  it('a UF é uma lista com as 27 siglas', async () => {
+    const t = await abrirConta(RESPONSAVEL, INCOMPLETA);
+    const b = bloco(t.el, 'cobranca');
+    await clicar(t, b.querySelector('[data-editar]'));
+    const select = b.querySelector('[data-campo="uf"] select') as HTMLSelectElement;
+    expect(select).not.toBeNull();
+    expect(Array.from(select.options).filter((o) => o.value)).toHaveLength(27);
+    select.value = 'SP';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await estabilizar(t.fixture);
+    await clicar(t, b.querySelector('[data-salvar]'));
+    expect((salvarPedido(t).request.body as Record<string, unknown>)['uf']).toBe('SP');
+    t.fixture.destroy();
+  });
+
+  it('o código do IBGE sai sempre que o CEP muda e só volta com a busca achada', async () => {
+    const t = await abrirConta(RESPONSAVEL, visao(COMPLETA));
+    const b = bloco(t.el, 'cobranca');
+    await clicar(t, b.querySelector('[data-editar]'));
+    // CEP apagado: o código de antes não segue
+    await digitar(t, campo(b, 'cep'), '');
+    await clicar(t, b.querySelector('[data-salvar]'));
+    expect((salvarPedido(t).request.body as Record<string, unknown>)['codigo_ibge']).toBeNull();
+    t.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const u = await abrirConta(RESPONSAVEL, visao(COMPLETA));
+    const c = bloco(u.el, 'cobranca');
+    await clicar(u, c.querySelector('[data-editar]'));
+    // sem mexer no CEP, o código salvo segue
+    await clicar(u, c.querySelector('[data-salvar]'));
+    expect((salvarPedido(u).request.body as Record<string, unknown>)['codigo_ibge']).toBe('3550308');
+    u.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const v = await abrirConta(RESPONSAVEL, visao(COMPLETA));
+    const d = bloco(v.el, 'cobranca');
+    await clicar(v, d.querySelector('[data-editar]'));
+    await digitar(v, campo(d, 'cep'), '99999999');
+    v.http.expectOne('/api/conta/cep/99999999').flush({ estado: 'nao_encontrado' });
+    await estabilizar(v.fixture);
+    await clicar(v, d.querySelector('[data-salvar]'));
+    expect((salvarPedido(v).request.body as Record<string, unknown>)['codigo_ibge']).toBeNull();
+    v.fixture.destroy();
+  });
+
+  it('trocar de sessão durante a leitura descarta a resposta antiga e lê de novo; sair limpa a ficha', async () => {
+    const http = preparar(RESPONSAVEL);
+    const auth = TestBed.inject(AuthService);
+    const servico = TestBed.inject(DadosCadastraisService);
+    const token = vi.spyOn(auth, 'token').mockReturnValue('antigo');
+    servico.carregar();
+    token.mockReturnValue('novo');
+    http.expectOne('/api/conta/dados-cadastrais').flush(visao({ ...VAZIA, nome_do_negocio: 'Da sessão antiga' }));
+    expect(servico.visao()).toBeNull();
+    http.expectOne('/api/conta/dados-cadastrais').flush(visao({ ...VAZIA, nome_do_negocio: 'Da sessão nova' }));
+    expect(servico.visao()?.dados.nome_do_negocio).toBe('Da sessão nova');
+    token.mockRestore();
+    auth.limpar();
+    await estabilizar();
+    expect(servico.visao()).toBeNull();
+  });
+
+  it('erros de tipo de pessoa e de papel ficam ligados ao campo (aria-invalid e aria-describedby)', async () => {
+    const t = await abrirConta(RESPONSAVEL, visao(COMPLETA));
+    const cob = bloco(t.el, 'cobranca');
+    await clicar(t, cob.querySelector('[data-editar]'));
+    await clicar(t, cob.querySelector('[data-salvar]'));
+    salvarPedido(t).flush(
+      { detail: [{ loc: ['body', 'tipo_pessoa'], msg: "Input should be 'fisica' or 'juridica'" }] },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await estabilizar(t.fixture);
+    const radio = cob.querySelector('[data-tipo-opcao="fisica"]') as HTMLInputElement;
+    expect(radio.getAttribute('aria-invalid')).toBe('true');
+    expect(radio.getAttribute('aria-describedby')).toBe('cobranca-tipo-erro');
+    expect(cob.querySelector('#cobranca-tipo-erro')).not.toBeNull();
+    expect(document.activeElement).toBe(radio);
+    await clicar(t, cob.querySelector('[data-cancelar]'));
+
+    const resp = bloco(t.el, 'responsavel');
+    await clicar(t, resp.querySelector('[data-editar]'));
+    await clicar(t, resp.querySelector('[data-salvar]'));
+    salvarPedido(t).flush(
+      { detail: [{ loc: ['body', 'responsavel_papel'], msg: "Input should be 'dono'" }] },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await estabilizar(t.fixture);
+    const papel = resp.querySelector('#responsavel-papel')!;
+    expect(papel.getAttribute('aria-invalid')).toBe('true');
+    expect(papel.getAttribute('aria-describedby')).toBe('responsavel-papel-erro');
+    expect(resp.querySelector('#responsavel-papel-erro')).not.toBeNull();
+    t.fixture.destroy();
+  });
+
+  it('"Dados salvos." some do bloco quando outro é salvo', async () => {
+    const t = await abrirConta(RESPONSAVEL, visao(COMPLETA));
+    await clicar(t, bloco(t.el, 'negocio').querySelector('[data-editar]'));
+    await clicar(t, bloco(t.el, 'negocio').querySelector('[data-salvar]'));
+    salvarPedido(t).flush(visao(COMPLETA));
+    await estabilizar(t.fixture);
+    expect(bloco(t.el, 'negocio').querySelector('[data-salvo]')).not.toBeNull();
+    await clicar(t, bloco(t.el, 'responsavel').querySelector('[data-editar]'));
+    expect(bloco(t.el, 'negocio').querySelector('[data-salvo]')).toBeNull();
+    await clicar(t, bloco(t.el, 'responsavel').querySelector('[data-salvar]'));
+    salvarPedido(t).flush(visao(COMPLETA));
+    await estabilizar(t.fixture);
+    expect(bloco(t.el, 'negocio').querySelector('[data-salvo]')).toBeNull();
+    expect(bloco(t.el, 'responsavel').querySelector('[data-salvo]')).not.toBeNull();
+    t.fixture.destroy();
+  });
+
+  it('no "Ver como" a linha da nota fiscal não leva a Minha conta', async () => {
+    const painel = { ...RESPONSAVEL, ver_como: { modo: 'ver' as const } };
+    const http = preparar(painel);
+    const fixture = TestBed.createComponent(PlanoPage);
+    fixture.detectChanges();
+    for (const r of http.match((x) => x.url === '/api/conta/dados-cadastrais')) r.flush(visao(COMPLETA));
+    for (const r of http.match(() => true)) r.flush({}, { status: 500, statusText: 'x' });
+    await estabilizar(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-nota-linha]')).not.toBeNull();
+    expect(el.querySelector('[data-nota-alterar]')).toBeNull();
+    fixture.destroy();
   });
 });

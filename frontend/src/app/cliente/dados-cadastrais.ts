@@ -68,6 +68,11 @@ export const CAMPOS_DO_BLOCO: Record<BlocoDeDados, readonly CampoCadastral[]> = 
   ],
 };
 
+export const UFS = [
+  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI',
+  'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+] as const;
+
 export const PAPEIS_DO_RESPONSAVEL = [
   { valor: 'dono', rotulo: 'Dono' },
   { valor: 'socio', rotulo: 'Sócio' },
