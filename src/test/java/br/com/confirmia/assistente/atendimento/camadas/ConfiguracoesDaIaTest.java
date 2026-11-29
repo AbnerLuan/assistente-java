@@ -17,8 +17,12 @@ import tools.jackson.databind.JsonNode;
  * Spec I2, integração com o PostgreSQL de teste: Configurações › IA da equipe. CAI2.1 (só o administrador publica), CAI2.2 (motivo obrigatório e "voltar para a versão N"
  * cria a N+1), CAI2.3 (texto entre colchetes pede confirmação), mais rascunho, prévia, histórico, uso do segmento e ajustes padrão. O banco volta à carga da V34 a cada teste.
  */
+@org.springframework.test.context.TestPropertySource(properties = "assistente.modelo-de-nicho.ativo=true")
 @Timeout(300)
 class ConfiguracoesDaIaTest extends BaseDaConta {
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas publicacao;
 
 	private static final String REGRAS = "/api/equipe/ia/regras-fixas";
 	private static final String ESTETICA = "/api/equipe/ia/segmentos/estetica";
@@ -155,6 +159,38 @@ class ConfiguracoesDaIaTest extends BaseDaConta {
 		assertThat(status(r)).isEqualTo(409);
 		assertThat(detalhe(r)).isEqualTo("versao_mudou");
 		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_regras_fixas_versao")).isEqualTo(2L);
+	}
+
+	@Test
+	void duas_publicacoes_sobre_a_mesma_base_a_segunda_recebe_409_e_nao_cria_versao() {
+		assertThat(publicacao.publicarRegrasFixas("PRIMEIRA", "base 1", 1L, 1)).isEqualTo(2);
+		var erro = org.assertj.core.api.Assertions.catchThrowableOfType(br.com.confirmia.assistente.base.erro.ErroHttp.class,
+				() -> publicacao.publicarRegrasFixas("SEGUNDA", "também base 1", 1L, 1));
+		assertThat(erro.status()).isEqualTo(409);
+		assertThat(erro).hasMessage("versao_mudou");
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_regras_fixas_versao")).isEqualTo(2L);
+		var modelo = new br.com.confirmia.assistente.base.equipe.ia.PublicacaoDasCamadas.ModeloParaPublicar("Estética", "r", "i", "[]", "[]", "m", "{}");
+		assertThat(publicacao.publicarSegmento("estetica", modelo, "base 1", 1L, 1)).isEqualTo(2);
+		var erroDoModelo = org.assertj.core.api.Assertions.catchThrowableOfType(br.com.confirmia.assistente.base.erro.ErroHttp.class,
+				() -> publicacao.publicarSegmento("estetica", modelo, "base 1 de novo", 1L, 1));
+		assertThat(erroDoModelo.status()).isEqualTo(409);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_modelo_segmento_versao WHERE segmento = 'estetica'")).isEqualTo(2L);
+	}
+
+	@Test
+	void sessao_de_acesso_a_um_cliente_recebe_403_master_nas_rotas_de_configuracao() {
+		var c = criarCliente("Empresa Acesso", "acesso-i2@exemplo.com.br");
+		var acesso = enviar("POST", "/api/equipe/clientes/" + c.clienteId() + "/acesso", tokenDaEquipe(), json("modo", "editar", "motivo", "suporte do teste"));
+		assertThat(status(acesso)).as(texto(acesso)).isEqualTo(201);
+		String doAcesso = corpo(acesso).get("token").asString();
+		for (String url : new String[]{REGRAS, REGRAS + "/versoes", "/api/equipe/ia/segmentos", ESTETICA, AJUSTES}) {
+			var r = obter(url, doAcesso);
+			assertThat(status(r)).as(url).isEqualTo(403);
+			assertThat(detalhe(r)).isEqualTo("master");
+		}
+		var grava = enviar("POST", REGRAS + "/publicar", doAcesso, json("texto", "X", "motivo", "tentativa"));
+		assertThat(status(grava)).isEqualTo(403);
+		assertThat(escalarNaCamada(Long.class, "SELECT count(*) FROM equipe.ia_regras_fixas_versao")).isEqualTo(1L);
 	}
 
 	// --- modelos de segmento e CAI2.3 ---

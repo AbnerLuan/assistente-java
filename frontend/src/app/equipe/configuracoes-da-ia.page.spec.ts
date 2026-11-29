@@ -147,6 +147,29 @@ describe('CAI2.2: publicar com motivo e voltar para uma versão', () => {
     expect(q(f, '[data-previa]').textContent).toContain('instrucoes_da_empresa');
   });
 
+  it('rascunho começado na versão 1 com a 2 já publicada: publicar manda a base 1 e mostra o 409', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(ConfiguracoesDaIaPage);
+    f.detectChanges();
+    http.expectOne(`${BASE}/regras-fixas`).flush({
+      publicada: publicada(2, 'REGRA DOIS'),
+      rascunho: { texto: 'RASCUNHO SOBRE A UM', base_versao: 1, atualizado_em: '2026-11-29T11:00:00Z', atualizado_por: 'Ana' },
+      pode_publicar: true,
+      texto_max: 20000,
+    });
+    http.expectOne(`${BASE}/regras-fixas/versoes`).flush([]);
+    f.detectChanges();
+    clicar(f, '[data-publicar]');
+    escrever(f, q(f, '[data-motivo]'), 'sobre a base velha');
+    clicar(f, '[data-confirmar]');
+    const r = http.expectOne(`${BASE}/regras-fixas/publicar`);
+    expect(r.request.body.base_versao).toBe(1);
+    r.flush({ detail: 'versao_mudou' }, { status: 409, statusText: 'x' });
+    f.detectChanges();
+    expect(q(f, '[data-erro]').textContent).toContain('Outra versão foi publicada');
+  });
+
   it('o rascunho salvo volta no campo ao abrir a tela', () => {
     const f = abrir(true, { texto: 'EM ANDAMENTO' });
     expect((q(f, '[data-texto-regras]') as HTMLTextAreaElement).value).toBe('EM ANDAMENTO');

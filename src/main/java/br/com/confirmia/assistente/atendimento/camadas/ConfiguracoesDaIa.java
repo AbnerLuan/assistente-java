@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import br.com.confirmia.assistente.atendimento.ConfigDoAtendimento.Config;
 import br.com.confirmia.assistente.atendimento.EscolhaDoProvedor;
 import br.com.confirmia.assistente.atendimento.IaNaNuvem;
+import br.com.confirmia.assistente.atendimento.nicho.RegrasDoNicho;
 import br.com.confirmia.assistente.atendimento.retomada.TentativaDaRetomada;
 import br.com.confirmia.assistente.atendimento.retomada.ValidacaoDaRetomada;
 import br.com.confirmia.assistente.base.cliente.PapelDaEquipe;
@@ -88,16 +89,18 @@ public class ConfiguracoesDaIa {
 	private final PublicacaoDasCamadas publicacao;
 	private final EscolhaDoProvedor provedor;
 	private final ClienteAnthropicModelos modelos;
+	private final RegrasDoNicho regrasDoNicho;
 	private final Clock relogio;
 
 	ConfiguracoesDaIa(CamadasDaIa camadas, EdicaoDasCamadas edicao, PublicacaoDasCamadas publicacao, EscolhaDoProvedor provedor,
-			ClienteAnthropicModelos modelos,
+			ClienteAnthropicModelos modelos, RegrasDoNicho regrasDoNicho,
 			Clock relogio) {
 		this.camadas = camadas;
 		this.edicao = edicao;
 		this.publicacao = publicacao;
 		this.provedor = provedor;
 		this.modelos = modelos;
+		this.regrasDoNicho = regrasDoNicho;
 		this.relogio = relogio;
 	}
 
@@ -176,12 +179,6 @@ public class ConfiguracoesDaIa {
 		return JSON.readTree(texto);
 	}
 
-	private static void conferirBase(@Nullable Integer baseVersao, @Nullable Integer atual) {
-		if (baseVersao != null && !baseVersao.equals(atual)) {
-			throw new ErroHttp(409, "versao_mudou");
-		}
-	}
-
 	// --- regras fixas ---
 
 	private Map<String, Object> versaoDeRegras(VersaoDasRegras v, boolean comTexto) {
@@ -247,10 +244,7 @@ public class ConfiguracoesDaIa {
 		exigirAdministrador(membro);
 		String texto = textoDasRegras(corpo, true);
 		String motivo = exigirMotivo(texto(corpo, "motivo", 500));
-		var atual = edicao.ultimaDasRegras();
-		conferirBase(inteiroOuNulo(corpo, "base_versao"), atual.map(VersaoDasRegras::versao).orElse(null));
-		int nova = publicacao.publicarRegrasFixas(texto, motivo, membro.membroId());
-		edicao.apagarRascunho(EdicaoDasCamadas.CAMADA_REGRAS_FIXAS);
+		int nova = publicacao.publicarRegrasFixas(texto, motivo, membro.membroId(), inteiroOuNulo(corpo, "base_versao"));
 		return resultadoDaPublicacao(nova);
 	}
 
@@ -521,7 +515,7 @@ public class ConfiguracoesDaIa {
 		ObjectNode modelo = modelo(corpo, false);
 		String regras = modelo.path("regras").asString();
 		var config = exemplo(modelo.path("instrucoes").asString(), baseDeExemplo(modelo.path("base_secoes")));
-		var system = IaNaNuvem.montarSystem(config, regras.isBlank() ? null : regras, camadas.regrasFixasPublicadas().texto());
+		var system = IaNaNuvem.montarSystem(config, regras.isBlank() || !regrasDoNicho.ativo() ? null : regras, camadas.regrasFixasPublicadas().texto());
 		return previa(system);
 	}
 
@@ -540,14 +534,14 @@ public class ConfiguracoesDaIa {
 		edicao.apagarRascunho(camada(segmento));
 	}
 
-	private int publicarModelo(SessaoDaEquipe membro, String segmento, ObjectNode modelo, String motivo, boolean confirmouPendente) {
+	private int publicarModelo(SessaoDaEquipe membro, String segmento, ObjectNode modelo, String motivo, boolean confirmouPendente,
+			@Nullable Integer baseVersao) {
 		if (temTextoPendente(modelo) && !confirmouPendente) {
 			throw new ErroHttp(409, "texto_pendente");
 		}
 		int nova = publicacao.publicarSegmento(segmento, new ModeloParaPublicar(modelo.path("nome").asString(), modelo.path("regras").asString(),
 				modelo.path("instrucoes").asString(), modelo.path("base_secoes").toString(), modelo.path("retomadas").toString(),
-				modelo.path("mensagem_transferencia").asString(), modelo.path("ajustes").toString()), motivo, membro.membroId());
-		edicao.apagarRascunho(camada(segmento));
+				modelo.path("mensagem_transferencia").asString(), modelo.path("ajustes").toString()), motivo, membro.membroId(), baseVersao);
 		return nova;
 	}
 
@@ -557,8 +551,8 @@ public class ConfiguracoesDaIa {
 		segmentoValido(segmento);
 		String motivo = exigirMotivo(texto(corpo, "motivo", 500));
 		ObjectNode modelo = modelo(corpo, true);
-		conferirBase(inteiroOuNulo(corpo, "base_versao"), edicao.ultimaDoSegmento(segmento).map(VersaoDoModelo::versao).orElse(null));
-		return resultadoDaPublicacao(publicarModelo(membro, segmento, modelo, motivo, verdadeiro(corpo, "confirmar_texto_pendente")));
+		return resultadoDaPublicacao(
+				publicarModelo(membro, segmento, modelo, motivo, verdadeiro(corpo, "confirmar_texto_pendente"), inteiroOuNulo(corpo, "base_versao")));
 	}
 
 	public List<Map<String, Object>> historicoDoSegmento(String segmento) {
@@ -584,7 +578,7 @@ public class ConfiguracoesDaIa {
 		igual.set("base_secoes", json(antiga.baseSecoes()));
 		igual.set("retomadas", json(antiga.retomadas()));
 		igual.set("ajustes", json(antiga.ajustes()));
-		return resultadoDaPublicacao(publicarModelo(membro, segmento, igual, motivo, verdadeiro(corpo, "confirmar_texto_pendente")));
+		return resultadoDaPublicacao(publicarModelo(membro, segmento, igual, motivo, verdadeiro(corpo, "confirmar_texto_pendente"), null));
 	}
 
 	// --- ajustes padrão ---
@@ -647,11 +641,10 @@ public class ConfiguracoesDaIa {
 			throw new ErroHttp(422, "ajustes_obrigatorio");
 		}
 		ObjectNode validos = ajustes(enviados, true);
-		conferirBase(inteiroOuNulo(corpo, "base_versao"), edicao.ultimaDoSegmento(SEGMENTO_DOS_AJUSTES).map(VersaoDoModelo::versao).orElse(null));
 		publicacao.publicarSegmento(SEGMENTO_DOS_AJUSTES,
 				new ModeloParaPublicar("Ajustes padrão", "Esta linha só guarda os ajustes padrão da IA; não é um segmento.", "", "[]",
 						"[]", "", validos.toString()),
-				motivo, membro.membroId());
+				motivo, membro.membroId(), inteiroOuNulo(corpo, "base_versao"));
 		return ajustesPadrao(membro);
 	}
 }

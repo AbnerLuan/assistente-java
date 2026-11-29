@@ -442,6 +442,17 @@ export class ConfiguracoesDaIaPage {
     this.carregarRegras();
   }
 
+  // A versão em que a edição começou: a do rascunho, se há; senão a publicada. O servidor recusa (409) se outra saiu no meio.
+  private baseDasRegras(): number | undefined {
+    const r = this.regras();
+    return r?.rascunho?.base_versao ?? r?.publicada.versao;
+  }
+
+  private baseDoModelo(): number | undefined {
+    const s = this.segmento();
+    return s?.rascunho?.base_versao ?? s?.publicada?.versao;
+  }
+
   protected valorDe(e: Event): string {
     return (e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
   }
@@ -482,7 +493,7 @@ export class ConfiguracoesDaIaPage {
 
   protected salvarRascunhoDasRegras(): void {
     this.executar(
-      this.servico.salvarRascunho<RegrasFixas>(ConfiguracoesDaIaService.caminhoDasRegras(), { texto: this.textoRegras(), base_versao: this.regras()?.publicada.versao }),
+      this.servico.salvarRascunho<RegrasFixas>(ConfiguracoesDaIaService.caminhoDasRegras(), { texto: this.textoRegras(), base_versao: this.baseDasRegras() }),
       'Rascunho salvo.',
       (r) => this.regras.set(r),
     );
@@ -557,7 +568,7 @@ export class ConfiguracoesDaIaPage {
       this.erro.set(FRASES['segmento_invalido']);
       return;
     }
-    this.segmento.set({ segmento: chave, publicada: null, rascunho: null, uso: { clientes: 0, numeros: 0 }, pode_publicar: this.regras()?.pode_publicar ?? true, texto_max: 20000 });
+    this.segmento.set({ segmento: chave, publicada: null, rascunho: null, uso: { clientes: 0, numeros: 0 }, pode_publicar: this.regras()?.pode_publicar ?? false, texto_max: 20000 });
     this.modelo.set(copiar(MODELO_VAZIO));
     this.historico.set([]);
   }
@@ -620,7 +631,7 @@ export class ConfiguracoesDaIaPage {
     const s = this.segmento();
     if (!s) return;
     this.executar(
-      this.servico.salvarRascunho<SegmentoDaEquipe>(this.caminhoDoSegmento(), { ...copiar(this.modelo()), base_versao: s.publicada?.versao }),
+      this.servico.salvarRascunho<SegmentoDaEquipe>(this.caminhoDoSegmento(), { ...copiar(this.modelo()), base_versao: this.baseDoModelo() }),
       'Rascunho salvo.',
       (novo) => this.segmento.set(novo),
     );
@@ -718,7 +729,7 @@ export class ConfiguracoesDaIaPage {
     switch (p.acao) {
       case 'publicar-regras':
         this.executar(
-          this.servico.publicar(ConfiguracoesDaIaService.caminhoDasRegras(), { texto: this.textoRegras(), motivo, base_versao: this.regras()?.publicada.versao }),
+          this.servico.publicar(ConfiguracoesDaIaService.caminhoDasRegras(), { texto: this.textoRegras(), motivo, base_versao: this.baseDasRegras() }),
           'Regras publicadas: valem para todos os clientes.',
           () => this.carregarRegras(),
         );
@@ -728,7 +739,7 @@ export class ConfiguracoesDaIaPage {
         break;
       case 'publicar-modelo':
         this.executar(
-          this.servico.publicar(this.caminhoDoSegmento(), { ...copiar(this.modelo()), motivo, base_versao: this.segmento()?.publicada?.versao, confirmar_texto_pendente: !!p.pendentes }),
+          this.servico.publicar(this.caminhoDoSegmento(), { ...copiar(this.modelo()), motivo, base_versao: this.baseDoModelo(), confirmar_texto_pendente: !!p.pendentes }),
           'Modelo publicado.',
           () => this.depoisDePublicarModelo(),
         );

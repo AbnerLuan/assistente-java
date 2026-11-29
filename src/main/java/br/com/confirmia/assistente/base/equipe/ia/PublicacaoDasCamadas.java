@@ -45,11 +45,25 @@ public class PublicacaoDasCamadas {
 
 	/** Publica o texto como a próxima versão das regras fixas e devolve o número dela. */
 	public int publicarRegrasFixas(@Nullable String texto, @Nullable String motivo, long membroId) {
+		return publicarRegrasFixas(texto, motivo, membroId, null);
+	}
+
+	/**
+	 * O mesmo, só se a versão mais nova ainda é {@code baseVersao} (a conferência é do próprio INSERT, atômica: duas publicações sobre a mesma base, a segunda recebe 409
+	 * {@code versao_mudou}). Apaga o rascunho da camada depois de publicar.
+	 */
+	public int publicarRegrasFixas(@Nullable String texto, @Nullable String motivo, long membroId, @Nullable Integer baseVersao) {
 		String limpo = exigir(texto, "texto");
 		String porque = exigir(motivo, "motivo");
-		return naCamada(() -> jdbc.sql("INSERT INTO equipe.ia_regras_fixas_versao (versao, texto, publicado_em, publicado_por, motivo) "
-				+ "SELECT coalesce(max(versao), 0) + 1, ?, ?, ?, ? FROM equipe.ia_regras_fixas_versao RETURNING versao")
-				.params(limpo, OffsetDateTime.now(relogio), membroId, porque).query(Integer.class).single());
+		return naCamada(() -> {
+			int nova = jdbc.sql("INSERT INTO equipe.ia_regras_fixas_versao (versao, texto, publicado_em, publicado_por, motivo) "
+					+ "SELECT coalesce(max(versao), 0) + 1, ?, ?, ?, ? FROM equipe.ia_regras_fixas_versao "
+					+ "HAVING (?::int IS NULL OR coalesce(max(versao), 0) = ?::int) RETURNING versao")
+					.params(java.util.Arrays.<@Nullable Object>asList(limpo, OffsetDateTime.now(relogio), membroId, porque, baseVersao, baseVersao))
+					.query(Integer.class).optional().orElseThrow(() -> new ErroHttp(409, "versao_mudou"));
+			jdbc.sql("DELETE FROM equipe.ia_rascunho WHERE camada = 'regras_fixas'").update();
+			return nova;
+		});
 	}
 
 	/** O que um segmento publica de cada vez: o modelo inteiro (a versão nova repete o que não mudou). */
@@ -59,6 +73,11 @@ public class PublicacaoDasCamadas {
 
 	/** Publica o modelo como a próxima versão do segmento (a primeira, se o segmento é novo) e devolve o número dela. */
 	public int publicarSegmento(String segmento, ModeloParaPublicar modelo, @Nullable String motivo, long membroId) {
+		return publicarSegmento(segmento, modelo, motivo, membroId, null);
+	}
+
+	/** O mesmo, só se a versão mais nova do segmento ainda é {@code baseVersao} (atômico, 409 {@code versao_mudou}); apaga o rascunho do segmento. */
+	public int publicarSegmento(String segmento, ModeloParaPublicar modelo, @Nullable String motivo, long membroId, @Nullable Integer baseVersao) {
 		if (!SEGMENTO.matcher(segmento).matches()) {
 			throw new ErroHttp(422, "segmento_invalido");
 		}
@@ -77,13 +96,17 @@ public class PublicacaoDasCamadas {
 		String baseSecoes = json(modelo.baseSecoes(), "base_secoes", true);
 		String retomadas = json(modelo.retomadas(), "retomadas", true);
 		String ajustes = json(modelo.ajustes(), "ajustes", false);
-		return naCamada(() -> jdbc.sql("INSERT INTO equipe.ia_modelo_segmento_versao (segmento, versao, nome, regras, instrucoes, base_secoes, retomadas, "
-				+ "mensagem_transferencia, ajustes, publicado_em, publicado_por, motivo) "
-				+ "SELECT ?, coalesce(max(versao), 0) + 1, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?::jsonb, ?, ?, ? FROM equipe.ia_modelo_segmento_versao WHERE segmento = ? "
-				+ "RETURNING versao")
-				.params(segmento, nome, regras, instrucoes, baseSecoes, retomadas, mensagem, ajustes,
-						OffsetDateTime.now(relogio), membroId, porque, segmento)
-				.query(Integer.class).single());
+		return naCamada(() -> {
+			int nova = jdbc.sql("INSERT INTO equipe.ia_modelo_segmento_versao (segmento, versao, nome, regras, instrucoes, base_secoes, retomadas, "
+					+ "mensagem_transferencia, ajustes, publicado_em, publicado_por, motivo) "
+					+ "SELECT ?, coalesce(max(versao), 0) + 1, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?::jsonb, ?, ?, ? FROM equipe.ia_modelo_segmento_versao WHERE segmento = ? "
+					+ "HAVING (?::int IS NULL OR coalesce(max(versao), 0) = ?::int) RETURNING versao")
+					.params(java.util.Arrays.<@Nullable Object>asList(segmento, nome, regras, instrucoes, baseSecoes, retomadas, mensagem, ajustes,
+							OffsetDateTime.now(relogio), membroId, porque, segmento, baseVersao, baseVersao))
+					.query(Integer.class).optional().orElseThrow(() -> new ErroHttp(409, "versao_mudou"));
+			jdbc.sql("DELETE FROM equipe.ia_rascunho WHERE camada = ?").param("segmento:" + segmento).update();
+			return nova;
+		});
 	}
 
 	private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
