@@ -139,14 +139,8 @@ class IgnoradosDaIaController {
 	Map<String, Object> remover(@PathVariable("numero_id") String idBruto, @PathVariable("contato") String contatoBruto) {
 		long id = numeroDoCaminho(idBruto);
 		doPerfil.numeroExistente(id);
-		String contato;
-		try {
-			contato = ContatosIgnorados.normalizar(contatoBruto);
-		}
-		catch (ContatosIgnorados.Invalido invalido) {
-			throw new ErroHttp(404, "Este número não está na lista");
-		}
-		if (!ignorados.remover(id, contato)) {
+		// O caminho traz a forma guardada (a que a lista devolve), como o contatoDoJid: nada de supor Brasil (um +1 415... tem 11 dígitos)
+		if (!ContatosIgnorados.formaGuardada(contatoBruto) || !ignorados.remover(id, contatoBruto)) {
 			throw new ErroHttp(404, "Este número não está na lista");
 		}
 		return Map.of("ok", true);
@@ -192,7 +186,7 @@ class IgnoradosDaIaController {
 		}
 		catch (ContatosIgnorados.Invalido invalido) {
 			// o contato da conversa não serve (não é de uma pessoa): o campo do corpo que pediu a mudança é o "ia_responde"
-			String campo = ContatosIgnorados.APELIDO.equals(invalido.campo()) ? ContatosIgnorados.APELIDO : "ia_responde";
+			String campo = ContatosIgnorados.APELIDO.equals(invalido.campo()) || iaResponde == null ? ContatosIgnorados.APELIDO : "ia_responde";
 			erros.adicionar(Pydantic.loc("body", campo), invalido.mensagem());
 		}
 		catch (ContatosIgnorados.ListaCheia cheia) {

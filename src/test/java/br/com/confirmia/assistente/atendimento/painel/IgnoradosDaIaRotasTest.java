@@ -114,6 +114,16 @@ class IgnoradosDaIaRotasTest extends BaseDoPainelDoAtendimento {
 	}
 
 	@Test
+	void remover_numero_de_outro_pais_pela_forma_guardada() {
+		incluir(numA, "{\"contato\":\"+1 415 555 1234\"}");
+		incluir(numA, "{\"contato\":\"+49 30 123456\"}");
+		assertThat(contatos(numA)).containsExactlyInAnyOrder("14155551234", "4930123456");
+		assertThat(delete("/numeros/" + numA + "/ignorados/14155551234").status()).isEqualTo(200);
+		assertThat(delete("/numeros/" + numA + "/ignorados/4930123456").status()).isEqualTo(200);
+		assertThat(contatos(numA)).isEmpty();
+	}
+
+	@Test
 	void a_lista_vem_do_mais_novo_para_o_mais_antigo_so_do_numero_pedido() {
 		jdbc.sql(
 				"INSERT INTO contato_ignorado (numero_id, contato, apelido, criado_em, criado_por) VALUES (?, '5542999990001', 'a', '2026-10-01T00:00:00', 't'), "

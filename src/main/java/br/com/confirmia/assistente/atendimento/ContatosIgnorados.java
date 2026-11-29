@@ -29,6 +29,8 @@ public class ContatosIgnorados {
 	public static final int LIMITE_DO_APELIDO = 60;
 	public static final String TIPO_DO_EVENTO = "ignorado_pela_lista";
 	public static final String TEXTO_DO_EVENTO = "IA desligada para este contato";
+	/** Base da chave do trava de aviso (advisory lock) por número: fica longe dos ids de número. */
+	private static final long CHAVE_DO_TRAVAO = 7_350_000_000_000L;
 	public static final String CONTATO = "contato";
 	public static final String APELIDO = "apelido";
 
@@ -36,6 +38,7 @@ public class ContatosIgnorados {
 	private static final Pattern LID = Pattern.compile("[0-9]{1,30}@lid");
 	private static final Pattern SEPARADORES = Pattern.compile("[\\s().+-]");
 	private static final String DDI_BRASIL = "55";
+	private static final Pattern FORMA_GUARDADA = Pattern.compile("[0-9]{8,20}|[0-9]{1,30}@lid");
 
 	/** Uma linha de {@code contato_ignorado}. */
 	public record Ignorado(long numeroId, String contato, @Nullable String apelido, String criadoEm, String criadoPor) {
@@ -207,6 +210,8 @@ public class ContatosIgnorados {
 	 */
 	public Ignorado incluir(long numeroId, String contato, String apelido, String criadoPor) {
 		return estado.emTransacao(() -> {
+			// Serializa as inclusões do mesmo número: o limite de 200 e o "repetido com ou sem o 9" não passam em duas transações ao mesmo tempo
+			jdbc.sql("SELECT pg_advisory_xact_lock(?)").param(CHAVE_DO_TRAVAO + numeroId).query().singleRow();
 			boolean repetido = jdbc.sql("SELECT EXISTS (SELECT 1 FROM contato_ignorado ig WHERE ig.numero_id = ? AND " + chaveSql("ig.contato") + " = "
 					+ chaveSql("?::text") + ")").params(numeroId, contato).query(Boolean.class).single();
 			if (repetido) {
@@ -217,8 +222,13 @@ public class ContatosIgnorados {
 				throw new ListaCheia();
 			}
 			String momento = Tempo.agora(relogio);
-			jdbc.sql("INSERT INTO contato_ignorado (numero_id, contato, apelido, criado_em, criado_por) VALUES (?, ?, nullif(?, ''), ?, ?)")
-					.params(numeroId, contato, apelido, momento, criadoPor).update();
+			try {
+				jdbc.sql("INSERT INTO contato_ignorado (numero_id, contato, apelido, criado_em, criado_por) VALUES (?, ?, nullif(?, ''), ?, ?)")
+						.params(numeroId, contato, apelido, momento, criadoPor).update();
+			}
+			catch (org.springframework.dao.DuplicateKeyException igual) {
+				throw new Repetido();
+			}
 			// O pedido que já estava agendado (antes da marca) não pode mais sair (o agendador também confere) e ninguém fica "esperando" um contato que a IA
 			// não atende: a espera e os realertas acabam aqui, como na pausa da conversa
 			jdbc.sql("UPDATE atendimento_conversa SET responder_em = NULL, aguardando_humano_desde = NULL, alertas_enviados = 0, motivo_transferencia = NULL, "
@@ -243,6 +253,11 @@ public class ContatosIgnorados {
 					.params(numeroId, atual[0], apelido, atual[1], atual[2]).update();
 			return true;
 		});
+	}
+
+	/** Só a forma que a lista guarda (dígitos com DDI ou "&lt;id&gt;@lid"), a mesma que a lista devolve: sem normalizar como número do Brasil. */
+	public static boolean formaGuardada(String contato) {
+		return FORMA_GUARDADA.matcher(contato).matches();
 	}
 
 	/** Tira o contato da lista (pela forma que a lista mostra ou outra equivalente). False se não estava. */
