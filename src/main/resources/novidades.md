@@ -1,5 +1,36 @@
 <!-- Atualizações do sistema, mais recente em cima. Uma entrada por PR, em linguagem de quem usa (sem nome de classe, tabela ou spec). Formato em docs/specs/h-atualizacoes.md. -->
 
+## 2026-11-29 — IA em camadas e prévia do que a IA recebe
+- Para: equipe
+- As regras da IA agora ficam em camadas: regras fixas do sistema, modelo do segmento e o que o cliente configura, cada uma com versão publicada.
+- Dá para ver a prévia do que a IA recebe antes de publicar uma versão.
+- O que fazer: usar a prévia ao ajustar regras e conferir se o texto final está como o esperado.
+
+## 2026-11-29 — Dados cadastrais do cliente
+- Para: clientes e equipe
+- Em Minha conta, o responsável preenche os dados do negócio, do responsável e da cobrança. O CEP completa o endereço sozinho.
+- A equipe vê os dados na ficha do cliente, com o histórico do que mudou, e um selo "Dados incompletos" na lista e na cobrança.
+- O que fazer: pedir ao cliente que complete os dados para a nota fiscal.
+
+## 2026-11-29 — Configurar a IA por etapas
+- Para: clientes
+- Quem ainda não configurou a IA é levado passo a passo: uma etapa de cada vez, com "Passo N de M".
+- Depois do primeiro salvar, a tela fica livre para mexer em qualquer aba.
+
+## 2026-11-29 — Próximo passo depois de conectar o WhatsApp
+- Para: clientes
+- Ao conectar o WhatsApp, a tela mostra o número conectado e leva direto para configurar a IA.
+- Em Meu WhatsApp, um aviso lembra de configurar a IA enquanto isso não foi feito.
+
+## 2026-11-29 — "Negócio" no lugar de "clínica"
+- Para: clientes e equipe
+- Os textos do painel passaram a falar em "negócio", para servir a qualquer tipo de empresa.
+
+## 2026-11-29 — Lista de clientes mais clara
+- Para: equipe
+- A lista de clientes mostra a situação em etiqueta, o dia do teste ("dia X de 30"), valores em reais, e tem busca e ordenação.
+- O que fazer: usar a busca e a ordenação para achar quem precisa de atenção.
+
 ## 2026-11-29 — Menu Atualizações
 - Para: equipe
 - Agora a equipe tem o menu Atualizações, com tudo o que mudou no sistema em frases curtas.
