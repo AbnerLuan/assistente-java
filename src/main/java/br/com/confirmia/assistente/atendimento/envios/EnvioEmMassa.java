@@ -144,7 +144,7 @@ public class EnvioEmMassa {
 			}
 			var um = TelefonesDoEnvio.umTelefone(valor);
 			if (um.telefone() == null) {
-				invalidos.add(new Invalido(cortar(comoTexto(valor), MAX_TAMANHO_DO_VALOR), um.motivo()));
+				invalidos.add(new Invalido(cortar(comoTexto(valor), MAX_TAMANHO_DO_VALOR), Objects.requireNonNull(um.motivo(), "telefone sem motivo")));
 			}
 			else if (doBotTodos.contains(um.telefone())) {
 				if (!doBot.contains(um.telefone())) {

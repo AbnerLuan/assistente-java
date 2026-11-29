@@ -82,6 +82,18 @@ const ROTULOS: Record<CampoDoFormulario, string> = {
             ><span>Atende menos de 10 conversas por dia: abaixo do critério de entrada. É só um aviso; a decisão é da equipe.</span>
           </div>
         }
+        @if (f.whatsapp_em_outros_cadastros?.length) {
+          <div class="otz-mensagem otz-mensagem--aviso" role="status" data-whatsapp-repetido>
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i
+            ><span>
+              Este WhatsApp já está em outro cadastro:
+              @for (o of f.whatsapp_em_outros_cadastros; track o.id; let ultimo = $last) {
+                <a [routerLink]="['/equipe/cadastros', o.id]">{{ o.nome }}</a> ({{ o.situacao }}){{ ultimo ? '' : ', ' }}
+              }
+              É só um aviso; a decisão é da equipe.
+            </span>
+          </div>
+        }
         @if (f.aprovados_na_semana >= 5) {
           <div class="otz-mensagem otz-mensagem--aviso" role="status" data-ritmo>
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i

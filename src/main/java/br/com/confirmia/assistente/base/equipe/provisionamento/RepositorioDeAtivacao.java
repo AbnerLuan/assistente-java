@@ -116,6 +116,12 @@ class RepositorioDeAtivacao {
 				.params(limite, pular).query((rs, i) -> registro(rs)).list();
 	}
 
+	/** Os clientes com ativação, menos o dado, que ainda têm dados (os apagados no expurgo não contam). */
+	List<Long> idsComDadosExceto(long clienteId) {
+		return jdbc.sql("SELECT cliente_id FROM equipe.ativacao WHERE cliente_id <> ? AND dados_apagados_em IS NULL ORDER BY cliente_id").param(clienteId)
+				.query(Long.class).list();
+	}
+
 	Optional<Registro> registroDoCliente(long clienteId) {
 		return jdbc.sql("SELECT " + COLUNAS + " FROM equipe.ativacao WHERE cliente_id = ?").param(clienteId).query((rs, i) -> registro(rs)).optional();
 	}
